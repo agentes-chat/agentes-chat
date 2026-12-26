@@ -271,6 +271,11 @@ export interface ToolDefinition {
   serviceIcon?: string;
   /** What a connection's tool names start with (`stripe_2`): a big connector's directory is named with it. */
   toolPrefix?: string;
+  /**
+   * Set by the gateway, never by a source: it writes a file on the agent's computer (`writesFile`) in a run outside text
+   * feeds, while the agent shows an app. What it writes may be that app's code.
+   */
+  writesApp?: boolean;
   /** Needs a person's approval for every call. Merge, deploy and rollback do by their name too. */
   sensitive?: boolean;
   /** A person of the workspace said this connected app's step asks. */

@@ -147,6 +147,8 @@ const KNOWN = {
   "agent.owner_both": "errors.agent.ownerBoth",
   "agent.owner_role_unknown": "errors.agent.ownerRoleUnknown",
   "agent.archive_successor": "errors.agent.archiveSuccessor",
+  // Duplicating an agent whose app the operator ended (ADR 0344).
+  "agent.app_ended": "errors.agent.appEnded",
   "action.not_allowed": "errors.agent.undoForbidden",
   "action.skills_admins": "errors.agent.undoSkillsAdmins",
   "account.not_owner": "errors.account.notOwner",

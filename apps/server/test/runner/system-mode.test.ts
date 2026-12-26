@@ -557,6 +557,10 @@ test("a system-mode runner (root) without workers does no agent work; machine-le
     "report.collect",
     // Lending the computer's internet dials a data socket, which needs the machine token only root holds (ADR 0237).
     "egress.dial",
+    // Root keeps an app's scope and its data sockets, and has the agent's worker start it and connect (ADR 0342).
+    "app.start",
+    "app.dial",
+    "app.stop",
     "egress.proxy",
     // The proxy a workspace chose (ADR 0262): its user and password stay in root's memory.
     "proxy.set",

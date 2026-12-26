@@ -34,7 +34,7 @@ import { type DeviceWaitReason, startDeviceWait } from "./device-waits";
 import { IPHONE_REPAIR_LIMIT, sendIphoneRepair } from "./device-wifi";
 import { type MachinePhoneRow, phoneHolder, phoneStoppedBy, phoneTargetOf } from "./devices";
 import { copyToComputer } from "./file-pulls";
-import { andList, formatBytes } from "./format";
+import { andList, cutMarked, formatBytes } from "./format";
 import { fullMachinePath } from "./machine-access";
 import { type MachineCaller, MachineRequestError } from "./machine-hub";
 import { formatDuration } from "./machine-task-text";
@@ -447,7 +447,8 @@ export function createDeviceToolSource(deps: DeviceToolDeps): ToolSource {
       },
       describe: (input) => ({
         title: `Run a test flow on ${phoneOf(input)}${input.record ? " and record it" : ""}`,
-        detail: str(input.flow_yaml).slice(0, 500),
+        // Which file it is saved in first: a card cuts a long detail.
+        detail: cutMarked([str(input.save_as).trim(), str(input.flow_yaml)].filter(Boolean).join("\n"), 500),
       }),
       execute: phoneTool("Running a test flow", async (ctx, r, input, label) => {
         const flow = str(input.flow_yaml);

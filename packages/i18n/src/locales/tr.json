@@ -17283,6 +17283,7 @@
       "run_skill_script": "Beceri betiğini çalıştır",
       "start_task": "Bilgisayarda görev başlat",
       "keep_running": "Bilgisayarda çalışmaya devam et",
+      "show_app": "Bilgisayardaki bir uygulamayı göster",
       "commit_co_author": "Commit'lerdeki ajan satırını aç veya kapat",
       "web_search": "Web'de ara",
       "web_fetch": "Web sayfasını oku",
@@ -18916,7 +18917,8 @@
       "undoSkillsAdmins": "Becerilerindeki bir değişikliği yalnızca ajanı düzenleyebilenler geri alabilir veya yineleyebilir.",
       "ownerBoth": "Sahip bir kişi ya da bir roldür, ikisi birden olamaz. Birini seçin.",
       "ownerRoleUnknown": "Bu rol artık bu çalışma alanında yok. Başka bir sahip seçin.",
-      "archiveSuccessor": "Ekipten bunu devredebileceğiniz bir ajan seçin."
+      "archiveSuccessor": "Ekipten bunu devredebileceğiniz bir ajan seçin.",
+      "appEnded": "Sunucuyu yöneten kişi bu ajanın bir uygulamasını sonlandırdı. Uygulamaya yeniden izin verilene kadar ajan çoğaltılamaz."
     },
     "account": {
       "notRestorable": "Bu hesap artık geri yüklenemez.",
@@ -20583,6 +20585,11 @@
       "agentsResumed": "Tüm ajanları ve rutinleri sürdürdü",
       "publicLinkEnded": "Bir dosyanın herkese açık bağlantısı kapatıldı",
       "publicLinkRestored": "Bir dosyanın yeniden herkese açık bağlantısı olabilir",
+      "appEnded": "Bir ajanın uygulaması kapatıldı",
+      "appRestored": "Bir ajanın uygulamasına yeniden izin verildi",
+      "appShown": "İnsanlara bir uygulama gösterdi",
+      "appStopped": "Bir ajanın uygulamasını durdurdu",
+      "appClosed": "Bir ajanın uygulamasını kapattı",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -25164,6 +25171,17 @@
     "groupAgents": "Ajanlar",
     "addRow": "Ekle",
     "saved": "Erişim kaydedildi."
+  },
+  "shownApp": {
+    "tab": "Uygulama",
+    "tabNamed": "Uygulama: {{title}}",
+    "opening": "Açılıyor…",
+    "passwords": "Buraya parola yazmayın.",
+    "failed": "Bu uygulama başlamadı. Sohbette ajandan bakmasını isteyin.",
+    "unavailable": "Bu uygulamanın çalıştığı bilgisayar şu anda kullanılamıyor.",
+    "closed": "Bu uygulama kapalı.",
+    "ended": "Bu uygulamayı açamazsınız. Durdurulmuş ya da siz sohbetinde değilsiniz.",
+    "tooOld": "Bu tarayıcı bu uygulamayı gösteremiyor. Tarayıcıyı güncelleyin veya başka birini kullanın."
   },
   "linkErrors": {
     "signIn": {

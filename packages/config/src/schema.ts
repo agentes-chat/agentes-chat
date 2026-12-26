@@ -153,12 +153,23 @@ export const envVars = {
       .string()
       .trim()
       .transform((url) => url.replace(/\/+$/, ""))
-      .refine(isOrigin, "must be an http or https origin such as https://files.example.com, with no path")
+      .refine(isOrigin, "must be an http or https origin such as https://files.example.net, with no path")
       .optional(),
     description:
       "Optional origin for anonymous Drive links, including direct file URLs for agents: a separate domain, so what people and agents publish never answers from the app's. Point it at the same server without a sign-in gate. There the server answers those links, the page that opens them and the report form alone, and the app's own addresses send older links to it. An address the app itself is opened at (PUBLIC_URL, EXTRA_TRUSTED_ORIGINS) only names the links. Unset: use the workspace's registered host or PUBLIC_URL.",
     section: "Server",
-    example: "https://files.example.com",
+    example: "https://files.example.net",
+  },
+  SHOW_APPS: {
+    schema: commaList(
+      (entry) => entry === "all" || z.uuid().safeParse(entry).success,
+      "must be all, or workspace ids separated by commas",
+      (entry) => entry.toLowerCase(),
+    ),
+    description:
+      "Web apps agents run on their computers and show to the people of a conversation. Workspace ids separated by commas, or `all`: agents there get the tool, on a computer in system mode. Each app has a name of its own under `DRIVE_PUBLIC_URL`'s, which must be https and on another site than every address of the app, with a wildcard DNS record and certificate (Agents' web apps in SELF_HOSTING.md). Unset (default): nothing of it is offered.",
+    example: "all",
+    section: "Server",
   },
   CONTENT_REPORT_EMAIL: {
     schema: z.email().optional(),

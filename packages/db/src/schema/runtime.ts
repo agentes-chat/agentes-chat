@@ -1473,6 +1473,71 @@ export const machineHolds = pgTable(
   ],
 );
 
+/** Why an app an agent showed ended (`shown_apps.end_reason`). */
+export type ShownAppEnd =
+  | "stopped_by_person"
+  | "ended_by_agent"
+  /** Shown from another conversation, on the same port. */
+  | "replaced"
+  /** Its first start never got it listening: nobody had its link yet. */
+  | "failed"
+  | "unopened"
+  | "agent_archived"
+  | "moved"
+  | "conversation_gone"
+  | "held"
+  | "switched_off"
+  | "operator";
+
+/**
+ * A web app an agent runs on its computer and shows to a conversation's people (`show_app`, ADR 0344). Which rows are
+ * live is one function's to say (`endOf`, `shown-apps.ts`): not every one with no `ended_at` is.
+ */
+export const shownApps = pgTable(
+  "shown_apps",
+  {
+    /** What the computer knows the app by (`app.start`). No secret: it opens nothing by itself. */
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    agentId: uuid().notNull(),
+    machineId: uuid()
+      .notNull()
+      .references(() => machines.id, { onDelete: "cascade" }),
+    /** The conversation whose people may open it. */
+    channelId: uuid().notNull(),
+    /** The run that last showed it. */
+    runId: uuid().references(() => agentRuns.id, { onDelete: "set null" }),
+    /** Its address: 26 random letters and digits. */
+    name: text().notNull().unique(),
+    title: text().notNull(),
+    port: integer().notNull(),
+    /** The command that runs it, with no secret in it. */
+    start: text().notNull(),
+    /** Where the command runs, as a task's; null: the agent's own folder. */
+    cwd: text(),
+    /** Last opened by a person, or shown. */
+    lastOpenedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp({ withTimezone: true }),
+    endReason: text().$type<ShownAppEnd>(),
+    endedByUserId: text(),
+    /** Why the operator ended it, whatever `end_reason` says: set, its agent shows no app. */
+    endedNote: text(),
+    /** Its computer said that nothing of it runs any more. */
+    programEnded: boolean().notNull().default(false),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.orgId, t.agentId], foreignColumns: [agents.orgId, agents.id] }).onDelete("cascade"),
+    uniqueIndex("shown_apps_live_port").on(t.orgId, t.agentId, t.port).where(sql`${t.endedAt} is null`),
+    index().on(t.orgId, t.agentId, t.endedAt),
+    index("shown_apps_program").on(t.machineId).where(sql`not ${t.programEnded}`),
+    index().on(t.runId).where(sql`${t.runId} is not null`),
+  ],
+);
+
 /**
  * An agent's request for a folder on its connected computer (ADR 0036 §8,
  * `request_folder_access`). The person decides on the machine; the runner

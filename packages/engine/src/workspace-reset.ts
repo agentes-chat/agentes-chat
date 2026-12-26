@@ -279,6 +279,7 @@ export const RESET_ERASES = [
   "run_tool_tokens",
   "search_documents",
   "secret_requests",
+  "shown_apps",
   "skill_files",
   "skill_uses",
   "skills",

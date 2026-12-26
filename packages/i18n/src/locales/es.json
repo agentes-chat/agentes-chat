@@ -17873,6 +17873,7 @@
       "run_skill_script": "Ejecutar script de habilidad",
       "start_task": "Iniciar tarea en la computadora",
       "keep_running": "Mantener en ejecución en la computadora",
+      "show_app": "Mostrar una app de la computadora",
       "commit_co_author": "Activar o desactivar la línea de los agentes en los commits",
       "web_search": "Buscar en la web",
       "web_fetch": "Leer página web",
@@ -19544,7 +19545,8 @@
       "undoSkillsAdmins": "Solo quien puede editar el agente puede deshacer o rehacer un cambio en sus habilidades.",
       "ownerBoth": "El responsable es una persona o un rol, no ambos. Elige uno.",
       "ownerRoleUnknown": "Ese rol ya no existe en este espacio de trabajo. Elige otro responsable.",
-      "archiveSuccessor": "Elige un agente del equipo al que puedas pasarle esto."
+      "archiveSuccessor": "Elige un agente del equipo al que puedas pasarle esto.",
+      "appEnded": "Quien administra el servidor cerró una app de este agente. No se puede duplicar hasta que se vuelva a permitir."
     },
     "account": {
       "notRestorable": "Esta cuenta ya no se puede restaurar.",
@@ -21236,6 +21238,11 @@
       "agentsResumed": "Reanudó todos los agentes y rutinas",
       "publicLinkEnded": "Se dio de baja el enlace público de un archivo",
       "publicLinkRestored": "Un archivo puede volver a tener enlace público",
+      "appEnded": "Se dio de baja la app de un agente",
+      "appRestored": "Se volvió a permitir la app de un agente",
+      "appShown": "Mostró una app a la gente",
+      "appStopped": "Detuvo la app de un agente",
+      "appClosed": "Cerró la app de un agente",
       "routineScriptUndone": "Devolvió una rutina a su agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -25946,6 +25953,17 @@
     "groupAgents": "Agentes",
     "addRow": "Agregar",
     "saved": "Acceso guardado."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Abriendo…",
+    "passwords": "No escribas contraseñas aquí.",
+    "failed": "Esta app no se inició. Pide al agente en la conversación que la revise.",
+    "unavailable": "El ordenador en el que funciona esta app no está disponible ahora mismo.",
+    "closed": "Esta app está cerrada.",
+    "ended": "No puedes abrir esta app. Se detuvo o no estás en su conversación.",
+    "tooOld": "Este navegador no puede mostrar esta app. Actualízalo o usa otro."
   },
   "linkErrors": {
     "signIn": {

@@ -127,7 +127,7 @@ import {
   turnAsks,
   withHiddenTools,
 } from "./mcp";
-import { isInside, resolveForAgent, runTmpEnv } from "./paths";
+import { folderForAgent, isInside, runTmpEnv } from "./paths";
 import { resetIso } from "./plan-usage";
 import { claudeAtLeast, REPO_PLUGIN_MIN_CLAUDE, repoPlugin, repoPluginPrint } from "./repo-plugin";
 import type { Spawn } from "./scope-gate";
@@ -1114,14 +1114,8 @@ export async function turnContext(ask: {
   cwd?: string;
   text?: boolean;
 }): Promise<TurnContext> {
-  let cwd = ask.folder;
-  if (ask.cwd?.trim()) {
-    // Root asks again with the absolute path it was told, which may lie in the agent's own folder.
-    const resolved = await resolveForAgent(ask.folder, [ask.folder, ...ask.grants], ask.cwd);
-    if (!resolved.exists) throw new RunnerError("not_found", `The folder ${ask.cwd} doesn't exist`);
-    if (!statSync(resolved.abs).isDirectory()) throw new RunnerError("bad_request", `${ask.cwd} is not a folder`);
-    cwd = resolved.abs;
-  }
+  // Root asks again with the absolute path it was told, which may lie in the agent's own folder.
+  const cwd = await folderForAgent(ask.folder, [ask.folder, ...ask.grants], ask.cwd);
   return { folder: ask.folder, cwd, ...(ask.text ? { text: repoInstructions(cwd) + (await gitContext(cwd)) } : {}) };
 }
 
@@ -2863,14 +2857,8 @@ export class BrainManager {
         },
       };
     }
-    let cwd = ctx.folder;
     // A `chat` turn starts in the agent's own folder, whatever the request names.
-    if (!chat && typeof req.cwd === "string" && req.cwd.trim() !== "") {
-      const resolved = await resolveForAgent(ctx.folder, ctx.grants, req.cwd);
-      if (!resolved.exists) throw new RunnerError("not_found", `The folder ${req.cwd} doesn't exist`);
-      if (!statSync(resolved.abs).isDirectory()) throw new RunnerError("bad_request", `${req.cwd} is not a folder`);
-      cwd = resolved.abs;
-    }
+    const cwd = chat ? ctx.folder : await folderForAgent(ctx.folder, ctx.grants, req.cwd);
     // ADR 0041: the account's folder or nothing (never the machine's own sign-in instead). One root keeps
     // (protocol 29) thinks in this agent's own folder for it, with what root handed over.
     const account: unknown = req.account;

@@ -25,7 +25,7 @@ links to folders or the entire Drive. Visitors need the link and network access 
 of a link says that nobody checked what it shows.
 
 By default links use the app's own address. If strangers will open them, or the workspace is on a private
-network or behind a sign-in proxy, set `DRIVE_PUBLIC_URL=https://files.example.com`. Use a domain of its
+network or behind a sign-in proxy, set `DRIVE_PUBLIC_URL=https://files.example.net`. Use a domain of its
 own, not a subdomain of the app's: browsers' safety lists and mail filters judge a whole domain, so one
 harmful file could get the address people sign in on blocked, and sites under one domain can share cookies.
 
@@ -35,8 +35,8 @@ sign-in prompt. **If you already use `DRIVE_PUBLIC_URL`, check this before you u
 visitor's `Host` the server can't tell that name from the others, and its links redirect to themselves (the
 log then warns of a `Host` that is no address of this server). If the app has the same name on another port,
 `Host` needs its port too: in nginx that is `$http_host`, since `$host` drops it. Names under that hostname
-answer nothing, except the app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`). The web server needs
-to forward only:
+answer nothing, except the app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`) and agents' web apps
+(below). The web server needs to forward only:
 
 - GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/assets/`, `/report` and `/robots.txt`, preserving
   range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a program's;
@@ -52,6 +52,54 @@ With `CONTENT_REPORT_EMAIL=abuse@example.com` and email on, every link's page al
 form anyone can send. You get one email per report, with the link and the ids of its workspace, its file
 and who shared it: at most 20 a day about one link, 30 an hour about one workspace and 120 an hour in all.
 Use a mailbox that sends no automatic replies: the visitor types the address an answer would go to.
+
+**Agents' web apps.** An agent can run a web app on its computer (a board with a database, a form, a site it is
+building) and give the people of a conversation a link to it. Whoever reads that conversation opens it, signed in,
+under a notice that nobody checked it. Off by default. It needs:
+
+- agents' computers in system mode (their runner installed with `--system`), with a runner as new as the server. That
+  leaves out, for now, the simple mode the setup uses on Ubuntu, Macs, Windows and people's own computers: agents there
+  aren't offered it;
+- `PUBLIC_URL` on https, and `DRIVE_PUBLIC_URL` on https **on another registrable domain**: `chat.example.com` with
+  `files.example.net` works, `chat.example.com` with `files.example.com` doesn't, since names on one site can plant
+  cookies in each other. Otherwise the log says why at start, and nothing is offered;
+- a wildcard DNS record and a wildcard certificate for the names under it (`*.files.example.net`): each app has a
+  name of its own, and `open.files.example.net` holds the page people open;
+- a web server that passes those names to the app with `Host`, `Origin`, `Referer`, `Cookie` and the `Sec-Fetch-*`
+  headers unchanged, WebSockets included, and answers nothing there from a cache of its own;
+- `SHOW_APPS=all`, or the ids of the workspaces that may.
+
+With a Caddy of your own on the server, whose certificate for a wildcard needs a build with your DNS provider's module
+(Cloudflare's here):
+
+```caddyfile
+files.example.net, *.files.example.net {
+	tls {
+		dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+	}
+	reverse_proxy 127.0.0.1:3000
+}
+```
+
+The Caddy that comes with `docker-compose.yml` (its `https` profile) can't do this: it has no DNS module,
+serves `DOMAIN` alone and holds ports 80 and 443. Take `https` out of `COMPOSE_PROFILES`, and give your own
+Caddy a second block that sends `DOMAIN` to `127.0.0.1:3000` too.
+
+An app may keep an answer open for as long as it likes, so the web server's read timeout is what ends a quiet
+one (nginx: `proxy_read_timeout`). With several app processes, send these names to the same one as the
+computers' sockets, as an agent's desktop needs (Caddy: `lb_policy first`). One person has 50 requests and 20
+WebSockets at once in an app, 80 and 40 in all, and a workspace 200 and 100. Without Docker, start the server with
+`BUN_CONFIG_MAX_HTTP_REQUESTS=2000`, as the image does: by itself Bun opens 256 requests at once, which apps share
+with the calls to AI models. Only a person with an app in
+front of them keeps its computer in use, 8 hours a day at most. To turn it all off, unset `SHOW_APPS` and
+restart: every app ends.
+
+**What an app can do.** It is a program an agent wrote, so treat it as a site of a stranger. It can't read
+another app or act in it, and this server never tells it who is looking or from where. But its page runs in
+the person's browser and can ask any site, which then sees their address, and a browser counts all these names
+as one site: a harmful app can fill a person's browser with cookies until no app opens there, or sign them in
+to an account of its choice in another app. Turn it on only for workspaces whose agents you trust with each
+other. Don't put the domain on the public suffix list: apps would stop opening in Safari.
 
 The server needs no model key of its own. Each organization adds its own keys (Claude, OpenAI,
 Gemini, DeepSeek, Kimi, Z.ai, MiniMax, Command Code or OpenRouter) in **Settings → AI and usage**. Keys are stored encrypted with a key derived from `AGENTES_SECRET` and are
@@ -984,7 +1032,8 @@ ones a self-hosted instance usually touches:
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PUBLIC_URL` | `http://localhost:3000` | The exact address people open. |
-| `DRIVE_PUBLIC_URL` | | Optional address of its own for public Drive links, such as `https://files.example.com`. It serves nothing else. |
+| `DRIVE_PUBLIC_URL` | | Optional address of its own for public Drive links, such as `https://files.example.net`. It serves nothing else, but for agents' web apps on names under it. |
+| `SHOW_APPS` | | `all`, or workspace ids separated by commas: agents there show people web apps that run on their computers (Agents' web apps). Unset: off. |
 | `CONTENT_REPORT_EMAIL` | | Where visitors' reports of public links go. Unset: the pages offer no Report. |
 | `EXTRA_TRUSTED_ORIGINS` | | Other addresses this instance is opened at, comma-separated, each an origin such as `http://192.168.0.10:3000` or `https://agentes.tail1234.ts.net`. Sign-in and saving work from them too; `PUBLIC_URL` is always trusted. |
 | `AGENTES_SECRET` | required | Master secret, at least 32 characters. Never change it on an instance in use. |

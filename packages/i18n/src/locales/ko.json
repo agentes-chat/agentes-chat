@@ -16703,6 +16703,7 @@
       "run_skill_script": "스킬 스크립트 실행",
       "start_task": "컴퓨터에서 작업 시작",
       "keep_running": "컴퓨터에서 계속 실행",
+      "show_app": "컴퓨터의 앱 보여주기",
       "commit_co_author": "커밋의 에이전트 표기 켜기/끄기",
       "web_search": "웹 검색",
       "web_fetch": "웹 페이지 읽기",
@@ -18296,7 +18297,8 @@
       "undoSkillsAdmins": "스킬 변경은 에이전트를 편집할 수 있는 사람만 되돌리거나 다시 할 수 있어요.",
       "ownerBoth": "소유자는 사람이나 역할 중 하나만 될 수 있어요. 하나를 선택하세요.",
       "ownerRoleUnknown": "이 워크스페이스에 그 역할이 더 이상 없어요. 다른 소유자를 선택하세요.",
-      "archiveSuccessor": "이 일을 넘길 수 있는 팀 에이전트를 골라 주세요."
+      "archiveSuccessor": "이 일을 넘길 수 있는 팀 에이전트를 골라 주세요.",
+      "appEnded": "서버 관리자가 이 에이전트의 앱을 종료했습니다. 다시 허용될 때까지 복제할 수 없습니다."
     },
     "account": {
       "notRestorable": "이 계정은 더 이상 복원할 수 없어요.",
@@ -19936,6 +19938,11 @@
       "agentsResumed": "모든 에이전트와 루틴을 재개했어요",
       "publicLinkEnded": "파일의 공개 링크가 중단되었어요",
       "publicLinkRestored": "파일에 다시 공개 링크를 만들 수 있어요",
+      "appEnded": "에이전트의 앱이 중단되었어요",
+      "appRestored": "에이전트의 앱이 다시 허용되었어요",
+      "appShown": "사람들에게 앱을 보여줬어요",
+      "appStopped": "에이전트의 앱을 중지했어요",
+      "appClosed": "에이전트의 앱을 닫았어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",
       "approval": {
@@ -24441,6 +24448,17 @@
     "groupAgents": "에이전트",
     "addRow": "추가",
     "saved": "접근 권한을 저장했어요."
+  },
+  "shownApp": {
+    "tab": "앱",
+    "tabNamed": "앱: {{title}}",
+    "opening": "여는 중…",
+    "passwords": "여기에 비밀번호를 입력하지 마세요.",
+    "failed": "이 앱이 시작되지 않았어요. 대화에서 에이전트에게 확인해 달라고 하세요.",
+    "unavailable": "이 앱이 실행되는 컴퓨터를 지금은 사용할 수 없어요.",
+    "closed": "이 앱은 닫혔어요.",
+    "ended": "이 앱을 열 수 없어요. 중지되었거나, 내가 그 대화에 없어요.",
+    "tooOld": "이 브라우저에서는 이 앱을 표시할 수 없어요. 업데이트하거나 다른 브라우저를 사용하세요."
   },
   "linkErrors": {
     "signIn": {

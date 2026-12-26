@@ -118,6 +118,7 @@ import {
   setRestrictionNotices,
   setServerLending,
   setServerStartedAt,
+  setShownApps,
   setSurfaces,
   setWakeAtRunStart,
   setWorkspaceComputers,
@@ -145,7 +146,7 @@ import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
 import { trustPeer } from "./http/client-ip";
-import { isContentHost } from "./http/content-host";
+import { appsHost, isContentHost } from "./http/content-host";
 import { checkHumanCheckAtBoot, createHumanCheck } from "./http/human-check";
 import { loopbackCookies, withLoopbackCookies } from "./http/loopback-cookies";
 import { nativeHostGuard } from "./http/native-hosts";
@@ -157,6 +158,7 @@ import { watchProcessHealth } from "./process-health";
 import { apnsKeyGaps, directPushSenders, phonePushMode, relayServeSender } from "./push-senders";
 import { createLiveSockets } from "./realtime/live";
 import { createMachineSockets } from "./realtime/machines";
+import { createAppNames, IDLE_SECONDS } from "./realtime/shown-apps";
 import { createStreamSockets } from "./realtime/streams";
 import { createRealtime, type SocketData } from "./realtime/ws";
 import { takeRouteTimes } from "./route-times";
@@ -557,8 +559,16 @@ async function boot(
   if (missing.length > 0) {
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
+  const registered = config.DRIVE_PUBLIC_URL ? (await listHosts(database.db)).map((h) => h.host) : [];
+  // Never cleared by a shutdown: work goes on until it exits, and apps that look switched off end for good.
+  setShownApps(null);
+  if (config.SHOW_APPS?.length) {
+    const at = appsHost(config, registered);
+    if ("host" in at) setShownApps({ host: at.host, orgs: config.SHOW_APPS });
+    else log.warn("SHOW_APPS is on, but agents can't show apps here", { because: at.why });
+  }
   if (config.DRIVE_PUBLIC_URL)
-    for (const { host } of await listHosts(database.db))
+    for (const host of registered)
       if (isContentHost(config, new Request(`https://${host}/`)))
         log.warn("this registered host no longer opens: it is under DRIVE_PUBLIC_URL's address", { host });
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
@@ -902,6 +912,16 @@ async function boot(
     artifacts: engine.artifacts,
     log,
   });
+  // Agents' apps (ADR 0345): the computers' sockets are in this process, and an app is reached through them alone.
+  const appNames = createAppNames({
+    db: database.db,
+    config,
+    adapters,
+    road: engine.appRoad,
+    apps: engine.shownApps,
+    log,
+    overloaded,
+  });
   const realtime = createRealtime({
     db: database.db,
     auth,
@@ -913,6 +933,7 @@ async function boot(
     overloaded,
     streams: createStreamSockets({ db: database.db, auth, config, broker: engine.streams }),
     live: liveSockets,
+    appNames,
     onTyping: engine.warmWhileTyping,
     onIntent: engine.noteWakeIntent,
   });
@@ -942,7 +963,7 @@ async function boot(
         port: config.PORT,
         // Bun's default (10 s) cuts a request still waiting on its answer: opening a site in an agent's
         // browser waits for the page, and a closed browser starts first (up to 90 s on the computer).
-        idleTimeout: 120,
+        idleTimeout: IDLE_SECONDS,
         // The largest file plus framing. Each route still applies its own narrower limit.
         maxRequestBodySize: DRIVE_FILE_BYTES + 1024 * 1024,
         fetch: (req, srv) => {
@@ -1052,6 +1073,9 @@ async function boot(
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();
     engine.streams.stop();
+    appNames.stop();
+    engine.shownApps.stop();
+    engine.appRoad.stop();
     // People's live files open again on the next instance; what their apps sent that isn't stored yet goes again from
     // their state vectors there. The documents stay here for the agents' tools in the runs still finishing.
     liveSockets.stop();

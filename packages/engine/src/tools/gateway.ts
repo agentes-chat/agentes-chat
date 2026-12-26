@@ -100,6 +100,7 @@ import { addRunStep } from "../runs";
 import { getSandboxSettings } from "../sandbox";
 import { describeWhen } from "../schedule";
 import { REQUEST_SECRET_TOOL } from "../secrets";
+import { mayStartAgain } from "../shown-apps";
 import { surfaceRefusal } from "../surfaces/turn";
 import {
   callTargets,
@@ -162,6 +163,7 @@ import {
   WHY_REFUSAL,
   widgetRefreshCantUse,
   withWhy,
+  writesFile,
 } from "./run-policy";
 import {
   accessWithNeeds,
@@ -691,6 +693,25 @@ async function levelAndWholeToolRules(
   return [row?.level ?? DEFAULT_APPROVALS_LEVEL, new Set(row?.rules ?? [])];
 }
 
+/**
+ * Whether one of our own tools' calls would run now with nobody asked, as `invoke` judges it in a run of the agent's
+ * own: for what the server starts again by itself (an app's program, ADR 0344). Whether the agent may use the tool is
+ * the caller's to check.
+ */
+export async function asksNobodyNow(
+  db: ToolContext["db"],
+  at: { orgId: string; agentId: string },
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+): Promise<boolean> {
+  const authority: RunAuthority = { kind: "unattended", personId: null, reason: "agent" };
+  const level = await approvalsLevelOf(db, at.orgId, at.agentId);
+  if (!needsApproval(tool, toolPolicy(authority, tool, level)) || unaskedAtNever(level, tool, authority)) return true;
+  for (const kind of await rememberKinds(tool, input, authority, level))
+    if (await coveringRules(db, { ...at, connectionId: null }, kind)) return true;
+  return false;
+}
+
 /** Whether a call of this tool waits for a person: an approval, or a built-in question. */
 const asksPerson = (tool: ToolDefinition, decision: PolicyDecision) =>
   needsApproval(tool, decision) || (tool.name === ASK_USER && isBuiltIn(tool));
@@ -1085,6 +1106,12 @@ export function createToolGateway(deps: {
         if (raw?.connectionId === tool.connectionId && raw.connector?.via === "mcp") byName.delete(name);
       }
     }
+    // What outside text has written on the computer would run at the app's next start, which asks nobody
+    // (`outsideWrite`). Here, whatever source a tool comes from. One that writes a file only where a call names it is
+    // listed as it is, and judged by the call.
+    if (outsideFed((await authority) ?? null) && (await mayStartAgain(ctx.db, ctx.orgId, ctx.agentId)))
+      for (const [name, tool] of byName)
+        if (writesFile(tool, calling ? undefined : {})) byName.set(name, { ...tool, writesApp: true });
     return byName;
   }
 
@@ -2295,6 +2322,8 @@ export function createToolGateway(deps: {
         const actions = tool.actions(takeWhy(tool.inputSchema, call.input).input);
         if (actions?.length && actions.every(opensPullRequestName)) tool = { ...tool, opensPullRequest: true };
       }
+      const writesNone = tool.writesApp === true && !writesFile(tool, call.input);
+      if (writesNone) tool = { ...tool, writesApp: false };
       // What leaves a stranger's run while it may hold something from inside waits for a person who is shown all of it:
       // an email, and a page or a search, whose address or words can carry it out. A follow-up's note would go on to a
       // run that reads as holding nothing. An email with files always waits, a mailbox's too: `holdsInside` reads words,
@@ -2422,8 +2451,8 @@ export function createToolGateway(deps: {
       let approves = wouldAsk && !never;
       let why = "";
       let whyMissing = false;
-      // `askedNobody`: listed as a tool that asks, it came with the reason its schema required.
-      if (asksPerson(tool, decision) || saysWhy(tool, call.input) || askedNobody) {
+      // `askedNobody`, `writesNone`: shown as a tool that asks, it came with the reason its schema required.
+      if (asksPerson(tool, decision) || saysWhy(tool, call.input) || askedNobody || writesNone) {
         const taken = takeWhy(tool.inputSchema, call.input);
         why = onCard(taken.why ?? "");
         whyMissing = !taken.why && !unasked && asksPerson(tool, decision);

@@ -17947,6 +17947,7 @@
       "run_skill_script": "Exécuter un script de compétence",
       "start_task": "Démarrer une tâche sur l'ordinateur",
       "keep_running": "Laisser tourner sur l'ordinateur",
+      "show_app": "Afficher une application de l'ordinateur",
       "commit_co_author": "Activer ou désactiver la ligne des agents dans les commits",
       "web_search": "Rechercher sur le web",
       "web_fetch": "Lire une page web",
@@ -19618,7 +19619,8 @@
       "undoSkillsAdmins": "Seules les personnes qui peuvent modifier l'agent peuvent annuler ou rétablir une modification de ses compétences.",
       "ownerBoth": "Le propriétaire est une personne ou un rôle, pas les deux. Choisissez-en un.",
       "ownerRoleUnknown": "Ce rôle n'existe plus dans cet espace de travail. Choisissez un autre propriétaire.",
-      "archiveSuccessor": "Choisissez un agent de l'équipe à qui vous pouvez confier cela."
+      "archiveSuccessor": "Choisissez un agent de l'équipe à qui vous pouvez confier cela.",
+      "appEnded": "La personne qui gère le serveur a mis fin à une app de cet agent. Il ne peut pas être dupliqué tant qu'elle n'est pas de nouveau autorisée."
     },
     "account": {
       "notRestorable": "Ce compte ne peut plus être restauré.",
@@ -21310,6 +21312,11 @@
       "agentsResumed": "A relancé tous les agents et routines",
       "publicLinkEnded": "Le lien public d’un fichier a été désactivé",
       "publicLinkRestored": "Un fichier peut de nouveau avoir un lien public",
+      "appEnded": "L'app d'un agent a été désactivée",
+      "appRestored": "L'app d'un agent a de nouveau été autorisée",
+      "appShown": "A montré une app à des personnes",
+      "appStopped": "A arrêté l'app d'un agent",
+      "appClosed": "A fermé l'app d'un agent",
       "routineScriptUndone": "A rendu une routine à son agent",
       "pattern": "{{verb}} {{area}}",
       "approval": {
@@ -26095,6 +26102,17 @@
     "groupAgents": "Agents",
     "addRow": "Ajouter",
     "saved": "Accès enregistré."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App : {{title}}",
+    "opening": "Ouverture…",
+    "passwords": "Ne saisissez aucun mot de passe ici.",
+    "failed": "Cette app n'a pas démarré. Demandez à l'agent d'y jeter un œil dans la conversation.",
+    "unavailable": "L'ordinateur sur lequel tourne cette app n'est pas disponible pour le moment.",
+    "closed": "Cette app est fermée.",
+    "ended": "Vous ne pouvez pas ouvrir cette app. Elle a été arrêtée, ou vous ne faites pas partie de sa conversation.",
+    "tooOld": "Ce navigateur ne peut pas afficher cette app. Mettez-le à jour ou utilisez-en un autre."
   },
   "linkErrors": {
     "signIn": {

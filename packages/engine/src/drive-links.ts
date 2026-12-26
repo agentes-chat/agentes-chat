@@ -24,6 +24,7 @@ import { isReadFile } from "./live/read-file";
 import { docOf } from "./live/store";
 import { officeFormatOf } from "./office";
 import { OFFICE_LIMITS } from "./office/limits";
+import type { ShownApp } from "./shown-apps";
 import { cloudNotice } from "./standing";
 
 const { artifacts, artifactVersions, drivePublicLinks: links, drivePublicItems: items, liveDocs } = schema;
@@ -465,7 +466,7 @@ export async function reportedDriveLink(db: Database, code: string) {
 }
 
 /**
- * A visitor's report of a public link, as one email to whoever runs the server. The ids are the server's own and the
+ * A visitor's report of a public link or of an agent's app, as one email to whoever runs the server. The ids are the server's own and the
  * reporter never sees them. What they typed is inert in the email: an address in it is no link and matches nothing.
  * The job is no workspace's (`orgId` null), so nothing done to the reported one holds it back.
  */
@@ -474,31 +475,39 @@ export async function queueDriveReport(
   input: {
     to: string;
     url: string;
-    link: Awaited<ReturnType<typeof reportedDriveLink>>;
+    reported:
+      | { file: Awaited<ReturnType<typeof reportedDriveLink>> }
+      | { app: Pick<ShownApp, "id" | "orgId" | "agentId"> };
     reason: DriveReportReason;
     details?: string;
     email?: string;
     version: string;
   },
 ) {
-  const { link } = input;
+  const facts: [string, string][] =
+    "app" in input.reported
+      ? [
+          ["Workspace", input.reported.app.orgId],
+          ["Agent", input.reported.app.agentId],
+          ["App id", input.reported.app.id],
+        ]
+      : [
+          ["Workspace", input.reported.file.orgId],
+          ["File", input.reported.file.artifactId],
+          ["Shared by", input.reported.file.createdBy],
+          ["Link id", input.reported.file.id],
+        ];
   const details = inertText(input.details ?? "", DRIVE_REPORT_DETAILS_MAX);
   await queueFeedback(db, {
     orgId: null,
     key: `drive-link:${crypto.randomUUID()}`,
     feedback: {
       to: input.to,
-      subject: "Report of a public link",
+      subject: "app" in input.reported ? "Report of an agent's app" : "Report of a public link",
       name: "A visitor",
       email: input.email ?? "",
       text: [DRIVE_REPORT_REASONS[input.reason], details].filter(Boolean).join("\n\n"),
-      facts: [
-        ["Link", input.url],
-        ["Workspace", link.orgId],
-        ["File", link.artifactId],
-        ["Shared by", link.createdBy],
-        ["Link id", link.id],
-      ],
+      facts: [["Link", input.url], ...facts],
       version: input.version,
     },
   });

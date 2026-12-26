@@ -18225,6 +18225,7 @@ export const ptBR = {
       run_skill_script: "Rodar script da skill",
       start_task: "Iniciar tarefa no computador",
       keep_running: "Manter rodando no computador",
+      show_app: "Mostrar um app do computador",
       commit_co_author: "Ligar ou desligar a linha dos agentes nos commits",
       web_search: "Buscar na web",
       web_fetch: "Ler página da web",
@@ -19910,6 +19911,8 @@ export const ptBR = {
       /** `agent.owner_role_unknown`: the role picked as owner is gone. */
       ownerRoleUnknown: "Esse cargo não existe mais neste workspace. Escolha outro responsável.",
       archiveSuccessor: "Escolha um agente do time para quem você pode passar isso.",
+      appEnded:
+        "Quem administra o servidor encerrou um app deste agente. Não dá para duplicá-lo até que o app seja liberado de novo.",
     },
     account: {
       notRestorable: "Esta conta não pode mais ser restaurada.",
@@ -21653,6 +21656,11 @@ export const ptBR = {
       agentsResumed: "Retomou todos os agentes e rotinas",
       publicLinkEnded: "O link público de um arquivo foi encerrado",
       publicLinkRestored: "Um arquivo pode ter link público de novo",
+      appEnded: "O app de um agente foi encerrado",
+      appRestored: "O app de um agente foi liberado de novo",
+      appShown: "Mostrou um app às pessoas",
+      appStopped: "Parou o app de um agente",
+      appClosed: "Fechou o app de um agente",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
       approval: {
@@ -26735,6 +26743,17 @@ export const ptBR = {
     /** No celular, ao lado de uma linha enquanto todos editam: um toque a adiciona (e limita). */
     addRow: "Adicionar",
     saved: "Acesso salvo.",
+  },
+  shownApp: {
+    tab: "App",
+    tabNamed: "App: {{title}}",
+    opening: "Abrindo…",
+    passwords: "Não digite senhas aqui.",
+    failed: "Este app não iniciou. Peça ao agente na conversa para dar uma olhada.",
+    unavailable: "O computador em que este app roda não está disponível agora.",
+    closed: "Este app está fechado.",
+    ended: "Você não pode abrir este app. Ele foi parado, ou você não está na conversa dele.",
+    tooOld: "Este navegador não consegue mostrar este app. Atualize-o ou use outro.",
   },
   /**
    * Um link aberto no navegador que o servidor recusa (ADR 0157): o título e o texto de cada causa, o botão que leva

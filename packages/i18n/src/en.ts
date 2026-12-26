@@ -18724,6 +18724,7 @@ export const en = {
       run_skill_script: "Run skill script",
       start_task: "Start task on the computer",
       keep_running: "Keep running on the computer",
+      show_app: "Show an app from the computer",
       commit_co_author: "Turn the agents' line on commits on or off",
       web_search: "Search the web",
       web_fetch: "Read web page",
@@ -20491,6 +20492,8 @@ export const en = {
       /** `agent.owner_role_unknown`: the role picked as owner is gone. */
       ownerRoleUnknown: "That role no longer exists in this workspace. Pick another owner.",
       archiveSuccessor: "Choose an agent of the team you can hand this to.",
+      /** `agent.app_ended`: duplicating an agent whose app the operator ended. */
+      appEnded: "Whoever runs the server ended an app of this agent. It can't be duplicated until they allow it again.",
     },
     account: {
       notRestorable: "This account can't be restored anymore.",
@@ -22397,9 +22400,15 @@ export const en = {
       accentChanged: "Changed the workspace's accent color",
       agentsPaused: "Paused all agents and routines",
       agentsResumed: "Resumed all agents and routines",
-      /** Whoever runs the server ended one file's public link, or undid that. Nobody's name comes before it. */
+      /** Whoever runs the server ended one file's public link or one agent's app, or undid that. Nobody's name comes before it. */
       publicLinkEnded: "A file's public link was ended",
       publicLinkRestored: "A file can have a public link again",
+      appEnded: "An agent's app was ended",
+      appRestored: "An agent's app was allowed again",
+      /** An agent showed people an app; a person or its agent stopped one; one ended for any other reason. */
+      appShown: "Showed people an app",
+      appStopped: "Stopped an agent's app",
+      appClosed: "Closed an agent's app",
       /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
       routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",
@@ -27613,6 +27622,21 @@ export const en = {
     /** On the phone, beside a row while everyone edits: a tap adds them (and limits it). */
     addRow: "Add",
     saved: "Access saved.",
+  },
+  /** The page that holds an agent's app, opened from a link in a chat: what stands in the app's place until it shows. */
+  shownApp: {
+    /** The browser tab's title, then with the app's own. The fixed word stays first, so no app's title passes for ours. */
+    tab: "App",
+    tabNamed: "App: {{title}}",
+    /** Any wait. */
+    opening: "Opening…",
+    /** Always at the top, after `publicLink.notice`. */
+    passwords: "Don't type passwords here.",
+    failed: "This app didn't start. Ask the agent in the conversation to look at it.",
+    unavailable: "The computer this app runs on isn't available right now.",
+    closed: "This app is closed.",
+    ended: "You can't open this app. It was stopped, or you aren't in its conversation.",
+    tooOld: "This browser can't show this app. Update it or use another one.",
   },
   /**
    * A link a person opens in a browser that the server refuses (ADR 0157): each cause's title and words, the button

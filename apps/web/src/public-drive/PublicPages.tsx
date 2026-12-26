@@ -21,6 +21,15 @@ export function PublicHome({ server }: { server: PublicServer }) {
   );
 }
 
+/**
+ * What the form's own address names, or "": a link by its code, an agent's app by its name, which is longer. Either comes
+ * after a "#", which no server or log in between sees.
+ */
+export function reportedAddress({ hash, origin, host }: Pick<Location, "hash" | "origin" | "host">): string {
+  if (/^#[a-z0-9]{26}$/.test(hash)) return `https://open.${host}/${hash.slice(1)}`;
+  return /^#[A-Za-z0-9_-]{22}$/.test(hash) ? `${origin}/s/${hash.slice(1)}` : "";
+}
+
 /** The server's own choices (`DRIVE_REPORT_REASONS`). */
 const REASONS = ["deceptive", "malware", "illegal", "other"] as const;
 type Reason = (typeof REASONS)[number];

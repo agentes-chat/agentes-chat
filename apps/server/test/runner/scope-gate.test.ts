@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { type ChildProcess, spawn } from "node:child_process";
 import type { EventEmitter } from "node:events";
-import { writeFileSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { Writable } from "node:stream";
 import { spawnGated } from "../../runner/scope-gate";
@@ -135,4 +135,43 @@ test("a program that can't run fails as it would have, and isn't held", async ()
   expect((gated.error as NodeJS.ErrnoException).code).toBe((plain.error as NodeJS.ErrnoException).code);
   expect(gated.error?.message).toBe(plain.error?.message);
   expect(asked).toBe(false);
+});
+
+test.if(posix)("whoever holds an app ends before it was moved: the app never runs, an agent's CLI does", async () => {
+  const dir = tempDir("gate-");
+  dirs.push(dir);
+  const holder = path.join(dir, "holder.ts");
+  writeFileSync(
+    holder,
+    `import { spawnGated } from ${JSON.stringify(path.resolve(import.meta.dir, "../../runner/scope-gate"))};
+const [kind, ran] = process.argv.slice(2);
+spawnGated(kind, "/bin/sh", ["-c", 'echo ran > "$0"', ran], { stdio: "ignore", detached: true }, async (pid) => {
+  console.log(pid);
+  await new Promise(() => {});
+}, 60_000);
+`,
+  );
+  const gone = (pid: number) => {
+    try {
+      process.kill(pid, 0);
+      return false;
+    } catch {
+      return true;
+    }
+  };
+  for (const [kind, runs] of [
+    ["app", false],
+    ["cli", true],
+  ] as const) {
+    const ran = path.join(dir, kind);
+    const proc = Bun.spawn([process.execPath, holder, kind, ran], { stdout: "pipe" });
+    const { value } = await proc.stdout.getReader().read();
+    const pid = Number(new TextDecoder().decode(value));
+    expect(pid).toBeGreaterThan(1);
+    expect(gone(pid)).toBe(false);
+    proc.kill("SIGKILL");
+    await proc.exited;
+    await waitFor(() => gone(pid));
+    expect(existsSync(ran)).toBe(runs);
+  }
 });

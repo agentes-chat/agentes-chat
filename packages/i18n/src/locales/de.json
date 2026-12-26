@@ -17358,6 +17358,7 @@
       "run_skill_script": "Skill-Skript ausführen",
       "start_task": "Aufgabe auf dem Computer starten",
       "keep_running": "Auf dem Computer weiterlaufen lassen",
+      "show_app": "App vom Computer zeigen",
       "commit_co_author": "Agenten-Zeile in Commits ein- oder ausschalten",
       "web_search": "Web durchsuchen",
       "web_fetch": "Webseite lesen",
@@ -18991,7 +18992,8 @@
       "undoSkillsAdmins": "Nur wer den Agenten bearbeiten darf, kann eine Änderung an seinen Skills rückgängig machen oder wiederholen.",
       "ownerBoth": "Inhaber ist eine Person oder eine Rolle, nicht beides. Wähle eins aus.",
       "ownerRoleUnknown": "Diese Rolle gibt es in diesem Workspace nicht mehr. Wähle einen anderen Inhaber.",
-      "archiveSuccessor": "Wähle einen Agenten aus dem Team, dem du das übergeben kannst."
+      "archiveSuccessor": "Wähle einen Agenten aus dem Team, dem du das übergeben kannst.",
+      "appEnded": "Wer den Server betreibt, hat eine App dieses Agenten beendet. Er kann erst dupliziert werden, wenn sie wieder zugelassen ist."
     },
     "account": {
       "notRestorable": "Dieses Konto kann nicht mehr wiederhergestellt werden.",
@@ -20658,6 +20660,11 @@
       "agentsResumed": "Hat alle Agenten und Routinen fortgesetzt",
       "publicLinkEnded": "Der öffentliche Link einer Datei wurde beendet",
       "publicLinkRestored": "Eine Datei kann wieder einen öffentlichen Link haben",
+      "appEnded": "Die App eines Agenten wurde beendet",
+      "appRestored": "Die App eines Agenten wurde wieder zugelassen",
+      "appShown": "Hat Leuten eine App gezeigt",
+      "appStopped": "Hat die App eines Agenten gestoppt",
+      "appClosed": "Hat die App eines Agenten geschlossen",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -25245,6 +25252,17 @@
     "groupAgents": "Agenten",
     "addRow": "Hinzufügen",
     "saved": "Zugriff gespeichert."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Wird geöffnet…",
+    "passwords": "Gib hier keine Passwörter ein.",
+    "failed": "Diese App ist nicht gestartet. Bitte den Agenten in der Unterhaltung, danach zu sehen.",
+    "unavailable": "Der Computer, auf dem diese App läuft, ist gerade nicht verfügbar.",
+    "closed": "Diese App ist geschlossen.",
+    "ended": "Du kannst diese App nicht öffnen. Sie wurde gestoppt, oder du bist nicht in ihrer Unterhaltung.",
+    "tooOld": "Dieser Browser kann die App nicht anzeigen. Aktualisiere ihn oder nimm einen anderen."
   },
   "linkErrors": {
     "signIn": {

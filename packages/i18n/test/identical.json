@@ -1,6 +1,8 @@
 {
   "app": {
     "pt-BR": [
+      "shownApp.tab",
+      "shownApp.tabNamed",
       "channel.original",
       "connectors.store.apps",
       "call.page.chat",
@@ -398,6 +400,8 @@
       "publicLink.reportLink"
     ],
     "es": [
+      "shownApp.tab",
+      "shownApp.tabNamed",
       "channel.original",
       "meetingInvite.answer.no",
       "approval.planAsk.no",
@@ -733,6 +737,7 @@
       "agentEmail.folder.spam"
     ],
     "fr": [
+      "shownApp.tab",
       "channel.original",
       "call.voice.noise.standard",
       "connectors.store.suggestions",
@@ -1333,6 +1338,8 @@
       "agentEmail.domain.records.type"
     ],
     "de": [
+      "shownApp.tab",
+      "shownApp.tabNamed",
       "connectors.store.apps",
       "call.page.chat",
       "call.page.agent",
@@ -1914,6 +1921,8 @@
       "publicLink.reportDetails"
     ],
     "it": [
+      "shownApp.tab",
+      "shownApp.tabNamed",
       "meetingInvite.answer.no",
       "call.voice.noise.standard",
       "approval.planAsk.no",
@@ -2373,6 +2382,8 @@
       "publicLink.reportLink"
     ],
     "nl": [
+      "shownApp.tab",
+      "shownApp.tabNamed",
       "call.voice.camera",
       "call.camera.device",
       "call.camera.numbered",

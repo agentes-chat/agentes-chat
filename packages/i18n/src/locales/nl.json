@@ -17421,6 +17421,7 @@
       "run_skill_script": "Skillscript uitvoeren",
       "start_task": "Taak op de computer starten",
       "keep_running": "Op de computer laten draaien",
+      "show_app": "Een app van de computer tonen",
       "commit_co_author": "Regel van de agents bij commits aan- of uitzetten",
       "web_search": "Op het web zoeken",
       "web_fetch": "Webpagina lezen",
@@ -19054,7 +19055,8 @@
       "undoSkillsAdmins": "Alleen wie de agent mag bewerken, kan een wijziging in de skills ongedaan maken of opnieuw doen.",
       "ownerBoth": "De eigenaar is een persoon of een rol, niet allebei. Kies er één.",
       "ownerRoleUnknown": "Die rol bestaat niet meer in deze werkruimte. Kies een andere eigenaar.",
-      "archiveSuccessor": "Kies een agent uit het team aan wie je dit kunt overdragen."
+      "archiveSuccessor": "Kies een agent uit het team aan wie je dit kunt overdragen.",
+      "appEnded": "Wie de server beheert, heeft een app van deze agent beëindigd. De agent kan pas worden gedupliceerd als die app weer is toegestaan."
     },
     "account": {
       "notRestorable": "Dit account kan niet meer hersteld worden.",
@@ -20721,6 +20723,11 @@
       "agentsResumed": "Heeft alle agents en routines hervat",
       "publicLinkEnded": "De openbare link van een bestand is beëindigd",
       "publicLinkRestored": "Een bestand kan weer een openbare link krijgen",
+      "appEnded": "De app van een agent is beëindigd",
+      "appRestored": "De app van een agent is weer toegestaan",
+      "appShown": "Heeft mensen een app laten zien",
+      "appStopped": "Heeft de app van een agent gestopt",
+      "appClosed": "Heeft de app van een agent gesloten",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -25423,6 +25430,17 @@
     "groupAgents": "Agents",
     "addRow": "Toevoegen",
     "saved": "Toegang opgeslagen."
+  },
+  "shownApp": {
+    "tab": "App",
+    "tabNamed": "App: {{title}}",
+    "opening": "Openen…",
+    "passwords": "Typ hier geen wachtwoorden.",
+    "failed": "Deze app is niet gestart. Vraag de agent in het gesprek om ernaar te kijken.",
+    "unavailable": "De computer waarop deze app draait is nu niet beschikbaar.",
+    "closed": "Deze app is gesloten.",
+    "ended": "Je kunt deze app niet openen. Hij is gestopt, of je zit niet in het gesprek ervan.",
+    "tooOld": "Deze browser kan deze app niet tonen. Werk hem bij of gebruik een andere."
   },
   "linkErrors": {
     "signIn": {

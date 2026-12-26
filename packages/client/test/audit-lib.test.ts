@@ -5,6 +5,7 @@ import {
   auditDetailEntries,
   auditHint,
   auditOutcome,
+  auditPhrase,
   auditQueryOf,
   auditReason,
   auditReasonLabel,
@@ -77,7 +78,7 @@ describe("Auditoria in words (web and phone)", () => {
     expect(auditReason(t, row({ details: { reason: "unpaid" } }))).toBe("unpaid");
   });
 
-  test("a public link the operator ended, or let back, has a sentence of its own and its reason as written", () => {
+  test("a public link or an app the operator ended, or let back, has a sentence of its own and its reason as written", () => {
     const system = { type: "system" as const, id: null, name: null };
     const link = (action: string) => row({ actor: system, action, details: { reason: "Terms 5: phishing" } });
     expect(auditSentence(t, link("drive.link_ended"), "en")).toEqual({
@@ -86,6 +87,21 @@ describe("Auditoria in words (web and phone)", () => {
     });
     expect(auditSentence(t, link("drive.link_restored"), "en").text).toBe("audit.change.publicLinkRestored");
     expect(auditReason(t, link("drive.link_ended"))).toBe("Terms 5: phishing");
+    expect(auditSentence(t, link("app.ended_by_operator"), "en")).toEqual({
+      name: null,
+      text: "audit.change.appEnded",
+    });
+    expect(auditSentence(t, link("app.restored"), "en").text).toBe("audit.change.appRestored");
+    expect(auditReason(t, link("app.ended_by_operator"))).toBe("Terms 5: phishing");
+  });
+
+  test("an app an agent shows is named as one, never as the workspace", () => {
+    for (const [action, key] of [
+      ["app.shown", "appShown"],
+      ["app.stopped", "appStopped"],
+      ["app.ended", "appClosed"],
+    ] as const)
+      expect(auditPhrase(t, row({ action, target: { type: "machine", id: "m1" } }))).toBe(`audit.change.${key}`);
   });
 
   test("the category an automatic review hold names is said in words; plain review and an unknown one as written", () => {

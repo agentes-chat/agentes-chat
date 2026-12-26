@@ -42306,6 +42306,9 @@
   "toolNames.label.keep_running": {
     "value": "Keep running on the computer"
   },
+  "toolNames.label.show_app": {
+    "value": "Show an app from the computer"
+  },
   "toolNames.label.commit_co_author": {
     "value": "Turn the agents' line on commits on or off"
   },
@@ -46271,6 +46274,9 @@
   },
   "errors.agent.archiveSuccessor": {
     "value": "Choose an agent of the team you can hand this to."
+  },
+  "errors.agent.appEnded": {
+    "value": "Whoever runs the server ended an app of this agent. It can't be duplicated until they allow it again."
   },
   "errors.account.notRestorable": {
     "value": "This account can't be restored anymore."
@@ -50437,6 +50443,21 @@
   },
   "audit.change.publicLinkRestored": {
     "value": "A file can have a public link again"
+  },
+  "audit.change.appEnded": {
+    "value": "An agent's app was ended"
+  },
+  "audit.change.appRestored": {
+    "value": "An agent's app was allowed again"
+  },
+  "audit.change.appShown": {
+    "value": "Showed people an app"
+  },
+  "audit.change.appStopped": {
+    "value": "Stopped an agent's app"
+  },
+  "audit.change.appClosed": {
+    "value": "Closed an agent's app"
   },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
@@ -61423,6 +61444,33 @@
   },
   "share.saved": {
     "value": "Access saved."
+  },
+  "shownApp.tab": {
+    "value": "App"
+  },
+  "shownApp.tabNamed": {
+    "value": "App: {{title}}"
+  },
+  "shownApp.opening": {
+    "value": "Opening…"
+  },
+  "shownApp.passwords": {
+    "value": "Don't type passwords here."
+  },
+  "shownApp.failed": {
+    "value": "This app didn't start. Ask the agent in the conversation to look at it."
+  },
+  "shownApp.unavailable": {
+    "value": "The computer this app runs on isn't available right now."
+  },
+  "shownApp.closed": {
+    "value": "This app is closed."
+  },
+  "shownApp.ended": {
+    "value": "You can't open this app. It was stopped, or you aren't in its conversation."
+  },
+  "shownApp.tooOld": {
+    "value": "This browser can't show this app. Update it or use another one."
   },
   "linkErrors.signIn.title": {
     "value": "Sign in to open this link"

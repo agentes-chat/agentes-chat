@@ -16776,6 +16776,7 @@
       "run_skill_script": "运行技能脚本",
       "start_task": "在电脑上启动任务",
       "keep_running": "在电脑上保持运行",
+      "show_app": "展示电脑上的应用",
       "commit_co_author": "开启或关闭提交中的智能体署名",
       "web_search": "搜索网页",
       "web_fetch": "读取网页",
@@ -18369,7 +18370,8 @@
       "undoSkillsAdmins": "只有能编辑该智能体的人能撤销或重做对其技能的更改。",
       "ownerBoth": "所有者只能是一个人或一个角色，不能两者都是。请选择其一。",
       "ownerRoleUnknown": "该角色已不在此工作区中。请选择其他所有者。",
-      "archiveSuccessor": "请选择一位你可以交接的团队智能体。"
+      "archiveSuccessor": "请选择一位你可以交接的团队智能体。",
+      "appEnded": "服务器管理者终止了此智能体的一个应用。在重新允许之前，无法为它创建副本。"
     },
     "account": {
       "notRestorable": "这个账号已无法恢复。",
@@ -20011,6 +20013,11 @@
       "agentsResumed": "恢复了所有智能体和例行工作",
       "publicLinkEnded": "某个文件的公开链接已被停用",
       "publicLinkRestored": "某个文件可以重新拥有公开链接",
+      "appEnded": "某个智能体的应用已被停用",
+      "appRestored": "某个智能体的应用已重新获准使用",
+      "appShown": "向成员展示了一个应用",
+      "appStopped": "停止了某个智能体的应用",
+      "appClosed": "关闭了某个智能体的应用",
       "routineScriptUndone": "把一个例行工作交回给了它的智能体",
       "pattern": "{{verb}}{{area}}",
       "approval": {
@@ -24631,6 +24638,17 @@
     "groupAgents": "智能体",
     "addRow": "添加",
     "saved": "访问设置已保存。"
+  },
+  "shownApp": {
+    "tab": "应用",
+    "tabNamed": "应用：{{title}}",
+    "opening": "正在打开…",
+    "passwords": "请勿在此输入密码。",
+    "failed": "此应用没有启动。请在对话中让智能体检查一下。",
+    "unavailable": "运行此应用的电脑现在不可用。",
+    "closed": "此应用已关闭。",
+    "ended": "你无法打开此应用。它已被停止，或者你不在它的对话里。",
+    "tooOld": "此浏览器无法显示此应用。请更新浏览器或换一个。"
   },
   "linkErrors": {
     "signIn": {
