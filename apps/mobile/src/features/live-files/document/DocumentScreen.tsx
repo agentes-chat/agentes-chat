@@ -45,6 +45,7 @@ import { SheetHostProvider } from "../../shared/SheetHost";
 import { liveClosed, liveRoute } from "../logic";
 import { FileChips } from "../shared/FileChips";
 import { TOOLS_H } from "../shared/GlassTools";
+import { KeepsKeys } from "../shared/KeepsKeys";
 import { LiveUnavailable, useLiveActions } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { useLiveDoc } from "../shared/useLiveDoc";
@@ -84,7 +85,9 @@ export function DocumentScreen({ id, focusId = null }: { id: string; focusId?: s
   return (
     <SheetHostProvider>
       <FocusLive>
-        <DocumentPage id={id} focusId={focusId} />
+        <KeepsKeys>
+          <DocumentPage id={id} focusId={focusId} />
+        </KeepsKeys>
       </FocusLive>
     </SheetHostProvider>
   );

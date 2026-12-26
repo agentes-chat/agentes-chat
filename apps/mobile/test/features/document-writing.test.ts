@@ -1,11 +1,18 @@
 import { describe, expect, test } from "bun:test";
 import type { PeerState } from "@agenteschat/live/awareness";
-import { type DocBlock, type DocRun, documentBody, readDocument, writeDocument } from "@agenteschat/live/document";
+import {
+  type DocBlock,
+  type DocRun,
+  documentBody,
+  readDocument,
+  replaceBlocks,
+  writeDocument,
+} from "@agenteschat/live/document";
 import * as Y from "yjs";
 import { placeOf } from "../../src/features/live-files/document/blocks";
 import { type Caret, wordsOf } from "../../src/features/live-files/document/edits";
 import { inForm } from "../../src/features/live-files/document/logic";
-import { applyDiff, plainOf, runsOf, textDiff } from "../../src/features/live-files/document/text";
+import { applyDiff, plainOf, runsOf } from "../../src/features/live-files/document/text";
 import { createWriting, type WritingTrouble } from "../../src/features/live-files/document/writing";
 
 /**
@@ -58,10 +65,9 @@ function open(...blocks: DocBlock[]) {
     const text = plainOf(words);
     const drawn = say(runsOf(words));
     if (field.id !== taken.id) field = { ...none, id: taken.id, text };
-    const others = textDiff(field.text, text);
     const end = drawn === field.drawn ? field.end : field.start;
-    field = { ...field, text, drawn, end, ...taken.place };
-    if (others) writing.shifted(taken.id, writing.through(others));
+    const given = taken.place || field.text !== text ? writing.here() : null;
+    field = { ...field, text, drawn, end, ...given };
   };
   writing.subscribe(draw);
   const id = (i: number) => readDocument(doc)[i]?.id ?? "";
@@ -85,7 +91,7 @@ function open(...blocks: DocBlock[]) {
     },
     choose: (start: number, end = start) => {
       field = { ...field, start, end };
-      writing.moved(field.id, { start, end });
+      writing.moved(field.id, { start, end }, field.text);
     },
     /** Types `words` over what is chosen, or presses Delete `less` times first. */
     types: (words: string, less = 0) => {
@@ -96,7 +102,7 @@ function open(...blocks: DocBlock[]) {
       field = { ...field, text: next, start: caret, end: caret };
       writing.typed(at, text, next);
       draw();
-      if (field.id === at) writing.moved(at, { start: field.start, end: field.end });
+      if (field.id === at) writing.moved(at, { start: caret, end: caret }, next);
     },
   };
 }
@@ -143,7 +149,7 @@ describe("bold and italic", () => {
     expect(chosen(field())).toEqual([0, 7]);
     writing.toggle("italic");
     writing.toggle("bold");
-    writing.moved(id(0), { start: 0, end: 7 });
+    writing.moved(id(0), { start: 0, end: 7 }, "um bolo bom");
     expect(says()).toBe("[um bolo|i] bom");
     writing.restyle((block) => inForm(block, "code"));
     draw();
@@ -211,12 +217,33 @@ describe("where writing goes on", () => {
     expect(chosen(field())).toEqual([8, 8]);
   });
 
+  test("letters like the ones after them go in at the caret, whatever of someone else's its field doesn't show yet", () => {
+    const { writing, id, says, other, types } = open(p("um", { text: " bolo", bold: true }));
+    writing.edit(id(0), 2);
+    other(0, 0, "Só ");
+    types(" b");
+    expect(says()).toBe("Só um b[ bolo|b]");
+  });
+
+  test("a block someone wrote anew under the caret leaves it among the same words, and what was turned on for the next", () => {
+    const { doc, writing, id, says, other, types, draw, field } = open(p("um bolo bom"));
+    writing.edit(id(0), 7);
+    writing.toggle("bold");
+    other(0, 0, "Só ");
+    draw();
+    replaceBlocks(doc, id(0), undefined, [{ ...p("Hoje só um bolo bom"), id: id(0) }], "someone else");
+    draw();
+    expect(chosen(field())).toEqual([15, 15]);
+    types("!");
+    expect(says()).toBe("Hoje só um bolo[!|b] bom");
+  });
+
   test("the last words of a field just left go into their own block, and nothing of it moves the one written in now", () => {
     const { writing, id, says, told, doc } = open(p("um"), p("dois"));
     writing.edit(id(0));
     writing.edit(id(1), 1);
     writing.typed(id(0), "um", "um!");
-    writing.moved(id(0), { start: 3, end: 3 });
+    writing.moved(id(0), { start: 3, end: 3 }, "um!");
     writing.left(id(0));
     expect([says(0), says(1)]).toEqual(["um!", "dois"]);
     expect(writing.state().taken?.id).toBe(id(1));

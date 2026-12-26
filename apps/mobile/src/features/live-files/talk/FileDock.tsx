@@ -51,6 +51,7 @@ import { useDirectory, useErrorToast, useMeId, useOrgId } from "../../shared/hoo
 import { agentLook } from "../../shared/logic";
 import { MentionCount, useLatest } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
+import { HandsKeysOn } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { dockLine, dockSend } from "./dock";
 import { type TalkFile, useFileAgent, useOpenFileTalk, useTalkMessages, useTalkRuns } from "./hooks";
@@ -453,25 +454,27 @@ function Writes({
               </Text>
             </View>
           )}
-          <TextInput
-            ref={input}
-            autoFocus
-            multiline
-            value={text}
-            onChangeText={(next) => {
-              setText(next);
-              onWords(next);
-            }}
-            onBlur={onClose}
-            accessibilityLabel={hint}
-            maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-            style={[
-              inputText,
-              styles.input,
-              { color: colors.ink },
-              text || os !== "ios" ? null : { maxHeight: oneLineIos(scale) },
-            ]}
-          />
+          <HandsKeysOn input={input}>
+            <TextInput
+              ref={input}
+              autoFocus
+              multiline
+              value={text}
+              onChangeText={(next) => {
+                setText(next);
+                onWords(next);
+              }}
+              onBlur={onClose}
+              accessibilityLabel={hint}
+              maxFontSizeMultiplier={CONTENT_MAX_SCALE}
+              style={[
+                inputText,
+                styles.input,
+                { color: colors.ink },
+                text || os !== "ios" ? null : { maxHeight: oneLineIos(scale) },
+              ]}
+            />
+          </HandsKeysOn>
         </View>
         <PressScale
           to={0.9}

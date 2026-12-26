@@ -7,6 +7,7 @@ import type { PeerState } from "@agenteschat/live";
 import {
   type DocBlock,
   type DocRun,
+  deleteBlocks,
   documentToMarkdown,
   readDocument,
   writeDocument,
@@ -14,7 +15,7 @@ import {
 import type * as Y from "yjs";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
 import { caughtUp, hand, openLive } from "./live";
-import { given } from "./native";
+import { given, phone } from "./native";
 import { controls, press, words } from "./render";
 
 const { DocumentScreen } = await import("../src/features/live-files/document/DocumentScreen");
@@ -61,6 +62,27 @@ export async function drawnOn(row: HTMLElement, ...lines: string[]) {
  * puts them somewhere else by itself (`MarkedInput`, native.tsx), so both run these.
  */
 export function caretsStay() {
+  test("the keyboard stays up from one block to another, however one gets there", async () => {
+    const page = await open([p("a", "Buy flour"), p("b", "Buy eggs")]);
+    await press("Buy flour");
+    await hand.choose(9);
+    await hand.return();
+    await hand.type("Buy milk");
+    expect(hand.shown).toBe("Buy milk|");
+    await hand.choose(0);
+    await hand.delete();
+    expect(hand.shown).toBe("Buy flour|Buy milk");
+    await press("Buy eggs");
+    expect(phone.letGo).toBe(0);
+    await caughtUp();
+    expect(saved(page)).toBe("Buy flourBuy milk\n\nBuy eggs");
+    // The block goes from under the words in one's hands: nobody comes for the keyboard, and writing is over.
+    expect(document.activeElement?.tagName).toBe("TEXTAREA");
+    page.server.edit(page.id, (doc: Y.Doc) => void deleteBlocks(doc, "b", undefined, null));
+    await caughtUp(300);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   test("Delete at a block's start joins it to the one before", async () => {
     const page = await open([p("a", "Buy "), p("b", "flour")]);
     await press("flour");
@@ -137,6 +159,7 @@ export function caretsStay() {
     await hand.choose(3);
     await hand.type("\none\ntwo\n");
     expect(hand.shown).toBe("Buy| flour");
+    expect(phone.letGo).toBe(0);
     expect(words()).toContain("That change didn't go through");
     await caughtUp();
     expect(readDocument(page.doc())[0]).toMatchObject({ runs: [{ text: "Buy flour" }] });
@@ -145,10 +168,10 @@ export function caretsStay() {
   test("someone writing in the same words leaves my caret where it was among them", async () => {
     const page = await open([p("a", "Buy flour")]);
     await press("Buy flour");
-    await hand.choose(3);
     writes(page, "a", 9, " today");
     await caughtUp();
-    expect(hand.shown).toBe("Buy| flour today");
+    expect(hand.shown).toBe("Buy flour| today");
+    await hand.choose(3);
     writes(page, "a", 0, "Please ");
     await caughtUp();
     expect(hand.shown).toBe("Please Buy| flour today");
@@ -156,6 +179,11 @@ export function caretsStay() {
     writes(page, "a", 0, "Ana, ");
     await caughtUp();
     expect(hand.shown).toBe("Ana, Please Buy |flour| today");
+    // On both sides at once, right where the choice begins and ends.
+    writes(page, "a", 21, " mix");
+    writes(page, "a", 16, "rye ");
+    await caughtUp();
+    expect(hand.shown).toBe("Ana, Please Buy rye |flour| mix today");
   });
 
   test("a letter typed as someone else's come in loses neither", async () => {

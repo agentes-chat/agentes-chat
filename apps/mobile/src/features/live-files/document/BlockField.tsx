@@ -6,10 +6,11 @@ import type * as Y from "yjs";
 import { useTheme } from "@/ui";
 import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
+import { HandsKeysOn } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
 import { type Caret, wordsOf } from "./edits";
-import { type Drawn, fieldBase, mapCaret, plainOf, runsOf, runsSlice, textDiff } from "./text";
+import { type Drawn, fieldBase, plainOf, runsOf, runsSlice, textDiff } from "./text";
 import type { Writing } from "./writing";
 
 /** How many of the words drawn in the field are kept, to know what a letter was typed over (`fieldBase`). */
@@ -34,7 +35,7 @@ export function BlockField({
   doc: Y.Doc;
   block: DocBlock;
   writing: Writing;
-  /** What is to be chosen in it, until the person moves it (`Taken`). */
+  /** Something is to be chosen in it, until the person moves it (`Taken`): what the writing holds. */
   place: Caret | undefined;
   /** The words a link's address is being typed for. */
   held: Caret | null;
@@ -53,27 +54,21 @@ export function BlockField({
 
   /** What the field holds, the newest first: what was typed at once, what is drawn as it is drawn. */
   const drawn = useRef<Drawn[]>([{ text: plain, at: 0 }]);
-  /** The last `place` the field was given. */
-  const told = useRef<Caret | undefined>(undefined);
   /** What was typed, until the caret after it is told: that comes right behind, as a place in those words. */
   const typed = useRef<{ words: string } | null>(null);
   const [round, setRound] = useState(0);
   const newest = useRef(round);
   newest.current = round;
 
-  // An action of the person's says where the caret goes, in the words as they are now. Under a change that isn't
-  // theirs, it goes along with the words it is in. Either way in the same commit as those words: iOS lets go of what is
-  // chosen when its marks change without it.
-  const fresh = place !== undefined && place !== told.current;
+  // An action of the person's says where the caret goes. Under a change that isn't theirs, it goes along with the words
+  // it is in. Either way in the same commit as those words: iOS lets go of what is chosen when its marks change without
+  // it.
   const change = textDiff(drawn.current[0]?.text ?? "", plain);
-  const to = fresh ? place : change ? writing.through(change) : null;
+  const to = place || change ? writing.here() : null;
   useLayoutEffect(() => {
-    if (!to) return;
-    told.current = to;
-    if (!change) return;
+    if (!to || !change) return;
     const now = { text: plain, at: Date.now() };
     drawn.current = [now, ...drawn.current].slice(0, KEPT);
-    if (!fresh) writing.shifted(id, to);
     // The system keeps a caret by its distance from the end of the words it is given (iOS) or by its share of them
     // (Android), and React Native doesn't correct it: to its mind nothing asked for another.
     const put = () => input.current?.setSelection(to.start, to.end);
@@ -93,59 +88,63 @@ export function BlockField({
         ...runsSlice(runs, held.end, plain.length),
       ]
     : runs;
-  const selection = to ?? place;
   return (
-    <TextInput
-      key={round}
-      ref={input}
-      autoFocus
-      multiline
-      scrollEnabled={false}
-      {...(selection ? { selection } : {})}
-      onChangeText={(next) => {
-        const was = fieldBase(drawn.current, next, Date.now());
-        drawn.current = [{ text: next, at: Date.now() }];
-        const last = { words: next };
-        typed.current = last;
-        requestAnimationFrame(() => {
-          if (typed.current === last) typed.current = null;
-        });
-        writing.typed(id, was, next);
-        const element = wordsOf(doc, id);
-        const now = element && plainOf(element);
-        // The document took other words than the field holds, and they are the ones it already draws: nothing would
-        // change there, so only a field made anew shows them.
-        if (now === null || now === next || now !== plain) return;
-        drawn.current = [{ text: now, at: Date.now() }];
-        setRound((n) => n + 1);
-      }}
-      onSelectionChange={({ nativeEvent: { selection: at } }) => {
-        const last = typed.current?.words;
-        typed.current = null;
-        // What was typed may have made other words of them by now: a sign for a heading is gone from its start.
-        const since = last === undefined ? null : textDiff(last, drawn.current[0]?.text ?? last);
-        writing.moved(id, since ? { start: mapCaret(at.start, since), end: mapCaret(at.end, since) } : at);
-      }}
-      // Return makes the next block; code keeps its lines.
-      submitBehavior={code ? "newline" : "submit"}
-      {...(code
-        ? { autoCapitalize: "none" as const, autoCorrect: false, spellCheck: false }
-        : { onSubmitEditing: writing.split })}
-      onKeyPress={(e) => {
-        if (e.nativeEvent.key === "Backspace") writing.join();
-      }}
-      onBlur={() => {
-        // The one it was drawn anew over is letting go of the keyboard it takes.
-        if (newest.current === round) writing.left(id);
-      }}
-      placeholder={t("mobile.live.doc.placeholder")}
-      placeholderTextColor={c.faint}
-      accessibilityLabel={t("mobile.live.doc.placeholder")}
-      maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-      style={[words.style, styles.field, words.rise ? { top: -words.rise } : null]}
-    >
-      <Runs runs={shown} size={words.size} strong={words.strong} ground={words.ground} written />
-    </TextInput>
+    <HandsKeysOn key={round} input={input}>
+      <TextInput
+        ref={input}
+        autoFocus
+        multiline
+        scrollEnabled={false}
+        {...(to ? { selection: to } : {})}
+        onChangeText={(next) => {
+          const was = fieldBase(drawn.current, next, Date.now());
+          drawn.current = [{ text: next, at: Date.now() }];
+          const last = { words: next };
+          typed.current = last;
+          requestAnimationFrame(() => {
+            if (typed.current === last) typed.current = null;
+          });
+          writing.typed(id, was, next);
+          const element = wordsOf(doc, id);
+          const now = element && plainOf(element);
+          // The document took other words than the field holds, and they are the ones it already draws: nothing would
+          // change there, so only a field made anew shows them.
+          if (now === null || now === next || now !== plain) return;
+          drawn.current = [{ text: now, at: Date.now() }];
+          setRound((n) => n + 1);
+        }}
+        onSelectionChange={(e) => {
+          // The place is in the words the field held then, which may read otherwise by now: a sign typed for a heading
+          // is gone, someone else's words are in. iOS says them. Android's are the ones just typed, or the ones drawn:
+          // it tells the place again as it takes those.
+          const { selection: at, text }: { selection: Caret; text?: string } = e.nativeEvent;
+          const said = text ?? typed.current?.words ?? drawn.current[0]?.text ?? "";
+          typed.current = null;
+          writing.moved(id, at, said);
+        }}
+        // Return makes the next block; code keeps its lines.
+        submitBehavior={code ? "newline" : "submit"}
+        // Android draws the key as what ends the writing (a check), unless it is told that there is nothing to end.
+        {...(os === "android" ? { returnKeyType: "none" as const } : {})}
+        {...(code
+          ? { autoCapitalize: "none" as const, autoCorrect: false, spellCheck: false }
+          : { onSubmitEditing: writing.split })}
+        onKeyPress={(e) => {
+          if (e.nativeEvent.key === "Backspace") writing.join();
+        }}
+        onBlur={() => {
+          // The one it was drawn anew over is letting go of the keyboard it takes.
+          if (newest.current === round) writing.left(id);
+        }}
+        placeholder={t("mobile.live.doc.placeholder")}
+        placeholderTextColor={c.faint}
+        accessibilityLabel={t("mobile.live.doc.placeholder")}
+        maxFontSizeMultiplier={CONTENT_MAX_SCALE}
+        style={[words.style, styles.field, words.rise ? { top: -words.rise } : null]}
+      >
+        <Runs runs={shown} size={words.size} strong={words.strong} ground={words.ground} written />
+      </TextInput>
+    </HandsKeysOn>
   );
 }
 

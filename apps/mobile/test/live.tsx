@@ -20,6 +20,7 @@ import { FakeSocket } from "../../web/test/fake-socket";
 import { given } from "./native";
 import { type FakeState, leave, ORG_ID, settle, show } from "./render";
 
+const { Platform } = await import("react-native");
 const { SheetHostProvider } = await import("../src/features/shared/SheetHost");
 const { RealtimeProvider } = await import("../src/providers/realtime");
 
@@ -54,17 +55,19 @@ function inHand() {
 async function writes(text: string, from: number, to: number) {
   const { el, hears } = inHand();
   const at = from + text.length;
+  const typed = el.value.slice(0, from) + text + el.value.slice(to);
   act(() => {
-    el.value = el.value.slice(0, from) + text + el.value.slice(to);
+    el.value = typed;
     el.setSelectionRange(at, at);
-    hears.onChangeText(el.value);
+    hears.onChangeText(typed);
   });
-  await caretAt(el, at);
+  await caretAt(el, at, at, typed);
 }
-/** The phone tells the caret, unless its field is gone by then. */
-async function caretAt(el: Element, start: number, end = start) {
+/** The phone tells the caret, unless its field is gone by then. The iPhone says in which words. */
+async function caretAt(el: HTMLTextAreaElement, start: number, end: number, text = el.value) {
+  const nativeEvent = { selection: { start, end }, ...(Platform.OS === "ios" ? { text } : {}) };
   act(() => {
-    if (el.isConnected) given.get(el)?.onSelectionChange({ nativeEvent: { selection: { start, end } } });
+    if (el.isConnected) given.get(el)?.onSelectionChange({ nativeEvent });
   });
   await settle(1);
 }

@@ -3,7 +3,7 @@ import { deleteBlocks, readDocument, setDocumentSource, writeDocument } from "@a
 import type * as Y from "yjs";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { fakeLiveOf } from "../../../web/test/fake-api";
-import { caretsStay, drawnOn, JOAO, me, open, p, saved } from "../document";
+import { caretsStay, drawnOn, JOAO, me, open, p, saved, writes } from "../document";
 import { caughtUp, hand } from "../live";
 import { animate, given, places } from "../native";
 import {
@@ -54,6 +54,20 @@ describe("writing", () => {
     for (const el of row.querySelectorAll("*")) places.set(el, () => [-40, 52]);
     await press(row);
     expect(hand.shown).toBe("Buy flour |and sugar");
+  });
+
+  test("a caret told late, as it stood before someone else's words came in, stays among its own", async () => {
+    const page = await open([p("a", "Buy flour")]);
+    await press("Buy flour");
+    await hand.choose(3);
+    writes(page, "a", 0, "Please ");
+    await caughtUp();
+    const nativeEvent = { selection: { start: 3, end: 3 }, text: "Buy flour" };
+    const here = document.activeElement;
+    await act(async () => here && given.get(here)?.onSelectionChange({ nativeEvent }));
+    writes(page, "a", 0, "Ana, ");
+    await caughtUp();
+    expect(hand.shown).toBe("Ana, Please Buy| flour");
   });
 
   test("a link goes on the word at the caret, and the keyboard comes back to the words", async () => {

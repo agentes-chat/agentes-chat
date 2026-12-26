@@ -95,11 +95,39 @@ export function placeOf(doc: Y.Doc, { cursorPm, sel }: PeerState): DocPlace | nu
   return block ? { block, at: null } : null;
 }
 
-/** This person's caret in a block's words, as the web's editor says and reads its own (`cursorPm`). */
-export function caretOf(words: Y.XmlElement, { start, end }: { start: number; end: number }) {
-  const place = (letters: number) => {
-    const { type, index } = placeAfter(words, letters);
-    return Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(type as Y.AbstractType<unknown>, index));
-  };
-  return { anchor: place(start), head: place(end) };
+/** A place in a block's words by the letter after it, or the one before it: it goes where that one goes. */
+function byLetter(words: Y.XmlElement, letters: number, which: "after" | "before") {
+  const { type, index } = placeAfter(words, letters);
+  const side = which === "after" ? 0 : -1;
+  return Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(type as Y.AbstractType<unknown>, index, side));
 }
+
+/** This person's caret in a block's words, as the web's editor says and reads its own (`cursorPm`). */
+export const caretOf = (words: Y.XmlElement, { start, end }: { start: number; end: number }) => ({
+  anchor: byLetter(words, start, "after"),
+  head: byLetter(words, end, "after"),
+});
+
+/** What is chosen in a block's words, held by its own letters: what others write around them moves it along. */
+export type Hold = ReturnType<typeof holdOf>;
+
+/** What others write at either end of what is chosen stays out of it, and a caret stays after the letter before it. */
+export const holdOf = (words: Y.XmlElement, { start, end }: { start: number; end: number }) => ({
+  start: byLetter(words, start, end > start ? "after" : "before"),
+  end: byLetter(words, end, "before"),
+});
+
+/** Where that is now, or was before its letters went. Null: its block is gone, or another one took its place. */
+export function heldAt(doc: Y.Doc, hold: Hold): { start: number; end: number } | null {
+  const start = placeNow(doc, hold.start)?.at ?? null;
+  const end = placeNow(doc, hold.end)?.at ?? null;
+  return start === null || end === null ? null : { start, end: Math.max(start, end) };
+}
+
+/** Whether the letters it goes by are still there: an agent that writes a paragraph over leaves none of them. */
+export const stillHeld = (doc: Y.Doc, hold: Hold) =>
+  [hold.start, hold.end].every((place) => {
+    const { item } = Y.createRelativePositionFromJSON(place);
+    const letter = item && Y.getItem(doc.store, item);
+    return !letter || (letter instanceof Y.Item && !letter.deleted);
+  });

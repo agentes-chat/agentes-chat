@@ -2,7 +2,7 @@ import type { LiveRoom, LiveSelection } from "@agenteschat/client";
 import { LOCAL } from "@agenteschat/live";
 import { type DocBlock, deleteBlocks, readBlock, replaceBlocks } from "@agenteschat/live/document";
 import { normalizeHref } from "@agenteschat/live/rich";
-import { caretOf, placeNow } from "./blocks";
+import { caretOf, type Hold, heldAt, holdOf, stillHeld } from "./blocks";
 import {
   type Caret,
   joinBlock,
@@ -61,7 +61,10 @@ export interface WritingState {
 export type WritingTrouble = "refused" | "noWord" | "noAddress";
 
 const DARK: Lit = { bold: false, italic: false, link: false };
-const START: Caret = { start: 0, end: 0 };
+
+/** What is chosen, once the words it is in changed like this. */
+const through = ({ start, end }: Caret, change: TextDiff | null): Caret =>
+  change ? { start: mapCaret(start, change), end: mapCaret(end, change) } : { start, end };
 
 export type Writing = ReturnType<typeof createWriting>;
 
@@ -77,25 +80,38 @@ export function createWriting({
 }) {
   const { doc } = room;
   let state: WritingState = { taken: null, lit: DARK, over: "tools" };
-  let caret = START;
+  /** What is chosen, as last said: where in which words, and by its own letters. `here` says where it is by now. */
+  let held: { at: Caret; words: string; letters: Hold | null } = { at: { start: 0, end: 0 }, words: "", letters: null };
   /** Marks turned on or off with nothing chosen: what is typed next at that place takes them. */
-  let pending: { marks: Marks; at: number } | null = null;
+  let pending: { marks: Marks; at: Hold } | null = null;
   /** The empty paragraph a touch under the text made: it goes again if nothing comes of it. */
   let made: string | null = null;
-  /** What the address being typed goes on, by the letters around it. */
-  let linked: ReturnType<typeof caretOf> | null = null;
+  /** What the address being typed goes on. */
+  let linked: Hold | null = null;
   const heard = new Set<() => void>();
 
   /** The words written in, as stored now: a block of another kind is another node. */
   const words = () => (state.taken ? wordsOf(doc, state.taken.id) : null);
 
+  const hold = (at: Caret, element = words()) => {
+    held = { at, words: element ? plainOf(element) : "", letters: element && holdOf(element, at) };
+  };
+  /** What is chosen, in the words as the document has them now: whatever others wrote around it, it is the same. */
+  const here = (): Caret => {
+    const now = held.letters && stillHeld(doc, held.letters) ? heldAt(doc, held.letters) : null;
+    if (now) return now;
+    // Someone took those letters out, or wrote the words anew: what they read says where it is.
+    const element = words();
+    return through(held.at, element && textDiff(held.words, plainOf(element)));
+  };
+
   const litNow = (): Lit => {
     const at = words();
     if (!at) return DARK;
-    const { start, end } = caret;
+    const { start, end } = here();
     const marks = pending?.marks ?? marksAt(at, start);
     const has = (mark: string) => (end > start ? rangeHas(at, start, end, mark) : hasMark(marks, mark));
-    return { bold: has("bold"), italic: has("italic"), link: linkHere(at, caret) !== null };
+    return { bold: has("bold"), italic: has("italic"), link: linkHere(at, { start, end }) !== null };
   };
 
   /** Tells the screen where writing is, when that changed, and everyone else in the file where this person's caret is. */
@@ -113,7 +129,7 @@ export function createWriting({
         ? {
             mode: "editing",
             sel: { document: [state.taken.id] },
-            cursorPm: at ? caretOf(at, caret) : undefined,
+            cursorPm: at ? caretOf(at, here()) : undefined,
           }
         : { mode: "viewing", sel: undefined, cursorPm: undefined },
     );
@@ -135,7 +151,7 @@ export function createWriting({
 
   /** What is chosen, given back to the field: iOS lets go of it when its words are drawn with other marks. */
   const again = (next: Partial<Omit<WritingState, "lit">> = {}) =>
-    say({ ...next, taken: state.taken && { id: state.taken.id, place: caret } });
+    say({ ...next, taken: state.taken && { id: state.taken.id, place: here() } });
 
   /** The block written in, its caret the person's again. */
   const free = () => (state.taken?.place ? { id: state.taken.id } : state.taken);
@@ -149,8 +165,8 @@ export function createWriting({
     }
     pending = null;
     linked = null;
-    if (place) caret = { start: place.start, end: place.end };
-    say({ taken: place && { id: place.id, place: caret }, over: "tools" });
+    if (place) hold({ start: place.start, end: place.end }, wordsOf(doc, place.id));
+    say({ taken: place && { id: place.id, place: held.at }, over: "tools" });
   };
 
   /** A key that makes, joins or ends blocks: from then on the paragraph a touch made is one the person wants. */
@@ -164,10 +180,8 @@ export function createWriting({
 
   /** What the address being typed goes on now, wherever the others' changes took it. */
   const linking = (): Caret | null => {
-    if (state.over !== "address" || !linked) return null;
-    const start = placeNow(doc, linked.anchor)?.at ?? 0;
-    const end = placeNow(doc, linked.head)?.at ?? 0;
-    return end > start ? { start, end } : null;
+    const on = state.over === "address" && linked ? heldAt(doc, linked) : null;
+    return on && on.end > on.start ? on : null;
   };
 
   return {
@@ -176,6 +190,7 @@ export function createWriting({
       return () => void heard.delete(tell);
     },
     state: () => state,
+    here,
     linking,
 
     /** Writes in block `id`, the caret after `at` letters (null: after the last). False: the phone doesn't write there. */
@@ -204,17 +219,20 @@ export function createWriting({
     /** The field of block `id` went from `was` to `next` under the person's fingers. */
     typed: (id: string, was: string, next: string) => {
       const element = wordsOf(doc, id);
-      const here = state.taken?.id === id;
-      const change = element && (here ? typedDiff(was, next, caret) : textDiff(was, next));
+      if (!element) return;
+      const mine = state.taken?.id === id;
+      // The field may not show yet what someone else wrote there: its caret is said in the words it shows, and what
+      // was typed goes where that is in the document's.
+      const now = plainOf(element);
+      const change = mine ? typedDiff(was, next, through(here(), textDiff(now, was))) : textDiff(was, next);
       if (!change) return;
-      // What someone else wrote there and the field doesn't show yet moves where this goes.
-      const others = textDiff(was, plainOf(element));
-      const diff = others ? { ...change, at: mapCaret(change.at, others) } : change;
+      const others = textDiff(was, now);
+      const at = others ? mapCaret(change.at, others) : change.at;
       // Words typed over others are written as the first of those was.
-      const marks = (here && pending?.marks) || marksAt(element, diff.at + (diff.remove > 0 ? 1 : 0));
-      const done = attempt(() => ({ place: typeInto(doc, id, diff, marks) }));
+      const marks = (mine && pending?.marks) || marksAt(element, at + (change.remove > 0 ? 1 : 0));
+      const done = attempt(() => ({ place: typeInto(doc, id, { ...change, at }, marks) }));
       // A field just left tells its last words late: they go in, and writing stays where it went.
-      if (!here) return;
+      if (!mine) return;
       // Refused, the field goes back to the document's words, the caret where it was in them.
       if (!done) return again();
       pending = null;
@@ -223,43 +241,40 @@ export function createWriting({
         take(done.place);
         return;
       }
-      const at = change.at + change.insert.length;
-      caret = { start: at, end: at };
+      const after = at + change.insert.length;
+      hold({ start: after, end: after });
       say({ taken: free() });
     },
-    /** The person's caret, or what they chose, in the field of block `id`. */
-    moved: (id: string, to: Caret) => {
-      if (state.taken?.id !== id) return;
-      caret = { start: to.start, end: to.end };
+    /** The person's caret, or what they chose, in the field of block `id` while it held the words `said`. */
+    moved: (id: string, to: Caret, said: string) => {
+      const element = state.taken?.id === id ? words() : null;
+      if (!element) return;
+      hold(through(to, textDiff(said, plainOf(element))), element);
+      const { start, end } = held.at;
+      const on = pending && heldAt(doc, pending.at);
       // What was turned on for the next words goes once the caret is somewhere else.
-      if (pending && (to.end > to.start || to.start < pending.at || to.start > pending.at + 1)) pending = null;
+      if (!on || end > start || start < on.start || start > on.start + 1) pending = null;
       say({ taken: free() });
-    },
-    /** What is chosen, once someone else's change in its words is in: it stays on the person's own. */
-    through: (diff: TextDiff): Caret => ({ start: mapCaret(caret.start, diff), end: mapCaret(caret.end, diff) }),
-    shifted: (id: string, to: Caret) => {
-      if (state.taken?.id !== id) return;
-      caret = to;
-      again();
     },
     /** Return. */
-    split: () => go((id) => splitBlock(doc, id, caret)),
+    split: () => go((id) => splitBlock(doc, id, here())),
     /** Delete, which only at the words' start does more than its field. */
     join: () => {
-      if (caret.end === 0) go((id) => joinBlock(doc, id));
+      if (here().end === 0) go((id) => joinBlock(doc, id));
     },
 
     /** Bold or italic: on what is chosen (off when all of it has it), else for the words typed next. */
     toggle: (mark: "bold" | "italic") => {
       const at = words();
       if (!at) return;
-      if (caret.end > caret.start) {
-        format(caret, { [mark]: rangeHas(at, caret.start, caret.end, mark) ? null : {} });
+      const on = here();
+      if (on.end > on.start) {
+        format(on, { [mark]: rangeHas(at, on.start, on.end, mark) ? null : {} });
         again();
         return;
       }
-      const marks = pending?.marks ?? marksAt(at, caret.start);
-      pending = { marks: withMark(marks, mark, !hasMark(marks, mark)), at: caret.start };
+      const marks = pending?.marks ?? marksAt(at, on.start);
+      pending = { marks: withMark(marks, mark, !hasMark(marks, mark)), at: holdOf(at, on) };
       say();
     },
     /** The block as something else, its words and what is chosen in them the same. */
@@ -268,7 +283,9 @@ export function createWriting({
       const block = id && readBlock(doc, id);
       if (!id || !block) return;
       const next = how(block);
+      const on = here();
       if (next !== block) attempt(() => replaceBlocks(doc, id, undefined, [next], LOCAL));
+      hold(on);
       pending = null;
       again({ over: "tools" });
     },
@@ -281,15 +298,15 @@ export function createWriting({
     link: () => {
       const at = words();
       if (!at) return;
-      const here = linkHere(at, caret);
-      if (here) {
-        format(here, { link: null });
+      const link = linkHere(at, here());
+      if (link) {
+        format(link, { link: null });
         again();
         return;
       }
-      const on = linkRange(at, caret);
+      const on = linkRange(at, here());
       if (!on) return trouble("noWord");
-      linked = caretOf(at, on);
+      linked = holdOf(at, on);
       say({ over: "address" });
     },
     /** The address as typed: one that isn't stays in its field, none leaves the words as they were. */
@@ -301,7 +318,7 @@ export function createWriting({
         format(on, { link: { href } });
       }
       linked = null;
-      if (on) caret = { start: on.end, end: on.end };
+      if (on) hold({ start: on.end, end: on.end });
       // Said first: the address's field losing the keyboard to the words' then ends nothing.
       again({ over: "tools" });
       focus();
@@ -312,7 +329,8 @@ export function createWriting({
       const block = state.taken && readBlock(doc, state.taken.id);
       const at = words();
       if (!block || !at) return null;
-      return askSelection(block, plainOf(at).slice(caret.start, caret.end) || undefined);
+      const { start, end } = here();
+      return askSelection(block, plainOf(at).slice(start, end) || undefined);
     },
   };
 }

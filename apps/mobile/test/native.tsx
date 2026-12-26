@@ -106,6 +106,8 @@ export const phone = {
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
+  /** How often a field went away with the keyboard and left it to nobody, which puts it down. */
+  letGo: 0,
   /** It vibrates over and over until told to stop. */
   vibrating: false,
   back: 0,
@@ -264,6 +266,7 @@ export function resetPhone() {
     shared: [],
     refusesCopy: false,
     said: [],
+    letGo: 0,
     vibrating: false,
     back: 0,
     noSheets: false,
@@ -484,6 +487,16 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
   );
 }
 
+/** React Native lets go of the keyboard as the field that has it goes away, before anything comes in its place. */
+function useLetsGo(own: RefObject<Any>) {
+  useLayoutEffect(
+    () => () => {
+      if (own.current && own.current === document.activeElement) phone.letGo++;
+    },
+    [own],
+  );
+}
+
 /**
  * A field whose words are its children, with their marks (a document's block): it shows what they say, whatever the
  * person typed over them. When they change by themselves its caret goes where each system leaves it. iOS keeps it as far
@@ -497,6 +510,7 @@ function MarkedInput({ ref, children, selection, ...p }: Props) {
   /** The words and marks last drawn, and what React Native last knew to be chosen. */
   const last = useRef({ look: "", start: -1, end: -1 });
   const ios = system.OS === "ios";
+  useLetsGo(own);
   const hears = (e: Any) => {
     Object.assign(last.current, e.nativeEvent.selection);
     p.onSelectionChange?.(e);
@@ -576,6 +590,7 @@ function TextInput(props: Props) {
 
 function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
   const own = useRef<Any>(null);
+  useLetsGo(own);
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
       isFocused: () => own.current === document.activeElement,
