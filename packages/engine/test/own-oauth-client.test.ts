@@ -102,8 +102,8 @@ const depsOf = (fx: Fixture, http: typeof fetch): CustomDeps => ({
 });
 
 /** Starts a sign-in at SERVER and finishes it: the authorize URL it went through and the connection. */
-async function signIn(deps: CustomDeps, seen: { challenge: string }) {
-  const started = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER });
+async function signIn(deps: CustomDeps, seen: { challenge: string }, personal = false) {
+  const started = await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER, personal });
   if (started.status !== "oauth") throw new Error(`expected oauth, got ${JSON.stringify(started)}`);
   const url = new URL(started.authorizeUrl);
   seen.challenge = url.searchParams.get("code_challenge") ?? "";
@@ -227,4 +227,76 @@ test("only who manages connectors reads, saves or removes the workspace's own ap
   await expect(
     setOwnOAuthClient(deps, admin.id, f.org.id, { serverUrl: SERVER, clientId: "two words" }),
   ).rejects.toMatchObject({ code: "connector.oauth_client_id" });
+});
+
+test("an Entra app serves only its configured MCP endpoint and uses scopes for sign-in, exchange, and refresh", async () => {
+  f = await setup();
+  const issuer = "https://login.microsoftonline.com/12345678-abcd-1234-abcd-123456789012/v2.0";
+  const endpoint = issuer.replace("/v2.0", "/oauth2/v2.0");
+  const scope = "api://aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/.default offline_access";
+  const sent: URLSearchParams[] = [];
+  let tokenEndpoint = `${endpoint}/token`;
+  const deps = depsOf(f, (async (input, init) => {
+    const url = new URL(String(input));
+    if (url.origin === "https://ads.example.com" && init?.method === "POST") {
+      return new Response(null, {
+        status: 401,
+        headers: {
+          "www-authenticate": 'Bearer resource_metadata="https://ads.example.com/.well-known/oauth-protected-resource"',
+        },
+      });
+    }
+    if (url.pathname === "/.well-known/oauth-protected-resource")
+      return Response.json({ resource: SERVER, authorization_servers: [issuer] });
+    if (url.href === `${issuer}/.well-known/openid-configuration`)
+      return Response.json({
+        issuer,
+        authorization_endpoint: `${endpoint}/authorize`,
+        token_endpoint: tokenEndpoint,
+        registration_endpoint: `${endpoint}/register`,
+        client_id_metadata_document_supported: true,
+      });
+    if (url.href === `${endpoint}/register`) {
+      return Response.json({ client_id: "dynamic-client" }, { status: 201 });
+    }
+    if (url.href === `${endpoint}/token`) {
+      sent.push(new URLSearchParams(String(init?.body)));
+      return Response.json({ access_token: "fixture-access", refresh_token: "fixture-refresh", expires_in: 3600 });
+    }
+    return new Response(null, { status: 404 });
+  }) as typeof fetch);
+  const input = { serverUrl: SERVER, clientId: "client", clientSecret: "secret", scopes: scope };
+  tokenEndpoint = "https://unrelated.example.com/token";
+  await expect(setOwnOAuthClient(deps, f.owner.id, f.org.id, input)).rejects.toMatchObject({
+    code: "connector.oauth_discovery",
+  });
+  tokenEndpoint = `${endpoint}/token`;
+  await expect(setOwnOAuthClient(deps, f.owner.id, f.org.id, { ...input, scopes: "" })).rejects.toThrow(
+    "Enter the delegated scope",
+  );
+  const saved = await setOwnOAuthClient(deps, f.owner.id, f.org.id, input);
+  expect(await ownOAuthClient(deps, f.owner.id, f.org.id, SERVER)).toEqual(saved);
+  expect(await ownOAuthClient(deps, f.owner.id, f.org.id, "https://ads.example.com/other")).toMatchObject({
+    client: null,
+  });
+  const { url, connection } = await signIn(deps, { challenge: "" }, true);
+  await expect(connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: SERVER })).rejects.toMatchObject({
+    code: "connector.personal_required",
+  });
+  const { moveConnectionToTeam } = await import("../src/connectors/connections");
+  await expect(moveConnectionToTeam(f.db, f.owner.id, f.org.id, connection.id)).rejects.toMatchObject({
+    code: "connector.personal_required",
+  });
+  expect(url.searchParams.has("resource")).toBe(false);
+  expect(url.searchParams.get("scope")).toBe(scope);
+  const { connectionHeaders } = await import("../src/connectors/connections");
+  await connectionHeaders({ ...deps, now: () => new Date(Date.now() + 7200000) }, connection);
+  expect(sent.map((form) => form.get("grant_type"))).toEqual(["authorization_code", "refresh_token"]);
+  for (const form of sent) {
+    expect(form.has("resource")).toBe(false);
+    expect(form.get("scope")).toBe(scope);
+  }
+  expect(
+    await connectCustomServer(deps, f.owner.id, f.org.id, { serverUrl: "https://ads.example.com/other" }),
+  ).toMatchObject({ status: "needs_key", reason: "not_approved" });
 });

@@ -1,5 +1,5 @@
 import { and, type Database, eq, isNull, schema } from "@agenteschat/db";
-import { openSecret, sealSecret } from "../crypto";
+import { openSecret, sealSecret, sha256 } from "../crypto";
 import { ValidationError } from "../errors";
 import { oneLine } from "../mail/text";
 import { assertPublicHttpsUrl, outboundFetch, type ResolveHost } from "../net-guard";
@@ -115,6 +115,25 @@ const scopesOf = (meta: { scopes_supported?: unknown } | null) => {
   const listed = meta?.scopes_supported;
   return Array.isArray(listed) ? listed.filter((x): x is string => typeof x === "string") : [];
 };
+
+const ENTRA_ISSUER = /^https:\/\/login\.microsoftonline\.com\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})\/v2\.0$/i;
+
+/** Entra authorizes the target API through scopes. Keep each server's app under a separate local key. */
+export function mcpRegistrationKey(issuer: string, serverUrl: string): string {
+  if (new URL(issuer).hash) throw new ValidationError("Invalid MCP authorization server issuer");
+  return ENTRA_ISSUER.test(issuer) ? `${issuer}#mcp-${sha256(canonicalResource(serverUrl))}` : issuer;
+}
+
+export function entraRegistration(key: string): boolean {
+  const [issuer, binding] = key.split("#");
+  return !!issuer && ENTRA_ISSUER.test(issuer) && /^mcp-[a-f0-9]{64}$/.test(binding ?? "");
+}
+
+export function mcpTokenTarget(client: OAuthClientRow, resource: string | null) {
+  if (!entraRegistration(client.issuer)) return { resource: resource ?? undefined };
+  if (!client.scope) throw new ValidationError("Configure the delegated Entra scope for this MCP server");
+  return { scope: client.scope };
+}
 
 /** The canonical resource URI of an MCP server (RFC 8707): no fragment, no trailing slash. */
 export function canonicalResource(serverUrl: string) {
@@ -245,6 +264,17 @@ export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Pr
   for (const url of candidates) {
     const meta = await getJson(deps, url).catch(() => null);
     if (meta && typeof meta.authorization_endpoint === "string" && typeof meta.token_endpoint === "string") {
+      const tenant = ENTRA_ISSUER.exec(issuer)?.[1];
+      if (tenant) {
+        const endpoint = `${u.origin}/${tenant}/oauth2/v2.0`.toLowerCase();
+        if (
+          typeof meta.issuer !== "string" ||
+          meta.issuer.toLowerCase() !== issuer.toLowerCase() ||
+          meta.authorization_endpoint.toLowerCase() !== `${endpoint}/authorize` ||
+          meta.token_endpoint.toLowerCase() !== `${endpoint}/token`
+        )
+          continue;
+      }
       await assertPublicHttpsUrl(meta.authorization_endpoint, deps.resolveHost, LOCAL_MCP);
       await assertPublicHttpsUrl(meta.token_endpoint, deps.resolveHost, LOCAL_MCP);
       return meta as unknown as AuthServerMetadata;
@@ -336,6 +366,8 @@ export async function ensureOAuthClient(
     .from(oauthClients)
     .where(and(eq(oauthClients.orgId, orgId), eq(oauthClients.issuer, issuer), isNull(oauthClients.retiredAt)));
   if (existing?.providedByPerson) return existing;
+  // Entra needs an admin's app and its delegated scope for this MCP endpoint.
+  if (entraRegistration(issuer)) return { notApproved: true };
   const inUse = existing ? await clientInUse(deps.db, existing.id) : false;
   const returns = input.returns ?? input.redirectUris.slice(0, 1);
   if (existing && inUse && takesSignIn(existing, returns, input.relay === true)) return existing;
