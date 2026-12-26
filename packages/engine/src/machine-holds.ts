@@ -78,14 +78,14 @@ type Call = <Op extends "keep.start" | "keep.end">(
   request: Extract<MachineRequest, { op: Op }>,
 ) => Promise<MachineReplies[Op]>;
 
-/** The hold's agent as requests name it: the computer finds its user by the id, and names a new one after it. */
-async function agentOf(db: Database, row: Pick<HoldRow, "orgId" | "agentId">) {
+/** A hold's (or an app's) agent as requests name it: the computer finds its user by the id, and names a new one after it. */
+export async function agentOf(db: Database, row: Pick<HoldRow, "orgId" | "agentId">) {
   const agent = await getAgentCached(db, row.orgId, row.agentId).catch(() => null);
   return { id: row.agentId, handle: agent?.handle ?? "agent", ...(agent?.name ? { name: agent.name } : {}) };
 }
 
 /** The apps that show the agent's computer read its holds again (only ids go out). */
-const holdsChanged = (pubsub: PubSub | undefined, row: Pick<HoldRow, "orgId" | "machineId" | "agentId">) =>
+export const holdsChanged = (pubsub: PubSub | undefined, row: Pick<HoldRow, "orgId" | "machineId" | "agentId">) =>
   publishOrgEvent(pubsub, {
     type: "org.broadcast",
     orgId: row.orgId,
@@ -432,7 +432,7 @@ export function notKeptAgain(ended: HoldRow[], holds: HoldRow[]): HoldRow[] {
 }
 
 /** What `redactCredentials` puts where a secret was. */
-const MASKED = /\*{3}|•{4}/;
+export const MASKED = /\*{3}|•{4}/;
 
 /** How a program a restart stopped starts again, as its agent reads it. */
 const startAgain = ({ restart }: HoldRow) =>

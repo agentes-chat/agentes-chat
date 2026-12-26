@@ -1,6 +1,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   ACCOUNTS_PROTOCOL,
+  APPS_PROTOCOL,
   BROWSER_PROTOCOL,
   type BrowserHandoffInfo,
   brainTopic,
@@ -151,6 +152,7 @@ import { recordDesktopStarted } from "./operator-events";
 import { enqueue } from "./outbox";
 import { isRightHand } from "./right-hand";
 import { RUN_TOOL_TOKEN_TTL_MS } from "./run-tool-tokens";
+import { stopEndedPrograms } from "./shown-apps";
 import { assertCanWork, operatorRefusal, standingRefusal } from "./standing";
 import type { LeftCommand } from "./tools/types";
 import { within } from "./within";
@@ -505,7 +507,7 @@ export const PERSON_WAKE_WAIT_MS = 45_000;
 export const PERSON_BACK_WAIT_MS = 60_000;
 
 /** Away for what we do to it, or just gone (`shownReconnecting`): it comes back by itself. */
-const comingBack = (status: Pick<MachineStatus, "online" | "lastSeenAt" | "maintenance">) =>
+export const comingBack = (status: Pick<MachineStatus, "online" | "lastSeenAt" | "maintenance">) =>
   !status.online && (status.maintenance?.away === true || Date.now() < reconnectEnds(status));
 
 /**
@@ -1516,6 +1518,15 @@ export function createMachineHub(deps: MachineHubDeps) {
           heardAt,
         ).catch((error) => deps.log?.warn("hold reconcile failed", { machineId: machine.id, error: String(error) })),
     );
+    // The apps that ended while it was away (ADR 0343).
+    if (frame.protocol >= APPS_PROTOCOL) {
+      queueMicrotask(
+        () =>
+          void stopEndedPrograms({ db, call: (_, request) => callLocal(conn, request) }, machine.id).catch((error) =>
+            deps.log?.warn("ended apps not stopped", { machineId: machine.id, error: String(error) }),
+          ),
+      );
+    }
     // Missions on this machine: queued messages and `.agentes/` files go out now (not in this frame's path).
     if (hooks.online) {
       const online = hooks.online;
@@ -3175,7 +3186,8 @@ export function createMachineHub(deps: MachineHubDeps) {
       if (!machineOnline(row) || !row.connectedReplica || row.connectedReplica === replicaId) {
         // Asleep by design: whatever asks for it wakes it. Who waits for that does it once, outside: a run's tool
         // (`callWhenBack`), a person's request (`awakeForPerson`); a job fails now.
-        if (inStandby(row)) void wantMachine(db, machineId, "call").catch(() => {});
+        // Never for an app's requests: what a page asks for by itself would hold the computer on for good (ADR 0343).
+        if (inStandby(row) && !request.op.startsWith("app.")) void wantMachine(db, machineId, "call").catch(() => {});
         throw new MachineOfflineError(row.name, row.kind, shownMaintenance(row));
       }
       if (phoneOp && row.protocol < phonesNeed) throw phonesTooOld(row.name);

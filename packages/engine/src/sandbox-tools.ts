@@ -1,6 +1,8 @@
 import { posix } from "node:path";
 import {
   ACCESS_PROTOCOL,
+  APP_SHARE,
+  APPS_PROTOCOL,
   ASK_AGAIN,
   approvalMessage,
   badActorCode,
@@ -57,6 +59,7 @@ import { browsersForRun } from "./browser/device-link";
 import { agentBrowserStatus, browserUnavailableText } from "./browser/status";
 import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
 import { codeSessionOfChannel } from "./code-sessions";
+import { consultationOrigin } from "./consultations";
 import { getChannelCached } from "./context";
 import { agentPersonAppsStatus } from "./desktop/person-apps";
 import {
@@ -85,6 +88,7 @@ import {
   holdsText,
   holdView,
   liveHold,
+  MASKED,
   MAX_HOLDS_PER_AGENT,
   releaseHold,
   takeHold,
@@ -164,8 +168,10 @@ import { SANDBOX_FILES_SCOPE } from "./sandbox-scope";
 import { friendlyLabel, requestSecretTool } from "./secret-request-tool";
 import { MAKE_KEY_TOOL, REQUEST_SECRET_TOOL, secretFilePaths } from "./secrets";
 import { inSessionFolder, sessionFolder, shownPath } from "./session-paths";
+import { type ShownApps, showAppTool } from "./show-app";
+import { appLink, appsOfAgent, endedApps, MAX_APPS_PER_AGENT, type ShownAppEnd, showsApps } from "./shown-apps";
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
-import { maskSecrets } from "./tool-detail";
+import { maskSecrets, redactCredentials } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
 import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
 import {
@@ -207,6 +213,7 @@ const WRITE_TOOLS = new Set([
   "import_file",
   "cancel_task",
   "keep_running",
+  "show_app",
   MAKE_KEY_TOOL,
 ]);
 
@@ -314,6 +321,7 @@ async function worktreeWriter(ctx: ToolContext, queued?: string): Promise<string
 function readOnlyRefusal(name: string, input: Record<string, unknown>): ((who: string) => string) | null {
   if (name === "write_file" || name === "import_file" || name === "run_skill_script") return READ_ONLY.file;
   if (name === "run_code") return onlyReads(name, input) ? null : READ_ONLY.command;
+  if (name === "show_app") return str(input.start).trim() ? READ_ONLY.shell : null;
   if (name !== "start_task") return null;
   // Claude Code and Codex wait in the line of the session's computer for the worktree (start_task queues them).
   if (taskExecutorOf(input) !== "shell") return str(input.computer).trim() ? READ_ONLY.elsewhere : null;
@@ -537,6 +545,19 @@ const keepChanges = (input: Record<string, unknown>) =>
   (["hold", "what", "why", "until", "restart"].some((k) => str(input[k]).trim() !== "") ||
     typeof input.pid === "number" ||
     input.browser === true);
+
+/**
+ * Where `show_app` runs an app (ADR 0343): the agent's own computer, with commands on, a runner that knows apps, and
+ * each agent its own user there. An older runner never answers, and one in another mode refuses every call.
+ */
+const runsApps = (info: ComputerInfo): info is Extract<ComputerInfo, { kind: "machine" }> =>
+  keepsRunning(info) && info.execAllowed && info.protocol >= APPS_PROTOCOL;
+
+/** A `show_app` call that shows an app: not a listing (no arguments) and not a `stop`. */
+const showsOne = (input: Record<string, unknown>) =>
+  input.stop === undefined && (input.port !== undefined || str(input.start).trim() !== "" || str(input.title) !== "");
+
+const APP_ELSEWHERE = "Your computer changed meanwhile: call show_app again.";
 
 /** How long a hold lasts, for its agent. */
 const holdUntil = (row: HoldRow) => {
@@ -763,6 +784,8 @@ export function createSandboxToolSource(
     vault?: VaultDeps;
     /** Live files' documents: a CSV exported again to the spreadsheet it made becomes its cells. None: refused. */
     live?: LiveDocs;
+    /** Apps shown to people (`show_app`, ADR 0343). None: not offered. */
+    apps?: ShownApps;
   },
 ): ToolSource {
   /**
@@ -2617,6 +2640,181 @@ export function createSandboxToolSource(
     },
   });
 
+  const SHOW_SAYS = `Show people an app you run on your computer. Only for something that needs a program behind it (a database, uploads, live data, a site you are building). If it would work with your computer off, use show_block, a live file or an HTML page. Give the port it listens on and \`start\`, the command that runs it in the foreground: this tool starts it from the folder you are in, so stop your own copy first. Call it again after you change the app, and it starts again at the same address. No secret in \`start\`, and not in Docker. Everything goes through this one port: pass your API through it, and use addresses that start with /, never localhost. Show no debug console or notebook. It stops when nobody has it open and may start again, so keep its data on disk. Uploads up to 100 MB. For a file to download, use an ordinary link and answer with \`Content-Disposition: attachment\`; links to other sites must open in a new tab. You get a link: put it in your reply with a line on what people can do there. Only signed-in people in this conversation can open it, and the app is not told who they are. If a person stopped it, show it again only when someone asks. \`stop\` with a port ends one; no arguments lists yours. At most ${MAX_APPS_PER_AGENT} at once.`;
+
+  /**
+   * Whose people may open an app this run shows: those of its conversation, or, where no person reads that one, of the
+   * one its answer goes to (a routine's room and its report; the DM of two agents and whoever asked the first).
+   */
+  const appChannel = async (ctx: ToolContext) => {
+    const authority = await runAuthorityById(ctx.db, ctx.orgId, ctx.runId);
+    if (authority.kind === "routine" && authority.brief) return authority.brief.deliverTo.channelId;
+    return (await consultationOrigin(ctx.db, ctx.orgId, ctx.runId))?.channelId ?? ctx.channelId;
+  };
+
+  /** Whether the app's first page names this computer's own address, which on a visitor's screen is the visitor's. */
+  const namesLocalhost = async (ctx: ToolContext, port: number) => {
+    const page = await run(ctx, (c) =>
+      c.provider.exec(c.id, {
+        command: `curl -s --max-time 10 http://localhost:${port}/`,
+        timeoutSeconds: 15,
+        maxOutputBytes: SANDBOX_LIMITS.outputBytes,
+        label: "show_app",
+      }),
+    ).catch(() => null);
+    return page !== null && /\b(?:localhost|127\.0\.0\.1)\b/i.test(page.stdout);
+  };
+
+  /** The agent's apps and those that ended lately, with why. */
+  const appsText = async (ctx: ToolContext) => {
+    const [live, ended] = await Promise.all([
+      appsOfAgent(ctx.db, ctx.orgId, ctx.agentId),
+      endedApps(ctx.db, ctx.orgId, ctx.agentId),
+    ]);
+    const why: Record<ShownAppEnd, string> = {
+      stopped_by_person: "a person stopped it",
+      ended_by_agent: "you ended it",
+      replaced: "you showed that port in another conversation",
+      failed: "it didn't start",
+      unopened: "nobody opened it for 7 days",
+      agent_archived: "you were archived",
+      moved: "you moved to another computer",
+      conversation_gone: "its conversation is gone",
+      held: "your work, or this workspace's, was put on hold",
+      switched_off: "apps were turned off",
+      operator: "whoever runs this server ended it",
+    };
+    return [
+      ...(live.length > 0
+        ? ["Your apps now:", ...live.map((a) => `- "${a.title}" (port ${a.port}): ${appLink(a)}`)]
+        : []),
+      ...(ended.length > 0
+        ? [
+            "Ended lately:",
+            ...ended.map(
+              (a) =>
+                `- "${a.title}" (port ${a.port}): ${why[a.endReason ?? "ended_by_agent"]}, ${a.endedAt?.toISOString() ?? ""}${a.endedNote ? ` (${a.endedNote})` : ""}`,
+            ),
+          ]
+        : []),
+    ].join("\n");
+  };
+
+  /** `show_app` (ADR 0343): a web app the agent runs, opened by the conversation's people through this server. */
+  const appTool = (
+    apps: ShownApps,
+    requireApproval: boolean,
+    info: Extract<ComputerInfo, { kind: "machine" }>,
+  ): ToolDefinition => ({
+    ...showAppTool(requireApproval),
+    description: SHOW_SAYS,
+    whyAsks: true,
+    // Listing its apps or stopping one runs nothing.
+    asksNobody: (input) => !showsOne(input),
+    looksOnly: (input) => !showsOne(input),
+    inputSchema: {
+      type: "object",
+      properties: {
+        title: { type: "string", minLength: 1, maxLength: 80, description: "What people read as its name" },
+        port: { type: "integer", minimum: 1024, maximum: 65_535, description: "The port it listens on" },
+        start: {
+          type: "string",
+          minLength: 1,
+          maxLength: APP_SHARE.command,
+          description: "The command that runs it, in the foreground",
+        },
+        stop: { type: "integer", minimum: 1024, maximum: 65_535, description: "The port of an app to end" },
+        ...whyAsks(requireApproval),
+      },
+      additionalProperties: false,
+    },
+    describe: (input) =>
+      input.stop !== undefined
+        ? { title: "Stop an app it shows" }
+        : { title: `Show the app ${str(input.title)}`, detail: str(input.start).slice(0, 500) },
+    async execute(input, ctx) {
+      try {
+        if (typeof input.stop === "number") {
+          const ended = await apps.end(ctx.orgId, ctx.agentId, input.stop, ctx.runId ?? null);
+          return ended
+            ? { content: `Ended "${ended.title}": its link is closed and its program stopped.` }
+            : { content: `You show no app on port ${input.stop}.`, isError: true };
+        }
+        if (!showsOne(input)) return { content: (await appsText(ctx)) || "You show no apps." };
+        const title = str(input.title).trim();
+        const start = str(input.start).trim();
+        if (!title || !start || typeof input.port !== "number")
+          return { content: "Give `title`, `port` and `start`.", isError: true };
+        const port = input.port;
+        if (redactCredentials(start) !== start || MASKED.test(start)) {
+          return {
+            content:
+              "Not shown: `start` holds what looks like a secret, or the mask of one. It is kept and run again without you: have the program read it from a file or from your environment.",
+            isError: true,
+          };
+        }
+        const shown = await run(
+          ctx,
+          async (computer) => {
+            // A mission's or a code session's computer may be another: an app lives where its agent does.
+            if (computer.machineId !== info.machineId) throw new Error(APP_ELSEWHERE);
+            return apps.show(
+              {
+                orgId: ctx.orgId,
+                agentId: ctx.agentId,
+                machineId: computer.machineId,
+                channelId: await appChannel(ctx),
+                runId: ctx.runId ?? null,
+                title,
+                port,
+                start,
+                cwd: sessionFolder(ctx, computer),
+              },
+              ctx.signal,
+            );
+          },
+          { label: title },
+        );
+        if ("full" in shown) {
+          return { content: `You already show ${MAX_APPS_PER_AGENT} apps: end one first (\`stop\`).`, isError: true };
+        }
+        const { app, start: now } = shown;
+        const replaced = shown.replaced
+          ? ` "${shown.replaced.title}", which you had on this port, ended: its link no longer opens.`
+          : "";
+        if (now.state === "port_taken") {
+          return {
+            content: `Not shown: another program of yours holds port ${port}. Stop yours first; this tool starts the app.${replaced}`,
+            isError: true,
+          };
+        }
+        if (now.state === "failed") {
+          const lines = now.lines?.length
+            ? `Its last lines:\n${untrustedBlock("app output", truncateOutput(now.lines.join("\n"), 4000))}`
+            : "It said nothing.";
+          return {
+            content: `Not shown: it ended before it listened on port ${port}, or never did.${replaced} ${lines}`,
+            isError: true,
+          };
+        }
+        const wait =
+          now.state === "starting"
+            ? ` It doesn't listen on port ${port} yet and has 5 minutes in all: check that it does before you give the link.`
+            : (await namesLocalhost(ctx, port))
+              ? " Its first page names localhost: that is each visitor's own computer, so what it asks there fails. Use addresses that start with /, then show it again."
+              : "";
+        return {
+          content: `"${title}" is at ${appLink(app)}${shown.again ? ", the same address as before" : ""}.${wait}${replaced}`,
+          data: { app: { id: app.id, link: appLink(app), port } },
+        };
+      } catch (error) {
+        if (error instanceof MachineRequestError && error.code !== "timeout" && error.code !== "canceled")
+          return { content: `Not shown: ${error.message}`, isError: true, data: { code: `app.${error.code}` } };
+        return failed(error);
+      }
+    },
+  });
+
   const build = (
     requireApproval: boolean,
     execTimeout: number,
@@ -2624,6 +2822,7 @@ export function createSandboxToolSource(
     sessionId?: string,
     devices = false,
     holds = "",
+    apps: ShownApps | null = null,
   ): ToolDefinition[] => [
     ...baseTools(requireApproval, execTimeout, computerInfo, sessionId, devices),
     ...(computerInfo.kind === "machine" && tasksOn(computerInfo)
@@ -2633,6 +2832,7 @@ export function createSandboxToolSource(
       ? [folderAccessTool(computerInfo.kind === "machine" ? computerInfo : null, devices)]
       : []),
     ...(keepsRunning(computerInfo) ? [keepTool(requireApproval, computerInfo, holds)] : []),
+    ...(apps && runsApps(computerInfo) ? [appTool(apps, requireApproval, computerInfo)] : []),
   ];
 
   return {
@@ -2663,6 +2863,7 @@ export function createSandboxToolSource(
           "cancel_task",
           "request_folder_access",
           "keep_running",
+          "show_app",
         ].some((n) => keys.has(grantKey(null, toolAllowScope(n))));
       // `request_secret` only when it is this agent's to use here; otherwise the browser offers its own (ADR 0040).
       const secretsHere = isAllowed(toolAccess(keys, { name: REQUEST_SECRET_TOOL, scope: SANDBOX_SCOPE }));
@@ -2689,9 +2890,16 @@ export function createSandboxToolSource(
       const holds = keepsRunning(computer)
         ? await holdsText({ db: ctx.db, ...(deps.pubsub ? { pubsub: deps.pubsub } : {}) }, ctx.orgId, ctx.agentId)
         : "";
-      const tools = keep(
-        build(settings.requireApproval, settings.execTimeoutSeconds, computer, ctx.threadRootId, devices, holds),
-      );
+      // Only on the computer it lives on: a mission's or a code session's may be another.
+      const apps =
+        deps.apps &&
+        showsApps(ctx.orgId) &&
+        computer.kind === "machine" &&
+        (await getAgentCached(ctx.db, ctx.orgId, ctx.agentId))?.machineId === computer.machineId
+          ? deps.apps
+          : null;
+      const { requireApproval, execTimeoutSeconds } = settings;
+      const tools = keep(build(requireApproval, execTimeoutSeconds, computer, ctx.threadRootId, devices, holds, apps));
       // A code session's turn that doesn't hold the worktree only reads there (ADR 0215 §15).
       const reads = Boolean(place) && ctx.codeSession?.writes === false;
       if (!mission && !reads) return tools;

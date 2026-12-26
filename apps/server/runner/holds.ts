@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import {
   type AgentScope,
+  APP_NOT_HELD,
   type HoldEnd,
   isUuid,
   type MachineReplies,
@@ -276,10 +277,7 @@ export class Holds {
       }
       // Its lock would keep the computer in use for good, where the app starts again when someone opens it.
       if (owner.cgroup.startsWith(`${categoryCgroup(user.uid, "app")}/`)) {
-        throw new RunnerError(
-          "not_allowed",
-          `Process ${pid} is part of an app people open: it needs no hold, since opening the app starts it again`,
-        );
+        throw new RunnerError("not_allowed", `Process ${pid} is part of an app you show. ${APP_NOT_HELD}`);
       }
       program = { pid, started };
     }

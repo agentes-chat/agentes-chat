@@ -1,0 +1,342 @@
+import { afterEach, beforeEach, expect, test } from "bun:test";
+import { connect, type Socket } from "node:net";
+import { gzipSync } from "node:zlib";
+import { type MachineRequest, parseStreamControl } from "@agenteschat/adapters";
+import { eq, schema } from "@agenteschat/db";
+import {
+  type AppRoad,
+  type ClaimedStream,
+  createAppRoad,
+  headersToApp,
+  locationFromApp,
+  messagesFit,
+  newAppName,
+  type ShownApp,
+  setShownApps,
+} from "../src";
+import { type Fixture, setup } from "./fixtures";
+import { connectedComputer } from "./machine-fixtures";
+import { until } from "./stream-fixtures";
+
+/**
+ * The way to an agent's app (ADR 0343) with real sockets and real programs. The test plays the computer alone: it
+ * connects to the app on this machine and joins it to the data socket it was asked for.
+ */
+
+let f: Fixture;
+let road: AppRoad;
+let machineId: string;
+const servers: { stop(force?: boolean): unknown }[] = [];
+const dials: MachineRequest[] = [];
+
+beforeEach(async () => {
+  f = await setup({ machines: true });
+  ({
+    paired: { machineId },
+  } = await connectedComputer(f, { hello: { mode: "system", executors: {} } }));
+  setShownApps({ host: "files.example.com", orgs: [f.org.id] });
+  road = createAppRoad({ db: f.db, hub: { call: dial as never }, lookMs: 50 });
+});
+afterEach(async () => {
+  road.stop();
+  setShownApps(null);
+  for (const s of servers.splice(0)) s.stop(true);
+  dials.length = 0;
+  await f.machineHub?.stop();
+  await f.close();
+});
+
+async function dial(on: string, request: Extract<MachineRequest, { op: "app.dial" }>) {
+  dials.push(request);
+  const app = connect(request.port, "127.0.0.1");
+  await new Promise<void>((resolve, reject) => {
+    app.once("connect", () => resolve());
+    app.once("error", reject);
+  });
+  let side: ClaimedStream | null = null;
+  side = road.claim({ type: "stream.hello", token: "agm_unused", streamId: request.streamId }, on, {
+    send: (data) => {
+      if (typeof data !== "string") app.write(data);
+      else if (parseStreamControl(data)?.type === "pause") app.pause();
+      else app.resume();
+    },
+    close: () => app.end(),
+    buffered: () => app.writableLength,
+  });
+  if (!side) {
+    app.destroy();
+    throw new Error("nobody waits for this stream");
+  }
+  app.on("data", (bytes: Buffer) => side.data(new Uint8Array(bytes)));
+  app.on("error", () => app.destroy());
+  app.on("close", () => side.closed());
+  return { connected: true };
+}
+
+const serve = (fetch: Parameters<typeof Bun.serve>[0]["fetch"], more: object = {}) => {
+  const server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch, ...more } as never);
+  servers.push(server);
+  return server.port as number;
+};
+
+async function shown(port: number, values: Partial<typeof schema.shownApps.$inferInsert> = {}): Promise<ShownApp> {
+  const [app] = await f.db
+    .insert(schema.shownApps)
+    .values({
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      machineId,
+      channelId: f.general.id,
+      name: newAppName(),
+      title: "Sales board",
+      port,
+      start: "bun server.ts",
+      ...values,
+    })
+    .returning();
+  return app as ShownApp;
+}
+
+test("a request as the app gets it: its own localhost address, nobody's IP, our cookie left out; its answer whole", async () => {
+  const port = serve(async (req) =>
+    Response.json({
+      url: req.url,
+      method: req.method,
+      body: await req.text(),
+      headers: Object.fromEntries(req.headers),
+    }),
+  );
+  const app = await shown(port);
+  const answer = await road.fetch(app, "/save?month=3", {
+    method: "POST",
+    body: "x".repeat(300_000),
+    headers: new Headers({
+      host: `${app.name}.files.example.com`,
+      origin: `https://${app.name}.files.example.com`,
+      referer: `https://${app.name}.files.example.com/form`,
+      cookie: "sid=1; __Host-agentes-app=ours; theme=dark",
+      forwarded: "for=203.0.113.9",
+      "x-forwarded-for": "203.0.113.9",
+      "x-forwarded-host": "chat.example.com",
+      "x-real-ip": "203.0.113.9",
+      "cf-connecting-ip": "203.0.113.9",
+      "true-client-ip": "203.0.113.9",
+      "content-type": "text/plain",
+      "accept-encoding": "br",
+    }),
+  });
+  const got = (await answer.json()) as { url: string; method: string; body: string; headers: Record<string, string> };
+  expect(got).toMatchObject({ url: `http://localhost:${port}/save?month=3`, method: "POST" });
+  expect(got.body).toHaveLength(300_000);
+  const { connection, accept, "user-agent": agent, "content-length": length, ...headers } = got.headers;
+  expect(headers).toEqual({
+    host: `localhost:${port}`,
+    origin: `http://localhost:${port}`,
+    referer: `https://${app.name}.files.example.com/form`,
+    cookie: "sid=1; theme=dark",
+    "x-forwarded-for": "192.0.2.1",
+    "content-type": "text/plain",
+    "accept-encoding": "br",
+  });
+  expect(dials).toMatchObject([{ op: "app.dial", app: app.id, port, agent: { id: f.agent.id } }]);
+});
+
+test("a request with no cookie but ours reaches the app with none, and one with no origin gets none", () => {
+  const to = headersToApp(new Headers({ cookie: "__Host-agentes-app=ours" }), 3000);
+  expect(Object.fromEntries(to)).toEqual({ host: "localhost:3000", "x-forwarded-for": "192.0.2.1" });
+});
+
+test("an app that redirects to an address only this server reaches: never followed, the visitor gets the redirect", async () => {
+  let inner = 0;
+  const secret = serve(() => {
+    inner++;
+    return new Response("inside");
+  });
+  const port = serve(() => new Response(null, { status: 302, headers: { location: `http://127.0.0.1:${secret}/x` } }));
+  const answer = await road.fetch(await shown(port), "/", { headers: new Headers() });
+  expect(answer.status).toBe(302);
+  expect(answer.headers.get("location")).toBe(`http://127.0.0.1:${secret}/x`);
+  expect(await answer.text()).toBe("");
+  expect(inner).toBe(0);
+});
+
+test("an app that answers a small compressed body that unpacks to a huge one: passed as it came", async () => {
+  const bomb = gzipSync(Buffer.alloc(20_000_000));
+  const port = serve(() => new Response(bomb, { headers: { "content-encoding": "gzip" } }));
+  const answer = await road.fetch(await shown(port), "/", { headers: new Headers({ "accept-encoding": "gzip" }) });
+  expect(answer.headers.get("content-encoding")).toBe("gzip");
+  expect(Buffer.from(await answer.arrayBuffer()).equals(bomb)).toBe(true);
+});
+
+test("the app's own address in a redirect is written back as the one people reach it at; any other stays", async () => {
+  const port = serve((req) => Response.redirect(`http://${req.headers.get("host")}/done?x=1`, 303));
+  const app = await shown(port);
+  const answer = await road.fetch(app, "/", { headers: new Headers() });
+  expect(answer.headers.get("location")).toBe(`https://${app.name}.files.example.com/done?x=1`);
+  const back = (location: string) => locationFromApp(location, 3000, "https://a.files.example.com");
+  expect(back("http://127.0.0.1:3000")).toBe("https://a.files.example.com");
+  expect(back("http://[::1]:3000/x")).toBe("https://a.files.example.com/x");
+  for (const other of ["/done", "http://localhost:30001/", "http://localhost/", "http://localhost:3000.example.com/"])
+    expect(back(other)).toBe(other);
+});
+
+test("a WebSocket: the app's own origin, the protocol both ways, and nothing compressed", async () => {
+  const port = serve(
+    (req, server) =>
+      server.upgrade(req, { data: Object.fromEntries(req.headers) } as never)
+        ? undefined
+        : new Response("no", { status: 400 }),
+    {
+      websocket: {
+        perMessageDeflate: true,
+        open: (ws: { send(s: string): void; data: unknown }) => void ws.send(JSON.stringify(ws.data)),
+        message: (ws: { send(s: unknown): void }, m: unknown) => void ws.send(m),
+      },
+    },
+  );
+  const app = await shown(port);
+  const headers = new Headers({ origin: `https://${app.name}.files.example.com`, "x-real-ip": "203.0.113.9" });
+  const ws = await road.socket(app, "/hmr:1?token=a", headers, ["vite-hmr"]);
+  const heard: string[] = [];
+  ws.onmessage = (e) => void heard.push(String(e.data));
+  await until(() => heard.length === 1, "the first frame");
+  const got = JSON.parse(heard[0] as string);
+  expect(got).toMatchObject({ host: `localhost:${port}`, origin: `http://localhost:${port}` });
+  expect(got["sec-websocket-extensions"]).toBeUndefined();
+  expect(got["x-real-ip"]).toBeUndefined();
+  expect(ws.protocol).toBe("vite-hmr");
+  ws.send("ping");
+  await until(() => heard[1] === "ping", "the echo");
+  ws.close();
+});
+
+test("a WebSocket message past 16 MB cuts the connection before it fills this process's memory; a big one passes", async () => {
+  let size = 0;
+  const port = serve((req, server) => (server.upgrade(req) ? undefined : new Response("no", { status: 400 })), {
+    websocket: { open: (ws: { send(s: Uint8Array): void }) => void ws.send(new Uint8Array(size)), message() {} },
+  });
+  const app = await shown(port);
+  const got = async (bytes: number) => {
+    size = bytes;
+    const ws = await road.socket(app, "/", new Headers());
+    ws.binaryType = "arraybuffer";
+    return new Promise<number | "cut">((resolve) => {
+      ws.onmessage = (e) => {
+        resolve((e.data as ArrayBuffer).byteLength);
+        ws.close();
+      };
+      ws.onclose = () => resolve("cut");
+    });
+  };
+  expect(await got(9_000_000)).toBe(9_000_000);
+  expect(await got(17 * 1024 * 1024)).toBe("cut");
+});
+
+test("a message counts whole however it is cut up, and nothing but a WebSocket's is counted", () => {
+  const upgrade = Buffer.from("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n");
+  const frame = (first: number, length: number) => {
+    const head = length < 126 ? Buffer.from([first, length]) : Buffer.from([first, 126, length >> 8, length & 255]);
+    return Buffer.concat([head, Buffer.alloc(length)]);
+  };
+  /** Fed `step` bytes at a time. */
+  const fits = (bytes: Buffer, step: number) => {
+    const guard = messagesFit(300);
+    for (let i = 0; i < bytes.length; i += step) if (!guard(bytes.subarray(i, i + step))) return false;
+    return true;
+  };
+  for (const step of [1, 7, 100_000]) {
+    const say = (...frames: Buffer[]) => fits(Buffer.concat([upgrade, ...frames]), step);
+    expect(say(frame(0x82, 300), frame(0x82, 300), frame(0x81, 5))).toBe(true);
+    expect(say(frame(0x82, 301))).toBe(false);
+    // In parts, with a ping between them.
+    expect(say(frame(0x02, 200), frame(0x89, 4), frame(0x80, 100), frame(0x82, 300))).toBe(true);
+    expect(say(frame(0x02, 200), frame(0x89, 4), frame(0x80, 101))).toBe(false);
+    expect(fits(Buffer.concat([Buffer.from("HTTP/1.1 200 OK\r\n\r\n"), frame(0x82, 5_000)]), step)).toBe(true);
+  }
+});
+
+test("two apps at once: no request reaches the other's program", async () => {
+  const [a, b] = [serve(() => new Response("a")), serve(() => new Response("b"))];
+  const apps = [await shown(a), await shown(b)] as const;
+  const answers = await Promise.all(
+    Array.from({ length: 60 }, (_, i) =>
+      road.fetch(apps[i % 2] as ShownApp, "/", { headers: new Headers() }).then((r) => r.text()),
+    ),
+  );
+  expect(answers).toEqual(Array.from({ length: 60 }, (_, i) => (i % 2 ? "b" : "a")));
+});
+
+test("a long answer that ends with the connection arrives whole", async () => {
+  const { createServer } = await import("node:net");
+  const body = Buffer.alloc(6_000_000, "z");
+  const server = createServer((c: Socket) => {
+    c.once("data", () => {
+      c.write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+      c.end(body);
+    });
+    c.on("error", () => undefined);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  servers.push({ stop: () => server.close() });
+  const app = await shown((server.address() as { port: number }).port);
+  const answer = await road.fetch(app, "/", { headers: new Headers() });
+  expect((await answer.arrayBuffer()).byteLength).toBe(body.byteLength);
+});
+
+test("an app that isn't live is never dialed, and what is open to one that ended is cut", async () => {
+  const port = serve(
+    () =>
+      new Response(
+        new ReadableStream({
+          start: (c) => c.enqueue(new TextEncoder().encode("first")),
+        }),
+      ),
+  );
+  const app = await shown(port);
+  const answer = await road.fetch(app, "/", { headers: new Headers() });
+  const reader = answer.body?.getReader();
+  expect(new TextDecoder().decode((await reader?.read())?.value)).toBe("first");
+  await f.db
+    .update(schema.shownApps)
+    .set({ endedAt: new Date(), endReason: "stopped_by_person" })
+    .where(eq(schema.shownApps.id, app.id));
+  const over = await Promise.race([
+    reader?.read().then(
+      (r) => r.done,
+      () => true,
+    ),
+    Bun.sleep(3_000).then(() => "still open"),
+  ]);
+  expect(over).toBe(true);
+
+  dials.length = 0;
+  await expect(road.fetch(app, "/", { headers: new Headers() })).rejects.toThrow();
+  expect(await road.reaches(app)).toBe(false);
+  expect(dials).toEqual([]);
+});
+
+test("a data socket is taken only from the computer that was asked for it", async () => {
+  const port = serve(() => new Response("ok"));
+  const app = await shown(port);
+  const other = createAppRoad({
+    db: f.db,
+    hub: {
+      call: (async (_on: string, request: Extract<MachineRequest, { op: "app.dial" }>) => {
+        const hello = { type: "stream.hello" as const, token: "agm_unused", streamId: request.streamId };
+        const socket = { send() {}, close() {}, buffered: () => 0 };
+        expect(other.claim(hello, crypto.randomUUID(), socket)).toBeNull();
+        expect(other.claim({ ...hello, streamId: "b".repeat(43) }, machineId, socket)).toBeNull();
+        return { connected: true };
+      }) as never,
+    },
+  });
+  await expect(other.fetch(app, "/", { headers: new Headers() })).rejects.toThrow();
+  other.stop();
+});
+
+test("an app that answers a connection is reached; one whose program is gone isn't", async () => {
+  const app = await shown(serve(() => new Response("ok")));
+  expect(await road.reaches(app)).toBe(true);
+  for (const s of servers.splice(0)) await s.stop(true);
+  expect(await road.reaches(app)).toBe(false);
+});

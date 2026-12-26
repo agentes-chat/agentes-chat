@@ -38,6 +38,7 @@ import {
   transitionRun,
 } from "./runs";
 import { cancelSecretRequests, publishSecret, type SecretRequestRow, syncSecretMessage } from "./secrets";
+import { stopCall, sweepShownApps } from "./shown-apps";
 import { standingErrorDetail } from "./standing";
 import { endWork } from "./works";
 
@@ -792,8 +793,8 @@ export async function rerouteBurst(
 /**
  * Ends what a closed workspace's agents (or, with `agentId`, an agent being deleted) still have going: every run
  * not finished stops with `reason` (the refusal's text, or `agent_archived`) and hands nothing on, a routine's run
- * closes under `code`, its computers stop its tasks, and its agents' desktops end with whatever runs on them
- * (nothing else stops a desktop: they stay on).
+ * closes under `code`, its computers stop its tasks and the apps shown to people, and its agents' desktops end with
+ * whatever runs on them (nothing else stops a desktop: they stay on).
  */
 export async function stopOrgWork(
   deps: { db: Database; pubsub?: PubSub; hub?: Pick<MachineHub, "call"> },
@@ -837,6 +838,7 @@ export async function stopOrgWork(
     ? (machineId, request) => hub.call(machineId, request, { timeoutMs: 15_000 })
     : undefined;
   await cancelOrgTasks({ db: deps.db, pubsub: deps.pubsub, call }, orgId, "system", agentId);
+  await sweepShownApps({ db: deps.db, pubsub: deps.pubsub, ...(hub ? { call: stopCall(hub) } : {}) }, orgId);
   if (!hub) return;
   const desktops = await deps.db
     .select({ id: agents.id, handle: agents.handle, name: agents.name, machineId: machines.id })

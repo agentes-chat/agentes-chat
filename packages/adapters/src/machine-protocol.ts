@@ -1191,6 +1191,9 @@ export const APP_SHARE = {
   /** `app.start`'s command, in characters. */
   command: 4000,
 } as const;
+/** Why `keep_running` takes no hold on an app's program, for the agent: the tool's text and the computer say the same. */
+export const APP_NOT_HELD =
+  "An app people open goes in `show_app`, never in `keep_running`: opening it starts it again when it isn't running.";
 /** Where an app stands: `port_taken`, another program of its agent's holds the port, so nothing was started. */
 export type AppState = "starting" | "ready" | "failed" | "port_taken";
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */

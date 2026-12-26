@@ -50,6 +50,7 @@ import {
   createAgentGifPoster,
   createAgentMailToolSource,
   createAgentStyleToolSource,
+  createAppRoad,
   createApprovalRequestToolSource,
   createArtifactToolSource,
   createAskAgentToolSource,
@@ -121,6 +122,7 @@ import {
   createSessionScreening,
   createSetStatusToolSource,
   createSetupToolSource,
+  createShownApps,
   createSkillToolSource,
   createSpeechSettings,
   createStreamBroker,
@@ -497,6 +499,16 @@ export function buildEngine(o: EngineOptions) {
   const videos = createVideos({ db, artifacts, gateway, pubsub: adapters.pubsub, log: o.log });
   const workspaceComputer =
     config.MACHINE_PROVISIONING === "external" ? { billing: Boolean(config.BILLING_URL) } : undefined;
+  // The way to the apps agents run, and their starts (ADR 0343). Nothing in it runs until one is shown or opened.
+  const appRoad = createAppRoad({ db, hub: machineHub });
+  const shownApps = createShownApps({
+    db,
+    hub: machineHub,
+    road: appRoad,
+    rateLimiter: adapters.rateLimiter,
+    pubsub: adapters.pubsub,
+    log: o.log,
+  });
   const sandbox: SandboxDeps = {
     db,
     machines: { hub: machineHub },
@@ -808,6 +820,7 @@ export function buildEngine(o: EngineOptions) {
         // Saved keys for one command (`run_code` with `keys`, ADR 0144).
         vault,
         live,
+        apps: shownApps,
       }),
       // Phones through connected computers and waiting for a device (bring your own devices).
       createDeviceToolSource({
@@ -957,8 +970,11 @@ export function buildEngine(o: EngineOptions) {
     reauthorize: (stream, mode) => reauthorizeStream(db, stream, mode),
     // An agent browser's live view has a data socket of its own too (ADR 0040 §7.1).
     // So does a lent connection's either side (ADR 0237).
+    // And a connection to an app an agent runs (ADR 0343).
     claim: (streamId, machineId, socket, hello) =>
-      egressRelay.claim(hello, machineId, socket) ?? browserLive.claimView(streamId, machineId, socket),
+      egressRelay.claim(hello, machineId, socket) ??
+      appRoad.claim(hello, machineId, socket) ??
+      browserLive.claimView(streamId, machineId, socket),
     onReady: (stream) => {
       desktopPointers.opened(stream);
       return sessions?.ready(stream);
@@ -1378,6 +1394,9 @@ export function buildEngine(o: EngineOptions) {
     machineHub,
     browserLive,
     streams,
+    /** Agents' apps, for whatever opens them (ADR 0343): `inFront` and `appRoad.fetch`/`socket`. */
+    shownApps,
+    appRoad,
     /** Live files (ADR 0196): the documents this process hosts (its sockets, agents' tools, the routes). */
     live,
     /** What live files' engine functions take (making one, its pictures, office files). */

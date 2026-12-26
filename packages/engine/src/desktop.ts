@@ -51,6 +51,7 @@ import { can, requireActiveMembership } from "./organizations";
 import { isRightHand, isRightHandId } from "./right-hand";
 import { SHARED_SEAT, seatName, seatOf, seatPlaceOf, toolMachineId, viewerScope, viewerSeat } from "./right-hand-seats";
 import { getSandboxSettings, SANDBOX_SCOPE } from "./sandbox";
+import { appHoldView, appsOfAgent, endApp, stopCall } from "./shown-apps";
 import { closedRefusal, OrgDeletingError, operatorRefusal, orgStanding } from "./standing";
 import type { Stream, StreamBroker, StreamInput, StreamTarget } from "./streams";
 import { grantedScopeKeys, grantKey } from "./tools/scopes";
@@ -820,7 +821,10 @@ async function mayStopHolds(db: Database, userId: string, orgId: string, agentId
   return can(membership, "control_computers") || (await mayDriveComputer(db, userId, orgId, agentId));
 }
 
-/** `GET …/agents/{agentId}/holds`: for whoever may watch the agent's computer (its screen or its browser). */
+/**
+ * `GET …/agents/{agentId}/holds`: for whoever may watch the agent's computer (its screen or its browser), with the apps
+ * it shows people (ADR 0343).
+ */
 export async function agentHoldsFor(
   deps: { db: Database; pubsub?: PubSub },
   userId: string,
@@ -831,14 +835,18 @@ export async function agentHoldsFor(
   if ((await screenAccess(db, userId, orgId, agentId, undefined, "desktop")).refusal) {
     await requireBrowserAccess(db, userId, orgId, agentId);
   }
-  const [rows, canStop] = await Promise.all([
+  const [rows, apps, canStop] = await Promise.all([
     agentHolds(deps, orgId, agentId),
+    appsOfAgent(db, orgId, agentId),
     mayStopHolds(db, userId, orgId, agentId),
   ]);
-  return { holds: rows.map(holdView), canStop };
+  return { holds: [...rows.map(holdView), ...apps.map(appHoldView)], canStop };
 }
 
-/** `DELETE …/agents/{agentId}/holds/{holdId}`: a person's Stop, which ends the program (or closes the browser) too. */
+/**
+ * `DELETE …/agents/{agentId}/holds/{holdId}`: a person's Stop, which ends the program (or closes the browser) too. An
+ * app's link dies with it.
+ */
 export async function stopAgentHold(
   deps: { db: Database; pubsub?: PubSub; hub?: MachineCaller },
   userId: string,
@@ -852,9 +860,16 @@ export async function stopAgentHold(
       "Only people who may use this agent's computer, and admins, can stop what it keeps running",
     );
   }
-  const row = await liveHold(deps, orgId, agentId, holdId);
-  if (!row) throw new NotFoundError("Nothing of this agent's runs under that hold now");
   const hub = deps.hub;
+  const row = await liveHold(deps, orgId, agentId, holdId);
+  if (!row) {
+    const app = (await appsOfAgent(db, orgId, agentId)).find((a) => a.id === holdId);
+    if (!app) throw new NotFoundError("Nothing of this agent's runs under that hold now");
+    await endApp({ db, pubsub: deps.pubsub, ...(hub ? { call: stopCall(hub) } : {}) }, app, "stopped_by_person", {
+      userId,
+    });
+    return;
+  }
   await releaseHold(
     {
       db,

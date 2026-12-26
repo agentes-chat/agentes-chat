@@ -9,6 +9,7 @@ import {
   type KeyWrapper,
   noPlatformCredentials,
   type PlatformCredentials,
+  type PubSub,
   type RealtimeEvent,
 } from "@agenteschat/adapters";
 import { and, arrayContains, type Database, eq, schema, sql } from "@agenteschat/db";
@@ -64,11 +65,13 @@ import {
   type FakeScheduleAnswers,
   type GatewayEmbeddings,
   localDateTimeOf,
+  type MachineHub,
   type RunExecutorDeps,
   type SandboxDeps,
   SETTLE_JOB,
   type ServerCatalog,
   type SettleOrigin,
+  type ShownApps,
   type StorageDeps,
   type ToolGateway,
   type ToolSource,
@@ -250,6 +253,8 @@ export async function setup(
     wikiTools?: boolean;
     /** Add the sandbox tools with connected machines (a machine hub on this db). */
     machines?: boolean;
+    /** With `machines`: what `show_app` works with (ADR 0343). */
+    apps?: (deps: { db: Database; hub: MachineHub; pubsub: PubSub }) => ShownApps;
     /** With `machines`: the mission tools (propose_mission and, in a mission thread, its tools). The hub's mission hooks are always set. */
     missionTools?: boolean;
     /**
@@ -451,6 +456,7 @@ export async function setup(
             skills: { blobs: artifactDeps.blobs },
             pubsub,
             live,
+            apps: options.apps?.({ db, hub: machineHub as MachineHub, pubsub }),
           }),
         ]
       : []),
