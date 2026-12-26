@@ -704,6 +704,21 @@ test("a turn that stops with no words says so, and one that answered does not", 
   });
 });
 
+test("what is said to an agent that already waits is told as waiting, not left thinking", async () => {
+  await connect("write");
+  await say("Oi");
+  await t.db
+    .update(schema.agentRuns)
+    .set({ status: "waiting_input", error: "provider_outage", finishedAt: null })
+    .where(eq(schema.agentRuns.agentId, agentId));
+  // Its first news is not under test: only what the second message brings.
+  await deliver();
+  await say("Ainda está aí?");
+  const told = (await deliver()).filter((e) => e.data.type === "ended");
+  expect(told).toHaveLength(1);
+  expect(told[0]).toMatchObject({ gadget: GADGET.id, data: { agent: agentId, status: "waiting" } });
+});
+
 test("two choice cards in one message are asked one after the other, and the same one posted twice is asked once", async () => {
   const person = await connect("write");
   for (const [text, more] of [

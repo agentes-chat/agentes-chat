@@ -17,6 +17,7 @@ import { assertPublicHttpsUrl, type ResolveHost } from "../net-guard";
 import { isRightHand, RIGHT_HAND_DEFAULTS } from "../right-hand";
 import { lodiFor } from "../right-hand-proactive";
 import { isTerminal } from "../runs";
+import { queuePockonWaiting } from "./job";
 import { pockonLooks } from "./look";
 
 /**
@@ -147,6 +148,7 @@ export async function sayFromPockon(
     details: { grantId: p.grantId, client: p.app.name, agentId: input.agent },
     channelId: dm.id,
   });
+  await queuePockonWaiting(deps.db, p.orgId, message.meta.steeredRunIds);
   deps.wake?.();
   return { ok: true as const, message: message.id };
 }

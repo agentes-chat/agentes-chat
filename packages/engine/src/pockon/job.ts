@@ -1,4 +1,4 @@
-import { and, desc, type Executor, eq, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
 import { enqueue } from "../outbox";
 
 /**
@@ -64,6 +64,17 @@ export const queuePockonRun = (
   db: Executor,
   run: { id: string; orgId: string; channelId: string; status: string; updatedAt: Date },
 ) => queue(db, run, `${run.id}:${run.status}:${run.updatedAt.getTime()}`, { runId: run.id });
+
+/** What the person said joined a turn that already waits (its provider is down): no change of state will tell it. */
+export async function queuePockonWaiting(db: Executor, orgId: string, runIds: unknown) {
+  if (!Array.isArray(runIds) || runIds.length === 0) return;
+  const r = schema.agentRuns;
+  const waiting = await db
+    .select({ id: r.id, orgId: r.orgId, channelId: r.channelId, status: r.status, updatedAt: r.updatedAt })
+    .from(r)
+    .where(and(eq(r.orgId, orgId), inArray(r.id, runIds.map(String)), eq(r.status, "waiting_input")));
+  for (const run of waiting) await queuePockonRun(db, run);
+}
 
 /** An agent looks different: each connection of the workspace is told to ask for them again. */
 export async function queuePockonAgents(db: Executor, orgId: string, at: Date) {
