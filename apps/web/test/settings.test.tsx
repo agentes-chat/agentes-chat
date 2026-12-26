@@ -123,12 +123,6 @@ describe("Configurações do workspace", () => {
     const { state } = await go();
     const toggle = screen().getByRole("switch", { name: "Permitir que os agentes aprendam sozinhos" });
     expect(toggle.getAttribute("aria-checked")).toBe("true");
-    const hint = hintOf("Permitir que os agentes aprendam sozinhos");
-    expect(describedBy(toggle)).toEqual([hint.text]);
-    expect(hint.text).toContain(
-      "Desligue se você gerencia o conhecimento e os métodos de trabalho dos agentes em outro lugar.",
-    );
-    expect(hint.hidden).toBe(true);
     await click(toggle);
     await settle(4);
     expect(state.calls.findLast((c) => c.method === "orgs.updateSettings")?.args[1]).toEqual({ agentsLearn: false });

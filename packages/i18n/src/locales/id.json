@@ -20545,8 +20545,7 @@
         "jevLink": "Siapkan Jev"
       }
     },
-    "agentsLearn": "Izinkan agen belajar otomatis",
-    "agentsLearnHelp": "Agen belajar dari percakapan, meningkatkan skill mereka, dan memperbarui instruksi mereka sendiri. Nonaktifkan ini jika kamu mengelola pengetahuan dan cara kerja agen di tempat lain."
+    "agentsLearn": "Izinkan agen belajar otomatis"
   },
   "personalMode": {
     "toTeam": {

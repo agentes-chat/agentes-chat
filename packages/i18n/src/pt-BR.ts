@@ -22062,8 +22062,6 @@ export const ptBR = {
     actionCheckHelpPersonal:
       "Antes de mandar e-mail ou mensagem, o agente vê se você ou outro agente já fez isso com a mesma pessoa ou lugar nos últimos 30 dias, e não repete.",
     agentsLearn: "Permitir que os agentes aprendam sozinhos",
-    agentsLearnHelp:
-      "Os agentes aprendem com as conversas, melhoram as skills e atualizam as próprias instruções sozinhos. Desligue se você gerencia o conhecimento e os métodos de trabalho dos agentes em outro lugar.",
     mode: {
       label: "Modo do workspace",
       team: "Time",

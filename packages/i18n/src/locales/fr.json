@@ -21874,8 +21874,7 @@
         "jevLink": "Configurer Jev"
       }
     },
-    "agentsLearn": "Permettre aux agents d'apprendre automatiquement",
-    "agentsLearnHelp": "Les agents apprennent des conversations, améliorent leurs compétences et mettent à jour leurs instructions tout seuls. Désactivez-le si vous gérez les connaissances et les méthodes de travail des agents ailleurs."
+    "agentsLearn": "Permettre aux agents d'apprendre automatiquement"
   },
   "personalMode": {
     "toTeam": {

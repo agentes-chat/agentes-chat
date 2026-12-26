@@ -336,7 +336,6 @@ export function GeneralScreen() {
         <GroupedRow
           label={t("settings.agentsLearn")}
           labelLines={2}
-          hint={{ name: t("common.about", { label: t("settings.agentsLearn") }), text: t("settings.agentsLearnHelp") }}
           toggle={settings.data?.agentsLearn ?? true}
           disabled={!settings.data}
           onPress={() => save({ agentsLearn: !(settings.data?.agentsLearn ?? true) })}

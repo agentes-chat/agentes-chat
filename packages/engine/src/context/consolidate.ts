@@ -186,28 +186,27 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
     )
     .returning({ id: contextItems.id });
   const expireBefore = new Date(now.getTime() - LEARNED_EXPIRE_DAYS * 86_400_000);
-  const fleeting = learnOn
-    ? await db
-        .update(contextItems)
-        .set({ status: "archived", updatedAt: now })
-        .where(
-          and(
-            eq(contextItems.orgId, orgId),
-            eq(contextItems.status, "active"),
-            eq(contextItems.pinned, false),
-            eq(contextItems.trust, "low"),
-            eq(contextItems.createdByKind, "agent"),
-            sql`${contextItems.agentId} is not null`,
-            inArray(contextItems.kind, ["note", "lesson", "fact"]),
-            eq(contextItems.useCount, 0),
-            lte(contextItems.recurrence, 1),
-            lt(contextItems.createdAt, expireBefore),
-            // A person who restored it gives it another full stretch, not a daily re-archive.
-            lt(contextItems.updatedAt, expireBefore),
-          ),
-        )
-        .returning({ id: contextItems.id })
-    : [];
+  const fleeting = await db
+    .update(contextItems)
+    .set({ status: "archived", updatedAt: now })
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        eq(contextItems.status, "active"),
+        eq(contextItems.pinned, false),
+        eq(contextItems.trust, "low"),
+        eq(contextItems.createdByKind, "agent"),
+        sql`${contextItems.agentId} is not null`,
+        inArray(contextItems.kind, ["note", "lesson", "fact"]),
+        eq(contextItems.useCount, 0),
+        lte(contextItems.recurrence, 1),
+        lt(contextItems.createdAt, expireBefore),
+        // A person who restored it gives it another full stretch, not a daily re-archive.
+        lt(contextItems.updatedAt, expireBefore),
+        learnOn ? sql`true` : sql`false`,
+      ),
+    )
+    .returning({ id: contextItems.id });
   // A fact no person or outcome confirmed that no request matched or opened for a month goes (ADR 0167): restorable
   // in the Memory tab. Who holds which access is read in every run, and a person's restore starts a new month.
   const monthAgo = new Date(now.getTime() - UNCONFIRMED_FACT_DAYS * 86_400_000);
@@ -248,23 +247,21 @@ export async function consolidateOrg(deps: ContextDeps, orgId: string, now = new
   }
 
   let proposals = 0;
-  if (learnOn) {
-    const candidates = await db
-      .select()
-      .from(contextItems)
-      .where(
-        and(
-          eq(contextItems.orgId, orgId),
-          eq(contextItems.status, "active"),
-          isNull(contextItems.proposedAt),
-          eq(contextItems.trust, "high"),
-          eq(contextItems.verified, true),
-          inArray(contextItems.kind, ["lesson", "preference", "decision", "fact"]),
-        ),
-      );
-    // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
-    for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
-  }
+  const candidates = await db
+    .select()
+    .from(contextItems)
+    .where(
+      and(
+        eq(contextItems.orgId, orgId),
+        eq(contextItems.status, "active"),
+        isNull(contextItems.proposedAt),
+        eq(contextItems.trust, "high"),
+        eq(contextItems.verified, true),
+        inArray(contextItems.kind, ["lesson", "preference", "decision", "fact"]),
+      ),
+    );
+  // The agent's own technical lessons (its playbook) stay in memory; the rest goes to the review (ADR 0219).
+  for (const item of candidates) if (!isPlaybook(item) && (await proposeFromItem(deps, item))) proposals++;
   const skills = learnOn ? await promoteHowTos(deps, orgId, learnConfig(deps).skillAfter).catch(() => 0) : 0;
   const shared = learnOn ? await shareAcrossAgents(deps, orgId).catch(() => 0) : 0;
   const skillsArchived = learnOn ? await decayAgentSkills(deps, orgId, now).catch(() => 0) : 0;

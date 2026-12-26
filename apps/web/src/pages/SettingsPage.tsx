@@ -571,7 +571,7 @@ function GeneralSection() {
     </SettingRow>
   );
   const learnRow = (
-    <SettingRow title={t("settings.agentsLearn")} hint={t("settings.agentsLearnHelp")}>
+    <SettingRow title={t("settings.agentsLearn")}>
       <Switch
         id="set-agents-learn"
         checked={settings.data?.agentsLearn ?? true}
@@ -579,7 +579,8 @@ function GeneralSection() {
         disabled={!editable || !settings.data}
       />
     </SettingRow>
-  ); // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
+  );
+  // Who the workspace is for (ADR 0159 §4): the mode it is in now and, for who configures it, the switch to the other.
   const modeRow = (
     <SettingRow
       title={t("settings.mode.label")}

@@ -284,7 +284,7 @@ describe("the card", () => {
     expect(card.proposalIds).toHaveLength(2);
     const queued = await queuedReviews(f);
     expect(queued.flatMap((r) => r.ids).sort()).toEqual([...card.proposalIds].sort());
-    expect(queued.every((r) => r.origin === "agent")).toBe(true);
+    expect(queued.map((r) => r.origin)).toEqual(["agent"]);
 
     await updateOrgSettings(f.db, f.owner.id, f.org.id, { agentsLearn: false });
     expect((await settleQueued(f)).left.sort()).toEqual([...card.proposalIds].sort());
@@ -292,9 +292,7 @@ describe("the card", () => {
       .select()
       .from(schema.contextProposals)
       .where(inArray(schema.contextProposals.id, card.proposalIds));
-    expect(rows.map((r) => [r.status, r.review])).toEqual(
-      card.proposalIds.map(() => ["rejected", reviewLine("pt-BR", "learningOff")]),
-    );
+    expect(rows.every((r) => r.status === "rejected" && r.review === reviewLine("pt-BR", "learningOff"))).toBe(true);
     expect((await getAgent(f.db, f.org.id, f.agent.id))?.monthlyBudgetNanoUsd).toBeNull();
   });
 

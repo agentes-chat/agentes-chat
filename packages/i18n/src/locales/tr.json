@@ -21138,8 +21138,7 @@
         "jevLink": "Jev'i kur"
       }
     },
-    "agentsLearn": "Ajanların otomatik öğrenmesine izin ver",
-    "agentsLearnHelp": "Ajanlar sohbetlerden öğrenir, becerilerini geliştirir ve talimatlarını kendi başlarına günceller. Ajanların bilgilerini ve çalışma biçimlerini başka bir yerde yönetiyorsan bunu kapat."
+    "agentsLearn": "Ajanların otomatik öğrenmesine izin ver"
   },
   "personalMode": {
     "toTeam": {

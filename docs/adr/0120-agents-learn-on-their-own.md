@@ -185,20 +185,9 @@ This guidance affects future turns. It cannot identify or rewrite old conflicts 
 
 ## Addendum (2026-12-26): a workspace switch for automatic learning
 
-A workspace can now turn automatic learning off without turning off what agents already know. The switch is
+A workspace can turn automatic learning off without deleting what agents know. The switch is
 `settings.agentsLearn` ("Allow agents to learn automatically"), on `organization_settings.agents_learn`
-(`agentsLearn` on the API, default on), in the organization's General settings on web and phone. It is a setting of
-the workspace, not of a person or an agent, and only who can configure the workspace (`configure`: its owner,
-administrators and any custom role given it) sees or changes it. The server refuses the field from anyone else.
-
-Off, the learning paths stop at their entry point and nothing is deleted: a turn-end or reflection is skipped as
-`learning_off`, the learning run and idle reflection are not enqueued, the reflection request returns
-`learning_off`, and consolidate keeps its general decay, merges and summaries while skipping automatic promotion of
-how-tos into skills, sharing across agents, low-trust agent-created expiry and decay of agent skills. `save_how_to` is
-not offered and refuses, and `remember`, `update_memory` and `forget` refuse a run with no person behind it (a person's
-request, `person_said` and standing rules still work). The run prompt drops the lesson-saving line, and an agent
-changing a skill on its own is refused; a person asking a skill or a correction still is not. `learnFromRefusal`
-records the outcome without writing a lesson, and pending proposals not asked for by a person, including the weekly
-card's own fixes, are settled as `learningOff`; proposals a person asked for stay. What agents already learned stays
-readable, and turning the switch
-back on resumes learning from the next turn. No new role or permission was added.
+(`agentsLearn` on the API, default on), in the workspace's General settings on web and phone, visible only to who
+can configure it (`configure`). Off, turn-end learning and reflection stop, consolidation keeps general decay,
+merges and summaries while skipping promotion, sharing and learned decay, and automatic memory, skill and
+review-proposal writes are refused; a person's request, existing memory and turning it back on still work.

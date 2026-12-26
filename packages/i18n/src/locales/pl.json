@@ -22575,8 +22575,7 @@
         "jevLink": "Skonfiguruj Jev"
       }
     },
-    "agentsLearn": "Pozwól agentom uczyć się automatycznie",
-    "agentsLearnHelp": "Agenci uczą się z rozmów, doskonalą swoje umiejętności i samodzielnie aktualizują instrukcje. Wyłącz to, jeśli zarządzasz wiedzą i sposobami pracy agentów w innym miejscu."
+    "agentsLearn": "Pozwól agentom uczyć się automatycznie"
   },
   "personalMode": {
     "toTeam": {

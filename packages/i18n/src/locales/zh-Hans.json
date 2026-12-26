@@ -20557,8 +20557,7 @@
         "jevLink": "设置 Jev"
       }
     },
-    "agentsLearn": "允许智能体自动学习",
-    "agentsLearnHelp": "智能体会从对话中学习、改进技能并自行更新指令。如果你在其他地方管理智能体的知识和工作方法，请关闭此项。"
+    "agentsLearn": "允许智能体自动学习"
   },
   "personalMode": {
     "toTeam": {

@@ -67902,9 +67902,6 @@
   "settings.agentsLearn": {
     "value": "Allow agents to learn automatically"
   },
-  "settings.agentsLearnHelp": {
-    "value": "Agents learn from conversations, improve their skills and update their instructions on their own. Turn this off if you manage agent knowledge and working methods elsewhere."
-  },
   "proposals.reviewLine.learningOff": {
     "value": "Automatic learning is off in this workspace."
   }

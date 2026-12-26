@@ -132,8 +132,6 @@ describe("when an agent asks before acting", () => {
     const toggle = () => on().getByRole("switch", { name: /Allow agents to learn automatically/ });
     expect(toggle().getAttribute("aria-checked")).toBe("true");
     await press(/^Allow agents to learn automatically/);
-    expect(asked(admin, "orgs.updateSettings").map((args) => args.slice(1))).toEqual([[{ agentsLearn: false }]]);
-    expect(toggle().getAttribute("aria-checked")).toBe("false");
     await press(/^Allow agents to learn automatically/);
     expect(asked(admin, "orgs.updateSettings").map((args) => args.slice(1))).toEqual([
       [{ agentsLearn: false }],

@@ -21276,8 +21276,7 @@
         "jevLink": "Jev instellen"
       }
     },
-    "agentsLearn": "Agents mogen automatisch leren",
-    "agentsLearnHelp": "Agents leren uit gesprekken, verbeteren hun skills en werken hun instructies zelf bij. Zet dit uit als je de kennis en werkwijzen van agents elders beheert."
+    "agentsLearn": "Agents mogen automatisch leren"
   },
   "personalMode": {
     "toTeam": {
