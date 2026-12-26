@@ -1,4 +1,5 @@
 import { joinDrafts, tooLongText, tooLongToSend } from "@agenteschat/client/lib/message-length";
+import { draftQuotes } from "@agenteschat/client/lib/quotes";
 import { applyFormat, FORMAT_KINDS, type FormatKind } from "@agenteschat/ui/format";
 import { Canvas, Group, Path, Skia, vec } from "@shopify/react-native-skia";
 import {
@@ -57,6 +58,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
+import { ComposerQuotes, projectComposerQuotes } from "./ComposerQuotes";
 import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "./composer-layout";
 import { PasteAnchor, type PastedImage } from "./EdgeBlur";
 import { FADE_OUT } from "./entrances";
@@ -166,6 +168,7 @@ export interface ComposerProps {
   banner?: ReactNode;
   /** What the next message answers (a message, part of a live file): the field's own first row, over its files. */
   quote?: ReactNode;
+  lookupSource?: (messageId: string) => (() => void) | undefined;
   /**
    * What waits to go with the message (photos, videos, files): inside the field on a row of its own across it, over the
    * words and the send button, as the phone's own messages hold them.
@@ -441,6 +444,7 @@ export function Composer({
   focusAt,
   banner,
   quote,
+  lookupSource,
   attachments,
   sendEmpty = false,
   onLongAsFile,
@@ -464,6 +468,9 @@ export function Composer({
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
   const [text, setText] = useState(() => (draftKey ? drafts.get(draftKey) : ""));
+  const projection = projectComposerQuotes(text, draftKey ? draftQuotes(draftKey, text) : []);
+  const { prefix, field } = projection;
+  const offset = prefix.length;
   const tooLong = tooLongToSend(text);
   // Every change of the words is the draft too, kept on this phone; an empty field leaves none behind.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the key is the conversation the field belongs to
@@ -523,13 +530,13 @@ export function Composer({
   }, [focusAt]);
   const typed = text.trim().length > 0;
   const [wraps, setWraps] = useState(false);
-  const { stacked, left, right } = composerLayout(text, wraps, Boolean(onPlus), INSET, SEND, FIELD_GAP);
+  const { stacked, left, right } = composerLayout(field, wraps, Boolean(onPlus), INSET, SEND, FIELD_GAP);
   const plus = onPlus ? <PlusButton label={t("mobile.a11y.attach")} onPress={onPlus} anchor={plusAnchor} /> : null;
   const take = voice?.send ?? null;
   const has = typed || sendEmpty || Boolean(take);
   // The mic held: the field is the recording, nothing else shows around it.
   const holding = Boolean(voice?.overlay);
-  const hintsInTray = recordingHintInset(FIELD, { glass, holding, tray: Boolean(attachments || quote) });
+  const hintsInTray = recordingHintInset(FIELD, { glass, holding, tray: Boolean(attachments || quote || prefix) });
   const shownToken = focused && mention ? token : null;
   const stopMode = Boolean(working?.stop) && !has && !voice?.active;
   const button = has || stopMode;
@@ -794,6 +801,11 @@ export function Composer({
               {quote}
             </View>
           ) : null}
+          {prefix ? (
+            <View style={styles.ownRow}>
+              <ComposerQuotes projection={projection} onChange={put} {...(lookupSource ? { lookupSource } : {})} />
+            </View>
+          ) : null}
           {attachments ? <View style={styles.ownRow}>{attachments}</View> : null}
           <RNText
             pointerEvents="none"
@@ -804,11 +816,11 @@ export function Composer({
             numberOfLines={2}
             onTextLayout={(event) => setWraps(event.nativeEvent.lines.length > 1)}
           >
-            {typed ? text : " "}
+            {field || " "}
           </RNText>
           {stacked ? null : plus}
           <View style={stacked ? styles.wideInput : styles.inputBox}>
-            {!text ? (
+            {!field ? (
               <FieldHint
                 whole={placeholder}
                 short={compactPlaceholder ?? null}
@@ -819,18 +831,27 @@ export function Composer({
             <TextInput
               ref={input}
               {...(inputNativeID ? { nativeID: inputNativeID } : {})}
-              value={text}
-              onChangeText={(next) => {
+              value={field}
+              onChangeText={(words) => {
+                const next = prefix && words && !prefix.endsWith("\n") ? `${prefix}\n${words}` : prefix + words;
                 textRef.current = next;
                 setText(next);
                 retoken(next, caret.current);
                 if (next.trim()) onType?.(next);
               }}
-              {...(selection ? { selection } : {})}
+              {...(selection
+                ? {
+                    selection: {
+                      start: Math.max(0, selection.start - offset),
+                      end: Math.max(0, selection.end - offset),
+                    },
+                  }
+                : {})}
               // The caret moves with every key: kept, not drawn. Only a change in what shows (the "@" picker, words
               // selected for the formatting bar) redraws the field.
               onSelectionChange={(e) => {
-                const { start, end } = e.nativeEvent.selection;
+                const start = e.nativeEvent.selection.start + offset;
+                const end = e.nativeEvent.selection.end + offset;
                 caret.current = end;
                 range.current = { start, end };
                 retoken(textRef.current, end);
@@ -849,7 +870,7 @@ export function Composer({
               accessibilityLabel={placeholder}
               // Written at the size it is read at once sent.
               maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-              style={[inputText, styles.inputFill, { color: colors.ink }, text ? null : emptyCap]}
+              style={[inputText, styles.inputFill, { color: colors.ink }, field ? null : emptyCap]}
             />
             {PasteAnchor && onPasteImages ? (
               <PasteAnchor

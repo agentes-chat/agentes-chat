@@ -163,7 +163,12 @@
     "join": "Devam eden göreve ekle",
     "now": "Durdur ve gönder",
     "choice": "Ajan çalışırken nasıl gönderilsin",
-    "holdToStop": "Durdurup göndermek için basılı tutun"
+    "holdToStop": "Durdurup göndermek için basılı tutun",
+    "quoteTitle": "Alıntı",
+    "draftText": "Taslak metni",
+    "quoteComment": "Yorum",
+    "removeQuote": "Alıntıyı kaldır",
+    "quoteSource": "Kaynak mesaja git"
   },
   "search": {
     "placeholder": "Ara"
