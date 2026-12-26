@@ -71,7 +71,7 @@ No worker holds the machine token. For `push`, the worker reads or zips the file
 - `hello.tasks` lists every task in `worker-tasks.json` as `running`, whether its worker runs or not: the server keeps them, and each worker sends `task.done` again until it is acknowledged.
 - A worker that stops fails what it was running. It starts again after a backoff (1 s, doubling to 60 s while it keeps stopping soon after starting): at once when it has tasks to watch, else on its agent's next request. One that doesn't say hello within 20 s is stopped.
 - When the supervisor restarts, its workers see their stdin close and exit; background tasks keep running (ADR 0029) and the next workers pick them up from their journals.
-- `recent-agents.json`, in root's home, keeps the 8 agents that last had a turn. As the runner starts, the workers of those with one in the last 24 h start before anyone writes, one after another with a pause, while 1.5 GiB are free: the first turn after a runner update doesn't wait for its worker.
+- `recent-agents.json`, in root's home, keeps the 8 agents that last had a turn. As the runner starts, the workers of those with one in the last 24 h start before anyone writes, one after another, once nothing was asked for an agent in 5 s and while 1.5 GiB are free: the first turn after a runner update doesn't wait for its worker, and one already waiting shares the computer with none of these starts.
 
 ## Consequences
 

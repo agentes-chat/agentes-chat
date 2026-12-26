@@ -91,8 +91,12 @@ export const RECENT_AGENTS_FILE = "recent-agents.json";
 /** How many of them get their worker as the runner starts, before anyone writes, and how recent their turn must be. */
 const RECENT_AGENTS_MAX = 8;
 const RECENT_AGENT_MS = 24 * 3600_000;
-/** Before each of those starts: a worker's bind check holds root's event loop, and what waits on it goes first. */
+/**
+ * Before each of those starts, and with nothing asked for an agent in the last while: a worker's bind check holds root's
+ * event loop and its start takes a processor, so the turn someone waits for since before the restart goes first.
+ */
 const RECENT_AGENT_PAUSE_MS = 1000;
+const RECENT_AGENT_QUIET_MS = 5000;
 /** How long a worker may take to say hello once started. */
 const WORKER_START_TIMEOUT_MS = 20_000;
 /** How long a crashed worker's last stderr lines get to arrive after its exit. */
@@ -457,6 +461,8 @@ export interface SupervisorOptions {
   gitCache?: (input: { connection: string; repo: string; github: string; uid: number }) => Promise<string | null>;
   /** Tests: the memory available now (`freeMemoryNow`). */
   memAvailable?: () => number | null;
+  /** Tests: `RECENT_AGENT_QUIET_MS`. */
+  quietMs?: number;
   /** Tests: the clock of the browser's lease. */
   now?: () => number;
   /** Tests: how long a click on Browser waits for its worker (`SHOW_MS`). */
@@ -571,6 +577,8 @@ export class Supervisor {
   private readonly owners = new Map<string, { agentId: string; startedAt: string }>();
   /** `RECENT_AGENTS_FILE`. */
   private readonly recent = new Map<string, number>();
+  /** When something was last asked for an agent; this runner's start, before that. */
+  private askedAt = Date.now();
   /** `mcp.call` / `mcp.list` in flight → the worker that asked. */
   private readonly calls = new Map<string, Worker>();
   /** Open `browser.handoff`s, for a worker that says hello later. */
@@ -640,17 +648,20 @@ export class Supervisor {
 
   /**
    * The workers of the agents that last had a turn, the latest first, one after another: their next turn finds its
-   * worker up instead of waiting for its checks and its start. None while the computer is short of memory.
+   * worker up instead of waiting for its checks and its start. None while something is asked for an agent
+   * (`RECENT_AGENT_QUIET_MS`), nor while the computer is short of memory.
    */
   private async startRecent(users: AgentUser[]) {
     const { signal } = this.preparing;
     const since = Date.now() - RECENT_AGENT_MS;
     const here = this.opts.here ?? (() => true);
+    const quietIn = () => this.askedAt + (this.opts.quietMs ?? RECENT_AGENT_QUIET_MS) - Date.now();
     for (const [agentId, at] of [...this.recent].reverse()) {
       const user = users.find((u) => u.id === agentId);
       if (!user || at < since || !here(agentId)) continue;
       await this.prepared?.(agentId);
-      await new Promise((r) => setTimeout(r, RECENT_AGENT_PAUSE_MS));
+      do await new Promise((r) => setTimeout(r, Math.max(RECENT_AGENT_PAUSE_MS, quietIn())));
+      while (!this.closed && quietIn() > 0);
       if (this.closed || ((this.opts.memAvailable ?? freeMemoryNow)() ?? 0) < MIN_FREE_BYTES) return;
       // The server's list of the agents here may have come meanwhile.
       if (!here(agentId)) continue;
@@ -693,6 +704,7 @@ export class Supervisor {
     let req = clean as MachineRequest;
     if (!req.agent) throw new RunnerError("bad_request", "This request belongs to an agent");
     if (this.closed) throw new RunnerError("dropped", STOPPING);
+    this.askedAt = Date.now();
     if (req.op === "brain.turn") this.noteRecent(String(req.agent.id));
     const now = this.opts.now ?? Date.now;
     const since = now();
@@ -762,6 +774,7 @@ export class Supervisor {
   /** Its OS user with the network it has now, its worker up (`AgentWorkers`). */
   async agentReady(agent: AgentScope, signal: AbortSignal): Promise<AgentUser> {
     if (this.closed) throw new RunnerError("dropped", STOPPING);
+    this.askedAt = Date.now();
     this.noteRecent(agent.id);
     const w = await this.workerFor(agent, "dropped", signal);
     await this.ready(w, signal);
