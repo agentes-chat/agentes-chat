@@ -323,8 +323,8 @@ export function AppsCard({ overview }: { overview?: boolean }) {
 /** The built-in tools on one row, how many are on, which opens them. `rules`: the commands it runs without asking. */
 function BuiltinsRow({ rules }: { rules: number }) {
   const { t } = useTranslation();
-  const { agent, saved, resources } = useAgentEdit();
-  const noChrome = useNoChrome();
+  const { agent, saved, resources, can } = useAgentEdit();
+  const noChrome = useNoChrome(can("levels"));
   const [open, setOpen] = useState(false);
   const builtins = resources.filter((r) => r.kind === "builtin");
   if (builtins.length === 0) return null;
@@ -426,7 +426,7 @@ function AddApp({ free, primary }: { free: Addable[]; primary?: boolean }) {
  * Its browser is on, but its computer has no Google Chrome: the sentence that says so, said where the browser is turned
  * on; null while all is well.
  */
-function useNoChrome(asked = true): string | null {
+function useNoChrome(asked: boolean): string | null {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { agent } = useAgentEdit();
