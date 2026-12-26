@@ -168,13 +168,18 @@ export function PassageCard({ passage, own }: { passage: QuotedPassage; own: boo
 export function AnsweredLine({ reply }: { reply: ReplyRef }) {
   const { t } = useTranslation();
   const name = useAuthorName(reply.author, reply.authorName);
+  if (reply.deleted)
+    return (
+      <>
+        <Icon name="reply" size={16} />
+        <Words>{t("channel.quoteGone")}</Words>
+      </>
+    );
   return (
     <>
       <Icon name="reply" size={16} label={t("channel.replyingTo", { name })} />
       <OriginalAuthor author={reply.author} saved={reply.authorName} />
-      {(reply.deleted || reply.excerpt || reply.media) && (
-        <Words>{reply.deleted ? t("channel.quoteGone") : quoteText(t, reply)}</Words>
-      )}
+      <Words>{quoteText(t, reply)}</Words>
     </>
   );
 }

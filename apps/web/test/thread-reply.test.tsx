@@ -175,8 +175,13 @@ describe("Responder inside a thread", () => {
     const event = { type: "message.deleted", channelId: ENG_ID, messageId: "t-1", threadId: "m-1" };
     await act(async () => socket.push({ type: "event", channelId: ENG_ID, event } as never));
     await settle(6);
-    expect(panel().querySelector(".composer-quote")?.textContent).toBe("Ada");
+    expect(panel().querySelector(".composer-quote")?.textContent).toBe("Mensagem original apagada");
     expect(box().value).toBe("ainda vale?");
+    // Sent all the same: the row on its way, and what is left of it once refused, has none of those words either.
+    await act(async () => fireEvent.keyDown(box(), { key: "Enter" }));
+    await settle(6);
+    expect(panel().textContent).toContain("ainda vale?");
+    expect(panel().textContent).not.toContain("o token expira");
   });
 
   test("× drops it and the next message is a plain one", async () => {

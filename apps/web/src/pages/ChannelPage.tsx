@@ -4,6 +4,7 @@
 
 import type {
   Agent,
+  ArtifactRef,
   Channel,
   CodingRoot,
   DirectMessage,
@@ -1814,7 +1815,10 @@ function ChannelView({
     if (first?.id === gone.messageId && next)
       setJoins((at) => (at !== undefined && at >= first.createdAt && at < next.createdAt ? next.createdAt : at));
   };
-  useChannelEvents(channel.id, readable && (older.length > 0 || editing), (event) => {
+  /** The message being answered was deleted: the bar and what is sent say so, and hold none of its words. */
+  const answeredGone = (id: string) =>
+    setQuote((q) => (q?.id === id ? { ...q, body: "", meta: {}, deleted: true } : q));
+  useChannelEvents(channel.id, readable && (older.length > 0 || editing || quote !== null), (event) => {
     if (event.type === "message.created") {
       if (event.changedMessage) changeOlder(event.changedMessage);
       // Too long for its event: read alone, as only the latest page is read again for it.
@@ -1835,6 +1839,7 @@ function ChannelView({
     }
     if (event.type !== "message.deleted") return;
     if (edit.message?.id === event.messageId) edit.stop();
+    answeredGone(event.messageId);
     leaveOlder(event);
   });
   const loadNewer = () => {
@@ -1958,9 +1963,11 @@ function ChannelView({
   }, [thread, channelList, channelMessages.data, threadMessages.data, threadsView]);
   const loaded = (id: string) =>
     timeline.flatMap((i) => (i.kind === "message" && i.message.id === id ? [i.message] : []))[0];
-  // The message being answered, with what it says now; one that left the list (deleted since) keeps its author alone.
-  const answered = quote && (loaded(quote.id) ?? { ...quote, body: "", meta: {} });
-  const answering = answered && replyOf(localMeta(answered, dir.authorName(answered.author, answered.meta), []));
+  // The message being answered, with what it says now.
+  const answered = quote && (loaded(quote.id) ?? quote);
+  const answerMeta = (files: ArtifactRef[]) =>
+    localMeta(answered, answered ? dir.authorName(answered.author, answered.meta) : "", files);
+  const answering = replyOf(answerMeta([]));
   /** A passage's source with its author, as the server will write it: the card is whole before the server answers. */
   const withAuthor = (q: DraftQuote) => {
     const from = q.source.kind === "message" ? loaded(q.source.messageId) : undefined;
@@ -3103,7 +3110,7 @@ function ChannelView({
     }
     toBottom(true, true);
     setDraft("");
-    const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
+    const meta = answerMeta(attached);
     setQuote(null);
     // "Citar": the passages still quoted in the words, each with where it came from.
     const quotes = draftQuotes(quoteKey, text);
@@ -3143,7 +3150,7 @@ function ChannelView({
   sendMediaNow.current = (media) => {
     toBottom(true, true);
     const meta: Record<string, unknown> = {
-      ...localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", []),
+      ...answerMeta([]),
       media,
     };
     setQuote(null);
@@ -3193,7 +3200,7 @@ function ChannelView({
             else if (text) setDraft("");
             const sentFiles = files.filter((f) => f.status === "done" && f.ref);
             const uploading = setInterval(() => sendTyping(undefined, "voice", true), 1000);
-            const meta = localMeta(quote, quote ? dir.authorName(quote.author, quote.meta) : "", attached);
+            const meta = answerMeta(attached);
             const openThread = Boolean(thread && chrome?.openThread);
             // A failed send keeps the recording, with what was typed and attached, on its own "Não enviada" row.
             withAbout((liveRef) => {
@@ -3554,6 +3561,7 @@ function ChannelView({
     edit: (message) => edit.start(message),
     remove: (message) => {
       if (edit.message?.id === message.id) edit.stop();
+      answeredGone(message.id);
       const epoch = olderEpoch.current;
       leaveOlder(deletedAs(qc, org.id, message));
       // Undo only once it is deleted: asked before, the delete would land after it.
@@ -6269,6 +6277,13 @@ export const TimelineMessage = memo(function TimelineMessage({
         skipScreens={onCards}
       />
     ) : null;
+  // Only where it quotes: a new function at each render would draw every other message's words again.
+  const renderQuote = m.meta?.quotes
+    ? (words: string) => {
+        const passage = passageOf(m.meta, words);
+        return passage && <PassageCard passage={passage} own={ownBubble} />;
+      }
+    : undefined;
   const bare = waiting || (!bodyShown && !passedCard && !voiceInBubble);
   const row = (
     <>
@@ -6490,10 +6505,7 @@ export const TimelineMessage = memo(function TimelineMessage({
                           renderRef={renderRef}
                           wikiLink={renderWikiLink}
                           channelRefs={channelRefsOf(m.meta)}
-                          quote={(words) => {
-                            const passage = passageOf(m.meta, words);
-                            return passage && <PassageCard passage={passage} own={ownBubble} />;
-                          }}
+                          quote={renderQuote}
                           accent={colorOf(agent)}
                           pinFrom={
                             m.author.type === "agent" && m.author.id && !m.local && !readOnly
