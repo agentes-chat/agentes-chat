@@ -18,13 +18,15 @@ import {
   SAMPLE_RATE,
   type SoundStyle,
   wavBytes,
+  withLeadIn,
 } from "@agenteschat/ui/sfx";
 import { desktopPlaysSounds, playDesktopSound } from "./desktop";
 import { STORAGE_KEYS, sessionStore, storage } from "./storage";
 
 /**
  * The app's sounds on the web and in the desktop app (ADR 0070): synthesized once per sound, played through
- * Web Audio, low, or by the desktop app itself where it says so (Linux). The choice (a style, or off) belongs to this device, like the theme.
+ * Web Audio, low, or by the desktop app itself where it says so (Linux). The choice (a style, or off) belongs to this
+ * device, like the theme.
  */
 export type SoundChoice = SoundStyle | "off";
 
@@ -157,12 +159,24 @@ function justPlayed(name: SoundName, now: number): boolean {
   return false;
 }
 
+/** When the last sound the desktop app was given ends (`performance.now()`). */
+let desktopPlayingUntil = Number.NEGATIVE_INFINITY;
+
+function playOnDesktop(style: SoundStyle, name: SoundName) {
+  const now = performance.now();
+  if (justPlayed(name, now)) return;
+  const gain = VOLUME * SOUND_VOLUME_GAIN[prefs.volume];
+  const sound = renderSound(style, name).map((v) => v * gain);
+  // The system lets the output device sleep after a few quiet seconds too.
+  const asleep = now > desktopPlayingUntil + RELEASE_MS;
+  desktopPlayingUntil = Math.max(desktopPlayingUntil, now + (sound.length / SAMPLE_RATE) * 1000);
+  playDesktopSound(wavBytes(asleep ? withLeadIn(sound, WAKE_MS / 1000) : sound).subarray(WAV_HEADER_BYTES));
+}
+
 function play(name: SoundName) {
   if (choice === "off" || prefs.off.includes(soundGroupOf(name))) return;
   if (desktopPlaysSounds()) {
-    if (justPlayed(name, performance.now())) return;
-    const gain = VOLUME * SOUND_VOLUME_GAIN[prefs.volume];
-    playDesktopSound(wavBytes(renderSound(choice, name).map((v) => v * gain)).subarray(WAV_HEADER_BYTES));
+    playOnDesktop(choice, name);
     return;
   }
   const c = audio();

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The GStreamer plugins the AppImage carries (tauri.linux.conf.json, bundleMediaFramework), copied into a folder for
-# linuxdeploy's plugin (GSTREAMER_PLUGINS_DIR), and their packages' notices, copied into src-tauri/licenses/gstreamer:
+# linuxdeploy's plugin (GSTREAMER_PLUGINS_DIR), and their packages' notices, the licences those name and where each
+# library's source is, put into src-tauri/licenses/gstreamer:
 #
 #   bash apps/desktop/scripts/gst-plugins.sh <new folder>
 #
@@ -25,6 +26,12 @@ licenses=$(dirname "${BASH_SOURCE[0]}")/../src-tauri/licenses/gstreamer
 for package in plugins-base plugins-good plugins-bad libav alsa pulseaudio gl; do
   cp -L "/usr/share/doc/gstreamer1.0-$package/copyright" "$licenses/gstreamer1.0-$package.txt"
 done
+# The notices only name these, as Debian's and Ubuntu's systems have them; others don't.
+for text in GPL-2 GPL-3 LGPL-2 LGPL-2.1 LGPL-3; do
+  cp -L "/usr/share/common-licenses/$text" "$licenses/$text.txt"
+done
+# shellcheck disable=SC2016
+dpkg-query -W -f '${Package} ${source:Package} ${source:Version}\n' >"$licenses/sources.txt"
 for so in "$out"/*.so; do
   # Into a variable: `ldd | grep -q` under pipefail can fail on a match.
   needs=$(ldd "$so")

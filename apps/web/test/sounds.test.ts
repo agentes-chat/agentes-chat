@@ -136,11 +136,14 @@ test("the Linux app plays the sounds itself, at the chosen volume and before any
   }
   // The ring, the volume's sample ("mention") and "done".
   expect(asked.map((r) => r.kind)).toEqual(["sound", "sound", "sound"]);
-  const loudest = (r: (typeof asked)[number]) => {
-    const bytes = Uint8Array.from(atob(r.samples), (c) => c.charCodeAt(0));
-    return Math.max(...new Int16Array(bytes.buffer).map(Math.abs)) / 32767;
-  };
+  const samples = (r: (typeof asked)[number]) =>
+    new Int16Array(Uint8Array.from(atob(r.samples), (c) => c.charCodeAt(0)).buffer);
+  const loudest = (r: (typeof asked)[number]) => Math.max(...samples(r).map(Math.abs)) / 32767;
   const [ring, , done] = asked;
+  // The first after a quiet spell gives the output device 120 ms to wake; one right after it doesn't wait.
+  const silence = (r: (typeof asked)[number]) => samples(r).findIndex((v) => v !== 0) / 44.1;
+  expect(ring && silence(ring)).toBeWithin(120, 130);
+  expect(done && silence(done)).toBeLessThan(10);
   // Peaks under 0.9 at 0.35 of the volume, and half of it at "quiet".
   expect(ring && loudest(ring)).toBeWithin(0.02, 0.35);
   expect(done && loudest(done)).toBeWithin(0.005, 0.175);

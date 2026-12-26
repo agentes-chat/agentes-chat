@@ -551,8 +551,8 @@ fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String>
         // Windows: title_bar.rs), and that it takes the language the site shows, which the app's own windows follow
         // (`locale`), that it frames the server's support chat (`supportChat`, asked first with `this_mac`), and that
         // it floats its window for a call (`callFloat`, call_float.rs: 2, as apps that said `true` could stop for good
-        // doing it, so the site no longer asks those), and that it plays the site's sounds itself (`sound`, Linux: sound.rs); nothing
-        // else.
+        // doing it, so the site no longer asks those), and that it plays the site's sounds itself (`sound`, Linux:
+        // sound.rs); nothing else.
         .initialization_script(format!(
             "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, callFloat: 2, locale: true, supportChat: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons}, sound: {sound} }});\n{web_audio}{cache_preload}",
             renderer = crate::graphics::renderer(),

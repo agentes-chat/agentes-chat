@@ -4,4 +4,5 @@ The Linux AppImage carries the GStreamer plugins WebKitGTK plays clips and voice
 
 - GStreamer and its plugins: LGPL-2.1-or-later for the most part. FFmpeg as Ubuntu builds it: GPL-2.0-or-later.
 - `gstreamer1.0-*.txt`: each plugin package's own copyright file, added by the build. The libraries' are in the AppImage's `usr/share/doc`.
-- Sources: Ubuntu's archive, `apt-get source gst-plugins-base1.0 gst-plugins-good1.0 gst-plugins-bad1.0 gst-libav1.0 ffmpeg` on Ubuntu 22.04, or https://launchpad.net/ubuntu/jammy/+source/ffmpeg and the others by name.
+- `GPL-*.txt`, `LGPL-*.txt`: the licences those files name.
+- Sources: a library's folder in `usr/share/doc` is its package. `sources.txt`, added by the build, has that package's line with its source package and version: `https://launchpad.net/ubuntu/+source/<source>/<version>`.
