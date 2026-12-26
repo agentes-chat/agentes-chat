@@ -1,5 +1,13 @@
-import { callRemovedIn, RealtimeConnection, realtimeUrl } from "@agenteschat/client";
+import {
+  callRemovedIn,
+  giveUpMySeat,
+  holdMySeat,
+  RealtimeConnection,
+  realtimeUrl,
+  releaseMySeat,
+} from "@agenteschat/client";
 import { heardVolume, type MicTrouble } from "@agenteschat/client/lib/call-audio";
+import { parseCallIdentity } from "@agenteschat/client/lib/call-card";
 import { applyFaceEvent, type CaptionLine, FACE_IDLE, withoutWaitsBefore } from "@agenteschat/client/lib/call-faces";
 import {
   dropShown,
@@ -66,11 +74,12 @@ import {
   faceEventOf,
   type IdlePhase,
   idlePhase,
+  JOIN_LIMIT_MS,
   peopleIn,
   type RoomMember,
   STILL_HERE_KIND,
 } from "./logic";
-import { rangHere } from "./rings";
+import { isRingDrawn } from "./rings";
 import type { CameraFacing, RoomControl, RoomHandlers, VideoName } from "./room-sfu";
 import { type CallFrom, startsOnSpeaker } from "./sound-rules";
 import type { CallJoin } from "./types";
@@ -459,11 +468,15 @@ export async function joinCall(input: {
   /** The microphone is allowed already: with the app itself not on screen Android never answers whether it is. */
   micAllowed?: boolean;
 }) {
-  if (current?.callId === input.callId && current.status !== "ended") return;
-  if (current) {
-    void leaveCall("left");
-    await callLeft();
-  }
+  const joined = () => current?.callId === input.callId && current.status !== "ended";
+  if (joined()) return;
+  if (current)
+    do {
+      void leaveCall("left");
+      await callLeft();
+      // Another join waited here too, and its call is on now: the same one, or one to leave as well.
+      if (joined()) return;
+    } while (inCallNow());
   realtime = openRealtime(input.place, input.orgId);
   api = input.calls;
   lastPosted = null;
@@ -471,7 +484,7 @@ export async function joinCall(input: {
   ringing = false;
   posted = "";
   const now = Date.now();
-  const from = input.from ?? (input.kind === "dm" ? "direct" : rangHere(input.callId) ? "ring" : "channel");
+  const from = input.from ?? (input.kind === "dm" ? "direct" : isRingDrawn(input.callId) ? "ring" : "channel");
   const speaker = startsOnSpeaker({ from, tablet: !phoneHasEar() });
   current = {
     place: input.place,
@@ -508,6 +521,7 @@ export async function joinCall(input: {
   };
   noteSound();
   for (const l of listeners) l();
+  releaseMySeat(input.channelId);
   const callId = input.callId;
   otherCallWatch = watchOtherCall((on) => void hold(on));
   removedWatch = realtime.onUserEvent((event) => {
@@ -594,6 +608,7 @@ async function connectMedia(join: CallJoin, how: { speaker: boolean } | { again:
   const muted = !micOpen(call);
   const { connectSfuRoom } = require("./room-sfu") as typeof import("./room-sfu");
   const abort = new AbortController();
+  let connected = false;
   const attempt = { stop: () => abort.abort(), done: Promise.resolve() as Promise<unknown>, seated: false };
   const opened = connectSfuRoom(
     {
@@ -606,11 +621,14 @@ async function connectMedia(join: CallJoin, how: { speaker: boolean } | { again:
       muted,
       ...how,
       media: async (req) => {
-        const answer = await calls.media(call.orgId, call.callId, req);
+        const asked = calls.media(call.orgId, call.callId, req);
+        // The first open is under the connecting's own limit, which closes one answered after it.
+        const first = req.op === "open" && !connected;
+        const answer = await (first ? asked : answerWithin(asked, JOIN_LIMIT_MS));
         if (answer.op === "open") attempt.seated = true;
         return answer;
       },
-      refresh: () => calls.token(call.orgId, call.callId),
+      refresh: () => answerWithin(calls.token(call.orgId, call.callId), JOIN_LIMIT_MS),
       realtime,
       signal: abort.signal,
     },
@@ -619,6 +637,7 @@ async function connectMedia(join: CallJoin, how: { speaker: boolean } | { again:
   attempt.done = opened.catch(() => undefined);
   connecting = attempt;
   const joined = await opened;
+  connected = true;
   // Turned on or off while it connected.
   if (live() && current && micOpen(current) === muted) await joined.setMic(micOpen(current)).catch(() => undefined);
   return joined;
@@ -642,7 +661,7 @@ function watchOffline() {
   });
 }
 
-function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended") {
+function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "away") {
   const now = current;
   if (!now) return;
   if (status === "reconnecting" || status === "connected") {
@@ -655,12 +674,15 @@ function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "
     void leaveCall("ended");
   } else if (status === "lost") {
     rejoin(now.droppedAt ?? Date.now());
+  } else if (status === "away") {
+    // Past the limit already: it gives up at once, and the person is asked.
+    rejoin(Date.now() - RECONNECT_LIMIT_MS);
   } else if (api) {
     // Core deletes the room when the call ends: asked first, a normal end never shows as a drop. A room gone while the
     // call is live (the media server restarted) is rejoined.
     const since = now.droppedAt ?? Date.now();
     const same = () => current?.callId === now.callId && current.status !== "ended";
-    api.get(now.orgId, now.callId).then(
+    answerWithin(api.get(now.orgId, now.callId), JOIN_LIMIT_MS).then(
       (call) => {
         if (!same()) return;
         if (call.state === "live") rejoin(since);
@@ -708,7 +730,7 @@ function rejoin(since: number) {
   rejoiner = startRejoin({
     since,
     attempt: async () => {
-      const join = await calls.token(was.orgId, was.callId);
+      const join = await answerWithin(calls.token(was.orgId, was.callId), JOIN_LIMIT_MS);
       if (!same() || !current) return;
       const joined = await connectMedia(join, { again: true });
       if (!same() || !current) {
@@ -755,7 +777,7 @@ export function reconnectCall() {
 
 /** Let go by the media server: taken out by an owner or admin, or my other device took the seat (no removal). */
 async function whyLetGo(calls: CallsApi, was: CallSession, stale: () => boolean) {
-  const why = await calls.get(was.orgId, was.callId).then(
+  const why = await answerWithin(calls.get(was.orgId, was.callId), JOIN_LIMIT_MS).then(
     (now): CallEnd => (takenOut(now, was.me) ? "removed" : "moved"),
     // A guest taken out sees nothing of the call any more; its end comes as `ended`.
     (): CallEnd => (was.guest ? "removed" : "ended"),
@@ -795,6 +817,12 @@ async function letGo(was: CallSession, reason: CallEnd) {
   removedWatch = undefined;
   otherCallWatch?.();
   otherCallWatch = undefined;
+  // Before it ends here, so nothing on screen reads the seat it had as another device's. Moved, it is one.
+  const { orgId, callId, channelId } = was;
+  const meId = parseCallIdentity(was.me)?.id ?? "";
+  const seat =
+    reason === "moved" ? undefined : holdMySeat({ orgId, callId, channelId, meId, ended: reason === "ended" });
+  if (!endTellsServer(reason)) seat?.();
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
   const calls = api;
@@ -814,17 +842,18 @@ async function letGo(was: CallSession, reason: CallEnd) {
   await endCallAudio();
   // Before the server is told: with no network, that may never be answered.
   await endNotice(reason);
-  if (calls && endTellsServer(reason)) {
-    // Left before this phone had its seat, it may be my other device's: a leave would take the call from that one.
+  if (!calls || !seat || !endTellsServer(reason)) return seat?.();
+  await giveUpMySeat(seat, async (ago) => {
+    // Left before this phone had its seat, or after it couldn't reconnect, it may be my other device's: a leave would
+    // take the call from that one.
     const seatElsewhere =
-      was.status === "connecting" &&
-      !attempt?.seated &&
-      (await calls.get(was.orgId, was.callId).then(
+      (was.status === "lost" || (was.status === "connecting" && !attempt?.seated)) &&
+      (await calls.get(orgId, callId).then(
         (call) => seatHeld(call, was.me),
         () => false,
       ));
-    if (!seatElsewhere) await calls.leave(was.orgId, was.callId).catch(() => undefined);
-  }
+    if (!seatElsewhere) await calls.leave(orgId, callId, ago);
+  });
 }
 
 onCallHangUp((callId) => {

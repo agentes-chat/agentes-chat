@@ -6,6 +6,8 @@ import type {
   AgentEmailConversation,
   AgentEmailFilter,
   AgentEmailHealth,
+  AgentEmailPage,
+  AgentEmailQuestion,
   AgentEmailSettings,
   AgentEmailThread,
   ApiClient,
@@ -37,9 +39,11 @@ export interface FakeAgentEmail {
   heldTexts: Map<string, string>;
   /** The request behind whatever waits for the reader. */
   approvalId: string;
-  /** What "Not spam" fails with, until it is null again. */
+  /** What waits is this question of the agent's instead. */
+  question: AgentEmailQuestion | null;
+  /** What "Not spam" and a file fail with, until it is null again. */
   refuse: ApiError | null;
-  notice: "plan" | "workspace_paused" | null;
+  notice: AgentEmailPage["notice"];
   /** The address a new agent gets, as the server gives it. */
   add(agent: { id: string; handle: string }, enabled?: boolean): void;
 }
@@ -109,7 +113,16 @@ export function createFakeAgentEmail(
     const mine = fake.conversations
       .get(row.id)
       ?.items.findLast((i) => (folder === "sent" ? i.direction === "out" : folder === "held" && i.state === "held"));
-    return mine ? { ...row, at: mine.at, snippet: mine.text ?? "", lastIsOurs: mine.direction === "out" } : row;
+    if (!mine) return row;
+    // In Sent, what didn't arrive comes before what waits or is held.
+    const failed = folder === "sent" && (mine.state === "failed" || mine.state === "bounced");
+    return {
+      ...row,
+      at: mine.at,
+      snippet: mine.text ?? "",
+      lastIsOurs: mine.direction === "out",
+      ...(failed ? { state: "failed", reason: mine.reason ?? mine.state } : {}),
+    };
   };
   const lineOf = (agentId: string, threadId: string) => {
     settingsOf(agentId);
@@ -160,6 +173,7 @@ export function createFakeAgentEmail(
     conversations: new Map(),
     heldTexts: new Map(),
     approvalId: "mail-approval",
+    question: null,
     refuse: null,
     notice: null,
     health: null,
@@ -188,6 +202,7 @@ export function createFakeAgentEmail(
         const folder = query.filter ?? "all";
         const of = (f: AgentEmailFilter) => all.filter((t) => isIn(t, f));
         const asks = of("waiting").filter((t) => t.mine);
+        const asked = { count: asks.length, subject: asks.at(-1)?.subject ?? "" };
         return clone({
           threads: of(folder)
             .filter((t) => !q || `${t.name} ${t.address} ${t.subject} ${t.snippet}`.toLowerCase().includes(q))
@@ -199,8 +214,13 @@ export function createFakeAgentEmail(
             unread: of("inbox").filter((t) => t.unread).length,
             all: all.length,
           },
-          asks: asks[0]
-            ? { count: asks.length, approvalId: fake.approvalId, subject: asks.at(-1)?.subject ?? "" }
+          asks: asks[0] && !fake.question ? { ...asked, approvalId: fake.approvalId } : null,
+          waits: asks[0]
+            ? {
+                ...asked,
+                questions: Boolean(fake.question),
+                ...(fake.question ? { question: fake.question } : { approvalId: fake.approvalId }),
+              }
             : null,
           asOf: new Date().toISOString(),
           nextCursor: null,
@@ -216,7 +236,7 @@ export function createFakeAgentEmail(
         const now = { state, reason, mine, unread, ...talk };
         return clone({
           ...now,
-          ...(now.mine ? { approvalId: fake.approvalId } : {}),
+          ...(!now.mine ? {} : fake.question ? { question: fake.question } : { approvalId: fake.approvalId }),
           asOf: new Date().toISOString(),
         });
       },
@@ -253,6 +273,12 @@ export function createFakeAgentEmail(
         log("agentEmail.heldText", orgId, agentId, threadId, itemId);
         return { text: heldOf(agentId, threadId, itemId).text };
       },
+      file: async (orgId, agentId, threadId, itemId, n) => {
+        log("agentEmail.file", orgId, agentId, threadId, itemId, n);
+        lineOf(agentId, threadId);
+        if (fake.refuse) throw fake.refuse;
+        return new TextEncoder().encode(`file ${n}`);
+      },
       release: async (orgId, agentId, threadId, itemId) => {
         log("agentEmail.release", orgId, agentId, threadId, itemId);
         const { row, item, text } = heldOf(agentId, threadId, itemId);
@@ -264,7 +290,7 @@ export function createFakeAgentEmail(
       },
       settings: async (orgId, agentId) => {
         log("agentEmail.settings", orgId, agentId);
-        return clone({ ...settingsOf(agentId), ...health() });
+        return clone({ ...settingsOf(agentId), ...health(), notice: fake.notice });
       },
       update: async (orgId, agentId, input) => {
         log("agentEmail.update", orgId, agentId, input);
@@ -275,7 +301,7 @@ export function createFakeAgentEmail(
         if (input.enabled !== undefined) turn(s, input.enabled);
         if (input.writers) s.writers = input.writers;
         if (input.writerRules) s.writerRules = input.writerRules.map((entry) => entry.trim().toLowerCase());
-        return clone({ ...s, ...health() });
+        return clone({ ...s, ...health(), notice: fake.notice });
       },
       workspace: async (orgId) => {
         log("agentEmail.workspace", orgId);

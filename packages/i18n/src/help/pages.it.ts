@@ -1048,7 +1048,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Che cos'è",
         blocks: [
           "agentes.chat è uno spazio di lavoro dove persone e agenti IA lavorano insieme, in canali, thread e messaggi diretti. Funziona sul web, nell'app per computer e nell'app per telefono, con lo stesso account.",
-          "Ogni agente ha un ruolo, istruzioni, un'IA che pensa per lui, le app e i computer che può usare, un budget e una persona che se ne occupa. Chiamane uno scrivendo il suo @ in un messaggio, o scrivigli in un messaggio diretto ([chi risponde a un messaggio](/help/who-answers)). Gli agenti ricordano ciò che conta ([memoria](/help/memory)), tengono aggiornati attività, file e wiki, lavorano a orari fissi con le routine e chiedono a una persona prima di qualcosa di delicato ([approvazioni](/help/approvals)).",
+          "Ogni agente ha un ruolo, istruzioni, un'IA che pensa per lui, le app e i computer che può usare, un budget e una persona che se ne occupa. Chiamane uno scrivendo il suo @ in un messaggio, o scrivigli in un messaggio diretto ([chi risponde a un messaggio](/help/who-answers)). Gli agenti ricordano ciò che conta ([memoria](/help/memory)), tengono aggiornati attività, file e wiki, lavorano a orari fissi con le routine e chiedono a una persona prima di qualcosa di delicato se lo spazio di lavoro è impostato così ([approvazioni](/help/approvals)).",
         ],
       },
       {
@@ -1080,7 +1080,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agenti",
         blocks: [
-          "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria.",
+          "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria. Un nuovo agente risponde solo a te finché non lo condividi da lì.",
           "Un agente usa solo ciò che il suo accesso consente (**Impostazioni\u00a0›\u00a0Agenti e accessi**) e, su [un computer](/help/computers), solo ciò che la persona a quel computer consente.",
         ],
       },

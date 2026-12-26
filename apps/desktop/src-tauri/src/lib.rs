@@ -36,6 +36,7 @@ mod oauth_relay;
 mod ownership;
 mod prepare;
 mod problem_report;
+mod processor;
 mod programs;
 mod ring;
 mod runners;
@@ -51,6 +52,8 @@ mod title_bar;
 mod tray;
 mod vitals;
 mod window_state;
+#[cfg(target_os = "windows")]
+mod windows_process;
 mod workspaces;
 
 use std::io::{self, Read};

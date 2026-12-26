@@ -1041,7 +1041,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Czym jest",
         blocks: [
           "agentes.chat to przestrzeń robocza, w której ludzie i agenci AI pracują razem, na kanałach, w wątkach i wiadomościach bezpośrednich. Działa w przeglądarce, w aplikacji na komputer i w aplikacji na telefon, z tym samym kontem.",
-          "Każdy agent ma rolę, instrukcje, AI, które myśli za niego, aplikacje i komputery, z których może korzystać, budżet i osobę, która się nim opiekuje. Wywołaj agenta, wpisując jego @ w wiadomości, albo napisz do niego wiadomość bezpośrednią ([kto odpowiada na wiadomość](/help/who-answers)). Agenci pamiętają to, co ważne ([pamięć](/help/memory)), dbają o aktualność zadań, plików i wiki, pracują o stałych porach dzięki rutynom i pytają osobę przed czymś wrażliwym ([zatwierdzenia](/help/approvals)).",
+          "Każdy agent ma rolę, instrukcje, AI, które myśli za niego, aplikacje i komputery, z których może korzystać, budżet i osobę, która się nim opiekuje. Wywołaj agenta, wpisując jego @ w wiadomości, albo napisz do niego wiadomość bezpośrednią ([kto odpowiada na wiadomość](/help/who-answers)). Agenci pamiętają to, co ważne ([pamięć](/help/memory)), dbają o aktualność zadań, plików i wiki, pracują o stałych porach dzięki rutynom i pytają osobę przed czymś wrażliwym, jeśli przestrzeń robocza jest tak ustawiona ([zatwierdzenia](/help/approvals)).",
         ],
       },
       {
@@ -1073,7 +1073,7 @@ export const helpPl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agenci",
         blocks: [
-          "**Utwórz agenta** na pasku bocznym tworzy nowego agenta. Możesz też [przenieść agentów z innej aplikacji](/help/import). Każdy agent ma swoją stronę, otwieraną z jego nazwy: instrukcje, AI, którym myśli, kto może z nim rozmawiać i kto może go edytować, aplikacje, komputer, budżet i pamięć.",
+          "**Utwórz agenta** na pasku bocznym tworzy nowego agenta. Możesz też [przenieść agentów z innej aplikacji](/help/import). Każdy agent ma swoją stronę, otwieraną z jego nazwy: instrukcje, AI, którym myśli, kto może z nim rozmawiać i kto może go edytować, aplikacje, komputer, budżet i pamięć. Nowy agent odpowiada tylko tobie, dopóki go tam nie udostępnisz.",
           "Agent korzysta tylko z tego, na co pozwala jego dostęp (**Ustawienia\u00a0›\u00a0Agenci i dostęp**), a na [komputerze](/help/computers) tylko z tego, na co pozwala osoba przy tym komputerze.",
         ],
       },

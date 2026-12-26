@@ -296,9 +296,11 @@ export function callRoutes(deps: AppDeps) {
         "Only for someone in the call. Each device runs its steps one at a time: `open` (a session, with the first " +
         "tracks), `publish` / `unpublish`, `subscribe` (answers an offer the device answers with `answer`), " +
         "`unsubscribe`, `layer`, `state` (what is on, every 10 s too: it keeps the device in the call), `close`. " +
-        "409 `call.media_gone`: open a new session (with `sessionId`, the one it replaces). 409 `call.media_busy`: a " +
+        "409 `call.media_gone`: its session was lost, or nothing was heard of it for a while: ask for a new token and " +
+        "open a new session (with `sessionId`, the one it replaces). 409 `call.media_busy`: a " +
         "step of this session is still running. 409 `call.media_replaced`: this person's newer device took the call, " +
-        "so this one stops. 409 `call.media_full`: the call can't take more people.",
+        "so this one stops. 403 `call.not_in`: they left, or were taken out, or nothing was heard of it for minutes " +
+        "(`params.dropped`). 409 `call.media_full`: the call can't take more people.",
       request: { params: CallParams, body: body(CallMediaRequest) },
       responses: { 200: json(CallMediaResponse), ...errors, ...tooMany },
     }),
@@ -310,8 +312,35 @@ export function callRoutes(deps: AppDeps) {
     },
   );
 
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/calls/{callId}/leave",
+      tags,
+      security,
+      summary: "Leave the call (it ends with its last person)",
+      request: {
+        params: CallParams,
+        query: z.object({
+          ago: z.coerce.number().int().min(0).max(86_400_000).optional().openapi({
+            description:
+              "Told again after no answer: how long ago the first was sent, in milliseconds. A seat taken since stays.",
+          }),
+        }),
+      },
+      responses: { ...noContent, ...errors, ...tooMany },
+    }),
+    async (c) => {
+      const { orgId, callId } = c.req.valid("param");
+      const user = c.get("user");
+      if (!(await allowed("leave", user.id, ACTIONS))) return slow(c);
+      await leaveCall(engine(), user.id, orgId, callId, c.req.valid("query").ago);
+      deps.wakeWorkers?.();
+      return c.body(null, 204);
+    },
+  );
+
   for (const [action, run, limit, summary] of [
-    ["leave", leaveCall, ACTIONS, "Leave the call (it ends with its last person)"],
     ["decline", declineCall, ACTIONS, "Decline a call that rings you"],
     ["activity", callActivity, ACTIVITY, "Say you're still there: you spoke, or pressed Stay"],
   ] as const) {

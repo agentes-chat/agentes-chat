@@ -6,14 +6,17 @@ import {
   useAgentEmailSettings,
 } from "@agenteschat/client";
 import {
+  asksLine,
   EMAIL_FILTER,
   EMAIL_FOLDERS,
   EMAIL_SEARCH_MAX,
   EMAIL_START_MAX,
   type EmailFolder,
   type EmailNames,
+  emailAudienceLine,
   emailHealthNotice,
   emailWho,
+  rowMark,
 } from "@agenteschat/client/lib/agent-email";
 import { listTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -47,13 +50,16 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useCopy } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
 import { useEmailNames } from "@/hooks/useEmailNames";
 import type { MenuEntry } from "@/lib/context-menu";
 import { entityMenu } from "@/lib/entity-menu";
 import { lookOf } from "@/lib/look";
 import { useAgentEdit } from "./context";
+import { EditDialog } from "./EditDialog";
 import { AgentEmailDialog } from "./EmailDialog";
 import { AddressWithIcon, AsksLine, EmailThread, useMoveToSpam } from "./EmailThread";
+import { AudienceEditor } from "./SettingsTab";
 import "./email.css";
 
 /**
@@ -91,6 +97,8 @@ export function EmailTab({
   const search = useDeferredValue(q.trim());
   const [local, setLocal] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [audienceOpen, setAudienceOpen] = useState(false);
+  const dir = useDirectory(org.id);
   const copy = useCopy();
   const names = useEmailNames();
   const list = useAgentEmail(org.id, agent.id, { filter: EMAIL_FILTER[folder], q: search });
@@ -170,6 +178,15 @@ export function EmailTab({
   const elsewhere = folder === "inbox" ? "sent" : "inbox";
   const health = emailHealthNotice(t, i18n.language, first?.health, org.name);
 
+  // From the agent as it is now: what was read with the emails is from before a change made here.
+  const answers = emailAudienceLine(
+    t,
+    agent,
+    { writers, notice: first?.notice },
+    (id) => dir.memberById.get(id)?.name,
+    dir.roleName,
+  );
+
   // One at a time, the one that stops the most first.
   const note =
     first?.notice === "workspace_paused" && (state === "on" || state === "creating") ? (
@@ -197,8 +214,24 @@ export function EmailTab({
       <EmailNote icon="alert" why={health.text} urgent={health.paused}>
         {health.title}
       </EmailNote>
+    ) : first?.notice === "audience" && answers && state === "on" ? (
+      <EmailNote
+        icon="members"
+        quiet
+        action={
+          can("audience")
+            ? {
+                label: t("agentSetup.change"),
+                run: () => (isRightHand(agent) ? goTo("settings") : setAudienceOpen(true)),
+              }
+            : undefined
+        }
+      >
+        {answers}
+      </EmailNote>
     ) : null;
-  const asks = folder === "inbox" && !search ? first?.asks : null;
+  const asks =
+    folder === "inbox" && !search && first ? asksLine(t, first, agent.name, (s) => quotedSubject(s, t)) : null;
 
   const menu = (thread: AgentEmailThread): MenuEntry[] =>
     // A server that says no `asOf` is older than all of it.
@@ -313,13 +346,7 @@ export function EmailTab({
       {(note || asks) && (
         <div className="agp-mail__notes">
           {note}
-          {asks && (
-            <AsksLine approvalId={asks.approvalId}>
-              {asks.count === 1
-                ? t("agentEmail.asksOne", { ...g, subject: quotedSubject(asks.subject, t) })
-                : t("agentEmail.asks", { ...g, count: asks.count })}
-            </AsksLine>
-          )}
+          {asks && <AsksLine ask={asks.ask}>{asks.text}</AsksLine>}
         </div>
       )}
       <Refreshing busy={list.isPlaceholderData} label={t("common.loading")}>
@@ -336,7 +363,7 @@ export function EmailTab({
                 <EmailRow
                   thread={thread}
                   names={names}
-                  sent={folder === "sent"}
+                  folder={folder}
                   menu={() => menu(thread)}
                   onOpen={() => go(thread.id, folder)}
                 />
@@ -409,6 +436,14 @@ export function EmailTab({
         </div>
       )}
       <AgentEmailDialog agent={agent} open={settingsOpen} onOpenChange={setSettingsOpen} />
+      <EditDialog
+        open={audienceOpen}
+        onClose={() => setAudienceOpen(false)}
+        title={t("audience.title", g)}
+        fields={["audience"]}
+      >
+        <AudienceEditor />
+      </EditDialog>
     </Card>
   );
 }
@@ -425,12 +460,15 @@ function EmailNote({
   why,
   action,
   urgent,
+  quiet,
   children,
 }: {
   icon: IconName;
   why?: string;
   action?: { label: string; loading?: boolean; run: () => void };
   urgent?: boolean;
+  /** How the agent is set, with nothing to put right. */
+  quiet?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -438,24 +476,24 @@ function EmailNote({
   const id = useId();
   return (
     <div className="agp-mail__note ac-iconline" role={urgent ? "alert" : undefined}>
-      <Icon name={icon} size={16} className="agp-mail__waits" />
+      <Icon name={icon} size={16} className={quiet ? undefined : "agp-mail__waits"} />
       <div>
         {children}
         {why && (
-          <Button
-            variant="link"
-            className="agp-mail__notedo"
-            aria-expanded={open}
-            aria-controls={id}
-            onClick={() => setOpen(!open)}
-          >
-            {t("agentEmail.notice.why")}
-          </Button>
+          <>
+            <span className="agp-mail__notegap"> </span>
+            <Button variant="link" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+              {t("agentEmail.notice.why")}
+            </Button>
+          </>
         )}
         {action && (
-          <Button variant="link" className="agp-mail__notedo" loading={action.loading} onClick={action.run}>
-            {action.label}
-          </Button>
+          <>
+            <span className="agp-mail__notegap"> </span>
+            <Button variant="link" loading={action.loading} onClick={action.run}>
+              {action.label}
+            </Button>
+          </>
         )}
         {why && (
           <p id={id} hidden={!open}>
@@ -480,24 +518,26 @@ function moveRow(e: KeyboardEvent<HTMLUListElement>) {
 
 /**
  * One conversation on one line, or two in a narrow list: who, what about and how it starts, when. Read or not is the
- * dot and the weight of the name, and the only other mark is that it waits for the person who looks.
+ * dot and the weight of the name, and there is one other mark at most (`rowMark`).
  */
 function EmailRow({
   thread,
   names,
-  sent,
+  folder,
   menu,
   onOpen,
 }: {
   thread: AgentEmailThread;
   names: EmailNames;
-  sent: boolean;
+  folder: EmailFolder;
   menu: () => MenuEntry[];
   onOpen: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const { agent } = useAgentEdit();
+  const sent = folder === "sent";
   const unread = Boolean(thread.unread) && !sent;
+  const mark = rowMark(t, thread, folder);
   // Cut at a word with no "…": it is a hint however wide the row, and dots with room after them read as a mistake.
   const start = clipText(sentLine(thread.snippet), EMAIL_START_MAX).replace(/…$/, "");
   const who = emailWho(thread.name, thread.address, names);
@@ -528,9 +568,7 @@ function EmailRow({
         )}
       </span>
       <span className="agp-mail__end">
-        {thread.state === "waiting" && thread.mine && (
-          <Icon name="waiting" size={14} inline className="agp-mail__waits" label={t("agentEmail.waitingYou")} />
-        )}
+        {mark && <Icon name={mark.sign} size={14} inline className={`agp-mail__${mark.sign}`} label={mark.text} />}
         <span>{listTime(t, i18n.language, thread.at)}</span>
       </span>
     </Button>

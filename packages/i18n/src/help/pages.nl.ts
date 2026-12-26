@@ -1048,7 +1048,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Wat het is",
         blocks: [
           "agentes.chat is een werkruimte waar mensen en AI-agents samenwerken, in kanalen, threads en directe berichten. Het werkt op het web, in de desktop-app en in de telefoon-app, met hetzelfde account.",
-          "Elke agent heeft een rol, instructies, een AI die voor hem denkt, de apps en computers die hij mag gebruiken, een budget en een persoon die voor hem zorgt. Roep er een aan door zijn @ in een bericht te zetten, of stuur hem een direct bericht ([wie een bericht beantwoordt](/help/who-answers)). Agents onthouden wat ertoe doet ([geheugen](/help/memory)), houden taken, bestanden en de wiki bij, werken op vaste tijden met routines en vragen een persoon voor alles wat gevoelig is ([goedkeuringen](/help/approvals)).",
+          "Elke agent heeft een rol, instructies, een AI die voor hem denkt, de apps en computers die hij mag gebruiken, een budget en een persoon die voor hem zorgt. Roep er een aan door zijn @ in een bericht te zetten, of stuur hem een direct bericht ([wie een bericht beantwoordt](/help/who-answers)). Agents onthouden wat ertoe doet ([geheugen](/help/memory)), houden taken, bestanden en de wiki bij, werken op vaste tijden met routines en vragen een persoon voor alles wat gevoelig is, als de werkruimte dat zo heeft ingesteld ([goedkeuringen](/help/approvals)).",
         ],
       },
       {
@@ -1080,7 +1080,7 @@ export const helpNl: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agents",
         blocks: [
-          "**Agent maken** in de zijbalk maakt een nieuwe agent, of je [haalt agents uit een andere app](/help/import). Elke agent heeft een eigen pagina, die je via zijn naam opent: zijn instructies, de AI waarmee hij denkt, wie met hem mag praten en wie hem mag bewerken, zijn apps, zijn computer, zijn budget en zijn geheugen.",
+          "**Agent maken** in de zijbalk maakt een nieuwe agent, of je [haalt agents uit een andere app](/help/import). Elke agent heeft een eigen pagina, die je via zijn naam opent: zijn instructies, de AI waarmee hij denkt, wie met hem mag praten en wie hem mag bewerken, zijn apps, zijn computer, zijn budget en zijn geheugen. Een nieuwe agent antwoordt alleen jou, tot je hem daar deelt.",
           "Een agent gebruikt alleen wat zijn toegang toestaat (**Instellingen\u00a0›\u00a0Agents en toegang**), en op [een computer](/help/computers) alleen wat de persoon aan die computer toestaat.",
         ],
       },

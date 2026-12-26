@@ -431,6 +431,58 @@ describe("custom MCP servers", () => {
     ]);
   });
 
+  test("a one-click server at an address of one's own keeps its preset: Executor's runs ask, its lookups read", async () => {
+    f = await setup();
+    const connect: McpConnect = async () => {
+      const server = new McpServer({ name: "executor", version: "1" });
+      const ok = async () => ({ content: [{ type: "text" as const, text: "ok" }] });
+      for (const name of ["search", "describe", "skills", "call", "execute", "resume"]) {
+        server.registerTool(name, { description: `The ${name} tool` }, ok);
+      }
+      const [client, transport] = InMemoryTransport.createLinkedPair();
+      await server.connect(transport);
+      return mcpSessionOver(client);
+    };
+    const deps = depsOf(f, { connect, resolveHost: async () => ["93.184.216.34"] });
+    const levels = (tools: { name: string; access: string | null; suggestionReason: string | null }[]) =>
+      Object.fromEntries(tools.map((t) => [t.name, [t.access, t.suggestionReason]]));
+    const want = {
+      call: ["approval", "preset_ask"],
+      describe: ["read", "preset_read"],
+      execute: ["approval", "preset_ask"],
+      resume: ["approval", "preset_ask"],
+      search: ["read", "preset_read"],
+      skills: ["read", "preset_read"],
+    };
+    for (const serverUrl of ["https://executor.example.com/mcp", "https://mcp.executor.sh/org/acme/mcp"]) {
+      const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
+        serverUrl,
+        apiKey: "fake_executor_key_123",
+        preset: "executor",
+      });
+      if (started.status !== "connected") throw new Error(`expected connected, got ${started.status}`);
+      expect(started.server.label).toStartWith("Executor");
+      expect(started.server.preset).toBe("executor");
+      expect(levels(started.server.tools)).toEqual(want);
+      // Listed again later, from the stored connection: the same.
+      const again = await refreshCustomServer(deps, f.owner.id, f.org.id, started.server.id);
+      expect(levels(again.tools)).toEqual(want);
+    }
+    // A preset with no address of one's own is never kept: it names no other server.
+    const other = await connectCustomServer(deps, f.owner.id, f.org.id, {
+      serverUrl: "https://tools.example.com/mcp",
+      apiKey: "fake_other_key_1234",
+      preset: "runway",
+    });
+    if (other.status !== "connected") throw new Error(`expected connected, got ${other.status}`);
+    const [plain] = await f.db
+      .select({ preset: schema.connectorConnections.preset })
+      .from(schema.connectorConnections)
+      .where(eq(schema.connectorConnections.id, other.server.id));
+    expect(plain?.preset).toBeNull();
+    expect(other.server.tools.some((t) => t.suggestionReason === "preset_ask")).toBe(false);
+  });
+
   test("a preset's connection keeps its URL (query and all) and our usual suggestions", async () => {
     f = await setup();
     const mcp = ticketsMcp();
@@ -1539,6 +1591,41 @@ describe("custom MCP servers", () => {
       expect(await row()).toMatchObject({ status: "needs_reconnect" });
       if (before) await f.close();
     }
+  });
+
+  test("a listing the sign-in from before a Reconectar was refused leaves no error on the new one", async () => {
+    f = await setup();
+    let reconnect = true;
+    const store = (apiKey: string, connectionId?: string) =>
+      storeCustomConnection(deps, {
+        orgId: f.org.id,
+        actorId: f.owner.id,
+        serverUrl: SERVER,
+        label: "Tickets",
+        authType: "api_key",
+        secret: { apiKey },
+        connectionId,
+      });
+    const connect: McpConnect = async () => {
+      if (reconnect) await store("key-after", connection.id);
+      throw new Error("the server is down");
+    };
+    const deps = depsOf(f, { connect });
+    const { connection } = await store("key-before");
+    const row = async () => {
+      const [found] = await f.db
+        .select()
+        .from(schema.connectorConnections)
+        .where(eq(schema.connectorConnections.id, connection.id));
+      if (!found) throw new Error("the connection is gone");
+      return found;
+    };
+    await expect(syncCustomTools(deps, connection)).rejects.toBeInstanceOf(ToolsUnreadable);
+    expect(await row()).toMatchObject({ status: "active", lastError: null });
+    // A listing that fails with the sign-in the row has now says why.
+    reconnect = false;
+    await expect(syncCustomTools(deps, await row())).rejects.toBeInstanceOf(ToolsUnreadable);
+    expect(await row()).toMatchObject({ status: "active", lastError: "the server is down" });
   });
 
   test("a server's 401 to a token the call had just renewed marks the connection to reconnect", async () => {

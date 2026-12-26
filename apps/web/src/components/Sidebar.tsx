@@ -163,6 +163,7 @@ import { markOpen } from "@/lib/perf";
 import { prefetchChannel, prefetchDm } from "@/lib/prefetch";
 import { STORAGE_KEYS, sessionStore, storage, storedStrings } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
+import { whenSeen } from "@/lib/unseen";
 import { type AddWay, addWays, type WorkspaceGroup } from "@/lib/workspaces";
 import type { SettingsSection } from "@/pages/settings-sections";
 import { useStreams } from "@/realtime/context";
@@ -444,8 +445,8 @@ export const Sidebar = memo(function Sidebar() {
   const prefetch = (channelId: string) => prefetchChannel(qc, api, orgId, channelId);
   const prefetchAgentDm = (agentId: string) => prefetchDm(qc, api, orgId, "agent", agentId);
   const prefetchPersonDm = (userId: string) => prefetchDm(qc, api, orgId, "person", userId);
-  // …and the unread and latest ones as soon as the workspace opens.
-  usePrefetchRecent(orgId, 8);
+  // …and the unread and latest ones once the workspace is open and in view.
+  usePrefetchRecent(orgId, whenSeen, 8);
   // The right hand (ADR 0137): the first of the agents; outside its audience, none.
   const rightHand = dir.agents.find((a) => isRightHand(a) && a.canTalk !== false);
   const dmOf = new Map((dms.data ?? []).map((d) => [d.with.id, d]));
@@ -739,7 +740,6 @@ export const Sidebar = memo(function Sidebar() {
           )}
           {dir.loading && team.length === 0 && <SidebarSkeleton count={2} avatar label={t("common.loadingList")} />}
           {ownAgents.top.map((a) => agentRow(a))}
-          {ownAgents.top.length > 0 && ownAgents.rest.length > 0 && <hr className="sidebar__pins-end" />}
           {ownAgents.rest.map((a) => agentRow(a))}
           {createAgentItem.length > 0 &&
             (rail ? <CreateAgentTile onOpen={newAgent} /> : <NewAgentRow onOpen={newAgent} />)}
@@ -1746,14 +1746,10 @@ function useChannelSections({
       </div>,
     );
   };
-  /** Canais' own rows: a personal workspace's favorite conversations on top, a thin line, the rest. */
+  /** Canais' own rows: a personal workspace's favorite conversations on top, then the rest, evenly spaced. */
   const looseRows = () => {
     const { top, rest } = splitPinned(loose, pinned, (c) => c.id);
-    return [
-      ...top.map((c) => row(c, { top: true })),
-      ...(top.length && rest.length ? [<hr key="pins-end" className="sidebar__pins-end" />] : []),
-      ...rest.map((c) => row(c)),
-    ];
+    return [...top.map((c) => row(c, { top: true })), ...rest.map((c) => row(c))];
   };
   const stepSection = (id: string, delta: -1 | 1) =>
     save((now) => moveSectionBy(now, id, delta, (other) => shown.some((s) => s.id === other)));

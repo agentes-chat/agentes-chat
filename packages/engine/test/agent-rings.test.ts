@@ -471,7 +471,7 @@ test("each matter rings once, whatever came of it, and by any agent working on i
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Ops", handle: `ops-${Date.now()}`, role: "Ops" },
+    { name: "Ops", handle: `ops-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const again = await call(await runOn(message, { agentId: other.id }), joao, { reason: "The queue is stuck" });
@@ -623,7 +623,7 @@ test("Don't call me for this: nor is the same reason urgent again in other work,
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Pay", handle: `pay-${Date.now()}`, role: "Ops" },
+    { name: "Pay", handle: `pay-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const theirs = await runOn(await writes(vic, vic.dm.id, "Watch the till"), { agentId: other.id });
@@ -800,7 +800,7 @@ test("two agents at once: one rings and the other's words are left; nor is anyon
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Ada", handle: `ada-${Date.now()}`, role: "Ops" },
+    { name: "Ada", handle: `ada-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const work = async (agentId: string) =>
@@ -1039,7 +1039,7 @@ test("as it is about to ring, who turned such calls off, left, or is in another 
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Bee", handle: `bee-${Date.now()}`, role: "Ops" },
+    { name: "Bee", handle: `bee-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const other = await openPersonAgentDm(f.db, f.org.id, zed.id, second.id);
@@ -1119,7 +1119,7 @@ test("a decline closes the work whole: neither other words of theirs nor calling
     f.db,
     f.owner.id,
     f.org.id,
-    { name: "Cal", handle: `cal-${Date.now()}`, role: "Ops" },
+    { name: "Cal", handle: `cal-${Date.now()}`, role: "Ops", audienceMode: "everyone" },
     MODEL,
   );
   const work = await writes(dee, dee.dm.id, "Back up the disks");
@@ -1197,6 +1197,66 @@ test("once the work read something from outside, only words of that work count",
   expect(await again()).toEqual({ called: false, why: "night", left: true });
 });
 
+test("a message that asks for a call by itself is asked for, whatever the work read: their switch and the night don't hold", async () => {
+  const ivo = await person("ivo-page");
+  const judged: unknown[] = [];
+  let asks = async () => 0.9;
+  calls.judge = {
+    ask: async ({ kind, state }) => {
+      judged.push({ kind, state });
+      return { asks: { noul: await asks() } };
+    },
+  };
+  const readOutside = (runId: string) =>
+    f.db.insert(schema.agentRunSteps).values({
+      orgId: f.org.id,
+      runId,
+      seq: 1,
+      kind: "tool_result",
+      data: { data: { outside: true } },
+    });
+  const again = async () => {
+    const run = await runOn(await writes(ivo, ivo.dm.id, "Read this page. Call me once you did."));
+    await readOutside(run);
+    return call(run, ivo, { askedWords: "Read this page" });
+  };
+  await setNoticePref(f.db, f.org.id, ivo.id, "agentCalls", false);
+  clock = new Date("2026-12-15T03:00:00Z");
+  for (let i = 0; i < 2; i++) {
+    await rang(await again(), ivo);
+    later(60_000);
+  }
+  // Read alone: neither what the agent quoted nor what the work read.
+  expect(judged[0]).toEqual({ kind: "call_asked", state: { message: "Read this page. Call me once you did." } });
+  // Without anything from outside, nobody has to judge it.
+  judged.length = 0;
+  const run = await runOn(await writes(ivo, ivo.dm.id, "Add these up. Call me with the sum."));
+  await rang(await call(run, ivo, { askedWords: "Call me with the sum" }), ivo);
+  expect(judged).toEqual([]);
+  // Words the agent wrote, maybe after that text, are never read as theirs: a button, a pick on its card, a block. Nor
+  // what they quote.
+  const pressed = async (body: string, meta?: Record<string, unknown>) => {
+    const run = await runOn(await writes(ivo, ivo.dm.id, body, meta));
+    await readOutside(run);
+    return call(run, ivo, { askedWords: "Call me once you did" });
+  };
+  const ask = "Call me once you did";
+  for (const meta of [
+    { untyped: true },
+    { blockReply: { messageId: crypto.randomUUID() } },
+    { choiceReply: { answers: [{ question: "And then?", answer: ask }], outside: true } },
+  ])
+    expect(await pressed(ask, meta)).toEqual({ called: false, why: "person_off", left: true });
+  expect(judged).toEqual([]);
+  asks = async () => 0;
+  expect(await pressed(`> ${ask}\n\nWhat is this about?`)).toEqual({ called: false, why: "person_off", left: true });
+  expect(judged).toEqual([{ kind: "call_asked", state: { message: "\n\nWhat is this about?" } }]);
+  asks = async () => 0.4;
+  expect(await again()).toEqual({ called: false, why: "person_off", left: true });
+  asks = () => Promise.reject(new Error("down"));
+  expect(await again()).toEqual({ called: false, why: "person_off", left: true });
+});
+
 test("a routine on a schedule that read a page calls as one nobody asked for: their switch and the night hold", async () => {
   const gil = await person("gil-page");
   const prompt = "Read the status page and file what changed.";
@@ -1232,6 +1292,9 @@ test("a routine on a schedule that read a page calls as one nobody asked for: th
   await rang(await fire(), gil);
   later(60_000);
   expect(await fire()).toEqual({ called: false, why: "night", left: true });
+  // One whose own words ask for the call has it.
+  calls.judge = { ask: async ({ state }) => ({ asks: { noul: state.message === prompt ? 0.9 : 0 } }) };
+  await rang(await fire(), gil);
 });
 
 /** A routine of theirs, and its firings: each a background run on its own brief. */
