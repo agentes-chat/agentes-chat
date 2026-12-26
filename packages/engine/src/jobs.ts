@@ -1610,6 +1610,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         db: deps.db,
         push: deps.push,
         webPush: deps.webPush,
+        pubsub: deps.pubsub,
         presence: deps.presence,
         server: deps.pushServer,
       };

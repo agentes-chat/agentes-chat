@@ -1302,3 +1302,21 @@ export type CallRingOverEvent = {
   orgId: string;
   reason: CallRingEndedEvent["reason"];
 };
+
+/**
+ * A notification that goes to the person's devices, told to the apps they have open in any workspace (`deliverPush`,
+ * ADR 0071): the words of its push, which an app with another workspace open can say as they are. A name of its own: as
+ * `notification.upserted` it would land in the inbox of the workspace on screen.
+ */
+export type NoticeElsewhereEvent = {
+  type: "notice.elsewhere";
+  orgId: string;
+  orgName: string;
+  notificationId: string;
+  /** When it last was news: a reminder is told again, a job tried twice isn't. */
+  at: string;
+  kind: string;
+  waiting: boolean;
+  title: string;
+  body: string;
+};

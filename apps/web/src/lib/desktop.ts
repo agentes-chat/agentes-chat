@@ -1,13 +1,14 @@
 import type { AppNotification, SignInProvider } from "@agenteschat/client";
 import { deviceNoticeOf } from "@agenteschat/client/lib/devices";
 import { firstName, isUuid } from "@agenteschat/client/lib/format";
-import { noticeLine } from "@agenteschat/client/lib/island";
+import { type NoticeElsewhere, noticeLine, titleFrom } from "@agenteschat/client/lib/island";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
 import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
 import { reloadWouldCut } from "./app-version";
+import { pushOpenPath } from "./push-open";
 import { titleUnderRing } from "./ring-title";
 import type { DesktopServerWorkspaces } from "./workspaces";
 
@@ -124,6 +125,8 @@ type NoticeKind = (typeof NOTICE_KINDS)[number];
 const isNoticeKind = (kind: string): kind is NoticeKind => (NOTICE_KINDS as readonly string[]).includes(kind);
 const NOTICE_TITLE_MAX = 80;
 const NOTICE_BODY_MAX = 180;
+/** Of the title: a long workspace name leaves room for what happened. */
+const NOTICE_WORKSPACE_MAX = 40;
 
 const oneLine = (text: string, max: number) => {
   const one = text.replace(/\s+/g, " ").trim();
@@ -194,6 +197,17 @@ export function desktopNotice(
       NOTICE_BODY_MAX,
     ),
     path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,
+  };
+}
+
+/** The desktop app's notification of another workspace (ADR 0071): named after it, and its click opens it there. */
+export function elsewhereNotice(n: Pick<NoticeElsewhere, "orgId" | "orgName" | "notificationId" | "title" | "body">) {
+  const workspace = oneLine(n.orgName, NOTICE_WORKSPACE_MAX);
+  const room = NOTICE_TITLE_MAX - titleFrom("", workspace).length;
+  return {
+    title: titleFrom(oneLine(n.title, room), workspace),
+    body: oneLine(n.body, NOTICE_BODY_MAX),
+    path: pushOpenPath(n.orgId, n.notificationId),
   };
 }
 

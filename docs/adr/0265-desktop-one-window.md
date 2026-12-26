@@ -300,3 +300,9 @@ the app hears that it was sent.
   reason changes, with the permission as it reads: "not allowed" beside `Granted` is macOS refusing the app itself,
   beside `Denied` the person's own no.
 - A development build outside a bundle has no `UNUserNotificationCenter`: there the plugin sends, in the terminal's name.
+
+## Addendum 2026-12-26: notifications of every workspace
+
+The window shows one workspace and notified only of it. It now notifies of every workspace of the person on that server,
+named after its workspace, and a click opens it there: ADR 0071, amendment of the same day. The page asks for them with
+the `notify` it already had, so the app needs no update. Other servers and accounts stay a count.
