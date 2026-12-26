@@ -751,7 +751,7 @@ html:not([data-pointer]) .rq__more:focus-visible {
 .rq > .rq__line > :first-child {
   margin: 0;
   padding-inline-end: calc(var(--rq-x) - var(--space-2));
-  padding-block: max(0px, (var(--control-h-sm) - 1lh) / 2);
+  padding-block: var(--space-1);
 }
 .rq > .rq__line > .rq__foot {
   margin: 0;
