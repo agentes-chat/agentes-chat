@@ -126,6 +126,24 @@ afterEach(async () => {
   t = server = null;
 });
 
+test("with one read at a time every read, page link and write is answered, whoever hung up in line for nothing", async () => {
+  t = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, readsAtOnce: 1 });
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId, channelId } = await seedOrg(owner);
+  const channels = `/api/app/organizations/${orgId}/channels`;
+  const gone = new AbortController();
+  const link = { headers: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } };
+  const answers = [
+    ...[1, 2, 3].map(() => owner(channels)),
+    owner(channels, link),
+    owner(`${channels}/${channelId}/messages`, { json: { body: "hi" } }),
+    t.app.request(new Request(`${ORIGIN}${channels}`, { signal: gone.signal, headers: { cookie: owner.cookie() } })),
+  ];
+  gone.abort();
+  expect((await Promise.all(answers)).map((res) => res.status)).toEqual([200, 200, 200, 200, 201, 499]);
+});
+
 test("overloaded: reads, new sockets and the health check answer 503, writes and open sockets carry on; a full count sheds sockets only", async () => {
   let overloaded: string | null = null;
   t = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, overloaded: () => overloaded });

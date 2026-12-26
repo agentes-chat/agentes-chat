@@ -2837,6 +2837,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     conn.closed = true;
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.pingTimer) clearInterval(conn.pingTimer);
+    // Its place in line goes with it: the computer dials again before that turn came.
+    for (const [id, waiting] of inLine)
+      if (waiting.conn === conn) {
+        inLine.delete(id);
+        waiting.go(false);
+      }
     // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
     // `serverStop`: this server is stopping (a restart) or hands the link over, not the computer or its network.
     const serverStop = stopping || close === SERVER_HANDOVER_CLOSE;

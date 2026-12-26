@@ -520,7 +520,7 @@ export function createApp(options: AppOptions) {
   if (options.readsAtOnce) {
     const inLine = readsInLine(options.readsAtOnce);
     app.use("/api/app/*", async (c, next) => {
-      if (c.req.method !== "GET") return next();
+      if (c.req.method !== "GET" || isPageRequest(c.req.raw.headers, "GET")) return next();
       let late = true;
       // Whose read it is, before the session is looked up: a browser's cookies, an app's key.
       const who = c.req.header("cookie") ?? c.req.header("authorization") ?? "";

@@ -1044,7 +1044,10 @@ async function boot(
     // screen again, and all of them at once would fill the next process's database pool.
     const handingFrom = Date.now();
     const appsGone = handOverMs > 0 ? realtime.leaveOneByOne(drainMs) : undefined;
-    if (handOverMs > 0) await engine.machineHub.handOverLinks(handOverMs);
+    if (handOverMs > 0) {
+      await engine.machineHub.handOverLinks(handOverMs);
+      realtime.closeWatching();
+    }
     const handedMs = Date.now() - handingFrom;
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();

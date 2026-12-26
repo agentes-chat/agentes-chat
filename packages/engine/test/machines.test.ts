@@ -1441,11 +1441,14 @@ describe("hub", () => {
     const { hub, paired, say, letGo } = await hubWithLine();
     const [first, gone, removed, last] = [await say(0), await say(1), await say(2), await say(3)];
     await gone.disconnect();
+    // The same computer, back before its turn came, takes a place of its own.
+    const back = await say(1);
     const removedId = paired[2]?.machineId ?? "";
     await f.db.update(schema.machines).set({ deletedAt: new Date() }).where(eq(schema.machines.id, removedId));
     letGo();
-    await Promise.all([first, gone, removed, last].map((r) => r.done));
+    await Promise.all([first, gone, removed, last, back].map((r) => r.done));
     expect(gone.sent).toEqual([]);
+    expect(back.sent[0]).toMatchObject({ type: "welcome", machineId: paired[1]?.machineId });
     expect(removed.closed()).toMatchObject({ code: 4401 });
     expect(last.sent[0]).toMatchObject({ type: "welcome", machineId: paired[3]?.machineId });
     expect(hub.takeBusyHellos()).toBe(0);
