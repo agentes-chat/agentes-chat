@@ -126,7 +126,7 @@ describe("an account that people fill in", () => {
 describe("a person's own sign-in that the app holds", () => {
   const hosts = ["phones.example.com"];
   const lend = (away = false) => {
-    const lends = { away, hosts };
+    const lends = { away, hosts, fields: [] };
     return connectAppAccount(h.deps, { ...h.asking, userId: bia }, "mine", { over: null, lends });
   };
   const asks = async () => (await openAppPage(h.deps, { ...h.asking, userId: bia })).lending;
@@ -167,7 +167,7 @@ describe("a person's own sign-in that the app holds", () => {
     };
     expect(await unattended()).toBe("not_lent");
     const over = (await h.view(bia, "mine")).form?.over ?? "";
-    await lendOwnAccount(h.deps, { ...h.asking, userId: bia }, "mine", { over, away: true, hosts });
+    await lendOwnAccount(h.deps, { ...h.asking, userId: bia }, "mine", { over, away: true, hosts, fields: [] });
     expect(await unattended()).toBeNull();
   });
 

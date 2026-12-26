@@ -16,12 +16,14 @@ import {
   isFilledMany,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
+import { severalWaits } from "@agenteschat/client/lib/workspace-app-accounts-several";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import {
   Button,
   Card,
   EmptyState,
   Icon,
+  Notice,
   PageHeader,
   Refreshing,
   SearchField,
@@ -29,7 +31,7 @@ import {
   SettingRows,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -85,7 +87,7 @@ export function AccountKeysPage({ app, account: name }: { app: string; account: 
 }
 
 function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAppAccount }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const openPage = useOpenAppPage(org.id, app.id);
@@ -94,6 +96,9 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
   /** The dialog that is open: one more, one of them anew, or several from a file. */
   const [filling, setFilling] = useState<{ of?: string } | "several" | null>(null);
   const isFilled = isFilledMany(account);
+  const takesSeveral = account.mayConnect && isFilled && !!account.many?.columns;
+  const waits = takesSeveral ? severalWaits(t, app, { workspace: org.name, locale: i18n.language }) : null;
+  const waitsId = useId();
   // The list is asked for once the typing pauses.
   const find = useSettled(typed, 300).trim();
   const list = useAppAccountKeys(org.id, app.id, account.account, find);
@@ -123,8 +128,14 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
           account.mayConnect &&
           (isFilled ? (
             <>
-              {account.many?.columns && (
-                <Button onClick={() => setFilling("several")}>{t("workspaceApps.accounts.several.open")}</Button>
+              {takesSeveral && (
+                <Button
+                  disabled={waits !== null}
+                  aria-describedby={waits === null ? undefined : waitsId}
+                  onClick={() => setFilling("several")}
+                >
+                  {t("workspaceApps.accounts.several.open")}
+                </Button>
               )}
               <Button variant="primary" onClick={() => setFilling({})}>
                 {t("workspaceApps.accounts.addOne")}
@@ -135,6 +146,11 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
           ))
         }
       />
+      {waits !== null && (
+        <Notice icon={app.standing.state === "archived" ? "archiveBox" : "pause"}>
+          <span id={waitsId}>{waits}</span>
+        </Notice>
+      )}
       <div className="wa-account__many">
         {(account.many?.total ?? 0) > 0 && (
           <p className="wa-account__count" aria-live="polite">
@@ -202,7 +218,7 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
         )}
       </div>
       {filling === "several" ? (
-        <AddSeveral app={app} account={account} onClose={() => setFilling(null)} />
+        <AddSeveral app={app} account={account} waits={waits} onClose={() => setFilling(null)} />
       ) : (
         filling && <ConnectAccount app={app} account={account.account} {...filling} onClose={() => setFilling(null)} />
       )}

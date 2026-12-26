@@ -7227,8 +7227,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -12535,13 +12535,13 @@
       "title": "Nutzungsreihenfolge",
       "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt.",
       "signedOut": "Abgemeldet · übersprungen",
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
-      "allMakers": "Alle Anbieter",
-      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -21023,6 +21023,7 @@
         "inUse": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} nur noch zu nutzen, während die Person die App nutzt",
         "away": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} auch in Abwesenheit zu nutzen",
         "hostAgreed": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} an einer neuen Adresse zu nutzen",
+        "fieldAgreed": "Hat der Workspace-App {{app}} erlaubt, mehr vom eigenen Konto {{account}} zu lesen",
         "takenBack": "Hat das eigene Konto {{account}} von der Workspace-App {{app}} zurückgenommen",
         "left": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil sie den Workspace verlassen hat",
         "closed": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil die App ihr nicht mehr offensteht",
@@ -28931,6 +28932,8 @@
       "typeIt": "Eintippen",
       "readable": "Die App kann das lesen",
       "readableHint": "Der Code der App bekommt diesen Wert selbst und kann ihn anzeigen oder weitergeben. Die anderen bekommt er nie.",
+      "optional": "optional",
+      "clear": "Leer lassen",
       "signs": "Die App ruft mit diesem Zertifikat auf und signiert damit, bekommt aber nie seinen Schlüssel.",
       "filePassword": "Passwort der Datei, falls sie eins hat",
       "issuedBy": "Ausgestellt von {{name}}",
@@ -29000,6 +29003,7 @@
         "noName": "Ohne Namen",
         "mend": "Korrigiere diese Zeilen und füge dieselbe Datei noch einmal hinzu. Was verbunden ist, bleibt, wie es ist.",
         "again": "Noch einmal eine Datei hinzufügen",
+        "waits": "Sobald sie wieder läuft, lassen sich mehrere aus einer Datei hinzufügen. Dieselbe Datei fügt dann nur die fehlenden hinzu.",
         "onWeb": "Mehrere auf einmal fügst du im Web hinzu."
       },
       "findMany": "Nach Namen suchen",
@@ -29018,14 +29022,17 @@
       "inUseLine": "Nur bei dem, was du mit der App machst, auf ihrer Seite oder über einen Agenten.",
       "awayLine": "Auch bei Arbeit, die die App erledigt, während du nicht da bist, etwa bei etwas, das Tage dauert.",
       "newHost": "Sie möchte es auch an einer neuen Adresse nutzen: {{hosts}}.",
+      "newField": "Sie möchte auch {{fields}} lesen. Bis du es erlaubst, nutzt sie dein Konto nicht.",
       "allow": "Erlauben",
       "strip": {
         "notLent": "{{app}} nutzt dein Konto {{account}} nicht. Ein Teil dieser Seite bleibt leer.",
         "needsReconnect": "Dein Konto {{account}} muss neu verbunden werden.",
-        "newHost": "{{app}} möchte dein Konto {{account}} an einer neuen Adresse nutzen."
+        "newHost": "{{app}} möchte dein Konto {{account}} an einer neuen Adresse nutzen.",
+        "newField": "{{app}} möchte mehr von deinem Konto {{account}} lesen. Bis du es erlaubst, wird es nicht genutzt."
       },
       "notice": "Dein Konto in {{name}} muss neu verbunden werden",
       "noticeHost": "{{name}} möchte dein Konto an einer neuen Adresse nutzen",
+      "noticeField": "{{name}} möchte mehr von deinem Konto lesen",
       "noticeNew": "{{name}} möchte noch ein Konto von dir nutzen",
       "open": "Was sie von dir hat",
       "holds_one": "Nutzt dein Konto {{accounts}}",

@@ -1,8 +1,10 @@
 import {
   ApiError,
+  type ManagedWorkspaceApp,
   type WorkspaceAppAccount,
   type WorkspaceAppAccountItem,
   type WorkspaceAppCertificate,
+  type WorkspaceAppPause,
   type WorkspaceAppSeveralLine,
 } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -10,6 +12,7 @@ import { fireEvent, userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import {
   type FakeAppAccess,
+  type FakeAppTools,
   fakeAccountField,
   fakeAccountOfKey,
   fakeAccounts,
@@ -155,6 +158,9 @@ const FAR = [
   "sign-in.example.com:8443",
   "files.example.com",
 ];
+/** As long as the build lets one be. */
+const LONG_HELP =
+  "On https://accounting.example.com/regions/south/settings/developers/tokens?tab=reading, under Developers. Whoever looks after the bank's portal makes one for you in a minute, and it lasts until the end of the year.";
 const worst = fakeAppAccount(SERVICE, {
   ...kept({
     state: "needs_reconnect",
@@ -171,12 +177,14 @@ const worst = fakeAppAccount(SERVICE, {
         kind: "plain",
         readable: true,
         kept: KEPT,
+        help: LONG_HELP,
+        optional: true,
       }),
       fakeAccountField("password", {
         label: "The password of the user that only reads, as the bank's manager sent it by post",
         kept: { item: null, vault: true, by: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" } },
       }),
-      fakeAccountField("k", { label: "K", readable: true }),
+      fakeAccountField("k", { label: "K", readable: true, help: LONG_HELP }),
     ],
   },
 });
@@ -198,6 +206,36 @@ export const WorstCase = at([worst, ...Array.from({ length: 24 }, (_, n) => fake
 
 /** The dialog as it opens: where the secrets go, and which field the app's code reads. */
 export const Connecting = at([fakeAppAccount("shop")], { play: opens });
+const number = (held: WorkspaceAppAccount["state"]) => {
+  const has = held === "connected" ? KEPT : null;
+  return fakeAppAccount("number", {
+    ...(has ? kept() : {}),
+    form: {
+      over: has ? "c-1" : null,
+      fields: [
+        fakeAccountField("number_id", {
+          ...{ label: "Phone number ID", kind: "plain", readable: true, takes: "username", kept: has },
+          help: "On API Setup, under the number. It isn't the phone number.",
+        }),
+        fakeAccountField("token", { label: "Access token", help: "Of a system user, under Settings.", kept: has }),
+        fakeAccountField("pin", {
+          ...{ label: "Six-digit PIN", optional: true },
+          help: "Only for a number that isn't registered yet: six digits you choose.",
+        }),
+      ],
+    },
+  });
+};
+/** Where each value is found, and one that may stay empty. */
+export const ConnectingWithHelp = at([number("not_connected")], { play: opens });
+/** Connected without the one that may stay empty, which is opened to be filled in after all. */
+export const LeftEmpty = at([number("connected")], {
+  play: async () => {
+    await opens();
+    await press('[role="dialog"] .ac-setrow .ac-btn', -1);
+    await found('[role="dialog"] .ac-setrow input');
+  },
+});
 /** With Vault items that fit: one for every field, or one for each. */
 export const ConnectingFromTheVault = at([fakeAppAccount("shop")], {
   items: ITEMS,
@@ -360,15 +398,22 @@ const listed = (
     name = "Orders",
     over = {},
     access = fakeManyAccounts(keys, over),
+    listed,
     play,
-  }: { name?: string; over?: Partial<WorkspaceAppAccount>; access?: Partial<FakeAppAccess>; play?: Play } = {},
+  }: {
+    name?: string;
+    over?: Partial<WorkspaceAppAccount>;
+    access?: Partial<FakeAppAccess>;
+    listed?: FakeAppTools["listed"];
+    play?: Play;
+  } = {},
 ): StoryObj => {
   const app = { id: "app-orders", handle: "orders", name };
   return {
     ...screen(`/org/${ORG_ID}/app-manage/orders/accounts/${access.accounts?.[0]?.account ?? "phone"}`, {
       state: (s: FakeState): FakeState => ({
         ...s,
-        appTools: [fakeAppTools({ app })],
+        appTools: [fakeAppTools({ app, listed })],
         appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...access })],
       }),
       play: play ?? (async () => void (await found(".page .ac-setrow"))),
@@ -415,10 +460,16 @@ const filled = (
   {
     play,
     several,
+    standing,
     ...over
-  }: Parameters<typeof fakeFilledAccounts>[1] & Pick<FakeAppAccess, "several"> & { play?: Play },
+  }: Parameters<typeof fakeFilledAccounts>[1] &
+    Pick<FakeAppAccess, "several"> & { play?: Play; standing?: ManagedWorkspaceApp["standing"] },
   name?: string,
-) => listed(keys, { access: { ...fakeFilledAccounts(keys, over), several }, name, play });
+) =>
+  listed(keys, {
+    ...{ access: { ...fakeFilledAccounts(keys, over), several }, name, play },
+    listed: standing && { standing },
+  });
 export const Filled = filled(CLIENTS, {});
 /** As many as there can be, the ones that need a person first. */
 export const FilledFull = filled(
@@ -503,6 +554,36 @@ export const SeveralOver = filled(CLIENTS, {
   several: { lines: [...CAME, { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } }] },
   play: severalStarts("clients.csv"),
 });
+/** The app was paused as it went: the rows it didn't come to are listed, to be sent again. */
+export const SeveralStopped = filled(CLIENTS, {
+  several: {
+    lines: [
+      ...CAME,
+      ...Array.from({ length: 110 }, (_, n) => ({
+        ...({ kind: "left", row: n + 133, key: `client-${n + 131}` } as const),
+      })),
+      { kind: "over", stopped: { code: "workspace_app.paused", params: { reason: "killed" } } },
+    ],
+  },
+  play: async () => {
+    await severalStarts("clients.csv")();
+    await press('[role="dialog"] .ac-disclosure summary');
+  },
+});
+const paused = (reason: WorkspaceAppPause, name = "Rita Prado"): ManagedWorkspaceApp["standing"] => ({
+  ...{ state: "paused", reason, reasons: [reason], resumable: true, by: { name, at: connectedAt } },
+});
+/** A paused app takes no file, and says so before one is picked. */
+export const SeveralPaused = filled(CLIENTS, { standing: paused("person") });
+/** Nor does an archived one. */
+export const SeveralArchived = filled(CLIENTS, {
+  standing: { ...paused("person"), state: "archived", reason: undefined, reasons: [] },
+});
+export const SeveralPausedWorstCase = filled(
+  REGIONS,
+  { account: SERVICE, hosts: FAR, standing: paused("person", "Maria Fernanda Albuquerque de Vasconcelos e Silva") },
+  LONG,
+);
 export const SeveralRefused = filled(CLIENTS, {
   ...SIGNS,
   several: {

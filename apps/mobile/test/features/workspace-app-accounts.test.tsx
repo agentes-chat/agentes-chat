@@ -103,6 +103,30 @@ describe("connecting an account on the phone", () => {
     ]);
   });
 
+  test("a field says where its value is found, and one that may stay empty waits for nobody and is emptied again", async () => {
+    const kept = { item: null, vault: false, by: null };
+    const token = fakeAccountField("token", { label: "Token", help: "In the shop, under Settings" });
+    const pin = fakeAccountField("pin", { label: "PIN", optional: true });
+    const form = { over: null, fields: [token, pin] };
+    const state = await opened(withAccess(fakeAccounts(fakeAppAccount("shop", { form }))));
+    expect(words()).toContain("In the shop, under Settings");
+    expect(words()).toContain("PIN · optional");
+    expect(words()).toContain("0 of 1 filled in");
+    await type("Token", "a-token");
+    await press("Connect");
+    expect(sent(state, "connectAccount")).toEqual([
+      ["shop", { over: null, fields: { token: { value: "a-token" }, pin: { value: "" } } }],
+    ]);
+    const filled = { over: "c-1", fields: [token, pin].map((field) => ({ ...field, kept })) };
+    const again = await opened(withAccess(fakeAccounts(fakeAppAccount("shop", { state: "connected", form: filled }))));
+    await pressAction(controls().find((name) => name.startsWith("PIN")) ?? "", "Change: PIN");
+    await press("Leave empty");
+    await press("Replace");
+    expect(sent(again, "connectAccount")).toEqual([
+      ["shop", { over: "c-1", fields: { token: { keep: true }, pin: { value: "" } } }],
+    ]);
+  });
+
   test("a certificate goes as its file and the file's password, and one too large is refused before it is read", async () => {
     const company = { label: "Company certificate", kind: "certificate", takes: null } as const;
     const form = { over: null, fields: [fakeAccountField("company", company)] };

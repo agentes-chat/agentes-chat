@@ -23,7 +23,7 @@ export {
 } from "./accounts/connect";
 export { checkAppAccounts, sweepAppAccounts } from "./accounts/keep";
 export { type LentApp, listLentApps } from "./accounts/lent";
-export type { AppLendingAsk } from "./accounts/own";
+export { APP_LENDING_WHY, type AppLendingAsk } from "./accounts/own";
 export { type AppAccounts, accountsAsked, createAppAccounts } from "./accounts/service";
 export { type AddingSeveral, beginSeveral, type SeveralGiven, type SeveralLine } from "./accounts/several";
 export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";

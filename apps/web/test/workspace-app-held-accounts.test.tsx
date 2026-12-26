@@ -63,7 +63,7 @@ const follow = async (name: string) => {
 const HELD = /Este app mantém o próprio login em phones\.example\.com, e o código dele pode ler/;
 const own = (over: Partial<WorkspaceAppAccount> = {}) =>
   fakeHeldAccount({
-    own: { away: false, newHosts: [], takenBackAt: null },
+    own: { away: false, newHosts: [], newFields: [], takenBackAt: null },
     form: { over: null, fields: [] },
     ...over,
   });
@@ -174,7 +174,7 @@ describe("one of my own", () => {
     expect(main.getByText(HELD)).toBeTruthy();
     await press("Permitir");
     expect(calls("connectAccount")).toEqual([
-      ["phone", { over: null, lends: { away: false, hosts: ["phones.example.com"] } }],
+      ["phone", { over: null, lends: { away: false, hosts: ["phones.example.com"], fields: [] } }],
     ]);
     expect(screen().queryByRole("dialog")).toBeNull();
     expect(screen().queryByText(CARD)).toBeNull();

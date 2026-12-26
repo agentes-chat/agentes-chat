@@ -1,4 +1,5 @@
 import {
+  APP_ACCOUNT_FIELDS,
   APP_ACCOUNT_KEY_CHARS,
   APP_ACCOUNTS,
   APP_CERTIFICATE_BYTES,
@@ -69,6 +70,10 @@ export const Lends = z
     hosts: z.array(z.string().max(300)).max(APP_HOSTS).openapi({
       description: "The addresses I saw it goes to (`hosts`). It goes to no other until I agree to it",
     }),
+    fields: z.array(z.string().max(300)).max(APP_ACCOUNT_FIELDS).openapi({
+      description:
+        "The fields I saw the app's code reads (`readable`). While it would read another, it uses none of the account",
+    }),
   })
   .openapi("WorkspaceAppAccountLends");
 
@@ -97,6 +102,10 @@ const Account = z
         away: z.boolean().openapi({ description: "I lend it also when I'm away" }),
         newHosts: z.array(z.string()).openapi({
           description: "Addresses the app would send it to that I haven't agreed to: until then it goes to the others",
+        }),
+        newFields: z.array(z.string()).openapi({
+          description:
+            "Fields the app's code would read that I haven't agreed to: until I do, the app uses none of the account",
         }),
         takenBackAt: z
           .string()
@@ -168,6 +177,8 @@ const Account = z
           z.object({
             name: z.string(),
             label: z.string().nullable(),
+            help: z.string().nullable().openapi({ description: "Where its value is found, in the app's words" }),
+            optional: z.boolean().openapi({ description: "It may stay empty" }),
             kind: z
               .enum(["secret", "plain", "certificate"])
               .openapi({ description: "`certificate`: a file with its password, given together" }),
@@ -324,7 +335,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
                     .optional()
                     .openapi({
                       description:
-                        "Every field by its name: a `value`, a Vault `item` whose value the server uses each time, a certificate's `file` with its `password`, neither of which is kept, or `keep` for what it holds",
+                        "Every field by its name: a `value`, a Vault `item` whose value the server uses each time, a certificate's `file` with its `password`, neither of which is kept, or `keep` for what it holds. An `optional` one with an empty `value` is left empty, and one that isn't here stays as it is",
                     }),
                   signedIn: z.uuid().optional().openapi({
                     description: "In place of `fields`: a sign-in at the service that waits (`waits`), once more",

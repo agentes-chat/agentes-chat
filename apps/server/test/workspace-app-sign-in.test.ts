@@ -258,7 +258,7 @@ describe("signing in at a service for an app's account", () => {
     expect((await member(`${files}/lending/answered`, { json: { accounts: ["drive"] } })).status).toBe(204);
     expect(await lending(member)).toMatchObject({ shows: "strip" });
 
-    const lends = { away: true, hosts: ["api.example.com"] };
+    const lends = { away: true, hosts: ["api.example.com"], fields: [] };
     const start = (json: object) => member(`${files}/accounts/drive/sign-in`, { json: { over: null, ...json } });
     expect((await start({})).status).toBe(409);
     const asked = new URL((await json(start({ lends }))).url as string).searchParams;
@@ -266,12 +266,15 @@ describe("signing in at a service for an app's account", () => {
     await member(`${back}?state=${asked.get("state")}&code=c1`);
     expect(await lending(member)).toBeNull();
     const mine = await drive(member);
-    expect(mine).toMatchObject({ state: "connected", own: { away: true, newHosts: [], takenBackAt: null } });
+    expect(mine).toMatchObject({
+      state: "connected",
+      own: { away: true, newHosts: [], newFields: [], takenBackAt: null },
+    });
     // Whoever looks after the app reads that each person connects their own, and nothing of who did.
     expect(await drive()).toMatchObject({ state: "not_connected", own: { away: false } });
 
     const own = `${files}/accounts/drive/own`;
-    const change = { over: mine.form?.over, hosts: lends.hosts, away: false };
+    const change = { over: mine.form?.over, hosts: lends.hosts, fields: [], away: false };
     expect(await json(member(own, { method: "PUT", json: change }))).toMatchObject({
       accounts: [{ own: { away: false } }],
     });

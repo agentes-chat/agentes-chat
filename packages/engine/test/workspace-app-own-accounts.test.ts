@@ -145,10 +145,12 @@ const theirs = async (userId: string) => {
 };
 /** Each one's key is their own, so that the service says whose it got. */
 const keyOf = (userId: string) => `key-of-${userId}-long-enough`;
-async function lend(userId: string, away = false, hosts = ["drive.example.com"]) {
+async function lend(userId: string, away = false, hosts = ["drive.example.com"], reads = ["name"]) {
   const over = (await theirs(userId)).form?.over ?? null;
   const fields = { key: { value: keyOf(userId) }, name: { value: `name-of-${userId}` } };
-  expect(await connectAppAccount(a.deps, as(userId), "drive", { over, lends: { away, hosts }, fields })).toBeNull();
+  expect(
+    await connectAppAccount(a.deps, as(userId), "drive", { over, lends: { away, hosts, fields: reads }, fields }),
+  ).toBeNull();
 }
 const code = (call: Promise<unknown>): Promise<unknown> =>
   call.then(
@@ -157,8 +159,9 @@ const code = (call: Promise<unknown>): Promise<unknown> =>
   );
 const NOT_LENT = { code: "not_lent", what: "drive", reason: "account", retryable: false };
 /** A call as something other than a page makes it. */
-async function callAs(caller: AppCaller, tool: string, input: unknown = {}) {
-  const [row] = await a.f.db.select().from(schema.workspaceAppVersions);
+async function callAs(caller: AppCaller, tool: string, input: unknown = {}, number = 1) {
+  const its = eq(schema.workspaceAppVersions.number, number);
+  const [row] = await a.f.db.select().from(schema.workspaceAppVersions).where(its);
   const version = versionOf(row as NonNullable<typeof row>);
   const found = version.declaration.tools.find(({ path }) => path.join(".") === tool);
   if (!found) throw new Error("no such tool");
@@ -284,6 +287,7 @@ describe("also when I'm away", () => {
       over: form?.over as string,
       away: false,
       hosts: ["drive.example.com"],
+      fields: ["name"],
     });
     await a.settle();
     expect(await haltOf(id)).toMatchObject({ error: { code: "not_lent", what: "drive" } });
@@ -361,7 +365,12 @@ describe("ends at once", () => {
 
   const lower = async () => {
     const over = (await theirs(bia)).form?.over as string;
-    await lendOwnAccount(a.deps, as(bia), "drive", { over, away: false, hosts: ["drive.example.com"] });
+    await lendOwnAccount(a.deps, as(bia), "drive", {
+      over,
+      away: false,
+      hosts: ["drive.example.com"],
+      fields: ["name"],
+    });
   };
   for (const [what, end] of [
     ["taken back", () => takeBackOwnAccount(a.deps, as(bia), "drive")],
@@ -392,7 +401,7 @@ describe("ends at once", () => {
     const { form } = await theirs(bia);
     await a.f.db.update(schema.organizations).set({ standing: "hold" }).where(eq(schema.organizations.id, a.f.org.id));
     const lends = (away: boolean, hosts: string[]) =>
-      lendOwnAccount(a.deps, as(bia), "drive", { over: form?.over as string, away, hosts });
+      lendOwnAccount(a.deps, as(bia), "drive", { over: form?.over as string, away, hosts, fields: ["name"] });
     await lends(false, ["drive.example.com"]);
     expect((await theirs(bia)).own).toMatchObject({ away: false });
     await expect(lends(true, ["drive.example.com"])).rejects.toMatchObject({ code: "org.paused" });
@@ -485,12 +494,85 @@ describe("what a person is asked before the app's page", () => {
       [ana, true],
     ] as const) {
       const { form } = await theirs(who);
-      await lendOwnAccount(a.deps, as(who), "drive", { over: form?.over as string, away, hosts });
+      await lendOwnAccount(a.deps, as(who), "drive", { over: form?.over as string, away, hosts, fields: ["name"] });
     }
     await settle();
     expect(await a.call("sends", { host: "new.example.com" }, bia)).toBeString();
     expect(await asked(bia)).toBeNull();
     expect(await notices()).toEqual([]);
+  });
+
+  describe("a later Version whose code reads more of it", () => {
+    const [LABEL, READ] = ['secret({ label: "Key" })', 'secret({ label: "Key", readable: true })'];
+    const agree = async (userId: string, fields: string[]) => {
+      const { form, own } = await theirs(userId);
+      const lends = { away: own?.away ?? false, hosts: ["drive.example.com"], fields };
+      await lendOwnAccount(a.deps, as(userId), "drive", { over: form?.over as string, ...lends });
+      await settle();
+    };
+
+    test("uses nothing of theirs until they agree, and the Version before it goes on as it did", async () => {
+      await lend(ana, true);
+      await lend(bia);
+      await approveNext(DRIVE.replace(LABEL, READ));
+      // Whoever's work goes on without them hears of it.
+      expect(await notices()).toMatchObject([{ userId: ana, latest: { reason: "new_field" }, source: { own: true } }]);
+      expect(await asked(bia)).toEqual({ ...STRIP, why: "new_field" });
+      expect((await theirs(bia)).own).toMatchObject({ newHosts: [], newFields: ["key"] });
+      const execution: AppCaller = { via: "execution" };
+      expect(await code(a.call("names", {}, bia))).toEqual(NOT_LENT);
+      expect(await code(a.call("sends", {}, bia))).toEqual(NOT_LENT);
+      expect(await callAs(execution, "names", { person: ana }, 2)).toEqual(NOT_LENT);
+      // What of it still runs, such as an execution, reads what it was lent for.
+      expect(await callAs(execution, "names", { person: ana }, 1)).toBe(`name-of-${ana}`);
+      expect(seen).toEqual([]);
+
+      await agree(bia, ["name", "key"]);
+      expect(await a.call("names", {}, bia)).toBe(`name-of-${bia}`);
+      expect(await asked(bia)).toBeNull();
+      // One person's yes is nobody else's.
+      expect(await code(a.call("names", {}, ana))).toEqual(NOT_LENT);
+      await agree(ana, ["name", "key"]);
+      expect(await notices()).toEqual([]);
+      expect(await callAs(execution, "names", { person: ana }, 2)).toBe(`name-of-${ana}`);
+    });
+
+    test("isn't agreed to by who answered what stood there before", async () => {
+      await lend(bia);
+      await approveNext(DRIVE.replace(LABEL, READ));
+      await agree(bia, ["name"]);
+      expect(await code(a.call("names", {}, bia))).toEqual(NOT_LENT);
+      // Connected again from a dialog that didn't say it either.
+      await lend(bia);
+      expect((await theirs(bia)).own).toMatchObject({ newFields: ["key"] });
+      await lend(bia, false, ["drive.example.com"], ["name", "key"]);
+      expect(await a.call("names", {}, bia)).toBe(`name-of-${bia}`);
+    });
+
+    test("may be left as it is, or answered by taking the account back", async () => {
+      await lend(bia);
+      await approveNext(DRIVE.replace(LABEL, READ));
+      await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), { accounts: ["drive"], view: false });
+      expect(await asked(bia)).toEqual({ ...STRIP, why: "new_field" });
+      expect(await theirs(bia)).toMatchObject({ state: "connected" });
+      await takeBackOwnAccount(a.deps, as(bia), "drive");
+      expect(await theirs(bia)).toMatchObject({ state: "not_connected" });
+      expect(await asked(bia)).toEqual(STRIP);
+    });
+
+    test("and one that reads the same, or less, asks nobody", async () => {
+      await lend(ana, true);
+      await lend(bia);
+      for (const accounts of [DRIVE.replace('"Name"', '"Your name"'), DRIVE.replace("readable: true", "")]) {
+        await approveNext(accounts);
+        expect(await asked(bia)).toBeNull();
+        expect(await notices()).toEqual([]);
+      }
+      // Nor does the one after it, which reads what they had agreed to.
+      await approveNext(DRIVE);
+      expect(await asked(bia)).toBeNull();
+      expect(await a.call("names", {}, bia)).toBe(`name-of-${bia}`);
+    });
   });
 
   test("a later Version asks for another account: whoever's work goes on without them is told, until they answer", async () => {

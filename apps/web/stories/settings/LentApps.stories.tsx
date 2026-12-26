@@ -109,7 +109,12 @@ export const OneAppWorst = at("/orders", {
         account: "personal_mailbox_of_the_whole_south_region",
         connectedAs: "ana.maria.souza.de.oliveira@southern-region.shops-and-invoices.example.com",
         hosts: ["imap.southern-region.shops-and-invoices.example.com", "smtp.example.com"],
-        own: { away: true, newHosts: ["files.southern-region.shops-and-invoices.example.com"], takenBackAt: null },
+        own: {
+          away: true,
+          newHosts: ["files.southern-region.shops-and-invoices.example.com"],
+          newFields: ["password_of_the_whole_south_region"],
+          takenBackAt: null,
+        },
       },
       fakeOwnAccount("bank", { state: "needs_reconnect", said: "The password of this account expired", form }),
       fakeOwnAccount("calendar", { own: { takenBackAt: "2026-01-10T11:00:00Z" } }),

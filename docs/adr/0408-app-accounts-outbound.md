@@ -28,7 +28,10 @@
   `apps/server/src/routes/app/workspace-app-accounts.ts`; what both apps say `packages/client/src/lib/workspace-app-accounts.ts`;
   the dialog on the web `components/workspace-app/ConnectAccount.tsx`, on the phone `features/workspace-apps/ConnectAccount.tsx`,
   opened from the manage page's Reach tab, the card in the chat, the app's page and, once approved, the request. The Building
-  guide's topic is `packages/app/skills/accounts.md`. Tests: engine `workspace-app-accounts.test.ts` and `workspace-app-outbound.test.ts`, one contract for
+  guide's topic is `packages/app/skills/accounts.md`. Which field may stay empty is asked of `mayStayEmpty`
+  (`packages/adapters/src/app-sandbox/build/declaration.ts`), and an empty one is in `OpenAccount.empty` of `service.ts`, never
+  among its values. Tests: engine `workspace-app-accounts.test.ts`, `workspace-app-account-fields.test.ts` (help, and what may
+  stay empty) and `workspace-app-outbound.test.ts`, one contract for
   the fake and the service `packages/adapters/test/app-build-contract.ts`, web and phone `workspace-app-accounts.test.tsx`.
 - Code of the sign-ins (§6): `packages/engine/src/workspace-apps/sign-in/`. A Sign-in client is a row of
   `workspace_app_sign_in_clients` (`clients.ts`: pasted, listed, replaced, removed, with `stopAccountsOf`), found by
@@ -56,7 +59,10 @@
   The Building guide's topic is `packages/app/skills/connector.md`. Tests: engine `workspace-app-connector.test.ts`, the whole
   way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
 - Code of a person's own account (§1, §7): the same rows of `workspace_app_accounts`, with whose it is
-  (`person_user_id`), the level (`away`) and the hosts they agreed to (`agreed_hosts`). Whose a call may use is
+  (`person_user_id`), the level (`away`), the hosts they agreed to (`agreed_hosts`) and the fields they agreed that the code
+  reads (`agreed_fields`). What of a Version is beyond that is `newHosts` and `newFields`, by which a person is asked
+  again. `open` in `service.ts` decides it for the Version that runs, among the fields approved for it (one that isn't
+  stays hidden), and `get` and `outbound.ts` go by that. Whose a call may use is
   `packages/engine/src/workspace-apps/accounts/own.ts`: `presentIn` says who is behind a call, `whoseOwn` whose account
   `get` means, `isLentNowSql` whether the app may be lent it now, asked again as each secret goes out and every second of a
   call that runs. Lending it otherwise and taking it back are `lendOwnAccount` and `takeBackOwnAccount` in `connect.ts`,
@@ -187,9 +193,15 @@
   long isn't. After ten in a row without an answer the rest isn't tried. A check's requests count with the app's own
   (§4), so where the minute's are used up a row waits for the next one, ten minutes at most, and the app's other calls are
   refused meanwhile. What a check says against a row is told without the short values of it too. The same file again goes on where it stopped,
-  since a key the collection has is left as it was. There is no "Connect without the check" for a file. Where the check
-  can't run, as while the app is Paused, a row is kept unchecked as one typed by hand is, and the dialog counts those. A
-  server's process goes through one file of a workspace at a time, and four in all. Each account is an audit entry of its own.
+  since a key the collection has is left as it was. There is no "Connect without the check" for a file, so an app that is Paused, for whatever reason, Archived
+  or held takes none (`whileItActs` of `toConnect`): it is refused as the file is sent, before a row is tried, and looked at
+  again for each row, as it is tried and once more as it is kept, under the lock a pause takes. The rows before it stay and the
+  rest are told as `left`, each by its row and key, as after any other end but the person's own Stop. The reason is the one on
+  the app's page, and the button that opens the dialog is off with it (`severalWaits` in the client), as is
+  the one that sends the file in a dialog that is open by then. Only an app with nothing
+  live has rows kept unchecked, as there is no code to ask, and the dialog counts those. One typed by hand on a Paused app is
+  kept unchecked as before. A server's process goes through one file of a workspace at a time, and four in all. Each account
+  is an audit entry of its own.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with `oauth2()`
   or of each person's own) is kept and can't go live. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
@@ -269,6 +281,20 @@ account also has `list()` and `remove(key)`.
 - **A field is one of three kinds**: a secret, a plain value (a user name), or a certificate file with its password
   (§5). `get` returns plain values as they are, secrets as Stand-ins (§3) and a certificate as an object with `sign`
   and `read`.
+- **A field says where its value is found**, by a line of help of its own (`help`, at most 200 characters, in the app's
+  language as its label is, ADR 0416). It is the app's text: shown as plain words, and an address in it is no link of ours.
+- **A secret or a plain value may be declared as one that may stay empty** (`optional: true`).
+  - The code reads it as missing (`undefined`, which its types say), and never as an empty text. A request that holds
+    its Stand-in all the same is refused with `not_bound`, whose details name the field and say `reason: "empty"`.
+  - A person may leave it empty as they connect, empty it again later, and point it at a Vault item with no such value.
+    What is kept of it is a row without a value. In "Add several" its cell may be empty, or its column missing.
+  - One that a later Version makes required breaks the accounts that are without it, for `fields`, as a new field does. One
+    that turns optional asks nobody, and mends an account that lacked nothing else. An account that is being checked as
+    such a Version goes live isn't kept without the field: its person is asked again (`isAllOf` in `connect.ts`).
+  - An account whose every field may stay empty is refused as the Version is built, as is a webhook's signature
+    (ADR 0406) that rests on such a field: it would turn away every call, or none.
+  - **A certificate is always there.** The connections to the account's hosts are made with it (§5), so with it and
+    without it are two accounts, which an app declares apart.
 - **A field can point at a Vault item** instead of holding a typed value. The account keeps a pointer and never a
   copy, so a change in the Vault is picked up.
   - Only someone who may use the item can point a field at it.
@@ -460,6 +486,9 @@ account also has `list()` and `remove(key)`.
     name of its file. The certificate files are chosen with it. The dialog gives the empty CSV to fill in.
   - Every row is checked as one typed by hand is, the check call included. The good rows are connected, and the ones
     that fail are listed with the reason. A key the collection already has is listed and left as it was.
+  - An app that does nothing now (ADR 0414 §1), Paused, Archived or held, can't check a row, so it takes no file. The person
+    reads why, and what to do, before they pick one. Where that begins as a file is gone through, the accounts added by then
+    stay, the rest are listed as not tried, and the same file again adds only those.
   - The values go from the browser to the server and are sealed account by account. The file is kept nowhere, and
     neither a page, nor the app's code, nor an agent sees it.
   - It is for fields a person types, not for a sign-in at a service, and it stays on the web in the first version.
@@ -473,6 +502,12 @@ account also has `list()` and `remove(key)`.
 - **A new host on a `person` account.** Besides `manage_apps`, each person agrees again before their credential goes
   to the new host. Until then it is used only for the hosts they agreed to. A person who lent it at "also when I'm
   away" also gets an inbox item, since only then does something wait while they are not there.
+- **More of a `person` account for the code to read.** Each person agrees again to that too, as to a new host. A yes
+  covers the fields the code reads as well as the hosts. Until the new one, the app reads none of the account and sends it
+  nowhere, for the Version was written to read what it can't yet have. What still runs of the Version before it, such as an
+  execution, goes on with what was agreed to. The question names the new fields, and beside the yes it can be left as it
+  is or answered by taking the account back. A Version that reads the same or less asks nobody. An account that needs
+  reconnecting is asked for as a whole.
 - **Replacing and disconnecting.** A workspace's account is replaced or disconnected by whoever connected it and by
   anyone with `manage_apps`. An account in a `many` collection is removed by the app's code when its record goes, or
   by a person on the manage page.

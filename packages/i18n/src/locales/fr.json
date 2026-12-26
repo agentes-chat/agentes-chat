@@ -7477,8 +7477,8 @@
           "waits": "À la limite, attend que le compte se réinitialise.",
           "now": "Continue avec {{account}} en attendant.",
           "waitsNow": "Attend que le compte se réinitialise.",
-          "ownFirst": "Utiliser d'abord le compte de cet ordinateur",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Utiliser d'abord le compte de cet ordinateur"
         },
         "pinned": "Ce compte uniquement",
         "pinnedHint": "À la limite, attend que ce compte se réinitialise au lieu de passer au suivant.",
@@ -12995,13 +12995,13 @@
       "title": "Ordre d'utilisation",
       "sub": "À la limite, les agents passent au compte suivant.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tous les fournisseurs",
+      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas.",
       "signedOut": "Session fermée · ignoré",
       "held": "Suspendu · ignoré",
       "oneAgents": "Un seul agent l'utilise · ignoré",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
-      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission.",
-      "allMakers": "Tous les fournisseurs",
-      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas."
+      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
     },
     "credits": {
       "label": "Utiliser les crédits ChatGPT après la limite",
@@ -21683,6 +21683,7 @@
         "inUse": "A autorisé l'app de l'espace de travail {{app}} à utiliser son propre compte {{account}} seulement pendant qu'il ou elle s'en sert",
         "away": "A autorisé l'app de l'espace de travail {{app}} à utiliser son propre compte {{account}} même en son absence",
         "hostAgreed": "A autorisé l'app de l'espace de travail {{app}} à utiliser son propre compte {{account}} à une nouvelle adresse",
+        "fieldAgreed": "A autorisé l'app de l'espace de travail {{app}} à lire davantage de son propre compte {{account}}",
         "takenBack": "A retiré son propre compte {{account}} à l'app de l'espace de travail {{app}}",
         "left": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, car elle a quitté l'espace de travail",
         "closed": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne lui est plus ouverte",
@@ -29837,6 +29838,8 @@
       "typeIt": "Saisir",
       "readable": "L'app peut lire ceci",
       "readableHint": "Le code de l'app reçoit cette valeur, et peut l'afficher ou l'envoyer. Il ne reçoit jamais les autres.",
+      "optional": "facultatif",
+      "clear": "Laisser vide",
       "signs": "L'app appelle et signe avec ce certificat, et ne reçoit jamais sa clé.",
       "filePassword": "Mot de passe du fichier, s'il en a un",
       "issuedBy": "Délivré par {{name}}",
@@ -29914,6 +29917,7 @@
         "noName": "Sans nom",
         "mend": "Corrigez ces lignes et ajoutez à nouveau le même fichier. Ceux qui sont connectés restent tels quels.",
         "again": "Ajouter à nouveau un fichier",
+        "waits": "Quand elle fonctionnera de nouveau, on pourra en ajouter plusieurs depuis un fichier. Le même fichier n'ajoute alors que ceux qui manquent.",
         "onWeb": "L'ajout de plusieurs comptes à la fois se fait sur le web."
       },
       "findMany": "Rechercher par nom",
@@ -29934,14 +29938,17 @@
       "inUseLine": "Seulement dans ce que vous faites avec l'app, sur sa page ou par un agent.",
       "awayLine": "Aussi dans le travail que l'app fait en votre absence, comme une tâche qui prend des jours.",
       "newHost": "Elle demande à l'utiliser aussi à une nouvelle adresse : {{hosts}}.",
+      "newField": "Elle demande à lire aussi {{fields}}. Tant que vous ne l'autorisez pas, elle n'utilise pas votre compte.",
       "allow": "Autoriser",
       "strip": {
         "notLent": "{{app}} n'utilise pas votre compte {{account}}. Une partie de cette page reste vide.",
         "needsReconnect": "Votre compte {{account}} doit être reconnecté.",
-        "newHost": "{{app}} demande à utiliser votre compte {{account}} à une nouvelle adresse."
+        "newHost": "{{app}} demande à utiliser votre compte {{account}} à une nouvelle adresse.",
+        "newField": "{{app}} demande à lire davantage de votre compte {{account}}. Tant que vous ne l'autorisez pas, il n'est pas utilisé."
       },
       "notice": "Votre compte dans {{name}} doit être reconnecté",
       "noticeHost": "{{name}} demande à utiliser votre compte à une nouvelle adresse",
+      "noticeField": "{{name}} demande à lire davantage de votre compte",
       "noticeNew": "{{name}} demande à utiliser un autre de vos comptes",
       "open": "Ce qu'elle a de vous",
       "holds_one": "Utilise votre compte {{accounts}}",

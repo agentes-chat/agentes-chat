@@ -5,6 +5,7 @@ import {
   APP_PAGE_WATCHES,
 } from "@agenteschat/adapters/app-guards";
 import {
+  APP_LENDING_WHY,
   APP_PLACES,
   appPageNow,
   appPageRead,
@@ -130,7 +131,7 @@ const around = {
       shows: z.enum(["card", "strip"]).openapi({
         description: "`card`: before the page, for I was never asked for some of it. `strip`: over the page",
       }),
-      why: z.enum(["needs_reconnect", "new_host", "not_lent"]),
+      why: z.enum(APP_LENDING_WHY),
       account: z.string().nullable().openapi({
         description: "The one `why` is about, by its name in the app. `null`: what I can see of the workspace",
       }),

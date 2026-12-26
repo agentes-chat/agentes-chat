@@ -24,8 +24,12 @@ export default defineApp({
       scope: "app",
       hosts: ["graph.facebook.com"],
       auth: secrets({
-        app_secret: secret({ label: "App secret" }),
-        verify_token: secret({ label: "Verify token (make one up)", readable: true }),
+        app_secret: secret({ label: "App secret", help: "In Meta's app, under App settings, Basic." }),
+        verify_token: secret({
+          label: "Verify token",
+          help: "Make up a long word. You type the same one at Meta, beside the webhook's address.",
+          readable: true,
+        }),
       }),
     }),
     number: account({
@@ -33,10 +37,21 @@ export default defineApp({
       // The second is where Meta hands over what people send.
       hosts: ["graph.facebook.com", "lookaside.fbsbx.com"],
       auth: secrets({
-        phone_number_id: plain({ label: "Phone number ID" }),
-        account_id: plain({ label: "WhatsApp Business Account ID" }),
-        token: secret({ label: "Access token of the system user" }),
-        pin: secret({ label: "Six-digit PIN of the number (choose one if it has none)" }),
+        phone_number_id: plain({
+          label: "Phone number ID",
+          help: "On API Setup in Meta's app, under the number. It isn't the phone number.",
+        }),
+        account_id: plain({ label: "WhatsApp Business Account ID", help: "On API Setup too, under the number." }),
+        token: secret({
+          label: "Access token",
+          help: "Of a system user, from business.facebook.com/settings. The one on API Setup ends within a day.",
+        }),
+        // Only registering a number takes it: one that is registered already does without.
+        pin: secret({
+          label: "Six-digit PIN",
+          help: "For a number that isn't registered with Meta yet: its PIN for two-step verification, or six digits you choose.",
+          optional: true,
+        }),
       }),
       check: async (ctx) => {
         try {

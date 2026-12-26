@@ -4,7 +4,7 @@ import type { KeyWrapper } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, or, schema } from "@agenteschat/db";
 import { sweepAppSignIns } from "../sign-in/flow";
 import { keptCertificate } from "./certificates";
-import { readValue } from "./service";
+import { isLeftEmpty, readValue } from "./service";
 import { breakAccount, mendAccount, settleCertificates, settlePointers } from "./state";
 
 const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
@@ -48,8 +48,8 @@ export async function checkAppAccounts({
       .where(inArray(fields.accountId, ids));
     for (const account of page) {
       const its = held.filter(({ field }) => field.accountId === account.id);
-      // An item that is gone, or holds nothing, is another reason (`settlePointers`).
-      const there = its.filter(({ field, item }) => !field.vaultPart || item?.secretCiphertext);
+      // A field left empty has nothing to open. An item that is gone, or holds nothing, is another reason (`settlePointers`).
+      const there = its.filter(({ field, item }) => (field.vaultPart ? item?.secretCiphertext : !isLeftEmpty(field)));
       const values = await Promise.all(
         there.map(({ field, item }) =>
           field.certificate ? keptCertificate(keyWrappers, field) : readValue(keyWrappers, field, item),

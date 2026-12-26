@@ -161,6 +161,29 @@ describe("over the app's page on the phone", () => {
     expect(controls()).not.toContain("Allow");
   });
 
+  test("more of it for the app's code to read is agreed to there, left as it is, or answered by taking it back", async () => {
+    const user = fakeAccountField("user", { label: "User", kind: "plain", readable: true });
+    const more = () => connected({ own: { newFields: ["user"] }, form: { over: "c-1", fields: [user] } });
+    const state = await openApp(lender([more()]));
+    await press("Review");
+    expect(words()).toContain("It asks to read “User” too. Until you allow it, it doesn't use your account.");
+    await press("Not now");
+    expect(sent(state, "lendAccount")).toEqual([]);
+    await openApp(state);
+    await press("Review");
+    await press("Allow");
+    expect(sent(state, "lendAccount")).toEqual([["mail", { away: false, over: "c-1" }]]);
+    expect(controls()).not.toContain("Review");
+
+    const other = await openApp(lender([more()]));
+    await press("Review");
+    await press("Take it back, mail");
+    expect(words()).toContain("Take mail back from Orders?");
+    await press("Take it back");
+    expect(sent(other, "takeBackAccount")).toEqual([["mail"]]);
+    expect(sent(other, "lendAccount")).toEqual([]);
+  });
+
   test("the page's own button asks for the account it names, once the person touched it", async () => {
     const both = [mail(), fakeOwnAccount("shop")];
     await openApp(lender(both, { answered: ["mail", "shop"] }));

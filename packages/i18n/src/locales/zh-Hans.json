@@ -6958,8 +6958,8 @@
           "waits": "达到限额时，等账号重置。",
           "now": "在此期间改用 {{account}} 继续。",
           "waitsNow": "等账号重置。",
-          "ownFirst": "先用此电脑的账号",
-          "otherMaker": "{{account}}（{{maker}}）"
+          "otherMaker": "{{account}}（{{maker}}）",
+          "ownFirst": "先用此电脑的账号"
         },
         "pinned": "仅此账号",
         "pinnedHint": "达到限额时，等这个账号重置，而不是改用下一个。",
@@ -12059,13 +12059,13 @@
       "title": "使用顺序",
       "sub": "达到上限时，智能体会换到下一个账号。",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "所有提供商",
+      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。",
       "signedOut": "已退出登录 · 跳过",
       "held": "已暂停 · 跳过",
       "oneAgents": "仅一个智能体使用 · 跳过",
       "fallback": "所有套餐都达到上限时继续使用 API 密钥",
-      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。",
-      "allMakers": "所有提供商",
-      "allMakersHint": "达到限额时，智能体会改用下一个还有余量的账号，不论是哪个提供商，第一个账号重置后再换回来。智能体绝不会从一个 Gemini 账号换到另一个，因为 Google 不允许。"
+      "fallbackHint": "关闭：智能体等待第一个套餐恢复。开启：它们继续使用工作区按用量付费的 API 密钥。任务从不继续。"
     },
     "credits": {
       "label": "达到上限后使用 ChatGPT 额度",
@@ -20367,6 +20367,7 @@
         "inUse": "改为仅在本人使用该应用时，允许工作区应用 {{app}} 使用其个人账号 {{account}}",
         "away": "改为本人不在时，也允许工作区应用 {{app}} 使用其个人账号 {{account}}",
         "hostAgreed": "允许工作区应用 {{app}} 在新地址使用其个人账号 {{account}}",
+        "fieldAgreed": "允许工作区应用 {{app}} 读取其个人账号 {{account}} 的更多内容",
         "takenBack": "从工作区应用 {{app}} 收回了个人账号 {{account}}",
         "left": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为此人已离开工作区",
         "closed": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为该应用不再对此人开放",
@@ -28251,6 +28252,8 @@
       "typeIt": "手动输入",
       "readable": "应用可以读取此内容",
       "readableHint": "应用的代码会直接获得此值，并可以显示或发送它。其他值它永远不会获得。",
+      "optional": "可选",
+      "clear": "留空",
       "signs": "应用使用此证书发起调用和签名，但永远不会获得它的密钥。",
       "filePassword": "文件密码（如果有）",
       "issuedBy": "颁发者：{{name}}",
@@ -28312,6 +28315,7 @@
         "noName": "无名称",
         "mend": "改好这些行后，再次添加同一个文件。已连接的会保持原样。",
         "again": "再次添加文件",
+        "waits": "恢复运行后，就可以从文件中添加多个。再次添加同一文件时，只会添加缺少的账号。",
         "onWeb": "批量添加请在网页版进行。"
       },
       "findMany": "按名称搜索",
@@ -28328,14 +28332,17 @@
       "inUseLine": "仅用于你通过应用做的事，无论是在它的页面上还是通过智能体。",
       "awayLine": "也用于你不在时应用所做的工作，例如需要几天才能完成的事。",
       "newHost": "它还请求在新地址使用此账号：{{hosts}}。",
+      "newField": "它还请求读取 {{fields}}。在你允许之前，它不会使用你的账号。",
       "allow": "允许",
       "strip": {
         "notLent": "{{app}} 没有使用你的账号 {{account}}。此页面的部分内容会是空的。",
         "needsReconnect": "你的账号 {{account}} 需要重新连接。",
-        "newHost": "{{app}} 请求在新地址使用你的账号 {{account}}。"
+        "newHost": "{{app}} 请求在新地址使用你的账号 {{account}}。",
+        "newField": "{{app}} 请求读取你的账号 {{account}} 的更多内容。在你允许之前，它不会使用该账号。"
       },
       "notice": "你在 {{name}} 中的账号需要重新连接",
       "noticeHost": "{{name}} 请求在新地址使用你的账号",
+      "noticeField": "{{name}} 请求读取你的账号的更多内容",
       "noticeNew": "{{name}} 请求使用你的另一个账号",
       "open": "它持有你的哪些内容",
       "holds_other": "使用你的账号 {{accounts}}",

@@ -7244,8 +7244,8 @@
           "waits": "Bij de limiet wacht het tot het account is gereset.",
           "now": "Gaat intussen verder met {{account}}.",
           "waitsNow": "Wacht tot het account is gereset.",
-          "ownFirst": "Eerst het account van deze computer gebruiken",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Eerst het account van deze computer gebruiken"
         },
         "pinned": "Alleen dit account",
         "pinnedHint": "Wacht bij een limiet tot dit account is gereset, in plaats van naar het volgende te gaan.",
@@ -12574,13 +12574,13 @@
       "title": "Gebruiksvolgorde",
       "sub": "Bij een limiet gaan agents door naar het volgende account.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle aanbieders",
+      "allMakersHint": "Bij een limiet gaan agents verder met het volgende account dat nog ruimte heeft, van welke aanbieder ook, en keren ze terug naar het eerste zodra dat is gereset. Ze gaan nooit van het ene Gemini-account naar een ander, omdat Google dat niet toestaat.",
       "signedOut": "Uitgelogd · overgeslagen",
       "held": "Geblokkeerd · overgeslagen",
       "oneAgents": "Maar één agent gebruikt het · overgeslagen",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
-      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit.",
-      "allMakers": "Alle aanbieders",
-      "allMakersHint": "Bij een limiet gaan agents verder met het volgende account dat nog ruimte heeft, van welke aanbieder ook, en keren ze terug naar het eerste zodra dat is gereset. Ze gaan nooit van het ene Gemini-account naar een ander, omdat Google dat niet toestaat."
+      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
     },
     "credits": {
       "label": "ChatGPT-tegoed gebruiken na de limiet",
@@ -21086,6 +21086,7 @@
         "inUse": "De werkruimte-app {{app}} het eigen account {{account}} alleen laten gebruiken tijdens het gebruik van de app",
         "away": "De werkruimte-app {{app}} het eigen account {{account}} ook bij afwezigheid laten gebruiken",
         "hostAgreed": "De werkruimte-app {{app}} het eigen account {{account}} op een nieuw adres laten gebruiken",
+        "fieldAgreed": "De werkruimte-app {{app}} meer van het eigen account {{account}} laten lezen",
         "takenBack": "Het eigen account {{account}} van de werkruimte-app {{app}} ingetrokken",
         "left": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat die persoon de werkruimte heeft verlaten",
         "closed": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app niet meer open is voor die persoon",
@@ -29109,6 +29110,8 @@
       "typeIt": "Zelf typen",
       "readable": "De app kan dit lezen",
       "readableHint": "De code van de app krijgt deze waarde zelf en kan die tonen of doorsturen. De andere krijgt de code nooit.",
+      "optional": "optioneel",
+      "clear": "Leeg laten",
       "signs": "De app roept aan en ondertekent met dit certificaat, en krijgt de sleutel nooit.",
       "filePassword": "Wachtwoord van het bestand, als het er een heeft",
       "issuedBy": "Uitgegeven door {{name}}",
@@ -29178,6 +29181,7 @@
         "noName": "Geen naam",
         "mend": "Verbeter die rijen en voeg hetzelfde bestand opnieuw toe. Wat gekoppeld is, blijft zoals het is.",
         "again": "Opnieuw een bestand toevoegen",
+        "waits": "Zodra de app weer draait, kun je er meerdere uit een bestand toevoegen. Hetzelfde bestand voegt dan alleen de ontbrekende toe.",
         "onWeb": "Meerdere tegelijk voeg je toe op het web."
       },
       "findMany": "Zoeken op naam",
@@ -29196,14 +29200,17 @@
       "inUseLine": "Alleen bij wat jij met de app doet, op de pagina ervan of via een agent.",
       "awayLine": "Ook bij werk dat de app doet terwijl jij er niet bent, zoals iets dat dagen duurt.",
       "newHost": "De app vraagt het ook op een nieuw adres te gebruiken: {{hosts}}.",
+      "newField": "De app vraagt ook {{fields}} te lezen. Tot je dat toestaat, gebruikt de app je account niet.",
       "allow": "Toestaan",
       "strip": {
         "notLent": "{{app}} gebruikt je account {{account}} niet. Een deel van deze pagina blijft leeg.",
         "needsReconnect": "Je account {{account}} moet opnieuw gekoppeld worden.",
-        "newHost": "{{app}} vraagt je account {{account}} op een nieuw adres te gebruiken."
+        "newHost": "{{app}} vraagt je account {{account}} op een nieuw adres te gebruiken.",
+        "newField": "{{app}} vraagt meer van je account {{account}} te lezen. Tot je dat toestaat, wordt het niet gebruikt."
       },
       "notice": "Je account in {{name}} moet opnieuw gekoppeld worden",
       "noticeHost": "{{name}} vraagt je account op een nieuw adres te gebruiken",
+      "noticeField": "{{name}} vraagt meer van je account te lezen",
       "noticeNew": "{{name}} vraagt nog een account van je te gebruiken",
       "open": "Wat de app van jou heeft",
       "holds_one": "Gebruikt je account {{accounts}}",

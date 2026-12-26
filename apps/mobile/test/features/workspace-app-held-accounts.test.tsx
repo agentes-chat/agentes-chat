@@ -44,7 +44,7 @@ const sent = (state: FakeState, method: string) => asked(state, `workspaceApps.$
 const row = (name: string) => controls().find((one) => one.startsWith(name)) ?? "";
 const own = (over: Partial<WorkspaceAppAccount> = {}) =>
   fakeHeldAccount({
-    own: { away: false, newHosts: [], takenBackAt: null },
+    own: { away: false, newHosts: [], newFields: [], takenBackAt: null },
     form: { over: null, fields: [] },
     ...over,
   });
@@ -67,7 +67,7 @@ test("one of my own is let, and then the app's page opens where I sign in", asyn
   expect(words()).toContain(HELD);
   await press("Allow");
   expect(sent(state, "connectAccount")).toEqual([
-    ["phone", { over: null, lends: { away: false, hosts: ["phones.example.com"] } }],
+    ["phone", { over: null, lends: { away: false, hosts: ["phones.example.com"], fields: [] } }],
   ]);
   expect(phone.opened.at(-1)).toBe(PAGE);
 });

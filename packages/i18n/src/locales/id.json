@@ -6959,8 +6959,8 @@
           "waits": "Saat mencapai batas, menunggu akunnya direset.",
           "now": "Sementara itu lanjut dengan {{account}}.",
           "waitsNow": "Menunggu akunnya direset.",
-          "ownFirst": "Pakai akun komputer ini dulu",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Pakai akun komputer ini dulu"
         },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
@@ -12069,13 +12069,13 @@
       "title": "Urutan pemakaian",
       "sub": "Saat mencapai batas, agen pindah ke akun berikutnya.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Semua penyedia",
+      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya.",
       "signedOut": "Sudah keluar · dilewati",
       "held": "Ditangguhkan · dilewati",
       "oneAgents": "Hanya dipakai satu agen · dilewati",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
-      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah.",
-      "allMakers": "Semua penyedia",
-      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya."
+      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
     "credits": {
       "label": "Pakai kredit ChatGPT setelah batas",
@@ -20355,6 +20355,7 @@
         "inUse": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} hanya selama aplikasi itu dipakainya",
         "away": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} juga saat tidak ada",
         "hostAgreed": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} di alamat baru",
+        "fieldAgreed": "Mengizinkan aplikasi ruang kerja {{app}} membaca lebih banyak dari akunnya sendiri {{account}}",
         "takenBack": "Mencabut akunnya sendiri {{account}} dari aplikasi ruang kerja {{app}}",
         "left": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, karena orang itu keluar dari ruang kerja",
         "closed": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak terbuka lagi untuknya",
@@ -28170,6 +28171,8 @@
       "typeIt": "Ketik sendiri",
       "readable": "Aplikasi bisa membaca ini",
       "readableHint": "Kode aplikasi menerima nilai ini langsung dan bisa menampilkan atau mengirimnya. Yang lain tidak pernah diterimanya.",
+      "optional": "opsional",
+      "clear": "Biarkan kosong",
       "signs": "Aplikasi memanggil dan menandatangani dengan sertifikat ini, dan tidak pernah menerima kuncinya.",
       "filePassword": "Kata sandi file, jika ada",
       "issuedBy": "Diterbitkan oleh {{name}}",
@@ -28231,6 +28234,7 @@
         "noName": "Tanpa nama",
         "mend": "Perbaiki baris itu dan tambahkan file yang sama lagi. Yang sudah terhubung dibiarkan apa adanya.",
         "again": "Tambahkan file lagi",
+        "waits": "Setelah berjalan lagi, beberapa akun bisa ditambahkan dari file. File yang sama hanya menambahkan yang belum ada.",
         "onWeb": "Beberapa sekaligus ditambahkan di web."
       },
       "findMany": "Cari nama",
@@ -28247,14 +28251,17 @@
       "inUseLine": "Hanya dalam yang kamu lakukan dengan aplikasi ini, di halamannya atau lewat agen.",
       "awayLine": "Juga dalam pekerjaan yang dilakukan aplikasi saat kamu tidak ada, seperti yang makan waktu berhari-hari.",
       "newHost": "Aplikasi ini juga minta memakainya di alamat baru: {{hosts}}.",
+      "newField": "Aplikasi ini juga minta membaca {{fields}}. Sebelum kamu mengizinkannya, akunmu tidak dipakai.",
       "allow": "Izinkan",
       "strip": {
         "notLent": "{{app}} tidak memakai akunmu {{account}}. Sebagian halaman ini tetap kosong.",
         "needsReconnect": "Akunmu {{account}} perlu dihubungkan ulang.",
-        "newHost": "{{app}} minta memakai akunmu {{account}} di alamat baru."
+        "newHost": "{{app}} minta memakai akunmu {{account}} di alamat baru.",
+        "newField": "{{app}} minta membaca lebih banyak dari akunmu {{account}}. Sebelum kamu mengizinkannya, akun itu tidak dipakai."
       },
       "notice": "Akunmu di {{name}} perlu dihubungkan ulang",
       "noticeHost": "{{name}} minta memakai akunmu di alamat baru",
+      "noticeField": "{{name}} minta membaca lebih banyak dari akunmu",
       "noticeNew": "{{name}} minta memakai akunmu yang lain",
       "open": "Yang disimpannya darimu",
       "holds_other": "Memakai akunmu {{accounts}}",

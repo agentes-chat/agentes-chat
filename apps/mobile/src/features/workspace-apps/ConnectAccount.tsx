@@ -274,6 +274,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
           <Fragment key={field.name}>
             <FieldHeader field={field} />
             <GroupedList>{fieldBox({ field, hand, t })}</GroupedList>
+            {field.help ? <GroupedFooter>{field.help}</GroupedFooter> : null}
             {field.readable ? <GroupedFooter>{t("workspaceApps.accounts.readable")}</GroupedFooter> : null}
             {field.kind === "certificate" ? <GroupedFooter>{t("workspaceApps.accounts.signs")}</GroupedFooter> : null}
           </Fragment>
@@ -303,10 +304,14 @@ interface FieldPart {
   t: T;
 }
 
+/** Its name, and that it may stay empty. */
+const fieldTitle = (t: T, field: AccountFieldInHand) =>
+  field.optional ? `${fieldLabel(field)} · ${t("workspaceApps.accounts.optional")}` : fieldLabel(field);
+
 function FieldHeader({ field }: { field: AccountFieldInHand }) {
   const { t } = useTranslation();
   const hint = fieldHint(t, field);
-  return <GroupedHeader {...(hint && { hint })}>{fieldLabel(field)}</GroupedHeader>;
+  return <GroupedHeader {...(hint && { hint })}>{fieldTitle(t, field)}</GroupedHeader>;
 }
 
 /** What a field is to hold: typed, or a Vault item picked under it. The rows of a list, which draws the lines between. */
@@ -400,18 +405,20 @@ function certificateBox({ field, hand, t }: FieldPart): ReactElement[] {
 
 /** A field of an account filled in before: what it holds, and under it its box once it is to hold something else. */
 function fieldRows({ field, hand, t, locale }: FieldPart & { locale: string }): ReactElement[] {
-  const { name, kept, readable } = field;
+  const { name, kept, readable, help, optional } = field;
   const label = fieldLabel(field);
   const hint = fieldHint(t, field);
-  const holds = [...heldLines(t, locale, field), ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join(
-    "\n",
-  );
   const isOpen = hand.open === name;
+  const holds = [
+    ...heldLines(t, locale, field),
+    ...(isOpen && help ? [help] : []),
+    ...(readable ? [t("workspaceApps.accounts.readable")] : []),
+  ].join("\n");
   const act = t(`workspaceApps.accounts.${isOpen ? "keep" : "change"}`);
   return [
     <GroupedRow
       key={name}
-      label={label}
+      label={fieldTitle(t, field)}
       labelLines={0}
       {...(hint ? { hint, status: holds } : { sub: holds })}
       subLines={0}
@@ -429,6 +436,17 @@ function fieldRows({ field, hand, t, locale }: FieldPart & { locale: string }): 
         : {})}
     />,
     ...(isOpen ? fieldBox({ field, hand, t }) : []),
+    ...(isOpen && kept && optional
+      ? [
+          <GroupedRow
+            key={`${name} empty`}
+            label={t("workspaceApps.accounts.clear")}
+            labelLines={0}
+            accent
+            onPress={() => hand.empty(name)}
+          />,
+        ]
+      : []),
   ];
 }
 

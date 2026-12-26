@@ -46,17 +46,27 @@ const account = (own: Partial<OwnAccount["own"]> | null, more: Partial<Workspace
     ask: null,
     form: { over: "c-1", fields: [] },
     signIn: null,
-    own: own && { away: false, newHosts: [], takenBackAt: null, ...own },
+    own: own && { away: false, newHosts: [], newFields: [], takenBackAt: null, ...own },
     ...more,
   }) as WorkspaceAppAccount;
 
 describe("an account of my own", () => {
   test("is connected at the level said, else at the one it has, and to the addresses its dialog names", () => {
-    expect(lendsOf(account({}), true)).toEqual({ lends: { away: true, hosts: ["mail.example.com"] } });
+    expect(lendsOf(account({}), true)).toEqual({ lends: { away: true, hosts: ["mail.example.com"], fields: [] } });
     // Reconnecting it changes nothing of when it may be used.
-    expect(lendsOf(account({ away: true }))).toEqual({ lends: { away: true, hosts: ["mail.example.com"] } });
+    expect(lendsOf(account({ away: true }))).toEqual({
+      lends: { away: true, hosts: ["mail.example.com"], fields: [] },
+    });
     // One of the workspace's is lent by nobody.
     expect(lendsOf(account(null), true)).toEqual({});
+  });
+
+  test("is lent for the fields its dialog says the app reads, and no other", () => {
+    const fields = [
+      { name: "server", readable: true },
+      { name: "password", readable: false },
+    ] as NonNullable<WorkspaceAppAccount["form"]>["fields"];
+    expect(lendsOf(account({}, { form: { over: null, fields } })).lends?.fields).toEqual(["server"]);
   });
 
   test("is asked of me while the app uses it with approval, and never on the card of whoever builds it", () => {
@@ -117,6 +127,13 @@ describe("what my settings say of it", () => {
       "Its secrets go only to mail.example.com.",
       "It asks to use it at a new address too: files.example.com.",
     ]);
+  });
+
+  test("what its code would read of it by now, by the name the person knows the field by", () => {
+    const fields = [{ name: "user", label: "User", readable: true }] as never;
+    const [row] = rows(account({ newFields: ["user"] }, { form: { over: "c-1", fields } }));
+    expect(row).toMatchObject({ held: true, act: "change" });
+    expect(row?.lines).toContain("It asks to read “User” too. Until you allow it, it doesn't use your account.");
   });
 
   test("one that stopped comes first and is connected again, one the app dropped is only taken back", () => {
@@ -184,10 +201,10 @@ describe("the apps that hold something of mine", () => {
 });
 
 test("the strip names the account and says what is wrong with it", () => {
-  const strip = (why: "not_lent" | "needs_reconnect" | "new_host") =>
+  const strip = (why: "not_lent" | "needs_reconnect" | "new_field" | "new_host") =>
     lendingStrip(t, "Orders", { shows: "strip", why, account: "mail" });
   expect(strip("not_lent")).toBe("Orders doesn't use your account mail. Some of this page stays empty.");
-  expect(new Set([strip("not_lent"), strip("needs_reconnect"), strip("new_host")]).size).toBe(3);
+  expect(new Set([strip("not_lent"), strip("needs_reconnect"), strip("new_field"), strip("new_host")]).size).toBe(4);
   expect(lendingStrip(t, "Orders", null)).toBeNull();
 });
 
@@ -206,6 +223,7 @@ test("the audit log says each thing done with it in words of its own", () => {
     says("level_changed"),
     says("level_changed", away),
     says("host_agreed"),
+    says("field_agreed"),
     ...[{}, { why: "left" }, { why: "closed" }, { why: "reach" }].map((why) => says("taken_back", why)),
   ];
   expect(new Set(all).size).toBe(all.length);

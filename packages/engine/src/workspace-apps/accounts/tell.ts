@@ -9,12 +9,14 @@ import type { AppStateDeps } from "../states";
 import { putAwaySince, resolveOthers, untold } from "../telling";
 import { type AppVersion, versionOf } from "../versions";
 import { isHeld } from "./approved";
-import { awaitingAnswers, awaitingHosts } from "./own";
+import { awaitingAnswers, awaitingYes } from "./own";
 
 const { notifications, workspaceAppAccounts: accounts, workspaceApps, workspaceAppVersions } = schema;
 
 /** As `latest.reason`, beside the words of `ACCOUNT_BREAKS`: it would go to a host its person hasn't agreed to. */
 const NEW_HOST = "new_host";
+/** Its code would read more of it than they agreed to. */
+const NEW_FIELD = "new_field";
 /** And: the app asks for another account of someone whose work goes on without them (ADR 0409 §8), or for what they see. */
 const NEW_ACCOUNT = "new_account";
 const NEW_VIEW = "new_view";
@@ -114,14 +116,17 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
           });
       }
   }
-  for (const { row, hosts } of await awaitingHosts(db, id, declared))
+  for (const { row, hosts, fields } of await awaitingYes(db, id, declared)) {
+    // Both are asked on one card. Without the fields nothing of it is used at all.
+    const reason = fields.length > 0 ? NEW_FIELD : NEW_HOST;
     now.push({
       account: row.account,
       where: { own: true },
-      reason: NEW_HOST,
-      groupKey: accountGroup(id, `${row.id}:${NEW_HOST}:${[...hosts].sort().join(" ")}`),
+      reason,
+      groupKey: accountGroup(id, `${row.id}:${reason}:${[...fields, ...hosts].sort().join(" ")}`),
       people: [row.personUserId as string],
     });
+  }
   for (const { account, people } of await awaitingAnswers(db, id, asking))
     now.push({
       account: account ?? "",

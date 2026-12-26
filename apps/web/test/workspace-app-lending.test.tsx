@@ -192,6 +192,48 @@ describe("over the app's page", () => {
     expect(screen().queryByRole("button", { name: "Revisar" })).toBeNull();
   });
 
+  describe("a later Version whose code reads more of the account", () => {
+    const user = fakeAccountField("user", {
+      ...{ label: "User", kind: "plain", readable: true, kept: { item: null, vault: false, by: null } },
+    });
+    const more = () => connected({ own: { newFields: ["user"] }, form: { over: "c-1", fields: [user] } });
+    const said = /Ele pede para ler “User” também/;
+
+    test("is agreed to in place, for the fields it was said to read", async () => {
+      const { api, calls } = await openPage([more()]);
+      const lent: unknown[] = [];
+      const { lendAccount } = api.workspaceApps;
+      api.workspaceApps.lendAccount = (...args) => {
+        lent.push(args[3]);
+        return lendAccount(...args);
+      };
+      expect(main().getByText(/pede para ler mais da sua conta mail/)).toBeTruthy();
+      await press("Revisar");
+      expect(dialog().getByText(said)).toBeTruthy();
+      await press("Permitir", dialog());
+      expect(lent).toEqual([{ away: false, hosts: ["api.example.com"], fields: ["user"], over: "c-1" }]);
+      expect(calls("takeBackAccount")).toEqual([]);
+      expect(screen().queryByRole("button", { name: "Revisar" })).toBeNull();
+    });
+
+    test("can be left as it is, or answered by taking the account back", async () => {
+      const { calls } = await openPage([more()]);
+      await press("Revisar");
+      await press("Agora não", dialog());
+      expect(screen().queryByRole("dialog")).toBeNull();
+      expect(calls("lendAccount")).toEqual([]);
+      await press("Revisar");
+      await press("Retirar: mail", dialog());
+      await press("Manter", dialog());
+      // Nothing was taken: the question stands.
+      expect(dialog().getByText(said)).toBeTruthy();
+      await press("Retirar: mail", dialog());
+      await press("Retirar", dialog());
+      expect(calls("takeBackAccount")).toEqual([["mail"]]);
+      expect(screen().queryByRole("dialog")).toBeNull();
+    });
+  });
+
   test("what couldn't be read says so, and is read again on asking", async () => {
     const { api } = await openPage([mail()], { access: { answered: ["mail"] } });
     const { accounts } = api.workspaceApps;

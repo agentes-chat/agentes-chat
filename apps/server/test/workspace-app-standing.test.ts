@@ -201,7 +201,7 @@ const TABLE: Record<string, Row> = {
     ],
   },
   [`PUT ${APP}/accounts/{account}/own`]: {
-    waits: [{ json: { over: "$own", away: true, hosts: ["api.example.com"] }, at: { account: "mine" } }],
+    waits: [{ json: { over: "$own", away: true, hosts: ["api.example.com"], fields: [] }, at: { account: "mine" } }],
   },
   [`PUT ${APP}/view`]: {
     waits: [{ json: { away: true, history: true } }],
@@ -373,7 +373,7 @@ async function seed(databases: AppDatabases) {
   const accounts = async () =>
     Object.fromEntries((await ask<{ accounts: Account[] }>("/accounts")).accounts.map((one) => [one.account, one]));
   const fields = { key: { value: "a key" } };
-  const lends = { away: false, hosts: ["api.example.com"] };
+  const lends = { away: false, hosts: ["api.example.com"], fields: [] };
   await did("/workspace-apps/shop/accounts/till", { over: null, fields, unchecked: true }, "PUT");
   await did("/workspace-apps/shop/accounts/doors", { key: "front", over: null, fields, unchecked: true }, "PUT");
   await did("/workspace-apps/shop/accounts/mine", { over: null, fields, unchecked: true, lends }, "PUT");

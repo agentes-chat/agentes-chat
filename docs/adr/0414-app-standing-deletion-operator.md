@@ -60,7 +60,8 @@
   `packages/engine/src/operator-apps.ts` behind `apps/server/src/operator/apps.ts`, its events
   `packages/engine/src/workspace-apps/operator-feed.ts`. §10 is `packages/engine/src/workspace-apps/app-hold.ts`
   (`setAppHold`): the hold is one more reason of the rule in `standing.ts` (`app_hold`, before every other), so whatever asks
-  whether an app acts stops, `isAppHeld` and `assertAppCanWork` there are what every read and every addition asks, and every
+  whether an app acts stops, `isAppHeld` and `assertAppCanWork` there are what every read and every addition asks (`appPaused` is the refusal of an
+  addition that only an app that acts takes, for any reason of the rule: ADR 0408's "Add several"), and every
   server cuts what runs and has the App sandbox end the app's processes (`standing-sandbox.ts`, `AppSandbox.endApp`).
   `packages/engine/test/workspace-app-held.test.ts` tries every way in and fails for a new one that isn't on its list, as
   `apps/server/test/workspace-app-standing.test.ts` does for a route. Under it people take away and don't add: they may
@@ -361,7 +362,7 @@ the app where there is one.
 - **Not entries:** a build that did not go live, which the Version list holds, and each page call, firing, App
   webhook call, Durable execution and Step. Those are the Activity tab's.
 - **What a person grants.** Lending a Lent view or an account, changing its level, taking it back and agreeing to
-  a new address are entries with the person as actor. Each records the app, the kind and the level, never what was
+  a new address, or to more of it being read, are entries with the person as actor. Each records the app, the kind and the level, never what was
   read.
 - **Who reads them.** An app's manage page shows that app's own entries to its owner and to whoever holds
   `manage_apps`, without `view_audit`. People with the edit level do not see them. What each person lent is left

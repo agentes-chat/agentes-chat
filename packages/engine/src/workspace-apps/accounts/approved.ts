@@ -54,6 +54,10 @@ export const approvedOf = (
 export const readsField = (field: DeclaredField) =>
   field.field === "plain" || (field.field === "secret" && field.readable);
 
+/** The names of the fields its code reads as they are. */
+export const readsOf = ({ fields }: Pick<DeclaredAccount, "fields">) =>
+  Object.entries(fields).flatMap(([name, field]) => (readsField(field) ? [name] : []));
+
 /** What of a field's value the app's code gets: itself, or a Stand-in (`hidden`), also where it became readable unapproved. */
 export function heldAs(field: DeclaredField, name: string, approved: Pick<AccountReach, "readable"> | undefined) {
   if (!readsField(field) || !approved?.readable.includes(name)) return "hidden";
@@ -65,7 +69,7 @@ export const declaredAccounts = ({ accounts }: Pick<Declaration, "accounts">): A
     account,
     ...(isOwn(one) ? { own: true as const } : {}),
     hosts: one.hosts,
-    readable: Object.entries(one.fields).flatMap(([name, field]) => (readsField(field) ? [name] : [])),
+    readable: readsOf(one),
     ...(one.signIn ? { signIn: one.signIn } : {}),
     ...(one.auth === "held" ? { held: true as const } : {}),
   }));

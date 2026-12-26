@@ -211,6 +211,8 @@ export const APP_HOSTS = 100;
 export const APP_ACCOUNTS = 50;
 export const APP_ACCOUNT_FIELDS = 30;
 export const APP_ACCOUNT_FIELD_BYTES = 16 * KiB;
+/** The line under a field that says where its value is found. Chosen, not yet measured. */
+export const APP_ACCOUNT_HELP_CHARS = 200;
 /** A certificate's file, and what an app may have signed with its key: calls a minute, and the bytes of one. Chosen, not yet measured. */
 export const APP_CERTIFICATE_BYTES = 64 * KiB;
 export const APP_SIGNATURES_A_MINUTE = 600;

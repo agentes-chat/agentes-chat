@@ -17,12 +17,10 @@ import {
   type LentFilter,
   lentList,
   needsMe,
-  type OwnAccount,
   type OwnAccountRow,
   ownAccountRows,
   ownViewRow,
   THE_VIEW,
-  takingLine,
   useLentApps,
 } from "@agenteschat/client/lib/workspace-app-lending";
 import { useQueryClient } from "@tanstack/react-query";
@@ -31,7 +29,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   AppMark,
-  Button,
   EmptyState,
   Filters,
   GroupedHeader,
@@ -41,17 +38,15 @@ import {
   ROW_TILE,
   SCREEN_X,
   SearchField,
-  Sheet,
   SkeletonList,
-  Text,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SPACE } from "@/ui/rhythm";
 import { appAccountHref, appLendHref, appPageHref, lentAppHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { type Taking, TakingBack } from "./TakingBack";
 import { ViewReads } from "./ViewReads";
 
 /** Você › Workspace apps (ADR 0409 §8), as the web's tab: what each app holds of mine, each opening its own page. */
@@ -343,58 +338,9 @@ function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount
   );
 }
 
-/** An account of mine, or null: what I can see. */
-type Taking = OwnAccount | null;
-
-/** Before something of mine is taken back: what stops now and what may remain, on a sheet from the foot (ADR 0409 §8). */
-function TakingBack({
-  app,
-  what,
-  open,
-  takes,
-  pending,
-  onClose,
-}: {
-  app: App;
-  what: Taking;
-  open: boolean;
-  takes: () => Promise<unknown>;
-  pending: boolean;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const toast = useToast();
-  const takeBack = () =>
-    void takes()
-      .catch((error) => toast({ title: errorText(t, error), icon: "x" }))
-      .finally(onClose);
-  return (
-    <Sheet open={open} onClose={onClose}>
-      <Text variant="title" accessibilityRole="header">
-        {what
-          ? t("workspaceApps.lending.taking", { account: what.account, app: app.name })
-          : t("workspaceApps.lending.view.taking", { app: app.name })}
-      </Text>
-      <Text tone="muted">{what ? takingLine(t, app.name, what) : t("workspaceApps.lending.view.takingLine")}</Text>
-      <View style={styles.buttons}>
-        <Button
-          variant="primary"
-          wide
-          label={t("workspaceApps.lending.takeBack")}
-          disabled={pending}
-          loading={pending}
-          onPress={takeBack}
-        />
-        <Button variant="secondary" wide label={t("workspaceApps.lending.keep")} disabled={pending} onPress={onClose} />
-      </View>
-    </Sheet>
-  );
-}
-
 const styles = StyleSheet.create({
   // The chips scroll to the screen's edges, over the page's own sides.
   bleed: { marginHorizontal: -SCREEN_X },
-  buttons: { gap: SPACE[2], paddingTop: SPACE[2] },
   // The page has the sides already.
   notice: { marginHorizontal: 0 },
 });

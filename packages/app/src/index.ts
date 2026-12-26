@@ -98,20 +98,55 @@ export const account = <const S extends "app" | "person", F extends Fields, cons
 ) => ({ ...options, many: options.many ?? false }) as unknown as Account<S, M>;
 /** Fields a person types. */
 export const secrets = <F extends Fields>(fields: F): Auth<F> => ({ auth: "secrets", fields });
-/** Kept from the code, which gets a stand-in for it, unless it is `readable`. */
-export function secret(options?: { label?: string; readable?: false }): SecretField<false>;
-export function secret(options: { label?: string; readable: true }): SecretField<true>;
-export function secret({ label, readable = false }: { label?: string; readable?: boolean } = {}): SecretField {
-  return { field: "secret", label, readable };
+/**
+ * Kept from the code, which gets a stand-in for it, unless it is `readable`. One that is `optional` may stay empty.
+ * `help`: 200 characters at most under the field, such as where a person finds the value.
+ */
+export function secret<const O extends boolean = false>(options?: {
+  label?: string;
+  help?: string;
+  readable?: false;
+  optional?: O;
+}): SecretField<false, O>;
+export function secret<const O extends boolean = false>(options: {
+  label?: string;
+  help?: string;
+  readable: true;
+  optional?: O;
+}): SecretField<true, O>;
+export function secret({
+  label,
+  help,
+  readable = false,
+  optional = false,
+}: {
+  label?: string;
+  help?: string;
+  readable?: boolean;
+  optional?: boolean;
+} = {}): SecretField {
+  return { field: "secret", label, help, readable, optional };
 }
 /** Nothing secret, such as a user name. */
-export const plain = ({ label }: { label?: string } = {}): PlainField => ({ field: "plain", label });
-export const certificate = ({ label }: { label?: string } = {}): CertificateField => ({ field: "certificate", label });
+export const plain = <const O extends boolean = false>({
+  label,
+  help,
+  optional = false as O,
+}: {
+  label?: string;
+  help?: string;
+  optional?: O;
+} = {}): PlainField<O> => ({ field: "plain", label, help, optional });
+export const certificate = ({ label, help }: { label?: string; help?: string } = {}): CertificateField => ({
+  field: "certificate",
+  label,
+  help,
+});
 /** A sign-in at the service. */
-export const oauth2 = (signIn: SignIn): Auth<{ token: SecretField<false> }> => ({
+export const oauth2 = (signIn: SignIn): Auth<{ token: SecretField<false, false> }> => ({
   auth: "oauth2",
   signIn,
-  fields: { token: { field: "secret", readable: false } },
+  fields: { token: { field: "secret", readable: false, optional: false } },
 });
 /** A sign-in the app's own code makes and keeps, such as a paired device. */
 // biome-ignore lint/complexity/noBannedTypes: no fields at all

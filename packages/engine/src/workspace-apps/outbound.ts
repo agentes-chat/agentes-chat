@@ -340,15 +340,24 @@ function presenting(
 
 /**
  * A request with the accounts' secrets in it, and what to take out of its answer. `broken`: it holds a dead one's Stand-in.
+ * `empty`: that of a field a person left empty, by its name.
  * Nothing is waited for between the look at the accounts and what goes out of them.
  */
 function withSecrets(
   going: Outgoing,
   accounts: readonly OpenAccount[],
-): { broken: OpenAccount } | (Outgoing & { masked: Masked[]; used: ReadonlySet<HeldValue>; carried: OpenAccount[] }) {
+):
+  | { broken: OpenAccount }
+  | { empty: string }
+  | (Outgoing & { masked: Masked[]; used: ReadonlySet<HeldValue>; carried: OpenAccount[] }) {
   const { url: asked, headers, body: given } = going;
   const broken = heldIn(going, accounts).find((one) => one.broken);
   if (broken) return { broken };
+  const left = accounts.flatMap(({ name, empty }) =>
+    empty.map(({ field, standIn }) => ({ what: `${name}.${field}`, standIns: [standIn] })),
+  );
+  const [empty] = heldIn(going, left);
+  if (empty) return { empty: empty.what };
   const held = accounts.flatMap(({ values }) => values.filter(({ kind }) => kind === "hidden"));
   const swap = createSwap(held);
   const url = swap.url(asked);
@@ -588,6 +597,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         const out = withSecrets(going, its.filter(isAgreed));
         if ("broken" in out)
           throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
+        if ("empty" in out) throw refused("not_bound", { what: out.empty, reason: "empty" });
         const { used } = out;
         ({ masked, carried } = out);
         if (whose) {

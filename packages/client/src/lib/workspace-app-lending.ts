@@ -27,7 +27,7 @@ import type {
 import { useWorkspaceAppAccounts } from "../api/workspace-app-accounts";
 import { errorText } from "./errors";
 import { formatInt, formatShortDate, joinNames, joinSentences, relativeTime, wasAt } from "./format";
-import { accountHosts, accountIs, accountWhy, fieldLabel } from "./workspace-app-accounts";
+import { accountHosts, accountIs, accountWhy, fieldLabel, saidOf } from "./workspace-app-accounts";
 import { fieldsSaid } from "./workspace-app-reach";
 import { appsNamed } from "./workspace-apps";
 
@@ -39,11 +39,21 @@ export const askedOwn = (accounts: readonly WorkspaceAppAccount[] | undefined): 
   (accounts ?? []).filter(isOwnAccount).filter(({ approved, used }) => approved && used);
 
 /**
- * Whether the app has all it asks of this one: connected, and agreed to at every address it goes to. Of one the app holds
- * itself, that it may: signing in is asked by its own page.
+ * Whether the app has all it asks of this one: connected, and agreed to at every address it goes to and for all its code
+ * reads. Of one the app holds itself, that it may: signing in is asked by its own page.
  */
 const isWhole = ({ state, why, own }: OwnAccount) =>
-  (state === "connected" || why === "unpaired") && own.newHosts.length === 0;
+  (state === "connected" || why === "unpaired") && own.newHosts.length + own.newFields.length === 0;
+/** What the app wants of an account beyond what its person agreed to. */
+const newLines = (t: TFunction, { own, form }: OwnAccount): string[] => {
+  const label = (name: string) => fieldLabel(form?.fields.find((one) => one.name === name) ?? { name, label: null });
+  return [
+    ...(own.newFields.length > 0
+      ? [t("workspaceApps.lending.newField", { fields: fieldsSaid(t, own.newFields.map(label)) })]
+      : []),
+    ...(own.newHosts.length > 0 ? [t("workspaceApps.lending.newHost", { hosts: joinNames(own.newHosts, t) })] : []),
+  ];
+};
 
 /** What an app asks of the person's own: accounts of theirs, and what they can see of the workspace. */
 export interface Asked {
@@ -97,6 +107,8 @@ export interface LendRow {
   away: boolean;
   /** Of what they can see, whether what was there before is read too. Null: there is no such choice. */
   history: boolean | null;
+  /** The app has it and wants more of it: it can be taken back here instead. */
+  takesBack?: OwnAccount;
 }
 
 /** An account by its name, and whether it is lent also when they are away. */
@@ -116,7 +128,11 @@ function viewLines(t: TFunction, { label }: WorkspaceAppView, away: boolean): st
 
 function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
   const { form, own } = account;
-  const read = (form?.fields ?? []).filter(({ readable }) => readable).map(fieldLabel);
+  // One that is connected again is agreed to as a whole. Of one that works, what is new has a line of its own.
+  const works = account.state === "connected";
+  const read = (form?.fields ?? [])
+    .filter(({ name, readable }) => readable && !(works && own.newFields.includes(name)))
+    .map(fieldLabel);
   const why = accountWhy(t, account);
   const level = t(`workspaceApps.lending.${away ? "awayLine" : "inUseLine"}`);
   if (account.held) return [...(why ? [why] : []), accountHosts(t, account), t("workspaceApps.accounts.onPage"), level];
@@ -126,9 +142,7 @@ function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
       ? t("workspaceApps.lending.ownReads", { fields: fieldsSaid(t, read) })
       : t("workspaceApps.lending.own"),
     accountHosts(t, account),
-    ...(account.state === "connected" && own.newHosts.length > 0
-      ? [t("workspaceApps.lending.newHost", { hosts: joinNames(own.newHosts, t) })]
-      : []),
+    ...(works ? newLines(t, account) : []),
     level,
   ];
 }
@@ -173,6 +187,7 @@ export function useLendingHand(
       lines: lendLines(t, account, away),
       away,
       history: null,
+      ...(account.state === "connected" && !isWhole(account) ? { takesBack: account } : {}),
     };
     return { account, row };
   });
@@ -227,12 +242,13 @@ export function useLendingHand(
       try {
         if (lends) await lendView.mutateAsync(lends);
         for (const {
-          account: { account, state, hosts, held, form },
+          account: one,
           row: { away },
         } of asked) {
+          const { account, state, held, form } = one;
           if (form?.over && (held || state === "connected"))
-            await lend.mutateAsync({ account, over: form.over, away, hosts });
-          else if (held) await hold.mutateAsync({ account, away, hosts });
+            await lend.mutateAsync({ account, over: form.over, away, ...saidOf(one) });
+          else if (held) await hold.mutateAsync({ account, away, ...saidOf(one) });
         }
       } catch (error) {
         setFailed(errorText(t, error));
@@ -288,7 +304,12 @@ export function useLendingCard(opened: Pick<WorkspaceAppPage, "app" | "page" | "
   return { shows: Boolean(asks) && past !== id, settle: () => setPast(id ?? null) };
 }
 
-const STRIPS = { not_lent: "notLent", needs_reconnect: "needsReconnect", new_host: "newHost" } as const;
+const STRIPS = {
+  not_lent: "notLent",
+  needs_reconnect: "needsReconnect",
+  new_field: "newField",
+  new_host: "newHost",
+} as const;
 /** What the strip over the page says. Null: nothing is asked. */
 export function lendingStrip(t: TFunction, app: string, lending: WorkspaceAppLending | null | undefined) {
   if (!lending) return null;
@@ -351,7 +372,7 @@ export interface OwnAccountRow {
   /** The app holds it: it can be taken back. */
   held: boolean;
   /**
-   * What its button opens: the level or a new address on the card, or its own dialog, which for one the app holds itself
+   * What its button opens: the level or what the app wants more of on the card, or its own dialog, which for one the app holds itself
    * leads to the app's page. Null: neither, for now.
    */
   act: "change" | "connect" | "reconnect" | null;
@@ -384,9 +405,7 @@ export function ownAccountRows(
           ...(why ? [why] : []),
           t(`workspaceApps.lending.${own.away ? "away" : "inUse"}`),
           accountHosts(t, account),
-          ...(own.newHosts.length > 0
-            ? [t("workspaceApps.lending.newHost", { hosts: joinNames(own.newHosts, t) })]
-            : []),
+          ...newLines(t, account),
           ...(used ? [] : [t("workspaceApps.accounts.unused")]),
         ],
         held: true,

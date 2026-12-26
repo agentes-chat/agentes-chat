@@ -82,6 +82,11 @@ export const setup = {
         const { status } = await readNumber(ctx);
         // A second time would only use up Meta's ten tries in three days.
         if (status !== "CONNECTED") {
+          if (!pin)
+            throw new AppError(
+              "no_pin",
+              "Meta registers this number only with a six-digit PIN. Connect the number again and fill it in.",
+            );
           doing = "Registering the number";
           const path = `${encodeURIComponent(phone_number_id)}/register`;
           await askMeta(ctx, path, { messaging_product: "whatsapp", pin });

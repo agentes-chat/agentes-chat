@@ -113,7 +113,7 @@ test("a person's own is paired in a test once they lent it to the app, which has
     );
   expect(await refused(call(page, "numbers"))).toMatchObject({ code: "not_lent" });
   expect(await refused(call(page, "pair", { id: "Ana's" }))).toMatchObject({ code: "not_lent" });
-  const lends = { away: false, hosts: ["phones.example.com"] };
+  const lends = { away: false, hosts: ["phones.example.com"], fields: [] };
   await connectAppAccount(h.deps, h.asking, "mine", { over: null, fields: {}, lends });
   expect(await refused(call(page, "numbers"))).toMatchObject({ code: "needs_reconnect", reason: "unpaired" });
   await call(page, "pair", { id: "Ana's" });
@@ -131,7 +131,7 @@ test("as its person leaves, the audit says once that the app lost it, and nothin
   const { workspaceAppAudience: audience, auditLog } = schema;
   await h.f.db.insert(audience).values({ orgId: h.f.org.id, appId: h.app.id, userId: bia, level: "edit" });
   const { page } = await opened(bia, { "index.ts": `${OWN}\n// Another`, "page.tsx": PLAIN });
-  const lends = { away: false, hosts: ["phones.example.com"] };
+  const lends = { away: false, hosts: ["phones.example.com"], fields: [] };
   await connectAppAccount(h.deps, { ...h.asking, userId: bia }, "mine", { over: null, fields: {}, lends });
   await call(page, "pair", { id: "Bia's" });
   await removeMember(h.f.db, bia, h.f.org.id, bia);

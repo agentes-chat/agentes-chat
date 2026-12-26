@@ -600,6 +600,8 @@ export const workspaceAppAccounts = pgTable(
     away: boolean().notNull().default(false),
     /** Of a person's own: the hosts they agreed to, each as `workspace_app_hosts.host`. It goes to no other. */
     agreedHosts: text().array().notNull().default(sql`'{}'::text[]`),
+    /** And the fields they agreed that the app's code reads. While it would read another, it uses none of the account. */
+    agreedFields: text().array().notNull().default(sql`'{}'::text[]`),
     /** Another each time it is connected or replaced: whoever acts on what they saw names it. */
     revision: uuid().notNull(),
     /** Who it is connected as, in the words of the app's check. Null: it has none, or it was left out. */

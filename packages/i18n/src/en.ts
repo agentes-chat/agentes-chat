@@ -22834,6 +22834,7 @@ export const en = {
         inUse: "Let the Workspace app {{app}} use their own account {{account}} only while they use it",
         away: "Let the Workspace app {{app}} use their own account {{account}} also when they're away",
         hostAgreed: "Let the Workspace app {{app}} use their own account {{account}} at a new address",
+        fieldAgreed: "Let the Workspace app {{app}} read more of their own account {{account}}",
         takenBack: "Took their own account {{account}} back from the Workspace app {{app}}",
         /** Someone else's, by what ended it. */
         left: "Removed a person's own account {{account}} from the Workspace app {{app}} as they left the workspace",
@@ -31837,6 +31838,10 @@ export const en = {
       /** Beside a field's name: the app's code gets the value itself. */
       readable: "The app can read this",
       readableHint: "The app's code gets this value itself, and can show it or send it on. It never gets the others.",
+      /** After a field's name, in lower case: it may stay empty. */
+      optional: "optional",
+      /** On a button of a field that holds something: what it holds goes, and nothing takes its place. */
+      clear: "Leave empty",
       /** Under a field that takes a digital certificate, a file such as company.pfx, and its password. */
       signs: "The app calls and signs with this certificate, and never gets its key.",
       filePassword: "File password, if it has one",
@@ -31924,6 +31929,9 @@ export const en = {
         /** Under the rows that weren't connected. */
         mend: "Mend those rows and add the same file again. The ones that are connected are left as they are.",
         again: "Add a file again",
+        /** After why the app is paused or archived ("Paused by agentes.chat. ..."). */
+        waits:
+          "Once it runs again, several can be added from a file. The same file again adds only the ones that are missing.",
         /** On the phone. */
         onWeb: "Several at once are added on the web.",
       },
@@ -31953,16 +31961,21 @@ export const en = {
       awayLine: "Also in work the app does while you aren't there, such as something that takes days.",
       /** `hosts`: addresses on the internet the app would send the account to, which the person hasn't agreed to. */
       newHost: "It asks to use it at a new address too: {{hosts}}.",
+      /** `fields`: the names of what a person filled in, such as "Server", which the app would read by now. */
+      newField: "It asks to read {{fields}} too. Until you allow it, it doesn't use your account.",
       allow: "Allow",
       /** Over the app's page, before a button "Review". */
       strip: {
         notLent: "{{app}} doesn't use your account {{account}}. Some of this page stays empty.",
         needsReconnect: "Your account {{account}} needs reconnecting.",
         newHost: "{{app}} asks to use your account {{account}} at a new address.",
+        newField:
+          "{{app}} asks to read more of your account {{account}}. Until you allow it, it doesn't use the account.",
       },
       /** In the inbox and in a push. `name`: the app's. */
       notice: "Your account in {{name}} needs reconnecting",
       noticeHost: "{{name}} asks to use your account at a new address",
+      noticeField: "{{name}} asks to read more of your account",
       noticeNew: "{{name}} asks to use another account of yours",
       /** Opens what an app holds of the person's, from its menu and its page. */
       open: "What it holds of yours",

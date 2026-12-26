@@ -13,7 +13,7 @@ export default defineApp({
       hosts: ["api.shop.example.com"],
       auth: secrets({
         user: plain({ label: "User" }),
-        password: secret({ label: "Password" }),
+        password: secret({ label: "Password", help: "The shop's API password, under Settings, API access." }),
       }),
       check: async (ctx) => {
         const { user, password } = await ctx.accounts.shop.get();
@@ -42,6 +42,14 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   signature (HMAC). The person reads on the request that the app's code can read it, and it can't come from the Vault.
 - `label` is what the person reads beside the field, in the app's language. Say what the service calls it, so they find
   it there. An account of one key still needs a label that says which key.
+- `help` is a line under the field, for what the label can't say: where in the service the value is found, or what to make
+  up. At most 200 characters, in the app's language, shown as plain text: an address in it is no link. Leave it out where
+  the label is enough.
+- `optional: true`, on a `secret()` or a `plain()`, lets a person leave the field empty. The code then reads `undefined`,
+  and the types say so: ask before you use it. Its stand-in in a request is refused with `not_bound`, which names the
+  field, so an empty one is never sent. At least one field of an account has to be required, a webhook's signature can't
+  rest on an optional one, and a certificate is never optional: declare a second account for it. A later Version that
+  makes a field required asks people for it again where they left it empty.
 - `check` says who it is connected as, and is how a person learns that they typed it wrong. Always write one, with the
   smallest request that reads who is signed in. Throw what the service said in words a person can act on. It has a
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
@@ -122,6 +130,7 @@ for (const { key, state } of await ctx.accounts.portal.list()) {
   certificates it names. That is the product's own "Add several", on the page of this account under "Manage". **Never ask
   for that file, in the chat, on a page or in a folder of the Drive**, and write no import of your own: the file is full of
   passwords, and no app and no agent sees it. Tell the person where it is and what your keys are.
+- While the app is paused no file is taken, for its `check` can't run.
 - `check` runs for each one of the file, eight at a time. So keep it small and let `ctx.signal` end it.
 - A list that people read by, such as each client's name, is a table of yours by the same key. Nobody connects an account
   by adding a row there, and a client without an account is one to show as such, with `connect("portal")` beside it.
@@ -149,6 +158,9 @@ mail: account({ scope: "person", hosts: ["api.mail.example.com"], auth: oauth2({
   `get({ person })` the one you name, by the `ctx.caller.person.id` you kept when they asked for it.
 - Until they lend it, or not for this, `get` is refused with `not_lent`. So is the next use of what `get` gave, once they
   take it back, also in a call that runs. In a Step, catch it and end the work or wait: trying again changes nothing.
+- A later Version that sends it to a new host, or whose code reads another field of it (`plain`, or `readable: true`), asks
+  each of them again. Until they agree nothing goes to the new host, and of new fields `get` is refused with `not_lent`
+  whole. So declare from the start what the app will read, and no field "for later".
 - The product asks for it, on a card before the app's page opens the first time. Never ask on a page of your own, and never
   tell the person to choose "Also when I'm away" unless the app really works while they are away.
 - They may say "Not now" and use the app all the same. So don't let one missing account take the page down: show the rest,
