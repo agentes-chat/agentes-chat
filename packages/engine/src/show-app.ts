@@ -1,5 +1,5 @@
 import { APPS_PROTOCOL, type MachineReplies, type PubSub, type RateLimiter } from "@agenteschat/adapters";
-import { type Database, eq, schema } from "@agenteschat/db";
+import { type Database, type Executor, eq, schema } from "@agenteschat/db";
 import type { AppRoad } from "./app-road";
 import { recordAudit } from "./audit";
 import { agentOf, holdsChanged } from "./machine-holds";
@@ -225,17 +225,25 @@ export function createShownApps(deps: {
       const same =
         before && !before.notLive && before.app.channelId === ask.channelId && before.app.machineId === ask.machineId;
       const replaced = before && !same ? before.app : null;
-      if (replaced) await endApp(endDeps(), replaced, before?.notLive ?? "replaced", { runId });
       const now = new Date();
       const { title, start: command, cwd } = ask;
       const fields = { title, start: command, cwd, runId, lastOpenedAt: now, updatedAt: now };
+      // The operator may have ended one while the computer woke: nothing is written then, nor the port's app replaced.
+      const unlessRefused = <T>(write: (tx: Executor) => Promise<T>) =>
+        db.transaction(async (tx) => {
+          await lockAgentApps(tx, agentId);
+          const refused = await operatorEndOf(tx, orgId, agentId);
+          return refused === null ? write(tx) : { refused };
+        });
+      const updated = await unlessRefused(async (tx) =>
+        same ? tx.update(shownApps).set(fields).where(eq(shownApps.id, before.app.id)).returning() : [],
+      );
+      if ("refused" in updated) return updated;
+      if (replaced) await endApp(endDeps(), replaced, before?.notLive ?? "replaced", { runId });
       const rows = same
-        ? await db.update(shownApps).set(fields).where(eq(shownApps.id, before.app.id)).returning()
-        : await db.transaction(async (tx) => {
-            // Calls made at once would each count the same apps.
-            await lockAgentApps(tx, agentId);
-            const refused = await operatorEndOf(tx, orgId, agentId);
-            if (refused !== null) return { refused };
+        ? updated
+        : await unlessRefused(async (tx) => {
+            // Under the lock: calls made at once would each count the same apps.
             if ((await appsOfAgent(tx, orgId, agentId)).length >= MAX_APPS_PER_AGENT) return null;
             return tx
               .insert(shownApps)

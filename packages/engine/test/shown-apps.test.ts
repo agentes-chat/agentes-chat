@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { APP_NOT_HELD, APPS_PROTOCOL, createMemoryRateLimiter, type MachineRequest } from "@agenteschat/adapters";
-import { eq, inArray, schema } from "@agenteschat/db";
+import { type Executor, eq, inArray, schema } from "@agenteschat/db";
 import {
   APP_FAILED_STARTS,
   APP_KEEP_MS,
@@ -11,6 +11,7 @@ import {
   createAgentRuns,
   createShownApps,
   describeCapabilities,
+  duplicateAgent,
   endApp,
   ForbiddenError,
   findShownApp,
@@ -32,6 +33,7 @@ import {
   setOrgStanding,
   setShownAppEnded,
   setShownApps,
+  shownAppIn,
   stopAgentHold,
   stopCall,
   sweepShownApps,
@@ -52,10 +54,12 @@ import { until } from "./stream-fixtures";
 let f: Fixture;
 let apps: ShownApps;
 afterEach(async () => {
+  const current: Fixture | undefined = f;
+  f = undefined as unknown as Fixture;
   setShownApps(null);
   apps?.stop();
-  await f?.machineHub?.stop();
-  await f?.close();
+  await current?.machineHub?.stop();
+  await current?.close();
 });
 
 const SYSTEM = { mode: "system", executors: {} };
@@ -1067,7 +1071,8 @@ describe("the operator ends one", () => {
     const app = await t.row();
     await t.show({ ...BOARD, title: "Form", port: 3001 });
     const form = await t.row();
-    const ids = { orgId: f.org.id, appId: app.id, agentId: f.agent.id, createdAt: app.createdAt };
+    const about = { orgId: f.org.id, appId: app.id, agentId: f.agent.id, createdAt: app.createdAt };
+    const ids = { ...about, othersOpen: 1 };
     expect(await findShownApp(f.db, app.name)).toEqual({ ...ids, endedAt: null, reason: null });
     t.asked.length = 0;
 
@@ -1092,12 +1097,19 @@ describe("the operator ends one", () => {
         output: { content: REFUSED, isError: true },
       });
     await updateSandboxSettings(f.db, f.owner.id, f.org.id, { requireApproval: false });
-    // Ended between that look and the start: refused where the row is written, too.
+    // Ended between that look and the start: refused where the row is written, too, and the one still shown stays as it
+    // is, asked for again with another command or from another conversation.
     const { orgId, agentId, machineId, channelId } = app;
     const ask = { orgId, agentId, machineId, channelId, runId: null, cwd: null, ...BOARD };
-    expect(await apps.show(ask)).toEqual({ refused: REASON });
+    const elsewhere = (await openPersonAgentDm(f.db, f.org.id, f.owner.id, f.agent.id)).id;
+    for (const other of [{}, { port: 3001, start: "bun other.ts" }, { port: 3001, channelId: elsewhere }])
+      expect(await apps.show({ ...ask, ...other })).toEqual({ refused: REASON });
     expect(await t.rows()).toHaveLength(2);
+    expect((await t.rows())[1]).toEqual(form);
     expect(t.asked).toHaveLength(1);
+    // A copy of the agent could show the same one.
+    const copy = () => duplicateAgent({ db: f.db }, f.owner.id, f.org.id, f.agent.id, { name: "Copy" });
+    await expect(copy()).rejects.toMatchObject({ code: "agent.app_ended" });
     expect((await t.show({})).content).toContain(
       `"Sales board" (port 3000): whoever runs this server ended it, ${answer?.endedAt?.toISOString()} (${REASON})`,
     );
@@ -1106,16 +1118,19 @@ describe("the operator ends one", () => {
     // The same again: the same answer, nobody told twice. Another reason: told, and the end stays when it was.
     t.asked.length = 0;
     told.mockClear();
-    expect(await set(app.name, true)).toEqual(answer);
+    const endedAt = answer?.endedAt ?? null;
+    expect(await set(app.name, true)).toEqual({ ...about, othersOpen: 0, endedAt, reason: REASON });
     expect(await set(app.name, true, "Terms 7")).toEqual({
-      ...ids,
-      endedAt: answer?.endedAt ?? null,
+      ...about,
+      othersOpen: 0,
+      endedAt,
       reason: "Terms 7",
     });
     expect(t.asked).toEqual([]);
     expect(told).not.toHaveBeenCalled();
 
-    expect(await set(app.name, false)).toEqual({ ...ids, endedAt: null, reason: null });
+    expect(await set(app.name, false)).toEqual({ ...about, othersOpen: 0, endedAt: null, reason: null });
+    expect((await copy()).agent.name).toBe("Copy");
     expect(JSON.stringify(told.mock.calls)).toContain('"machine.holds"');
     await set(app.name, false);
     expect(await liveApp(f.db, app.id)).toMatchObject({ name: app.name, endReason: null });
@@ -1155,10 +1170,80 @@ describe("the operator ends one", () => {
     expect(await liveApp(f.db, now.id)).toBeNull();
     expect(await set(reported.name, false)).toMatchObject({ appId: now.id, reason: null });
     expect(await liveApp(f.db, now.id)).not.toBeNull();
-    // Of another port, it is another program.
+    // On another port, by another command or in another folder it may be another program: it stays, and is counted.
     await t.show({ stop: 3000 });
     await t.show({ ...BOARD, port: 3001 });
-    expect(await findShownApp(f.db, reported.name)).toMatchObject({ appId: reported.id });
+    await t.show({ ...BOARD, title: "Payroll", start: "bun payroll.ts" });
+    const payroll = await t.row();
+    expect(await set(reported.name, true)).toMatchObject({ appId: reported.id, othersOpen: 2 });
+    expect(await liveApp(f.db, payroll.id)).not.toBeNull();
+    await set(reported.name, false);
+    await f.db
+      .update(schema.shownApps)
+      .set({ start: BOARD.start, cwd: "notes" })
+      .where(eq(schema.shownApps.id, payroll.id));
+    expect(await findShownApp(f.db, reported.name)).toMatchObject({ appId: reported.id, othersOpen: 2 });
+  });
+
+  test("showing one and ending one wait for each other, and each looks again once it is its turn", async () => {
+    const t = await world();
+    await t.show(BOARD);
+    const reported = await t.row();
+    await t.show({ stop: 3000 });
+    /** `run` with `first` done right before its first lock, as by whoever held it. */
+    const after = async <T>(first: (tx: Executor) => Promise<unknown>, run: () => Promise<T>) => {
+      const begin = f.db.transaction.bind(f.db);
+      let waited = false;
+      const spy = spyOn(f.db, "transaction").mockImplementation(((work: (tx: Executor) => Promise<unknown>) =>
+        begin(async (tx) => {
+          const execute = tx.execute.bind(tx);
+          tx.execute = (async (query: Parameters<typeof execute>[0]) => {
+            if (!waited) await first(tx);
+            waited = true;
+            return execute(query);
+          }) as typeof tx.execute;
+          return work(tx);
+        })) as typeof f.db.transaction);
+      try {
+        return await run();
+      } finally {
+        spy.mockRestore();
+        expect(waited).toBe(true);
+      }
+    };
+    const { id: _, name: __, endedAt: ___, endReason: ____, createdAt: _____, ...same } = reported;
+    const name = "b".repeat(26);
+    const answer = await after(
+      (tx) => tx.insert(schema.shownApps).values({ ...same, name }),
+      () => set(reported.name, true),
+    );
+    const now = await t.row();
+    expect(now).toMatchObject({ name, endReason: "operator" });
+    expect(answer).toMatchObject({ appId: now.id });
+
+    await set(reported.name, false);
+    const { orgId, agentId, machineId, channelId } = now;
+    const ask = { orgId, agentId, machineId, channelId, runId: null, cwd: null, ...BOARD, start: "bun other.ts" };
+    const shown = await after(
+      (tx) => tx.update(schema.shownApps).set({ endedNote: REASON }).where(eq(schema.shownApps.id, reported.id)),
+      () => apps.show(ask),
+    );
+    expect(shown).toEqual({ refused: REASON });
+    expect(await t.row()).toMatchObject({ id: now.id, start: BOARD.start });
+  });
+
+  test("an address is read as a browser reads it", () => {
+    const name = "abcdefghijklmnopqrstuvwx12";
+    for (const said of [
+      name,
+      ` https://open.files.example.com/${name}?a=b `,
+      `HTTPS://OPEN.Files.Example.com:443/${name}`,
+      `https://${name.toUpperCase()}.files.example.com:443/x`,
+      `https://someone@${name}.files.example.com/`,
+    ])
+      expect([said, shownAppIn(said)]).toEqual([said, name]);
+    for (const said of [`${name}x`, `https://${name}.x@files.example.com/s/code`, `https://files.example.com/${name}`])
+      expect([said, shownAppIn(said)]).toEqual([said, null]);
   });
 
   test("while it starts: the agent hears it in the same words", async () => {

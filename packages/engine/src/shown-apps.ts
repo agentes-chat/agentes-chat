@@ -126,8 +126,13 @@ export const liveAppNamed = async (db: Database, name: string) =>
   (await liveApps(db, eq(shownApps.name, name)))[0] ?? null;
 
 /** The app an address names, for a report: alone, or in the address of its page or its own, whichever domain it is on. */
-export const shownAppIn = (address: string) =>
-  /^(?:https:\/\/(?:open\.[^/]+\/)?)?([a-z0-9]{26})(?![a-z0-9])/.exec(address.trim())?.[1] ?? null;
+export function shownAppIn(address: string) {
+  // As a browser reads it: the host in any case, and nothing before an `@` is part of it.
+  const read = address
+    .trim()
+    .replace(/^https:\/\/(?:[^/?#]*@)?([^/?#]*)/i, (_, host: string) => `https://${host.toLowerCase()}`);
+  return /^(?:https:\/\/(?:open\.[^/]+\/)?)?([a-z0-9]{26})(?![a-z0-9])/.exec(read)?.[1] ?? null;
+}
 
 /** That app, ended or not: whoever saw it may report it later. One the operator ended is as one that never was. */
 export async function reportedApp(db: Database, name: string) {
@@ -262,8 +267,10 @@ async function confirmStopped(deps: EndDeps, app: ShownApp) {
 }
 
 /**
- * The app an address stands for to the operator. Where that one ended by itself, the one its agent shows on that port
- * since: the same program shown in another conversation has another address, and ending the old one would leave it open.
+ * The app an address stands for to the operator. Where that one ended by itself, the same program shown again since: in
+ * another conversation it has another address, and ending the old one would leave it open. Only by the same command in
+ * the same folder on the same port, or an old address would end whatever honest program took its port. One that went on
+ * otherwise is counted in `othersOpen`.
  */
 async function appForOperator(db: Executor, name: string) {
   const [app] = await db.select().from(shownApps).where(eq(shownApps.name, name));
@@ -275,6 +282,8 @@ async function appForOperator(db: Executor, name: string) {
       and(
         ofAgent(app.orgId, app.agentId),
         eq(shownApps.port, app.port),
+        eq(shownApps.start, app.start),
+        sql`${shownApps.cwd} is not distinct from ${app.cwd}`,
         gt(shownApps.createdAt, app.createdAt),
         or(isNull(shownApps.endedAt), isNotNull(shownApps.endedNote)),
       ),
@@ -285,19 +294,20 @@ async function appForOperator(db: Executor, name: string) {
 }
 
 /** What the operator reads of an app: whose it is, in ids. Never its title, its command or anything it shows. */
-const operatorView = (app: ShownApp) => ({
+const operatorView = async (db: Executor, app: ShownApp) => ({
   orgId: app.orgId,
   appId: app.id,
   agentId: app.agentId,
   createdAt: app.createdAt,
   endedAt: app.endedNote ? app.endedAt : null,
   reason: app.endedNote,
+  othersOpen: (await appsOfAgent(db, app.orgId, app.agentId)).filter(({ id }) => id !== app.id).length,
 });
 
 /** For the operator API alone: whose app this address is. Null when there is none. */
 export async function findShownApp(db: Executor, name: string) {
   const app = await appForOperator(db, name);
-  return app ? operatorView(app) : null;
+  return app ? operatorView(db, app) : null;
 }
 
 /**
@@ -353,7 +363,7 @@ export async function setShownAppEnded(
     // Not waited for: a computer may take longer to answer than the caller waits, and the sweep asks it again.
     if (change.ended) void confirmStopped(deps, done.app).catch(() => undefined);
   }
-  return operatorView(done.app);
+  return operatorView(deps.db, done.app);
 }
 
 /**

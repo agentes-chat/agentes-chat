@@ -90,10 +90,15 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
     - It ends as by a Stop: the link at once, the program told, what is open cut. The row keeps the reason (`ended_note`),
       and while an agent has one, `show_app` shows nothing of theirs: a program is another by its port, its command or its
       title, so refusing "the same one" would refuse nothing. It is refused before anybody is asked to approve it, in words
-      the agent passes on with the reason. The apps they show already stay. A hold on the agent ends all of them.
+      the agent passes on with the reason, and again under the lock where a row is written. The apps they show already
+      stay, and the operator is told how many. A hold on the agent ends all of them.
+    - The agent can't be duplicated meanwhile: the copy, with the same instructions and computer, could show the same
+      app. A copy made before, or a new agent, isn't stopped. That takes a hold on the workspace.
     - An app that had ended by itself can be ended too, or its agent would only have to stop a reported one and show it
       again. It keeps its own reason beside the operator's, and undoing opens nothing again. Shown again since in another
-      conversation, the program has another address: there the operator's end is of that one.
+      conversation, the program has another address: there the operator's end is of that one. The same program is the
+      same command in the same folder on the same port. By the port alone, an old address would end an honest app that
+      took its port since.
     - Undone, the app opens at the same address, unless nobody opened it for 7 days. The agent shows apps again once none
       of theirs is ended this way.
 
