@@ -164,7 +164,8 @@ it, and the operator reads it (§9).
 - This differs from agents' runs, which a suspension cancels and which stay cancelled (ADR 0056 §8). An execution
   can stand for weeks of someone's process, so it is kept.
 - A browser a Visit holds is closed at once and its profile kept.
-- When the suspension lifts, apps come back as from a pause.
+- When the suspension lifts, apps come back as from a pause. An app whose executions were cut says so on its Activity tab
+  for 7 days (ADR 0405 §9).
 
 ### 4. The 7 days before a workspace's purge
 

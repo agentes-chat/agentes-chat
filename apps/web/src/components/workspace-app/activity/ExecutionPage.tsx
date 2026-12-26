@@ -3,6 +3,7 @@ import { isGone } from "@agenteschat/client/lib/errors";
 import {
   executionActs,
   executionFacts,
+  executionOf,
   executionTitle,
   haltedNotice,
   logText,
@@ -127,10 +128,7 @@ function Execution({
       <PageHeader
         title={named(executionTitle(execution))}
         count={<StateChip state={state} />}
-        meta={[
-          t("workspaceApps.activity.execution.of", { app: app.name }),
-          ...(isTest ? [t("workspaceApps.test.title", { version })] : []),
-        ].join(" · ")}
+        meta={executionOf(t, execution).join(" · ")}
         actions={acts.length > 0 && <DecisionButtons app={app.handle} acts={acts} count={1} />}
       />
       {/* Where a Step doesn't fit beside them, its address shows it without these (`ExecutionSteps`). */}

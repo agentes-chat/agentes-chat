@@ -31267,6 +31267,15 @@
       "allApps": "Zobacz wykonania wszystkich aplikacji",
       "everyApp": "Wykonania wszystkich aplikacji",
       "startsItself": "Harmonogramy i webhooki",
+      "cut": {
+        "tab_one": "Przerwano {{count}} wykonanie, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "tab_few": "Przerwano {{count}} wykonania, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "tab_many": "Przerwano {{count}} wykonań, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "tab_other": "Przerwano {{count}} wykonania, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "wentOn": "Przerwane, gdy przestrzeń robocza była niedostępna, potem ruszyło dalej",
+        "waits": "Przerwane, gdy przestrzeń robocza była niedostępna, teraz czeka na człowieka",
+        "only": "Przerwane, gdy przestrzeń robocza była niedostępna"
+      },
       "noCall": "Jeszcze bez wywołań",
       "lastCall": "Ostatnie wywołanie: {{when}}",
       "list": {

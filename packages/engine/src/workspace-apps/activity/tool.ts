@@ -203,7 +203,7 @@ const noListener = (name: string, key: string) =>
 
 async function ofLive(deps: AppActivityDeps & InSourceDeps, asking: Asking, app: WorkspaceApp) {
   const { db } = deps;
-  const [{ needs, away, newest, counts, ...rest }, failed, pageErrors] = await Promise.all([
+  const [{ needs, away, cut, newest, counts, ...rest }, failed, pageErrors] = await Promise.all([
     appActivity(deps, asking),
     appCalls(db, asking, { failed: true }),
     appPageErrors(db, app, FIRST),
@@ -211,6 +211,7 @@ async function ofLive(deps: AppActivityDeps & InSourceDeps, asking: Asking, app:
   return {
     needsALook: needs.rows,
     waitsForComputer: away,
+    cutBySuspension: cut,
     executions: { ...counts, newest },
     ...{ schedules: rest.schedules, webhooks: rest.webhooks, listeners: rest.listeners },
     callsThatFailed: failed.calls.slice(0, FIRST),

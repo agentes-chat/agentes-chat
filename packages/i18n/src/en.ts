@@ -32521,6 +32521,16 @@ export const en = {
       everyApp: "Executions of every app",
       /** Heads the list of an app's schedules and its webhooks: what starts its code by itself. */
       startsItself: "Schedules and webhooks",
+      /** The workspace was suspended, which ended what the app's code ran. A cut execution goes on by itself, or halted. */
+      cut: {
+        /** `when`: a span, as "today 10:02 – 11:20". */
+        tab_one: "{{count}} execution was cut off while the workspace was unavailable ({{when}}).",
+        tab_other: "{{count}} executions were cut off while the workspace was unavailable ({{when}}).",
+        /** What became of one, after its other facts. */
+        wentOn: "Cut off while the workspace was unavailable, then went on",
+        waits: "Cut off while the workspace was unavailable, now waits for a person",
+        only: "Cut off while the workspace was unavailable",
+      },
       noCall: "No call yet",
       lastCall: "Last call {{when}}",
       list: {

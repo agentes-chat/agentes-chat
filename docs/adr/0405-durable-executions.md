@@ -35,9 +35,10 @@
   A Step whose computer is off waits for it out of the line, and is called back by `executions/away.ts` (ADR 0411 §12).
   The deletion of one app (§9), the operator's reads and the App hold are ADR 0414's, the count of starts per day (§4) is ADR 0413's
   (`usage/`), who reads what was read in their name (§10) ADR 0409's (`views/reads.ts`), and the builder's reads ADR 0412's
-  (`activity/tool.ts`, `tests/look.ts`). Not written yet: of §9 the notice on an app and on its executions that a suspension cut
-  work of theirs (the Step's own page says which try was cut off and that it doesn't count, where that try had written or
-  logged something). A test's executions are read from its Test run (ADR 0412 §10, `tests/ran.ts`).
+  (`activity/tool.ts`, `tests/look.ts`). What a suspension cut off (§9) is `executions/cut.ts`: `run.ts` notes it as the
+  try is cut, `goOn` closes it once the suspension lifted, and the tab and each execution's line read it. The Step's own
+  page says which try was cut off and that it doesn't count, where that try had written or logged something. A test's
+  executions are read from its Test run (ADR 0412 §10, `tests/ran.ts`).
 
 ## Context
 
@@ -263,8 +264,13 @@ says what was measured.
   stopped (ADR 0409). On restore, the executions that were in flight come back Halted.
 - **A suspended workspace.** All app code is ended at once and nothing is cancelled. Executions freeze where they
   were, and a Step ended midway counts as not run and starts again from its beginning. When the suspension lifts
-  they come back as from a pause, with a notice on the app and on each execution that was cut (ADR 0414). An
-  Assignment the suspension cut off is given again, as after a hold (ADR 0409).
+  they come back as from a pause, with a notice on the app and on each execution that was cut (ADR 0414). As built the
+  app's is a line on its Activity tab: how many executions were cut and from when to when the workspace was suspended.
+  Each execution says in its row and on its page that it was cut and then went on, or that it waits for a person. Both
+  leave 7 days after the suspension lifted (`APP_CUT_SHOWN_DAYS`), and neither is a "Needs a person" of its own: one that
+  Halted is there already. An app that ran nothing then says nothing. The words are "while the workspace was
+  unavailable", as everywhere else, for a suspension may be silent. An Assignment the suspension cut off
+  is given again, as after a hold (ADR 0409).
 - **Deleted.** Everything in flight is cancelled, and no clean-up runs: a deletion runs no code of the app but its
   accounts' log-out. The executions, their logs and their Steps' receipts are gone at once (ADR 0414).
 - **An App hold.** The app's code is killed at once. A Step that was running is killed with it and counts as not

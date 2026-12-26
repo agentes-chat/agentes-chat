@@ -30429,6 +30429,14 @@
       "allApps": "Vedi le esecuzioni di tutte le app",
       "everyApp": "Esecuzioni di tutte le app",
       "startsItself": "Pianificazioni e webhook",
+      "cut": {
+        "tab_one": "{{count}} esecuzione è stata interrotta mentre lo spazio di lavoro non era disponibile ({{when}}).",
+        "tab_many": "{{count}} esecuzioni sono state interrotte mentre lo spazio di lavoro non era disponibile ({{when}}).",
+        "tab_other": "{{count}} esecuzioni sono state interrotte mentre lo spazio di lavoro non era disponibile ({{when}}).",
+        "wentOn": "Interrotta mentre lo spazio di lavoro non era disponibile, poi ripresa",
+        "waits": "Interrotta mentre lo spazio di lavoro non era disponibile, ora aspetta qualcuno",
+        "only": "Interrotta mentre lo spazio di lavoro non era disponibile"
+      },
       "noCall": "Ancora nessuna chiamata",
       "lastCall": "Ultima chiamata {{when}}",
       "list": {

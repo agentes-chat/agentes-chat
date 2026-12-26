@@ -30260,6 +30260,14 @@
       "allApps": "Ver las ejecuciones de todas las apps",
       "everyApp": "Ejecuciones de todas las apps",
       "startsItself": "Programaciones y webhooks",
+      "cut": {
+        "tab_one": "Se interrumpió {{count}} ejecución mientras el espacio de trabajo no estaba disponible ({{when}}).",
+        "tab_many": "Se interrumpieron {{count}} ejecuciones mientras el espacio de trabajo no estaba disponible ({{when}}).",
+        "tab_other": "Se interrumpieron {{count}} ejecuciones mientras el espacio de trabajo no estaba disponible ({{when}}).",
+        "wentOn": "Interrumpida mientras el espacio de trabajo no estaba disponible, luego siguió",
+        "waits": "Interrumpida mientras el espacio de trabajo no estaba disponible, ahora espera a alguien",
+        "only": "Interrumpida mientras el espacio de trabajo no estaba disponible"
+      },
       "noCall": "Ninguna llamada todavía",
       "lastCall": "Última llamada {{when}}",
       "list": {

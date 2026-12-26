@@ -29381,6 +29381,13 @@
       "allApps": "Tüm uygulamaların yürütmelerini gör",
       "everyApp": "Tüm uygulamaların yürütmeleri",
       "startsItself": "Zamanlamalar ve webhook'lar",
+      "cut": {
+        "tab_one": "Çalışma alanı kullanılamazken {{count}} yürütme kesildi ({{when}}).",
+        "tab_other": "Çalışma alanı kullanılamazken {{count}} yürütme kesildi ({{when}}).",
+        "wentOn": "Çalışma alanı kullanılamazken kesildi, sonra devam etti",
+        "waits": "Çalışma alanı kullanılamazken kesildi, şimdi birini bekliyor",
+        "only": "Çalışma alanı kullanılamazken kesildi"
+      },
       "noCall": "Henüz çağrı yok",
       "lastCall": "Son çağrı: {{when}}",
       "list": {

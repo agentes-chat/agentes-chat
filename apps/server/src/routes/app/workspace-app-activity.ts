@@ -1,4 +1,5 @@
 import {
+  APP_CUT,
   APP_EXECUTION_STATES,
   APP_FAILURE_CAUSES,
   APP_FIRING_OUTCOMES,
@@ -56,6 +57,10 @@ const Line = {
   halted: z
     .object({ why: Why, step: z.string().nullable().openapi({ description: "The Step it Halted on" }) })
     .nullable(),
+  cut: z.enum(APP_CUT).nullable().openapi({
+    description:
+      "The workspace's last suspension cut off what ran of it, and what became of that. `cut`: nothing yet, or it was cancelled since. `null` once that is over for some days.",
+  }),
   startedAt: z.date(),
   endedAt: z.date().nullable(),
 };
@@ -181,6 +186,9 @@ const Activity = z
       .object({ computer: z.string(), count: z.number().int(), since: z.date() })
       .nullable()
       .openapi({ description: "So many executions wait for the computer of its browsers, which is off" }),
+    cut: z.object({ count: z.number().int(), from: z.date(), until: z.date() }).nullable().openapi({
+      description: "So many executions were cut off by the workspace's last suspension, for some days after it lifted",
+    }),
     newest: z.array(z.object(Line)),
     webhooks: z.array(
       z.object({

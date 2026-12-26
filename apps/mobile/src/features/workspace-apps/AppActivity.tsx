@@ -31,7 +31,7 @@ import { AuditRowView } from "../settings/AuditScreen";
 import { confirmAction, Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
-import { Away, ExecutionRow, Outsider } from "./ActivityParts";
+import { Away, Cut, ExecutionRow, Outsider } from "./ActivityParts";
 import { listenerTone } from "./AppListener";
 import { SeeAll } from "./AppReach";
 import { TestActivity } from "./AppTestRuns";
@@ -77,6 +77,7 @@ function LiveActivity({ app }: { app: string }) {
   return (
     <>
       <Away away={data.away} />
+      <Cut cut={data.cut} />
       {readsAll ? null : <Outsider app={data.app.id} />}
       {states.length === 0 && needs.count === 0 && quiet ? (
         <EmptyState size="inline" title={t("workspaceApps.activity.none")} />

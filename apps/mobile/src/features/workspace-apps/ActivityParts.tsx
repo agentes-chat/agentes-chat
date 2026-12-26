@@ -8,6 +8,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
   awayText,
+  cutText,
   decidedText,
   type ExecutionAct,
   executionRow,
@@ -71,6 +72,18 @@ export function Away({ away }: { away: WorkspaceAppActivity["away"] }) {
   return (
     <Notice icon="laptop" style={styles.notice}>
       <Text variant="footnote">{`${title} ${line}`}</Text>
+    </Notice>
+  );
+}
+
+/** Executions that the workspace's suspension cut off. It is over, and says so for some days. */
+export function Cut({ cut }: { cut: WorkspaceAppActivity["cut"] }) {
+  const { t, i18n } = useTranslation();
+  const said = cutText(t, i18n.language, cut);
+  if (!said) return null;
+  return (
+    <Notice icon="info" style={styles.notice}>
+      <Text variant="footnote">{said}</Text>
     </Notice>
   );
 }

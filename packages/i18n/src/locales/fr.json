@@ -30410,6 +30410,14 @@
       "allApps": "Voir les exécutions de toutes les apps",
       "everyApp": "Exécutions de toutes les apps",
       "startsItself": "Planifications et webhooks",
+      "cut": {
+        "tab_one": "{{count}} exécution a été interrompue pendant que l'espace de travail était indisponible ({{when}}).",
+        "tab_many": "{{count}} exécutions ont été interrompues pendant que l'espace de travail était indisponible ({{when}}).",
+        "tab_other": "{{count}} exécutions ont été interrompues pendant que l'espace de travail était indisponible ({{when}}).",
+        "wentOn": "Interrompue pendant que l'espace de travail était indisponible, puis reprise",
+        "waits": "Interrompue pendant que l'espace de travail était indisponible, attend maintenant quelqu'un",
+        "only": "Interrompue pendant que l'espace de travail était indisponible"
+      },
       "noCall": "Aucun appel pour l'instant",
       "lastCall": "Dernier appel {{when}}",
       "list": {

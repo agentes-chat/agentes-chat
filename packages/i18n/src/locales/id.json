@@ -28663,6 +28663,12 @@
       "allApps": "Lihat eksekusi semua aplikasi",
       "everyApp": "Eksekusi semua aplikasi",
       "startsItself": "Jadwal dan webhook",
+      "cut": {
+        "tab_other": "{{count}} eksekusi terputus saat ruang kerja tidak tersedia ({{when}}).",
+        "wentOn": "Terputus saat ruang kerja tidak tersedia, lalu berlanjut",
+        "waits": "Terputus saat ruang kerja tidak tersedia, kini menunggu seseorang",
+        "only": "Terputus saat ruang kerja tidak tersedia"
+      },
       "noCall": "Belum ada panggilan",
       "lastCall": "Panggilan terakhir {{when}}",
       "list": {

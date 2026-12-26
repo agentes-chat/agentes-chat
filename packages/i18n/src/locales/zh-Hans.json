@@ -28744,6 +28744,12 @@
       "allApps": "查看所有应用的执行",
       "everyApp": "所有应用的执行",
       "startsItself": "定时计划和 Webhook",
+      "cut": {
+        "tab_other": "工作区不可用期间，{{count}} 个执行被中断（{{when}}）。",
+        "wentOn": "工作区不可用期间被中断，之后已继续",
+        "waits": "工作区不可用期间被中断，正在等待处理",
+        "only": "工作区不可用期间被中断"
+      },
       "noCall": "还没有调用",
       "lastCall": "上次调用：{{when}}",
       "list": {

@@ -1140,6 +1140,11 @@ export interface WorkspaceAppExecutionLine {
   /** The Version it is on. */
   version: number;
   halted: { why: WorkspaceAppHaltedWhy; step: string | null } | null;
+  /**
+   * The workspace's last suspension cut off what ran of it, and what became of that: `cut`, nothing yet, or it was
+   * cancelled since. Null once that is over for some days. Absent from a server of before it could tell.
+   */
+  cut?: "went_on" | "waits" | "cut" | null;
   startedAt: string;
   endedAt: string | null;
 }
@@ -1182,6 +1187,8 @@ export interface WorkspaceAppActivity {
   needs: { rows: WorkspaceAppNeed[]; count: number };
   /** So many executions wait for the computer of its browsers, which is off. Absent from a server of before it could. */
   away?: { computer: string; count: number; since: string } | null;
+  /** So many executions were cut off by the workspace's last suspension, and when that was. Absent as `cut` of one is. */
+  cut?: { count: number; from: string; until: string } | null;
   newest: WorkspaceAppExecutionLine[];
   webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
   /** Absent from a server of before it could. */

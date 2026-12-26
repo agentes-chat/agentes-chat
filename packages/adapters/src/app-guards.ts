@@ -615,6 +615,8 @@ export const APP_LOOK_TEXT_CHARS = 20_000;
 /** The detail of an execution, and then its bare row, after it ended (ADR 0405 §10). */
 export const APP_EXECUTION_DETAIL_DAYS = 30;
 export const APP_EXECUTION_ROW_DAYS = 365;
+/** For how long after a suspension lifted an app says what it cut off (ADR 0405 §9). */
+export const APP_CUT_SHOWN_DAYS = 7;
 /** What a person is shown at once: executions, Steps, a Step's outside calls, and the characters of an input or a result. */
 export const APP_EXECUTIONS_SHOWN = 50;
 export const APP_STEPS_SHOWN = 200;

@@ -29464,6 +29464,13 @@
       "allApps": "Ausführungen aller Apps ansehen",
       "everyApp": "Ausführungen aller Apps",
       "startsItself": "Zeitpläne und Webhooks",
+      "cut": {
+        "tab_one": "{{count}} Ausführung wurde unterbrochen, als der Workspace nicht verfügbar war ({{when}}).",
+        "tab_other": "{{count}} Ausführungen wurden unterbrochen, als der Workspace nicht verfügbar war ({{when}}).",
+        "wentOn": "Unterbrochen, als der Workspace nicht verfügbar war, lief dann weiter",
+        "waits": "Unterbrochen, als der Workspace nicht verfügbar war, wartet jetzt auf jemanden",
+        "only": "Unterbrochen, als der Workspace nicht verfügbar war"
+      },
       "noCall": "Noch kein Aufruf",
       "lastCall": "Letzter Aufruf {{when}}",
       "list": {

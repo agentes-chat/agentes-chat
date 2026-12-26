@@ -54,6 +54,7 @@ import { ComputerAway } from "../visits/computer";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
+import { putBackCut } from "./cut";
 import { takeEvent, tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
 import { leaveToAgent } from "./failed";
 import { tellOfHalted } from "./halted";
@@ -147,7 +148,7 @@ async function take(deps: AppExecutionDeps, workId: string, jobId: string): Prom
   }
   const [mine] = await db
     .update(work)
-    .set({ claim: crypto.randomUUID(), claimedAt: now?.() ?? new Date(), begun: sql`${work.begun} + 1` })
+    .set({ claim: crypto.randomUUID(), claimedAt: now?.() ?? new Date(), begun: sql`${work.begun} + 1`, wasCut: false })
     .where(and(eq(work.id, workId), isNotNull(work.queuedAt)))
     .returning();
   if (!mine?.claim) return null;
@@ -183,7 +184,7 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
   const { workId, appId } = job.payload as { workId: string; appId: string };
   const taken = await take(deps, workId, job.id);
   if (taken) {
-    const { answer, begun, wasTold, isAway, changes, visits } = await call(deps, taken);
+    const { answer, ran, begun, wasTold, isAway, changes, visits } = await call(deps, taken);
     const { ex, step, work: mine } = taken;
     const app = { id: ex.appId, orgId: ex.orgId };
     const at = mine.claimedAt ?? new Date();
@@ -211,7 +212,9 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
       failed && step ? await handOver(deps, taken, step, errorOf(answer.error, answer.logs, taken.version)) : null;
     await closeVisits(deps, taken);
     if (fault === "away") {
-      await deps.db.update(work).set({ claim: null, claimedAt: null }).where(isHeld(taken));
+      if (ran && !answer.ok && answer.error.reason === "suspended")
+        await deps.db.transaction((tx) => putBackCut(tx, ex, isHeld(taken)));
+      else await deps.db.update(work).set({ claim: null, claimedAt: null }).where(isHeld(taken));
       throw new BusyJobError("the App sandbox takes no work now", APP_SANDBOX_AWAY_MS);
     }
     if (isAgain) await again(deps, taken);
@@ -248,6 +251,8 @@ async function call(
   taken: Taken,
 ): Promise<{
   answer: AppAnswer;
+  /** Its code came to run: it asked for something, which is the first it does. */
+  ran: boolean;
   begun: Begun;
   wasTold: boolean;
   /** Its computer is off, so it was given up as it asked for something there. */
@@ -258,6 +263,7 @@ async function call(
   const { ex, step, version, work, accounts } = taken;
   const app = refOf(version);
   const begun: Begun = { step: false, refused: [] };
+  let ran = false;
   const { caller } = accounts;
   const changes: TableChanges = {};
   const visits: VisitLine[] = [];
@@ -286,6 +292,7 @@ async function call(
     over: over.signal,
   });
   const ask: AppCall["ask"] = async (request, whole) => {
+    ran = true;
     try {
       const { origin, pathname } = new URL(request.url);
       const what = origin === PLATFORM_URL && request.method === "POST" ? pathname : "";
@@ -337,6 +344,7 @@ async function call(
     });
   return {
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
+    ran,
     begun,
     wasTold: cancelled?.signal.aborted === true,
     isAway: away.signal.aborted,

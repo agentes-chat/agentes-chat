@@ -29642,6 +29642,13 @@
       "allApps": "Uitvoeringen van alle apps bekijken",
       "everyApp": "Uitvoeringen van alle apps",
       "startsItself": "Planningen en webhooks",
+      "cut": {
+        "tab_one": "{{count}} uitvoering is onderbroken toen de werkruimte niet beschikbaar was ({{when}}).",
+        "tab_other": "{{count}} uitvoeringen zijn onderbroken toen de werkruimte niet beschikbaar was ({{when}}).",
+        "wentOn": "Onderbroken toen de werkruimte niet beschikbaar was, daarna verdergegaan",
+        "waits": "Onderbroken toen de werkruimte niet beschikbaar was, wacht nu op iemand",
+        "only": "Onderbroken toen de werkruimte niet beschikbaar was"
+      },
       "noCall": "Nog geen aanroep",
       "lastCall": "Laatste aanroep {{when}}",
       "list": {

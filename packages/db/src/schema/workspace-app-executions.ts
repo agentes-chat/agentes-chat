@@ -121,6 +121,12 @@ export const workspaceAppExecutions = pgTable(
     /** Null: its time or its turn (`atOnce`, `per`) hasn't come. */
     beganAt: timestamp({ withTimezone: true }),
     endedAt: timestamp({ withTimezone: true }),
+    /**
+     * The workspace's suspension that last cut off what ran of it: from when, and until when. No `cutUntil` beside a
+     * `cutFrom`: it stands still.
+     */
+    cutFrom: timestamp({ withTimezone: true }),
+    cutUntil: timestamp({ withTimezone: true }),
   },
   (t) => [
     foreignKey({
@@ -165,6 +171,7 @@ export const workspaceAppExecutions = pgTable(
     index("workspace_app_executions_halted_since")
       .on(t.haltedAt)
       .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
+    index("workspace_app_executions_cut").on(t.appId, t.cutUntil).where(sql`${t.cutFrom} is not null`),
     index("workspace_app_executions_parent").on(t.parentId),
     index("workspace_app_executions_webhook_call").on(t.webhookCallId).where(sql`${t.webhookCallId} is not null`),
     index("workspace_app_executions_firing").on(t.firingId, t.id).where(sql`${t.firingId} is not null`),
@@ -405,6 +412,8 @@ export const workspaceAppExecutionWork = pgTable(
     waitsForComputer: boolean().notNull().default(false),
     /** Since when it waits for that computer, also once it was called, until a try of it comes to something. */
     waitedSince: timestamp({ withTimezone: true }),
+    /** The workspace's suspension cut off its last try, and it wasn't taken again yet. */
+    wasCut: boolean().notNull().default(false),
   },
   (t) => [
     foreignKey({

@@ -71748,6 +71748,21 @@
   "workspaceApps.activity.startsItself": {
     "value": "Schedules and webhooks"
   },
+  "workspaceApps.activity.cut.tab": {
+    "value": {
+      "one": "{{count}} execution was cut off while the workspace was unavailable ({{when}}).",
+      "other": "{{count}} executions were cut off while the workspace was unavailable ({{when}})."
+    }
+  },
+  "workspaceApps.activity.cut.wentOn": {
+    "value": "Cut off while the workspace was unavailable, then went on"
+  },
+  "workspaceApps.activity.cut.waits": {
+    "value": "Cut off while the workspace was unavailable, now waits for a person"
+  },
+  "workspaceApps.activity.cut.only": {
+    "value": "Cut off while the workspace was unavailable"
+  },
   "workspaceApps.activity.noCall": {
     "value": "No call yet"
   },

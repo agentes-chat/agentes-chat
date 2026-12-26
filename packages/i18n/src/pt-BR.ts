@@ -31014,6 +31014,13 @@ export const ptBR = {
       allApps: "Ver as execuções de todos os apps",
       everyApp: "Execuções de todos os apps",
       startsItself: "Agendamentos e webhooks",
+      cut: {
+        tab_one: "{{count}} execução foi interrompida enquanto o workspace estava indisponível ({{when}}).",
+        tab_other: "{{count}} execuções foram interrompidas enquanto o workspace estava indisponível ({{when}}).",
+        wentOn: "Interrompida enquanto o workspace estava indisponível, depois continuou",
+        waits: "Interrompida enquanto o workspace estava indisponível, agora espera por alguém",
+        only: "Interrompida enquanto o workspace estava indisponível",
+      },
       noCall: "Nenhuma chamada ainda",
       lastCall: "Última chamada {{when}}",
       list: {
