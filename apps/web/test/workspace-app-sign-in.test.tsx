@@ -9,8 +9,14 @@ import { setSignInReturn } from "@/lib/app-sign-in-return";
 import { setNavigateAway } from "@/lib/navigate";
 import { showNoticesIn } from "@/lib/return-notices";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
-import { fakeSignInAccount, fakeSignInClient, fakeSignInOutcome, PASTE } from "./fakes/app-sign-in";
-import { type FakeAppAccess, fakeAccounts, fakeAppAccess, fakeAppTools } from "./fakes/workspace-apps";
+import { fakeSignInAccount, fakeSignInAccounts, fakeSignInClient, fakeSignInOutcome, PASTE } from "./fakes/app-sign-in";
+import {
+  type FakeAppAccess,
+  fakeAccountOfKey,
+  fakeAccounts,
+  fakeAppAccess,
+  fakeAppTools,
+} from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 /* An account a person connects by signing in at its service, and the clients services know the workspace by (ADR 0408 §6). */
@@ -226,6 +232,56 @@ describe("coming back", () => {
     expect(shown).toEqual(["workspaceApps.signIn.over"]);
     expect(at(`app_sign_in=${fakeSignInOutcome().id}`)).toBe("?x=1");
     expect(shown).toHaveLength(1);
+  });
+});
+
+describe("one of many that each sign in", () => {
+  const LIST = `/org/${ORG_ID}/app-manage/orders/accounts/store`;
+  const NORTH = fakeAccountOfKey("north", { connectedAs: "The north store" });
+  const list = (keys: Parameters<typeof fakeSignInAccounts>[0], outcome?: Partial<WorkspaceAppSignInOutcome>) => {
+    const back = outcome && fakeSignInOutcome({ account: "store", ...outcome });
+    if (back) setSignInReturn(back.id);
+    return open(LIST, [], back ? { appSignIn: { outcomes: [back] } } : {}, fakeSignInAccounts(keys));
+  };
+
+  test("one more is asked for its name before anyone leaves, and there is no file to add several from", async () => {
+    const { calls } = await list([NORTH]);
+    expect(screen().queryByRole("button", { name: "Adicionar várias" })).toBeNull();
+    await press("Adicionar uma");
+    const go = () => dialog().getByRole("button", { name: "Entrar em login.example.com" }) as HTMLButtonElement;
+    expect(go().disabled).toBe(true);
+    await type("Nome no app", " south ");
+    await press("Entrar em login.example.com", dialog());
+    expect(calls("startSignIn")).toMatchObject([["app-orders", "store", { key: "south", over: null }]]);
+    expect(left).toHaveLength(1);
+  });
+
+  test("one that broke is signed in again under its name, over what it was", async () => {
+    const { calls } = await list([
+      fakeAccountOfKey("south", { why: "refused", connectedAs: "The south store" }),
+      NORTH,
+    ]);
+    await press("Reconectar: The south store");
+    expect(dialog().queryByLabelText("Nome no app")).toBeNull();
+    await press("Entrar em login.example.com", dialog());
+    expect(calls("startSignIn")).toMatchObject([["app-orders", "store", { key: "south", over: "over south" }]]);
+  });
+
+  test("back from the service, it is the one that was signed in to that is told of", async () => {
+    await list([NORTH], { key: "north" });
+    expect(screen().getByRole("dialog", { name: "Conectar The north store" })).toBeTruthy();
+    expect(dialog().getByText("Conectada como The north store")).toBeTruthy();
+  });
+
+  test("one the app's check said no to waits under its name, and is kept without the check", async () => {
+    const { calls } = await list([NORTH], { key: "south", ended: "check_failed", said: "no shop there", waits: true });
+    expect(screen().getByRole("dialog", { name: "Conectar south" })).toBeTruthy();
+    expect(dialog().getByText("no shop there")).toBeTruthy();
+    await press("Conectar sem a verificação", dialog());
+    expect(calls("connectAccount")).toMatchObject([
+      ["app-orders", "store", { key: "south", over: null, unchecked: true }],
+    ]);
+    expect(dialog().getByText("Conectada como Client south")).toBeTruthy();
   });
 });
 

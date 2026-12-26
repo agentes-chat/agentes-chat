@@ -2072,7 +2072,7 @@ export interface ApiClient {
       orgId: string,
       app: string,
       account: string,
-      input: { over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends },
+      input: { key?: string; over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends },
     ): Promise<{ url: string }>;
     /** Lends it an account of mine otherwise, over the connection I saw. */
     lendAccount(

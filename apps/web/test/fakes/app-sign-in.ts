@@ -2,11 +2,12 @@ import {
   type ApiClient,
   ApiError,
   type WorkspaceAppAccount,
+  type WorkspaceAppAccountOfKey,
   type WorkspaceAppSignInClient,
   type WorkspaceAppSignInClients,
   type WorkspaceAppSignInOutcome,
 } from "@agenteschat/client";
-import { type FakeAppAccess, fakeAppAccount } from "./workspace-apps";
+import { type FakeAppAccess, fakeAccounts, fakeAppAccount, fakeFilledAccounts } from "./workspace-apps";
 
 /** The workspace's Sign-in clients, what sign-ins came back, and what a service says to one that starts (ADR 0408 §6). */
 export interface FakeAppSignIn {
@@ -39,6 +40,13 @@ export const fakeSignInAccount = (
   over: Partial<WorkspaceAppAccount> = {},
 ): WorkspaceAppAccount =>
   fakeAppAccount(account, { form: { over: null, fields: [] }, signIn: fakeSignIn(signIn), ...over });
+/** A collection whose accounts are each signed in at the service, `store`, with its `keys`. */
+export const fakeSignInAccounts = (keys: WorkspaceAppAccountOfKey[], signIn: Partial<SignIn> = {}) => {
+  const [filled] = fakeFilledAccounts(keys).held ?? [];
+  const { state, many, mayDisconnect } = filled as WorkspaceAppAccount;
+  const its = { state, mayDisconnect, many: many && { ...many, columns: null } };
+  return { ...fakeAccounts(fakeSignInAccount("store", signIn, its)), keys };
+};
 export const fakeSignInClient = (over: Partial<WorkspaceAppSignInClient> = {}): WorkspaceAppSignInClient => ({
   id: PASTE.workspace.id,
   host: "login.example.com",
@@ -61,6 +69,7 @@ export const fakeSignInOutcome = (over: Partial<WorkspaceAppSignInOutcome> = {})
   id: "5f0c7f0a-6b1e-7c33-8a55-0d9b1c2e3f40",
   app: { id: "app-orders", handle: "orders", name: "Orders" },
   account: "drive",
+  key: "",
   ended: "connected",
   said: null,
   waits: false,

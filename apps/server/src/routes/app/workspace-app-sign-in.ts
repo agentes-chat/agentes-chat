@@ -43,6 +43,7 @@ const Outcome = z
     id: z.uuid(),
     app: NamedApp,
     account: z.string(),
+    key: z.string().openapi({ description: "Which of a collection. Empty: there is one" }),
     ended: z.enum(SIGN_IN_ENDS).openapi({
       description:
         "`connected`: the account is. `check_*`: the app's own check didn't pass, as `said`, and nothing changed. `denied`: they or the service said no there. `wrong_service`: another issuer answered (RFC 9207). `refused`, `client_refused`: the service took neither what they brought back nor the Sign-in client, as `said`. `changed`: someone else was first, or the app asks for something else now. `not_allowed`: I may not connect it any more.",
@@ -130,6 +131,9 @@ export function workspaceAppSignInRoutes(deps: AppDeps) {
             "application/json": {
               schema: z
                 .object({
+                  key: z.string().max(1000).optional().openapi({
+                    description: "Which of a collection, and there always: the app's own name for the account",
+                  }),
                   over: z.uuid().nullable().openapi({ description: "`form.over`, as it was read" }),
                   returnTo: z.string().max(2000).optional().openapi({
                     description: "A path on our site, or an app's own marker (`app:connectors`, `desktop:` and a path)",

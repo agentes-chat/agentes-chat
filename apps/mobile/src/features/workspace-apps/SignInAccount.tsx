@@ -1,11 +1,12 @@
 import { APP_OAUTH_RETURN, useCompleteAppSignIn, type WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
-import { accountAct, accountWhy } from "@agenteschat/client/lib/workspace-app-accounts";
+import { accountAct, accountTitle, accountWhy } from "@agenteschat/client/lib/workspace-app-accounts";
 import { signInClientLine } from "@agenteschat/client/lib/workspace-app-reach";
 import {
   type SignInAccount as Account,
   signInBackOf,
   signInBackStates,
+  useSignedInTo,
   useSignInHand,
 } from "@agenteschat/client/lib/workspace-app-sign-in";
 import * as WebBrowser from "expo-web-browser";
@@ -19,6 +20,7 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
 import { Settled, useAskFor } from "./account-parts";
+import { NameField } from "./NameField";
 
 interface Shown {
   app: { id: string; name: string };
@@ -38,7 +40,10 @@ export function SignInAccount({ outcome, ...shown }: Shown) {
   const [back, setBack] = useState(outcome);
   // As it was opened: it is connected by the time that worked.
   const [act] = useState(() => accountAct(shown.account));
-  return <SignIn key={back?.id ?? ""} {...shown} act={act} outcome={back} onBack={setBack} />;
+  const its = useSignedInTo(useOrgId(), shown.app.id, shown.account, back);
+  // Until the one they signed in to is read, the screen stays as they left it.
+  const now = its ? { account: its, outcome: back } : { outcome: undefined };
+  return <SignIn key={now.outcome?.id ?? ""} {...shown} {...now} act={act} onBack={setBack} />;
 }
 
 function SignIn({
@@ -79,7 +84,7 @@ function SignIn({
     away: away?.includes(account.account),
   });
   const { host, done, failed, refused, ready, waits, busy } = hand;
-  const title = t(`workspaceApps.accounts.title.${act}`, { account: account.account });
+  const title = accountTitle(t, account, act);
   if (done) return <Settled app={app.id} title={title} account={done} then={then} away={away} isDone />;
   const why = accountWhy(t, account);
   const go = (
@@ -88,7 +93,7 @@ function SignIn({
       wide
       wrap
       label={t("workspaceApps.signIn.go", { host })}
-      disabled={busy}
+      disabled={busy || !hand.isNamed}
       loading={hand.leaving}
       onPress={() => void hand.signIn()}
     />
@@ -144,6 +149,7 @@ function SignIn({
           </Notice>
         </>
       ) : null}
+      {ready && hand.called ? <NameField called={hand.called} /> : null}
       {ready ? (
         <>
           <GroupedHeader>{t("workspaceApps.signIn.scopes")}</GroupedHeader>

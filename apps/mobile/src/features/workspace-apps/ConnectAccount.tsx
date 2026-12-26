@@ -1,4 +1,3 @@
-import { APP_ACCOUNT_KEY_CHARS } from "@agenteschat/adapters/app-guards";
 import { useAppSignInOutcome, type WorkspaceAppAccountItem, type WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import {
@@ -46,6 +45,7 @@ import { goBack, successHaptic } from "../shared/parts";
 import { InputField } from "../vault/parts";
 import { Settled, useAppName, useAppPageHref, useAskFor } from "./account-parts";
 import { Lending } from "./Lending";
+import { NameField } from "./NameField";
 import { SignInAccount } from "./SignInAccount";
 
 /**
@@ -238,22 +238,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
           </Notice>
         </>
       ) : null}
-      {hand.called ? (
-        <>
-          <GroupedHeader>{t("workspaceApps.accounts.name")}</GroupedHeader>
-          <GroupedList>
-            <InputField
-              label={t("workspaceApps.accounts.name")}
-              value={hand.called.value}
-              onChange={hand.called.set}
-              autoCapitalize="none"
-              maxLength={APP_ACCOUNT_KEY_CHARS}
-              {...NEXT_FIELD}
-            />
-          </GroupedList>
-          <GroupedFooter>{t("workspaceApps.accounts.nameHint")}</GroupedFooter>
-        </>
-      ) : null}
+      {hand.called ? <NameField called={hand.called} /> : null}
       {hand.items.length > 0 ? (
         <>
           <Gap />

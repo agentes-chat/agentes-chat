@@ -1,4 +1,3 @@
-import { APP_ACCOUNT_KEY_CHARS } from "@agenteschat/adapters/app-guards";
 import type { WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import {
@@ -42,6 +41,7 @@ import { useOpenAppPage } from "@/hooks/useOpenAppPage";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { AskFor } from "./AskFor";
+import { NameField } from "./NameField";
 import { SignInAccount } from "./SignInAccount";
 import "./connect-account.css";
 
@@ -232,23 +232,7 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
                       {why}
                     </Notice>
                   )}
-                  {hand.called && (
-                    <Field
-                      label={t("workspaceApps.accounts.name")}
-                      hint={{
-                        name: t("common.about", { label: t("workspaceApps.accounts.name") }),
-                        text: t("workspaceApps.accounts.nameHint"),
-                      }}
-                    >
-                      <Input
-                        value={hand.called.value}
-                        autoComplete="off"
-                        spellCheck={false}
-                        maxLength={APP_ACCOUNT_KEY_CHARS}
-                        onChange={(event) => hand.called?.set(event.target.value)}
-                      />
-                    </Field>
-                  )}
+                  {hand.called && <NameField called={hand.called} />}
                   {hand.items.length > 0 && <FillAll hand={hand} />}
                   {asRows ? (
                     <Card>

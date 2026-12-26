@@ -1661,6 +1661,8 @@ export interface WorkspaceAppSignInOutcome {
   id: string;
   app: NamedApp;
   account: string;
+  /** Which of many of a kind. Empty: there is one. */
+  key: string;
   ended:
     | "connected"
     | "denied"

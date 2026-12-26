@@ -6,15 +6,18 @@ import type { TFunction } from "i18next";
 import { useState } from "react";
 import { ApiError } from "../api/http";
 import type { WorkspaceAppAccount, WorkspaceAppSignInClient, WorkspaceAppSignInOutcome } from "../api/types";
-import {
-  type AppSignInBack,
-  useConnectAppAccount,
-  useStartAppSignIn,
-  useWorkspaceAppAccounts,
-} from "../api/workspace-app-accounts";
+import { type AppSignInBack, useConnectAppAccount, useStartAppSignIn } from "../api/workspace-app-accounts";
 import { errorText } from "./errors";
 import { joinNames, joinSentences, relativeTime } from "./format";
-import { checkText, lendsOf } from "./workspace-app-accounts";
+import {
+  type AccountInHand,
+  checkText,
+  isFilledMany,
+  justConnected,
+  lendsOf,
+  useAccountToFill,
+  useReadAccount,
+} from "./workspace-app-accounts";
 
 /** What a link to the phone's or the desktop app says of itself in `state` (packages/engine connectors/oauth-return.ts). */
 const LINK_STATE = "app_sign_in";
@@ -28,8 +31,8 @@ export function signInBackOf({ state, code }: { state?: string | null; code?: st
 }
 
 /** An account with how it signs in, where that is how it is connected. */
-export type SignInAccount = WorkspaceAppAccount & { signIn: NonNullable<WorkspaceAppAccount["signIn"]> };
-export const signsIn = (account: WorkspaceAppAccount): account is SignInAccount => Boolean(account.signIn);
+export type SignInAccount = AccountInHand & { signIn: NonNullable<WorkspaceAppAccount["signIn"]> };
+export const signsIn = (account: AccountInHand): account is SignInAccount => Boolean(account.signIn);
 
 const ENDED = [
   "denied",
@@ -57,7 +60,23 @@ export function signInEnd(
 }
 
 /**
- * A person's hand on an account they sign in to. `outcome`: what they came back with, which may wait for them to try the
+ * The account a dialog is about once the person is back from its service: of many of a kind the one they signed in to, also
+ * where it wasn't connected yet. Undefined: it is being read.
+ */
+export function useSignedInTo(
+  orgId: string,
+  app: string,
+  account: SignInAccount,
+  outcome: Pick<WorkspaceAppSignInOutcome, "key"> | undefined,
+): SignInAccount | undefined {
+  const key = isFilledMany(account) ? outcome?.key || undefined : undefined;
+  const { account: its } = useAccountToFill(orgId, app, account.account, key, true);
+  if (key === undefined) return account;
+  return its && signsIn(its) ? its : undefined;
+}
+
+/**
+ * A person's hand on an account they sign in to. Of many of a kind it is one more, and what the app calls it is asked first. `outcome`: what they came back with, which may wait for them to try the
  * app's check once more or to go on without it. `leave` takes them to the service.
  */
 export function useSignInHand(
@@ -80,7 +99,10 @@ export function useSignInHand(
 ) {
   const { host, client, registers } = account.signIn;
   const over = account.form?.over ?? null;
-  const [done, setDone] = useState<WorkspaceAppAccount | null>(null);
+  const adds = isFilledMany(account);
+  const [named, setNamed] = useState("");
+  const key = adds ? named.trim() : account.key;
+  const [done, setDone] = useState<AccountInHand | null>(null);
   const [failed, setFailed] = useState(() => outcome && signInEnd(t, outcome, host));
   const [waits, setWaits] = useState(outcome?.waits ?? false);
   /** The service was asked for a client of the app's own and gave none. */
@@ -89,13 +111,16 @@ export function useSignInHand(
   const [away, setAway] = useState(false);
   const start = useStartAppSignIn(orgId, app, account.account);
   const connect = useConnectAppAccount(orgId, app, account.account);
-  const accounts = useWorkspaceAppAccounts(orgId, app);
+  const readAgain = useReadAccount(orgId, app, account);
 
   const begin = async () => {
     setFailed(null);
     setRefused(null);
     try {
-      const { url } = await start.mutateAsync({ over, returnTo, ...lendsOf(account, whenAway) });
+      const { url } = await start.mutateAsync({
+        ...(key === undefined ? {} : { key }),
+        ...{ over, returnTo, ...lendsOf(account, whenAway) },
+      });
       setAway(true);
       await leave(url);
     } catch (error) {
@@ -104,7 +129,7 @@ export function useSignInHand(
         if (error.params?.registers === true) setRefused({ said });
       } else setFailed({ text: errorText(t, error), said: null });
       // Someone was first, or the client is gone: the dialog shows how it stands by now.
-      if (error instanceof ApiError && error.status === 409) void accounts.refetch();
+      if (error instanceof ApiError && error.status === 409) void readAgain(account.key);
     } finally {
       setAway(false);
     }
@@ -114,9 +139,12 @@ export function useSignInHand(
     if (!outcome) return;
     setFailed(null);
     try {
-      const answer = await connect.mutateAsync({ over, signedIn: outcome.id, ...(unchecked && { unchecked }) });
+      const answer = await connect.mutateAsync({
+        ...(key === undefined ? {} : { key }),
+        ...{ over, signedIn: outcome.id, ...(unchecked && { unchecked }) },
+      });
       if (answer.check) return setFailed({ text: checkText(t, answer.check), said: answer.check.said });
-      setDone(answer.accounts.find((one) => one.account === account.account) ?? account);
+      setDone((await readAgain(key, answer.accounts)) ?? justConnected(account));
     } catch (error) {
       setWaits(false);
       setFailed({ text: errorText(t, error), said: null });
@@ -124,6 +152,18 @@ export function useSignInHand(
   };
   return {
     host,
+    /** What the app is to call it, where it is one more of many. */
+    called: adds
+      ? {
+          value: named,
+          set: (value: string) => {
+            setFailed(null);
+            setNamed(value);
+          },
+        }
+      : null,
+    /** It has the name the app is to know it by. */
+    isNamed: key !== "",
     /** The account once it is connected, now or as they came back. */
     done: done ?? (outcome?.ended === "connected" ? account : null),
     failed,

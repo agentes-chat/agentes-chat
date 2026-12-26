@@ -4,7 +4,7 @@
  */
 import { afterAll, beforeAll, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { schema } from "@agenteschat/db";
-import { createAppAccounts, createAppOutbound, removeSignInClient } from "../src/index";
+import { createAppAccounts, removeSignInClient } from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { openStores, type StoresApp, type StoresService, storesService } from "./stores-app";
 
@@ -29,6 +29,7 @@ afterAll(async () => {
 }, 60_000);
 
 const notices = async () => (await s.f.db.select().from(schema.notifications)).filter(({ doneAt }) => doneAt === null);
+const server = () => createAppAccounts({ db: s.f.db, keyWrappers: s.deps.keyWrappers, wire: s.wire });
 /** All their tokens are over since a moment ago. */
 const allEnd = () => s.f.db.update(signIns).set({ expiresAt: new Date(Date.now() - 5000), renewAt: null });
 
@@ -47,14 +48,11 @@ test("that are due at once are asked for a few at a time, each once over two ser
     await Bun.sleep(10);
     return null;
   });
-  const accounts = createAppAccounts({ db: s.f.db, keyWrappers: s.deps.keyWrappers, wire: s.wire });
-  const rateLimiter = s.deps.rateLimiter as never;
-  const other = createAppOutbound({ db: s.f.db, rateLimiter, accounts, ...service.outside });
+  const servers = [server(), server()];
   const rows = await s.f.db.select({ id: signIns.accountId }).from(signIns);
-  await Promise.all(rows.flatMap(({ id }) => [s.deps.accounts?.renew(s.app, id), accounts.renew(s.app, id)]));
+  await Promise.all(rows.flatMap(({ id }) => servers.map((one) => one.renew(s.app, id))));
   expect(service.asked.map(({ store }) => store).sort()).toEqual(HUNDRED);
   expect(service.most()).toBeLessThanOrEqual(10);
-  await other.settled();
   expect(await s.call("orders", { key: "store-042" })).toEqual({ status: 200, text: "orders of store-042" });
 });
 
@@ -62,7 +60,8 @@ test("whose service asks to be left alone are left alone together", async () => 
   await allEnd();
   service.answers(() => new Response("slow down", { status: 429, headers: { "retry-after": "30" } }));
   const rows = await s.f.db.select({ id: signIns.accountId }).from(signIns);
-  const all = await Promise.allSettled(rows.map(({ id }) => s.deps.accounts?.renew(s.app, id)));
+  const one = server();
+  const all = await Promise.allSettled(rows.map(({ id }) => one.renew(s.app, id)));
   expect(all.every(({ status }) => status === "rejected")).toBe(true);
   // The few that were out already, each with the one try more that the server makes.
   expect(service.asked.length).toBeLessThanOrEqual(10);

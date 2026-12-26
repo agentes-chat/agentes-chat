@@ -48,7 +48,7 @@ export const useConnectAppAccount = (orgId: string, app: string, account: string
 export const useStartAppSignIn = (orgId: string, app: string, account: string) => {
   const api = useApi();
   return useMutation({
-    mutationFn: (input: { over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends }) =>
+    mutationFn: (input: { key?: string; over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends }) =>
       api.workspaceApps.startSignIn(orgId, app, account, input),
     meta: { silent: true },
   });
