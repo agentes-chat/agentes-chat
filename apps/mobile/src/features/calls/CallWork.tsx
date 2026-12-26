@@ -19,9 +19,9 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LIVE_ICON, liveRoute } from "../live-files/routes";
 import { setFollowing } from "../live-files/shared/follow";
+import { HereIsland } from "../live-files/shared/HereIsland";
 import { usePeerLook } from "../live-files/shared/peers";
 import { useLiveDoc } from "../live-files/shared/useLiveDoc";
-import { HereIsland } from "../live-files/slides/Island";
 import { liveGridLayout, liveGridSource, liveSheetTabs } from "../live-files/spreadsheet/model";
 import { GridBones, type GridPeer, type GridSelection, SheetGrid } from "../live-files/spreadsheet/SheetGrid";
 import { useDirectory, useOrgId } from "../shared/hooks";
@@ -154,15 +154,20 @@ function CallSheet({ room, agent, name }: { room: LiveRoom; agent: Peer | null; 
         reveal={reveal}
         onMoved={() => setStopped(true)}
       />
-      {followed ? (
-        <HereIsland
-          who={followed.user}
-          words={t("mobile.live.here.followingName", { name })}
-          action={t("mobile.live.here.stop")}
-          onAction={() => setStopped(true)}
-          top={32}
-        />
-      ) : agent ? (
+      <HereIsland
+        here={
+          followed
+            ? {
+                who: followed.user,
+                words: t("mobile.live.here.followingName", { name }),
+                action: t("mobile.live.here.stop"),
+                onAction: () => setStopped(true),
+              }
+            : null
+        }
+        top={32}
+      />
+      {agent && !followed ? (
         <View style={styles.resume}>
           <Button
             size="sm"

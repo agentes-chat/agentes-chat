@@ -37,13 +37,13 @@ import { errorHaptic } from "../../shared/parts";
 import { liveClosed, liveRoute } from "../logic";
 import { setFollowing, useFollowing } from "../shared/follow";
 import { PresentFaces } from "../shared/HereFaces";
+import { HereIsland } from "../shared/HereIsland";
 import { LiveBar, LiveUnavailable } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { Tool, ToolBar } from "../shared/Tools";
 import { type LiveDoc, useLiveDoc } from "../shared/useLiveDoc";
 import { useAskAgent, useRevealHere, useTalkFocus } from "../talk/hooks";
 import { FileTalkLine } from "../talk/TalkLine";
-import { HereIsland } from "./Island";
 import { moveTarget, peersBySlide, presenterOf, shownSlides, slideHeight } from "./logic";
 import { chooseSlideAction, confirmDelete, pickTheme } from "./menus";
 import { useFilePictures } from "./pictures";
@@ -316,21 +316,25 @@ function SlideList({
             )}
           />
         )}
-        {followed ? (
-          <HereIsland
-            who={followed.user}
-            words={t("mobile.live.here.followingName", { name: look(followed.user).name })}
-            action={t("mobile.live.here.stop")}
-            onAction={stopFollowing}
-          />
-        ) : presenter ? (
-          <HereIsland
-            who={presenter.user}
-            words={t("live.slides.presenting.who", { name: look(presenter.user).name })}
-            action={t("live.slides.presenting.follow")}
-            onAction={() => router.push(slideShowRoute(fileId, { follow: presenter.clientId }))}
-          />
-        ) : null}
+        <HereIsland
+          here={
+            followed
+              ? {
+                  who: followed.user,
+                  words: t("mobile.live.here.followingName", { name: look(followed.user).name }),
+                  action: t("mobile.live.here.stop"),
+                  onAction: stopFollowing,
+                }
+              : presenter
+                ? {
+                    who: presenter.user,
+                    words: t("live.slides.presenting.who", { name: look(presenter.user).name }),
+                    action: t("live.slides.presenting.follow"),
+                    onAction: () => router.push(slideShowRoute(fileId, { follow: presenter.clientId })),
+                  }
+                : null
+          }
+        />
       </View>
       {/* The slide's own tools: its icon over its word under a hairline, as the slide's screen has them (two filled
           buttons stood heavy over the conversation's line). */}

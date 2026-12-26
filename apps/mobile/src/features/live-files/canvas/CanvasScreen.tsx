@@ -57,11 +57,11 @@ import { pickOne, showActionSheet } from "../../shared/PickerSheet";
 import { errorHaptic } from "../../shared/parts";
 import { liveClosed, liveRoute } from "../logic";
 import { setFollowing, useFollowing } from "../shared/follow";
+import { HereIsland } from "../shared/HereIsland";
 import { LiveBar, LiveUnavailable } from "../shared/LiveBar";
 import { NOTE_TINTS } from "../shared/LiveCover";
 import { usePeerLook } from "../shared/peers";
 import { type LiveDoc, useLiveDoc } from "../shared/useLiveDoc";
-import { HereIsland } from "../slides/Island";
 import { usePhotoPick } from "../slides/photos";
 import { textRoute } from "../slides/routes";
 import { useAskAgent, useOpenFileTalk, useRevealHere, useTalkFocus, useTalkPins } from "../talk/hooks";
@@ -577,14 +577,19 @@ function LiveCanvas({
             />
           </View>
         ) : null}
-        {followed ? (
-          <HereIsland
-            who={followed.user}
-            words={t("mobile.live.here.followingName", { name: look(followed.user).name })}
-            action={t("mobile.live.here.stop")}
-            onAction={stopFollowing}
-          />
-        ) : selected.length > 0 ? (
+        <HereIsland
+          here={
+            followed
+              ? {
+                  who: followed.user,
+                  words: t("mobile.live.here.followingName", { name: look(followed.user).name }),
+                  action: t("mobile.live.here.stop"),
+                  onAction: stopFollowing,
+                }
+              : null
+          }
+        />
+        {followed ? null : selected.length > 0 ? (
           <Animated.View {...fade} style={styles.barAt} pointerEvents="box-none">
             <GlassBar>
               {onePicture && asking.label ? (

@@ -21,10 +21,10 @@ import {
 import { goBack } from "@/ui/navigation";
 import { useSideways } from "../../computer/useSideways";
 import { liveClosed } from "../logic";
+import { HereIsland } from "../shared/HereIsland";
 import { LiveUnavailable } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { useLiveDoc } from "../shared/useLiveDoc";
-import { HereIsland } from "./Island";
 import { fitSlide, shownSlides, showStart } from "./logic";
 import { useFilePictures } from "./pictures";
 import { SlideView } from "./SlideView";
@@ -245,15 +245,19 @@ function Show({
         ))}
       </PagerView>
 
-      {presenter ? (
-        <HereIsland
-          who={presenter.user}
-          words={t("live.slides.present.following", { name: look(presenter.user).name })}
-          action={t("mobile.live.here.stop")}
-          onAction={() => setFollowingOn(false)}
-          top={insets.top + 12}
-        />
-      ) : null}
+      <HereIsland
+        here={
+          presenter
+            ? {
+                who: presenter.user,
+                words: t("live.slides.present.following", { name: look(presenter.user).name }),
+                action: t("mobile.live.here.stop"),
+                onAction: () => setFollowingOn(false),
+              }
+            : null
+        }
+        top={insets.top + 12}
+      />
 
       <Animated.View
         pointerEvents={chrome ? "box-none" : "none"}

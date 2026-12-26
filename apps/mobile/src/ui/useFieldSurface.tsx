@@ -88,9 +88,16 @@ export function Rises({
   );
 }
 
-const IN = { transitionDuration: motion.base, transitionTimingFunction: cubicBezier(0.23, 1, 0.32, 1) };
+const EASES = cubicBezier(0.23, 1, 0.32, 1);
+const IN = { transitionDuration: motion.base, transitionTimingFunction: EASES };
 const FADES = { ...IN, transitionProperty: "opacity" as const };
 const MOVES = { ...IN, transitionProperty: "transform" as const };
+/** How what floats goes where there is no glass: its box fades whole (a glass goes by itself, `Glass`'s `on`). */
+export const LEAVES = {
+  transitionProperty: "opacity" as const,
+  transitionDuration: motion.fast,
+  transitionTimingFunction: EASES,
+};
 
 const styles = StyleSheet.create({
   back: { ...StyleSheet.absoluteFill, pointerEvents: "none", borderCurve: "continuous", overflow: "visible" },

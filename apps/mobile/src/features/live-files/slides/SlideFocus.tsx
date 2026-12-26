@@ -41,13 +41,13 @@ import { errorHaptic } from "../../shared/parts";
 import { TextArea } from "../../shared/TextArea";
 import { setFollowing, useFollowing } from "../shared/follow";
 import { PresentFaces } from "../shared/HereFaces";
+import { HereIsland } from "../shared/HereIsland";
 import { LiveBar } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { Tool, ToolBar } from "../shared/Tools";
 import type { LiveDoc } from "../shared/useLiveDoc";
 import { useAskAgent } from "../talk/hooks";
 import { FileTalkLine } from "../talk/TalkLine";
-import { HereIsland } from "./Island";
 import {
   elementFrame,
   holdsText,
@@ -359,21 +359,25 @@ export function SlideFocus({
             </View>
           ))}
         </PagerView>
-        {followed ? (
-          <HereIsland
-            who={followed.user}
-            words={t("mobile.live.here.followingName", { name: look(followed.user).name })}
-            action={t("mobile.live.here.stop")}
-            onAction={stopFollowing}
-          />
-        ) : presenter ? (
-          <HereIsland
-            who={presenter.user}
-            words={t("live.slides.presenting.who", { name: look(presenter.user).name })}
-            action={t("live.slides.presenting.follow")}
-            onAction={() => router.push(slideShowRoute(fileId, { follow: presenter.clientId }))}
-          />
-        ) : null}
+        <HereIsland
+          here={
+            followed
+              ? {
+                  who: followed.user,
+                  words: t("mobile.live.here.followingName", { name: look(followed.user).name }),
+                  action: t("mobile.live.here.stop"),
+                  onAction: stopFollowing,
+                }
+              : presenter
+                ? {
+                    who: presenter.user,
+                    words: t("live.slides.presenting.who", { name: look(presenter.user).name }),
+                    action: t("live.slides.presenting.follow"),
+                    onAction: () => router.push(slideShowRoute(fileId, { follow: presenter.clientId })),
+                  }
+                : null
+          }
+        />
       </View>
       {current ? (
         <ToolBar>

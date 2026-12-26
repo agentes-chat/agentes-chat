@@ -44,10 +44,10 @@ import { showActionSheet } from "../../shared/PickerSheet";
 import { copyText, errorHaptic, successHaptic } from "../../shared/parts";
 import { liveClosed, liveRoute } from "../logic";
 import { setFollowing, useFollowing } from "../shared/follow";
+import { HereIsland } from "../shared/HereIsland";
 import { LiveBar, LiveUnavailable } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { type LiveDoc, useLiveDoc } from "../shared/useLiveDoc";
-import { HereIsland } from "../slides/Island";
 import { useAskAgent, useRevealHere, useTalkFocus } from "../talk/hooks";
 import { FileTalkLine } from "../talk/TalkLine";
 import { type Caret, CellBar, type CellEditing } from "./CellBar";
@@ -599,16 +599,20 @@ function LiveSheet({
             onMoved={stopFollowing}
             editing={typing}
           />
-          {followed ? (
-            // The live files' island (it fades in and out), under the sheet's column letters.
-            <HereIsland
-              who={followed.user}
-              words={t("mobile.live.here.followingName", { name: look(followed.user).name })}
-              action={t("mobile.live.here.stop")}
-              onAction={stopFollowing}
-              top={32}
-            />
-          ) : null}
+          {/* Under the sheet's column letters. */}
+          <HereIsland
+            here={
+              followed
+                ? {
+                    who: followed.user,
+                    words: t("mobile.live.here.followingName", { name: look(followed.user).name }),
+                    action: t("mobile.live.here.stop"),
+                    onAction: stopFollowing,
+                  }
+                : null
+            }
+            top={32}
+          />
         </View>
         {tabs.length > 1 && !typing ? (
           <View style={[styles.tabs, { backgroundColor: c.bg }]}>
