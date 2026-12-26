@@ -1023,7 +1023,8 @@ export function createMachineHub(deps: MachineHubDeps) {
   };
   /** A slot for this computer's hello, now or in its turn; false: it already has one, or waited too long. */
   const helloSlot = (machineId: string, conn: MachineConnection): boolean | Promise<boolean> => {
-    if (helloing.has(machineId) || inLine.has(machineId)) return false;
+    // It may have hung up while its token was read.
+    if (conn.closed || helloing.has(machineId) || inLine.has(machineId)) return false;
     if (helloing.size < maxHellos) {
       helloing.set(machineId, conn);
       return true;
@@ -2837,6 +2838,12 @@ export function createMachineHub(deps: MachineHubDeps) {
     conn.closed = true;
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.pingTimer) clearInterval(conn.pingTimer);
+    // Its place in line goes with it: the computer dials again before that turn came.
+    for (const [id, waiting] of inLine)
+      if (waiting.conn === conn) {
+        inLine.delete(id);
+        waiting.go(false);
+      }
     // Sent and not answered: the runner aborts what still runs, but it may already have had effects.
     // `serverStop`: this server is stopping (a restart) or hands the link over, not the computer or its network.
     const serverStop = stopping || close === SERVER_HANDOVER_CLOSE;

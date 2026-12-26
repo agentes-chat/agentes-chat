@@ -881,8 +881,8 @@ async function boot(
     modules,
     draining: () => stopping,
     overloaded,
-    // The rest of the pool stays for the computers' links, people's writes and the jobs.
-    readsAtOnce: database.client ? Math.ceil(config.DATABASE_POOL_MAX * 0.6) : undefined,
+    // One a connection: the pool stays busy, and a write, a computer's link or a job waits for a query or two at most.
+    readsAtOnce: database.client ? config.DATABASE_POOL_MAX : undefined,
     moduleContext: ctx,
     services,
     log,
@@ -1044,7 +1044,10 @@ async function boot(
     // screen again, and all of them at once would fill the next process's database pool.
     const handingFrom = Date.now();
     const appsGone = handOverMs > 0 ? realtime.leaveOneByOne(drainMs) : undefined;
-    if (handOverMs > 0) await engine.machineHub.handOverLinks(handOverMs);
+    if (handOverMs > 0) {
+      await engine.machineHub.handOverLinks(handOverMs);
+      realtime.closeWatching();
+    }
     const handedMs = Date.now() - handingFrom;
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();

@@ -1208,6 +1208,10 @@ export function createRealtime(deps: RealtimeDeps) {
       for (const ws of closing) ws.close(1001, retryAfterReason(1 + Math.floor(random() * 3), "server restarting"));
       return closing.length;
     },
+    /** Shutdown: an app that shows an agent's browser follows its computer at once (`handOverLinks` moves those last). */
+    closeWatching() {
+      for (const ws of [...browsers]) if (ws.data.browsers.size > 0) ws.close(1001, "server restarting");
+    },
     /**
      * Shutdown with another process ready: the apps' sockets close one by one over `ms` at most, each to dial the next
      * process at once. Until its turn an app hears everything here.
