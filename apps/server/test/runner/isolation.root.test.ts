@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import type { EventEmitter } from "node:events";
 import {
   chmodSync,
@@ -15,6 +16,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type { ServerWebSocket } from "bun";
 import {
   type AgentUser,
   AgentUsers,
@@ -34,6 +36,7 @@ import {
 } from "../../runner/browser-bind-policy";
 import { browserBand, browserPortsForUid } from "../../runner/browser-ports";
 import { CallPriority } from "../../runner/call-priority";
+import { writeConfig } from "../../runner/config";
 import { Holds } from "../../runner/holds";
 import { LoopbackGuard, RUNNER_NFT_TABLE } from "../../runner/loopback-guard";
 import {
@@ -46,7 +49,12 @@ import {
   agentCgroup,
   agentSlice,
   agentTmp,
+  appScope,
+  categoryCgroup,
+  installSystemService,
   runSync,
+  SERVICE_NAME,
+  uninstallService,
 } from "../../runner/service";
 
 /**
@@ -175,6 +183,39 @@ elif mode == "x11":
     s.sendall(struct.pack("<cxHHHHxx", b"l", 11, 0, len(name), len(data)) + pad(name) + pad(data))
     reply = s.recv(8)
     print({0: "failed", 1: "success", 2: "authenticate"}.get(reply[0] if reply else -1, "closed"))
+`;
+
+/**
+ * An agent's app: answers every request with its word and pid, writes a line for each as servers do, and closes first,
+ * so the kernel keeps each connection's ports for a minute. With `stubborn`, it leaves behind what a careless one
+ * does: a child that ignores SIGTERM, and one in a session of its own.
+ */
+const APP = `
+import os, signal, socket, socketserver, sys, time
+host, port, word = sys.argv[1], int(sys.argv[2]), sys.argv[3]
+if "stubborn" in sys.argv:
+    if os.fork() == 0:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        while True: time.sleep(1)
+    if os.fork() == 0:
+        os.setsid()
+        if os.fork() == 0:
+            while True: time.sleep(1)
+        os._exit(0)
+class Handler(socketserver.StreamRequestHandler):
+    def handle(self):
+        line = self.rfile.readline().decode().strip()
+        while self.rfile.readline().strip(): pass
+        print("request:", line, flush=True)
+        print("request:", line, file=sys.stderr, flush=True)
+        body = f"{word} {os.getpid()}".encode()
+        self.wfile.write(b"HTTP/1.1 200 OK\\r\\nContent-Length: %d\\r\\nConnection: close\\r\\n\\r\\n" % len(body) + body)
+class Server(socketserver.ThreadingTCPServer):
+    address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
+    allow_reuse_address = True
+    daemon_threads = True
+    request_queue_size = 128
+Server((host, port), Handler).serve_forever()
 `;
 
 /** systemd here can enforce the bind policy (`SocketBindDeny=`); Ubuntu's can't. */
@@ -1187,5 +1228,200 @@ describe.if(ROOT)("the agents' isolation on this computer, as root", () => {
         for (const child of squatter) child.kill("SIGTERM");
       }
     },
+  );
+
+  // Last: the installed runner loads its own table and limits over this test's.
+  test.if(BPF)(
+    "two agents' apps (ADR 0342) through the installed runner, its server played by this test: reached, kept apart, alive after the runner restarts, ended whole",
+    async () => {
+      const home = path.join(HOME, "runner");
+      const token = "agm_not-a-real-token";
+      const file = path.join(OPT, "app.py");
+      writeFileSync(file, APP);
+      chmodSync(file, 0o644);
+      type Reply = { ok: boolean; data?: Record<string, unknown>; error?: { code: string; message: string } };
+      type Stream = { ws: ServerWebSocket<{ kind: string; id?: string }>; got: Buffer[]; closed: boolean };
+      const replies = new Map<string, (reply: Reply) => void>();
+      const streams = new Map<string, Stream>();
+      let hellos = 0;
+      let runner: ServerWebSocket<{ kind: string; id?: string }> | null = null;
+      const server = Bun.serve<{ kind: string; id?: string }>({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch: (req, srv) =>
+          srv.upgrade(req, { data: { kind: path.basename(new URL(req.url).pathname) } })
+            ? undefined
+            : new Response("no", { status: 404 }),
+        websocket: {
+          message(ws, message) {
+            const known = ws.data.id ? streams.get(ws.data.id) : undefined;
+            if (known) return void known.got.push(Buffer.from(message));
+            const frame = JSON.parse(String(message)) as Record<string, unknown>;
+            if (frame.type === "hello") {
+              expect(frame.token).toBe(token);
+              runner = ws;
+              ws.send(JSON.stringify({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 }));
+              hellos++;
+            } else if (frame.type === "stream.hello") {
+              expect(frame.token).toBe(token);
+              ws.data.id = String(frame.streamId);
+              streams.set(ws.data.id, { ws, got: [], closed: false });
+              ws.send(JSON.stringify({ type: "stream.ready" }));
+            } else if (frame.type === "result") replies.get(String(frame.id))?.(frame as unknown as Reply);
+          },
+          close(ws) {
+            const stream = ws.data.id ? streams.get(ws.data.id) : undefined;
+            if (stream) stream.closed = true;
+          },
+        },
+      });
+      const pings = setInterval(() => runner?.send(JSON.stringify({ type: "ping", at: Date.now() })), 5_000);
+      const ask = (user: AgentUser, req: Record<string, unknown>) =>
+        new Promise<Reply>((resolve) => {
+          const id = randomBytes(8).toString("hex");
+          replies.set(id, resolve);
+          const agent = { id: user.id, handle: user === A ? "a" : "b" };
+          runner?.send(JSON.stringify({ type: "request", id, agent, ...req }));
+        });
+      /** What the app says to one request on a connection of its own, or why there is none. */
+      const open = async (user: AgentUser, app: string, port: number) => {
+        const streamId = randomBytes(32).toString("base64url");
+        const reply = await ask(user, { op: "app.dial", app, port, streamId });
+        if (!reply.ok) return reply.error?.code ?? "";
+        const stream = streams.get(streamId) as Stream;
+        stream.ws.send(Buffer.from("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"));
+        await until(() => stream.closed, 10_000);
+        return Buffer.concat(stream.got).toString().split("\r\n\r\n")[1] ?? "";
+      };
+      const start = (user: AgentUser, app: string, port: number, command: string) =>
+        ask(user, { op: "app.start", app, port, start: command });
+      /** Asked every half second until it says something else than `starting`. */
+      const started = async (user: AgentUser, app: string, port: number, command: string) => {
+        for (let i = 0; i < 120; i++) {
+          const reply = await start(user, app, port, command);
+          if (reply.data?.state !== "starting") return reply.data ?? reply.error;
+          await Bun.sleep(500);
+        }
+        throw new Error("it never started");
+      };
+      const says = (host: string, port: number, word: string, more = "") =>
+        `exec ${PYTHON} ${file} ${host} ${port} ${word} ${more}`;
+      const cgroupOf = (user: AgentUser, app: string) => `${categoryCgroup(user.uid, "app")}/${appScope(app)}`;
+      const pidsIn = (user: AgentUser, app: string) => {
+        try {
+          const procs = readFileSync(path.join("/sys/fs/cgroup", cgroupOf(user, app), "cgroup.procs"), "utf8");
+          return procs.trim().split("\n").filter(Boolean).map(Number);
+        } catch {
+          return [];
+        }
+      };
+      const board = "e0000000-0000-4000-8000-0000000000a1";
+      const mapped = "e0000000-0000-4000-8000-0000000000a2";
+      const stubborn = "e0000000-0000-4000-8000-0000000000a3";
+      const broken = "e0000000-0000-4000-8000-0000000000a4";
+      const theirs = "e0000000-0000-4000-8000-0000000000b1";
+      try {
+        writeConfig(
+          {
+            server: `http://127.0.0.1:${server.port}`,
+            machineId: "m1",
+            name: "box",
+            token,
+            workspace: path.join(HOME, "workspace"),
+            exec: true,
+            mode: "system",
+            agentUidRange: RANGE,
+          },
+          home,
+        );
+        const [runtime = "", script] = RUNNER;
+        const lines: string[] = [];
+        const installed = installSystemService({ print: (l) => lines.push(l), launch: { runtime, script, home } });
+        if (installed !== 0) throw new Error(lines.join("\n"));
+        await until(() => hellos > 0, 90_000);
+
+        // Two agents, one port number, each on a loopback address of its own.
+        const port = 45300;
+        expect(await started(A, board, port, says("127.0.0.1", port, "board"))).toEqual({ state: "ready" });
+        expect(await started(B, theirs, port, says("::1", port, "theirs"))).toEqual({ state: "ready" });
+        const [word, pid] = (await open(A, board, port)).split(" ");
+        expect(word).toBe("board");
+        expect(await open(B, theirs, port)).toStartWith("theirs ");
+        // Its scope, made by root, is what the program is in, as its own user.
+        expect(readFileSync(`/proc/${pid}/cgroup`, "utf8").trim()).toBe(`0::${cgroupOf(A, board)}`);
+        expect(readFileSync(`/proc/${pid}/status`, "utf8")).toMatch(new RegExp(`^Uid:\\s+${A.uid}\\s`, "m"));
+        // Neither agent's request reaches the other's app, and the port itself is as closed to them as before.
+        expect(await open(B, board, port)).toBe("not_found");
+        expect(await open(A, theirs, port)).toBe("not_found");
+        expect(probe(B, "connect", "127.0.0.1", String(port))).toBe("ECONNREFUSED");
+
+        // Bound to IPv4's loopback through an IPv6 socket.
+        expect(await started(A, mapped, 45301, says("::ffff:127.0.0.1", 45301, "mapped"))).toEqual({ state: "ready" });
+        expect(await open(A, mapped, 45301)).toStartWith("mapped ");
+
+        // Root is kept from the port here, and nothing changes: it never was the one that connects.
+        nft(`table inet agentes_test_root {
+  chain out { type filter hook output priority -10; oif "lo" tcp dport ${port} meta skuid 0 reject with tcp reset; }
+}
+`);
+        try {
+          expect(probe(null, "connect", "127.0.0.1", String(port))).toBe("ECONNREFUSED");
+          // The app closes first each time, which leaves source ports the guard refuses: none of these may fail for it.
+          for (let i = 0; i < 200; i++) expect(await open(A, board, port)).toBe(`board ${pid}`);
+        } finally {
+          must("nft", ["delete", "table", "inet", "agentes_test_root"]);
+        }
+
+        // The runner restarts, then is killed: the same program answers, though it writes a line for each request.
+        for (const args of [
+          ["restart", SERVICE_NAME],
+          ["kill", "--kill-whom=main", "--signal=KILL", SERVICE_NAME],
+        ]) {
+          const before = hellos;
+          must("systemctl", args);
+          await until(() => hellos > before, 90_000);
+          for (let i = 0; i < 3; i++) expect(await open(A, board, port)).toBe(`board ${pid}`);
+          expect(await start(A, board, port, says("127.0.0.1", port, "again"))).toMatchObject({
+            data: { state: "ready" },
+          });
+        }
+
+        // Everything it started ends with it, what ignores the signal too.
+        const command = says("127.0.0.1", 45302, "stubborn", "stubborn");
+        expect(await started(A, stubborn, 45302, command)).toEqual({ state: "ready" });
+        const all = pidsIn(A, stubborn);
+        expect(all.length).toBeGreaterThanOrEqual(3);
+        const since = Date.now();
+        expect((await ask(A, { op: "app.stop", app: stubborn })).data).toEqual({ stopped: true });
+        console.log(`an app with a child that ignores SIGTERM stopped in ${Date.now() - since}ms`);
+        expect(Date.now() - since).toBeLessThan(12_000);
+        await until(() => !all.some((p) => existsSync(`/proc/${p}`)), 1_000);
+        expect(await open(A, stubborn, 45302)).toBe("not_found");
+
+        // A start that fails says why.
+        expect(await started(A, broken, 45303, "echo no database here; exit 3")).toEqual({
+          state: "failed",
+          lines: ["no database here"],
+        });
+
+        // The app gone and its port taken by a program of the same agent that nobody showed.
+        await ask(A, { op: "app.stop", app: board });
+        await serve(A, "listen", "127.0.0.1", String(port));
+        expect(await open(A, board, port)).toBe("not_found");
+        expect(await started(A, board, port, says("127.0.0.1", port, "board"))).toEqual({ state: "port_taken" });
+        expect(await open(B, theirs, port)).toStartWith("theirs ");
+      } catch (err) {
+        console.log(runSync("journalctl", ["-u", SERVICE_NAME, "-n", "100", "--no-pager"]).output);
+        throw err;
+      } finally {
+        clearInterval(pings);
+        uninstallService({ print: () => {}, system: true });
+        void server.stop(true);
+        rmSync("/run/agentes-app", { recursive: true, force: true });
+        runSync("nft", ["delete", "table", "inet", RUNNER_NFT_TABLE]);
+        guard.reconcile();
+      }
+    },
+    420_000,
   );
 });
