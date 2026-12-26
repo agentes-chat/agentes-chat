@@ -6,13 +6,21 @@ import {
   type AppRoad,
   appOrigin,
   appsAreOn,
-  liveAppNamed,
   requestLocale,
   type ShownApp,
   type ShownApps,
 } from "@agenteschat/engine";
 import { appNameHeaders, cookiesIn, cookiesToApp, headersFromApp } from "../http/app-headers";
-import { APP_NAME, appPage, appPageOrigin, ENTER_PATH, enteredPage, openingPage, SEEN_PATH } from "../http/app-page";
+import {
+  APP_NAME,
+  appPage,
+  appPageOrigin,
+  ENTER_PATH,
+  enteredPage,
+  openingPage,
+  SEEN_PATH,
+  unsentPage,
+} from "../http/app-page";
 import { type AppPass, COOKIE_MS, openedBy, readPass, secretHash, signPass, TICKET_MS } from "../http/app-pass";
 import { contentOrigin, nameUnderContentHost } from "../http/content-host";
 import { isPageRequest } from "../http/error-page";
@@ -24,10 +32,18 @@ import { reportsTo, tooMany } from "../routes/drive-links";
  * each app's own. Nothing of the app's routes or sockets is reached there. Served where the computers' sockets are.
  */
 
-/** Requests of one app's visitors answered at once, and its WebSockets. Past the first, a request waits its turn. */
-const AT_ONCE = { person: 50, workspace: 200, process: 500 };
-const SOCKETS = { person: 20, workspace: 100, process: 1000 };
+/**
+ * Requests answered at once, and WebSockets open: of a person in one app (`visit`), of a person in all, of an app, of a
+ * workspace. None may use up the next one's: an app that never answers would stop the others. Past the first, a request
+ * waits its turn.
+ */
+const AT_ONCE = { visit: 50, person: 80, app: 150, workspace: 200, process: 500 };
+const SOCKETS = { visit: 20, person: 40, app: 80, workspace: 100, process: 1000 };
 const TURN_MS = 30_000;
+/** A form sent while the app can't answer waits this long for it, under what a proxy lets an answer stay quiet. */
+const FORM_MS = 90_000;
+/** The server's usual idle timeout, in seconds: back once an app's answer, which may stay quiet, ended. */
+export const IDLE_SECONDS = 120;
 /** What one person may ask of one app in a minute. */
 const REQUESTS = { limit: 3000, windowMs: 60_000 };
 /** Each WebSocket may bring 20,000 frames before the road cuts it: more openings would pass what 20 open ones may bring. */
@@ -38,41 +54,53 @@ const CHECK_MS = 5_000;
 const CHECKS_AT_ONCE = 8;
 /** An app this far behind on what its visitor sends on a WebSocket is let go, as Bun lets go of a visitor. */
 const BEHIND_BYTES = 16 * 1024 * 1024;
+/** What may wait in memory, both ways, for whoever reads their WebSockets slowly: past it the one that adds is cut. */
+const WAITING = { person: 32 * 1024 * 1024, app: 64 * 1024 * 1024, process: 256 * 1024 * 1024 };
+/** One that holds less than this is never cut for what the others hold. */
+const LITTLE_BYTES = 64 * 1024;
 /** Our own two calls hold a ticket and a secret. */
 const CALL_BYTES = 4096;
 
-type Limits = typeof AT_ONCE;
+/** Whose a request or a WebSocket is. */
+type Whose = { person: string; app: string; workspace: string };
+type Limits = Partial<Record<"visit" | keyof Whose | "process", number>>;
 
-/** Counts what is open for a person in an app, a workspace and this process; one too many waits, `waitMs` at most. */
-export function createTurns(limits: Limits, waitMs: number) {
+/** Counts by whose it is, under each of `limits`. */
+function createCounts(limits: Limits) {
   const counts = new Map<string, number>();
-  const waiting = new Set<{ keys: [string, number][]; go: () => void }>();
-  const fits = (keys: [string, number][]) => keys.every(([key, limit]) => (counts.get(key) ?? 0) < limit);
-  const add = (keys: [string, number][], n: number) => {
-    for (const [key] of keys) {
-      const count = (counts.get(key) ?? 0) + n;
-      if (count > 0) counts.set(key, count);
-      else counts.delete(key);
-    }
+  const keysOf = (whose: Whose) => {
+    const of: Record<string, string> = { ...whose, visit: `${whose.app}:${whose.person}` };
+    return Object.entries(limits).map(([scope, limit]) => [`${scope}:${of[scope] ?? ""}`, limit] as const);
   };
+  return {
+    fits: (whose: Whose) => keysOf(whose).every(([key, limit]) => (counts.get(key) ?? 0) < limit),
+    add(whose: Whose, n: number) {
+      for (const [key] of keysOf(whose)) {
+        const count = (counts.get(key) ?? 0) + n;
+        if (count > 0) counts.set(key, count);
+        else counts.delete(key);
+      }
+    },
+  };
+}
+
+/** Counts what is open; one too many waits, `waitMs` at most. */
+export function createTurns(limits: Limits, waitMs: number) {
+  const open = createCounts(limits);
+  const waiting = new Set<{ whose: Whose; go: () => void }>();
   /** A turn, as the function that gives it back; null when none came in time, or `signal` ended the wait. */
-  return async (person: string, workspace: string, signal?: AbortSignal): Promise<(() => void) | null> => {
-    const keys: [string, number][] = [
-      [`person:${person}`, limits.person],
-      [`workspace:${workspace}`, limits.workspace],
-      ["process", limits.process],
-    ];
+  return async (whose: Whose, signal?: AbortSignal): Promise<(() => void) | null> => {
     const take = () => {
-      add(keys, 1);
+      open.add(whose, 1);
       let given = false;
       return () => {
         if (given) return;
         given = true;
-        add(keys, -1);
-        for (const next of waiting) if (fits(next.keys)) next.go();
+        open.add(whose, -1);
+        for (const next of waiting) if (open.fits(next.whose)) next.go();
       };
     };
-    if (fits(keys)) return take();
+    if (open.fits(whose)) return take();
     if (waitMs === 0 || signal?.aborted) return null;
     return new Promise((resolve) => {
       const done = (turn: (() => void) | null) => {
@@ -81,12 +109,42 @@ export function createTurns(limits: Limits, waitMs: number) {
         signal?.removeEventListener("abort", left);
         resolve(turn);
       };
-      const waiter = { keys, go: () => done(take()) };
+      const waiter = { whose, go: () => done(take()) };
       const left = () => done(null);
       const timer = setTimeout(left, waitMs);
       signal?.addEventListener("abort", left);
       waiting.add(waiter);
     });
+  };
+}
+
+/**
+ * What waits for slow readers. `watch` gives one WebSocket's look, to call after each thing sent on it: whether it must
+ * be cut. Nothing tells when one drains, so all are measured again before any is found too much.
+ */
+export function createWaiting(limits: Limits, little = LITTLE_BYTES) {
+  const waiting = createCounts(limits);
+  const all = new Set<() => number>();
+  return (whose: Whose, bytes: () => number) => {
+    let held = 0;
+    const measure = () => {
+      const now = all.has(measure) ? bytes() : 0;
+      waiting.add(whose, now - held);
+      held = now;
+      return now;
+    };
+    all.add(measure);
+    return {
+      tooMuch() {
+        if (measure() <= little || waiting.fits(whose)) return false;
+        for (const again of all) again();
+        return !waiting.fits(whose);
+      },
+      over() {
+        all.delete(measure);
+        measure();
+      },
+    };
   };
 }
 
@@ -113,19 +171,20 @@ export function createAppNames(deps: {
   db: Database;
   config: Config;
   adapters: Pick<Adapters, "rateLimiter" | "email">;
-  road: Pick<AppRoad, "fetch" | "socket">;
+  road: Pick<AppRoad, "fetch" | "socket" | "reaches">;
   apps: Pick<ShownApps, "inFront">;
   log: Pick<Logger, "warn">;
   /** Tests. */
   lookMs?: number;
-  turnMs?: number;
+  formMs?: number;
 }) {
   const { db, config, road, log } = deps;
   const secret = config.AGENTES_SECRET;
   const lookMs = deps.lookMs ?? LOOK_MS;
   const visits = new Map<string, Visit>();
-  const requestTurn = createTurns(AT_ONCE, deps.turnMs ?? TURN_MS);
+  const requestTurn = createTurns(AT_ONCE, TURN_MS);
   const socketTurn = createTurns(SOCKETS, 0);
+  const watchWaiting = createWaiting(WAITING);
   // Counted here alone: one app's names are all served by one process, and a count in the database would be a write for
   // each picture of a page.
   const inMemory = createMemoryRateLimiter();
@@ -137,6 +196,25 @@ export function createAppNames(deps: {
     appNameHeaders(answer.headers, appPageOrigin());
     return answer;
   };
+  const localeOf = (req: Request) => requestLocale(req.headers.get("accept-language")) ?? "en";
+  const framed = (req: Request) => /^i?frame$/.test(req.headers.get("sec-fetch-dest") ?? "");
+  const whoseIs = (visit: Visit, app: ShownApp): Whose => ({
+    person: visit.pass.userId,
+    app: app.id,
+    workspace: app.orgId,
+  });
+  /**
+   * What a request gets in place of the app's answer. In the frame it is a page: one that asks again by itself, or
+   * after a form, whose body is gone, one that says why (`words`) and leads back to it.
+   */
+  function unanswered(
+    req: Request,
+    words: "shownApp.unavailable" | "common.ourSide" | "common.tooMany",
+    [status, text, retryAfter]: [status: number, text: string, retryAfter: string] = [503, "Not available now", "2"],
+  ) {
+    if (!framed(req)) return ours(plain(status, text, { "retry-after": retryAfter }));
+    return ours(req.method === "GET" ? openingPage(localeOf(req), status) : unsentPage(localeOf(req), status, words));
+  }
 
   /** Reads again whether a visit's person may still open its app. Throws when that can't be told now. */
   function look(visit: Visit) {
@@ -213,7 +291,7 @@ export function createAppNames(deps: {
     if (!fits || !(await deps.adapters.rateLimiter.consume(`app-ticket:${ticket.id}`, spent)).allowed)
       return ours(plain(403, "Refused"));
     const cookie = signPass(secret, { ...ticket, kind: "cookie", until: Date.now() + COOKIE_MS });
-    const answer = ours(enteredPage());
+    const answer = ours(enteredPage(localeOf(req)));
     answer.headers.append(
       "set-cookie",
       `${APP_COOKIE}=${cookie}; Path=/; Secure; HttpOnly; SameSite=None; Max-Age=${COOKIE_MS / 1000}`,
@@ -223,10 +301,11 @@ export function createAppNames(deps: {
 
   /** `POST /.agentes/seen`, from our page: how the app stands for whoever has it in front of them. */
   async function seen(req: Request, visit: Visit | null) {
-    const answer = (state: string, title?: string) =>
+    const answer = (state: string, title?: string, status = 200) =>
       Response.json(
         { state, title },
         {
+          status,
           headers: {
             "cache-control": "no-store",
             "access-control-allow-origin": appPageOrigin(),
@@ -236,21 +315,25 @@ export function createAppNames(deps: {
         },
       );
     if (!visit || visit.pass.hash !== secretHash(await req.text())) return answer("out");
-    const app = await appOf(visit);
-    if (app === "signed_out") return answer("out");
-    if (app === "ended") return answer("ended");
-    return answer(await deps.apps.inFront(app.id, visit.pass.userId), app.title);
+    const { appId, userId } = visit.pass;
+    // Apart from the app's own requests: one that asks for a lot would shut out the call that keeps it open.
+    if (!(await inMemory.consume(`seen:${appId}:${userId}`, REQUESTS)).allowed) return answer("later", undefined, 429);
+    try {
+      const app = await appOf(visit);
+      if (app === "signed_out") return answer("out");
+      if (app === "ended") return answer("ended");
+      return answer(await deps.apps.inFront(app.id, userId), app.title);
+    } catch (error) {
+      // Told readably: from no answer at all our page takes it that the frame got none either, and loads it again.
+      log.warn("how an agent's app stands couldn't be told", { appId, error: String(error) });
+      return answer("later", undefined, 503);
+    }
   }
 
   /** One request to the app. What is open of it counts as the visit's until its last byte. */
-  async function pass(req: Request, visit: Visit, app: ShownApp, path: string) {
-    const framed = /^i?frame$/.test(req.headers.get("sec-fetch-dest") ?? "");
-    const unreachable = () =>
-      ours(
-        framed && req.method === "GET"
-          ? openingPage(requestLocale(req.headers.get("accept-language")) ?? "en")
-          : plain(503, "Not available now", { "retry-after": "2" }),
-      );
+  async function pass(req: Request, server: Bun.Server<AppSocketData>, visit: Visit, app: ShownApp, path: string) {
+    // An app may stay quiet for as long as it likes, as a feed does. The connection outlives this answer.
+    server.timeout(req, 0);
     const ending = new AbortController();
     const signal = AbortSignal.any([req.signal, ending.signal]);
     let body: ReadableStreamDefaultController<Uint8Array> | null = null;
@@ -258,6 +341,7 @@ export function createAppNames(deps: {
     const over = () => {
       letGo?.();
       turn?.();
+      server.timeout(req, IDLE_SECONDS);
     };
     const cut = () => {
       ending.abort();
@@ -266,16 +350,23 @@ export function createAppNames(deps: {
       body?.error();
     };
     const letGo = hold(visit, cut);
-    if (letGo) turn = await requestTurn(`${app.id}:${visit.pass.userId}`, app.orgId, signal);
+    if (letGo) turn = await requestTurn(whoseIs(visit, app), signal);
     if (!turn || signal.aborted) {
       over();
-      return unreachable();
+      return unanswered(req, "shownApp.unavailable");
     }
     const headers = new Headers(req.headers);
     headers.set("cookie", cookiesToApp(headers.get("cookie")));
     try {
+      // A form's body can be passed on once, so it waits here, unread, for the computer our page asked for.
+      const by = Date.now() + (deps.formMs ?? FORM_MS);
+      while (framed(req) && req.method !== "GET" && !(await road.reaches(app))) {
+        if (Date.now() > by) throw new Error("The app didn't answer");
+        await Bun.sleep(1000);
+        signal.throwIfAborted();
+      }
       const answer = await road.fetch(app, path, { method: req.method, headers, body: req.body, signal });
-      const asked = { cookie: req.headers.get("cookie"), framed };
+      const asked = { cookie: req.headers.get("cookie"), framed: framed(req) };
       const init = { status: answer.status, headers: headersFromApp(answer.headers, asked, appPageOrigin()) };
       const reader = answer.body?.getReader();
       if (!reader) {
@@ -310,7 +401,7 @@ export function createAppNames(deps: {
     } catch {
       ending.abort();
       over();
-      return unreachable();
+      return unanswered(req, "shownApp.unavailable");
     }
   }
 
@@ -322,9 +413,10 @@ export function createAppNames(deps: {
     app: ShownApp,
     path: string,
   ): Promise<Response | undefined> {
-    const person = `${app.id}:${visit.pass.userId}`;
-    if (!(await inMemory.consume(`socket:${person}`, SOCKET_OPENS)).allowed) return plain(429, "Too many");
-    const turn = await socketTurn(person, app.orgId);
+    const whose = whoseIs(visit, app);
+    if (!(await inMemory.consume(`socket:${whose.app}:${whose.person}`, SOCKET_OPENS)).allowed)
+      return plain(429, "Too many");
+    const turn = await socketTurn(whose);
     if (!turn) return plain(503, "Too many open connections");
     const headers = new Headers(req.headers);
     headers.set("cookie", cookiesToApp(headers.get("cookie")));
@@ -332,10 +424,12 @@ export function createAppNames(deps: {
     let theirs: WebSocket | null = null;
     let visitor: Bun.ServerWebSocket<AppSocketData> | null = null;
     let ended = false;
+    const waiting = watchWaiting(whose, () => (visitor?.getBufferedAmount() ?? 0) + (theirs?.bufferedAmount ?? 0));
     const over = () => {
       ended = true;
       letGo?.();
       turn();
+      waiting.over();
     };
     const cut = () => {
       over();
@@ -351,7 +445,7 @@ export function createAppNames(deps: {
       socket.onmessage = ({ data }: MessageEvent<string | Buffer>) => {
         // The visitor's socket opens in the turn the app's does, before its first message. 0: dropped, past what may
         // wait for a visitor who reads slowly. One lost message would leave the app's page wrong.
-        if (!visitor || visitor.send(data) === 0) cut();
+        if (!visitor || visitor.send(data) === 0 || waiting.tooMuch()) cut();
       };
       await new Promise<void>((resolve, reject) => {
         socket.onopen = () => resolve();
@@ -378,9 +472,10 @@ export function createAppNames(deps: {
           if (socket.readyState !== WebSocket.OPEN) return;
           if (socket.bufferedAmount + raw.length > BEHIND_BYTES) return cut();
           socket.send(raw);
+          if (waiting.tooMuch()) cut();
         },
+        // Over once the app's side is: one that never says goodbye still holds what it held.
         close(code, reason) {
-          over();
           if (code === 1000 || (code >= 3000 && code <= 4999)) socket.close(code, reason);
           else socket.close();
         },
@@ -396,29 +491,22 @@ export function createAppNames(deps: {
   }
 
   /**
-   * One app's name. In this order: a name that is no app's is a plain 404, an app opened as a page of its own goes to
-   * the page that holds it, and only the app's own page is answered, which is the lock between apps: another app of the
-   * same person could otherwise call this one with their cookie. Then no service worker, and only who may open it now.
+   * One app's name, or one no app has: whoever isn't let in can't tell. In this order: an app opened as a page of its own
+   * goes to the page that holds it, and only the app's own page is answered, which is the lock between apps: another app
+   * of the same person could otherwise call this one with their cookie. Then no service worker, and only who may open it
+   * now. Up to there nothing is read or counted for whoever has no pass of ours, so no page can use up anyone's visits.
    */
   async function atApp(req: Request, server: Bun.Server<AppSocketData>, name: string): Promise<Response | undefined> {
     const { pathname, search } = new URL(req.url);
     const { headers, method } = req;
     const page = appPageOrigin();
-    const visit = visitOf(headers, name);
-    if (!visit) {
-      const many = await tooMany(deps, headers, "app-visit");
-      if (many) return many;
-      if (!(await liveAppNamed(db, name))) return plain(404);
-    }
     const socket = headers.get("upgrade")?.toLowerCase() === "websocket";
     const self = appOrigin({ name });
     if (pathname.startsWith("/.agentes/")) {
       if (pathname !== ENTER_PATH && pathname !== SEEN_PATH) return plain(404);
       if (method !== "POST" || headers.get("origin") !== page) return plain(403, "Refused");
       if (!(Number(headers.get("content-length") ?? Number.NaN) <= CALL_BYTES)) return plain(413, "Too large");
-      if (pathname === ENTER_PATH) return enter(req, name);
-      if (visit && !(await allowed(visit))) return plain(429, "Too many");
-      return seen(req, visit);
+      return pathname === ENTER_PATH ? enter(req, name) : seen(req, visitOf(headers, name));
     }
     const site = headers.get("sec-fetch-site");
     // Safari says nothing of where a `download` link's request comes from, and a browser's `Referer` can't be another
@@ -430,25 +518,27 @@ export function createAppNames(deps: {
       return ours(plain(403, "Refused"));
     if (headers.get("service-worker") === "script" || headers.get("sec-fetch-dest") === "serviceworker")
       return ours(plain(404));
+    const visit = visitOf(headers, name);
     const app = visit ? await appOf(visit) : "signed_out";
     if (!visit || app === "signed_out") return ours(plain(401, "Open this app from its link"));
     if (app === "ended") return ours(plain(404));
-    if (!(await allowed(visit))) return ours(plain(429, "Too many", { "retry-after": "60" }));
-    // An app may stay quiet for as long as it likes, as a feed does.
-    server.timeout(req, 0);
-    return socket ? join(req, server, visit, app, pathname + search) : pass(req, visit, app, pathname + search);
+    if (!(await inMemory.consume(`request:${app.id}:${visit.pass.userId}`, REQUESTS)).allowed)
+      return unanswered(req, "common.tooMany", [429, "Too many", "60"]);
+    const path = pathname + search;
+    return socket ? join(req, server, visit, app, path) : pass(req, server, visit, app, path);
   }
-  const allowed = async ({ pass: { appId, userId } }: Visit) =>
-    (await inMemory.consume(`request:${appId}:${userId}`, REQUESTS)).allowed;
 
   async function atPage(req: Request) {
     const name = new URL(req.url).pathname.slice(1);
-    if (req.method !== "GET" || !APP_NAME.test(name)) return plain(404);
+    // Counted only as a person's own opening: another site's images and fetches, or its rules for what the browser reads
+    // ahead, would use up the visits of everyone behind that address.
+    if (!isPageRequest(req.headers, req.method) || req.headers.has("sec-purpose") || !APP_NAME.test(name))
+      return plain(404);
     const many = await tooMany(deps, req.headers, "app-visit");
     if (many) return many;
     return appPage({
       name,
-      locale: requestLocale(req.headers.get("accept-language")) ?? "en",
+      locale: localeOf(req),
       publicUrl: config.PUBLIC_URL.replace(/\/+$/, ""),
       report: reportsTo(deps) ? `${contentOrigin(config)}/report` : null,
     });
@@ -468,7 +558,7 @@ export function createAppNames(deps: {
         // Never the path or the query, which may hold what a person typed.
         const appId = visitOf(req.headers, name)?.pass.appId;
         log.warn("a request for an agent's app failed", { appId, error: String(error) });
-        return plain(503, "Not available now", { "retry-after": "2" });
+        return unanswered(req, "common.ourSide");
       }
     },
     stop() {

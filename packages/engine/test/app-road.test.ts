@@ -275,6 +275,39 @@ async function byHand(answer: (accept: string) => string, frames: Buffer): Promi
 }
 const PLAIN = (accept: string) => `HTTP/1.1 101 Switching Protocols\r\n${accept}\r\n\r\n`;
 
+test("messages an app never finishes hold so much for one app, and so much for all; whole ones and closed ones don't count", async () => {
+  road.stop();
+  road = createAppRoad({
+    db: f.db,
+    hub: { call: dial as never },
+    halfSent: { app: 2_500_000, all: 4_500_000 },
+  });
+  const announced = Buffer.from([0x82, 127, 0, 0, 0, 0, 0, 0, 0, 0]);
+  announced.writeUInt32BE(1_000_001, 6);
+  const whole = Buffer.concat([announced, Buffer.alloc(1_000_001)]);
+  const half = Buffer.concat([whole, whole, whole, announced, Buffer.alloc(1_000_000)]);
+  const [a, b, c] = [await byHand(PLAIN, half), await byHand(PLAIN, half), await byHand(PLAIN, half)];
+  /** Its three whole messages came; then, whether it still is open. */
+  const open = async (app: ShownApp) => {
+    const ws = await road.socket(app, "/", new Headers());
+    let heard = 0;
+    ws.onmessage = () => void heard++;
+    await until(() => heard === 3 || ws.readyState === WebSocket.CLOSED, "its messages or its end");
+    await Bun.sleep(100);
+    return ws;
+  };
+  const done = await byHand(PLAIN, Buffer.concat([whole, whole, whole]));
+  for (let i = 0; i < 6; i++) expect((await open(done)).readyState).toBe(WebSocket.OPEN);
+  const first = await open(a);
+  expect([first.readyState, (await open(a)).readyState]).toEqual([WebSocket.OPEN, WebSocket.OPEN]);
+  expect((await open(a)).readyState).toBe(WebSocket.CLOSED);
+  expect([(await open(b)).readyState, (await open(b)).readyState]).toEqual([WebSocket.OPEN, WebSocket.OPEN]);
+  expect((await open(c)).readyState).toBe(WebSocket.CLOSED);
+  first.terminate();
+  await Bun.sleep(100);
+  expect((await open(c)).readyState).toBe(WebSocket.OPEN);
+});
+
 test("no other spelling of a WebSocket's answer gets a message past the limit", async () => {
   const small = Buffer.concat([Buffer.from([0x82, 4]), Buffer.alloc(4)]);
   expect(await first(await byHand(PLAIN, small))).toBe(4);

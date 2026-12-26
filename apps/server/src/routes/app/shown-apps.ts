@@ -5,7 +5,10 @@ import { APP_NAME, appPageOrigin } from "../../http/app-page";
 import { mayOpen, SECRET_HASH, signPass, TICKET_MS } from "../../http/app-pass";
 import { type AppDeps, createAppRouter, errors, security, signInFirst } from "./context";
 
-/** Openings of one app by one person: each may wake its computer once. */
+/**
+ * Openings of one app by one person. Those that don't come from our page count apart: a window another app opened can
+ * come here again and again, and would use up this one's.
+ */
 const OPENINGS = { limit: 60, windowMs: 3600_000 };
 
 /**
@@ -50,12 +53,9 @@ export function shownAppRoutes(deps: AppDeps) {
       const shown = await liveAppNamed(deps.db, name);
       const userId = c.get("user").id;
       if (!session || !shown || !(await mayOpen(deps.db, userId, shown))) return back("no");
-      const opening = await deps.adapters.rateLimiter.consume(`app-open:${shown.id}:${userId}`, OPENINGS);
+      const from = c.req.header("referer") === `${appPageOrigin()}/` ? "page" : "elsewhere";
+      const opening = await deps.adapters.rateLimiter.consume(`app-open:${from}:${shown.id}:${userId}`, OPENINGS);
       if (!opening.allowed) return back("busy");
-      // Only a trip from our own page counts as a person's: a window an app opened can come here again and again, and
-      // would keep the computer awake.
-      if (c.req.header("referer") === `${appPageOrigin()}/`)
-        void deps.extras?.sandbox?.machines?.hub.wake?.(shown.machineId, "view").catch(() => {});
       return back(
         signPass(deps.config.AGENTES_SECRET, {
           kind: "ticket",

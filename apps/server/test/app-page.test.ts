@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { setShownApps } from "@agenteschat/engine";
-import { appPage, openingPage } from "../src/http/app-page";
+import { appPage, openingPage, unsentPage } from "../src/http/app-page";
 
 const NAME = "a".repeat(26);
+const TICKET = `a-b_c.${"d".repeat(43)}`;
 beforeAll(() => setShownApps({ host: "files.example.net", orgs: ["all"] }));
 afterAll(() => setShownApps(null));
 
@@ -17,6 +18,7 @@ async function run(hash: string, kept: Record<string, string> = {}) {
     went: [] as string[],
     stripped: false,
     entered: null as null | { ticket: string; secret: string },
+    gaveUpAfter: 0,
     focused: true,
     visible: true,
     moved: [] as string[],
@@ -25,6 +27,7 @@ async function run(hash: string, kept: Record<string, string> = {}) {
     id,
     hidden: id === "act",
     inert: true,
+    contentDocument: null as unknown,
     textContent: "Opening…",
     onclick: () => {},
     on: {} as Record<string, () => void>,
@@ -68,6 +71,8 @@ async function run(hash: string, kept: Record<string, string> = {}) {
     w.asked++;
     const next = w.answers.length > 1 ? w.answers.shift() : w.answers[0];
     if (next === null) throw new Error("no network");
+    if (next === "silence") throw new DOMException("no answer in time", "TimeoutError");
+    if (next === 503) return Response.json({ state: "later" }, { status: 503 });
     return Response.json(next);
   };
   const globals = {
@@ -80,6 +85,11 @@ async function run(hash: string, kept: Record<string, string> = {}) {
     setInterval: (run: () => void) => (tick = run),
     addEventListener() {},
     Date: { now: () => w.now },
+    AbortSignal: {
+      timeout(ms: number) {
+        w.gaveUpAfter = ms;
+      },
+    },
   };
   new Function(...Object.keys(globals), script)(...Object.values(globals));
   await Bun.sleep(5);
@@ -104,19 +114,76 @@ test("with no ticket it goes to the door, with one into the frame, and the ticke
   expect(first.w.went[0]).toMatch(
     new RegExp(`^https://chat\\.example\\.com/api/app/shown-apps/${NAME}/open\\?h=[A-Za-z0-9_-]{43}$`),
   );
-  const back = await run("#a.ticket");
-  expect(back.w).toMatchObject({ stripped: true, entered: { ticket: "a.ticket", secret: "her-browser" }, went: [] });
+  const back = await run(`#${TICKET}`);
+  expect(back.w).toMatchObject({ stripped: true, entered: { ticket: TICKET, secret: "her-browser" }, went: [] });
   expect(back.shows()).toEqual(["Opening…", null]);
+});
+
+test("a link to a part of a page opens the app as the link alone does", async () => {
+  for (const part of ["#section", "#v1.2", "#a/b?c=d", `#${TICKET}x`]) {
+    const p = await run(part);
+    expect([p.w.went.length, p.w.stripped, p.w.entered]).toEqual([1, true, null]);
+  }
+});
+
+test("it asks nothing before the frame was let in, however long that takes, but not for ever", async () => {
+  const p = await run(`#${TICKET}`);
+  p.w.answers = [{ state: "out" }];
+  await p.seconds(19);
+  // The empty frame's own load, told late.
+  if (p.app) p.app.contentDocument = {};
+  await p.loaded();
+  expect([p.w.asked, p.shows()]).toEqual([0, ["Opening…", null]]);
+  if (p.app) p.app.contentDocument = null;
+  p.w.answers = [{ state: "ready" }];
+  await p.loaded();
+  expect([p.w.asked, p.shows(), p.w.went]).toEqual([1, null, []]);
+
+  const none = await run(`#${TICKET}`);
+  none.w.answers = [{ state: "out" }];
+  await none.seconds(21);
+  expect(none.w.went).toHaveLength(1);
+  // On its way there, it asks nothing more.
+  await none.seconds(30);
+  expect([none.w.asked, none.w.went.length]).toEqual([1, 1]);
+});
+
+test("what the frame loaded while no server answered is loaded again, through the door", async () => {
+  const p = await run(`#${TICKET}`);
+  p.w.answers = [{ state: "ready" }];
+  await p.loaded();
+  // A link pressed in the app during a restart: an empty answer, which only the browser sees.
+  p.w.answers = [null];
+  await p.loaded();
+  await p.seconds(4);
+  expect([p.shows(), p.w.went]).toEqual([["Opening…", null], []]);
+  p.w.answers = [{ state: "ready" }];
+  await p.seconds(2);
+  expect([p.shows(), p.w.went.length]).toEqual([["Opening…", null], 1]);
+
+  // It stays where the server answered but couldn't tell, or was only slow: what the frame holds came whole.
+  for (const missed of [503, "silence"]) {
+    const q = await run(`#${TICKET}`);
+    q.w.answers = [missed];
+    await q.loaded();
+    q.w.answers = [{ state: "ready" }];
+    await q.seconds(2);
+    expect([q.shows(), q.w.went, q.w.gaveUpAfter]).toEqual([null, [], 10_000]);
+  }
 });
 
 test("what the door says without a ticket", async () => {
   expect((await run("#no")).shows()?.[0]).toStartWith("You can't open this app.");
   expect((await run("#old")).shows()?.[0]).toStartWith("This browser can't show this app.");
-  expect((await run("#busy")).shows()).toEqual([expect.stringContaining("isn't available"), "Try again"]);
+  const busy = await run("#busy");
+  expect(busy.shows()).toEqual(["Too many tries. Try again later.", "Try again"]);
+  busy.act?.onclick();
+  await Bun.sleep(5);
+  expect(busy.w.went).toHaveLength(1);
 });
 
 test("it asks every 2 seconds while it opens and every 60 after, only with the person there", async () => {
-  const p = await run("#a.ticket");
+  const p = await run(`#${TICKET}`);
   p.w.answers = [{ state: "opening", title: "Sales board" }];
   await p.loaded();
   expect(p.w.asked).toBe(1);
@@ -149,7 +216,7 @@ test("it asks every 2 seconds while it opens and every 60 after, only with the p
 });
 
 test("one lost answer changes nothing on screen, and a second says Opening", async () => {
-  const p = await run("#a.ticket");
+  const p = await run(`#${TICKET}`);
   p.w.answers = [{ state: "ready" }];
   await p.loaded();
   p.w.answers = [null];
@@ -168,7 +235,7 @@ test("one lost answer changes nothing on screen, and a second says Opening", asy
 });
 
 test("a program that didn't start is tried again by a press alone", async () => {
-  const p = await run("#a.ticket");
+  const p = await run(`#${TICKET}`);
   p.w.answers = [{ state: "failed" }];
   await p.loaded();
   expect(p.shows()).toEqual([expect.stringContaining("didn't start"), "Try again"]);
@@ -183,7 +250,7 @@ test("a program that didn't start is tried again by a press alone", async () => 
 });
 
 test("a computer that isn't available is asked for again by itself", async () => {
-  const p = await run("#a.ticket");
+  const p = await run(`#${TICKET}`);
   p.w.answers = [{ state: "unavailable" }, { state: "ready" }];
   await p.loaded();
   expect(p.shows()).toEqual([expect.stringContaining("isn't available"), "Try again"]);
@@ -192,17 +259,17 @@ test("a computer that isn't available is asked for again by itself", async () =>
 });
 
 test("not let in: once more through the door, then the browser is too old; after hours, the app is closed", async () => {
-  const p = await run("#a.ticket");
+  const p = await run(`#${TICKET}`);
   p.w.answers = [{ state: "out" }];
   await p.loaded();
   expect(p.w.went).toHaveLength(1);
-  const again = await run("#a.ticket", p.session);
+  const again = await run(`#${TICKET}`, p.session);
   again.w.answers = [{ state: "out" }];
   await again.loaded();
   expect(again.w.went).toHaveLength(0);
   expect(again.shows()?.[0]).toStartWith("This browser can't show this app.");
 
-  const open = await run("#a.ticket", p.session);
+  const open = await run(`#${TICKET}`, p.session);
   open.w.answers = [{ state: "ready" }, { state: "out" }];
   await open.loaded();
   expect(open.session.again).toBeUndefined();
@@ -213,7 +280,38 @@ test("not let in: once more through the door, then the browser is too old; after
   expect(open.w.went).toHaveLength(1);
 });
 
-test("the page in the frame asks again only while it is seen", async () => {
-  const html = await openingPage("en").text();
-  expect(html).toContain('document.visibilityState === "visible" && location.replace(location.href), 2000');
+test("in the frame, our page asks again once, when it is seen, and a lost form is one press back", async () => {
+  /** Runs the page's script: its timer's tick, its button, and how often it loaded itself again. */
+  const play = async (page: Response) => {
+    const script = /<script nonce="[^"]+">([\s\S]*)<\/script>/.exec(await page.text())?.[1] as string;
+    const p = { visibilityState: "hidden", loads: 0, backs: 0, tick: () => {}, button: { onclick: () => {} } };
+    const globals = {
+      document: {
+        get visibilityState() {
+          return p.visibilityState;
+        },
+        querySelector: () => p.button,
+      },
+      location: { reload: () => p.loads++ },
+      history: { back: () => p.backs++ },
+      setInterval: (run: () => void) => {
+        p.tick = run;
+      },
+      clearInterval: () => {
+        p.tick = () => {};
+      },
+    };
+    new Function(...Object.keys(globals), script)(...Object.values(globals));
+    return p;
+  };
+  const opening = await play(openingPage("en", 503));
+  opening.tick();
+  expect(opening.loads).toBe(0);
+  opening.visibilityState = "visible";
+  for (let i = 0; i < 5; i++) opening.tick();
+  expect(opening.loads).toBe(1);
+
+  const unsent = await play(unsentPage("en", 503, "shownApp.unavailable"));
+  unsent.button.onclick();
+  expect([unsent.loads, unsent.backs]).toEqual([0, 1]);
 });

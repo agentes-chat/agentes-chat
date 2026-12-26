@@ -151,6 +151,8 @@ export async function createTestServer(
     analyticsFetch?: typeof fetch;
     /** How often visitors of agents' apps are looked at again (`createAppNames`). */
     appLookMs?: number;
+    /** How long a form waits for an agent's app that doesn't answer. */
+    appFormMs?: number;
     /** The voice service for calls (ADR 0298), as `createFakeVoiceService`; absent = no calls. */
     voice?: VoiceService;
   } = {},
@@ -308,6 +310,7 @@ export async function createTestServer(
     apps: engine.shownApps,
     log,
     lookMs: options.appLookMs,
+    formMs: options.appFormMs,
   });
   const realtime = createRealtime({
     db,

@@ -19,6 +19,8 @@ const LOOK_MS = 30_000;
 
 /** The most one WebSocket message of an app may hold: `WebSocket` keeps one whole in memory until its last byte came. */
 const MESSAGE_MAX = 16 * 1024 * 1024;
+/** What messages still on their way may hold there together: those of one app, and of all. */
+const HALF_SENT = { app: 64 * 1024 * 1024, all: 256 * 1024 * 1024 };
 /**
  * The most frames one WebSocket of an app may send in `FRAMES_MS`. Each is an event on the thread that serves every
  * computer's socket, and an empty one costs the app two bytes.
@@ -66,17 +68,24 @@ export function locationFromApp(location: string, port: number, origin: string):
 }
 
 /**
- * Follows what an app sends on a WebSocket's connection: false once one message passes `max`, or more than `frames`
- * frames came in `FRAMES_MS`. Also false for any answer but a plain `101`: `WebSocket` accepts other spellings of one
- * (another version, an answer before it, lines that end otherwise), whose frames would then not be found here.
+ * Follows what an app sends on a WebSocket's connection: false once one message passes `max`, more than `frames` frames
+ * came in `FRAMES_MS`, or `holds`, told how much came of a message that isn't whole yet, says no. Also false for any
+ * answer but a plain `101`: `WebSocket` accepts other spellings of one (another version, an answer before it, lines that
+ * end otherwise), whose frames would then not be found here.
  */
-export function messagesFit(max = MESSAGE_MAX, frames = FRAMES_MAX): (bytes: Uint8Array) => boolean {
+export function messagesFit(
+  max = MESSAGE_MAX,
+  frames = FRAMES_MAX,
+  holds: (bytes: number) => boolean = () => true,
+): (bytes: Uint8Array) => boolean {
   let answered = false;
   /** What came of the answer's head, or of a frame's, and doesn't say enough yet. */
   let head = Buffer.alloc(0);
   /** Bytes of the frame under way still to come, and of its message so far. */
   let left = 0;
   let message = 0;
+  /** The frame under way is a message's last. */
+  let last = false;
   let seen = 0;
   let since = Date.now();
   return (bytes) => {
@@ -101,6 +110,7 @@ export function messagesFit(max = MESSAGE_MAX, frames = FRAMES_MAX): (bytes: Uin
         const n = Math.min(left, bytes.length - at);
         left -= n;
         at += n;
+        if (left === 0 && last) message = 0;
         continue;
       }
       head = Buffer.concat([head, bytes.subarray(at, ++at)]);
@@ -114,8 +124,10 @@ export function messagesFit(max = MESSAGE_MAX, frames = FRAMES_MAX): (bytes: Uin
       // A ping or a close may come between two parts of a message, and holds 125 bytes at most.
       if (opcode < 8) message = opcode === 0 ? message + left : left;
       if (left > max || message > max || ++seen > frames) return false;
+      last = opcode < 8 && first > 127;
+      if (left === 0 && last) message = 0;
     }
-    return true;
+    return holds(Math.max(0, message - left));
   };
 }
 
@@ -128,6 +140,8 @@ interface Door {
   server: Server;
   listening: Promise<void>;
   legs: Set<Leg>;
+  /** What its half-sent messages hold (`HALF_SENT`). */
+  half: number;
   usedAt: number;
 }
 
@@ -140,12 +154,20 @@ interface Door {
  * Who may ask is the caller's to check, on every request. Here an app is only looked up as live: at each connection, and
  * every `LOOK_MS` while it is open.
  */
-export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "call">; lookMs?: number }) {
+export function createAppRoad(deps: {
+  db: Database;
+  hub: Pick<MachineCaller, "call">;
+  /** Tests. */
+  lookMs?: number;
+  halfSent?: typeof HALF_SENT;
+}) {
+  const most = deps.halfSent ?? HALF_SENT;
   const doors = new Map<string, Door>();
   /** Connections whose computer is asked for its data socket, by the stream's id. */
   const pending = new Map<string, { machineId: string; leg: Leg }>();
   let dir: string | null = null;
   let made = 0;
+  let half = 0;
   let look: ReturnType<typeof setInterval> | null = null;
 
   /** Its `..` resolved: in `ws+unix://<socket>:<path>` they would climb out of the path, to another socket's file. */
@@ -176,7 +198,14 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
 
   function accept(door: Door, client: Socket) {
     client.pause();
-    const fits = door.frames ? messagesFit() : () => true;
+    let mine = 0;
+    const holds = (bytes: number) => {
+      door.half += bytes - mine;
+      half += bytes - mine;
+      mine = bytes;
+      return bytes === 0 || (door.half <= most.app && half <= most.all);
+    };
+    const fits = door.frames ? messagesFit(MESSAGE_MAX, FRAMES_MAX, holds) : () => true;
     const socket: StreamSocket = {
       send(data) {
         if (typeof data !== "string") return void (fits(data) ? client.write(data) : client.destroy());
@@ -197,6 +226,7 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
     client.on("close", () => {
       door.legs.delete(leg);
       door.usedAt = Date.now();
+      holds(0);
       side.closed();
     });
     void dial(door, leg).catch(() => end(leg, STREAM_CLOSE.internal));
@@ -240,7 +270,7 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
       (server as unknown as EventEmitter).once("error", reject);
       server.listen(path, resolve);
     });
-    const door: Door = { key, app, frames, path, server, listening, legs: new Set(), usedAt: Date.now() };
+    const door: Door = { key, app, frames, path, server, listening, legs: new Set(), half: 0, usedAt: Date.now() };
     (server as unknown as EventEmitter).on("connection", (client: Socket) => accept(door, client));
     // An open app never keeps the process up on its own.
     server.unref();

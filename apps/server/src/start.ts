@@ -158,7 +158,7 @@ import { watchProcessHealth } from "./process-health";
 import { apnsKeyGaps, directPushSenders, phonePushMode, relayServeSender } from "./push-senders";
 import { createLiveSockets } from "./realtime/live";
 import { createMachineSockets } from "./realtime/machines";
-import { createAppNames } from "./realtime/shown-apps";
+import { createAppNames, IDLE_SECONDS } from "./realtime/shown-apps";
 import { createStreamSockets } from "./realtime/streams";
 import { createRealtime, type SocketData } from "./realtime/ws";
 import { takeRouteTimes } from "./route-times";
@@ -962,7 +962,7 @@ async function boot(
         port: config.PORT,
         // Bun's default (10 s) cuts a request still waiting on its answer: opening a site in an agent's
         // browser waits for the page, and a closed browser starts first (up to 90 s on the computer).
-        idleTimeout: 120,
+        idleTimeout: IDLE_SECONDS,
         // The largest file plus framing. Each route still applies its own narrower limit.
         maxRequestBodySize: DRIVE_FILE_BYTES + 1024 * 1024,
         fetch: (req, srv) => {

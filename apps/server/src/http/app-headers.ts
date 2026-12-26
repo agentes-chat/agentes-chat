@@ -61,7 +61,7 @@ export function cookiesFromApp(lines: readonly string[], sent: string | null): s
  * web server or the cache in front, and what holds for the connection to the app alone.
  */
 const NOT_SAID =
-  /^(x-frame-options|clear-site-data|access-control-.*|strict-transport-security|service-worker-allowed|alt-svc|x-accel-.*|x-sendfile|x-lighttpd-.*|surrogate-.*|(.*-)?cdn-cache-control|cache-tags?|cf-.*|set-cookie2?|connection|keep-alive|proxy-.*|transfer-encoding|trailer|upgrade)$/;
+  /^(x-frame-options|clear-site-data|access-control-.*|strict-transport-security|service-worker-allowed|alt-svc|nel|report-to|x-accel-.*|x-sendfile|x-lighttpd-.*|surrogate-.*|(.*-)?cdn-cache-control|cache-tags?|cf-.*|set-cookie2?|connection|keep-alive|proxy-.*|transfer-encoding|trailer|upgrade)$/;
 
 /** An app's own policy, except who may frame it. A comma parts two policies, a semicolon two rules of one. */
 const ownPolicy = (policy: string) =>

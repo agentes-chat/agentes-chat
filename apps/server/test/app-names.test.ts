@@ -6,7 +6,7 @@ import { STRINGS, serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { cookiesFromApp, cookiesToApp, headersFromApp } from "../src/http/app-headers";
 import { readPass, secretHash, signPass } from "../src/http/app-pass";
-import { createTurns } from "../src/realtime/shown-apps";
+import { createTurns, createWaiting, IDLE_SECONDS } from "../src/realtime/shown-apps";
 import type { SocketData } from "../src/realtime/ws";
 import { appWorld, CONTENT_HOST } from "./app-world";
 import { type Browser, createTestServer, joinByInvitation, listen, type TestServer } from "./harness";
@@ -69,6 +69,8 @@ describe("an app's answer", () => {
       "strict-transport-security",
       "service-worker-allowed",
       "alt-svc",
+      "nel",
+      "report-to",
       "x-accel-redirect",
       "x-accel-buffering",
       "x-sendfile",
@@ -115,7 +117,9 @@ describe("an app's answer", () => {
 });
 
 test("turns: no more at once than each limit, and the rest wait, but not for ever", async () => {
-  const turns = createTurns({ person: 1, workspace: 2, process: 3 }, 60);
+  const take = createTurns({ visit: 1, workspace: 2, process: 3 }, 60);
+  const turns = (person: string, workspace: string, signal?: AbortSignal) =>
+    take({ person, app: "board", workspace }, signal);
   const ana = await turns("ana", "acme");
   let second: unknown = "waiting";
   const waiting = turns("ana", "acme").then((turn) => (second = turn));
@@ -136,6 +140,48 @@ test("turns: no more at once than each limit, and the rest wait, but not for eve
   const gone = turns("eva", "other", left.signal);
   left.abort();
   expect(await gone).toBeNull();
+});
+
+test("turns: a person has some in each app and more in all, and an app only part of its workspace's", async () => {
+  const take = createTurns({ visit: 2, person: 3, app: 4, workspace: 5 }, 0);
+  const got = async (person: string, app: string) => (await take({ person, app, workspace: "acme" })) !== null;
+  expect([await got("ana", "a"), await got("ana", "a"), await got("ana", "a")]).toEqual([true, true, false]);
+  expect([await got("ana", "b"), await got("ana", "b")]).toEqual([true, false]);
+  expect([await got("bia", "a"), await got("bia", "a"), await got("caio", "a")]).toEqual([true, true, false]);
+  expect([await got("caio", "b"), await got("davi", "b")]).toEqual([false, false]);
+});
+
+test("what waits for slow readers is counted for a person, an app and all, and one that holds little is never cut", () => {
+  const watch = createWaiting({ person: 100, app: 150, process: 200 }, 10);
+  const socket = (person: string, app: string) => {
+    const s = { bytes: 0 };
+    return Object.assign(s, { look: watch({ person, app, workspace: "acme" }, () => s.bytes) });
+  };
+  const [one, two, other] = [socket("ana", "a"), socket("ana", "b"), socket("bia", "a")];
+  one.bytes = 60;
+  expect(one.look.tooMuch()).toBe(false);
+  two.bytes = 60;
+  expect(two.look.tooMuch()).toBe(true);
+  // Read since, which nothing tells.
+  one.bytes = 0;
+  expect(two.look.tooMuch()).toBe(false);
+  one.bytes = 90;
+  two.look.over();
+  // Cut, it may still be asked once more, and holds nothing.
+  expect([one.look.tooMuch(), two.look.tooMuch()]).toEqual([false, false]);
+  const small = socket("ana", "c");
+  one.bytes = 120;
+  small.bytes = 10;
+  expect([one.look.tooMuch(), small.look.tooMuch()]).toEqual([true, false]);
+  one.bytes = 90;
+  other.bytes = 70;
+  expect(other.look.tooMuch()).toBe(true);
+  other.bytes = 10;
+  expect(other.look.tooMuch()).toBe(false);
+  other.bytes = 50;
+  const last = socket("caio", "c");
+  last.bytes = 70;
+  expect([other.look.tooMuch(), last.look.tooMuch()]).toEqual([false, true]);
 });
 
 test("a pass is good for its kind, until its time, with this server's signature", () => {
@@ -167,6 +213,7 @@ describe("on real sockets", () => {
   let w: Awaited<ReturnType<typeof appWorld>>;
   const closers: (() => unknown)[] = [];
   let appLookMs = 300;
+  const FORM_MS = 2500;
 
   beforeEach(async () => {
     t = await createTestServer({
@@ -176,6 +223,7 @@ describe("on real sockets", () => {
         CONTENT_REPORT_EMAIL: "abuse@example.com",
       },
       appLookMs,
+      appFormMs: FORM_MS,
     });
     server = listen(t);
     w = await appWorld(t, server.port as number, closers);
@@ -188,10 +236,13 @@ describe("on real sockets", () => {
   });
 
   /** What an agent runs: `heard` keeps each request it got. */
-  function program(answer: (req: Request, url: URL) => Response | Promise<Response> = () => new Response("ok")) {
+  function program(
+    answer: (req: Request, url: URL) => Response | Promise<Response> = () => new Response("ok"),
+    port = 0,
+  ) {
     const heard: Request[] = [];
     const running = Bun.serve({
-      port: 0,
+      port,
       hostname: "127.0.0.1",
       idleTimeout: 0,
       fetch(req, srv) {
@@ -213,7 +264,7 @@ describe("on real sockets", () => {
       },
     });
     closers.push(() => running.stop(true));
-    return { port: running.port as number, heard };
+    return { port: running.port as number, heard, stop: () => running.stop(true) };
   }
 
   const at = (host: string, path = "/", init: RequestInit & { headers?: Record<string, string> } = {}) =>
@@ -288,31 +339,28 @@ describe("on real sockets", () => {
       expect((await w.owner(doorOf(app))).headers.get("location")).toBe(`${PAGE}/${app.name}#old`);
     });
 
-    test("it wakes a computer only for a trip from our page, and never past 60 openings an hour", async () => {
+    test("it wakes no computer, whoever sends a window here", async () => {
       const app = await w.show(3000);
       await t.db.update(schema.machines).set({ kind: "managed" }).where(eq(schema.machines.id, w.machineId));
-      const wanted = async () => {
-        await Bun.sleep(30);
-        const [machine] = await t.db.select().from(schema.machines).where(eq(schema.machines.id, w.machineId));
-        return machine?.wantedAt !== null;
-      };
-      // From sign-in, from a window an app opened (no page of ours), and from an app's own name.
-      for (const referer of [
-        undefined,
-        "http://localhost:3000/login",
-        PAGE,
-        `${PAGE}/${app.name}`,
-        `https://${hostOf(app)}/`,
-      ]) {
-        expect(after(await door(w.owner, app, "s", referer ? { referer } : {}))).toContain(".");
-        expect(await wanted()).toBe(false);
-      }
-      for (let i = 5; i < 60; i++) await door(w.owner, app);
+      // An app can bring the tab back to our page again and again, with nobody in front of it.
+      for (const referer of [`${PAGE}/`, "http://localhost:3000/login", `https://${hostOf(app)}/`])
+        expect(after(await door(w.owner, app, "s", { referer }))).toContain(".");
+      await Bun.sleep(30);
+      const [machine] = await t.db.select().from(schema.machines).where(eq(schema.machines.id, w.machineId));
+      expect(machine?.wantedAt).toBeNull();
+    });
+
+    test("60 openings an hour from our page, and as many from elsewhere, which use up none of the first", async () => {
+      const app = await w.show(3000);
+      const ticket = async (referer?: string) =>
+        after(await door(w.owner, app, "s", referer ? { referer } : {})).includes(".");
+      // From sign-in, from a window an app opened, and from an app's own name.
+      for (const referer of ["http://localhost:3000/login", PAGE, `${PAGE}/${app.name}`, `https://${hostOf(app)}/`])
+        expect(await ticket(referer)).toBe(true);
+      for (let i = 4; i < 60; i++) expect(await ticket()).toBe(true);
+      expect(after(await door(w.owner, app))).toBe("busy");
+      for (let i = 0; i < 60; i++) expect(await ticket(`${PAGE}/`)).toBe(true);
       expect(after(await door(w.owner, app, "s", { referer: `${PAGE}/` }))).toBe("busy");
-      expect(await wanted()).toBe(false);
-      const ana = await member();
-      expect(after(await door(ana, app, "s", { referer: `${PAGE}/` }))).toContain(".");
-      expect(await wanted()).toBe(true);
     });
 
     test("off, there is no door", async () => {
@@ -347,7 +395,7 @@ describe("on real sockets", () => {
       );
       expect(html.match(/<iframe/g)).toHaveLength(1);
       expect(html).toContain(
-        `sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${own}"></iframe>`,
+        `sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${own}; picture-in-picture 'none'"></iframe>`,
       );
       expect(html).toContain("<title>App</title>");
       expect(html).toContain('<p id="say" role="status" tabindex="-1">Opening…</p>');
@@ -362,10 +410,11 @@ describe("on real sockets", () => {
       expect(german).toContain("Wird geöffnet…");
     });
 
-    test("nothing else of ours answers at its name, nor at a name that is no app's", async () => {
+    test("nothing else of ours answers at its name, nor at a name that could be an app's and is none", async () => {
       const paths = ["/", "/login", "/api/health", "/api/auth/get-session", "/api/ws", "/report", `/${"a".repeat(25)}`];
-      for (const path of paths) expect([path, (await at(`open.${CONTENT_HOST}`, path)).status]).toEqual([path, 404]);
-      for (const name of ["nope", "a".repeat(26), `x.${"a".repeat(26)}`])
+      for (const path of paths)
+        expect([path, (await at(`open.${CONTENT_HOST}`, path, { headers: TAB })).status]).toEqual([path, 404]);
+      for (const name of ["nope", `x.${"a".repeat(26)}`])
         for (const path of [...paths, "/.agentes/enter", "/.agentes/seen"]) {
           expect([path, (await at(`${name}.${CONTENT_HOST}`, path, { headers: TAB })).status]).toEqual([path, 404]);
           expect(
@@ -373,17 +422,50 @@ describe("on real sockets", () => {
           ).toBe(404);
         }
       expect((await at(`open.${CONTENT_HOST}`, `/${"a".repeat(26)}`, { method: "POST" })).status).toBe(404);
+      // To whoever isn't let in, a name no app has is as any app's.
+      const app = await w.show(3000);
+      for (const [path, headers, method] of [
+        ["/api/health", TAB, "GET"],
+        ["/", OWN, "GET"],
+        ["/", { ...OWN, "sec-fetch-site": "same-site" }, "GET"],
+        ["/sw.js", { ...OWN, "service-worker": "script" }, "GET"],
+        ["/.agentes/enter", { origin: PAGE, "content-length": "0" }, "POST"],
+        ["/.agentes/other", OWN, "GET"],
+      ] as const) {
+        const [none, one] = await Promise.all(
+          ["a".repeat(26), app.name].map(async (name) => {
+            const answer = await at(`${name}.${CONTENT_HOST}`, path, { method, headers });
+            const { date: _, ...rest } = Object.fromEntries(answer.headers);
+            return JSON.stringify([answer.status, rest, await answer.text()]).replaceAll(name, "");
+          }),
+        );
+        expect(none).toBe(one as string);
+      }
     });
 
-    test("300 a minute from one network, without a cookie", async () => {
-      const app = await w.show(3000);
+    test("300 openings a minute from one network, which no other site's page or app can use up", async () => {
+      const app = await w.show(program().port);
+      const page = (headers: Record<string, string>) =>
+        at(`open.${CONTENT_HOST}`, `/${app.name}`, { headers }).then((answer) => answer.status);
+      const elsewhere = { ...OWN, "sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors" };
+      for (let i = 0; i < 60; i++) {
+        expect(await page(elsewhere)).toBe(404);
+        expect(await page({ ...elsewhere, "sec-fetch-dest": "image", accept: "text/html" })).toBe(404);
+        expect(await page({ ...FRAMED, "sec-fetch-site": "same-site" })).toBe(404);
+        // Read ahead, as any page may ask the browser to.
+        expect(await page({ ...TAB, "sec-purpose": "prefetch;prerender" })).toBe(404);
+        // An app's own page without its cookie, a page's of its own, another's, and one that asks to be let in.
+        expect((await at(hostOf(app), "/", { headers: OWN })).status).toBe(401);
+        expect((await at(hostOf(app), "/", { headers: TAB })).status).toBe(303);
+        expect((await at(hostOf(app), "/", { headers: elsewhere })).status).toBe(403);
+        expect((await enter(app, "x")).status).toBe(403);
+      }
+      for (let i = 0; i < 300; i++) expect(await page(TAB)).toBe(200);
+      expect(await page(TAB)).toBe(429);
+      // The road goes on for whoever is on it, wherever they stand.
       const cookie = await letIn(w.owner, app);
-      const visit = () => at(`open.${CONTENT_HOST}`, `/${app.name}`);
-      for (let i = 0; i < 299; i++) await visit();
-      expect((await visit()).status).toBe(429);
-      expect((await at(hostOf(app), "/", { headers: OWN })).status).toBe(429);
-      expect((await seen(app, cookie)).status).toBe(200);
-    });
+      expect(await (await seen(app, cookie)).json()).toMatchObject({ state: "ready" });
+    }, 20_000);
   });
 
   describe("getting in", () => {
@@ -409,7 +491,10 @@ describe("on real sockets", () => {
         new RegExp(`^${APP_COOKIE}=[^;]+; Path=/; Secure; HttpOnly; SameSite=None; Max-Age=28800$`),
       );
       expect(answer.headers.get("content-security-policy")).toEndWith(`frame-ancestors 'self' ${PAGE}`);
-      expect(await answer.text()).toContain('location.replace("/")');
+      const html = await answer.text();
+      expect(html).toContain('location.replace("/")');
+      // Seen until the app's first page is there.
+      expect(html).toContain('<p role="status">Opening…</p>');
       expect((await enter(app, once)).status).toBe(403);
       // A ticket is no cookie.
       const asCookie = `${APP_COOKIE}=${await ticket()}`;
@@ -579,7 +664,7 @@ describe("on real sockets", () => {
       expect(framed.headers.get("cache-control")).toBe("no-store");
       const html = await framed.text();
       expect(html).toContain("Abrindo…");
-      expect(html).toContain("location.replace(location.href)");
+      expect(html).toContain("location.reload()");
       const file = await at(hostOf(app), "/app.js", { headers: { ...OWN, cookie } });
       expect([file.status, await file.text()]).toEqual([503, "Not available now"]);
     });
@@ -613,18 +698,131 @@ describe("on real sockets", () => {
       expect(await machine()).toEqual([expect.any(Date), expect.any(Date)]);
     });
 
-    test("3,000 requests a minute for a person in an app", async () => {
-      const app = await w.show(3000);
+    test("a form sent while the app can't answer waits for it, with what was typed", async () => {
+      const before = program();
+      const app = await w.show(before.port);
       const cookie = await letIn(w.owner, app);
-      const answers = [];
-      for (let i = 0; i < 60; i++)
-        answers.push(
-          ...(await Promise.all(
-            Array.from({ length: 51 }, async () => (await seen(app, cookie, "her-browser")).status),
-          )),
-        );
-      expect(answers.filter((status) => status === 429)).toHaveLength(60);
-    }, 30_000);
+      await before.stop();
+      const post = (headers = {}) =>
+        at(hostOf(app), "/save", { method: "POST", headers: { ...FRAMED, cookie, ...headers }, body: "note=typed" });
+      const sent = post();
+      await Bun.sleep(300);
+      const { heard, stop } = program(async (req) => new Response(await req.text()), before.port);
+      expect(await (await sent).text()).toBe("note=typed");
+      expect(heard).toHaveLength(1);
+      await stop();
+      // What the app's own page asks for waits for nothing: that page has its own way to say so.
+      const at0 = Date.now();
+      expect((await post(OWN)).status).toBe(503);
+      expect(Date.now() - at0).toBeLessThan(FORM_MS);
+      // In vain: a page in their language, whose button leads back to the form.
+      const vain = await post({ "accept-language": "pt-BR" });
+      expect(Date.now() - at0).toBeGreaterThan(FORM_MS);
+      expect([vain.status, vain.headers.get("content-type")]).toEqual([503, "text/html; charset=utf-8"]);
+      expect(vain.headers.get("content-security-policy")).toEndWith(`frame-ancestors 'self' ${PAGE}`);
+      const html = await vain.text();
+      expect(html).toContain(serverText("pt-BR", "shownApp.unavailable"));
+      expect(html).toContain('<button type="button">Voltar</button>');
+    }, 15_000);
+
+    test("when we can't check who asks, the frame gets a page too, and `seen` says so readably", async () => {
+      const app = await w.show(program().port);
+      const cookie = await letIn(w.owner, app);
+      const select = t.db.select;
+      t.db.select = (() => {
+        throw new Error("the database is away");
+      }) as never;
+      const ask = (method: string, headers = FRAMED) =>
+        at(hostOf(app), "/", { method, headers: { ...headers, cookie } });
+      const [page, form, file, stands] = [
+        await ask("GET"),
+        await ask("POST"),
+        await ask("GET", OWN),
+        await seen(app, cookie),
+      ];
+      t.db.select = select;
+      expect([page.status, form.status, file.status, stands.status]).toEqual([503, 503, 503, 503]);
+      expect(await page.text()).toContain("Opening…");
+      expect(await form.text()).toContain(serverText("en", "common.ourSide").replace("'", "&#39;"));
+      expect(await file.text()).toBe("Not available now");
+      expect(stands.headers.get("access-control-allow-origin")).toBe(PAGE);
+    });
+
+    test("3,000 requests a minute for a person in an app, counted apart from our page's own", async () => {
+      const { port, heard } = program();
+      const app = await w.show(port);
+      const cookie = await letIn(w.owner, app);
+      const ask = (headers: Record<string, string>, method = "GET") =>
+        at(hostOf(app), "/", { method, headers: { ...headers, cookie } });
+      const count = async (one: () => Promise<Response>) => {
+        const statuses: number[] = [];
+        for (let i = 0; i < 60; i++)
+          statuses.push(...(await Promise.all(Array.from({ length: 51 }, async () => (await one()).status))));
+        return statuses.filter((status) => status === 429).length;
+      };
+      expect(await count(() => ask(OWN))).toBe(60);
+      expect(heard).toHaveLength(3000);
+      expect(await (await ask(FRAMED)).text()).toContain("Opening…");
+      expect(await (await ask(FRAMED, "POST")).text()).toContain(serverText("en", "common.tooMany"));
+      expect(await count(() => seen(app, cookie))).toBe(60);
+    }, 60_000);
+
+    test("a connection's usual idle timeout is back once the app's answer ended, however it ended", async () => {
+      const { port, stop } = program((_, url) =>
+        url.pathname === "/none" ? new Response(null, { status: 204 }) : new Response("ok"),
+      );
+      const app = await w.show(port);
+      const cookie = await letIn(w.owner, app);
+      const set: number[] = [];
+      const noting = Bun.serve<SocketData>({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch(req, srv) {
+          const noted = { timeout: (_: Request, seconds: number) => void set.push(seconds) };
+          return t.realtime.fetch(req, noted as never as typeof srv, (r) => t.app.fetch(r));
+        },
+        websocket: t.realtime.websocket,
+      });
+      closers.push(() => noting.stop(true));
+      const ask = (path: string) =>
+        fetch(`http://127.0.0.1:${noting.port}${path}`, { headers: { ...OWN, host: hostOf(app), cookie } });
+      for (const path of ["/", "/none"]) {
+        await (await ask(path)).text();
+        expect([set[0], set.at(-1)]).toEqual([0, IDLE_SECONDS]);
+        set.length = 0;
+      }
+      await stop();
+      expect((await ask("/")).status).toBe(503);
+      expect([set[0], set.at(-1)]).toEqual([0, IDLE_SECONDS]);
+    });
+
+    test("apps that never answer stop neither their neighbours nor another person", async () => {
+      const silent = Array.from({ length: 4 }, () => program(() => new Promise(() => {})));
+      const good = await w.show(program().port);
+      const cookies = { ana: await letIn(await member(), good), owner: await letIn(w.owner, good) };
+      const ana = await member("ana2@example.com");
+      for (const { port } of silent) {
+        const app = await w.show(port);
+        const headers = Object.entries({ host: hostOf(app), ...OWN, cookie: await letIn(ana, app) });
+        const request = `GET / HTTP/1.1\r\n${headers.map(([k, v]) => `${k}: ${v}\r\n`).join("")}\r\n`;
+        for (let i = 0; i < 51; i++) {
+          const asking = connect(server.port as number, "127.0.0.1");
+          closers.push(() => asking.destroy());
+          asking.write(request);
+        }
+      }
+      await Bun.sleep(1500);
+      // 50 in one app and 80 in all.
+      const held = silent.map(({ heard }) => heard.length);
+      expect([Math.max(...held), held.reduce((a, b) => a + b, 0)]).toEqual([50, 80]);
+      for (const cookie of Object.values(cookies)) {
+        const answer = await at(hostOf(good), "/", {
+          headers: { ...OWN, cookie },
+          signal: AbortSignal.timeout(2000),
+        });
+        expect(answer.status).toBe(200);
+      }
+    }, 20_000);
   });
 
   describe("losing access cuts what is open", () => {
@@ -827,6 +1025,97 @@ describe("on real sockets", () => {
       for (let i = 0; i < 12; i++) ws.send(new Uint8Array(4 * 1024 * 1024));
       expect((await Promise.race([closed, Bun.sleep(4000)]))?.code).toBe(1006);
     });
+
+    /** A visitor who opened a WebSocket and reads nothing more. */
+    const frozen = async (app: ShownApp, cookie: string) => {
+      const visitor = connect(server.port as number, "127.0.0.1");
+      closers.push(() => visitor.destroy());
+      const headers = Object.entries({
+        host: hostOf(app),
+        origin: `https://${hostOf(app)}`,
+        cookie,
+        connection: "Upgrade",
+        upgrade: "websocket",
+        "sec-websocket-version": "13",
+        "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+      }).map(([k, v]) => `${k}: ${v}\r\n`);
+      visitor.write(`GET /ws HTTP/1.1\r\n${headers.join("")}\r\n`);
+      await new Promise<void>((resolve) => visitor.once("data", () => resolve()));
+      visitor.pause();
+    };
+    /** An app that sends `messages` of 4 MB on each WebSocket: which of them were cut. */
+    function pours(messages: number) {
+      const open: { cut: boolean }[] = [];
+      const running = Bun.serve<{ cut: boolean }>({
+        port: 0,
+        hostname: "127.0.0.1",
+        fetch: (req, srv) => (srv.upgrade(req, { data: { cut: false } }) ? undefined : new Response("no")),
+        websocket: {
+          open(ws) {
+            open.push(ws.data);
+            for (let i = 0; i < messages; i++) ws.send(new Uint8Array(4_000_000));
+          },
+          message() {},
+          close(ws) {
+            ws.data.cut = true;
+          },
+          backpressureLimit: 64 * 1024 * 1024,
+        },
+      });
+      closers.push(() => running.stop(true));
+      return { port: running.port as number, open };
+    }
+
+    test("a visitor who stopped reading is cut at the first message lost", async () => {
+      const app = pours(7);
+      const shown = await w.show(app.port);
+      await frozen(shown, await letIn(w.owner, shown));
+      await Bun.sleep(1000);
+      expect(app.open).toEqual([{ cut: true }]);
+    });
+
+    test("what waits for a person who doesn't read has one limit in all their apps, and it is theirs alone", async () => {
+      const app = pours(4);
+      const one = await w.show(app.port);
+      const mine = await letIn(w.owner, one);
+      const anas = await letIn(await member(), one);
+      for (let i = 0; i < 4; i++) await frozen(one, mine);
+      await Bun.sleep(1000);
+      expect(app.open.filter(({ cut }) => cut)).toHaveLength(2);
+      // Someone who reads, in the same app, gets it all.
+      const socket = dial(one, { origin: `https://${hostOf(one)}`, cookie: anas });
+      for (let i = 0; i < 100 && socket.heard.length < 4; i++) await Bun.sleep(20);
+      expect(socket.heard).toHaveLength(4);
+      expect(socket.ws.readyState).toBe(WebSocket.OPEN);
+    }, 15_000);
+
+    test("120 openings a minute, and 40 at once for a person in all their apps", async () => {
+      const { port, heard } = program();
+      const apps = [await w.show(port), await w.show(program().port), await w.show(program().port)] as const;
+      const cookies = await Promise.all(apps.map((app) => letIn(w.owner, app)));
+      const open = async (i: number) => {
+        const app = apps[i] as ShownApp;
+        const socket = dial(app, { origin: `https://${hostOf(app)}`, cookie: cookies[i] as string });
+        return { ...socket, isOpen: await socket.opened };
+      };
+      for (const i of [0, 1])
+        expect((await Promise.all(Array.from({ length: 20 }, () => open(i)))).every((s) => s.isOpen)).toBe(true);
+      expect((await open(2)).isOpen).toBe(false);
+      for (let i = 20; i < 121; i++) await open(0);
+      // Its 20 are open, so these were refused, by the count of openings in the end.
+      expect(heard).toHaveLength(20);
+      const refused = await at(hostOf(apps[0]), "/ws", {
+        headers: {
+          origin: `https://${hostOf(apps[0])}`,
+          cookie: cookies[0] as string,
+          connection: "Upgrade",
+          upgrade: "websocket",
+          "sec-websocket-version": "13",
+          "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+        },
+      });
+      expect(refused.status).toBe(429);
+    }, 15_000);
 
     test("only from the app's own page, with its cookie, 20 at once", async () => {
       const { port, heard } = program();

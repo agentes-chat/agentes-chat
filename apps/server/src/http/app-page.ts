@@ -57,6 +57,9 @@ const frame = document.getElementById("app"), form = document.getElementById("en
 // Those that wait for a press: asking again by itself would start a program that just failed, or change nothing.
 const RESTS = ["failed", "closed", "ended", "old"];
 let state = "opening", entered = false, asking = false, missed = 0, last = 0, wait = 2000, front = false, secret = "";
+const began = Date.now();
+// The frame's loads: any yet, one since the last answer asked for, one that came while no server answered.
+let loaded = false, fresh = false, lost = false;
 
 function show(next) {
   state = next;
@@ -73,6 +76,7 @@ function show(next) {
 }
 
 async function toDoor() {
+  asking = true;
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)));
   const h = btoa(String.fromCharCode(...hash)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
   location.replace(C.door + "?h=" + h);
@@ -82,16 +86,25 @@ async function ask() {
   if (asking) return;
   asking = true;
   last = Date.now();
+  const about = fresh;
+  fresh = false;
   let now = null;
   try {
-    const answer = await fetch(C.app + C.seen, { method: "POST", credentials: "include", body: secret });
+    // Where the network changed under it, a request may never answer, nor fail for a minute.
+    const signal = AbortSignal.timeout(10000);
+    const answer = await fetch(C.app + C.seen, { method: "POST", credentials: "include", body: secret, signal });
     if (answer.ok) now = await answer.json();
-  } catch {}
+  } catch (error) {
+    if (about && error.name !== "TimeoutError") lost = true;
+  }
   asking = false;
   if (!now) {
     // Our own restart, or a dropped network: what the person sees stays unless it lasts.
     if (++missed > 1) show("opening");
     wait = 2000;
+  } else if (lost) {
+    // What the frame loaded meanwhile is nobody's page: an empty answer, or the browser's own error. It holds nothing.
+    toDoor();
   } else if (now.state === "out") {
     missed = 0;
     if (entered) return show("closed");
@@ -110,6 +123,8 @@ async function ask() {
 }
 
 function look() {
+  // The frame is let in by its first load: asked before, the answer would be that this browser isn't.
+  if (!loaded && Date.now() - began < 20000) return;
   const now = document.visibilityState === "visible" && document.hasFocus();
   if (now && !RESTS.includes(state) && (!front || Date.now() - last >= wait)) ask();
   front = now;
@@ -136,14 +151,18 @@ function start() {
   } catch {
     return show("old");
   }
-  if (!came) return toDoor();
   if (came === "old") return show("old");
   if (came === "no") return show("ended");
-  if (came === "busy") return show("unavailable");
+  if (came === "busy") return show("busy");
+  // No ticket: whoever wrote the link put a part of the page after it.
+  if (!/^[\w-]+\.[\w-]{43}$/.test(came)) return toDoor();
   form.ticket.value = came;
   form.secret.value = secret;
   form.submit();
   frame.addEventListener("load", () => {
+    // The empty frame's own load, which a browser may tell late: anything else in it is another origin's.
+    if (frame.contentDocument) return;
+    loaded = fresh = true;
     last = 0;
     look();
   });
@@ -184,6 +203,7 @@ export function appPage(input: { name: string; locale: AppLocale; publicUrl: str
       opening: [say("shownApp.opening")],
       failed: [say("shownApp.failed"), retry],
       unavailable: [say("shownApp.unavailable"), retry],
+      busy: [say("common.tooMany"), retry],
       closed: [say("shownApp.closed"), say("codeTerminal.openAgain")],
       ended: [say("shownApp.ended")],
       old: [say("shownApp.tooOld")],
@@ -193,7 +213,7 @@ export function appPage(input: { name: string; locale: AppLocale; publicUrl: str
 <body>
 ${unverifiedNotice(locale, SENDER_NAME, input.report && `${input.report}#${name}`, ' target="_blank" rel="noopener"')}
 <main>
-<iframe id="app" name="app" title="${escapeHtml(say("shownApp.tab"))}" inert sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${app}"></iframe>
+<iframe id="app" name="app" title="${escapeHtml(say("shownApp.tab"))}" inert sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads" allow="clipboard-write ${app}; picture-in-picture 'none'"></iframe>
 <div id="over" class="over"><p id="say" role="status" tabindex="-1">${escapeHtml(say("shownApp.opening"))}</p><button id="act" type="button" hidden></button></div>
 </main>
 <form id="enter" method="post" target="app" action="${app}${ENTER_PATH}" hidden><input type="hidden" name="ticket"><input type="hidden" name="secret"></form>
@@ -216,8 +236,11 @@ ${unverifiedNotice(locale, SENDER_NAME, input.report && `${input.report}#${name}
   });
 }
 
-/** A small page of ours inside the frame, with one script and its policy. */
-function framed(html: string, n: string, status: number) {
+/** A small page of ours inside the frame, its words where the page around it has its own, so nothing moves. */
+function framed(locale: AppLocale, status: number, words: string, script: string, button = "") {
+  const n = nonce();
+  const act = button && `<button type="button">${escapeHtml(button)}</button>`;
+  const html = `${head(locale, serverText(locale, "shownApp.tab"), n)}<body><main><div class="over"><p role="status">${escapeHtml(serverText(locale, words))}</p>${act}</div></main><script nonce="${n}">${script}</script></body></html>`;
   return new Response(html, {
     status,
     headers: {
@@ -227,20 +250,38 @@ function framed(html: string, n: string, status: number) {
   });
 }
 
-/** What `enter` answers: the frame moves on by itself, so all it asks from then on comes from the app's own name. */
-export function enteredPage() {
-  const n = nonce();
-  return framed(`<!doctype html><script nonce="${n}">location.replace("/")</script>`, n, 200);
-}
+/**
+ * What `enter` answers: the frame moves on by itself, so all it asks from then on comes from the app's own name. Its
+ * words stay until the app's first page is there.
+ */
+export const enteredPage = (locale: AppLocale) => framed(locale, 200, "shownApp.opening", 'location.replace("/")');
 
 /**
  * In the app's place while it can't answer, at the address that was asked: it asks again until the app does. It wakes
- * and starts nothing.
+ * and starts nothing. `reload`: replaced by itself, an address with a "#" only moves within the page.
  */
-export function openingPage(locale: AppLocale) {
-  const n = nonce();
-  const again = `setInterval(() => document.visibilityState === "visible" && location.replace(location.href), 2000)`;
-  const words = escapeHtml(serverText(locale, "shownApp.opening"));
-  const body = `<body><main><div class="over"><p role="status">${words}</p></div></main><script nonce="${n}">${again}</script></body></html>`;
-  return framed(`${head(locale, serverText(locale, "shownApp.tab"), n)}${body}`, n, 503);
-}
+export const openingPage = (locale: AppLocale, status: number) =>
+  framed(
+    locale,
+    status,
+    "shownApp.opening",
+    // Once: the app may take longer than this to answer, and asking again would begin again.
+    `const again = setInterval(() => {
+  if (document.visibilityState !== "visible") return;
+  clearInterval(again);
+  location.reload();
+}, 2000)`,
+  );
+
+/**
+ * In the place of a form's answer that couldn't come. The way out is back to the form, where browsers put again what was
+ * typed: loaded again, this page would be asked for with a GET, or not at all.
+ */
+export const unsentPage = (locale: AppLocale, status: number, words: string) =>
+  framed(
+    locale,
+    status,
+    words,
+    `document.querySelector("button").onclick = () => history.back()`,
+    serverText(locale, "common.back"),
+  );
