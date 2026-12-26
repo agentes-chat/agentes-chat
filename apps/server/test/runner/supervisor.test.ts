@@ -1666,6 +1666,8 @@ test("app.enter: only for a start root asked for with no scope, on a computer th
   t.sup.attach();
   const app = "0193f6b4-1111-7000-8000-00000000000a";
   let ana: FakeWorker | undefined;
+  /** What comes while its worker is still on its way. */
+  let starting = () => {};
   let n = 0;
   /** What a start asked with `asked` says to its program, `meanwhile` having come first. */
   const enter = async (asked: string, meanwhile = () => {}) => {
@@ -1675,6 +1677,7 @@ test("app.enter: only for a start root asked for with no scope, on a computer th
     if (!ana) {
       await waitFor(() => t.workers.length === 1);
       ana = t.last(ANA.id);
+      starting();
       ana.hello();
     }
     const w = ana;
@@ -1686,9 +1689,13 @@ test("app.enter: only for a start root asked for with no scope, on a computer th
     await done;
     return w.of("scope.entered").at(-1)?.error;
   };
-  for (const asked of ["alive", "ended"]) expect(await enter(asked)).toBe("No app of this agent is starting");
   const { access, paused } = STATE;
   const noWork = "This computer takes no new work of this agent's now";
+  // It left before its worker was there to be asked.
+  starting = () => (here = false);
+  expect(await enter("gone")).toBe(noWork);
+  here = true;
+  for (const asked of ["alive", "ended"]) expect(await enter(asked)).toBe("No app of this agent is starting");
   expect(await enter("gone", () => t.setState({ ...STATE, paused: { ...paused, paused: true } }))).toBe(noWork);
   const off = { ...access, tools: { ...access.tools, commands: false } };
   expect(await enter("gone", () => t.setState({ ...STATE, access: off }))).toBe(noWork);

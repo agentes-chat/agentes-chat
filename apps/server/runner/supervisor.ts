@@ -720,6 +720,8 @@ export class Supervisor {
     if (this.closed) throw new RunnerError("dropped", STOPPING);
     this.askedAt = Date.now();
     if (req.op === "brain.turn") this.noteRecent(String(req.agent.id));
+    // Before any wait: it can leave while its worker starts.
+    const lived = this.opts.here?.(String(req.agent.id));
     const now = this.opts.now ?? Date.now;
     const since = now();
     const cold = BROWSER_SETUP_OPS.has(req.op) && this.workers.get(String(req.agent.id))?.ready !== true;
@@ -771,7 +773,7 @@ export class Supervisor {
       const entry: Inflight = {
         req,
         scope,
-        lived: this.opts.here?.(w.user.id),
+        lived,
         settle: (outcome) => {
           if (w.inflight.get(id) !== entry) return;
           w.inflight.delete(id);

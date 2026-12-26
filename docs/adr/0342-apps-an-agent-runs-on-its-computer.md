@@ -1,6 +1,6 @@
 # 0342. Apps an agent runs on its computer: the computer's side
 
-- Status: Accepted (built: the runner, protocol 128). The server's side is [0344](0344-apps-shown-to-people.md)
+- Status: Accepted (built: the runner, protocol 129). The server's side is [0344](0344-apps-shown-to-people.md)
 - Date: 2026-12-26
 - Builds on [0025](0025-connected-computers.md) (the runner and its requests), [0058](0058-agent-desktop.md) §7 and §11
   (the socket only an agent's group reaches, data sockets) and [0237](0237-agents-use-a-persons-internet.md) (one TCP
@@ -27,7 +27,7 @@ starts the program, carries connections to it, and ends it.
 1. **Three requests, answered by root in system mode under systemd.** `app.start { app, port, start, cwd }`,
    `app.dial { app, port, streamId }` and `app.stop { app }`. A runner in any other mode answers `unsupported`: with no
    user and no scope of its own for each agent, nothing would tell an app from the program beside it. An older runner
-   doesn't know the requests and never answers, so a server asks only from protocol 128 on. A newer runner under an
+   doesn't know the requests and never answers, so a server asks only from protocol 129 on. A newer runner under an
    older server is never asked.
 2. **An app is its scope, never its port.** Ports are used again, and a link must not reach the next program on 3000. An
    app is known by its id and runs in `agents-<uid>-app.slice/agentes-app-<id>.scope`, which root makes. The slice lets
