@@ -76,6 +76,8 @@ import type { StreamSocketData, StreamSockets } from "./streams";
 const DB_RETRY_AFTER_S = 5;
 /** A stopping process ends the apps' sockets this far apart (`leaveOneByOne`), or closer to fit its time. */
 const APP_LEAVES_EVERY_MS = 100;
+/** An app asked to move (`move`) closes its socket here itself; one still open this long after is closed. */
+const APP_MOVE_MS = 5_000;
 
 /**
  * WebSocket endpoint `GET /api/ws?orgId=<uuid>` (docs/adr/0010-realtime.md).
@@ -95,6 +97,8 @@ const APP_LEAVES_EVERY_MS = 100;
  *   composer focused (`focus`) or an agent picked after `@` (`mention`). Both
  *   only in a subscribed channel, both rate-limited; with typing they are the
  *   signs that wake the agents' computer on a guess (`noteWakeIntent`).
+ * - `&moves=1` on the upgrade: the app knows `{"type":"move"}`, which a stopping process sends when another one takes
+ *   new sockets. It opens its next socket before it closes this one, so it misses nothing and reads nothing again.
  * - Server → client frames: `ready`, `subscribed`, `unsubscribed` (with a
  *   `reason` when the server dropped it: `revoked`, `archived`), `error`, and
  *   channel events (`message.created`, `agent.run`, `agent.typing`,
@@ -150,6 +154,8 @@ export interface BrowserSocketData {
    * half-open until the idle timeout. Absent from older apps.
    */
   tab: string | null;
+  /** It can be asked to move (`?moves=1`); older apps can't. */
+  moves: boolean;
   subscriptions: Map<string, Unsubscribe>;
   /** Org and user topic listeners. */
   system: Unsubscribe[];
@@ -906,6 +912,7 @@ export function createRealtime(deps: RealtimeDeps) {
         sessionTimer: null,
         orgId,
         tab: tab && /^[\w-]{1,32}$/.test(tab) ? tab : null,
+        moves: params.get("moves") === "1",
         subscriptions: new Map(),
         system: [],
         pending: new Map(),
@@ -1209,18 +1216,27 @@ export function createRealtime(deps: RealtimeDeps) {
       return closing.length;
     },
     /**
-     * Shutdown with another process ready: the apps' sockets close one by one over `ms` at most, each to dial the next
-     * process at once. Until its turn an app hears everything here.
+     * Shutdown with another process ready: the apps go one by one over `ms` at most, each to dial the next process at
+     * once. Until its turn an app hears everything here. One that can move (`moves`) is asked to and has a few seconds
+     * for it, still hearing everything; the others' sockets just close.
      */
     async leaveOneByOne(ms: number) {
       const leaving = [...browsers];
-      const apart = Math.min(APP_LEAVES_EVERY_MS, ms / leaving.length);
+      const grace = leaving.some((ws) => ws.data.moves) ? Math.min(APP_MOVE_MS, ms / 2) : 0;
+      const apart = Math.min(APP_LEAVES_EVERY_MS, (ms - grace) / leaving.length);
       const from = Date.now();
       for (const [i, ws] of leaving.entries()) {
         const wait = from + i * apart - Date.now();
         if (wait > 0) await Bun.sleep(wait);
-        ws.close(1001, "server restarting");
+        const leave = () => ws.close(1001, "server restarting");
+        if (!ws.data.moves) leave();
+        else if (ws.readyState === 1) {
+          send(ws, { type: "move" });
+          setTimeout(leave, grace);
+        }
       }
+      for (const until = Date.now() + grace; Date.now() < until && leaving.some((ws) => ws.readyState === 1); )
+        await Bun.sleep(50);
     },
     websocket: {
       ...realtime.websocket,
