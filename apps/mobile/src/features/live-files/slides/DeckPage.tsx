@@ -1,5 +1,4 @@
-import { type LiveRoom, useLivePeers } from "@agenteschat/client";
-import { namesText } from "@agenteschat/client/lib/format";
+import type { LiveRoom } from "@agenteschat/client";
 import { excerpt } from "@agenteschat/client/lib/text";
 import { type SlideView as SlideData, slideText, type ThemeId } from "@agenteschat/live/slides";
 import { useIsFocused } from "expo-router";
@@ -22,7 +21,6 @@ import {
   SkeletonOver,
   Text,
   useFirstLoad,
-  usePulse,
   useReducedMotion,
   useTheme,
 } from "@/ui";
@@ -37,24 +35,22 @@ import { PaperBar, PaperHead, usePaper } from "../../shared/PaperPage";
 import { useLatest } from "../../shared/parts";
 import { FileChips } from "../shared/FileChips";
 import { setFollowing } from "../shared/follow";
-import { PeerFaces } from "../shared/HereFaces";
 import { useLiveActions } from "../shared/LiveBar";
-import { usePeerLook } from "../shared/peers";
 import type { LiveFile } from "../shared/useLiveFile";
 import { useFileDock } from "../talk/FileDock";
 import { useRevealHere } from "../talk/hooks";
 import { Lead } from "./Lead";
-import { peersBySlide, shownSlides, slideHeight } from "./logic";
+import { shownSlides, slideHeight } from "./logic";
 import { useFilePictures } from "./pictures";
 import { slideRoute, slideShowRoute } from "./routes";
-import { SlidePaper, SlideRing, useSlideFrame } from "./SlidePaper";
+import { SLIDE_LINE, SlideLine } from "./SlideLine";
+import { SlideBones, SlidePaper, SlideRing, useSlideFrame } from "./SlidePaper";
 import { type PictureOf, SlideFontsContext } from "./SlideView";
 import { useDeck } from "./useDeck";
 import { useSlideActs } from "./useSlideActs";
 
 /** Under a slide, the line that says which it is and who is on it; then what parts it from the next one. */
-const LINE = 20;
-const UNDER = SPACE[2] + LINE + SPACE[4];
+const UNDER = SLIDE_LINE + SPACE[4];
 /** How long the slide a message is about stays lit. */
 const LIT_MS = 1600;
 
@@ -201,7 +197,7 @@ export function DeckPage({ id, file }: { id: string; file: LiveFile }) {
                 // Over the slides that come, in no room of its own.
                 <View style={[styles.bones, { marginHorizontal: side }]}>
                   <SkeletonOver leaving={landing}>
-                    <DeckBones width={width} height={tall} />
+                    <SlideBones width={width} step={tall} count={3} />
                   </SkeletonOver>
                 </View>
               ) : null}
@@ -308,7 +304,7 @@ const SlideRow = memo(function SlideRow({
         </PressScale>
         {lit ? <SlideRing width={width} /> : null}
       </View>
-      <View style={styles.line}>
+      <SlideLine room={room} slideId={slide.id}>
         <Text
           variant="footnote"
           tone="muted"
@@ -321,60 +317,10 @@ const SlideRow = memo(function SlideRow({
           {n}
         </Text>
         {slide.hidden ? <Icon name="eyeoff" size={14} color={c.muted} /> : null}
-        <Who room={room} slideId={slide.id} />
-      </View>
+      </SlideLine>
     </View>
   );
 });
-
-/** Whoever else is on a slide, by face and name. */
-function Who({ room, slideId }: { room: LiveRoom | null; slideId: string }) {
-  const { t } = useTranslation();
-  const { colors: c } = useTheme();
-  const look = usePeerLook();
-  const peers = useLivePeers(room);
-  const who = peersBySlide(peers).get(slideId);
-  if (!who) return null;
-  const names = who.map((p) => look(p.user).name);
-  return (
-    <View
-      accessible
-      accessibilityRole="text"
-      accessibilityLabel={t("mobile.live.now.here", {
-        count: names.length,
-        names: namesText(t, names, 3, names.length),
-      })}
-      style={styles.who}
-    >
-      <PeerFaces who={who} size={LINE} ground={c.bg} />
-      <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-        {namesText(t, names, 1, names.length)}
-      </Text>
-    </View>
-  );
-}
-
-/** The slides' places while the presentation is on its way. */
-function DeckBones({ width, height }: { width: number; height: number }) {
-  const { t } = useTranslation();
-  const { colors: c } = useTheme();
-  const pulse = usePulse();
-  const frame = useSlideFrame(width);
-  return (
-    <Animated.View
-      accessible
-      accessibilityLabel={t("mobile.common.loading")}
-      accessibilityState={{ busy: true }}
-      style={pulse}
-    >
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ height }}>
-          <View style={[frame, { height: height - UNDER, backgroundColor: c.plate }]} />
-        </View>
-      ))}
-    </Animated.View>
-  );
-}
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
@@ -382,7 +328,5 @@ const styles = StyleSheet.create({
   head: { zIndex: 1 },
   first: { height: SPACE[6] },
   bones: { height: 0 },
-  line: { height: LINE, marginTop: SPACE[2], flexDirection: "row", alignItems: "center", gap: SPACE[1] },
   number: { fontVariant: ["tabular-nums"] },
-  who: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: SPACE[1] },
 });

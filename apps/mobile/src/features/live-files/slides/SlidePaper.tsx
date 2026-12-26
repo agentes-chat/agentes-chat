@@ -1,7 +1,9 @@
 import type { SlideView as SlideData, ThemeId } from "@agenteschat/live/slides";
 import { memo, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type ViewStyle } from "react-native";
-import { corners, insetCorners, RADIUS, useTheme } from "@/ui";
+import Animated from "react-native-reanimated";
+import { corners, insetCorners, RADIUS, usePulse, useTheme } from "@/ui";
 import { slideHeight } from "./logic";
 import { type DrawSlide, type PictureOf, type SlideMode, SlideView } from "./SlideView";
 
@@ -60,6 +62,29 @@ export const SlidePaper = memo(function SlidePaper({
     </View>
   );
 });
+
+/** The slides' places while the presentation is on its way: `count` of them, one every `step`. */
+export function SlideBones({ width, step, count }: { width: number; step: number; count: number }) {
+  const { t } = useTranslation();
+  const { colors: c } = useTheme();
+  const pulse = usePulse();
+  const frame = useSlideFrame(width);
+  return (
+    <Animated.View
+      accessible
+      accessibilityLabel={t("mobile.common.loading")}
+      accessibilityState={{ busy: true }}
+      style={pulse}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: places with nothing of their own, always as many.
+        <View key={i} style={{ height: step }}>
+          <View style={[frame, { height: slideHeight(width), backgroundColor: c.plate }]} />
+        </View>
+      ))}
+    </Animated.View>
+  );
+}
 
 /** From a slide to the ring around it, and the ring's own line. */
 const GAP = 2;
