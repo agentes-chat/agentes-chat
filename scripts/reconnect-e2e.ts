@@ -202,6 +202,8 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
       edited: await post(caio, plans, `${edited}, rascunho ${round}`),
       refused: await post(caio, plans, `${kept}, rascunho ${round}`),
     };
+    const reply = (body: string) => post(duda, plans, `${body} ${round}`, { threadId: root });
+    const replies = { edited: await reply("Cotei o frete, rascunho"), gone: await reply("Sem frete, por engano") };
     await w.drain();
     await wait("a live message never came", () => words(fresh.refused, kept));
     await page.settle();
@@ -224,6 +226,8 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
       await ask(m.by, `/messages/${m.id}`, { method: "PATCH", json: { body: `Trocado na queda: ${m.body}` } });
     await ask(gone.by, `/messages/${gone.id}`, { method: "DELETE" });
     await ask(duda, `/messages/${liked.id}/reactions`, { json: { reaction: "🎉" } });
+    await ask(duda, `/messages/${replies.edited.id}`, { method: "PATCH", json: { body: `Frete cotado ${round}` } });
+    await ask(duda, `/messages/${replies.gone.id}`, { method: "DELETE" });
     // Read at once in the open thread, a reply has the app read the channels and DMs again, whatever its catch-up does.
     if (many) await post(duda, plans, `Frete fechado ${round}`, { threadId: root });
     await post(caio, trips, `${w.mention} confirma a sua vaga ${round}?`);

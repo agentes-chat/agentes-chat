@@ -158,18 +158,27 @@ export async function reconnectWorkspace(origin: string, webDir?: string) {
       },
       /** Many messages at once: over HTTP a person may send 30 in 10 seconds. */
       async pour(count: number, words: string) {
-        let last = { id: "" };
-        for (let i = 0; i < count; i++) {
-          last = await insertMessage(t.db, {
+        const now = Date.now();
+        const body = (i: number) => `${words} ${i + 1}`;
+        // Pages are asked for by the millisecond (`before`): one that began between two of the same would lose one.
+        const createdAt = (i: number) => new Date(now + 2 * i);
+        await t.db.insert(schema.messages).values(
+          Array.from({ length: count - 1 }, (_, i) => ({
             orgId,
             channelId: plans,
-            author: { type: "person", userId: i % 2 ? ids.caio : ids.duda },
-            body: `${words} ${i + 1}`,
-          });
-          // Pages are asked for by the millisecond (`before`): one that began between two of the same would lose one.
-          await Bun.sleep(2);
-        }
-        return last;
+            authorType: "person" as const,
+            authorUserId: i % 2 ? ids.caio : ids.duda,
+            body: body(i),
+            createdAt: createdAt(i),
+          })),
+        );
+        return insertMessage(t.db, {
+          orgId,
+          channelId: plans,
+          author: { type: "person", userId: ids.caio },
+          body: body(count - 1),
+          createdAt: createdAt(count - 1),
+        });
       },
       /**
        * Refuses the app's next delete of message `id`, once `answer` is called. Until the change is on its way, the
