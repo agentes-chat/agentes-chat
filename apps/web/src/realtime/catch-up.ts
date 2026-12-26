@@ -27,9 +27,13 @@ const waitsOnSomeone = ({ queryKey: k, state }: Query) =>
   (k[2] === "calls" && k[3] === "live" && k.length === 4) ||
   (k[2] === "issues" && k[3] === "activity") ||
   (k[2] === "computer-setup" && (state.data as ComputerSetup | undefined)?.state !== "ready");
-/** What a conversation shows besides its messages: its thread lines, who read it, its cards. */
+/**
+ * What a conversation shows besides its messages: who is in it, its follow-ups, its thread lines, who read it, its
+ * cards. Its own reads can't be left for later: its news wait for those under way (`catchUpChannel`), and a second gap
+ * may fall among them.
+ */
 const isInConversation = ({ queryKey: k }: Query) =>
-  ["threads", "dmReads", "choices", "polls", "blocks"].includes(k[2] as string) ||
+  ["channel", "threads", "dmReads", "choices", "polls", "blocks"].includes(k[2] as string) ||
   (k[2] === "artifacts" && k[3] === "one") ||
   (k[2] === "approvals" && k.length === 4);
 
@@ -82,6 +86,8 @@ export function createCatchUp(
   const due = new Map<Query, boolean>();
   /** Asked for since the last gap: an earlier answer may lack what the gap hid. */
   let fresh = new WeakSet<Query>();
+  /** Written while a change of the person's is on its way: refused, it puts back what was there, older than any read. */
+  let tapped = new WeakSet<Query>();
   let round: symbol | null = null;
   let shownAt = Number.NEGATIVE_INFINITY;
 
@@ -89,21 +95,32 @@ export function createCatchUp(
     if (e.type === "removed") due.delete(e.query);
     if (e.type !== "updated") return;
     const { action, query } = e;
+    const byHand = action.type === "success" && action.manual;
+    if (byHand && qc.isMutating() > 0) tapped.add(query);
     // A list's next page says nothing of those it already has.
     if (action.type === "fetch") fresh[action.meta?.fetchMore ? "delete" : "add"](query);
-    if (action.type !== "success" && action.type !== "error") return;
-    if (fresh.has(query) && !(action.type === "success" && action.manual)) due.delete(query);
+    const answered = action.type === "error" || (action.type === "success" && !byHand);
+    if (answered && fresh.has(query) && !tapped.has(query)) due.delete(query);
     // An event's or a tap's change isn't the read it still owes, and took its mark away.
     else if (due.get(query)) query.invalidate();
+  });
+  // The change is over: what it wrote or stopped is read now, if still owed.
+  const offChanges = qc.getMutationCache().subscribe(() => {
+    if (qc.isMutating() > 0) return;
+    const again = [...due.keys()].filter((q) => tapped.has(q) || fresh.has(q));
+    tapped = new WeakSet();
+    for (const q of again) void read(q);
   });
 
   const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
   const read = (q: Query) => {
     if (!due.has(q) || (hidden() && !counted.has(q.queryHash))) return;
     if (!q.isActive()) {
-      due.delete(q);
+      // Still owed: an event's change would take the mark away before it shows again.
+      due.set(q, true);
       return q.invalidate();
     }
+    if (tapped.has(q)) return;
     // Asked for since the gap and still out: that answer will do.
     if (q.state.fetchStatus === "idle" || !fresh.has(q))
       return qc.refetchQueries({ queryKey: q.queryKey, exact: true });
@@ -156,6 +173,7 @@ export function createCatchUp(
       round = null;
       due.clear();
       offCache();
+      offChanges();
     },
   };
 }

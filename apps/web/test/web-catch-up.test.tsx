@@ -257,7 +257,15 @@ describe("the rest", () => {
   test("first the conversation, then what waits on someone, the sidebar's lists and me, a few at a time", async () => {
     const order = [
       [keys.messages("o1", "c1"), keys.thread("o1", "c1", "m1")],
-      [keys.channelThreads("o1", "c1", "all"), keys.poll("o1", "p1"), keys.approval("o1", "ap1")],
+      [
+        // The conversation's news wait for its reads under way: left for later, a second gap could fall among them.
+        keys.channelMembers("o1", "c1"),
+        keys.consultations("o1", "c1"),
+        keys.followUps("o1", "c1"),
+        keys.channelThreads("o1", "c1", "all"),
+        keys.poll("o1", "p1"),
+        keys.approval("o1", "ap1"),
+      ],
       [
         keys.issueActivity("o1", "i1"),
         keys.waiting("o1"),
@@ -359,6 +367,76 @@ describe("the rest", () => {
     s.close();
   });
 
+  /** A change shown at once, as the app's hooks do it; the server refuses it when `refuse` is called. */
+  function tap(qc: QueryClient, key: readonly unknown[]) {
+    let refuse = () => {};
+    const answer = new Promise<void>((_, no) => (refuse = () => no(new Error("refused"))));
+    const done = qc
+      .getMutationCache()
+      .build(qc, {
+        mutationFn: () => answer,
+        onMutate: async () => {
+          await qc.cancelQueries({ queryKey: key });
+          const before = qc.getQueryData(key);
+          qc.setQueryData(key, ["mine"]);
+          return before;
+        },
+        onError: (_error, _vars, before) => qc.setQueryData(key, before),
+      })
+      .execute(undefined)
+      .catch(() => {});
+    return () => {
+      refuse();
+      return done;
+    };
+  }
+
+  const refusals = {
+    "a read landed meanwhile": async (s: ReturnType<typeof shows>) => {
+      const refuse = tap(s.qc, page);
+      await wait(1);
+      await s.qc.refetchQueries({ queryKey: page });
+      return refuse;
+    },
+    "it stopped the read": async (s: ReturnType<typeof shows>) => {
+      s.hold();
+      await wait(REST + 10);
+      expect(s.reads).toHaveLength(1);
+      s.hold(false);
+      return tap(s.qc, page);
+    },
+    "it stopped the read of more than it changes": async (s: ReturnType<typeof shows>) => {
+      s.hold();
+      await wait(REST + 10);
+      s.hold(false);
+      return tap(s.qc, page.slice(0, 2));
+    },
+    "its turn came meanwhile": async (s: ReturnType<typeof shows>) => {
+      const refuse = tap(s.qc, page);
+      await wait(REST + 10);
+      // The answer could be older than the change, and take it off the screen.
+      expect(s.reads).toEqual([]);
+      expect(s.qc.getQueryData<unknown>(page)).toEqual(["mine"]);
+      return refuse;
+    },
+  };
+  for (const [when, change] of Object.entries(refusals))
+    test(`a refused change leaves what the server says, not what was there before the gap: ${when}`, async () => {
+      const s = shows(page);
+      s.lists.set("agent/a1/detail", ["now"]);
+      const catchUp = createCatchUp(s.qc, "o1", soon);
+      catchUp.run(false);
+      const refuse = await change(s);
+      await refuse();
+      await wait(5);
+      expect(s.qc.getQueryData<unknown>(page)).toEqual(["now"]);
+      const asked = s.reads.length;
+      await wait(REST + 10);
+      expect(s.reads).toHaveLength(asked);
+      catchUp.stop();
+      s.close();
+    });
+
   test("one the server refused isn't asked again each time the tab shows", async () => {
     const s = shows(keys.waiting("o1"));
     const catchUp = createCatchUp(s.qc, "o1", soon);
@@ -410,6 +488,11 @@ describe("the rest", () => {
     await wait(20);
     expect(s.reads).toEqual(["wiki/tree"]);
     expect([page, messages].map((k) => marked(s, k))).toEqual([true, true]);
+    // An event after its turn doesn't make it fresh: shown again, it reads.
+    s.qc.setQueryData(page, { name: "from a later event" });
+    closes.push(s.show(page));
+    await wait(5);
+    expect(s.reads).toEqual(["wiki/tree", "agent/a1/detail"]);
     catchUp.stop();
     s.close();
   });

@@ -84,18 +84,21 @@ screen in one moment, ahead of whatever the person opened. A tab's panels are in
 be shown again as the phone's screens do. The web still reads every query on screen, each by its own rules and not
 through the boot read; only when, and how many at once, changes (`createCatchUp`):
 
-1. **First**, six at a time: the open conversation (its messages, thread lines and cards), what may wait on the person
+1. **First**, six at a time: the open conversation (its messages, members, follow-ups, thread lines and cards; its news
+   wait for its reads under way, so none is left for later, when a second gap may fall), what may wait on the person
    (the inbox, missions to decide, asks to talk, an agent asking for help on its screen, requests to join, a live call,
    the open task's comments, a computer being set up), the sidebar's lists and `me`.
 2. **The rest** from a random moment 5 to 30 seconds later, three at a time. A read out for three seconds gives its place
    to the next one. Within a minute of the tab being shown, or of its network coming back, there is no such wait: few
    tabs share that moment.
 3. At its turn a query still on screen is read whatever its mark says, because an event's change clears the mark without
-   a read; one no longer on screen is marked. One asked for since the catch-up began and answered isn't read again. A
-   new gap starts over.
+   a read; one no longer on screen stays marked, whatever events change, until it shows and reads. One asked for since
+   the catch-up began and answered isn't read again. A new gap starts over. What a change of the person's writes or
+   stops while it is on its way is read once that change is over: refused, it puts back what was there, which may be
+   older than the gap.
 4. After a short gap only what is on screen is marked, and never a conversation's page, which then asks only for what is
    new (`keptLive`). An edit or a reaction further up made during a short gap stays unseen until that page is read whole.
    After a long gap everything is marked, and stays so until it is read.
 5. **A hidden tab** marks, and reads only the lists its title and the app's badge count (channels, direct messages, the
-   inbox's count), late as in 2; its open conversation, confirmed again, reads its news when the tab shows. Then the
-   rest is read as in 1 and 2, with no wait.
+   inbox's count), late as in 2; its open conversation, confirmed again, reads its news when the tab shows, so they come
+   one request later than if the hidden tab had read them. Then the rest is read as in 1 and 2, with no wait.
