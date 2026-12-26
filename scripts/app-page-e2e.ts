@@ -388,12 +388,18 @@ try {
           `It is ${long.tall} of the frame, and ${long.full ? "" : "never "}scrolls`,
         );
         await tab.shot(`foot-long-${width}`);
-        const under = await tab.inside<number>(`(() => {
-          scrollTo(0, 0);
-          const note = document.querySelector("#note35");
-          note.focus();
-          return note.getBoundingClientRect().bottom - document.querySelector(".foot").getBoundingClientRect().top;
+        // From the last line in sight to the next one, which starts where the foot does.
+        await tab.inside(`(() => {
+          const top = (of) => document.querySelector(of).getBoundingClientRect().top;
+          scrollBy(0, top("#note15") - top(".foot"));
+          document.querySelector("#note14").focus({ preventScroll: true });
         })()`);
+        for (const type of ["rawKeyDown", "keyUp"])
+          await tab.s("Input.dispatchKeyEvent", { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+        await Bun.sleep(200);
+        const under = await tab.inside<number>(
+          `document.activeElement.getBoundingClientRect().bottom - document.querySelector(".foot").getBoundingClientRect().top`,
+        );
         assert((under ?? 1) <= 0, `What the keys came to is ${under} under it`);
         await tab.press(button("Drop them all"));
         const over = `(() => {

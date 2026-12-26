@@ -120,7 +120,7 @@ export default function Notes() {
   return (
     <Page title="Notes">
       <Stack>
-        {Array.from({ length: 40 }, (_, i) => <p key={i} id={"note" + i} tabIndex={-1}>Note {i}</p>)}
+        {Array.from({ length: 40 }, (_, i) => <p key={i} id={"note" + i} tabIndex={0}>Note {i}</p>)}
         <PageFoot className="foot">
           <Field label="Another note"><LongText rows={1} value={text} onChange={setText} /></Field>
           <Button onPress={() => ask(true)}>Drop them all</Button>
