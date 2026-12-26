@@ -357,6 +357,7 @@ import {
   anchorShift,
   anchorsScroll,
   centerChatItem,
+  landChatItem,
   listMover,
   markDrawn,
   markNewest,
@@ -3309,10 +3310,7 @@ function ChannelView({
       const top = line.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop;
       if (dividerIsFar(top, el.scrollHeight, el.clientHeight)) {
         if (!glide) {
-          // Rows off screen have an estimated height until drawn (`content-visibility`): as `highlightMessage`.
-          const land = () => line.scrollIntoView?.({ block: "start" });
-          land();
-          requestAnimationFrame(() => setTimeout(land, 0));
+          landChatItem(el, line, "start");
           return;
         }
         autoScrollUntil.current = Date.now() + 600;
