@@ -1,4 +1,4 @@
-import { isLiveFileKind, nextFrame, useArtifact, useLiveDocVersion, useLivePeers } from "@agenteschat/client";
+import { nextFrame, useLiveDocVersion, useLivePeers } from "@agenteschat/client";
 import { blockText, type DocBlock, documentSource } from "@agenteschat/live/document";
 import {
   startTransition,
@@ -32,7 +32,6 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
-import { router } from "@/ui/navigation";
 import { nearsEnd } from "@/ui/near-end";
 import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
@@ -40,19 +39,18 @@ import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { os } from "@/ui/Text";
 import { useDirectory, usePushEnded } from "../../shared/hooks";
 import { PaperBar, PaperHead, usePaper } from "../../shared/PaperPage";
-import { pickOne } from "../../shared/PickerSheet";
 import { copyText, errorHaptic, FocusLive, useLatest } from "../../shared/parts";
 import { SheetHostProvider } from "../../shared/SheetHost";
-import { liveClosed, liveRoute } from "../logic";
 import { FileChips } from "../shared/FileChips";
 import { TOOLS_H } from "../shared/GlassTools";
 import { KeepsKeys } from "../shared/KeepsKeys";
 import { LiveUnavailable, useLiveActions } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
-import { useLiveDoc } from "../shared/useLiveDoc";
+import { pickAct } from "../shared/pick-act";
+import { useLiveFile } from "../shared/useLiveFile";
 import { useFilePictures } from "../slides/pictures";
 import { useFileDock } from "../talk/FileDock";
-import { useRevealHere, useTalkFocus } from "../talk/hooks";
+import { useRevealHere } from "../talk/hooks";
 import { blockReader, placeOf } from "./blocks";
 import { BlockRow, type DocPage } from "./DocBlocks";
 import { useDocTextSize, wordsStyle } from "./DocWords";
@@ -100,21 +98,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
   const toast = useToast();
   const dir = useDirectory();
   const insets = useSafeAreaInsets();
-  const live = useLiveDoc(id, { kind: "document" });
-  const detail = useArtifact(live.orgId, id).data;
-  const title = detail?.title ?? "";
-  const closed = liveClosed(live);
-  useTalkFocus(detail, focusId);
-
-  // A link that named the wrong screen (or a file that isn't a document) gives way to the right one.
-  const opened = live.room && live.loaded ? live.room : null;
-  const kind = detail?.kind ?? opened?.kind;
-  useEffect(() => {
-    if (!kind || kind === "document") return;
-    if (isLiveFileKind(kind)) router.replace(liveRoute(kind, id));
-    else router.replace({ pathname: "/file/[id]", params: { id } });
-  }, [kind, id]);
-  const room = opened?.kind === "document" ? opened : null;
+  const { live, detail, title, closed, room } = useLiveFile(id, "document", focusId);
 
   // ── What it holds ──────────────────────────────────────────────────────────────────────────────────────────────
   const { doc } = room ?? NOWHERE;
@@ -185,26 +169,18 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
     }
   };
   const menu = useLatest((on: DocBlock, acts: readonly BlockAct[]) => {
-    const agentId = talk.agent?.id;
-    const words = {
-      ask: talk.label ?? "",
-      edit: t("live.canvas.actions.editText"),
-      copy: t(on.type === "table" ? "mobile.table.copy" : "mobile.chat.copy"),
-      delete: t("live.canvas.actions.delete"),
-    };
-    void pickOne({
+    void pickAct({
       title: t("live.kinds.document"),
-      options: acts.map((key) => ({
-        key,
-        label: words[key],
-        leading:
-          key === "ask" ? (agentId ? { kind: "agent", agentId } : undefined) : { kind: "icon", name: ICONS[key] },
-        destructive: key === "delete",
-      })),
-    }).then((picked) => {
-      const what = acts.find((a) => a === picked);
-      if (what) act(what, on);
-    });
+      acts: [acts],
+      words: {
+        ask: talk.label ?? "",
+        edit: t("live.canvas.actions.editText"),
+        copy: t(on.type === "table" ? "mobile.table.copy" : "mobile.chat.copy"),
+        delete: t("live.canvas.actions.delete"),
+      },
+      icons: ICONS,
+      agentId: talk.agent?.id,
+    }).then((what) => what && act(what, on));
   });
   const page = useMemo<DocPage>(
     () => ({ doc, writing, edits, asks, width, text, picture, input, menu, stands }),
@@ -381,7 +357,10 @@ const TROUBLE = {
   noAddress: { says: "mobile.live.doc.linkBad", icon: "x" },
 } as const satisfies Record<WritingTrouble, { says: string; icon: IconName }>;
 
-const ICONS = { edit: "pen", copy: "copy", delete: "trash" } as const satisfies Partial<Record<BlockAct, IconName>>;
+const ICONS = { edit: "pen", copy: "copy", delete: "trash" } as const satisfies Record<
+  Exclude<BlockAct, "ask">,
+  IconName
+>;
 
 /** The page while the document is on its way: a paragraph's lines where its own will stand. */
 function DocumentBones({ text }: { text: DocPage["text"] }) {
