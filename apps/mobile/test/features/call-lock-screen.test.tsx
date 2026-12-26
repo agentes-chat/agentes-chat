@@ -354,7 +354,8 @@ test("an Answer whose answer never came gives back the seat the server may have 
   await expect(answer).rejects.toThrow();
   Date.now = now;
   await settle();
-  expect(to()).toEqual([...JOIN, `GET /api/app/organizations/${ORG_ID}/calls/live`, LEAVE]);
+  // Not as a hang-up: whoever called stays in it.
+  expect(to()).toEqual([...JOIN, `GET /api/app/organizations/${ORG_ID}/calls/live`, `${LEAVE}?failed=true`]);
   expect(lists).toEqual([]);
   expect(callsWithoutMySeat([seated])).toEqual([seated]);
   // The person puts the failed Answer away.
