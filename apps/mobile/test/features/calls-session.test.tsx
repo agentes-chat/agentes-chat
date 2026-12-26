@@ -1762,7 +1762,8 @@ test("a leave that got no answer never reads as another device's: it is told aga
 
 test("a call asked for with the answer lost: the seat the server kept for it goes back, never read as another device's", async () => {
   // Under the toast that says it didn't work.
-  const SAID_ALONE = new RegExp(ALONE_THERE.source.replace("$", "Something went wrong"));
+  const SAID_ALONE =
+    /A call is on with 1 person.*A call is on here with 1 person.*there: person:u-joaoSomething went wrong/;
   const s = await besideCall(null);
   s.calls.start = async () => {
     s.at.mine = "joining";
