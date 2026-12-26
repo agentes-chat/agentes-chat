@@ -118,6 +118,7 @@ import {
   setRestrictionNotices,
   setServerLending,
   setServerStartedAt,
+  setShownApps,
   setSurfaces,
   setWakeAtRunStart,
   setWorkspaceComputers,
@@ -145,7 +146,7 @@ import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
 import { trustPeer } from "./http/client-ip";
-import { isContentHost } from "./http/content-host";
+import { appsHost, isContentHost } from "./http/content-host";
 import { checkHumanCheckAtBoot, createHumanCheck } from "./http/human-check";
 import { loopbackCookies, withLoopbackCookies } from "./http/loopback-cookies";
 import { nativeHostGuard } from "./http/native-hosts";
@@ -557,8 +558,14 @@ async function boot(
   if (missing.length > 0) {
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
+  const registered = config.DRIVE_PUBLIC_URL ? (await listHosts(database.db)).map((h) => h.host) : [];
+  if (config.SHOW_APPS?.length) {
+    const at = appsHost(config, registered);
+    if ("host" in at) setShownApps({ host: at.host, orgs: config.SHOW_APPS });
+    else log.warn("SHOW_APPS is on, but agents can't show apps here", { because: at.why });
+  }
   if (config.DRIVE_PUBLIC_URL)
-    for (const { host } of await listHosts(database.db))
+    for (const host of registered)
       if (isContentHost(config, new Request(`https://${host}/`)))
         log.warn("this registered host no longer opens: it is under DRIVE_PUBLIC_URL's address", { host });
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
@@ -1021,6 +1028,7 @@ async function boot(
     // The lists are the process's: a server started after this one sets its own.
     allowOutbound();
     setServerLending(false);
+    setShownApps(null);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops
     // listening, and holds new requests for the next one instead of failing them.
     const handOverMs = worker ? 0 : config.SHUTDOWN_HANDOVER_MS;
@@ -1043,6 +1051,8 @@ async function boot(
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();
     engine.streams.stop();
+    engine.shownApps.stop();
+    engine.appRoad.stop();
     // People's live files open again on the next instance; what their apps sent that isn't stored yet goes again from
     // their state vectors there. The documents stay here for the agents' tools in the runs still finishing.
     liveSockets.stop();
