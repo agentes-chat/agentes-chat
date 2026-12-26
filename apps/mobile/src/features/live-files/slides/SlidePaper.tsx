@@ -3,8 +3,8 @@ import { memo, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated from "react-native-reanimated";
-import { corners, insetCorners, RADIUS, usePulse, useTheme } from "@/ui";
-import { slideHeight } from "./logic";
+import { type Corners, corners, insetCorners, RADIUS, usePulse, useTheme } from "@/ui";
+import { type ElementFrame, slideHeight } from "./logic";
 import { type DrawSlide, type PictureOf, type SlideMode, SlideView } from "./SlideView";
 
 /** Its corners, as every file's card has them: round, tight where its foot begins. A small one's are smaller. */
@@ -103,6 +103,27 @@ export function SlideRing({ width }: { width: number }) {
         { width: width + RING_OUT * 2, height: slideHeight(width) + RING_OUT * 2, borderColor: c.ink },
       ]}
     />
+  );
+}
+
+/** A part this near the slide's own corner fills it. */
+const FILLS = 2;
+
+/** The corners of a line that stands `out` of a part of a slide: the slide's own where the part fills them. */
+export function lineCorners(
+  { left, top, width: w, height: h, rot }: ElementFrame,
+  width: number,
+  out: number,
+): Corners {
+  const slide = cornersOf(width);
+  const [up, down] = [top <= FILLS, top + h >= slideHeight(width) - FILLS];
+  const [start, end] = [left <= FILLS, left + w >= width - FILLS];
+  const own = (fills: boolean, corner: keyof Corners) => (fills && !rot ? slide[corner] : out) + out;
+  return corners(
+    own(up && start, "borderTopLeftRadius"),
+    own(up && end, "borderTopRightRadius"),
+    own(down && end, "borderBottomRightRadius"),
+    own(down && start, "borderBottomLeftRadius"),
   );
 }
 

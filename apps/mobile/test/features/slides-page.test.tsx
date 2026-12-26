@@ -5,6 +5,7 @@ import { deleteElements, deleteSlides, moveSlide, setHidden } from "@agenteschat
 import type * as Y from "yjs";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { caughtUp, hand } from "../live";
+import { styleOf } from "../native";
 import { asked, controls, field, phone, press, pressable, seedState, type, words } from "../render";
 import { box, joaoAt, library, me, notes, openDeck, parts, says, swipeTo, wordsStay } from "../slides";
 
@@ -195,6 +196,22 @@ describe("which slide is in sight", () => {
     expect(title()).toBe("3 of 3");
     expect(controls()).toContain("Title: Thank you");
     expect(me(page)?.at).toEqual({ slide: page.ids[2] });
+  });
+
+  test("the strip says which it is from the start, on the slide one opens", async () => {
+    // The line around a small slide goes along with the slides over the strip.
+    const ring = () =>
+      [...document.querySelectorAll("*")].flatMap((el) => {
+        const [moved] = (styleOf(el).transform as { translateX?: number }[] | undefined) ?? [];
+        return moved?.translateX === undefined ? [] : [moved.translateX];
+      });
+    await openDeck(three, { at: 0 });
+    const [start] = ring();
+    await swipeTo(1);
+    const [second] = ring();
+    expect(second).toBeGreaterThan(start ?? Number.NaN);
+    await openDeck(three, { at: 1 });
+    expect(ring()).toEqual([second]);
   });
 
   test("it stays in sight wherever others move it, and gives its place to its neighbor once taken out", async () => {

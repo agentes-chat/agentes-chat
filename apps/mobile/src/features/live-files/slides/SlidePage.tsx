@@ -3,11 +3,11 @@ import { LOCAL } from "@agenteschat/live";
 import { richText } from "@agenteschat/live/rich";
 import { addElement, arrange, deleteElements, type ElementView, updateElement } from "@agenteschat/live/slides";
 import { useIsFocused } from "expo-router";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard, StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
-import { useSharedValue } from "react-native-reanimated";
+import { type SharedValue, useSharedValue } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Y from "yjs";
 import { useScreenReaderOn } from "@/lib/screen-reader";
@@ -258,7 +258,6 @@ export function SlidePage({ id, file, first }: { id: string; file: LiveFile; fir
   const page = useContentWidth();
   const side = PAGE_X + useReadableSide();
   const width = page - side * 2;
-  const x = useSharedValue(Math.max(0, index) * page);
   const { skeleton, landing } = useFirstLoad(room === null);
   const status = useLiveStatus(live);
 
@@ -350,72 +349,78 @@ export function SlidePage({ id, file, first }: { id: string; file: LiveFile; fir
             </View>
           ) : null}
           {slide ? (
-            <>
-              <Stage
-                slides={slides}
-                theme={theme}
-                picture={picture}
-                edits={edits}
-                sight={sight}
-                page={page}
-                side={side}
-                x={x}
-                onPass={look}
-                onTake={() => setFollowing(id, null)}
-                over={
-                  <View pointerEvents="box-none" style={[styles.over, { left: side, width }]}>
-                    <SlideParts
-                      slide={slide}
-                      name={name}
-                      theme={theme}
-                      width={width}
-                      room={room}
-                      taken={part?.id ?? null}
-                      edits={edits}
-                      asks={asks}
-                      onTap={tap}
-                      onHold={hold}
-                      onBeside={Keyboard.dismiss}
-                      onSlide={hands.menu}
-                    />
-                  </View>
-                }
-              />
-              <View style={[styles.line, { marginHorizontal: side }]}>
-                <SlideLine room={room} slideId={slide.id}>
-                  <Known status={status} hidden={slide.hidden === true} />
-                </SlideLine>
-              </View>
-              {slides.length > 1 ? (
-                <View style={styles.strip}>
-                  <Strip
+            <Scrolled from={index * page}>
+              {(x) => (
+                <>
+                  <Stage
                     slides={slides}
                     theme={theme}
                     picture={picture}
+                    edits={edits}
                     sight={sight}
                     page={page}
                     side={side}
                     x={x}
-                    onPick={goTo}
-                    onHold={hands.menu}
+                    onPass={look}
+                    onTake={() => setFollowing(id, null)}
+                    over={
+                      <View pointerEvents="box-none" style={[styles.over, { left: side, width }]}>
+                        <SlideParts
+                          slide={slide}
+                          name={name}
+                          theme={theme}
+                          width={width}
+                          room={room}
+                          taken={part?.id ?? null}
+                          edits={edits}
+                          asks={asks}
+                          onTap={tap}
+                          onHold={hold}
+                          onBeside={Keyboard.dismiss}
+                          onSlide={hands.menu}
+                        />
+                      </View>
+                    }
                   />
-                </View>
-              ) : null}
-              <View style={[styles.notes, { marginHorizontal: side }]}>
-                <TakesOver key={slide.id}>
-                  <Notes
-                    doc={doc}
-                    slideId={slide.id}
-                    edits={edits}
-                    onWriting={(writing) => {
-                      if (!writing) return setHolds((now) => (now?.what === "notes" ? null : now));
-                      setFollowing(id, null);
-                      setHolds({ slide: slide.id, what: "notes" });
-                    }}
-                  />
-                </TakesOver>
-              </View>
-            </>
+                  <View style={[styles.line, { marginHorizontal: side }]}>
+                    <SlideLine room={room} slideId={slide.id}>
+                      <Known status={status} hidden={slide.hidden === true} />
+                    </SlideLine>
+                  </View>
+                  {slides.length > 1 ? (
+                    <View style={styles.strip}>
+                      <Strip
+                        slides={slides}
+                        theme={theme}
+                        picture={picture}
+                        sight={sight}
+                        page={page}
+                        side={side}
+                        x={x}
+                        onPick={goTo}
+                        onHold={hands.menu}
+                      />
+                    </View>
+                  ) : null}
+                </>
+              )}
+            </Scrolled>
+          ) : null}
+          {slide ? (
+            <View style={[styles.notes, { marginHorizontal: side }]}>
+              <TakesOver key={slide.id}>
+                <Notes
+                  doc={doc}
+                  slideId={slide.id}
+                  edits={edits}
+                  onWriting={(writing) => {
+                    if (!writing) return setHolds((now) => (now?.what === "notes" ? null : now));
+                    setFollowing(id, null);
+                    setHolds({ slide: slide.id, what: "notes" });
+                  }}
+                />
+              </TakesOver>
+            </View>
           ) : null}
         </KeyboardAwareScrollView>
         <PaperBar paper={paper} title={name} actions={actions} always />
@@ -424,6 +429,11 @@ export function SlidePage({ id, file, first }: { id: string; file: LiveFile; fir
       </View>
     </SlideFontsContext.Provider>
   );
+}
+
+/** How far the slides are scrolled, from the one they open at: an iPhone tells nothing of the place a list starts at. */
+function Scrolled({ from, children }: { from: number; children: (x: SharedValue<number>) => ReactNode }) {
+  return children(useSharedValue(from));
 }
 
 /** What one must know of the slide in sight: how the file stands, and that presenting skips it. */

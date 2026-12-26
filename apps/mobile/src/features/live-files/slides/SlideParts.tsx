@@ -10,6 +10,7 @@ import { Face } from "../../shared/Face";
 import { usePeerLook } from "../shared/peers";
 import { type Hands, partActs } from "./acts";
 import { type ElementFrame, elementFrame, holdsText, partName, peerSelections, slideScale, touchSlop } from "./logic";
+import { lineCorners } from "./SlidePaper";
 
 /** The line around a part of a slide, and how far out of it it stands. */
 const LINE = 2;
@@ -91,26 +92,33 @@ export const SlideParts = memo(function SlideParts({
           />
         );
       })}
-      {mine ? <View pointerEvents="none" style={[boxOf(elementFrame(mine, k), LINE), { borderColor: ink }]} /> : null}
-      <Others room={room} slide={slide} k={k} />
+      {mine ? <View pointerEvents="none" style={[lineOf(elementFrame(mine, k), width), { borderColor: ink }]} /> : null}
+      <Others room={room} slide={slide} width={width} />
     </>
   );
 });
 
-/** Where a part stands on the slide; with an `edge`, the line around it, which stands out of it. */
-const boxOf = ({ left, top, width, height, rot }: ElementFrame, edge = 0): ViewStyle => ({
+/** Where a part stands on the slide, and what stands `out` of it all around. */
+const boxOf = ({ left, top, width, height, rot }: ElementFrame, out = 0): ViewStyle => ({
   position: "absolute",
-  left: left - edge,
-  top: top - edge,
-  width: Math.max(LEAST, width) + edge * 2,
-  height: Math.max(LEAST, height) + edge * 2,
+  left: left - out,
+  top: top - out,
+  width: Math.max(LEAST, width) + out * 2,
+  height: Math.max(LEAST, height) + out * 2,
   ...(rot ? { transform: [{ rotate: `${rot}deg` }] } : null),
-  ...(edge ? { borderWidth: edge, borderRadius: edge * 2 } : null),
+});
+/** The line around a part of a slide this wide. */
+const lineOf = (frame: ElementFrame, slide: number): ViewStyle => ({
+  ...boxOf(frame, LINE),
+  ...lineCorners(frame, slide, LINE),
+  borderWidth: LINE,
+  borderCurve: "continuous",
 });
 
 /** What everyone else has in their hands, in their color, with their face over its corner. */
-function Others({ room, slide: { id, elements }, k }: { room: LiveRoom | null; slide: SlideData; k: number }) {
+function Others({ room, slide: { id, elements }, width }: { room: LiveRoom | null; slide: SlideData; width: number }) {
   const { colors: c } = useTheme();
+  const k = slideScale(width);
   const look = usePeerLook();
   const peers = useLivePeers(room);
   const theirs = useMemo(() => peerSelections(peers, id), [peers, id]);
@@ -121,7 +129,7 @@ function Others({ room, slide: { id, elements }, k }: { room: LiveRoom | null; s
         <View
           key={`${clientId}:${el.id}`}
           pointerEvents="none"
-          style={[boxOf(elementFrame(el, k), LINE), { borderColor: look(user).tint }]}
+          style={[lineOf(elementFrame(el, k), width), { borderColor: look(user).tint }]}
         >
           {i === 0 ? (
             <View style={[styles.face, { backgroundColor: c.bg }]}>

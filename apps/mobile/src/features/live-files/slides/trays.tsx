@@ -15,7 +15,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { haptics, Icon, PressScale, SHEET_X, SheetTitle, Shelf, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { holdsText, LAYOUT_CHOICES, layoutKey, richEmpty, slideHeight, slideScale } from "./logic";
-import { SlidePaper, SlideRing, useSlideFrame } from "./SlidePaper";
+import { RING_OUT, SlidePaper, SlideRing, useSlideFrame } from "./SlidePaper";
 import { type PictureOf, SlideFontsContext } from "./SlideView";
 import { useDeck } from "./useDeck";
 
@@ -122,7 +122,10 @@ const saying = (words: string): Pick<SlideData, "elements"> => ({
 /** `one`: one of them is worn now; otherwise each of them does something. */
 function Choices({ label, tile, one, children }: { label: string; tile: number; one: boolean; children: ReactNode }) {
   return (
-    <View {...(one ? { accessibilityRole: "radiogroup" as const, accessibilityLabel: label } : {})}>
+    <View
+      {...(one ? { accessibilityRole: "radiogroup" as const, accessibilityLabel: label } : {})}
+      style={styles.choices}
+    >
       <Shelf tile={tile} gap={SPACE[4]} across={ACROSS}>
         {children}
       </Shelf>
@@ -225,6 +228,8 @@ function Slot({ slot, k, theme }: { slot: LayoutSlot; k: number; theme: SlideThe
 }
 
 const styles = StyleSheet.create({
+  // The ring stands out of a slide, and a tray cuts what stands out of its page.
+  choices: { paddingTop: RING_OUT },
   name: { marginTop: SPACE[2] },
   words: { textAlign: "center" },
   slot: { position: "absolute" },
