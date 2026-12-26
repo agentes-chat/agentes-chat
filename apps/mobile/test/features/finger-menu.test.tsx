@@ -57,6 +57,16 @@ test("where the system shows no menu, the app's sheet opens in its place", async
   expect(answers).toEqual(["medium"]);
 });
 
+test("a choice asked for by the answer to the last one comes up, with that one's sheet still leaving", async () => {
+  await show(<Button variant="primary" label="Priority" onPress={() => ask().then(ask)} />);
+  phone.noMenus = true;
+  await press("Priority");
+  await press("Medium");
+  expect([answers, sheets(), controls()]).toEqual([["medium"], 1, IN_A_SHEET]);
+  await press("Low");
+  expect([answers, sheets()]).toEqual([["medium", "low"], 0]);
+});
+
 test("an ask made while a menu is up takes its place, and the first is answered with nothing", async () => {
   await show(<Button variant="primary" label="Priority" onPress={ask} />);
   await press("Priority");

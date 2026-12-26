@@ -90,6 +90,8 @@ export interface PickAsk {
   lit?: boolean | undefined;
   /** The title asks something of its own, more than the name of what was pressed: a sheet, never a menu, which has none. */
   question?: boolean | undefined;
+  /** The options are things to do, which may open something of their own: a pick is answered once the list is gone. */
+  acts?: boolean | undefined;
 }
 
 const ANDROID = Platform.OS === "android";
@@ -123,6 +125,9 @@ const facesDrawn = new Map<string, string | undefined>();
 
 type Pending = PickAsk & { mode: "pick" | "actions"; done: (key: string | null) => void };
 
+/** A pick changes its row now. What one does waits for the list to be gone: it may present something. */
+const waits = (ask: Pending) => ask.mode === "actions" || ask.acts === true;
+
 let present: ((ask: Pending) => void) | null = null;
 
 /**
@@ -131,7 +136,7 @@ let present: ((ask: Pending) => void) | null = null;
  * long, then the options, where each shows who or what it is (a face, a photo, an icon), a quieter line, and the check
  * on the one in use. Asked from inside a sheet it is that sheet's next page, with a way back. Resolves with the chosen
  * key, or null when the person goes back or closes it. The row's value changes at once: the promise resolves on the
- * pick, while the list goes.
+ * pick, while the list goes (`acts`: once it is gone).
  */
 export function pickOne(ask: PickAsk): Promise<string | null> {
   return new Promise((resolve) => {
@@ -196,20 +201,17 @@ export function showActionSheet(
 /** Whether a list is long enough to be searched, or said to be. */
 const searchedOf = (ask: Pending) => ask.mode === "pick" && (ask.search ?? ask.options.length >= SEARCH_FROM);
 
-/**
- * Asked from inside a tray: its next page, gone back from as it is answered. A pick changes its row now, an action runs
- * once the page is gone, and a page left with no answer is a no.
- */
+/** Asked from inside a tray: its next page, gone back from as it is answered. A page left with no answer is a no. */
 function askIn(tray: Tray, ask: Pending) {
   let answer: string | null = null;
   const pick = (key: string) => {
     if (answer !== null) return;
     answer = key;
-    if (ask.mode === "pick") ask.done(key);
+    if (!waits(ask)) ask.done(key);
     tray.back();
   };
   tray.push(<PickList ask={ask} onPick={pick} steady />, () => {
-    if (answer === null || ask.mode === "actions") ask.done(answer);
+    if (answer === null || waits(ask)) ask.done(answer);
   });
 }
 
@@ -264,7 +266,7 @@ export function PickerHost() {
       let key: string | null = null;
       let shown = true;
       try {
-        key = await openFingerMenu(touch, rows, { choice: next.mode === "pick" });
+        key = await openFingerMenu(touch, rows, { choice: !waits(next) });
       } catch {
         shown = false;
       }
@@ -301,8 +303,7 @@ export function PickerHost() {
     const pending = current.current;
     if (!pending) return;
     current.current = null;
-    // A pick changes its row now; an action waits for the sheet to be gone (it may present something).
-    if (pending.mode === "pick" || key === null) pending.done(key);
+    if (key === null || !waits(pending)) pending.done(key);
     else after.current = () => pending.done(key);
     setOpen(false);
   };

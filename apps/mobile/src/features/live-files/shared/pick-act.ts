@@ -24,6 +24,7 @@ export async function pickAct<A extends string>({
 }): Promise<A | null> {
   if (acts.flat().length === 0) return null;
   const picked = await pickOne({
+    acts: true,
     title,
     options: acts.flatMap((group, i) =>
       group.map((act) => {

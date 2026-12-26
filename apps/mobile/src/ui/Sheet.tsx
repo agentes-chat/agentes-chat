@@ -234,6 +234,8 @@ export function useSheetProps({
 }) {
   const look = useSheetLook();
   const shown = useRef(presentOnMount);
+  /** Its owner closed it, and it is on its way out. */
+  const leaves = useRef(false);
   const openRef = useRef(open);
   openRef.current = open;
   const closeRef = useRef(onClose);
@@ -241,27 +243,31 @@ export function useSheetProps({
   const goneRef = useRef(onGone);
   goneRef.current = onGone;
 
+  const present = useCallback(() => {
+    shown.current = true;
+    leaves.current = false;
+    // The screen's own field (the composer) lets go of the keyboard first. Kept, iOS gave the keyboard back when
+    // the sheet closed and the composer stayed under it.
+    Keyboard.dismiss();
+    // A present that fails (no window to present from) ends as a dismissal would: left "shown", the owner would
+    // keep a sheet open that nobody sees.
+    void ref.current?.present().catch(() => {
+      shown.current = false;
+      if (openRef.current) closeRef.current();
+      goneRef.current?.();
+    });
+  }, [ref]);
   useEffect(() => {
     // A sheet that presents as it mounts starts shown: `open` turning false still takes it away.
     if (open) {
       // A row waiting open on its swipe under the sheet closes, or the first tap in here would be taken for it.
       closeWaitingRows();
-      if (shown.current) return;
-      shown.current = true;
-      // The screen's own field (the composer) lets go of the keyboard first. Kept, iOS gave the keyboard back when
-      // the sheet closed and the composer stayed under it.
-      Keyboard.dismiss();
-      // A present that fails (no window to present from) ends as a dismissal would: left "shown", the owner would
-      // keep a sheet open that nobody sees.
-      void ref.current?.present().catch(() => {
-        shown.current = false;
-        if (openRef.current) closeRef.current();
-        goneRef.current?.();
-      });
+      if (!shown.current) present();
     } else if (shown.current) {
+      leaves.current = true;
       void ref.current?.dismiss();
     }
-  }, [open, ref]);
+  }, [open, ref, present]);
 
   return {
     ...look,
@@ -270,13 +276,18 @@ export function useSheetProps({
     // A present on mount can't be called off before it lands (the system answers "already dismissed" and presents
     // anyway): one that lands after the owner closed it goes away again.
     onDidPresent: () => {
-      if (!openRef.current) void ref.current?.dismiss();
+      if (openRef.current) leaves.current = false;
+      else void ref.current?.dismiss();
     },
     onDidDismiss: () => {
       shown.current = false;
+      // Opened again on its way out (what a choice asks next, a second row tapped): the system presents nothing until
+      // it is gone.
+      const again = leaves.current && openRef.current;
       // Closed by the person: its owner hears it. Closed by its owner: nothing to tell.
-      if (openRef.current) closeRef.current();
+      if (openRef.current && !again) closeRef.current();
       goneRef.current?.();
+      if (again && openRef.current) present();
     },
     // Android's back takes the sheet away, and an ⓘ open in it with it.
     onBackPress: () => {
