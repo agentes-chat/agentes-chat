@@ -193,7 +193,7 @@ function NotLive({
   useGoLiveFailureRead(useOrgId(), version.app.id, number, useInFront() && failed.unread);
   return (
     <View style={styles.notLive}>
-      <Notice icon="alert">
+      <Notice tone="danger" icon="info">
         <Text variant="small">{t("workspaceApps.versions.notLive", { version: number, name: version.app.name })}</Text>
         <Text variant="small" tone="ink2">
           <CodeWords text={failedText(t, failed)} />
