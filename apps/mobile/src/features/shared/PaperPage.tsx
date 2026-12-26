@@ -14,8 +14,9 @@ import { usePageBar } from "./usePageBar";
 const IOS = Platform.OS === "ios";
 /** Under the bar, over the title. */
 const TOP = SPACE[2];
-/** Over how many points the bar takes the title, and how far under its place it comes from. */
-const TAKES = 24;
+/** The last points of the title's way under the bar, over which the bar takes it: before them it is still read there. */
+const TAKES = 12;
+/** How far under its place it comes from. */
 const FROM_UNDER = 6;
 /** Over how many points Android's bar takes its ground, once something is under it. */
 const GROUND = 12;
@@ -96,18 +97,21 @@ export function PaperAnchor() {
 /**
  * The page's bar: the way back, its buttons, its title once the large one is under it, and the ground it takes when
  * something scrolls there. `always`: a page whose content has no title of its own (a drawing that runs to the screen's
- * edges) says it here from the start.
+ * edges) says it here from the start. `joined`: what stands right under the bar stays there (a sheet's names and
+ * letters), so on Android too the bar is on the page's own color, and not on the tone that parts it from what goes under.
  */
 export function PaperBar({
   paper,
   title,
   actions,
   always = false,
+  joined = false,
 }: {
   paper: Paper;
   title: string;
   actions?: HeaderAction[] | undefined;
   always?: boolean;
+  joined?: boolean;
 }) {
   const { colors } = useTheme();
   const { row, end: endRoom } = usePageBar();
@@ -123,7 +127,7 @@ export function PaperBar({
   const end = endRoom(actions?.length ?? 0);
   return (
     <>
-      {IOS ? (
+      {IOS || joined ? (
         <BarGround y={y} bar={bar} color={colors.bg} />
       ) : (
         <CoverBarBackdrop y={y} from={0} to={GROUND} height={bar} />
@@ -136,7 +140,7 @@ export function PaperBar({
           importantForAccessibility={always ? "auto" : "no-hide-descendants"}
           style={[styles.small, row, said]}
         >
-          <View style={[styles.before, IOS ? { flexBasis: end, flexGrow: 1 } : null]} />
+          <View style={IOS ? [styles.before, { width: end }] : styles.arrow} />
           <Text
             variant="title"
             numberOfLines={1}
@@ -146,7 +150,7 @@ export function PaperBar({
           >
             {title}
           </Text>
-          <View style={{ flexBasis: end, flexGrow: 1, flexShrink: 0 }} />
+          <View style={[styles.after, { width: end }]} />
         </Animated.View>
       )}
       <PushedHeader title={system ? title : ""} plate solid={false} {...(actions ? { actions } : {})} />
@@ -160,7 +164,10 @@ const BACK_ROOM = IOS ? 72 : 64;
 const styles = StyleSheet.create({
   chips: { marginTop: SPACE[4] },
   small: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center" },
-  // On the iPhone the title stands in the bar's middle while it fits there, then gives up the room before it first.
-  before: { flexBasis: BACK_ROOM, minWidth: BACK_ROOM, flexShrink: 1000 },
+  // On the iPhone the title stands in the bar's middle while it fits there, then gives up the room before it first. As
+  // widths: React Native keeps the first `flexBasis` a mounted view had, and a page's buttons come once its file is read.
+  before: { minWidth: BACK_ROOM, flexGrow: 1, flexShrink: 1000 },
+  arrow: { width: BACK_ROOM },
   words: { flexShrink: 1 },
+  after: { flexGrow: 1, flexShrink: 0 },
 });

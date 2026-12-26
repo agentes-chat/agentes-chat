@@ -338,7 +338,7 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
           </Pressable>
         </View>
       </GoesWithSheet>
-      <PaperBar paper={paper} title={title} actions={actions} />
+      <PaperBar paper={paper} title={title} actions={actions} joined />
       <View pointerEvents="box-none" style={[styles.sheet, { top: stays }]}>
         {room && sheet ? (
           <Cells
