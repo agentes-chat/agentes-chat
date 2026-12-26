@@ -1503,10 +1503,11 @@ async function queryThreads(
         ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
       order by l.last_at desc, l.id desc
       limit ${limit + 1}`;
-  // Its first page with no filter is what people open; each filter makes a text of its own.
-  const filtered =
-    input.anyState || tab !== "all" || q || cursor || input.agentId || input.needsYou || input.mine || input.rootId;
-  const rows = rowsOf<ThreadSqlRow>(await db.execute(filtered ? read : planOnce(read)));
+  // One channel's first page is what people open: each filter makes a text of its own, and the page over every channel
+  // reads as much as the person is in.
+  const filtered = input.anyState || tab !== "all" || q || cursor || input.agentId || input.needsYou || input.mine;
+  const once = input.channelId && !input.rootId && !filtered;
+  const rows = rowsOf<ThreadSqlRow>(await db.execute(once ? planOnce(read) : read));
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
   const tail = page.at(-1);

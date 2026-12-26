@@ -418,9 +418,7 @@ async function visibleRuns(
           where sm.org_id = r.org_id and sm.channel_id = r.channel_id and sm.created_at >= r.created_at
             and sm.meta->'stoppedRunIds' @> to_jsonb(r.id::text)))`;
   const limit = which.active ? TASK_MANAGER_MAX : TASK_MANAGER_ENDED_MAX;
-  return rowsOf<Row>(
-    await db.execute(
-      planOnce(sql`select r.id, r.agent_id, r.channel_id, ${shownStatusSql} as status, r.thread_root_id, r.trigger_message_id,
+  const read = sql`select r.id, r.agent_id, r.channel_id, ${shownStatusSql} as status, r.thread_root_id, r.trigger_message_id,
         r.reply_in_thread,
         r.started_at, r.created_at, r.finished_at, r.error, c.kind, c.name, c.dm_key, t.title,
         array_to_json(r.pending_message_ids || r.after_message_ids) as pending, r.background, r.brain,
@@ -488,9 +486,9 @@ async function visibleRuns(
       ) pause on ${which.active ? sql`coalesce(r.state, r.transcript)->'waitingForBrain'->>'code' = 'usage_pause'` : sql`false`}
       where r.org_id = ${orgId}::uuid and ${status} and ${seesSql(userId, orgId)}
       order by ${which.active ? sql`r.created_at desc` : sql`r.finished_at desc`}, r.id desc
-      limit ${limit}`),
-    ),
-  );
+      limit ${limit}`;
+  // Only the tasks still on: those that ended are a range of time, whose plan depends on it.
+  return rowsOf<Row>(await db.execute(which.active ? planOnce(read) : read));
 }
 
 /** How many of the runs the caller sees ended done since `since`. */
