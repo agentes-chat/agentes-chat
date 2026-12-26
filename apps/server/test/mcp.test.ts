@@ -150,7 +150,8 @@ describe("protocol", () => {
     // create_agent and update_agent) add. The email's three settings on those two, 312 of them, are names and types alone;
     // then its reading, email_settings and the workspace's own email_domain. Files add 594: `files` on both send tools,
     // read_workspace's `inside` and its line. agent_lifecycle's retry_usage_queue adds 20.
-    expect(raw.length).toBeLessThan(61_511);
+    // upload_file and `files`' pointer to it add 725.
+    expect(raw.length).toBeLessThan(62_236);
     expect(raw).not.toContain("$schema");
     const tools = (JSON.parse(raw) as { result: { tools: Awaited<ReturnType<typeof listTools>> } }).result.tools;
     for (const x of tools) {
@@ -505,6 +506,20 @@ describe("tools", () => {
       tasks: unknown[];
     };
     expect(working.tasks.length).toBe(1);
+    // Paused with every other agent, it asks nothing.
+    await b(`/api/app/organizations/${orgId}/agents-pause`, { json: {} });
+    await t.db.update(schema.agentRuns).set({
+      status: "waiting_input",
+      transcript: { waitingForBrain: { code: "agents_paused", waitId: "w", fresh: true } },
+    });
+    for (const [scope, statuses] of [
+      ["sent", ["still_running"]],
+      ["working", []],
+    ] as const) {
+      const paused = (await callTool(t, app.access, "list_recent_tasks", { scope })).structuredContent as typeof recent;
+      expect(paused.tasks.map((x) => x.status)).toEqual([...statuses]);
+    }
+    await b(`/api/app/organizations/${orgId}/agents-pause`, { method: "DELETE" });
     await t.drain();
     recent = (await callTool(t, app.access, "list_recent_tasks", {})).structuredContent as typeof recent;
     expect(recent.tasks.map((x) => x.status)).toEqual(["done"]);

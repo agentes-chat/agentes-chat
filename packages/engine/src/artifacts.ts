@@ -46,7 +46,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishListChanged } from "./events";
 import { MODEL_FILE_READ_BYTES, type ModelFile, openForModel, tooBigToReadNote, transcriptKey } from "./file-reader";
 import { FontError, fontMediaType, readFont, sniffFont } from "./fonts/sfnt";
-import { andList, formatBytes, tableToCsv } from "./format";
+import { andList, cutText, formatBytes, tableToCsv } from "./format";
 import { imageSize, pictureSize, videoSize } from "./image-size";
 import { originOfActor } from "./live/access";
 import { type FileConversationSummary, fileConversationSummaries } from "./live/conversation";
@@ -733,18 +733,23 @@ export function fileContentType(name: string, given?: string | null): string {
   return plain ? g : "application/octet-stream";
 }
 
-/** The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept). */
-export function cleanFileName(raw: string): string {
+/**
+ * The original file name, cleaned: no folders, no control characters, at most 255 characters (extension kept).
+ * `untitled`: the name of one with nothing left, which is refused without it.
+ */
+export function cleanFileName(raw: string, untitled?: string): string {
   const base = (raw.split(/[\\/]/).at(-1) ?? "")
     // biome-ignore lint/suspicious/noControlCharactersInRegex: stripping them is the point
     .replace(/[\u0000-\u001f\u007f"]/g, "")
     .trim();
-  if (!base || base === "." || base === "..")
+  if (!base || base === "." || base === "..") {
+    if (untitled) return untitled;
     throw new ValidationError("the file needs a name", "artifact.file_name_required");
+  }
   const max = ARTIFACT_LIMITS.fileNameChars;
   if (base.length <= max) return base;
   const ext = extensionOf(base);
-  return ext && ext.length < 20 ? `${base.slice(0, max - ext.length - 1)}.${ext}` : base.slice(0, max);
+  return ext && ext.length < 20 ? `${cutText(base, max - ext.length - 1)}.${ext}` : cutText(base, max);
 }
 
 const isTextFile = (name: string, contentType: string) =>
@@ -2092,6 +2097,43 @@ async function savedFileContent(
   return storedFileContent(name, blob, (await store.get(blob.key))?.body ?? new Uint8Array(0));
 }
 
+/** The file the actor already keeps of these bytes in this very thread (another's may be erased with it, ADR 0190). */
+async function sameBytesHere(
+  db: Database,
+  actor: ArtifactActor,
+  orgId: string,
+  place: { channelId: string | null; threadId: string | null },
+  bytes: Uint8Array,
+) {
+  if (!place.channelId) return null;
+  const author = authorOf(actor);
+  const rows = await db
+    .select({ artifact: artifacts, version: artifactVersions })
+    .from(artifacts)
+    .innerJoin(
+      artifactVersions,
+      and(eq(artifactVersions.artifactId, artifacts.id), eq(artifactVersions.version, artifacts.currentVersion)),
+    )
+    .where(
+      and(
+        eq(artifacts.orgId, orgId),
+        eq(artifacts.channelId, place.channelId),
+        place.threadId ? eq(artifacts.threadId, place.threadId) : isNull(artifacts.threadId),
+        eq(artifacts.kind, "file"),
+        eq(artifacts.untrusted, true),
+        eq(artifacts.createdByType, author.type),
+        eq(artifacts.createdById, author.id),
+        isNull(artifacts.deletedAt),
+        eq(artifactVersions.sha256, sha256Hex(bytes)),
+      ),
+    )
+    .orderBy(desc(artifacts.updatedAt))
+    .limit(5);
+  // In the agents' DM, one made for another person isn't read here.
+  for (const row of rows) if (await canRead(db, actor, orgId, row.artifact)) return row;
+  return null;
+}
+
 /**
  * Stores any bytes as a `file` artifact (version 1), with the original name,
  * type, size and SHA-256 (ADR 0025). Always untrusted: downloaded as an
@@ -2112,11 +2154,23 @@ export async function createFileArtifact(
     folderId?: string | null;
     note?: string | null;
     author?: ArtifactAuthor;
-    /** What a tool brought back for the agent to work on, not saved for anyone: it stays in the run's conversation. */
+    /**
+     * What a tool brought back for the agent to work on, not saved for anyone: it stays in the run's conversation, and
+     * the same bytes brought again are the file already there.
+     */
     byProduct?: boolean;
   },
 ): Promise<ArtifactDetailView> {
   const place = await (input.byProduct ? placeNew : placeFile)(deps.db, actor, orgId, input);
+  const same = input.byProduct && input.bytes ? await sameBytesHere(deps.db, actor, orgId, place, input.bytes) : null;
+  if (same) {
+    const { artifact, version } = same;
+    return detail(
+      view(artifact, editableKind(artifact.kind)),
+      version.version,
+      fileContent(version, input.bytes ?? null),
+    );
+  }
   const file = fileInput(deps, input);
   const { artifact, blob } = await insertArtifact(deps, actor, orgId, {
     ...place,
@@ -3362,6 +3416,67 @@ async function madeForAgentsOnly(db: Database, orgId: string, artifactId: string
 }
 
 /**
+ * A copy of a file as it is now, in `channelId` (an agent's: its run's conversation). A live file is copied whole: its
+ * document at its head and its pictures (ADR 0196 §8).
+ */
+async function copyArtifact(
+  deps: ArtifactDeps,
+  actor: ArtifactActor,
+  orgId: string,
+  a: ArtifactRow,
+  channelId: string | null,
+): Promise<ArtifactView> {
+  const kind = a.kind;
+  if (isLiveArtifactKind(kind)) return copyLiveArtifact(deps, actor, orgId, a, kind, { channelId });
+  const v = await versionRow(deps.db, a, undefined);
+  const body = (await readVersion(deps, a, v)).body;
+  if (kind !== "file") {
+    return createArtifact(deps, actor, orgId, { title: a.title, content: decode(kind, body), channelId });
+  }
+  return createFileArtifact(deps, actor, orgId, {
+    title: a.title,
+    name: v.fileName ?? "file",
+    bytes: body,
+    contentType: v.contentType,
+    channelId,
+  });
+}
+
+/**
+ * A file of a message a person forwards to `channelId` (ADR 0337): the same one when whoever reads there may open it
+ * already (it lives there, is shared with the workspace or lives in a public channel), else a copy placed there as the
+ * person's. Returns its id, or null for one that doesn't go: deleted, one they can't open, a poll or a choice card,
+ * which belong to the conversation that answers them.
+ */
+export async function bringArtifact(
+  deps: ArtifactDeps,
+  actor: Extract<ArtifactActor, { type: "person" }>,
+  orgId: string,
+  artifactId: string,
+  channelId: string,
+): Promise<string | null> {
+  const a = await loadArtifact(deps.db, orgId, artifactId);
+  if (!a || a.kind === "poll" || a.kind === "choices" || !(await canRead(deps.db, actor, orgId, a))) return null;
+  if (a.channelId === channelId || a.share === "everyone") return a.id;
+  const [origin] = a.channelId
+    ? await deps.db
+        .select({ kind: channels.kind, visibility: channels.visibility })
+        .from(channels)
+        .where(and(eq(channels.id, a.channelId), eq(channels.orgId, orgId)))
+    : [];
+  if (origin?.kind === "channel" && origin.visibility === "public") return a.id;
+  const copy = await copyArtifact(deps, actor, orgId, a, channelId);
+  await recordAudit(deps.db, {
+    orgId,
+    actor: { type: "person", id: actor.userId },
+    action: "artifact.shared",
+    target: { type: "artifact", id: a.id },
+    details: { fromChannelId: a.channelId, toChannelId: channelId, copyId: copy.id },
+  });
+  return copy.id;
+}
+
+/**
  * An agent brings an artifact into its run's conversation (`share_artifact`). Visible here already (same channel,
  * org-wide, shared with the workspace or a public channel, or already where a room's run saves its files): the same
  * file is attached. From a DM or a private channel: a copy is saved here, so the people here can open it, when the
@@ -3447,23 +3562,7 @@ export async function shareArtifact(
   let shared: ArtifactView = view(a, editableKind(a.kind));
   let copied = false;
   if (!openHere) {
-    const kind = a.kind;
-    if (isLiveArtifactKind(kind)) {
-      // A live file is copied whole: its document at its head and its pictures (ADR 0196 §8).
-      shared = await copyLiveArtifact(deps, actor, orgId, a, kind, {});
-    } else {
-      const v = await versionRow(db, a, undefined);
-      const body = (await readVersion(deps, a, v)).body;
-      shared =
-        kind === "file"
-          ? await createFileArtifact(deps, actor, orgId, {
-              title: a.title,
-              name: v.fileName ?? "file",
-              bytes: body,
-              contentType: v.contentType,
-            })
-          : await createArtifact(deps, actor, orgId, { title: a.title, content: decode(kind, body) });
-    }
+    shared = await copyArtifact(deps, actor, orgId, a, null);
     copied = true;
   }
   await recordAudit(db, {
@@ -4171,35 +4270,36 @@ export async function renameArtifact(
 /**
  * Deletes a file, by a person or by an agent's `delete_files` (`requireDeleter` says who may). It leaves the Drive
  * and search; messages that show it say it was removed. It can be restored for 30 days; then its contents are purged.
- * Audited.
+ * Audited. `by` null: this server, for a file that goes with the message it was made for, whoever may still open it.
  */
 export async function deleteArtifact(
   deps: ArtifactDeps,
-  by: string | ArtifactActor,
+  by: string | ArtifactActor | null,
   orgId: string,
   artifactId: string,
 ): Promise<{ id: string; title: string }> {
-  const actor = actorFrom(by);
-  const a = await readable(deps, actor, orgId, artifactId);
+  const actor = by === null ? null : actorFrom(by);
+  const a = actor ? await readable(deps, actor, orgId, artifactId) : await loadArtifact(deps.db, orgId, artifactId);
+  if (!a) throw new NotFoundError("Artifact not found", "artifact.not_found");
   // A poll or a block is part of its conversation's history, never the Drive's to throw away.
-  if (actor.type === "agent" && !a.inDrive) {
+  if (actor?.type === "agent" && !a.inDrive) {
     throw new ValidationError(`a ${a.kind} lives in its conversation, not in the Drive`, "artifact.not_in_drive");
   }
-  const person = await requireDeleter(deps.db, actor, orgId, a, "delete");
+  const person = actor && (await requireDeleter(deps.db, actor, orgId, a, "delete"));
   await deps.db.transaction(async (tx) => {
     await tx.update(artifacts).set({ deletedAt: new Date() }).where(eq(artifacts.id, a.id));
-    // Restoring from the trash must never restore public access.
-    await tx
-      .delete(schema.drivePublicLinks)
-      .where(and(eq(schema.drivePublicLinks.orgId, orgId), eq(schema.drivePublicLinks.artifactId, a.id)));
+    // Restoring from the trash must never restore public access, nor lift an operator's end: that row stays, expired.
+    const publicLink = and(eq(schema.drivePublicLinks.orgId, orgId), eq(schema.drivePublicLinks.artifactId, a.id));
+    await tx.delete(schema.drivePublicLinks).where(and(publicLink, isNull(schema.drivePublicLinks.endedAt)));
+    await tx.update(schema.drivePublicLinks).set({ expiresAt: new Date() }).where(publicLink);
     await enqueueIndex(tx, { orgId, kind: "file", sourceId: a.id });
     await recordAudit(tx, {
       orgId,
-      actor: authorOf(actor),
+      actor: actor ? authorOf(actor) : { type: "system", id: null },
       action: "artifact.deleted",
       target: { type: "artifact", id: a.id },
       details: { title: a.title },
-      ...auditRun(actor, person),
+      ...(actor && auditRun(actor, person)),
     });
   });
   if (a.channelId) {
@@ -4222,13 +4322,13 @@ export interface TrashedArtifactView {
 }
 
 /** A trashed file this person or agent can still read (as `readable` for live files), else null. */
-async function deletedRow(db: Database, actor: ArtifactActor, orgId: string, id: string) {
+async function deletedRow(db: Database, actor: ArtifactActor | null, orgId: string, id: string) {
   if (!UUID.test(id)) return null;
   const [a] = await db
     .select()
     .from(artifacts)
     .where(and(eq(artifacts.id, id), eq(artifacts.orgId, orgId), sql`${artifacts.deletedAt} is not null`));
-  return a && (await canRead(db, actor, orgId, a)) ? a : null;
+  return a && (!actor || (await canRead(db, actor, orgId, a))) ? a : null;
 }
 
 /** The titles of the files of `ids` that this person or agent reads, in the trash or not, in the order given. */
@@ -4297,14 +4397,14 @@ export async function listDeletedArtifacts(
   return out;
 }
 
-/** Brings a deleted file back (within 30 days), for the same people and agents who may delete it. */
+/** Brings a deleted file back (within 30 days), for the same people and agents who may delete it (null: this server). */
 export async function restoreArtifact(
   deps: ArtifactDeps,
-  by: string | ArtifactActor,
+  by: string | ArtifactActor | null,
   orgId: string,
   artifactId: string,
 ) {
-  const actor = actorFrom(by);
+  const actor = by === null ? null : actorFrom(by);
   const a = await deletedRow(deps.db, actor, orgId, artifactId);
   if (!a?.deletedAt) throw new NotFoundError("Artifact not found", "artifact.not_found");
   if (purgeAt(a.deletedAt).getTime() <= Date.now()) {
@@ -4312,7 +4412,7 @@ export async function restoreArtifact(
       days: ARTIFACT_TRASH_DAYS,
     });
   }
-  const person = await requireDeleter(deps.db, actor, orgId, a, "restore");
+  const person = actor && (await requireDeleter(deps.db, actor, orgId, a, "restore"));
   // Out of the trash, what it keeps on this server's storage counts against the limit again.
   const [kept] = await deps.db
     .select({ bytes: sql<string>`coalesce(sum(${artifactVersions.size}), 0)` })
@@ -4331,11 +4431,11 @@ export async function restoreArtifact(
     await enqueueIndex(tx, { orgId, kind: "file", sourceId: a.id });
     await recordAudit(tx, {
       orgId,
-      actor: authorOf(actor),
+      actor: actor ? authorOf(actor) : { type: "system", id: null },
       action: "artifact.restored",
       target: { type: "artifact", id: a.id },
       details: { title: a.title },
-      ...auditRun(actor, person),
+      ...(actor && auditRun(actor, person)),
     });
     return updated;
   });
@@ -4361,7 +4461,9 @@ async function dropVersions(deps: ArtifactDeps, list: { version: VersionRow; org
  * messages can still say "File removed" with its title.
  */
 export async function purgeDeletedArtifacts(deps: ArtifactDeps, now = new Date()) {
-  await deps.db.delete(schema.drivePublicLinks).where(sql`${schema.drivePublicLinks.expiresAt} <= ${now}`);
+  await deps.db
+    .delete(schema.drivePublicLinks)
+    .where(and(sql`${schema.drivePublicLinks.expiresAt} <= ${now}`, isNull(schema.drivePublicLinks.endedAt)));
   const cutoff = new Date(now.getTime() - ARTIFACT_TRASH_DAYS * 86_400_000);
   const gone = sql`${artifacts.deletedAt} < ${cutoff.toISOString()}::timestamptz`;
   const versions = await deps.db

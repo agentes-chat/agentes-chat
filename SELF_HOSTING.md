@@ -21,14 +21,37 @@ through that API sees only an "address isn't set up yet" page, so a proxy in fro
 browser's `Host` through unchanged.
 
 **Public Drive links.** Each link opens one saved version of a file. Upgrading revokes any existing
-links to folders or the entire Drive. Visitors need the link and network access to the server. For a
-workspace on a private network or behind a sign-in proxy, you can set
-`DRIVE_PUBLIC_URL=https://files.example.com`.
-Point that hostname at the same server. Forward only GET and HEAD for `/api/public-drive/`, `/s/` and
-`/assets/` without a sign-in prompt, preserving range requests. Keep link paths out of proxy logs and
-caches. The hostname needs no entry in `EXTRA_TRUSTED_ORIGINS`. Setting the URL alone does not make
-a private host reachable. Share a test file and open the copied address from a signed-out browser on
-the recipient's network.
+links to folders or the entire Drive. Visitors need the link and network access to the server. Every page
+of a link says that nobody checked what it shows.
+
+By default links use the app's own address. If strangers will open them, or the workspace is on a private
+network or behind a sign-in proxy, set `DRIVE_PUBLIC_URL=https://files.example.com`. Use a domain of its
+own, not a subdomain of the app's: browsers' safety lists and mail filters judge a whole domain, so one
+harmful file could get the address people sign in on blocked, and sites under one domain can share cookies.
+
+Point that hostname at the same server. The server answers only public links there and sends links made
+earlier on the app's address to it. The web server in front passes the browser's `Host` unchanged, with no
+sign-in prompt. **If you already use `DRIVE_PUBLIC_URL`, check this before you upgrade:** without the
+visitor's `Host` the server can't tell that name from the others, and its links redirect to themselves (the
+log then warns of a `Host` that is no address of this server). If the app has the same name on another port,
+`Host` needs its port too: in nginx that is `$http_host`, since `$host` drops it. Names under that hostname
+answer nothing, except the app's own addresses (`PUBLIC_URL`, `EXTRA_TRUSTED_ORIGINS`). The web server needs
+to forward only:
+
+- GET and HEAD for `/`, `/s/`, `/api/public-drive/`, `/assets/`, `/report` and `/robots.txt`, preserving
+  range requests and the `Accept` and `Sec-Fetch-*` headers, which tell a person's visit from a program's;
+- POST for `/report`, with the `Origin` header.
+
+Keep link paths out of proxy logs and caches. The hostname needs no entry in `EXTRA_TRUSTED_ORIGINS`: one
+listed there stays an address of the app. Setting the URL alone does not make a private host reachable.
+Share a test file and open the copied address from a signed-out browser on the recipient's network.
+
+The address answers at most 300 requests a minute from one network, and as many for the pages' own scripts.
+
+With `CONTENT_REPORT_EMAIL=abuse@example.com` and email on, every link's page also has **Report**, a short
+form anyone can send. You get one email per report, with the link and the ids of its workspace, its file
+and who shared it: at most 20 a day about one link, 30 an hour about one workspace and 120 an hour in all.
+Use a mailbox that sends no automatic replies: the visitor types the address an answer would go to.
 
 The server needs no model key of its own. Each organization adds its own keys (Claude, OpenAI,
 Gemini, DeepSeek, Kimi, Z.ai, MiniMax, Command Code or OpenRouter) in **Settings → AI and usage**. Keys are stored encrypted with a key derived from `AGENTES_SECRET` and are
@@ -872,7 +895,8 @@ nothing to configure: Settings → Apps de IA shows the address and the steps fo
 - **Proxies**: the compose file's Caddy needs nothing more (answers are JSON, never streamed) and caps `/mcp`
   bodies at 16 MB (the server takes files only from a signed-in connection). With nginx, add the `location ~ ^/mcp/?$` block shown above. Behind Cloudflare, never challenge
   `/mcp`, `/.well-known/oauth-protected-resource*`, `/.well-known/oauth-authorization-server`,
-  `/.well-known/openid-configuration` and `/api/oauth/*` (a WAF skip rule: no Bot Fight Mode, no managed
+  `/.well-known/openid-configuration`, `/api/app-files` (files an app sends from a computer, up to 95 MB) and
+  `/api/oauth/*` (a WAF skip rule: no Bot Fight Mode, no managed
   challenge, no rate limits there). On the free plan, which can't skip Bot Fight Mode per path, allow Claude's
   connector addresses (`160.79.104.0/21`) and ChatGPT's published ones with an IP Access rule.
 
@@ -960,7 +984,8 @@ ones a self-hosted instance usually touches:
 | Variable | Default | What it does |
 | --- | --- | --- |
 | `PUBLIC_URL` | `http://localhost:3000` | The exact address people open. |
-| `DRIVE_PUBLIC_URL` | | Optional public origin for the Drive viewer and direct file links, such as `https://files.example.com`. |
+| `DRIVE_PUBLIC_URL` | | Optional address of its own for public Drive links, such as `https://files.example.com`. It serves nothing else. |
+| `CONTENT_REPORT_EMAIL` | | Where visitors' reports of public links go. Unset: the pages offer no Report. |
 | `EXTRA_TRUSTED_ORIGINS` | | Other addresses this instance is opened at, comma-separated, each an origin such as `http://192.168.0.10:3000` or `https://agentes.tail1234.ts.net`. Sign-in and saving work from them too; `PUBLIC_URL` is always trusted. |
 | `AGENTES_SECRET` | required | Master secret, at least 32 characters. Never change it on an instance in use. |
 | `POSTGRES_PASSWORD` | required | Database password. Read by the compose file only. |
@@ -2169,12 +2194,12 @@ never picks for other people's messages, a sign-in made with an API key never pi
 computer doesn't pick yet.
 
 **Going on at a plan's limit.** When the account an agent thinks with hits its plan's limit, the agent
-goes on with the next Claude (or ChatGPT) account on the same computer, and back to its own once that
-resets. The computer's own Claude Code or Codex sign-in takes part only as the agent's own: with the
+goes on with the next Claude, ChatGPT or Gemini account on the same computer, whatever its own is, and
+back to its own once that resets. It never goes from one Gemini account to another, which Google forbids. The computer's own Claude Code or Codex sign-in takes part only as the agent's own: with the
 agent on it, the added accounts follow. Add a second account in the agent's **Who thinks** (**Add
 another account**) or in **Settings → AI and usage**, where **Order of use** sets which goes first and
 lets an admin go on with the workspace's API key once every plan is at its limit. An agent set to
-**This account only** waits instead, and so do Gemini, Grok, Cursor and OpenCode.
+**This account only** waits instead, and so do Grok, Cursor and OpenCode.
 
 **Memory needs an API key with a small model.** What agents learn on their own from finished work, the
 summaries of long threads and conversations, and memory's nightly upkeep run on a small model through an

@@ -32,6 +32,7 @@ import { CONFIDENTIAL_STUB, isConfidential } from "./confidential";
 import { ACCESS_WORD, HOW_TO_WORD } from "./context/items";
 import { personAgentDmKey } from "./dms";
 import { cutText, wordCount } from "./format";
+import { forwardedOf, withForwarded } from "./forwarded";
 import type { ModelGateway } from "./gateway";
 import { mediaOf } from "./media";
 import { readableBody, voiceOf } from "./message-preview";
@@ -45,7 +46,7 @@ import { openOrg } from "./standing";
 import { adminChannelSql, fileSeenSql, fileSharedSql, taskSeenSql } from "./task-access";
 import { visibleWikiPageIds } from "./wiki-links";
 
-const { messages, channelMembers, channels, contextItems, organizationMembers, routines } = schema;
+const { messages, channelMembers, channels, contextItems, organizationMembers, routines, searchDocuments } = schema;
 
 export interface SearchDeps {
   db: Database;
@@ -75,7 +76,10 @@ registerDocumentBuilder("message", async (db, orgId, id) => {
   // message of a confidential thread (ADR 0190): the job that asks for it deletes what was indexed before the mark.
   // Nor a routine's brief: every firing writes the same instructions again, and the copies would bury what was said.
   if (m.deletedAt || isQuietNotice(m.meta) || isConfidential(m.meta) || routineBriefOf(m.meta)) return null;
-  return { orgId, kind: "message", sourceId: m.id, channelIds: [m.channelId], body: m.body, createdAt: m.createdAt };
+  // Found by the words it passes on too (ADR 0337), but for a voice message's, which no list shows (ADR 0100).
+  const passed = forwardedOf(m.meta);
+  const body = passed && !passed.voice ? [m.body, passed.body].filter(Boolean).join("\n\n") : m.body;
+  return { orgId, kind: "message", sourceId: m.id, channelIds: [m.channelId], body, createdAt: m.createdAt };
 });
 
 registerDocumentBuilder("context_item", async (db, orgId, id) => {
@@ -108,6 +112,16 @@ export async function enqueueIndex(tx: Executor, input: { orgId: string; kind: S
     kind: "search.index",
     payload: { kind: input.kind, sourceId: input.sourceId },
   });
+}
+
+/**
+ * `enqueueIndex` for several whose words changed or went: out of the index with the caller's change, so nobody finds
+ * the old ones meanwhile, and in it again by the job with what is left (it also sees to an index kept elsewhere).
+ */
+export async function indexAgain(tx: Executor, orgId: string, kind: SearchKind, ids: string[]) {
+  if (ids.length > 0)
+    await tx.delete(searchDocuments).where(and(eq(searchDocuments.kind, kind), inArray(searchDocuments.sourceId, ids)));
+  for (const id of ids) await enqueueIndex(tx, { orgId, kind, sourceId: id });
 }
 
 /** Job `search.index`: builds the document (or removes it), embeds it if possible, upserts. */
@@ -154,9 +168,14 @@ async function upsertWithEmbeddings(deps: SearchDeps, orgId: string, docs: Searc
   }
   const index = await deps.search.forOrg(orgId);
   await index.upsert(withVectors);
-  // What was deleted since `docs` were built may have left the index before they went in: nothing else takes it out.
+  // What was deleted or changed since `docs` were built may have been indexed again before they went in: nothing else
+  // takes its old words out.
   const gone: SearchDocument[] = [];
-  for (const d of docs) if (!(await builders.get(d.kind)?.(deps.db, orgId, d.sourceId))) gone.push(d);
+  for (const d of docs) {
+    const now = await builders.get(d.kind)?.(deps.db, orgId, d.sourceId);
+    if (!now) gone.push(d);
+    else if (now.body !== d.body || now.title !== d.title) await enqueueIndex(deps.db, d);
+  }
   if (gone.length > 0) await index.delete(gone.map(({ kind, sourceId }) => ({ kind, sourceId })));
   if (failed) throw failure;
 }
@@ -485,7 +504,7 @@ export async function runQueryText(
   db: Executor,
   trigger: Pick<Message, "orgId" | "channelId" | "threadId" | "createdAt" | "body" | "authorType" | "meta">,
 ): Promise<string> {
-  const own = trigger.body.trim();
+  const own = withForwarded(trigger).trim();
   if (!thinTrigger(trigger)) return own;
   const earlier = await db
     .select({ body: messages.body })

@@ -82,6 +82,7 @@ import type {
   AgentSkill,
   AgentStatus,
   AgentStyle,
+  AgentsPause,
   AgentUsage,
   AiAccounts,
   AiStatus,
@@ -223,6 +224,7 @@ import type {
   MessageCard,
   MessageCards,
   MessagePin,
+  MessageVersion,
   Mission,
   MissionBrain,
   MissionCommand,
@@ -513,6 +515,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       taskSteps: (orgId, runId) => request<TaskSteps>(`${org(orgId)}/task-manager/${enc(runId)}/steps`),
       continueTasks: (orgId, runIds) =>
         request<{ continued: number }>(`${org(orgId)}/task-manager/continue`, { json: { runIds } }),
+      pauseAgents: (orgId) => request<{ paused: AgentsPause | null }>(`${org(orgId)}/agents-pause`, { json: {} }),
+      resumeAgents: (orgId) => request<{ resumed: number }>(`${org(orgId)}/agents-pause`, { method: "DELETE" }),
     },
     mail: {
       providers: (orgId) => request<MailProviders>(`${org(orgId)}/mail/providers`),
@@ -664,6 +668,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       heldText: (orgId, agentId, threadId, itemId) =>
         request<{ text: string }>(
           `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/text`,
+        ),
+      file: (orgId, agentId, threadId, itemId, n) =>
+        files.bytes(
+          `${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}/items/${enc(itemId)}/files/${n}`,
         ),
       release: (orgId, agentId, threadId, itemId) =>
         request<AgentEmailConversation>(
@@ -1467,6 +1475,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       idRef: (orgId, id) => request<IdRef>(`${org(orgId)}/refs/${enc(id)}`),
       update: (orgId, channelId, input) =>
         request<Channel>(`${org(orgId)}/channels/${enc(channelId)}`, { method: "PATCH", json: input }),
+      editMessage: (orgId, messageId, body) =>
+        request<Message>(`${org(orgId)}/messages/${enc(messageId)}`, { method: "PATCH", json: { body } }),
+      deleteMessage: (orgId, messageId) =>
+        request<void>(`${org(orgId)}/messages/${enc(messageId)}`, { method: "DELETE" }),
+      restoreMessage: (orgId, messageId) =>
+        request<Message>(`${org(orgId)}/messages/${enc(messageId)}/restore`, { json: {} }),
+      messageVersions: async (orgId, messageId) =>
+        (await request<{ versions: MessageVersion[] }>(`${org(orgId)}/messages/${enc(messageId)}/versions`)).versions,
       reactions: async (orgId, messageId) =>
         (await request<{ reactions: ReactionCount[] }>(`${org(orgId)}/messages/${enc(messageId)}/reactions`)).reactions,
       react: async (orgId, messageId, reaction) =>

@@ -71,8 +71,9 @@ import { can, type Membership, requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { quietEnd, withMootRequest } from "./parked-asks";
 import { maySql, type RolePermission } from "./permissions";
-import { keysOfCall, routineOwnsActions } from "./routine-keys";
-import { accountInUse } from "./standing";
+import { keysOfCall, RUN_CODE_TOOL, routineOwnsActions } from "./routine-keys";
+import { ACTIVE_RUN_STATUSES } from "./run-inbox";
+import { accountInUse, pauseRefusal } from "./standing";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
@@ -179,6 +180,8 @@ export interface ApprovalView {
    * (`alwaysOffOf`, ADR 0273 addendum of 2026-12-16). Null: offered to you, or not yours to decide.
    */
   approveAlwaysOff: ApproveAlwaysOff | null;
+  /** Approved and not run yet, because an admin paused every agent: it runs once they go on. */
+  agentsPaused?: true;
   /** Approved ahead: when the routine's run does it by itself (`routineId`); null: it runs once approved. */
   runAt: string | null;
   routineId: string | null;
@@ -251,6 +254,18 @@ export const readFirst = (a: Pick<Approval, "origin">) => a.origin?.inside === t
 /** An email with files of the Drive: approving it takes a place that names them (`files`), which an older app doesn't. */
 export const carriesFiles = (a: Pick<Approval, "tool" | "params">) =>
   a.tool.startsWith("mail_") && fileIdsOf(a.params).length > 0;
+
+/**
+ * The title of a command's card that takes certificates; the apps read the names off it (`approvalTitle`). A yes to one
+ * is given where its command is shown whole: never on the watch, on an outside chat's page or with others at once.
+ * Mirror: `takesCertificate` in packages/client approval-card.ts.
+ */
+export const certificateTitle = (names: string[]) => `Use the certificate ${names.join(", ")}`;
+export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
+  a.tool === RUN_CODE_TOOL && a.title.startsWith(certificateTitle([]));
+/** The certificates that card named: a yes to it releases these, and no other its command asks for. */
+export const certificatesNamed = (a: Pick<Approval, "tool" | "title">): string[] =>
+  takesCertificate(a) ? a.title.slice(certificateTitle([]).length).split(", ") : [];
 
 /** The longest reason a person gives with a decision. Mirror: `APPROVAL_REASON_MAX` in packages/client approval-card.ts. */
 export const APPROVAL_REASON_MAX = 1000;
@@ -651,10 +666,13 @@ async function viewsOf(
   trail = false,
   viewer?: string,
 ) {
-  const [contexts, cardThreads, routine] = await Promise.all([
+  const toRun = (r: Approval) => r.status === "approved" && !r.executedAt && !r.result;
+  const waiting = rows.filter(toRun);
+  const [contexts, cardThreads, routine, paused] = await Promise.all([
     approvalContexts(db, rows, trail).catch(() => new Map<string, ApprovalContext>()),
     approvalCardThreads(db, rows).catch(() => new Map<string, string | null>()),
     routineIds(db, rows).catch(() => new Set<string>()),
+    heldByPause(db, waiting).catch(() => new Set<string>()),
   ]);
   return rows.map((r) => {
     const {
@@ -674,8 +692,32 @@ async function viewsOf(
       context.connectorAccount = own.account;
       if (view.title.startsWith(`${own.stored}: `)) view.title = own.label + view.title.slice(own.stored.length);
     }
-    return { ...view, threadId, ...context, ...(trail ? { trail: steps } : {}) };
+    return {
+      ...view,
+      threadId,
+      ...context,
+      ...(r.runId && paused.has(r.runId) && toRun(r) ? { agentsPaused: true as const } : {}),
+      ...(trail ? { trail: steps } : {}),
+    };
   });
+}
+
+/** The runs among those of `rows` that an admin's pause of all agents holds. One that ended does nothing after it. */
+async function heldByPause(db: Database, rows: Approval[]): Promise<Set<string>> {
+  const runIds = [...new Set(rows.flatMap((r) => r.runId ?? []))];
+  const orgId = rows[0]?.orgId;
+  if (!orgId || runIds.length === 0 || !(await pauseRefusal(db, orgId))) return new Set();
+  const live = await db
+    .select({ id: agentRuns.id })
+    .from(agentRuns)
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        inArray(agentRuns.id, runIds),
+        inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+      ),
+    );
+  return new Set(live.map((r) => r.id));
 }
 
 /** Top-level scalar inputs of an approved action ("pullNumber", "owner", "repo", "environment"…), short. */
@@ -1645,8 +1687,8 @@ async function waitingCovered(
  * this person may decide are decided (`decides`, per item); the rest come back in `skipped`. Each run that
  * asked resumes once, after all of its items here are decided in the same transaction. `only: "routine"` (the right
  * hand's digest) decides the plain ones among them (`routineIds`) and leaves every other waiting, in `skipped` too. One
- * that has to be read first (`readFirst`) is never approved here: a list proves nobody read it. Nor an email with files
- * where they aren't named (`files`).
+ * that has to be read first (`readFirst`), or takes a certificate, is never approved here: a list proves nobody read it.
+ * Nor an email with files where they aren't named (`files`).
  */
 export async function decideApprovals(
   deps: { db: Database; pubsub: PubSub; now?: () => Date; memory?: MemoryJudging },
@@ -1691,7 +1733,9 @@ export async function decideApprovals(
     const mine = rows.filter(allowed);
     theirs = rows.length > 0 && mine.length === 0;
     const decidable =
-      input.decision === "approve" ? mine.filter((r) => !readFirst(r) && (input.files || !carriesFiles(r))) : mine;
+      input.decision === "approve"
+        ? mine.filter((r) => !readFirst(r) && !takesCertificate(r) && (input.files || !carriesFiles(r)))
+        : mine;
     const routine = input.only ? await routineIds(tx, decidable) : null;
     for (const row of routine ? decidable.filter((r) => routine.has(r.id)) : decidable) {
       const expired = row.expiresAt <= at;

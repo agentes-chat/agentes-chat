@@ -405,7 +405,7 @@ const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki"
  * Tools of the core groups that few runs use (token-trim B3): a group of their own, loaded on demand like any other.
  * Never what the agent reaches for on its own (react, ask_user, say_now, request_permission, remember, save_how_to,
  * update_memory, forget, update_skill, search_context, the web, ask_agent, tell_agent, follow_up,
- * work_in_background, post_message, send_dm, post_update, show_block, the skill and wiki readers).
+ * work_in_background, post_message, send_dm, call_person, post_update, show_block, the skill and wiki readers).
  */
 export const RARE_TOOLS: ReadonlySet<string> = new Set([
   // The prompt already carries the notebook: reading it again is for a long run only.
@@ -573,6 +573,7 @@ const EMAIL_RUN_TOOLS: ReadonlySet<string> = new Set([
   "mail_own_read",
   "mail_own_attachment",
   "request_approval",
+  "ask_user",
   "follow_up",
   "web_search",
   "web_fetch",
@@ -1001,7 +1002,7 @@ export function turnMeans(names: ReadonlySet<string>, teammates: string[] = [], 
     );
   if (names.has("vault_list"))
     out.push(
-      "the Vault (`vault_list`): logins, keys and contact details people saved for you, used without ever seeing a password or a key",
+      "the Vault (`vault_list`): logins, keys, certificates and contact details people saved for you, used without ever seeing a password or a key",
     );
   if (names.has("find_tools")) out.push("the tool directory (`find_tools`): tools for apps and services");
   if (names.has("search_context"))

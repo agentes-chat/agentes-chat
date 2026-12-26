@@ -77,6 +77,7 @@ import type {
   MemberStatus,
   Memory,
   Message,
+  MessageVersion,
   Model,
   ModelTier,
   MySuggestion,
@@ -138,6 +139,7 @@ import { ApiError, BRAKES_DEFAULTS, codeSuggestionOf } from "@agenteschat/client
 import { moveInGroups } from "@agenteschat/client/lib/agent-groups";
 import { answersOthers, audienceOf, listsAllAgents } from "@agenteschat/client/lib/audience";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
+import { forwardedOf } from "@agenteschat/client/lib/forward";
 import { ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
 import { freeHandle, takenHandles } from "@agenteschat/client/lib/new-agent";
 import { stepIndex } from "@agenteschat/client/lib/onboarding";
@@ -870,6 +872,10 @@ export interface FakeState {
   limits?: WorkspaceLimits;
   /** `agents.aiStatus`; unset = every agent ready. */
   aiStatus?: AiStatus;
+  /** What each edited message said before, newest first (`chat.messageVersions`). */
+  messageVersions?: Record<string, MessageVersion[]>;
+  /** What `chat.deleteMessage` took, for `chat.restoreMessage`. */
+  deletedMessages?: Message[];
   /** Make `chat.answerNow` fail with this error (`ai.still_missing`…). */
   answerNowError?: ApiError;
   /** What `chat.answerNow` says answers the message (default none). */
@@ -1848,6 +1854,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
   const log = (method: string, ...args: unknown[]): void => {
     state.calls.push({ method, args });
   };
+  const messageOf = (id: string) => {
+    const m = state.messages.find((x) => x.id === id);
+    if (!m) throw new ApiError(404, "not_found", "Message not found");
+    return m;
+  };
+  /** What passed each deleted message on, and its meta before, for Undo. */
+  const forwardsOfGone = new Map<string, [Message, Message["meta"]][]>();
   /**
    * A waiting request as the server reads it now (`alwaysOffOf`): one that offers "Aprovar sempre" is off with `level`
    * while its agent always asks, whatever it was when it asked; a reason of the reader's own comes first.
@@ -4736,6 +4749,46 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       correct: async (orgId, messageId, body) => {
         log("chat.correct", orgId, messageId, body);
       },
+      editMessage: async (orgId, messageId, body) => {
+        log("chat.editMessage", orgId, messageId, body);
+        const m = messageOf(messageId);
+        state.messageVersions = {
+          ...state.messageVersions,
+          [messageId]: [{ body: m.body, at: m.editedAt ?? m.createdAt }, ...(state.messageVersions?.[messageId] ?? [])],
+        };
+        Object.assign(m, { body, editedAt: new Date().toISOString() });
+        return structuredClone(m);
+      },
+      deleteMessage: async (orgId, messageId) => {
+        log("chat.deleteMessage", orgId, messageId);
+        const m = messageOf(messageId);
+        state.deletedMessages = [...(state.deletedMessages ?? []), m];
+        const gone = state.messages.some((r) => r.threadId === messageId)
+          ? [{ ...m, body: "Message deleted", meta: {}, editedAt: null, deleted: true as const }]
+          : [];
+        state.messages = state.messages.flatMap((r) => (r.id === messageId ? gone : [r]));
+        // What passed it on says it is gone (ADR 0336).
+        const copies = state.messages.filter((m) => forwardedOf(m.meta)?.messageId === messageId);
+        forwardsOfGone.set(
+          messageId,
+          copies.map((c) => [c, c.meta]),
+        );
+        for (const m of copies)
+          m.meta = { ...m.meta, forwarded: { ...forwardedOf(m.meta), authorName: "", body: "", deleted: true } };
+      },
+      restoreMessage: async (orgId, messageId) => {
+        log("chat.restoreMessage", orgId, messageId);
+        const m = state.deletedMessages?.find((d) => d.id === messageId);
+        if (!m) throw new ApiError(404, "message.erased", "This message can't come back");
+        state.messages = [...state.messages.filter((r) => r.id !== messageId), m];
+        for (const [copy, meta] of forwardsOfGone.get(messageId) ?? []) copy.meta = meta;
+        return structuredClone(m);
+      },
+      messageVersions: async (orgId, messageId) => {
+        log("chat.messageVersions", orgId, messageId);
+        const m = messageOf(messageId);
+        return [{ body: m.body, at: m.editedAt ?? m.createdAt }, ...(state.messageVersions?.[messageId] ?? [])];
+      },
       summary: async (orgId, channelId, threadId) => {
         log("chat.summary", orgId, channelId, threadId);
         return { text: "", agentId: null };
@@ -4873,6 +4926,24 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             authorName: who ?? "",
             excerpt: quoted.body.replace(/\s+/g, " ").trim().slice(0, 200),
           };
+        }
+        // Like the server (ADR 0337): the other message's words with who wrote it, its files and its picture.
+        if (input.forward) {
+          const passed = state.messages.find((m) => m.id === input.forward);
+          if (!passed) throw new ApiError(404, "message.forward_not_found", "Message not found");
+          const carried = passed.body.trim() ? undefined : passed.meta?.forwarded;
+          meta.forwarded = carried ?? {
+            messageId: passed.id,
+            author: passed.author,
+            authorName:
+              passed.author.type === "agent"
+                ? (state.agents.find((a) => a.id === passed.author.id)?.name ?? "")
+                : (state.members.find((m) => m.userId === passed.author.id)?.name ?? ""),
+            body: passed.body,
+            createdAt: passed.createdAt,
+          };
+          if (passed.meta?.artifacts) meta.artifacts = structuredClone(passed.meta.artifacts);
+          if (passed.meta?.media) meta.media = structuredClone(passed.meta.media);
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
         // Like the server (ADR 0091): a GIF looked up again (its size and title are the provider's), a sticker as sent.
@@ -6315,6 +6386,18 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
               for (const task of state.taskManager?.tasks ?? [])
                 if (runIds.includes(task.runId)) Object.assign(task, { status: "running", held: null, wait: null });
               return { continued: runIds.length };
+            },
+            pauseAgents: async (orgId: string) => {
+              state.calls.push({ method: "working.pauseAgents", args: [orgId] });
+              const view = state.taskManager as TaskManagerView;
+              const { id = "", name = "" } = state.me?.user ?? {};
+              view.paused = { at: NOW.toISOString(), by: { userId: id, name } };
+              return { paused: view.paused };
+            },
+            resumeAgents: async (orgId: string) => {
+              state.calls.push({ method: "working.resumeAgents", args: [orgId] });
+              (state.taskManager as TaskManagerView).paused = null;
+              return { resumed: 0 };
             },
           },
         }

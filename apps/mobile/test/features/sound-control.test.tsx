@@ -11,6 +11,7 @@ mock.module("../../src/lib/call-audio", () => ({
     hear = to;
     return () => undefined;
   },
+  watchOtherCall: () => () => undefined,
   setNearEar: () => undefined,
   playInCall: () => false,
   pickSystemOutput: () => undefined,
@@ -53,6 +54,12 @@ const inCall = async (sound: Sound) => {
   await show(<SoundControl />);
 };
 const isOn = (name: string) => pressable(name)?.getAttribute("aria-checked");
+
+test("while the call connects it is off, wherever the phone last said the sound was", async () => {
+  await inCall(at("speaker", EAR, LOUD));
+  await show(<SoundControl disabled />);
+  expect(document.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("false");
+});
 
 test("with nothing connected it is the loudspeaker's switch, on once the sound is there", async () => {
   await inCall(at("earpiece", EAR, LOUD));

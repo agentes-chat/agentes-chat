@@ -161,6 +161,17 @@ test("an organization no longer served stops its runner; a runner that stops sta
   expect(children.started[2]?.home).toBe(home(A));
 });
 
+test("a new server: its first organization gets its runner in seconds, and then the syncs slow down", async () => {
+  const { host, server, children } = makeHost({ intervalMs: 60_000, firstOrgMs: 20 });
+  void host.run();
+  await waitFor(() => server.sent.length >= 3);
+  server.answer([org(A, MA, "agm_a")]);
+  await waitFor(() => children.started.length === 1);
+  const syncs = server.sent.length;
+  await Bun.sleep(150);
+  expect(server.sent).toHaveLength(syncs);
+});
+
 test("a refused token: the next sync comes at once, asks for a new one, and the runner starts with it", async () => {
   const { host, server, children, home } = makeHost({ intervalMs: 60_000 });
   server.answer([org(A, MA, "agm_old")]);
@@ -172,26 +183,6 @@ test("a refused token: the next sync comes at once, asks for a new one, and the 
   expect(server.sent[1]?.body).toMatchObject({ have: [A], rotate: [A] });
   await waitFor(() => readStoredConfig(home(A))?.token === "agm_new");
   await waitFor(() => children.started.length === 2, 3000);
-});
-
-test("with no organization yet it asks again soon, so the first one's computer comes online at once; then every minute", async () => {
-  const { host, server, children } = makeHost({ intervalMs: 60_000, firstIntervalMs: 5 });
-  void host.run();
-  await waitFor(() => server.sent.length >= 3);
-  expect(children.started).toHaveLength(0);
-  server.answer([org(A, MA, "agm_a")]);
-  await waitFor(() => children.started.length === 1);
-  const asked = server.sent.length;
-  await Bun.sleep(100);
-  expect(server.sent).toHaveLength(asked);
-
-  // Turned off isn't "no organization yet": it keeps the long wait.
-  const off = makeHost({ intervalMs: 60_000, firstIntervalMs: 5 });
-  off.server.answer(404);
-  void off.host.run();
-  await waitFor(() => off.server.sent.length === 1);
-  await Bun.sleep(100);
-  expect(off.server.sent).toHaveLength(1);
 });
 
 test("turned off (404) or refused (401): nothing runs; back on when the server says yes", async () => {

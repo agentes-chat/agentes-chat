@@ -1916,6 +1916,8 @@
     "label": "Aktionen",
     "react": "Reagieren",
     "reply": "Antworten",
+    "edit": "Nachricht bearbeiten",
+    "delete": "Nachricht löschen",
     "copy": "Kopieren",
     "copyText": "Text kopieren",
     "textCopied": "Text kopiert.",
@@ -3017,6 +3019,11 @@
     "quoteGone": "Ursprüngliche Nachricht gelöscht",
     "quoteNoWords": "Nachricht ohne Text",
     "replyingTo": "Antwort an {{name}}",
+    "editing": "Nachricht wird bearbeitet",
+    "edited": "Bearbeitet",
+    "editHistory": "Bearbeitungsverlauf",
+    "original": "Ursprünglich",
+    "deleted": "Nachricht gelöscht",
     "quoteFull": "Diese Nachricht hat schon {{max}} Zitate. Sende sie und mach in der nächsten weiter.",
     "selectText": "Text auswählen",
     "selectDone": "Fertig",
@@ -4282,6 +4289,9 @@
     "asksOne": "{{name}} braucht deine Freigabe: {{subject}}",
     "asks_one": "{{name}} braucht deine Freigabe zu {{count}} E-Mail",
     "asks_other": "{{name}} braucht deine Freigabe zu {{count}} E-Mails",
+    "asksAnswer": "{{name}} hat eine Frage zur E-Mail „{{subject}}“",
+    "asksAny_one": "{{name}} braucht dich bei {{count}} E-Mail",
+    "asksAny_other": "{{name}} braucht dich bei {{count}} E-Mails",
     "sentTo": "An: {{name}}",
     "notFound": {
       "inbox": "Nichts im Posteingang zu „{{q}}“",
@@ -4318,7 +4328,8 @@
     "askAnswer": "{{name}} um eine Antwort bitten",
     "answerDraft": "Beantworte die E-Mail von {{address}} ({{date}}).",
     "waits": "{{name}} braucht deine Freigabe, um weiterzumachen",
-    "waitsOther": "{{name}} wartet auf eine Freigabe, um weiterzumachen.",
+    "waitsAnswer": "{{name}} hat eine Frage an dich",
+    "waitsOther": "{{name}} wartet auf eine andere Person hier.",
     "pausedNotice": {
       "bounce": "Agenten können vorerst keine E-Mails senden: Zu viele ihrer E-Mails kamen zurück",
       "complaint": "Agenten können vorerst keine E-Mails senden: Empfänger haben sie als Spam markiert"
@@ -4375,6 +4386,7 @@
     "showEarlier_other": "{{count}} frühere E-Mails anzeigen",
     "date": "Datum",
     "to": "an {{people}}",
+    "downloadFile": "{{name}} herunterladen",
     "approvedBy": "Freigegeben von {{person}}",
     "approvedByGone": "Freigegeben von jemandem, der nicht mehr da ist",
     "answeredItself": "Selbstständig beantwortet",
@@ -5417,7 +5429,8 @@
     "extra": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> in die kostenpflichtige Zusatznutzung gehen würde",
     "busy": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> schon so viele Gespräche gleichzeitig beantwortet hat, wie es kann",
     "signed_out": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> abgemeldet ist",
-    "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat"
+    "not_shared": "Hat mit dem Konto <to/> weitergemacht, weil das Konto <from/> der Person nicht antwortet, die gefragt hat",
+    "wentOn": "Weiter mit <to></to>"
   },
   "channelRefs": {
     "list": "Kanäle",
@@ -5547,7 +5560,7 @@
       "personalEmptyText": "Nur du siehst diese Einträge, und deine Agenten verwenden sie nur, wenn du sie darum bittest.",
       "teamEmpty": "Teile Logins, ohne Passwörter weiterzugeben",
       "teamEmptyPersonal": "Geteilte Logins an einem Ort",
-      "teamEmptyText": "Speichere ein Login, einen Schlüssel oder Kontaktdaten einmal und wähle, welche Agenten es verwenden dürfen.",
+      "teamEmptyText": "Speichere ein Login, einen Schlüssel, ein Zertifikat oder Kontaktdaten einmal und wähle, welche Agenten es verwenden dürfen.",
       "sharedEmpty": "Noch nichts mit dir geteilt",
       "sharedEmptyText": "Wenn jemand ein Login oder einen Schlüssel des Teams mit dir teilt, erscheint es hier.",
       "sharedEmptyTextPersonal": "Wenn jemand hier ein Login oder einen Schlüssel mit dir teilt, erscheint es hier."
@@ -5588,17 +5601,21 @@
     "kind": {
       "login": "Login",
       "key": "Schlüssel",
+      "certificate": "Zertifikat",
       "contact": "Kontakt",
       "loginText": "Benutzername und Passwort einer Website",
       "keyText": "Ein Schlüssel, den deine Agenten in einem Befehl verwenden",
+      "certificateText": "Eine Datei, mit der Agenten in Befehlen signieren oder sich anmelden",
       "contactText": "Angaben, die Agenten in Formulare eintragen"
     },
     "kindPlural": {
       "login": "Logins",
       "key": "Schlüssel",
+      "certificate": "Zertifikate",
       "contact": "Kontakte",
       "loginTitle": "Logins",
       "keyTitle": "Schlüssel",
+      "certificateTitle": "Zertifikate",
       "contactTitle": "Kontakte"
     },
     "scope": {
@@ -5615,6 +5632,7 @@
       "loginPlaceholder": "Firmen-E-Mail",
       "loginPlaceholderPersonal": "Private E-Mail",
       "keyPlaceholder": "Zahlungsschlüssel",
+      "certificatePlaceholder": "Firmenzertifikat",
       "contactPlaceholder": "Rechnungsdaten",
       "website": "Website",
       "websitePlaceholder": "app.example.com",
@@ -5626,11 +5644,16 @@
       "keyNameHelp": "Deine Agenten verwenden den Schlüssel unter diesem Namen in einem Befehl.",
       "keyNamePlaceholder": "ACME_API_KEY",
       "value": "Wert",
+      "certificateFile": "Zertifikatsdatei",
+      "certificatePassword": "Passwort des Zertifikats",
+      "certificatePasswordPlaceholder": "Falls es eins hat",
+      "certificateNameHelp": "Deine Agenten verwenden das Zertifikat unter diesem Namen in einem Befehl. Jede Verwendung wartet auf ein Ja, außer der Agent fragt nie.",
       "description": "Notiz für deine Agenten",
       "descriptionHelp": "Wann er verwendet wird und wofür er ist. Agenten lesen das, um den richtigen zu wählen.",
       "descriptionPlaceholder": {
         "login": "Das Konto, mit dem wir Beiträge veröffentlichen",
         "key": "Für den Zahlungsdienst, Testmodus",
+        "certificate": "Signiert die Desktop-App vor jeder Version",
         "contact": "Für die Rechnungen der Firma verwenden"
       }
     },
@@ -5661,6 +5684,7 @@
       "keyName": "Verwende Großbuchstaben, Zahlen und _, beginnend mit einem Buchstaben, etwa `ACME_API_KEY`.",
       "password": "Gib das Passwort ein.",
       "value": "Gib den Wert ein.",
+      "certificate": "Wähl die Datei des Zertifikats aus.",
       "contact": "Füll mindestens ein Feld aus."
     },
     "item": {
@@ -5668,7 +5692,7 @@
       "missingText": "Er ist nicht mehr in {{source}}. Agenten können ihn erst wieder verwenden, wenn er zurück ist.",
       "editIn": "Bearbeite ihn in {{source}}. Änderungen kommen bei der nächsten Synchronisierung hier an.",
       "unreadable": "Die Angaben dieses Kontakts können hier nicht gelesen werden. Wer ihn verwaltet, kann sie neu eingeben und speichern.",
-      "ownFirst": "Es gibt mehr als einen {{name}}. Wenn Agenten für dich arbeiten, nutzen sie deinen persönlichen Schlüssel.",
+      "ownFirst": "{{name}} gibt es mehr als einmal. Wenn Agenten für dich arbeiten, nutzen sie deinen persönlichen Eintrag.",
       "hidden": "Verborgen",
       "endsIn": "endet auf {{hint}}",
       "noValue": "Nichts gespeichert",
@@ -6289,6 +6313,7 @@
     },
     "titles": {
       "run_code": "Einen Befehl ausführen",
+      "certificate": "Das Zertifikat {{name}} verwenden",
       "clone_coding_project": "Projekt klonen und hinzufügen",
       "upload_file": "{{path}} an Drive senden",
       "run_skill_script": "Den Skill {{skill}} nutzen",
@@ -7150,7 +7175,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -7534,8 +7560,6 @@
       "does": "Was {{name}} macht",
       "readAll": "Alles lesen",
       "seeAll": "Alle ansehen",
-      "changeAccess": "Zugriff ändern",
-      "seeAccess": "Zugriff ansehen",
       "who": "Wer für ihn verantwortlich ist",
       "who_female": "Wer für sie verantwortlich ist",
       "ownerRole": "Inhaber · erhält Freigaben und Budgetwarnungen",
@@ -7559,7 +7583,6 @@
       "builtinCount_zero": "Alle {{total}} aus",
       "builtinCount_one": "{{count}} von {{total}} an",
       "builtinCount_other": "{{count}} von {{total}} an",
-      "builtinChange": "Ändern",
       "builtinSaved": "Integrierte Tools von {{name}} gespeichert.",
       "openInInstructions": "In Anweisungen öffnen"
     },
@@ -7737,6 +7760,7 @@
         "no_ai_plan_tools": "Die KI des Abos wollte ein Werkzeug außerhalb von agentes.chat nutzen.",
         "person_limit": "Die anfragende Person hat ihr Nutzungslimit für diesen Monat erreicht.",
         "org_paused": "Die Agenten des Workspace sind pausiert.",
+        "org_agents_paused": "Ein Admin hat alle Agenten pausiert.",
         "org_suspended": "Der Workspace ist nicht verfügbar.",
         "org_deleting": "Der Workspace wird gelöscht.",
         "agent_paused": "Der Agent ist pausiert.",
@@ -9472,7 +9496,7 @@
     },
     "vault_read": {
       "label": "Vault sehen",
-      "description": "Die Logins, Schlüssel und Kontaktdaten sehen, die der Vault mit ihm teilt, und sie verwenden. Er gibt gespeicherte Passwörter ein und verwendet gespeicherte Schlüssel, ohne sie je zu sehen."
+      "description": "Die Logins, Schlüssel, Zertifikate und Kontaktdaten sehen, die der Vault mit ihm teilt, und sie verwenden. Er gibt gespeicherte Passwörter ein und verwendet gespeicherte Schlüssel, ohne sie je zu sehen."
     },
     "vault_write": {
       "label": "Vault-Kontakte bearbeiten",
@@ -12456,7 +12480,9 @@
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -15628,7 +15654,7 @@
     "cancelled": "Die Verbindung wurde abgebrochen. Nichts hat sich geändert.",
     "expired": "Dieser Link ist abgelaufen. Fang unter Apps noch einmal an.",
     "used": "Dieser Link wurde schon benutzt. Falls die Verbindung nicht geklappt hat, fang unter Apps noch einmal an.",
-    "otherAccount": "Schließe mit dem Konto ab, mit dem du angefangen hast. Dieser Browser ist mit einem anderen angemeldet.",
+    "otherAccount": "Fang noch einmal mit dem Konto an, mit dem du begonnen hast. Dieser Browser ist mit einem anderen angemeldet.",
     "failed": "Verbindung fehlgeschlagen. Versuch es gleich noch einmal."
   },
   "repos": {
@@ -15644,8 +15670,6 @@
     "all": "Alle Repositorys",
     "none": "Keine Repositorys",
     "noneChosen": "Keine Repositorys ausgewählt.",
-    "count_one": "{{count}} Repository",
-    "count_other": "{{count}} Repositorys",
     "wholeAccount": "Alle von {{owner}}",
     "wholeAccountHelp_one": "{{count}} Repository heute und alle, die später dazukommen",
     "wholeAccountHelp_other": "{{count}} Repositorys heute und alle, die später dazukommen",
@@ -18492,6 +18516,7 @@
       "generalRename": "#general kann nicht umbenannt werden.",
       "generalStays": "Alle bleiben in #general.",
       "dmFixed": "Eine Direktnachricht lässt sich nicht wie ein Kanal ändern.",
+      "messageFixed": "Diese Nachricht lässt sich nicht ändern.",
       "rolesPrivate": "Nur ein privater Kanal kann auf Rollen beschränkt werden. Mach ihn zuerst privat.",
       "rolesUnknown": "Eine dieser Rollen gibt es im Workspace nicht mehr.",
       "rolesMax": "Ein Kanal kann auf höchstens {{max}} Rollen beschränkt werden.",
@@ -18528,7 +18553,12 @@
     "agentEmail": {
       "stillHeld": "Sie bleibt im Spam. Sie ist noch immer nicht sicher genug.",
       "releaseOff": "Dieser Agent empfängt gerade keine E-Mails. Schalte zuerst seine E-Mail ein.",
-      "heldGone": "Diese E-Mail ist nicht mehr gespeichert und lässt sich nicht öffnen."
+      "heldGone": "Diese E-Mail ist nicht mehr gespeichert und lässt sich nicht öffnen.",
+      "fileGone": "Diese Datei ist nicht mehr gespeichert. Bitte den Absender, sie noch einmal zu schicken.",
+      "fileHeld": "Diese E-Mail wird gerade zurückgehalten, deshalb lassen sich ihre Dateien nicht öffnen.",
+      "fileVirus": "Diese E-Mail enthält einen Virus, deshalb lassen sich ihre Dateien nicht öffnen.",
+      "fileTooLarge": "Diese Datei ist größer als {{maxMb}} MB und lässt sich hier nicht öffnen. Bitte den Absender um einen Link dazu.",
+      "serviceDown": "Der E-Mail-Dienst antwortet gerade nicht. Versuche es in einer Minute noch einmal."
     },
     "emailDomain": {
       "invalid": "Gib eine eigene Domain ein, zum Beispiel example.com.",
@@ -18620,6 +18650,9 @@
       "titleNoLetters": "Ein Titel braucht Buchstaben oder Zahlen.",
       "lockAdminsOnly": "Nur Admins sperren Seiten."
     },
+    "forwardGone": "Diese Nachricht ist nicht mehr da, oder du kannst sie nicht sehen.",
+    "forwardConfidential": "Vertrauliche Nachrichten können nicht weitergeleitet werden.",
+    "forwardNothing": "In dieser Nachricht gibt es nichts zum Weiterleiten.",
     "replyGone": "Die Nachricht, auf die du geantwortet hast, ist nicht mehr da.",
     "media": {
       "off": "GIFs und Sticker sind in diesem Workspace ausgeschaltet.",
@@ -18963,7 +18996,10 @@
       "notHttps": "Verwende eine Adresse, die mit https:// beginnt",
       "keyNameInvalid": "Verwende Großbuchstaben, Ziffern und _ im Namen, etwa `ACME_API_KEY`.",
       "keyNameReserved": "Dieser Name ist reserviert. Wähl einen anderen.",
-      "keyNameTaken": "Hier ist schon ein Schlüssel mit diesem Namen gespeichert.",
+      "keyNameTaken": "Dieser Name wird hier schon verwendet.",
+      "certificatePasswordName": "{{name}} ist der Name für das Passwort des Zertifikats {{certificate}}. Beides lässt sich hier nicht speichern: Nimm einen anderen Namen.",
+      "certificateType": "Wähl eine .pfx-, .p12- oder .pem-Datei.",
+      "certificateTooLarge": "Diese Datei ist zu groß (höchstens 32 KB).",
       "contactEmpty": "Füll mindestens ein Feld aus.",
       "teamNeedsPermission": "Nur wer Zugangsdaten verwaltet, kann Team-Einträge speichern.",
       "externalReadOnly": "Das kommt aus einem Passwort-Manager. Ändere es dort.",
@@ -20599,6 +20635,10 @@
       "approvalRuleAdded": "Hat eine Aktion eines Agenten dauerhaft freigegeben",
       "approvalRuleRemoved": "Hat eine Aktion eines Agenten wieder freigabepflichtig gemacht",
       "accentChanged": "Hat die Akzentfarbe des Workspace geändert",
+      "agentsPaused": "Hat alle Agenten und Routinen pausiert",
+      "agentsResumed": "Hat alle Agenten und Routinen fortgesetzt",
+      "publicLinkEnded": "Der öffentliche Link einer Datei wurde beendet",
+      "publicLinkRestored": "Eine Datei kann wieder einen öffentlichen Link haben",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
       "pattern": "{{verb}}: {{area}}",
       "approval": {
@@ -20843,7 +20883,7 @@
       "members": "Wer im Workspace ist.",
       "invites": "Wer hereinkommen kann und was die Person bekommt.",
       "roles": "Jede Rolle fügt Berechtigungen, Kanäle und Agenten hinzu.",
-      "vault": "Passwörter, Schlüssel und Kontakte deiner Agenten. Passwörter sehen sie nie.",
+      "vault": "Passwörter, Schlüssel, Zertifikate und Kontakte deiner Agenten. Passwörter sehen sie nie.",
       "access": "Was jeder Agent nutzen kann: eine Stufe pro App.",
       "connectors": "Apps und MCP-Server, verbunden für das Team oder nur für dich.",
       "skills": "Anweisungen, die Agenten öffnen, wenn sie sie brauchen.",
@@ -20926,6 +20966,12 @@
         "openLatest": "Neueste Nachricht",
         "textSize": "Textgröße",
         "textSizeHelp": "Für Nachrichten, in allen Unterhaltungen und auf all deinen Geräten",
+        "width": "Breite der Unterhaltung",
+        "widthHelp": "Zentriert auf breiten Bildschirmen Nachrichten und Nachrichtenfeld, im Web und in der Desktop-App",
+        "width_full": "Volle Breite",
+        "width_narrow": "Schmal",
+        "width_medium": "Mittel",
+        "width_wide": "Breit",
         "fullMessages": "Nachrichten vollständig anzeigen",
         "fullMessagesHelp": "Lange Nachrichten ohne „Mehr anzeigen“, in allen Unterhaltungen und auf all deinen Geräten",
         "dockRequests": "Anfragen über dem Nachrichtenfeld",
@@ -21375,6 +21421,19 @@
     },
     "empty": "Keine KI-Nutzung in diesem Zeitraum."
   },
+  "forward": {
+    "action": "Weiterleiten",
+    "title": "Nachricht weiterleiten",
+    "from": "Weitergeleitet von <who/>",
+    "search": "Person, Agent oder Kanal",
+    "to": "Wohin sie geht",
+    "comment": "Kommentar schreiben",
+    "most": "Bis zu {{count}} Unterhaltungen auf einmal.",
+    "sentTo": "Weitergeleitet an {{names}}",
+    "sentToMany_one": "An {{count}} Unterhaltung weitergeleitet",
+    "sentToMany_other": "An {{count}} Unterhaltungen weitergeleitet",
+    "failed": "Nicht weitergeleitet an {{names}}. {{reason}}"
+  },
   "usageShare": {
     "title": "Teilen",
     "picture": "Bild",
@@ -21757,7 +21816,8 @@
     "moveFailed": "Diese Aufgabe lässt sich gerade nicht verschieben.",
     "viewQuestion": "Frage ansehen",
     "viewApproval": "Anfrage ansehen",
-    "openThread": "Thread öffnen",
+    "lastSaid": "Letzte Nachricht · {{time}}",
+    "openConversation": "Unterhaltung öffnen",
     "plan": "Der Plan des Agenten",
     "planProgress": "{{done}} von {{total}}",
     "lastUpdate": "Letztes Update",
@@ -22666,7 +22726,7 @@
     },
     "vault_list": {
       "label": "Im Vault nachsehen",
-      "description": "Listet die Logins, Schlüssel und Kontakte, die mit dem Agenten geteilt sind, nie ein Passwort oder einen Schlüssel."
+      "description": "Listet die Logins, Schlüssel, Zertifikate und Kontakte, die mit dem Agenten geteilt sind, nie ein Passwort oder einen Schlüssel."
     },
     "vault_save": {
       "label": "Im Vault speichern",
@@ -23514,6 +23574,7 @@
     "createUnpaidOpen": "{{name}} öffnen",
     "createInactive": "Du hast schon einen Workspace, der noch nicht aktiv ist, daher kannst du vorerst keinen weiteren erstellen.",
     "agentPaused": "Dieser Agent ist vorerst pausiert.",
+    "agentsPaused": "Ein Admin hat alle Agenten pausiert.",
     "onHold": "Dieser Workspace ist angehalten: {{reason}}",
     "suspendedFor": "Dieser Workspace ist gesperrt: {{reason}}",
     "bannerSub": "Die Agenten sind pausiert.",
@@ -24208,6 +24269,13 @@
       "fromRoutine": "von der Routine {{name}} begonnen",
       "stopNote": "Wenn du sie stoppst, erfährt {{name}} das und fragt nicht von selbst noch einmal."
     },
+    "pause": {
+      "button": "Alle Agenten und Routinen pausieren",
+      "title": "Alle Agenten und Routinen sind pausiert",
+      "by": "Von {{name}} pausiert · {{ago}}",
+      "byYou": "Von dir pausiert · {{ago}}",
+      "resume": "Fortsetzen"
+    },
     "columns": {
       "task": "Aufgabe",
       "state": "Status",
@@ -24228,6 +24296,7 @@
       "computerOffline": "Wartet auf den Computer",
       "plan": "Wartet auf das Abo",
       "budget": "Wartet auf das Budget",
+      "paused": "Pausiert",
       "queued": "In der Warteschlange",
       "stopping": "Wird gestoppt…",
       "stopped": "Gestoppt"
@@ -25076,6 +25145,7 @@
     "revokeTitle": "Öffentlichen Link widerrufen?",
     "revokeText": "Wer ihn hat, kann die Datei nicht mehr öffnen. Ein neuer Link bekommt eine andere Adresse.",
     "revoked": "Link widerrufen",
+    "ended": "Der öffentliche Link dieser Datei wurde beendet: {{reason}}",
     "created": "Öffentlicher Link erstellt",
     "expiry": "Gültig bis {{when}}",
     "never": "Ohne Ablaufdatum",
@@ -25087,6 +25157,22 @@
     "unavailable": "Dieser Link ist nicht verfügbar",
     "unavailableText": "Der Link ist möglicherweise abgelaufen oder wurde widerrufen. Bitte um einen neuen Link.",
     "noPreview": "Lade die Datei herunter, um sie auf deinem Gerät zu öffnen.",
+    "notice": "Von einem Nutzer oder einem Agenten erstellt. Nicht von {{product}} geprüft.",
+    "report": "Melden",
+    "home": "Dateien und Apps, geteilt von Personen und Agenten, die {{product}} nutzen. {{product}} prüft sie nicht.",
+    "reportTitle": "Link melden",
+    "reportWhat": "Was stimmt nicht?",
+    "reportReasons": {
+      "deceptive": "Gibt sich als jemand anderes aus oder fragt nach Passwörtern",
+      "malware": "Ist schädliche Software",
+      "illegal": "Zeigt etwas Illegales",
+      "other": "Etwas anderes"
+    },
+    "reportLink": "Link",
+    "reportDetails": "Details (optional)",
+    "reportEmail": "Deine E-Mail (optional)",
+    "reportSend": "Meldung senden",
+    "reportSent": "Danke. Wir sehen es uns an.",
     "permission": "Alle können „{{name}}“ für {{minutes}} Min. ohne Anmeldung öffnen. Enthaltene Dateien · {{total}}",
     "permissionPeriod": "{{duration}} · Alle können „{{name}}“ ohne Anmeldung öffnen. Enthaltene Dateien · {{total}}",
     "permissionOne": "Alle können „{{name}}“ für {{minutes}} Min. ohne Anmeldung öffnen.",
