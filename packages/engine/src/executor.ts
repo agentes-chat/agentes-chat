@@ -121,6 +121,7 @@ import { ModelBrain, turnEffort } from "./brains/model";
 import { phaseTeller } from "./brains/phase";
 import type { ComputerTurn } from "./brains/prompt";
 import {
+  AI_WAIT_CODES,
   type BrainPlan,
   type BrainUnavailability,
   bindingReset,
@@ -440,7 +441,7 @@ import { assertPersonUnderLimit } from "./person-usage";
 import { placesNote } from "./places";
 import { welcomeSent } from "./product-events";
 import { computerTurnParts, createProfiler, type Span, type StageTiming, spanUnionMs } from "./profile";
-import { ASK_USER_TOOL, QUESTION_MAX_CHARS, questionResult } from "./questions";
+import { ASK_USER_TOOL, mailQuestionResult, QUESTION_MAX_CHARS, questionResult } from "./questions";
 import {
   ANSWER_NUDGE,
   endsWithSentinel,
@@ -502,7 +503,7 @@ import {
   unreadUnanswered,
   whileHeld,
 } from "./run-inbox";
-import { deliverNoticeToRun } from "./run-resume";
+import { deliverNoticeToRun, resumeRunsWaitingForMachine } from "./run-resume";
 import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { issueRunToolToken, revokeRunToolTokens } from "./run-tool-tokens";
 import {
@@ -1055,8 +1056,13 @@ export interface Transcript {
     model?: string | null;
     /** A plan wait on one model's refusal (`refusalScope`): a fresh reading of the account doesn't wake it. */
     scope?: ModelScope;
-    /** Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. */
+    /**
+     * Parked again on its limit right after a wake: no wake for `REPARK_STEADY_MS` after that park, only its timer. A
+     * wait for its AI (`AI_WAIT_CODES`): refused the same way again with no turn through since (`aiWait`).
+     */
     steady?: true;
+    /** A wait for its computer's: the sign-in it would think with (`OWN_SIGN_IN`: the computer's own). */
+    account?: string;
     /**
      * Refused at its plan's limit although the plan's reading had paid usage to go on into (`paidUsageOpen`): only paid
      * usage that comes since, or room in the plan's windows, wakes it (`wakeOnRoom`), never another reading of the same.
@@ -1176,6 +1182,8 @@ export interface Transcript {
   takenOver?: number;
   /** Time spent working before this claim (ms), without its waits: the long-work safety net counts it (ADR 0121). */
   activeMs?: number;
+  /** The last `AI_WAIT_CODES` code it waited on with no turn through since, kept through a wait for room. */
+  aiWait?: string;
   /** The "unavailable" note already posted in this run (its code): not repeated while it waits. */
   brainNotice?: string;
   /**
@@ -2423,7 +2431,7 @@ async function executeRunInner(
     ...((await askedFromOutside(db, run)) ? { askedOnce: true } : {}),
   });
   /**
-   * The person's message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
+   * The message it answers was deleted before it did anything: it ends without a word (ADR 0336 §9), and an
    * Undo asks it again (`askAgain`). What else was sent to it gets a run of its own. False: it did something (its turn
    * may still run on its computer, `reattach`), the message is back, or another path ended it.
    */
@@ -2447,7 +2455,8 @@ async function executeRunInner(
     await redispatchPending("done");
     return true;
   };
-  if (claimedTrigger?.authorType === "person" && wordsGone(claimedTrigger)) {
+  // Not an email hidden while in Spam: its run is stopped by who put it there.
+  if (claimedTrigger && !claimedTrigger.meta.mail && wordsGone(claimedTrigger)) {
     if (await endUnasked()) return;
     // It may be back, with its words.
     claimedTrigger = await getMessage(db, run.orgId, run.triggerMessageId);
@@ -3797,8 +3806,6 @@ async function executeRunInner(
               .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
               .catch(() => "")
           : "",
-        // A person's own message in their DM with it, and none of their browsers is its to use.
-        browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",
       ]).then((parts) => parts.filter(Boolean).join(" ")),
       // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
       every ? workMayStart(ctx, run) : true,
@@ -3812,6 +3819,10 @@ async function executeRunInner(
     facts.catch(() => {});
     const seat = isRightHand(agent) ? seatPlace(db, run) : undefined;
     seat?.catch(() => {});
+    // A person's own message in their DM with it, and none of their browsers is its to use. Not in `browsers`, which
+    // `promptKey` hashes: it follows who wrote, and an agent's message in that DM must not start a new session.
+    const personalBrowserHint =
+      browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "";
     // What its servers connected by address say on using their tools: granted, like the repositories above.
     const serverNotes = serverInstructionsPrompt(granted);
     const [context, memory, wikiPages, rules] = await Promise.all([
@@ -3821,6 +3832,7 @@ async function executeRunInner(
         askUser: tools.some((t) => t.name === ASK_USER_TOOL),
         react: tools.some((t) => t.name === REACT_TOOL),
         followUp: tools.some((t) => t.name === FOLLOW_UP_TOOL),
+        posts: granted.some((t) => t.posts),
         calls: tools.some((t) => t.name === CALL_PERSON_TOOL),
         blocks: tools.some((t) => t.name === SHOW_BLOCK_TOOL),
         // Granted is enough: on demand their group is one `use_tool` away (ADR 0196 §6). `image_search` is every
@@ -3844,7 +3856,9 @@ async function executeRunInner(
             // The right hand has a computer only as a seat on the workspace's own (ADR 0175).
             const noSeat = (await seat)?.state === "none";
             const can = describeCapabilities(tools, pending, noSeat);
-            const capabilities = [can, browsers, repositories, serverNotes].filter(Boolean).join("\n\n");
+            const capabilities = [can, browsers, personalBrowserHint, repositories, serverNotes]
+              .filter(Boolean)
+              .join("\n\n");
             return { capabilities, skills, work, choices, sayNow, voice };
           },
         ),
@@ -4476,6 +4490,8 @@ async function executeRunInner(
         });
       } else if (!result && call.questionId) {
         const [question] = await db.select().from(agentQuestions).where(eq(agentQuestions.id, call.questionId));
+        /** An email's question that ended with no words of a person's. */
+        let unanswered = false;
         if (question?.status === "answered" || question?.status === "dismissed") {
           byPerson = true;
           if (question.answeredByUserId)
@@ -4503,17 +4519,22 @@ async function executeRunInner(
           if (!result.isError && pending.posted)
             absorbToolData(transcript, { mediaSent: true, saidNow: pending.posted });
           delete call.codingLaunch;
+        } else if (question?.status === "canceled" && mootText) {
+          result = { isError: false, content: mootText };
+        } else if (mailFed(await authority())) {
+          const { content, answered } = mailQuestionResult(question);
+          result = { isError: false, content };
+          unanswered = !answered;
         } else {
-          result =
-            question?.status === "canceled" && mootText
-              ? { isError: false, content: mootText }
-              : { isError: false, ...questionResult(question, call.name) };
+          result = { isError: false, ...questionResult(question, call.name) };
         }
         await addRunStep(db, run, "tool_result", {
           toolUseId: call.toolUseId,
           name: call.name,
           isError: result.isError,
           content: cutText(result.content, 4000),
+          // An answer is from inside: without this mark, what a stranger's run sends next waits (`holdsInside`).
+          ...(stranger && unanswered ? { nothingInside: true } : {}),
           data: { questionId: call.questionId },
         });
       } else if (!result && call.approvalId) {
@@ -6343,15 +6364,20 @@ async function executeRunInner(
       kind: from,
       machineId,
       code: u.code,
+      account: plan.account?.id ?? OWN_SIGN_IN,
       waitId: Bun.randomUUIDv7(),
       at: Date.now(),
+      ...(t.aiWait === u.code ? { steady: true } : {}),
       ...(quietUntil !== null ? { quiet: true } : {}),
       ...(moving ? { moving: true } : {}),
       ...(cut ? { noInternet: { cause: cut.cause, since: cut.since, key: cut.key } } : {}),
       ...(busy && u.room ? { room: u.room } : {}),
     };
+    if (AI_WAIT_CODES.has(u.code)) t.aiWait = u.code;
+    // Waiting its turn for room is how a busy computer works, and a blip or a wake ends by itself: no failure, on the
+    // trail as in the chat. Still away past the grace, the next look writes the `error`.
     if (!stillBusy)
-      await addRunStep(db, run, "error", {
+      await addRunStep(db, run, busy || quietUntil !== null ? "context" : "error", {
         reason: "brain_unavailable",
         code: u.code,
         message: u.message,
@@ -8068,6 +8094,7 @@ async function executeRunInner(
           delete transcript.interruptedTurn;
           delete transcript.cutSaid;
           delete transcript.reattach;
+          delete transcript.aiWait;
           taking = false;
           delete transcript.roomWaitSince;
           delete transcript.roomOrderSince;
@@ -8090,6 +8117,8 @@ async function executeRunInner(
               accountId: account?.id,
             });
             later(() => wakePlanWaits(db, run.orgId, key, turnPlan.model ?? null));
+            const ai = { kind: turnPlan.kind, accountId: account?.id, agentId: agent.id };
+            later(() => resumeRunsWaitingForMachine(db, planMachine, { pubsub: deps.pubsub, ai }));
             if (!wokeElsewhere) {
               wokeElsewhere = true;
               later(() => wakeLimitWaitsElsewhere(db, run.orgId, agent.id, key));

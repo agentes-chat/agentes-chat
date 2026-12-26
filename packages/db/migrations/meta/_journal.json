@@ -3526,8 +3526,36 @@
     {
       "idx": 544,
       "version": "7",
-      "when": 1798238884442,
-      "tag": "0544_browser_plans",
+      "when": 1798253690635,
+      "tag": "0544_call_seat_dropped",
+      "breakpoints": true
+    },
+    {
+      "idx": 545,
+      "version": "7",
+      "when": 1798262680617,
+      "tag": "0545_connection_preset",
+      "breakpoints": true
+    },
+    {
+      "idx": 546,
+      "version": "7",
+      "when": 1798265164923,
+      "tag": "0546_approval_unasked_for",
+      "breakpoints": true
+    },
+    {
+      "idx": 547,
+      "version": "7",
+      "when": 1798273380232,
+      "tag": "0547_computer_wait_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 549,
+      "version": "7",
+      "when": 1798291672266,
+      "tag": "0549_browser_plans",
       "breakpoints": true
     }
   ]

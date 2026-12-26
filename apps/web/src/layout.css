@@ -3524,6 +3524,14 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   background: var(--plate);
   color: var(--ink-muted);
 }
+/* Quote lines that are another message's: its card (`OriginalCard`) in their place. */
+.md--message .md__original {
+  max-width: min(100%, var(--msg-card-w));
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+}
 /* A message's list has no indent to pull a task back into: its box starts on the text's edge. `.md` too, so this
    outranks the wiki's `.md .md__task` pull-back further down, which a message (`md md--message`) also matches. */
 .md.md--message .md__task {
@@ -3967,10 +3975,6 @@ html:not([data-pointer]) .link-preview:focus-visible {
 }
 .level-row:first-child {
   border-top: 0;
-}
-/* The last row's own padding ends the card: the list takes the card's bottom padding back. */
-.agp-card > .level-list:last-child {
-  margin-bottom: calc(-1 * var(--agp-card-py));
 }
 /* Room for it: every level control of a list is as wide as the next, two choices or three, so they start on one edge
    as well as end on one, and each choice is a target of the same size. A longer language widens it. */
@@ -4701,10 +4705,6 @@ html:not([data-pointer]) .settings__link:focus-visible {
 /* Someone else's personal connection on an agent: whose it is, on its own line under its name. */
 .level-row__owner {
   gap: var(--space-1);
-}
-/* Desligar ends on the list's edge, as the level controls do, at every width. */
-.level-row > .ac-mediarow__end:not(.ac-mediarow__end--wrap) {
-  grid-area: 1 / 4;
 }
 .connected-row__meta {
   gap: var(--space-1);
@@ -6581,7 +6581,8 @@ html:not([data-pointer]) .composer-reply__close:focus-visible {
   font-weight: 600;
   color: var(--ink2);
 }
-/* The line above a reply (`.ac-msg__reply`): face, @name and one line of what it answers; opens the original. */
+/* A line about a message where a reply's card goes (`.ac-msg__reply`): part of a file, a missed call's words; the message
+   a dialog forwards; and what stands for a deleted one in its card. */
 .msg-quote {
   display: flex;
   align-items: center;
@@ -6606,7 +6607,7 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-:is(.msg-quote, .fwd-from) .ac-avatar {
+:is(.msg-quote, .fwd-from__who) .ac-avatar {
   flex: none;
   width: 16px;
   height: 16px;
@@ -6630,29 +6631,15 @@ html:not([data-pointer]) .msg-quote:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.msg-quote--outside,
-.msg-quote--outside:hover {
-  color: var(--muted);
-  cursor: default;
-}
-/* Its post and its author's profile on the surface: the quote's own colors, the house underline on hover alone. */
-.msg-quote--outside > a {
-  text-decoration: none;
-  cursor: pointer;
-}
-.msg-quote--outside > a:hover {
-  color: var(--ink2);
-  text-decoration: underline;
-}
-html:not([data-pointer]) .msg-quote--outside > a:focus-visible {
-  outline: none;
-  border-radius: var(--radius-xs);
-  box-shadow: var(--focus-ring);
-}
 .msg-quote--gone {
   width: fit-content;
   font-style: italic;
   cursor: default;
+}
+/* In place of a deleted message its thread hangs from, or that others still answer. */
+.msg-gone > p {
+  color: var(--muted);
+  font-style: italic;
 }
 .msg-quote--asked,
 .msg-quote--asked:hover {

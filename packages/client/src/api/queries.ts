@@ -59,6 +59,7 @@ import type { ForwardPlace } from "../lib/forward";
 import { ISSUES_VIEW_DEFAULT, type IssuesViewChange, withIssuesView } from "../lib/issues-view";
 import { CLI_INSTALL_POLL_MS, LoginReadError, loginReadPasses } from "../lib/machines";
 import { GIF_PAGE, isMediaAfterReply, messageMediaOf, postedMedia } from "../lib/media";
+import { lostForward, wordsGone } from "../lib/message-changes";
 import {
   allItems,
   matchesFilter,
@@ -71,10 +72,10 @@ import {
 import { applyEdits, type CacheEdit, edit, editAll, editWhere, optimistic, patchIn, without } from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
-import { postedQuotes } from "../lib/quotes";
+import { postedQuotes, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { recentConversations } from "../lib/recent";
-import { quoteExcerpt, replyOf } from "../lib/reply";
+import { goneReply, quoteExcerpt, replyOf } from "../lib/reply";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
 import { type LodiPrefs, type LodiPrefsPatch, legacyPatch } from "../lib/right-hand-prefs";
 import type { RoutineRunRef } from "../lib/routine-run-line";
@@ -645,6 +646,9 @@ export const useAuthConfig = () => useQuery(authConfigQuery(useApi()));
 
 /** The largest file this server takes, in bytes (ADR 0328); 256 MB until it says, and for one too old to say. */
 export const useMaxFileBytes = () => useAuthConfig().data?.maxFileBytes ?? MAX_UPLOAD_BYTES;
+
+/** Whether what a person asked for may go out without a card (`approvalsLevelText`); no until the server says. */
+export const useAskedMeansApproved = () => useAuthConfig().data?.askedMeansApproved === true;
 
 /** Who I am to the support chat (`AuthConfig.supportChat`), read once per session: it only changes with who I am. */
 export function useSupportChatIdentity() {
@@ -1600,8 +1604,12 @@ export function useCreateProposedAgent(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ messageId, test }: { messageId: string; test?: boolean }) =>
-      api.agents.createProposed(orgId, messageId, test ? { test } : undefined),
+    mutationFn: ({ messageId, test, audience }: { messageId: string; test?: boolean; audience?: AgentAudience }) =>
+      api.agents.createProposed(
+        orgId,
+        messageId,
+        test || audience ? { ...(test ? { test } : {}), ...(audience ? { audience } : {}) } : undefined,
+      ),
     onSuccess: ({ proposal }) => {
       cacheAgentProposal(qc, orgId, proposal, proposal);
       for (const key of [keys.agents(orgId), keys.channels(orgId), keys.routines(orgId)])
@@ -1631,7 +1639,10 @@ export function useTeamCard(orgId: string, where: { channelId: string; messageId
   };
   const { messageId } = where;
   return {
-    create: useMutation({ mutationFn: () => api.agents.createTeam(orgId, messageId), onSuccess: settle }),
+    create: useMutation({
+      mutationFn: (audience?: AgentAudience) => api.agents.createTeam(orgId, messageId, audience),
+      onSuccess: settle,
+    }),
     deny: useMutation({ mutationFn: () => api.agents.denyTeam(orgId, messageId), onSuccess: settle }),
     undo: useMutation({ mutationFn: () => api.agents.undoTeam(orgId, messageId), onSuccess: settle }),
     adjust: useMutation({
@@ -1667,8 +1678,8 @@ export function useApplyTeamTemplate(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ templateId, locale }: { templateId: string; locale?: string }) =>
-      api.agents.applyTeamTemplate(orgId, templateId, locale),
+    mutationFn: ({ templateId, locale, audience }: { templateId: string; locale?: string; audience?: AgentAudience }) =>
+      api.agents.applyTeamTemplate(orgId, templateId, locale, audience),
     onSuccess: async ({ channelId, state }) => {
       void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
       if (state === "created")
@@ -2759,8 +2770,18 @@ export function repliedThread(event: Extract<ChannelEvent, { type: "message.crea
   return threadId && !isMediaAfterReply(event.message?.meta) ? threadId : null;
 }
 
-/** A reply landed: the lists behind the thread lines, and that thread's header (count, last reply, who is in it). */
+/**
+ * A reply landed: the lists behind the thread lines, and that thread's header (count, last reply, who is in it). One
+ * under a message that left the screen deleted, with no reply then, brings its place back (`leftPlace`).
+ */
 export function refreshRepliedThread(qc: ReturnType<typeof useQueryClient>, orgId: string, threadId: string) {
+  const place = leftPlace(qc, threadId);
+  if (place) {
+    placeMessage(qc, orgId, place);
+    qc.setQueryData<Message[]>(keys.thread(orgId, place.channelId, threadId), (list) =>
+      list && !list.some((m) => m.id === threadId) ? [place, ...list] : list,
+    );
+  }
   void qc.invalidateQueries({
     queryKey: keys.threads(orgId),
     predicate: (q) => q.queryKey[3] !== "one" || q.queryKey[4] === threadId,
@@ -2787,11 +2808,11 @@ export function useSendDm(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ body, ...target }: DmTarget & { body: string }) => {
+    mutationFn: async ({ body, untyped, ...target }: DmTarget & { body: string; untyped?: true }) => {
       const { channelId } = await api.dms.open(orgId, target);
       // A failure of the server's own goes again by itself, with the same `clientId`: written once.
       const clientId = newClientId();
-      return withServerTries(() => api.chat.post(orgId, channelId, { body, clientId }));
+      return withServerTries(() => api.chat.post(orgId, channelId, { body, clientId, ...(untyped && UNTYPED) }));
     },
     onSuccess: (message) => {
       cacheMessage(qc, orgId, message);
@@ -2845,7 +2866,13 @@ export function useAskUndo(orgId: string) {
     mutationFn: ({ message, body }: { message: Message; body: string }) => {
       const clientId = newClientId();
       return withServerTries(() =>
-        api.chat.post(orgId, message.channelId, { body, clientId, threadId: message.threadId, replyTo: message.id }),
+        api.chat.post(orgId, message.channelId, {
+          body,
+          clientId,
+          threadId: message.threadId,
+          replyTo: message.id,
+          ...UNTYPED,
+        }),
       );
     },
     onSuccess: (message) => cacheMessage(qc, orgId, message),
@@ -2880,30 +2907,59 @@ const editLists = (orgId: string, channelId: string, update: (list: Message[]) =
   }),
 ];
 
-/** `list` with the replies to `messageId` changed by `patch`; the same list when it holds none. */
-function patchReplies(list: Message[], messageId: string, patch: (ref: ReplyRef) => ReplyRef): Message[] {
-  if (!list.some((m) => replyOf(m?.meta)?.messageId === messageId)) return list;
-  return list.map((m) => {
-    const ref = replyOf(m.meta);
-    return ref?.messageId === messageId ? { ...m, meta: { ...m.meta, replyTo: patch(ref) } } : m;
+/**
+ * `list` with what its messages say of `messageId`, now `source` (null: gone): the replies to it changed by `patch`, the
+ * passages quoted from it by `withQuotesOf`; the same list when it holds neither.
+ */
+function patchCopies(
+  list: Message[],
+  messageId: string,
+  source: Message | null,
+  patch: (ref: ReplyRef) => ReplyRef,
+): Message[] {
+  let changed = false;
+  const next = list.map((m) => {
+    const ref = replyOf(m?.meta);
+    const quoting = m && withQuotesOf(m, messageId, source);
+    const now = ref?.messageId === messageId ? { ...quoting, meta: { ...quoting.meta, replyTo: patch(ref) } } : quoting;
+    changed ||= now !== m;
+    return now;
   });
+  return changed ? next : list;
 }
 
-/** What leaves the screen with a deleted message: its row (`tombstone` in its place) and its words in the replies to it. */
+/** `list` without a deleted message: its row (`tombstone` in its place) and its words in the replies to it and in the passages of it. */
+export function withoutMessage(list: Message[], e: Pick<MessageDeletedEvent, "messageId" | "tombstone">): Message[] {
+  const replies = patchCopies(list, e.messageId, null, goneReply);
+  const { tombstone } = e;
+  if (!replies.some((m) => m.id === e.messageId)) return replies;
+  return tombstone
+    ? replies.map((m) => (m.id === e.messageId ? tombstone : m))
+    : replies.filter((m) => m.id !== e.messageId);
+}
+
+/**
+ * `list` with a message its writer changed, where it holds it, and its new words in the replies to it and the
+ * passages of it. `back`: it may be
+ * one brought back from a delete, which the answer to an edit is not, however late it lands: nor does that answer bring
+ * back what the message had passed on.
+ */
+export function withChanged(list: Message[], message: Message, back = true): Message[] {
+  const { id } = message;
+  const held = list.find((m) => m.id === id);
+  const gone = held?.deleted || (lostForward(held?.meta) && !lostForward(message.meta));
+  if ((gone && !back) || (!held?.deleted && (held?.editedAt ?? "") > (message.editedAt ?? ""))) return list;
+  // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
+  const own = held ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m)) : list;
+  if (wordsGone(message)) return patchCopies(own, id, null, goneReply);
+  return patchCopies(own, id, message, (ref) =>
+    ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
+  );
+}
+
+/** What leaves the screen with a deleted message: `withoutMessage` in every list, and its pin. */
 const deletedEdits = (orgId: string, e: Omit<MessageDeletedEvent, "type">): CacheEdit[] => [
-  ...editLists(orgId, e.channelId, (list) => {
-    const replies = patchReplies(list, e.messageId, ({ media: _, ...ref }) => ({
-      ...ref,
-      authorName: "",
-      excerpt: "",
-      deleted: true,
-    }));
-    const { tombstone } = e;
-    if (!replies.some((m) => m.id === e.messageId)) return replies;
-    return tombstone
-      ? replies.map((m) => (m.id === e.messageId ? tombstone : m))
-      : replies.filter((m) => m.id !== e.messageId);
-  }),
+  ...editLists(orgId, e.channelId, (list) => withoutMessage(list, e)),
   edit<MessagePin[]>(keys.pins(orgId, e.channelId), (pins) => pins.filter((p) => p.messageId !== e.messageId)),
 ];
 
@@ -2942,8 +2998,40 @@ function placeMessage(qc: QueryClient, orgId: string, message: Message) {
   });
 }
 
+/** A deleted message as its row says it, with no words. */
+const placeOf = ({ id, channelId, threadId, author, createdAt }: Message): Message => ({
+  id,
+  channelId,
+  threadId,
+  author,
+  createdAt,
+  body: "",
+  mentionedAgentIds: [],
+  agentRunId: null,
+  meta: {},
+  deleted: true,
+});
+
+/** The places of deleted messages that left the screen, no reply holding them (`rememberPlace`), per query client. */
+const leftPlaces = new WeakMap<QueryClient, Map<string, Message>>();
+
+/**
+ * Keeps the place of a message about to leave the screen: the server keeps it for a reply that comes after, such as the
+ * line of an agent that was at work on it, and no event says so.
+ */
+export function rememberPlace(qc: QueryClient, m: Message) {
+  if (m.threadId) return;
+  const places = leftPlaces.get(qc) ?? new Map<string, Message>();
+  leftPlaces.set(qc, places.set(m.id, placeOf(m)));
+}
+
+/** The place of a deleted message that left the screen, for the lists that lack it once somebody replies to it. */
+export const leftPlace = (qc: QueryClient, id: string): Message | undefined => leftPlaces.get(qc)?.get(id);
+
 /** `message.deleted`: the message leaves every cached list. */
 export function removeMessage(qc: QueryClient, orgId: string, event: Omit<MessageDeletedEvent, "type">) {
+  const held = cachedMessage(qc, orgId, event.channelId, event.messageId);
+  if (held) rememberPlace(qc, held);
   applyEdits(qc, deletedEdits(orgId, event));
   // Gone from here already, by who deleted it without knowing that it had replies.
   if (event.tombstone) placeMessage(qc, orgId, event.tombstone);
@@ -2953,29 +3041,22 @@ export function removeMessage(qc: QueryClient, orgId: string, event: Omit<Messag
 /**
  * A message its writer edited or brought back (`changedMessage` of `message.created`): its new words wherever it is cached
  * and in the replies to it. One brought back goes in its place in the lists that reach that far back; an older one
- * comes with its page.
+ * comes with its page. `back`: `withChanged`'s.
  */
-export function changeMessage(qc: QueryClient, orgId: string, message: Message) {
+export function changeMessage(qc: QueryClient, orgId: string, message: Message, back = true) {
   const { id, channelId } = message;
+  if (back) leftPlaces.get(qc)?.delete(id);
   applyEdits(
     qc,
-    editLists(orgId, channelId, (list) => {
-      // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
-      const own = list.some((m) => m.id === id)
-        ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m))
-        : list;
-      return patchReplies(own, id, (ref) =>
-        ref.deleted ? ref : { ...ref, excerpt: quoteExcerpt(listedText(message.body, message.meta)) || ref.excerpt },
-      );
-    }),
+    editLists(orgId, channelId, (list) => withChanged(list, message, back)),
   );
-  placeMessage(qc, orgId, message);
+  if (back) placeMessage(qc, orgId, message);
   // A reply that said it was gone lost its author's name with it: only the server has it.
   const said = qc.getQueriesData<Message[]>({
     queryKey: ["org", orgId, "channel", channelId],
     predicate: (q) => isMessageList(q.queryKey),
   });
-  for (const [queryKey, data] of said)
+  for (const [queryKey, data] of wordsGone(message) ? [] : said)
     if (Array.isArray(data) && data.some((m) => replyOf(m.meta)?.messageId === id && replyOf(m.meta)?.deleted))
       void qc.invalidateQueries({ queryKey, exact: true });
   rereadAround(qc, orgId, { channelId, messageId: id });
@@ -2988,24 +3069,28 @@ export function useEditMessage(orgId: string) {
   return useMutation({
     mutationFn: ({ messageId, body }: { messageId: string; body: string }) =>
       api.chat.editMessage(orgId, messageId, body),
-    onSuccess: (message) => changeMessage(qc, orgId, message),
+    onSuccess: (message) => changeMessage(qc, orgId, message, false),
   });
 }
 
-/** Deletes a message I wrote: it leaves the screen at once, and comes back when the server refuses. */
+/** A message I delete as its `message.deleted` will say it: it keeps its place when a loaded list shows it has replies. */
+export function deletedAs(qc: QueryClient, orgId: string, m: Message): Omit<MessageDeletedEvent, "type"> {
+  const { id: messageId, channelId, threadId } = m;
+  rememberPlace(qc, m);
+  const replied =
+    Boolean(cachedThreadInfo(qc, orgId, messageId)?.replyCount) ||
+    (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some((r) => r.threadId === messageId);
+  const tombstone = replied ? placeOf(m) : undefined;
+  return { channelId, threadId, messageId, tombstone };
+}
+
+/** Deletes a message (`mayDelete`): it leaves the screen at once, and comes back when the server refuses. */
 export function useDeleteMessage(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id }: Message) => api.chat.deleteMessage(orgId, id),
-    ...optimistic(qc, (m: Message) => {
-      const { id: messageId, channelId, threadId } = m;
-      const replied = (qc.getQueryData<Message[]>(keys.thread(orgId, channelId, messageId)) ?? []).some(
-        (r) => r.threadId === messageId,
-      );
-      const tombstone = replied ? { ...m, body: "", meta: {}, deleted: true as const } : undefined;
-      return deletedEdits(orgId, { channelId, threadId, messageId, tombstone });
-    }),
+    ...optimistic(qc, (m: Message) => deletedEdits(orgId, deletedAs(qc, orgId, m))),
     onSuccess: (_v, { id, channelId }) => rereadAround(qc, orgId, { channelId, messageId: id }),
   });
 }
@@ -3042,13 +3127,17 @@ function cachedMessage(qc: QueryClient, orgId: string, channelId: string, messag
   return undefined;
 }
 
-/** The ids of every message a channel's lists hold (its latest page and its threads'). */
+/** Every message a channel's lists hold (its latest page and its threads'), as each list says it. */
+const listedMessages = (qc: QueryClient, prefix: readonly unknown[]) =>
+  qc
+    .getQueriesData<Message[]>({ queryKey: prefix, predicate: (q) => isMessageList(q.queryKey) })
+    .flatMap(([, data]) => (Array.isArray(data) ? data : []));
+/** Their ids. */
 const idsInLists = (qc: QueryClient, prefix: readonly unknown[]) =>
-  new Set(
-    qc
-      .getQueriesData<Message[]>({ queryKey: prefix, predicate: (q) => isMessageList(q.queryKey) })
-      .flatMap(([, data]) => (Array.isArray(data) ? data.map((m) => m.id) : [])),
-  );
+  new Set(listedMessages(qc, prefix).map((m) => m.id));
+
+/** What tells one state of a message from another: its last edit, and whether it, or what it passed on, was deleted. */
+const saysOf = (m: Message) => `${m.editedAt ?? ""} ${Boolean(m.deleted)} ${lostForward(m.meta)}`;
 
 /**
  * Reads a channel's open lists again once its events reach us (`subscribed`: what happened there before was
@@ -3083,6 +3172,12 @@ export async function catchUpChannel(
     : null;
   await qc.refetchQueries({ queryKey: prefix, fetchStatus: "fetching" }, { cancelRefetch: false });
   const held = recent ? idsInLists(qc, prefix) : null;
+  // The first list that holds one speaks for it, as in `cachedMessage`.
+  const before = new Map(
+    listedMessages(qc, prefix)
+      .reverse()
+      .map((m) => [m.id, saysOf(m)]),
+  );
   const read = (rootId: string | null, page: number) => {
     const ask = (limit: number) =>
       api.chat.messages(orgId, channelId, {
@@ -3120,10 +3215,12 @@ export async function catchUpChannel(
   const known = idsInLists(qc, prefix);
   const added = got.filter((m) => !known.has(m.id));
   for (const m of added) cacheMessage(qc, orgId, m);
-  // Edited since this client heard of it (its event had no room for the words): the new ones take its place.
-  for (const m of got)
-    if (m.editedAt && known.has(m.id) && cachedMessage(qc, orgId, channelId, m.id)?.editedAt !== m.editedAt)
-      changeMessage(qc, orgId, m);
+  // Edited, deleted or brought back since this client heard of it (its event had no room for the words): what it says
+  // now takes its place. Not over what came live while this read was on its way.
+  for (const m of got) {
+    const now = cachedMessage(qc, orgId, channelId, m.id);
+    if (now && saysOf(now) !== saysOf(m) && saysOf(now) === before.get(m.id)) changeMessage(qc, orgId, m);
+  }
   // Only what it added: this runs on every channel opened, and a reconnect reads the thread lists on its own.
   for (const threadId of new Set(added.flatMap((m) => m.threadId ?? []))) refreshRepliedThread(qc, orgId, threadId);
   return got;
@@ -3418,6 +3515,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(attachments.length > 0 ? { attachments } : {}),
     ...(threadId && meta?.[OPEN_THREAD] === true ? { openThread: true } : {}),
     ...(askOnce?.length ? { askOnce } : {}),
+    ...(meta?.untyped === true ? UNTYPED : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
@@ -3768,6 +3866,9 @@ export const OPEN_THREAD = "openThread";
 
 /** Client-only key on a message's optimistic meta: the ids of the agents "Ask once" was pressed for (`chat.post`). */
 export const ASK_ONCE = "askOnce";
+
+/** The meta of a message a button sends in words an app or an agent wrote: a ready answer, a request (`chat.post`). */
+export const UNTYPED = { untyped: true } as const;
 
 /**
  * A message to post. `meta` is the optimistic copy's (`replyTo`, `artifacts`, `media`): only the quoted
@@ -8224,8 +8325,8 @@ export const useAgentAccess = (orgId: string, agentId: string, enabled = true, {
 };
 
 /**
- * Levels saved at once, outside a page's save bar (the web overview's apps and built-in tools, Settings › Agents and
- * access, the phone profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
+ * Levels saved at once, outside a page's save bar (the web's built-in tools, Settings › Agents and access, the phone
+ * profile's rows): `set` saves the changes and resolves to what its "Undo" needs, which `undo` puts
  * back (the toast's "Undo"), tools picked one by one included. Both show the saved tree at once and read again who
  * uses each connection. One agent's saves go one after another, each over the grants the last one left, so a level
  * picked while another saves is never lost: `asked` holds every level still on its way.
@@ -9373,6 +9474,7 @@ export function cachedThreadInfo(qc: QueryClient, orgId: string, threadId: strin
     channelKind: channel ? "channel" : "dm",
     title: null,
     rootText: listedText(root.body, root.meta).replace(/\s+/g, " ").trim(),
+    ...(wordsGone(root) ? { rootDeleted: true as const } : {}),
     rootAuthor: author,
     state: "open",
     createdBy: null,

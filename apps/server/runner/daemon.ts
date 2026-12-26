@@ -532,7 +532,7 @@ export interface DaemonOptions {
   /** Tests (system mode): the sign-ins' users, and the self-check that opens Claude's own login for all agents. */
   accountUsers?: Pick<
     AccountUsers,
-    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry"
+    "sweep" | "stopScopes" | "sweepAgent" | "launcher" | "remove" | "ensure" | "room" | "bridge" | "carry" | "setAside"
   >;
   selfCheck?: () => Promise<string | null>;
   /** Tests: how soon a failed self-check runs again (`SELF_CHECK_RETRY_MS`). */
@@ -1984,6 +1984,7 @@ export class RunnerDaemon implements RequestObserver {
         account: (agentId) => this.agentAccount(agentId),
         accounts: (agentId) => this.agentAccounts(agentId),
         locale: (agentId) => this.agents.find((a) => a.id === agentId)?.locale,
+        here: (agentId) => this.agents.some((a) => a.id === agentId),
         ...(this.opts.workers ? { start: this.opts.workers.start } : { gitCache: rootGitCache() }),
         ...(guard ? { guard } : {}),
         token: config.token,

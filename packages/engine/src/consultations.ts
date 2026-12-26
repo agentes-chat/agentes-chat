@@ -3470,33 +3470,43 @@ const keptFromPeople = async (db: Executor, c: Pick<AgentConsultationRow, "orgId
 
 /**
  * Whom the cards of a run a stranger's email started go to: the agent's owner, else an administrator. In a fixed order:
- * every card of a run goes to the same person.
+ * every card of a run goes to the same person. `may`: the first of them it takes.
  */
 export async function strangerCardReader(
   db: Executor,
   orgId: string,
   agent: AgentOwnerFields,
+  may: (userId: string) => boolean | Promise<boolean> = () => true,
 ): Promise<string | undefined> {
-  const [owner] = (await agentOwnerIds(db, orgId, agent)).sort();
-  return owner ?? (await adminIds(db as Database, orgId)).sort()[0];
+  const owners = await agentOwnerIds(db, orgId, agent);
+  for (const id of (owners.length > 0 ? owners : await adminIds(db as Database, orgId)).sort())
+    if (await may(id)) return id;
 }
 
 /**
  * Where a run's card for a person is placed: `consultationOrigin`, except out of an email's room, which no person
  * opens. From there (the run's own room, or that of the run that asked it) it goes to the main timeline of the DM
  * between the run's own agent and who decides for it: the member who wrote, when they do, else its owner, else an
- * administrator. `apart`: such a card is a conversation of its own, under its own message. Null: it goes where the run
- * replies. `channelId`: the run's own. It may open that DM, so only what places a card calls it.
+ * administrator. `apart`: such a card is a conversation of its own, under its own message, for `readerId` alone. Null: it
+ * goes where the run replies. `channelId`: the run's own. `fromEmail`: a question of a run an email started, which goes
+ * to that DM wherever the run works. It may open that DM, so only what places a card calls it.
  */
 export async function cardOrigin(
   db: Executor,
   orgId: string,
   runId: string,
   channelId: string,
-): Promise<{ channelId: string; threadRootId: string; threadId: string | null; apart?: true } | null> {
+  fromEmail = false,
+): Promise<{
+  channelId: string;
+  threadRootId: string;
+  threadId: string | null;
+  apart?: true;
+  readerId?: string;
+} | null> {
   const origin = await consultationOrigin(db, orgId, runId);
   const place = await getChannelCached(db as Database, orgId, origin?.channelId ?? channelId);
-  if (!isMailRoomKey(place?.dmKey)) return origin;
+  if (!fromEmail && !isMailRoomKey(place?.dmKey)) return origin;
   const [run] = await db
     .select({ threadRootId: agentRuns.threadRootId, agent: agents })
     .from(agentRuns)
@@ -3511,7 +3521,7 @@ export async function cardOrigin(
       : await strangerCardReader(db, orgId, run.agent);
   if (!person) return origin;
   const dm = await openPersonAgentDm(db, orgId, person, run.agent.id);
-  return { channelId: dm.id, threadRootId: run.threadRootId, threadId: null, apart: true };
+  return { channelId: dm.id, threadRootId: run.threadRootId, threadId: null, apart: true, readerId: person };
 }
 
 /** What a tool says when its card would land where no person reads it. */

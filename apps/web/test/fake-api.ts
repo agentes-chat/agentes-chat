@@ -137,7 +137,7 @@ import type {
 } from "@agenteschat/client";
 import { ApiError, BRAKES_DEFAULTS, codeSuggestionOf } from "@agenteschat/client";
 import { moveInGroups } from "@agenteschat/client/lib/agent-groups";
-import { answersOthers, audienceOf, listsAllAgents } from "@agenteschat/client/lib/audience";
+import { answersOthers, audienceOf, listsAllAgents, PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
 import { forwardedOf } from "@agenteschat/client/lib/forward";
 import { ISSUES_VIEW_DEFAULT } from "@agenteschat/client/lib/issues-view";
@@ -3548,7 +3548,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           hasCredential: Boolean(input.credentialId),
           monthlyBudgetUsd: input.monthlyBudgetUsd ?? null,
           createdAt: NOW.toISOString(),
-          audience: input.audience ?? { mode: "everyone", userIds: [] },
+          audience: input.audience ?? PRIVATE_AUDIENCE,
           ...(input.editors ? { editors: savedEditors(input.editors, input.ownerUserId ?? null) } : {}),
           ...(input.appearance ? { appearance: input.appearance } : {}),
           // As the backend: every new agent starts with its setup checklist (ADR 0155 §2), who and how done.
@@ -3561,8 +3561,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       proposal: async (_orgId, messageId) => proposalView(messageId),
       // The right hand's team card (ADR 0137 §10): the card in its message changes as the server's does.
-      createTeam: async (orgId, messageId) => {
-        log("agents.createTeam", orgId, messageId);
+      createTeam: async (orgId, messageId, audience) => {
+        log("agents.createTeam", orgId, messageId, ...(audience ? [audience] : []));
         const m = state.messages.find((x) => x.id === messageId);
         const card = m?.meta?.actionCard as TeamProposalCard | undefined;
         if (!m || !card) throw new ApiError(404, "team_proposal.not_found", "Not found");
@@ -3580,7 +3580,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             hasCredential: false,
             monthlyBudgetUsd: null,
             createdAt: NOW.toISOString(),
-            audience: { mode: "everyone", userIds: [] },
+            audience: audience ?? card.params.audience ?? PRIVATE_AUDIENCE,
             ...(d.appearance ? { appearance: d.appearance } : {}),
           };
           state.agents.push(agent);
@@ -3632,8 +3632,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return state.teamTemplates ?? [];
       },
       // As the server: the template's team is made at once (ADR 0155 §6).
-      applyTeamTemplate: async (orgId, templateId, locale) => {
-        log("agents.applyTeamTemplate", orgId, templateId, locale);
+      applyTeamTemplate: async (orgId, templateId, locale, audience) => {
+        log("agents.applyTeamTemplate", orgId, templateId, locale, audience);
         const template = state.teamTemplates?.find((x) => x.id === templateId);
         const team = template?.team.agents ?? [];
         const agentIds: string[] = [];
@@ -3650,7 +3650,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             hasCredential: false,
             monthlyBudgetUsd: null,
             createdAt: NOW.toISOString(),
-            audience: { mode: "everyone", userIds: [] },
+            audience: audience ?? PRIVATE_AUDIENCE,
             setup: { role: null, done: ["who", "how"] },
           });
         }
@@ -3712,7 +3712,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           hasCredential: false,
           monthlyBudgetUsd: null,
           createdAt: NOW.toISOString(),
-          audience: { mode: "everyone", userIds: [] },
+          audience: options?.audience ?? PRIVATE_AUDIENCE,
           ...(draft.appearance ? { appearance: draft.appearance } : {}),
         };
         if (!seeded) state.agents.push(agent);
@@ -3724,6 +3724,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             channelIds: draft.channelIds,
             connectionIds: draft.access.map((a) => a.connectionId),
             mailAccountIds: (draft.mail ?? []).filter((m) => m.ownerUserId === me).map((m) => m.accountId),
+            ...(options?.audience ? { audience: options.audience, settings: ["audience:"] } : {}),
           },
           routineId: draft.routine ? id("routine") : null,
         });
@@ -4761,14 +4762,17 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       deleteMessage: async (orgId, messageId) => {
         log("chat.deleteMessage", orgId, messageId);
-        const gone = messageOf(messageId);
-        state.deletedMessages = [...(state.deletedMessages ?? []), gone];
-        state.messages = state.messages.filter((m) => m.id !== messageId);
+        const m = messageOf(messageId);
+        state.deletedMessages = [...(state.deletedMessages ?? []), m];
+        const gone = state.messages.some((r) => r.threadId === messageId)
+          ? [{ ...m, body: "Message deleted", meta: {}, editedAt: null, deleted: true as const }]
+          : [];
+        state.messages = state.messages.flatMap((r) => (r.id === messageId ? gone : [r]));
         // What passed it on says it is gone (ADR 0336).
         const copies = state.messages.filter((m) => forwardedOf(m.meta)?.messageId === messageId);
         forwardsOfGone.set(
           messageId,
-          copies.map((m) => [m, m.meta]),
+          copies.map((c) => [c, c.meta]),
         );
         for (const m of copies)
           m.meta = { ...m.meta, forwarded: { ...forwardedOf(m.meta), authorName: "", body: "", deleted: true } };
@@ -4777,7 +4781,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("chat.restoreMessage", orgId, messageId);
         const m = state.deletedMessages?.find((d) => d.id === messageId);
         if (!m) throw new ApiError(404, "message.erased", "This message can't come back");
-        state.messages = [...state.messages, m];
+        state.messages = [...state.messages.filter((r) => r.id !== messageId), m];
         for (const [copy, meta] of forwardsOfGone.get(messageId) ?? []) copy.meta = meta;
         return structuredClone(m);
       },
@@ -4924,6 +4928,19 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             excerpt: quoted.body.replace(/\s+/g, " ").trim().slice(0, 200),
           };
         }
+        if (input.quotes?.length) {
+          meta.quotes = input.quotes.flatMap((q) => {
+            const from = state.messages.find((m) => m.id === q.messageId);
+            return from
+              ? [
+                  {
+                    text: q.text,
+                    source: { kind: "message", messageId: from.id, threadId: from.threadId, author: from.author },
+                  },
+                ]
+              : [];
+          });
+        }
         // Like the server (ADR 0337): the other message's words with who wrote it, its files and its picture.
         if (input.forward) {
           const passed = state.messages.find((m) => m.id === input.forward);
@@ -4943,6 +4960,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (passed.meta?.media) meta.media = structuredClone(passed.meta.media);
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
+        if (input.untyped) meta.untyped = true;
         // Like the server (ADR 0091): a GIF looked up again (its size and title are the provider's), a sticker as sent.
         const media = input.media;
         if (media?.kind === "gif") {

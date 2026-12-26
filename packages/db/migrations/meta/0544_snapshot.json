@@ -1,5 +1,5 @@
 {
-  "id": "3a89fa78-1abd-4c07-963f-a7c0dccbf91f",
+  "id": "cfbb5068-02ea-48d4-b5c7-1a5d29dbf419",
   "prevId": "f26d38df-69f5-4b81-bbf2-d5f0e22118f2",
   "version": "7",
   "dialect": "postgresql",
@@ -4935,21 +4935,6 @@
         }
       },
       "indexes": {
-        "browser_device_calls_device_id_index": {
-          "name": "browser_device_calls_device_id_index",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "browser_device_calls_expires_at_index": {
           "name": "browser_device_calls_expires_at_index",
           "columns": [
@@ -5014,7 +4999,15 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "browser_device_calls_deviceId_unique": {
+          "name": "browser_device_calls_deviceId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5178,13 +5171,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "protocol": {
-          "name": "protocol",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "created_at": {
           "name": "created_at",
@@ -5672,6 +5658,19 @@
         "left_at": {
           "name": "left_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dropped": {
+          "name": "dropped",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "media_sessions": {
+          "name": "media_sessions",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": false
         },

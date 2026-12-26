@@ -1495,6 +1495,7 @@ export const ptBR = {
       systemFiles_other: "{{count}} arquivos de sistema ficaram de fora",
       systemFilesHelp: "Dependências, caches e pastas como node_modules e .git. Só lemos o que é dos agentes.",
       never: "Chaves, senhas e histórico de conversa nunca vêm.",
+      private: "Os agentes novos atendem só você até você compartilhar cada um na página dele.",
       go_one: "Importar {{count}} item",
       go_other: "Importar {{count}} itens",
       nothingNew: "Tudo isso já está aqui.",
@@ -2059,6 +2060,8 @@ export const ptBR = {
     label: "Ações",
     react: "Reagir",
     reply: "Responder",
+    edit: "Editar mensagem",
+    delete: "Apagar mensagem",
     copy: "Copiar",
     copyText: "Copiar texto",
     textCopied: "Texto copiado.",
@@ -3191,6 +3194,11 @@ export const ptBR = {
     quoteGone: "Mensagem original apagada",
     quoteNoWords: "Mensagem sem texto",
     replyingTo: "Respondendo a {{name}}",
+    editing: "Editando mensagem",
+    edited: "Editada",
+    editHistory: "Histórico de edições",
+    original: "Original",
+    deleted: "Mensagem apagada",
     quoteFull: "Esta mensagem já tem {{max}} citações. Envie e continue na próxima.",
     selectText: "Selecionar texto",
     selectDone: "Pronto",
@@ -4604,6 +4612,8 @@ export const ptBR = {
     risky: {
       title: "Só o arriscado",
       text: "Pergunta antes de enviar, pagar ou apagar de vez.",
+      textAsked:
+        "Pergunta antes de enviar, pagar ou apagar de vez. Posts e links públicos que você pediu saem sem perguntar de novo.",
       when: "Só o arriscado",
     },
     never: {
@@ -4660,6 +4670,9 @@ export const ptBR = {
     asksOne: "{{name}} precisa da sua aprovação: {{subject}}",
     asks_one: "{{name}} precisa da sua aprovação em {{count}} e-mail",
     asks_other: "{{name}} precisa da sua aprovação em {{count}} e-mails",
+    asksAnswer: "{{name}} tem uma pergunta sobre o e-mail “{{subject}}”",
+    asksAny_one: "{{name}} precisa de você em {{count}} e-mail",
+    asksAny_other: "{{name}} precisa de você em {{count}} e-mails",
     sentTo: "Para: {{name}}",
     notFound: {
       inbox: "Nada na entrada para “{{q}}”",
@@ -4702,7 +4715,8 @@ export const ptBR = {
     answerDraft: "Responda ao e-mail de {{address}} ({{date}}).",
     waits: "{{name}} precisa da sua aprovação para continuar",
     /** The same to who may not decide it. */
-    waitsOther: "{{name}} espera uma aprovação para continuar.",
+    waitsAnswer: "{{name}} tem uma pergunta para você",
+    waitsOther: "{{name}} está esperando outra pessoa daqui.",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
       bounce: "Os agentes não podem enviar e-mail por enquanto: muitos e-mails deles voltaram",
@@ -4713,6 +4727,8 @@ export const ptBR = {
       broken: "{{name}} parou de funcionar, então os e-mails dos seus agentes esperam",
       givenUp: "Os registros de {{name}} sumiram por 30 dias, então seus agentes saíram dele",
     },
+    unansweredNotice_one: "{{name}} tem {{count}} conversa por e-mail de fora sem resposta",
+    unansweredNotice_other: "{{name}} tem {{count}} conversas por e-mail de fora sem resposta",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
     /** Why an email was held back, and why one got no answer. */
@@ -4727,6 +4743,7 @@ export const ptBR = {
       archived: "{{name}} estava no arquivo",
       workspace: "O trabalho de {{name}} estava em pausa",
       audience: "{{name}} só fala com algumas pessoas",
+      plan: "O plano de IA de {{name}} só responde a algumas pessoas",
       limit: "E-mails demais de fora naquele dia",
       sending: "O envio estava em pausa",
       undeliverable: "As respostas para este endereço sempre voltam",
@@ -4800,6 +4817,7 @@ export const ptBR = {
       why: "Por quê?",
       changePlan: "Trocar o plano de IA",
       workspacePaused: "O trabalho de {{name}} está em pausa, por isso os e-mails ficam sem resposta.",
+      wroteFirst: "Quem é de fora só recebe resposta quando {{name}} escreveu primeiro.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {
@@ -4835,7 +4853,7 @@ export const ptBR = {
         always: "Pergunta a você antes de cada e-mail.",
       },
       strangers:
-        "Respostas a pessoas de fora podem usar o que está nas instruções de {{name}} e na descrição de {{org}}.",
+        "Respostas a pessoas de fora podem usar as instruções de {{name}} e a descrição de {{org}}. {{name}} também pode consultar a wiki, as tarefas, os arquivos compartilhados, a memória do time e os canais públicos que pode ler. Nesse caso, uma pessoa aprova a resposta antes de ela sair.",
       done: "Pronto",
     },
     /** After the agent's @ changed. */
@@ -5269,6 +5287,7 @@ export const ptBR = {
     routine: {
       created: "Criei a rotina <b>{{name}}</b> · {{schedule}}",
       created_bare: "Criei a rotina <b>{{name}}</b>",
+      created_scheduled: "Agendado para {{when}}: <b>{{name}}</b>",
       ownActions: "Faz sozinha, sem pedir: {{actions}}",
       updated: "Mudei {{fields}} da rotina <b>{{name}}</b>",
       updated_paused: "Pausei a rotina <b>{{name}}</b>",
@@ -6887,6 +6906,7 @@ export const ptBR = {
       trashNamed: "Mover {{target}} para a lixeira",
       trashFolderNamed: "Mover a pasta {{target}} para a lixeira",
       restoreNamed: "Restaurar {{target}} da lixeira",
+      postInstagram: "Publicar no Instagram",
       vault_make_password: "Criar uma senha",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Responder {{person}} com o plano de {{owner}}",
@@ -8251,8 +8271,6 @@ export const ptBR = {
       does_female: "O que a {{name}} faz",
       readAll: "Ler tudo",
       seeAll: "Ver tudo",
-      changeAccess: "Mudar acessos",
-      seeAccess: "Ver acessos",
       who: "Quem responde",
       ownerRole: "Responsável · recebe aprovações e avisos de orçamento",
       where: "Onde trabalha",
@@ -8275,7 +8293,6 @@ export const ptBR = {
       builtinCount_zero: "Todos os {{total}} desligados",
       builtinCount_one: "{{count}} de {{total}} ligado",
       builtinCount_other: "{{count}} de {{total}} ligados",
-      builtinChange: "Mudar",
       builtinSaved: "Nativos do {{name}} salvos.",
       builtinSaved_female: "Nativos da {{name}} salvos.",
       openInInstructions: "Abrir em Instruções",
@@ -9750,7 +9767,7 @@ export const ptBR = {
     },
     /** Before inviting, while every agent with an AI answers only the person. */
     agentsOnlyYou: "Seus agentes só atendem você.",
-    agentsOnlyYouHint: "Num plano, você pode deixar cada um atender outras pessoas na página dele.",
+    agentsOnlyYouHint: "Você pode deixar cada um atender outras pessoas na página dele.",
     filters: "Filtrar pessoas",
     rolesOf: "Cargos de {{name}}",
     moreOf: "Mais de {{name}}",
@@ -16782,8 +16799,6 @@ export const ptBR = {
     all: "Todos os repositórios",
     none: "Nenhum repositório",
     noneChosen: "Nenhum repositório escolhido.",
-    count_one: "{{count}} repositório",
-    count_other: "{{count}} repositórios",
     wholeAccount: "Toda a conta {{owner}}",
     wholeAccountHelp_one: "{{count}} repositório hoje, e os que entrarem depois",
     wholeAccountHelp_other: "{{count}} repositórios hoje, e os que entrarem depois",
@@ -17189,6 +17204,11 @@ export const ptBR = {
       firecrawl: { "1": "Raspar, rastrear e buscar sites" },
       apify: { "1": "Rodar Actors e pegar os dados" },
       context7: { "1": "Consultar a documentação atual de bibliotecas" },
+      executor: {
+        "1": "Achar e ler as ferramentas dos seus apps lá",
+        "2": "Chamar essas ferramentas e rodar código com elas",
+        ask: "Por padrão, rodar ferramentas e código pede sua aprovação",
+      },
       digitalocean: { "1": "Ver e mudar Droplets, apps e bancos de dados", ask: "Cada ação pede sua aprovação" },
       render: { "1": "Ver serviços, deploys e logs" },
       otter: { "1": "Buscar e ler transcrições e resumos" },
@@ -17383,6 +17403,7 @@ export const ptBR = {
       firecrawl: "Raspagem, rastreamento e busca de sites.",
       apify: "Raspadores e automações (Actors) e seus dados.",
       context7: "Documentação atual e exemplos de código de bibliotecas.",
+      executor: "Seus servidores MCP e APIs, numa conexão só.",
       digitalocean: "Droplets, apps, bancos de dados e mais.",
       render: "Serviços, deploys, logs e métricas.",
       otter: "Transcrições e resumos de reuniões.",
@@ -18654,6 +18675,10 @@ export const ptBR = {
       /** Added to a mailbox routine's instructions: the mailbox it was made for. */
       mailboxOnly: "Só a caixa {{address}}.",
     },
+    ownAddress: {
+      label: "Seu próprio endereço",
+      help: "Só para um {{name}} que você mesmo hospeda, ou o endereço da sua organização nele. Em branco, você entra no próprio {{name}}.",
+    },
     git: {
       token: "Token de acesso",
       address: "Endereço",
@@ -19373,6 +19398,7 @@ export const ptBR = {
       generalStays: "Todo mundo fica no #general.",
       dmFixed: "Uma conversa direta não muda como um canal.",
       messageFixed: "Esta mensagem não pode ser alterada.",
+      messageWaiting: "Algo nesta mensagem ainda está em aberto. Apague quando isso estiver resolvido.",
       rolesPrivate: "Só um canal privado pode ser limitado a funções. Torne o canal privado primeiro.",
       rolesUnknown: "Uma dessas funções não está mais no workspace.",
       rolesMax: "Um canal pode ser limitado a no máximo {{max}} funções.",
@@ -21975,6 +22001,12 @@ export const ptBR = {
         /** The words of every message, in every look, smallest step first. */
         textSize: "Tamanho do texto",
         textSizeHelp: "Das mensagens, em todas as conversas e nos seus aparelhos",
+        width: "Largura da conversa",
+        widthHelp: "Em telas largas, centraliza as mensagens e o campo de mensagem, na web e no app de computador",
+        width_full: "Largura toda",
+        width_narrow: "Estreita",
+        width_medium: "Média",
+        width_wide: "Larga",
         fullMessages: "Mostrar mensagens completas",
         fullMessagesHelp: "Mostra mensagens longas sem “Ver mais”, em todas as conversas e nos seus aparelhos",
         dockRequests: "Pedidos acima do campo de mensagem",
@@ -24108,7 +24140,7 @@ export const ptBR = {
     list_issue_columns: { label: "Listar colunas do quadro", description: "Mostra a ordem e a etapa de cada coluna." },
     request_public_link: {
       label: "Solicitar link público",
-      description: "Pede sua confirmação para criar um link público de um único arquivo do Drive.",
+      description: "Cria um link público de um único arquivo do Drive.",
     },
     list_issues: {
       label: "Ver tarefas",

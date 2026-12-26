@@ -1,4 +1,5 @@
 import {
+  type Agent,
   type AgentEmailHealth,
   type AgentEmailThread,
   useAgentEmail,
@@ -9,19 +10,23 @@ import {
   useSettled,
 } from "@agenteschat/client";
 import {
+  asksLine,
   EMAIL_FILTER,
   EMAIL_FOLDERS,
   EMAIL_SEARCH_MAX,
+  type EmailAsk,
   type EmailFolder,
   type EmailNames,
+  emailAudienceLine,
   emailHealthNotice,
   emailNames,
   emailWho,
   rowMark,
 } from "@agenteschat/client/lib/agent-email";
-import { editsAgent } from "@agenteschat/client/lib/audience";
+import { canEditAudience, editsAgent } from "@agenteschat/client/lib/audience";
 import { isolate } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { breaksAfterAt, sentLine } from "@agenteschat/client/lib/text";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,10 +61,21 @@ import { controlRadius } from "@/ui/radius";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { rowLines } from "@/ui/type-scale";
 import { openAgentAi } from "../ai/AgentAiScreen";
+import { chatHref } from "../links/logic";
+import { openRightHandSettings } from "../right-hand/SettingsScreen";
 import { useFailed } from "../routines/hooks";
 import { chooseAction, Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, useMeId, usePullRefresh, useRefetchOnReturn, useWhen } from "../shared/hooks";
+import {
+  useColors,
+  useDirectory,
+  useMeId,
+  useMyRoleIds,
+  useOwnerRoles,
+  usePullRefresh,
+  useRefetchOnReturn,
+  useWhen,
+} from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { changesAgentAi } from "../shared/owner";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
@@ -67,6 +83,7 @@ import { copyText } from "../shared/parts";
 import { openAgentEmailSettings } from "./AgentEmailSettingsScreen";
 import { openAgentEmailThread } from "./AgentEmailThreadScreen";
 import { LINE_ICON, quotedSubject, startOf } from "./agent-email";
+import { openSetupStep } from "./setup/SetupStepScreen";
 
 /** How long the search waits for the typing to rest before it asks the server. */
 const SEARCH_AFTER_MS = 300;
@@ -95,6 +112,21 @@ export function useEmailNames() {
       ]),
     [org?.name, agents, memberById],
   );
+}
+
+/** `emailAudienceLine` with the names the phone knows. */
+export function useAnswersLine() {
+  const { t } = useTranslation();
+  const { memberById } = useDirectory();
+  const roles = useOwnerRoles();
+  return (agent: Agent, at: Parameters<typeof emailAudienceLine>[2]) =>
+    emailAudienceLine(
+      t,
+      agent,
+      at,
+      (id) => memberById.get(id)?.name,
+      (id) => roles?.find((r) => r.id === id)?.name,
+    );
 }
 
 /** A conversation to Spam, with the way back in the toast. */
@@ -146,13 +178,19 @@ export function NoAgentEmail({ rows }: { rows: number }) {
   return <EmptyState size="page" icon="mail" title={t("common.gone")} />;
 }
 
-/** What waits for the person's decision, in one line that opens that very request. */
-export function AsksLine({ approvalId, children }: { approvalId: string; children: string }) {
+/** What waits for the person, in one line that opens that very request, or the question where it is answered. */
+export function AsksLine({ ask, children }: { ask: EmailAsk; children: string }) {
   const c = useColors();
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => router.push(`/approval/${approvalId}`)}
+      onPress={() =>
+        router.push(
+          "question" in ask
+            ? chatHref(ask.question.channelId, null, ask.question.messageId)
+            : `/approval/${ask.approvalId}`,
+        )
+      }
       style={({ pressed }) => [styles.note, styles.asks, pressed ? styles.pressed : null]}
     >
       <LineIcon name="clock" variant="small" size={16} color={c.amberInk} />
@@ -182,6 +220,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
   const dir = useDirectory();
   const c = useColors();
   const meId = useMeId();
+  const myRoleIds = useMyRoleIds();
   const failed = useFailed();
   const agent = dir.agentById.get(id);
   const reads = Boolean(agent?.email) && editsAgent(agent);
@@ -190,6 +229,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
   const { markRead, markUnread, markAllRead } = useAgentEmailActions(orgId, id);
   const moveToSpam = useMoveToSpam(id);
   const copyAddress = useCopyAddress();
+  const answersLine = useAnswersLine();
   const names = useEmailNames();
   const [folder, setFolder] = useState<EmailFolder>(from);
   const [searching, setSearching] = useState(false);
@@ -230,6 +270,9 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
   const health = emailHealthNotice(t, i18n.language, first?.health, facts.org);
   const count = { inbox: counts?.unread, sent: 0, spam: counts?.held };
 
+  // From the agent as it is now: what was read with the emails is from before a change made here.
+  const answers = answersLine(agent, { writers, notice: first?.notice });
+
   // One at a time, the one that stops the most first.
   const note =
     first?.notice === "workspace_paused" && (state === "on" || state === "creating") ? (
@@ -254,8 +297,24 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
       <EmailNote icon="info" why={health.text} urgent={health.paused}>
         {health.title}
       </EmailNote>
+    ) : first?.notice === "audience" && answers && state === "on" ? (
+      <EmailNote
+        icon="members"
+        quiet
+        action={
+          canEditAudience(org ?? undefined, agent, meId ?? "", myRoleIds)
+            ? {
+                label: t("agentSetup.change"),
+                onPress: () => (isRightHand(agent) ? openRightHandSettings() : openSetupStep(id, "who")),
+              }
+            : undefined
+        }
+      >
+        {answers}
+      </EmailNote>
     ) : null;
-  const asks = folder === "inbox" && !search ? first?.asks : null;
+  const asks =
+    folder === "inbox" && !search && first ? asksLine(t, first, agent.name, (s) => quotedSubject(t, s)) : null;
 
   const menu = (thread: AgentEmailThread) =>
     chooseAction(
@@ -348,13 +407,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
         {note || asks ? (
           <EmailNotes>
             {note}
-            {asks ? (
-              <AsksLine approvalId={asks.approvalId}>
-                {asks.count === 1
-                  ? t("agentEmail.asksOne", { ...facts, subject: quotedSubject(t, asks.subject) })
-                  : t("agentEmail.asks", { ...facts, count: asks.count })}
-              </AsksLine>
-            ) : null}
+            {asks ? <AsksLine ask={asks.ask}>{asks.text}</AsksLine> : null}
           </EmailNotes>
         ) : null}
       </View>
@@ -451,12 +504,15 @@ function EmailNote({
   why,
   action,
   urgent = false,
+  quiet = false,
   children,
 }: {
   icon: IconName;
   why?: string;
   action?: { label: string; loading?: boolean; onPress: () => void };
   urgent?: boolean;
+  /** How the agent is set, with nothing to put right. */
+  quiet?: boolean;
   children: string;
 }) {
   const { t } = useTranslation();
@@ -464,7 +520,7 @@ function EmailNote({
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.note} accessibilityRole={urgent ? "alert" : undefined}>
-      <LineIcon name={icon} variant="small" size={16} color={c.amberInk} />
+      <LineIcon name={icon} variant="small" size={16} color={quiet ? c.ink : c.amberInk} />
       <View style={styles.grow}>
         <View style={[ACT_LINE.row, styles.line]}>
           <Text variant="small" tone="ink" style={ACT_LINE.text}>

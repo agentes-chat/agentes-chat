@@ -15,6 +15,7 @@ import {
   NO_SUCH_WORK,
   POST_UPDATE_TOOL,
   postWorkUpdate,
+  progressNoteCut,
   STEER_WORK_TOOL,
   STOP_WORK_TOOL,
   steerWork,
@@ -91,9 +92,10 @@ export async function workMayStart(ctx: ToolContext, claimed: RunRow) {
 /**
  * Long work's tools (ADR 0121), the same on every brain (the bridge lists them to Claude Code, Codex and Cursor):
  * `work_in_background` and `post_update` for a person's run in a conversation people read, `steer_work` and
- * `stop_work` for a run there while the agent has background work in that conversation. They act only on the
- * run's own work (`self` in the run policy). A call finds all four whatever is listed (`ListedFor.calling`): the work
- * may have ended, or the run moved to the background itself, since the agent was told of them.
+ * `stop_work` for a run there while it reaches some of the agent's background work (`liveWorksHere`: its own where it
+ * answers, and the ones its person asked for elsewhere). They act only on the run's own work (`self` in the run policy).
+ * A call finds all four whatever is listed (`ListedFor.calling`): the work may have ended, or the run moved to the
+ * background itself, since the agent was told of them.
  */
 export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
   const move: ToolDefinition = {
@@ -177,10 +179,11 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         ...(typeof input.title === "string" ? { title: input.title } : {}),
         progressNote: note,
       });
-      if (!out.ok) return out.quiet ? { content: out.reason } : refused(out.reason);
+      const cut = progressNoteCut(input.progress_note);
+      if (!out.ok) return out.quiet ? { content: `${out.reason}${cut}` } : refused(`${out.reason}${cut}`);
       const due = out.work.nextUpdateAt?.toISOString().slice(11, 16);
       return {
-        content: `Posted.${note ? " Note saved." : ""}${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.`,
+        content: `Posted.${note ? " Note saved." : ""}${due ? ` Your next update is due at ${due} UTC.` : ""} Keep working.${cut}`,
       };
     },
   };
@@ -259,7 +262,7 @@ export function createWorkToolSource(deps: { pubsub?: PubSub }): ToolSource {
         return refused("This run is that work: to end it, stop here and make your final message its report.");
       const personId = (await runAuthority(ctx.db, run)).personId;
       if (!personId) return refused("No person asked for this stop.");
-      const target = await workRunId(ctx.db, run, str(input.work_id));
+      const target = await workRunId(ctx.db, run, str(input.work_id), personId);
       if (!target)
         return refused(
           `Nothing was stopped: ${NO_SUCH_WORK} It may have ended, or the person's message replies to another one. ${await liveWorksNote(ctx.db, run, str(input.work_id))} If none is the one they mean, tell them it isn't running.`,
