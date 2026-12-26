@@ -23366,6 +23366,8 @@ export const en = {
           "Workspace apps are off: the database isn't accepting their connection. This server tries again every minute.",
         unsafe:
           "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does.",
+        /** Apps do run. */
+        unbounded: "One query of an app may fill the database's disk: no limit is set (see `SELF_HOSTING.md`).",
       },
     },
     telemetry: {

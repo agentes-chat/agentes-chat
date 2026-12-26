@@ -379,6 +379,7 @@ together cost the app's process nothing and the server 18 MB, and one the code h
 | A statement with its values | 1 MiB, with no separate limit on one value |
 | Parameters in a statement | 1,000 |
 | A batch | 50 statements, 4 MiB |
+| A statement's temporary files, for each of a session's processes | 1 GiB, where the server's user may set it |
 | An answer to code | 10,000 rows, 4 MiB |
 | Tables and indexes per app, columns per table | 200, 400, 200 |
 | A `COMMENT` on a table, a view, a column, an index or a constraint | 1,024 bytes |
@@ -392,22 +393,23 @@ together cost the app's process nothing and the server 18 MB, and one the code h
 | Deleting an app | 100 tables or 2,000 locks a batch, whichever comes first. A table still read is waited for 5 s, then tried again |
 | Rows of an app being deleted | 1,000 a transaction, after the rows that hang on 500 of them at a time |
 
-Measured: PostgreSQL's time limit is the only limit a statement meets. Inside 2 s one allowed statement took up to 2.2
-GB of backend memory, 384 MB of temporary files, and wrote 59 MB of table and 71 MB of WAL before it was cancelled. A 30
-s insert in a migration wrote 788 MB of table and 991 MB of WAL. So a size read after the fact is passed by hundreds of
-MB in one statement. In the server's own process a statement costs about 25 ms per MB to check, 200,000 `OR`s took 716
-MB to parse, and one 16 MB value in an answer costs up to 149 MB of database memory. An answer of 1,000 rows costs 44 ms
-in the form that was chosen, one JSON list of strings per row, against 9.6 ms through a cursor (ADR 0404). One migration
-that made 1,000 tables passed and one that made 2,500 failed for lack of lock room. The reset after each call adds 0.15
-to 0.4 ms. A connection that had served every database grew to 257 MB. PostgreSQL's default lock room of 6,400 fails a
-dump at 20,000 tables, and one schema of 500 tables takes about 5,000 locks to drop: about 10 a table, and one more for
-each default, `NOT NULL` and constraint. The 256 and the 500 calls held as chosen. A quiet app beside ten busy ones
-waited up to 20 s for a connection when the pool served whoever came first, and up to 245 s behind batches. Served in
-turn it waited one statement, and three busy apps ran about 20% slower. A comment lives in the catalog: one of 8 MB grew
-the catalog by 1.9 MB and the app's counted size by nothing. An app of 350 tables, 300,000 rows of its own and as
-many Step receipts was deleted in 2.6 to 7.5 s: no transaction took over 436 ms or held over 2,147 locks, and another
-app's slowest call meanwhile took 54 ms. Chosen and not yet measured: the 5 s and 60 s themselves,
-the 5 s a deletion waits for a table, the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1,024 bytes of a `COMMENT`.
+Measured: beside the limit on temporary files, PostgreSQL's time limit is the only one a statement meets. Inside 2 s one
+allowed statement took up to 2.2 GB of backend memory, 384 MB of temporary files, and wrote 59 MB of table and 71 MB of
+WAL before it was cancelled. A 30 s insert in a migration wrote 788 MB of table and 991 MB of WAL. So a size read after
+the fact is passed by hundreds of MB in one statement. In the server's own process a statement costs about 25 ms per MB
+to check, 200,000 `OR`s took 716 MB to parse, and one 16 MB value in an answer costs up to 149 MB of database memory. An
+answer of 1,000 rows costs 44 ms in the form that was chosen, one JSON list of strings per row, against 9.6 ms through a
+cursor (ADR 0404). One migration that made 1,000 tables passed and one that made 2,500 failed for lack of lock room. The
+reset after each call adds 0.15 to 0.4 ms. A connection that had served every database grew to 257 MB. PostgreSQL's
+default lock room of 6,400 fails a dump at 20,000 tables, and one schema of 500 tables takes about 5,000 locks to drop:
+about 10 a table, and one more for each default, `NOT NULL` and constraint. The 256 and the 500 calls held as chosen. A
+quiet app beside ten busy ones waited up to 20 s for a connection when the pool served whoever came first, and up to 245
+s behind batches. Served in turn it waited one statement, and three busy apps ran about 20% slower. A comment lives in
+the catalog: one of 8 MB grew the catalog by 1.9 MB and the app's counted size by nothing. An app of 350 tables, 300,000
+rows of its own and as many Step receipts was deleted in 2.6 to 7.5 s: no transaction took over 436 ms or held over
+2,147 locks, and another app's slowest call meanwhile took 54 ms. Chosen and not yet measured: the 5 s and 60 s
+themselves, the 5 s a deletion waits for a table, the 5 GiB and 1 GiB, the 1 GiB of temporary files, the 5 s a call
+waits for an app that is updating, and the 1,024 bytes of a `COMMENT`.
 
 #### Durable executions (ADR 0405)
 

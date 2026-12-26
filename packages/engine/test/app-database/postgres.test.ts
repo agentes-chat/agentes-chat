@@ -186,7 +186,7 @@ describe.skipIf(!SERVER)("PostgreSQL alone, with no list in front of a statement
     test(`gives a hostile one nothing of another app's or the server's, whose user is ${kind === "owner" ? "no superuser" : "a superuser"}`, async () => {
       const world = worlds[kind];
       const databases = await serve(world);
-      expect(await databases.start()).toEqual({ state: "on" });
+      expect((await databases.start()).state).toBe("on");
       const { own, names, named, intact, before } = await victims(world, databases);
       const { password } = appsLogin(SECRET, names.database);
       const connections = createAppConnections({
@@ -358,6 +358,63 @@ describe.skipIf(!SERVER)("a statement past its limits", () => {
       await world.admin.unsafe("drop tablespace small");
     }
   }, 30_000);
+
+  test("by the limit on its files too, which the server's own queries don't have and an app can't lift", async () => {
+    const world = worlds.superuser;
+    const servers = await Promise.all([1, 2].map(() => serve(world, { size: 1 })));
+    const role = appsLogin(SECRET, databaseOf(world.kind));
+    const kept = async () => {
+      const [row] = await world.admin.unsafe("select rolconfig from pg_roles where rolname = $1", [role.name]);
+      return row?.rolconfig;
+    };
+    // The same by each server and at each start.
+    for (let start = 0; start < 2; start++) {
+      expect(await Promise.all(servers.map((server) => server.start()))).toEqual(Array(2).fill({ state: "on" }));
+      expect(await kept()).toEqual(["temp_file_limit=1048576"]);
+    }
+    // A sort past 1 GB would fill this container: no connection of the pool is open yet, and each has the role's.
+    await world.admin.unsafe(`alter role ${role.name} set temp_file_limit = '16MB'`);
+    const databases = servers[0] as AppDatabases;
+    const app = await appOf(world);
+    const sort = "with w as materialized (select repeat(i::text, 100000) as x from generate_series(100000, 100400) i)";
+    expect(await refused(write(databases, app, `${sort} select sum(length(x)) as n from w`))).toEqual({
+      code: "sql_error",
+      what: "it needs more room to sort or gather rows than the server has: ask for less, or for a part at a time",
+      reason: "53400",
+      retryable: false,
+    });
+    expect(await write(databases, app, "select 1 as one")).toMatchObject({ rows: [["1"]] });
+    const own = await (world.handle.client as Client).unsafe(`${sort} select sum(length(x))::int as n from w`);
+    expect(own[0]?.n).toBe(401 * 600_000);
+
+    // As whoever got past the list and out of an app's function would try it, on the apps' own connection.
+    const url = new URL(urlOf(databaseOf(world.kind), role.name));
+    url.password = role.password;
+    const loose = connect(url.href);
+    try {
+      for (const lift of [
+        "set temp_file_limit = -1",
+        "set local temp_file_limit = -1",
+        "select set_config('temp_file_limit', '-1', false)",
+        `alter role ${role.name} set temp_file_limit = -1`,
+        `alter role ${role.name} reset temp_file_limit`,
+        "reset temp_file_limit",
+      ])
+        expect([
+          lift,
+          await loose.unsafe(lift).then(
+            () => "ran",
+            (error) => error.code,
+          ),
+        ]).toEqual([lift, "42501"]);
+      // These run, and give back what the role has.
+      for (const lift of ["reset all", "discard all", `alter role ${role.name} reset all`]) await loose.unsafe(lift);
+      expect(await loose.unsafe("show temp_file_limit")).toMatchObject([{ temp_file_limit: "16MB" }]);
+    } finally {
+      await loose.end({ timeout: 1 });
+    }
+    expect(await kept()).toEqual(["temp_file_limit=16MB"]);
+  }, 60_000);
 
   test("in size too, before the server holds the rest", async () => {
     const databases = await serve(worlds.owner, { size: 2 });
@@ -924,7 +981,7 @@ describe.skipIf(!SERVER)("the standing check", () => {
       expect(databases.status()).toEqual({ state: "off", reason: "unsafe" });
       expect(await runs(other)).toMatchObject({ code: "unreachable", reason: "database" });
       await admin.unsafe(undo);
-      expect([name, await databases.start()]).toEqual([name, { state: "on" }]);
+      expect([name, (await databases.start()).state]).toEqual([name, "on"]);
       expect(await runs(other)).toBeNull();
     }
     expect(missed).toEqual([]);
@@ -946,7 +1003,7 @@ describe.skipIf(!SERVER)("the standing check", () => {
     await world.admin.unsafe(`reassign owned by ${own} to app_owner; drop owned by ${own}; drop role ${own}`);
     await world.admin.unsafe(`grant execute on all functions in schema agentes_apps_run to public`);
     const started = await serve(world);
-    expect(await started.start()).toEqual({ state: "on" });
+    expect((await started.start()).state).toBe("on");
     expect(await write(started, app, "insert into t (cut) values ('s') returning id")).toMatchObject({ rows: [["2"]] });
     expect(await write(started, app, "select cut from v order by cut")).toMatchObject({ rows: [["s"], ["m"]] });
   }, 60_000);
@@ -956,7 +1013,8 @@ describe.skipIf(!SERVER)("the standing check", () => {
     const { name } = appsLogin(SECRET, databaseOf("owner"));
     await world.admin.unsafe(`alter role ${name} password 'its own'; alter role ${name} set statement_timeout = 0`);
     const servers = await Promise.all([1, 2, 3].map(() => serve(world)));
-    expect(await Promise.all(servers.map((server) => server.start()))).toEqual(Array(3).fill({ state: "on" }));
+    const states = (await Promise.all(servers.map((server) => server.start()))).map(({ state }) => state);
+    expect(states).toEqual(["on", "on", "on"]);
   }, 60_000);
 });
 
@@ -1047,7 +1105,7 @@ describe.skipIf(!SERVER)("what is left", () => {
     expect(await left()).toMatchObject({ schemas: 1, roles: 1, functions: 3 });
     // One whose record went without it, as in a restore of an older dump over a newer database.
     await world.db.delete(schema.workspaceAppDatabases).where(eq(schema.workspaceAppDatabases.appId, lost.id));
-    expect(await databases.start()).toEqual({ state: "on" });
+    expect((await databases.start()).state).toBe("on");
     expect(await left()).toMatchObject({ schemas: 0, roles: 0, functions: 0 });
   }, 60_000);
 });
@@ -1148,7 +1206,7 @@ describe.skipIf(!SERVER || !POOLER)("a pooler", () => {
   };
   test("that keeps a session is as good as no pooler", async () => {
     const { databases, status } = await through("session");
-    expect(status).toEqual({ state: "on" });
+    expect(status.state).toBe("on");
     expect(await write(databases, await appOf(worlds.owner), "select 1 as one")).toMatchObject({ rows: [["1"]] });
   }, 60_000);
 
@@ -1165,6 +1223,35 @@ describe.skipIf(!SERVER || !POOLER)("a pooler", () => {
 });
 
 describe.skipIf(!SERVER)("a server whose database user", () => {
+  test("may set no limit on files starts without one and says so, until its database's admin sets it", async () => {
+    const { admin } = worlds.owner;
+    const databases = await serve(worlds.owner);
+    const { name } = appsLogin(SECRET, databaseOf("owner"));
+    warnings.length = 0;
+    expect(await databases.start()).toEqual({ state: "on", unbounded: true });
+    // Other tests left apps of this database broken: nothing is wrong for all of them.
+    const wrongForAll = async () => (await databases.check()).filter(({ id }) => id === null);
+    expect(await wrongForAll()).toEqual([]);
+    const told = warnings.filter(([line]) => String(line).includes("temp_file_limit"));
+    expect(told).toEqual([[expect.anything(), { role: name }]]);
+    try {
+      // The line of the self-hosting guide, which the server's own starts leave as it is.
+      await admin.unsafe(`ALTER ROLE ${name} SET temp_file_limit = '1GB'`);
+      expect(await wrongForAll()).toEqual([]);
+      expect(databases.status()).toEqual({ state: "on" });
+      expect(await databases.start()).toEqual({ state: "on" });
+      await admin.unsafe(`alter role ${name} reset temp_file_limit`);
+      await databases.check();
+      expect(databases.status()).toEqual({ state: "on", unbounded: true });
+      // Granted, it sets the limit itself.
+      await admin.unsafe(`grant set on parameter temp_file_limit to ${KINDS.owner}`);
+      expect(await databases.start()).toEqual({ state: "on" });
+    } finally {
+      await admin.unsafe(`revoke set on parameter temp_file_limit from ${KINDS.owner}`);
+      await admin.unsafe(`alter role ${name} reset temp_file_limit`);
+    }
+  }, 60_000);
+
   const as = async (user: string, rights: string) => {
     const { admin, orgId } = worlds.owner;
     await admin.unsafe(`create role ${user} login ${rights} password '${new URL(SERVER as string).password}'`);

@@ -52622,6 +52622,9 @@
   "settings.workspaceApps.databaseLine.unsafe": {
     "value": "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does."
   },
+  "settings.workspaceApps.databaseLine.unbounded": {
+    "value": "One query of an app may fill the database's disk: no limit is set (see `SELF_HOSTING.md`)."
+  },
   "settings.telemetry.title": {
     "value": "Usage statistics"
   },

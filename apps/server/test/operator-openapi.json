@@ -148,9 +148,13 @@
             "type": ["string", "null"],
             "enum": ["built_in", "version", "roles", "open", "pooler", "pooler_small", "unreachable", "unsafe", null],
             "description": "`built_in`: the database built into the server keeps no apps. `version`: older than PostgreSQL 17. `roles`: the server's user may not create roles or schemas. `open`: it can't close the schema `public` and temporary tables to everyone. `pooler`: the address goes through a pooler that keeps no session. `pooler_small`: a pooler there gave three callers at once no connection. `unreachable`: the apps' login couldn't connect. `unsafe`: a check found that what keeps apps apart was changed; the log says what."
+          },
+          "unbounded": {
+            "type": "boolean",
+            "description": "Apps run, and nothing limits the disk one of their statements may fill: the server's database user may not set `temp_file_limit` on the apps' login role, and nobody else did."
           }
         },
-        "required": ["state", "reason"],
+        "required": ["state", "reason", "unbounded"],
         "description": "Whether this server's database can keep Workspace apps' data (ADR 0404), as this process last read it."
       },
       "Error": {

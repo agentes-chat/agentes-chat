@@ -9,24 +9,25 @@
   (`statement.ts`), the standing check (`check.ts`), the making and dropping with the app's record (`records.ts`) and
   the service itself (`service.ts`, `openAppDatabases` in `open.ts`). App migrations (§7) are
   `packages/engine/src/workspace-apps/migrations.ts` (the files, what was applied, the mark and the lock) and `live.ts`
-  (`makeLive`), run by the service's `migrate`. The apps' own connections are
-  `packages/adapters/src/app-database.ts`, `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in
-  `packages/engine/src/workspace-apps/ask.ts` answers it. Whether this server can keep apps is told by
-  `apps/server/src/app-database.ts`. What §12 shows is the Data tab of the app's manage page (ADR 0401 §5): the tables
-  with their rows, counted up to `APP_TABLE_ROWS_COUNTED`, and their bytes are `packages/engine/src/workspace-apps/tables.ts`,
-  and the download is `packages/engine/src/workspace-apps/download.ts`. Settings, Import and export, has the download only
-  where that page can't be opened: apps are turned off on the server, or the workspace is being deleted. Tried on a real PostgreSQL
-  by `scripts/app-database-test.sh`. The revisions (§9) are
-  `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
-  `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. The deletion in stages (§13) is
-  `packages/engine/src/workspace-apps/deletion/`, its batches of tables `tables.ts` there. A
-  Test database (§8) is one like an app's, of the row of `workspace_apps` that a test of a Version is
-  (`packages/engine/src/workspace-apps/tests/state.ts`, ADR 0412 §5); the builder's SQL on it is `data.ts` there, and `EXPLAIN` the
-  function `plan` of `shape.ts`. The operator reads each app's size (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
-  in `shape.ts` and `dump_database` in `deploy/backup/backup.sh`; whatever drops an app's schema takes it
-  (`takeBackupTurn`), and a job that meets a dump goes back in the line without counting a try. The restores of the guide
-  are tried by `packages/engine/test/app-database/restore.test.ts`. The server signs its
-  notifications (ADR 0010), and the next version drops the ones that aren't.
+  (`makeLive`), run by the service's `migrate`. The apps' own connections are `packages/adapters/src/app-database.ts`,
+  `ctx.sql` is `packages/app/src/sql.ts`, and `answerApp` in `packages/engine/src/workspace-apps/ask.ts` answers it.
+  Whether this server can keep apps, and whether their temporary files have a limit (§10, `limitFiles` in `shape.ts`),
+  is told by `apps/server/src/app-database.ts`. What §12 shows is the Data tab of the app's manage page (ADR 0401 §5):
+  the tables with their rows, counted up to `APP_TABLE_ROWS_COUNTED`, and their bytes are
+  `packages/engine/src/workspace-apps/tables.ts`, and the download is `packages/engine/src/workspace-apps/download.ts`.
+  Settings, Import and export, has the download only where that page can't be opened: apps are turned off on the server,
+  or the workspace is being deleted. Tried on a real PostgreSQL by `scripts/app-database-test.sh`. The revisions (§9)
+  are `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
+  `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. The deletion
+  in stages (§13) is `packages/engine/src/workspace-apps/deletion/`, its batches of tables `tables.ts` there. A Test
+  database (§8) is one like an app's, of the row of `workspace_apps` that a test of a Version is
+  (`packages/engine/src/workspace-apps/tests/state.ts`, ADR 0412 §5); the builder's SQL on it is `data.ts` there, and
+  `EXPLAIN` the function `plan` of `shape.ts`. The operator reads each app's size
+  (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK` in
+  `shape.ts` and `dump_database` in `deploy/backup/backup.sh`; whatever drops an app's schema takes it
+  (`takeBackupTurn`), and a job that meets a dump goes back in the line without counting a try. The restores of the
+  guide are tried by `packages/engine/test/app-database/restore.test.ts`. The server signs its notifications (ADR 0010),
+  and the next version drops the ones that aren't.
 
 ## Context
 
@@ -361,8 +362,15 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   - a batch, 50 statements and 4 MiB
   - an answer to code, 10,000 rows and 4 MiB
   - tables and indexes per app, 200 and 400, and columns per table, 200
-- **What PostgreSQL does not limit:** a backend's memory, temporary files and the shared lock table. The server's
-  user cannot set a limit on temporary files without being a superuser.
+- **The temporary files of a statement** have PostgreSQL's own limit, `temp_file_limit`, at 1 GiB for each of a
+  session's processes. It is set on the apps' login role alone, as each server starts, so the server's own queries have
+  none, and an app can't change it: a role may not set this one for itself. Past it the statement fails with
+  `sql_error`, `53400` as its reason and words that say it needs more room than the server has, and the next one
+  works. PostgreSQL lets a superuser set it, as the compose file's user is, or whoever was granted it. Where the
+  server's user may not, apps run without the limit, Settings and the operator's `/health` say so, and the guide has
+  the line for a superuser to run. The server keeps to a lower limit of the whole database's, and leaves the one an
+  admin set on the role.
+- **What PostgreSQL does not limit:** a backend's memory and the shared lock table.
 - **Room for locks.** The compose file's PostgreSQL gets more lock room than the default, 256 a transaction as a
   starting value. The guide tells operators of their own database to raise it. The room is that setting times the
   connections. The server reports at start when the tables it holds pass half of it, which at 256 is 12,800 tables. A
@@ -459,7 +467,7 @@ close `public`, or reaches the database through a pooler that is not in session 
   | Past the memory (2 GB, no swap) | the backend killed and every session restarted, back 452 ms later |
 
   The Guards on a statement's length, on an answer and on tables per app bound what the lock table and the server's
-  own process give up. Nothing bounds a backend's memory or its temporary files but the time limit.
+  own process give up. Nothing bounds a backend's memory but the time limit.
 - **A call costs more than the server's own statement:** 0.55 ms against 0.16 ms for a primary-key read. Through a
   pooler it is 0.15 ms more, and the reset adds 0.15 to 0.4 ms.
 - **An answer as JSON lists of strings costs more than a cursor would:** 44 ms against 9.6 ms for 1,000 rows,

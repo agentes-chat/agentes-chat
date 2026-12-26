@@ -21430,7 +21430,8 @@
         "pooler": "Çalışma alanı uygulamaları kapalı: veritabanının önündeki havuzlayıcı oturumu korumuyor. `APPS_DATABASE_URL` için oturumu koruyan bir adres girin (bkz. `SELF_HOSTING.md`).",
         "pooler_small": "Çalışma alanı uygulamaları kapalı: veritabanının önündeki havuzlayıcıda onlar için boş bağlantı yoktu. Havuzunu büyütün.",
         "unreachable": "Çalışma alanı uygulamaları kapalı: veritabanı bağlantılarını kabul etmiyor. Bu sunucu her dakika yeniden dener.",
-        "unsafe": "Çalışma alanı uygulamaları kapalı: verileri bir güvenlik denetiminden geçemedi, nedeni bu sunucunun günlüğünde yazıyor. Geçtiğinde kendiliğinden geri gelirler."
+        "unsafe": "Çalışma alanı uygulamaları kapalı: verileri bir güvenlik denetiminden geçemedi, nedeni bu sunucunun günlüğünde yazıyor. Geçtiğinde kendiliğinden geri gelirler.",
+        "unbounded": "Bir uygulamanın tek bir sorgusu veritabanının diskini doldurabilir: bir sınır ayarlanmamış (bkz. `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {

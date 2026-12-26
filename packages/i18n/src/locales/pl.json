@@ -22875,7 +22875,8 @@
         "pooler": "Aplikacje przestrzeni roboczej są wyłączone: pooler przed bazą danych nie utrzymuje sesji. Ustaw w `APPS_DATABASE_URL` adres, który ją utrzymuje (zobacz `SELF_HOSTING.md`).",
         "pooler_small": "Aplikacje przestrzeni roboczej są wyłączone: pooler przed bazą danych nie miał dla nich wolnego połączenia. Zwiększ jego pulę połączeń.",
         "unreachable": "Aplikacje przestrzeni roboczej są wyłączone: baza danych nie przyjmuje ich połączenia. Ten serwer próbuje ponownie co minutę.",
-        "unsafe": "Aplikacje przestrzeni roboczej są wyłączone: ich dane nie przeszły kontroli bezpieczeństwa, a powód podaje dziennik tego serwera. Wrócą same, gdy ją przejdą."
+        "unsafe": "Aplikacje przestrzeni roboczej są wyłączone: ich dane nie przeszły kontroli bezpieczeństwa, a powód podaje dziennik tego serwera. Wrócą same, gdy ją przejdą.",
+        "unbounded": "Jedno zapytanie aplikacji może zapełnić dysk bazy danych: nie ustawiono limitu (zobacz `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {

@@ -24,7 +24,13 @@ import {
   trackAppUsed,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
-import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app-database";
+import {
+  APP_DATABASE_REASONS,
+  APP_DATABASE_UNBOUNDED,
+  APP_DATABASE_WHY,
+  databaseFault,
+  isUnbounded,
+} from "../../app-database";
 import { type AppKit, kitOf, ofMajor } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { SEEN_CHARS } from "../../realtime/app-pages";
@@ -51,6 +57,7 @@ const WorkspaceApps = z
       .enum(APP_DATABASE_REASONS)
       .nullable()
       .openapi({ description: `Why it can't: ${APP_DATABASE_WHY}` }),
+    unbounded: z.boolean().openapi({ description: APP_DATABASE_UNBOUNDED }),
     kernel: z.string().nullable().openapi({ description: "The Linux the App sandbox runs on, while it answers." }),
   })
   .openapi("ServerWorkspaceApps");
@@ -460,7 +467,8 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       const status = (await deps.extras?.appSandbox?.status()) ?? { state: "off" as const };
       const database = databaseFault(deps.extras?.appDatabases);
       const state = status.state === "on" && database ? ("database" as const) : status.state;
-      return c.json({ state, database, kernel: "kernel" in status ? status.kernel : null }, 200);
+      const unbounded = state === "on" && isUnbounded(deps.extras?.appDatabases);
+      return c.json({ state, database, unbounded, kernel: "kernel" in status ? status.kernel : null }, 200);
     },
   );
 

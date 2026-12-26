@@ -22095,7 +22095,8 @@
         "pooler": "Las apps del espacio de trabajo están desactivadas: el pooler delante de la base de datos no mantiene la sesión. Pon en `APPS_DATABASE_URL` una dirección que sí la mantenga (consulta `SELF_HOSTING.md`).",
         "pooler_small": "Las apps del espacio de trabajo están desactivadas: el pooler delante de la base de datos no tenía ninguna conexión libre para ellas. Amplía su número de conexiones.",
         "unreachable": "Las apps del espacio de trabajo están desactivadas: la base de datos no acepta su conexión. Este servidor vuelve a intentarlo cada minuto.",
-        "unsafe": "Las apps del espacio de trabajo están desactivadas: sus datos no pasaron una comprobación de seguridad, y el registro de este servidor dice por qué. Vuelven solas cuando la pasen."
+        "unsafe": "Las apps del espacio de trabajo están desactivadas: sus datos no pasaron una comprobación de seguridad, y el registro de este servidor dice por qué. Vuelven solas cuando la pasen.",
+        "unbounded": "Una sola consulta de una app puede llenar el disco de la base de datos: no hay ningún límite definido (consulta `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {

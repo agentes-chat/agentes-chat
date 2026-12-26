@@ -96,7 +96,9 @@ export const APP_DATABASE_REASONS = [
   "unsafe",
 ] as const;
 export type AppDatabaseReason = (typeof APP_DATABASE_REASONS)[number];
-export type AppDatabaseStatus = { state: "on" } | { state: "starting" } | { state: "off"; reason: AppDatabaseReason };
+export type AppDatabaseStatus =
+  /** `unbounded`: nothing limits the temporary files of a statement of an app's, and so the disk that it may fill. */
+  { state: "on"; unbounded?: true } | { state: "starting" } | { state: "off"; reason: AppDatabaseReason };
 
 /** A session's limits and a role's rights as apps need them came with it. */
 const OLDEST_POSTGRES = 170_000;
@@ -219,8 +221,14 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
   const become = (now: AppDatabaseStatus, because?: string) => {
     status = now;
     const reason = now.state === "off" ? now.reason : null;
-    if (told === `${now.state} ${reason}`) return now;
-    told = `${now.state} ${reason}`;
+    const unbounded = now.state === "on" && now.unbounded;
+    if (told === `${now.state} ${reason ?? unbounded}`) return now;
+    told = `${now.state} ${reason ?? unbounded}`;
+    if (unbounded)
+      log?.warn(
+        "nothing limits the disk a statement of an app's may fill: set temp_file_limit on the apps' role (SELF_HOSTING.md)",
+        { role },
+      );
     if (reason) log?.error("Workspace apps are off: this server's database can't keep their data", { reason, because });
     else log?.info("Workspace apps keep their data in this server's database");
     return now;
@@ -364,8 +372,12 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     if (sessions !== "kept") return off(sessions);
     await measure();
     await reportLockRoom();
-    return become({ state: "on" });
+    return become(await served());
   };
+
+  /** How it is while it serves apps. The operator may have set the limit since, or taken it back. */
+  const served = async (): Promise<AppDatabaseStatus> =>
+    (await (connections as AppConnections).boundsFiles()) ? { state: "on" } : { state: "on", unbounded: true };
 
   /** A dump or a deletion locks every table it touches, and the room for locks is the whole server's (ADR 0404 §10). */
   const reportLockRoom = async () => {
@@ -403,6 +415,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     await mark(findings);
     const [all] = ofAll(findings);
     if (all) off("unsafe", all.wrong);
+    else if (status.state === "on") become(await served());
     await measure();
     return findings;
   };

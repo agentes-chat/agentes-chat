@@ -22192,7 +22192,8 @@
         "pooler": "Le app dello spazio di lavoro sono disattivate: il pooler davanti al database non mantiene la sessione. Metti in `APPS_DATABASE_URL` un indirizzo che la mantenga (vedi `SELF_HOSTING.md`).",
         "pooler_small": "Le app dello spazio di lavoro sono disattivate: il pooler davanti al database non aveva connessioni libere per loro. Aumenta il numero delle sue connessioni.",
         "unreachable": "Le app dello spazio di lavoro sono disattivate: il database non accetta la loro connessione. Questo server riprova ogni minuto.",
-        "unsafe": "Le app dello spazio di lavoro sono disattivate: i loro dati non hanno superato un controllo di sicurezza, e il log di questo server dice perché. Tornano da sole appena lo superano."
+        "unsafe": "Le app dello spazio di lavoro sono disattivate: i loro dati non hanno superato un controllo di sicurezza, e il log di questo server dice perché. Tornano da sole appena lo superano.",
+        "unbounded": "Una sola query di un'app può riempire il disco del database: non è impostato alcun limite (vedi `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {

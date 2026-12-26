@@ -34,6 +34,8 @@ export function createFakeAppConnections(
         return result;
       }),
     sessions: async () => sessions,
+    // PGlite works in its own memory and has no such limit: nothing is said of it.
+    boundsFiles: async () => true,
     close: async () => {},
   };
 }

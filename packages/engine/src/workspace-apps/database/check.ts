@@ -4,6 +4,7 @@
  */
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
 import {
+  FILE_LIMIT,
   FUNCTIONS,
   FUNCTIONS_SCHEMA,
   isStray,
@@ -208,16 +209,18 @@ export async function findDrift(db: Executor, login: string | null, only?: strin
 
 /** The apps' login role, and what everyone may do where the server's own tables are. */
 async function findLoginDrift(db: Executor, login: string): Promise<Finding[]> {
+  // The limit on its files parts no app from another, and may be the operator's own.
+  const settings = sql`exists (select 1 from unnest(r.rolconfig) c where split_part(c, '=', 1) <> ${FILE_LIMIT})`;
   const rows = rowsOf<{ wrong: string; open: boolean }>(
     await db.execute(sql`
     select 'the apps'' login role ' || case
         when r.rolname is null then 'is missing'
-        when r.rolconfig is not null then 'has settings of its own'
+        when ${settings} then 'has settings of its own'
         when not r.rolcanlogin then 'may not log in'
         when r.rolinherit then 'inherits'
         else 'may do more than call the apps'' functions' end as wrong, false as open
       from (select 1) one left join pg_roles r on r.rolname = ${login}
-      where r.rolname is null or r.rolconfig is not null or not r.rolcanlogin or r.rolinherit or r.rolsuper
+      where r.rolname is null or ${settings} or not r.rolcanlogin or r.rolinherit or r.rolsuper
         or r.rolcreaterole or r.rolcreatedb or r.rolbypassrls or r.rolreplication
     union all
     select 'the apps'' login role has settings of its own in a database', false

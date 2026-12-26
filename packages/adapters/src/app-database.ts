@@ -55,6 +55,8 @@ export interface AppConnections {
   /** `work` in one transaction, kept when it ends and taken back when it throws. Its queries only inside it. */
   trip<T>(trip: AppTrip, work: (query: AppTripQuery) => Promise<T>): Promise<T>;
   sessions(): Promise<AppSessions>;
+  /** Whether PostgreSQL bounds the temporary files of a statement here (`temp_file_limit`), as a new session has it. */
+  boundsFiles(): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -323,6 +325,17 @@ export function createAppConnections(options: AppConnectionsOptions): AppConnect
       } finally {
         clearTimeout(timer);
         for (const session of sessions) session.end();
+      }
+    },
+
+    async boundsFiles() {
+      const session = new Session(options);
+      try {
+        const [row] = await session.query("select setting from pg_settings where name = 'temp_file_limit'");
+        // -1: none.
+        return Number(row?.[0] ?? -1) >= 0;
+      } finally {
+        session.end();
       }
     },
 

@@ -20833,7 +20833,8 @@
         "pooler": "Aplikasi ruang kerja mati: pooler di depan basis data tidak mempertahankan sesi. Isi `APPS_DATABASE_URL` dengan alamat yang mempertahankannya (lihat `SELF_HOSTING.md`).",
         "pooler_small": "Aplikasi ruang kerja mati: pooler di depan basis data tidak punya koneksi kosong untuknya. Tambah jumlah koneksinya.",
         "unreachable": "Aplikasi ruang kerja mati: basis data tidak menerima koneksinya. Server ini mencoba lagi setiap menit.",
-        "unsafe": "Aplikasi ruang kerja mati: datanya tidak lolos pemeriksaan keamanan, dan log server ini menyebutkan alasannya. Aplikasi kembali sendiri begitu lolos."
+        "unsafe": "Aplikasi ruang kerja mati: datanya tidak lolos pemeriksaan keamanan, dan log server ini menyebutkan alasannya. Aplikasi kembali sendiri begitu lolos.",
+        "unbounded": "Satu kueri aplikasi bisa memenuhi disk basis data: belum ada batas yang diatur (lihat `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {

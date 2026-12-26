@@ -22536,6 +22536,8 @@ export const ptBR = {
           "Os apps do workspace estão desligados: o banco de dados não está aceitando a conexão deles. Este servidor tenta de novo a cada minuto.",
         unsafe:
           "Os apps do workspace estão desligados: os dados deles não passaram numa verificação de segurança, e o log deste servidor diz por quê. Eles voltam sozinhos quando passarem.",
+        unbounded:
+          "Uma consulta de um app pode encher o disco do banco de dados: não há limite definido (veja o `SELF_HOSTING.md`).",
       },
     },
     telemetry: {

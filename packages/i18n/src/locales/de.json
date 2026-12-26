@@ -21505,7 +21505,8 @@
         "pooler": "Workspace-Apps sind aus: Der Pooler vor der Datenbank behält keine Sitzung bei. Trage in `APPS_DATABASE_URL` eine Adresse ein, die das tut (siehe `SELF_HOSTING.md`).",
         "pooler_small": "Workspace-Apps sind aus: Der Pooler vor der Datenbank hatte keine freie Verbindung für sie. Gib ihm einen größeren Pool.",
         "unreachable": "Workspace-Apps sind aus: Die Datenbank nimmt ihre Verbindung nicht an. Dieser Server versucht es jede Minute erneut.",
-        "unsafe": "Workspace-Apps sind aus: Eine Sicherheitsprüfung ihrer Daten ist fehlgeschlagen, den Grund nennt das Protokoll dieses Servers. Sie kommen von selbst zurück, sobald die Prüfung besteht."
+        "unsafe": "Workspace-Apps sind aus: Eine Sicherheitsprüfung ihrer Daten ist fehlgeschlagen, den Grund nennt das Protokoll dieses Servers. Sie kommen von selbst zurück, sobald die Prüfung besteht.",
+        "unbounded": "Eine einzige Abfrage einer App kann die Festplatte der Datenbank füllen: Es ist kein Limit gesetzt (siehe `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {

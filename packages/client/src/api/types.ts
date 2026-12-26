@@ -103,6 +103,8 @@ export interface ServerWorkspaceApps {
   state: "off" | "on" | "unsupported" | "unreachable" | "database";
   /** Why it can't. */
   database: "built_in" | "version" | "roles" | "open" | "pooler" | "pooler_small" | "unreachable" | "unsafe" | null;
+  /** They run, and the server's database limits the disk that a statement of theirs may fill for nobody. */
+  unbounded: boolean;
   /** The Linux it runs on, while it answers. */
   kernel: string | null;
 }

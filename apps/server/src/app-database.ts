@@ -8,6 +8,9 @@ export { APP_DATABASE_REASONS };
 export const APP_DATABASE_WHY =
   "`built_in`: the database built into the server keeps no apps. `version`: older than PostgreSQL 17. `roles`: the server's user may not create roles or schemas. `open`: it can't close the schema `public` and temporary tables to everyone. `pooler`: the address goes through a pooler that keeps no session. `pooler_small`: a pooler there gave three callers at once no connection. `unreachable`: the apps' login couldn't connect. `unsafe`: a check found that what keeps apps apart was changed; the log says what.";
 
+export const APP_DATABASE_UNBOUNDED =
+  "Apps run, and nothing limits the disk one of their statements may fill: the server's database user may not set `temp_file_limit` on the apps' login role, and nobody else did.";
+
 const RETRY_MS = 60_000;
 const CHECK_MS = 60 * 60_000;
 
@@ -44,4 +47,10 @@ export function watchAppDatabases(
 export function databaseFault(databases: AppExtras["appDatabases"]) {
   const status = databases?.status();
   return status?.state === "off" ? status.reason : null;
+}
+
+/** Whether it keeps apps with no limit on the temporary files of their statements. */
+export function isUnbounded(databases: Pick<AppDatabases, "status"> | null | undefined) {
+  const status = databases?.status();
+  return status?.state === "on" && status.unbounded === true;
 }

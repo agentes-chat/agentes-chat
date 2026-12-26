@@ -21568,7 +21568,8 @@
         "pooler": "Werkruimte-apps staan uit: de pooler voor de database houdt geen sessie vast. Zet in `APPS_DATABASE_URL` een adres dat dat wel doet (zie `SELF_HOSTING.md`).",
         "pooler_small": "Werkruimte-apps staan uit: de pooler voor de database had geen vrije verbinding voor ze. Geef hem een grotere pool.",
         "unreachable": "Werkruimte-apps staan uit: de database accepteert hun verbinding niet. Deze server probeert het elke minuut opnieuw.",
-        "unsafe": "Werkruimte-apps staan uit: hun gegevens kwamen niet door een veiligheidscontrole, en het logboek van deze server zegt waarom. Ze komen vanzelf terug zodra dat wel lukt."
+        "unsafe": "Werkruimte-apps staan uit: hun gegevens kwamen niet door een veiligheidscontrole, en het logboek van deze server zegt waarom. Ze komen vanzelf terug zodra dat wel lukt.",
+        "unbounded": "Eén query van een app kan de schijf van de database vullen: er is geen limiet ingesteld (zie `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
