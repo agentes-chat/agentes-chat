@@ -25,7 +25,7 @@ import { type AgentAddress, agentMailFor } from "./addresses";
 import { cutWork } from "./cut";
 import { isGoneThread } from "./domains";
 import { type AgentMailItem, answerAgain, BY_PERSON, fileReceived, type NotAnswered, STORED_NOW } from "./ingest";
-import { lockAgentMail } from "./limits";
+import { LEFT_OUT, lockAgentMail } from "./limits";
 import { settleUnanswered } from "./unanswered";
 import {
   type AgentEmailConversation,
@@ -449,8 +449,12 @@ export async function releaseHeldEmail(deps: Deps, actorId: string, at: Email): 
         const which = there ? (and(mine, TAKEN_IN_ONCE) as SQL) : mine;
         const back = await putBack(tx, orgId, await roomOf(tx, at), which, {
           storedAt: STORED_NOW,
-          // What proved its sender went with the provider's copy: it can be read, and is not answered.
-          ...(item.setAside?.was ? {} : { reason: "unverified" satisfies NotAnswered }),
+          // Taken in once, it is new again to who reads the mailbox, but whoever let it out has seen that it waits: who
+          // decides for the agent isn't told of it a second time. Else what proved its sender went with the provider's
+          // copy: it can be read, and is not answered.
+          ...(item.setAside?.was
+            ? { flags: sql`array_remove(${agentMailItems.flags}, ${LEFT_OUT})` }
+            : { reason: "unverified" satisfies NotAnswered }),
         });
         // Whoever wrote it isn't of the workspace, as far as can be told now.
         if (back > 0 && !item.setAside?.was)

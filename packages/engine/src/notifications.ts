@@ -1117,10 +1117,11 @@ async function publishRefreshed(deps: NotificationDeps, row: Row) {
   });
 }
 
-async function publishRow(deps: NotificationDeps, row: Row) {
+async function publishRow(deps: NotificationDeps, row: Row, quiet = false) {
   await publishUserEvent(deps.pubsub, row.orgId, row.userId, {
     type: "notification.upserted",
     notification: notificationView(row),
+    ...(quiet && { alert: false }),
   });
   await publishCounts(deps, row.orgId, row.userId);
 }
@@ -1534,12 +1535,12 @@ export async function remindNotifications(
 
 /**
  * An open notification says something else now (what it lists changed): rewritten where it stands, with no push.
- * `unread`: it gained something the person has not seen, so it comes back unread and on top.
+ * `unread`: it gained something the person has not seen, so it comes back unread and on top. `quiet`: as `notify`'s.
  */
 export async function rewriteNotification(
   deps: NotificationDeps,
   id: string,
-  next: { count: number; source: NotificationSource; latest: NotificationLatest; unread?: boolean },
+  next: { count: number; source: NotificationSource; latest: NotificationLatest; unread?: boolean; quiet?: boolean },
 ): Promise<void> {
   const [row] = await deps.db
     .update(notifications)
@@ -1551,7 +1552,7 @@ export async function rewriteNotification(
     })
     .where(and(eq(notifications.id, id), isNull(notifications.doneAt)))
     .returning();
-  if (row) await publishRow(deps, row);
+  if (row) await publishRow(deps, row, next.quiet);
 }
 
 export const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);

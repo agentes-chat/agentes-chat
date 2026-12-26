@@ -230,8 +230,9 @@ address is on for every agent.
 27. **An email the agent's AI plan would refuse starts no run, and says it was the plan** (`plan`). The run would only fail,
     which reads as something broken, and take a place of the day. A colleague's email and a colleague agent's are the
     same. It is refused only where nothing else would think for it: not where another account of the agent's computer
-    answers its writer, nor where an API key stands in for the right hand's plan. An app that doesn't know the reason
-    says none.
+    answers its writer, nor where an API key stands in for the right hand's plan. The right hand's run of an email thinks
+    for nobody, whoever wrote it, so a plan that answers only its owner refuses its owner's emails to it too. An app that
+    doesn't know the reason says none.
 28. **Who decides for the agent is told of email from outside that it leaves without an answer**, since whoever wrote
     hears nothing and the agent works as it was set. It is one line in the inbox for each agent (`mail_unanswered`), of
     whom a stranger's cards go to (item 10), if they may read its email: how many conversations with somebody outside
@@ -239,14 +240,16 @@ address is on for every agent.
     everyone, and holds nothing the sender wrote, not even the subject. It opens the only conversation, or the agent's
     Email. Automatic email, what is in Spam, a sender nothing proves and somebody who may not write are never counted, nor
     are colleagues, who have the app.
-    It is quiet: no push, no email, no sound, and all that comes in within a minute is one look. It is read from the
-    emails each time, never kept as a count of its own, and written in a transaction apart from the one that files them, so
-    nothing that files or sends an email waits for it. It goes as that person reads the conversations, as an answer
-    leaves, with Spam, with the agent's email and with the agent. Who decides, and who may read, changes in places that
-    know nothing of it, so every open line is also looked at every five minutes. An administrator who reads the mailbox
-    reads for themselves alone (item 19): the line stays until who decides did, or an answer left.
-    It never comes back for the same email: a new line needs one that came in after all the last one counted. What was
-    left unanswered before this isn't marked (`left_out` in `flags`), and is told to nobody.
+    It is quiet: no push, no email, no sound, nothing raised on a screen as it comes or changes, and all that comes in
+    within a minute is one look. It is read from the emails each time, never kept as a count of its own, and written in
+    a transaction apart from the one that files them, so nothing that files or sends an email waits for it. It goes as
+    that person reads the conversations, as an answer leaves, with Spam, with the agent's email and with the agent. Who
+    decides, and who may read, changes in places that know nothing of it, so every open line is also looked at every
+    five minutes. An administrator who reads the mailbox reads for themselves alone (item 19): the line stays until who
+    decides did, or an answer left.
+    It never comes back for the same email: a new line needs one that came in after all the last one counted, and one let
+    out of Spam by itself, new again on the Email page, is counted no more. What was left unanswered before this isn't
+    marked (`left_out` in `flags`), and is told to nobody.
     From the conversation, "Ask about this" starts the person's own run in their conversation with the agent, which a
     plan that answers only them serves. It names the address and the date, by which the agent finds the email, and its
     answer asks as any of a run that read a stranger's words.
@@ -299,7 +302,8 @@ address is on for every agent.
 - A question stays with whoever decided for the agent when it was asked. Given another owner within its 24 hours, the
   agent still waits for that person, while an approval goes by who may decide now. What a stranger's run sends after the
   answer is such an approval.
-- An app from before `mail_unanswered` shows the agent's name and the server's sentence in `latest.text`, and opens nothing.
+- An app from before `mail_unanswered` shows the server's sentence in `latest.text`, the phone the agent's name too, and
+  opens nothing.
 - The mailbox's list has `waits` beside `asks`: an app from before questions opens a request by its id, so `asks` goes on
   counting approvals alone. Such an app still shows the clock on a conversation that waits for an answer.
 

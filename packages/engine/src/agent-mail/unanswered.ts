@@ -107,7 +107,7 @@ async function settle(deps: NotificationDeps, orgId: string, agentId: string): P
   if (theirs) {
     const same = theirs.count === count && theirs.source.mailThreadId === source.mailThreadId;
     if (same && !isNews) return over.length > 0;
-    await rewriteNotification(deps, theirs.id, { count, source, latest, unread: isNews });
+    await rewriteNotification(deps, theirs.id, { count, source, latest, unread: isNews, quiet: true });
     return true;
   }
   if (!isNews) return over.length > 0;
@@ -121,7 +121,7 @@ async function settle(deps: NotificationDeps, orgId: string, agentId: string): P
     latest,
     quiet: true,
   });
-  if (made && count > 1) await rewriteNotification(deps, made.id, { count, source, latest });
+  if (made && count > 1) await rewriteNotification(deps, made.id, { count, source, latest, quiet: true });
   return true;
 }
 

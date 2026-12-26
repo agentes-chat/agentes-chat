@@ -17,6 +17,7 @@ import {
   openPersonAgentDm,
   postPersonMessage,
   RIGHT_HAND,
+  releaseHeldEmail,
   removeMember,
   setAgentEmailSpam,
   setAgentMailServer,
@@ -178,13 +179,29 @@ describe("an email its plan would refuse", () => {
       expect([sender, (await w.arrives({ from: sender }, address)).item.runId]).toEqual([sender, expect.any(String)]);
     await w.drain();
     expect((await w.f.db.select().from(agentRuns)).map((run) => run.status)).toEqual(["done", "done", "done"]);
+    // Its run is nobody's, the plan's own owner's email too.
     await w.f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
-    for (const sender of [RUI, lin.email])
+    for (const sender of [RUI, lin.email, w.f.owner.email])
       expect([sender, (await w.arrives({ from: sender }, address)).item]).toMatchObject([
         sender,
         { reason: "plan", runId: null },
       ]);
-    expect((await w.arrives({ from: w.f.owner.email }, address)).item.runId).toBeString();
+  });
+
+  test("of the right hand's: as its run thinks, whatever AI of their own its writer chose", async () => {
+    w = await mailWorld({ rightHand: true });
+    const lodi = await rightHand();
+    const lin = await addMember(w.f.db, w.f.org.id, "member", "lin");
+    await w.f.db.update(schema.users).set({ emailVerified: true });
+    const address = await w.addressOf(lodi);
+    const { id, machineId } = await planOf({ shared: true, serves: "owner", useMode: "owner" });
+    await set({ brain: "claude_code", brainAccountId: id }, lodi);
+    await w.f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+    const own = await planOf({ createdBy: lin.id, serves: "owner", useMode: "owner" }, machineId);
+    await w.f.db
+      .insert(schema.rightHandBrains)
+      .values({ orgId: w.f.org.id, userId: lin.id, brain: "claude_code", brainAccountId: own.id });
+    expect((await w.arrives({ from: lin.email }, address)).item).toMatchObject({ reason: "plan", runId: null });
   });
 });
 
@@ -219,6 +236,28 @@ describe("the line of who decides for the agent", () => {
     expect(await w.f.db.select().from(outbox).where(like(outbox.kind, "push.%"))).toEqual([]);
     expect(await w.f.db.select().from(outbox).where(like(outbox.kind, "%email%"))).toEqual([]);
     expect(noticeCategoryOf("mail_unanswered", false)).toBeNull();
+  });
+
+  test("raises nothing on a screen, however it changes", async () => {
+    await world();
+    const alerts: unknown[] = [];
+    await w.f.pubsub.subscribe(userTopic(w.f.org.id, w.f.owner.id), (event) => {
+      const said = event as { type: string; alert?: boolean; notification?: { kind: string; count: number } };
+      if (said.type === "notification.upserted" && said.notification?.kind === "mail_unanswered")
+        alerts.push([said.notification.count, said.alert]);
+    });
+    const { item } = await w.arrives({ from: from(1) });
+    await w.arrives({ from: from(2) });
+    await minute();
+    await w.arrives({ from: from(3) });
+    await minute();
+    await markAgentEmailRead(deps(), w.f.owner.id, at(item.threadId));
+    expect(alerts).toEqual([
+      [1, false],
+      [2, false],
+      [3, false],
+      [2, false],
+    ]);
   });
 
   test("counts nothing automatic, held, unproven, not allowed, from here, or left for another reason", async () => {
@@ -336,6 +375,16 @@ describe("it goes away by itself, and never comes back for the same email", () =
     await setAgentEmailSpam(deps(), w.f.owner.id, at(bia.threadId), true);
     expect(await stays()).toEqual([]);
     await setAgentEmailSpam(deps(), w.f.owner.id, at(bia.threadId), false);
+    expect(await stays()).toEqual([]);
+  });
+
+  test("nor once somebody else let a read one out of Spam by itself", async () => {
+    const { rui, bia } = await waiting();
+    for (const { threadId } of [rui, bia]) await markAgentEmailRead(deps(), w.f.owner.id, at(threadId));
+    const max = await addMember(w.f.db, w.f.org.id, "admin", "max");
+    await setAgentEmailSpam(deps(), max.id, at(rui.threadId), true);
+    await releaseHeldEmail(deps(), max.id, { ...at(rui.threadId), itemId: rui.id });
+    expect((await w.items()).find((i) => i.id === rui.id)?.state).toBe("received");
     expect(await stays()).toEqual([]);
   });
 

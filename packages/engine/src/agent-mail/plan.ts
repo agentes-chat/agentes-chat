@@ -20,7 +20,8 @@ const SOMEBODY_OUTSIDE = "app:";
 /**
  * Whether no plan the agent may think with answers `person`; null: somebody outside. Another account of its computer
  * that does counts as one, since the run would go on with it (`nextAccountPlan`). `keyThinks`: of the right hand, whose
- * plan a key may stand in for (`keyThinksInstead`).
+ * plan a key may stand in for (`keyThinksInstead`), and whose run of an email thinks for nobody, whoever wrote it
+ * (`rightHandPerson`).
  */
 export async function planRefuses(
   db: Executor,
@@ -28,7 +29,7 @@ export async function planRefuses(
   person: string | null,
   keyThinks: boolean,
 ): Promise<boolean> {
-  if (isRightHand(agent)) return !keyThinks && rightHandRefuses(db, agent, person);
+  if (isRightHand(agent)) return !keyThinks && rightHandRefuses(db, agent);
   if (person && person === agent.ownerUserId) return false;
   const asker = person ?? SOMEBODY_OUTSIDE;
   const [row] = await db
@@ -50,11 +51,11 @@ export async function planRefuses(
   return !other;
 }
 
-/** Whether the right hand's plan refuses a run of `person`'s; null: one nobody is behind, as a stranger's email starts. */
-async function rightHandRefuses(db: Executor, agent: Agent, person: string | null): Promise<boolean> {
-  const thinks = await thinkingAgent(db, agent, person);
+/** Whether the right hand's plan refuses a run nobody is behind, as an email starts. */
+async function rightHandRefuses(db: Executor, agent: Agent): Promise<boolean> {
+  const thinks = await thinkingAgent(db, agent, null);
   if (!isComputerBrain(thinks.brain) || !(thinks.brainAccountId || thinks.machineId)) return false;
-  return (await rightHandPlanRefusal(thinks, person, null)) !== null;
+  return (await rightHandPlanRefusal(thinks, null, null)) !== null;
 }
 
 /**
