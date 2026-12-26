@@ -1,5 +1,12 @@
 import { joinDrafts, tooLongText, tooLongToSend } from "@agenteschat/client/lib/message-length";
-import { draftQuotes } from "@agenteschat/client/lib/quotes";
+import {
+  type DraftQuoteSlice,
+  onDraftQuotes,
+  openDraftQuotes,
+  quotedDraft,
+  rememberedQuotes,
+  withField,
+} from "@agenteschat/client/lib/quotes";
 import { applyFormat, FORMAT_KINDS, type FormatKind } from "@agenteschat/ui/format";
 import { Canvas, Group, Path, Skia, vec } from "@shopify/react-native-skia";
 import {
@@ -58,7 +65,6 @@ import { scheduleOnRN } from "react-native-worklets";
 import { PixelStop } from "@/agent/PixelMarks";
 import { drafts } from "@/lib/drafts";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
-import { ComposerQuotes, projectComposerQuotes } from "./ComposerQuotes";
 import { composerLayout, hintFits, hintWords, noteHint, recordingHintInset } from "./composer-layout";
 import { PasteAnchor, type PastedImage } from "./EdgeBlur";
 import { FADE_OUT } from "./entrances";
@@ -168,7 +174,11 @@ export interface ComposerProps {
   banner?: ReactNode;
   /** What the next message answers (a message, part of a live file): the field's own first row, over its files. */
   quote?: ReactNode;
-  lookupSource?: (messageId: string) => (() => void) | undefined;
+  /**
+   * The passages the draft quotes, a card each on the field's own row over the words (`ComposerQuotes`): the field then
+   * holds what comes after the last one. Without it a quote is its lines in the field.
+   */
+  quotes?: (draft: { slices: readonly DraftQuoteSlice[]; onChange: (next: string) => void }) => ReactNode;
   /**
    * What waits to go with the message (photos, videos, files): inside the field on a row of its own across it, over the
    * words and the send button, as the phone's own messages hold them.
@@ -444,7 +454,7 @@ export function Composer({
   focusAt,
   banner,
   quote,
-  lookupSource,
+  quotes,
   attachments,
   sendEmpty = false,
   onLongAsFile,
@@ -467,9 +477,13 @@ export function Composer({
   const fontScale = Math.min(useWindowDimensions().fontScale, CONTENT_MAX_SCALE);
   const emptyCap = Platform.OS === "ios" ? { maxHeight: oneLineIos(fontScale) } : null;
   const toast = useToast();
-  const [text, setText] = useState(() => (draftKey ? drafts.get(draftKey) : ""));
-  const projection = projectComposerQuotes(text, draftKey ? draftQuotes(draftKey, text) : []);
-  const { prefix, field } = projection;
+  const [text, setText] = useState(() => {
+    const left = draftKey ? drafts.get(draftKey) : "";
+    if (draftKey && quotes) openDraftQuotes(draftKey, left);
+    return left;
+  });
+  const quoted = useSyncExternalStore(onDraftQuotes, () => rememberedQuotes(quotes && draftKey ? draftKey : ""));
+  const { slices, prefix, field } = quotedDraft(text, quoted);
   const offset = prefix.length;
   const fieldStart = useRef(offset);
   fieldStart.current = offset;
@@ -803,11 +817,7 @@ export function Composer({
               {quote}
             </View>
           ) : null}
-          {prefix ? (
-            <View style={styles.ownRow}>
-              <ComposerQuotes projection={projection} onChange={put} {...(lookupSource ? { lookupSource } : {})} />
-            </View>
-          ) : null}
+          {prefix ? <View style={styles.ownRow}>{quotes?.({ slices, onChange: put })}</View> : null}
           {attachments ? <View style={styles.ownRow}>{attachments}</View> : null}
           <RNText
             pointerEvents="none"
@@ -835,7 +845,7 @@ export function Composer({
               {...(inputNativeID ? { nativeID: inputNativeID } : {})}
               value={field}
               onChangeText={(words) => {
-                const next = prefix && words && !prefix.endsWith("\n") ? `${prefix}\n${words}` : prefix + words;
+                const next = withField(prefix, words);
                 fieldStart.current = next.length - words.length;
                 textRef.current = next;
                 setText(next);

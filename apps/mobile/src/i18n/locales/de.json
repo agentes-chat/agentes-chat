@@ -163,12 +163,7 @@
     "join": "Zur laufenden Aufgabe hinzufügen",
     "now": "Stoppen und senden",
     "choice": "So senden, während der Agent arbeitet",
-    "holdToStop": "Zum Stoppen und Senden gedrückt halten",
-    "quoteTitle": "Zitat",
-    "draftText": "Entwurfstext",
-    "quoteComment": "Kommentar",
-    "removeQuote": "Zitat entfernen",
-    "quoteSource": "Zur ursprünglichen Nachricht"
+    "holdToStop": "Zum Stoppen und Senden gedrückt halten"
   },
   "search": {
     "placeholder": "Suchen"

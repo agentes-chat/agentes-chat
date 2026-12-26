@@ -3,19 +3,25 @@ import { parseMarkdown } from "@agenteschat/ui/markdown";
 import {
   type DraftQuote,
   draftQuotes,
-  editDraftQuote,
   forgetQuotes,
   insertQuote,
   joinDraftQuotes,
   MAX_QUOTES,
+  messageSource,
+  openDraftQuotes,
   passageOf,
   postedQuotes,
   QUOTE_CHARS,
+  quotedDraft,
   quoteLines,
   quotePassage,
+  recallQuotes,
+  rememberedQuotes,
   rememberQuote,
   removeDraftQuote,
+  requoteDrafts,
   splitDraftQuotes,
+  withField,
 } from "../src/lib/quotes";
 
 const ID = "0193b6a4-7c1e-7d2a-9f3b-1a2b3c4d5e6f";
@@ -139,20 +145,11 @@ test("draft slices match whole lines only, repeat occurrences and prefer longer 
   expect(splitDraftQuotes("> one extra", [short])).toEqual([{ kind: "comment", text: "> one extra" }]);
 });
 
-test("editing or removing one duplicate quote preserves the other and all comments", () => {
+test("removing one duplicate quote preserves the other and all comments", () => {
   const quote: DraftQuote = { text: "one", source: { kind: "message", messageId: ID } };
   const body = "> one\nComment  \n\n> one\nEnd";
   const slices = splitDraftQuotes(body, [quote]);
-  const edited = editDraftQuote(slices, 0, "  changed  \r\n\r\n\r\nlast  ");
-  expect(joinDraftQuotes(edited)).toBe("> changed\n>\n> last\nComment  \n\n> one\nEnd");
-  expect(edited[0]).toEqual({
-    kind: "quote",
-    text: "> changed\n>\n> last",
-    quote: { ...quote, text: "changed\n\nlast" },
-  });
   expect(joinDraftQuotes(removeDraftQuote(slices, 2))).toBe("> one\nComment  \n\n\nEnd");
-  expect(joinDraftQuotes(editDraftQuote(slices, 0, "  "))).toBe("\nComment  \n\n> one\nEnd");
-  expect(joinDraftQuotes(editDraftQuote(slices, 1, "ignored"))).toBe(body);
   expect(joinDraftQuotes(removeDraftQuote(slices, -1))).toBe(body);
   expect(joinDraftQuotes(slices)).toBe(body);
 });
@@ -167,4 +164,51 @@ test("draft slices keep CRLF line endings and normalize only remembered passages
     { kind: "comment", text: "\r\nAfter  " },
   ]);
   expect(joinDraftQuotes(slices)).toBe(body);
+});
+
+const FROM = messageSource({ id: ID, threadId: null, author: { type: "agent", id: "ada" } }, "Ada");
+
+test("a draft left from before opens with its quotes, from nobody known; lines typed by hand later stay words", () => {
+  const key = "channel:left";
+  const draft = "Intro\n\n> one\n>\n> two\nMine\n\n>not a quote of ours\n";
+  openDraftQuotes(key, draft);
+  expect(rememberedQuotes(key)).toEqual([{ text: "one\n\ntwo", source: null }]);
+  expect(quotedDraft(draft, rememberedQuotes(key)).field).toBe("Mine\n\n>not a quote of ours\n");
+  // Nothing says where it is from, so nothing is said of it.
+  expect(draftQuotes(key, draft)).toEqual([]);
+  openDraftQuotes(key, "> typed by hand");
+  expect(rememberedQuotes(key)).toHaveLength(1);
+  forgetQuotes(key);
+});
+
+test("an unsent quote follows its message: edited, deleted and brought back", () => {
+  const key = "channel:follows";
+  rememberQuote(key, "ten minutes apart", FROM);
+  const source = () => rememberedQuotes(key)[0]?.source;
+  const before = rememberedQuotes(key);
+  requoteDrafts("another", null);
+  expect(rememberedQuotes(key)).toBe(before);
+  requoteDrafts(ID, { body: "Twenty minutes apart.", meta: {} });
+  expect(source()).toEqual({ ...FROM, editedSince: true });
+  requoteDrafts(ID, null);
+  expect(source()).toEqual({ ...FROM, deleted: true });
+  requoteDrafts(ID, { body: "In halves, **ten minutes** apart.", meta: {} });
+  expect(source()).toEqual(FROM);
+  forgetQuotes(key);
+});
+
+test("the words of a message that didn't go come back with what they quoted", () => {
+  const key = "channel:back";
+  recallQuotes(key, { quotes: [{ text: "one", source: FROM }] });
+  expect(draftQuotes(key, "> one\nMine")).toEqual([{ text: "one", source: FROM }]);
+  recallQuotes(key, {});
+  forgetQuotes(key);
+  expect(rememberedQuotes(key)).toEqual([]);
+});
+
+test("words typed under a quote that ends the draft start a line of their own", () => {
+  expect(withField("> one", "Mine")).toBe("> one\nMine");
+  expect(withField("> one\n", "Mine")).toBe("> one\nMine");
+  expect(withField("> one", "")).toBe("> one");
+  expect(withField("", "Mine")).toBe("Mine");
 });

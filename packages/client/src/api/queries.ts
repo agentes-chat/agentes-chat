@@ -72,7 +72,7 @@ import {
 import { applyEdits, type CacheEdit, edit, editAll, editWhere, optimistic, patchIn, without } from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
-import { postedQuotes, withQuotesOf } from "../lib/quotes";
+import { postedQuotes, requoteDrafts, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { goneReply, quoteExcerpt, replyOf } from "../lib/reply";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
@@ -2998,6 +2998,7 @@ export function removeMessage(qc: QueryClient, orgId: string, event: Omit<Messag
   const held = cachedMessage(qc, orgId, event.channelId, event.messageId);
   if (held) rememberPlace(qc, held);
   applyEdits(qc, deletedEdits(orgId, event));
+  requoteDrafts(event.messageId, null);
   // Gone from here already, by who deleted it without knowing that it had replies.
   if (event.tombstone) placeMessage(qc, orgId, event.tombstone);
   rereadAround(qc, orgId, event);
@@ -3015,6 +3016,7 @@ export function changeMessage(qc: QueryClient, orgId: string, message: Message, 
     qc,
     editLists(orgId, channelId, (list) => withChanged(list, message, back)),
   );
+  requoteDrafts(id, wordsGone(message) ? null : message);
   if (back) placeMessage(qc, orgId, message);
   // A reply that said it was gone lost its author's name with it: only the server has it.
   const said = qc.getQueriesData<Message[]>({
