@@ -33,7 +33,8 @@ const CUT = {
 const TOOL_STEPS_READ = 200;
 const OUTPUT_LINES = 30;
 const FILES_SHOWN = 20;
-const EDITS_READ = 20;
+/** Of a request edited more often, the block says that it doesn't show it all. */
+const EDITS_READ = 100;
 /** Room kept for the line that says what was left out. */
 const NOTE_BYTES = 120;
 
@@ -80,26 +81,27 @@ const labeled = (rank: number, label: string, source: string, text: string | nul
   text ? [{ rank, text: `${label}:\n${quoted(source, text, max)}` }] : [];
 
 /**
- * A message as a block carries it. Of a confidential thread (ADR 0190) it is the stub whatever its stored body: one
+ * A message as a block carries it. Of a confidential thread (ADR 0190) it is the stub, never edited, whatever its row: one
  * written while the thread's mark was being committed keeps its words until `sealStragglers` seals it.
  */
 async function messageOf(db: Database, orgId: string, id: string): Promise<Message | null> {
   const message = await getMessage(db, orgId, id);
   if (!message?.body || !(await threadIsConfidential(db, orgId, message.threadId ?? message.id))) return message;
-  return { ...message, body: CONFIDENTIAL_STUB };
+  return { ...message, body: CONFIDENTIAL_STUB, editedAt: null };
 }
 
 /**
  * The message that started the work: what was asked, the strongest sign of intent. Edited since the work `began`
- * (ADR 0336), it is the words the work was given, and each later wording comes after them.
+ * (ADR 0336), it is the words the work was given, and each later wording comes after them: agents are told of an edit
+ * while they work, so the one that stood when the work `ended` has its place kept as the first has. The others are last
+ * in line for the room, so no number of edits leaves out what the work did.
  */
-async function request(db: Database, message: Message | null, began: Date): Promise<Part[]> {
+async function request(db: Database, message: Message | null, began: Date, ended: Date | null): Promise<Part[]> {
   if (!message) return [];
-  const label = `Request (${message.authorType}${message.deletedAt ? ", deleted since" : ""})`;
   const before =
-    message.editedAt && !message.deletedAt && message.body !== CONFIDENTIAL_STUB
+    message.editedAt && !message.deletedAt
       ? await db
-          .select({ body: messageVersions.body })
+          .select({ body: messageVersions.body, until: messageVersions.createdAt })
           .from(messageVersions)
           .where(
             and(
@@ -112,12 +114,17 @@ async function request(db: Database, message: Message | null, began: Date): Prom
           .orderBy(asc(messageVersions.createdAt), asc(messageVersions.id))
           .limit(EDITS_READ)
       : [];
-  const [asked, ...edits] = [...before, message];
-  return [
-    ...labeled(1, label, "message", asked?.body, CUT.message),
-    // Last in line for the room, so no number of edits leaves out what the work did.
-    ...edits.flatMap((edit) => labeled(5, "Edited to", "message", edit.body, CUT.message)),
-  ];
+  const note = message.deletedAt ? ", deleted since" : before.length === EDITS_READ ? ", edited too often to show" : "";
+  const stood = before.filter(({ until }) => !ended || until <= ended).length;
+  return [...before, message].flatMap(({ body }, i) =>
+    labeled(
+      i === 0 || i === stood ? 1 : 5,
+      i === 0 ? `Request (${message.authorType}${note})` : "Edited to",
+      "message",
+      body,
+      CUT.message,
+    ),
+  );
 }
 
 /** The parts in their order, leaving out the lowest-ranked ones that don't fit (and saying how many). */
@@ -187,7 +194,7 @@ async function runReview(db: Database, runId: string): Promise<OperatorReview | 
         text: `${name}\n${quoted("tool input", inputLines(s.data.input), CUT.toolInput)}\n${output}`,
       };
     });
-  const asked = await request(db, trigger, run.createdAt);
+  const asked = await request(db, trigger, run.createdAt, run.finishedAt);
   const error = runErrorDetail(run.error)?.errorCode;
   const header = [
     `Run ${run.id} of agent ${run.agentId}, workspace ${run.orgId}.`,
@@ -232,7 +239,7 @@ async function taskReview(db: Database, taskId: string): Promise<OperatorReview 
   // The request is shown of the task's own run: one started again has none.
   const asked =
     origin?.id === task.runId
-      ? await request(db, await messageOf(db, task.orgId, origin.triggerMessageId), origin.createdAt)
+      ? await request(db, await messageOf(db, task.orgId, origin.triggerMessageId), origin.createdAt, task.endedAt)
       : [];
   // A task that a run of a confidential thread started (ADR 0190), or that the server started again from one, is
   // that run's work: which texts it holds, never the texts. Its request reads as the stub.

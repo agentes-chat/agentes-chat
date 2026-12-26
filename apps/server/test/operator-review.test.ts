@@ -261,6 +261,20 @@ test("a review of work whose request was edited since: the words it was given, t
     ]);
   }
 
+  // Edited while a long run was still at it: its agent was told, so those words stay beside what it did.
+  const long = await runFor("@dev look everything up");
+  const [work2] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, long));
+  const edits = `/api/app/organizations/${orgId}/messages/${work2?.triggerMessageId}`;
+  const say = (words: string) =>
+    owner(edits, { method: "PATCH", json: { body: `@dev ${words} ${"z".repeat(2000)}` } }).then((r) => r.status);
+  expect(await say("first of the trains")).toBe(200);
+  await t.db.update(schema.agentRuns).set({ finishedAt: new Date() }).where(eq(schema.agentRuns.id, long));
+  expect(await say("then of the buses")).toBe(200);
+  const block = (await body<{ text: string }>(await review(`run/${long}`))).text;
+  for (const kept of ["look everything up", "first of the trains", "q: part 0", "more part(s) left out"])
+    expect(block).toContain(kept);
+  expect(block).not.toContain("then of the buses");
+
   // Deleted, none of its words are anyone's to read, the ones before an edit too.
   expect((await owner(path, { method: "DELETE" })).status).toBeLessThan(300);
   const { text } = await body<{ text: string }>(await review(`run/${runId}`));
