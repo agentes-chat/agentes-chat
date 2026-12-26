@@ -9488,7 +9488,7 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
 }
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
    a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. That room is the margin
-   clock's: a row with no words shows none there, as on a phone (its hidden head still reads the time). */
+   clock's: a row with no words shows none there, as on a phone. */
 @container ac-bubble (max-width: 359px) {
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
     --bubble-w: calc(100% - var(--space-2));
