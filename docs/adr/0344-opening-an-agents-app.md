@@ -76,9 +76,9 @@ of that by name: two names under one domain are one site to them unless the doma
    refused: the first hides the notice, the second is a window of the app's own drawing over everything else.
    `Cross-Origin-Opener-Policy: same-origin` on the page and the door leaves an app no hold on a window that goes there.
    When the app ended, or the person is no longer let in, the frame is taken out of the page before the words come. Only
-   covered, the app would run on under them, and a dialog of its own would stand over them. So is it where our page asks no
-   more until a press, a program that failed or a day used up: it wouldn't learn of the end. The press goes through the
-   door, and what was typed in the app's page is lost.
+   covered, the app would run on under them, and a dialog of its own would stand over them. So is it wherever our page
+   asks no more by itself (a program that failed, a day used up, a browser that keeps no cookie): it wouldn't learn of the
+   end. A press goes through the door, and what was typed in the app's page is lost.
 8. **Only a person in front of the app wakes its computer.** Our page asks `seen` every 2 seconds while the app opens
    and every 60 after, only while its tab is visible and has the focus. It looks at the focus each second: coming back
    from another window gives no event when the person was working inside the frame. Before the frame goes inert the
@@ -130,7 +130,9 @@ of that by name: two names under one domain are one site to them unless the doma
 - Such a tab isn't our page's to close: it stays when the app ends, though nothing it asks of the app's name is answered.
   It may also ask the person for the camera, the microphone or where they are, which the frame may not. There is no
   answer to this yet, and there must be one before apps open to people who aren't signed in.
-- A tab in the background learns that its app ended when the person comes back to it. Until then the app's page runs.
+- A tab in the background learns that its app ended when the person comes back to it. Until then the app's page runs. So
+  it does under our "Opening", while no answer of ours reaches our page: a network gone, or an app whose cookies are more
+  than a request may hold.
 - A cookie an app's page can read, set with a deeper `Path` than `/`, stays when the app ends or somebody else enters: a
   browser sends it to that path alone, so no answer of ours knows what to end.
 - Two people who share a browser after the cookie ran out, 8 hours, still share what the app kept there. An app with a

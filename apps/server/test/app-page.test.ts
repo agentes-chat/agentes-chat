@@ -287,6 +287,8 @@ test("not let in: once more through the door, then the browser is too old; after
   await again.loaded();
   expect(again.w.went).toHaveLength(0);
   expect(again.shows()?.[0]).toStartWith("This browser can't show this app.");
+  // The frame may hold the app all the same, where only our question found no cookie.
+  expect(again.app?.gone).toBe(true);
 
   const open = await run(`#${TICKET}`, p.session);
   open.w.answers = [{ state: "ready" }, { state: "out" }];

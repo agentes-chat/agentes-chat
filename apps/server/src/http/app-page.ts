@@ -70,17 +70,13 @@ function show(next) {
   // Taken from the frame before it goes inert: Safari would say from then on that our page has no focus either.
   if (words && document.activeElement === frame) say.focus();
   frame.inert = !!words;
+  // Under our words the app would go on: its page asks other sites, and may open a dialog over them.
+  if (RESTS.includes(next)) frame.remove();
   if (words) {
     if (say.textContent !== words[0]) say.textContent = words[0];
     act.hidden = !words[1];
     act.textContent = words[1] || "";
   } else if (covered && [document.body, say].includes(document.activeElement)) frame.focus();
-}
-
-// Under our words the app would go on: its page asks other sites, and may open a dialog over them.
-function takeOut() {
-  if (document.activeElement === frame) say.focus();
-  frame.remove();
 }
 
 async function toDoor(signIn) {
@@ -116,10 +112,7 @@ async function ask() {
     toDoor();
   } else if (now.state === "out") {
     missed = 0;
-    if (entered) {
-      takeOut();
-      return show("closed");
-    }
+    if (entered) return show("closed");
     // The frame wasn't let in: a ticket that came too late, or a browser that keeps no cookie. Once more tells which.
     if (sessionStorage.getItem("again")) return show("old");
     sessionStorage.setItem("again", "1");
@@ -129,7 +122,6 @@ async function ask() {
     entered = true;
     sessionStorage.removeItem("again");
     if (now.title) document.title = C.titled.replace("{{title}}", () => now.title);
-    if (RESTS.includes(now.state)) takeOut();
     show(now.state);
     wait = now.state === "opening" ? 2000 : 60000;
   }
