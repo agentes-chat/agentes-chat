@@ -20722,6 +20722,8 @@
       "agentsResumed": "Heeft alle agents en routines hervat",
       "publicLinkEnded": "De openbare link van een bestand is beëindigd",
       "publicLinkRestored": "Een bestand kan weer een openbare link krijgen",
+      "appEnded": "De app van een agent is beëindigd",
+      "appRestored": "De app van een agent is weer toegestaan",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

@@ -20584,6 +20584,8 @@
       "agentsResumed": "Tüm ajanları ve rutinleri sürdürdü",
       "publicLinkEnded": "Bir dosyanın herkese açık bağlantısı kapatıldı",
       "publicLinkRestored": "Bir dosyanın yeniden herkese açık bağlantısı olabilir",
+      "appEnded": "Bir ajanın uygulaması kapatıldı",
+      "appRestored": "Bir ajanın uygulamasına yeniden izin verildi",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

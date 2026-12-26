@@ -21654,6 +21654,8 @@ export const ptBR = {
       agentsResumed: "Retomou todos os agentes e rotinas",
       publicLinkEnded: "O link público de um arquivo foi encerrado",
       publicLinkRestored: "Um arquivo pode ter link público de novo",
+      appEnded: "O app de um agente foi encerrado",
+      appRestored: "O app de um agente foi liberado de novo",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
       approval: {

@@ -19945,6 +19945,8 @@
       "agentsResumed": "すべてのエージェントとルーティンを再開",
       "publicLinkEnded": "ファイルの公開リンクが停止されました",
       "publicLinkRestored": "ファイルに再び公開リンクを作成できるようになりました",
+      "appEnded": "エージェントのアプリが停止されました",
+      "appRestored": "エージェントのアプリが再び許可されました",
       "routineScriptUndone": "ルーティンをエージェントに戻しました",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

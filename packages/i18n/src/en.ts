@@ -22398,9 +22398,11 @@ export const en = {
       accentChanged: "Changed the workspace's accent color",
       agentsPaused: "Paused all agents and routines",
       agentsResumed: "Resumed all agents and routines",
-      /** Whoever runs the server ended one file's public link, or undid that. Nobody's name comes before it. */
+      /** Whoever runs the server ended one file's public link or one agent's app, or undid that. Nobody's name comes before it. */
       publicLinkEnded: "A file's public link was ended",
       publicLinkRestored: "A file can have a public link again",
+      appEnded: "An agent's app was ended",
+      appRestored: "An agent's app was allowed again",
       /** A person retired a routine's script, giving the routine back to its agent (ADR 0317). */
       routineScriptUndone: "Sent a routine back to its agent",
       pattern: "{{verb}} {{area}}",

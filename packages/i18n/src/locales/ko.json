@@ -19937,6 +19937,8 @@
       "agentsResumed": "모든 에이전트와 루틴을 재개했어요",
       "publicLinkEnded": "파일의 공개 링크가 중단되었어요",
       "publicLinkRestored": "파일에 다시 공개 링크를 만들 수 있어요",
+      "appEnded": "에이전트의 앱이 중단되었어요",
+      "appRestored": "에이전트의 앱이 다시 허용되었어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",
       "approval": {

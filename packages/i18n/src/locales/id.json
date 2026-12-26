@@ -20000,6 +20000,8 @@
       "agentsResumed": "Melanjutkan semua agen dan rutinitas",
       "publicLinkEnded": "Tautan publik sebuah file dihentikan",
       "publicLinkRestored": "Sebuah file bisa punya tautan publik lagi",
+      "appEnded": "Aplikasi sebuah agen dihentikan",
+      "appRestored": "Aplikasi sebuah agen diizinkan lagi",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",
       "approval": {

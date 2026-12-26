@@ -21311,6 +21311,8 @@
       "agentsResumed": "A relancé tous les agents et routines",
       "publicLinkEnded": "Le lien public d’un fichier a été désactivé",
       "publicLinkRestored": "Un fichier peut de nouveau avoir un lien public",
+      "appEnded": "L'app d'un agent a été désactivée",
+      "appRestored": "L'app d'un agent a de nouveau été autorisée",
       "routineScriptUndone": "A rendu une routine à son agent",
       "pattern": "{{verb}} {{area}}",
       "approval": {

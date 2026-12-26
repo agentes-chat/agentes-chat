@@ -21334,6 +21334,8 @@
       "agentsResumed": "Ha fatto riprendere tutti gli agenti e le routine",
       "publicLinkEnded": "Il link pubblico di un file è stato disattivato",
       "publicLinkRestored": "Un file può avere di nuovo un link pubblico",
+      "appEnded": "L'app di un agente è stata disattivata",
+      "appRestored": "L'app di un agente è stata consentita di nuovo",
       "routineScriptUndone": "Ha restituito una routine al suo agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {

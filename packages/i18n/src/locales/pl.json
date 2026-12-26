@@ -22003,6 +22003,8 @@
       "agentsResumed": "Wznowiono wszystkich agentów i rutyny",
       "publicLinkEnded": "Publiczny link do pliku został wyłączony",
       "publicLinkRestored": "Plik może znów mieć publiczny link",
+      "appEnded": "Aplikacja agenta została wyłączona",
+      "appRestored": "Aplikacja agenta została ponownie dozwolona",
       "routineScriptUndone": "Oddano rutynę jej agentowi",
       "pattern": "{{verb}} {{area}}",
       "approval": {

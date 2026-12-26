@@ -20659,6 +20659,8 @@
       "agentsResumed": "Hat alle Agenten und Routinen fortgesetzt",
       "publicLinkEnded": "Der öffentliche Link einer Datei wurde beendet",
       "publicLinkRestored": "Eine Datei kann wieder einen öffentlichen Link haben",
+      "appEnded": "Die App eines Agenten wurde beendet",
+      "appRestored": "Die App eines Agenten wurde wieder zugelassen",
       "routineScriptUndone": "Hat eine Routine an ihren Agenten zurückgegeben",
       "pattern": "{{verb}}: {{area}}",
       "approval": {

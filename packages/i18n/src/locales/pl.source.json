@@ -50441,6 +50441,12 @@
   "audit.change.publicLinkRestored": {
     "value": "A file can have a public link again"
   },
+  "audit.change.appEnded": {
+    "value": "An agent's app was ended"
+  },
+  "audit.change.appRestored": {
+    "value": "An agent's app was allowed again"
+  },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
   },

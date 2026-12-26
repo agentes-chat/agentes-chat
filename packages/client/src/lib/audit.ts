@@ -101,6 +101,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (row.action === "organization.agents_resumed") return t("audit.change.agentsResumed");
   if (row.action === "drive.link_ended") return t("audit.change.publicLinkEnded");
   if (row.action === "drive.link_restored") return t("audit.change.publicLinkRestored");
+  if (row.action === "app.ended_by_operator") return t("audit.change.appEnded");
+  if (row.action === "app.restored") return t("audit.change.appRestored");
   // A person sent a routine back to its agent, retiring its script (ADR 0317).
   if (row.action === "routine.script_undone") return t("audit.change.routineScriptUndone");
   if (row.action === "agent.merged_without_asking") {

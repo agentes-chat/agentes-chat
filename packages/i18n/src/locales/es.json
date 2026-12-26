@@ -21237,6 +21237,8 @@
       "agentsResumed": "Reanudó todos los agentes y rutinas",
       "publicLinkEnded": "Se dio de baja el enlace público de un archivo",
       "publicLinkRestored": "Un archivo puede volver a tener enlace público",
+      "appEnded": "Se dio de baja la app de un agente",
+      "appRestored": "Se volvió a permitir la app de un agente",
       "routineScriptUndone": "Devolvió una rutina a su agente",
       "pattern": "{{verb}} {{area}}",
       "approval": {
