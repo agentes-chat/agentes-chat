@@ -1400,6 +1400,8 @@ export function createSandboxToolSource(
         required: ["path", "content"],
         additionalProperties: false,
       },
+      // Which file first: a card cuts a long detail.
+      cardDetail: async (input) => `${str(input.path)}\n${str(input.content)}`,
       async execute(input, ctx) {
         try {
           if (!str(input.path).trim()) return { content: "path is required", isError: true };

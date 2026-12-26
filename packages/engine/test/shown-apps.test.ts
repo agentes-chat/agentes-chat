@@ -462,8 +462,8 @@ describe("show_app", () => {
       await t.show(BOARD);
       const why = "The caller asks for another title on the sales board";
       for (const [name, input] of [
-        ["write_file", { ...file, content: "changed", why }],
-        ["import_file", { artifact_id: crypto.randomUUID(), why }],
+        ["write_file", { ...file, content: "changed ".repeat(400), why }],
+        ["import_file", { artifact_id: crypto.randomUUID(), path: "server.ts", why }],
         ["save_note_on_computer", { path: "server.ts", why }],
         ["phone_flow", { ...flow, save_as: "server.ts", why }],
       ] as const) {
@@ -472,7 +472,12 @@ describe("show_app", () => {
         if (name === "phone_flow") expect(tool?.inputSchema.properties).not.toHaveProperty("why");
         else expect(tool?.inputSchema.properties).toHaveProperty("why");
         const r = await write(hooked, name, input);
-        if (level === "risky") expect(r).toMatchObject({ type: "approval" });
+        // Whoever decides reads which file, however long what goes in it is.
+        if (level === "risky")
+          expect([name, r?.type === "approval" && `${r.approval.title} ${r.approval.detail}`]).toEqual([
+            name,
+            expect.stringContaining("server.ts"),
+          ]);
         else expect(r).toMatchObject({ type: "result", output: { content: REFUSALS.outsideAppFile, isError: true } });
       }
       expect(written).toEqual([]);
