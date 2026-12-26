@@ -1,5 +1,5 @@
 import type { LiveSelection } from "@agenteschat/client";
-import { blockText, type DocBlock, type DocParagraph, runsText } from "@agenteschat/live/document";
+import { blockText, type DocBlock, type DocParagraph, type DocRun, runsText } from "@agenteschat/live/document";
 
 /**
  * A document on the phone (ADR 0200), the pure part: which blocks the phone edits, a block's style changed (text,
@@ -17,6 +17,9 @@ const quoted = (block: DocBlock): DocParagraph | null =>
   block.type === "blockquote" && block.blocks.length === 1 && block.blocks[0]?.type === "paragraph"
     ? block.blocks[0]
     : null;
+
+/** What says a block's side, its level and its list: the paragraph it is, or a quote's one. */
+export const itemOf = (block: DocBlock): DocParagraph | null => (block.type === "paragraph" ? block : quoted(block));
 
 /** Whether the phone edits this block's words (a picture, a table, a line and a quote of many parts: on a computer). */
 export function editable(block: DocBlock): boolean {
@@ -41,17 +44,37 @@ export function blockStyle(block: DocBlock): BlockStyle | null {
 }
 
 /** The block's words as runs, whatever its style (a code block's lines as plain words). */
-function runsOf(block: DocBlock) {
+export function blockRuns(block: DocBlock): DocRun[] {
   if (block.type === "paragraph" || block.type === "heading") return block.runs;
   if (block.type === "code_block") return block.text ? [{ text: block.text }] : [];
   const p = quoted(block);
   return p ? p.runs : [{ text: blockText(block) }];
 }
 
+/** What a block's menu does with it: asks the file's agent about it, writes in it, copies its words, takes it out. */
+export type BlockAct = "ask" | "edit" | "copy" | "delete";
+
+/**
+ * What can be done with a block, in its menu's order. Nothing: it doesn't answer a finger. A line across the page says
+ * nothing to ask about or to copy, a picture is no words, and the page's `only` block isn't taken out.
+ */
+export function blockActs(
+  block: DocBlock,
+  { asks, edits, only }: { asks: boolean; edits: boolean; only: boolean },
+): BlockAct[] {
+  const acts: BlockAct[] = [];
+  const line = block.type === "horizontal_rule";
+  if (asks && !line) acts.push("ask");
+  if (edits && editable(block)) acts.push("edit");
+  if (!line && block.type !== "image" && blockText(block).trim()) acts.push("copy");
+  if (edits && !only) acts.push("delete");
+  return acts;
+}
+
 /** The block in another style, its words, their side and its id kept (code keeps the words alone). */
 export function restyled(block: DocBlock, style: BlockStyle): DocBlock {
   const id = block.id ? { id: block.id } : {};
-  const runs = runsOf(block);
+  const runs = blockRuns(block);
   const words = quoted(block) ?? block;
   const align = "align" in words && words.align ? { align: words.align } : {};
   switch (style) {

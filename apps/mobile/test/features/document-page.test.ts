@@ -3,11 +3,14 @@ import { type DocBlock, documentBody, insertBlocks, readDocument, writeDocument 
 import * as Y from "yjs";
 import { blockReader, caretOf, placeOf } from "../../src/features/live-files/document/blocks";
 import {
+  breaksCode,
   caretAt,
   caretIn,
   type DrawnLine,
   fieldRise,
   roomOver,
+  tagPlace,
+  tallParts,
   wordAround,
   wordInk,
 } from "../../src/features/live-files/document/page";
@@ -58,6 +61,38 @@ describe("where a finger puts the caret, and where someone else's stands", () =>
     expect(at(null)).toEqual([2, "and cinnamon", true]);
     expect(caretIn(words, [], null)).toBeNull();
   });
+});
+
+describe("someone's name by their caret", () => {
+  const tag = (x: number, line: { ends?: boolean; first?: boolean; last?: boolean } = {}) =>
+    tagPlace({ name: "Flor", x, width: 350, ends: true, first: false, last: false, ...line });
+
+  test("stands after it where its line says nothing more and has the room for it", () => {
+    expect(tag(100)).toEqual({ at: "beside", back: false, covers: false });
+    expect(tag(340)).toEqual({ at: "over", back: true, covers: true });
+  });
+
+  test("among words goes over its line, or under the block's last, and only over other words does it cover any", () => {
+    expect(tag(100, { ends: false })).toEqual({ at: "over", back: false, covers: true });
+    expect(tag(100, { ends: false, first: true })).toEqual({ at: "over", back: false, covers: false });
+    expect(tag(100, { ends: false, last: true })).toEqual({ at: "under", back: false, covers: false });
+  });
+});
+
+test("a text too tall to be drawn is cut at the ends of its own lines, none of its words lost nor a line added", () => {
+  const lines = drawn(...Array.from({ length: 400 }, (_, i) => `line ${i}${i % 2 ? "\n" : " "}`));
+  const words = lines.map((line) => line.text).join("");
+  const parts = tallParts(words, lines) ?? [];
+  expect(parts.map(({ start }) => words.slice(start, start + 8).trim())).toEqual(["line 0 l", "line 153", "line 306"]);
+  // What stands between two parts: nothing after a line that wrapped, the break itself after one that ended there.
+  expect(parts.slice(1).map(({ start }, i) => words.slice(parts[i]?.end, start))).toEqual(["", "\n"]);
+  expect(parts.at(-1)?.end).toBe(words.length);
+  expect(tallParts(words, lines.slice(0, 100))).toBeNull();
+});
+
+test("code keeps its lines whole until one is too long to be moved sideways, at the size they are drawn", () => {
+  const code = `${"x\n".repeat(500)}${"y".repeat(200)}`;
+  expect([breaksCode(code, 14), breaksCode(code, 28), breaksCode("y".repeat(400), 14)]).toEqual([false, true, true]);
 });
 
 test("a link goes on the word the caret is in or at the end of, with no comma, and on none where that isn't known", () => {

@@ -18,6 +18,7 @@ import {
 } from "../../src/features/live-files/canvas/logic";
 import {
   askSelection,
+  blockActs,
   blockStyle,
   editable,
   listNumbers,
@@ -489,6 +490,24 @@ describe("a document's blocks on the phone", () => {
     expect(editable({ type: "image", id: "i", asset: "a" })).toBe(false);
     expect(editable({ type: "blockquote", id: "q", blocks: [p("um"), p("dois")] })).toBe(false);
     expect(editable({ type: "blockquote", id: "q", blocks: [p("um")] })).toBe(true);
+  });
+
+  test("what a finger does with a block: all of it for who edits, asking and copying for who reads", () => {
+    const editor = { asks: true, edits: true, only: false };
+    const reader = { ...editor, edits: false };
+    expect(blockActs(p("x"), editor)).toEqual(["ask", "edit", "copy", "delete"]);
+    expect(blockActs(p("x"), { ...editor, only: true })).toEqual(["ask", "edit", "copy"]);
+    expect(blockActs(p("x"), reader)).toEqual(["ask", "copy"]);
+    expect(blockActs(p(""), { ...reader, asks: false })).toEqual([]);
+  });
+
+  test("a picture isn't written in nor copied as words, and a line across the page only goes away", () => {
+    const editor = { asks: true, edits: true, only: false };
+    const picture: DocBlock = { type: "image", id: "i", asset: "a", alt: "Vitrine" };
+    const line: DocBlock = { type: "horizontal_rule", id: "r" };
+    expect(blockActs(picture, editor)).toEqual(["ask", "delete"]);
+    expect(blockActs(line, editor)).toEqual(["delete"]);
+    expect(blockActs(line, { ...editor, only: true })).toEqual([]);
   });
 
   test("its style changes, its words kept; a list and a quote toggle", () => {

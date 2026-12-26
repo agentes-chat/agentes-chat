@@ -185,3 +185,73 @@ export function caretIn(words: string, lines: readonly DrawnLine[], at: number |
   const from = starts[index] ?? 0;
   return { line, from, to, ends: !words.slice(to, starts[index + 1]).trim() };
 }
+
+/** The tallest a text is drawn in one piece: past some 5400 points, down or across, iOS draws nothing of it. */
+const TALLEST = 4000;
+/** The longest a line of code goes unbroken, as wide as its own font draws it: other scripts' letters take more. */
+const WIDEST = 3000;
+const CODE_LETTER = 0.6;
+
+/**
+ * Where a very tall text is cut, to be drawn in several one under another: at the ends of its own lines, so they fall
+ * as they did. Null: it is drawn whole.
+ */
+export function tallParts(words: string, lines: readonly DrawnLine[]): { start: number; end: number }[] | null {
+  const last = lines.at(-1);
+  if (!last || last.y + last.height <= TALLEST) return null;
+  const starts = startsOf(words, lines);
+  const parts = [{ start: 0, end: words.length }];
+  let top = 0;
+  for (const [i, { y, height }] of lines.entries()) {
+    const at = starts[i] ?? 0;
+    const part = parts.at(-1);
+    if (!part || y + height - top <= TALLEST) continue;
+    // The break a part ends with would be one more line under it.
+    part.end = words[at - 1] === "\n" ? at - 1 : at;
+    parts.push({ start: at, end: words.length });
+    top = y;
+  }
+  return parts;
+}
+
+/** Whether code has a line too long to be moved sideways (minified, say): it is broken at the card's edge then. */
+export const breaksCode = (text: string, size: number): boolean =>
+  text.split("\n").some((line) => line.length * CODE_LETTER * size > WIDEST);
+
+/** A name's tag by a caret: its words' size, what stands at their sides, and how far from the caret it is. */
+export const TAG = { size: 11, height: 17, side: 6, gap: 7, longest: 140 } as const;
+
+/** Where someone's name goes by their caret (`tagPlace`). */
+export interface TagPlace {
+  /** Right after the caret, under its line, or over it. */
+  at: "beside" | "under" | "over";
+  /** It ends at the caret instead of starting there: the page would end before it. */
+  back: boolean;
+  /** It lies on words, which it can't do for long. */
+  covers: boolean;
+}
+
+/**
+ * Where a name fits by a caret at `x` of words `width` wide: after it when its line says nothing more and has the
+ * room, under a block's last line, else over the line it is on.
+ */
+export function tagPlace({
+  name,
+  x,
+  width,
+  ends,
+  first,
+  last,
+}: {
+  name: string;
+  x: number;
+  width: number;
+  ends: boolean;
+  first: boolean;
+  last: boolean;
+}): TagPlace {
+  const long = Math.min(TAG.longest, widthOf(name) * TAG.size + TAG.side * 2);
+  const room = width - x;
+  if (ends && room >= TAG.gap + long) return { at: "beside", back: false, covers: false };
+  return { at: last ? "under" : "over", back: room < long, covers: !last && !first };
+}
