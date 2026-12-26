@@ -151,7 +151,13 @@ test("with one read at a time every read, page link and write is answered, whoev
   const link = { headers: { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" } };
   const answers = [
     ...[1, 2, 3].map(() => owner(channels)),
-    owner(channels, link),
+    // Worked out though it hung up: a link a person opened never comes to the line.
+    t.app.request(
+      new Request(`${ORIGIN}${channels}`, {
+        signal: gone.signal,
+        headers: { ...link.headers, cookie: owner.cookie() },
+      }),
+    ),
     owner(`${channels}/${channelId}/messages`, { json: { body: "hi" } }),
     t.app.request(new Request(`${ORIGIN}${channels}`, { signal: gone.signal, headers: { cookie: owner.cookie() } })),
   ];

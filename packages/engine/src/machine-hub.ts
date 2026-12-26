@@ -1023,7 +1023,8 @@ export function createMachineHub(deps: MachineHubDeps) {
   };
   /** A slot for this computer's hello, now or in its turn; false: it already has one, or waited too long. */
   const helloSlot = (machineId: string, conn: MachineConnection): boolean | Promise<boolean> => {
-    if (helloing.has(machineId) || inLine.has(machineId)) return false;
+    // It may have hung up while its token was read.
+    if (conn.closed || helloing.has(machineId) || inLine.has(machineId)) return false;
     if (helloing.size < maxHellos) {
       helloing.set(machineId, conn);
       return true;

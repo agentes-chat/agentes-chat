@@ -1441,8 +1441,14 @@ describe("hub", () => {
     const { hub, paired, say, letGo } = await hubWithLine();
     const [first, gone, removed, last] = [await say(0), await say(1), await say(2), await say(3)];
     await gone.disconnect();
+    // One that hangs up while its token is read takes none.
+    const early = fakeRunner(hub);
+    const said = early.hello(paired[1]?.token ?? "");
+    await early.disconnect();
     // The same computer, back before its turn came, takes a place of its own.
     const back = await say(1);
+    await said;
+    expect(early.sent).toEqual([]);
     const removedId = paired[2]?.machineId ?? "";
     await f.db.update(schema.machines).set({ deletedAt: new Date() }).where(eq(schema.machines.id, removedId));
     letGo();
