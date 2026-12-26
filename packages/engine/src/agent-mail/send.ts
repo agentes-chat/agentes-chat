@@ -19,7 +19,7 @@ import { standingRefusal } from "../standing";
 import { agentMailFor, provisionAgain } from "./addresses";
 import { CUT_REFUSAL, isCut } from "./cut";
 import { failSends, sendingWaits } from "./domains";
-import { type AgentMailItem, distinctAddresses, mailSettings, teammatesAt } from "./ingest";
+import { type AgentMailItem, distinctAddresses, mailSettings, TO_OUTSIDER, teammatesAt } from "./ingest";
 import { MAY_SAY_INSIDE } from "./inside";
 import { emailHealth, lockAgentMail, OUTGOING, recipientsSql, sendLimitReached, tellOfPause } from "./limits";
 
@@ -184,6 +184,9 @@ export async function sendOwnEmail(
         answersId: mail.answers?.id,
         memberId: mail.answers?.memberId ?? (ours ? recipients.flatMap((a) => members.get(a) ?? [])[0] : null),
         internal: mail.answers?.internal || recipients.every(internal),
+        flags: distinctAddresses([...mail.to, ...mail.cc])
+          .filter((a) => !members.has(a) && !internal(a))
+          .map((a) => `${TO_OUTSIDER}${a}`),
         direction: "out",
         fromName: from?.name,
         toAddresses: mail.to,

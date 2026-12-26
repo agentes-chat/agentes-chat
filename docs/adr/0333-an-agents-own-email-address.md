@@ -209,6 +209,24 @@ address is on for every agent.
     settings say whom it answers beside who may write, so "Anyone" there promises no answer, and what somebody outside can
     expect only where the server's notice leaves it open: not with a plan that answers none of them, nor when the agent
     answers nobody. An app that doesn't know a notice shows none.
+26. **An agent that answers only some people answers who it wrote to first.** Asked by one of them it writes to somebody
+    outside, and would then leave the answer lying. So it answers there too: in a conversation whose first email is its
+    own, whoever it wrote to in To or Cc of an email of its own there as somebody from outside, on an email that proves who
+    wrote it and names the agent's address. That run is any outsider's: its limits, its cards and its share of the day. A
+    cold email stays unanswered, and so does one in a conversation somebody outside began, also where a person had the agent
+    answer it once. The provider's thread proves nothing here either (item 5): who only quotes it has a conversation of
+    their own, which began with their email, and so does who got a blind copy. Whom a participant names in Cc takes part
+    and is answered once the agent itself has written to them. In a thread of several agents each goes by its own emails.
+    Of whoever has an account here, an outside collaborator too, and of a colleague agent the audience decides alone, copied
+    in such a conversation or not. An email the agent sends keeps which of its recipients were from outside as it left
+    (`flags`), so a colleague copied there gains nothing by leaving the workspace, nor by the old address of an account whose
+    email changed. One sent before this says nothing of it, and opens nothing.
+    It holds while the agent answers the person it wrote that first email for: who asked, in the app or by email, a
+    routine's creator, or, with nobody behind the run, who approved the email. When they have left or the audience was
+    narrowed past them, or nobody can be named, nobody outside is answered. An answer would go on in the name of somebody
+    the agent no longer works for, and a conversation someone else here wants to keep is begun again by them. It holds too
+    only while the agent's AI plan answers people outside, as a run it refuses would answer nobody. All of it is asked for
+    each email as it comes in, also for one that comes back from Spam. What was left unanswered before stays so.
 
 ## Consequences
 

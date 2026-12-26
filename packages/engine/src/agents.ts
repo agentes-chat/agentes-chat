@@ -1109,7 +1109,7 @@ export async function listAgents(db: Database, actorId: string, orgId: string): 
 }
 
 /** An agent, archived or not; null for a deleted one (its tombstone only names what it left, `listFormerAgents`). */
-export async function getAgent(db: Database, orgId: string, agentId: string): Promise<Agent | null> {
+export async function getAgent(db: Executor, orgId: string, agentId: string): Promise<Agent | null> {
   const [agent] = await db
     .select()
     .from(agents)
