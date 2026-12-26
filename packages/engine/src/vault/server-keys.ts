@@ -3,7 +3,7 @@
  * private half is sealed at once and leaves only as a certificate's file does, for one command (`releaseVaultKeys`).
  * The public half is what people paste on a server, so it is shown.
  */
-import type { CertificateValue } from "@agenteschat/adapters";
+import { type CertificateValue, isReservedSecretName } from "@agenteschat/adapters";
 import { and, asc, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { isFeminineName } from "@agenteschat/i18n/format";
@@ -36,7 +36,7 @@ export interface ServerKeyMade {
 export async function makeServerKey(deps: VaultDeps, run: VaultRun): Promise<ServerKeyMade> {
   const person = await vaultPersonOfRun(deps.db, run);
   const ownerUserId = person.personId;
-  if (!ownerUserId) throw refuse.noPerson();
+  if (!ownerUserId) throw refuse.noPerson(person.awayFrom !== undefined);
   const { orgId, agentId } = run;
   const locale = await personLocale(deps.db, ownerUserId);
   const made = await deps.db.transaction(async (tx) => {
@@ -64,9 +64,14 @@ export async function makeServerKey(deps: VaultDeps, run: VaultRun): Promise<Ser
     await assertRoom(tx, orgId);
     const id = Bun.randomUUIDv7();
     let keyName = `SERVER_KEY_${agent.handle.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`;
-    await assertKeyNameFree(tx, { orgId, ownerUserId, kind: "server_key", keyName }).catch(() => {
-      keyName = `${keyName}_${id.slice(-6).toUpperCase()}`;
-    });
+    // An agent called "proxy" would have a name no command may take.
+    const free =
+      !isReservedSecretName(keyName) &&
+      (await assertKeyNameFree(tx, { orgId, ownerUserId, kind: "server_key", keyName }).then(
+        () => true,
+        () => false,
+      ));
+    if (!free) keyName = `${keyName}_${id.slice(-6).toUpperCase()}`;
     const pair = makeSshKeyPair(`${agent.handle}-agentes`);
     const value: CertificateValue = { file: Buffer.from(pair.privateKey).toString("base64"), password: "" };
     const sealed = await sealItemValue(deps, { orgId, id, ownerUserId }, 1, JSON.stringify(value));

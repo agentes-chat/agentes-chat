@@ -105,6 +105,15 @@ test("asked again it is the same key, each person has their own, and nobody make
   await expect(makeServerKey(v.deps, await routineRun(v, v.dev.id, null))).rejects.toThrow("Nobody is behind");
 });
 
+test("an agent whose handle would make a name no command takes gets another", async () => {
+  v = await vaultSetup();
+  await v.f.db.update(schema.agents).set({ handle: "web-proxy" }).where(eq(schema.agents.id, v.dev.id));
+  const run = await runAskedBy(v, v.dev.id, v.bruno.id);
+  const made = await makeServerKey(v.deps, run);
+  expect(made.keyName).toMatch(/^SERVER_KEY_WEB_PROXY_[0-9A-F]{6}$/);
+  expect(await releaseVaultKeys(v.deps, run, [made.keyName], files)).toHaveLength(1);
+});
+
 test("people see the line to paste, share it as any key, and the private half is nowhere to read", async () => {
   v = await vaultSetup();
   const made = await makeServerKey(v.deps, await runAskedBy(v, v.dev.id, v.carla.id));

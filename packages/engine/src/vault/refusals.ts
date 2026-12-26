@@ -171,10 +171,13 @@ export const refuse = {
       "read_only",
       `This ${place.name} token can only read, so nothing was saved or changed in ${vaultPlaceName(place)}. Tell the person: someone who manages that connection creates a token that can also write there and reconnects it in ${appPlace("vault_connections")}. Until then, new logins go in the Vault (\`save_in\`: "vault").`,
     ),
-  noPerson: () =>
+  /** `away`: somebody asked, but a right hand answers them where others read along (ADR 0137). */
+  noPerson: (away = false) =>
     new VaultRefusal(
       "no_person",
-      "Nobody is behind this run, so there is no one to save it for. Do it when a person asks.",
+      away
+        ? "Here you answer where others read along, so nothing is saved for one person: tell them to ask you in your direct messages, where it works."
+        : "Nobody is behind this run, so there is no one to save it for. Do it when a person asks.",
     ),
   notAllowed: (why: string) => new VaultRefusal("not_allowed", why),
 };

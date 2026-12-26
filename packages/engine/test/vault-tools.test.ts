@@ -2406,7 +2406,7 @@ async function withServerKey() {
   if (!item?.keyName) throw new Error("no server key");
   const command = {
     language: "bash",
-    code: `ssh -i "$${item.keyName}" -o IdentitiesOnly=yes -o BatchMode=yes deploy@shop.example.com uptime`,
+    code: `ssh -i "$${item.keyName}" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=accept-new deploy@shop.example.com uptime`,
     keys: [item.keyName],
   };
   const level = (approvalsLevel: "always" | "risky" | "never") =>

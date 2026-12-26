@@ -751,7 +751,7 @@ async function createContact(
   change: VaultAgentChange,
 ): Promise<VaultAgentResult> {
   const ownerUserId = person.personId;
-  if (!ownerUserId) throw refuse.noPerson();
+  if (!ownerUserId) throw refuse.noPerson(person.awayFrom !== undefined);
   if (change.username !== undefined) throw refuse.notAllowed("A contact has no username. Save its fields instead.");
   const { contact, title, description } = await asRefusal(() => {
     const contact = cleanContact(change.contact);
