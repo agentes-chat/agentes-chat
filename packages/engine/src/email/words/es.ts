@@ -121,7 +121,7 @@ export const words: EmailWords = {
     preheader: "Te avisaremos cuando abra el primer grupo.",
     headline: "Recibimos tu inscripción",
     body: "Tu inscripción en el Programa de Partners de agentes.chat llegó, y ya estás en la lista de espera. El primer grupo aún no ha abierto y no tiene fecha.",
-    next: "Revisaremos tu perfil. Cuando abra el primer grupo, te avisaremos en este correo y por WhatsApp.",
+    next: "Revisaremos tu perfil. Cuando abra el primer grupo, te avisaremos en esta dirección y por WhatsApp.",
     why: "Recibiste este correo porque esta dirección se escribió en una inscripción en el Programa de Partners de agentes.chat. Si no fuiste tú, ignora este correo.",
   },
   earlyAccess: {

@@ -95,6 +95,8 @@ export async function joinPartnerWaitlist(
         key: `partner-waitlist:${entry.id}`,
         to: [email],
         template: { kind: "partner_waitlist", locale, url: input.publicUrl },
+        // Tried for about 5 hours: sending the form again never brings another.
+        maxAttempts: 8,
       });
     await enqueue(tx, {
       orgId: null,

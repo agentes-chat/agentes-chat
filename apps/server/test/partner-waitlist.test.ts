@@ -95,7 +95,10 @@ test("sent again at the same moment or much later, or by someone already on the 
     whatsapp: "+5511912345678",
   });
   expect((await anon(PATH, { json: { ...ana, email: "bia@example.com" } })).status).toBe(202);
-  const both = await Promise.all([anon(PATH, { json: ana }), anon(PATH, { json: ana })]);
+  const both = await Promise.all([
+    anon(PATH, { json: ana }),
+    anon(PATH, { json: { ...ana, email: "ANA@EXAMPLE.COM" } }),
+  ]);
   expect(both.map((r) => r.status)).toEqual([202, 202]);
   await t.drain();
   expect(t.email.sent.map((m) => m.to)).toEqual([["ana@example.com"]]);
@@ -127,26 +130,29 @@ test("an application that isn't saved sends nothing, whichever step of saving fa
   expect(t.email.sent.map((m) => m.to)).toEqual([["ana@example.com"]]);
 });
 
-test("the email service down, then back: the same message under the same key, one entry", async () => {
+test("the email service down for hours, then back: the same message under the same key, one entry", async () => {
   const { send } = t.email;
+  const down = 7;
   const keys: (string | undefined)[] = [];
   t.email.send = async (m) => {
     keys.push(m.idempotencyKey);
-    if (keys.length === 1) throw new EmailError("down", true, 503);
+    if (keys.length <= down) throw new EmailError("down", true, 503);
     return send(m);
   };
   expect((await browser(t)(PATH, { json: ana })).status).toBe(202);
-  await t.drain();
-  expect(t.email.sent).toEqual([]);
-  await t.db
-    .update(schema.outbox)
-    .set({ nextAttemptAt: new Date(0) })
-    .where(eq(schema.outbox.kind, "email.send"));
+  for (let i = 0; i < down; i++) {
+    await t.drain();
+    expect(t.email.sent).toEqual([]);
+    await t.db
+      .update(schema.outbox)
+      .set({ nextAttemptAt: new Date(0) })
+      .where(eq(schema.outbox.kind, "email.send"));
+  }
   await t.drain();
   expect(t.email.sent.map((m) => m.to)).toEqual([["ana@example.com"]]);
   const [entry, ...others] = await t.db.select().from(schema.partnerWaitlistEntries);
   expect(others).toEqual([]);
-  expect(keys).toEqual([`partner-waitlist:${entry?.id}`, `partner-waitlist:${entry?.id}`]);
+  expect(keys).toEqual(Array(down + 1).fill(`partner-waitlist:${entry?.id}`));
 });
 
 test("the same email again updates the entry and its contact; the first join date stays", async () => {
