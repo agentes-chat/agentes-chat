@@ -17,6 +17,7 @@ import type * as Y from "yjs";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
 import { fakeLiveOf } from "../../web/test/fake-api";
 import { FakeSocket } from "../../web/test/fake-socket";
+import { given } from "./native";
 import { type FakeState, leave, ORG_ID, settle, show } from "./render";
 
 const { SheetHostProvider } = await import("../src/features/shared/SheetHost");
@@ -38,6 +39,70 @@ export async function caughtUp(ms = 160) {
   await act(() => new Promise((r) => setTimeout(r, ms)));
   await settle();
 }
+
+/** The field the keyboard writes in, and what the app hears of it (`MarkedInput`, native.tsx). */
+function inHand() {
+  const el = document.activeElement;
+  const hears = el && given.get(el);
+  if (!(el instanceof HTMLTextAreaElement) || !hears) throw new Error("the keyboard writes in no words of the file");
+  return { el, hears };
+}
+/**
+ * The field's words from one place to another are these now, the caret after them. The phone tells the words and right
+ * behind them, with the screen drawn in between and no frame, the caret as it was in the words it told.
+ */
+async function writes(text: string, from: number, to: number) {
+  const { el, hears } = inHand();
+  const at = from + text.length;
+  act(() => {
+    el.value = el.value.slice(0, from) + text + el.value.slice(to);
+    el.setSelectionRange(at, at);
+    hears.onChangeText(el.value);
+  });
+  await caretAt(el, at);
+}
+/** The phone tells the caret, unless its field is gone by then. */
+async function caretAt(el: Element, start: number, end = start) {
+  act(() => {
+    if (el.isConnected) given.get(el)?.onSelectionChange({ nativeEvent: { selection: { start, end } } });
+  });
+  await settle(1);
+}
+/** What the person does in the words of a file, as the phone tells it. */
+export const hand = {
+  /** Types over what is chosen, or at the caret. */
+  async type(text: string) {
+    const { selectionStart, selectionEnd } = inHand().el;
+    await writes(text, selectionStart, selectionEnd);
+  },
+  /** Delete: what is chosen, or the letter before the caret. */
+  async delete() {
+    const { el, hears } = inHand();
+    const { selectionStart, selectionEnd: to } = el;
+    const from = selectionStart === to ? Math.max(0, to - 1) : selectionStart;
+    act(() => hears.onKeyPress({ nativeEvent: { key: "Backspace" } }));
+    if (from < to) await writes("", from, to);
+    else await settle(1);
+  },
+  async return() {
+    const { hears } = inHand();
+    if (hears.submitBehavior !== "submit") return hand.type("\n");
+    await act(async () => hears.onSubmitEditing({ nativeEvent: {} }));
+    await settle(1);
+  },
+  /** Moves the caret, or chooses from one place to another. */
+  async choose(start: number, end = start) {
+    const { el } = inHand();
+    await act(async () => el.setSelectionRange(start, end));
+    await caretAt(el, start, end);
+  },
+  /** What the field in hand shows, "|" at its caret or around what is chosen. */
+  get shown() {
+    const { el } = inHand();
+    const { value, selectionStart: from, selectionEnd: to } = el;
+    return `${value.slice(0, from)}|${from === to ? "" : `${value.slice(from, to)}|`}${value.slice(to)}`;
+  },
+};
 
 /**
  * A live file of `kind` open on the phone: `ui` draws it from its id. `init` fills it, `mode` is what this person may

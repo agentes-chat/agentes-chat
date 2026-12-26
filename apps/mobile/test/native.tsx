@@ -484,7 +484,97 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
   );
 }
 
-function TextInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
+/**
+ * A field whose words are its children, with their marks (a document's block): it shows what they say, whatever the
+ * person typed over them. When they change by themselves its caret goes where each system leaves it. iOS keeps it as far
+ * from the words' end, and lets go of what was chosen unless `selection` chooses it again. Android keeps its share of
+ * the words, once any command of the same commit has run. It tells the app of every place it puts the caret in, after
+ * what the person's own fingers had it tell.
+ */
+function MarkedInput({ ref, children, selection, ...p }: Props) {
+  const own = useRef<Any>(null);
+  const drawn = useRef<Any>(null);
+  /** The words and marks last drawn, and what React Native last knew to be chosen. */
+  const last = useRef({ look: "", start: -1, end: -1 });
+  const ios = system.OS === "ios";
+  const hears = (e: Any) => {
+    Object.assign(last.current, e.nativeEvent.selection);
+    p.onSelectionChange?.(e);
+  };
+  const heardBy = useRef(hears);
+  const choose = (start: number, end = start) => {
+    const el = own.current;
+    if (!el || (el.selectionStart === start && el.selectionEnd === end)) return;
+    el.setSelectionRange(start, end);
+    const selection = { start: el.selectionStart, end: el.selectionEnd };
+    if (!ios) queueMicrotask(() => el.isConnected && heardBy.current({ nativeEvent: { selection } }));
+  };
+  const redraw = (text: string) => {
+    const el = own.current;
+    if (!el) return;
+    const { value: was, selectionStart, selectionEnd } = el;
+    el.value = text;
+    if (ios) {
+      const at = text.length - (was.length - selectionStart);
+      if (selectionStart === selectionEnd) choose(at);
+      else if (selection?.end > selection?.start) choose(selection.start, selection.end);
+      else choose(text.length);
+      return;
+    }
+    const share = (at: number) =>
+      at > 0 && at < was.length ? Math.floor((at * text.length) / was.length) : at && text.length;
+    el.setSelectionRange(selectionStart, selectionEnd);
+    if (text.length !== was.length) choose(share(selectionStart), share(selectionEnd));
+  };
+  useLayoutEffect(() => {
+    heardBy.current = hears;
+    given.set(own.current, { ...p, onSelectionChange: hears });
+    const parts = [...drawn.current.querySelectorAll("*")] as Element[];
+    const text: string = drawn.current.textContent ?? "";
+    const look = JSON.stringify([text, parts.map((el) => [el.textContent, flatten(given.get(el)?.style)])]);
+    const now = last.current;
+    const later = !ios && now.look !== "";
+    const draws = look !== now.look;
+    now.look = look;
+    if (draws && !later) redraw(text);
+    if (selection && (now.start !== selection.start || now.end !== selection.end)) {
+      Object.assign(now, selection);
+      choose(selection.start, selection.end);
+    }
+    if (draws && later) queueMicrotask(() => redraw(text));
+  });
+  useImperativeHandle(ref, () =>
+    Object.assign(native(own.current) as object, {
+      isFocused: () => own.current === document.activeElement,
+      setSelection: choose,
+    }),
+  );
+  return (
+    <>
+      <span ref={drawn} hidden>
+        {children}
+      </span>
+      <textarea
+        ref={own}
+        {...aria(p)}
+        placeholder={p.placeholder}
+        // biome-ignore lint/a11y/noAutofocus: the stand-in of a field that takes the keyboard as it comes
+        autoFocus={p.autoFocus}
+        onFocus={() => {
+          lastField = own.current;
+          p.onFocus?.(press());
+        }}
+        onBlur={() => p.onBlur?.(press())}
+      />
+    </>
+  );
+}
+
+function TextInput(props: Props) {
+  return props.children === undefined ? <PlainInput {...props} /> : <MarkedInput {...props} />;
+}
+
+function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
   const own = useRef<Any>(null);
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
