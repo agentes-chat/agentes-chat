@@ -1,5 +1,4 @@
 import { ApiError } from "@agenteschat/client";
-import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import { fakeMicrophone } from "@agenteschat/ui/testing";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
@@ -26,12 +25,11 @@ const meta = {
 export default meta;
 type Context = Parameters<NonNullable<StoryObj["play"]>>[0];
 
-const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
 const at = `/org/${ORG_ID}/apps/orders`;
 /** The app opened, its page running `script`. */
 const opened = (script: string, over: Partial<FakeWorkspaceApp> = {}) => {
   const { page, ...rest } = fakeWorkspaceApp(over);
-  const app = { ...rest, page: page && { ...page, script, kit: { ...page.kit, frame } } };
+  const app = { ...rest, page: page && { ...page, script } };
   return { state: (s: FakeState): FakeState => ({ ...s, openedApps: [app] }) };
 };
 /** The person drops these on the page: by name, each with its size in bytes. */

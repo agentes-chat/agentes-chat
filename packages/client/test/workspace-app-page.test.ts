@@ -28,7 +28,7 @@ const OPENED: WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> }
     language: "pt-BR",
     reads: ["list"],
     script: "PAGE",
-    kit: { major: 1, frame: "", scripts: [], styles: [] },
+    kit: { major: 1, scripts: [], styles: [] },
   },
   without: null,
 };

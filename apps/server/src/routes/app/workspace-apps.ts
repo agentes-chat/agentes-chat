@@ -161,7 +161,6 @@ export const AppPage = z
           .object({
             major: z.number().int(),
             marks: z.boolean().openapi({ description: "Whether the person can mark an element of the page" }),
-            frame: z.string().openapi({ description: "The empty document a browser draws the page in" }),
             scripts: z.array(z.string()),
             styles: z.array(z.string()),
           })

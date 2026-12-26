@@ -14553,7 +14553,6 @@
     "rendering": "Menggambar…",
     "showDiagram": "Tampilkan diagram",
     "htmlFrame": "Halaman: {{title}}",
-    "htmlFailed": "Halaman tidak terbuka di browser ini. Unduh untuk membukanya di tempat lain.",
     "htmlError": "Halaman mengalami error: {{message}}",
     "markdownSource": "Teks Markdown"
   },

@@ -73,7 +73,7 @@ test("a Version's page is opened as a test by who may change the app, and what i
     expect(opened).toMatchObject({
       ...{ status: 200, app: { name: "Shop" }, manages: false, lending: null, without: null },
       test: { of: appId, version: 2, pairing: null },
-      page: { version: 2, kit: { frame: expect.any(String) } },
+      page: { version: 2, kit: { major: 1 } },
     });
     expect(opened.app.id).not.toBe(appId);
     expect((await ask(owner, "shop/page")).test).toBe(null);

@@ -16280,7 +16280,6 @@
     "rendering": "Rysowanie…",
     "showDiagram": "Pokaż diagram",
     "htmlFrame": "Strona: {{title}}",
-    "htmlFailed": "Strona nie otworzyła się w tej przeglądarce. Pobierz ją, żeby otworzyć gdzie indziej.",
     "htmlError": "Na stronie wystąpił błąd: {{message}}",
     "markdownSource": "Tekst w Markdown"
   },

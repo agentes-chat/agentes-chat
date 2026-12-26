@@ -14492,7 +14492,6 @@
     "rendering": "그리는 중…",
     "showDiagram": "다이어그램 보기",
     "htmlFrame": "페이지: {{title}}",
-    "htmlFailed": "이 브라우저에서 페이지가 열리지 않았어요. 다운로드해서 다른 곳에서 여세요.",
     "htmlError": "페이지에 오류가 발생했어요: {{message}}",
     "markdownSource": "Markdown 텍스트"
   },

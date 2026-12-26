@@ -1,4 +1,3 @@
-import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -29,8 +28,6 @@ export default meta;
 const APP = { id: "app-orders", handle: "orders", name: "Orders", draft: false };
 const LONG_APP = { ...APP, name: "Orders and invoices of the shops of the whole south region" };
 const BUILDER = { id: ATLAS_ID, name: "Atlas", handle: "atlas" };
-/** The server's frame, which the catalog has no server to ask for. */
-const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
 /** A page of orders, which says where its elements are as the kit does: once it is asked, and as it moves. */
 const PAGE = `document.body.innerHTML = '<div style="padding:16px;font:14px/20px sans-serif"><h2 id="title" style="margin:0 0 12px">Orders</h2><p id="ana">o-1 · Maria · 3 items</p><p id="bruno">o-2 · Bruno · 1 item</p><p id="total" style="margin-top:32px;font-weight:600">Total: 4 items</p></div>';
 let track = [];
@@ -77,7 +74,7 @@ function opened({ comments, talk, app = {} }: Its) {
   const { page, ...rest } = fakeWorkspaceApp({ app: APP, manages: true, ...app });
   const orders = {
     ...rest,
-    page: page && { ...page, script: PAGE, ...app.page, kit: { ...page.kit, frame } },
+    page: page && { ...page, script: PAGE, ...app.page },
     talk: { builder: BUILDER, readerIds: ["u-walter", "u-joao"], ...talk },
   };
   return {

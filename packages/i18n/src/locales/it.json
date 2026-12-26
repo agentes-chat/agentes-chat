@@ -15707,7 +15707,6 @@
     "rendering": "Disegno in corso…",
     "showDiagram": "Mostra diagramma",
     "htmlFrame": "Pagina: {{title}}",
-    "htmlFailed": "La pagina non si è aperta in questo browser. Scaricala per aprirla altrove.",
     "htmlError": "La pagina ha avuto un errore: {{message}}",
     "markdownSource": "Testo Markdown"
   },

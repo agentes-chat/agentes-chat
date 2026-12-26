@@ -5,14 +5,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { KitFiles, KitList, KitOfMajor } from "@agenteschat/app-kit-runtime/files";
-import { PAGE_CSP, PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
-import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { serveStatic } from "hono/bun";
 import { apiError } from "./http/errors";
 
 export const KIT_PATH = "/api/app-kit";
-const FRAME_PATH = "/app-kit/frame";
 const FOREVER = "public, max-age=31536000, immutable";
 
 export interface AppKit {
@@ -67,31 +64,14 @@ export function kitOf({ major, parts }: KitOfMajor, pieces: readonly string[], m
   return {
     major,
     marks,
-    frame: `/api${FRAME_PATH}`,
     scripts: files.map(({ script }) => `${KIT_PATH}/${script}`),
     styles: files.map(({ styles }) => `${KIT_PATH}/${styles}`),
   };
 }
 
-/**
- * The empty document a browser draws an app's page in, sealed by its own answer. A policy inside a page leaves ways out in
- * Chrome that only the answer can close (ADR 0410 §1): `Connection-Allowlist` with nobody on it lets no connection of the
- * document's through, nor of one it goes to. `Permissions-Policy`: it takes the focus only after a press in it, where a
- * browser knows the word (§3).
- */
-const FRAME_HEADERS = {
-  "connection-allowlist": "()",
-  "permissions-policy": "focus-without-user-activation=()",
-  "content-security-policy": `${PAGE_CSP}; sandbox ${PAGE_SANDBOX}; frame-ancestors 'self'`,
-  "x-frame-options": "SAMEORIGIN",
-  "referrer-policy": "no-referrer",
-  "cache-control": "no-cache",
-};
-
-/** `GET /api/app-kit/frame` and `GET /api/app-kit/<file>`: public like the web app's own files, for they hold nobody's data. */
+/** `GET /api/app-kit/<file>`: public like the web app's own files, for they hold nobody's data. */
 export function registerAppKit(api: OpenAPIHono, kit: AppKit): void {
   const { webDir } = kit;
-  api.get(FRAME_PATH, (c) => c.html(APP_PAGE_FRAME, 200, FRAME_HEADERS));
   // Compressed by the web app's build, beside each file.
   const onDisk = webDir
     ? serveStatic({ root: webDir, precompressed: true, rewriteRequestPath: (path) => path.replace("/api", "") })

@@ -24,6 +24,18 @@ export const PAGE_CSP = [
 ].join("; ");
 
 /**
+ * The empty document a browser draws a page in (`page-frame.ts`): its answer seals it, which no policy of the page's own
+ * does whole (ADR 0410 §1). It is on every server, for anyone.
+ */
+export const PAGE_FRAME_PATH = "/api/page-frame";
+
+/**
+ * Before anything of the page runs: a call between browsers reaches whatever server it is given, and most of them don't
+ * know the policy's `webrtc 'block'`.
+ */
+const NO_CALLS = `<script>["RTCPeerConnection","webkitRTCPeerConnection"].forEach(function(name){try{delete self[name]}catch(_){}})</script>`;
+
+/**
  * The page behind a fixed start, policy first. Nothing in the page can come before it: finding `<head>` to insert
  * after would land inside a comment like `<!-- <head> -->` and leave the page without a policy. The head stays open,
  * so the page's own `<html>` and `<head>` merge into these, and a doctype keeps it out of quirks mode.
@@ -31,5 +43,5 @@ export const PAGE_CSP = [
 export function isolatedPage(html: string, head = ""): string {
   const page = html.replace(/^\s*<!doctype[^>]*>/i, "");
   // No DNS prefetch either: a lookup of a name the page made up is a way out the policy doesn't cover everywhere.
-  return `<!doctype html><html translate="no"><head><meta charset="utf-8"><meta http-equiv="x-dns-prefetch-control" content="off"><meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}"><meta name="google" content="notranslate">${head}${page}`;
+  return `<!doctype html><html translate="no"><head><meta charset="utf-8"><meta http-equiv="x-dns-prefetch-control" content="off"><meta http-equiv="Content-Security-Policy" content="${PAGE_CSP}"><meta name="google" content="notranslate">${NO_CALLS}${head}${page}`;
 }

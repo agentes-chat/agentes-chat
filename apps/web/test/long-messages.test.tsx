@@ -391,16 +391,42 @@ describe("a block taller than its card", () => {
   test("an agent's page that never starts says so, with a button that asks for it again", async () => {
     const unwatch = onScreen("div:has(> .live-block__view)");
     const later = globalThis.setTimeout;
-    // The page is given seconds to start, twice.
-    globalThis.setTimeout = ((fn: () => void, ms = 0) => later(fn, ms >= 4000 ? 0 : ms)) as typeof setTimeout;
     try {
       await withPage();
       await act(async () => fireEvent.click(within(row("b1")).getByRole("button", { name: "Abrir bloco" })));
+      // Its frame is there and is handed it. From then on the page is given seconds to start.
+      globalThis.setTimeout = ((fn: () => void, ms = 0) => later(fn, ms >= 4000 ? 0 : ms)) as typeof setTimeout;
+      const source = document.querySelector("iframe")?.contentWindow;
+      const data = { agentesFrame: "waiting" };
+      await act(async () => void window.dispatchEvent(new MessageEvent("message", { data, source })));
       await settle(6);
       expect(within(row("b1")).getByText("Esta parte não abriu")).toBeTruthy();
       expect(within(row("b1")).getByRole("button", { name: "Pedir de novo" })).toBeTruthy();
     } finally {
       globalThis.setTimeout = later;
+      unwatch();
+    }
+  });
+
+  test("a page that starts is told the theme of now, whatever it was as the page was made", async () => {
+    const unwatch = onScreen("div:has(> .live-block__view)");
+    const { theme } = document.documentElement.dataset;
+    try {
+      await withPage();
+      await act(async () => fireEvent.click(within(row("b1")).getByRole("button", { name: "Abrir bloco" })));
+      await settle(4);
+      await act(async () => document.documentElement.setAttribute("data-theme", "dark"));
+      await settle(2);
+      const frame = document.querySelector("iframe") as HTMLIFrameElement;
+      const told: unknown[] = [];
+      const source = { postMessage: (message: unknown) => told.push(message) };
+      Object.defineProperty(frame, "contentWindow", { value: source });
+      const data = { agentes: 1, type: "ready" };
+      await act(async () => void window.dispatchEvent(new MessageEvent("message", { data, source: source as never })));
+      expect(told).toContainEqual({ theme: "dark" });
+    } finally {
+      if (theme) document.documentElement.dataset.theme = theme;
+      else delete document.documentElement.dataset.theme;
       unwatch();
     }
   });

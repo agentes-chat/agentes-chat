@@ -15680,7 +15680,6 @@
     "rendering": "Dessin…",
     "showDiagram": "Afficher le diagramme",
     "htmlFrame": "Page : {{title}}",
-    "htmlFailed": "La page ne s'est pas ouverte dans ce navigateur. Téléchargez-la pour l'ouvrir ailleurs.",
     "htmlError": "La page a rencontré une erreur : {{message}}",
     "markdownSource": "Texte Markdown"
   },

@@ -71,10 +71,7 @@ describe("an app's page", () => {
     await opened();
     expect(screen().getByRole("heading", { name: "Orders" })).toBeTruthy();
     expect(within(screen().getByRole("main")).getByText("Rascunho")).toBeTruthy();
-    // Never with the app's own origin, its windows or its top: each word here is a door.
-    expect(frame()?.getAttribute("sandbox")).toBe("allow-scripts allow-forms");
-    // Its answer is what keeps it off the network (`app-kit.ts`): never a document this window made.
-    expect(frame()?.getAttribute("src")).toBe("/api/app-kit/frame");
+    expect(frame()?.getAttribute("src")).toBe("/api/page-frame");
     expect(frame()?.hasAttribute("allow")).toBe(false);
   });
 

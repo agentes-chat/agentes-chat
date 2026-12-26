@@ -1,5 +1,4 @@
 import { ApiError, type WorkspaceAppNotReached } from "@agenteschat/client";
-import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -62,8 +61,6 @@ const says = async (message: object, brings: string) => {
 };
 
 const LONG_NAME = "Orders and invoices of the shops of the whole south region";
-/** The server's frame, which the catalog has no server to ask for. */
-const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
 const PAGE = `document.body.innerHTML = '<div style="padding:16px;font:14px/20px sans-serif;white-space:nowrap"><h2 style="margin:0 0 12px">Orders</h2><p>o-1 · Maria · 3 items</p><p>o-2 · Bruno · 1 item</p></div>';`;
 
 const by = { user: { id: "u-walter", name: "Walter Neto" }, agent: { id: ATLAS_ID, name: "Atlas" } };
@@ -71,7 +68,7 @@ function tried(its: FakeTest = {}, app: Partial<FakeWorkspaceApp> = {}, more: Pa
   const { page, ...rest } = fakeWorkspaceApp(app);
   const orders = {
     ...rest,
-    page: page && { ...page, script: PAGE, kit: { ...page.kit, frame } },
+    page: page && { ...page, script: PAGE },
     tests: { 8: its },
   };
   return {

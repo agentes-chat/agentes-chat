@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "sideEffects": [
-    "**/*.css"
+    "**/*.css",
+    "./stories/page-frame.ts"
   ],
   "scripts": {
     "dev": "bun run --cwd ../browser-extension build && vite",

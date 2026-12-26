@@ -384,7 +384,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
   test("is written with this server's kit, and what it asks for is answered as its person", async () => {
     const { t, owner, user, app, path, call, close } = await desk();
     const { page, viewer } = (await (await owner(path)).json()) as {
-      page: { kit: { frame: string; scripts: [string, string]; styles: [string, string] } };
+      page: { kit: { scripts: [string, string]; styles: [string, string] } };
       viewer: { id: string };
     };
     expect(viewer).toMatchObject({ id: user.id, level: "edit" });
@@ -404,15 +404,6 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       expect(await res.text()).toContain(type === "text/css" ? "@layer kit" : "agentesKit");
     }
     expect((await anyone("/api/app-kit/core.0000000000000000.js")).status).toBe(404);
-    // The frame it is drawn in: no connection of its own, no origin, and in no one else's site.
-    const frame = await anyone(page.kit.frame);
-    expect(frame.headers.get("content-type")).toStartWith("text/html");
-    expect(frame.headers.get("connection-allowlist")).toBe("()");
-    expect(frame.headers.get("permissions-policy")).toBe("focus-without-user-activation=()");
-    expect(frame.headers.get("x-frame-options")).toBe("SAMEORIGIN");
-    const policy = frame.headers.get("content-security-policy")?.split("; ") ?? [];
-    for (const rule of ["default-src 'none'", "sandbox allow-scripts allow-forms", "frame-ancestors 'self'"])
-      expect(policy).toContain(rule);
 
     expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
       ok: true,

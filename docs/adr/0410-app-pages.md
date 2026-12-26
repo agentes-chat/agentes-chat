@@ -20,7 +20,9 @@
   side is `packages/app-kit-runtime/src/{wire.ts,bridge.ts,page.tsx}`. The host's side is shared by the web and the
   phone: what a page is drawn from `packages/client/src/lib/workspace-app-page.ts` and the scripts of ours that draw it
   `page-text.ts`, the messages `workspace-app-bridge.ts`, what an opening goes through `workspace-app-host.ts`, over the
-  frame's sandbox and policy in `isolated-page.ts`. What others change (§4) reaches an open page through
+  frame's sandbox and policy in `isolated-page.ts`. The empty document of §1 is `page-frame.ts` beside them, answered by
+  `apps/server/src/page-frame.ts`, and what draws a page in it on the web is `apps/web/src/components/PageFrame.tsx`, for
+  an app's page, a live block (ADR 0113) and an agent's page (ADR 0019) alike. What others change (§4) reaches an open page through
   `packages/engine/src/workspace-apps/watchers.ts`, on the person's own connection
   (`apps/server/src/realtime/app-pages.ts`, `packages/client/src/realtime/app-pages.ts`). The web draws it in
   `apps/web/src/components/workspace-app/` at `/org/<org>/apps/<app>/<path>`, the phone in
@@ -67,8 +69,8 @@ A page is code from an agent, shown to people who trust the product around it. T
 - **The frame is the one the product already has** for what an agent writes: a frame sandboxed with scripts and forms
   and no same origin, under the content policy of `isolatedPage` (ADR 0019). On the phone it is the web view that
   live blocks use, under the same policy (ADR 0113). Nothing of either is loosened for apps.
-- **On the web the frame's document comes from the server,** empty and the same for every app
-  (`GET /api/app-kit/frame`), because a policy written inside a document leaves ways out that only the document's own
+- **On the web the frame's document comes from the server,** empty and the same for every page that isn't ours: an app's,
+  a live block, an agent's HTML (`GET /api/page-frame`, on servers without apps too), because a policy written inside a document leaves ways out that only the document's own
   answer can close. Measured in Chrome 153, a page under `isolatedPage` alone reached a server of its choosing three
   ways: a call between browsers (`webrtc 'block'` is a word Chrome doesn't know), `<link rel="prerender">`, which sends
   a whole address, and a move to an address the host's policy refuses, which still opens the connection. The answer
@@ -79,8 +81,10 @@ A page is code from an agent, shown to people who trust the product around it. T
   of a call between browsers away before any of the app's code runs. That leaves a page there two ways out: such a call
   from a frame the page makes inside itself, and the bare connection of a refused move, which says nothing but that it
   was opened. That is accepted: a colleague's agent writes the app and a person approves what it reaches, and the
-  self-hosting guide says it. To be looked at again once Firefox or WebKit has the header. Live blocks and agents' pages (ADR 0019, ADR 0113) still have only the policy inside their document, so in
-  Chrome the three ways above are open to them.
+  self-hosting guide says it. To be looked at again once Firefox or WebKit has the header. Live blocks and agents' pages (ADR 0019,
+  ADR 0113) are drawn in the same document since 2026-12-26, with the same left open there.
+- **A browser keeps that answer for an hour,** headers and all, so a conversation of many blocks asks once. A change to
+  the document has to go on drawing, for that hour, what a web app of before the change hands it.
 - **What the frame refuses a page.** Its origin is `null`. It has no network: `fetch` fails and a picture from the
   network is blocked. It has no cookies and no storage: `localStorage`, `sessionStorage` and IndexedDB throw, and the
   Bridge gives in-memory stand-ins for the first two. It opens no window, starts no worker, and `alert` and `confirm`
@@ -89,7 +93,8 @@ A page is code from an agent, shown to people who trust the product around it. T
 - **The host writes the document.** The host is the product around the frame: the web app's shell, or the phone
   app's screen. The frame allows inline scripts only, so nothing in it can be a file the frame fetches. The
   document starts with the policy, then come the App kit and the page's script, in a script each. On the web the host
-  hands them to the empty document in one message, the first it hears and the only one it takes them from; on the phone
+  hands them to the empty document in one message, the first it hears and the only one it takes them from (a block's or an
+  agent's page as a whole document, once the frame says it is there); on the phone
   they are written into it. The document carries the app's declared language (ADR 0416).
 - **A page reaches its app's tools, and nothing else,** through the Bridge (§3). What an app needs of the outside
   world or of the workspace, its code does on the server's side, within its Reach (ADR 0402, ADR 0408, ADR 0409).

@@ -15048,7 +15048,6 @@
     "rendering": "Çiziliyor…",
     "showDiagram": "Diyagramı göster",
     "htmlFrame": "Sayfa: {{title}}",
-    "htmlFailed": "Sayfa bu tarayıcıda açılmadı. Başka bir yerde açmak için indirin.",
     "htmlError": "Sayfada bir hata oluştu: {{message}}",
     "markdownSource": "Markdown metni"
   },

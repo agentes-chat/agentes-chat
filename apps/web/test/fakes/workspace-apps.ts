@@ -149,7 +149,6 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
       script: 'document.body.textContent = "Orders";',
       kit: {
         major: 1,
-        frame: "/api/app-kit/frame",
         scripts: ["/api/app-kit/core.js"],
         styles: ["/api/app-kit/core.css"],
         marks: true,

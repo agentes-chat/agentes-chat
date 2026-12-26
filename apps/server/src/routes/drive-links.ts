@@ -153,7 +153,7 @@ const privateHeaders = {
 };
 const unavailable = () => new Response("Not found", { status: 404, headers: privateHeaders });
 const viewerPolicy = (script: string) =>
-  `default-src 'none'; script-src 'self'${script}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src blob: data: 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
+  `default-src 'none'; script-src 'self'${script}; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`;
 /** What `script-src` adds for the built page's own inline script (its theme, before the first paint), by its hash. */
 const inlineScript = (html: string) => {
   const script = html.split("<script>")[1]?.split("</script>")[0];
@@ -188,8 +188,8 @@ const Report = z.object({
   email: z.email().max(120).optional(),
 });
 
-/** What the content origin answers, by path. The app's built files hold no data and carry hashed names. */
-const CONTENT_READS = /^\/(?:$|robots\.txt$|s\/|api\/public-drive\/|assets\/)/;
+/** What the content origin answers, by path. The app's built files and the empty document a page is drawn in hold no data. */
+const CONTENT_READS = /^\/(?:$|robots\.txt$|s\/|api\/public-drive\/|api\/page-frame$|assets\/)/;
 const PUBLIC_LINK = /^\/(?:s|api\/public-drive)\//;
 
 /**
