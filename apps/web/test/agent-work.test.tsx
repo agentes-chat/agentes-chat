@@ -85,6 +85,38 @@ const personal = () => {
 const agentRow = (id: string) => nav().querySelector(`[data-agent-row="${id}"]`) as HTMLElement;
 
 describe("the sidebar's agents", () => {
+  test.each([
+    ["task", { issueNumber: 38, threadId: "root" }, "issues/38?m=card"],
+    ["channel", {}, "c/" + GENERAL_ID + "?m=card"],
+    ["channel", { threadId: "root" }, "threads/root?m=card"],
+    ["dm", {}, "c/" + GENERAL_ID + "?m=card"],
+    ["file", { fileId: "doc" }, "drive/doc?m=card"],
+    ["code", { sessionId: "session" }, "code/session"],
+    ["channel", { approvalId: "decision" }, "approvals?open=decision"],
+    ["channel", { messageId: null }, "waiting"],
+  ] as const)("the whole waiting tile opens its %s request", async (channelKind, fields, href) => {
+    const state = personal();
+    const action = {
+      channelId: GENERAL_ID,
+      messageId: "card",
+      threadId: null,
+      approvalId: null,
+      issueNumber: null,
+      fileId: null,
+      sessionId: null,
+      ...fields,
+    };
+    state.agentStatuses = [
+      status(ADA_ID, { work: work({ state: "you", channelKind, action, count: 2 }) }),
+      status(ATLAS_ID, { work: work({ state: "answer" }) }),
+    ];
+    await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
+    await settle(8);
+    const link = (id: string) => agentRow(id).querySelector("a.sidebar__item")?.getAttribute("href");
+    expect(link(ADA_ID)).toBe(`/org/${ORG_ID}/${href}`);
+    expect(link(ATLAS_ID)).toBe(`/org/${ORG_ID}/dm/agent/${ATLAS_ID}`);
+  });
+
   test("its status and how long, whom it helps in its title, and its orbit; amber for what waits on you", async () => {
     const state = personal();
     state.agentStatuses = [
