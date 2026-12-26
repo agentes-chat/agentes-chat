@@ -55,8 +55,8 @@ html:not([data-pointer]) :is(button.fwd, .fwd__away):focus-visible {
   /* A passage's blank lines would take the card's few. */
   white-space: normal;
   overflow-wrap: anywhere;
-  /* Words of the other direction read their own way (`dir`), and still from the card's edge. */
-  text-align: left;
+  /* By each language's own side (`dir`): held left, a clamped right-to-left line puts its "…" outside the box. */
+  text-align: start;
 }
 .fwd--quote .fwd__words {
   -webkit-line-clamp: 3;
