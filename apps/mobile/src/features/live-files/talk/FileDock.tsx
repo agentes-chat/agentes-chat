@@ -324,7 +324,8 @@ const Rests = memo(function Rests({
       unread: said ? { name: dir.nameOf(said.author), text: textOrMedia(t, said.body, said.meta) } : null,
     });
   }, [draft, runs, unread, messages, meId, dir, t]);
-  const count = talk?.count ?? messages.length;
+  // The file says how many as it was last read, and what was said since then stands in the conversation already.
+  const count = Math.max(talk?.count ?? 0, messages.length);
   const face = line.kind === "working" ? line.agentId : agentId;
   const words = line.kind === "hint" ? hint : line.text;
   const color =

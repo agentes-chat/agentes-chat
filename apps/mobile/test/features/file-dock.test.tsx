@@ -76,7 +76,8 @@ async function open({
             conversation,
           }) as never;
         api.artifacts.conversation = async () => {
-          conversation = { ...at, count: 1, lastAt: null, participants: [], working: false };
+          // Read right after: before the words that made it are in.
+          conversation = { ...at, count: 0, lastAt: null, participants: [], working: false };
           return at;
         };
         server?.(api);
@@ -109,6 +110,17 @@ test("a change is asked for from the file: the words call its agent, say they we
   expect(phone.opened).toEqual([`/chat/${at.channelId}?thread=${at.rootId}`]);
   // Back to what the glass offers, with nothing left in it.
   expect(controls()).toContain(ASK);
+});
+
+test("the first words said of a file bring the way to its conversation", async () => {
+  const { at } = await open();
+  await press(ASK);
+  await type(ASK, "the Sunday dish is out");
+  await press("Send");
+  await pass(4000);
+  await press("Conversation, 1 message");
+  await settle();
+  expect(phone.opened).toEqual([`/chat/${at.channelId}?thread=${at.rootId}`]);
 });
 
 test("what is written about a part of the file carries it, and someone else named is not the agent", async () => {
