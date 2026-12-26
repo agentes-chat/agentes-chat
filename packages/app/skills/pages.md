@@ -101,6 +101,47 @@ import { Person, PersonPicker, Thing } from "@agenteschat/app-kit/things";
 - A message has no name to draw: give a button of your own `open("message", id)`. It opens at its place in the
   conversation.
 
+## What stays at the page's foot
+
+Put what somebody uses all along in a `PageFoot`: the field that answers a conversation, the button that ends a long form
+or a long list to go through. It stays in sight while the rest scrolls, above the phone's keyboard and what covers the
+phone's foot.
+
+```tsx
+<Page title="Notes">
+  {notes.map((note) => <p key={note.id}>{note.text}</p>)}
+  <PageFoot>
+    <Form submit="Add" call={add} onSubmit={() => add.run({ text })}>
+      <Field label="Another note"><LongText rows={1} value={text} onChange={setText} /></Field>
+    </Form>
+  </PageFoot>
+</Page>
+```
+
+- Last in the `Page`, or last in the `Stack` or the `WatchView` that holds the rest, and one to a page. Never in a `Card`.
+- It takes its own room at the page's end, so nothing is left under it. Add no space for it.
+- Keep it low: on a phone with the keyboard open half the page is gone. A field starts with `rows={1}` and grows. What is
+  only now and then of use goes behind a `Disclosure`. Past a part of the height it scrolls by itself.
+- A page that fits on a phone needs none: a form's button stands under its fields. The page's own buttons are its `actions`.
+- A list read from its end, such as a conversation, opens there and stays there as something comes. The page itself is what
+  scrolls. Leave whoever scrolled up where they are:
+
+```tsx
+const isAtEnd = useRef(true);
+useLayoutEffect(() => {
+  const page = document.scrollingElement;
+  if (!page) return;
+  const toEnd = () => isAtEnd.current && page.scrollTo(0, page.scrollHeight);
+  const look = () => { isAtEnd.current = page.scrollHeight - page.clientHeight - page.scrollTop < 40; };
+  const grown = new ResizeObserver(toEnd);
+  grown.observe(document.body);
+  addEventListener("resize", toEnd); // the keyboard
+  addEventListener("scroll", look);
+  toEnd();
+  return () => { grown.disconnect(); removeEventListener("resize", toEnd); removeEventListener("scroll", look); };
+}, []);
+```
+
 ## The way to the app's own pages of the product
 
 Where your page tells somebody to look at a webhook or at the app's "Manage" page, give them a button there instead of

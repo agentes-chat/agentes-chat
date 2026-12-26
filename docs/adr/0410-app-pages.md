@@ -361,8 +361,11 @@ ways, is `{agentes: 1, type, …}`.
 
 ### 6. The parts in the first version
 
-- **Laying out:** `Page` (a title and an actions row), `Section`, `Card`, `Stack`, `Row`, `Grid`, `Divider`,
-  `ScrollArea`.
+- **Laying out:** `Page` (a title and an actions row), `PageFoot`, `Section`, `Card`, `Stack`, `Row`, `Grid`, `Divider`,
+  `ScrollArea`. `PageFoot` holds what stays in sight at the page's foot while the rest scrolls, such as the field that
+  answers a conversation. It is part of the page's own flow, held to the frame's foot: so it takes its room at the end,
+  the last line is never under it, and a dialog covers it. Past 60% of the frame's height it scrolls by itself. While a
+  page has one, what the kit says by itself about a refused call stands at the frame's top.
 - **Acting:** `Button` (`variant` main, quiet or danger, with an icon, `loading`), `SplitButton`, `Menu`, `MoreMenu`,
   `MenuItem`, `Link`.
 - **Filling in:** `Form`; `Field` with its label, hint and error; `TextInput`, `LongText`, `SearchInput`,
@@ -503,8 +506,10 @@ The font is 38,496. So the core's script has under 1 KB left: what comes next ha
 - **One kit, no phone variant.** The product's touch rules give larger targets and make a tap stand in for hover. A
   dialog becomes a sheet. The five parts for files are on the phone from the first version too (ADR 0415).
 - **The keyboard.** The host shrinks the frame by the keyboard's height, as the chat screen gives up the keyboard's
-  room. The page hears the resize, and its bottom bar stays in sight. On the iPhone the web view's own handling of the
-  keyboard is turned off (`removeIosKeyboardObserver`): with both, the page went blank.
+  room. The page hears the resize, and its bottom bar (`PageFoot`) stays in sight. The web app does the same in Safari on
+  the iPhone, whose keyboard covers a page that other browsers shorten (`apps/web/src/lib/keyboard-viewport.ts`). In the
+  phone app on the iPhone the web view's own handling of the keyboard is turned off (`removeIosKeyboardObserver`): with
+  both, the page went blank.
 - **A field's text is at least 16px on the phone.** On the iPhone a smaller one makes the page zoom in, which pushed
   "Send" off the screen.
 - **The safe areas.** A page is never under the notch, since the bar above it is the phone app's. The page cannot rely

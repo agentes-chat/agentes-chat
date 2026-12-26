@@ -348,6 +348,56 @@ try {
       await tab.shot(name);
       await tab.close();
     }
+  for (const width of [1280, 390])
+    await check(
+      `what a page keeps at its foot stays there, never over the last line, and under a dialog, at ${width}`,
+      "/notes",
+      async (tab) => {
+        if (width === 390)
+          await tab.s("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: true });
+        await tab.ready();
+        await tab.shows(/Note 39/);
+        const stands = async () => {
+          const at = await tab.inside<{
+            top: number;
+            foot: number;
+            last: number;
+            tall: number;
+            full: boolean;
+          }>(`(() => {
+            const foot = document.querySelector(".foot");
+            const { top, bottom, height } = foot.getBoundingClientRect();
+            const last = document.querySelector("#note39").getBoundingClientRect().bottom;
+            return { top, foot: innerHeight - bottom, last, tall: height / innerHeight, full: foot.scrollHeight > foot.clientHeight + 1 };
+          })()`);
+          assert(at, "The page went away");
+          assert(Math.abs(at.foot) < 1, `It ends ${at.foot} over the frame's foot`);
+          return at;
+        };
+        const first = await stands();
+        assert(first.last > first.top, "The page doesn't scroll, so nothing was tried");
+        await tab.inside("scrollTo(0, 1e6)");
+        const end = await stands();
+        assert(end.last <= end.top, `The last line ends at ${end.last}, under what starts at ${end.top}`);
+        await tab.press("document.querySelector('textarea')");
+        await tab.s("Input.insertText", { text: "One more line\n".repeat(80) });
+        await Bun.sleep(200);
+        const long = await stands();
+        assert(
+          long.full && long.tall < 0.65,
+          `It is ${long.tall} of the frame, and ${long.full ? "" : "never "}scrolls`,
+        );
+        await tab.shot(`foot-long-${width}`);
+        await tab.press(button("Drop them all"));
+        const over = `(() => {
+          const { x, y, width, height } = document.querySelector(".foot").getBoundingClientRect();
+          return !document.elementFromPoint(x + width / 2, y + height - 4)?.closest(".foot");
+        })()`;
+        await tab.shows(/Drop every note/);
+        assert.equal(await tab.inside(over), true, "It stands over the dialog");
+        await tab.shot(`foot-dialog-${width}`);
+      },
+    );
   await check("a link opens on its route, and back goes back inside the app first", "/orders/orders/2", async (tab) => {
     await tab.ready();
     await tab.shows(/Order 2[\s\S]*Rice/);

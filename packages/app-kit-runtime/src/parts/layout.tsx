@@ -24,6 +24,10 @@ export const Page: typeof Kit.Page = ({ title, meta, actions, lead, width = "reg
   </main>
 );
 
+export const PageFoot: typeof Kit.PageFoot = ({ className, children }) => (
+  <div className={cx("app-pagefoot", className)}>{children}</div>
+);
+
 export const Section: typeof Kit.Section = ({ title, hint, actions, className, children }) => {
   const id = useId();
   const say = useSay();

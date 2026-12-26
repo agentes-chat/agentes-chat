@@ -874,9 +874,16 @@
         if (list !== row.box && a.bottom > list.getBoundingClientRect().bottom) continue;
         const b = row.box.getBoundingClientRect();
         const s = style(row.box);
+        // A box that scrolls by itself: from the start and the end of what it holds, wherever it is scrolled to.
+        const isScroller = /auto|scroll/.test(s.overflowY);
+        const { scrollTop, scrollHeight, clientHeight } = row.box;
         const inset = {
-          Top: a.top - b.top - parseFloat(s.borderTopWidth),
-          Bottom: b.bottom - a.bottom - parseFloat(s.borderBottomWidth),
+          Top: a.top - b.top - parseFloat(s.borderTopWidth) + (isScroller ? scrollTop : 0),
+          Bottom:
+            b.bottom -
+            a.bottom -
+            parseFloat(s.borderBottomWidth) +
+            (isScroller ? scrollHeight - clientHeight - scrollTop : 0),
           Left: a.left - b.left - parseFloat(s.borderLeftWidth),
           Right: b.right - a.right - parseFloat(s.borderRightWidth),
         };

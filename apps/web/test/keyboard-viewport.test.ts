@@ -71,6 +71,26 @@ describe("followKeyboard", () => {
     scrolled.mockRestore();
   });
 
+  test("fits it for a field inside an app's page too, which shows here as its frame", () => {
+    const viewport = fakeViewport(844);
+    const scrolled = spyOn(window, "scrollTo").mockImplementation(() => {});
+    const shell = document.body.appendChild(document.createElement("div"));
+    shell.className = "shell";
+    const frame = shell.appendChild(document.createElement("iframe"));
+    frame.tabIndex = 0;
+    frame.focus();
+    expect(document.activeElement).toBe(frame);
+    stop = followKeyboard();
+    viewport.height = 500;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(document.documentElement.style.getPropertyValue("--app-h")).toBe("500px");
+    // The keyboard closes, and the frame keeps the focus.
+    viewport.height = 844;
+    viewport.dispatchEvent(new Event("resize"));
+    expect(document.documentElement.hasAttribute("data-keyboard")).toBe(false);
+    scrolled.mockRestore();
+  });
+
   test("a field outside the shell (a thread's side panel) keeps Safari's own scroll to it", () => {
     const viewport = fakeViewport(844);
     const scrolled = spyOn(window, "scrollTo").mockImplementation(() => {});

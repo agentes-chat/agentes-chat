@@ -195,12 +195,12 @@ test("a conversation somebody has says whose it is, and only who has it lets it 
     tools: { ...tools([asked], inHours(23), has), "inbox.take": null },
   });
   const other = await show(Inbox, of({ id: "u_bia", name: "Bia Lima" }));
-  expect(body().getByText("+15550100001 · Bia Lima has it")).toBeTruthy();
+  expect(body().getByText(/^\+15550100001 · Bia Lima has it · Answers until /)).toBeTruthy();
   await press(button("Take it") as Element);
   expect(askedFor(other.host, "call")).toEqual([["inbox.take", { conversation: "1", take: true }]]);
   cleanup();
   const own = await show(Inbox, of(ANA));
-  expect(body().getByText("+15550100001 · You have it")).toBeTruthy();
+  expect(body().getByText(/^\+15550100001 · You have it/)).toBeTruthy();
   await press(button("Let it go") as Element);
   expect(askedFor(own.host, "call")).toEqual([["inbox.take", { conversation: "1", take: false }]]);
 });
@@ -291,7 +291,7 @@ test("by the phone an answer has no end of time, and without it there is nothing
   };
   await show(Inbox, of(true));
   expect(field()).toBeTruthy();
-  expect(body().queryByText(/WhatsApp takes answers until/)).toBeNull();
+  expect(body().queryByText(/Answers until/)).toBeNull();
   cleanup();
   await show(Inbox, of(false));
   expect(body().queryByRole("textbox", { name: "Your answer" })).toBeNull();

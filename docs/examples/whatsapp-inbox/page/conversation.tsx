@@ -2,12 +2,13 @@ import {
   Alert,
   Button,
   Confirm,
+  Disclosure,
   Field,
   Form,
   Icon,
   LongText,
   Page,
-  Row,
+  PageFoot,
   Skeleton,
   Stack,
   type ToolOutput,
@@ -56,7 +57,6 @@ const STYLES = `
 .wa-line + * { border-top: 1px solid var(--line); }
 .wa-sticker { max-width: 16ch; }
 .wa-grows { flex: 1; min-width: 0; }
-.wa-until { color: var(--muted); font-size: var(--text-sm); }
 `;
 
 /** Now, again every half a minute: the 24 hours end while the page is open. */
@@ -69,10 +69,45 @@ function useNow(): number {
   return now;
 }
 
+/**
+ * A conversation is read from its end: it opens there, and stays there as a message comes, a picture loads, the answer
+ * grows or the keyboard opens, until somebody scrolls up. Gives what brings them back there.
+ */
+function useStaysAtEnd(isOff: boolean): () => void {
+  const isThere = useRef(true);
+  const toEnd = useRef(() => {
+    const page = document.scrollingElement;
+    if (isThere.current) page?.scrollTo(0, page.scrollHeight);
+  }).current;
+  useLayoutEffect(() => {
+    const page = document.scrollingElement;
+    if (isOff || !page) return;
+    isThere.current = true;
+    const look = () => {
+      isThere.current = page.scrollHeight - page.clientHeight - page.scrollTop < 40;
+    };
+    const grown = new ResizeObserver(toEnd);
+    grown.observe(document.body);
+    addEventListener("resize", toEnd);
+    addEventListener("scroll", look);
+    toEnd();
+    return () => {
+      grown.disconnect();
+      removeEventListener("resize", toEnd);
+      removeEventListener("scroll", look);
+    };
+  }, [isOff, toEnd]);
+  return () => {
+    isThere.current = true;
+    toEnd();
+  };
+}
+
 export function Conversation(props: { id: string; before?: string; draft: Draft; onDraft: OnDraft }) {
   const { id, before } = props;
   const read = useWatch("inbox.read", { conversation: id, before });
   const viewer = useViewer();
+  const { date, time } = useLocale();
   const done = useCall("inbox.done");
   const take = useCall("inbox.take");
   const title = read.data ? nameOf(read.data.conversation) : "Conversation";
@@ -80,7 +115,14 @@ export function Conversation(props: { id: string; before?: string; draft: Draft;
   const canEnd = read.data?.conversation.waiting && !before && seen;
   const { number, name, has } = read.data?.conversation ?? {};
   const isMine = has?.id === viewer.id;
-  const about = [name && number && `+${number}`, has && hasIt(has, viewer)].filter(Boolean).join(" · ");
+  const until = read.data?.conversation.until;
+  const about = [
+    name && number && `+${number}`,
+    has && hasIt(has, viewer),
+    until && Date.parse(until) > Date.now() && `Answers until ${date(until)}, ${time(until)}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <Page
       title={title}
@@ -119,10 +161,7 @@ function Thread({
 }: { data: Read } & Parameters<typeof Conversation>[0]) {
   const { go, back } = useRoute();
   const { date } = useLocale();
-  // A conversation is read from its end, and what comes while it is open shows there.
-  useLayoutEffect(() => {
-    if (!before) document.scrollingElement?.scrollTo(0, document.scrollingElement.scrollHeight);
-  }, [seen, before]);
+  const toEnd = useStaysAtEnd(before !== undefined);
   let day = "";
   return (
     <Stack>
@@ -152,6 +191,7 @@ function Thread({
           drafted={drafted}
           draft={draft}
           onDraft={onDraft}
+          onSent={toEnd}
         />
       )}
     </Stack>
@@ -241,13 +281,14 @@ function Answer({
   drafted,
   draft,
   onDraft,
-}: Pick<Read, "conversation" | "seen" | "addTo"> & { drafted: Read["draft"] } & Pick<
+  onSent,
+}: Pick<Read, "conversation" | "seen" | "addTo"> & { drafted: Read["draft"]; onSent: () => void } & Pick<
     Parameters<typeof Conversation>[0],
     "draft" | "onDraft"
   >) {
-  const { date, time } = useLocale();
   const now = useNow();
   const answer = useCall("inbox.answer");
+  const ask = useCall("draft.ask");
   const { added, error } = useAdded(conversation.id, draft.files);
   // Pressed again after an error, the same answer is the same attempt: the first may have been kept, with its reply lost.
   const attempts = useRef({ of: "", is: "" });
@@ -279,22 +320,34 @@ function Answer({
     attempts.current = { of: "", is: "" };
     // What was still on its way as it went is the next answer's.
     onDraft((now) => ({ ...now, text: "", files: now.files.filter(({ path }) => !files.includes(path)) }));
+    onSent();
   };
   return (
-    <Stack gap={2}>
-      <FromAgent conversation={conversation.id} drafted={drafted} draft={draft} onDraft={onDraft} />
+    <PageFoot>
+      <FromAgent conversation={conversation.id} drafted={drafted} ask={ask} draft={draft} onDraft={onDraft} />
       <Form
         submit="Send"
         call={answer}
+        actions={
+          !drafted && (
+            <Button
+              icon="agent"
+              call={ask}
+              onPress={() => void ask.run({ conversation: conversation.id }).catch(() => {})}
+            >
+              Draft an answer
+            </Button>
+          )
+        }
         disabled={(draft.text.trim() === "" && draft.files.length === 0) || isStuck(added)}
         onSubmit={() => void send().catch(() => {})}
       >
         <Field
           label="Your answer"
-          hint="A screenshot you copied can be pasted here. Each file goes out as a message, and what you write goes with the first."
+          hint={`${until ? "WhatsApp takes answers for 24 hours after they last wrote. " : ""}A screenshot you copied can be pasted here. Each file goes out as a message, and what you write goes with the first.`}
         >
           <LongText
-            rows={2}
+            rows={1}
             maxLength={TEXT_CHARS}
             value={draft.text}
             onChange={(text) => onDraft((now) => ({ ...now, text }))}
@@ -307,19 +360,16 @@ function Answer({
           />
         )}
         {error && <Alert tone="danger">{error.message}</Alert>}
-        <AddFiles
-          to={addTo}
-          many={draft.files.length}
-          disabled={answer.pending}
-          onAdd={(files) => onDraft((now) => ({ ...now, files: [...now.files, ...files] }))}
-        />
+        <Disclosure title="Add files or a voice message">
+          <AddFiles
+            to={addTo}
+            many={draft.files.length}
+            disabled={answer.pending}
+            onAdd={(files) => onDraft((now) => ({ ...now, files: [...now.files, ...files] }))}
+          />
+        </Disclosure>
       </Form>
-      {until && (
-        <span className="wa-until">
-          {`WhatsApp takes answers until ${date(until)}, ${time(until)}: 24 hours after they last wrote.`}
-        </span>
-      )}
-    </Stack>
+    </PageFoot>
   );
 }
 
@@ -327,10 +377,14 @@ function Answer({
 function FromAgent({
   conversation,
   drafted,
+  ask,
   draft,
   onDraft,
-}: { conversation: string; drafted: Read["draft"] } & Pick<Parameters<typeof Conversation>[0], "draft" | "onDraft">) {
-  const ask = useCall("draft.ask");
+}: {
+  conversation: string;
+  drafted: Read["draft"];
+  ask: ReturnType<typeof useCall<"draft.ask">>;
+} & Pick<Parameters<typeof Conversation>[0], "draft" | "onDraft">) {
   const drop = useCall("draft.drop");
   const isIn = drafted !== null && draft.from === drafted.id;
   const isEmpty = draft.text === "";
@@ -347,15 +401,7 @@ function FromAgent({
     );
   const wrong = ask.error ?? drop.error;
   const problem = wrong && <Alert tone="danger">{wrong.message}</Alert>;
-  if (!drafted)
-    return (
-      <Row>
-        {problem}
-        <Button size="sm" icon="agent" call={ask} onPress={again}>
-          Draft an answer
-        </Button>
-      </Row>
-    );
+  if (!drafted) return problem || null;
   if (drafted.state === "asked")
     return (
       <>

@@ -1,5 +1,5 @@
 /**
- * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): three people would make, one that breaks, one whose
+ * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): four people would make, one that breaks, one whose
  * page looks for a way out of its frame, and the same one asking for an account of the person's own. Only what runs their
  * code is a fake. And that same page as an agent writes one: a live block, or an HTML page (`written`).
  */
@@ -101,6 +101,32 @@ export default function Voices() {
       <WatchView watch={all}>{({ files }) => <>{files.map((one) => <Sound key={one?.name} file={one} />)}</>}</WatchView>
       <Recorder to={all.data?.to ?? null} onAdd={({ path, seconds }) => { tell(JSON.stringify({ path, seconds })); all.retry(); }} />
       <p id="told">{told}</p>
+    </Page>
+  );
+}
+`,
+};
+
+/** A page longer than its frame, whose field stays at the foot. */
+const NOTES = {
+  "index.ts": `import { defineApp } from "@agenteschat/app";
+export default defineApp({ name: "Notes", description: "What the shift left", language: "en", tools: {} });
+`,
+  "page.tsx": `import { Button, Confirm, Field, LongText, Page, PageFoot, Stack } from "@agenteschat/app-kit";
+import { useState } from "react";
+export default function Notes() {
+  const [text, setText] = useState("");
+  const [asking, ask] = useState(false);
+  return (
+    <Page title="Notes">
+      <Stack>
+        {Array.from({ length: 40 }, (_, i) => <p key={i} id={"note" + i}>Note {i}</p>)}
+        <PageFoot className="foot">
+          <Field label="Another note"><LongText rows={1} value={text} onChange={setText} /></Field>
+          <Button onPress={() => ask(true)}>Drop them all</Button>
+        </PageFoot>
+      </Stack>
+      <Confirm open={asking} onClose={() => ask(false)} title="Drop every note?" action="Drop" onPress={() => ask(false)} />
     </Page>
   );
 }
@@ -570,6 +596,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
   await make("photos", PHOTOS);
   await make("prices", BROKEN);
   await make("voices", VOICES);
+  await make("notes", NOTES);
   const ids = { me: user.id, bia: "u-bia", payroll: crypto.randomUUID() };
   await t.db.insert(schema.users).values({ id: ids.bia, name: "Bia Lima", email: "bia@example.com" });
   await t.db.insert(schema.organizationMembers).values({ orgId, userId: ids.bia, role: "member" });
