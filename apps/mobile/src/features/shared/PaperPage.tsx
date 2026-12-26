@@ -93,7 +93,7 @@ export function PaperBar({
   always?: boolean;
 }) {
   const { colors } = useTheme();
-  const { row } = usePageBar();
+  const { row, end: endRoom } = usePageBar();
   const reduced = useReducedMotion();
   const { y, bar, gone } = paper;
   // The system centres its own words, and gives them all the room between its buttons.
@@ -137,8 +137,6 @@ export function PaperBar({
   );
 }
 
-/** What the bar's buttons take at its end, with the air before them. */
-const endRoom = (buttons: number) => (IOS ? 24 + 44 * Math.max(1, buttons) : 12 + 48 * buttons);
 /** What the way back takes at its start. */
 const BACK_ROOM = IOS ? 72 : 64;
 
