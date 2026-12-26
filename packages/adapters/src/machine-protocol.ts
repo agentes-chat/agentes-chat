@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 128;
+export const MACHINE_PROTOCOL_VERSION = 129;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1178,7 +1178,7 @@ export const CERTIFICATE_PROTOCOL = 127;
  * carries connections to it on data sockets (`app.dial`). One in any other mode answers `unsupported`; an older one
  * doesn't know these requests and never answers them, so the server asks none of it.
  */
-export const APPS_PROTOCOL = 128;
+export const APPS_PROTOCOL = 129;
 /** What a computer allows an agent's apps. */
 export const APP_SHARE = {
   /** An app that hasn't listened for this long, asked for all the while, is stopped and answers `failed`. */
