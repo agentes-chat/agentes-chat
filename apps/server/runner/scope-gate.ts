@@ -12,8 +12,10 @@ import { isExecutable } from "./executors";
  * pid, process group and descriptors the caller already holds. A move that
  * fails or never comes leaves it where it is, in the agent's own slice:
  * nothing waits more than `ENTER_MS` and nothing fails because of the gate.
+ * An agent's app (`app`, `app-share.ts`) is held the same way, but only root's own `app.start` lets it in, and one that
+ * can't be moved is killed instead: outside its scope nothing would reach it or end it.
  */
-export type ScopeKind = "browser" | "cli";
+export type ScopeKind = "browser" | "cli" | "app";
 
 /** `spawn`'s shape, for the call sites that start the agent's Chrome and AI CLIs. */
 export type Spawn = (file: string, args: readonly string[], options: SpawnOptions) => ChildProcess;

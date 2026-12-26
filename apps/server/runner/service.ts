@@ -22,10 +22,16 @@ export const systemdBooted = () => existsSync("/run/systemd/system");
 const AGENT_SLICE_PREFIX = "agents-";
 export const agentSlice = (uid: number) => `${AGENT_SLICE_PREFIX}${uid}.slice`;
 /**
- * Inside it, the agent's Chrome and its AI CLIs each in a slice of their own (`scope-gate.ts`):
- * `agents-<uid>-browser.slice`, `agents-<uid>-cli.slice`. These names are a contract: an operator's network guard may read them.
+ * Inside it, the agent's Chrome, its AI CLIs and the apps it runs for people each in a slice of their own
+ * (`scope-gate.ts`): `agents-<uid>-browser.slice`, `agents-<uid>-cli.slice`, `agents-<uid>-app.slice`. These names are a
+ * contract: an operator's guard may read them.
  */
 export const agentCategorySlice = (uid: number, kind: ScopeKind) => `${AGENT_SLICE_PREFIX}${uid}-${kind}.slice`;
+/** That slice as `/proc/<pid>/cgroup` names it, under the cgroup root. */
+export const categoryCgroup = (uid: number, kind: ScopeKind) =>
+  `/agents.slice/${agentSlice(uid)}/${agentCategorySlice(uid, kind)}`;
+/** An app's scope there (`app-share.ts`), named after its id. */
+export const appScope = (app: string) => `agentes-app-${app}.scope`;
 /**
  * What the agents may use, as two drop-ins: `each` for the slice prefix, which every agent's slice and its
  * sub-slices get, and `all` for `agents.slice`, all of them together. The agents share the computer: no agent has

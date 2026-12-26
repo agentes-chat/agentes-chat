@@ -8,6 +8,7 @@ import { AGENT_WORKER_HOMES } from "@agenteschat/adapters/command-policy";
 import {
   type AccountKind,
   type AgentScope,
+  APP_SHARE,
   grantedTo,
   HEARTBEAT_MS,
   inRange,
@@ -52,7 +53,7 @@ import { PULL_TIMEOUT_MS } from "./pull";
 import { type FetchLike, FOLDER_ZIP_BYTES, pushStep, UPLOAD_TIMEOUT_MS, uploadUrl } from "./push";
 import type { ScopeKind } from "./scope-gate";
 import { type ActivatedSecret, activatedSecret, handedSiteSecret, handleSecret, handOffSiteSecret } from "./secrets";
-import { agentCategorySlice, agentSlice, scopeOomPolicy } from "./service";
+import { agentCategorySlice, agentSlice, appScope, scopeOomPolicy } from "./service";
 import type { RelayCount } from "./streams";
 import type { HostedExit } from "./tasks";
 
@@ -340,7 +341,9 @@ export type WorkerLinkFrame =
   | { type: "scope.enter"; enterId: string; pid: number; kind: ScopeKind }
   /** From the worker: its AI CLIs that only wait for their next turn (`ParkedClis`), all of them, on each change. */
   | { type: "brain.parked"; clis: ParkedCli[] }
-  /** To the worker: it is there, or why not (it starts where it is either way). */
+  /** From the worker: the program `app.start` had it start, held until the answer, into that app's scope. */
+  | { type: "app.enter"; enterId: string; pid: number; app: string }
+  /** To the worker: it is there, or why not (an agent's Chrome or CLI starts where it is either way, an app doesn't). */
   | { type: "scope.entered"; enterId: string; error?: string }
   /** From the worker: one of the computer's clone slots (ADR 0116), until it sends `clone.release`. */
   | { type: "clone.slot"; slotId: string }
@@ -449,6 +452,8 @@ export interface SupervisorOptions {
   desktopInCall?: (agentId: string) => boolean;
   /** The agent holds its browser (`keep_running`, ADR 0176): its worker keeps it open meanwhile. */
   browserKept?: (agentId: string) => boolean;
+  /** An app of this agent's runs now (`AppShare.running`): its worker starts with the runner. */
+  runsApps?: (uid: number) => boolean;
   /** The account an agent thinks with now, still on this computer (the agents frame); null: none. */
   account?: (agentId: string) => string | null;
   /** The other accounts it thinks with now (`MachineAgent.accounts`). */
@@ -499,6 +504,8 @@ interface Inflight {
    * next welcomed session (`waiting`), which is asked to take it back (`asked`).
    */
   held?: "waiting" | "asked";
+  /** `app.start`: its program was moved into the app's scope; once. */
+  entered?: true;
 }
 
 interface Worker {
@@ -670,7 +677,7 @@ export class Supervisor {
     }
   }
 
-  /** Starts the workers whose tasks need watching, then the recent agents', and the pings. */
+  /** Starts the workers whose tasks or apps need watching, then the recent agents', and the pings. */
   boot() {
     // Browser ports are guarded for the entire UID range before any worker can bind.
     this.opts.guard?.start();
@@ -678,7 +685,9 @@ export class Supervisor {
     this.prepared = this.opts.prepareExisting?.(users, this.preparing.signal, (agentId, err) =>
       this.cantStart(agentId, err instanceof Error ? err.message : String(err)),
     );
-    for (const agentId of new Set([...this.owners.values()].map((o) => o.agentId))) {
+    // An app outlives the runner, and only its agent's worker keeps what it prints in bounds (`AgentApps`).
+    const showing = users.filter((u) => this.opts.runsApps?.(u.uid)).map((u) => u.id);
+    for (const agentId of new Set([...[...this.owners.values()].map((o) => o.agentId), ...showing])) {
       const user = users.find((u) => u.id === agentId);
       if (!user) continue;
       // A restored owner must not keep the machine offline while its old network drains. launch() owns
@@ -1861,6 +1870,13 @@ export class Supervisor {
       );
       return;
     }
+    if (f?.type === "app.enter") {
+      const enterId = typeof f.enterId === "string" ? f.enterId.slice(0, 64) : "";
+      void this.enterApp(w, f.pid, f.app).then((error) =>
+        this.write(w, { type: "scope.entered", enterId, ...(error ? { error } : {}) }),
+      );
+      return;
+    }
     // Its CLIs outlive its session too.
     if (f?.type === "brain.parked") {
       w.parked = parseParked(f.clis);
@@ -2086,6 +2102,32 @@ export class Supervisor {
     if (w.enters.length >= SCOPE_ENTERS_PER_MINUTE) return "Too many processes moved this minute";
     w.enters.push(now);
     const { uid } = w.user;
+    return this.moveProcess(w, pid, agentCategorySlice(uid, kind), `agentes-${kind}-${uid}-${pid}.scope`);
+  }
+
+  /**
+   * `app.enter`: the program the worker started for an `app.start` of root's own, into that app's scope. Only while
+   * that request runs and once for it: at any other time the agent's own code could ask, and put there a program nobody
+   * asked for.
+   */
+  private async enterApp(w: Worker, pid: unknown, app: unknown): Promise<string | undefined> {
+    const e = [...w.inflight.values()].find((x) => x.req.op === "app.start" && x.req.app === app && !x.entered);
+    if (!e || typeof app !== "string") return "No app of this agent is starting";
+    if (!inRange(pid, [2, 2 ** 22])) return "That isn't a process id";
+    e.entered = true;
+    const stop = ["TimeoutStopUSec", "t", String(APP_SHARE.stopMs * 1000)];
+    return this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(app), stop);
+  }
+
+  /** One of the worker's agent's own processes, already in its slice, into a new scope of `slice`, or why not. */
+  private async moveProcess(
+    w: Worker,
+    pid: number,
+    slice: string,
+    unit: string,
+    property: string[] = [],
+  ): Promise<string | undefined> {
+    const { uid } = w.user;
     const read = (file: string) =>
       readFile(path.join(this.opts.proc ?? "/proc", String(pid), file), "utf8").catch(() => "");
     const ids = /^Uid:\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*$/m.exec(await read("status"));
@@ -2093,7 +2135,6 @@ export class Supervisor {
     const agentDir = `/agents.slice/${agentSlice(uid)}/`;
     const cgroup = async () => /^0::(\/.*)$/m.exec(await read("cgroup"))?.[1] ?? "";
     if (!(await cgroup()).startsWith(agentDir)) return "That process isn't in this agent's slice";
-    const slice = agentCategorySlice(uid, kind);
     // As the launcher's scopes (`systemLauncher`): a tab or a tool's command stopped for memory takes only itself.
     const oom = (this.opts.scopeOomPolicy ?? scopeOomPolicy)() ? ["OOMPolicy", "s", "continue"] : [];
     const asked = await (this.opts.busctl ?? busctl)([
@@ -2104,10 +2145,11 @@ export class Supervisor {
       "org.freedesktop.systemd1.Manager",
       "StartTransientUnit",
       "ssa(sv)a(sa(sv))",
-      `agentes-${kind}-${uid}-${pid}.scope`,
+      unit,
       "fail",
-      String(oom.length > 0 ? 4 : 3),
+      String(3 + (oom.length + property.length) / 3),
       ...oom,
+      ...property,
       "PIDs",
       "au",
       "1",

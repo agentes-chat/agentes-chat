@@ -14,7 +14,7 @@ import type { AgentUser } from "./agent-users";
 import { RunnerError } from "./errors";
 import { readJson, writeJson } from "./json-file";
 import { bootId } from "./lock";
-import { agentCategorySlice, agentSlice } from "./service";
+import { agentSlice, categoryCgroup } from "./service";
 
 /**
  * `keep_running`'s holds (ADR 0176). Each is the computer's standard "don't go idle" lock, `systemd-inhibit
@@ -54,7 +54,7 @@ export const keepScope = (id: string) => `agentes-keep-${id}.scope`;
  * `kill -0` would go on holding a pid used again by another one. Absolute paths: root never looks these up on a PATH.
  */
 const PROGRAM_WAIT = `set -f; t=$1; while s=$(/bin/cat "$0" 2>/dev/null); do set -- \${s##*) }; [ "$1" != Z ] || exit 0; shift 19; [ "$1" = "$t" ] || exit 0; /bin/sleep ${WAIT_LOOK_S}; done`;
-const browserCgroup = (uid: number) => `/agents.slice/${agentSlice(uid)}/${agentCategorySlice(uid, "browser")}`;
+const browserCgroup = (uid: number) => categoryCgroup(uid, "browser");
 
 interface Running {
   pid: number;
@@ -273,6 +273,13 @@ export class Holds {
         throw new RunnerError("not_found", `No program with pid ${pid} is running on your computer`);
       if (owner.uid !== user.uid || !owner.cgroup.startsWith(`/agents.slice/${agentSlice(user.uid)}/`)) {
         throw new RunnerError("not_allowed", `Process ${pid} isn't one of your programs`);
+      }
+      // Its lock would keep the computer in use for good, where the app starts again when someone opens it.
+      if (owner.cgroup.startsWith(`${categoryCgroup(user.uid, "app")}/`)) {
+        throw new RunnerError(
+          "not_allowed",
+          `Process ${pid} is part of an app people open: it needs no hold, since opening the app starts it again`,
+        );
       }
       program = { pid, started };
     }
