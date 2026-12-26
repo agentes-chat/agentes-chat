@@ -1,4 +1,4 @@
-import type { PubSub } from "@agenteschat/adapters";
+import type { PubSub, SearchHit } from "@agenteschat/adapters";
 import {
   and,
   arrayContained,
@@ -22,6 +22,7 @@ import { accessLevelNote, accessLinesAt, resolveApps } from "../access";
 import { recordAgentActions } from "../agent-actions";
 import { agentsByHandle, handleOf } from "../agents";
 import { type AgentsDmReads, agentsDmReads, readerOfMessage, readerOfRun } from "../agents-dm-reads";
+import { fileHitsForAgent } from "../artifacts";
 import { runAuthorityById, UUID } from "../authority";
 import { caches } from "../cache";
 import { callTranscriptTool } from "../calls/tools";
@@ -34,10 +35,12 @@ import { agentsDmsOf, consultationOrigin } from "../consultations";
 import { personAgentDmKey } from "../dms";
 import type { MemoryUpdate } from "../events";
 import { cutExpandable, cutMarked, cutText } from "../format";
+import { forwardedNote } from "../forwarded";
 import { type DescribedMessage, describeMessages, messageIdOf } from "../message-links";
 import { announceMessageMemories } from "../message-memories";
 import { ownBodySql, ownTyped, ownTypedSql } from "../message-origin";
-import { readByAgentsSql } from "../notices";
+import { versionsOf } from "../message-versions";
+import { noticeAsRead, readByAgentsSql } from "../notices";
 import { can, getMembership } from "../organizations";
 import { carriesOutside, personWords, runReadOutsideById, UNASKED_DESTINATION, unaskedDestination } from "../outside";
 import {
@@ -55,6 +58,7 @@ import {
   agentVisibleChannels,
   indexSource,
   MIN_TEXT_RANK,
+  openHits,
   type QueryEmbedding,
   searchForUser,
   searchVisible,
@@ -91,6 +95,8 @@ import {
   personMayRead,
   personSaid,
   RECHECK_AFTER_DAYS,
+  requireAsRead,
+  requireLiveSources,
   savedReceiptLine,
   saysSentences,
   saysWords,
@@ -275,23 +281,24 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         // over the retrieval floor, so one different word doesn't end in "No results". That retry ranks by words
         // alone: past the floor a vector only reorders, not worth a second embedding.
         const anyWords = withoutKindWords(str(input.query));
-        const search = async (anyWord: boolean) => {
+        const search = async (anyWord: boolean, limit: number) => {
           const words = anyWord
             ? { text: anyWords, kinds, limit, wordsOnly: true }
             : { text: str(input.query), kinds, limit, wordsOnly };
           const match = anyWord ? ({ match: "any", minTextRank: MIN_TEXT_RANK } as const) : {};
-          const found = await (reader
+          return reader
             ? searchForUser(deps, reader, ctx.orgId, { ...words, ...match, reach: channels })
             : searchVisible(deps, {
                 ...words,
                 ...match,
                 orgId: ctx.orgId,
                 visibleChannelIds: theirDm && !channels.includes(theirDm) ? [...channels, theirDm] : channels,
-              }));
-          return wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), found);
+              });
         };
+        const openTo = async (hits: SearchHit[]) =>
+          fileHitsForAgent(ctx.db, ctx, await wikiHitsForAgent(ctx.db, await wikiActorOfCall(ctx), hits));
         const [allWords, steps, handedHits] = await Promise.all([
-          search(false),
+          openHits(limit, (most) => search(false, most), openTo),
           kinds
             ? []
             : ownPastSteps(ctx.db, ctx.orgId, ctx.agentId, ctx.runId, ownScope ?? channels, str(input.query), dm),
@@ -301,7 +308,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         ]);
         const usual =
           allWords.length === 0 && steps.length === 0 && handedHits.length === 0 && anyWords
-            ? await search(true)
+            ? await openHits(limit, (most) => search(true, most), openTo)
             : allWords;
         const usualIds = new Set(usual.map((h) => h.sourceId));
         const found = [...usual, ...handedHits.filter((h) => !usualIds.has(h.sourceId))];
@@ -555,9 +562,9 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
         if (!item) {
           // A long old message the history showed cut short (token-trim B9): whole, where the agent may read.
           const [stored] = await ctx.db
-            .select({ body: messages.body, channelId: messages.channelId, meta: messages.meta })
+            .select()
             .from(messages)
-            .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id), isNull(messages.deletedAt)));
+            .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id)));
           const message = stored && stubOf(stored);
           if (
             !message ||
@@ -566,9 +573,20 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           ) {
             return nothingToExpand;
           }
+          if (message.deletedAt)
+            return message.authorType === "person"
+              ? { content: "This message was deleted by who wrote it: what it said can't be opened." }
+              : nothingToExpand;
           const only = post ? outsideContextNote(message.meta, { only: Number(post) }) : null;
           if (only === "") return nothingToExpand;
-          const body = message.meta?.readOutside === true ? neutralizeUntrusted(message.body) : message.body;
+          const said = (text: string) => (message.meta?.readOutside === true ? neutralizeUntrusted(text) : text);
+          const edited = message.authorType === "person" && message.editedAt && !isConfidential(message.meta);
+          const [, ...earlier] = edited ? await versionsOf(ctx.db, message) : [];
+          const body = [
+            [said(message.body), forwardedNote(message)].filter(Boolean).join("\n"),
+            ...(earlier.length > 0 ? ["Earlier versions, newest first:"] : []),
+            ...earlier.map((v) => `[${v.at.slice(0, 16).replace("T", " ")} UTC]: ${said(v.body)}`),
+          ].join("\n\n");
           // The posts first, cut to their starts: the result's own limit then falls on the body, never inside one.
           const content = only ?? [outsideContextNote(message.meta, { cutFor: id }), body].filter(Boolean).join("\n");
           return {
@@ -702,6 +720,7 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             ctx.db,
             ctx.orgId,
             [id].filter((v) => UUID.test(v)),
+            { roots: true },
           );
           if (root) {
             if (!allowed.includes(root.channelId) && (await originReadable(ctx, root)) !== "conversation")
@@ -962,18 +981,15 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           // Their whole message after the old text, when that was a person's words too: a change reads with what it
           // changes.
           const said = author && vouched?.verdict === "message" ? quoteOf(author.body) : null;
-          const text = said
-            ? item.trust === "high" && personSaid(item)
-              ? `${item.content}\n${said}`
-              : said
-            : str(input.content);
+          const joined = Boolean(said) && item.trust === "high" && personSaid(item);
+          const text = joined ? `${item.content}\n${said}` : said || str(input.content);
           if (text.length > MAX_ITEM_CHARS)
             return {
               content: `Not changed: with their message added this memory would pass ${MAX_ITEM_CHARS} characters, and its end would be lost. Save their message as a memory of its own (remember).`,
               isError: true,
             };
           const next = await ctx.db.transaction(async (tx) => {
-            const row = await supersede(tx, item, {
+            const written = {
               orgId: ctx.orgId,
               kind: item.kind,
               scopeType: item.scopeType as "agent",
@@ -984,23 +1000,37 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
               title: quote ? str(input.title).trim() || cutText(str(input.content), 200) : str(input.title).trim(),
               content: text,
               link: input.link === undefined ? item.link : str(input.link),
-              sourceIds: [...new Set([...item.sourceIds, sourceId])],
+              sourceIds: [sourceId],
               channelIds: item.kind === "rule" ? [] : [...new Set([...item.channelIds, ctx.channelId])],
               trust,
               evidence: requester
                 ? [
                     {
-                      type: "human",
+                      type: "human" as const,
                       ref: sourceId,
                       at: new Date().toISOString(),
                       ...(quote ? { quote: true } : {}),
                     },
                   ]
-                : [{ type: "self", ref: ctx.triggerMessageId, agentId: ctx.agentId, at: new Date().toISOString() }],
+                : [
+                    {
+                      type: "self" as const,
+                      ref: ctx.triggerMessageId,
+                      agentId: ctx.agentId,
+                      at: new Date().toISOString(),
+                    },
+                  ],
               confidence: requester ? 0.95 : trust === "low" ? 0.5 : 0.75,
               pinned: item.pinned,
-              createdByKind: requester ? "person" : (item.createdByKind as "agent" | "job"),
+              createdByKind: requester ? ("person" as const) : (item.createdByKind as "agent" | "job"),
               createdById: requester ?? ctx.agentId,
+            };
+            await requireLiveSources(tx, written);
+            await requireAsRead(tx, ctx.orgId, [item]);
+            const row = await supersede(tx, item, {
+              ...written,
+              // The new text took the old one's place, or stands after it.
+              sourceIds: joined ? [...new Set([...item.sourceIds, ...written.sourceIds])] : written.sourceIds,
             });
             if (requester || !learnedQuietly(item))
               await recordAgentActions(tx, ctx, [
@@ -1253,9 +1283,11 @@ function conversationText(
     const at = `${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC`;
     // One message alone has the whole room.
     const cap = rows.length === 1 ? CONVERSATION_CHARS - 1000 : CONVERSATION_MESSAGE_CHARS;
-    const text = cutMarked(m.body, cap);
-    const more = opens && m.body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
-    return `${m.id === focus ? "→ " : ""}${m.who} in ${m.where}${reply}, ${at} ${m.link}\n${text}${more}`;
+    const { who, body } = noticeAsRead(m.meta, m.who) ?? m;
+    const text = cutMarked(body, cap);
+    const more = opens && body.length > cap ? ` [cut: expand ${m.id} opens it whole]` : "";
+    const edited = m.editedAt ? `, edited${opens ? ` (before: expand ${m.id})` : ""}` : "";
+    return `${m.id === focus ? "→ " : ""}${who} in ${m.where}${reply}, ${at}${edited} ${m.link}\n${text}${more}`;
   };
   const from = (pivot ?? rows.at(-1)?.createdAt ?? new Date()).getTime();
   const near = rows
@@ -1652,6 +1684,7 @@ async function saveForTeam(
 ) {
   const membership = await getMembership(ctx.db, input.person, ctx.orgId);
   if (!membership || closedRefusal(membership.standing) || !can(membership, "review_memory")) {
+    await requireLiveSources(ctx.db, { orgId: ctx.orgId, kind: "rule", sourceIds: [input.sourceId] });
     const { proposals } = await proposeChange(deps, {
       orgId: ctx.orgId,
       agentId: ctx.agentId,

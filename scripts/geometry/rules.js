@@ -1516,8 +1516,10 @@
         const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (!n.textContent.trim() || stamp.contains(n) || !seen(n.parentElement)) continue;
+          // A folded message still lays out the lines it cuts.
+          const fold = n.parentElement.closest(".msg-clip--cut")?.getBoundingClientRect().bottom ?? Infinity;
           for (const t of textRects(n))
-            if (Math.min(t.bottom, s.bottom) - Math.max(t.top, s.top) > 1)
+            if (Math.min(t.bottom, s.bottom, fold) - Math.max(t.top, s.top) > 1)
               px = Math.max(px, Math.min(t.right, s.right) - Math.max(t.left, s.left));
         }
         if (px > 0.5)
@@ -3974,6 +3976,20 @@
             w: +r.width.toFixed(1),
             h: +r.height.toFixed(1),
           });
+      }
+    },
+    /**
+     * The requests docked over the composer follow its field: the same room on both sides (ADR 0273, addendum of
+     * 2026-12-25). Capped at a message card's 440, the tray hung from the field's start with its other half empty.
+     */
+    dockwidth(out) {
+      for (const field of document.querySelectorAll("[data-docked-field]")) {
+        const dock = field.parentElement?.querySelector(":scope > .rq-dock");
+        if (!dock || !seen(dock) || !seen(field)) continue;
+        const d = dock.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        const px = f.right - d.right - (d.left - f.left);
+        if (Math.abs(px) > 1) out.push({ rule: "dockwidth", node: dock, el: sig(dock), px: +px.toFixed(1) });
       }
     },
     /**

@@ -3,10 +3,12 @@ import { resources } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { Approval } from "../src/index";
 import {
+  approvalPhase,
   approveAllByAgent,
   approveAllScope,
   approveAlwaysAlso,
   approveAlwaysKinds,
+  approvedAlone,
   decidedRuns,
   digestCounts,
   digestGroups,
@@ -169,6 +171,13 @@ test("the line of all an agent's requests leaves out an email with files, which 
   ]);
 });
 
+test("a command that takes a certificate is approved by itself, never with others", () => {
+  const signs = ask("b", { tool: "run_code", title: "Use the certificate ACME_SIGNING" });
+  const runs = ask("c", { tool: "run_code", title: "Run bash code with ACME_API_KEY" });
+  expect(approveAllScope([ask("a"), signs, runs], NOW)).toEqual({ ids: ["a", "c"], waiting: 3, blocked: 0 });
+  expect([signs, runs].map(approvedAlone)).toEqual([true, false]);
+});
+
 test("one to read first is left out of approving several, and nobody else is named for it", () => {
   const items = [ask("a"), ask("b", { readFirst: true }), ask("c", { canDecide: false })];
   expect(approveAllScope(items, NOW)).toEqual({ ids: ["a"], waiting: 3, blocked: 1 });
@@ -243,4 +252,11 @@ test("one to read first is approved with no other: not by Always approve on its 
   if (!first) throw new Error("no request");
   expect(approveAlwaysAlso(items, first)).toEqual(["b"]);
   expect(ids(digestGroups(items, NOW).routine)).toEqual(["a", "b"]);
+});
+
+test("approved while every agent is paused, a request waits its turn: neither running nor, later, done", () => {
+  const approved = ask("a", { status: "approved", decidedAt: new Date(NOW).toISOString() });
+  expect(approvalPhase(approved, NOW)).toBe("running");
+  const held = { ...approved, agentsPaused: true as const };
+  expect([NOW, NOW + 60 * 60_000].map((at) => approvalPhase(held, at))).toEqual(["queued", "queued"]);
 });

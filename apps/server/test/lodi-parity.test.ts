@@ -31,9 +31,12 @@ const PUBLIC_LINK = "the person changes or revokes an existing public URL in Sha
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const HELD_EMAIL = "Spam of an agent's email: a person alone looks at an email held there and lets it out (ADR 0333)";
+const AGENTS_PAUSE =
+  "an admin's own switch over every agent, pressed in the task manager: no program or agent stops or starts them all (ADR 0340)";
 const PLUMBING = "the app's own plumbing: telemetry, vitals, previews, problem reports, parsing helpers";
 const UPLOAD = "takes a file the person uploads from their device";
 const INSTALL = "install-level settings of the server (self-hosted), not a workspace's";
+const OWN_SUMMARY = "a summary the app shows one person alone: asked in the chat, any agent sums it up there";
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
@@ -49,6 +52,8 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /agents/:agentId/email/threads/:threadId/spam": HELD_EMAIL,
   "DELETE /agents/:agentId/email/threads/:threadId/spam": HELD_EMAIL,
   "POST /agents/:agentId/email/threads/:threadId/items/:itemId/release": HELD_EMAIL,
+  "POST /agents-pause": AGENTS_PAUSE,
+  "DELETE /agents-pause": AGENTS_PAUSE,
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   "POST /api/app/account/email": PROVES_WHO,
@@ -372,9 +377,13 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /api/app/speech-key": INSTALL,
   "DELETE /api/app/github-app/settings": INSTALL,
   "POST /storage/migrate": INSTALL,
+  "POST /channels/:channelId/summary": OWN_SUMMARY,
   "POST /channels/:channelId/messages": OWN_WORDS,
   "POST /dms": OWN_WORDS,
   "POST /threads": OWN_WORDS,
+  "PATCH /messages/:messageId": OWN_WORDS,
+  "DELETE /messages/:messageId": OWN_WORDS,
+  "POST /messages/:messageId/restore": OWN_WORDS,
   "POST /messages/:messageId/correction": OWN_WORDS,
   "POST /messages/:messageId/reactions": OWN_WORDS,
   "DELETE /messages/:messageId/reactions": OWN_WORDS,

@@ -40,7 +40,8 @@ import type { ToolDefinition } from "./types";
  *   alone (`call_person`): the tools hold it to its creator's rooms and agents (ADR 0053 §2, amended 2026-10-31).
  * - `unattended` an email to the agent's own address started (`mailFed`): a stranger's is held as an app's message is,
  *   and besides reads its own thread. A member's reads as the agent does and asks for every change, but for a web page.
- *   Nobody reads its room, so of `here` it has only its answer to that email and its follow-ups. At `never` a member's
+ *   Nobody reads its room, so of `here` it has only its answer to that email, its follow-ups and `ask_user`, whose card
+ *   goes where its approvals go (`cardOrigin`). At `never` a member's
  *   asks nothing and a stranger's still asks: the gateway neither lifts nor refuses it (`unaskedAtNever`).
  * - `routine` redoing a widget (its brief's `widget`, ADR 0135 §5): it reads (built-in reads, connected apps'
  *   reads, the web, the browser, the computer's screen) and runs commands on its computer as a routine's run does
@@ -175,8 +176,39 @@ const SELF_WORK = new Set(["work_in_background", "post_update", "steer_work", "s
  */
 const MAIL_SELF = new Set([...SELF_WORK, "request_approval", "withdraw_request"]);
 
+/**
+ * What wakes the agent later, in a run of its own, to go on: the end of work it started, or a person's answer to its
+ * card. Not a card the person's click finishes (`propose_agent`).
+ */
+const COMES_BACK = new Set([
+  "ask_agent",
+  "tell_agent",
+  "follow_up",
+  "work_in_background",
+  "start_task",
+  "start_coding_task",
+  "send_coding_message",
+  "write_to_coding_session",
+  "generate_video",
+  "request_folder_access",
+  "ask_choices",
+  "offer_answers",
+  "show_block",
+  "start_poll",
+  "suggest_code_session",
+  "offer_connect_app",
+  "offer_install_skill",
+  "offer_proxy",
+  "propose_mission",
+]);
+export const comesBackLater = (tool: PolicyTool): boolean =>
+  !tool.connectionId && COMES_BACK.has(codingToolBaseName(tool.name));
+
 /** What a routine may use of `HERE`: its own resume, woken where it reports (`deliverNoticeToRun`). */
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
+
+/** What an email's run may use of `HERE` beside its answer: also a question, asked of who decides for the agent. */
+const MAIL_HERE = new Set([...ROUTINE_RESUME, "ask_user"]);
 
 /** What a routine may use of `ELSEWHERE`, by name. */
 const ROUTINE_REACH = new Set(["post_message", "send_dm", "call_person", "ask_agent", "tell_agent"]);
@@ -212,6 +244,8 @@ export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
   "post_update",
   // A bare yes says nothing: a note a person adds is looked at apart.
   "request_approval",
+  // Why it was not asked. What a person answers comes later, in a step that isn't marked.
+  "ask_user",
   "pass",
 ]);
 
@@ -497,7 +531,8 @@ export const REFUSALS = {
     "A routine's report or work started this, so you keep within what that routine may do: you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, or use this tool. Say it in your reply here; the people decide.",
   fedMission:
     "A routine's report or work started this, not the mission: say in your reply what you'd do; the people decide.",
-  mailHere: "Nobody reads this conversation. Answer with mail_own_reply, or call request_approval.",
+  mailHere:
+    "Nobody reads this conversation. Answer with mail_own_reply. For words only a person here has, call ask_user, and for their yes or no, request_approval.",
   mailElsewhere:
     "An email started this, so you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, start work for others, or use this tool. If it needs doing, call request_approval: a person decides.",
   mailInsideFollowUp:
@@ -679,7 +714,7 @@ export function toolPolicy(
         return refuse(mail ? REFUSALS.mailElsewhere : fed ? REFUSALS.fedElsewhere : REFUSALS.routineElsewhere);
       return asks ? APPROVE : ALLOW;
     case "here":
-      if (mail && !isOwnMail(tool) && !ROUTINE_RESUME.has(tool.name)) return refuse(REFUSALS.mailHere);
+      if (mail && !isOwnMail(tool) && !MAIL_HERE.has(tool.name)) return refuse(REFUSALS.mailHere);
       if (!fed && !ROUTINE_RESUME.has(tool.name))
         return refuse(ROUTINE_HERE_REFUSAL[tool.name] ?? REFUSALS.routineHere);
       return asks ? APPROVE : ALLOW;
@@ -786,8 +821,13 @@ export function widgetUpFront(tool: PolicyTool): boolean {
   return tool.name === "web_search" || tool.name === "web_fetch" || (tool.name === "run_code" && runsCode(tool));
 }
 
-/** Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. */
-export type ApprovalOrigin = { kind: "routine"; routineId: string; routineName: string } | { kind: "unattended" };
+/**
+ * Where an approval asked while nobody watched comes from (`approvals.origin`): the card and notification say so. Not
+ * where an email is behind it (`mail`): they show that email.
+ */
+export type ApprovalOrigin =
+  | { kind: "routine"; routineId: string; routineName: string }
+  | { kind: "unattended"; mail?: true };
 
 /** Approvals asked while nobody watched say so (`approvals.origin`); null when a person was behind the run. */
 export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
@@ -795,7 +835,7 @@ export function approvalOrigin(authority: RunAuthority): ApprovalOrigin | null {
   if (authority.kind === "routine" && authority.brief) {
     return { kind: "routine", routineId: authority.brief.routineId, routineName: authority.brief.name };
   }
-  return { kind: "unattended" };
+  return { kind: "unattended", ...(mailFed(authority) ? { mail: true } : {}) };
 }
 
 // ── The required reason ("why") ──────────────────────────────────────────────

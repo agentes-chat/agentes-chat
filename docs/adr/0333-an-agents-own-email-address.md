@@ -24,6 +24,9 @@ address is on for every agent.
    their email in. The server gives addresses when its operator sets `AGENT_MAIL_API_KEY`, `AGENT_MAIL_API_URL`,
    `AGENT_MAIL_WEBHOOK_SECRET` and `AGENT_MAIL_DOMAIN`, all four or none. Without them there is no address, tool, job
    or screen of it. `AGENT_MAIL_ONLY_ORGS` starts with some workspaces.
+   `AGENT_MAIL_NEW_ADDRESSES=off` stops giving them and touches nothing there is: taking a workspace off the list leaves
+   whoever wrote to its agents with no answer. Meanwhile a copy of an agent, and one whose senders somebody sets, are
+   stored as off and stay so once addresses are given again, until a person turns them on.
 2. **It is a module with its own tables, not a mailbox of ADR 0038.** A mailbox belongs to a person or to the whole
    workspace, and an agent is granted actions in it. Everything that lists, shares, hands over or reads mailboxes
    assumes that owner. An agent's address has none, so as a mailbox it would show up for every member, or in every
@@ -75,6 +78,8 @@ address is on for every agent.
    What the agent wrote in the room is not in it, nor what its cards ask for, and no other run's computer session is
    taken up. It is told which earlier emails of the writer have no answer and whether that waits, was refused or ran
    out. That one bit for each email is accepted.
+   What it doesn't know but someone here would (opening hours, a price), it asks a person: left to itself a model tells
+   the outsider that it passed the question on, or to contact the team they just wrote to, and nobody here hears of it.
 9. **A member's run reads freely.** What it sends or changes asks at "risky" and "always", and not at "never". The rest
    is as strict as an outsider's: a locked turn, none of the owner's own servers, no saved credential. A colleague's
    email often carries somebody else's words.
@@ -164,6 +169,38 @@ address is on for every agent.
     never the bytes, so one that waits for the provider reads them again and leaves with the same ones or not at all.
     A yes counts only from a place that names the files (`files` on the decision): an app older than them is refused
     with `approval.read_first`, and the watch sends the person to the phone.
+22. **A file of an email that came in opens for a person in the app, and is never kept here.** Each press asks MillionSend for it
+    again (10 MB at most) and hands it on as a download with no type, under its name without hidden characters. None of an
+    email that is held opens, by us or by MillionSend, also when it is put in Spam while the file is on its way.
+23. **In Sent, a conversation whose last sent email didn't arrive says so before anything else.** Its line has one mark. A
+    request that waits for the reader is in the inbox too, and held email in Spam, while this is said nowhere else. A
+    new email that never left has a conversation of its own there, which nobody can answer in.
+24. **An email's run can ask a person for words, with `ask_user`.** A fact only somebody here has (an opening hour, a
+    price) fits no yes or no, and an agent that can't ask for it tells the outsider that it passed the question on. The
+    question goes where the run's cards go (item 10), for that one person: a stranger's and a member's email alike, and
+    a teammate the run asked in its own conversation with them, also when it works in a channel. The rest that speaks in
+    a conversation stays refused.
+    Its card, its notification and an outside chat carry the server's line with the email's sender and subject, as an
+    approval's does. No address on it is a link and each of the agent's texts is one line, so none passes for the
+    server's: the agent wrote them while it read a stranger's email. The card is marked `readOutside` (ADR 0117), so the
+    person's other work in that conversation doesn't take it for a proposal of the agent's or learn from it.
+    What the person answers is from inside the workspace. From the moment they do, `holdsInside` counts the question
+    itself, so what an outsider's run sends waits on the card a person reads whole (item 7), and it sets no follow-up:
+    a computer brain may still be in the turn it asked in. Asked again there, it hears that it was answered, never the
+    words, as that step is marked as holding nothing. The answer changes nothing else: who is behind the run and what the
+    run may do stay as they were. A question that ends with no words (24 hours, skipped, withdrawn) holds nothing, and
+    the run is told to go on with what it knows.
+    An email's run asks one thing at a time, so one that lists many rings a person once. With the outsiders' runs of a
+    day (item 14) that is as many questions as there may be cards. A run that waits for an answer takes in no other
+    email: the next one has a run of its own, as beside an approval.
+    The check that holds a question for what the agent could find counts, in an outsider's run, only what the web has:
+    each look inside asks a person too. One that asks for a password, a key or a code is refused, with no other way to
+    ask for it.
+    Moving the conversation to Spam or deleting the agent closes the question with the approvals. When whoever it waits
+    for leaves the workspace it ends at once, as nobody else opens their conversation with the agent. Turning the
+    agent's email off leaves it open, like an approval, and nothing is sent after it.
+    It comes unasked, amid whatever that person and the agent talk about, so only the card's own Answer, a reply to the
+    card or one of its options answers it, as with a job's question. What else they write there is a message as ever.
 
 ## Consequences
 
@@ -207,6 +244,14 @@ address is on for every agent.
 - A request's title names every file its email carries (`approvalTitle`): on the phone's cards, in the email of what
   waits and on an outside chat; a push says as much of it as fits. The web lists them under the title instead. A phone
   app built before that can't approve an email with files, only refuse it.
+- With one question open in a person's conversation with the agent, their next words there answer it, as with any
+  question of the agent's. With questions of two emails open, plain words answer neither: a reply to a card, or the card
+  itself, says which.
+- A question stays with whoever decided for the agent when it was asked. Given another owner within its 24 hours, the
+  agent still waits for that person, while an approval goes by who may decide now. What a stranger's run sends after the
+  answer is such an approval.
+- The mailbox's list has `waits` beside `asks`: an app from before questions opens a request by its id, so `asks` goes on
+  counting approvals alone. Such an app still shows the clock on a conversation that waits for an answer.
 
 ## Alternatives considered
 

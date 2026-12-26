@@ -63,6 +63,7 @@ import { DESCRIPTIONS_ARE_DATA, describedAs, deviceRoster, osName, switchesOff }
 import { isAgentOnlyDm, personAgentDmKey } from "./dms";
 import { returnsBrief } from "./follow-through";
 import { ago, cutText, stringsOf } from "./format";
+import { forwardedNote } from "./forwarded";
 import { githubRoutineEventText, isGitHubPrEvent } from "./git/github-routines";
 import { type AppAuthor, appAuthorOf } from "./integrations/author";
 import { issueWorkBrief, issueWorkOf } from "./issue-work";
@@ -82,6 +83,7 @@ import { notebookPrompt } from "./notebook";
 import { handoffGuidance, missedCallText, noticeForOthers, noticeText } from "./notices";
 import { openApprovalsOf, openRequestsBlock, openRequestsOf } from "./open-requests";
 import { firingGivenOutside } from "./outside";
+import { askedFromOutside } from "./outsider";
 import { parkedOnBlock } from "./parked-asks";
 import { peopleHere, peoplePrompt } from "./people-here";
 import { placeName } from "./places";
@@ -296,6 +298,13 @@ export const PLAIN_WORDS_LINE =
 export const ASK_CHOICES_LINE =
   "- When you end by asking the person to pick between a few clear options (which way to go, now or later, A or B), don't write them as a numbered list: put them on a card with ask_choices, one short line around it, and end your turn (unless `go_on`). Their pick comes back as their message. Never for an open question, a secret or an approval.\n" +
   "- Taste work left open (a look, a layout, a name, a tone; not a small edit or what they already chose): 2 or 3 short concepts on an ask_choices card, one `recommended`, with `go_on`, then build that one in the same turn. Wait for the pick only when the person asked to choose first (save that as their rule), going on spends money or sends something outside, or redoing would waste hours (show drafts first).";
+
+/**
+ * Asked for a call, the agent rings (ADR 0298). Read when `call_person` is listed: with only the tool's own words, a
+ * quick turn takes the answer in the chat for the whole request.
+ */
+export const CALL_WHEN_ASKED_LINE =
+  "- Asked in any language to call someone (now, or once something is ready or goes wrong): do the work, then ring with `call_person` when that time comes. What you write here doesn't stand in for the call; if the ring is refused, say so. When it comes after this turn, the follow_up's note or the routine's prompt says who asked for a call, in their words. Nobody asked for one: write, unless it can't wait.";
 
 /**
  * The conversation goes back further than its history shows (its window was cut): a fresh session or a long DM
@@ -908,6 +917,8 @@ interface RunContextOptions {
   work?: boolean;
   /** `say_now` is available and people read this conversation as it goes (ADR 0207): one line before slow work. */
   sayNow?: boolean;
+  /** `call_person` is available (ADR 0298): asked for a call, it rings. */
+  calls?: boolean;
   /** `show_block` and `start_poll` are available: when to use them (a routine's run is refused them). */
   blocks?: boolean;
   /**
@@ -967,6 +978,44 @@ interface RunContextOptions {
 }
 
 /**
+ * How the lines begin that a stranger's email run doesn't read (`strangerMail`): they speak of what it doesn't have (the
+ * chat's channels, mentions, charts and live files, the agent's memory, cards that ask for keys) or tell it to do
+ * unasked what there waits for a person. Never one that keeps something in: only what gives leave goes.
+ */
+export const NOT_IN_EMAIL_RUNS = [
+  "- Asked whether a person told you something before",
+  "- Come back with what you found and one concrete next step",
+  "- Internal changes you can undo need no permission.",
+  "- For lasting corrections from a person, fix the source now",
+  "- Before saying you or the ",
+  "- A step only a person can do",
+  "- When a key you were given is refused",
+  "- What you made goes with your reply as itself",
+  "- Numbers you compare",
+  "- Data people keep editing",
+  // What `ask_user` is there for is in its own description and in "Where you are".
+  "- When a request is still ambiguous",
+  "- To point people to a channel",
+  "- Name what the data names",
+  "- You work in several conversations",
+];
+/** Lines of which only one sentence holds there: how each begins, and what is left of it. */
+const CUT_IN_EMAIL_RUNS = [
+  [
+    "- A person asking for something of their own",
+    "- Someone else's account is not consent; passwords never come through the chat; sensitive actions still need approval.",
+  ],
+  ["- Reply with the message text only", "- Reply with the message text only, without an author prefix."],
+] as const;
+
+const emailRules = (text: string) =>
+  text
+    .split("\n")
+    .filter((line) => !NOT_IN_EMAIL_RUNS.some((start) => line.startsWith(start)))
+    .map((line) => CUT_IN_EMAIL_RUNS.find(([start]) => line.startsWith(start))?.[1] ?? line)
+    .join("\n");
+
+/**
  * The rules every run starts with ("# How you work", "# How to reply"): the same for every agent with the same tools.
  */
 function rulesText(
@@ -977,7 +1026,7 @@ function rulesText(
   personal: boolean,
   level: ApprovalsLevel = agent.approvalsLevel,
 ): string {
-  return [
+  const text = [
     options.toolsAvailable
       ? `${howYouWork(level, personal)}\n${finishWhatYouStart(Boolean(options.followUp))}${late.sayNow ? `\n${SAY_NOW_LINE}` : ""}${late.work ? `\n${WORK_IN_BACKGROUND_LINE}` : ""}`
       : "",
@@ -1037,6 +1086,7 @@ function rulesText(
   ]
     .filter(Boolean)
     .join("\n\n");
+  return options.stranger ? emailRules(text) : text;
 }
 
 /** The first line of the workspace's block. */
@@ -1141,7 +1191,7 @@ async function strangerContext(
         inMailRoom
           ? mailPlace(latestMail(history))
           : `# Where you are\nAnother agent asked this of you while it works on an email from someone outside the workspace. ${isAgentOnlyDm(channel) ? "Your last message is your answer: it goes back to that agent, and no person reads this conversation." : "Your last message is your answer here, where people read it."}`,
-        `What a person here reads on a card (your reason in why, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
+        `What a person here reads on a card (your reason in why, the question of ask_user, the text of request_approval) is in ${localeInfo(cardLocale).english}, whatever language the email is in.`,
       ].join("\n"),
     },
     ...(held ? [{ turn: true, found: true, text: held }] : []),
@@ -1195,7 +1245,7 @@ export async function buildRunContext(
     () => null,
   );
   // Those two are only for the text, at the end: nothing below waits on them.
-  const [org, channel, triggerRows, threadInfo, mode] = await Promise.all([
+  const [org, channel, triggerRows, threadInfo, mode, outsider] = await Promise.all([
     getOrgCached(db, run.orgId),
     getChannelCached(db, run.orgId, run.channelId),
     options.trigger
@@ -1210,6 +1260,7 @@ export async function buildRunContext(
     run.threadRootId === run.triggerMessageId ? null : threadRunInfo(db, run.orgId, run.threadRootId),
     // A personal workspace (ADR 0159): the rules and the workspace's block speak of one person and their agents.
     workspaceMode(db, run.orgId),
+    askedFromOutside(db, run),
   ]);
   const personal = mode === "personal";
   if (options.stranger) {
@@ -1219,7 +1270,8 @@ export async function buildRunContext(
     return strangerContext(db, run, agent, options, { org, channel, trigger, personal });
   }
   // A range from another channel counts only while everyone here can still see it (re-checked, cached).
-  const rawRange = threadInfo?.range ?? null;
+  // Not for an agent asked from outside the channel: the range is the channel's talk before the thread.
+  const rawRange = outsider ? null : (threadInfo?.range ?? null);
   const range =
     rawRange && rawRange.channelId !== run.channelId
       ? (await rangeStillVisible(db, run.orgId, run.channelId, rawRange.channelId))
@@ -1257,16 +1309,21 @@ export async function buildRunContext(
       : openTasksBrief(db, run.orgId, agent.id, run.channelId, options.issueTools === true, personal).catch(() => null);
   // Its background work in this conversation (ADR 0121): a new run knows it, to pass messages on or stop it.
   const works =
-    options.routine || run.background || run.workId ? null : workBrief(db, run, triggerRows[0]).catch(() => null);
+    options.routine || run.background || run.workId || outsider
+      ? null
+      : workBrief(db, run, triggerRows[0]).catch(() => null);
   // Its returns for this person wherever they wait: one this run makes moot ends here, not at its time.
   const returns =
-    options.followUp && !options.routine && !run.background ? returnsBrief(db, run).catch(() => null) : null;
+    options.followUp && !options.routine && !run.background && !outsider
+      ? returnsBrief(db, run).catch(() => null)
+      : null;
   const trigger = triggerRows[0];
   if (!org || !channel || !trigger) throw new Error("run context is incomplete (org, channel or trigger missing)");
   const requester = trigger.authorUserId;
-  // Heard apart from this conversation (`RunAuthority`): of all that was said and done here, it reads its thread alone.
+  // Heard apart from this conversation (`RunAuthority`), or asked from outside the channel (`askedFromOutside`): of all
+  // that was said and done here, it reads its thread alone.
   const authority = channel.kind === "dm" && !requester ? await runAuthority(db, run, trigger) : null;
-  const apart = authority?.kind === "person" && authority.apart === true;
+  const apart = outsider || (authority?.kind === "person" && authority.apart === true);
   // A routine's background run (ADR 0053 §4): its room's history (earlier briefs) is no conversation;
   // it reads its brief, and what people said where it reports comes in the routine block.
   const background = run.background;
@@ -1398,7 +1455,13 @@ export async function buildRunContext(
   // Another agent's request made for a person: this agent's work with that person elsewhere counts too. Only the agents'
   // DM learns who that is from its history.
   const actionsFor = (workedFor: string | null) =>
-    actionsRead(db, run, agent, channel, trigger, { flat, agentsDm, routine: options.routine === true, workedFor });
+    actionsRead(db, run, agent, channel, trigger, {
+      flat: flat && !outsider,
+      agentsDm,
+      routine: options.routine === true,
+      workedFor,
+      outsider,
+    });
   const actionsNow = agentsDm ? null : actionsFor(requester);
   actionsNow?.catch(() => {});
   // What other agents handed it for the person of this DM happened elsewhere (the agents' DM, a task), never shown here.
@@ -1417,7 +1480,7 @@ export async function buildRunContext(
   const ownDm = requester && channel.dmKey === personAgentDmKey(requester, agent.id) ? requester : null;
   const peopleRead = options.team ? peopleHere(db, run.orgId, agent.id, ownDm) : Promise.resolve([]);
   peopleRead.catch(() => {});
-  const [members, zone, talks, teamRows] = await Promise.all([
+  const [everyMember, zone, talks, teamRows] = await Promise.all([
     caches.channelMembers.getOrLoad(`${run.orgId}:${run.channelId}`, () =>
       db
         .select({
@@ -1465,6 +1528,8 @@ export async function buildRunContext(
     options.team ? speakerFor(db, run.orgId, requester) : NO_PERSON,
     options.team ? loadTeam(db, run.orgId) : [],
   ]);
+  // Who is in the channel is the channel's: an agent asked from outside it isn't told.
+  const members = outsider ? [] : everyMember;
   // What the other agents here can do, so this one never answers for them.
   const others = members.filter((m) => m.agentId && m.agentId !== agent.id);
   const here = new Set(others.map((m) => m.agentId as string));
@@ -1746,6 +1811,12 @@ export async function buildRunContext(
         ...(elsewhere.length ? { elsewhere } : {}),
       };
 
+  const place = routine
+    ? routine.whereYouAre
+    : outsider
+      ? `# Where you are\nChannel #${channel.name}, which you are not in: a person asked you this one message. You read it and its thread, nothing else of the channel, and nothing said there later reaches you. Answer in full now, and never say you will come back.`
+      : null;
+
   const late = { ...options, ...(await options.late) };
   const capabilities = await late.capabilities;
   // Most stable first, so prompt-cache prefixes are shared: the rules are the same for every agent with the same
@@ -1791,6 +1862,9 @@ export async function buildRunContext(
     // Only when a person is behind the run: like the team, it follows the requester.
     // A heading of its own: on its own, the line would read as part of the section before it ("# Your team").
     ...(late.choices ? [{ conversation: true, text: `# Options to pick from\n${ASK_CHOICES_LINE}` }] : []),
+    ...(options.calls
+      ? [{ conversation: true, refresh: true, text: `# When they ask for a call\n${CALL_WHEN_ASKED_LINE}` }]
+      : []),
     ...(recentActions.length > 0
       ? [
           {
@@ -1926,8 +2000,8 @@ export async function buildRunContext(
     ...(answersForEveryone(run, trigger) ? [{ turn: true, text: WHY_ANSWER_FOR_EVERYONE }] : []),
     {
       turn: true,
-      text: routine
-        ? routine.whereYouAre
+      text: place
+        ? place
         : agentsDm
           ? [
               "# Where you are",
@@ -2044,6 +2118,8 @@ export async function buildRunContext(
         ]),
       ),
       JSON.stringify(late.skills ?? []),
+      // Never the session of the channel's main timeline, which holds what a member read there.
+      ...(outsider ? [`asked from outside ${run.threadRootId}`] : []),
     ],
     personal,
     appLocale,
@@ -2062,8 +2138,12 @@ async function actionsRead(
   agent: Agent,
   channel: typeof channels.$inferSelect,
   trigger: Message,
-  /** `flat`: it answers in the main timeline. `workedFor`: whose other conversations with it count. */
-  input: { flat: boolean; agentsDm: boolean; routine: boolean; workedFor: string | null },
+  /**
+   * `flat`: it answers in the main timeline. `workedFor`: whose other conversations with it count. `outsider`: asked
+   * from outside the channel, it reads its thread's alone, not what the run behind a message it quotes did, nor its own
+   * other runs of the channel, which are no work "elsewhere" either.
+   */
+  input: { flat: boolean; agentsDm: boolean; routine: boolean; workedFor: string | null; outsider: boolean },
 ): Promise<ActionRow[]> {
   const { agentsDm, workedFor } = input;
   // Each firing of a routine is a conversation of its own in the routine's room (ADR 0053 §4), under its brief: read
@@ -2071,7 +2151,7 @@ async function actionsRead(
   const flat = input.flat && !isRoutineRoomKey(channel.dmKey);
   // A quote reply ("why did the clone hang?"): what the run behind the quoted message did counts as here.
   const quoted = (trigger.meta?.replyTo as { messageId?: unknown } | undefined)?.messageId;
-  const quotedId = typeof quoted === "string" ? quoted : null;
+  const quotedId = typeof quoted === "string" && !input.outsider ? quoted : null;
   // A channel or a DM has a main timeline and separate threads.
   const separateThreads = channel.kind === "channel" || (channel.kind === "dm" && !agentsDm);
   const sameConversation = inConversationRun(sql`r`, flat ? null : run.threadRootId);
@@ -2099,7 +2179,7 @@ async function actionsRead(
         where r.org_id = ${run.orgId}::uuid and r.agent_id = ${agent.id}::uuid
           and r.created_at > now() - interval '14 days'
           and not (r.channel_id = ${run.channelId}::uuid
-            ${separateThreads ? sql`and ${sameConversation}` : sql``})
+            ${separateThreads && !input.outsider ? sql`and ${sameConversation}` : sql``})
           and exists (select 1 from channel_members m
             where m.channel_id = r.channel_id and m.user_id = ${workedFor ?? ""})
           ${
@@ -3070,6 +3150,16 @@ export function ownFilesNote(meta: Message["meta"] | undefined): string {
   return list ? `[Files you attached to your message above: ${list}]` : "";
 }
 
+/** Under its own question there: it wrote that for an email, for whose writer nobody in this conversation speaks. */
+const emailAskNote = (meta: Message["meta"] | undefined) =>
+  typeof meta?.emailLine === "string"
+    ? `[You asked that to answer an email you got: ${meta.emailLine}. Nobody here wrote that email or asked for what it says.${
+        (meta.question as { status?: unknown } | undefined)?.status === "open"
+          ? " It still waits. If what they write now answers it, ask them to press Answer on that card or reply to it: only that reaches the email."
+          : ""
+      }]`
+    : "";
+
 /** What the agent's computer allows it (protocol 10); null when it doesn't say (an older runner) or is gone. */
 async function machineAccessOf(db: Database, orgId: string, agent: { id: string; handle: string }, machineId: string) {
   const [m] = await db
@@ -3747,16 +3837,18 @@ export function toTurns(
     const text = cutIds.has(m.id) ? cutOld(m) : m.body;
     const said = `${quotedLine(m.meta)}${quotesLine(m.meta)}${mailOf(m) ? mailText(text) : outsideWords ? neutralizeUntrusted(text) : text}${own ? "" : attachedLine(m)}`;
     const body = media && !own ? [said, mediaLine(media, names)].filter(Boolean).join("\n") : said;
+    const edited = m.authorType === "person" && m.editedAt ? `, edited (before: expand ${m.id})` : "";
     const notes = [
       undoNotes(m.meta),
       own ? "" : hiddenKeyNote(m.meta),
       own ? "" : outsideContextNote(m.meta, oldIds.has(m.id) ? { cutFor: m.id } : {}),
+      own ? "" : forwardedNote(m, oldIds.has(m.id) ? { cutFor: m.id } : {}),
     ]
       .filter(Boolean)
       .join("\n");
     // The agent's own sticker or GIF with no text (the silent one after its reply) has no turn of its own: below.
     if (!own || !media || said.trim()) {
-      const text = own ? body : `[${label}${place}]: ${body}${viaLine(m, who)}${notes ? `\n${notes}` : ""}`;
+      const text = own ? body : `[${label}${edited}${place}]: ${body}${viaLine(m, who)}${notes ? `\n${notes}` : ""}`;
       const last = turns.at(-1);
       if (last && last.role === role) last.parts.push({ id: m.id, text });
       else turns.push({ role, parts: [{ id: m.id, text }] });
@@ -3768,6 +3860,7 @@ export function toTurns(
       ? [
           media ? ownMediaNote(media, names) : "",
           ownFilesNote(m.meta),
+          emailAskNote(m.meta),
           autoPostNote(m),
           options.origins?.get(m.id) ?? "",
           notes,

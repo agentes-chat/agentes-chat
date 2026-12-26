@@ -989,9 +989,11 @@ export const WorkView = z
     title: z.string(),
     status: z.enum(["queued", "live", "done", "failed", "canceled"]),
     state: z
-      .enum(["working", "waiting_approval", "waiting_input", "paused", "waiting_computer", "queued"])
+      .enum(["working", "waiting_approval", "waiting_input", "paused", "agents_paused", "waiting_computer", "queued"])
       .nullable()
-      .openapi({ description: "While live: what its run does now." }),
+      .openapi({
+        description: "While live: what its run does now. `agents_paused`: an admin paused every agent (ADR 0340).",
+      }),
     how: z.enum(["agent", "auto", "handed"]).openapi({
       description: "`handed`: another agent handed it over; it reports where the person asked.",
     }),
@@ -1182,7 +1184,11 @@ const MessageBase = z.object({
   createdAt: z.string(),
   editedAt: z.string().nullable().openapi({
     description:
-      "When its words last changed: a routine's post of the day that was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+      "When its words last changed: its writer edited it (`GET …/messages/{id}/versions`), or a routine's post of the day was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+  }),
+  deleted: z.literal(true).optional().openapi({
+    description:
+      "It was deleted and its thread goes on: it holds its place with no words (`body` only says so, in English) and nothing it carried.",
   }),
 });
 

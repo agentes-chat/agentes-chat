@@ -22,6 +22,7 @@ import {
 } from "./messages";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
+import { readThreadOf } from "./outsider";
 import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
@@ -410,7 +411,7 @@ export function createChatToolSource(deps: {
             if (input.move_here === true)
               return { content: "Give `reply_to` or `move_here`, not both.", isError: true };
             const id = messageIdOf(str(input.reply_to), ctx.orgId);
-            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
+            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id], { roots: true }) : [];
             if (target?.channelId !== channel.id) {
               return { content: `\`reply_to\`: no such message in #${channel.name}.`, isError: true };
             }
@@ -800,9 +801,9 @@ const REACT_LOOKBACK = 50;
  * is in one (`threadRootId` is the root) or answers under its trigger (ADR 0214), else the channel's main timeline.
  * `id`: that one message only.
  */
-function conversationMessages(ctx: ToolContext, id?: string) {
+async function conversationMessages(ctx: ToolContext, id?: string) {
   const m = schema.messages;
-  const inThread = ctx.threadRootId !== ctx.triggerMessageId || ctx.replyInThread === true;
+  const inThread = (await readThreadOf(ctx.db, ctx)) !== null;
   return ctx.db
     .select({
       id: m.id,

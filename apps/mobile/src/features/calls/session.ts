@@ -28,7 +28,7 @@ import {
 import { receiveCaption } from "@agenteschat/client/lib/call-store";
 import { mediaViews } from "@agenteschat/client/lib/call-views";
 import { answerWithin, deviceFailure } from "@agenteschat/client/lib/errors";
-import { playSound } from "@agenteschat/client/lib/sounds";
+import { playSound, type SoundName } from "@agenteschat/client/lib/sounds";
 import { requestRecordingPermissionsAsync } from "expo-audio";
 import { Camera } from "expo-camera";
 import * as Network from "expo-network";
@@ -37,6 +37,7 @@ import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { callAudio, endCallAudio } from "@/lib/audio-mode";
 import { lastCookie, readCookie } from "@/lib/auth";
+import { watchOtherCall } from "@/lib/call-audio";
 import { reportError } from "@/lib/error-reports";
 import { createHolder } from "@/lib/push-payload";
 import { placeAccounts } from "@/lib/server";
@@ -46,6 +47,15 @@ import { i18n } from "@/providers/i18n";
 import { pushFace } from "../push-faces/native";
 import { stopPlayback } from "../voice/playback";
 import type { CallsApi } from "./api";
+import {
+  leaveEar,
+  noteAtCall,
+  phoneHasEar,
+  routeToSpeaker,
+  soundNow,
+  stopCallAudioSession,
+  watchSound,
+} from "./audio-route";
 import { type OngoingCall, onCallHangUp, onCallMute, startCallService, stopCallService } from "./call-service";
 import {
   activityDue,
@@ -56,11 +66,14 @@ import {
   faceEventOf,
   type IdlePhase,
   idlePhase,
+  JOIN_LIMIT_MS,
   peopleIn,
   type RoomMember,
   STILL_HERE_KIND,
 } from "./logic";
+import { isRingDrawn } from "./rings";
 import type { CameraFacing, RoomControl, RoomHandlers, VideoName } from "./room-sfu";
+import { type CallFrom, startsOnSpeaker } from "./sound-rules";
 import type { CallJoin } from "./types";
 
 /**
@@ -115,7 +128,13 @@ export interface CallSession {
   camera: boolean;
   /** Which camera: the front one unless the person switched. */
   facing: CameraFacing;
+  /** It sounds from the loudspeaker now: what the phone says, never what was pressed. */
   speaker: boolean;
+  /**
+   * The phone is on another call (a phone call): meanwhile this one sends no voice and plays none. `mic` stays what the
+   * person chose, and goes for when that call ends.
+   */
+  onHold: boolean;
   captions: boolean;
   captionLines: CaptionLine[];
   faces: Readonly<Record<string, FaceState>>;
@@ -170,6 +189,29 @@ let removedWatch: (() => void) | undefined;
 let mediaDown = false;
 /** The microphone as it was when the person deafened: it comes back so. */
 let micBeforeDeafen = true;
+/** For the whole call: a phone call answered in the middle of it. */
+let otherCallWatch: (() => void) | undefined;
+/** Views open full size over this call: a phone somebody looks at is not at the ear. */
+let fullSize = 0;
+
+const micOpen = (s: CallSession) => s.mic && !s.onHold;
+/** How loud someone plays here: not at all while the call is on hold. */
+const volumeOf = (identity: string, s: CallSession) => (s.onHold ? 0 : heardVolume(identity, s));
+
+/** The call's own sounds: none over a phone call. */
+const sounds = (sound: SoundName) => {
+  if (!current?.onHold) playSound(sound);
+};
+
+/** What the screen that goes dark at the ear has to know of the call. */
+const noteSound = () => {
+  if (current)
+    noteAtCall({
+      running: current.status !== "ended" && !current.onHold,
+      camera: current.camera,
+      fullScreen: fullSize > 0,
+    });
+};
 
 /** The caller's ring, while a direct call I placed is calling someone (it stops by itself after the server's limit). */
 export function ringBackWhile(on: boolean) {
@@ -182,7 +224,7 @@ export function ringBackWhile(on: boolean) {
   }
   const started = Date.now();
   const ring = () => {
-    if (Date.now() - started < RING_GIVE_UP_MS) playSound("ringBack");
+    if (Date.now() - started < RING_GIVE_UP_MS) sounds("ringBack");
   };
   ringBack = { first: setTimeout(ring, RING_BACK_FIRST_MS), every: setInterval(ring, RING_EVERY_MS) };
 }
@@ -195,12 +237,12 @@ const set = (patch: Partial<CallSession>) => {
   const prev = current;
   current = { ...current, ...patch };
   if (current.status === "connected") {
-    media.report(current.callId, { micOn: current.mic, cameraOn: current.camera, screenOn: false });
+    media.report(current.callId, { micOn: micOpen(current), cameraOn: current.camera, screenOn: false });
   } else if (current.status === "ended") media.reset();
   // The call's sounds: in, out, who came or went, and the caller's ring; deafened, none.
-  if (!current.deafened) for (const sound of callSoundsBetween(prev, current, current.me)) playSound(sound);
+  if (!current.deafened) for (const sound of callSoundsBetween(prev, current, current.me)) sounds(sound);
   if (current.status === "reconnecting" && prev.status !== "reconnecting")
-    stopDropSounds = startReconnectSounds(playSound, { heard: prev.status === "lost" });
+    stopDropSounds = startReconnectSounds(sounds, { heard: prev.status === "lost" });
   else if (prev.status === "reconnecting" && current.status !== "reconnecting") {
     stopDropSounds?.(current.status === "connected");
     stopDropSounds = null;
@@ -209,6 +251,7 @@ const set = (patch: Partial<CallSession>) => {
   if (prev.idle === "prompt" && current.idle !== "prompt")
     void Notifications.dismissNotificationAsync(asking).catch(() => undefined);
   showOngoing();
+  noteSound();
   for (const l of listeners) l();
 };
 
@@ -329,9 +372,12 @@ async function endNotice(reason: CallEnd) {
   }).catch(() => undefined);
 }
 
-/** The call's own page, in front in the app: "Still here?" and Stay are on it. */
-const inFront = createHolder<{ callId: string }>();
-export const holdCallInFront = (callId: string) => inFront.hold({ callId });
+/**
+ * A page of the call in front of the person: "Still here?" and Stay are on it. `overLock`: over the lock screen, where
+ * the app itself counts as away; it holds this only for as long as that page is on screen.
+ */
+const inFront = createHolder<{ callId: string; overLock: boolean }>();
+export const holdCallInFront = (callId: string, { overLock = false } = {}) => inFront.hold({ callId, overLock });
 export const isCallInFront = (callId: string) => inFront.get()?.callId === callId;
 
 /** "Still here?" as a notification, named anew each time: a tap on one is taken once, and the next is another. */
@@ -339,7 +385,7 @@ let asking = "";
 
 /** Asks with a sound where the call's own page isn't in front of anyone. A tap is being here, and opens the call. */
 async function askStillHere(call: CallSession) {
-  if (!away() && isCallInFront(call.callId)) return;
+  if (isCallInFront(call.callId) && (!away() || inFront.get()?.overLock)) return;
   asking = `call-still-here-${Date.now()}`;
   await Notifications.scheduleNotificationAsync({
     identifier: asking,
@@ -409,14 +455,20 @@ export async function joinCall(input: {
   kind?: string;
   /** I am a guest in it (`CallView.guest`). */
   guest?: boolean | undefined;
+  /** How it was joined, where the caller knows better than `kind` and this phone's rings: a direct call come back to. */
+  from?: CallFrom;
   /** The microphone is allowed already: with the app itself not on screen Android never answers whether it is. */
   micAllowed?: boolean;
 }) {
-  if (current?.callId === input.callId && current.status !== "ended") return;
-  if (current) {
-    void leaveCall("left");
-    await callLeft();
-  }
+  const joined = () => current?.callId === input.callId && current.status !== "ended";
+  if (joined()) return;
+  if (current)
+    do {
+      void leaveCall("left");
+      await callLeft();
+      // Another join waited here too, and its call is on now: the same one, or one to leave as well.
+      if (joined()) return;
+    } while (inCallNow());
   realtime = openRealtime(input.place, input.orgId);
   api = input.calls;
   lastPosted = null;
@@ -424,6 +476,8 @@ export async function joinCall(input: {
   ringing = false;
   posted = "";
   const now = Date.now();
+  const from = input.from ?? (input.kind === "dm" ? "direct" : isRingDrawn(input.callId) ? "ring" : "channel");
+  const speaker = startsOnSpeaker({ from, tablet: !phoneHasEar() });
   current = {
     place: input.place,
     orgId: input.orgId,
@@ -442,7 +496,8 @@ export async function joinCall(input: {
     mic: true,
     camera: false,
     facing: "user",
-    speaker: true,
+    speaker,
+    onHold: false,
     captions: false,
     captionLines: [],
     faces: {},
@@ -456,8 +511,10 @@ export async function joinCall(input: {
     deafened: false,
     mySpeech: MY_SPEECH_IDLE,
   };
+  noteSound();
   for (const l of listeners) l();
   const callId = input.callId;
+  otherCallWatch = watchOtherCall((on) => void hold(on));
   removedWatch = realtime.onUserEvent((event) => {
     if (callRemovedIn(event, callId)) void leaveCall("removed");
   });
@@ -474,13 +531,14 @@ export async function joinCall(input: {
   ongoing = true;
   showOngoing();
   try {
-    const joined = await connectMedia(input.join);
+    const joined = await connectMedia(input.join, { speaker });
     if (stale()) {
-      await joined.disconnect().catch(() => undefined);
+      await joined.disconnect(true).catch(() => undefined);
       return;
     }
     room = joined;
     watched.set(joined);
+    hearAll();
     mediaDown = false;
     watchOffline();
     idleTimer = setInterval(tick, 5_000);
@@ -491,8 +549,11 @@ export async function joinCall(input: {
   }
 }
 
-/** The room for a join, its events moving the call until another room takes over, with my microphone as it is now. */
-async function connectMedia(join: CallJoin): Promise<RoomControl> {
+/**
+ * The room for a join, its events moving the call until another room takes over, with my microphone as it is now. `how`:
+ * where the call starts to sound, or that it comes back and sounds where it did.
+ */
+async function connectMedia(join: CallJoin, how: { speaker: boolean } | { again: true }): Promise<RoomControl> {
   const gen = ++generation;
   const live = () => gen === generation && current !== null && current.status !== "ended";
   const handlers: RoomHandlers = {
@@ -502,7 +563,7 @@ async function connectMedia(join: CallJoin): Promise<RoomControl> {
       set({ members, mySpeech: mySpeechAfter(current.mySpeech, Boolean(mine?.speaking), Date.now()) });
       // Someone who left and came back (or just came, while deafened) is a new participant, at full volume.
       for (const m of members)
-        if (m.identity !== current.me && heardVolume(m.identity, current) === 0) room?.setVolume(m.identity, 0);
+        if (m.identity !== current.me && volumeOf(m.identity, current) === 0) room?.setVolume(m.identity, 0);
       lowerHandAfterSpeech();
     },
     onLocalSpeech: () => {
@@ -535,9 +596,10 @@ async function connectMedia(join: CallJoin): Promise<RoomControl> {
   const call = current;
   const calls = api;
   if (!call || !calls) throw new Error("no call to connect");
-  const muted = !call.mic;
+  const muted = !micOpen(call);
   const { connectSfuRoom } = require("./room-sfu") as typeof import("./room-sfu");
   const abort = new AbortController();
+  let connected = false;
   const attempt = { stop: () => abort.abort(), done: Promise.resolve() as Promise<unknown>, seated: false };
   const opened = connectSfuRoom(
     {
@@ -548,12 +610,16 @@ async function connectMedia(join: CallJoin): Promise<RoomControl> {
       me: call.me,
       mic: !call.micBlocked,
       muted,
+      ...how,
       media: async (req) => {
-        const answer = await calls.media(call.orgId, call.callId, req);
+        const asked = calls.media(call.orgId, call.callId, req);
+        // The first open is under the connecting's own limit, which closes one answered after it.
+        const first = req.op === "open" && !connected;
+        const answer = await (first ? asked : answerWithin(asked, JOIN_LIMIT_MS));
         if (answer.op === "open") attempt.seated = true;
         return answer;
       },
-      refresh: () => calls.token(call.orgId, call.callId),
+      refresh: () => answerWithin(calls.token(call.orgId, call.callId), JOIN_LIMIT_MS),
       realtime,
       signal: abort.signal,
     },
@@ -562,8 +628,9 @@ async function connectMedia(join: CallJoin): Promise<RoomControl> {
   attempt.done = opened.catch(() => undefined);
   connecting = attempt;
   const joined = await opened;
+  connected = true;
   // Turned on or off while it connected.
-  if (live() && current?.mic === muted) await joined.setMic(current.mic).catch(() => undefined);
+  if (live() && current && micOpen(current) === muted) await joined.setMic(micOpen(current)).catch(() => undefined);
   return joined;
 }
 
@@ -603,7 +670,7 @@ function onRoomStatus(status: "connected" | "reconnecting" | "lost" | "gone" | "
     // call is live (the media server restarted) is rejoined.
     const since = now.droppedAt ?? Date.now();
     const same = () => current?.callId === now.callId && current.status !== "ended";
-    api.get(now.orgId, now.callId).then(
+    answerWithin(api.get(now.orgId, now.callId), JOIN_LIMIT_MS).then(
       (call) => {
         if (!same()) return;
         if (call.state === "live") rejoin(since);
@@ -638,7 +705,8 @@ function rejoin(since: number) {
   const old = room;
   room = null;
   watched.set(null);
-  void old?.disconnect().catch(() => undefined);
+  // With a microphone nobody hears, the audio session may be what fails: it starts anew too.
+  void old?.disconnect(!was.micTrouble).catch(() => undefined);
   // A line's final may be lost with the old room: its bars go now, not after their wait.
   set({
     status: "reconnecting",
@@ -650,18 +718,20 @@ function rejoin(since: number) {
   rejoiner = startRejoin({
     since,
     attempt: async () => {
-      const join = await calls.token(was.orgId, was.callId);
+      const join = await answerWithin(calls.token(was.orgId, was.callId), JOIN_LIMIT_MS);
       if (!same() || !current) return;
-      const joined = await connectMedia(join);
+      const joined = await connectMedia(join, { again: true });
       if (!same() || !current) {
-        await joined.disconnect().catch(() => undefined);
+        await joined.disconnect(true).catch(() => undefined);
         return;
       }
       room = joined;
       watched.set(joined);
+      hearAll();
       await joined.setFacing(current.facing).catch(() => undefined);
       if (current.camera) await joined.setCamera(true).catch(() => set({ camera: false }));
-      if (!current.speaker) await joined.setSpeaker(false).catch(() => undefined);
+      // Turned on, or something opened, while no session was there to move.
+      if (current.camera || fullSize > 0) await leaveEar().catch(() => undefined);
     },
     onBack: () => {
       stopRejoin();
@@ -674,6 +744,8 @@ function rejoin(since: number) {
     },
     onGiveUp: () => {
       stopRejoin();
+      // No try is left to take it over: the phone, and the person's music, get it back until Try again.
+      void stopCallAudioSession().catch(() => undefined);
       set({ status: "lost" });
     },
   });
@@ -693,7 +765,7 @@ export function reconnectCall() {
 
 /** Let go by the media server: taken out by an owner or admin, or my other device took the seat (no removal). */
 async function whyLetGo(calls: CallsApi, was: CallSession, stale: () => boolean) {
-  const why = await calls.get(was.orgId, was.callId).then(
+  const why = await answerWithin(calls.get(was.orgId, was.callId), JOIN_LIMIT_MS).then(
     (now): CallEnd => (takenOut(now, was.me) ? "removed" : "moved"),
     // A guest taken out sees nothing of the call any more; its end comes as `ended`.
     (): CallEnd => (was.guest ? "removed" : "ended"),
@@ -731,6 +803,8 @@ async function letGo(was: CallSession, reason: CallEnd) {
   offlineWatch = null;
   removedWatch?.();
   removedWatch = undefined;
+  otherCallWatch?.();
+  otherCallWatch = undefined;
   set({ status: "ended", end: reason, idle: "awake", droppedAt: null });
   const r = room;
   const calls = api;
@@ -742,6 +816,8 @@ async function letGo(was: CallSession, reason: CallEnd) {
   attempt?.stop();
   await attempt?.done;
   await r?.disconnect().catch(() => undefined);
+  // A call that ends between two tries has no room to stop it.
+  await stopCallAudioSession().catch(() => undefined);
   live?.stop();
   ongoing = false;
   stopCallService();
@@ -767,6 +843,10 @@ onCallHangUp((callId) => {
 onCallMute((callId) => {
   if (current?.callId === callId) void setMic(!current.mic);
 });
+watchSound(() => {
+  const speaker = soundNow().now === "speaker";
+  if (inCallNow() && current?.speaker !== speaker) set({ speaker });
+});
 
 /** The ended call's state goes, once its screen said so. */
 export function forgetCall() {
@@ -781,7 +861,7 @@ const dropped = () => current?.status === "reconnecting" || current?.status === 
 export async function setMic(on: boolean) {
   // With no room yet, or none for now, it applies as the call connects.
   if (!current || current.micBlocked || current.status === "ended") return;
-  playSound(on ? "unmute" : "mute");
+  sounds(on ? "unmute" : "mute");
   // Talking again while deafened: the call's voices come back too.
   if (on && current.deafened) {
     set({ deafened: false });
@@ -790,7 +870,16 @@ export async function setMic(on: boolean) {
   if (!room) return set({ mic: on });
   set({ mic: on });
   markActive();
-  await room.setMic(on).catch(() => set({ mic: !on }));
+  await room.setMic(micOpen(current)).catch(() => set({ mic: !on }));
+}
+
+/** The phone took another call, or is back from it: this one goes quiet both ways, then is as it was. */
+async function hold(on: boolean) {
+  if (!current || current.status === "ended" || current.onHold === on) return;
+  set({ onHold: on });
+  hearAll();
+  if (!on) markActive();
+  await room?.setMic(micOpen(current)).catch(() => undefined);
 }
 
 export async function setCamera(on: boolean) {
@@ -800,6 +889,7 @@ export async function setCamera(on: boolean) {
     if (!access.granted) return false;
   }
   set({ camera: on });
+  if (on) void leaveEar().catch(() => undefined);
   markActive();
   if (!room) return true;
   await room.setCamera(on).catch(() => set({ camera: !on }));
@@ -819,9 +909,22 @@ export async function flipCamera() {
 
 export async function setSpeaker(on: boolean) {
   if (!room || !current) return;
-  set({ speaker: on });
   markActive();
-  await room.setSpeaker(on).catch(() => set({ speaker: !on }));
+  await routeToSpeaker(on).catch(() => undefined);
+}
+
+/** Something of this call opened full size (a screen, an agent's computer, slides). The function returned closes it. */
+export function holdFullSize(): () => void {
+  fullSize++;
+  noteSound();
+  if (inCallNow()) void leaveEar().catch(() => undefined);
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    fullSize--;
+    noteSound();
+  };
 }
 
 /** Turns an agent's camera on or off for everyone in the call: the voice service hears it and every phone follows. */
@@ -866,17 +969,17 @@ function lowerHandAfterSpeech() {
   );
 }
 
-/** Each voice at its volume: none while deafened, those turned down here silent. */
+/** Each voice at its volume: none while deafened or on hold, those turned down here silent. */
 function hearAll() {
   const s = current;
   if (!s) return;
-  for (const m of s.members) if (m.identity !== s.me) room?.setVolume(m.identity, heardVolume(m.identity, s));
+  for (const m of s.members) if (m.identity !== s.me) room?.setVolume(m.identity, volumeOf(m.identity, s));
 }
 
 /** Silences every voice in the call on this phone and the microphone with them; back on, the microphone is as it was. */
 export async function setDeafened(on: boolean) {
   if (!current || current.deafened === on) return;
-  playSound(on ? "mute" : "unmute");
+  sounds(on ? "mute" : "unmute");
   if (on) micBeforeDeafen = current.mic;
   set({ deafened: on });
   hearAll();
@@ -884,16 +987,16 @@ export async function setDeafened(on: boolean) {
   const mic = !on && micBeforeDeafen && !current.micBlocked;
   if (mic === current.mic) return;
   set({ mic });
-  await room?.setMic(mic).catch(() => set({ mic: !mic }));
+  await room?.setMic(micOpen(current)).catch(() => set({ mic: !mic }));
 }
 
 /** Turns someone down on this phone only ("Mute for me"), or back up. */
 export function silence(identity: string, on: boolean) {
   if (!current) return;
-  room?.setVolume(identity, on || current.deafened ? 0 : 1);
   set({
     silenced: on ? [...new Set([...current.silenced, identity])] : current.silenced.filter((x) => x !== identity),
   });
+  room?.setVolume(identity, volumeOf(identity, current));
 }
 
 /** A person's camera (or this phone's own), or the screen they share, to draw. */

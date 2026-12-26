@@ -140,7 +140,8 @@ test("Android routes the sound by its output and keeps the iPhone's session out 
   expect(configured).toEqual([
     {
       preferredOutputList: ["bluetooth", "headset", "speaker", "earpiece"],
-      audioTypeOptions: { audioMode: "inCommunication", audioFocusMode: "gain" },
+      // For the call alone: the person's music comes back after it.
+      audioTypeOptions: { audioMode: "inCommunication", audioFocusMode: "gainTransient" },
     },
   ]);
 });
@@ -151,12 +152,38 @@ test("a call that starts at the ear prefers it to the loudspeaker, and what is c
   expect(configured[0]?.preferredOutputList).toEqual(["bluetooth", "headset", "earpiece", "speaker"]);
 });
 
+test("a call sounds where it starts from its first moment, though Android says the ear while there is no call", async () => {
+  platform.OS = "android";
+  noteAtCall(inCall);
+  phone = at("earpiece", "earpiece", "speaker");
+  await startCallAudioSession();
+  expect(soundNow().now).toBe("speaker");
+  expect(sensor).toEqual([]);
+  await stopCallAudioSession();
+  // On something connected, as the phone says.
+  phone = at("bluetooth", "earpiece", "speaker", "bluetooth");
+  await startCallAudioSession();
+  expect(soundNow().now).toBe("bluetooth");
+});
+
 test("with headphones in, the loudspeaker off goes to them: Android has no earpiece to give then", async () => {
   platform.OS = "android";
   phone = at("speaker", "speaker", "headset");
   await startCallAudioSession();
   await routeToSpeaker(false);
   expect(outputs()).toEqual(["headset"]);
+});
+
+test("the loudspeaker on and off again goes back to a device Android can't name as an output (hearing aids)", async () => {
+  platform.OS = "android";
+  phone = at("headset", "earpiece", "speaker");
+  await startCallAudioSession({ speaker: false });
+  await routeToSpeaker(true);
+  await says(at("speaker", "earpiece", "speaker"));
+  await routeToSpeaker(false);
+  await says(at("headset", "earpiece", "speaker"));
+  // Asked for the ear, the call library only turns the loudspeaker off, and Android plays from the device again.
+  expect(outputs()).toEqual(["speaker", "earpiece"]);
 });
 
 test("where the sound is comes from the phone, never from the press", async () => {
@@ -235,6 +262,8 @@ test("a call that comes back stays where it was: at the ear, no loudspeaker in b
   expect(soundNow().now).toBe("earpiece");
   expect(configured.at(-1)?.preferredOutputList).toEqual(["earpiece", "bluetooth", "headset", "speaker"]);
   expect(outputs()).toEqual([]);
+  // The session never stopped: started again, an iPhone would count two and keep it after the call.
+  expect(calls).not.toContainEqual(["start"]);
   // Still the person's choice.
   await leaveEar();
   expect(outputs()).toEqual([]);
@@ -268,4 +297,10 @@ test("the proximity sensor is on only at the ear, and off with any end of the ca
   noteAtCall(inCall);
   await stopCallAudioSession();
   expect(sensor.at(-1)).toBe(false);
+  // The call goes on without its sound (it couldn't reconnect): nothing to hold to the ear until it is back.
+  sensor.length = 0;
+  noteAtCall(inCall);
+  expect(sensor).toEqual([]);
+  await startCallAudioSession({ again: true });
+  expect(sensor).toEqual([true]);
 });
