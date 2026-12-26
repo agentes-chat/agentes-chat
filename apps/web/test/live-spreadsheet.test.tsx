@@ -464,6 +464,43 @@ describe("the spreadsheet editor", () => {
     expect(s.cell(0, 1)?.v).toBe("a");
   });
 
+  test("sorting by a column's letter, or by one of its cells, takes each row whole and leaves the names on top", async () => {
+    const s = await open([
+      ["Região", "Pedidos"],
+      ["Lagoa", 96],
+      ["Centro", 128],
+      ["Serra", 41],
+    ]);
+    const rows = () => [0, 1, 2, 3].map((r) => [s.cell(r, 0)?.v, s.cell(r, 1)?.v]);
+    const sort = async (at: object, label: string) => {
+      menu = null;
+      await act(() => {
+        fireEvent.contextMenu(scroller(), at);
+      });
+      await waitFor(() => expect(menu).not.toBeNull());
+      const entry = menu?.entries.find((e) => e.kind === "item" && e.label === label);
+      if (entry?.kind !== "item") throw new Error(`no ${label}`);
+      await act(() => entry.run());
+    };
+    await sort({ clientX: 48 + 30, clientY: 10 }, "Classificar de A a Z");
+    expect(rows()).toEqual([
+      ["Região", "Pedidos"],
+      ["Centro", 128],
+      ["Lagoa", 96],
+      ["Serra", 41],
+    ]);
+    await go("B2");
+    await sort(over(1, 1), "Classificar de Z a A");
+    expect(rows().map(([region]) => region)).toEqual(["Região", "Centro", "Lagoa", "Serra"]);
+    await sort(over(1, 1), "Classificar de A a Z");
+    expect(rows()).toEqual([
+      ["Região", "Pedidos"],
+      ["Serra", 41],
+      ["Lagoa", 96],
+      ["Centro", 128],
+    ]);
+  });
+
   test("the toolbar formats the selection and undo takes back only this person's change", async () => {
     const s = await open([[1], [2]]);
     await go("A1:A2");
