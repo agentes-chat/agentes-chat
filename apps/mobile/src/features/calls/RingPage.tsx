@@ -3,8 +3,9 @@ import { createContext, type ReactNode, useContext, useLayoutEffect, useState } 
 import { ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CallerSky } from "@/sky/Sky";
-import { SheetSurface, useTheme } from "@/ui";
+import { SheetSurface, TextCap, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
+import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
 import { RING_FACE } from "../push-faces/ring-frames";
 import { RingingFace } from "./parts";
 
@@ -117,7 +118,8 @@ export function RingPage({
               </RingingFace>
             </View>
           ) : null}
-          {children}
+          {/* As the call's own page (`CallPerson`): in the largest text the lines under a name never outgrow it. */}
+          <TextCap max={CONTENT_MAX_SCALE}>{children}</TextCap>
         </View>
       </ScrollView>
       {/* As the call's own controls stand (`CallScreen`), so the face stays where it is as Answer is pressed. */}

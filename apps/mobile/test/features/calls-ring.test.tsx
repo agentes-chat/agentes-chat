@@ -76,6 +76,7 @@ mock.module("../../src/sky/Sky", () => ({
 }));
 const { default: CallRoute } = await import("../../app/(app)/call/[callId]");
 const { CallTop } = await import("../../src/features/calls/CallBar");
+const { callPageCloses } = await import("../../src/features/calls/page");
 const { CallAskedEarly, useCallRings } = await import("../../src/features/calls/entry");
 const { redirectSystemPath } = await import("../../app/+native-intent");
 const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
@@ -717,6 +718,61 @@ test("whatever asks for a call finds one page: the one up, or the one on its way
   expect(words()).toBe("Home");
   // Put away, the next one opens.
   expect(redirectSystemPath({ path: `agenteschat://call/${CALL}`, initial: false })).toContain(`/call/${CALL}`);
+});
+
+test("a call's link followed as the call page goes away opens one of its own, once", async () => {
+  await open();
+  await act(async () => router.push(`/call/${CALL}`));
+  await pass(620);
+  await act(async () => tell("sheetWillDismiss 1"));
+  const link = { path: `agenteschat://call/${CALL}?answer=1`, initial: false };
+  await act(async () => {
+    expect(redirectSystemPath(link)).toBe("");
+    expect(redirectSystemPath(link)).toBe("");
+  });
+  await pass();
+  expect(opened()).toEqual([`/call/${CALL}`, `/call/${CALL}?answer=1`]);
+  expect(callNow()?.callId).toBe(CALL);
+});
+
+test("a call page told late that it goes doesn't take the next one with it", async () => {
+  await open();
+  await act(async () => router.push(`/call/${CALL}`));
+  await pass(620);
+  await act(async () => {
+    callPageCloses();
+    router.push(`/call/${CALL}?answer=1`);
+  });
+  await pass();
+  await act(async () => tell("sheetWillDismiss 1"));
+  await act(async () => leaveCall("failed"));
+  phone.opened = [];
+  await says(ring({ orgId: ORG_ID, channelId: "dm-1", callId: "0192f1a0-7c3e-7a11-9b2c-3d4e5f600003" }));
+  expect(opened()).toEqual([]);
+  expect(controls()).toEqual(RINGING);
+});
+
+test("Answer on the notification is kept as its ring is heard before the call is read, in any workspace", async () => {
+  for (const orgId of [ORG_ID, NORTH]) {
+    await open();
+    const get = api.get as CallsApi["get"];
+    let read: () => void = () => undefined;
+    const slow = new Promise<void>((done) => (read = done));
+    api.get = async (...args) => slow.then(() => get(...args));
+    const r = ring({ orgId, channelId: orgId === ORG_ID ? "dm-1" : "dm-north" });
+    await pressNotice(r, "answer");
+    expect(asked.filter(([what]) => what === "token")).toEqual([]);
+    await says(r);
+    read();
+    await pass();
+    expect(asked).toContainEqual(["token", orgId, CALL]);
+    expect(callNow()).toMatchObject({ orgId, callId: CALL });
+    await act(async () => leaveCall());
+    await act(async () => router.back());
+    forgetCall();
+    act(forgetRings);
+    await pass(620);
+  }
 });
 
 test("Answer pressed, the page says Connecting before the server has said anything", async () => {

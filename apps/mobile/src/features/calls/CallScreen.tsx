@@ -573,19 +573,16 @@ function Ended({
           {name}
         </Text>
       ) : null}
-      {/* A whole sentence, whose face and buttons stay in sight with the largest text. */}
-      <TextCap max={CONTENT_MAX_SCALE}>
-        <View style={styles.why}>
-          <Text variant={name ? "callout" : "display2"} tone={name ? "muted" : undefined} style={styles.centred}>
-            {says}
+      <View style={styles.why}>
+        <Text variant={name ? "callout" : "display2"} tone={name ? "muted" : undefined} style={styles.centred}>
+          {says}
+        </Text>
+        {more && !pending ? (
+          <Text variant="subhead" tone="muted" style={styles.centred}>
+            {more}
           </Text>
-          {more && !pending ? (
-            <Text variant="subhead" tone="muted" style={styles.centred}>
-              {more}
-            </Text>
-          ) : null}
-        </View>
-      </TextCap>
+        ) : null}
+      </View>
     </RingPage>
   );
 }
@@ -692,6 +689,7 @@ function Stage({
   const [faceAt, setFaceAt] = useState<number | null>(null);
   /** The face itself is drawn: a page short of room keeps the words alone. */
   const [faced, setFaced] = useState(true);
+  const [wordsTall, setWordsTall] = useState(0);
   const { org } = useOrg();
   /** No camera, nor what More offers, until the call connects. */
   const joining = session.status === "connecting";
@@ -704,6 +702,8 @@ function Stage({
 
   /** The line in place of the chat, for a guest, whose the conversation isn't. */
   const [chatNote, setChatNote] = useState(false);
+  /** A card over the controls, which can't scroll as what is said at the page's top does. */
+  const asks = tipFor !== null || chatNote || session.idle === "prompt";
   const openChat = () => {
     if (!session.guest) return router.push(`/chat/${session.channelId}?end=1`);
     setTipFor(null);
@@ -1124,7 +1124,8 @@ function Stage({
         )}
         {shownWork && !work ? <CallWorkRow work={shownWork} /> : null}
         <View
-          style={styles.main}
+          // Who it is with, and what they do, stay in sight: what is said at the page's top scrolls sooner.
+          style={[styles.main, one && !asks && { minHeight: Math.min(wordsTall, page.height / 3) }]}
           onLayout={({ nativeEvent: { layout } }) => {
             setMainTop(layout.y);
             setMainTall(layout.height);
@@ -1146,34 +1147,37 @@ function Stage({
           {one ? (
             <>
               {person ? (
-                <CallPerson
-                  tile={person}
-                  face={session.faces[person.identity]}
-                  viewer={session.me}
-                  still={reduced}
-                  dropped={callDropOf(session.status)}
-                  silenced={session.silenced.includes(person.identity)}
-                  handPlace={hands.indexOf(person.identity) + 1}
-                  drop={drop}
-                  clock={clock}
-                  size={faceSize}
-                  filmed={
-                    filmed && {
-                      paddingRight: mine ? MINE.width + SPACE[2] : 0,
-                      paddingBottom: captionsUnder && captionsShown ? CAPTIONS_H + SPACE[2] : 0,
+                <TextCap max={CONTENT_MAX_SCALE}>
+                  <CallPerson
+                    tile={person}
+                    face={session.faces[person.identity]}
+                    viewer={session.me}
+                    still={reduced}
+                    dropped={callDropOf(session.status)}
+                    silenced={session.silenced.includes(person.identity)}
+                    handPlace={hands.indexOf(person.identity) + 1}
+                    drop={drop}
+                    clock={clock}
+                    size={faceSize}
+                    filmed={
+                      filmed && {
+                        paddingRight: mine ? MINE.width + SPACE[2] : 0,
+                        paddingBottom: captionsUnder && captionsShown ? CAPTIONS_H + SPACE[2] : 0,
+                      }
                     }
-                  }
-                  // As much under them as there is over them: on the page's own middle, where the ring's stand,
-                  // whatever is said at its top meanwhile.
-                  room={mainTop - SPACE[3]}
-                  onFace={(y, drawn) => {
-                    setFaceAt(y);
-                    setFaced(drawn);
-                  }}
-                  onWhy={explain}
-                  onMenu={() => tileMenu(person)}
-                  onWatch={watch}
-                />
+                    // As much under them as there is over them: on the page's own middle, where the ring's stand,
+                    // whatever is said at its top meanwhile.
+                    room={mainTop - SPACE[3]}
+                    onFace={(y, drawn, words) => {
+                      setFaceAt(y);
+                      setFaced(drawn);
+                      setWordsTall(words);
+                    }}
+                    onWhy={explain}
+                    onMenu={() => tileMenu(person)}
+                    onWatch={watch}
+                  />
+                </TextCap>
               ) : null}
               {mine ? (
                 <View

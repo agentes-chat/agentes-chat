@@ -1,7 +1,7 @@
 import { useIsFocused, useLocalSearchParams, useNavigation, useRoute } from "expo-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CallScreen } from "@/features/calls/CallScreen";
-import { callPageCloses, callPageCovers, holdCallPage } from "@/features/calls/page";
+import { callPageCovers, holdCallPage } from "@/features/calls/page";
 
 /**
  * A call over every screen (ADR 0298): it rings, it is on, or it ended. A ringing call's push opens it here, and its
@@ -17,19 +17,20 @@ export default function CallRoute() {
   const now = useRef({ callId, answer, covered: false });
   now.current = { callId, answer, covered: !useIsFocused() };
   // Before anything it draws asks for a call: a page that opens on another workspace's goes there at once.
-  useLayoutEffect(
-    () =>
-      holdCallPage((params) => {
-        const { covered, ...shown } = now.current;
-        if (covered) navigation.dispatch({ type: "POP_TO", payload: { name } });
-        if (params.callId !== shown.callId || params.answer !== shown.answer)
-          navigation.setParams({ answer: undefined, ...params } as never);
-        else if (params.answer) setAgain((n) => n + 1);
-      }),
-    [navigation, name],
-  );
+  const hold = useRef<ReturnType<typeof holdCallPage>>(null);
+  useLayoutEffect(() => {
+    hold.current = holdCallPage((params) => {
+      const { covered, ...shown } = now.current;
+      if (covered) navigation.dispatch({ type: "POP_TO", payload: { name } });
+      // The same call asked for with no answer (its ring, heard) takes back none that this page has yet to act on.
+      if (params.callId !== shown.callId || (params.answer && params.answer !== shown.answer))
+        navigation.setParams({ answer: undefined, ...params } as never);
+      else if (params.answer) setAgain((n) => n + 1);
+    });
+    return hold.current.gone;
+  }, [navigation, name]);
   useEffect(() => navigation.addListener("sheetDidPresent" as never, callPageCovers), [navigation]);
   // Put away by a swipe or Android's back: gone in a moment.
-  useEffect(() => navigation.addListener("sheetWillDismiss" as never, callPageCloses), [navigation]);
+  useEffect(() => navigation.addListener("sheetWillDismiss" as never, () => hold.current?.leaves()), [navigation]);
   return <CallScreen key={callId} callId={callId} answer={answer === "1" ? 1 + again : 0} />;
 }

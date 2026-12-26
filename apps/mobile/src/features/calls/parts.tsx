@@ -545,8 +545,11 @@ export function CallPerson({
   room: number;
   /** Their camera is the page: their name at its foot, clear of what else stands there, and no face over the picture. */
   filmed: false | { paddingRight: number; paddingBottom: number };
-  /** Where the middle of the face is, or of the words where they have no room for it (`drawn`), from this view's top. */
-  onFace: (y: number, drawn: boolean) => void;
+  /**
+   * Where the middle of the face is, or of the words where they have no room for it (`drawn`), from this view's top,
+   * and how tall the words are.
+   */
+  onFace: (y: number, drawn: boolean, words: number) => void;
 }) {
   const { t } = useTranslation();
   const { tile, handPlace, onWhy, onWatch } = seen;
@@ -605,8 +608,9 @@ export function CallPerson({
         })}
         onLayout={({ nativeEvent: { layout } }) => {
           setTall(layout.height);
-          setWords(layout.height - (face ? faced : 0));
-          onFace(layout.y + (face ? SPACE[4] + size / 2 : layout.height / 2), face);
+          const said = layout.height - (face ? faced : 0);
+          setWords(said);
+          onFace(layout.y + (face ? SPACE[4] + size / 2 : layout.height / 2), face, said);
         }}
         style={styles.who}
       >

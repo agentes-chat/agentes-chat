@@ -878,7 +878,18 @@ standIn("expo-router", () => ({
     ),
   useSegments: () => [],
   useRoute: () => ({ key: "screen", name: "screen", params: useParams() }),
-  useNavigation: () => navigation,
+  // In `Stacked`, what the system tells one screen alone too: `tell("sheetWillDismiss 1")`, by its place.
+  useNavigation: () => {
+    const at = React.useContext(Placed)?.at;
+    return React.useMemo(() => {
+      if (at === undefined) return navigation;
+      const addListener = (event: string, run: () => void) => {
+        const hears = [hear(event, run), hear(`${event} ${at}`, run)];
+        return () => hears.forEach((h) => void h.remove());
+      };
+      return only("navigation", { ...navigation, addListener });
+    }, [at]);
+  },
   useRootNavigationState: () => ({ routes: [], index: 0 }),
   useIsFocused: () => {
     const inApp = useSyncExternalStore(

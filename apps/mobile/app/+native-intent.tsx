@@ -1,4 +1,5 @@
-import { callPageTakes } from "@/features/calls/page";
+import type { Href } from "expo-router";
+import { callAsked, callHref, callPageLeaves, callPageTakes } from "@/features/calls/page";
 import { appLinkFromUrl, liveActivityLinkHref } from "@/features/links/app-links";
 import { workspaceOnScreen } from "@/features/links/on-screen";
 import { openOwnPage } from "@/features/links/own-page";
@@ -7,6 +8,7 @@ import { goesTo } from "@/features/links/place-asked";
 import { firstRunReturn, onboardingNow } from "@/features/onboarding/draft";
 import { SHARE_ROUTE } from "@/features/share/inbox";
 import { placeKey, signedInServers } from "@/lib/server";
+import { router } from "@/ui/navigation";
 
 /**
  * Every URL the system opens the app with (a universal link / App Link to the website, or `agenteschat://`), before
@@ -18,6 +20,12 @@ import { placeKey, signedInServers } from "@/lib/server";
 export function redirectSystemPath(asked: { path: string; initial: boolean }): string {
   const screen = screenOf(asked);
   const starting = workspaceOnScreen() === null && signedInServers().includes(placeKey());
+  const call = asked.initial ? null : callAsked(screen);
+  // Handed on, the router would show it in the page on its way out, and it would go with that one.
+  if (call && callPageLeaves()) {
+    router.push(callHref(call) as Href);
+    return "";
+  }
   // A call, with the call page up, or coming with the app's first screens: that one shows it.
   if ((starting || !asked.initial) && callPageTakes(screen, starting) && !asked.initial) return "";
   // The place in front, asked for under the open search: no root would come to the front to put the search away.

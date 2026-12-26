@@ -90,6 +90,10 @@ press words 6
 off 'pressed on the invitation, the call'
 open "call/$call"
 off 'opened again by its link'
+# Its link once more as the page goes away: a page of its own, which stays.
+adb shell "input keyevent 4; sleep 0.2; am start -a android.intent.action.VIEW -d 'agenteschat://call/$call' $pkg" > /dev/null
+sleep 6
+off 'asked for as it goes'
 adb shell input keyevent 4
 sleep 4
 on 'back once'

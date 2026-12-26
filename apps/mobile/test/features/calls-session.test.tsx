@@ -386,6 +386,22 @@ test("one other fills the page, with their name and what they do; from two other
   expect(on().getByLabelText(/^2 more/)).toBeTruthy();
 });
 
+test("who it is with keeps room for their name under two notices in the largest text", async () => {
+  await inCall();
+  room?.onMembers([there(`u:${ME}`), there(`a:${ADA_ID}`)]);
+  await settle();
+  const scroll = around("Ada", "contentContainerStyle");
+  const main = scroll.parentElement as Element;
+  await lay(main.parentElement as Element, 0, 600);
+  // Too little for the face: the words alone.
+  await lay(scroll, 0, 50);
+  await lay(around("Ada", "onLayout"), 0, 90);
+  expect(styleOf(main).minHeight).toBe(90);
+  // A long name never takes the page from Leave.
+  await lay(around("Ada", "onLayout"), 0, 500);
+  expect(styleOf(main).minHeight).toBe(200);
+});
+
 test("somebody's camera on, it is the page, and the screen stays on for as long as there is something to watch", async () => {
   await inCall();
   room?.onMembers([there(`u:${ME}`), there("u:u-joao")]);
@@ -1316,6 +1332,11 @@ test("a call that ends keeps its page: who it was with where their face was, why
     const { says } = await placed("dm", [ada("in", new Date().toISOString())]);
     await says([ada("in", new Date().toISOString())], [there(`a:${ADA_ID}`)]);
     const main = around("Ada", "contentContainerStyle").parentElement as Element;
+    // The line under the name is as big here as where the call ended.
+    const clock = on()
+      .getAllByText(/^0:0\d$/)
+      .find((said) => main.contains(said));
+    expect(given.get(clock as Element)?.maxFontSizeMultiplier).toBe(2);
     await lay(main, 60, 560);
     await lay(around("Ada", "onLayout"), 150, 230);
     await act(async () => void leaveCall(end));
@@ -1337,13 +1358,15 @@ test("a call that ends keeps its page: who it was with where their face was, why
 test("where a call rings and where it ended, the buttons clear the system's own bar as the call's do", async () => {
   const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
   const { RingPage } = await import("../../src/features/calls/RingPage");
+  const { Text } = await import("../../src/ui");
   await show(
     <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 34 }}>
       <RingPage agent={false} face={null} actions={<p>Answer</p>}>
-        {null}
+        <Text variant="callout">Calling you</Text>
       </RingPage>
     </SafeAreaInsetsContext.Provider>,
   );
+  expect(given.get(on().getByText("Calling you"))?.maxFontSizeMultiplier).toBe(2);
   expect(styleOf(on().getByText("Answer").parentElement as Element).paddingBottom).toBe(34 + 32);
 });
 
