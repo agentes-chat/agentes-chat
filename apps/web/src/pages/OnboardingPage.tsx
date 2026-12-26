@@ -15,7 +15,7 @@ import {
   useStartFirstAgent,
   type WorkspaceMode,
 } from "@agenteschat/client";
-import { billingHoldOf } from "@agenteschat/client/lib/billing";
+import { billingHoldOf, planChoiceOf, planDiscountOf } from "@agenteschat/client/lib/billing";
 import { accountOutOfReach } from "@agenteschat/client/lib/deletion";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
 import {
@@ -81,7 +81,7 @@ import { sendNewLink } from "@/lib/email-confirmation";
 import { lookOf } from "@/lib/look";
 import { useOpenParam } from "@/lib/open-param";
 import { usePaidPlan, usePaidReturn } from "@/lib/paid-return";
-import { usePlanDiscount, usePlanOffer } from "@/lib/plan-offer";
+import { useBillingAnswer, usePlanOffer } from "@/lib/plan-offer";
 import { returnPlace } from "@/lib/return-to";
 import { STORAGE_KEYS, sessionStore, storage } from "@/lib/storage";
 import { useToast } from "@/lib/toast";
@@ -91,7 +91,7 @@ import { AreaStep } from "./onboarding/AreaStep";
 import { TeamWelcome } from "./onboarding/CelebrateStep";
 import { HireTeam } from "./onboarding/HireStep";
 import { JevStep } from "./onboarding/JevStep";
-import { Box, Pass, PickRows, type ShellFace, World } from "./onboarding/Shell";
+import { Box, Pass, PickRows, type ShellFace, WayOut, World } from "./onboarding/Shell";
 import { UsageNote } from "./onboarding/UsageNote";
 import "./onboarding.css";
 
@@ -149,7 +149,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   const [importing, setImporting] = useState<{ card: ImportCard | null; before: string[] } | null>(null);
   // What the AI step's dialog connected last in this visit, said on the photo ("Claude").
   const [aiPick, setAiPick] = useState<AiChoice | null>(null);
-  // "Connect later" asks first: without an AI there is no first delivery.
+  // "Not now" asks first: without an AI there is no first delivery.
   const [skipAsk, setSkipAsk] = useState(false);
   // "Not now" on the plan step (after its question), in this visit: the photo comes next, the plan still waiting, then
   // the workspace. No AI step without a plan: on agentes.chat Cloud its sign-ins need the computer a plan brings.
@@ -289,9 +289,9 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
   }, [step]);
   const asking = orgId === null;
   // Read from the first step, so the plan step has it when it opens.
-  const plans = usePlanOffer(i18n.language, { alone: personalNow });
+  const cut = useBillingAnswer(orgId, i18n.language, can(mine, "manage_billing"));
+  const plans = usePlanOffer(i18n.language, { alone: personalNow, choice: planChoiceOf(cut.answer) });
   const offer = plans.offer;
-  const cut = usePlanDiscount(orgId, i18n.language, offer?.key, can(mine, "manage_billing"));
   // What this tab came back from buying, by its name: over the AI step and on the photo's first row.
   const bought = usePaidPlan(orgId ?? "", mine?.standing);
   const boughtPlan = usePlanOffer(i18n.language, { key: bought?.plan, enabled: Boolean(bought?.plan) });
@@ -954,7 +954,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
             agent={agentFace}
             area={area === "custom" ? null : area}
             offer={offer}
-            discount={cut.discount}
+            discount={planDiscountOf(cut.answer, offer?.key)}
             personal={personalNow}
             confirming={paid}
             skipping={open.isPending}
@@ -1040,14 +1040,11 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
               >
                 {t("onboarding.actions.continue")}
               </Button>
-            ) : (
-              <Button
-                loading={aiAnswered.isPending || open.isPending}
-                disabled={aiAnswered.isPending || open.isPending}
-                onClick={() => setSkipAsk(true)}
-              >
-                {t("onboarding.flow.ai.later")}
-              </Button>
+            ) : undefined
+          }
+          wayOut={
+            thinks === true ? undefined : (
+              <WayOut loading={aiAnswered.isPending || open.isPending} onClick={() => setSkipAsk(true)} />
             )
           }
         >
@@ -1060,7 +1057,7 @@ export function OnboardingPage({ returned = null }: { returned?: ConnectReturn |
               setAiConnected(true);
             }}
           />
-          {/* "Connect later" asks first: without an AI the first delivery doesn't happen. */}
+          {/* "Not now" asks first: without an AI the first delivery doesn't happen. */}
           <Dialog
             open={skipAsk}
             onOpenChange={setSkipAsk}

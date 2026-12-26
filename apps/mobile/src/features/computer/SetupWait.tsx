@@ -19,7 +19,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { ComputerIcon, ComputerPortrait } from "@/computer/ComputerPortrait";
 import { useOrg, useOrgMaybe } from "@/providers/org";
-import { Button, type IconName, InfoHint, LineIcon, PressScale, SheetScreen, Text } from "@/ui";
+import { Button, type IconName, InfoHint, LineIcon, PAGE_X, PressScale, SheetScreen, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useColors, useOrgId } from "../shared/hooks";
 import { useSurface } from "../shared/parts";
@@ -69,7 +69,7 @@ export function useSetupWait(view: SetupView | null, workspace?: WaitWorkspace) 
 function Steps({ n, total }: { n: number; total: number }) {
   const c = useColors();
   return (
-    <View style={styles.steps} importantForAccessibility="no-hide-descendants">
+    <View style={styles.steps} aria-hidden>
       {Array.from({ length: total }, (_, i) => (
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: fixed bars, never reordered
@@ -224,7 +224,7 @@ const styles = StyleSheet.create({
   bar: { flex: 1, height: 4, borderRadius: 999 },
   line: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   grow: { flex: 1, minWidth: 0 },
-  list: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 8 },
+  list: { paddingHorizontal: PAGE_X, paddingTop: 4, paddingBottom: 8 },
   card: { borderRadius: 20 },
   cardIn: { paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "flex-start", gap: 10 },
 });

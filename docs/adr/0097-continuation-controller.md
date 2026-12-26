@@ -123,6 +123,14 @@ An agent in the middle of a review stopped after a few reads, set itself a retur
 
 Tests: autonomy S69 (a pause canceled, its "back at" reply never posted, the work done in the same run, nothing wakes at its time), S70 (three promises after work: no ask), S41 (a deploy's return judged a wait, with its note and minutes); the rules and bounds in `follow-through.test.ts`. Eval: 5 cases in `bun run eval:turn-end` set themselves returns (2 pauses, one naming its clock time; 3 waits: a CI run, a deploy, an hour the person gave).
 
+## Addendum (2026-12-16): no "I can't" before trying
+
+A run that called no tool at all ended saying it couldn't, or that a tool wasn't available. Posted at once (§ 2026-11-21), the person read the wrong "I can't" while the nudged turn found the tool and did the work below it.
+
+1. **Never tried is `untried`.** The judge's `untried` names a reply that says it can't, or that a tool, a connector or an access isn't available, with `tried` empty; `done` says such a reply is not it.
+2. **Held while the run tries.** In a person's conversation too, a reply judged `untried` before the run executed any call is held (`Transcript.held`, read with `heldNudge`) instead of posted. Once a call ran after it (`Transcript.heldBlind`), the run's next words replace it, never joined to it; a turn that writes nothing new, the same words, or words that only say there is nothing to add (`heldReplyRead`), posts it as it was. A reply on a rule or a deliberate refusal stays `done`. A reply judged after a call still goes out at once, and so does the check that couldn't run. A background job keeps its draft as before (`workDraft`).
+
+Tests: `kept-replies.test.ts` (a give-up before any call held, then only the answer; a retry adding nothing or the same give-up again: posted once), S65–S68 (the QR code "can't" held, then the final reply alone), `message-place.test.ts` and the criteria in `needs-person.test.ts`.
 
 ## Addendum (2026-12-19): a blocker ends as its ask, and a return never stops work that needs nothing from it
 
@@ -159,3 +167,9 @@ Tests: `kept-replies.test.ts` (an addition about another item goes out with the 
 **Checks on a plan.** A server with no Jev key and no small model on the workspace's keys had no turn-end judgment: every turn ended as done, so a cheap model's "it goes on in the background" after the work ended went unchecked. There, the turn-end verdict (`follow_through`, nothing else) now goes to a plan (`withPlanCheck`, `createPlanJudge`): the plan of the person the run works for, else the one the agent thinks with, else its owner's for a run nobody is behind (`answerOnPlan`), with its own wait (`PLAN_CHECK_BUDGET_MS`). It is recorded on the plan at no cost. A judge that is set up but failed (slow, down, past a cap) is never replaced by a plan. Settings › AI accounts says which plan checks replies (`ai-status` `checks`), with an ⓘ in plain words.
 
 Tests: `follow-through.test.ts` (the rule, its once-flag, the card wait, the run kinds; the plan check's scope and its call through the computer), `kept-replies.test.ts` (a held reply replaced by the plan; a held question asked again after the plan is posted), `ai-status.test.ts`, `apps/web/test/jev.test.tsx`.
+
+## Addendum (2026-12-25): a call that was asked for and only written
+
+A person who asks for a call (ADR 0298) and gets the answer in writing reads as answered, so the turn ended as done. In a run that has `call_person` and rang nobody (no `call_person` nor `invite_to_call` among its calls), the same judge request now also asks `CALL_QUESTION`: does `request` hold a person's ask, in any language, for a call that is due now and still not made. An ask in `recent` counts only when `request` carries its work on (an answer to the agent's question, a result it waited for): one already answered would ring a phone later, over something else. A `call_person` that never came to a ring (words nobody wrote, a field left out, `stop`) is shown as `[rang nobody]` and leaves the question open; one refused for good (no device, a limit, the hour) closes it. "I can't call" with nothing tried is no answer. No model call is added, and a run without the tool sends nothing more than before. At 0.7 or more a turn read as `done` or `untried` ends `uncalled`: its reply is posted and the run is told once to ring, or to say it can't (`UNCALLED_NUDGE`, `callNudged`). It asks more certainty than the other verdicts, since a needless one may ring a phone, and the nudge itself says not to ring when nobody asked. Every other verdict keeps its rule. It is read beside a wait too (amendment 2026-12-20 §2), and of a routine's record, not of an agents' DM. A judge that refuses a question beside the verdict is asked the verdict alone, as with `learn`.
+
+Tests: `asked-to-call.test.ts`. Eval: 7 `call-*` cases in `bun run eval:turn-end`, 21 `call-*` and `no-call-*` scenes in `bun run eval:behavior`.

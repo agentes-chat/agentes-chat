@@ -7,6 +7,7 @@ import {
   type DriveLinkTarget,
   inspectDriveLink,
   type PublicLinkDeps,
+  PublicLinkEndedError,
 } from "./drive-links";
 import { typedPersonBehindCall } from "./requester";
 import type { ToolContext, ToolDefinition, ToolSource } from "./tools/types";
@@ -26,6 +27,9 @@ function target(input: Record<string, unknown>): DriveLinkTarget | null {
 
 const refusal = "Only a person asking in agentes.chat who can share this file may confirm a public link.";
 
+const endedRefusal = (reason: string | null) =>
+  `Nothing was published. The people who run this server ended this file's public link, and it can't get another one${reason ? `: ${reason}` : ""}. Tell the person, and don't ask again.`;
+
 function approvedMinutes(input: Record<string, unknown>): DriveLinkMinutes {
   const saved = input.snapshot as Record<string, unknown> | undefined;
   // Pending approvals from before the 24-hour default promised one hour when the caller omitted minutes.
@@ -38,7 +42,7 @@ export function createDriveLinkToolSource(deps: PublicLinkDeps): ToolSource {
   const tool: ToolDefinition = {
     name: "request_public_link",
     description:
-      "Ask the person to publish one Drive file as a read-only link. Anyone with the link can open the saved version without signing in. Returns a direct file URL (e.g. a .jpg for a connector) and a separate viewer URL. Give the direct URL when asked for the file itself. A new URL replaces any existing link for this file.",
+      "Ask the person to publish one Drive file as a read-only link. Anyone with the link can open the saved version without signing in. Returns a direct file URL (e.g. a .jpg for a connector) and a separate viewer URL. Give the direct URL when asked for the file itself. A new URL replaces any existing link for this file. Only the person whose message you answer decides, with their own access to the file: when someone else wants to decide it, call this again in their turn, which replaces the request still waiting.",
     scope: "drive:write",
     sensitive: true,
     external: true,
@@ -70,6 +74,7 @@ export function createDriveLinkToolSource(deps: PublicLinkDeps): ToolSource {
         () => null,
       );
       if (!result) return { ok: false, message: refusal };
+      if (result.ended) return { ok: false, message: endedRefusal(result.ended.reason) };
       const [user] = await ctx.db
         .select({ name: schema.users.name })
         .from(schema.users)
@@ -133,7 +138,8 @@ export function createDriveLinkToolSource(deps: PublicLinkDeps): ToolSource {
             expiresAt: link.expiresAt,
           },
         };
-      } catch {
+      } catch (error) {
+        if (error instanceof PublicLinkEndedError) return { isError: true, content: endedRefusal(error.ended.reason) };
         return {
           isError: true,
           content: "Nothing was published. The file or its access may have changed. Review it and ask again.",

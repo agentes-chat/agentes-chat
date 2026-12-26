@@ -6,7 +6,7 @@ import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 
-/** What rows deeper in the timeline can do with the composer ("Chamar um agente", retry). */
+/** What rows deeper in the timeline can do with the composer ("Mencionar um agente", retry). */
 export interface ChannelActions {
   insertMention: (handle: string) => void;
   retry: (local: MessageType) => void;
@@ -21,6 +21,8 @@ export interface ChannelActions {
   followBottom?: () => void;
   /** A message opened in place ("Ver mais"): the list stops following its end, so the reader stays on the words. */
   letGo?: () => void;
+  /** What was opened in place has taken its size: the list follows its end again if that is where it stands. */
+  followAgain?: () => void;
   channelAgents: Agent[];
   /** The conversation's name ("eng"), for what its rows say about where they are (a copied link's text). */
   channelName?: string;
@@ -34,6 +36,10 @@ export interface ChannelActions {
    * `focusMessageId`, it opens at that message (a pin).
    */
   openThread?: (threadId: string, focusMessageId?: string) => void;
+  /** Puts a message of mine in the composer to change its words. Absent where nothing can be written. */
+  edit?: (message: MessageType) => void;
+  /** Deletes a message of mine, with Undo in a toast. Absent where the place takes no change. */
+  remove?: (message: MessageType) => void;
   /** Whether this is a live, writable conversation. */
   canMoveWork?: boolean;
   /** Return to the main chat from its thread, including when opened directly. */
@@ -70,7 +76,7 @@ const inlineButton = {
   color: "inherit",
 };
 
-/** "Chamar um agente": inserts `@handle` into the composer. */
+/** "Mencionar um agente": inserts `@handle` into the composer. */
 export function CallAgentMenu() {
   const { t } = useTranslation();
   const actions = useChannelActions();
