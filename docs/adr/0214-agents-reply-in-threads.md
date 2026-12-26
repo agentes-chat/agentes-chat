@@ -147,3 +147,11 @@ Such a message talks in the file's comments (ADR 0199, addendum of 2026-12-14), 
 thread under it: `repliesInThreadSql` reads the message's `meta` and copies `reply_in_thread = false` when its one file
 is a picture, a video, a PDF or a page (`isMediaFileSql`). The agent answers in the channel. A person's first reply in
 that thread goes to the file's comments, where the run it starts answers. Everything else here is unchanged.
+
+## Addendum (2026-12-26): a message of one picture, video, PDF or page is answered under it again
+
+The addendum of 2026-12-14 is withdrawn. In a channel that replies in threads, a picture posted to ask an agent, with
+words or alone, had its answer in the main timeline, where a text ask has it under the message. In a channel kept to
+threads that undid the order people keep it in. `repliesInThreadSql` no longer reads the message's file: the run asked
+by such a message answers in the thread under it, as for words alone. What the file's comments take is in ADR 0199,
+addendum of 2026-12-26.
