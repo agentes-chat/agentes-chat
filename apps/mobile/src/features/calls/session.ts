@@ -828,10 +828,10 @@ async function letGo(was: CallSession, reason: CallEnd) {
   // Before the server is told: with no network, that may never be answered.
   await endNotice(reason);
   if (calls && endTellsServer(reason)) {
-    // Left before this phone had its seat, it may be my other device's: a leave would take the call from that one.
+    // Left before this phone had its seat, or after it couldn't reconnect, it may be my other device's: a leave would
+    // take the call from that one.
     const seatElsewhere =
-      was.status === "connecting" &&
-      !attempt?.seated &&
+      (was.status === "lost" || (was.status === "connecting" && !attempt?.seated)) &&
       (await calls.get(was.orgId, was.callId).then(
         (call) => seatHeld(call, was.me),
         () => false,

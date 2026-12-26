@@ -109,8 +109,8 @@ async function inCall(guest: boolean) {
   const mine = (p: CallView["participants"][number]) => p.id === ME;
   return {
     /** Core as it is with my seat left, its media session about to go: what I ask is refused, and the call says why. */
-    seatLeft: () => {
-      refusal = "call.not_in";
+    seatLeft: (code = "call.not_in") => {
+      refusal = code;
       voiceCalls.live = voiceCalls.live.map((c) => ({
         ...c,
         participants: guest
@@ -135,6 +135,14 @@ async function inCall(guest: boolean) {
         return token(...args);
       };
     },
+    /** My other device took the seat. */
+    seatHeld: () => {
+      voiceCalls.live = voiceCalls.live.map((c) => ({
+        ...c,
+        participants: c.participants.map((p) => (mine(p) ? { ...p, state: "in" as const } : p)),
+      }));
+    },
+    left: () => state.calls.some((c) => c.method === "calls.leave"),
     told: (reason: string) =>
       act(async () =>
         socket.push({
@@ -207,19 +215,24 @@ test("let go while the computer slept, it comes back by itself, muted as it was;
   at.seatBack();
   const button = (name: string) => screen().queryAllByRole("button", { name }).length > 0;
   try {
-    at.seatLeft();
+    at.seatLeft("call.media_gone");
     setSystemTime(Date.now() + 45_000);
     await at.step();
     await settle(12);
     expect(document.querySelector("main.call-page")).not.toBeNull();
     expect(document.body.textContent).not.toContain("Reconectando");
     expect(button("Tentar de novo")).toBe(false);
-    at.seatLeft();
+    at.seatLeft("call.media_gone");
     setSystemTime(Date.now() + 130_000);
     await at.step();
     await settle(12);
     expect(document.querySelector("main.call-page")).not.toBeNull();
     expect(button("Tentar de novo")).toBe(true);
+    // Joined on my phone meanwhile: closing it here leaves that seat alone.
+    at.seatHeld();
+    await click(screen().getAllByRole("button", { name: "Sair" })[0] as HTMLElement);
+    expect(document.querySelector("main.call-page")).toBeNull();
+    expect(at.left()).toBe(false);
   } finally {
     setSystemTime();
   }

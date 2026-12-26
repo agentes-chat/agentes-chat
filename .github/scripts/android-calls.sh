@@ -324,6 +324,14 @@ if [ "$(adb shell getprop ro.build.version.sdk)" -ge 36 ]; then
     log_anew
     answer_locked
     sleep 20
+    if [ "$after" = 2 ]; then
+      adb shell input swipe 540 2395 540 2330 400
+      key 26
+      sleep 2
+      key 224
+      sleep 2
+      row 'a swipe that fell back, and the screen off and on: its page still over the lock' "$(top | grep -c LockedCall)" -eq 1
+    fi
     adb shell input swipe 540 2395 540 1100 180
     if [ "$after" = 70 ]; then
       sleep 10

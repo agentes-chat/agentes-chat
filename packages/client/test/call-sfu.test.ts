@@ -252,7 +252,7 @@ describe("one device's media through the forwarding unit", () => {
       };
     };
     const { server, peers, statuses, session } = await setup([], { mic: mic() }, { refresh });
-    server.failNext = { op: "open", code: "call.not_in" };
+    server.failNext = { op: "open", code: "call.media_gone" };
     peers[0]?.setConnection("failed");
     await until(() => statuses.at(-1) === "connected");
     expect(statuses).toEqual(["reconnecting", "connected"]);
@@ -278,73 +278,55 @@ describe("one device's media through the forwarding unit", () => {
     expect(server.ops().filter((op) => op === "open")).toHaveLength(1);
   });
 
-  test("out of the call after heartbeats that didn't arrive, my media still up: a drop, joined again", async () => {
+  test("let go after a pause: joined again within a reconnect's limit, muted as it was, else only if asked", async () => {
     let joins = 0;
     const refresh = async () => {
       joins++;
       return { iceServers: [], expiresAt: new Date(Date.now() + 3600_000).toISOString() };
     };
-    const { server, peers, statuses, session } = await setup([], { mic: mic() }, { refresh });
-    peers[0]?.setConnection("connected");
-    const beat = () => session.setState({ mic: true, camera: false, screen: false });
-    server.failNext = { op: "state", code: "call.service_down" };
-    beat();
-    await settle();
-    server.failNext = { op: "state", code: "call.not_in" };
-    beat();
-    await until(() => statuses.at(-1) === "connected");
-    expect(statuses).toEqual(["reconnecting", "connected"]);
-    expect(joins).toBe(1);
-    // Back in, a removal is a removal again.
-    server.failNext = { op: "state", code: "call.not_in" };
-    beat();
-    await settle();
-    expect(statuses.at(-1)).toBe("removed");
-  });
-
-  for (const code of ["call.not_in", "call.media_gone"])
-    test(`let go (${code}) after a pause that sent nothing: a drop, joined again within a reconnect's limit, else only if asked`, async () => {
-      let joins = 0;
-      const refresh = async () => {
-        joins++;
-        return { iceServers: [], expiresAt: new Date(Date.now() + 3600_000).toISOString() };
-      };
-      try {
-        const { server, peers, statuses, session } = await setup([], { mic: mic() }, { refresh });
-        peers[0]?.setConnection("connected");
-        const beatAfter = async (pause: number) => {
-          setSystemTime(Date.now() + pause);
-          server.failNext = { op: "state", code };
-          session.setState({ mic: true, camera: false, screen: false });
-          await settle();
-        };
-        await beatAfter(45_000);
-        await until(() => statuses.at(-1) === "connected");
-        expect(statuses).toEqual(["reconnecting", "connected"]);
-        expect(joins).toBe(1);
-        await beatAfter(130_000);
-        expect(statuses.at(-1)).toBe("away");
-        expect(joins).toBe(1);
-        expect(peers.at(-1)?.closed).toBe(true);
-      } finally {
-        setSystemTime();
-      }
-    });
-
-  test("back in after a pause, a removal is a removal again", async () => {
-    const refresh = async () => ({ iceServers: [], expiresAt: new Date(Date.now() + 3600_000).toISOString() });
     try {
-      const { server, statuses, session } = await setup([], { mic: mic() }, { refresh });
-      const beat = async () => {
-        server.failNext = { op: "state", code: "call.not_in" };
-        session.setState({ mic: true, camera: false, screen: false });
+      const { server, peers, statuses, session } = await setup([], { mic: mic() }, { refresh });
+      peers[0]?.setConnection("connected");
+      const beatAfter = async (pause: number) => {
+        setSystemTime(Date.now() + pause);
+        server.failNext = { op: "state", code: "call.media_gone" };
+        session.setState({ mic: false, camera: false, screen: false });
         await settle();
       };
+      await beatAfter(45_000);
+      await until(() => statuses.at(-1) === "connected" && server.ops().at(-1) === "state");
+      expect(statuses).toEqual(["reconnecting", "connected"]);
+      expect(joins).toBe(1);
+      // Told at once: the new session is listed as sending sound until then.
+      expect(server.requests.at(-1)).toMatchObject({ op: "state", sessionId: "s2", mic: false });
+      await beatAfter(130_000);
+      expect(statuses.at(-1)).toBe("away");
+      expect(joins).toBe(1);
+      expect(peers.at(-1)?.closed).toBe(true);
+    } finally {
+      setSystemTime();
+    }
+  });
+
+  test("left on another device or taken out while this one was silent or reconnecting: it never comes back by itself", async () => {
+    let joins = 0;
+    const refresh = async () => {
+      joins++;
+      return { iceServers: [], expiresAt: new Date(Date.now() + 3600_000).toISOString() };
+    };
+    try {
+      const slept = await setup([], { mic: mic() }, { refresh });
       setSystemTime(Date.now() + 45_000);
-      await beat();
-      await until(() => statuses.at(-1) === "connected");
-      await beat();
-      expect(statuses.at(-1)).toBe("removed");
+      slept.server.failNext = { op: "state", code: "call.not_in" };
+      slept.session.setState({ mic: true, camera: false, screen: false });
+      await settle();
+      expect(slept.statuses).toEqual(["removed"]);
+      const down = await setup([], { mic: mic() }, { refresh });
+      down.server.failNext = { op: "open", code: "call.not_in" };
+      down.peers[0]?.setConnection("failed");
+      await settle();
+      expect(down.statuses).toEqual(["reconnecting", "removed"]);
+      expect(joins).toBe(0);
     } finally {
       setSystemTime();
     }

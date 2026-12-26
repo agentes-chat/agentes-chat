@@ -101,16 +101,12 @@ export interface SfuSession<T extends SfuTrack> {
 }
 
 const HEARTBEAT_MS = 10_000;
-/**
- * Out of the call with no heartbeat of mine taken for this long, I was let go for it. The media server waits 30 s, so
- * told sooner than this, someone took me out.
- */
-const UNHEARD_MS = 25_000;
 /** A connection that dropped gets this long to come back by itself before the session is rebuilt. */
 const DROP_GRACE_MS = 5_000;
 const ENDED = new Set(["call.ended", "call.not_found", "call.media_full"]);
-/** Out of the call: an owner took me out, or I was away past the media server's presence window and must join again. */
+/** Out of the call: I left it, or someone took me out. */
 const NOT_IN = "call.not_in";
+/** The voice service lost my session, or let me go after hearing nothing of me for a while: I join again. */
 const GONE = "call.media_gone";
 const REPLACED = "call.media_replaced";
 /** New ICE credentials this long before the old ones expire. */
@@ -180,8 +176,6 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
   let syncFails = 0;
   /** A subscription's offer is applied here but the media server hasn't taken my answer yet. */
   let halfDone = false;
-  /** My last heartbeat didn't arrive: the media server may have let me go for it, which is a drop, not a removal. */
-  let beatMissed = false;
   /** When I sent the last step that kept me in the call: none goes while the device sleeps or pauses this code. */
   let heardAt = Date.now();
   /** Keys to unsubscribe and subscribe again (`resubscribe`). */
@@ -390,21 +384,16 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
   };
 
   /**
-   * Ends the session when `error` says the call is over for this device; false when it doesn't. Out of the call while
-   * my connection was down, or after heartbeats that never arrived (a flaky link whose media held) or were never sent
-   * (the device slept, or paused this code), is the media server's presence window passing: a new join (`refresh`)
-   * brings me back.
+   * Ends the session when `error` says the call is over for this device; false when it doesn't. Let go for not being
+   * heard (the network was down, or the device slept or paused this code), a new join (`refresh`) brings me back. Only
+   * core tells that from a Leave or a removal: how long I was silent says nothing of either.
    */
   const over = (error: unknown) => {
     const code = String(codeOf(error));
-    const unheard = Date.now() - heardAt;
-    const dropped = rebuilding || status === "reconnecting" || beatMissed || unheard > UNHEARD_MS;
-    if (deps.refresh && (code === GONE || (code === NOT_IN && dropped))) {
-      if (unheard <= RECONNECT_LIMIT_MS) return false;
+    if (code === GONE && deps.refresh) {
+      if (Date.now() - heardAt <= RECONNECT_LIMIT_MS) return false;
       end("away");
-      return true;
-    }
-    if (code === REPLACED) end("moved");
+    } else if (code === REPLACED) end("moved");
     else if (code === NOT_IN) end("removed");
     else if (ENDED.has(code)) end();
     else return false;
@@ -416,8 +405,8 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
     if (closed || over(error)) return;
     rebuild(needsJoin(error));
   };
-  /** The voice service lost my session, or I dropped out of the call: a new join comes before the new session. */
-  const needsJoin = (error: unknown) => codeOf(error) === GONE || codeOf(error) === NOT_IN;
+  /** A new join comes before the new session. */
+  const needsJoin = (error: unknown) => codeOf(error) === GONE;
 
   /** A subscription step failed: tried again shortly while nothing was half done, else (or past a few) rebuilt. */
   const syncFailed = (error: unknown) => {
@@ -504,9 +493,10 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
         () => {
           rebuilding = false;
           syncFails = 0;
-          beatMissed = false;
           if (closed) return;
           setStatus("connected");
+          // A new session is listed as sending sound: a microphone that is off says so now, not with the next heartbeat.
+          if (!state.mic) sendState();
           scheduleSync();
         },
         (error) => {
@@ -529,14 +519,12 @@ export async function openSfu<T extends SfuTrack>(deps: SfuDeps<T>, first: { mic
       const sentAt = Date.now();
       const res = (await deps.media({ op: "state", sessionId, ...state })) as Extract<MediaResponse, { op: "state" }>;
       heardAt = sentAt;
-      beatMissed = false;
       takeList(res);
     })
       .catch((error) => {
         // A heartbeat that didn't arrive is sent again in 10 s; only a lost or taken session, or an ended call, matter.
         const code = String(codeOf(error));
         if (ENDED.has(code) || code === NOT_IN || code === GONE || code === REPLACED) failed(error);
-        else beatMissed = true;
       })
       .finally(() => {
         if (micTurned) micTurns--;

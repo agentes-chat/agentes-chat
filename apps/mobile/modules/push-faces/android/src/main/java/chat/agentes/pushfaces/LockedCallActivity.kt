@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
@@ -159,8 +160,10 @@ class LockedCallActivity : AppCompatActivity() {
 
   override fun onPause() {
     CallRings.cover(this, false)
-    // Swiped away, never covered by another app's alarm or call, which this would go over.
-    val byHand = SystemClock.elapsedRealtime() - swiped < SWIPE_MS
+    // Swiped away, never covered by another app's alarm or call, which this would go over, nor by the screen going off
+    // just after a swipe that fell back.
+    val byHand = SystemClock.elapsedRealtime() - swiped < SWIPE_MS &&
+      getSystemService(PowerManager::class.java).isInteractive
     if (byHand && !isFinishing && CallRings.keyguard(this).isKeyguardLocked) waitBehindLock()
     unregisterReceiver(unlocked)
     tellRoot(front = false)

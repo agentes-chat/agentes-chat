@@ -228,7 +228,7 @@ export async function callAnswer(input: string, init: RequestInit = {}, place = 
   if (live.over) return refuse(409, "call.ended");
   if (req) {
     // Unheard for as long as the media server waits, I am out of the call until I join anew. The media is still up here.
-    if (Date.now() - live.heardAt > PRESENCE_MS) live.me = "left";
+    if (Date.now() - live.heardAt > PRESENCE_MS) return refuse(409, "call.media_gone");
     if (live.me === "left") return refuse(403, "call.not_in");
     live.heardAt = Date.now();
     return json(await media(callId, req));

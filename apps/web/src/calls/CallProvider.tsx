@@ -418,11 +418,21 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
   const leave = useCallback(
     (reason: "left" | "idle" = "left") => {
       // The call's own workspace: the person may have switched to another one since it started.
-      const { callId, orgId: callOrg } = store.get();
-      if (callId && !seatElsewhere.current) void api.calls.leave(callOrg ?? orgId, callId).catch(() => {});
+      const { callId, orgId: callOrg, status } = store.get();
+      if (callId && !seatElsewhere.current) {
+        const tell = () => api.calls.leave(callOrg ?? orgId, callId);
+        // Past Couldn't reconnect this device has no seat left: one still held is my other device's, and stays with it.
+        const elsewhere =
+          status === "lost" &&
+          api.calls.get(callOrg ?? orgId, callId).then(
+            (call) => seatHeld(call, me),
+            () => false,
+          );
+        void (elsewhere ? elsewhere.then((held) => (held ? undefined : tell())) : tell()).catch(() => {});
+      }
       finish(reason);
     },
-    [api, finish, orgId, store],
+    [api, finish, me, orgId, store],
   );
 
   const start = useCallback(

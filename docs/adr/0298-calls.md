@@ -429,9 +429,13 @@ limit) so their app can rejoin it with a fresh token; the sweep ends it after th
 service's own list doesn't, a minute after they last took a seat, left too: every device's heartbeat brings that list
 (`callMediaStep`), which a short drop stays on through the service's presence window (30 s with nothing heard of a
 device). A device let go that way, because it slept or its app was paused, learns it from its next step and joins anew
-by itself, its microphone as it was: the shared client (`sfu.ts`) takes `call.not_in` as someone having taken it out
-only when a heartbeat of its was taken in the last 25 s. After a pause longer than a reconnect goes on for (two
-minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Two or more people stay connected in silence. The apps' activity pings
+by itself, its microphone as it was. Core tells it which it is, as silence alone says nothing: the seat's `dropped` is
+set only by the service's word, never by a Leave or a removal, and answers `call.media_gone` where those answer
+`call.not_in`, which ends the call there. The seat also keeps its device's session (`media_sessions`): a device whose
+seat another one took while it was silent is told `call.media_replaced`, even once the person left on that other one. So
+only one nobody took out, left or replaced comes back. After a pause longer than a reconnect goes on for (two
+minutes) it says "Couldn't reconnect" and the person chooses: no microphone opens by itself that long after. Closing
+that leaves a seat their other device holds alone. Two or more people stay connected in silence. The apps' activity pings
 (`POST /calls/{id}/activity`, 4 a minute), the service's `activity` events and joins move `last_activity_at`. One
 `call.sweep` job a minute looks at every live call in one query; a call silent for 30 minutes whose room the service
 no longer has (`GET /v1/calls/{id}` answers 404) also ends.

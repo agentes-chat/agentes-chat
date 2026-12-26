@@ -1,5 +1,5 @@
 import { type MediaInput, VoiceServiceError } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, or, schema, sql } from "@agenteschat/db";
 import { ConflictError, ForbiddenError, ValidationError } from "../errors";
 import { personLocale } from "../requester";
 import { followAgentRing } from "./agent-rings";
@@ -26,7 +26,9 @@ const { callParticipants } = schema;
 /**
  * One step of a person's media session in an `sfu` call (ADR 0298): checked here (the call is live and the person is
  * in it or on the way), then handed to the voice service, which owns the media server and refuses any track outside this call.
- * `call.media_gone`: the service no longer knows the session, so the device opens a new one.
+ * A device that can't go on learns why from the code: `call.media_gone`, nothing was heard of it for a while or the
+ * service lost its session, so it joins anew by itself; `call.media_replaced`, the person's other device took the seat,
+ * whether or not they are still there; `call.not_in`, they left or were taken out.
  */
 export async function callMediaStep(
   deps: CallsDeps,
@@ -41,13 +43,19 @@ export async function callMediaStep(
     .select({
       userId: callParticipants.userId,
       state: callParticipants.state,
+      dropped: callParticipants.dropped,
+      mediaSessions: callParticipants.mediaSessions,
       updatedAt: callParticipants.updatedAt,
     })
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, call.id), eq(callParticipants.kind, "person")));
   const me = people.find((p) => p.userId === userId);
   // A join on its way (`joining`) takes its steps too: its first `open` is how it reaches the call.
-  if (me?.state !== "in" && me?.state !== "joining") throw notInCall();
+  const seated = me?.state === "in" || me?.state === "joining";
+  // The voice service forgets who took whose seat once it lets a silent device go: core remembers.
+  const moved = !!request.sessionId && !!me?.mediaSessions && !me.mediaSessions.includes(request.sessionId);
+  if (moved && (!seated || request.op === "open")) throw mediaReplaced();
+  if (!seated) throw me?.dropped ? mediaGone() : notInCall();
   const meeting = await outsideMeetingOf(deps.db, call);
   // From before the service is asked: whoever takes a seat meanwhile may not be on the list it answers with.
   const seatedBy = new Date((deps.now?.() ?? new Date()).getTime() - JOIN_GRACE_MS);
@@ -57,12 +65,42 @@ export async function callMediaStep(
     ...(request.op === "open" ? { locale: await personLocale(deps.db, userId) } : {}),
     publish: meeting ? WATCH_ONLY : PERSON_PUBLISH,
     request,
+  }).catch((error) => {
+    if (moved && error instanceof ConflictError && error.code === "call.media_gone") throw mediaReplaced();
+    throw error;
   });
-  if (answer.op === "open") await personSeated(deps, call, userId);
+  if (answer.op === "open") {
+    await seatSession(deps, call, userId, answer.sessionId, request.sessionId);
+    await personSeated(deps, call, userId);
+  }
   if (answer.op === "answer" && call.agentRing?.personId === userId) await followAgentRing(deps, call.id);
   if (answer.op === "state") await clearGone(deps, call, people, answer.members, seatedBy);
   return answer;
 }
+
+/** Notes the session a device opened. One that rebuilt `replaces` while another device took the seat isn't the seat's. */
+async function seatSession(
+  deps: Pick<CallsDeps, "db">,
+  call: { id: string },
+  userId: string,
+  sessionId: string,
+  replaces?: string,
+) {
+  const { mediaSessions } = callParticipants;
+  await deps.db
+    .update(callParticipants)
+    .set({ mediaSessions: replaces ? [replaces, sessionId] : [sessionId] })
+    .where(
+      and(
+        eq(callParticipants.callId, call.id),
+        eq(callParticipants.userId, userId),
+        replaces ? or(isNull(mediaSessions), sql`${replaces} = any(${mediaSessions})`) : undefined,
+      ),
+    );
+}
+
+const mediaGone = () => new ConflictError("The call's media was reset, reconnecting", "call.media_gone");
+const mediaReplaced = () => new ConflictError("You joined this call from another device", "call.media_replaced");
 
 /** A step of the meeting's own media session from a guest's page, opened by its secret. */
 export async function guestMediaStep(deps: CallsDeps, token: string, request: MediaRequest): Promise<MediaResponse> {
@@ -150,10 +188,8 @@ async function mediaStep(
     return await deps.voice.media(call.orgId, call.id, input);
   } catch (error) {
     if (!(error instanceof VoiceServiceError)) throw error;
-    if (error.status === 404) throw new ConflictError("The call's media was reset, reconnecting", "call.media_gone");
-    if (error.code === "media_replaced") {
-      throw new ConflictError("You joined this call from another device", "call.media_replaced");
-    }
+    if (error.status === 404) throw mediaGone();
+    if (error.code === "media_replaced") throw mediaReplaced();
     if (error.code === "call_full") {
       throw new ConflictError("This call has as many people as it can take", "call.media_full");
     }
