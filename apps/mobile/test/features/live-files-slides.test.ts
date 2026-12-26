@@ -19,6 +19,7 @@ import {
   editorText,
   elementFrame,
   fitSlide,
+  hintSize,
   LINE_BREAK,
   layoutKey,
   listNumbers,
@@ -102,6 +103,16 @@ describe("a slide drawn on the phone, in its own units scaled to the screen (ADR
     expect(partOf({ type: "text", role: "body2" })).toBe("body");
     expect(partOf({ type: "shape", role: "title" })).toBe("shape");
     expect(partOf({ type: "text" })).toBe("text");
+  });
+
+  test("what an empty box says stays on one line of it, however large its words will be", () => {
+    const hint = "Tap to add a title";
+    expect(hintSize(72, hint, 1600)).toBe(72);
+    const number = hintSize(240, hint, 1600);
+    expect(number).toBeLessThan(170);
+    expect(number).toBeGreaterThan(120);
+    // A letter of these takes twice the room.
+    expect(hintSize(240, "タップしてタイトルを追加", 1600) * 12).toBeLessThanOrEqual(1600);
   });
 });
 

@@ -102,6 +102,12 @@ export function placeholderOf(el: Pick<ElementView, "type" | "role" | "text">): 
   return el.role && HEADLINES.includes(el.role) ? "title" : "text";
 }
 
+/** How wide a letter is in its size, about: one of Chinese, Japanese or Korean takes all of it. */
+const letterWidth = (letter: string) => (/[\u1100-\uffff]/.test(letter) ? 1 : 0.55);
+/** The size of what an empty box `w` wide says: the box's own, as far as the words fit on one line there. */
+export const hintSize = (size: number, words: string, w: number) =>
+  Math.min(size, w / [...words].reduce((sum, letter) => sum + letterWidth(letter), 0));
+
 /** What a text box is, in words (`mobile.live.slides.part.*`). */
 export type SlidePart = "title" | "subtitle" | "body" | "caption" | "number" | "quote" | "shape" | "text";
 

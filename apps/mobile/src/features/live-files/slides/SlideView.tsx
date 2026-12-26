@@ -24,6 +24,7 @@ import {
   type DeckSize,
   drawnParagraphs,
   elementFrame,
+  hintSize,
   PARAGRAPH_GAP_EM,
   placeholderOf,
   runLook,
@@ -307,13 +308,14 @@ function TextBody({
 }) {
   const { t } = useTranslation();
   const look = textLook(theme, el, fonts);
-  const hint = mode === "edit" ? placeholderOf(el) : null;
+  const empty = mode === "edit" ? placeholderOf(el) : null;
+  const hint = empty ? t(`mobile.live.slides.placeholder.${empty}`) : null;
   return (
     <RichBlock
       rich={el.text ?? []}
-      look={look}
+      look={hint ? { ...look, size: hintSize(look.size, hint, el.w) } : look}
       k={k}
-      placeholder={hint ? t(`mobile.live.slides.placeholder.${hint}`) : null}
+      placeholder={hint}
       placeholderColor={theme.colors.muted}
     />
   );
