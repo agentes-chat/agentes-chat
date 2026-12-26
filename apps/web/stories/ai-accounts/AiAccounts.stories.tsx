@@ -256,6 +256,7 @@ export const RefreshPending: StoryObj = list({
     withAccounts(accounts)(api);
     api.machines.refreshPlanUsage = () => new Promise(() => {});
   },
+  writes: 1,
   play: refreshLimits,
 });
 
