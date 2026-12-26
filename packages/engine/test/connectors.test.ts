@@ -884,6 +884,66 @@ describe("listing a server's tools", () => {
     expect(mcp.sessions).toHaveLength(2);
   });
 
+  test("past their minute the connections refresh one after another, and one that hangs holds the rest for a second", async () => {
+    f = await setup();
+    const mcp = fakeGithubMcp();
+    let refreshing = false;
+    let open = 0;
+    let most = 0;
+    let done = 0;
+    const connect: typeof mcp.connect = async (c, headers) => {
+      if (refreshing && c.serverUrl === hung) return new Promise(() => {});
+      const session = await mcp.connect(c, headers);
+      most = Math.max(most, ++open);
+      return {
+        ...session,
+        listTools: async () => {
+          await Bun.sleep(20);
+          return session.listTools();
+        },
+        close: async () => {
+          open--;
+          if (refreshing) done++;
+          await session.close();
+        },
+      };
+    };
+    const { id } = await github(f);
+    const [row] = await f.db.select().from(schema.connectorConnections).where(eq(schema.connectorConnections.id, id));
+    if (!row) throw new Error("no connection");
+    // Three servers connected by address beside it, each with the tools it was listed with.
+    const others = [1, 2, 3].map((n) => ({
+      ...row,
+      id: crypto.randomUUID(),
+      connector: `custom:${n}`,
+      label: `Server ${n}`,
+      serverUrl: `https://server${n}.example.com/mcp`,
+      toolPrefix: `server${n}`,
+      authType: "none",
+      secretCiphertext: null,
+      wrappedDataKey: null,
+      kekId: null,
+    }));
+    await f.db.insert(schema.connectorConnections).values(others);
+    const tool = { orgId: f.org.id, name: "issue_read", label: "Read an issue", access: "read" as const };
+    await f.db.insert(schema.customTools).values(others.map((c) => ({ ...tool, connectionId: c.id })));
+    const hung = others[0]?.serverUrl;
+    const source = createConnectorToolSource({ ...depsOf(f), connect });
+    const listed = (await source.tools(ctxOf(f))).length;
+    expect(most).toBeGreaterThan(1);
+
+    setSystemTime(new Date(Date.now() + 61_000));
+    refreshing = true;
+    most = 0;
+    const started = performance.now();
+    // Nobody waits for the line: both claims get the lists as they were.
+    expect((await source.tools(ctxOf(f))).length).toBe(listed);
+    expect((await source.tools(ctxOf(f))).length).toBe(listed);
+    while (done < 3 && performance.now() - started < 4_000) await Bun.sleep(10);
+    expect(done).toBe(3);
+    expect(most).toBe(1);
+  });
+
   test("a failed refresh keeps the last list", async () => {
     f = await setup();
     const mcp = fakeGithubMcp();

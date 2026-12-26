@@ -586,10 +586,14 @@ export function jsonRpcMembers(value: unknown): unknown {
   return Object.fromEntries(JSONRPC_MEMBERS.filter((k) => k in value).map((k) => [k, value[k]]));
 }
 
-/** The JSON text normalized by `jsonRpcMembers`; null when it isn't JSON. */
+/** The JSON text normalized by `jsonRpcMembers`, on one line; null when it isn't JSON. */
 function jsonRpcText(text: string): string | null {
   try {
-    return JSON.stringify(jsonRpcMembers(JSON.parse(text)));
+    const value: unknown = JSON.parse(text);
+    // Nothing to drop: a listing may be hundreds of KB, not written again to say the same.
+    if (isRecord(value) && !/[\r\n]/.test(text) && Object.keys(value).every((k) => JSONRPC_MEMBERS.includes(k)))
+      return text;
+    return JSON.stringify(jsonRpcMembers(value));
   } catch {
     return null;
   }
@@ -703,6 +707,8 @@ const LIST_WAIT_MS = 10_000;
 const DOWN_LIST_WAIT_MS = 3_000;
 /** A server whose refresh failed this long after its last listing that worked is taken as down: its tools are hidden. */
 const STALE_MAX_MS = 10 * LIST_TTL_MS;
+/** How long the refresh of one served list holds the workspace's next one: a server that hangs holds none for longer. */
+const REFRESH_TURN_MS = 1_000;
 
 /** Where a tool call's signed caller statement goes in the request's `params._meta` (ADR 0181). */
 export const CALLER_META_KEY = "chat.agentes/caller";
@@ -755,6 +761,9 @@ export function createConnectorToolSource(
   const listing = new Map<string, Promise<ServerListing>>();
   /** Connections this process listed, by the key last used: a changed one lists again instead of reading its pins. */
   const listedHere = new Map<string, string>();
+  /** Refreshes of served lists waiting for their turn, by key, and per workspace the last one in line. */
+  const inLine = new Set<string>();
+  const lastInLine = new Map<string, Promise<unknown>>();
   /** How many times a listing found changed tools and worked out a custom server's levels again. */
   let reclassified = 0;
   const github = { fetch: deps.http ?? fetch, apiUrl: "https://api.github.com", ...deps.githubApp?.http };
@@ -780,8 +789,8 @@ export function createConnectorToolSource(
 
   /**
    * The server's tools (and its instructions), stale-while-revalidate: a list past its TTL is returned at once while
-   * one refresh per connection runs behind it, so a server's changes reach the pins check on its next use; once a
-   * refresh failed more than `STALE_MAX_MS` after the last listing that worked, the server is down and its tools are
+   * one refresh per connection runs behind it (`refreshBehind`), so a server's changes reach the pins check on its next
+   * use; once a refresh failed more than `STALE_MAX_MS` after the last listing that worked, the server is down and its tools are
    * hidden. A connection this process never listed (it restarted) gets its listing when the server answers within
    * `COLD_LIST_WAIT_MS`, else its pinned tools, the version agents last read (`connector_tool_pins`), and its kept
    * instructions while the listing goes on; only one with no pin (its first listing ever) or that changed waits on the
@@ -796,7 +805,7 @@ export function createConnectorToolSource(
     const now = Date.now();
     const fresh = hit !== undefined && now - hit.at < LIST_TTL_MS;
     if (hit && "tools" in hit && (hit.at === hit.listed || now - hit.listed < STALE_MAX_MS)) {
-      if (!fresh) refreshTools(connection, key).catch(() => {});
+      if (!fresh) refreshBehind(connection, key);
       return hit;
     }
     if (hit && "failed" in hit && fresh) throw hit.failed;
@@ -840,6 +849,26 @@ export function createConnectorToolSource(
       .orderBy(schema.connectorToolPins.toolName);
     const tools = rows.filter((r) => pinned(r.name));
     return tools.length > 0 ? { tools, instructions: connection.instructions ?? null } : null;
+  }
+
+  /**
+   * Refreshes a list that was served, one connection of a workspace after another: a run reads all of them, and
+   * reading dozens of large listings at once kept the event loop for seconds. Nobody waits for these.
+   */
+  function refreshBehind(connection: ConnectorConnection, key: string) {
+    if (inLine.has(key) || listing.has(key)) return;
+    inLine.add(key);
+    const start = async () => {
+      inLine.delete(key);
+      // The connection changed while this waited: its new key has a listing of its own.
+      if (listedHere.get(connection.id) !== key) return;
+      await Promise.race([refreshTools(connection, key).catch(() => {}), Bun.sleep(REFRESH_TURN_MS)]);
+    };
+    const turn = lastInLine.get(connection.orgId)?.then(start) ?? start();
+    lastInLine.set(connection.orgId, turn);
+    void turn.then(() => {
+      if (lastInLine.get(connection.orgId) === turn) lastInLine.delete(connection.orgId);
+    });
   }
 
   function refreshTools(connection: ConnectorConnection, key: string): Promise<ServerListing> {
@@ -1068,6 +1097,8 @@ export function createConnectorToolSource(
     const preset = presetOf(connection)?.id;
     const composio = composioServiceOf(connection.serverUrl);
     const prefix = toolPrefixOfConnection(connection);
+    // Once for all its tools: a custom server's key is looked for among every preset.
+    const usageKey = connectorKeyOf(composio ? { toolkit: composio.way.toolkit } : connection);
     // Never Composio's: no server at its address ever reads a request of ours, so none is the operator's own.
     const vouched = !composio && listedSecret(connection) !== undefined;
     // Only a listed server's word counts: any other could take an agent's access away by saying so.
@@ -1118,8 +1149,8 @@ export function createConnectorToolSource(
         connectionId: connection.id,
         // Through Composio, counted under the toolkit's alias as ADR 0103 §7 says.
         connector: composio
-          ? { key: connectorKeyOf({ toolkit: composio.way.toolkit }), via: "composio", tool: tool.name }
-          : { key: connectorKeyOf(connection), via: "mcp", tool: tool.name },
+          ? { key: usageKey, via: "composio", tool: tool.name }
+          : { key: usageKey, via: "mcp", tool: tool.name },
         connectorLabel: named,
         service: preset,
         serviceIcon: connection.icon ?? undefined,
