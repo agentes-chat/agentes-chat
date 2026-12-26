@@ -7,13 +7,20 @@ const MOST = 200;
 /** Texts counted at once. Lists of ids make many (`in ($1, $2, …)`), most of them seen once. */
 const COUNTED = 5_000;
 
+/**
+ * A range on a value of the call's (`created_at > $3`). A plan for any values can't know how many rows it holds, and takes
+ * a few: over a busy channel's month it read and sorted 23,000 messages for the newest 20, which the plan for the value
+ * walks an index for (20 ms, not 1). Postgres's own estimate of that plan is the cheaper one, so it would be taken.
+ */
+const RANGE = /(?<![-<>@#])[<>]=?\s*\(?\s*\$\d/;
+
 /** Whether a statement comes often enough to be planned once a connection, by how often its text ran here. */
 export function oftenRun({ often = OFTEN, most = MOST, counted = COUNTED } = {}) {
   const kept = new Set<string>();
   const runs = new Map<string, number>();
   return (text: string): boolean => {
     if (kept.has(text)) return true;
-    if (kept.size >= most) return false;
+    if (kept.size >= most || RANGE.test(text)) return false;
     const n = (runs.get(text) ?? 0) + 1;
     if (n < often) {
       if (runs.size >= counted) runs.clear();
