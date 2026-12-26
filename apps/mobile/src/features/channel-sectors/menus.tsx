@@ -35,7 +35,7 @@ const NO_DMS: never[] = [];
 /** One of a row's long press actions: the menu at the finger shows `icon`, the one under a preview the SF Symbol `symbol`. */
 export interface RowAction {
   key: "read" | "pin" | "mute" | "members" | "move" | "duplicate" | "archive" | "delete";
-  icon: "read" | "unread" | "star" | "mute" | "sound" | "members" | "list" | "copy" | "archive" | "trash";
+  icon: "read" | "unread" | "star" | "mute" | "sound" | "members" | "list" | "duplicate" | "archive" | "trash";
   symbol:
     | "checkmark.message"
     | "message.badge"
@@ -172,7 +172,7 @@ export function useRowMenus() {
         ? [
             {
               key: "duplicate" as const,
-              icon: "copy" as const,
+              icon: "duplicate" as const,
               symbol: "plus.square.on.square" as const,
               label: t("channel.duplicate"),
               run: () =>

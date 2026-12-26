@@ -414,7 +414,7 @@ export function useRoutineMenu(
   // A copy is a new routine, its copier's: only for who may make one for its agent (`createsRoutinesFor`, ADR 0085
   // addendum of 2026-11-17), not for its creator alone, who still edits it.
   if (!widget && createsRoutinesFor(dir.agentById.get(r.agentId)))
-    items.push({ icon: "copy", sf: "plus.square.on.square", label: t("routines.duplicate"), onPress: duplicate });
+    items.push({ icon: "duplicate", sf: "plus.square.on.square", label: t("routines.duplicate"), onPress: duplicate });
   if (r.canManage && hookUrl)
     items.push({ icon: "link", sf: "link", label: t("routines.copyWebhook"), onPress: () => void copyWebhook() });
   if (r.canManage)

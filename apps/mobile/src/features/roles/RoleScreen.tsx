@@ -132,7 +132,12 @@ function CargoPage({ role, people }: { role: OrgRole; people: Person[] }) {
       : []),
     ...(mine
       ? [
-          { label: t("rolesPage.duplicate"), icon: "copy" as const, sf: "doc.on.doc" as const, onPress: duplicate },
+          {
+            label: t("rolesPage.duplicate"),
+            icon: "duplicate" as const,
+            sf: "plus.square.on.square" as const,
+            onPress: duplicate,
+          },
           {
             label: t("rolesPage.delete"),
             icon: "trash" as const,

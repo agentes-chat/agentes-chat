@@ -42,6 +42,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   gear: { sf: "gearshape", fill: "gearshape.fill" },
   reply: { sf: "text.bubble", fill: "text.bubble.fill" },
   copy: { sf: "doc.on.doc", fill: "doc.on.doc.fill" },
+  duplicate: { sf: "plus.square.on.square", fill: "plus.square.fill.on.square.fill" },
   link: { sf: "link" },
   expand: { sf: "arrow.up.left.and.arrow.down.right" },
   pin: { sf: "pin", fill: "pin.fill" },

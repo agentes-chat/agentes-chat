@@ -55,7 +55,7 @@ export function partActs(
 export const SLIDE_ICONS = {
   present: "present",
   after: "plus",
-  duplicate: "copy",
+  duplicate: "duplicate",
   up: "up",
   down: "down",
   hide: "eyeoff",

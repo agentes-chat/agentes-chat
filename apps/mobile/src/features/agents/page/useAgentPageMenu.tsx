@@ -72,7 +72,7 @@ export function useAgentPageMenu(id: string, dress: (agent: Agent) => void): Hea
   });
   if (copy.allowed(agent))
     items.push({
-      icon: "copy",
+      icon: "duplicate",
       sf: "plus.square.on.square",
       label: t("rolesPage.duplicate"),
       section: "out",

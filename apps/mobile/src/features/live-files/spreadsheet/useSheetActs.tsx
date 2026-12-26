@@ -21,7 +21,7 @@ import { useSheetAttempt } from "./useSheetAttempt";
 import type { OpenSheet } from "./useSheetCells";
 
 type SheetAct = "rename" | "duplicate" | "delete";
-const ICONS = { rename: "pen", duplicate: "copy", delete: "trash" } as const satisfies Record<SheetAct, IconName>;
+const ICONS = { rename: "pen", duplicate: "duplicate", delete: "trash" } as const satisfies Record<SheetAct, IconName>;
 
 /**
  * What a person does to a spreadsheet's sheets on the phone (ADR 0196): `menu`, at the finger that holds one's name, and

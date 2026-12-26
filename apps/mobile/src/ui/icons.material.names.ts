@@ -39,6 +39,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   gear: "settings",
   reply: "chat",
   copy: "content_copy",
+  duplicate: "library_add",
   link: "link",
   expand: "open_in_full",
   pin: "keep",
