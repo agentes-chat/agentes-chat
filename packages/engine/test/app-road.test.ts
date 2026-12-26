@@ -35,7 +35,7 @@ beforeEach(async () => {
     paired: { machineId },
   } = await connectedComputer(f, { hello: { mode: "system", executors: {} } }));
   setShownApps({ host: "files.example.com", orgs: [f.org.id] });
-  road = createAppRoad({ db: f.db, hub: { call: dial as never }, lookMs: 50 });
+  road = createAppRoad({ db: f.db, hub: { call: dial as never } });
 });
 afterEach(async () => {
   road.stop();
@@ -212,9 +212,13 @@ test("a WebSocket: the app's own origin, the protocol both ways, and nothing com
 
 test("a WebSocket message past 16 MB cuts the connection before it fills this process's memory; a big one passes", async () => {
   let size = 0;
-  const port = serve((req, server) => (server.upgrade(req) ? undefined : new Response("no", { status: 400 })), {
-    websocket: { open: (ws: { send(s: Uint8Array): void }) => void ws.send(new Uint8Array(size)), message() {} },
-  });
+  const port = serve(
+    (req, server) =>
+      server.upgrade(req, { data: undefined } as never) ? undefined : new Response("no", { status: 400 }),
+    {
+      websocket: { open: (ws: { send(s: Uint8Array): void }) => void ws.send(new Uint8Array(size)), message() {} },
+    },
+  );
   const app = await shown(port);
   const got = async (bytes: number) => {
     size = bytes;
@@ -284,6 +288,7 @@ test("a long answer that ends with the connection arrives whole", async () => {
 });
 
 test("an app that isn't live is never dialed, and what is open to one that ended is cut", async () => {
+  road = createAppRoad({ db: f.db, hub: { call: dial as never }, lookMs: 500 });
   const port = serve(
     () =>
       new Response(
