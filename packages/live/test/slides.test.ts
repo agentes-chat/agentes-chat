@@ -10,6 +10,7 @@ import {
   addSlide,
   arrange,
   type DeckData,
+  deckReader,
   deleteElements,
   deleteSlides,
   duplicateSlide,
@@ -549,6 +550,43 @@ describe("preview, text and rules of shape", () => {
     expect(problems.some((p) => p.includes("notes"))).toBe(true);
     // Readers still open it.
     expect(readSlide(doc, id)?.elements.some((el) => el.id === "broken")).toBe(false);
+  });
+});
+
+describe("a deck read as it changes", () => {
+  test("a slide nobody touched stays the same one, and a moved one keeps what is on it", () => {
+    const doc = deck();
+    const [a = ""] = slideIdsOf(doc);
+    const b = addSlide(doc, { layout: "title-body" }, LOCAL);
+    const c = addSlide(doc, { layout: "quote" }, LOCAL);
+    const reader = deckReader(doc);
+    const first = reader.read();
+    expect(first).toEqual(readDeck(doc));
+    expect(reader.read()).toBe(first);
+
+    setNotes(doc, b, "Say hello", LOCAL);
+    const second = reader.read();
+    expect(second.slides[1]?.notes).toBe("Say hello");
+    expect(second.slides[0]).toBe(first.slides[0] as never);
+    expect(second.slides[2]).toBe(first.slides[2] as never);
+
+    moveSlide(doc, c, 0, LOCAL);
+    const third = reader.read();
+    expect(third).toEqual(readDeck(doc));
+    expect(third.slides[0]?.elements).toBe(second.slides[2]?.elements as never);
+
+    deleteSlides(doc, [b], LOCAL);
+    duplicateSlide(doc, a, LOCAL);
+    expect(reader.read()).toEqual(readDeck(doc));
+    setTheme(doc, "night", LOCAL);
+    expect(reader.read()).toEqual(readDeck(doc));
+
+    // Stopped, it hears of nothing more, and what it is asked for next is read whole.
+    reader.stop();
+    setHidden(doc, a, true, LOCAL);
+    expect(reader.read()).toEqual(readDeck(doc));
+    setHidden(doc, a, false, LOCAL);
+    expect(reader.read()).toEqual(readDeck(doc));
   });
 });
 
