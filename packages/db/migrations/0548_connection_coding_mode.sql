@@ -1,1 +1,0 @@
-ALTER TABLE "connector_connections" ADD COLUMN "coding_mode" text DEFAULT 'ask' NOT NULL;

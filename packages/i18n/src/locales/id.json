@@ -12912,6 +12912,7 @@
       "worktree": "{{app}} tidak dapat memulai. Branch untuk memulai pekerjaan tidak ditemukan.",
       "chooseModel": "T3 Code belum memiliki model default untuk {{project}}. Model mana yang ingin Anda gunakan untuk sesi ini? Anda bisa mengetik penyedia/model.",
       "missingModel": "{{app}} tidak dapat memulai sesi tanpa model default. Pilih model default di pengaturan proyek, lalu coba lagi.",
+      "mode": "{{app}} menolak izin thread yang diatur di koneksi ini. Pilih izin lain di koneksi, atau setujui akses lebih luas di {{app}}, lalu coba lagi.",
       "parameters": "{{app}} menolak parameter sesi. Periksa integrasi sebelum mencoba lagi.",
       "unconfirmed": "{{app}} belum mengonfirmasi apakah sesi sudah dimulai. Periksa di aplikasi sebelum mencoba lagi."
     },
@@ -12945,7 +12946,7 @@
       },
       "auto": {
         "title": "Otomatis",
-        "description": "AI yang didukung menyetujui tindakan rutin. Yang lain tetap bertanya."
+        "description": "AI menyetujui tindakan rutin dan bertanya soal yang berisiko. AI tanpa mode ini memakai default T3 Code. OpenCode selalu bertanya."
       },
       "full": {
         "title": "Akses penuh",

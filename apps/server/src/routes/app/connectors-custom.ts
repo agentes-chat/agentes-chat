@@ -73,7 +73,7 @@ export const OthersQuery = z.object({
 
 const CodingMode = z.enum(CODING_MODES).openapi("CodingMode", {
   description:
-    "A coding app's connection (ADR 0320 addendum of 2026-12-26): how much the app does on its own in a session an agent starts, `ask` (the default) asks in the app before each action, `edits` accepts file edits, `auto` lets an AI that supports it approve routine actions, `full` runs everything.",
+    "A coding app's connection (ADR 0320 addendum of 2026-12-26): how much the app does on its own in a session an agent starts, `ask` asks in the app before each action, `edits` accepts file edits, `auto` (the default) lets the AI approve routine actions and ask about risky ones, `full` runs everything. When the app refuses `auto` or `full`, the session starts in the app's own default.",
 });
 
 const CustomServer = z

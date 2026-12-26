@@ -13463,6 +13463,7 @@
       "worktree": "{{app}} kon niet starten. De branch om vanaf te werken is niet gevonden.",
       "chooseModel": "In T3 Code is geen standaardmodel ingesteld voor {{project}}. Welk model wil je voor deze sessie gebruiken? Je kunt aanbieder/model invoeren.",
       "missingModel": "{{app}} kon de sessie niet starten zonder standaardmodel. Kies er een in de projectinstellingen en probeer het opnieuw.",
+      "mode": "{{app}} heeft de threadmachtiging van deze verbinding geweigerd. Kies een andere in de verbinding of keur meer toegang goed in {{app}} en probeer het opnieuw.",
       "parameters": "{{app}} heeft de sessieparameters geweigerd. Controleer de integratie voordat je het opnieuw probeert.",
       "unconfirmed": "{{app}} heeft niet bevestigd of de sessie is gestart. Controleer dit in de app voordat je het opnieuw probeert."
     },
@@ -13496,7 +13497,7 @@
       },
       "auto": {
         "title": "Automatisch",
-        "description": "Ondersteunde AI’s keuren routineacties goed. Andere vragen nog steeds."
+        "description": "De AI keurt routineacties goed en vraagt bij riskante. Een AI zonder deze modus gebruikt de standaard van T3 Code. OpenCode vraagt altijd."
       },
       "full": {
         "title": "Volledige toegang",

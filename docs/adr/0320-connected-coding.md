@@ -183,16 +183,30 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
 
 Every T3 Code session an agent started ran as `approval-required`, so a person answered the app for each edit and
 command. People asked to choose. A coding app's connection now has a mode, `connector_connections.coding_mode`
-(migration 0548), one of `CODING_MODES` in the [app catalog](../../packages/providers/src/coding.ts):
+(migration 0553), one of `CODING_MODES` in the [app catalog](../../packages/providers/src/coding.ts):
 
-1. **`ask`** (the default, and what every session did before): T3 Code's `approval-required`. The app asks in its
+1. **`ask`** (what every session did before): T3 Code's `approval-required`. The app asks in its
    own window before each edit and command.
 2. **`edits`**: T3 Code's `auto-accept-edits`. File edits go through, everything else still asks.
-3. **`auto`**: T3 Code's `auto`. An AI that supports it approves routine actions itself, the others still ask.
+3. **`auto`** (the default): T3 Code's `auto`. The AI approves routine actions itself and asks about risky ones.
+   OpenCode has no such judgment and always asks.
 4. **`full`**: T3 Code's `full-access`. Edits and commands run without asking, with whatever the app reaches.
 
 Only an app whose catalog entry says `modes` takes one (`takesCodingMode`). Orca and Maestri have none to give, and
 their sessions are as before.
+
+**Auto is the default, for existing connections too.** Supervised stopped a session at its first edit until a person
+opened the app. The migration's column default gives every connection `auto`. It is a connection's starting value, never
+a fallback: an app that takes no mode, and a launch whose connection or agent is gone, get an explicit `ask`.
+
+**A refused mode goes once more.** T3 Code refuses a mode above the access approved for the connection
+(`runtime_mode_escalation_denied`) or one the provider lacks (`invalid_request`, "does not offer runtime mode"), before
+it creates anything. For `auto` and `full` the launch is then sent once more, with the same `clientRequestId` and no
+`runtimeMode`, so T3 Code's own default applies: the project's or the app's, never above the approved access. That
+default can be wider than Auto (T3 Code ships with `full-access`), which is why Auto's description and the guide name
+it. `ask` and `edits` are never sent again: whoever chose a stricter mode must not get a looser one. Any other failure
+isn't either, since the thread may have started. A mode still refused fails with a message of its own
+(`coding.launch.mode`).
 
 **On the connection, not the agent.** The mode is the app's, so it lives where the app is: the connection's own dialog
 (Settings › Apps, and the store's "Manage connection"), the same one that already knows it is T3 Code by its launch
@@ -209,11 +223,11 @@ reach the coding tools, so no mode reaches them either.
 
 **Full access is an explicit choice.** Only who may change the connection (`connectionFor(…, "change")`: who manages
 connectors, for the team's) sets it, through `PUT …/connectors/custom/{serverId}/coding-mode`, and only on a connection
-whose server lists a coding app's launch tool. No agent tool, import or default sets it. In the apps, the other three
+whose server lists a coding app's launch tool. No agent tool, import or default of ours sets it. In the apps, the other three
 save at once, Full access only from its own danger button after a sentence that says what it does. Each change is a
 `coding.mode_changed` audit row on the connection with `from` and `to`.
 
 **Read at every launch.** The mode is read as a launch calls the app (`launchCodingMode` in `access.ts`), a launch
 resumed after a model question included, so a narrowed mode applies at once. A session already running keeps the mode
-it started with: T3 Code fixes it at launch. The model picker offers only providers that run in the launch's mode
-(`t3Models`), since another would refuse it.
+it started with: T3 Code fixes it at launch. In `ask` and `edits` the model picker offers only providers that run in the
+mode (`t3Models`), since another would refuse it. In `auto` and `full` it offers them all.

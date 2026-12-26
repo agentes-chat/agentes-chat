@@ -410,7 +410,7 @@ describe("coding apps in the store", () => {
     expect(state.calls.filter((c) => c.method === "customConnectors.connect")).toHaveLength(1);
   });
 
-  test("a T3 Code connection asks by default and Full access saves only from its own button", async () => {
+  test("a T3 Code connection's Full access saves only from its own button", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
     await api.customConnectors.connect(ORG_ID, { serverUrl: "https://oauth.t3.example.com/mcp", returnTo: "/" });

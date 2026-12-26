@@ -13328,6 +13328,7 @@
       "worktree": "{{app}} başlayamadı. Çalışmaya başlanacak dal bulunamadı.",
       "chooseModel": "T3 Code’da {{project}} için varsayılan model ayarlanmamış. Bu oturumda hangi modeli kullanmamı istersiniz? Sağlayıcı/model biçiminde yazabilirsiniz.",
       "missingModel": "Varsayılan model seçilmediği için {{app}} oturumu başlatamadı. Proje ayarlarından varsayılan bir model seçip tekrar deneyin.",
+      "mode": "{{app}} bu bağlantıdaki ileti dizisi iznini reddetti. Bağlantıda başka bir izin seçin veya {{app}} içinde daha geniş erişimi onaylayıp tekrar deneyin.",
       "parameters": "{{app}} oturum parametrelerini reddetti. Tekrar denemeden önce entegrasyonu kontrol edin.",
       "unconfirmed": "{{app}} oturumun başlayıp başlamadığını doğrulamadı. Tekrar denemeden önce uygulamadan kontrol edin."
     },
@@ -13361,7 +13362,7 @@
       },
       "auto": {
         "title": "Otomatik",
-        "description": "Desteklenen yapay zekâlar rutin işlemleri onaylar. Diğerleri yine sorar."
+        "description": "Yapay zekâ rutin işlemleri onaylar, riskli olanları sorar. Bu modu olmayan yapay zekâ T3 Code'un varsayılanını kullanır. OpenCode her zaman sorar."
       },
       "full": {
         "title": "Tam erişim",

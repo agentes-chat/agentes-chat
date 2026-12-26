@@ -48,13 +48,14 @@ export const takesCodingMode = (id: CodingAppId) => "modes" in codingApps[id];
 
 /**
  * A coding app connection's mode (ADR 0320, addendum of 2026-12-26): how much the app does on its own in a session an
- * agent starts. `ask` (the default) asks a person in the app before each command and file change, `edits` accepts file
- * edits and asks before the rest, `auto` lets an AI that supports it approve routine actions (the others still ask),
- * `full` runs everything without asking. Only who may change the connection chooses it.
+ * agent starts. `ask` asks a person in the app before each command and file change, `edits` accepts file edits and asks
+ * before the rest, `auto` (the default) lets the AI approve routine actions and ask about risky ones, `full` runs
+ * everything without asking. Only who may change the connection chooses it.
  */
 export const CODING_MODES = ["ask", "edits", "auto", "full"] as const;
 export type CodingMode = (typeof CODING_MODES)[number];
-export const DEFAULT_CODING_MODE: CodingMode = "ask";
+/** What a connection starts with, never a fallback: a launch whose connection or agent is gone is `ask`. */
+export const DEFAULT_CODING_MODE: CodingMode = "auto";
 
 /** At "Sempre perguntar" (ADR 0173) every change asks first, in the coding app too: the mode is never wider. */
 export function codingModeApplied(mode: CodingMode, approvalsLevel: string): CodingMode {

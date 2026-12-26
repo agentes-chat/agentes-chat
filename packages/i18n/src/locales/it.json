@@ -13930,6 +13930,7 @@
       "worktree": "{{app}} non è riuscito a iniziare. Non ha trovato il branch da cui partire.",
       "chooseModel": "T3 Code non ha un modello predefinito per {{project}}. Quale modello vuoi usare per questa sessione? Puoi digitare fornitore/modello.",
       "missingModel": "{{app}} non ha potuto avviare la sessione senza un modello predefinito. Scegline uno nelle impostazioni del progetto e riprova.",
+      "mode": "{{app}} ha rifiutato l’autorizzazione dei thread impostata su questa connessione. Scegline un’altra nella connessione o approva più accesso in {{app}}, poi riprova.",
       "parameters": "{{app}} ha rifiutato i parametri della sessione. Controlla l’integrazione prima di riprovare.",
       "unconfirmed": "{{app}} non ha confermato l’avvio della sessione. Controlla nell’app prima di riprovare."
     },
@@ -13963,7 +13964,7 @@
       },
       "auto": {
         "title": "Automatico",
-        "description": "Le IA compatibili approvano le azioni di routine. Le altre chiedono ancora."
+        "description": "L’IA approva le azioni di routine e chiede per quelle rischiose. Un’IA senza questa modalità usa l’impostazione predefinita di T3 Code. OpenCode chiede sempre."
       },
       "full": {
         "title": "Accesso completo",

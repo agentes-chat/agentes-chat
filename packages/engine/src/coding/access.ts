@@ -6,7 +6,6 @@ import {
   type CodingMode,
   codingApps,
   codingModeApplied,
-  DEFAULT_CODING_MODE,
   isCodingApp,
   isDirectCodingApp,
   isPairedCodingApp,
@@ -467,7 +466,7 @@ export async function launchCodingMode(
   db: Database,
   task: Pick<CodingTask, "orgId" | "agentId" | "provider" | "targetId">,
 ): Promise<CodingMode> {
-  if (!isCodingApp(task.provider) || !takesCodingMode(task.provider)) return DEFAULT_CODING_MODE;
+  if (!isCodingApp(task.provider) || !takesCodingMode(task.provider)) return "ask";
   const [[connection], agent] = await Promise.all([
     db
       .select({ mode: connectorConnections.codingMode })
@@ -475,7 +474,7 @@ export async function launchCodingMode(
       .where(and(eq(connectorConnections.orgId, task.orgId), eq(connectorConnections.id, task.targetId))),
     getAgent(db, task.orgId, task.agentId),
   ]);
-  if (!connection || !agent) return DEFAULT_CODING_MODE;
+  if (!connection || !agent) return "ask";
   return codingModeApplied(connection.mode, agent.approvalsLevel);
 }
 

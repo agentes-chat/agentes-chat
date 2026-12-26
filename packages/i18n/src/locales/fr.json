@@ -13901,6 +13901,7 @@
       "worktree": "{{app}} n’a pas pu démarrer. La branche de départ est introuvable.",
       "chooseModel": "Aucun modèle par défaut n’est défini dans T3 Code pour {{project}}. Quel modèle voulez-vous utiliser pour cette session ? Vous pouvez saisir fournisseur/modèle.",
       "missingModel": "{{app}} n’a pas pu démarrer la session sans modèle par défaut. Choisissez-en un dans les paramètres du projet et réessayez.",
+      "mode": "{{app}} a refusé l’autorisation des fils définie sur cette connexion. Choisissez-en une autre dans la connexion ou accordez plus d’accès dans {{app}}, puis réessayez.",
       "parameters": "{{app}} a refusé les paramètres de la session. Vérifiez l’intégration avant de réessayer.",
       "unconfirmed": "{{app}} n’a pas confirmé le démarrage de la session. Vérifiez dans l’application avant de réessayer."
     },
@@ -13934,7 +13935,7 @@
       },
       "auto": {
         "title": "Automatique",
-        "description": "Les IA compatibles approuvent les actions courantes. Les autres demandent toujours."
+        "description": "L’IA approuve les actions courantes et demande pour celles à risque. Une IA sans ce mode utilise le réglage par défaut de T3 Code. OpenCode demande toujours."
       },
       "full": {
         "title": "Accès complet",

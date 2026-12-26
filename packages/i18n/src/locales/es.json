@@ -13829,6 +13829,7 @@
       "worktree": "{{app}} no pudo empezar. No encontró la rama desde la que trabajar.",
       "chooseModel": "T3 Code no tiene un modelo predeterminado para {{project}}. ¿Qué modelo quieres usar en esta sesión? Puedes escribir proveedor/modelo.",
       "missingModel": "{{app}} no pudo iniciar la sesión porque falta un modelo predeterminado. Elige uno en la configuración del proyecto y vuelve a intentarlo.",
+      "mode": "{{app}} rechazó el permiso de los hilos de esta conexión. Elige otro en la conexión o aprueba más acceso en {{app}} y vuelve a intentarlo.",
       "parameters": "{{app}} rechazó los parámetros de la sesión. Revisa la integración antes de volver a intentarlo.",
       "unconfirmed": "{{app}} no confirmó si se inició la sesión. Compruébalo en la aplicación antes de volver a intentarlo."
     },
@@ -13862,7 +13863,7 @@
       },
       "auto": {
         "title": "Automático",
-        "description": "Las IA compatibles aprueban acciones rutinarias. Las demás siguen preguntando."
+        "description": "La IA aprueba acciones rutinarias y pregunta por las arriesgadas. Una IA sin este modo usa el valor predeterminado de T3 Code. OpenCode siempre pregunta."
       },
       "full": {
         "title": "Acceso total",

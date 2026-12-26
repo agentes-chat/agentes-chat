@@ -32,10 +32,12 @@ async function server(tools: string[]) {
 const launch = (targetId: string) =>
   launchCodingMode(f.db, { orgId: f.org.id, agentId: f.agent.id, provider: "t3", targetId });
 
-test("a T3 Code connection's sessions ask until someone who may change it chooses otherwise", async () => {
+test("a T3 Code connection's sessions run in Auto until someone who may change it chooses otherwise", async () => {
   f = await setup();
   const t3 = await server(["t3_thread_launch", "t3_thread_read"]);
-  expect(await launch(t3.id)).toBe("ask");
+  expect(await launch(t3.id)).toBe("auto");
+  // A connection that is gone never opens in Auto.
+  expect(await launch(crypto.randomUUID())).toBe("ask");
 
   const member = await addMember(f.db, f.org.id, "member", "sam");
   await expect(setConnectionCodingMode(f.db, member.id, f.org.id, t3.id, "full")).rejects.toBeInstanceOf(
@@ -45,7 +47,7 @@ test("a T3 Code connection's sessions ask until someone who may change it choose
   await expect(setConnectionCodingMode(f.db, f.owner.id, f.org.id, t3.id, "yolo" as "full")).rejects.toBeInstanceOf(
     ValidationError,
   );
-  expect(await launch(t3.id)).toBe("ask");
+  expect(await launch(t3.id)).toBe("auto");
 
   expect(await setConnectionCodingMode(f.db, f.owner.id, f.org.id, t3.id, "full")).toMatchObject({
     codingMode: "full",
@@ -56,7 +58,7 @@ test("a T3 Code connection's sessions ask until someone who may change it choose
     .select()
     .from(schema.auditLog)
     .where(and(eq(schema.auditLog.orgId, f.org.id), eq(schema.auditLog.action, "coding.mode_changed")));
-  expect(audit.map((row) => [row.targetId, row.details])).toEqual([[t3.id, { from: "ask", to: "full" }]]);
+  expect(audit.map((row) => [row.targetId, row.details])).toEqual([[t3.id, { from: "auto", to: "full" }]]);
 });
 
 test("a connection that starts no coding work takes no mode", async () => {
@@ -70,10 +72,11 @@ test("a connection that starts no coding work takes no mode", async () => {
 test("an agent set to Always ask launches every session asking, whatever its connection says", async () => {
   f = await setup();
   const t3 = await server(["t3_thread_launch"]);
-  await setConnectionCodingMode(f.db, f.owner.id, f.org.id, t3.id, "full");
   const level = (approvalsLevel: "always" | "never") =>
     f.db.update(schema.agents).set({ approvalsLevel, approvalsLevelOwn: true }).where(eq(schema.agents.id, f.agent.id));
   await level("always");
+  expect(await launch(t3.id)).toBe("ask");
+  await setConnectionCodingMode(f.db, f.owner.id, f.org.id, t3.id, "full");
   expect(await launch(t3.id)).toBe("ask");
   await level("never");
   expect(await launch(t3.id)).toBe("full");

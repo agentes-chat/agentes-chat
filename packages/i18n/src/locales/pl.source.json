@@ -32598,6 +32598,9 @@
   "coding.launch.missingModel": {
     "value": "{{app}} couldn't start the session without a default model. Choose one in the project settings and try again."
   },
+  "coding.launch.mode": {
+    "value": "{{app}} refused the thread permission set on this connection. Choose another one in the connection, or approve more access in {{app}}, and try again."
+  },
   "coding.launch.parameters": {
     "value": "{{app}} rejected the session parameters. Check the integration before trying again."
   },
@@ -68110,7 +68113,7 @@
     "value": "Auto"
   },
   "coding.mode.auto.description": {
-    "value": "Supported AIs approve routine actions. Others still ask."
+    "value": "The AI approves routine actions and asks about risky ones. An AI without Auto uses T3 Code's default. OpenCode always asks."
   },
   "coding.mode.full.title": {
     "value": "Full access"

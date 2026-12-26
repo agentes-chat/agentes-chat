@@ -14394,6 +14394,7 @@
       "worktree": "{{app}} nie może zacząć. Nie znaleziono gałęzi, od której ma pracować.",
       "chooseModel": "W T3 Code nie ustawiono domyślnego modelu dla projektu {{project}}. Którego modelu użyć w tej sesji? Możesz wpisać dostawca/model.",
       "missingModel": "Nie udało się rozpocząć sesji w {{app}}, bo brakuje modelu domyślnego. Wybierz go w ustawieniach projektu i spróbuj ponownie.",
+      "mode": "Uprawnienie wątków ustawione w tym połączeniu zostało odrzucone w {{app}}. Wybierz inne w połączeniu albo zatwierdź szerszy dostęp w {{app}} i spróbuj ponownie.",
       "parameters": "Odrzucono parametry sesji w {{app}}. Sprawdź integrację przed ponowną próbą.",
       "unconfirmed": "Brak potwierdzenia rozpoczęcia sesji w {{app}}. Sprawdź to w aplikacji przed ponowną próbą."
     },
@@ -14427,7 +14428,7 @@
       },
       "auto": {
         "title": "Automatycznie",
-        "description": "Obsługiwane AI zatwierdzają rutynowe działania. Pozostałe nadal pytają."
+        "description": "AI zatwierdza rutynowe działania i pyta o ryzykowne. AI bez tego trybu używa ustawienia domyślnego T3 Code. OpenCode zawsze pyta."
       },
       "full": {
         "title": "Pełny dostęp",
