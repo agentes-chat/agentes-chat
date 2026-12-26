@@ -132,7 +132,9 @@ test("Devices names each computer with a proxy of its own, linked to its page, w
     ]);
     // In sight with the workspace's own settings folded.
     for (const a of links) expect(a.closest("details")).toBeNull();
-    card().getByText("Agents go out through socks5://mac.example.com:1080 · with a user and password");
+    expect(links[1]?.parentElement?.textContent).toBe(
+      "Sam's MacBook ProAgents go out through socks5://mac.example.com:1080 · with a user and password",
+    );
     cleanup();
   }
 });

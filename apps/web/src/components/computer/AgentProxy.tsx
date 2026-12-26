@@ -11,19 +11,7 @@ import {
 import { deviceName } from "@agenteschat/client/lib/devices";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
-import {
-  Button,
-  Card,
-  CardHeader,
-  Dialog,
-  DialogFooter,
-  Disclosure,
-  Field,
-  Input,
-  SettingNote,
-  SettingRow,
-  SettingRows,
-} from "@agenteschat/ui";
+import { Button, Card, CardHeader, Dialog, DialogFooter, Disclosure, Field, Input, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -83,14 +71,9 @@ export function AgentProxyCard({
     `${t(key, { proxy: view.label })}${view.hasAuth ? ` · ${t("agentProxy.withSignIn")}` : ""}`;
   const theirOwn = (computers ?? []).flatMap((device) => {
     const view = proxies.data?.computers[device.id];
-    return view ? [{ device, view }] : [];
-  });
-  const exceptions = theirOwn.length > 0 && (
-    <SettingRows>
-      {theirOwn.map(({ device, view }) => (
-        <SettingRow
-          key={device.id}
-          title={
+    return view
+      ? [
+          <p key={device.id} className="small">
             <Link
               to="/org/$orgId/settings/devices/$deviceId"
               params={{ orgId: org.id, deviceId: device.id }}
@@ -98,12 +81,12 @@ export function AgentProxyCard({
             >
               {deviceName(t, device)}
             </Link>
-          }
-          status={goesOut(view)}
-        />
-      ))}
-    </SettingRows>
-  );
+            <br />
+            {goesOut(view)}
+          </p>,
+        ]
+      : [];
+  });
   const heading = machineId === null ? "sec-proxy-workspace" : `sec-proxy-${machineId}`;
   const body = (
     <>
@@ -115,7 +98,7 @@ export function AgentProxyCard({
             )
           : t(machineId === null ? "agentProxy.noneWorkspace" : "agentProxy.none")}
       </p>
-      {own && exceptions}
+      {own && theirOwn}
       <SettingNote icon="info" quiet>
         {t("agentProxy.order")}
       </SettingNote>
@@ -198,7 +181,7 @@ export function AgentProxyCard({
     return (
       <Card aria-label={t("agentProxy.title")}>
         <Disclosure summary={t("agentProxy.title")}>{body}</Disclosure>
-        {exceptions}
+        {theirOwn}
       </Card>
     );
   return (
