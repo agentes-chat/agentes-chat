@@ -87,8 +87,12 @@ export interface FileDock {
  * the file's agent, what an agent is doing there, or what was said and not read yet; pressed, it becomes the place to
  * write, over the keyboard, and says what became of the words with the conversation a touch away. So a change is asked
  * for without leaving the file. `edits`: this person may change it (who only reads it asks, but not for a change).
+ * `inSight`: the part of it on screen (a slide), which the words are about unless they say another.
  */
-export function useFileDock(file: TalkFile | undefined, { edits }: { edits: boolean }): FileDock {
+export function useFileDock(
+  file: TalkFile | undefined,
+  { edits, inSight = null }: { edits: boolean; inSight?: LiveSelection | null },
+): FileDock {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { org } = useOrg();
@@ -114,7 +118,7 @@ export function useFileDock(file: TalkFile | undefined, { edits }: { edits: bool
   const write = useLatest((part: LiveSelection | null = null, words?: string) => {
     if (!file) return;
     const left = fileWords(file.id, file.conversation);
-    const on = part ?? (left ? about.current : null);
+    const on = part ?? (left ? about.current : inSight);
     if (!writes) return open({ selection: on });
     about.current = on;
     setNow({ at: "write", about: on, words: left || (words ?? ""), opened: Date.now() });

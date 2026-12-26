@@ -3173,7 +3173,7 @@
       "openHint": "Öffnet die Folie",
       "editHint": "Bearbeitet den Text",
       "place": "Folie {{n}} von {{count}}",
-      "placeHidden": "Folie {{n}} von {{count}} · beim Präsentieren ausgeblendet",
+      "skipped": "Beim Präsentieren ausgeblendet",
       "deleteTitle": "Folie {{n}} löschen?",
       "deleteText": "Sie verschwindet für alle in der Datei. Rückgängig holt sie zurück.",
       "notesPlaceholder": "Schreib, was du zu dieser Folie sagen willst",
@@ -3181,7 +3181,8 @@
       "tools": {
         "text": "Textfeld",
         "photo": "Foto",
-        "sending": "Wird gesendet…"
+        "sending": "Wird gesendet…",
+        "add": "Hinzufügen"
       }
     },
     "text": {

@@ -3173,7 +3173,7 @@
       "openHint": "Slaytı açar",
       "editHint": "Metnini düzenler",
       "place": "Slayt {{n}} / {{count}}",
-      "placeHidden": "Slayt {{n}} / {{count}} · sunarken gizli",
+      "skipped": "Sunarken gizli",
       "deleteTitle": "{{n}}. slayt silinsin mi?",
       "deleteText": "Dosyadaki herkes için silinir. Geri al ile geri gelir.",
       "notesPlaceholder": "Bu slaytta ne söyleyeceğinizi yazın",
@@ -3181,7 +3181,8 @@
       "tools": {
         "text": "Metin",
         "photo": "Fotoğraf",
-        "sending": "Gönderiliyor…"
+        "sending": "Gönderiliyor…",
+        "add": "Ekle"
       }
     },
     "text": {

@@ -3461,7 +3461,7 @@
       "openHint": "Otwiera slajd",
       "editHint": "Edytuje tekst",
       "place": "Slajd {{n}} z {{count}}",
-      "placeHidden": "Slajd {{n}} z {{count}} · ukryty podczas prezentacji",
+      "skipped": "Ukryty podczas prezentacji",
       "deleteTitle": "Usunąć slajd {{n}}?",
       "deleteText": "Slajd zniknie dla wszystkich w pliku. Cofnięcie go przywróci.",
       "notesPlaceholder": "Napisz, co powiedzieć przy tym slajdzie",
@@ -3469,7 +3469,8 @@
       "tools": {
         "text": "Tekst",
         "photo": "Zdjęcie",
-        "sending": "Wysyłanie…"
+        "sending": "Wysyłanie…",
+        "add": "Dodaj"
       }
     },
     "text": {

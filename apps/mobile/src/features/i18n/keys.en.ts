@@ -3537,7 +3537,8 @@ export const featureKeysEn = {
       openHint: "Opens the slide",
       editHint: "Edits its words",
       place: "Slide {{n}} of {{count}}",
-      placeHidden: "Slide {{n}} of {{count}} · hidden when presenting",
+      /** Under a slide that presenting goes past. */
+      skipped: "Hidden when presenting",
       deleteTitle: "Delete slide {{n}}?",
       deleteText: "It goes for everyone in the file. Undo brings it back.",
       notesPlaceholder: "Write what to say on this slide",
@@ -3547,6 +3548,7 @@ export const featureKeysEn = {
         text: "Text",
         photo: "Photo",
         sending: "Sending…",
+        add: "Add",
       },
     },
     /** A text box's words on a screen of their own (a slide's, or a canvas's note). */

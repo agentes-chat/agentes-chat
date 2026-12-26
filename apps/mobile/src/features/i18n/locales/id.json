@@ -3029,7 +3029,7 @@
       "openHint": "Membuka slide",
       "editHint": "Mengubah teksnya",
       "place": "Slide {{n}} dari {{count}}",
-      "placeHidden": "Slide {{n}} dari {{count}} · disembunyikan saat presentasi",
+      "skipped": "Disembunyikan saat presentasi",
       "deleteTitle": "Hapus slide {{n}}?",
       "deleteText": "Slide ini hilang untuk semua orang di file ini. Urungkan bisa mengembalikannya.",
       "notesPlaceholder": "Tulis apa yang ingin disampaikan di slide ini",
@@ -3037,7 +3037,8 @@
       "tools": {
         "text": "Teks",
         "photo": "Foto",
-        "sending": "Mengirim…"
+        "sending": "Mengirim…",
+        "add": "Tambah"
       }
     },
     "text": {

@@ -3029,7 +3029,7 @@
       "openHint": "슬라이드를 열어요",
       "editHint": "글자를 편집해요",
       "place": "슬라이드 {{n}}/{{count}}",
-      "placeHidden": "슬라이드 {{n}}/{{count}} · 발표할 때 숨김",
+      "skipped": "발표할 때 숨김",
       "deleteTitle": "슬라이드 {{n}}을(를) 삭제할까요?",
       "deleteText": "파일에 있는 모두에게서 사라져요. 실행 취소로 되돌릴 수 있어요.",
       "notesPlaceholder": "이 슬라이드에서 할 말을 적어 보세요",
@@ -3037,7 +3037,8 @@
       "tools": {
         "text": "텍스트",
         "photo": "사진",
-        "sending": "보내는 중…"
+        "sending": "보내는 중…",
+        "add": "추가"
       }
     },
     "text": {

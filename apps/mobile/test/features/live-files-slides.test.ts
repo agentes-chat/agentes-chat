@@ -36,7 +36,7 @@ import {
   slideScale,
   touchSlop,
 } from "../../src/features/live-files/slides/logic";
-import { slideLayoutRoute, slideRoute, slideShowRoute, textRoute } from "../../src/features/live-files/slides/routes";
+import { slideRoute, slideShowRoute, textRoute } from "../../src/features/live-files/slides/routes";
 
 const en = readFileSync(join(import.meta.dir, "../../../../packages/i18n/src/en.ts"), "utf8");
 
@@ -293,7 +293,5 @@ describe("layouts, routes and screens", () => {
     expect(slideShowRoute("f1")).toEqual({ pathname: "/slides-show/[id]", params: { id: "f1" } });
     expect(slideShowRoute("f1", { follow: 0 }).params).toEqual({ id: "f1", follow: "0" });
     expect(textRoute("f1", { shape: "n1" }).params).toEqual({ id: "f1", shape: "n1" });
-    expect(slideLayoutRoute("f1", { at: 0 }).params).toEqual({ id: "f1", at: "0" });
-    expect(slideLayoutRoute("f1", { slide: "s1" }).params).toEqual({ id: "f1", slide: "s1" });
   });
 });

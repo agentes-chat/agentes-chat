@@ -3029,7 +3029,7 @@
       "openHint": "スライドを開きます",
       "editHint": "テキストを編集します",
       "place": "スライド{{n}}/{{count}}",
-      "placeHidden": "スライド{{n}}/{{count}} · 発表時は非表示",
+      "skipped": "発表時は非表示",
       "deleteTitle": "スライド{{n}}を削除しますか？",
       "deleteText": "ファイルにいる全員から削除されます。「元に戻す」で戻せます。",
       "notesPlaceholder": "このスライドで話す内容を書く",
@@ -3037,7 +3037,8 @@
       "tools": {
         "text": "テキスト",
         "photo": "写真",
-        "sending": "送信中…"
+        "sending": "送信中…",
+        "add": "追加"
       }
     },
     "text": {

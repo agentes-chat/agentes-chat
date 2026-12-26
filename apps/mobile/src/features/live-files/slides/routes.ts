@@ -1,11 +1,10 @@
 /**
- * The presentation's own screens on the phone (ADR 0196 §9), each a push with the system's back: a slide opened large
- * (`/slides/<id>?slide=`), presenting (`/slides-show/<id>`, from a slide or following whoever presents), a text box's
- * words (`/slide-text/<id>`, also a canvas note's) and the layouts for a new slide or a slide's new look
- * (`/slide-layout/<id>`).
+ * The presentation's own screens on the phone (ADR 0196 §9), each a push with the system's back: one slide
+ * (`/slides/<id>?slide=`), presenting (`/slides-show/<id>`, from a slide or following whoever presents) and a canvas
+ * note's words (`/slide-text/<id>`).
  */
 
-/** A slide of the file, large. */
+/** A slide of the file, on a page of its own. */
 export const slideRoute = (id: string, slide: string) => ({
   pathname: "/slides/[id]" as const,
   params: { id, slide },
@@ -25,10 +24,4 @@ export const slideShowRoute = (id: string, from: { at?: string; follow?: number 
 export const textRoute = (id: string, at: { slide: string; el: string } | { shape: string }) => ({
   pathname: "/slide-text/[id]" as const,
   params: { id, ...at },
-});
-
-/** The layouts: for a new slide at a place (`at`), or for a slide's new look (`slide`). */
-export const slideLayoutRoute = (id: string, what: { at: number } | { slide: string }) => ({
-  pathname: "/slide-layout/[id]" as const,
-  params: "at" in what ? { id, at: String(what.at) } : { id, slide: what.slide },
 });

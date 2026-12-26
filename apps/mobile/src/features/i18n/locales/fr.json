@@ -3307,7 +3307,7 @@
       "openHint": "Ouvre la diapositive",
       "editHint": "Modifie le texte",
       "place": "Diapositive {{n}} sur {{count}}",
-      "placeHidden": "Diapositive {{n}} sur {{count}} · masquée pendant la présentation",
+      "skipped": "Masquée pendant la présentation",
       "deleteTitle": "Supprimer la diapositive {{n}} ?",
       "deleteText": "Elle disparaît pour tous dans le fichier. Annuler la fait revenir.",
       "notesPlaceholder": "Écrivez ce qu'il faut dire sur cette diapositive",
@@ -3315,7 +3315,8 @@
       "tools": {
         "text": "Texte",
         "photo": "Photo",
-        "sending": "Envoi…"
+        "sending": "Envoi…",
+        "add": "Ajouter"
       }
     },
     "text": {

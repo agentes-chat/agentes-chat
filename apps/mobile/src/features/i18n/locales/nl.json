@@ -3173,7 +3173,7 @@
       "openHint": "Opent de dia",
       "editHint": "Bewerkt de tekst",
       "place": "Dia {{n}} van {{count}}",
-      "placeHidden": "Dia {{n}} van {{count}} · verborgen tijdens presenteren",
+      "skipped": "Verborgen tijdens presenteren",
       "deleteTitle": "Dia {{n}} verwijderen?",
       "deleteText": "De dia verdwijnt voor iedereen in het bestand. Ongedaan maken haalt hem terug.",
       "notesPlaceholder": "Schrijf wat je bij deze dia wilt zeggen",
@@ -3181,7 +3181,8 @@
       "tools": {
         "text": "Tekst",
         "photo": "Foto",
-        "sending": "Versturen…"
+        "sending": "Versturen…",
+        "add": "Toevoegen"
       }
     },
     "text": {

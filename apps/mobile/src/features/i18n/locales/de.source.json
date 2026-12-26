@@ -7665,8 +7665,8 @@
   "live.slides.place": {
     "value": "Slide {{n}} of {{count}}"
   },
-  "live.slides.placeHidden": {
-    "value": "Slide {{n}} of {{count}} · hidden when presenting"
+  "live.slides.skipped": {
+    "value": "Hidden when presenting"
   },
   "live.slides.deleteTitle": {
     "value": "Delete slide {{n}}?"
@@ -7688,6 +7688,9 @@
   },
   "live.slides.tools.sending": {
     "value": "Sending…"
+  },
+  "live.slides.tools.add": {
+    "value": "Add"
   },
   "live.text.title": {
     "value": "Text"

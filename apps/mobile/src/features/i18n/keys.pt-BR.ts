@@ -3324,7 +3324,8 @@ export const featureKeysPtBR = {
       openHint: "Abre o slide",
       editHint: "Edita o texto",
       place: "Slide {{n}} de {{count}}",
-      placeHidden: "Slide {{n}} de {{count}} · oculto na apresentação",
+      /** Under a slide that presenting goes past. */
+      skipped: "Oculto na apresentação",
       deleteTitle: "Excluir o slide {{n}}?",
       deleteText: "Ele sai para todos no arquivo. Desfazer traz de volta.",
       notesPlaceholder: "Escreva o que falar neste slide",
@@ -3334,6 +3335,7 @@ export const featureKeysPtBR = {
         text: "Texto",
         photo: "Foto",
         sending: "Enviando…",
+        add: "Adicionar",
       },
     },
     /** A text box's words on a screen of their own (a slide's, or a canvas's note). */

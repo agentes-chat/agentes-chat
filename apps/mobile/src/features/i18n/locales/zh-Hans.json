@@ -3029,7 +3029,7 @@
       "openHint": "打开这张幻灯片",
       "editHint": "编辑其中的文字",
       "place": "第 {{n}} 张，共 {{count}} 张",
-      "placeHidden": "第 {{n}} 张，共 {{count}} 张 · 演示时隐藏",
+      "skipped": "演示时隐藏",
       "deleteTitle": "删除第 {{n}} 张幻灯片？",
       "deleteText": "它会为文件里的每个人删除。撤销可以恢复。",
       "notesPlaceholder": "写下这张幻灯片要讲的内容",
@@ -3037,7 +3037,8 @@
       "tools": {
         "text": "文字",
         "photo": "照片",
-        "sending": "正在发送…"
+        "sending": "正在发送…",
+        "add": "添加"
       }
     },
     "text": {
