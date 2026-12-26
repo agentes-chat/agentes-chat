@@ -1,7 +1,7 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { MODEL_TIERS, type ModelTier, nanoUsdToUsd } from "@agenteschat/providers";
-import { othersPersonalTools } from "./agent-audit";
+import { othersPersonalTools, readableStep } from "./agent-audit";
 import { renameInboxes } from "./agent-mail/addresses";
 import { getAgent } from "./agents";
 import { decidableBySql } from "./approvals";
@@ -941,7 +941,7 @@ export async function listRuns(
   });
 }
 
-/** One run with its steps (audit trail). */
+/** One run with its steps (audit trail), what its tools were given and answered without credentials. */
 export async function getRun(db: Database, actorId: string, orgId: string, runId: string) {
   const [run] = await db
     .select()
@@ -951,7 +951,7 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
   await requireUsageAccess(db, actorId, orgId, run.agentId);
   const [summary] = await listRuns(db, actorId, orgId, { agentId: run.agentId, runId });
   if (!summary || summary.private) return { run: summary, steps: [] };
-  const steps = await db
+  const rows = await db
     .select({
       seq: agentRunSteps.seq,
       kind: agentRunSteps.kind,
@@ -961,6 +961,18 @@ export async function getRun(db: Database, actorId: string, orgId: string, runId
     .from(agentRunSteps)
     .where(eq(agentRunSteps.runId, runId))
     .orderBy(asc(agentRunSteps.seq));
+  const steps = rows.map((s) => {
+    if (s.kind !== "tool_call" && s.kind !== "tool_result") return s;
+    const { input, content } = s.data;
+    return {
+      ...s,
+      data: {
+        ...s.data,
+        ...(input === undefined ? {} : { input: readableStep(input) }),
+        ...(content === undefined ? {} : { content: readableStep(content) }),
+      },
+    };
+  });
   const hidden = await othersPersonalTools(db, orgId, runId, actorId);
   // A call still running has no audit row yet: its step says whose connection it goes through.
   const running = new Set(

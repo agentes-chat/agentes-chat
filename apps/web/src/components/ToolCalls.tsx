@@ -271,6 +271,22 @@ function useBlockItems(items: ToolItem[]): ToolBlockItem[] {
   );
 }
 
+/** The recorded work behind one reply, without the calls its own cards show. */
+function replyWork(
+  { run, steps }: NonNullable<ReturnType<typeof useRun>["data"]>,
+  messageId: string | undefined,
+  skipScreens: ScreenKind[],
+) {
+  const mine = replySteps(steps, messageId);
+  return workFromSteps(
+    mine.steps.filter(
+      (s) => !(s.kind === "tool_call" && skipScreens.some((screen) => isScreenTool(String(s.data.name ?? ""), screen))),
+    ),
+    mine.whole ? run : undefined,
+    { quietChecks: mine.cli },
+  );
+}
+
 /**
  * The tools of a reply while it works (and kept after, `done`): one line saying what it does now, the apps'
  * logos and the steps, opening into every call; a single call is that call's own line. What it said between calls
@@ -282,6 +298,9 @@ export function LiveTools({
   color,
   done,
   stopped,
+  runId,
+  messageId,
+  skipScreens = [],
 }: {
   work: LiveWork[];
   agentName: string;
@@ -290,10 +309,17 @@ export function LiveTools({
   done?: boolean;
   /** Stopped by someone: the call running then shows as stopped. */
   stopped?: boolean;
+  /** The reply is done: once opened, its lines open on what the run recorded (`SavedTools`). */
+  runId?: string | null;
+  messageId?: string;
+  skipScreens?: ScreenKind[];
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const items = toolItemsLive(work, stopped || done, stopped);
+  const [open, setOpen] = useState(false);
+  const run = useRun(org.id, open && runId ? runId : null);
+  const recorded = run.data ? toolItemsSaved(replyWork(run.data, messageId, skipScreens)) : [];
+  const items = recorded.length > 0 ? recorded : toolItemsLive(work, stopped || done, stopped);
   const blockItems = useBlockItems(items);
   const logo = useCallLogo();
   const calls = toolCalls(items);
@@ -344,6 +370,7 @@ export function LiveTools({
       color={color}
       label={t("chat.work.block", agentGrammar(agentName))}
       one={one}
+      onToggle={setOpen}
       // Done, in its message: "O que ela fez" on the name's line (ADR 0273, addendum of 2026-12-14, second round).
       quiet={done}
     />
@@ -476,15 +503,7 @@ export function SavedTools({
   const shows = useShowsWork(org);
   const compact = workMeta(meta);
   const onCard = (name: unknown) => skipScreens.some((screen) => isScreenTool(String(name ?? ""), screen));
-  const mine = run.data ? replySteps(run.data.steps, messageId) : null;
-  const work =
-    run.data && mine
-      ? workFromSteps(
-          mine.steps.filter((s) => !(s.kind === "tool_call" && onCard(s.data.name))),
-          mine.whole ? run.data.run : undefined,
-          { quietChecks: mine.cli },
-        )
-      : null;
+  const work = run.data ? replyWork(run.data, messageId, skipScreens) : null;
   const items = work ? toolItemsSaved(work) : [];
   const toolItems = useBlockItems(items);
   const switched = run.data?.run?.accountSwitch;

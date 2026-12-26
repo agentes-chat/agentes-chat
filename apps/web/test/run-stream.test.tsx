@@ -135,6 +135,47 @@ describe("live row and Parar", () => {
     expect(lines.at(-1)?.textContent).toContain("Rodou 1 linha de python · saída 2 B");
   });
 
+  test("a reply watched live opens on what its tools were given and answered, read from its run", async () => {
+    const { state, ev } = await open();
+    for (const org of state.me?.organizations ?? []) org.showActivity = true;
+    const createdAt = new Date().toISOString();
+    const step = (n: number, path: string) => [
+      { seq: n, kind: "tool_call", data: { toolUseId: path, name: "read_file", input: { path } }, createdAt },
+      { seq: n + 1, kind: "tool_result", data: { toolUseId: path, content: `inside ${path}` }, createdAt },
+    ];
+    state.runs.push({ ...(state.runs[0] as (typeof state.runs)[number]), id: "r-live" });
+    state.runSteps = { "r-live": [...step(1, "a.ts"), ...step(3, "b.ts")] };
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    for (const path of ["a.ts", "b.ts"]) {
+      await ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: path, detail: path });
+      await ev({ type: "agent.tool", ...ids, tool: null, toolUseId: path });
+    }
+    await ev({
+      type: "message.created",
+      messageId: "m-read",
+      message: {
+        id: "m-read",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ADA_ID },
+        body: "Li os dois.",
+        mentionedAgentIds: [],
+        agentRunId: "r-live",
+        meta: { work: { steps: 2, durationMs: 900, calls: [{ name: "read_file", n: 2 }] } },
+        createdAt: new Date(Date.now() + 10_000).toISOString(),
+      },
+    });
+    await ev({ type: "agent.run", ...ids, status: "done" });
+    await settle(4);
+    const reply = document.querySelector('[data-message-id="m-read"]') as HTMLElement;
+    await act(async () => fireEvent.click(reply.querySelector(".ac-tools__via") as HTMLElement));
+    await settle(4);
+    const lines = [...reply.querySelectorAll<HTMLElement>("button.ac-tools__row")];
+    expect(lines).toHaveLength(2);
+    await act(async () => fireEvent.click(lines[1] as HTMLElement));
+    expect(reply.querySelector(".ac-tools__io")?.textContent).toContain("inside b.ts");
+  });
+
   test("an answer its run goes on from (`goesOn`): it shows, the bar stays under it with the next call, the last reply ends it", async () => {
     const { ev } = await open();
     const answer = (id: string, body: string, at: number, goesOn?: true) =>

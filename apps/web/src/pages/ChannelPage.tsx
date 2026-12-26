@@ -6104,7 +6104,16 @@ export const TimelineMessage = memo(function TimelineMessage({
   const workFirst = rowLook?.style !== "compact";
   const keptWork =
     keptSteps?.length && seenLive ? (
-      <LiveTools work={keptSteps} agentName={name} color={colorOf(agent)} done stopped={stopped.canceled} />
+      <LiveTools
+        work={keptSteps}
+        agentName={name}
+        color={colorOf(agent)}
+        done
+        stopped={stopped.canceled}
+        runId={replyRun}
+        messageId={m.id}
+        skipScreens={onCards}
+      />
     ) : null;
   // A question to another agent (in their DM) carries the asking run: its work shows on that run's reply. A work's
   // updates are steps of one work: the trace stays on its report.

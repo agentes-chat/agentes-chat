@@ -62,6 +62,41 @@ describe("run history quotes a conversation only to who reads it", () => {
     expect((await getRun(f.db, f.owner.id, f.org.id, inGeneral?.id ?? "")).steps.length).toBeGreaterThan(0);
   });
 
+  test("a run's steps give what its tools were given and answered without credentials", async () => {
+    f = await setup();
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "@dev check the deploy",
+    });
+    await drainOutbox(f.db, f.handlers);
+    const [run] = await listRuns(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const runId = run?.id ?? "";
+    const key = `sk-ant-${"a1B2".repeat(8)}`;
+    await f.db.insert(schema.agentRunSteps).values([
+      {
+        orgId: f.org.id,
+        runId,
+        seq: 901,
+        kind: "tool_call",
+        data: {
+          toolUseId: "t1",
+          name: "write_file",
+          input: { path: "app.env", content: `KEY=${key}`, options: { password: "hunter2" } },
+        },
+      },
+      {
+        orgId: f.org.id,
+        runId,
+        seq: 902,
+        kind: "tool_result",
+        data: { toolUseId: "t1", name: "write_file", isError: false, content: `Wrote app.env: ${key}` },
+      },
+    ]);
+    const shown = JSON.stringify((await getRun(f.db, f.owner.id, f.org.id, runId)).steps);
+    expect(shown).toContain("app.env");
+    expect(shown).not.toContain(key);
+    expect(shown).not.toContain("hunter2");
+  });
+
   test("a routine's run in a room the viewer isn't in stays marked as the routine's", async () => {
     f = await setup();
     const colleague = await addMember(f.db, f.org.id, "member", "colleague");
