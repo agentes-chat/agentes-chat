@@ -36,6 +36,9 @@ The panel shows and continues the same DM with the agent the app has. Nothing is
   when they chose it, the selected text or the marked element. The agent reads those as untrusted text, never as part
   of the request.
 - A file, or a picture of the page, goes up by the browser's own route into that conversation and nowhere else.
+- What the app says by itself there, the panel says too, in the language of the browser: a note the server wrote in the
+  agent's name, and under a message nothing answers why (its run failed, an admin paused the agents, its computer is
+  away). The server words both with the apps' own code, so the extension carries no copy of it.
 - One stream (`/events`) brings every one of its agents' conversations to the open panel. It ends when the browser's
   agents change, and the panel opens a new one with what it may read now.
 - Only extension pages may post. A content script can offer a selection to the panel. It can't send.

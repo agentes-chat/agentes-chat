@@ -10,7 +10,7 @@ import { cancelRun } from "../cancel";
 import { markChannelRead, openDm, personAgentDmKey } from "../dms";
 import { NotFoundError } from "../errors";
 import type { ChannelEvent } from "../events";
-import { listMessages, type MessageView, postPersonMessage } from "../messages";
+import { listMessages, type MessageView, postPersonMessage, type Receipts } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
 import type { TypingWhere } from "../typing-warm";
@@ -35,6 +35,14 @@ export interface PanelChatView {
   approvals: (ApprovalView & { words: string })[];
   /** Work this conversation shows, never a routine's in the background. */
   runs: { runId: string; status: string; startedAt: string | null; pendingMessageIds: string[] }[];
+  /** Null: what they said last was answered, or is on its way to be, or the agent's own note says why it isn't. */
+  unanswered: Unanswered | null;
+}
+
+/** What became of the message this agent leaves with no answer: its receipt, for the apps' words (`unansweredWords`). */
+export interface Unanswered {
+  agent: string;
+  receipt: Receipts["handled"][number];
 }
 
 /** The agent must be one this browser has now: taking it off the browser ends the conversation here at once. */
@@ -63,6 +71,20 @@ async function requireDm(db: Database, device: BrowserDeviceRow, agentId: string
 const shown = (meta: Record<string, unknown> | null | undefined) =>
   !isQuietNotice(meta) || (meta?.notice as { kind?: unknown } | undefined)?.kind === "page_watch";
 
+/** An agent's own note of why it can't answer now: no AI, a limit, its computer or its provider away. */
+const SAYS_WHY =
+  /^(?:no_ai|no_internet|brain_unavailable|provider_(?:unavailable|wait)|plan_|budget_|usage_|person_limit)/;
+
+function unansweredBy({ id, name }: { id: string; name: string }, messages: MessageView[]): Unanswered | null {
+  const asked = [...messages].reverse().find((m) => m.author.type === "person");
+  const receipt = asked?.receipts?.handled.find((h) => h.agentId === id);
+  if (!asked || !receipt) return null;
+  const waits = receipt.status === "waiting_input" && (receipt.outage || receipt.computer || receipt.usage);
+  if (!waits && receipt.status !== "failed") return null;
+  const since = messages.slice(messages.indexOf(asked) + 1);
+  return since.some((m) => SAYS_WHY.test(String(m.meta?.bodyCode))) ? null : { agent: name, receipt };
+}
+
 /** One page of the conversation's main timeline, newest last. */
 export async function readPanelChat(
   db: Database,
@@ -70,10 +92,10 @@ export async function readPanelChat(
   agentId: string,
   options: { before?: Date; limit?: number; locale?: AppLocale } = {},
 ): Promise<PanelChatView> {
-  await requireGranted(db, device, agentId);
+  const agent = (await requireGranted(db, device, agentId)).find((a) => a.id === agentId);
   const { orgId, ownerUserId } = device;
   const channelId = await findDm(db, device, agentId);
-  if (!channelId) return { channelId, messages: [], approvals: [], runs: [] };
+  if (!channelId) return { channelId, messages: [], approvals: [], runs: [], unanswered: null };
   const [all, active] = await Promise.all([
     listMessages(db, ownerUserId, orgId, channelId, { before: options.before, limit: options.limit ?? 40 }),
     activeRunsIn(db, orgId, channelId),
@@ -93,7 +115,9 @@ export async function readPanelChat(
     .filter((r) => !r.background && r.agentId === agentId)
     .map(({ runId, status, startedAt, pendingMessageIds }) => ({ runId, status, startedAt, pendingMessageIds }));
   const worded = asks.map((a) => ({ ...a, words: approvalTitleIn(options.locale ?? "en", a) }));
-  return { channelId, messages, approvals: worded, runs };
+  // What comes before a page says nothing of the last message.
+  const unanswered = agent && !options.before ? unansweredBy(agent, messages) : null;
+  return { channelId, messages, approvals: worded, runs, unanswered };
 }
 
 /** What each agent of one request does of it. Every one's own message asks, and they all get the same answer. */

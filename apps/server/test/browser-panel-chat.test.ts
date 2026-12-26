@@ -16,7 +16,7 @@ const setup = async (alsoAgents: string[] = [], options?: Parameters<typeof brow
 
 test("the panel and the app hold the same conversation, and a page travels apart from the person's words", async () => {
   const { owner, api, agentId, chat, say, extension } = await setup();
-  expect(await chat()).toEqual({ channelId: null, messages: [], approvals: [], runs: [] });
+  expect(await chat()).toEqual({ channelId: null, messages: [], approvals: [], runs: [], unanswered: null });
   const clientId = crypto.randomUUID();
   const pages = [
     {
@@ -101,6 +101,41 @@ test("writing to an agent in the panel gets its computer ready, in their convers
   const mel = await read<{ id: string }>(await owner(`${api}/agents`, { json: { name: "Mel", handle: "mel" } }), 201);
   expect(await typing(mel.id)).toBe(404);
   expect(warm).toHaveBeenCalledTimes(1);
+});
+
+test("a message nothing answers says why in the person's language, once, until something answers it", async () => {
+  const { owner, api, agentId, token, say } = await setup();
+  const seen = async (language: string) => {
+    const headers = { authorization: `Bearer ${token}`, "accept-language": language };
+    const page = await t.app.request(`/api/browser-devices/chat/${agentId}`, { headers });
+    return read<{ messages: MessageView[]; unanswered: { words: string; failed: boolean } | null }>(page);
+  };
+  const why = async (language = "en") => (await seen(language)).unanswered;
+  const pause = `${api}/agents-pause`;
+  await owner(pause, { json: {} });
+  await say("Fill this form");
+  // On its way, as far as anyone knows.
+  expect(await why()).toBeNull();
+  await t.drain();
+  expect(await why()).toEqual({ words: "Dev didn't answer: an admin paused all agents", failed: true });
+  expect(await why("pt-BR")).toEqual({ words: "Dev não respondeu: um admin pausou todos os agentes", failed: true });
+  // Already at work when the pause came, it goes on once it is lifted.
+  const transcript = { waitingForBrain: { code: "agents_paused", waitId: "w", fresh: true } };
+  await t.db.update(schema.agentRuns).set({ status: "waiting_input", error: null, finishedAt: null, transcript });
+  expect(await why("pt-BR")).toEqual({ words: "Dev está na fila", failed: false });
+  await owner(pause, { method: "DELETE" });
+  await t.drain();
+  expect(await why()).toBeNull();
+  // With no AI it says so itself, and only the first time in a while.
+  await t.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+  await say("Now the next one");
+  await t.drain();
+  const { messages, unanswered } = await seen("pt-BR");
+  expect(messages.at(-1)?.body).toBe("Ainda não consigo responder: não tenho uma IA conectada.");
+  expect(unanswered).toBeNull();
+  await say("Are you there?");
+  await t.drain();
+  expect(await why("pt-BR")).toEqual({ words: expect.stringContaining("Ninguém vai responder"), failed: true });
 });
 
 test("one request goes to several agents, and each is told who has the rest", async () => {

@@ -32,6 +32,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
+import { bodyWords, unansweredWords } from "../answer-words";
 import { requestLimitIp } from "../http/client-ip";
 import { apiError, errorResponse, validationHook } from "../http/errors";
 import { Approval } from "./app/approvals";
@@ -460,6 +461,10 @@ export function browserDeviceRoutes(deps: AppDeps) {
                 pendingMessageIds: z.array(z.uuid()),
               }),
             ),
+            unanswered: z.object({ words: z.string(), failed: z.boolean() }).nullable().openapi({
+              description:
+                "Why nothing answers what I said last, in my language. `failed` false: it waits, and answers by itself.",
+            }),
           }),
         ),
         ...refused,
@@ -469,7 +474,12 @@ export function browserDeviceRoutes(deps: AppDeps) {
       const { before, limit } = c.req.valid("query");
       const locale = requestLocale(c.req.header("accept-language")) ?? "en";
       const options = { limit, before: before ? new Date(before) : undefined, locale };
-      return c.json(await readPanelChat(db, c.get("device"), c.req.valid("param").agentId, options), 200);
+      const chat = await readPanelChat(db, c.get("device"), c.req.valid("param").agentId, options);
+      const messages = chat.messages.map((m) => ({ ...m, body: bodyWords(locale, m) }));
+      return c.json(
+        { ...chat, messages, unanswered: chat.unanswered && unansweredWords(locale, chat.unanswered) },
+        200,
+      );
     },
   );
   app.openapi(

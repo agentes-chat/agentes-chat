@@ -291,6 +291,18 @@ function Said({
   return <Text>{message.body}</Text>;
 }
 
+/** Why nothing answers what they said last, as the app says it under that message. */
+function Unanswered({ chat }: { chat: Chat | undefined }) {
+  const why = chat?.unanswered;
+  if (!why || chat.messages.findLast(isMine)?.sending) return null;
+  return (
+    <p className="decided" role="status">
+      <Icon name={why.failed ? "alert" : "waiting"} size={16} tone={why.failed ? "danger" : undefined} />
+      <span>{why.words}</span>
+    </p>
+  );
+}
+
 /** One agent: its conversation as the app shows it. */
 function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messages: ChatMessage[] }) {
   const chat = talk.chats[agent.id];
@@ -328,11 +340,13 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
           </Message>
         );
       })}
-      {working && (
+      {working ? (
         <>
           <Steps lines={linesOf(agent.id, chat, talk.view.recent)} working />
           <SeeTab agentId={agent.id} talk={talk} />
         </>
+      ) : (
+        messages.some(isMine) && <Unanswered chat={chat} />
       )}
     </>
   );
@@ -395,6 +409,7 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                       )
                     );
                   })}
+                  {!working && next < 0 && <Unanswered chat={chat} />}
                 </div>
               </li>
             );

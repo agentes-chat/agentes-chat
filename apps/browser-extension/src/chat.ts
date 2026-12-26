@@ -24,6 +24,8 @@ export interface ChatMessage {
     /** What they passed on to it from another conversation, beside their own words (ADR 0337). */
     forwarded?: { authorName: string; body: string; deleted?: true };
     notice?: { kind: string; refs?: Record<string, string> };
+    /** The server wrote it in the agent's name: a read of the conversation has it in this person's language. */
+    bodyCode?: string;
   };
   /** Drawn before the server has it. */
   sending?: "now" | "failed";
@@ -49,6 +51,8 @@ export interface ChatPage {
   messages: ChatMessage[];
   approvals: ChatApproval[];
   runs: ChatRun[];
+  /** Why nothing answers what they said last, in their language. An older server doesn't say it. */
+  unanswered?: { words: string; failed: boolean } | null;
 }
 export type ToolStep = { at: number; tool: string; detail?: string; done?: boolean };
 export type Chat = ChatPage & {
@@ -190,7 +194,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
             return;
           }
           if (event.threadId) return;
-          if (name === "message.created" && event.message)
+          if (name === "message.created" && event.message && !event.message.meta.bodyCode)
             change(agentId, (chat) => merge(chat, event.message as never));
           if (name === "agent.tool")
             change(agentId, (chat) => {
@@ -250,7 +254,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
           let first = false;
           change(id, (chat) => {
             first = !chat.channelId;
-            return { ...merge(chat, draft), since: Date.now(), tools: [] };
+            return { ...merge(chat, draft), since: Date.now(), tools: [], unanswered: null };
           });
           try {
             const [on, ready] = await Promise.all([there, uploads]);

@@ -184,6 +184,18 @@ try {
   await picture("30-encaminhada");
   await owner(`${api}/messages/${passed.id}`, { method: "DELETE" });
   await until(async () => !(await panel.text()).includes("Encaminhada de Rui"), "the panel without it");
+
+  // Nothing answers while an admin has every agent paused: the panel says why, until something does.
+  const paused = "Theo não respondeu: um admin pausou todos os agentes";
+  await json(await owner(`${api}/agents-pause`, { json: {} }));
+  await panel.enter("textarea", "Reserva o dia 7?");
+  await panel.press("Enter");
+  await panel.has(paused);
+  await picture("31-pausados");
+  await json(await owner(`${api}/agents-pause`, { method: "DELETE" }));
+  await panel.enter("textarea", "E agora, o que falta?");
+  await panel.press("Enter");
+  await until(async () => !(await panel.text()).includes(paused), "an answer in place of why there was none");
   console.log(`BESIDE THE PAGE: ok (${agentIds.length} agents)`);
 } catch (error) {
   await picture("99-falhou", 0);
