@@ -60,7 +60,8 @@
   `packages/engine/src/operator-apps.ts` behind `apps/server/src/operator/apps.ts`, its events
   `packages/engine/src/workspace-apps/operator-feed.ts`. §10 is `packages/engine/src/workspace-apps/app-hold.ts`
   (`setAppHold`): the hold is one more reason of the rule in `standing.ts` (`app_hold`, before every other), so whatever asks
-  whether an app acts stops, `isAppHeld` and `assertAppCanWork` there are what every read and every addition asks, and every
+  whether an app acts stops, `isAppHeld` and `assertAppCanWork` there are what every read and every addition asks (`appPaused` is the refusal of an
+  addition that only an app that acts takes, for any reason of the rule: ADR 0408's "Add several"), and every
   server cuts what runs and has the App sandbox end the app's processes (`standing-sandbox.ts`, `AppSandbox.endApp`).
   `packages/engine/test/workspace-app-held.test.ts` tries every way in and fails for a new one that isn't on its list, as
   `apps/server/test/workspace-app-standing.test.ts` does for a route. Under it people take away and don't add: they may

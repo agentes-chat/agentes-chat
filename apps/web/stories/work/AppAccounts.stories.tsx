@@ -575,6 +575,10 @@ const paused = (reason: WorkspaceAppPause, name = "Rita Prado"): ManagedWorkspac
 });
 /** A paused app takes no file, and says so before one is picked. */
 export const SeveralPaused = filled(CLIENTS, { standing: paused("person") });
+/** Nor does an archived one. */
+export const SeveralArchived = filled(CLIENTS, {
+  standing: { ...paused("person"), state: "archived", reason: undefined, reasons: [] },
+});
 export const SeveralPausedWorstCase = filled(
   REGIONS,
   { account: SERVICE, hosts: FAR, standing: paused("person", "Maria Fernanda Albuquerque de Vasconcelos e Silva") },

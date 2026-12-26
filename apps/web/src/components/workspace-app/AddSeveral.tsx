@@ -41,10 +41,13 @@ const ROWS_SHOWN = 50;
 export function AddSeveral({
   app,
   account,
+  waits,
   onClose,
 }: {
   app: { id: string; name: string };
   account: WorkspaceAppAccount;
+  /** Why the app takes no file now, for it may stop while this is open. Null: it takes one. */
+  waits: string | null;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
@@ -64,10 +67,12 @@ export function AddSeveral({
       <DialogBody>
         <FormStack>
           {soFar ? <SoFar soFar={soFar} isGoing={isGoing} /> : <Files hand={hand} account={account.account} />}
-          {stopped && (
+          {stopped ? (
             <Notice tone="danger" icon="alert">
               {stopped}
             </Notice>
+          ) : (
+            waits !== null && !soFar && <Notice icon="info">{waits}</Notice>
           )}
         </FormStack>
       </DialogBody>
@@ -85,7 +90,7 @@ export function AddSeveral({
       ) : (
         <DialogFooter>
           <Button onClick={onClose}>{t("common.cancel")}</Button>
-          <Button variant="primary" disabled={!hand.csv} onClick={() => void hand.start()}>
+          <Button variant="primary" disabled={!hand.csv || waits !== null} onClick={() => void hand.start()}>
             {t("workspaceApps.accounts.several.add")}
           </Button>
         </DialogFooter>

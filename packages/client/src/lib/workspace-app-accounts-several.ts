@@ -12,6 +12,7 @@ import { ApiError } from "../api/http";
 import type {
   ManagedWorkspaceApp,
   WorkspaceAppAccount,
+  WorkspaceAppPause,
   WorkspaceAppSeveralLine,
   WorkspaceAppSeveralRefusal,
 } from "../api/types";
@@ -62,29 +63,24 @@ const NOTHING: SeveralSoFar = { total: null, connected: 0, unchecked: 0, had: []
 const refusalText = (t: TFunction, { code, params }: WorkspaceAppSeveralRefusal) =>
   errorText(t, new ApiError(400, code, code, params));
 
-/** Why an app is Paused, where nobody is at hand to be named. A person's own pause is among them. */
-const PAUSED = {
-  person: "personGone",
-  killed: "killed",
-  computing: "computing",
-  outdated: "outdated",
-  database: "database",
-  files: "files",
-  owner_left: "ownerLeftNobody",
-  owner_away: "ownerAway",
-} as const;
 const NOT_ACTING = ["workspace_app.paused", "workspace_app.archived", "workspace_app.held", "org.paused"];
 /** Why the app takes no accounts from a file, as its page says it, and what a person can do. */
 const waitsText = (t: TFunction, why: string) =>
   t("common.joinSentences", { a: why, b: t("workspaceApps.accounts.several.waits") });
+/** Why the app is Paused, by the reason a refusal carries, which names nobody. */
+function pausedText(t: TFunction, { code, params }: WorkspaceAppSeveralRefusal): string | null {
+  const reason = params?.reason as WorkspaceAppPause | undefined;
+  if (code !== "workspace_app.paused" || !reason) return null;
+  const app: Parameters<typeof appStandingLine>[1] = {
+    standing: { state: "paused", reason, reasons: [reason], resumable: false, by: null },
+    owner: null,
+  };
+  return appStandingLine(t, app, { workspace: "", locale: "" });
+}
 /** Why a file was refused, or ended before its last line. */
 function stoppedText(t: TFunction, refusal: WorkspaceAppSeveralRefusal): string {
   if (!NOT_ACTING.includes(refusal.code)) return refusalText(t, refusal);
-  const reason = String(refusal.params?.reason ?? "") as keyof typeof PAUSED;
-  return waitsText(
-    t,
-    Object.hasOwn(PAUSED, reason) ? t(`workspaceApps.standing.${PAUSED[reason]}`) : refusalText(t, refusal),
-  );
+  return waitsText(t, pausedText(t, refusal) ?? refusalText(t, refusal));
 }
 
 /** Why several can't be added now, before a file is picked. Null: they can. */

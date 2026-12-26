@@ -196,7 +196,8 @@
   or held takes none (`whileItActs` of `toConnect`): it is refused as the file is sent, before a row is tried, and looked at
   again for each row, as it is tried and once more as it is kept, under the lock a pause takes. The rows before it stay and the
   rest are told as `left`, each by its row and key, as after any other end but the person's own Stop. The reason is the one on
-  the app's page, and the button that opens the dialog is off with it (`severalWaits` in the client). Only an app with nothing
+  the app's page, and the button that opens the dialog is off with it (`severalWaits` in the client), as is
+  the one that sends the file in a dialog that is open by then. Only an app with nothing
   live has rows kept unchecked, as there is no code to ask, and the dialog counts those. One typed by hand on a Paused app is
   kept unchecked as before. A server's process goes through one file of a workspace at a time, and four in all. Each account
   is an audit entry of its own.

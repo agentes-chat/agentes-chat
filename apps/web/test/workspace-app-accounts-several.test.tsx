@@ -35,11 +35,11 @@ async function open(path: string, access: Partial<FakeAppAccess>, more: Partial<
     appAccesses: [fakeAppAccess(access)],
     ...more,
   });
-  const { router } = await renderApp(`/org/${ORG_ID}${path}`, { api: createFakeApi(state) });
+  const { router, services } = await renderApp(`/org/${ORG_ID}${path}`, { api: createFakeApi(state) });
   await settle(8);
   const calls = (method: string) =>
     state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args.slice(2));
-  return { state, router, calls };
+  return { state, router, queryClient: services.queryClient, calls };
 }
 type At = ReturnType<typeof within>;
 const dialog = () => within(screen().getByRole("dialog"));
@@ -253,5 +253,24 @@ describe("several from a file", () => {
     cleanup();
     await stands({});
     expect([button().disabled, why()]).toEqual([false, undefined]);
+  });
+
+  test("an app that stops while the files are picked says so there, and takes none of them", async () => {
+    const { state, queryClient, calls } = await open(LIST, fakeFilledAccounts([NORTH]));
+    await press("Adicionar várias");
+    await pick("Arquivo CSV", "clients.csv");
+    const add = () => dialog().getByRole("button", { name: "Adicionar todas" }) as HTMLButtonElement;
+    expect(add().disabled).toBe(false);
+    const by = { name: "Rita Prado", at: "2026-12-01T12:00:00Z" };
+    state.appTools = [
+      fakeAppTools({
+        listed: { standing: { state: "paused", reason: "person", reasons: ["person"], resumable: true, by } },
+      }),
+    ];
+    await act(() => queryClient.invalidateQueries());
+    await settle(6);
+    expect(dialog().getByText(/^Pausado por Rita Prado\..*Quando ele voltar a rodar/)).toBeTruthy();
+    expect(add().disabled).toBe(true);
+    expect(calls("addAccounts")).toEqual([]);
   });
 });

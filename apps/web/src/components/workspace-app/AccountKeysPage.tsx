@@ -218,7 +218,7 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
         )}
       </div>
       {filling === "several" ? (
-        <AddSeveral app={app} account={account} onClose={() => setFilling(null)} />
+        <AddSeveral app={app} account={account} waits={waits} onClose={() => setFilling(null)} />
       ) : (
         filling && <ConnectAccount app={app} account={account.account} {...filling} onClose={() => setFilling(null)} />
       )}
