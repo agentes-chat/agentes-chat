@@ -288,6 +288,28 @@ test("not let in: once more through the door, then the browser is too old; after
   expect(open.w.went).toHaveLength(1);
 });
 
+test("an app that ended is taken out of the page, and every refusal has the same way out", async () => {
+  const p = await run(`#${TICKET}`);
+  p.w.answers = [{ state: "ready" }, { state: "failed" }, { state: "ended" }];
+  await p.loaded();
+  await p.seconds(60);
+  p.act?.onclick();
+  await Bun.sleep(2);
+  expect(p.shows()).toEqual([expect.stringContaining("can't open this app"), "Add another account"]);
+  expect(p.app?.gone).toBe(true);
+  const refused = await run("#no");
+  expect(refused.shows()).toEqual(p.shows());
+  for (const { w, act } of [p, refused]) {
+    act?.onclick();
+    await Bun.sleep(5);
+    const to = new URL(w.went[0] as string);
+    expect([to.origin, to.pathname, to.searchParams.get("add")]).toEqual(["https://chat.example.com", "/login", "1"]);
+    expect(to.searchParams.get("redirect")).toMatch(
+      new RegExp(`^/api/app/shown-apps/${NAME}/open\\?h=[A-Za-z0-9_-]{43}$`),
+    );
+  }
+});
+
 test("in the frame, our page asks again once, when it is seen, and a lost form is one press back", async () => {
   /** Runs the page's script: its timer's tick, its button, and how often it loaded itself again. */
   const play = async (page: Response) => {

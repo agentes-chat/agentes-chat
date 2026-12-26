@@ -1,4 +1,4 @@
-import { appLink, appsAreOn, liveAppNamed, NotFoundError } from "@agenteschat/engine";
+import { appLink, appsAreOn, liveAppNamed, NotFoundError, type ShownApp } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { sessionOf } from "../../auth";
 import { APP_NAME, appPageOrigin } from "../../http/app-page";
@@ -10,6 +10,18 @@ import { type AppDeps, createAppRouter, errors, security, signInFirst } from "./
  * come here again and again, and would use up this one's.
  */
 const OPENINGS = { limit: 60, windowMs: 3600_000 };
+
+/**
+ * The session of this browser that may open the app: the account in use, else another one signed in on it (ADR 0183),
+ * which stays where it is. A link in one account's conversation opens whichever of them the browser is on.
+ */
+async function openerOf({ auth, db }: AppDeps, headers: Headers, app: ShownApp) {
+  const current = await sessionOf(auth, headers);
+  if (current && (await mayOpen(db, current.user.id, app))) return current;
+  for (const other of await auth.api.listDeviceSessions({ headers }))
+    if (await mayOpen(db, other.user.id, app)) return other;
+  return null;
+}
 
 /**
  * The door to an agent's app (ADR 0344), on the address people are signed in at: it checks who may open the app and
@@ -49,10 +61,10 @@ export function shownAppRoutes(deps: AppDeps) {
     async (c) => {
       const { name } = c.req.valid("param");
       const back = (after: string) => c.redirect(`${appLink({ name })}#${after}`, 302);
-      const session = await sessionOf(deps.auth, c.req.raw.headers);
       const shown = await liveAppNamed(deps.db, name);
-      const userId = c.get("user").id;
-      if (!session || !shown || !(await mayOpen(deps.db, userId, shown))) return back("no");
+      const opener = shown && (await openerOf(deps, c.req.raw.headers, shown));
+      if (!opener) return back("no");
+      const userId = opener.user.id;
       const from = c.req.header("referer") === `${appPageOrigin()}/` ? "page" : "elsewhere";
       const opening = await deps.adapters.rateLimiter.consume(`app-open:${from}:${shown.id}:${userId}`, OPENINGS);
       if (!opening.allowed) return back("busy");
@@ -62,7 +74,7 @@ export function shownAppRoutes(deps: AppDeps) {
           appId: shown.id,
           name,
           userId,
-          sessionId: session.session.id,
+          sessionId: opener.session.id,
           hash: c.req.valid("query").h,
           id: crypto.randomUUID(),
           until: Date.now() + TICKET_MS,

@@ -34,7 +34,10 @@ of that by name: two names under one domain are one site to them unless the doma
    - A ticket is signed, names the app, the session and the hash, and works once within 60 seconds. Copied to another
      browser it is worth nothing: that browser has another secret. Without this, a member's script could hand a stranger
      a fresh ticket each time and make an app public under our notice.
-   - Nobody who may not open an app learns why: stopped, never there and not in the conversation are one answer.
+   - A browser may hold several accounts (ADR 0183). Where the one in use may not open the app, the door takes another of
+     them that may, and the browser stays on the account it was on.
+   - Nobody who may not open an app learns why: stopped, never there and not in the conversation are one answer, with one
+     way out, to add another account.
    - The page is the same for any well-formed name, as the app's name is to whoever isn't let in, and says no name of a
      person, an agent or a workspace. The app's title goes to the tab once the person is in, after a fixed word, so that
      it can't pass for ours.

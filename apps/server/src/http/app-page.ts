@@ -3,6 +3,7 @@ import { appLink, appOrigin, SENDER_NAME } from "@agenteschat/engine";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { dark, light, type ThemeColors } from "@agenteschat/tokens";
+import { signInPageUrl } from "../auth";
 import { unverifiedNotice } from "../routes/drive-links";
 import { escapeHtml } from "./error-page";
 
@@ -81,11 +82,12 @@ function takeOut() {
   frame.remove();
 }
 
-async function toDoor() {
+async function toDoor(signIn) {
   asking = true;
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret)));
   const h = btoa(String.fromCharCode(...hash)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
-  location.replace(C.door + "?h=" + h);
+  const door = C.door + "?h=" + h;
+  location.replace(C.base + (signIn ? C.signIn + encodeURIComponent(door) : door));
 }
 
 async function ask() {
@@ -141,11 +143,11 @@ function look() {
 }
 
 act.onclick = () => {
-  const again = entered && state !== "closed";
+  const was = state;
   say.focus();
   show("opening");
-  if (again) ask();
-  else toDoor();
+  if (entered && was !== "closed" && was !== "ended") ask();
+  else toDoor(was === "ended");
 };
 
 function start() {
@@ -207,7 +209,10 @@ export function appPage(input: { name: string; locale: AppLocale; publicUrl: str
   const config = {
     app,
     seen: SEEN_PATH,
-    door: `${input.publicUrl}/api/app/shown-apps/${name}/open`,
+    base: input.publicUrl,
+    door: `/api/app/shown-apps/${name}/open`,
+    // The sign-in beside the accounts this browser has, and back to the door.
+    signIn: signInPageUrl({ add: "1", redirect: "" }),
     titled: say("shownApp.tabNamed"),
     words: {
       opening: [say("shownApp.opening")],
@@ -215,7 +220,7 @@ export function appPage(input: { name: string; locale: AppLocale; publicUrl: str
       unavailable: [say("shownApp.unavailable"), retry],
       busy: [say("common.tooMany"), retry],
       closed: [say("shownApp.closed"), say("codeTerminal.openAgain")],
-      ended: [say("shownApp.ended")],
+      ended: [say("shownApp.ended"), say("shell.addAccount")],
       old: [say("shownApp.tooOld")],
     },
   };

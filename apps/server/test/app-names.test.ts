@@ -11,7 +11,7 @@ import { createOperatorApp } from "../src/operator/app";
 import { createTurns, createWaiting, IDLE_SECONDS } from "../src/realtime/shown-apps";
 import type { SocketData } from "../src/realtime/ws";
 import { appWorld, CONTENT_HOST } from "./app-world";
-import { type Browser, createTestServer, joinByInvitation, listen, type TestServer } from "./harness";
+import { type Browser, createTestServer, joinByInvitation, listen, signUp, type TestServer } from "./harness";
 
 const PAGE = `https://open.${CONTENT_HOST}`;
 const hostOf = (app: Pick<ShownApp, "name">) => `${app.name}.${CONTENT_HOST}`;
@@ -352,6 +352,22 @@ describe("on real sockets", () => {
       };
       await endApp({ db: t.db }, app, "stopped_by_person");
       expect(said(await door(w.owner, app))).toEqual(said(out));
+    });
+
+    test("the browser's other account opens an app the one in use may not", async () => {
+      const app = await w.show(3000);
+      const ana = await member();
+      await signUp(ana, "zoe@example.com");
+      const people = await t.db.select().from(schema.users);
+      const [first, now] = ["ana", "zoe"].map((name) => people.find((u) => u.email === `${name}@example.com`)?.id);
+      expect(await (await ana("/api/app/me")).json()).toMatchObject({ user: { id: now } });
+      const ticket = readPass(t.config.AGENTES_SECRET, after(await door(ana, app)), "ticket");
+      expect(ticket?.userId).toBe(first as string);
+      expect((await letIn(ana, app)).length).toBeGreaterThan(0);
+      // The browser stays on the account it was on.
+      expect(await (await ana("/api/app/me")).json()).toMatchObject({ user: { id: now } });
+      await removeFromChannel("ana@example.com");
+      expect(after(await door(ana, app))).toBe("no");
     });
 
     test("a browser that doesn't say where a request comes from is told so", async () => {
