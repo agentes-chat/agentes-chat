@@ -263,7 +263,7 @@ describe("where writing goes on", () => {
   });
 
   test("a document with no room for one more block says so and keeps every word", () => {
-    const { writing, id, says, troubles, types, choose } = open(p("um bolo"), {
+    const { writing, id, says, troubles, choose } = open(p("um bolo"), {
       type: "code_block",
       text: "x".repeat(999_992),
     });
@@ -271,9 +271,10 @@ describe("where writing goes on", () => {
     writing.split();
     expect(troubles).toEqual(["refused"]);
     choose(2);
-    types("\ndois\n");
+    writing.typed(id(0), "um bolo", "um\ndois\n bolo");
     expect(troubles).toEqual(["refused", "refused"]);
     expect(says()).toBe("um bolo");
+    expect(writing.state().taken).toEqual({ id: id(0), place: { start: 2, end: 2 } });
   });
 });
 

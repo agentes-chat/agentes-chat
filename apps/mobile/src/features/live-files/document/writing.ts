@@ -212,13 +212,15 @@ export function createWriting({
       const diff = others ? { ...change, at: mapCaret(change.at, others) } : change;
       // Words typed over others are written as the first of those was.
       const marks = (here && pending?.marks) || marksAt(element, diff.at + (diff.remove > 0 ? 1 : 0));
-      const place = attempt(() => typeInto(doc, id, diff, marks));
+      const done = attempt(() => ({ place: typeInto(doc, id, diff, marks) }));
       // A field just left tells its last words late: they go in, and writing stays where it went.
       if (!here) return;
+      // Refused, the field goes back to the document's words, the caret where it was in them.
+      if (!done) return again();
       pending = null;
-      if (place) {
+      if (done.place) {
         made = null;
-        take(place);
+        take(done.place);
         return;
       }
       const at = change.at + change.insert.length;

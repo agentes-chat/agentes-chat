@@ -6,6 +6,7 @@ import {
   applyDiff,
   deleteRange,
   editableElement,
+  fieldBase,
   formatRange,
   hasMark,
   linkAround,
@@ -243,5 +244,18 @@ describe("two people in one block", () => {
     expect(plainOf(ea)).toBe(plainOf(eb));
     expect(plainOf(ea).endsWith("!")).toBe(true);
     expect(plainOf(ea).includes("c")).toBe(false);
+  });
+
+  test("what the field held before a letter: the words drawn last, unless they came while it was being typed", () => {
+    const drawn = [
+      { text: "um bolo bom", at: 900 },
+      { text: "um bolo", at: 0 },
+    ];
+    expect(fieldBase(drawn, "um bolo bom!", 1000)).toBe("um bolo bom");
+    expect(fieldBase(drawn, "um bolos", 1000)).toBe("um bolo");
+    // Delete, over what someone else has just written, leaves the words as they were before it.
+    expect(fieldBase(drawn, "um bolo", 1000)).toBe("um bolo bom");
+    // By now the last ones are in it, whatever was done to them.
+    expect(fieldBase(drawn, "um bolos", 3000)).toBe("um bolo bom");
   });
 });

@@ -183,6 +183,34 @@ export function typedDiff(
   return { at: from, remove: end - from, insert };
 }
 
+/** Words drawn in a field, and when (ms). */
+export interface Drawn {
+  text: string;
+  at: number;
+}
+
+/** By then what is drawn in a field is in it, however busy the phone. */
+const REACHES_MS = 1000;
+
+/**
+ * What a field held before it came to say `next`, among what was drawn in it (`drawn`, the newest first). Words drawn
+ * while the person types may not reach it: the system leaves them aside, and tells what was typed over the ones before.
+ * Taken for a change of the newest, that would take out what someone else had just written. So it is the one `next`
+ * changes least: nothing is told of a field that didn't change.
+ */
+export function fieldBase(drawn: readonly Drawn[], next: string, now: number): string {
+  let base = drawn[0]?.text ?? next;
+  let least = Number.POSITIVE_INFINITY;
+  for (const [i, { text }] of drawn.entries()) {
+    // One drawn over a while ago is there no more.
+    if (now - (drawn[i - 1]?.at ?? now) > REACHES_MS) break;
+    const change = textDiff(text, next);
+    const size = change ? change.remove + change.insert.length : least;
+    if (size < least) [base, least] = [text, size];
+  }
+  return base;
+}
+
 /** Where a place of the text is after a change made elsewhere (the person's caret under someone else's typing). */
 export function mapCaret(pos: number, diff: TextDiff): number {
   if (pos <= diff.at) return pos;
