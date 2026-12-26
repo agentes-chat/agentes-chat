@@ -1819,10 +1819,10 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
             minLength: 1,
             maxLength: 300,
             description:
-              "The card's first line, above a button that names the screen: the step this person takes there, one sentence addressed to them in their language (\"Add a payment method so your plan renews\"), never the screen's name alone.",
+              "The card's first line, above a button that names the screen: the step this person takes there, one sentence addressed to them in their language (\"Add a payment method so your plan renews\"), never the screen's name alone. Leave it out when your text says the step, as a setting's path does: the card is then its button alone, under your words.",
           },
         },
-        required: ["page", "why"],
+        required: ["page"],
         additionalProperties: false,
       },
       async execute(input, ctx) {
@@ -1849,7 +1849,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           if (full) return full;
           const forUserId = await personBehindCall(ctx);
           const card: OpenPageCard = { kind: "open_page", forUserId, params };
-          const messageId = await postCard(deps, ctx, at, `Open ${page}: ${params.why}`, {
+          const messageId = await postCard(deps, ctx, at, params.why ? `Open ${page}: ${params.why}` : `Open ${page}`, {
             ...bodyCode(OPEN_PAGE_CARD),
             actionCard: card,
           });
@@ -1857,7 +1857,7 @@ function rightHandCards(deps: { pubsub?: PubSub; context?: ContextDeps }): ToolD
           const membership = forUserId ? await getMembership(ctx.db, forUserId, ctx.orgId) : null;
           const may = !needs || (needs === "manage_owners" ? membership?.role === "owner" : can(membership, needs));
           return {
-            content: `Posted the card that opens ${APP_PAGES[page].split(":")[0]}.${may ? "" : " This person can't use that screen: say who can (an owner or an admin)."} Nothing changed: they act there.`,
+            content: `Posted the card that opens ${APP_PAGES[page].split(":")[0]}. ${params.why ? `It reads "${params.why}": don't say that again in your text.` : "It is its button alone: the step is yours to say, once."}${may ? "" : " This person can't use that screen: say who can (an owner or an admin)."} Nothing changed: they act there.`,
             data: { actionCard: { messageId } },
           };
         } catch (error) {
