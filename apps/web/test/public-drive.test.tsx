@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { createI18n } from "@/i18n";
 import { PublicDriveListing } from "@/public-drive/PublicDrive";
-import { PublicHome, ReportForm } from "@/public-drive/PublicPages";
+import { PublicHome, ReportForm, reportedAddress } from "@/public-drive/PublicPages";
 
 const realFetch = globalThis.fetch;
 afterEach(() => {
@@ -96,4 +96,12 @@ test("a report goes once with the link already filled in, and a refusal keeps wh
   expect(page.getByRole("heading", { level: 1 }).textContent).toBe("Report a link");
   expect(page.queryByRole("button")).toBeNull();
   expect(sent).toEqual(Array(3).fill({ link, reason: "malware", details: "A fake update" }));
+});
+
+test("the report form comes filled in with the link or the agent's app it was opened from", () => {
+  const at = (hash: string) =>
+    reportedAddress({ hash, origin: "https://files.example.net", host: "files.example.net" });
+  expect(at(`#${"A_-9".repeat(5)}zz`)).toBe(`https://files.example.net/s/${"A_-9".repeat(5)}zz`);
+  expect(at(`#${"a1".repeat(13)}`)).toBe(`https://open.files.example.net/${"a1".repeat(13)}`);
+  for (const other of ["", "#", "#short", `#${"A".repeat(26)}`]) expect(at(other)).toBe("");
 });
