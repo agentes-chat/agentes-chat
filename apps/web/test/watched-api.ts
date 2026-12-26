@@ -3,7 +3,7 @@ import { createFakeApi, seedState } from "./fake-api";
 
 /**
  * The fake API, with the first-screen read, and every read noted as it is asked: by name (`asked`), and with what it
- * was asked for (`calls`). Those named in `held` answer once let go, the first-screen read after `takes.boot` ms.
+ * was asked for (`calls`). Those named in `held` answer once let go.
  */
 export function watchedApi(held: readonly string[] = [], state = seedState()) {
   const asked: string[] = [];
@@ -16,11 +16,7 @@ export function watchedApi(held: readonly string[] = [], state = seedState()) {
   const fake = createFakeApi(state);
   const ok = (body: unknown) => ({ status: 200, body });
   const listed = async (name: string, list: Promise<unknown> | undefined) => ok({ [name]: await list });
-  const takes = { boot: 0 };
-  const boot = async (orgId: string): Promise<WorkspaceBoot> => {
-    if (takes.boot) await new Promise((r) => setTimeout(r, takes.boot));
-    return { parts: await parts(orgId) };
-  };
+  const boot = async (orgId: string): Promise<WorkspaceBoot> => ({ parts: await parts(orgId) });
   const parts = async (orgId: string): Promise<WorkspaceBoot["parts"]> => ({
     channels: await listed("channels", fake.chat.channels(orgId)),
     dms: await listed("dms", fake.dms.list(orgId)),
@@ -56,5 +52,5 @@ export function watchedApi(held: readonly string[] = [], state = seedState()) {
       });
     },
   }) as unknown as ApiClient;
-  return { api, asked, calls, state, takes, answer: (name: string) => holds[name]?.open() };
+  return { api, asked, calls, state, answer: (name: string) => holds[name]?.open() };
 }

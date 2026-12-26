@@ -1,51 +1,21 @@
-import {
-  type ApiClient,
-  type CatchUpOptions,
-  type ComputerSetup,
-  catchUpWorkspace,
-  isMessageList,
-  keys,
-  type Message,
-  rememberWorkspace,
-} from "@agenteschat/client";
-import { askNow } from "@agenteschat/client/lib/ask-now";
-import { serverBusy } from "@agenteschat/client/lib/busy-retry";
+import { type ComputerSetup, keys } from "@agenteschat/client";
 import { pageHidden } from "@agenteschat/ui/sight";
-import type { Query, QueryClient } from "@tanstack/react-query";
+import { hashKey, type Query, type QueryClient } from "@tanstack/react-query";
 
-/** What else is on screen reads again this long after the first reads, at random: everyone's tabs came back at once. */
+/** What isn't read first waits this long, at random: a restart brings everyone's tabs back at once. */
 export const REST_AFTER_MS = [5_000, 30_000] as const;
-/** So many of them at a time: opening a conversation meanwhile never waits behind them. */
+export const FIRST_AT_ONCE = 6;
 export const REST_AT_ONCE = 3;
-/** The person came back to this tab, or its network did, this short a time before: a moment of its own, not everyone's. */
+/** A read out this long gives its place to the next: one with no answer holds nobody back. */
+const SLOW_MS = 3_000;
+/** Shown, or back on the network, this short a time ago: the tab catches up at a moment of its own, not everyone's. */
 const OWN_MOMENT_MS = 60_000;
 
-type Key = readonly unknown[];
-
-/** A card's own state, which a page of messages brings whole (`seedCards`), as its events do. */
-const isCard = (k: Key) =>
-  k[2] === "choices" ||
-  k[2] === "polls" ||
-  k[2] === "blocks" ||
-  (k[2] === "artifacts" && k[3] === "one") ||
-  (k[2] === "approvals" && k.length === 4);
-/** What no live event changes, so a short gap hid no change of it: a tab that kept its socket reads none of it either. */
-const UNHEARD = new Set<unknown>([
-  "sidebar-items",
-  "sidebar-order",
-  "sidebar-tool-order",
-  "credentials",
-  "access",
-  "usage",
-  "mail",
-  "databases",
-]);
-const isUnheard = (k: Key) => UNHEARD.has(k[2]) || (k[2] === "calls" && k[3] === "available");
+const isPage = ({ queryKey: k }: Query) => k[2] === "channel" && k[4] === "messages";
 /**
- * What may hold something a person must act on or answers right away: the inbox and what waits on them, missions to
- * decide, asks to talk to an agent, an agent asking for help on its screen, requests to join, a live call to join, the
- * open task's comments, a computer still being set up. The approvals come with the first-screen read; questions and
- * cards with their messages.
+ * What may hold something a person must act on or answers right away: the inbox, missions to decide, asks to talk to an
+ * agent, an agent asking for help on its screen, requests to join, a live call, the open task's comments, a computer
+ * still being set up.
  */
 const waitsOnSomeone = ({ queryKey: k, state }: Query) =>
   (k[2] === "notifications" && (k[3] === "waiting" || k[3] === "list")) ||
@@ -57,157 +27,133 @@ const waitsOnSomeone = ({ queryKey: k, state }: Query) =>
   (k[2] === "calls" && k[3] === "live" && k.length === 4) ||
   (k[2] === "issues" && k[3] === "activity") ||
   (k[2] === "computer-setup" && (state.data as ComputerSetup | undefined)?.state !== "ready");
+/** What a conversation shows besides its messages: its thread lines, who read it, its cards. */
+const isInConversation = ({ queryKey: k }: Query) =>
+  ["threads", "dmReads", "choices", "polls", "blocks"].includes(k[2] as string) ||
+  (k[2] === "artifacts" && k[3] === "one") ||
+  (k[2] === "approvals" && k.length === 4);
 
 /**
- * What this tab reads again once its socket is back (`RealtimeConnection.onCatchUp`), as `catchUpWorkspace` has it,
- * with what a browser tab needs besides:
- * - its panels and pages stay in sight, so they can't wait to be shown again: they read `REST_AFTER_MS` later, a few
- *   at a time, or right after the first reads at a moment of the tab's own (`OWN_MOMENT_MS`), which nobody shares. What
- *   the person opens meanwhile reads as it mounts, and isn't read twice;
- * - after a short gap the conversation's news come with its new subscription (`useChannelRealtime`), so its page reads
- *   whole with the rest, for what is further up than they reach;
- * - a hidden tab reads only what its title and the app's badge count, late too, and the rest once it shows again.
+ * What this tab reads again once its socket is back (`RealtimeConnection.onCatchUp`): everything on screen, each query
+ * by its own rules (`refetchQueries`), but in order and a few at a time. First the conversation, what waits on the
+ * person, the lists of the sidebar and `me`; the rest later (`REST_AFTER_MS`). A hidden tab reads only what its title
+ * and the app's badge count, and the rest when it shows.
  */
 export function createCatchUp(
   qc: QueryClient,
-  api: ApiClient,
   orgId: string,
   {
-    restAfterMs = REST_AFTER_MS,
+    restAfterMs: [from, to] = REST_AFTER_MS,
+    slowMs = SLOW_MS,
     hidden = pageHidden,
-  }: { restAfterMs?: readonly [number, number]; hidden?: () => boolean } = {},
+  }: { restAfterMs?: readonly [number, number]; slowMs?: number; hidden?: () => boolean } = {},
 ) {
-  rememberWorkspace(qc, api, orgId);
-  /** Shown and still to read again. Not the cache's marks: an event's patch clears those without a read. */
-  const due = new Set<Query>();
-  /** A catch-up that waits for the tab to show, and whether anything cached may be old. */
-  let owed: boolean | null = null;
-  let backAt = 0;
-  let shownAt = Number.NEGATIVE_INFINITY;
-  /** What was being read as the socket came back: it may have left before what it should tell. */
-  let early = new WeakSet<Query>();
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  /** The reading of the rest under way. */
-  let reading: symbol | null = null;
-  /** The message lists that reading just got whole. */
-  let came = new WeakSet<Query>();
-
-  const counted = [keys.channels(orgId), keys.dms(orgId), keys.notificationCount(orgId)];
-  const isCounted = (q: Query) =>
-    counted.some((k) => k.length === q.queryKey.length && k.every((p, i) => p === q.queryKey[i]));
-
-  const optionsFor = (full: boolean): Required<CatchUpOptions> => ({
-    keep: ({ queryKey: k, state }) =>
-      !(k[0] === "me" || (k[0] === "org" && k[1] === orgId)) ||
-      // A version's bytes never change.
-      (k[2] === "artifacts" && k[3] === "blob") ||
-      (!full && (isUnheard(k) || (isCard(k) && state.dataUpdatedAt >= backAt))),
-    now: (q, first) => waitsOnSomeone(q) || (first && (full || q.queryKey[0] === "me" || q.queryKey[2] === "threads")),
-    rest: (queries) => {
-      for (const q of queries) due.add(q);
-    },
-  });
-
-  const offCache = qc.getQueryCache().subscribe((e) => {
-    const success = e.type === "updated" && e.action.type === "success" ? e.action : null;
-    if (success && !success.manual) came.add(e.query);
-    // Read by then (the person opened it, an event asked), or gone.
-    if (e.type === "removed" || (success && (!success.manual || isCard(e.query.queryKey)))) due.delete(e.query);
-  });
-
-  /** The reactions a list just read says, over what was heard before the read left. */
-  const takeReactions = (list: readonly Message[], since: number) => {
-    for (const m of list) {
-      const key = keys.reactions(orgId, m.id);
-      const known = qc.getQueryState(key);
-      if (known?.data !== undefined && known.dataUpdatedAt < since) qc.setQueryData(key, m.reactions ?? []);
-    }
-  };
-
-  /** Ends the wait for the rest, or its reading after what was already asked. */
-  const halt = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-    reading = null;
-  };
-  const readRest = async () => {
-    halt();
-    const mine = Symbol();
-    reading = mine;
-    while (reading === mine) {
-      const batch = [...due].filter((q) => !hidden() || isCounted(q)).slice(0, REST_AT_ONCE);
-      if (batch.length === 0) return halt();
-      for (const q of batch) due.delete(q);
-      // One joined on its way left before what was heard since: its reactions are older.
-      const lists = batch.filter((q) => isMessageList(q.queryKey) && q.state.fetchStatus === "idle");
-      came = new WeakSet();
-      const since = Date.now();
-      // Marked too: one closed meanwhile reads when it is shown next.
-      await qc.invalidateQueries({ predicate: (q) => batch.includes(q) }, { cancelRefetch: false });
-      // Not one whose read was cancelled (the conversation left, a message pinned): it holds what it had.
-      for (const q of lists) if (came.has(q)) takeReactions(q.state.data as Message[], since);
-    }
-  };
-  /** The rest, once: from now on, or after `first` at a moment of the tab's own, unless those take longer than the wait. */
-  const plan = (first: Promise<unknown> = Promise.resolve()) => {
-    halt();
-    if (due.size === 0) return;
-    const own = !hidden() && Date.now() - shownAt < OWN_MOMENT_MS;
-    const [from, to] = restAfterMs;
-    const wait = setTimeout(() => void readRest(), own ? from : from + Math.random() * (to - from));
-    timer = wait;
-    if (own) void first.then(() => timer === wait && void readRest());
-  };
+  const cache = qc.getQueryCache();
+  const hashes = (...lists: ((orgId: string) => readonly unknown[])[]) => new Set(lists.map((k) => hashKey(k(orgId))));
+  const counted = hashes(keys.channels, keys.dms, keys.notificationCount);
+  const shared = hashes(
+    keys.channels,
+    keys.dms,
+    keys.notificationCount,
+    keys.unreadThreads,
+    keys.approvals,
+    keys.agents,
+    keys.formerAgents,
+    keys.agentStatus,
+    keys.working,
+    keys.members,
+    keys.roles,
+    keys.machineOutages,
+    keys.sidebarView,
+  );
+  const isOurs = ({ queryKey: k }: Query) => k[0] === keys.me[0] || (k[0] === "org" && k[1] === orgId);
+  const FIRST = [
+    (q: Query) => isPage(q) || (q.queryKey[2] === "channel" && q.queryKey[4] === "thread"),
+    (q: Query) => isInConversation(q) && !shared.has(q.queryHash),
+    waitsOnSomeone,
+    (q: Query) => shared.has(q.queryHash),
+    (q: Query) => q.queryKey[0] === keys.me[0],
+  ];
 
   /**
-   * Reads on their way that this catch-up can't join: they left before the socket was back, or only wait for their next
-   * try, up to half a minute away. One with nothing to show yet is asked now; the others end, and read in their turn.
+   * On screen at a gap and not read since, and whether it stays marked out of date until it is. Not so a conversation's
+   * page after a short gap: kept live, it asks only for what is new, and its whole answer could undo a live change.
    */
-  const endOldReads = (keep: (q: Query) => boolean) => {
-    const old = qc.getQueryCache().findAll({
-      type: "active",
-      fetchStatus: "fetching",
-      predicate: (q) =>
-        (q.state.fetchFailureCount > 0 && !serverBusy(q.state.fetchFailureReason)) || (early.has(q) && !keep(q)),
-    });
-    early = new WeakSet();
-    const blank = old.filter((q) => q.state.data === undefined);
-    void qc.cancelQueries({ predicate: (q) => old.includes(q) && !blank.includes(q) && !keep(q) });
-    void askNow(qc, ...blank.map((q) => q.queryKey));
-  };
+  const due = new Map<Query, boolean>();
+  /** Asked for since the last gap: an earlier answer may lack what the gap hid. */
+  let fresh = new WeakSet<Query>();
+  let round: symbol | null = null;
+  let shownAt = Number.NEGATIVE_INFINITY;
 
-  const run = (full: boolean) => {
-    const options = optionsFor(full);
-    if (hidden()) {
-      owed = owed || full;
-      void qc.invalidateQueries({ refetchType: "none", predicate: (q) => !options.keep(q) });
-      for (const q of qc.getQueryCache().findAll({ type: "active", predicate: isCounted })) due.add(q);
-      return plan();
+  const offCache = cache.subscribe((e) => {
+    if (e.type === "removed") due.delete(e.query);
+    if (e.type !== "updated") return;
+    const { action, query } = e;
+    // A list's next page says nothing of those it already has.
+    if (action.type === "fetch") fresh[action.meta?.fetchMore ? "delete" : "add"](query);
+    if (action.type !== "success" && action.type !== "error") return;
+    if (fresh.has(query) && !(action.type === "success" && action.manual)) due.delete(query);
+    // An event's or a tap's change isn't the read it still owes, and took its mark away.
+    else if (due.get(query)) query.invalidate();
+  });
+
+  const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+  const read = (q: Query) => {
+    if (!due.has(q) || (hidden() && !counted.has(q.queryHash))) return;
+    if (!q.isActive()) {
+      due.delete(q);
+      return q.invalidate();
     }
-    owed = null;
-    // Reactions heard live may be stale now: the refetched message lists carry them again.
-    if (full) qc.removeQueries({ queryKey: ["org", orgId, "reactions"] });
-    endOldReads(options.keep);
-    // What an earlier gap still owes stays due: a short gap after a long one reads less, and must not drop it.
-    plan(catchUpWorkspace(qc, full, options));
+    // Asked for since the gap and still out: that answer will do.
+    if (q.state.fetchStatus === "idle" || !fresh.has(q))
+      return qc.refetchQueries({ queryKey: q.queryKey, exact: true });
+  };
+  const start = async (wait: number) => {
+    const mine = Symbol();
+    round = mine;
+    const readAll = (queue: Query[], atOnce: number) =>
+      Promise.all(
+        Array.from({ length: atOnce }, async () => {
+          for (let q = queue.shift(); q && round === mine; q = queue.shift())
+            await Promise.race([read(q), pause(slowMs)]);
+        }),
+      );
+    if (!hidden())
+      await readAll(
+        FIRST.flatMap((is) => [...due.keys()].filter(is)),
+        FIRST_AT_ONCE,
+      );
+    await pause(wait);
+    await readAll([...due.keys()], REST_AT_ONCE);
   };
 
   return {
-    /** The socket is open again: what is read from now on misses nothing. */
-    back: () => {
-      backAt = Date.now();
-      early = new WeakSet(qc.getQueryCache().findAll({ fetchStatus: "fetching" }));
+    /** The socket is back. `full`: anything kept may be old, else only what is on screen (`onCatchUp`). */
+    run: (full: boolean) => {
+      fresh = new WeakSet();
+      if (full) {
+        // Reactions heard live may be stale now: the refetched message lists carry them again.
+        qc.removeQueries({ queryKey: ["org", orgId, "reactions"] });
+        void qc.invalidateQueries({ refetchType: "none", predicate: isOurs });
+      }
+      for (const q of cache.findAll({ type: "active", predicate: isOurs })) {
+        const marked = due.get(q) || full || !isPage(q);
+        due.set(q, marked);
+        if (marked) q.invalidate();
+      }
+      const own = !hidden() && Date.now() - shownAt < OWN_MOMENT_MS;
+      void start(own ? 0 : from + Math.random() * (to - from));
     },
-    run,
-    /** The tab shows again, or its network is back. */
+    /** The tab shows again, or its network is back: what it still owes is read now. */
     shown: () => {
       if (hidden()) return;
       shownAt = Date.now();
-      if (owed !== null) run(owed);
-      else if (reading === null) plan();
+      // After the screens' own listeners: a conversation reads the news of the gap only while its page isn't being read,
+      // and the page may ask only for what came after a message heard since.
+      if (due.size > 0) void pause(0).then(() => start(0));
     },
     stop: () => {
-      halt();
+      round = null;
       due.clear();
       offCache();
     },
