@@ -1483,15 +1483,16 @@ export function createToolGateway(deps: {
    * What a person last decided ahead about this exact call (its hash) for this routine run's slot, while that slot
    * is within its grace: approved and not run yet, or refused. The latest decision wins: the same post refused and
    * then prepared again and approved goes out, and one approved and then refused on another card doesn't. One set
-   * with nobody deciding counts only while why nobody was asked still holds (`holds`): `lapsed`, one no longer does.
+   * with nobody deciding counts only while why nobody was asked still holds (`holds`): `lapsed`, why, of one that no
+   * longer does.
    */
   async function aheadFor(
     ctx: ToolContext,
     brief: RoutineBrief,
     hash: string,
     holds: (set: Approval) => boolean | Promise<boolean>,
-  ): Promise<{ ahead: Approval | null; lapsed: boolean }> {
-    const none = { ahead: null, lapsed: false };
+  ): Promise<{ ahead: Approval | null; lapsed: Approval["unaskedFor"] }> {
+    const none = { ahead: null, lapsed: null };
     const slot = new Date(brief.dueAt);
     if (!UUID.test(brief.routineId) || Number.isNaN(slot.getTime())) return none;
     if (slot.getTime() < now().getTime() - AHEAD_GRACE_MS) return none;
@@ -1511,8 +1512,8 @@ export function createToolGateway(deps: {
       )
       .orderBy(desc(approvals.decidedAt), desc(approvals.createdAt));
     for (const row of rows)
-      if (row.status === "refused" || row.decidedByUserId || (await holds(row))) return { ahead: row, lapsed: false };
-    return { ahead: null, lapsed: rows.length > 0 };
+      if (row.status === "refused" || row.decidedByUserId || (await holds(row))) return { ahead: row, lapsed: null };
+    return { ahead: null, lapsed: rows[0] ? (rows[0].unaskedFor ?? "never") : null };
   }
 
   /** The routine a run works for, when it is still this agent's. */
@@ -2607,8 +2608,9 @@ export function createToolGateway(deps: {
             )
           : null;
       let ahead = slot?.ahead ?? null;
-      // Its post was let out for a reason that is gone, so the publishing step asks too, though a call of it is free.
-      if (slot?.lapsed && ruled.posts) {
+      // Its post was let out for a reason that is gone, so the publishing step asks too, though a call of it is free: also
+      // once `askedMeansApproved` was turned off, when no tool is a post's any more.
+      if (slot?.lapsed && (ruled.posts || slot.lapsed !== "never")) {
         approves = true;
         why ||= onCard(repeatWhy ?? "");
       }

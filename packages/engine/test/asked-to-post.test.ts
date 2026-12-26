@@ -926,6 +926,20 @@ describe("switched off (`ASKED_MEANS_APPROVED=false`)", () => {
     card(await call(w, await firing(set.routineId, set.runAt), RUN_APPROVED_ACTION, { id: set.id }));
   });
 
+  test("turned off before its time, a post set with nobody asked opens its card then", async () => {
+    const w = await world();
+    done(await setPublish(w, await asks("post it at noon")));
+    const set = await ahead();
+    const gateway = createToolGateway({
+      sources: [
+        createConnectorToolSource({ ...w.deps, artifacts: f.artifactDeps }),
+        createScheduleToolSource({ pubsub: f.pubsub, context: f.context }),
+      ],
+    });
+    card(await call({ gateway }, await firing(set.routineId, set.runAt), RUN_APPROVED_ACTION, { id: set.id }));
+    expect(published(w)).toEqual([]);
+  });
+
   test("a routine keeps every action it was given, a post's too", async () => {
     const w = await off();
     const own_actions = [PREPARE, PUBLISH];
