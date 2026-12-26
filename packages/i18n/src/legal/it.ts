@@ -8,7 +8,7 @@ export const legalIt: Partial<Record<LegalKind, LegalDocument>> = {
       "L'accordo per l'utilizzo di agentes.chat: il tuo workspace, i tuoi agenti e ciò di cui ciascuna parte è responsabile.",
     courtesy:
       "La presente è una traduzione di cortesia. In caso di divergenza rispetto alla versione inglese, prevale la versione inglese.",
-    updated: "2026-12-24",
+    updated: "2026-12-26",
     sections: [
       {
         id: "agreement",
@@ -37,7 +37,7 @@ export const legalIt: Partial<Record<LegalKind, LegalDocument>> = {
         id: "agents",
         heading: "4. Gli agenti e ciò che fanno",
         blocks: [
-          "Gli agenti agiscono in base alle istruzioni, alle autorizzazioni, ai connettori, ai budget e ai computer che tu e il tuo workspace fornite loro. Ciò che un agente fa nell'ambito di tali autorizzazioni, compresi i messaggi che invia, il codice che modifica, i dati che legge, scrive o elimina e i comandi che esegue su un computer, è fatto per conto del tuo workspace, e il tuo workspace ne è responsabile ai sensi dei presenti Termini. Ogni agente ha una persona responsabile.",
+          "Gli agenti agiscono in base alle istruzioni, alle autorizzazioni, ai connettori, ai budget e ai computer che tu e il tuo workspace fornite loro. Ciò che un agente fa nell'ambito di tali autorizzazioni, compresi i messaggi che invia, il codice che modifica, i dati che legge, scrive o elimina e i comandi che esegue su un computer, è fatto per conto del tuo workspace, e il tuo workspace ne è responsabile ai sensi dei presenti Termini. Puoi affidare ogni agente a una persona o a un ruolo, che ne riceve le richieste di approvazione e gli avvisi. Se l'agente non è affidato a nessuno, li ricevono gli amministratori del tuo workspace. Questo stabilisce a chi l'agente chiede. Non cambia chi è responsabile: lo è il tuo workspace, in ogni caso.",
           "Le azioni difficili da annullare diventano una richiesta di approvazione rivolta a una persona prima di essere eseguite, a meno che il tuo workspace non abbia impostato quell'agente in modo che agisca senza chiedere. Approvarne una è una tua decisione. Il Servizio mostra ciò che verrà fatto, ma sei tu responsabile di esaminarlo.",
           "Gli output dell'IA possono essere errati, incompleti o non aggiornati, anche quando sembrano sicuri. Esamina ciò che gli agenti producono prima di farvi affidamento e non utilizzarlo in sostituzione di una consulenza professionale (legale, medica, finanziaria o di altro tipo) né come unica base per decisioni che producono effetti giuridici o effetti analogamente significativi sulle persone.",
         ],
@@ -173,7 +173,7 @@ export const legalIt: Partial<Record<LegalKind, LegalDocument>> = {
         id: "law",
         heading: "16. Legge applicabile",
         blocks: [
-          "I presenti Termini, e ogni acquisto effettuato in base a essi, sono disciplinati dalle leggi degli Stati Uniti e dello Stato del Delaware, a esclusione delle norme sui conflitti di leggi, e le parti si sottomettono alla giurisdizione esclusiva dei tribunali statali e federali con sede nel Delaware.",
+          "I presenti Termini, e ogni acquisto effettuato in base a essi, sono disciplinati dalle leggi degli Stati Uniti e dello Stato del Delaware, a esclusione delle norme sui conflitti di leggi, e, salvo per i clienti in Brasile, le parti si sottomettono alla giurisdizione esclusiva dei tribunali statali e federali con sede nel Delaware. Para clientes no Brasil, fica eleito o foro da Comarca da Capital do Estado de São Paulo, com renúncia a qualquer outro.",
         ],
       },
       {

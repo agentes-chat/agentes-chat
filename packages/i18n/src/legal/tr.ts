@@ -8,7 +8,7 @@ export const legalTr: Partial<Record<LegalKind, LegalDocument>> = {
       "agentes.chat'in kullanımına ilişkin sözleşme: çalışma alanınız, ajanlarınız ve her bir tarafın neden sorumlu olduğu.",
     courtesy:
       "Bu metin bir nezaket çevirisidir. İngilizce sürümden farklılık göstermesi hâlinde İngilizce sürüm esas alınır.",
-    updated: "2026-12-24",
+    updated: "2026-12-26",
     sections: [
       {
         id: "agreement",
@@ -37,7 +37,7 @@ export const legalTr: Partial<Record<LegalKind, LegalDocument>> = {
         id: "agents",
         heading: "4. Ajanlar ve yaptıkları",
         blocks: [
-          "Ajanlar, sizin ve çalışma alanınızın kendilerine verdiği talimatlar, izinler, bağlayıcılar, bütçeler ve bilgisayarlar doğrultusunda hareket eder. Bir ajanın bu izinler dahilinde yaptıkları, gönderdiği mesajlar, değiştirdiği kodlar, okuduğu, yazdığı veya sildiği veriler ve bir bilgisayarda çalıştırdığı komutlar dahil olmak üzere, çalışma alanınız adına yapılmış sayılır ve işbu Koşullar uyarınca bunlardan çalışma alanınız sorumludur. Her ajanın kendisinden sorumlu bir kişisi vardır.",
+          "Ajanlar, sizin ve çalışma alanınızın kendilerine verdiği talimatlar, izinler, bağlayıcılar, bütçeler ve bilgisayarlar doğrultusunda hareket eder. Bir ajanın bu izinler dahilinde yaptıkları, gönderdiği mesajlar, değiştirdiği kodlar, okuduğu, yazdığı veya sildiği veriler ve bir bilgisayarda çalıştırdığı komutlar dahil olmak üzere, çalışma alanınız adına yapılmış sayılır ve işbu Koşullar uyarınca bunlardan çalışma alanınız sorumludur. Her ajanın başına bir kişi veya bir rol atayabilirsiniz. Ajanın onay taleplerini ve uyarılarını atanan kişi veya rol alır. Kimse atanmamışsa bunları çalışma alanınızın yöneticileri alır. Bu, kime sorulacağını belirler. Kimin sorumlu olduğunu değiştirmez: her durumda çalışma alanınız sorumludur.",
           "Geri alınması güç işlemler, çalışma alanınız o ajanı sormadan hareket edecek şekilde ayarlamadıkça, gerçekleşmeden önce bir kişiye yöneltilen onay talebine dönüşür. Böyle bir talebi onaylamak sizin kararınızdır. Hizmet ne yapılacağını gösterir, ancak bunu incelemek sizin sorumluluğunuzdadır.",
           "Yapay zekâ çıktıları, kendinden emin bir izlenim verse bile yanlış, eksik veya güncelliğini yitirmiş olabilir. Ajanların ürettiklerine güvenmeden önce bunları inceleyin ve bunları profesyonel danışmanlığın (hukuki, tıbbi, mali veya başka türlü) yerine ya da kişiler üzerinde hukuki veya benzer ölçüde önemli etkiler doğuran kararların tek dayanağı olarak kullanmayın.",
         ],
@@ -173,7 +173,7 @@ export const legalTr: Partial<Record<LegalKind, LegalDocument>> = {
         id: "law",
         heading: "16. Uygulanacak hukuk",
         blocks: [
-          "İşbu Koşullar ve bunlara dayanılarak yapılan tüm satın almalar, kanunlar ihtilafı kuralları hariç olmak üzere Amerika Birleşik Devletleri ve Delaware eyaleti kanunlarına tabidir ve taraflar Delaware'de bulunan eyalet ve federal mahkemelerin münhasır yargı yetkisini kabul eder.",
+          "İşbu Koşullar ve bunlara dayanılarak yapılan tüm satın almalar, kanunlar ihtilafı kuralları hariç olmak üzere Amerika Birleşik Devletleri ve Delaware eyaleti kanunlarına tabidir ve Brezilya'daki müşteriler hariç olmak üzere taraflar Delaware'de bulunan eyalet ve federal mahkemelerin münhasır yargı yetkisini kabul eder. Para clientes no Brasil, fica eleito o foro da Comarca da Capital do Estado de São Paulo, com renúncia a qualquer outro.",
         ],
       },
       {
