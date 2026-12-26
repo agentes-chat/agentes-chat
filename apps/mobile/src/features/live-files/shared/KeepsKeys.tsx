@@ -35,6 +35,7 @@ const NOBODY_MS = 120;
  */
 export function onceDrawn(then: () => void) {
   if (os !== "ios") return then();
+  (globalThis as unknown as { __walkSay: (line: string) => void }).__walkSay("waits to be drawn");
   scheduleOnUI(() => {
     "worklet";
     globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(() => scheduleOnRN(then)));

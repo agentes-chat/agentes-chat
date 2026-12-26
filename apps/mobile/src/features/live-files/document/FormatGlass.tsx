@@ -77,7 +77,13 @@ function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block
       />
       <GlassTool icon="link" label={t("mobile.live.doc.link")} on={lit.link} disabled={plain} onPress={writing.link} />
       {ask ? <GlassAsks {...ask} /> : null}
-      <GlassDone label={t("mobile.common.done")} onPress={() => Keyboard.dismiss()} />
+      <GlassDone
+        label={t("mobile.common.done")}
+        onPress={() => {
+          (globalThis as unknown as { __walkSay: (line: string) => void }).__walkSay("the check is pressed");
+          Keyboard.dismiss();
+        }}
+      />
     </GlassTools>
   );
 }

@@ -137,6 +137,7 @@ export function BlockField({
           if (e.nativeEvent.key === "Backspace") writing.join();
         }}
         onBlur={() => {
+          (globalThis as unknown as { __walkSay: (line: string) => void }).__walkSay(`blur of ${id}`);
           // The one it was drawn anew over is letting go of the keyboard it takes.
           if (newest.current === round) onceDrawn(() => writing.left(id));
         }}

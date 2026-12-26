@@ -15,6 +15,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { scheduleOnRN } from "react-native-worklets";
 import { DOCK, dockCorner, dockLift, footGround, footOver } from "./dock-shape";
 import { FADE_OUT } from "./entrances";
 import { composerGlass, dockSurface } from "./field-surface";
@@ -147,8 +148,21 @@ function useRide(rest: number, below: number): SharedValue<number> {
     },
     [height, front, mine],
   );
+  useAnimatedReaction(
+    () => height.get(),
+    (now, was) => {
+      if (was !== null && now !== was) scheduleOnRN(told, now, Date.now());
+    },
+    [height],
+  );
   return useDerivedValue(() => (mine.get() ? dockLift(-height.get() - below, rest) : 0), [height, mine, below, rest]);
 }
+
+const told = (now: number, at: number) => {
+  const walk = globalThis as unknown as { __walkSay: (line: string, at: number) => void; __walkPrint: (why: string) => void };
+  walk.__walkSay(`the keyboard's height is ${Math.round(now)}`, at);
+  if (now === 0) walk.__walkPrint("leaves");
+};
 
 interface Box {
   left: number;
