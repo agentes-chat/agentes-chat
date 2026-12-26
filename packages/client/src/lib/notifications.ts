@@ -461,7 +461,7 @@ export type OpenTarget =
   | {
       to: "/org/$orgId/agents/$agentId";
       params: { agentId: string };
-      search?: { sec: "brain" | "audience"; brain?: "model" };
+      search?: { sec: "brain" | "audience"; brain?: "model" } | { tab: "email"; mail?: string };
     }
   | { to: "/org/$orgId/dm/person/$userId"; params: { userId: string }; search?: { m: string } }
   | { to: "/org/$orgId/issues/$number"; params: { number: string }; search?: { m: string } }
@@ -545,6 +545,13 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // The agents can't send email, or the workspace's own domain went: Settings, Workspace, Agents' email says why and what to do.
   if (n.kind === "mail_paused" || n.kind === "mail_domain")
     return { to: "/org/$orgId/settings/$section", params: { section: "email" } };
+  // Email from outside that an agent left without an answer: that conversation, or its Email with several.
+  if (n.kind === "mail_unanswered" && s.agentId)
+    return {
+      to: "/org/$orgId/agents/$agentId",
+      params: { agentId: s.agentId },
+      search: { tab: "email", ...(s.mailThreadId ? { mail: s.mailThreadId } : {}) },
+    };
   // Who approves for whom (ADR 0139) is set, seen and declined in Configurações › Avançado › Aprovações.
   if (n.kind === "approval_cover") return { to: "/org/$orgId/settings/$section", params: { section: "approvals" } };
   // What the right hand does without asking is on its own page, which its old settings address opens.
@@ -692,7 +699,9 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // thread there opens the thread, the only place its message is.
   if (s.dmId && n.actors[0]?.type === "agent" && !s.threadId)
     return { to: "/org/$orgId/c/$channelId", params: { channelId: s.dmId }, ...at };
-  if (n.kind === "dm" && !s.threadId && n.actors[0])
+  // Its call too: one may be the first thing there, and an empty conversation is on nobody's list for its page to find.
+  const dmCall = !!s.dmId && (n.kind === "call_missed" || n.kind === "call_incoming");
+  if ((n.kind === "dm" || dmCall) && !s.threadId && n.actors[0])
     return { to: "/org/$orgId/dm/person/$userId", params: { userId: n.actors[0].id }, ...at };
   if (s.threadId) return { to: "/org/$orgId/threads/$threadId", params: { threadId: s.threadId }, ...at };
   const channelId = channelOf(n);

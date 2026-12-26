@@ -3,8 +3,10 @@ import {
   callRingingOf,
   callRingOf,
   callRingOverOf,
+  holdMySeat,
   keys,
   type Me,
+  seatAsked,
   useChannels,
   useControlTakenOver,
   useDms,
@@ -14,7 +16,7 @@ import { inCallWords } from "@agenteschat/client/lib/call-card";
 import { rejoinIsOver } from "@agenteschat/client/lib/call-reconnect";
 import { callSeats, seatedIn } from "@agenteschat/client/lib/call-seat";
 import { answerWithin, errorText } from "@agenteschat/client/lib/errors";
-import { useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type Href, usePathname } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,7 +48,7 @@ import {
   stripFaces,
 } from "./logic";
 import { callPageStarts, useCallPageUp } from "./page";
-import { callKeys, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
+import { callKeys, readCall, useCall, useCallPresence, useCalls, useCallsAvailable, useLiveCalls } from "./queries";
 import { RecordingDotSaid } from "./RecordingMark";
 import { isCapturing, liveRecordingOf } from "./recording";
 import {
@@ -59,6 +61,7 @@ import {
   startRing,
   useRing,
 } from "./rings";
+import type { CallsApi } from "./routes";
 import {
   type CallSession,
   callLeft,
@@ -176,6 +179,18 @@ export function useInCallText(kind: "person" | "agent", id: string): string | nu
 }
 
 /**
+ * This phone asks for my seat in that conversation's call: until it is in it, no list says the seat is another device's,
+ * unless one of mine is in the call already. Returns what ends that, told what the asking `failed` with.
+ */
+function askingForSeat(qc: QueryClient, calls: CallsApi, orgId: string, channelId: string, meId: string) {
+  const live = liveCallIn(qc.getQueryData<CallView[]>(callKeys.live(orgId)), channelId);
+  if (live && inElsewhere(live, meId, null)) return () => undefined;
+  const asked = { orgId, channelId, meId };
+  const release = holdMySeat(asked);
+  return (failed?: unknown) => seatAsked(release, asked, calls, failed);
+}
+
+/**
  * Starts the conversation's call or joins the one live there, then opens it. A server or workspace without calls
  * answers `call.unavailable`: said in the person's words, nothing else changes. Started from the page of a call that
  * ended, the new one shows there.
@@ -198,6 +213,8 @@ export function useStartCall() {
       }
       if (pending || !meId) return;
       setPending(true);
+      const seat = askingForSeat(qc, calls, orgId, channelId, meId);
+      let failed: unknown;
       try {
         await callLeft();
         const answer = await answerWithin(
@@ -223,8 +240,10 @@ export function useStartCall() {
           guest: answer.call.guest,
         });
       } catch (error) {
+        failed = error;
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
+        seat(failed);
         setPending(false);
       }
     },
@@ -247,21 +266,29 @@ export function useJoinCall() {
     async (callId: string, channelId?: string, from?: CallFrom) => {
       if (pending || !meId) return;
       setPending(true);
+      let seat: ReturnType<typeof askingForSeat> | undefined;
+      let failed: unknown;
       try {
         await callLeft();
         const queryKey = callKeys.call(orgId, callId);
         // A guest's ring doesn't say which conversation the call is of: the call does.
         const call = channelId
           ? qc.getQueryData<CallView>(queryKey)
-          : await answerWithin(qc.fetchQuery({ queryKey, queryFn: () => calls.get(orgId, callId) }), JOIN_LIMIT_MS);
+          : await answerWithin(
+              qc.fetchQuery({ queryKey, queryFn: () => readCall(calls, orgId, callId) }),
+              JOIN_LIMIT_MS,
+            );
         const on = channelId ?? call?.channelId;
         if (!on) return;
+        seat = askingForSeat(qc, calls, orgId, on, meId);
         const answer = await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS);
         const guest = call?.guest;
         await joinCall({ place: here, calls, orgId, callId, channelId: on, meId, join: answer, guest, from });
       } catch (error) {
+        failed = error;
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
+        seat?.(failed);
         setPending(false);
       }
     },
