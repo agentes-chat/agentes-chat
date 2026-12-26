@@ -396,7 +396,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         call: (ask) => {
           const server: AppBridgeHost["call"] = async (ask) => {
             try {
-              return await api.workspaceApps.call(now.current.orgId, app.id, ask);
+              const { orgId, language } = now.current;
+              return await api.workspaceApps.call(orgId, app.id, { ...ask, language });
             } catch (error) {
               if (isRefusal(error)) now.current.refused();
               throw error;

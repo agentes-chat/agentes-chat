@@ -19,9 +19,14 @@ import {
 } from "typescript/unstable/async";
 import { frozenWrong } from "./frozen";
 
-/** Whether a page hands something over (`in`: a prop) or is handed it (`out`: a hook's answer). */
-type Way = "in" | "out";
-const turned = (way: Way): Way => (way === "in" ? "out" : "in");
+/**
+ * Whether a page hands something over (`in`: a prop) or is handed it (`out`: a hook's answer). `back`: it hands over what
+ * it was given itself, so more in it is nothing new to ask of anyone.
+ */
+type Way = "in" | "out" | "back";
+const turned = (way: Way): Way => (way === "out" ? "in" : "out");
+/** What the platform alone makes, for each call: an app's code hands it on, to a tool of its own. */
+const GIVEN = new Set(["Ctx", "StepCtx"]);
 
 export interface Promised {
   /** One a line: `ButtonProps.variant: "main"`, `ButtonProps.variant is "quiet" when left out`. */
@@ -102,7 +107,8 @@ class Walk {
     }
   }
 
-  private meet(name: string, way: Way) {
+  private meet(name: string, on: Way) {
+    const way = on === "in" && GIVEN.has(name) ? "back" : on;
     const ways = this.met.get(name) ?? new Set();
     if (ways.has(way)) return;
     this.met.set(name, ways.add(way));
@@ -123,11 +129,11 @@ class Walk {
   private async member(at: string, type: Type, way: Way, prop?: TypeSymbol) {
     const can = await this.words(type.isUnionType() ? await type.getTypes() : [type]);
     const optional = can.includes("undefined") || can.includes("unknown");
-    if (way === "in" && optional) this.facts.add(`${at} may be left out`);
+    if (way !== "out" && optional) this.facts.add(`${at} may be left out`);
     if (way === "in" && !optional) this.asks.add(at);
     if (way === "out" && !optional) this.facts.add(`${at} is always there`);
     if (way === "out" && !can.includes("null") && !can.includes("unknown")) this.facts.add(`${at} is never null`);
-    const tags = prop && way === "in" ? await this.checker.getJsDocTagsOfSymbol(prop) : [];
+    const tags = prop && way !== "out" ? await this.checker.getJsDocTagsOfSymbol(prop) : [];
     for (const { name, text } of tags) if (name === "default") this.facts.add(`${at} is ${text?.trim()} when left out`);
     await this.type(at, type, way);
   }
@@ -170,7 +176,7 @@ class Walk {
       // Taken, a list the kit may not change lets a page hand over one it may not either. Handed over, the other way round.
       const readonly = (await this.checker.typeToString(type)).startsWith("readonly ");
       says("a list");
-      if (readonly === (way === "in")) says(readonly ? "a list that may be read-only" : "a list it may change");
+      if (readonly === (way !== "out")) says(readonly ? "a list that may be read-only" : "a list it may change");
       const [item] = await this.checker.getTypeArguments(type);
       if (item) await this.type(`${at}[]`, item, way);
       return;

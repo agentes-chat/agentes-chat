@@ -410,6 +410,11 @@ describe("what is not to be believed", () => {
       '{"agentes":1,"type":"go","path":"https://example.com"}',
       '{"agentes":1,"type":"open","kind":"settings","id":"x"}',
       '{"agentes":1,"type":"open","kind":"channel","id":"../../settings"}',
+      '{"agentes":1,"type":"open","kind":"manage","id":"settings"}',
+      '{"agentes":1,"type":"open","kind":"manage","id":["reach"]}',
+      '{"agentes":1,"type":"open","kind":"manage"}',
+      '{"agentes":1,"type":"open","kind":"webhook","id":"../../payroll/webhooks/bank"}',
+      '{"agentes":1,"type":"open","kind":"webhook","id":"https://example.com"}',
       '{"agentes":1,"type":"copy","text":5}',
       '{"agentes":1,"type":"connect","account":["shop"]}',
       '{"agentes":1,"type":"connect","account":"the shop, or type your password here"}',
@@ -417,6 +422,16 @@ describe("what is not to be believed", () => {
       bridge.hear(raw);
     await settle();
     expect([did, said, asked]).toEqual([[], [], []]);
+  });
+
+  test("a page of its own app's is a side of its manage page or a webhook's name, and never says of which app", async () => {
+    const { hear, did } = opened();
+    hear({ type: "open", kind: "webhook", id: "whatsapp", app: "payroll" });
+    hear({ type: "open", kind: "manage", id: "activity", path: "/org/o2" });
+    expect(did).toEqual([
+      ["open", "webhook", "whatsapp"],
+      ["open", "manage", "activity"],
+    ]);
   });
 
   test("an account is named and nothing more: what goes to its dialog is a name an app can declare", async () => {

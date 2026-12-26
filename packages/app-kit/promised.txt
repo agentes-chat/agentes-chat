@@ -56,6 +56,7 @@
 @agenteschat/app-kit has ListRowProps
 @agenteschat/app-kit has LongText
 @agenteschat/app-kit has LongTextProps
+@agenteschat/app-kit has ManageTab
 @agenteschat/app-kit has Markdown
 @agenteschat/app-kit has MarkdownProps
 @agenteschat/app-kit has Menu
@@ -76,6 +77,8 @@
 @agenteschat/app-kit has OpenKind
 @agenteschat/app-kit has Option
 @agenteschat/app-kit has Page
+@agenteschat/app-kit has PageFoot
+@agenteschat/app-kit has PageFootProps
 @agenteschat/app-kit has PageProps
 @agenteschat/app-kit has Popover
 @agenteschat/app-kit has PopoverProps
@@ -1078,6 +1081,12 @@ LongTextProps.rows may be left out
 LongTextProps.rows: number
 LongTextProps.value: string
 LongTextProps: an object
+ManageTab: "activity"
+ManageTab: "data"
+ManageTab: "reach"
+ManageTab: "tools"
+ManageTab: "usage"
+ManageTab: "versions"
 Markdown(): ReactNode
 Markdown(0): MarkdownProps
 MarkdownProps.className may be left out
@@ -1223,6 +1232,13 @@ Option.value: any string
 Option: an object
 Page(): ReactNode
 Page(0): PageProps
+PageFoot(): ReactNode
+PageFoot(0): PageFootProps
+PageFootProps.children may be left out
+PageFootProps.children: ReactNode
+PageFootProps.className may be left out
+PageFootProps.className: string
+PageFootProps: an object
 PageProps.actions may be left out
 PageProps.actions: ReactNode
 PageProps.children may be left out
@@ -1951,7 +1967,10 @@ connect(0): string
 copy(): void
 copy(0): string
 open(): void
+open(0): "manage"
+open(0): "webhook"
 open(0): OpenKind
+open(1): ManageTab
 open(1): string
 useCall(): CallResult
 useCall(0): N

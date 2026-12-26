@@ -130,8 +130,15 @@ export declare function useLocale(): {
 /** What `open` opens in the product. */
 export type OpenKind = "channel" | "message" | "file" | "wiki" | "task" | "person";
 
+/** The sides of an app's own Manage page. */
+export type ManageTab = "reach" | "tools" | "versions" | "activity" | "data" | "usage";
+
 /** Opens a workspace thing in the product, with the viewer's own access. */
 export declare function open(kind: OpenKind, id: string): void;
+/** Opens a side of the app's own Manage page. Whoever may not see it is told so by the product, and stays. */
+export declare function open(kind: "manage", tab: ManageTab): void;
+/** Opens the page of one of the app's own webhooks, by the name its source gave it: its address is there. */
+export declare function open(kind: "webhook", name: string): void;
 /** Copies a text. */
 export declare function copy(text: string): void;
 /** Starts connecting one of the app's accounts, by the name the app gave it. */

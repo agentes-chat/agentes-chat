@@ -28865,6 +28865,12 @@
       "none": "Noch keine Tools für Agenten",
       "pageOnly": "Nur für die eigene Seite",
       "ask": "Du kannst aufhören, ein Tool anzubieten. Um eines anzubieten, bitte jemanden, der Apps verwaltet.",
+      "skills": {
+        "unread": "Kein Agent hat diese App, also liest keiner ihre App-Skills.",
+        "noTools": "Sie kommen mit einem Tool, und die App hat keines für Agenten.",
+        "offer": "Biete zuerst eines ihrer Tools an.",
+        "give": "Wer einen Agenten verwaltet, gibt ihm die App auf der Seite des Agenten."
+      },
       "kind": {
         "read": "Liest nur",
         "internal": "Ändert die eigenen Daten der App",

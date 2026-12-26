@@ -61,6 +61,7 @@ const OPENS_A_SITE = caught(`const visit = await ctx.needs.site.open({ profile: 
       return (await visit.screenshot({ path: "seen.png" })).path;`);
 const OPENS_ANOTHER = caught(`await ctx.needs.alone.open()`);
 const SHOWS = caught(`await ctx.needs.site.open({ account: "seal" })`);
+const LANGUAGE = code(`return ctx.caller.language`);
 const FETCHES = caught(`return (await fetch("https://api.example.com/")).status`);
 
 const sandbox = executionsSandbox();
@@ -101,6 +102,14 @@ test("of the live Version it is a use of the app itself, and says so", async () 
 });
 
 describe("what it drives", () => {
+  test("a tool is told the language of the person who asked, or the one the agent tries it in", async () => {
+    await t.f.db.update(schema.users).set({ locale: "de" }).where(eq(schema.users.id, t.f.owner.id));
+    const said = async (more: object = {}) =>
+      answered(await t.test({ run: "tool", name: "act", input: { code: LANGUAGE }, ...more }));
+    expect([await said(), await said({ as_agent: true })]).toEqual(["de", "de"]);
+    expect([await said({ language: "ja" }), await said({ language: "ja", as_agent: true })]).toEqual(["ja", "ja"]);
+  });
+
   test("a schedule is fired at once, for the slot it is told", async () => {
     await t.next();
     const slot = "2027-01-05T09:00:00.000Z";

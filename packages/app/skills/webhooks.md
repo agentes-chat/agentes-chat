@@ -141,6 +141,7 @@ gathers several things in a call says how much it sends at most: Meta says 3 MB.
   (`versions.md`). The address answers `404` until then.
 - You never see the address, and never ask for it. A person reads it on the app's "Manage" page, under "Reach", and
   gives it to the service. Tell them which webhook it is, where in the service it goes and which events to choose there.
+  A page that walks them through it has a button for its place: `open("webhook", "whatsapp")` (`pages.md`).
 - Where the service has an API for it, the app can register itself, in a tool: `await ctx.webhooks.whatsapp.url()`.
   `url("shops/42")` adds a path, so each shop has an address of its own. Don't return it to a page others see or write
   it to a log: whoever has it can call.

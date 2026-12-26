@@ -119,6 +119,14 @@ test("an app with no Version is written as files from the first", async () => {
   expect(await it.versions()).toEqual([1]);
 });
 
+test("an App skill submitted from the folder is said to reach no agent yet", async () => {
+  const { folder, submit } = await it.fetched();
+  put(folder, "source/skills/refunds/SKILL.md", "---\nname: refunds\ndescription: Money back\n---\nAsk first.\n");
+  const sent = await submit();
+  expect(codeOf(sent)).toBe("done");
+  expect(sent.content).toContain("No agent has the app, so none is told of its App skills: ");
+});
+
 test("a build that fails keeps nothing, says where the files are, and is mended there", async () => {
   const { folder, submit } = await it.fetched();
   put(folder, "source/lib/extra.ts", 'export const extra: number = "one";\n');

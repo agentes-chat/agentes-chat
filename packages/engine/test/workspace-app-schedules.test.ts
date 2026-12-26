@@ -97,6 +97,26 @@ const EVERY = declares(
 }`,
 );
 
+test("a schedule and what it starts are told the app's own language, whoever looks after it", async () => {
+  s = await schedulesApp(
+    sandbox,
+    declares(
+      `{ every: schedule({ every: "10 minutes" }, async (ctx: Any) => {
+        await note(ctx, "schedule " + ctx.caller.language);
+        await of(ctx, "says").start({}, {});
+      }) }`,
+      `{ says: durable({ input: any }, (step) => step.do("say it", (ctx) => note(ctx, "step " + ctx.caller.language))) }`,
+    ),
+  );
+  await s.f.db.update(schema.users).set({ locale: "de" });
+  await s.run(11 * MINUTE);
+  expect(await s.notes()).toEqual(["schedule en", "step en"]);
+  // Started by a person from the app's page, and still nobody's: a Step may run days after.
+  await s.start("says");
+  await s.settle();
+  expect((await s.notes()).at(-1)).toBe("step en");
+});
+
 describe("an interval", () => {
   beforeEach(async () => {
     s = await schedulesApp(sandbox, EVERY);

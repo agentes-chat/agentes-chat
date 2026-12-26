@@ -95,6 +95,9 @@ carries: `skills/<name>/SKILL.md`, with a `name` equal to its folder's and a `de
 files beside it if it needs them. An agent with one of the app's tools is told of it as `<handle>/<name>` and loads it
 when it needs it. It only reads: nothing in a skill's folder runs. Write one only when there is something to teach.
 
+Until an agent has one of the app's tools, no agent is told of its skills. The answers of the tools you
+build with say so, with whose move it is. Pass that on to the person who asked.
+
 ## Who is calling
 
 `ctx.caller` says what called (`via`), and the person or the agent behind it. On a page `ctx.caller.person.level` is
@@ -107,6 +110,11 @@ if (ctx.caller.person?.level !== "edit") throw new AppError("not_yours_to_change
 ```
 
 The level is only on a page's call. An agent's call has a person behind it and no level.
+
+`ctx.caller.language` is the language that person reads, on a page and through an agent alike: `"pt-BR"`, `"en"`. Your
+app's own words stay in its one language. Use this for what is made for that person alone: a document they asked for, a
+date in a text, the language a service should answer in (`accept-language`). It may be one your app has no words for, so
+fall back to your own. Where nobody is behind the call, and in every Durable function, it is the app's own `language`.
 
 ## Errors
 

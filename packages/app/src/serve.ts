@@ -15,8 +15,10 @@ interface Request {
   kind: string;
   name: string;
   input: unknown;
-  caller: Caller;
+  caller: Asker;
 }
+/** Whoever calls, as the server says it: with a language only where a person is behind the call. */
+type Asker = Omit<Caller, "language"> & Partial<Pick<Caller, "language">>;
 
 /** The protocol this package speaks to the server, kept with every Version built with it. */
 export const PROTOCOL = 1;
@@ -65,7 +67,7 @@ export function serve(app: App | undefined) {
   };
 
   /** `more`: what a Step's has beside the rest. Its writes and starts are counted, so that a retry repeats none. */
-  const ctxOf = (caller: Caller, signal: AbortSignal, more?: Pick<StepCtx, "step" | "execution">): Ctx => {
+  const ctxOf = (asker: Asker, signal: AbortSignal, more?: Pick<StepCtx, "step" | "execution">): Ctx => {
     const own: Record<string, unknown> = {};
     const asked = new Map<string, number>();
     const count = (what: string) => {
@@ -82,7 +84,8 @@ export function serve(app: App | undefined) {
     const listeners = listenersOf(app?.app?.listeners, () => AppError);
     const notifications = notificationsWith(nthOf);
     const ctx = {
-      caller,
+      // The app's own where nobody is behind the call.
+      caller: { ...asker, language: asker.language ?? app?.app?.language },
       signal,
       sql: sqlWith(nthOf),
       files: filesWith(nthOf),

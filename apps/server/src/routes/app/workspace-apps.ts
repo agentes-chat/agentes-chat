@@ -361,6 +361,9 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
                   .max(APP_PAGE_WATCHES)
                   .optional()
                   .openapi({ description: "The page's Watches as they were last answered, for `stale`" }),
+                language: z.string().max(35).optional().openapi({
+                  description: "What the page was told, for the app's code to read. Left out: the person's own",
+                }),
                 played: Played.optional().openapi({ description: "Of a page opened as a test, by its host" }),
               }),
             },
@@ -370,10 +373,10 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       responses: { 200: json(AppPageAnswer), ...errors },
     }),
     async (c) => {
-      const { watches: held, tool, input, watch, first, played } = c.req.valid("json");
+      const { watches: held, played, ...call } = c.req.valid("json");
       const asking = { ...c.req.valid("param"), userId: c.get("user").id, played };
-      const call = { tool, input, watch, first, held, signal: c.req.raw.signal };
-      return c.json(await callFromPage(pages(), asking, call), 200);
+      const { signal } = c.req.raw;
+      return c.json(await callFromPage(pages(), asking, { ...call, input: call.input, held, signal }), 200);
     },
   );
 

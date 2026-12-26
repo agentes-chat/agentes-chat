@@ -30,7 +30,7 @@ import type {
 } from "../api/types";
 import type { AppPageLine, AppPageStale } from "../realtime/app-pages";
 import { appRoute } from "./workspace-app-address";
-import { APP_NAMED, APP_OPENS, type AppFailure, type AppOpenKind } from "./workspace-app-page";
+import { APP_NAMED, type AppFailure, type AppOpenKind, appOpens, THING } from "./workspace-app-page";
 
 /** What the page was last told of itself. */
 export interface AppPageTold {
@@ -142,8 +142,6 @@ const text = (value: unknown, max: number) => (typeof value === "string" ? value
 const NEVER_RAN = new Set(["unknown_tool", "invalid_input", "message_too_large", "rate_limited", "paused"]);
 /** The kit writes a message's id right after its type, so it is known of one too large to read. */
 const HEAD = /^\{"agentes":1,"type":"(call|watch|picture|pick|length|record|lookup)","id":(\d{1,15}),/;
-/** An id, or a wiki page's name in its folders. */
-const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 /** What an app may call an account of its own: a name in code. */
 const ACCOUNT = /^[A-Za-z_$][\w$]{0,199}$/;
 /** What stands for a file or a folder: text the server signed, which only it can read. */
@@ -412,8 +410,8 @@ export class AppBridge {
           host.marked({ path: m.path, words: text(m.words, APP_MARK_WORDS_CHARS).replace(/\s+/g, " ").trim() });
         break;
       case "open": {
-        const kind = APP_OPENS.find((one) => one === m.kind);
-        if (kind && typeof m.id === "string" && THING.test(m.id)) host.open(kind, m.id);
+        const what = appOpens(m);
+        if (what) host.open(what.kind, what.id);
         break;
       }
       case "error": {

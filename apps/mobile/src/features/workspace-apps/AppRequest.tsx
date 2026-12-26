@@ -72,6 +72,7 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
+import { pickAgent } from "./pick-agent";
 
 /** Who is who in what an app asks. */
 export function useReachNames(): ReachNames {
@@ -490,17 +491,7 @@ function AgentPieceRow({ piece, names, hand }: { piece: AgentPiece; names: Reach
   const pick = async () => {
     const list = agents.data ?? (await agents.refetch()).data;
     if (!list) return;
-    const id = await pickOne({
-      title,
-      value: picked?.id,
-      options: workerChoices(list).map(({ id, name, handle }) => ({
-        key: id,
-        label: name,
-        labelLines: 0,
-        sub: `@${handle}`,
-        leading: { kind: "agent" as const, agentId: id },
-      })),
-    });
+    const id = await pickAgent(title, workerChoices(list), picked?.id);
     if (id) hand.pick(piece.id, id);
   };
   const on = hand.ticks.has(piece.id);

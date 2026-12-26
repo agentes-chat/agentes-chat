@@ -28104,6 +28104,12 @@
       "none": "Belum ada alat untuk agen",
       "pageOnly": "Hanya untuk halamannya",
       "ask": "Kamu bisa berhenti menawarkan alat. Untuk menawarkannya, minta seseorang yang mengelola aplikasi.",
+      "skills": {
+        "unread": "Belum ada agen yang punya aplikasi ini, jadi tidak ada yang membaca Skill-nya.",
+        "noTools": "Skill datang bersama alat, dan aplikasi ini tidak punya alat untuk agen.",
+        "offer": "Tawarkan dulu salah satu alatnya.",
+        "give": "Siapa pun yang mengelola agen memberinya aplikasi ini, di halaman agen."
+      },
       "kind": {
         "read": "Hanya membaca",
         "internal": "Mengubah data aplikasi itu sendiri",

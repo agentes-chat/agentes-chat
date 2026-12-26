@@ -20,7 +20,7 @@ export {
   TextInput,
   TimeInput,
 } from "./parts/filling";
-export { Card, Divider, Grid, Page, Row, ScrollArea, Section, Stack } from "./parts/layout";
+export { Card, Divider, Grid, Page, PageFoot, Row, ScrollArea, Section, Stack } from "./parts/layout";
 export { Markdown } from "./parts/markdown";
 export { BackRow, ExecutionChip, ListAndPage, NavTabs } from "./parts/moving";
 export { Confirm, Dialog, HoverCard, Popover } from "./parts/over";

@@ -35,6 +35,16 @@ export interface PageProps extends Boxed {
 /** The page: its title, its buttons and its content. It keeps clear of what covers the phone's foot. */
 export declare function Page(props: PageProps): ReactNode;
 
+export interface PageFootProps extends Boxed {
+  children?: ReactNode;
+}
+/**
+ * What stays in sight at the foot of a `Page` while the rest scrolls: the field of a conversation, the button that ends a
+ * long form. Last in the page, or last in a `Stack` or a `WatchView` of it, at most one. It stands above the keyboard and
+ * what covers the phone's foot, takes its own room at the page's end, and past a part of the height scrolls by itself.
+ */
+export declare function PageFoot(props: PageFootProps): ReactNode;
+
 export interface SectionProps extends Boxed {
   title?: string;
   /** What it is for, in plain sentences, behind an ⓘ after the title. */

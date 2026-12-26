@@ -410,6 +410,9 @@ export interface AppToolRow {
   agents: { count: number; ids: string[] };
 }
 
+/** Why no agent is told of an app's App skills: it has no tool for agents, none is offered, or no agent was given one. */
+export type SkillsUnread = "no_tools" | "not_offered" | "not_given";
+
 export interface AppTools {
   app: { id: string; handle: string; name: string };
   /** Whether the person decides any of it, who manages the workspace's apps. The app's owner reads and takes back. */
@@ -417,6 +420,8 @@ export interface AppTools {
   tools: AppToolRow[];
   /** The ones the app keeps for its page (`agents: false`). */
   pageOnly: { tool: string; title: string }[];
+  /** Null where there is no App skill to read, or an agent reads them. */
+  skillsUnread: SkillsUnread | null;
 }
 
 /** An app's live Version for whoever may look at its tools. Any other person gets the answer of an app that isn't there. */
@@ -495,7 +500,47 @@ export async function appTools(db: Database, asking: Asking): Promise<AppTools> 
     pageOnly: all
       .filter(({ agents }) => !agents)
       .map((tool) => ({ tool: appToolName(tool), title: tool.title ?? appToolName(tool) })),
+    skillsUnread:
+      declaration &&
+      unreadOf(
+        app,
+        declaration,
+        offered,
+        [...holders.values()].some(({ length }) => length > 0),
+      ),
   };
+}
+
+/**
+ * An agent is told of an app's skills with its tools (ADR 0409 §4), so none is until one of the app's reaches it. Of an
+ * app that is live and not Archived. `offered`: what of the Version is, `had`: whether an agent has a tool of the app.
+ */
+function unreadOf(
+  app: Pick<typeof workspaceApps.$inferSelect, "archivedAt" | "liveVersionId">,
+  { skills, tools }: Declaration,
+  offered: readonly OfferedAppTool[],
+  had: boolean,
+): SkillsUnread | null {
+  if (had || skills.length === 0 || app.archivedAt || !app.liveVersionId) return null;
+  if (offered.length > 0) return "not_given";
+  return tools.some(({ agents }) => agents) ? "not_offered" : "no_tools";
+}
+/**
+ * The same for the skills of any Version of a live app: what whoever builds it is told. An agent has the app by what is
+ * live, whatever a Version that still waits would take from it.
+ */
+export async function skillsUnread(
+  db: Executor,
+  { id }: Pick<WorkspaceApp, "id">,
+  { declaration }: Pick<AppVersion, "declaration">,
+): Promise<SkillsUnread | null> {
+  if (declaration.skills.length === 0) return null;
+  const [app] = await db.select().from(workspaceApps).where(eq(workspaceApps.id, id));
+  if (!app) return null;
+  const tools = [...(await offersUnder(db, app, declaration)).kept.values()];
+  const live = await appOfferings(db, app.orgId, [id]);
+  const having = await agentsWithApps(db, app.orgId, live);
+  return unreadOf(app, declaration, tools, (having.get(id) ?? 0) > 0);
 }
 
 /** What each agent holds of the apps, by app and then by agent, in the agents' names' order. */

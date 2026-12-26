@@ -1,12 +1,15 @@
 import {
+  useAgents,
   useDecideAppTool,
   useWorkspaceApprovalsLevel,
   useWorkspaceAppTools,
   type WorkspaceAppTool,
+  type WorkspaceAppTools,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { skillsUnreadNote } from "@agenteschat/client/lib/workspace-app-skills";
 import {
   isManaged,
   isPausedHere,
@@ -33,12 +36,14 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { openAgentView } from "../agents/AgentProfileScreen";
 import { appManageHref } from "../links/logic";
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { SeeAll } from "./AppReach";
+import { pickAgent } from "./pick-agent";
 
 /**
  * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5, ADR 0408 §11): every one for whoever manages
@@ -136,8 +141,6 @@ export function AppTools({ app, archived }: { app: string; archived: boolean }) 
   const { data, isError, refetch } = useWorkspaceAppTools(orgId, app);
   const level = useWorkspaceApprovalsLevel(orgId);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={3} />;
-  if (data.tools.length + data.pageOnly.length === 0)
-    return <EmptyState size="inline" title={t("workspaceApps.tools.none")} />;
   const alone = asksNobodyLine(
     t,
     data.tools.flatMap(({ offered, choice }) => (offered ? [choice] : [])),
@@ -158,6 +161,7 @@ export function AppTools({ app, archived }: { app: string; archived: boolean }) 
       ) : (
         <EmptyState size="inline" title={t("workspaceApps.tools.none")} />
       )}
+      <SkillsUnread tools={data} />
       {data.pageOnly.length > 0 ? (
         <>
           <GroupedHeader>{t("workspaceApps.tools.pageOnly")}</GroupedHeader>
@@ -168,6 +172,29 @@ export function AppTools({ app, archived }: { app: string; archived: boolean }) 
           </GroupedList>
         </>
       ) : null}
+    </>
+  );
+}
+
+/** That no agent reads the App skills it brings, as on the web: a row picks one I manage and opens what it can use. */
+function SkillsUnread({ tools }: { tools: WorkspaceAppTools }) {
+  const { t } = useTranslation();
+  const note = skillsUnreadNote(t, tools, useAgents(useOrgId()).data ?? []);
+  if (!note) return null;
+  const title = t("workspaceApps.reach.pickAgent");
+  const pick = async () => {
+    const id = await pickAgent(title, note.agents);
+    if (id) openAgentView(id, "access");
+  };
+  return (
+    <>
+      <Gap />
+      {note.agents.length > 0 ? (
+        <GroupedList>
+          <GroupedRow label={title} chevron onPress={() => void pick()} />
+        </GroupedList>
+      ) : null}
+      <GroupedFooter>{note.line}</GroupedFooter>
     </>
   );
 }

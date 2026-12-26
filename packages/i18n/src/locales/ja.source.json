@@ -70209,6 +70209,18 @@
   "workspaceApps.tools.ask": {
     "value": "You can stop offering a tool. To offer one, ask someone who manages apps."
   },
+  "workspaceApps.tools.skills.unread": {
+    "value": "No agent has this app, so none reads its App skills."
+  },
+  "workspaceApps.tools.skills.noTools": {
+    "value": "They come with a tool, and it has none for agents."
+  },
+  "workspaceApps.tools.skills.offer": {
+    "value": "Offer one of its tools first."
+  },
+  "workspaceApps.tools.skills.give": {
+    "value": "Whoever manages an agent gives it the app, on the agent's page."
+  },
   "workspaceApps.tools.kind.read": {
     "value": "Only reads"
   },

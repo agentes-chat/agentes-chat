@@ -81,12 +81,12 @@ afterEach(async () => {
   await f.close();
 });
 
-async function submit(orders: Record<string, string>, base: number | null) {
+async function submit(orders: Record<string, string>, base: number | null, more: Record<string, string> = {}) {
   const kept = await submitAppVersion(deps, {
     orgId: f.org.id,
     appId: app.id,
     base,
-    files: source(appOf(orders)),
+    files: source({ ...appOf(orders), ...more }),
     message: "A change",
     by: { userId: f.owner.id },
   });
@@ -218,6 +218,53 @@ describe("offering an app's tools to agents", () => {
     });
     await grant("tool:orders_orders_add");
     expect((await rowsOf())["orders.add"]?.agents.count).toBe(1);
+  });
+});
+
+describe("App skills that no agent reads", () => {
+  const SKILL = {
+    "skills/refunds/SKILL.md": "---\nname: refunds\ndescription: When a client wants money back\n---\nAsk first.",
+  };
+  const unread = async () => (await appTools(f.db, asking())).skillsUnread;
+
+  test("are told of with what is missing, until one agent has a tool of the app", async () => {
+    expect(await unread()).toBeNull();
+    await submit(FIRST, 1, SKILL);
+    expect(await unread()).toBe("not_offered");
+    expect((await offer("list")).skillsUnread).toBe("not_given");
+    // Given the ones that write, of which none is offered: it has no tool yet, and so no skill.
+    await grant("app:write");
+    expect(await unread()).toBe("not_given");
+    await grant("tool:orders_orders_list");
+    expect(await unread()).toBeNull();
+    // Without the skill there is nothing to tell of, whoever has the app.
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, app.id));
+    expect(await unread()).toBe("not_given");
+    await submit(FIRST, 2);
+    expect(await unread()).toBeNull();
+  });
+
+  test("an agent that is archived or deleted doesn't count, nor does an app nobody can be given", async () => {
+    await submit(FIRST, 1, SKILL);
+    await offer("list");
+    await grant("app:read");
+    const agent = (set: Partial<typeof schema.agents.$inferInsert>) =>
+      f.db.update(schema.agents).set(set).where(eq(schema.agents.id, f.agent.id));
+    await agent({ archivedAt: new Date() });
+    expect(await unread()).toBe("not_given");
+    await agent({ archivedAt: null, deletedAt: new Date() });
+    expect(await unread()).toBe("not_given");
+    const change = (set: Partial<typeof schema.workspaceApps.$inferInsert>) =>
+      f.db.update(schema.workspaceApps).set(set).where(eq(schema.workspaceApps.id, app.id));
+    await change({ archivedAt: new Date() });
+    expect(await unread()).toBeNull();
+    await change({ archivedAt: null, liveVersionId: null });
+    expect(await unread()).toBeNull();
+  });
+
+  test("a Version whose tools are all its page's own has none that an agent could be given", async () => {
+    await submit({ tidy: FIRST.tidy }, 1, SKILL);
+    expect(await unread()).toBe("no_tools");
   });
 });
 

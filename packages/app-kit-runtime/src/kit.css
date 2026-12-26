@@ -35,6 +35,50 @@ body {
 .app-page > .ac-pagehead + .ac-section {
   margin-top: var(--space-2);
 }
+/* It takes its room at the page's end, so the last line is never under it, and holds to the frame's foot until there.
+   The host shortens the frame by the keyboard. */
+.app-pagefoot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  max-height: 60dvh;
+  margin-block-start: auto;
+  margin-inline: calc(-1 * var(--page-x));
+  padding: var(--space-3) var(--page-x) calc(var(--space-3) + var(--app-inset, 0px));
+  /* A line, not space: what scrolls behind it has no other edge. */
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.app-pagefoot > * {
+  flex: none;
+}
+/* What the keys come to never stops under it. */
+.app-page:has(.app-pagefoot) :focus-visible:not(.app-pagefoot *) {
+  scroll-margin-bottom: calc(var(--app-foot, 0px) + var(--space-3));
+}
+/* On a short page too it is at the frame's foot: whatever holds it takes the height that is left. */
+.app-page:has(.app-pagefoot) {
+  min-height: 100dvh;
+  padding-bottom: 0;
+}
+.app-pair__page:has(.app-pagefoot) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.app-pair__page > .app-page:has(.app-pagefoot) {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.app-page :has(.app-pagefoot) {
+  flex: 1 0 auto;
+}
 .app-card {
   min-width: 0;
 }
@@ -432,6 +476,11 @@ html:not([data-pointer]) .app-item__press:focus-visible::after {
   display: flex;
   justify-content: center;
   pointer-events: none;
+}
+/* Never over what somebody writes at the page's foot. */
+:has(.app-pagefoot) ~ .app-foot {
+  top: var(--space-4);
+  bottom: auto;
 }
 .app-foot__notice {
   max-width: 480px;

@@ -5,6 +5,7 @@ import {
   Card,
   connect,
   Markdown,
+  open,
   Page,
   Row,
   Skeleton,
@@ -53,7 +54,7 @@ const ACCOUNTS = `
 - **Six-digit PIN**: the number's PIN for two-step verification. If it has none, choose six digits. Keep them: Meta asks for them when the number moves. Leave it empty for a number that is registered already.
 `;
 const WEBHOOK = `
-1. Here, open this app's **Manage** page and its tab **Reach**. Under the webhooks press **whatsapp**, then **Show the address**, and copy it.
+1. Press **Open the webhook** below, then **Show the address** there, and copy it. That page is for this app's owner and whoever manages the workspace's apps: anyone else asks one of them for it.
 2. In Meta's app, open the WhatsApp use case and its page **Configuration**. Paste the address in **Callback URL** and your verify token in **Verify token**, and press **Verify and save**. If Meta can't validate it, the two verify tokens differ or step 4 isn't done.
 3. On the same page, under the webhook fields, find **messages** and press **Subscribe**. No other field is needed.
 4. Publish the app, in the menu on Meta's left. Until then Meta may send this app nothing but its own tests.
@@ -64,7 +65,7 @@ This registers the number with Meta where it isn't registered yet, and has the m
 const HELLO = `
 From a phone, write something to the number on WhatsApp. It shows in the inbox within a few seconds. Answer it there and watch it become **Delivered** and **Read**.
 
-If nothing comes, open **Manage › Reach › whatsapp** again and look at its calls:
+If nothing comes, press **See its calls** below and look at what is there:
 
 - **No calls at all**: go through step 5 again, **Subscribe** and publishing above all.
 - **The signature is missing or wrong**: the app secret of step 4 is another app's, or was typed wrong. Connect Meta's app again.
@@ -208,11 +209,15 @@ function Steps({ setup }: { setup: Setup }) {
           </Row>
         )}
       </Step>
-      <Step n={5} title="Have Meta call this app" text={WEBHOOK} />
+      <Step n={5} title="Have Meta call this app" text={WEBHOOK}>
+        {mayChange && <ToWebhook>Open the webhook</ToWebhook>}
+      </Step>
       <Step n={6} title="Turn the number on" text={ON} stands={setup.on ? `On: ${setup.name}, ${setup.number}` : null}>
         {mayChange && <TurnOn setup={setup} />}
       </Step>
-      <Step n={7} title="Say hello" text={HELLO} stands={setup.heard ? "The first message came" : null} />
+      <Step n={7} title="Say hello" text={HELLO} stands={setup.heard ? "The first message came" : null}>
+        {mayChange && <ToWebhook>See its calls</ToWebhook>}
+      </Step>
       <Card title="What this inbox can't do" icon="info">
         <Markdown text={LIMITS} />
       </Card>
@@ -230,6 +235,17 @@ function Step(props: { n: number; title: string; text: string; stands?: string |
         {children}
       </Stack>
     </Card>
+  );
+}
+
+/** To the page of the webhook that `index.ts` declares, which the product keeps for whoever looks after the app. */
+function ToWebhook({ children }: { children: string }) {
+  return (
+    <Row>
+      <Button variant="quiet" icon="link" onPress={() => open("webhook", "whatsapp")}>
+        {children}
+      </Button>
+    </Row>
   );
 }
 

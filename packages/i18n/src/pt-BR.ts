@@ -30411,6 +30411,12 @@ export const ptBR = {
       none: "Ainda sem ferramentas para agentes",
       pageOnly: "Só para a página dele",
       ask: "Você pode deixar de oferecer uma ferramenta. Para oferecer uma, peça a alguém que gerencia apps.",
+      skills: {
+        unread: "Nenhum agente tem este app, então nenhum lê as Skills dele.",
+        noTools: "Elas vêm com uma ferramenta, e ele não tem nenhuma para agentes.",
+        offer: "Ofereça antes uma das ferramentas dele.",
+        give: "Quem gerencia um agente dá o app a ele, na página do agente.",
+      },
       kind: {
         read: "Só lê",
         internal: "Altera os dados do próprio app",

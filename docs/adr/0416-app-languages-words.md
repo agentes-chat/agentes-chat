@@ -81,7 +81,7 @@ has "Apps" for what is connected, the catalog is the "app store", and the sideba
   names are (`packages/engine/src/tool-label-words.ts`).
 - There are no translation catalogs. The platform gives an app no way to carry one string in several languages.
 - The viewer's language is still given to the page (ADR 0410), and the caller's language to code as a page is given
-  it (ADR 0403). An app that wants to can branch on it.
+  it (`ctx.caller.language`, ADR 0403 §2). An app that wants to can branch on it.
 - The App kit's own words stay in the viewer's language (ADR 0410).
 - A refusal's message follows the same line. The platform's comes in the viewer's language (§8). The app's own, the
   code `app_error`, comes as written.

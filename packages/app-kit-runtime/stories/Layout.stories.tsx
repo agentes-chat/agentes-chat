@@ -6,12 +6,17 @@ import {
   Card,
   Chip,
   Divider,
+  Field,
+  Form,
   Grid,
   List,
+  ListAndPage,
   ListRow,
+  LongText,
   MenuItem,
   MoreMenu,
   Page,
+  PageFoot,
   Row,
   ScrollArea,
   Section,
@@ -23,7 +28,7 @@ import { ARABIC, ENGLISH, WORST, type Words } from "./words";
 const meta = {
   title: "App kit/Layout",
   component: Page,
-  subcomponents: { Section, Card, Stack, Row, Grid, Divider, ScrollArea },
+  subcomponents: { PageFoot, Section, Card, Stack, Row, Grid, Divider, ScrollArea },
   ...inApp,
   parameters: wholePage,
 } satisfies Meta;
@@ -148,4 +153,69 @@ export const Spacing: Story = {
       ))}
     </Page>
   ),
+};
+
+/** Rows that go past the frame's height `times` over, and an answer that stays at its foot, `lines` long. */
+const footed = (w: Words, times: number, lines = 1) => (
+  <Page title={w.title} meta={w.meta}>
+    <Card>
+      <List label={w.title}>
+        {Array.from({ length: times }, () => w.people)
+          .flat()
+          .map((p, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the same rows again
+            <ListRow key={i} title={p.name} meta={p.meta} trailing={p.when} />
+          ))}
+      </List>
+    </Card>
+    <PageFoot>
+      <Form submit={w.save} onSubmit={fn()} actions={<Button>{w.more}</Button>}>
+        <Field label={w.notes} hint={w.hint}>
+          <LongText rows={1} value={Array(lines).fill(w.body).join("\n")} onChange={fn()} />
+        </Field>
+      </Form>
+    </PageFoot>
+  </Page>
+);
+export const Foot: Story = {
+  name: "What stays at the page's foot",
+  render: () => footed(ENGLISH, 6),
+  tags: ["mid-width"],
+};
+export const FootOfShort: Story = {
+  name: "The foot of a short page, over what the phone's bar covers",
+  render: () => footed(ENGLISH, 1),
+  parameters: { app: { inset: 34 } },
+};
+export const FootFull: Story = {
+  name: "A foot with a long text in it",
+  render: () => footed(WORST, 6, 12),
+  tags: ["long-text", "narrow"],
+};
+export const FootBesideList: Story = {
+  name: "The foot of a page beside its list",
+  render: () => (
+    <ListAndPage
+      to="/orders"
+      title={ENGLISH.title}
+      list={
+        <Page title={ENGLISH.title}>
+          <List label={ENGLISH.title}>
+            {ENGLISH.people.map((p) => (
+              <ListRow key={p.id} title={p.name} meta={p.meta} to={`/orders/${p.id}`} />
+            ))}
+          </List>
+        </Page>
+      }
+    >
+      {footed(ENGLISH, 6)}
+    </ListAndPage>
+  ),
+  parameters: { app: { route: "/orders/p1" } },
+  tags: ["narrow"],
+};
+export const FootRightToLeft: Story = {
+  name: "The foot, right to left",
+  render: () => footed(ARABIC, 6),
+  parameters: rightToLeft,
 };

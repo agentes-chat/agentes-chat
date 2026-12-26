@@ -4,9 +4,11 @@
  */
 import { APP_INPUT_DEPTH, APP_TEST_ROWS, APP_TESTS, type AppFailure, AppRefusal } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
+import { LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { getAgentCached } from "../../agents";
 import { ConflictError, NotFoundError, UnavailableError, ValidationError } from "../../errors";
 import { formatBytes } from "../../format";
+import { personLocale } from "../../requester";
 import { APPS_BUILD_SCOPE } from "../../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "../../tools/types";
 import { untrustedBlock } from "../../untrusted";
@@ -99,6 +101,12 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
             type: "boolean",
             description: "Call the tool as an agent does, and not as the person who asked does on the app's page",
           },
+          language: {
+            type: "string",
+            enum: LOCALE_CODES,
+            description:
+              "The language that a tool reads as its caller's. Left out: that of the person who asked. The rest reads the app's own.",
+          },
           firing: {
             type: "object",
             properties: {
@@ -188,7 +196,10 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
         if (!isLive && !opened.version.test) throw wentLive(app, version);
         if (!its) return { content: `The test of ${titleOf(app, version)} begins again, with nothing in it.` };
         const began = new Date();
-        const tried = await drive(of(ctx), opened.version, run, its, { ...(await whoTries(ctx, userId)), signal });
+        const tried = await drive(of(ctx), opened.version, run, its, {
+          ...(await whoTries(ctx, userId, input.language as string | undefined)),
+          signal,
+        });
         const where = opened.version.test
           ? opened.isNew
             ? "on data of its own, begun now and empty"
@@ -307,11 +318,14 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
   }
 }
 
-async function whoTries(ctx: ToolContext, userId: string) {
+async function whoTries(ctx: ToolContext, userId: string, saidLanguage?: string) {
   const { users } = schema;
   const [person] = await ctx.db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, userId));
   const agent = await getAgentCached(ctx.db, ctx.orgId, ctx.agentId);
-  return { person: person ?? { id: userId, name: "" }, agent: { id: ctx.agentId, name: agent?.name ?? "" } };
+  return {
+    ...{ person: person ?? { id: userId, name: "" }, agent: { id: ctx.agentId, name: agent?.name ?? "" } },
+    language: await personLocale(ctx.db, userId, saidLanguage),
+  };
 }
 
 const titleOf = (app: WorkspaceApp, { number }: AppVersion) => `Version ${number} of ${app.handle}`;

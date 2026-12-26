@@ -1,10 +1,19 @@
-import { useAgents } from "@agenteschat/client";
+import { type Agent, useAgents } from "@agenteschat/client";
 import { WORK_LEVELS, workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
 import type { AgentPiece, useReachTicks } from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, SearchSelect, Select } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
+
+/** Agents to pick one of, each by its face, name and handle. */
+export const agentOptions = (agents: readonly Pick<Agent, "id" | "name" | "handle">[]) =>
+  agents.map(({ id, name, handle }) => ({
+    value: id,
+    label: name,
+    leading: <AgentAvatar agentId={id} name={name} size="xs" />,
+    description: `@${handle}`,
+  }));
 
 /** Which agent an app gives work to and how far that may go (ADR 0409 §12), picked by whoever approves it. */
 export function AgentPick({ piece, hand }: { piece: AgentPiece; hand: ReturnType<typeof useReachTicks> }) {
@@ -32,12 +41,7 @@ export function AgentPick({ piece, hand }: { piece: AgentPiece; hand: ReturnType
           value={picked}
           placeholder={pick}
           labels={{ search, searchPlaceholder: search, list: pick }}
-          options={workerChoices(agents.data ?? []).map(({ id, name, handle }) => ({
-            value: id,
-            label: name,
-            leading: <AgentAvatar agentId={id} name={name} size="xs" />,
-            description: `@${handle}`,
-          }))}
+          options={agentOptions(workerChoices(agents.data ?? []))}
           onValueChange={(agent) => hand.pick(piece.id, agent)}
         />
         <Select

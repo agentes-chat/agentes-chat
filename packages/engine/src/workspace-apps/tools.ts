@@ -67,6 +67,7 @@ import { inSourceOf } from "./in-source";
 import type { AppHeldBack } from "./live";
 import { type LookToolDeps, lookTool } from "./looks/tool";
 import { appliedMigrations, settleShape } from "./migrations";
+import { skillsUnread } from "./offers";
 import { type AppPageError, appPageErrors } from "./page";
 import { offerVersion, publishVersion } from "./publish";
 import { subjectId } from "./reach";
@@ -74,6 +75,7 @@ import { appAccess, askForWaiting, changeAppAccess, requestOf, type WorkspaceApp
 import type { AppLevel } from "./seen";
 import { clientsOf, signInView } from "./sign-in/clients";
 import { type TestToolDeps, testTools } from "./tests/tools";
+import { agentSkillName } from "./told";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -198,7 +200,8 @@ export function createAppToolSource({
         opening +
         buildReport(app, answer, { shared, asks: request, pieces, owns: app.ownerUserId === userId }) +
         (live ? "" : await versionLink(ctx, app, version)) +
-        whoConnects(toConnect),
+        whoConnects(toConnect) +
+        (await whoReadsSkills(ctx, app, version)),
       data: {
         app: made,
         workspaceApp: await card({
@@ -391,7 +394,9 @@ export function createAppToolSource({
           const applied = await appliedMigrations(ctx.db, app.orgId, (await settleShape(ctx.db, app)).versionId);
           const last = applied?.files.at(-1)?.file;
           const toConnect = await toConnectOf(ctx, app, version);
-          return say(`${summary(app, version, files, last)}${pageErrors(errors)}${whoConnects(toConnect)}`);
+          return say(
+            `${summary(app, version, files, last)}${pageErrors(errors)}${whoConnects(toConnect)}${await whoReadsSkills(ctx, app, version)}`,
+          );
         }
         const file = files.find((one) => one.path === path);
         if (!file) throw new NotFoundError(`Version ${version.number} has no file ${path}`, "workspace_app.no_file");
@@ -640,7 +645,7 @@ export function createAppToolSource({
         });
         if (!heldBack)
           return {
-            content: `${title} is live. Only its owner can use the app. The next change is still made on the newest Version.${whoConnects(toConnect)}`,
+            content: `${title} is live. Only its owner can use the app. The next change is still made on the newest Version.${whoConnects(toConnect)}${await whoReadsSkills(ctx, app, version)}`,
             data: card({ state: "live" }),
           };
         const live = await liveNow(ctx, app);
@@ -1083,6 +1088,22 @@ function whoConnects({ names: all, own, held, clientless }: ToConnect): string {
   ];
   if (said.length === 0) return "";
   return `\n${said.join(" ")}${clients.join("")} Never ask for a password, a key or a client's secret in the chat.`;
+}
+
+/** That no agent is told of the App skills it wrote, and whose move it is (ADR 0409 §4): gone once one agent has the app. */
+async function whoReadsSkills(ctx: ToolContext, app: WorkspaceApp, version: AppVersion): Promise<string> {
+  const why = await skillsUnread(ctx.db, app, version);
+  if (!why) return "";
+  const names = version.declaration.skills.map(({ name }) => agentSkillName(app.handle, name)).join(", ");
+  const give =
+    "whoever manages an agent gives it the app, on that agent's Access tab. Tell the person who asked: you can't give it yourself.";
+  const move = {
+    no_tools:
+      "An agent is told of them with a tool of the app, and it has none for agents: write one, or leave the skills out.",
+    not_offered: `An agent is told of them with a tool of the app, and none is offered to agents yet. If its owner wants that, share_app with agents: true asks whoever manages apps, and then ${give}`,
+    not_given: `To change that, ${give}`,
+  }[why];
+  return `\nNo agent has the app, so none is told of its App skills: ${names}. ${move}`;
 }
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */

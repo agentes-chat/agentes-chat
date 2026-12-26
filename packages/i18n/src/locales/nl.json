@@ -29043,6 +29043,12 @@
       "none": "Nog geen tools voor agents",
       "pageOnly": "Alleen voor de eigen pagina",
       "ask": "Je kunt stoppen met een tool aanbieden. Vraag iemand die apps beheert om er een aan te bieden.",
+      "skills": {
+        "unread": "Geen agent heeft deze app, dus geen enkele leest de App-skills.",
+        "noTools": "Ze komen met een tool mee, en de app heeft er geen voor agents.",
+        "offer": "Bied eerst een van de tools aan.",
+        "give": "Wie een agent beheert, geeft die de app op de pagina van de agent."
+      },
       "kind": {
         "read": "Leest alleen",
         "internal": "Wijzigt de eigen gegevens van de app",

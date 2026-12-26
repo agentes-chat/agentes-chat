@@ -550,6 +550,7 @@
   {"screen":"app:reach","path":["settings.section.connectors","workspaceApps.made","workspaceApps.manage.tabs.reach"],"page":"connectors","card":"workspaceApps.schedules.times","title":"workspaceApps.schedules.switch","hint":"workspaceApps.schedules.switchHint"},
   {"screen":"app:tools","path":["settings.section.connectors","workspaceApps.made","workspaceApps.manage.tabs.tools"],"page":"connectors"},
   {"screen":"app:tools","path":["settings.section.connectors","workspaceApps.made","workspaceApps.manage.tabs.tools"],"page":"connectors","card":"workspaceApps.tools.title"},
+  {"screen":"app:tools","path":["settings.section.connectors","workspaceApps.made","workspaceApps.manage.tabs.tools"],"page":"connectors","card":"workspaceApps.tools.title","title":"workspaceApps.reach.pickAgent"},
   {"screen":"app:tools","path":["settings.section.connectors","workspaceApps.made","workspaceApps.manage.tabs.tools"],"page":"connectors","card":"workspaceApps.tools.pageOnly"},
   {"screen":"app:versions","path":["settings.section.connectors","workspaceApps.made","workspaceApps.versions.title"],"page":"connectors"},
   {"screen":"app:versions","path":["settings.section.connectors","workspaceApps.made","workspaceApps.versions.title"],"page":"connectors","title":"workspaceApps.versions.alone","hint":"workspaceApps.versions.aloneHint"},

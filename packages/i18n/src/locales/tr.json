@@ -28782,6 +28782,12 @@
       "none": "Ajanlar için henüz araç yok",
       "pageOnly": "Yalnızca kendi sayfası için",
       "ask": "Bir aracı sunmayı bırakabilirsiniz. Bir araç sunmak için uygulamaları yöneten birinden isteyin.",
+      "skills": {
+        "unread": "Hiçbir ajanda bu uygulama yok, bu yüzden becerilerini okuyan da yok.",
+        "noTools": "Beceriler bir araçla gelir ve bu uygulamanın ajanlar için aracı yok.",
+        "offer": "Önce araçlarından birini sunun.",
+        "give": "Bir ajanı yöneten kişi, uygulamayı ona ajanın sayfasında verir."
+      },
       "kind": {
         "read": "Yalnızca okur",
         "internal": "Uygulamanın kendi verilerini değiştirir",

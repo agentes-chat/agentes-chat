@@ -6,6 +6,9 @@ import type { OpenKind } from "@agenteschat/app-kit";
 import type { KitText } from "./text";
 import type { PageAsk } from "./wire";
 
+/** What the product opens for a page: a thing of the workspace, or a page about its own app. */
+export type OpensWhat = OpenKind | "manage" | "webhook";
+
 /** The product's look: its theme and the workspace's accent (ADR 0193). */
 export interface Look {
   theme: "light" | "dark";
@@ -93,7 +96,7 @@ export interface PageHost {
   go(route: string): void;
   /** One step back, or to `fallback`. The host answers with `route`. */
   back(fallback: string): void;
-  open(kind: OpenKind, id: string): void;
+  open(kind: OpensWhat, id: string): void;
   copy(text: string): void;
   connect(account: string): void;
   /** Opens one of the app's files in the product's viewer, or downloads it. */

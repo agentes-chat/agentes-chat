@@ -13,6 +13,9 @@ export interface ChipProps {
 export declare function Chip(props: ChipProps): string;
 export declare function useRoute(): { route: string; state: "in" | "out"; go: (to: string) => void };
 export declare function useSend(): { send: (to: { key: string } | { id: string }) => void };
+export interface Caller { name: string }
+export interface Ctx { caller: Caller; tell: (what: { text: string }) => void }
+export declare function tool(run: (ctx: Ctx) => void): { run: (ctx: Ctx) => void };
 export declare function useTool<N extends Tone | "x">(name: N): { rows: string[] };
 `;
 const dirs: string[] = [];
@@ -78,6 +81,13 @@ describe("a promise that is gone", () => {
     ["what a hook never answered with", "state:", "state: null |", "gone: useRoute().state is never null"],
     ["what a hook can be asked for", 'Tone | "x"', "Tone", 'gone: useTool(0): any "x" | Tone'],
     ["what a hook's function takes", "(to: string)", "(to: number)", "gone: useRoute().go(0): string"],
+    ["what a call is told", "caller: Caller; ", "", "gone: Ctx.caller: Caller"],
+    [
+      "more to hand over through a call",
+      "{ text: string }",
+      "{ text: string; to: string }",
+      "now asked of every page: Ctx.tell(0).to",
+    ],
   ];
   for (const [what, from, to, says] of cases) {
     test(what, async () => expect((await after(from, to)).broken).toContain(says));
@@ -96,6 +106,12 @@ describe("what is only added breaks no page", () => {
     ["a value a prop takes", '"sm" | "md"', '"sm" | "md" | "lg"', 'ChipProps.size: "lg"'],
     ["a name of a list", '"ok" | "late"', '"ok" | "late" | "new"', 'Tone: "new"'],
     ["a prop that can now be left out", 'size: "sm"', 'size?: "sm"', "ChipProps.size may be left out"],
+    [
+      "more that a call is told, which an app only hands on",
+      "Caller { name: string }",
+      "Caller { name: string; language: string }",
+      "Caller.language is always there",
+    ],
     ["more that a hook answers", "route: string", "route: string; from: string", "useRoute().from: string"],
   ];
   for (const [what, from, to, says] of cases) {

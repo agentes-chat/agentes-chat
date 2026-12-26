@@ -204,6 +204,22 @@ describe("an agent given an app's tools", () => {
     expect(caller).toContain(`"person":{"id":"${f.owner.id}","name":"${f.owner.name}"}`);
   });
 
+  test("tells the app the language of the person who asked, and the app's own where nobody is behind the call", async () => {
+    await given(["who"]);
+    const reads = (locale: string | null) =>
+      f.db.update(schema.users).set({ locale }).where(eq(schema.users.id, f.owner.id));
+    const language = async (ctx?: ToolContext) =>
+      (await call("orders_orders_who", {}, ctx)).content.match(/"language":"([^"]*)"/)?.[1];
+    // The app is in Brazilian Portuguese, and whoever asks isn't.
+    await reads("de");
+    expect(await language()).toBe("de");
+    // Nobody ever picked one: English, as the page of such a person is told.
+    await reads(null);
+    expect(await language()).toBe("en");
+    const { runId: _, triggerMessageId: __, ...unasked } = await run();
+    expect(await language(unasked as ToolContext)).toBe("pt-BR");
+  });
+
   test("reads the answer as outside text that can't close its own frame", async () => {
     await given(["list"]);
     const { content } = await call("orders_orders_list");

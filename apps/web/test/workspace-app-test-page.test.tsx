@@ -8,7 +8,14 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { appSocket } from "./fakes/app-socket";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
-import { type FakeTest, type FakeWorkspaceApp, fakePause, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
+import {
+  type FakeTest,
+  type FakeWorkspaceApp,
+  fakeAppTools,
+  fakePause,
+  fakeWorkspaceApp,
+  READY,
+} from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -108,6 +115,15 @@ describe("a Version's page opened as a test", () => {
     await say({ type: "go", path: "/orders/o-2" });
     expect(at()).toBe(`${BASE}/orders/o-2`);
   });
+
+  test("its way to a side of its manage page leads to the app's own, for a test has none", async () => {
+    const { say, at } = await open({}, { state: { appTools: [fakeAppTools()] } });
+    Object.defineProperty(navigator, "userActivation", { value: { isActive: true }, configurable: true });
+    fireEvent.pointerOver(frame() as HTMLIFrameElement);
+    await say({ type: "open", kind: "manage", id: "reach" });
+    Object.defineProperty(navigator, "userActivation", { value: undefined, configurable: true });
+    expect(at()).toBe(`/org/${ORG_ID}/app-manage/app-orders?tab=reach`);
+  });
 });
 
 describe("the switches", () => {
@@ -143,9 +159,9 @@ describe("the switches", () => {
     expect(heard.at(-1)).toMatchObject({ theme: "dark" });
   });
 
-  test("another language opens the page again in it, and the product stays in mine", async () => {
+  test("another language opens the page again in it, the app's code is told it, and the product stays in mine", async () => {
     wide(1280);
-    await open();
+    const { say, calls } = await open();
     const was = frame();
     fireEvent.click(screen().getByRole("combobox", { name: "Idioma" }));
     await settle(3);
@@ -153,6 +169,8 @@ describe("the switches", () => {
     await settle(8);
     expect(frame()).not.toBe(was);
     expect(main().getByText(/teste da Versão 8/)).toBeTruthy();
+    await say({ type: "call", id: 1, tool: "orders.add", input: { n: 1 } });
+    expect(calls("call").at(-1)?.[2]).toMatchObject({ language: "en" });
   });
 
   test("on a phone they are a dialog, with no width among them", async () => {

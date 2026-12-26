@@ -22,6 +22,7 @@ import { and, type Database, desc, type Executor, eq, isNotNull, lt, notInArray,
 import { UUID } from "../authority";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError } from "../errors";
 import { requireActiveMembership } from "../organizations";
+import { personLocale } from "../requester";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import { type AppLendingAsk, holdsOf, lendingAsked } from "./accounts/own";
 import type { WorkspaceApp } from "./apps";
@@ -344,7 +345,8 @@ export interface AppPageNews {
 /**
  * Runs a tool of the app's live Version for the person whose page asks. A refusal is an answer; only an app that isn't
  * theirs, or a workspace they can't use, throws. `watch`: the page keeps the answer fresh, which only a read can be.
- * `first`: somebody waits for that answer. `held`: the page's Watches, to hear which of them the call put out of date.
+ * `language`: what the page was told; left out, it is the person's own. `first`: somebody waits for that answer. `held`:
+ * the page's Watches, to hear which of them the call put out of date.
  */
 export async function callFromPage(
   deps: AppPageDeps,
@@ -353,6 +355,7 @@ export async function callFromPage(
     tool: string;
     input: unknown;
     watch: boolean;
+    language?: string;
     first?: boolean;
     held?: readonly HeldWatch[];
     signal?: AbortSignal;
@@ -416,7 +419,7 @@ async function runFromPage(
   deps: AppPageDeps,
   asking: AppPageAsking,
   opened: Awaited<ReturnType<typeof openAppTo>>,
-  call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
+  call: { tool: string; input: unknown; watch: boolean; language?: string; signal?: AbortSignal },
   hears?: { reads: (tables: string[]) => void; shows: () => void },
 ): Promise<{ answer: AppPageAnswer; ran: boolean; revision: number }> {
   const { version, updating, viewer, revision, standing } = opened.updating
@@ -438,6 +441,7 @@ async function runFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return not("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return not("invalid_input");
+  const language = await personLocale(deps.db, viewer.id, call.language);
   const called = await whileAllowed(
     () => appClosedTo(deps.db, asking),
     call.signal,
@@ -445,7 +449,7 @@ async function runFromPage(
       callAppTool(deps, version, tool, standing, {
         kind: isRead ? "read" : "action",
         input,
-        caller: { via: "page", person: viewer },
+        caller: { via: "page", person: viewer, language },
         signal,
         ...hears,
       }),

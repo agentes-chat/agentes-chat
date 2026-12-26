@@ -4,8 +4,7 @@
  */
 export type { ErrorCode } from "@agenteschat/app-kit";
 
-import type { OpenKind } from "@agenteschat/app-kit";
-import type { Answer, Look, PageStart, SoundAsk, SoundNow, Standing, Viewer } from "./host";
+import type { Answer, Look, OpensWhat, PageStart, SoundAsk, SoundNow, Standing, Viewer } from "./host";
 
 /** The wire this kit speaks, said in `ready`: the phone keeps kits on disk, so the two ends can be of different ages. */
 export const WIRE = 1;
@@ -77,7 +76,7 @@ export type ToHost =
   | { type: "unwatch"; id: number }
   | { type: "go"; path: string }
   | { type: "back"; fallback: string }
-  | { type: "open"; kind: OpenKind; id: string }
+  | { type: "open"; kind: OpensWhat; id: string }
   | { type: "dim"; on: boolean }
   | { type: "review"; what?: string }
   | { type: "copy"; text: string }

@@ -1,18 +1,19 @@
-import { ApiError, useApi, type WorkspaceAppPage } from "@agenteschat/client";
+import { ApiError, type WorkspaceAppPage } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppTest } from "@agenteschat/client/lib/workspace-app-host";
-import { appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
+import { appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
 import { appTestPath, pairingStrip, useTestPlay } from "@agenteschat/client/lib/workspace-app-test";
 import { AppMark, Button, Chip, Icon } from "@agenteschat/ui";
-import { Link, useRouter } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { type CSSProperties, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { COMPACT_QUERY, DESKTOP_QUERY, useMediaQuery } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { useAppOpens } from "@/hooks/useAppOpens";
 import { useAppRoute } from "@/hooks/useAppRoute";
 import { useNow } from "@/hooks/useNow";
 import { usePageTitle } from "@/lib/page-title";
@@ -33,8 +34,6 @@ import "./tests.css";
 export function AppTestPage({ app, version }: { app: string; version: number }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const { history } = useRouter();
-  const api = useApi();
   const pages = useRealtimeConnection()?.appPages;
   const test = useWorkspaceAppTest(org.id, app, version, pages);
   const { data: opened, error, changed } = test;
@@ -55,6 +54,7 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
   const its = opened?.test;
   // What a page asks of the app's accounts is about the app itself: a test has none of its own.
   const itself = opened && { id: its?.of ?? opened.app.id, name: opened.app.name };
+  const openIt = useAppOpens(itself?.id ?? app);
   const beside = useAppBeside({
     app: itself ?? null,
     // Whoever opens a Version as a test may have the app changed: the server says so again.
@@ -159,7 +159,7 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
               route={route}
               go={go}
               back={back}
-              onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
+              onOpen={openIt}
               onConnect={setConnecting}
               onReview={(only) => setReviewing({ only })}
               playing={playing}

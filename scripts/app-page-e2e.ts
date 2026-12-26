@@ -348,6 +348,69 @@ try {
       await tab.shot(name);
       await tab.close();
     }
+  for (const width of [1280, 390])
+    await check(
+      `what a page keeps at its foot stays there, never over the last line, and under a dialog, at ${width}`,
+      "/notes",
+      async (tab) => {
+        if (width === 390)
+          await tab.s("Emulation.setDeviceMetricsOverride", { width, height: 844, deviceScaleFactor: 1, mobile: true });
+        await tab.ready();
+        await tab.shows(/Note 39/);
+        const stands = async () => {
+          const at = await tab.inside<{
+            top: number;
+            foot: number;
+            last: number;
+            tall: number;
+            full: boolean;
+          }>(`(() => {
+            const foot = document.querySelector(".foot");
+            const { top, bottom, height } = foot.getBoundingClientRect();
+            const last = document.querySelector("#note39").getBoundingClientRect().bottom;
+            return { top, foot: innerHeight - bottom, last, tall: height / innerHeight, full: foot.scrollHeight > foot.clientHeight + 1 };
+          })()`);
+          assert(at, "The page went away");
+          assert(Math.abs(at.foot) < 1, `It ends ${at.foot} over the frame's foot`);
+          return at;
+        };
+        const first = await stands();
+        assert(first.last > first.top, "The page doesn't scroll, so nothing was tried");
+        await tab.inside("scrollTo(0, 1e6)");
+        const end = await stands();
+        assert(end.last <= end.top, `The last line ends at ${end.last}, under what starts at ${end.top}`);
+        await tab.press("document.querySelector('textarea')");
+        await tab.s("Input.insertText", { text: "One more line\n".repeat(80) });
+        await Bun.sleep(200);
+        const long = await stands();
+        assert(
+          long.full && long.tall < 0.65,
+          `It is ${long.tall} of the frame, and ${long.full ? "" : "never "}scrolls`,
+        );
+        await tab.shot(`foot-long-${width}`);
+        // From the last line in sight to the next one, which starts where the foot does.
+        await tab.inside(`(() => {
+          const top = (of) => document.querySelector(of).getBoundingClientRect().top;
+          scrollBy(0, top("#note15") - top(".foot"));
+          document.querySelector("#note14").focus({ preventScroll: true });
+        })()`);
+        for (const type of ["rawKeyDown", "keyUp"])
+          await tab.s("Input.dispatchKeyEvent", { type, key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 });
+        await Bun.sleep(200);
+        const under = await tab.inside<number>(
+          `document.activeElement.getBoundingClientRect().bottom - document.querySelector(".foot").getBoundingClientRect().top`,
+        );
+        assert((under ?? 1) <= 0, `What the keys came to is ${under} under it`);
+        await tab.press(button("Drop them all"));
+        const over = `(() => {
+          const { x, y, width, height } = document.querySelector(".foot").getBoundingClientRect();
+          return !document.elementFromPoint(x + width / 2, y + height - 4)?.closest(".foot");
+        })()`;
+        await tab.shows(/Drop every note/);
+        assert.equal(await tab.inside(over), true, "It stands over the dialog");
+        await tab.shot(`foot-dialog-${width}`);
+      },
+    );
   await check("a link opens on its route, and back goes back inside the app first", "/orders/orders/2", async (tab) => {
     await tab.ready();
     await tab.shows(/Order 2[\s\S]*Rice/);
@@ -465,6 +528,25 @@ try {
       await tab.until("the account's dialog", `${dialog}?.innerText.includes("bank.example.com")`);
       await typeBeside(tab, `${dialog}.querySelector("input[type=password]")`);
       await tab.shot("hostile-connect");
+    },
+  );
+
+  await hostile(
+    "one that asks for pages about apps opens a side of its own manage page alone, once pressed",
+    "/manage",
+    async (tab, here) => {
+      await tab.ready();
+      await tab.tried("asked");
+      await Bun.sleep(300);
+      assert.equal(await tab.at(), here, "Nobody pressed anything");
+      await tab.press("document.body");
+      await tab.until("its manage page", "location.search === '?tab=versions'");
+      const page = await tab.run<string>("location.pathname");
+      const itself = await tab.until<string>("its heading", "document.querySelector('main h1')?.innerText");
+      assert(/\/app-manage\/[^/]+$/.test(page) && itself.includes("Hostile"), `It is at ${page}, of ${itself}`);
+      // One step back is where it was pressed: nothing else was opened on the way.
+      await tab.run("history.back()");
+      await tab.until("its page again", `location.pathname.endsWith("/manage")`);
     },
   );
 

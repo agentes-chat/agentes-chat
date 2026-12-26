@@ -30588,6 +30588,12 @@
       "none": "Brak narzędzi dla agentów",
       "pageOnly": "Tylko dla jej strony",
       "ask": "Możesz przestać udostępniać narzędzie. Aby je udostępnić, poproś osobę, która zarządza aplikacjami.",
+      "skills": {
+        "unread": "Żaden agent nie ma tej aplikacji, więc żaden nie czyta jej umiejętności.",
+        "noTools": "Agent poznaje je razem z narzędziem, a ta aplikacja nie ma żadnego dla agentów.",
+        "offer": "Najpierw udostępnij jedno z jej narzędzi.",
+        "give": "Kto zarządza agentem, daje mu tę aplikację na stronie agenta."
+      },
       "kind": {
         "read": "Tylko odczytuje",
         "internal": "Zmienia własne dane aplikacji",

@@ -91,11 +91,14 @@ test("whoever only uses the app reads how the number is set up, and is offered n
   const of = (level: "use" | "edit") => ({
     ...{ route: "/setup/meta", tools: tools([]), viewer: { ...ANA, level } },
   });
+  const ways = () => ["Connect the number again", "Open the webhook", "Turn on again"].map(button);
   await show(Inbox, of("use"));
-  expect([button("Connect the number again"), button("Turn on again")]).toEqual([null, null]);
+  expect(ways()).toEqual([null, null, null]);
   cleanup();
-  await show(Inbox, of("edit"));
-  expect([button("Connect the number again"), button("Turn on again")]).not.toContain(null);
+  const { host } = await show(Inbox, of("edit"));
+  expect(ways()).not.toContain(null);
+  await press(button("Open the webhook") as Element);
+  expect(askedFor(host, "open")).toEqual([["webhook", "whatsapp"]]);
 });
 
 test("a token Meta no longer takes is said where the team answers, and not only on the setup page", async () => {
@@ -192,12 +195,12 @@ test("a conversation somebody has says whose it is, and only who has it lets it 
     tools: { ...tools([asked], inHours(23), has), "inbox.take": null },
   });
   const other = await show(Inbox, of({ id: "u_bia", name: "Bia Lima" }));
-  expect(body().getByText("+15550100001 · Bia Lima has it")).toBeTruthy();
+  expect(body().getByText(/^\+15550100001 · Bia Lima has it · Answers until /)).toBeTruthy();
   await press(button("Take it") as Element);
   expect(askedFor(other.host, "call")).toEqual([["inbox.take", { conversation: "1", take: true }]]);
   cleanup();
   const own = await show(Inbox, of(ANA));
-  expect(body().getByText("+15550100001 · You have it")).toBeTruthy();
+  expect(body().getByText(/^\+15550100001 · You have it/)).toBeTruthy();
   await press(button("Let it go") as Element);
   expect(askedFor(own.host, "call")).toEqual([["inbox.take", { conversation: "1", take: false }]]);
 });
@@ -288,7 +291,7 @@ test("by the phone an answer has no end of time, and without it there is nothing
   };
   await show(Inbox, of(true));
   expect(field()).toBeTruthy();
-  expect(body().queryByText(/WhatsApp takes answers until/)).toBeNull();
+  expect(body().queryByText(/Answers until/)).toBeNull();
   cleanup();
   await show(Inbox, of(false));
   expect(body().queryByRole("textbox", { name: "Your answer" })).toBeNull();

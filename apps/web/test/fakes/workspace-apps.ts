@@ -161,6 +161,8 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
 
 /** An app's tools as its list shows them (ADR 0409): one offered that reads, and two that aren't yet. */
 export interface FakeAppTools extends WorkspaceAppTools {
+  /** Its live Version brings App skills: whether an agent reads them is worked out as the server does. */
+  skills?: boolean;
   /** What it keeps. Left out: no table. Null: its data didn't pass the server's check. */
   tables?: WorkspaceAppTable[] | null;
   files?: { count: number; bytes: number };
@@ -197,8 +199,15 @@ export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => 
     fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask" }),
   ],
   pageOnly: [{ tool: "orders.tidy", title: "Tidy the list" }],
+  skillsUnread: null,
   ...over,
 });
+/** Why no agent reads its App skills, as its tools stand. */
+function unreadOf({ skills, tools }: FakeAppTools): WorkspaceAppTools["skillsUnread"] {
+  if (!skills || tools.some(({ agents }) => agents.count > 0)) return null;
+  if (tools.length === 0) return "no_tools";
+  return tools.some(({ offered }) => offered) ? "not_given" : "not_offered";
+}
 
 /** One an app deleted: gone in `days`, from `now`. */
 export const fakeDeletedFile = (path: string, days = 6.5, size = 48_000, now = Date.now()): WorkspaceAppDeletedFile => {
@@ -1176,9 +1185,10 @@ export function createFakeWorkspaceApps(
         listed: __,
         others: ___,
         notLoggedOut: _held,
+        skills: _skills,
         ...tools
       } = toolsOf(app);
-      return structuredClone(tools);
+      return structuredClone({ ...tools, skillsUnread: unreadOf(toolsOf(app)) });
     },
     tables: async (orgId, app) => {
       log("workspaceApps.tables", orgId, app);
@@ -1239,7 +1249,7 @@ export function createFakeWorkspaceApps(
             }
           : one,
       );
-      return structuredClone(found);
+      return structuredClone({ ...found, skillsUnread: unreadOf(found) });
     },
     kitFile: async (path) => {
       log("workspaceApps.kitFile", path);

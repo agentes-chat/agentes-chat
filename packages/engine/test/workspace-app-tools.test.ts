@@ -7,12 +7,14 @@ import { APP } from "../../adapters/test/app-build-contract";
 import { npmRegistry } from "../../adapters/test/npm-registry";
 import { freeToolPrefix } from "../src/connectors/connections";
 import {
+  appTools,
   BUILTIN_TOOL_INFO,
   bridgeToolsFor,
   createAgentRuns,
   createAppDatabases,
   createAppToolSource,
   createToolGateway,
+  decideAppTool,
   decideReachRequest,
   drainOutbox,
   insertMessage,
@@ -187,6 +189,72 @@ describe("an app whose tables change", () => {
       version: 4,
     });
   }, 60_000);
+});
+
+describe("an app with App skills", () => {
+  const SKILL = {
+    "skills/refunds/SKILL.md": "---\nname: refunds\ndescription: When a client wants money back\n---\nAsk first.",
+  };
+  const NONE = "No agent has the app, so none is told of its App skills: orders/refunds.";
+
+  test("its builder reads that no agent has it, and what to do, until one does", async () => {
+    const ctx = await askedBy(f.owner.id);
+    expect((await call(ctx, "create_app", { name: "Orders" })).content).not.toContain("App skills");
+    const built = await call(ctx, "change_app", first("orders", { ...APP, ...SKILL }));
+    expect(built.content).toContain(NONE);
+    expect(built.content).toContain("share_app with agents: true");
+    const read = async () => (await call(ctx, "read_app", { app: "orders" })).content;
+    expect(await read()).toContain(NONE);
+
+    const asking = { orgId: f.org.id, userId: f.owner.id, app: "orders" };
+    await decideAppTool(f.db, asking, { tool: "orders.list", kind: "read", offered: true });
+    expect(await read()).toContain(NONE);
+    expect(await read()).toContain("on that agent's Access tab");
+    expect(await read()).not.toContain("share_app with agents: true");
+
+    const { app } = await appTools(f.db, asking);
+    await f.db
+      .insert(schema.agentScopes)
+      .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, scope: "app:read" });
+    expect(await read()).not.toContain(NONE);
+    const changed = await call(ctx, "change_app", { ...first("orders"), base_version: 1 });
+    expect(changed.isError).toBeFalsy();
+    expect(changed.content).toContain("App skills: refunds");
+    expect(changed.content).not.toContain(NONE);
+  });
+
+  test("an agent that has the app by what is live counts, whatever the next Version would take from it", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    await call(ctx, "change_app", first("orders"));
+    const asking = { orgId: f.org.id, userId: f.owner.id, app: "orders" };
+    const { app } = await decideAppTool(f.db, asking, { tool: "orders.list", kind: "read", offered: true });
+    await f.db
+      .insert(schema.agentScopes)
+      .values({ orgId: f.org.id, agentId: f.agent.id, connectionId: app.id, scope: "app:read" });
+    // Its tool does more in the next one, so the offer ends once that one is live.
+    const page = "export default function Page() {\n  return <p>Orders</p>;\n}\n";
+    const wider = {
+      ...APP,
+      ...SKILL,
+      "page.tsx": page,
+      "index.ts": (APP["index.ts"] ?? "").replace("query(", "mutation("),
+    };
+    const held = await call(ctx, "change_app", { ...first("orders", wider), base_version: 1, build_only: true });
+    expect(held.data?.workspaceApp).toMatchObject({ state: "held" });
+    expect(held.content).not.toContain(NONE);
+    expect((await call(ctx, "publish_app", { app: "orders", version: 2 })).content).toContain(NONE);
+  });
+
+  test("a Version that isn't live says nothing of it until it is", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    const held = await call(ctx, "change_app", { ...first("orders", { ...APP, ...SKILL }), build_only: true });
+    expect(held.data?.workspaceApp).toMatchObject({ state: "held" });
+    expect(held.content).not.toContain(NONE);
+    expect((await call(ctx, "read_app", { app: "orders" })).content).not.toContain(NONE);
+    expect((await call(ctx, "publish_app", { app: "orders", version: 1 })).content).toContain(NONE);
+  });
 });
 
 describe("someone asks for an app", () => {

@@ -443,6 +443,12 @@ export interface Caller {
   agent?: { id: string; name: string };
   /** `level` only on a page. */
   person?: { id: string; name: string; level?: "use" | "edit" };
+  /**
+   * The language of the person behind the call, from a page and through an agent alike: `"en"`, `"pt-BR"`, `"es"`, `"fr"`,
+   * `"de"`, `"it"`, `"nl"`, `"ja"`, `"ko"`, `"zh-Hans"`, `"id"`, `"tr"`, `"pl"` or `"ru"`. The app's own (`language` of
+   * `defineApp`) where nobody is behind it, and in a Durable function whoever started it.
+   */
+  language: string;
 }
 export type ApprovalAnswer = "approved" | "ask" | "denied";
 export interface ToolOptions<I extends z.ZodType, O extends z.ZodType> {

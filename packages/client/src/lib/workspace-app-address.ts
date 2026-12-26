@@ -33,6 +33,13 @@ export function appAddress(route: string): string | null {
   }
 }
 
+/** The sides of an app's own manage page (ADR 0401 §5), in their order. */
+export const APP_TABS = ["reach", "tools", "versions", "activity", "data", "usage"] as const;
+export type AppTab = (typeof APP_TABS)[number];
+
 const enc = encodeURIComponent;
 export const appPath = (orgId: string, app: string, route = "/") =>
   `/org/${enc(orgId)}/apps/${enc(app)}${route === "/" ? "" : (appAddress(route) ?? "")}`;
+/** A side of an app's manage page, or the page of one of its webhooks (ADR 0406 §10). */
+export const appManagePath = (orgId: string, app: string, at: { tab: AppTab } | { webhook: string }) =>
+  `/org/${enc(orgId)}/app-manage/${enc(app)}${"tab" in at ? `?tab=${at.tab}` : `/webhooks/${enc(at.webhook)}`}`;

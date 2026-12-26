@@ -35,6 +35,7 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { adminsOf } from "../../notification-producers";
 import { escapeLike } from "../../notifications";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
+import { personLocale } from "../../requester";
 import { redactCredentials } from "../../tool-detail";
 import { areAppsOn } from "../../tools/scopes";
 import { type ItemRow, inAudience } from "../../vault/access";
@@ -761,7 +762,7 @@ export async function tryAccount(
     version,
     reader.standing,
     { account, key, values, empty, certificates },
-    { caller: { via: "page", person }, signal },
+    { caller: { via: "page", person, language: await personLocale(db, userId) }, signal },
   );
   const checked = readCheck(answer, values, hidesPlain);
   if (!("why" in checked)) return { ...its, connectedAs: checked.as, isUnchecked: checked.as === null };

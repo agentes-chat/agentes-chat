@@ -101,6 +101,65 @@ import { Person, PersonPicker, Thing } from "@agenteschat/app-kit/things";
 - A message has no name to draw: give a button of your own `open("message", id)`. It opens at its place in the
   conversation.
 
+## What stays at the page's foot
+
+Put what somebody uses all along in a `PageFoot`: the field that answers a conversation, the button that ends a long form
+or a long list to go through. It stays in sight while the rest scrolls, above the phone's keyboard and what covers the
+phone's foot.
+
+```tsx
+<Page title="Notes">
+  {notes.map((note) => <p key={note.id}>{note.text}</p>)}
+  <PageFoot>
+    <Form submit="Add" call={add} onSubmit={() => add.run({ text })}>
+      <Field label="Another note"><LongText rows={1} value={text} onChange={setText} /></Field>
+    </Form>
+  </PageFoot>
+</Page>
+```
+
+- Last in the `Page`, or last in the `Stack` or the `WatchView` that holds the rest, and one to a page. Never in a `Card`.
+- It takes its own room at the page's end, so nothing is left under it. Add no space for it.
+- Keep it low: on a phone with the keyboard open half the page is gone. A field starts with `rows={1}` and grows. What is
+  only now and then of use goes behind a `Disclosure`. Past a part of the height it scrolls by itself.
+- A page that fits on a phone needs none: a form's button stands under its fields. The page's own buttons are its `actions`.
+- A list read from its end, such as a conversation, opens there and stays there as something comes. The page itself is what
+  scrolls. Leave whoever scrolled up where they are:
+
+```tsx
+const isAtEnd = useRef(true);
+useLayoutEffect(() => {
+  const page = document.scrollingElement;
+  if (!page) return;
+  const toEnd = () => isAtEnd.current && page.scrollTo(0, page.scrollHeight);
+  const look = () => { isAtEnd.current = page.scrollHeight - page.clientHeight - page.scrollTop < 40; };
+  const grown = new ResizeObserver(toEnd);
+  grown.observe(document.body);
+  addEventListener("resize", toEnd); // the keyboard
+  addEventListener("scroll", look);
+  toEnd();
+  return () => { grown.disconnect(); removeEventListener("resize", toEnd); removeEventListener("scroll", look); };
+}, []);
+```
+
+## The way to the app's own pages of the product
+
+Where your page tells somebody to look at a webhook or at the app's "Manage" page, give them a button there instead of
+words on how to find it:
+
+```tsx
+<Button onPress={() => open("webhook", "whatsapp")}>Open the webhook</Button>
+<Button onPress={() => open("manage", "activity")}>See what ran</Button>
+```
+
+- `open("webhook", name)` opens the page of one of the app's webhooks, by its name in `index.ts`: its address, its secret
+  and its calls.
+- `open("manage", tab)` opens a side of "Manage": `reach`, `tools`, `data`, `usage`, `activity` or `versions`.
+- Those pages are for the app's owner and whoever manages the workspace's apps, `versions` also for whoever may have the
+  app changed. To anybody else the product says so, and
+  they stay where they are. The page isn't told: say beside the button whose it is, and don't wait for anything.
+- They are pages of this app alone, and neither takes an address. In a test of a Version they are the app's too.
+
 ## Moving inside the page
 
 - `useRoute()` gives `route`, the rest of the address after the app's own, which starts with `/`. Draw from it what is
@@ -119,7 +178,7 @@ import { Person, PersonPicker, Thing } from "@agenteschat/app-kit/things";
 It runs in a closed frame. `fetch`, cookies, storage, new windows, `alert`, and pictures or fonts from the web are not
 there. What the page needs from outside, a tool of the app gets for it. A plain link to another address, or a
 `<form>` of your own that the browser sends, closes the page. Move with `go`, open something of the workspace with
-`open(kind, id)`, and use the kit's `Form`. `open` and `copy` do something only right after the person's press: call
+`open(kind, id)`, and use the kit's `Form`. `open`, `connect` and `copy` do something only right after the person's press: call
 them in a button's handler, before you await anything slow.
 
 ## When a page breaks

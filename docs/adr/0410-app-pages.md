@@ -32,7 +32,8 @@
   What a page shows by its id (§3, §6): the parts `packages/app-kit-runtime/src/pieces/things.tsx`, over `named.ts`
   beside the hooks, which asks once for whatever is drawn together. The server's answer is
   `packages/engine/src/workspace-apps/page-lookup.ts`, over `places/named.ts`, with its routes in
-  `apps/server/src/routes/app/workspace-app-page-lookup.ts`.
+  `apps/server/src/routes/app/workspace-app-page-lookup.ts`. What `open` may name is weighed by `appOpens` and led to by
+  `appOpenPath`, both in `workspace-app-page.ts` (`apps/web/src/hooks/useAppOpens.ts`, `AppFrame.tsx` on the phone).
 - Code of majors (§9). `packages/app-kit-runtime/scripts/frozen.ts` freezes a major as it stands (`frozen/<major>/`: its files, their
   names by hash and its `promised.txt`), which the build of the kit then carries beside the current one, with the current tokens. The server
   gives a page the kit of the major it was built with (`ofMajor` in `apps/server/src/app-kit.ts`), and none once the 12 months are
@@ -173,6 +174,13 @@ ways, is `{agentes: 1, type, …}`.
   message opens in its place in the conversation. The product applies the person's own access there. Like `copy`, it is
   done only within 5 seconds of the person's press in the page: a page by itself takes nobody anywhere and changes
   nothing they copied.
+  It also opens two pages about the app itself: a side of its manage page (ADR 0401 §5), by a word of a closed list, and
+  the page of one of its webhooks (ADR 0406), by the name its source declares. Never another app's, and never by an
+  address. Those pages are for the app's owner and whoever manages the workspace's apps, and its Versions for the
+  edit level too. To anybody else the product says
+  so in words and leaves them where they are. The page is told nothing, neither where the person went nor whether they
+  might. A page opened as a test leads to the app itself, as `connect` does there. In an agent's look (ADR 0412 §7)
+  neither does anything.
 - **`lookup`** asks the name and picture for an id. The host answers only what the app's Reach covers (ADR 0409).
   One message asks for up to 50 `things`, each a `kind` and an `id`, and is answered by their names in the same order,
   `null` for each it can't name, with no reason. Or it holds what a person typed into a `PersonPicker`, `people`, and is
@@ -354,8 +362,11 @@ ways, is `{agentes: 1, type, …}`.
 
 ### 6. The parts in the first version
 
-- **Laying out:** `Page` (a title and an actions row), `Section`, `Card`, `Stack`, `Row`, `Grid`, `Divider`,
-  `ScrollArea`.
+- **Laying out:** `Page` (a title and an actions row), `PageFoot`, `Section`, `Card`, `Stack`, `Row`, `Grid`, `Divider`,
+  `ScrollArea`. `PageFoot` holds what stays in sight at the page's foot while the rest scrolls, such as the field that
+  answers a conversation. It is part of the page's own flow, held to the frame's foot: so it takes its room at the end,
+  the last line is never under it, and a dialog covers it. Past 60% of the frame's height it scrolls by itself. While a
+  page has one, what the kit says by itself about a refused call stands at the frame's top.
 - **Acting:** `Button` (`variant` main, quiet or danger, with an icon, `loading`), `SplitButton`, `Menu`, `MoreMenu`,
   `MenuItem`, `Link`.
 - **Filling in:** `Form`; `Field` with its label, hint and error; `TextInput`, `LongText`, `SearchInput`,
@@ -496,8 +507,10 @@ The font is 38,496. So the core's script has under 1 KB left: what comes next ha
 - **One kit, no phone variant.** The product's touch rules give larger targets and make a tap stand in for hover. A
   dialog becomes a sheet. The five parts for files are on the phone from the first version too (ADR 0415).
 - **The keyboard.** The host shrinks the frame by the keyboard's height, as the chat screen gives up the keyboard's
-  room. The page hears the resize, and its bottom bar stays in sight. On the iPhone the web view's own handling of the
-  keyboard is turned off (`removeIosKeyboardObserver`): with both, the page went blank.
+  room. The page hears the resize, and its bottom bar (`PageFoot`) stays in sight. The web app does the same in Safari on
+  the iPhone, whose keyboard covers a page that other browsers shorten (`apps/web/src/lib/keyboard-viewport.ts`). In the
+  phone app on the iPhone the web view's own handling of the keyboard is turned off (`removeIosKeyboardObserver`): with
+  both, the page went blank.
 - **A field's text is at least 16px on the phone.** On the iPhone a smaller one makes the page zoom in, which pushed
   "Send" off the screen.
 - **The safe areas.** A page is never under the notch, since the bar above it is the phone app's. The page cannot rely
