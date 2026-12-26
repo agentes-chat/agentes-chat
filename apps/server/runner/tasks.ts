@@ -842,7 +842,7 @@ export function parseCodexEvent(
 }
 
 /** The end of a log (at most `max` bytes) and whether there was more before it. */
-function readTail(file: string, max: number): { text: string; truncated: boolean } {
+export function readTail(file: string, max: number): { text: string; truncated: boolean } {
   let fd: number | undefined;
   try {
     const size = statSync(file).size;
