@@ -27,6 +27,8 @@ let hidden = false;
 let focused = true;
 let served = 0;
 let down = false;
+/** Another page answers in the app's place. */
+let portal = false;
 /** How often a tab asked the server which version it serves. */
 let asks = 0;
 /** What happens while a tab waits for that answer. */
@@ -47,6 +49,7 @@ beforeEach(() => {
   focused = true;
   served = 0;
   down = false;
+  portal = false;
   asks = 0;
   meanwhile = () => {};
   moves = [];
@@ -92,7 +95,7 @@ const open = (count: number): VersionWatch[] =>
         asks++;
         meanwhile();
         if (down) throw new Error("502");
-        return page(served);
+        return portal ? "<h1>Sign in to this network</h1>" : page(served);
       },
       onStale: () => {
         tab.stop = reloadWhenSafe(
@@ -221,6 +224,32 @@ test("one person's tabs whose waits ended while the computer slept don't move to
   await pass(MOVE_SPREAD_MS + 6000);
   expect(moves).toHaveLength(10);
   expect(busiest(5000)).toBe(1);
+});
+
+for (const [how, asleep, awake] of [
+  ["runs only every few minutes", 195_000, 5000],
+  ["wakes only for seconds at a time", 15 * MINUTE, 10_000],
+] as const)
+  test(`a hidden tab the browser ${how} still moves`, async () => {
+    look({ hidden: true });
+    await release(open(10));
+    const start = Date.now();
+    while (Date.now() - start < 60 * MINUTE) {
+      jest.setSystemTime(Date.now() + asleep);
+      await pass(awake);
+    }
+    expect(moves).toHaveLength(10);
+  });
+
+test("a tab whose moment comes while another page answers in the app's place stays as it is", async () => {
+  look({ hidden: true });
+  await release(open(1));
+  portal = true;
+  await pass(MOVE_SPREAD_MS);
+  expect(moves).toHaveLength(0);
+  portal = false;
+  await pass(6000);
+  expect(moves).toHaveLength(1);
 });
 
 test("a tab whose moment comes while the server is restarting waits for it to answer", async () => {

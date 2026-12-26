@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo } from "react";
 import { type RecentRow, recentConversations } from "../lib/recent";
 import { useApi } from "./context";
+import { keys } from "./keys";
 import {
   conversationKept,
   messagesQuery,
@@ -12,6 +13,7 @@ import {
   useChannels,
   useDms,
 } from "./queries";
+import type { Channel, DirectMessage } from "./types";
 
 /** How many conversations are kept ready to open: about the first two screens of a phone's list. */
 export const AHEAD_COUNT = 12;
@@ -160,7 +162,6 @@ export function usePrefetchRecent(orgId: string, whenFree: AheadWork["whenFree"]
   const ready = Boolean(channels.data && dms.data);
   // The workspace this app shows: what a catch-up after the socket was away reads first (`catchUpWorkspace`).
   useEffect(() => rememberWorkspace(qc, api, orgId), [qc, api, orgId]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: once the lists are in; later updates don't run it again
   useEffect(() => {
     if (!ready) return;
     const ahead = createReadAhead({
@@ -170,7 +171,19 @@ export function usePrefetchRecent(orgId: string, whenFree: AheadWork["whenFree"]
       read: (id) => qc.prefetchQuery(messagesQuery(api, orgId, id)),
       whenFree,
     });
-    ahead.follow(recentConversations(channels.data ?? [], dms.data ?? [], count));
-    return ahead.stop;
+    // The rows as they are once in view: a tab may be opened, or load a new version, hours before anyone looks at it.
+    const off = whenFree(() =>
+      ahead.follow(
+        recentConversations(
+          qc.getQueryData<Channel[]>(keys.channels(orgId)) ?? [],
+          qc.getQueryData<DirectMessage[]>(keys.dms(orgId)) ?? [],
+          count,
+        ),
+      ),
+    );
+    return () => {
+      off();
+      ahead.stop();
+    };
   }, [ready, orgId, count, api, qc, whenFree]);
 }

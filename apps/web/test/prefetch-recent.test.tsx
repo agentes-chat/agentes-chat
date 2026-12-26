@@ -68,7 +68,7 @@ function open() {
       </ApiProvider>
     ),
   });
-  return { asked, going };
+  return { asked, going, qc, channels };
 }
 
 test("a tab in front reads the latest conversations two at a time, each once", async () => {
@@ -98,4 +98,17 @@ test("a tab nobody looks at reads none of them until it is seen, and stops once 
   expect(asked).toHaveLength(2);
   await show(true);
   await waitFor(() => expect(asked).toEqual(["c0", "c1", "c2"]));
+});
+
+test("a tab seen long after it opened reads the conversations that are the latest by then", async () => {
+  hidden = true;
+  const { asked, qc, channels } = open();
+  await wait(AHEAD_GATHER_MS + 100);
+  const said = { id: "news", createdAt: new Date(Date.UTC(2026, 1, 1)).toISOString() };
+  qc.setQueryData(
+    keys.channels(ORG_ID),
+    channels.map((c) => (c.id === "c9" ? { ...c, lastMessage: said } : c)),
+  );
+  await show(true);
+  await waitFor(() => expect(asked).toEqual(["c9", "c0"]));
 });

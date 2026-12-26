@@ -35,7 +35,7 @@ export function metaOf(html: string, name: string): string | null {
 export const URGENT_BEHIND = 3;
 
 export interface VersionWatch {
-  /** Asks the server which version it serves; whether it answered. */
+  /** Asks the server which version it serves; whether it answered with the app's page. */
   check(): Promise<boolean>;
   readonly stale: boolean;
   /** New versions seen since this page loaded (each deploy restarts the socket, which asks). */
@@ -75,7 +75,9 @@ export function createVersionWatch(options: {
         .fetchHtml()
         .then((html) => {
           const current = entryOf(html);
-          if (!current || current === options.loaded) return true;
+          // Another page in the app's place (a network's sign-in, a proxy's own notice).
+          if (!current) return false;
+          if (current === options.loaded) return true;
           if (current !== seen) {
             seen = current;
             behind++;
@@ -110,9 +112,16 @@ export function loadedBuild(doc: Document = document): string | null {
 /** A build's number from its time (`agentes-build`): "2026-11-28T22:21:09Z" is 20261128.2221, in UTC. */
 export const buildNumber = (iso: string) => iso.slice(0, 16).replace(/[-:]/g, "").replace("T", ".");
 
+/** An answer that never comes (the connection died with the computer asleep) would keep every later check waiting. */
+const INDEX_WAIT_MS = 30_000;
+
 /** The server's index.html now (revalidated: never the browser's cached copy). */
 export async function fetchIndexHtml(): Promise<string> {
-  const res = await fetch("/index.html", { cache: "no-store", credentials: "same-origin" });
+  const res = await fetch("/index.html", {
+    cache: "no-store",
+    credentials: "same-origin",
+    signal: AbortSignal.timeout(INDEX_WAIT_MS),
+  });
   if (!res.ok) throw new Error(`index.html: ${res.status}`);
   return res.text();
 }
@@ -299,6 +308,7 @@ export function reloadWhenSafe(watch: VersionWatch, now = () => Date.now(), rand
   let looked = now();
   const moment = () => now() + random() * (urgent ? URGENT_MOVE_SPREAD_MS : MOVE_SPREAD_MS);
   let due = moment();
+  let redrawn = false;
   const safe = () =>
     watch.stale &&
     safeToReload({
@@ -317,8 +327,10 @@ export function reloadWhenSafe(watch: VersionWatch, now = () => Date.now(), rand
       // Every tab in use may move from now on, and their waits are long over: a new one, unless this tab's ends sooner.
       urgent = true;
       due = waiting && !slept ? Math.min(due, moment()) : moment();
-    } else if (slept && due <= at) {
-      // The waits of all this computer's tabs ended in its sleep.
+    } else if (slept && due <= at && !redrawn) {
+      // The waits of all this computer's tabs ended in its sleep. Once: a browser also lets a hidden tab run only every
+      // few minutes, or for seconds at a time, where a new wait after each gap would never end.
+      redrawn = true;
       due = moment();
     }
     if (at < due || !safe()) return;

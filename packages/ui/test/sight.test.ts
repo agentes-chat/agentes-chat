@@ -114,6 +114,9 @@ test("coming back to the page after the idle wait passed is present before any i
   document.dispatchEvent(new Event("visibilitychange"));
   await new Promise((r) => setTimeout(r, 120));
   const before = lastInputAt();
+  // Told again that it is out of sight, as when it leaves: nobody came.
+  document.dispatchEvent(new Event("visibilitychange"));
+  expect(lastInputAt()).toBe(before);
   hidden = false;
   document.dispatchEvent(new Event("visibilitychange"));
   expect(sight()).toBe("present");

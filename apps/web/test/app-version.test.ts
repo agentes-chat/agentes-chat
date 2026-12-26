@@ -6,6 +6,7 @@ setupDom();
 import {
   createVersionWatch,
   entryOf,
+  fetchIndexHtml,
   holdReload,
   metaOf,
   reloadForMissingFile,
@@ -66,6 +67,37 @@ describe("app version", () => {
     const dev = createVersionWatch({ loaded: null, fetchHtml: async () => page("/assets/x.js"), onStale: () => {} });
     await dev.check();
     expect(dev.stale).toBe(false);
+  });
+
+  test("an answer that never comes is given up, and the next check asks again", async () => {
+    const limit = new AbortController();
+    const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() => limit.signal);
+    const ask = spyOn(globalThis, "fetch").mockImplementation(
+      ((_url: string, init?: RequestInit) =>
+        new Promise((_, fail) =>
+          init?.signal?.addEventListener("abort", () => fail(new Error("timeout"))),
+        )) as unknown as typeof fetch,
+    );
+    try {
+      const watch = createVersionWatch({
+        loaded: "/assets/index-abc.js",
+        fetchHtml: fetchIndexHtml,
+        onStale: () => {},
+      });
+      let answered: boolean | null = null;
+      void watch.check().then((a) => {
+        answered = a;
+      });
+      limit.abort();
+      await new Promise((done) => setTimeout(done, 0));
+      expect(answered as boolean | null).toBe(false);
+      ask.mockImplementation((async () => new Response(page("/assets/index-def.js"))) as unknown as typeof fetch);
+      expect(await watch.check()).toBe(true);
+      expect(watch.stale).toBe(true);
+    } finally {
+      ask.mockRestore();
+      timeout.mockRestore();
+    }
   });
 });
 
