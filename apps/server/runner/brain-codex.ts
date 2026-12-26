@@ -192,6 +192,8 @@ export interface CodexBrainTurnRequest {
   permissions?: { mode?: "plan" | "work" | "chat"; asks?: "always" | "never" };
   /** Protocol 16: false for a background turn (no app-server is kept for it). */
   keepAlive?: boolean;
+  /** Explicit native subagent preference. Omitted by servers using the CLI's existing defaults. */
+  nativeDelegation?: boolean;
   /** Each answer as it comes (`BrainTurnRequest.answers`); a runner that doesn't read it joins them into `done`. */
   answers?: "each";
 }
@@ -258,6 +260,21 @@ export const CODEX_CHAT_CONFIG = [
   "agents.enabled=false",
   "tools.experimental_request_user_input.enabled=false",
 ];
+
+/** Disable both the legacy feature and the catalog-selected or configured multi-agent backend. */
+export const CODEX_DELEGATION_OFF = [
+  "agents.enabled=false",
+  "features.multi_agent=false",
+  "features.multi_agent_v2=false",
+];
+
+/** The first runner pin verified with the native child activity and usage protocol. */
+const CODEX_DELEGATION_MIN = 172;
+
+function codexSupportsDelegation(version: string): boolean {
+  const [, major, minor] = /\b(\d+)\.(\d+)\.\d+\b/.exec(version) ?? [];
+  return Number(major) > 0 || (major === "0" && Number(minor) >= CODEX_DELEGATION_MIN);
+}
 
 /**
  * What a `chat` turn's instructions end with: Codex tells its model the sandbox is read-only, and the model reported
@@ -613,6 +630,8 @@ export function codexTurnArgs(input: {
   profile?: CommandProfile;
   /** Protocol 41: the team's right hand. Read-only, none of the computer's config, rules or features. */
   chat?: boolean;
+  /** The exec stream cannot account for native child threads. */
+  disableNativeDelegation?: boolean;
   /** Codex keeps no session of this turn. */
   ephemeral?: boolean;
   /** Image files sent with the prompt. */
@@ -636,7 +655,9 @@ export function codexTurnArgs(input: {
     "--ignore-rules",
     ...(input.chat
       ? [...CODEX_CHAT_CONFIG.flatMap((c) => ["-c", c]), ...CODEX_CHAT_OFF.flatMap((feature) => ["--disable", feature])]
-      : []),
+      : input.disableNativeDelegation
+        ? CODEX_DELEGATION_OFF.flatMap((c) => ["-c", c])
+        : []),
     "-C",
     input.cwd,
     "--sandbox",
@@ -1066,6 +1087,8 @@ export interface CodexTurnInput {
   keepAlive?: boolean;
   /** Protocol 41: the team's right hand (`codexTurnArgs`' `chat`), always on `codex exec`, killed at a tool of Codex's own. */
   chat?: boolean;
+  /** The per-agent preference, limited to eligible app-server turns by `runCodexTurn`. */
+  nativeDelegation?: boolean;
   /** Said in a live call: no bridge, any tool at all stops it, and nothing of it is kept. */
   spoken?: SpokenAnswer;
   /**
@@ -1094,7 +1117,8 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
   // ADR 0053 §3 on Windows: a plan or work turn runs only inside a sandbox, MXC where Windows has it, else Codex's own
   // `unelevated` (`codex-windows.ts`).
   const windows = (opts.platform ?? process.platform) === "win32";
-  let turnInput = input;
+  const canDelegate = codexSupportsDelegation(version) && !windows && !input.chat && input.profile !== "plan";
+  let turnInput = input.nativeDelegation === true && !canDelegate ? { ...input, nativeDelegation: false } : input;
   if (windows && !input.chat) {
     const check =
       opts.windowsSandbox ??
@@ -1107,7 +1131,7 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
       return fail("codex_failed", windowsSandboxUnsureMessage(codexSandboxUnsure(version, opts.bin)), true);
     }
     if (sandbox === "none") return fail("windows_sandbox", WINDOWS_SANDBOX_MESSAGE);
-    turnInput = { ...input, windowsSandbox: sandbox };
+    turnInput = { ...turnInput, windowsSandbox: sandbox };
   }
   // A long-lived app-server takes messages mid-turn; exec runs the turns it can't (an older CLI, a failed handshake…).
   // A `chat` turn's flags exist only for `exec`, and so does leaving someone's own Codex rules out (`--ignore-rules`),
@@ -1173,6 +1197,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     ...(input.contextTokens ? { contextTokens: input.contextTokens } : {}),
     profile: input.profile ?? "work",
     ...(input.chat ? { chat: true } : {}),
+    ...(input.nativeDelegation !== undefined ? { disableNativeDelegation: true } : {}),
     ...(windows ? { windows } : {}),
     ...(windows && input.windowsSandbox ? { windowsSandbox: input.windowsSandbox } : {}),
   });
@@ -1467,6 +1492,15 @@ export async function handleCodexBrainTurn(
         ...(req.permissions?.asks === "never" ? { asks: "never" as const } : {}),
         ...(req.keepAlive === false ? { keepAlive: false } : {}),
         ...(chat ? { chat } : {}),
+        ...(typeof req.nativeDelegation === "boolean"
+          ? {
+              nativeDelegation:
+                req.nativeDelegation &&
+                (req.permissions?.mode === undefined || req.permissions.mode === "work") &&
+                req.permissions?.asks !== "always" &&
+                !secrets?.hasValues,
+            }
+          : {}),
         ...(ctx.spoken ? { spoken: ctx.spoken } : {}),
         ...(req.answers === "each" ? { answers: "each" as const } : {}),
       },

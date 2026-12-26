@@ -551,6 +551,7 @@ export async function agentSecrets(root: string | undefined, agent: AgentScope |
   Object.assign(env, author);
   return {
     env,
+    hasValues: values.length > 0,
     files: secrets.flatMap((s) => (s.target.kind === "file" ? [s.target.path] : [])),
     hold: Math.max(0, ...values.map((s) => s.value.length - 1)),
     redact: (text: string) => redactSecrets(text, values),
