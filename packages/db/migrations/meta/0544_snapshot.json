@@ -1,5 +1,5 @@
 {
-  "id": "948e3ad1-851b-4c92-b8bc-95b07fe28291",
+  "id": "cfbb5068-02ea-48d4-b5c7-1a5d29dbf419",
   "prevId": "f26d38df-69f5-4b81-bbf2-d5f0e22118f2",
   "version": "7",
   "dialect": "postgresql",
@@ -5658,6 +5658,19 @@
         "left_at": {
           "name": "left_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dropped": {
+          "name": "dropped",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "media_sessions": {
+          "name": "media_sessions",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": false
         },
@@ -26441,12 +26454,6 @@
         "run_at": {
           "name": "run_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unasked_for": {
-          "name": "unasked_for",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
