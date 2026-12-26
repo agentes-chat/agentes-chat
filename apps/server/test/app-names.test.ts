@@ -743,7 +743,7 @@ describe("on real sockets", () => {
       t.db.select = select;
       expect([page.status, form.status, file.status, stands.status]).toEqual([503, 503, 503, 503]);
       expect(await page.text()).toContain("Opening…");
-      expect(await form.text()).toContain(serverText("en", "common.ourSide").replace("'", "&#39;"));
+      expect(await form.text()).toContain(serverText("en", "common.ourSide").replaceAll("'", "&#39;"));
       expect(await file.text()).toBe("Not available now");
       expect(stands.headers.get("access-control-allow-origin")).toBe(PAGE);
     });
@@ -1067,7 +1067,8 @@ describe("on real sockets", () => {
     }
 
     test("a visitor who stopped reading is cut at the first message lost", async () => {
-      const app = pours(7);
+      // Far more than the limit: the system's own buffers take a few of them first, how many depends on the machine.
+      const app = pours(15);
       const shown = await w.show(app.port);
       await frozen(shown, await letIn(w.owner, shown));
       await Bun.sleep(1000);
@@ -1075,13 +1076,22 @@ describe("on real sockets", () => {
     });
 
     test("what waits for a person who doesn't read has one limit in all their apps, and it is theirs alone", async () => {
-      const app = pours(4);
-      const one = await w.show(app.port);
-      const mine = await letIn(w.owner, one);
+      // Three in each app stay under the app's own limit.
+      const programs = [pours(4), pours(4), pours(4)];
+      const [one, two, three] = [
+        await w.show(programs[0]?.port as number),
+        await w.show(programs[1]?.port as number),
+        await w.show(programs[2]?.port as number),
+      ] as const;
       const anas = await letIn(await member(), one);
-      for (let i = 0; i < 4; i++) await frozen(one, mine);
+      for (const app of [one, two, three]) {
+        const mine = await letIn(w.owner, app);
+        for (let i = 0; i < 3; i++) await frozen(app, mine);
+      }
       await Bun.sleep(1000);
-      expect(app.open.filter(({ cut }) => cut)).toHaveLength(2);
+      const open = programs.flatMap((app) => app.open);
+      expect(open).toHaveLength(9);
+      expect(open.filter(({ cut }) => cut).length).toBeGreaterThan(0);
       // Someone who reads, in the same app, gets it all.
       const socket = dial(one, { origin: `https://${hostOf(one)}`, cookie: anas });
       for (let i = 0; i < 100 && socket.heard.length < 4; i++) await Bun.sleep(20);

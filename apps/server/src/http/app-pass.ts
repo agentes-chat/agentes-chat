@@ -12,8 +12,9 @@ import {
 
 /**
  * How a person gets into an agent's app (ADR 0344): a ticket from the door, on the address they are signed in at, and
- * then a cookie for that one app. Both are signed, name the session they came from, and fit a secret only this browser
- * has, so neither lets in whoever it is passed on to.
+ * then a cookie for that one app. Both are signed and end with the session they came from. The ticket, and what our own
+ * page asks, also need a secret only this browser has. The app's own requests need the cookie alone, which no page can
+ * read or plant (`__Host-`, `HttpOnly`).
  */
 export interface AppPass {
   /** One is never taken for the other. */
