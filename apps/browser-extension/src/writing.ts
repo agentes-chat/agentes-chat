@@ -227,7 +227,7 @@ export async function append(el: HTMLElement, text: string): Promise<string | un
     toEnd(el);
     return [END, END] as const;
   };
-  return put(el, marks, () => (/\S[^\n]*$/.test(el.innerText) ? "\n" : "") + text);
+  return put(el, marks, () => (el.innerText.split("\n").at(-1)?.trim() ? "\n" : "") + text);
 }
 /** The place of the window where the caret stands in an editor. None: it isn't there. */
 export function caretIn(el: HTMLElement): Point | undefined {

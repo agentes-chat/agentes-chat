@@ -55,11 +55,12 @@ function drawn(): HTMLCanvasElement[][] {
   return all.map(({ layers }) => layers);
 }
 
-/** What the page calls it, `instrument-canvas` in words, or the part of the page that it is in. */
+/** `instrument-canvas` and `pianoRoll` in words. Nothing of an id with more in it than words, as `layer2`. */
+export const wordsOf = (id: string) =>
+  /^[a-z]+(?:[-_ ][a-z]+)*$/i.test(id) ? id.replace(/(?<=[a-z])(?=[A-Z])|[-_]+/g, " ").toLowerCase() : "";
+/** What the page calls it, or the part of the page that it is in. */
 function called(layers: HTMLCanvasElement[]): string {
-  const id = (el: HTMLElement) =>
-    /^[a-z]+([-_ ]?[a-z]+)*$/i.test(el.id) ? el.id.replace(/(?<=[a-z])(?=[A-Z])|[-_]+/g, " ").toLowerCase() : "";
-  const own = layers.map((el) => el.getAttribute("aria-label") || el.title || id(el)).find(Boolean);
+  const own = layers.map((el) => el.getAttribute("aria-label") || el.title || wordsOf(el.id)).find(Boolean);
   return clean(own || layers[0]?.closest("[aria-label]")?.getAttribute("aria-label")).slice(0, 60) || "drawing";
 }
 

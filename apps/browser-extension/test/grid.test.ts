@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { wordsOf } from "../src/drawings";
 import { type Cell, filledIn, gridOf, papersOf } from "../src/grid";
 
 type Colour = [red: number, green: number, blue: number];
@@ -135,4 +136,18 @@ test("what only looks a little like one is none", () => {
   for (let y = 0; y < 300; y++) for (let x = 0; x < 400; x++) photo.box(x, y, 1, 1, [next(), next(), next()]);
   expect(shows(photo)).toBeUndefined();
   expect(shows(sheet(400, 300))).toBeUndefined();
+});
+
+test("a drawing is called by its id where that is words, and a long one never holds the page", () => {
+  expect(["instrument-canvas", "pianoRoll", "step_grid", "layer2", "r-", ""].map(wordsOf)).toEqual([
+    "instrument canvas",
+    "piano roll",
+    "step grid",
+    "",
+    "",
+    "",
+  ]);
+  const from = performance.now();
+  expect(wordsOf(`${"sequencer".repeat(3)}1`)).toBe("");
+  expect(performance.now() - from).toBeLessThan(100);
 });
