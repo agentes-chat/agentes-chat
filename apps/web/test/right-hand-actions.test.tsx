@@ -353,6 +353,22 @@ describe("a change in the workspace that names all it does", () => {
   };
   const cardGroup = () => screen().getByRole("group", { name: "Mudança no workspace" });
 
+  test("a department shows who leads it, its color and its mark before the tap", async () => {
+    const department: WorkspaceActionCard = {
+      ...invite(),
+      params: {
+        action: "department",
+        input: { op: "create", name: "Suporte", leadUserId: "u-joao", color: "rose", icon: "code" },
+        words: { name: "Suporte", variant: "create", lead: "João", color: "rose", icon: "code" },
+        needs: "manage_agents",
+        why: "",
+      },
+    };
+    await goWith(withLodiCard(seedState(), department), department);
+    expect(cardGroup().querySelector(".rq__wt small")?.textContent).toBe("Responsável: João · Cor: Rosa");
+    expect(cardGroup().querySelector(".rq__logo .ac-rolemark")).not.toBeNull();
+  });
+
   test("an invite reads every address and role before the tap; applied, who was left out and why", async () => {
     const state = withLodiCard(seedState(), invite());
     await goWith(state, {
@@ -573,6 +589,8 @@ describe("a change in the workspace that names all it does", () => {
     await click(document.querySelector('.ib-list [data-n="n-invite"]') as HTMLElement);
     const row = () => document.querySelector(".ib-read") as HTMLElement;
     expect(row().querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Vendas.");
+    // The card leads with the reason, so the item doesn't say it a second time over it.
+    expect(row().querySelector(".ib-read__say")).toBeNull();
     await click(within(row()).getByRole("button", { name: "Aplicar" }));
     // Refused, and the card is read again from the server: it names the role it would now give.
     expect(row().querySelector(".rq__wt small")?.textContent).toBe("Com o cargo Diretoria.");

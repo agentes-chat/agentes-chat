@@ -1,6 +1,7 @@
 import {
   type AgentQuestion,
   ApiError,
+  agentCallUpdateOf,
   applyBrowserHandoff,
   applyChannelEvent,
   applyConsultEvent,
@@ -272,8 +273,12 @@ function cacheReactions(
   });
 }
 
-/** A question was asked or answered: its card (`meta.question`) in every loaded list of the channel. */
-function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, question: AgentQuestion) {
+/**
+ * A question was asked or answered: its card (`meta.question`) in every loaded list of the channel. Answered here, its
+ * own answer goes in at once: over the field the card that took it leaves, and the one in the conversation asked again
+ * until the event came.
+ */
+export function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, question: AgentQuestion) {
   if (!question.messageId) return;
   qc.setQueriesData({ queryKey: ["org", orgId, "channel", channelId] }, (data: unknown) => {
     if (!Array.isArray(data)) return data;
@@ -288,7 +293,7 @@ function cacheQuestion(qc: QueryClient, orgId: string, channelId: string, questi
  * (`meta.secretRequest`) in every loaded list of the channel, threads included, so the card and the line above the
  * composer follow an answer given elsewhere.
  */
-function cacheSecret(qc: QueryClient, orgId: string, channelId: string, secretRequest: SecretRequest) {
+export function cacheSecret(qc: QueryClient, orgId: string, channelId: string, secretRequest: SecretRequest) {
   if (!secretRequest.messageId) return;
   cacheMessageMeta(qc, orgId, channelId, secretRequest.messageId, () => ({ secretRequest }));
 }
@@ -320,6 +325,9 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     cacheMessageMeta(qc, orgId, recording.channelId, recording.messageId, () => ({
       callRecording: recording.recording,
     }));
+  // What an agent's call left: no more calls about that, or taken back, as the person said on another device.
+  const asked = agentCallUpdateOf(event);
+  if (asked) cacheMessageMeta(qc, orgId, asked.channelId, asked.messageId, () => ({ agentCall: asked.agentCall }));
   // Lodi's outside meeting moved on: let in, showing something, or over.
   const met = callMeetingUpdateOf(event);
   if (met) cacheCallMeeting(qc, orgId, met);
@@ -383,6 +391,9 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
       break;
     case "choices.updated":
       qc.setQueryData(keys.choices(orgId, event.choices.id), event.choices);
+      break;
+    case "coding.session":
+      void qc.invalidateQueries({ queryKey: keys.codingTask(orgId, event.sessionId) });
       break;
     case "message.actions":
       // An agent's receipts changed (undone, redone, a new one): replace the list.

@@ -565,7 +565,9 @@ describe("Configurações do workspace", () => {
       "Ada · 30% · 4,5 mi tokens",
       "Atlas · 11% · 600 mil tokens",
     ]);
-    expect(plans.textContent).toContain("5,1 mi tokens este mês · ≈ US$\u00a092,00 pelo preço da API");
+    expect(plans.textContent).toContain("5,1 mi tokens este mês");
+    // The plan is already paid: its tokens have no price.
+    expect(plans.textContent).not.toContain("US$");
     await act(async () => fireEvent.keyDown(plans, { key: "Escape" }));
     await settle(2);
     await usageTab();
@@ -689,7 +691,8 @@ describe("Configurações do workspace", () => {
     expect(nav().getByRole("link", { name: "IA e uso" }).getAttribute("aria-current")).toBe("page");
     expect(screen().getByRole("heading", { level: 2, name: "IA e uso" })).toBeTruthy();
     expect(screen().getByRole("heading", { level: 2, name: "Plano e cobrança" })).toBeTruthy();
-    expect(document.body.textContent).toContain("O plano, o cartão e as faturas, numa página nossa fora do app.");
+    // In sight, not behind an ⓘ: where to change the card or cancel.
+    expect(screen().getByText("Troque o cartão, baixe faturas ou cancele na nossa página de cobrança.")).toBeTruthy();
     await click(screen().getByRole("button", { name: "Abrir plano e cobrança" }));
     await settle(4);
     expect(state.calls.find((c) => c.method === "orgs.billingLink")?.args).toEqual([ORG_ID, "settings"]);

@@ -67,6 +67,7 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { CommandBlock } from "@/components/machine-bits";
 import { useOrg } from "@/components/org-context";
 import { useIsThisMac } from "@/components/ThisMac";
@@ -588,7 +589,13 @@ export function AndroidFlow({
   return (
     <>
       <DialogBody className="dv-android">
-        {hosts.length === 0 && way === "cable" ? (
+        {!devices.data ? (
+          devices.isError ? (
+            <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />
+          ) : (
+            <LoadingLine width={240} />
+          )
+        ) : hosts.length === 0 && way === "cable" ? (
           <NeedsComputer text={t("devices.android.noComputer")} onConnect={onConnectComputer} />
         ) : (
           // The computer and the way span the body on every tab, so switching ways never moves them; a QR sits
@@ -919,8 +926,9 @@ export function IphoneFlow({
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const devices = useDevices(org.id, PHONE_POLL_MS);
+  // Its first steps read the Mac's Xcode and Apple Account, which the server tells only who may manage that Mac.
   const macs = (devices.data?.devices ?? [])
-    .filter((d) => d.machineKind !== "managed" && computerKind(d.os) === "mac")
+    .filter((d) => d.mayManage && computerKind(d.os) === "mac")
     .sort(onlineFirst);
   const [picked, setPicked] = useState<string | null>(hostId);
   const mac = pickHost(macs, picked, me.user.id);
@@ -935,7 +943,7 @@ export function IphoneFlow({
   const toast = useToast();
   // The Mac fixes its own Xcode: in use and licensed (`select`), or the support files for a newer iOS (`update`).
   const fixKind = blocked ? "select" : reason === "xcode_too_old" && phone?.osVersion ? "update" : null;
-  const mayFix = !!mac?.mayManage && mac.status.kind !== "offline";
+  const mayFix = !!mac && mac.status.kind !== "offline";
   const xfix = useXcodeFix(org.id, mac?.id ?? null, at === "xcode" && !!fixKind && mayFix);
   const [terminal, setTerminal] = useState(false);
   const fix = xfix.view?.fix;
@@ -1189,7 +1197,13 @@ export function IphoneFlow({
     <>
       <DialogBody>
         <p className="small muted">{t("devices.iphone.lead")}</p>
-        {macs.length === 0 ? (
+        {!devices.data ? (
+          devices.isError ? (
+            <ErrorState error={devices.error} onRetry={() => void devices.refetch()} />
+          ) : (
+            <LoadingLine width={240} />
+          )
+        ) : macs.length === 0 ? (
           <NeedsComputer text={t("devices.iphone.noMac")} onConnect={onConnectComputer} />
         ) : (
           <>

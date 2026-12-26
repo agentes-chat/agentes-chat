@@ -92,6 +92,7 @@ import {
   isAgentesCloud,
   isBlockedAddress,
   laneLimits,
+  listHosts,
   loadManagedCaptchaPolicy,
   memoryBudget,
   meterComposio,
@@ -101,6 +102,7 @@ import {
   publicHostAddress,
   publicHttpsFetch,
   queueEmbeddingBackfill,
+  recordOldForwards,
   relayCredentials,
   resolveHostDns,
   retireHostTokens,
@@ -128,7 +130,12 @@ import {
   widenDmHowTos,
 } from "@agenteschat/engine";
 import { type AgentesModule, type Edition, type ModuleContext, resolveAdapters } from "@agenteschat/modules";
-import { createModelProviders, enableModelFeeds, enableOpenRouterModels } from "@agenteschat/providers";
+import {
+  createModelProviders,
+  embeddingFallbackRefusal,
+  enableModelFeeds,
+  enableOpenRouterModels,
+} from "@agenteschat/providers";
 import { DRIVE_FILE_BYTES } from "@agenteschat/tokens/files";
 import { createApp } from "./app";
 import { approvalWording } from "./approval-words";
@@ -138,6 +145,7 @@ import { buildEngine } from "./engine";
 import { watchEventLoopLag } from "./event-loop-lag";
 import { startFreezeWatch } from "./freeze-watch";
 import { trustPeer } from "./http/client-ip";
+import { isContentHost } from "./http/content-host";
 import { checkHumanCheckAtBoot, createHumanCheck } from "./http/human-check";
 import { loopbackCookies, withLoopbackCookies } from "./http/loopback-cookies";
 import { nativeHostGuard } from "./http/native-hosts";
@@ -168,6 +176,9 @@ const JOB_DRAIN_MS = 5_000;
 
 /** How long the `agentes` tool calls of computers' tasks still running here get at least to store their answers. */
 const MCP_DRAIN_MS = 5_000;
+
+/** With links handed over (`SHUTDOWN_HANDOVER_MS`), how long a proxy's health check, one a second, gets to see the 503. */
+const PROXY_NOTICE_MS = 2_000;
 
 /** How long error reports still on their way get before the process exits. */
 const EXIT_FLUSH_MS = 2_000;
@@ -513,11 +524,12 @@ async function boot(
   // Each workspace key's own model list (openai, anthropic, gemini, deepseek, moonshot), read at most hourly per key.
   enableModelListing({ keyWrappers: () => [adapters.keyWrapper], fetch, endpointFetch });
   applyBootSwitches(config);
-  setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, {
+  const ownDomains = {
     orgs: agentMail?.ownDomainOrgs ?? [],
     appHost: new URL(config.PUBLIC_URL).hostname,
-    dns: createDomainDns(),
-  });
+    dns: createDomainDns(isBlockedAddress),
+  };
+  setAgentMailServer(adapters.agentMail ?? null, agentMail?.onlyOrgs, ownDomains, agentMail?.newAddresses);
   enableAccountContacts(config.PUBLIC_URL, adapters.email);
   // Product analytics: queued only with a collector to send it to.
   enableProductEvents(Boolean(adapters.productAnalytics));
@@ -545,6 +557,10 @@ async function boot(
   if (missing.length > 0) {
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
+  if (config.DRIVE_PUBLIC_URL)
+    for (const { host } of await listHosts(database.db))
+      if (isContentHost(config, new Request(`https://${host}/`)))
+        log.warn("this registered host no longer opens: it is under DRIVE_PUBLIC_URL's address", { host });
   // Websites' icons (ADR 0278 §9): one memory for the routes, the messages and the daily look.
   const siteIcons = createSiteIcons({ db: database.db, log });
   await loadManagedCaptchaPolicy(database.db, config.CAPTCHA_BLOCKED_DOMAINS);
@@ -586,6 +602,14 @@ async function boot(
     const missing = config.EMBEDDINGS_PROVIDER === "voyage" ? "VOYAGE_API_KEY" : "EMBEDDINGS_URL";
     log.warn("search goes on words alone", {
       because: `EMBEDDINGS_PROVIDER=${config.EMBEDDINGS_PROVIDER} needs ${missing}`,
+    });
+  }
+  if (config.EMBEDDINGS_FALLBACK_URL && !vectors?.fallback) {
+    log.warn("no second embeddings server", {
+      because:
+        (config.EMBEDDINGS_PROVIDER === "openai" &&
+          embeddingFallbackRefusal(config.EMBEDDING_MODEL, config.EMBEDDINGS_FALLBACK_MODEL)) ||
+        "EMBEDDINGS_FALLBACK_URL needs EMBEDDINGS_PROVIDER=openai and EMBEDDINGS_URL",
     });
   }
   // Off the boot path, in the process that does the database's sweeps (`BootTask`).
@@ -673,6 +697,20 @@ async function boot(
       run: async () => {
         const renamed = await friendlyMachineNames(database.db, adapters.pubsub);
         if (renamed > 0) log.info("computers named after their model and owner", { renamed });
+      },
+    },
+    // Messages forwarded before `message_forwards` follow the delete of their original too (ADR 0336). By then no
+    // process from before it forwards any.
+    {
+      name: "message-forwards",
+      once: true,
+      run: async () => {
+        const recorded = await recordOldForwards({
+          db: database.db,
+          pubsub: adapters.pubsub,
+          artifacts: engine.artifacts,
+        });
+        if (recorded > 0) log.info("forwarded messages tied to their originals", { recorded });
       },
     },
     // Search's stored folded words for rows from before migration 0443, then the index they replace dropped. Last: on a
@@ -879,7 +917,9 @@ async function boot(
   // Native mode (ADR 0265 §5): its own names only, the loopback origin served as itself, and that origin's sign-in
   // cookies named per port, for WebSocket upgrades and data sockets too.
   const addresses = { port: config.PORT, publicUrl: config.PUBLIC_URL };
-  const ownHostAnswer = ownHostsOnly ? nativeHostGuard(addresses) : () => null;
+  const ownHostAnswer = ownHostsOnly
+    ? nativeHostGuard({ ...addresses, contentHost: (req) => isContentHost(config, req) })
+    : () => null;
   const serveApp = (req: Request, srv: Bun.Server<SocketData>) => realtime.fetch(req, srv, (r) => app.fetch(r));
   const serveHere = ownHostsOnly ? withLoopbackCookies(loopbackCookies(addresses), serveApp) : serveApp;
   // A worker answers its health check alone: the image's check reads it, and a deploy waits for it.
@@ -983,7 +1023,10 @@ async function boot(
     setServerLending(false);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops
     // listening, and holds new requests for the next one instead of failing them.
-    if (config.SHUTDOWN_DELAY_MS > 0) await Bun.sleep(config.SHUTDOWN_DELAY_MS);
+    const handOverMs = worker ? 0 : config.SHUTDOWN_HANDOVER_MS;
+    const delayMs = Math.max(config.SHUTDOWN_DELAY_MS, handOverMs > 0 ? PROXY_NOTICE_MS : 0);
+    engine.machineHub.askNoMoreLinks();
+    if (delayMs > 0) await Bun.sleep(delayMs);
     // HTTP stops taking requests (the new deploy serves them). Not awaited: the
     // promise resolves only once every socket is closed, and browser tabs never close theirs.
     telemetry?.stop();
@@ -992,21 +1035,28 @@ async function boot(
     processHealth.stop();
     void server?.stop();
     void operator?.stop();
+    // One by one, so no computer is away for more than its own dial. The runs go on meanwhile, so this comes out of
+    // their time to finish below.
+    const handingFrom = Date.now();
+    if (handOverMs > 0) await engine.machineHub.handOverLinks(handOverMs);
+    const handedMs = Date.now() - handingFrom;
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();
     engine.streams.stop();
     // People's live files open again on the next instance; what their apps sent that isn't stored yet goes again from
     // their state vectors there. The documents stay here for the agents' tools in the runs still finishing.
     liveSockets.stop();
+    // Another process has the computers and serves people now; its pub/sub brings them the runs finishing here.
+    if (handOverMs > 0) realtime.closeForRestart();
     // Runs in progress get up to 20 s to finish (`SHUTDOWN_RUN_DRAIN_MS`); the rest are checkpointed and resume on the next instance. The other
     // jobs running here get as long, 5 s at least, then go back to the queue, due at once, instead of waiting out
     // their lease. A task's call cut by the stop is sent again to the next instance, which answers it from what is
     // stored: the calls still running here get as long too, 5 s at least, to store their answers. The runs that just let
     // go get up to 2 s more for their jobs to be written back (`HAND_BACK_MS`). All at once, so the whole stop fits the
     // container's stop grace (40 s in docker-compose.yml).
-    const runs = drainLocalRuns(
-      config.SHUTDOWN_RUN_DRAIN_MS ?? (config.INSTALL_MODE === "desktop" ? DESKTOP_RUN_DRAIN_MS : RUN_DRAIN_MS),
-    );
+    const drainMs =
+      config.SHUTDOWN_RUN_DRAIN_MS ?? (config.INSTALL_MODE === "desktop" ? DESKTOP_RUN_DRAIN_MS : RUN_DRAIN_MS);
+    const runs = drainLocalRuns(Math.max(0, drainMs - handedMs));
     const [interrupted, handed] = await Promise.all([
       runs,
       workers.drain(Promise.all([runs, Bun.sleep(JOB_DRAIN_MS)])).catch((error: unknown) => {

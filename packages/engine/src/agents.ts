@@ -347,8 +347,8 @@ export async function createAgent(
     autonomy?: CommandApproval;
     audienceMode?: Agent["audienceMode"];
     /**
-     * Who talks to it, who edits it besides its owner and its look, from the start (ADR 0085 addendum of 2026-11-17):
-     * whoever may create it sets them, as its owner and its Autonomia below.
+     * Who talks to it (left out: whoever answers for it alone), who edits it besides its owner and its look, from the
+     * start (ADR 0085 addendum of 2026-11-17): whoever may create it sets them, as its owner and its Autonomia below.
      */
     audience?: AudienceInput;
     editors?: AgentEditors;
@@ -374,6 +374,8 @@ export async function createAgent(
     fromPackage?: boolean;
     /** None of the team's apps: the right hand creating it for a person (ADR 0139 §2: never an agent with apps). */
     noApps?: boolean;
+    /** The agent it is a copy of (`duplicateAgent`), for the audit. */
+    copyOf?: string;
   } = {},
 ): Promise<Agent> {
   const membership = await requirePermission(db, actorId, orgId, "create_agents");
@@ -411,12 +413,12 @@ export async function createAgent(
   });
   await validateAgentFields(db, orgId, values);
   const ownerUserId = input.ownerRoleId ? null : input.ownerUserId === undefined ? actorId : input.ownerUserId;
-  // A personal workspace's new agent answers only its owner until someone says otherwise (ADR 0159): who joins later
-  // (family) isn't answered, nor shown its details, by every agent made while the person was alone. Only a default:
-  // an audience given wins (the apps send theirs), agents already there keep theirs, and the right hand, made
-  // elsewhere, answers everyone. With no owner nobody would be answered: everyone, as in a team's.
+  // A new agent starts private and is shared on purpose (ADR 0085, addendum "a new agent starts private"): it answers
+  // whoever answers for it, a person or a role's holders, and other agents consult it for nobody else. Only a default:
+  // an audience given wins. The column's own default (everyone) is the right hand's, made elsewhere. With nobody
+  // answering for it nobody could use it, so it answers everyone.
+  const mode = audienceMode ?? (ownerUserId || input.ownerRoleId ? ("owner" as const) : ("everyone" as const));
   const personal = await isPersonalWorkspace(db, orgId);
-  const mode = audienceMode ?? (ownerUserId && personal ? ("owner" as const) : undefined);
   // Another agent's old handle still names that agent.
   const [held] = await db
     .select({ id: agents.id })
@@ -452,7 +454,8 @@ export async function createAgent(
           // Every new agent starts with its setup checklist, whichever way it was made (ADR 0155 §2).
           setup: newSetup(setup?.role, setup),
           ...(autonomy ? { missionCommandApproval: autonomy } : {}),
-          ...(mode ? { audienceMode: mode } : {}),
+          audienceMode: mode,
+          consultable: audience?.consultable ?? false,
           // The moment of this insert, not its transaction's start (`now()`): agents made together (a template team)
           // keep the order they were made in, which the agents' list and every screen after it follow.
           createdAt: sql`clock_timestamp()`,
@@ -472,6 +475,7 @@ export async function createAgent(
           ...(row.approvalsLevelOwn ? { approvalsLevel: row.approvalsLevel } : {}),
           ...(broad ? { access: "broad" } : {}),
           ...(options.via ? { via: options.via } : {}),
+          ...(options.copyOf ? { copyOf: options.copyOf } : {}),
         },
       });
       // Who talks to it, who edits it and its look are its creator's to set, by the checks above (ADR 0085 addendum of
@@ -1013,7 +1017,7 @@ export async function archiveAgent(
     // It leaves every task left (ADR 0188): an archived agent answers no task's conversation and starts no work.
     const dropped = await handover.dropFromTasks(tx, orgId, agentId);
     // What it asked and nobody decided never runs.
-    const canceled = await cancelAgentApprovals(tx, orgId, agentId, actorId);
+    const canceled = await cancelAgentApprovals(tx, orgId, { agentId }, actorId);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: actorId },

@@ -1,17 +1,19 @@
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, mock, setSystemTime, spyOn, test } from "bun:test";
 import { type Agent, type ApiClient, ApiError, type DesktopStatus, type DesktopViewState } from "@agenteschat/client";
 import { NO_MARKS } from "@agenteschat/client/lib/call-room";
 import { forgetCallSeats } from "@agenteschat/client/lib/call-seat";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { environmentManager, type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { act, type ReactNode } from "react";
+import { act, type ReactNode, useState } from "react";
 import { fakeBrowserOf, LODI_ID, withRightHand } from "../../../web/test/fake-api";
+import { FakeSocket } from "../../../web/test/fake-socket";
+import type { OngoingCall } from "../../src/features/calls/call-service";
 import type { RoomMember } from "../../src/features/calls/logic";
 import type { RoomHandlers } from "../../src/features/calls/room-sfu";
 import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallParticipant, CallView, MediaRequest } from "../../src/features/calls/types";
-import { goTo } from "../native";
+import { given, goTo, styleOf } from "../native";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -47,6 +49,16 @@ mock.module("../../src/features/calls/room-sfu", () => ({
     return connects();
   },
 }));
+/** The phone takes another call, or is back from it. */
+let otherCall: (on: boolean) => void = () => undefined;
+const phoneAudio = await import("../../src/lib/call-audio");
+mock.module("../../src/lib/call-audio", () => ({
+  ...phoneAudio,
+  watchOtherCall: (hear: typeof otherCall) => {
+    otherCall = hear;
+    return () => undefined;
+  },
+}));
 /** What each agent's screen says of itself, by agent. */
 const watching = new Map<string, (state: DesktopViewState) => void>();
 mock.module("../../src/features/computer/ScreenWatch", () => ({
@@ -58,28 +70,67 @@ mock.module("../../src/features/computer/ScreenWatch", () => ({
 mock.module("@livekit/react-native-webrtc", () => ({
   RTCView: (o: { streamURL: string }) => <p>video {o.streamURL}</p>,
 }));
+/** Android's ongoing notification: each time it was posted, and its buttons. */
+const posted: OngoingCall[] = [];
+let hangUp: (callId: string) => void = () => undefined;
+let mute: (callId: string) => void = () => undefined;
 mock.module("../../src/features/calls/call-service", () => ({
-  startCallService: () => void order.push("service"),
-  stopCallService: () => undefined,
+  startCallService: (call: OngoingCall) => {
+    order.push("service");
+    posted.push(call);
+  },
+  stopCallService: () => void order.push("service gone"),
+  onCallHangUp: (hear: typeof hangUp) => {
+    hangUp = hear;
+  },
+  onCallMute: (hear: typeof mute) => {
+    mute = hear;
+  },
 }));
 mock.module("expo-audio", () => ({
   setAudioModeAsync: async () => undefined,
   requestRecordingPermissionsAsync: async () => ({ granted: true }),
   createAudioPlayer: () => ({ volume: 1, play: () => undefined, seekTo: async () => undefined }),
 }));
+mock.module("expo-camera", () => ({
+  Camera: { requestCameraPermissionsAsync: async () => ({ granted: true }) },
+  CameraView: () => null,
+}));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
+/** The notifications this phone shows of itself, by name. */
+const notices = new Map<string, { title: string; sound?: boolean; data?: Record<string, unknown> }>();
+mock.module("expo-notifications", () => ({
+  scheduleNotificationAsync: async (n: { identifier?: string; content: { title: string; body: string } }) =>
+    void notices.set(n.identifier ?? n.content.body, n.content),
+  dismissNotificationAsync: async (name: string) => void notices.delete(name),
+}));
 mock.module("../../src/features/calls/api", () => ({ callsApiOf: () => screenCalls }));
 /** A raised hand's own motion, which has no phone here. */
 mock.module("../../src/features/calls/hand", () => ({
   HandFace: ({ children }: { children: ReactNode }) => children,
   HandChip: () => null,
 }));
-const { callLeft, callNow, forgetCall, joinCall, leaveCall, setMic } = await import("../../src/features/calls/session");
+const { callLeft, callNow, forgetCall, joinCall, leaveCall, markActive, noteOngoing, setCamera, setMic } = await import(
+  "../../src/features/calls/session"
+);
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
+const { forgetRings } = await import("../../src/features/calls/rings");
 const { VoiceSection } = await import("../../src/features/calls/VoiceSection");
-const { CallerRing, ControlTakenOver } = await import("../../src/features/calls/entry");
-const { CallLine, useCallOn } = await import("../../src/features/calls/CallLine");
+const { CallerRing, ControlTakenOver, OngoingCallNotice } = await import("../../src/features/calls/entry");
+const { CallTop } = await import("../../src/features/calls/CallBar");
 const { callKeys } = await import("../../src/features/calls/queries");
+const { onTheFloor } = await import("../../src/features/calls/logic");
+const { hrefForPush } = await import("../../src/features/links/logic");
+const { placeKey } = await import("../../src/lib/server");
+const { readPushData } = await import("../../src/lib/push-payload");
+/** The live connections the calls opened. */
+const lines: FakeSocket[] = [];
+globalThis.WebSocket = class extends FakeSocket {
+  constructor(url: string) {
+    super(url);
+    lines.push(this);
+  }
+} as unknown as typeof WebSocket;
 /** The person signed in. */
 const ME = seedState().me?.user.id ?? "";
 
@@ -102,10 +153,11 @@ function server(state: "in" | "joining") {
 }
 const join = (calls: CallsApi, kind?: string, guest?: true) =>
   joinCall({
+    place: placeKey(),
     calls,
     ...(kind ? { kind } : {}),
     ...(guest ? { guest } : {}),
-    orgId: "org",
+    orgId: ORG_ID,
     callId: "call",
     channelId: "channel",
     meId: "me",
@@ -116,6 +168,7 @@ afterEach(async () => {
   void leaveCall();
   forgetCall();
   forgetCallSeats();
+  forgetRings();
 });
 
 test("leaving while it connects stops the join, and leaves my other device in the call", async () => {
@@ -124,7 +177,7 @@ test("leaving while it connects stops the join, and leaves my other device in th
   const joining = join(s.calls);
   await Bun.sleep(5);
   await show(<CallScreen callId="call" />);
-  expect(controls()).toEqual(expect.arrayContaining(["Mute (off)", "Camera (off)", "Speaker (off)", "Leave"]));
+  expect(controls()).toEqual(expect.arrayContaining(["Microphone", "Camera (off)", "Speaker (off)", "Leave"]));
   await press("Leave");
   await joining;
   expect(signal?.aborted).toBe(true);
@@ -151,7 +204,7 @@ test("a join that fails says so with Try again, which waits for the leave before
   await joining;
   await callLeft();
   await show(<CallScreen callId="call" />);
-  expect(controls()).toEqual(["Try again", "Close"]);
+  expect(controls()).toEqual(["Close", "Try again"]);
 });
 
 test("left once this phone has the seat, though its media never came: the server is told at once", async () => {
@@ -178,6 +231,71 @@ test("Android's call service starts before the media connects, while the app is 
   void leaveCall("left");
   await Bun.sleep(5);
   s.answer();
+});
+
+test("Hang up on Android's ongoing notification leaves the call it names, once", async () => {
+  order.length = 0;
+  connects = async () => ({ disconnect: async () => void order.push("disconnect") });
+  const s = server("in");
+  await join(s.calls);
+  room?.onStatus("connected");
+  hangUp("another call");
+  expect(callNow()?.status).toBe("connected");
+  hangUp("call");
+  hangUp("call");
+  await Bun.sleep(5);
+  expect(callNow()).toMatchObject({ status: "ended", end: "left" });
+  // Posted again as it connects, with its clock.
+  expect(order).toEqual(["service", "connect", "service", "disconnect", "service gone"]);
+  expect(s.asked).toEqual(["leave"]);
+  s.answer();
+});
+
+test("Android's ongoing notification names the call and keeps its clock, and a camera answered after the call ended doesn't bring it back", async () => {
+  posted.length = 0;
+  let cameraOn: () => void = () => undefined;
+  connects = async () => ({
+    disconnect: async () => undefined,
+    setCamera: () =>
+      new Promise<void>((r) => {
+        cameraOn = r;
+      }),
+  });
+  const s = server("in");
+  await join(s.calls, "dm", true);
+  expect(posted.at(-1)).toMatchObject({ place: "In a call", since: 0 });
+  room?.onStatus("connected");
+  await show(<OngoingCallNotice />);
+  const since = callNow()?.startedAt;
+  expect(posted.at(-1)).toEqual({
+    callId: "call",
+    text: "In a call",
+    place: "Direct call",
+    face: "",
+    since: since ?? 0,
+    mic: "on",
+    mute: "Mute",
+    camera: false,
+  });
+  const times = posted.length;
+  const turned = setCamera(true);
+  await Bun.sleep(5);
+  cameraOn();
+  await turned;
+  expect(posted.at(-1)).toMatchObject({ since, camera: true });
+  expect(posted.length).toBe(times + 1);
+  const again = setCamera(true);
+  await Bun.sleep(5);
+  void leaveCall("left");
+  cameraOn();
+  await again;
+  expect(posted.length).toBe(times + 1);
+  await Bun.sleep(5);
+  s.answer();
+  await callLeft();
+  // Joined again from the ended call's screen: named again.
+  await act(async () => join(s.calls, "dm", true));
+  expect(posted.at(-1)?.place).toBe("Direct call");
 });
 
 test("Try again on a call I started starts it again: leaving it alone ended it", async () => {
@@ -209,12 +327,15 @@ test("Try again on a call I started starts it again: leaving it alone ended it",
 /** What has arrived of the others' videos, as `identity/name`. */
 const sends = new Set<string>();
 
+/** How many rooms were let go of. */
+let closed = 0;
 /** In the call, connected, its screen drawn, the room heard from by `room`. */
 async function inCall(answers?: (api: ApiClient) => void, more: ReactNode = null) {
   connects = async () => ({
-    disconnect: async () => undefined,
+    disconnect: async () => void closed++,
     setFacing: async () => undefined,
     setMic: async () => undefined,
+    setVolume: () => undefined,
     videoOf: (who: string, name?: string) => (sends.has(`${who}/${name}`) ? { streamURL: `${who}/${name}` } : null),
     watch: () => () => undefined,
   });
@@ -239,6 +360,179 @@ const there = (identity: string, more: Partial<RoomMember> = {}): RoomMember => 
   attributes: {},
   marks: NO_MARKS,
   ...more,
+});
+
+test("one other fills the page, with their name and what they do; from two others on, everybody has a tile", async () => {
+  await inCall();
+  const [me, ada, joao] = [there(`u:${ME}`), there(`a:${ADA_ID}`), there("u:u-joao")];
+  const drawn = async (...members: RoomMember[]) => {
+    room?.onMembers(members);
+    await settle();
+    return words();
+  };
+  // Nobody else yet: me.
+  expect(await drawn(me)).toMatch(/^WYou0:0\d/);
+  expect(await drawn(me, ada)).toMatch(/^Ada0:0\d/);
+  expect(await drawn(me, { ...ada, attributes: { state: "thinking" } })).toMatch(/^AdaAda is thinking/);
+  expect(await drawn(me, { ...ada, speaking: true })).toMatch(/^AdaAda is speaking/);
+  // Mine shows small, with my camera on alone.
+  expect(on().queryByLabelText("You")).toBeNull();
+  await drawn({ ...me, camera: true }, ada);
+  expect(on().getByLabelText("You")).toBeTruthy();
+
+  expect(await drawn(me, ada, joao)).toMatch(/0:0\d · 3 in the call.*You.*Ada.*João/);
+  const more = ["a", "b", "c", "d"].map((id) => there(`u:u-${id}`));
+  expect(await drawn(me, ada, joao, ...more)).toMatch(/0:0\d · 7 in the call/);
+  expect(on().getByLabelText(/^2 more/)).toBeTruthy();
+});
+
+test("who it is with keeps room for their name under two notices in the largest text", async () => {
+  await inCall();
+  room?.onMembers([there(`u:${ME}`), there(`a:${ADA_ID}`)]);
+  await settle();
+  const scroll = around("Ada", "contentContainerStyle");
+  const main = scroll.parentElement as Element;
+  await lay(main.parentElement as Element, 0, 600);
+  // Too little for the face: the words alone.
+  await lay(scroll, 0, 50);
+  await lay(around("Ada", "onLayout"), 0, 90);
+  expect(styleOf(main).minHeight).toBe(90);
+  // A long name never takes the page from Leave.
+  await lay(around("Ada", "onLayout"), 0, 500);
+  expect(styleOf(main).minHeight).toBe(200);
+});
+
+test("somebody's camera on, it is the page, and the screen stays on for as long as there is something to watch", async () => {
+  await inCall();
+  room?.onMembers([there(`u:${ME}`), there("u:u-joao")]);
+  await settle();
+  expect(phone.awake).toBe(0);
+  sends.add("u:u-joao/camera");
+  room?.onMembers([there(`u:${ME}`), there("u:u-joao", { camera: true })]);
+  await settle();
+  expect(on().getByText("video u:u-joao/camera")).toBeTruthy();
+  // Their name, and no clock under a face over the picture.
+  expect(words().match(/0:0\d/g)).toHaveLength(1);
+  expect(phone.awake).toBe(1);
+  room?.onMembers([there(`u:${ME}`), there("u:u-joao")]);
+  await settle();
+  expect(phone.awake).toBe(0);
+});
+
+test("what the call does is said aloud as it changes, never its clock", async () => {
+  await inCall();
+  room?.onMembers([there(`u:${ME}`), there("u:u-joao")]);
+  await settle();
+  await Bun.sleep(1100);
+  await settle();
+  room?.onStatus("reconnecting");
+  await settle();
+  expect(phone.said.filter((said) => /call|onnect/.test(said)).slice(-2)).toEqual(["2 in the call", "Reconnecting"]);
+});
+
+test("on a phone call, the page and the bar say so in place of the clock", async () => {
+  await inCall(undefined, <CallTop inside>{null}</CallTop>);
+  room?.onMembers([there(`u:${ME}`), there("u:u-joao")]);
+  await settle();
+  expect(words()).not.toContain("another call");
+  await act(async () => otherCall(true));
+  await settle();
+  expect(words().match(/You're on another call/g)).toHaveLength(2);
+  // The bar's own name doesn't have it: a screen reader hears it after that.
+  expect(document.querySelector("[aria-label^='Back to the call']")?.getAttribute("aria-valuetext")).toBe(
+    "You're on another call",
+  );
+  await act(async () => otherCall(false));
+  await settle();
+  expect(words()).not.toContain("another call");
+});
+
+test("an ordinary end closes its page by itself, one the person has to know of stays", async () => {
+  const ENDED_MS = 3_000;
+  for (const [end, goes] of [
+    ["ended", true],
+    ["left", true],
+    ["failed", false],
+    ["moved", false],
+    ["idle", false],
+    ["removed", false],
+    ["lost", false],
+  ] as const) {
+    await inCall();
+    const waits: (() => void)[] = [];
+    const real = globalThis.setTimeout;
+    const clock = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms?: number) =>
+      ms === ENDED_MS ? waits.push(run) : real(run, ms)) as never);
+    try {
+      await act(async () => void leaveCall(end));
+      await settle();
+    } finally {
+      clock.mockRestore();
+    }
+    expect([end, waits.length > 0]).toEqual([end, goes]);
+    if (end === "lost") expect(words()).toContain("Couldn't reconnect");
+    const before = phone.back;
+    act(() => {
+      for (const run of waits) run();
+    });
+    expect(phone.back - before).toBe(waits.length);
+    forgetCall();
+  }
+});
+
+test("the bar is over the pages while the call is on, which are laid out as under a taller status bar", async () => {
+  const { SafeAreaInsetsContext, useSafeAreaInsets } = await import("react-native-safe-area-context");
+  const Page = () => <p>top {useSafeAreaInsets().top}</p>;
+  const { useNoCallBar } = await import("../../src/features/calls/bar");
+  const Whole = () => {
+    useNoCallBar(true);
+    return null;
+  };
+  let whole: (on: boolean) => void = () => undefined;
+  let outside: (on: boolean) => void = () => undefined;
+  function App() {
+    const [on, set] = useState(false);
+    const [out, setOut] = useState(false);
+    whole = set;
+    outside = setOut;
+    return (
+      <SafeAreaInsetsContext.Provider value={{ top: 59, bottom: 34, left: 0, right: 0 }}>
+        <CallTop on={out}>
+          <CallTop inside>
+            <Page />
+            {on ? <Whole /> : null}
+          </CallTop>
+        </CallTop>
+      </SafeAreaInsetsContext.Provider>
+    );
+  }
+  await show(<App />);
+  expect(words()).toBe("top 59");
+  await inCall(undefined, <App />);
+  noteOngoing("#launch", 0);
+  await settle();
+  const bar = () => [...document.querySelectorAll("[aria-label='Back to the call in #launch']")].length;
+  expect([bar(), words().includes("top 0")]).toEqual([1, true]);
+  // Slides shown whole, a computer lying down.
+  await act(async () => whole(true));
+  expect([bar(), words().includes("top 59")]).toEqual([0, true]);
+  await act(async () => whole(false));
+  expect(bar()).toBe(1);
+  // A page opened from them isn't: the microphone is never open with no bar.
+  await act(async () => whole(true));
+  await act(async () => goTo({ focused: false }));
+  expect(bar()).toBe(1);
+  await act(async () => goTo({ focused: true }));
+  expect(bar()).toBe(0);
+  await act(async () => whole(false));
+  // A page of no workspace over the app's own, then gone again: one bar all the way.
+  for (const out of [true, false, null]) {
+    await act(async () => (out === null ? Bun.sleep(550) : outside(out)));
+    expect([out, bar(), words().includes("top 0")]).toEqual([out, 1, true]);
+  }
+  await act(async () => void leaveCall());
+  await settle();
+  expect([bar(), words().includes("top 59")]).toEqual([0, true]);
 });
 
 test("a microphone nobody hears says so with Try again, which opens it anew in the same call", async () => {
@@ -268,8 +562,9 @@ test("a person's shared screen takes the main place, opening until its picture c
   room?.onMembers(people);
   await settle();
   expect(on().getByText("Opening the screen…")).toBeTruthy();
-  // Under the picture, and on their tile in the strip.
-  expect(on().getAllByText("Sharing their screen")).toHaveLength(2);
+  // Under the picture; their small tile in the strip has its mark alone, and says it to a screen reader.
+  expect(on().getAllByText("Sharing their screen")).toHaveLength(1);
+  expect(on().getAllByLabelText(/^João.*Sharing their screen$/)).toHaveLength(2);
   sends.add("u:u-joao/screen");
   room?.onMembers([...people]);
   await settle();
@@ -710,7 +1005,7 @@ test("a guest's call says Direct call, has nothing to invite, record or take out
   expect(pressable("Remove from the call") === null).toBe(true);
 });
 
-test("a ring for a guest stops once the call is no longer theirs to see", async () => {
+test("a ring for a guest stops, and its screen closes, once the call is no longer theirs to see", async () => {
   let gone = false;
   screenCalls = {
     available: async () => ({ available: true }),
@@ -746,7 +1041,7 @@ test("a ring for a guest stops once the call is no longer theirs to see", async 
   await qc?.invalidateQueries({ queryKey: callKeys.call(ORG_ID, "call") });
   await settle(4);
   expect(controls()).not.toContain("Answer");
-  expect(words()).toContain("Call ended");
+  expect(phone.back).toBe(1);
 });
 
 test("a guest is marked in the people list, and anyone of the conversation takes them out", async () => {
@@ -827,6 +1122,7 @@ async function placed(
     ...answers,
   };
   await joinCall({
+    place: placeKey(),
     calls: server("in").calls,
     kind,
     orgId: ORG_ID,
@@ -837,8 +1133,7 @@ async function placed(
   });
   const Screens = () => {
     queries = useQueryClient();
-    const session = useCallOn();
-    return session && <CallLine session={session} inline />;
+    return <CallTop inside>{null}</CallTop>;
   };
   room?.onStatus("connected");
   room?.onMembers([there(`u:${ME}`)]);
@@ -846,6 +1141,7 @@ async function placed(
     <>
       <CallScreen callId="call" />
       <CallerRing />
+      <OngoingCallNotice />
       <aside>
         <Screens />
       </aside>
@@ -874,13 +1170,14 @@ const joao = (state: CallParticipant["state"]): CallParticipant => ({
   guest: true,
   joinedAt: null,
 });
-const line = () => document.querySelector("aside")?.textContent;
+/** The bar, after the call's name, which its workspace doesn't say here. */
+const line = () => document.querySelector("aside")?.textContent?.replace("In a call", "");
 const ringTime = () => Bun.sleep(800);
 
-test("a direct call I placed rings, on the call's screen and the line over the tabs, until its agent is in; then the clock from 0:00", async () => {
+test("a direct call I placed rings, on the call's page and the bar, until its agent is in; then the clock from 0:00", async () => {
   const { says, rang } = await placed("dm", [ada("joining", null)]);
-  // Its tile, and the bar in place of the clock and the count.
-  expect(on().getAllByText("Ringing")).toHaveLength(3);
+  // Under its name, and on the bar in place of the clock.
+  expect(on().getAllByText("Ringing")).toHaveLength(2);
   expect(words()).not.toContain("in the call");
   expect(words()).not.toContain("in a moment");
   expect(line()).toBe("Ringing");
@@ -888,12 +1185,12 @@ test("a direct call I placed rings, on the call's screen and the line over the t
   expect(rang()).toBe(1);
   // In the room, not hearing yet.
   await says([ada("joining", null)], [there(`a:${ADA_ID}`)]);
-  expect(on().getAllByText("Ringing")).toHaveLength(3);
+  expect(on().getAllByText("Ringing")).toHaveLength(2);
 
   const now = new Date().toISOString();
   await says([ada("in", now)], [there(`a:${ADA_ID}`)]);
   expect(on().queryByText("Ringing")).toBeNull();
-  expect(words()).toMatch(/0:0\d · 2 in the call/);
+  expect(words()).toMatch(/^Ada0:0\d/);
   expect(line()).toMatch(/^0:0\d$/);
   // Its voice starts again: it reconnects, the clock goes on, nothing rings.
   await says([ada("joining", now)], []);
@@ -902,6 +1199,22 @@ test("a direct call I placed rings, on the call's screen and the line over the t
   expect(line()).toMatch(/^0:\d\d$/);
   await ringTime();
   expect(rang()).toBe(1);
+});
+
+test("Android's ongoing notification has no clock while the call rings, then counts from the pick-up as the app does", async () => {
+  posted.length = 0;
+  const { says } = await placed("dm", [ada("joining", null)]);
+  expect(posted.length).toBeGreaterThan(0);
+  expect(posted.at(-1)?.since).toBe(0);
+  const pickedUp = new Date().toISOString();
+  expect(Date.parse(pickedUp)).toBeGreaterThan(callNow()?.startedAt ?? 0);
+  await says([ada("in", pickedUp)], [there(`a:${ADA_ID}`)]);
+  expect(line()).toBe("0:00");
+  expect(posted.at(-1)?.since).toBe(Date.parse(pickedUp));
+  // It reconnects: nothing is posted again.
+  const times = posted.length;
+  await says([ada("joining", pickedUp)], []);
+  expect(posted.length).toBe(times);
 });
 
 test("an agent added to a channel's call rings on its tile alone: the clock runs, it isn't counted, no tone", async () => {
@@ -996,10 +1309,261 @@ test("hung up while it still rang: the call has no length", async () => {
   expect(words()).not.toContain("didn't pick up");
 });
 
+/** The nearest view around `text` that has `prop`. */
+const around = (text: string, prop: string) => {
+  let view: Element | null = on().getByText(text);
+  while (view && !given.get(view)?.[prop]) view = view.parentElement;
+  return view as Element;
+};
+const lay = (view: Element, y: number, height: number) =>
+  act(async () => given.get(view)?.onLayout({ nativeEvent: { layout: { x: 0, y, width: 390, height } } }));
+/** How far down the page's words begin. */
+const wordsFrom = (text: string) =>
+  Object.assign({}, ...[given.get(around(text, "contentContainerStyle"))?.contentContainerStyle].flat()).paddingTop;
+
+test("a call that ends keeps its page: who it was with where their face was, why under their name, and what can be done", async () => {
+  for (const [end, why, buttons] of [
+    ["failed", "The call didn't connect", ["Close", "Try again"]],
+    ["moved", "You joined this call on another device.", ["Close", "Join here"]],
+    ["removed", "You were removed from the call.", ["Close"]],
+    ["idle", "The call ended after a quiet while.", ["Close"]],
+    ["left", "Call ended", ["Close"]],
+  ] as const) {
+    const { says } = await placed("dm", [ada("in", new Date().toISOString())]);
+    await says([ada("in", new Date().toISOString())], [there(`a:${ADA_ID}`)]);
+    const main = around("Ada", "contentContainerStyle").parentElement as Element;
+    // The line under the name is as big here as where the call ended.
+    const clock = on()
+      .getAllByText(/^0:0\d$/)
+      .find((said) => main.contains(said));
+    expect(given.get(clock as Element)?.maxFontSizeMultiplier).toBe(2);
+    await lay(main, 60, 560);
+    await lay(around("Ada", "onLayout"), 150, 230);
+    await act(async () => void leaveCall(end));
+    await settle(4);
+    expect([end, words().startsWith(`Ada${why}`)]).toEqual([end, true]);
+    expect(controls().slice(0, buttons.length)).toEqual([...buttons]);
+    // 60 to the page's main part and 150 to the column whose first part is the face, 16 under its top.
+    expect(wordsFrom("Ada")).toBe(60 + 150);
+    expect([end, given.get(on().getByText(why))?.maxFontSizeMultiplier]).toEqual([end, 2]);
+    // In the largest text they are too tall for the room under it: they go up as much as shows them whole.
+    const told = around("Ada", "onLayout");
+    await lay(around("Ada", "contentContainerStyle"), 0, 520);
+    await lay(told, 210, 400);
+    expect(wordsFrom("Ada")).toBe(520 - 400 - 24);
+    forgetCall();
+  }
+});
+
+test("where a call rings and where it ended, the buttons clear the system's own bar as the call's do", async () => {
+  const { SafeAreaInsetsContext } = await import("react-native-safe-area-context");
+  const { RingPage } = await import("../../src/features/calls/RingPage");
+  const { Text } = await import("../../src/ui");
+  await show(
+    <SafeAreaInsetsContext.Provider value={{ top: 0, left: 0, right: 0, bottom: 34 }}>
+      <RingPage agent={false} face={null} actions={<p>Answer</p>}>
+        <Text variant="callout">Calling you</Text>
+      </RingPage>
+    </SafeAreaInsetsContext.Provider>,
+  );
+  expect(given.get(on().getByText("Calling you"))?.maxFontSizeMultiplier).toBe(2);
+  expect(styleOf(on().getByText("Answer").parentElement as Element).paddingBottom).toBe(34 + 32);
+});
+
+test("a call of several that ends is told by its own name, in the middle of its page", async () => {
+  const joao: CallParticipant = { kind: "person", id: "u-joao", state: "in", voice: null };
+  const both = [joao, ada("in", new Date().toISOString())];
+  const { says } = await placed("channel", both);
+  await says(both, [there("u:u-joao"), there(`a:${ADA_ID}`)]);
+  noteOngoing("#launch", 0);
+  await act(async () => void leaveCall("removed"));
+  await settle(4);
+  expect(words()).toMatch(/^#launchYou were removed from the call\./);
+  expect(wordsFrom("#launch")).toBeUndefined();
+});
+
 test("a server from before joinedAt: the agent rings, its clock is this phone's own", async () => {
   const { says } = await placed("dm", [ada("joining")], { startedBy: undefined });
   expect(on().getAllByText("Ringing")).toHaveLength(1);
   expect(line()).toMatch(/^0:0\d$/);
   await says([ada("in")], [there(`a:${ADA_ID}`)]);
   expect(on().queryByText("Ringing")).toBeNull();
+});
+
+test("a call has a live connection of its own, of its server and workspace, until it ends", async () => {
+  lines.length = 0;
+  connects = async () => ({ disconnect: async () => undefined });
+  const s = server("in");
+  await join(s.calls);
+  expect(lines.map((l) => l.url)).toEqual([expect.stringContaining(`/api/ws?orgId=${ORG_ID}`)]);
+  act(() => lines[0]?.open());
+  lines[0]?.push({
+    type: "event",
+    scope: "user",
+    event: { type: "call.ring_ended", callId: "call", reason: "removed" },
+  });
+  expect(callNow()?.end).toBe("removed");
+  await callLeft();
+  expect(lines[0]?.closed).toBe(true);
+});
+
+test("the notification's Mute turns the microphone off and on, and says which it does next", async () => {
+  await inCall();
+  mute("another call");
+  expect(callNow()?.mic).toBe(true);
+  mute("call");
+  await settle();
+  expect(callNow()?.mic).toBe(false);
+  expect(posted.at(-1)).toMatchObject({ mic: "off", mute: "Unmute" });
+  mute("call");
+  await settle();
+  expect(posted.at(-1)).toMatchObject({ mic: "on", mute: "Mute" });
+});
+
+test("muted before it connects, the call connects muted; muted as it connects, it is muted then", async () => {
+  const turned: boolean[] = [];
+  let connected: () => void = () => undefined;
+  const opened = { disconnect: async () => undefined, setMic: async (on: boolean) => void turned.push(on) };
+  connects = () => new Promise((r) => (connected = () => r(opened)));
+  const joining = join(server("in").calls);
+  void setMic(false);
+  await Bun.sleep(5);
+  expect(mine).toEqual({ mic: true, muted: true });
+  void setMic(true);
+  connected();
+  await joining;
+  expect(turned).toEqual([true]);
+});
+
+test("the clock counts from the connection, not from the press", async () => {
+  connects = async () => ({ disconnect: async () => undefined });
+  await join(server("in").calls);
+  const pressed = callNow()?.startedAt ?? 0;
+  setSystemTime(pressed + 9_000);
+  room?.onStatus("connected");
+  expect(callNow()?.startedAt).toBe(pressed + 9_000);
+  // A drop that heals leaves it alone.
+  setSystemTime(pressed + 20_000);
+  room?.onStatus("reconnecting");
+  room?.onStatus("connected");
+  expect(callNow()?.startedAt).toBe(pressed + 9_000);
+  setSystemTime();
+});
+
+/** The call looked at every few ms in place of every 5 s, from the next one joined on. */
+function looksOften() {
+  const every = globalThis.setInterval;
+  globalThis.setInterval = ((run: () => void, ms: number) => every(run, ms === 5_000 ? 5 : ms)) as typeof setInterval;
+  return () => {
+    globalThis.setInterval = every;
+    setSystemTime();
+  };
+}
+const later = async (ms: number) => {
+  setSystemTime(Date.now() + ms);
+  await act(() => Bun.sleep(30));
+};
+
+test("alone and quiet with the app away, a notification with a sound asks; its tap opens the call, which is being here", async () => {
+  notices.clear();
+  const usual = looksOften();
+  try {
+    await inCall();
+    room?.onMembers([there("u:me")]);
+    // Its own page asks by itself while it is in front.
+    await later(4 * 60_000);
+    expect(callNow()?.idle).toBe("prompt");
+    expect([...notices.keys()]).toEqual([]);
+    act(() => markActive());
+    act(() => goTo({ app: "background" }));
+    await later(4 * 60_000);
+    const [first] = notices.keys();
+    const [asked] = notices.values();
+    expect(asked).toMatchObject({ title: "Still here?", sound: true });
+    expect(hrefForPush(readPushData(asked?.data))).toBe("/call/call");
+    expect(readPushData(asked?.data)).toMatchObject({ orgId: ORG_ID });
+    act(() => goTo({ app: "active" }));
+    await show(<CallScreen callId="call" />);
+    expect(callNow()?.idle).toBe("awake");
+    expect(notices.size).toBe(0);
+    // The next one is another to the system, and to what tells a tap taken already.
+    act(() => goTo({ app: "background" }));
+    await later(4 * 60_000);
+    expect(notices.size).toBe(1);
+    expect([...notices.keys()]).not.toContain(first);
+  } finally {
+    act(() => goTo({ app: "active" }));
+    usual();
+  }
+});
+
+test("a call that couldn't reconnect ends by itself a minute later with the app away, and says so", async () => {
+  notices.clear();
+  const usual = looksOften();
+  try {
+    await inCall();
+    // The media tries for ever by itself; two minutes in, its microphone is let go of.
+    const before = closed;
+    room?.onStatus("reconnecting");
+    await later(110_000);
+    expect(callNow()?.status).toBe("reconnecting");
+    await later(11_000);
+    expect(callNow()?.status).toBe("lost");
+    expect(closed).toBe(before + 1);
+    // Someone looks at it, with Try again under their thumb.
+    await later(120_000);
+    expect(callNow()?.status).toBe("lost");
+    act(() => goTo({ app: "background" }));
+    await later(0);
+    expect(callNow()).toMatchObject({ status: "ended", end: "lost" });
+    await later(0);
+    expect([...notices.keys()]).toEqual(["Couldn't reconnect"]);
+  } finally {
+    act(() => goTo({ app: "active" }));
+    usual();
+  }
+});
+
+test("with another workspace on screen the call keeps its name and clock, on the bar and for its notification", async () => {
+  connects = async () => ({ disconnect: async () => undefined });
+  let read = 0;
+  screenCalls = { get: async () => new Promise<never>(() => void read++) };
+  await joinCall({
+    place: placeKey(),
+    calls: server("in").calls,
+    orgId: "northwind",
+    callId: "call",
+    channelId: "channel",
+    meId: "me",
+    join: { kind: "sfu", iceServers: [], expiresAt: "2030-01-01T00:00:00Z" },
+  });
+  const pickedUp = (callNow()?.startedAt ?? 0) - 65_000;
+  setSystemTime(pickedUp);
+  room?.onStatus("connected");
+  setSystemTime();
+  noteOngoing("#launch", pickedUp);
+  room?.onMembers([there("a:elsewhere", { speaking: true })]);
+  await show(
+    <>
+      <OngoingCallNotice />
+      <CallTop inside>{null}</CallTop>
+    </>,
+  );
+  expect(words()).toMatch(/^#launch1:0\d/);
+  expect(controls()).toEqual(expect.arrayContaining(["Back to the call in #launch"]));
+  expect(posted.at(-1)).toMatchObject({ place: "#launch", since: pickedUp });
+  expect(read).toBe(0);
+});
+
+test("a call's one line is about who speaks, else about an agent that thinks, never about me", () => {
+  const thinks = there("a:ada", { attributes: { state: "thinking" } });
+  const me = there("u:me", { speaking: true });
+  expect(onTheFloor([me], "u:me")).toBeNull();
+  expect(onTheFloor([me, thinks], "u:me")).toEqual({ kind: "agent", id: "ada", does: "thinking" });
+  expect(onTheFloor([me, thinks, there("u:rita", { speaking: true })], "u:me")).toEqual({
+    kind: "person",
+    id: "rita",
+    does: "speaking",
+  });
+  expect(onTheFloor([there("a:ada", { attributes: { state: "working" } })], "u:me")).toBeNull();
 });

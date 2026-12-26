@@ -455,6 +455,15 @@ export const desktopEn = {
     serverTooOld: "{{host}} needs an update. Ask whoever runs it.",
     appTooOld: "Update the app to use {{host}}.",
   },
+  /** This computer's processor lacks what the server here and agents' work need. No new try can help. */
+  oldProcessor: {
+    title: "This {{device}}'s processor is too old",
+    /** "host" is the processor type's name in virtual machine programs (QEMU, Proxmox): keep it as it is. */
+    server:
+      "The local server can't run on it. If this is a virtual machine, set its processor type to host and restart it.",
+    agents:
+      "Agents can't work on this {{device}}. If this is a virtual machine, set its processor type to host and restart it.",
+  },
   here: {
     title: "Let's get this {{device}} ready",
     again: "It ran here before, and its data is still in {{path}}.",
@@ -517,6 +526,10 @@ export const desktopEn = {
     operatorRun: "Give that permission once, in the terminal:",
     turnOn: "Turn it on",
     copyDetails: "Copy details",
+    /** Another app (one built on agentes.chat) left its data in the data folder: the person says whether it is used. */
+    otherApp: "{{folder}} has data from another app. Use it in agentes.chat, or start with a new database.",
+    /** The server here opens that data. */
+    keepData: "Use this data",
     /** Another app (one built on agentes.chat) migrated the database in the data folder: nothing of it is changed. */
     foreign: "{{folder}} holds a database another app made. agentes.chat leaves it as it is.",
     /** Moves the server here to a folder of the app's own, empty, and sets it up there. */
@@ -1109,6 +1122,9 @@ export const desktopEn = {
       downloading: "Downloading…",
       installing: "Installing…",
       installFailed: "Couldn't update on its own. Download and install it by hand.",
+      autoInstallAway: "Install updates by itself, when nobody is using the computer",
+      autoInstallAwayDesc: "The app closes and reopens by itself, never during an agent's work or a call.",
+      /** The same switch where agentes.chat's server runs on this computer: only at night, since others use it. */
       autoInstall: "Install updates by itself, at night",
       autoInstallDesc:
         "The server and agents restart for a minute. If the new version doesn't start, it goes back by itself.",
@@ -1246,7 +1262,7 @@ export const desktopEn = {
       /** Reach asked again (Tailscale connected elsewhere than an app, or the person's address back up). */
       checkAgain: "Check again",
       backup: "Backup every night",
-      autoUpdate: "Updates by itself at night",
+      autoUpdate: "Updates by itself",
       updateRequired: "This version can't keep working.",
       awake: "Doesn't sleep while agents work",
       powerRestart: "Starts by itself after a power cut",

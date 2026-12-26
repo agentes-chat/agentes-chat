@@ -2266,7 +2266,7 @@ export function createBrowserToolSource(
     ),
     step(
       "browser_fill",
-      `${BROWSER_TOOL_INFO.browser_fill.description} It clears the field first. Never put passwords or codes here: use browser_type_secret. ${changes}`,
+      `${BROWSER_TOOL_INFO.browser_fill.description} It clears the field first. Never put passwords or codes here: use browser_type_secret. The one exception is a code sent to your own email address, which you read yourself. ${changes}`,
       targetSchema({ text: { type: "string", maxLength: 10_000 } }, ["text"]),
       (input) => ({ do: "fill", target: str(input.target), text: str(input.text) }),
     ),
@@ -2330,7 +2330,7 @@ export function createBrowserToolSource(
           target: {
             ...targetProp,
             description:
-              "The file field: its number from the page (`e7`), words (`the Attach file button`), or a CSS selector for a hidden one (`input[type=file]`).",
+              "The file field: its number from the page (`e7`), words (`the Attach file button`), or a CSS selector for a hidden one (`input[type=file]`). A button that opens the system's file picker works too: it is pressed for you, so don't click it first.",
           },
           path: { type: "string", description: "A file in your folder (`reports/q3.pdf`).", maxLength: 1000 },
         },

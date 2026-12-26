@@ -462,6 +462,139 @@ test("a worker that ends twice before its hello can't start, with its last words
   expect(t.sup.workersFailed()).toEqual([]);
 }, 30_000);
 
+test("an agent that can't start is tried again by itself: fixed there, it stops being told, and its idle worker ends", async () => {
+  let broken = true;
+  const checks: string[] = [];
+  const t = setup({
+    recheckMs: 20,
+    prepareExisting: (_users, _signal, onFailed) => {
+      for (const a of [ANA, BIA]) onFailed(a.id, new Error("Failed to listen at ::1"));
+      return async () => {};
+    },
+    prepareAgain: async (user) => {
+      checks.push(user.id);
+      if (broken) throw new Error("Failed to listen at ::1");
+    },
+  });
+  t.sup.boot();
+  t.sup.attach();
+  const told = () => t.up.filter((f) => f.type === "workers.changed").map((f) => f.failed as WorkerFailure[]);
+  await waitFor(() => checks.length >= 4);
+  // One after the other, and the same reason isn't told again.
+  expect(checks.slice(0, 4)).toEqual([ANA.id, BIA.id, ANA.id, BIA.id]);
+  expect(t.workers).toHaveLength(0);
+  expect(told()).toEqual([]);
+
+  broken = false;
+  await waitFor(() => t.of(ANA.id).length === 1);
+  expect(t.sup.workersFailed()).toHaveLength(2);
+  t.last(ANA.id).hello();
+  // Nothing wants it: it ends, and doesn't start again.
+  await t.last(ANA.id).exited;
+  expect(t.sup.workersFailed()).toMatchObject([{ agentId: BIA.id }]);
+
+  // Work that came while it was tried keeps the worker.
+  await waitFor(() => t.of(BIA.id).length === 1);
+  const read = handleRequest(t.ctx, { op: "read", path: "notes.md", maxBytes: 100, agent: BIA }, scope().scope);
+  await sleep(20);
+  const bia = t.last(BIA.id);
+  bia.hello();
+  const req = await requestOn(bia);
+  bia.send({ type: "result", id: req.id, ok: true, data: { content: "hi" } });
+  expect(await read).toEqual({ content: "hi" });
+  expect(t.sup.workersFailed()).toEqual([]);
+  expect(told().map((f) => f.length)).toEqual([1, 0]);
+  const seen = checks.length;
+  await sleep(200);
+  expect(checks).toHaveLength(seen);
+  expect(t.workers).toHaveLength(2);
+  expect(bia.killed).toBe(false);
+}, 20_000);
+
+test("an agent list that can't be read drops no one: who can't start is still told, and tried once it can be read", async () => {
+  const home = newHome();
+  const list = path.join(home, AGENT_USERS_FILE);
+  const checks: string[] = [];
+  const t = setup(
+    {
+      recheckMs: 20,
+      prepareExisting: (_users, _signal, onFailed) => {
+        onFailed(ANA.id, new Error("no IPv6 loopback"));
+        return async () => {};
+      },
+      prepareAgain: async (user) => {
+        checks.push(user.id);
+        throw new Error("no IPv6 loopback");
+      },
+    },
+    home,
+  );
+  t.sup.boot();
+  writeFileSync(list, "[{");
+  await sleep(150);
+  expect(checks).toEqual([]);
+  expect(t.sup.workersFailed()).toMatchObject([{ agentId: ANA.id, error: "no IPv6 loopback" }]);
+  writeFileSync(list, JSON.stringify(USERS));
+  await waitFor(() => checks.length > 0);
+  expect(checks[0]).toBe(ANA.id);
+});
+
+test("a worker tried again that says hello only after the wait for it ended doesn't stay up", async () => {
+  const t = setup({
+    recheckMs: 20,
+    startMs: 2000,
+    prepareExisting: (_users, _signal, onFailed) => {
+      onFailed(ANA.id, new Error("no IPv6 loopback"));
+      return async () => {};
+    },
+  });
+  t.sup.boot();
+  await waitFor(() => t.of(ANA.id).length === 1);
+  await sleep(1000);
+  // It ends before its hello and starts again after a backoff, with a deadline of its own.
+  t.last(ANA.id).crash();
+  await waitFor(() => t.of(ANA.id).length === 2, 5000);
+  await sleep(800);
+  const late = t.last(ANA.id);
+  expect(late.killed).toBe(false);
+  late.hello();
+  await waitFor(() => t.sup.workersFailed().length === 0);
+  await late.exited;
+  await sleep(100);
+  expect(t.of(ANA.id)).toHaveLength(2);
+}, 20_000);
+
+test("trying again stops with the session, and drops an agent that is gone from the computer", async () => {
+  const home = newHome();
+  writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify([USERS[0]]));
+  let aborted = false;
+  const t = setup(
+    {
+      recheckMs: 20,
+      prepareExisting: (_users, _signal, onFailed) => {
+        for (const a of [BIA, ANA]) onFailed(a.id, new Error("no IPv6 loopback"));
+        return async () => {};
+      },
+      prepareAgain: (_user, signal) =>
+        new Promise((_, reject) =>
+          signal.addEventListener("abort", () => {
+            aborted = true;
+            reject(new Error("aborted"));
+          }),
+        ),
+    },
+    home,
+  );
+  t.sup.boot();
+  await waitFor(() => t.sup.workersFailed().length === 1);
+  expect(t.sup.workersFailed()).toMatchObject([{ agentId: ANA.id, error: "no IPv6 loopback" }]);
+  await t.sup.close(0);
+  await waitFor(() => aborted);
+  await sleep(50);
+  expect(t.workers).toHaveLength(0);
+  expect(t.sup.workersFailed()).toMatchObject([{ agentId: ANA.id, error: "no IPv6 loopback" }]);
+});
+
 test("a check that fails in the background at boot says that agent can't work, before anything asks for it", () => {
   const t = setup({
     prepareExisting: (_users, _signal, onFailed) => {
@@ -1783,6 +1916,72 @@ test("a brain turn outlives the server's drop: the worker holds it, and its next
   await requestOn(ana, 8);
   t.sup.detach();
   expect(await errorCode(() => read)).toBe("dropped");
+  ana.crash(1);
+  expect(await errorCode(() => lost)).toBe("dropped");
+});
+
+test("a command sent with `hold` outlives the server's drop in both hops: held in its worker, taken back once, stopped if canceled", async () => {
+  const t = setup();
+  t.sup.boot();
+  t.sup.attach();
+  const held = (hold: string) => ({ ...exec(ANA, "make"), hold }) as MachineRequest;
+  const s = scope();
+  const run = handleRequest(t.ctx, held("k1"), s.scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  expect(q).toMatchObject({ op: "exec", hold: "k1" });
+
+  t.sup.detach();
+  ana.hello();
+  // Work in progress: a network change waits for it instead of retiring its worker.
+  t.sup.setNetwork({ networkMark: 0x08000000 });
+  expect(t.sup.drainNetwork()).toHaveLength(1);
+  await sleep(20);
+  expect(ana.stdin.writableEnded).toBe(false);
+  expect(ana.of("request")).toHaveLength(1);
+
+  t.sup.attach();
+  expect(await requestOn(ana, 2)).toMatchObject({ id: q.id, op: "exec", hold: "k1", reattach: true });
+  ana.send({ type: "output", id: q.id, stream: "stdout", chunk: "built" });
+  ana.send({ type: "result", id: q.id, ok: true, data: { ...execDone, exitCode: 2, stdout: "built" } });
+  expect(await run).toEqual({ ...execDone, exitCode: 2, stdout: "built" });
+  expect(s.output).toEqual([{ stream: "stdout", chunk: "built" }]);
+});
+
+test("a held command its worker no longer has is cut (`dropped`); one canceled while away is taken back only to stop it", async () => {
+  const t = setup();
+  t.sup.boot();
+  t.sup.attach();
+  const held = (hold: string) => ({ ...exec(ANA, "make"), hold }) as MachineRequest;
+  const gone = handleRequest(t.ctx, held("k1"), scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  t.sup.detach();
+  ana.hello();
+  t.sup.attach();
+  expect(await requestOn(ana, 2)).toMatchObject({ id: q.id, reattach: true });
+  ana.send({ type: "result", id: q.id, ok: false, error: { code: "not_found", message: "Not held here" } });
+  expect(await errorCode(() => gone)).toBe("dropped");
+
+  const c = scope();
+  const canceled = handleRequest(t.ctx, held("k2"), c.scope);
+  const q2 = await requestOn(ana, 3);
+  t.sup.detach();
+  c.ac.abort();
+  ana.hello();
+  t.sup.attach();
+  expect(await requestOn(ana, 4)).toMatchObject({ id: q2.id, reattach: "stop" });
+  ana.send({ type: "result", id: q2.id, ok: true, data: { ...execDone, canceled: { killed: true } } });
+  expect(await canceled).toMatchObject({ canceled: { killed: true } });
+
+  // Its worker's own end takes the command with it.
+  const lost = handleRequest(t.ctx, held("k3"), scope().scope);
+  await requestOn(ana, 5);
+  t.sup.detach();
   ana.crash(1);
   expect(await errorCode(() => lost)).toBe("dropped");
 });
@@ -3482,6 +3681,7 @@ test.if(posix)(
           room: () => {},
           bridge: () => "",
           carry: () => {},
+          setAside: () => {},
         },
         selfCheck: async () => {
           checks++;
@@ -3642,6 +3842,7 @@ function sharedLoginDaemon(over: Partial<ConstructorParameters<typeof RunnerDaem
       room: () => {},
       bridge: () => "",
       carry: () => {},
+      setAside: () => {},
     },
     selfCheck: () => new Promise((resolve) => checks.push(resolve)),
     ...over,
@@ -3865,6 +4066,7 @@ test.if(posix)("the login switch going away stops that login's running CLIs, and
       room: () => {},
       bridge: () => "",
       carry: () => {},
+      setAside: () => {},
     },
     selfCheck: async () => null,
   });
@@ -3940,6 +4142,7 @@ test.if(posix)(
         room: () => {},
         bridge: () => "/run/agentes-bridge/21000/mcp.sock",
         carry: () => {},
+        setAside: () => {},
       },
       selfCheck: async () => null,
     });
@@ -4969,6 +5172,7 @@ function hosted(t: ReturnType<typeof setup>, over: Partial<AccountBrainsOptions>
       room: (_user, room) => void mkdirSync(path.join(store, "run", String(room)), { recursive: true }),
       bridge: () => "/run/agentes-bridge/21000/mcp.sock",
       carry: () => {},
+      setAside: () => {},
     },
     workers: t.sup,
     grants: async () => [],
@@ -5224,6 +5428,33 @@ test.if(posix)("a worker that goes away under a hosted turn drops it, so the ser
   expect(s.emitted.flatMap((f) => (f.type === "brain.event" ? [f.event.type] : []))).not.toContain("error");
   expect(s.emitted.some((f) => f.type === "brain.done")).toBe(false);
 });
+
+test.if(posix)(
+  "a hosted turn outlives a dropped connection and its worker's new session, on the same CLI",
+  async () => {
+    const t = setup();
+    const h = hosted(t);
+    t.sup.boot();
+    t.sup.attach();
+    const s = scope();
+    const run = handleRequest(h.ctx, hostedTurn({ prompt: "SLOW wait" }), s.scope);
+    await waitFor(() => t.workers.length === 1);
+    const ana = t.last(ANA.id);
+    ana.hello();
+    const stop = answersAsWorker(ana, "/home/ag-a1b2c3d4/ana-a1b2c3d4");
+    await waitFor(() => existsSync(h.log) && readFileSync(h.log, "utf8").endsWith("\n"));
+    t.sup.detach();
+    expect(ana.of("worker.close")).toHaveLength(1);
+    expect(h.brains.brains.hosts("run-00000001")).toBe(true);
+    t.sup.attach();
+    ana.hello();
+    expect(((await run) as { final: { type: string } }).final.type).toBe("done");
+    stop();
+    expect(readFileSync(h.log, "utf8").trim().split("\n")).toHaveLength(1);
+    expect(ana.of("turn.cancel")).toHaveLength(0);
+    h.brains.brains.close();
+  },
+);
 
 test.if(posix)("a turn dropped on purpose ends now: its CLI isn't taken for crashed and started again", async () => {
   const t = setup();

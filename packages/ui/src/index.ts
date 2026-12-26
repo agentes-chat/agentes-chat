@@ -201,7 +201,15 @@ export {
   type DialogSize,
   useUnsavedInDialog,
 } from "./components/Dialog";
-export { Diff, type DiffBlock, type DiffKind, type DiffLine, diffBlocks, diffLines } from "./components/Diff";
+export {
+  Diff,
+  type DiffBlock,
+  type DiffKind,
+  type DiffLine,
+  diffBlocks,
+  diffLines,
+  diffWords,
+} from "./components/Diff";
 export { Disclosure } from "./components/Disclosure";
 export {
   EMOJI_COLUMNS,
@@ -669,7 +677,8 @@ export {
   zoneOptions,
 } from "./timezones";
 export { installTitleTips, TITLE_TIP_GRACE_MS, TITLE_TIP_ID, TITLE_TIP_OPEN_MS } from "./title-tips";
-export { dragsFiles, pastedFiles, transferFiles } from "./transfer";
+export type { DroppedFolder } from "./transfer";
+export { dragsFiles, folderFiles, MAX_FOLDER_FILES, pastedFiles, takeDrop, transferFiles } from "./transfer";
 export {
   ChartTip,
   type ChartTipAt,

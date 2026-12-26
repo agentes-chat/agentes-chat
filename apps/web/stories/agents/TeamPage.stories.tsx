@@ -142,13 +142,34 @@ export const AsMemberEmpty: StoryObj = screen(TEAM, {
   },
 });
 
-export const ArchivedAgents: StoryObj = screen(TEAM, {
-  state: (s) => {
-    s.former = [
-      { id: "agent-old-1", name: "Nico", role: "Support", appearance: null, deleted: false, canManage: true },
-      { id: "agent-old-2", name: "Opal", role: "Sales", appearance: null, deleted: false, canManage: true },
-    ];
-    return s;
+const withArchived = (s: FakeState) => {
+  s.former = [
+    { id: "agent-old-1", name: "Nico", role: "Support", appearance: null, deleted: false, canManage: true },
+    { id: "agent-old-2", name: "Opal", role: "Sales", appearance: null, deleted: false, canManage: true },
+  ];
+  return s;
+};
+
+/** Agents archived: closed at the list's foot, with how many. */
+export const ArchivedAgents: StoryObj = screen(TEAM, { state: withArchived });
+
+/** The archived ones open: each with its ⋯ to restore or delete it. */
+export const ArchivedAgentsOpen: StoryObj = screen(TEAM, {
+  state: withArchived,
+  play: async () => {
+    await userEvent.click(await body().findByRole("heading", { name: "Archived" }, { timeout: 5000 }));
+    await expect(await body().findByRole("button", { name: "Nico options" }, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+/** Archived agents picked: the same bar as the table's, with Restore. */
+export const ArchivedAgentsPicked: StoryObj = screen(TEAM, {
+  state: withArchived,
+  play: async () => {
+    await userEvent.click(await body().findByRole("heading", { name: "Archived" }, { timeout: 5000 }));
+    for (const name of ["Select Nico", "Select Opal"])
+      await userEvent.click(await body().findByRole("checkbox", { name }, { timeout: 5000 }));
+    await expect(await body().findByRole("button", { name: "Restore" }, { timeout: 5000 })).toBeVisible();
   },
 });
 

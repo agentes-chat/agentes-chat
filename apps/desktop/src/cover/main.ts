@@ -150,6 +150,8 @@ function syncActivity() {
     return;
   }
   if (stop) return;
+  // The wait is the person's: a window made hidden at login, opened hours later, isn't hours late.
+  shownAt = performance.now();
   // The site's loading sky (bootSky), deep down to the stack's last line and light only under it: its white words read
   // at 4.5:1 or more however far the sky has filled, the pointer's light over them included.
   const stopSky =
@@ -389,11 +391,17 @@ function showHere(state: NonNullable<ReturnType<typeof coverHere>>, status: Loca
       : [];
     buttons(others, [status.held ? words.startNow : words.start, start]);
   } else if (state === "foreign") {
-    // Another app's database in its folder: never started there again. A folder of the app's own (the first run sets
-    // it up), or Quit to keep using the other app. That folder isn't touched either way.
+    // Its folder isn't this app's to open. A folder of the app's own (the first run sets it up), that one never
+    // touched; or another app's data used here, where this build may read it; else Quit, to keep using the other app.
     title(fill(words.failing));
-    say(fillIn(strings.here.foreign, { folder: status.dir }));
-    buttons([[strings.tray.quit, quit]], [strings.here.newDatabase, newDatabase], report);
+    say(fillIn(status.keepable ? strings.here.otherApp : strings.here.foreign, { folder: status.dir }));
+    const other: Act = status.keepable ? [strings.here.keepData, keepData] : [strings.tray.quit, quit];
+    buttons([other], [strings.here.newDatabase, newDatabase], report);
+  } else if (status.oldProcessor) {
+    // Starting it again can't help.
+    title(fill(strings.oldProcessor.title));
+    say(fill(strings.oldProcessor.server));
+    buttons([], another);
   } else {
     title(fill(words.failing));
     say(strings.settings.server.failingLine);
@@ -405,6 +413,8 @@ function showHere(state: NonNullable<ReturnType<typeof coverHere>>, status: Loca
 const serverSettings = () =>
   void invoke("layer_show", { route: { screen: "settings", section: "server" } }).catch(() => {});
 const quit = () => void invoke("quit_app").catch(() => {});
+/** The server here starts on the data another app left in its folder. */
+const keepData = () => void invoke("local_server_keep_folder").catch(() => {});
 /** The server here in a folder of the app's own, then the first run to set it up there. */
 const newDatabase = () =>
   void invoke("local_server_new_folder")

@@ -61,6 +61,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createCallPersonToolSource,
   createCallVoiceToolSource,
   createCaptchaReports,
   createChatToolSource,
@@ -210,7 +211,13 @@ import {
   withComposio,
   withJudgeFallback,
 } from "@agenteschat/engine";
-import { createOpenAIEmbeddings, createVoyageEmbeddings, type ModelProvider } from "@agenteschat/providers";
+import {
+  createOpenAIEmbeddings,
+  createVoyageEmbeddings,
+  DEFAULT_OPENAI_EMBEDDING_MODEL,
+  embeddingFallbackRefusal,
+  type ModelProvider,
+} from "@agenteschat/providers";
 import { type AppleTokenRevoker, appleTokenRevoker } from "./auth";
 import { hookConfig } from "./routes/app/context";
 import { releaseOf, version } from "./version";
@@ -280,6 +287,30 @@ export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
   channel: config.CLI_CHANNEL,
 });
 
+/** The embeddings servers the settings name; undefined when they name none, and search goes on words alone. */
+export function embeddingsOf(config: Config): GatewayEmbeddings | undefined {
+  const model = config.EMBEDDING_MODEL;
+  const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
+  if (config.EMBEDDINGS_PROVIDER === "voyage" && config.VOYAGE_API_KEY)
+    return { provider: createVoyageEmbeddings({ model }), apiKey: config.VOYAGE_API_KEY, ...tuning };
+  if (config.EMBEDDINGS_PROVIDER !== "openai" || !config.EMBEDDINGS_URL) return undefined;
+  const url = config.EMBEDDINGS_FALLBACK_URL;
+  const servedAs = config.EMBEDDINGS_FALLBACK_MODEL ?? model ?? DEFAULT_OPENAI_EMBEDDING_MODEL;
+  return {
+    provider: createOpenAIEmbeddings({ url: config.EMBEDDINGS_URL, model }),
+    apiKey: config.EMBEDDINGS_API_KEY ?? "",
+    ...(url && !embeddingFallbackRefusal(model, servedAs)
+      ? {
+          fallback: {
+            provider: createOpenAIEmbeddings({ url, model, servedAs }),
+            apiKey: config.EMBEDDINGS_FALLBACK_API_KEY ?? "",
+          },
+        }
+      : {}),
+    ...tuning,
+  };
+}
+
 /**
  * Wires the engine the same way for the server and the tests: Model Gateway
  * (budgets, embeddings), Tool Gateway (connectors + context tools + extra
@@ -288,22 +319,7 @@ export const cliReleaseSettingsOf = (config: Config): CliReleaseSettings => ({
 export function buildEngine(o: EngineOptions) {
   const { db, config, adapters } = o;
   const keyWrappers = [adapters.keyWrapper];
-  const tuning = { kinds: config.EMBEDDINGS_KINDS, queryTimeoutMs: config.EMBEDDINGS_QUERY_TIMEOUT_MS };
-  const embeddings: GatewayEmbeddings | undefined =
-    o.embeddings ??
-    (config.EMBEDDINGS_PROVIDER === "voyage" && config.VOYAGE_API_KEY
-      ? {
-          provider: createVoyageEmbeddings({ model: config.EMBEDDING_MODEL }),
-          apiKey: config.VOYAGE_API_KEY,
-          ...tuning,
-        }
-      : config.EMBEDDINGS_PROVIDER === "openai" && config.EMBEDDINGS_URL
-        ? {
-            provider: createOpenAIEmbeddings({ url: config.EMBEDDINGS_URL, model: config.EMBEDDING_MODEL }),
-            apiKey: config.EMBEDDINGS_API_KEY ?? "",
-            ...tuning,
-          }
-        : undefined);
+  const embeddings = o.embeddings ?? embeddingsOf(config);
   const gateway = createModelGateway({
     db,
     keyWrappers,
@@ -396,6 +412,12 @@ export function buildEngine(o: EngineOptions) {
     gateway,
     resolveModel: (orgId) => resolveSummaryModel(context, orgId),
   });
+  // Drive files a network fetches for a post (ADR 0170 §4).
+  const media = connectorMediaLinks({
+    secret: config.AGENTES_SECRET,
+    publicUrl: config.PUBLIC_URL,
+    resolveHost: o.resolveHost,
+  });
   // Services through Composio (ADR 0107) share the mailboxes' client and its per-workspace count of calls.
   const composio = composioConnectorsOf(adapters.mail);
   const connectorDeps = {
@@ -434,11 +456,13 @@ export function buildEngine(o: EngineOptions) {
     db,
     pubsub: adapters.pubsub,
     replicaId: o.replicaId,
+    publicUrl: config.PUBLIC_URL,
     maxHellos: config.MACHINE_HELLOS_AT_ONCE,
     readyEmail: adapters.email.delivers ? { publicUrl: config.PUBLIC_URL, gateway } : null,
     errors: o.errors,
     keyWrappers,
     cliReleases,
+    handsOver: config.SHUTDOWN_HANDOVER_MS > 0,
   });
   // The plans signed in on people's computers check a change where no key or judge can.
   context.plans = machineHub;
@@ -571,6 +595,16 @@ export function buildEngine(o: EngineOptions) {
       return calls;
     },
   };
+  const connectorTools = createConnectorToolSource({
+    ...connectorDeps,
+    artifacts,
+    log: o.log,
+    judge: context.judge,
+    media,
+    askedMeansApproved: config.ASKED_MEANS_APPROVED,
+    githubApp: githubAppAccess,
+    callerIdentity: mcpCallerIdentity(config),
+  });
   const callVoice = adapters.voice;
   const tools = createToolGateway({
     // An agent's tile in a call shows its computer while its work there uses its browser or desktop, and its voice there
@@ -591,7 +625,7 @@ export function buildEngine(o: EngineOptions) {
       // The person shares where they are, once, from a card (ADR 0277).
       createAskLocationToolSource(),
       // Missing something a request needs: ask for it (an approval card) instead of failing.
-      createPermissionToolSource({ pubsub: adapters.pubsub }),
+      createPermissionToolSource({ pubsub: adapters.pubsub, servedAgents: connectorTools.servedAgents }),
       // The agent browser asks a person for help (ADR 0040 §6).
       createBrowserHandoffToolSource({ pubsub: adapters.pubsub, machines: { hub: machineHub } }),
       // The agent takes back a request for a person it no longer needs (listed while it has one open).
@@ -618,6 +652,8 @@ export function buildEngine(o: EngineOptions) {
         : []),
       // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
       ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
+      // An agent rings a person, in the workspaces the voice service lists for it (ADR 0298).
+      ...(adapters.voice ? [createCallPersonToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -644,6 +680,8 @@ export function buildEngine(o: EngineOptions) {
         judge: context.judge,
         tools: () => tools,
         gif: createAgentGifPoster(adapters.gifs),
+        artifacts,
+        routines: actionServices.routines,
       }),
       // A routine's agent writes its work as a script, proved against its own firings (ADR 0317).
       createRoutineScriptToolSource({ tools: () => tools, judge: context.judge }),
@@ -656,6 +694,8 @@ export function buildEngine(o: EngineOptions) {
         ...artifacts,
         secret: config.AGENTES_SECRET,
         publicUrl: config.DRIVE_PUBLIC_URL ?? config.PUBLIC_URL,
+        judge: context.judge,
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       // A Drive file to an upload address an app handed out, from the server, for every brain.
       createSendFileToolSource({ ...artifacts, fetch: outboundFetch({ resolveHost: o.resolveHost }) }),
@@ -720,6 +760,7 @@ export function buildEngine(o: EngineOptions) {
         hooks: hookConfig(config),
         connectors: connectorDeps,
         ai: { gateway, machines: machineHub },
+        askedMeansApproved: config.ASKED_MEANS_APPROVED,
       }),
       createWikiToolSource({ pubsub: adapters.pubsub, search: context }),
       createContextToolSource(context),
@@ -732,27 +773,16 @@ export function buildEngine(o: EngineOptions) {
         hub: machineHub,
         github: githubAppAccess,
       }),
-      createConnectorToolSource({
-        ...connectorDeps,
-        artifacts,
-        log: o.log,
-        judge: context.judge,
-        githubApp: githubAppAccess,
-        callerIdentity: mcpCallerIdentity(config),
-      }),
+      connectorTools,
       // Connectors of our own (ADR 0170): no MCP server, every tool served here.
       createNativeConnectorToolSource({
         ...connectorDeps,
         artifacts,
         monthlyCaps: { x: config.CONNECTOR_X_CALLS_PER_MONTH },
-        media: connectorMediaLinks({
-          secret: config.AGENTES_SECRET,
-          publicUrl: config.PUBLIC_URL,
-          resolveHost: o.resolveHost,
-        }),
+        media,
       }),
       // The agent's own address (ADR 0333). Before people's mailboxes: `mail_own_…` names are its own.
-      createAgentMailToolSource({ artifacts }),
+      createAgentMailToolSource({ artifacts, pubsub: adapters.pubsub }),
       // People's mailboxes (ADR 0038): only when the server has a mail path (Composio, IMAP).
       createMailToolSource({
         keyWrappers,
@@ -830,6 +860,9 @@ export function buildEngine(o: EngineOptions) {
     ],
     catalog: { oauthApps: connectorDeps.oauthApps, mail: adapters.mail, composio, inReview: connectorDeps.inReview },
     pubsub: adapters.pubsub,
+    askedMeansApproved: config.ASKED_MEANS_APPROVED,
+    askedMeasure:
+      config.ASKED_MEASURE && context.judge ? { judge: context.judge, rateLimiter: adapters.rateLimiter } : undefined,
     // One of our own tools broke: where the server takes feedback, the agent may offer a report (ADR 0160 §12).
     ...(feedbackDestination(config) ? { faultHint: APP_FAULT_HINT } : {}),
   });
@@ -884,13 +917,20 @@ export function buildEngine(o: EngineOptions) {
       browserLive.hubHooks.closed(machineId);
       desktopPointers.closed(machineId);
     },
+    watched: (machineId) => browserLive.watchingOn(machineId) || streams.some((s) => s.machineId === machineId),
   });
   // agentes.chat Cloud reads the screen's text while a person is in control (ADR 0076); a self-hosted server never.
   const sessions = config.SESSION_SCREENING ? createSessionScreening({ db, hub: machineHub, log: o.log }) : null;
   // Agents' desktops and terminals (ADR 0058): each person's stream paired with the runner's data socket for it,
   // its access checked again while open; control changing hands closes the views it hides. Where sessions are
   // screened no terminal opens: a shell nobody screens would be the way around it.
-  const egressRelay = createEgressRelay({ db, hub: machineHub, pubsub: adapters.pubsub, log: o.log });
+  const egressRelay = createEgressRelay({
+    db,
+    hub: machineHub,
+    pubsub: adapters.pubsub,
+    publicUrl: config.PUBLIC_URL,
+    log: o.log,
+  });
   const egressFetch = createEgressFetch(egressRelay);
   const streams = createStreamBroker({
     db,
@@ -1122,6 +1162,7 @@ export function buildEngine(o: EngineOptions) {
         db,
         pubsub: adapters.pubsub,
         voice: adapters.voice,
+        presence: adapters.presence,
         hub: machineHub,
         gateway,
         replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),
