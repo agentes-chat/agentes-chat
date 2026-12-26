@@ -1,5 +1,6 @@
 import type { ElementView, SlideView } from "@agenteschat/live/slides";
 import type { IconName } from "@/ui";
+import { actGroups } from "../logic";
 import { holdsText, moveTarget, richEmpty } from "./logic";
 
 /**
@@ -19,15 +20,11 @@ export interface Hands {
   asks: boolean;
 }
 
-/** The ones there are, group by group: a group with none isn't one. */
-const groups = <A extends string>(acts: (A | false)[][]): A[][] =>
-  acts.map((group) => group.filter((act) => act !== false)).filter((group) => group.length > 0);
-
 export function slideActs(
   { index, hidden }: Pick<SlideView, "index" | "hidden">,
   { count, edits, asks }: Hands & { count: number },
 ): SlideAct[][] {
-  return groups<SlideAct>([
+  return actGroups<SlideAct>([
     [asks && "ask"],
     [!hidden && "present", edits && "after", edits && "duplicate"],
     [edits && moveTarget(index, count, -1) !== null && "up", edits && moveTarget(index, count, 1) !== null && "down"],
@@ -42,7 +39,7 @@ export function partActs(
 ): PartAct[][] {
   const words = holdsText(el);
   const picture = edits && el.type === "image";
-  return groups<PartAct>([
+  return actGroups<PartAct>([
     [asks && "ask"],
     [
       edits && words && "edit",

@@ -24,7 +24,7 @@ import { confirmDelete } from "./menus";
 import { slideShowRoute } from "./routes";
 import type { PictureOf } from "./SlideView";
 import { LayoutTray, ThemeTray } from "./trays";
-import { useAttempt } from "./useAttempt";
+import { useSlideAttempt } from "./useSlideAttempt";
 
 export interface SlideHands {
   /** What may be done to a slide, as a menu at the finger that holds it. */
@@ -59,7 +59,7 @@ export function useSlideActs({
 }): SlideHands {
   const { t } = useTranslation();
   const sheet = useSheet();
-  const attempt = useAttempt();
+  const attempt = useSlideAttempt();
   const words: Record<SlideAct, string> = {
     ask: talk.label ?? "",
     present: t("live.slides.rail.presentFrom"),

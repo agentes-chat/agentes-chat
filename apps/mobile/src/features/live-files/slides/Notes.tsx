@@ -13,7 +13,7 @@ import { TextArea } from "../../shared/TextArea";
 import { useDocTextSize, wordsStyle } from "../document/DocWords";
 import { useSharedWords } from "../shared/useSharedWords";
 import { notesOf } from "./edits";
-import { useAttempt } from "./useAttempt";
+import { useSlideAttempt } from "./useSlideAttempt";
 
 /** A slide's notes read as a document's words do. */
 const PARAGRAPH: DocBlock = { type: "paragraph", runs: [] };
@@ -36,7 +36,7 @@ export function Notes({
   const { t } = useTranslation();
   const { colors: c } = useTheme();
   const input = useRef<TextInputInstance | null>(null);
-  const attempt = useAttempt();
+  const attempt = useSlideAttempt();
   const words = useSharedWords({
     doc,
     input,

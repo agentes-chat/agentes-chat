@@ -62,10 +62,10 @@ import { SlidesLead } from "./SlidesLead";
 import { SlideFontsContext } from "./SlideView";
 import { STAGE_AIR, Stage } from "./Stage";
 import { Strip } from "./Strip";
-import { useAttempt } from "./useAttempt";
 import { useDeck } from "./useDeck";
 import { useInSight } from "./useInSight";
 import { useSlideActs } from "./useSlideActs";
+import { useSlideAttempt } from "./useSlideAttempt";
 
 /** What the page reads and writes in until the file is here. */
 const NOWHERE = new Y.Doc();
@@ -90,7 +90,7 @@ export function SlidePage({ id, file, first }: { id: string; file: LiveFile; fir
   const { t } = useTranslation();
   const { colors: c } = useTheme();
   const toast = useToast();
-  const attempt = useAttempt();
+  const attempt = useSlideAttempt();
   const insets = useSafeAreaInsets();
   const doc = room?.doc ?? NOWHERE;
   const { slides, theme, fonts } = useDeck(room);

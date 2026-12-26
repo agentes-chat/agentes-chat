@@ -32,7 +32,7 @@ export async function pickAct<A extends string>({
           key: act,
           label: words[act],
           leading: name ? { kind: "icon", name } : agentId ? { kind: "agent", agentId } : undefined,
-          destructive: act === "delete",
+          destructive: act.startsWith("delete"),
           // Each group stands apart from the one before it, with no words over it.
           section: i > 0 && act === group[0] ? "" : undefined,
         };

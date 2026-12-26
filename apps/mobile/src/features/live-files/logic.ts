@@ -131,3 +131,7 @@ export function officeKindOf(name: string, view: OfficeView): "excel" | "ods" | 
   if (view === "word") return "word";
   return "excel";
 }
+
+/** What may be done to a part of a file, by the groups its menu shows (`pickAct`): a group with none isn't one. */
+export const actGroups = <A extends string>(acts: readonly (readonly (A | false)[])[]): A[][] =>
+  acts.map((group) => group.filter((act) => act !== false)).filter((group) => group.length > 0);
