@@ -598,6 +598,7 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | A kept Visit while a hand-off waits for a person | 24 hours, 10 minutes with a certificate |
 | A certificate as it goes to a Visit's computer, packed anew and sealed | 192 KB |
 | What a Visit hides from its first page on | 50 accounts, 192 KB |
+| A workspace's purge waiting for its online computers to delete what apps kept there | 30 s |
 | What a hand-off's card says to do | 500 characters |
 | Whoever has control and doesn't look at the page, before another may come | 2 minutes |
 | Between two looks at whether a browser that waits is still open | 30 s |

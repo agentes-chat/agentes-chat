@@ -9,6 +9,7 @@ import { type MadeCertificate, packCertificate } from "../../../../packages/engi
 import { BrowserManager, type OwnChrome } from "../../runner/browser";
 import { handleRequest } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
+import type { VisitApps } from "../../runner/visit-apps";
 import { Visits, type VisitsOptions } from "../../runner/visits";
 import { removeDirs, tempDir } from "./helpers";
 import { CHROME, type serveSites } from "./visit-sites";
@@ -63,12 +64,13 @@ export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
     for (const { visits, manager } of running.splice(0)) await Promise.all([visits.shutDown(), manager.close()]);
     removeDirs(dirs);
   });
-  interface Setup extends Partial<VisitsOptions> {
+  interface Setup extends Partial<Omit<VisitsOptions, "apps">> {
     atOnce?: number;
+    apps?: (home: string) => VisitApps;
     withoutProxy?: boolean;
     home?: string;
   }
-  function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ...over }: Setup = {}) {
+  function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), apps, ...over }: Setup = {}) {
     const ws = tempDir();
     dirs.push(ws, home);
     process.env.FAKE_AB_LOG = path.join(home, "ab.log");
@@ -99,7 +101,7 @@ export function visitComputers(sites: ReturnType<typeof serveSites> | null) {
     });
     void manager.closeAll();
     const visits = new Visits({
-      ...{ home, log: () => {}, browsers: manager },
+      ...{ home, log: () => {}, browsers: manager, apps: apps?.(home) },
       lookup: async (host) => (host.startsWith("inside.") ? ["10.0.0.7"] : ["203.0.113.7"]),
       // What answers here is this computer, which stands for the outside.
       isPublic: (address) => address !== "10.0.0.7",

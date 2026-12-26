@@ -1380,6 +1380,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           githubApp: deps.githubApp,
           mail: deps.mail,
           appSandbox: deps.appSandbox,
+          hub: deps.sandbox?.machines?.hub,
           log: deps.log,
         },
         String(job.payload.orgId),

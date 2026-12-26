@@ -1014,6 +1014,11 @@ export const APP_VISIT_SECRET_LEAST = 4;
  */
 export const APP_VISIT_MASKED_ACCOUNTS = 50;
 export const APP_VISIT_MASKS_BYTES = 192 * KiB;
+/**
+ * A workspace that is deleted or starts over: how long its online computers are waited for, all of them together, to let go
+ * of what its apps kept there. Chosen, not yet measured.
+ */
+export const APP_LET_GO_MS = 30 * SECOND;
 /** System mode: an app's worker with no Visit ends after this long, and gives its memory back. */
 export const APP_WORKER_IDLE_MS = 10 * 60_000;
 /** Of the browsers a computer takes at once, what one app's Visits may have: half, and 2 where it takes 2. */

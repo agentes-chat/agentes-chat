@@ -36,6 +36,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_execution_work: GOES,
   workspace_app_executions: GOES,
   workspace_app_files: GOES,
+  workspace_app_folders: { stays: "what its computers let go of, and by which an agent there hears that it is gone" },
   workspace_app_hand_offs: GOES,
   workspace_app_heard: GOES,
   workspace_app_hearing: GOES,

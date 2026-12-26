@@ -25,7 +25,7 @@ import type {
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 133;
+export const MACHINE_PROTOCOL_VERSION = 134;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1224,6 +1224,11 @@ export const VISIT_CERTIFICATES_PROTOCOL = 132;
  * computer needs an update of the rest.
  */
 export const VISIT_MASKS_PROTOCOL = 133;
+/**
+ * From this protocol on (ADR 0412 §2): `app.folder` with `let_go`, by which an app that was deleted takes the files laid
+ * in an agent's folder along. An older runner is asked once it is updated.
+ */
+export const APP_FOLDER_LET_GO_PROTOCOL = 134;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */

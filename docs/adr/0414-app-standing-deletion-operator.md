@@ -212,6 +212,9 @@ is the state that can be undone.
   - its usage totals
   - what a computer that was off has yet to delete of its browser profiles, until it says that it did (ADR 0411 §7). It
     outlasts a reset of the workspace too
+  - in an agent's folder of its source on a computer, every file that somebody changed or made (ADR 0412 §2). What was
+    only fetched goes, at once or as the computer is back. That there was a folder stays known for 90 days more, to tell
+    the agent that the app was deleted
 - **Its code is killed at once**, Listeners and sockets included.
 - **"For good"** means gone from the live database at once, and from backups when they age out. That is 14 days by
   default for the daily dumps, and 7 for continuous backups (ADR 0321).
@@ -236,6 +239,10 @@ rows go.
 ### 7. The workspace's purge, its reset, and its export
 
 - **The purge** (ADR 0088 §6) drops each app as §6 does, its schema and its role before the workspace's rows go.
+- **Before a purge lets its computers go** it asks the ones that are online to delete the apps' browser profiles and what
+  was fetched into agents' folders, for 30 s at most (ADR 0413), and goes on whatever they say. A computer that was off
+  drops the profiles by itself once its runner hears that it was let go (ADR 0411 §7). The folders there stay with the
+  agents' other files, which no runner deletes by itself. So they do in a reset, whose agents are gone by then.
 - **A reset** (ADR 0201) deletes every app the same way, for good, and runs no app code either. The workspace stays,
   and so do its connectors and the Sign-in clients that are the workspace's.
 - **A sweep** removes any App database's schema left without an app.

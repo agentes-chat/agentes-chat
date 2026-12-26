@@ -18,6 +18,7 @@ import { assignments, endAssignments } from "../assignments/state";
 import type { AppCallDeps } from "../call";
 import { allOfAppChanged, enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
+import { oweFolders } from "../folder-records";
 import { lockHandles } from "../handles";
 import { dropAppGrants, forgetAppGrants } from "../offers";
 import { feedDeleted } from "../operator-feed";
@@ -59,6 +60,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
   await endVisits(tx, eq(visits.appId, app.id), "stopped", new Date());
   await endTests(tx, testsOf(app.id));
   await leaveComputers(tx, app);
+  await oweFolders(tx, app);
   if (app.conversationChannelId) await markChannelDeleted(tx, app.orgId, app.conversationChannelId);
   await enqueueAppChanged(tx, app, { state: true });
 }

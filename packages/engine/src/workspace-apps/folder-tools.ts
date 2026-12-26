@@ -2,14 +2,14 @@
  * The two tools an agent on a computer edits an app's source as files with (ADR 0412 §2), beside the ones every agent builds
  * with (`tools.ts`), which give them who asks and how a change ends. What they do with the folder is `folder.ts`.
  */
-import { APP_DESCRIPTION_CHARS, APP_NAME_CHARS } from "@agenteschat/adapters";
+import { APP_DESCRIPTION_CHARS, APP_FOLDERS, APP_NAME_CHARS } from "@agenteschat/adapters";
 import { EDITED, REFERENCE } from "@agenteschat/adapters/app-sandbox/editor";
 import { NotFoundError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
 import { APPS_BUILD_SCOPE } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "../tools/types";
 import { quotedUntrusted } from "../untrusted";
-import { appVersion, editableApp } from "./apps";
+import { appVersion, editableApp, type WorkspaceApp } from "./apps";
 import {
   appFolder,
   type FolderSource,
@@ -19,6 +19,7 @@ import {
   settleFolder,
   submittedText,
 } from "./folder";
+import { deletedFolder } from "./folder-records";
 import type { Submitting } from "./tools";
 import { type AppVersion, type AppVersionDeps, changeOf, submitAppVersion } from "./versions";
 
@@ -35,6 +36,20 @@ interface Beside {
 const SETTLE_MS = 10_000;
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const files = (count: number) => `${count} ${count === 1 ? "file" : "files"}`;
+
+/** The app, or that it was deleted, to an agent that has or had a folder of it here (ADR 0414 §6). */
+async function appOrGone(ctx: ToolContext, userId: string, handle: string): Promise<WorkspaceApp> {
+  const { db, orgId, agentId, bridge } = ctx;
+  return editableApp(db, { orgId, userId, handle }).catch(async (error: unknown) => {
+    const machineId = error instanceof NotFoundError ? bridge?.machineId : undefined;
+    const folder = machineId ? await deletedFolder(db, { orgId, agentId, machineId, handle }) : null;
+    if (!folder) throw error;
+    throw new NotFoundError(
+      `The app ${handle} was deleted, for good, and nothing can be fetched of it or submitted to it any more. Of your folder of it (the one in ${APP_FOLDERS}/ whose name ends in ${folder.suffix}) this computer takes away what was only fetched. Whatever is left there was changed or added since, and is yours to keep, or to make another app of with create_app.`,
+      "workspace_app.deleted",
+    );
+  });
+}
 
 export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Beside): ToolDefinition[] {
   return [
@@ -63,14 +78,14 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
       },
       execute: guarded(async (input, ctx) => {
         const userId = await asker(ctx);
-        const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        const app = await appOrGone(ctx, userId, str(input.app));
         const newest = await appVersion(ctx.db, app);
         const number = typeof input.version === "number" ? input.version : undefined;
         const version = number === undefined ? newest : await appVersion(ctx.db, app, number);
         if (number !== undefined && !version)
           throw new NotFoundError(`The app has no Version ${number}`, "workspace_app.no_version");
-        const ask = await appFolder(hub, ctx, app);
-        const { path, aside, edits, anew } = await fetchApp(at(ctx), app, ask, {
+        const folder = await appFolder(hub, ctx, app);
+        const { path, aside, edits, anew } = await fetchApp(at(ctx), app, folder, {
           version,
           setAside: input.set_aside === true,
         });
@@ -123,7 +138,7 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
       describe: (input) => ({ title: `Change the app ${str(input.app)}`, detail: str(input.message) }),
       execute: guarded(async (input, ctx) => {
         const userId = await asker(ctx);
-        const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+        const app = await appOrGone(ctx, userId, str(input.app));
         const deps = at(ctx);
         const done: { sent?: FolderSource; version?: AppVersion } = {};
         const output = await submitted(ctx, {
@@ -156,7 +171,7 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
         const signals = [ctx.signal, AbortSignal.timeout(SETTLE_MS)].filter((one) => one != null);
         // The Version is kept whatever becomes of the folder: a computer that went away meanwhile undoes no build.
         const settled = await appFolder(hub, ctx, app, AbortSignal.any(signals))
-          .then((ask) => settleFolder(deps, app, ask, { look, version }))
+          .then((folder) => settleFolder(deps, app, folder, { look, version }))
           .then(
             () => `${look.path} is Version ${version.number} from now on: go on in it.`,
             () => `${look.path} couldn't be brought up to it: call fetch_app before the next change.`,

@@ -923,6 +923,9 @@ async function doSearch(
 
 export const PAUSED = "The owner paused this computer. Nothing new starts here until it's resumed.";
 
+/** Taking away what an app that was deleted has in an agent's folder is no work of the agent's. */
+export const startsWork = (req: MachineRequest) =>
+  NEW_WORK_OPS.has(req.op) && !(req.op === "app.folder" && req.action === "let_go");
 /** Protocol 18: a stream that is new work (control of a desktop, a terminal); watching one that runs isn't. */
 const workStream = (req: MachineRequest) =>
   req.op === "stream.open" && (req.kind === "terminal" || req.mode === "control");
@@ -974,7 +977,7 @@ async function scrubbed(ctx: HandlerContext, req: MachineRequest, err: unknown):
 
 async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: RequestScope): Promise<unknown> {
   // Protocol 9: paused by the owner. What already runs finishes; status, output and cancel still answer.
-  if ((NEW_WORK_OPS.has(req.op) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
+  if ((startsWork(req) || workStream(req)) && ctx.paused?.()) throw new RunnerError("paused", PAUSED);
   if (req.op === "maestri") {
     if (!ctx.maestri || ctx.systemMode?.() || req.profile)
       return { ok: false, reason: "unsupported" } satisfies MachineReplies["maestri"];

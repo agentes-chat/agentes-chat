@@ -269,6 +269,58 @@ test("put aside, the folder keeps all it held under a name no app has, and the a
   expect(await errorCode(() => ask({ action: "aside" }))).toBe("not_found");
 });
 
+test("of an app that was deleted what was written goes, and a file somebody changed or made stays, untouched", async () => {
+  const { ctx, ask, write } = setup();
+  const text = { "source/index.ts": "one", "source/lib/a.ts": "a", "source/lib/b.ts": "b", "reference/app.json": "{}" };
+  const { path: at } = await write(text);
+  const laid = Object.entries(text).map(([file, its]) => ({ path: file, was: [sha("before"), sha(its)] }));
+  writeFileSync(path.join(at, "source/index.ts"), "one and mine");
+  put(path.join(at, "source/lib/mine.ts"), "mine");
+  // A paused computer starts no work, and this is none.
+  ctx.paused = () => true;
+  expect(await errorCode(() => write({ "source/c.ts": "c" }))).toBe("paused");
+  expect(await ask({ action: "let_go", files: laid })).toEqual({ path: at, kept: ["source/index.ts"] });
+  expect(readdirSync(at, { recursive: true }).sort()).toEqual([
+    "source",
+    "source/index.ts",
+    "source/lib",
+    "source/lib/mine.ts",
+  ]);
+  expect(readFileSync(path.join(at, "source/index.ts"), "utf8")).toBe("one and mine");
+
+  // Asked again, as after an answer that got lost, nothing more goes.
+  expect(await ask({ action: "let_go", files: laid })).toEqual({ path: at, kept: ["source/index.ts"] });
+  // Nobody changed a thing: the folder goes too, and another app's beside it stays.
+  ctx.paused = () => false;
+  const clean = "sales-99999999";
+  await write(text, { folder: clean });
+  expect((await ask({ action: "let_go", files: laid }, { folder: clean })).kept).toEqual([]);
+  expect(readdirSync(path.dirname(at))).toEqual([ORDERS]);
+  expect((await ask({ action: "let_go", files: laid }, { folder: clean })).kept).toEqual([]);
+});
+
+test.skipIf(!posix)("nothing goes through a link that somebody put in the folder's place, or in it", async () => {
+  const { ask, write, outside } = setup();
+  const laid = ["source/index.ts", "source/lib/a.ts"].map((file) => ({ path: file, was: [sha("x")] }));
+  const { path: at } = await write({ "source/index.ts": "x", "source/lib/a.ts": "x" });
+  for (const one of ["a.ts", "source/index.ts", "source/lib/a.ts"]) put(path.join(outside, one), "x");
+  const theirs = readdirSync(outside, { recursive: true }).sort();
+  rmSync(path.join(at, "source/lib"), { recursive: true });
+  symlinkSync(outside, path.join(at, "source/lib"));
+  rmSync(path.join(at, "source/index.ts"));
+  // The same file by another name: what goes here would not go there, but whose it is nobody can tell.
+  linkSync(path.join(outside, "a.ts"), path.join(at, "source/index.ts"));
+  expect((await ask({ action: "let_go", files: laid })).kept).toEqual(["source/index.ts", "source/lib/a.ts"]);
+  rmSync(at, { recursive: true });
+  symlinkSync(outside, at);
+  expect((await ask({ action: "let_go", files: laid })).kept).toHaveLength(2);
+  expect(readdirSync(outside, { recursive: true }).sort()).toEqual(theirs);
+  const escaping = [{ path: "../../x.ts", was: [sha("x")] }];
+  rmSync(at);
+  await write({ "source/index.ts": "x" });
+  expect(await errorCode(() => ask({ action: "let_go", files: escaping }))).toBe("bad_request");
+});
+
 test("where each agent is its own user, the agent's own worker keeps it", async () => {
   const asked: string[] = [];
   const run = async (req: MachineRequest) => {

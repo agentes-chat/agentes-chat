@@ -44,6 +44,7 @@ import { type BrowserManager, type OwnChrome, prepareProfile } from "./browser";
 import { onOwnNetwork, publicAddress } from "./egress";
 import { RunnerError } from "./errors";
 import { RunnerVault } from "./vault";
+import { letGoOfApps, type VisitApps } from "./visit-apps";
 import type { CertificateStores } from "./visit-certificates";
 import { VisitFiles, type VisitServer } from "./visit-files";
 import { readHands } from "./visit-hands";
@@ -175,6 +176,8 @@ export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPubl
   /** Without them it opens none that shows a certificate: this isn't an app's own OS user. */
   certificates?: CertificateStores;
   keeps?: VisitProfilesOptions["keeps"];
+  /** Whose connection keeps a profile here. An app's own OS user has none: root has it (`SystemVisits`). */
+  apps?: VisitApps;
   browsers: Pick<BrowserManager, "startVisitChrome" | "stopVisitChrome" | "agentsOpen" | "atOnce" | "settled">;
   now?: () => number;
   sweepMs?: number;
@@ -197,6 +200,7 @@ export type VisitsHere = Pick<
   | "listProfiles"
   | "deleteProfile"
   | "forget"
+  | "letGo"
   | "closeAll"
   | "shutDown"
 >;
@@ -272,6 +276,7 @@ export class Visits {
     if (this.live.has(id) || this.ended.has(id)) throw new RunnerError("bad_request", "That Visit was opened before");
     const { browsers } = this.opts;
     if (!hasRoom([...this.live.values()], app, browsers.agentsOpen(), browsers.atOnce)) return { busy: true };
+    if (key !== undefined) this.opts.apps?.note(app);
     const at = this.now();
     const visit: OpenVisit = {
       ...{ id, app, folder: path.join(this.folder, randomUUID()) },
@@ -641,7 +646,15 @@ export class Visits {
     await this.ready;
     await Promise.all([...this.holding].filter((one) => one.app === app).map((visit) => this.finish(visit)));
     await Promise.all(this.profiles.of(String(app)).map((one) => this.drop(one)));
+    // One that opened meanwhile may keep a profile of its own.
+    if (![...this.holding].some((one) => one.app === app) && this.profiles.of(String(app)).length === 0)
+      this.opts.apps?.forget(String(app));
     return { forgotten: true };
+  }
+
+  /** The server let this computer go, and said so. */
+  async letGo(): Promise<void> {
+    if (this.opts.apps) await letGoOfApps(this.opts.apps, this, this.opts.log);
   }
 
   private drop(profile: KeptProfile) {

@@ -57,6 +57,7 @@ import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
 import { appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
+import { createFolderRemovals } from "../folder-records";
 import { type GiveOver, giveInTest, givenBefore, giveOver } from "../hand-offs/give";
 import { handOffs, letWait, mayComeSql, stillAsksSql } from "../hand-offs/state";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
@@ -228,6 +229,7 @@ export function createAppVisits({
   /** When this server last asked whether the browser of one that waits is there still. */
   const lookedAt = new Map<string, number>();
   const removals = createProfileRemovals({ db, machines: hub, log });
+  const folders = createFolderRemovals({ db, machines: hub, log });
 
   /** Has the computer close the browser of one that ended. Away, it is told by a later tick. */
   function closeThere({ id, machineId }: Pick<VisitRow, "id" | "machineId">) {
@@ -831,9 +833,9 @@ export function createAppVisits({
     async tick() {
       const at = now();
       // Beside the rest: a computer that takes long to answer holds up the closing of no browser.
-      removing ??= removals
-        .work()
-        .catch((error: unknown) => log?.warn("browser profiles weren't removed yet", { error: String(error) }))
+      removing ??= Promise.all([removals.work(), folders.work()])
+        .then(() => undefined)
+        .catch((error: unknown) => log?.warn("what apps left on computers isn't gone yet", { error: String(error) }))
         .finally(() => {
           removing = null;
         });

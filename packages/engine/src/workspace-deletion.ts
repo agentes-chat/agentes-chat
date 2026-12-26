@@ -1,4 +1,10 @@
-import { ACCOUNTS_PROTOCOL, type MailAdapters, type PubSub, type RateLimiter } from "@agenteschat/adapters";
+import {
+  ACCOUNTS_PROTOCOL,
+  APP_LET_GO_MS,
+  type MailAdapters,
+  type PubSub,
+  type RateLimiter,
+} from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -35,7 +41,7 @@ import { forgetInstallationTokens, uninstallInstallation } from "./git/github-ap
 import type { GitHubAppAccess } from "./git/github-call";
 import { announceReleasedAccounts, type ReleasedAccounts, releaseOrgAccounts } from "./machine-accounts";
 import type { MachineHub } from "./machine-hub";
-import { MACHINE_CONTROL_TOPIC, machineOnline, personalMachines } from "./machines";
+import { keepRevokedTokens, MACHINE_CONTROL_TOPIC, machineOnline, personalMachines } from "./machines";
 import { composioGrantShared, forgetAtComposio } from "./mail/accounts";
 import { retireMillionSendMailboxes } from "./mail/retire-millionsend";
 import { recordOperatorEvent } from "./operator-events";
@@ -68,6 +74,7 @@ import {
 import { enqueueOrgAppsChanged } from "./workspace-apps/database/changes";
 import { removeOrgApps, requireNoApps } from "./workspace-apps/deletion";
 import type { AppErasureDeps } from "./workspace-apps/deletion/erase";
+import { computersLetGo } from "./workspace-apps/let-go";
 import { noteOwnersPauses } from "./workspace-apps/states";
 
 const {
@@ -514,6 +521,8 @@ export interface PurgeDeps {
   mail?: MailAdapters | null;
   /** Ends what still runs of its apps (absent: this server runs none). */
   appSandbox?: AppErasureDeps["appSandbox"];
+  /** Asks its online computers to let go of what its apps kept there (absent: each does by itself, once it is let go). */
+  hub?: Pick<MachineHub, "call">;
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
     warn(message: string, data?: Record<string, unknown>): void;
@@ -569,7 +578,7 @@ export const eraseRuns = (db: Database, orgId: string, batch: number, allowed: (
 export async function purgeWorkspace(
   deps: PurgeDeps,
   orgId: string,
-  options: { finalAttempt?: boolean; runBatch?: number } = {},
+  options: { finalAttempt?: boolean; runBatch?: number; computersMs?: number } = {},
 ) {
   const { db } = deps;
   const dueColumns = { ...STANDING_COLUMNS, deletionHoldAt: organizations.deletionHoldAt };
@@ -604,6 +613,7 @@ export async function purgeWorkspace(
     return row !== undefined && !keptFromDeletion(row);
   };
   if (!(await removeOrgApps(deps, orgId, stillDue))) return false;
+  await computersLetGo(deps, orgId, options.computersMs ?? APP_LET_GO_MS);
   // Usage before the runs: a run's end would otherwise write its usage rows once more, to clear the run they name.
   const usage = sql`delete from ${usageRecords} where id in
     (select id from ${usageRecords} where org_id = ${orgId}::uuid limit ${USAGE_BATCH}) returning 1 as gone`;
@@ -654,6 +664,7 @@ export async function purgeWorkspace(
     // Its agents' inboxes at the email provider, each by a job of its own: that provider being down holds no purge.
     await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
     await releaseOwnDomain(tx, orgId);
+    await keepRevokedTokens(tx, orgId);
     // ponytail: one cascading delete for all but usage and runs; batch other tables if a workspace's delete ever
     // outlives the job's renewed lease.
     await tx.delete(organizations).where(eq(organizations.id, orgId));

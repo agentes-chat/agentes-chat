@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { readPageLook } from "@agenteschat/adapters/page-look";
 import type { VisitCommand, VisitProfile, VisitSeen } from "@agenteschat/adapters/visits";
+import { VisitApps } from "../../runner/visit-apps";
 import { errorCode, tempDir, waitFor } from "./helpers";
 import { APP, sealHidden, visitComputers, visitId } from "./visit-computer";
 import { canVisit, html, serveSites } from "./visit-sites";
@@ -521,6 +522,25 @@ describe.skipIf(!canVisit)("which profiles are kept", () => {
     expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
     // Said again, as a server does that didn't hear the first answer.
     expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+  });
+
+  test("a computer that was let go keeps nothing of that workspace's apps, and all of another's", async () => {
+    const first = computer({ apps: (home) => new VisitApps(home, "theirs") });
+    await (await first.open(shop, others, client(1))).close();
+    await first.visits.shutDown();
+    // The same home, connected to another workspace since.
+    const { home, ask, open, visits, chromes } = computer({
+      home: first.home,
+      apps: (its) => new VisitApps(its, "ours"),
+    });
+    await (await open(shop, APP, client(1))).close();
+    const stillOpen = await open(shop, APP, client(2));
+    await visits.letGo();
+    expect(isAlive(chromes.at(-1)?.pid ?? 0)).toBe(false);
+    expect(await stillOpen.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
+    expect(readdirSync(path.join(home, "visit-profiles")).filter((name) => name !== "profiles.json")).toHaveLength(1);
   });
 
   test("a folder that the list doesn't name goes as the runner starts, and with no list all do", async () => {

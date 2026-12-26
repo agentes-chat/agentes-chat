@@ -192,6 +192,20 @@ async function plainAbove(root: string, abs: string, make: boolean): Promise<boo
   return (await realpath(at)) === at;
 }
 
+/** Takes a file away where it is still what `was` says, and the empty folders above it. False: it stays, as it is. */
+async function takeAway(root: string, abs: string, was: readonly unknown[]): Promise<boolean> {
+  const now = (await plainAbove(root, abs, false)) ? await standsAt(abs) : "other";
+  if (now !== null) {
+    if (!was.includes(now)) return false;
+    await rm(abs);
+  }
+  for (let up = path.dirname(abs); up !== root; up = path.dirname(up)) {
+    const isGone = await rmdir(up).then(() => true, missing);
+    if (!isGone) break;
+  }
+  return true;
+}
+
 async function write(
   root: string,
   { remove, files }: Extract<AppFolderRequest, { action: "write" }>,
@@ -204,23 +218,7 @@ async function write(
     throw new RunnerError("too_large", "Too much to write at once");
   const kept = new Set<string>();
   await mkdir(root, { recursive: true });
-  for (const { path: rel, over, abs } of gone) {
-    const now = (await plainAbove(root, abs, false)) ? await standsAt(abs) : "other";
-    if (now === null) continue;
-    if (now !== over) {
-      kept.add(rel);
-      continue;
-    }
-    await rm(abs);
-    // The folders it leaves empty go with it.
-    for (let up = path.dirname(abs); up !== root; up = path.dirname(up)) {
-      const isGone = await rmdir(up).then(
-        () => true,
-        () => false,
-      );
-      if (!isGone) break;
-    }
-  }
+  for (const { path: rel, over, abs } of gone) if (!(await takeAway(root, abs, [over]))) kept.add(rel);
   for (const { path: rel, over, abs, data } of come) {
     const now = (await plainAbove(root, abs, true)) ? await standsAt(abs) : "other";
     if (now === digest(data)) continue;
@@ -254,11 +252,46 @@ async function aside(root: string): Promise<string> {
   }
 }
 
+/**
+ * What was written there for an app that is gone goes, but for what somebody changed or made. What can't be looked at or
+ * taken away stays too: nobody is here to do anything about it, and asked again it would be the same.
+ */
+async function letGo(
+  workspaceReal: string,
+  name: unknown,
+  files: unknown,
+  signal: AbortSignal,
+): Promise<AppFolderReply> {
+  if (!Array.isArray(files)) throw new RunnerError("bad_request", "files is required");
+  const found = await findFolder(workspaceReal, name).catch((error) => {
+    if (error instanceof RunnerError && error.code === "outside_workspace") return null;
+    throw error;
+  });
+  // A link is in its place: what it leads to is none of ours.
+  if (!found) return { path: String(name), kept: files.map((one) => String(one?.path)) };
+  const { root, exists } = found;
+  if (!exists) return { path: root, kept: [] };
+  const all = files.map(({ path: rel, was }) => ({
+    rel,
+    abs: inFolder(root, rel),
+    was: Array.isArray(was) ? was : [],
+  }));
+  const kept: string[] = [];
+  for (const { rel, abs, was } of all) {
+    signal.throwIfAborted();
+    if (!(await takeAway(root, abs, was).catch(() => false))) kept.push(rel);
+  }
+  // With anything left in it this fails, and it stays.
+  await rmdir(root).catch(() => {});
+  return { path: root, kept };
+}
+
 export async function handleAppFolder(
   { workspaceReal, redact }: { workspaceReal: string; redact?: (text: string) => string },
   request: { folder: string } & AppFolderRequest,
   signal: AbortSignal,
 ): Promise<AppFolderReply> {
+  if (request.action === "let_go") return letGo(workspaceReal, request.folder, request.files, signal);
   const { root, exists } = await findFolder(workspaceReal, request.folder);
   if (request.action === "list") return { path: root, exists, ...(exists ? await list(root, signal) : { files: [] }) };
   if (request.action === "write") return { path: root, kept: await write(root, request) };

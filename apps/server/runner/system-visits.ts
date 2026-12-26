@@ -15,6 +15,7 @@ import {
 import { type AgentUser, agentHome, isAppUser } from "./agent-users";
 import { RunnerError } from "./errors";
 import type { Supervisor } from "./supervisor";
+import { letGoOfApps, type VisitApps } from "./visit-apps";
 import { EndedVisits, firstToGo, hasRoom, type VisitsHere, visitIds, visitsFolder } from "./visits";
 
 /**
@@ -58,6 +59,8 @@ export interface SystemVisitsOptions {
     withLeft(): string[];
     remove(app: string): Promise<void>;
   };
+  /** Whose connection has a user here. */
+  apps?: VisitApps;
   /** The browsers this computer takes at once. */
   atOnce: number;
   /** Has this computer the programs that a certificate's store is made with, installed now where they aren't. */
@@ -134,6 +137,7 @@ export class SystemVisits implements VisitsHere {
       const { visit, sites, key, certificate, masks } = asked;
       if (certificate !== undefined) await this.opts.certificateTools?.();
       this.opened.add(app);
+      this.opts.apps?.note(app);
       const its = {
         ...{ visit, app, sites, key },
         ...(certificate === undefined ? {} : { certificate }),
@@ -226,6 +230,7 @@ export class SystemVisits implements VisitsHere {
       const { visit, app } = visitIds({ ...asked });
       if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
       for (let going = this.leaving.get(app); going; going = this.leaving.get(app)) await going.catch(() => {});
+      this.opts.apps?.note(app);
       return (await this.ask(app, "visit.key", { visit, app })) as MachineReplies["visit.key"];
     }
     const id = asked.visit;
@@ -252,7 +257,12 @@ export class SystemVisits implements VisitsHere {
 
   /** The app is gone from here: its worker, its OS user and every file of it. */
   async forget(app: unknown): Promise<{ forgotten: true }> {
-    if (typeof app !== "string" || !this.opts.users.has(app)) return { forgotten: true };
+    if (typeof app !== "string") return { forgotten: true };
+    if (!this.opts.users.has(app)) {
+      // What was asked for it and isn't answered may be making its user now.
+      if (!this.pending.has(app)) this.opts.apps?.forget(app);
+      return { forgotten: true };
+    }
     const going =
       this.leaving.get(app) ??
       this.remove(app).finally(() => {
@@ -270,8 +280,14 @@ export class SystemVisits implements VisitsHere {
       await this.opts.workers.endApp(app);
     }
     await this.opts.users.remove(app);
+    this.opts.apps?.forget(app);
     this.lastAsked.delete(app);
     this.opened.delete(app);
+  }
+
+  /** The server let this computer go, and said so. */
+  async letGo(): Promise<void> {
+    if (this.opts.apps) await letGoOfApps(this.opts.apps, this, this.opts.log);
   }
 
   // ── What the workers and the agents say ────────────────────────────────────

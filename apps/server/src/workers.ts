@@ -83,6 +83,7 @@ import {
   pollTelegramBots,
   postAutonomyDigests,
   pruneAgentPictures,
+  pruneAppFolders,
   pruneAppPageErrors,
   pruneBuilds,
   pruneConfidential,
@@ -93,6 +94,7 @@ import {
   pruneMessageClientIds,
   pruneMessageVersions,
   pruneOperatorEvents,
+  pruneRevokedTokens,
   pruneRoutineHookCalls,
   pruneSurfaceRows,
   purgeApps,
@@ -900,6 +902,8 @@ export function startWorkers(deps: WorkerDeps) {
   every("deletions", WORKER_INTERVALS_MS.deletions, async () => {
     await pruneDeletionCodes(db);
     await pruneEmailChanges(db);
+    await pruneRevokedTokens(db);
+    await pruneAppFolders(db);
     const accounts = await enqueueOverdueAccountDeletions(db);
     const due = await enqueueOverdueDeletions(db);
     const resets = await enqueueWaitingResets(db);

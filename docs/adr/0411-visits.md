@@ -29,7 +29,10 @@
   table `workspace_app_browser_removals`) and `visits/kept.ts` (the workspace's list, by a computer), web
   `components/workspace-app/AppProfiles.tsx`, phone `features/workspace-apps/AppProfiles.tsx`. An app's OS user in system
   mode (§7, ADR 0057): `agent-users.ts` (`ensureApp`, `removeApp`), a worker of its own under root's supervisor
-  (`runAppWorker` in `worker.ts`), and `system-visits.ts`, root's side of it. A secret typed by the platform (§8):
+  (`runAppWorker` in `worker.ts`), and `system-visits.ts`, root's side of it. What a computer that was let go drops by
+  itself: `visit-apps.ts` there, by which connection each app came, and `sessionEnded` in `daemon.ts`; the server knows such
+  a computer by its token still (`wasLetGo` in `packages/engine/src/machines.ts`, table `revoked_machine_tokens`). Asking
+  each computer for what it owes is `packages/engine/src/workspace-apps/owed.ts`. A secret typed by the platform (§8):
   `visit-secrets.ts` (what was typed, and its mask), `fillSecret` in `visits/service.ts`, sealed by
   `packages/adapters/src/secret-box.ts`. Tests beside those above: `system-visits.test.ts`, `agent-users.test.ts`.
   What was chosen as it was written: the commands go straight to Chrome and not through `agent-browser`, whose command
@@ -269,6 +272,10 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - **In the workspace's list of browser profiles** (ADR 0110) those on a computer not in system mode stand under the
   app's name, and can only be deleted there.
 - **On a computer that is offline** when the app is deleted or unbound, they are removed when it next connects.
+- **On a computer that was let go**, by a person or because its workspace was deleted, the runner removes them by itself:
+  those of the apps that came over that connection, and nobody else's, for one runner may have been connected to another
+  workspace or server before. Only the server's own word that it was let go does this. A token that the server doesn't
+  know, a lost connection or a server that is away removes nothing. In system mode each app's OS user goes with them.
 - **Closed to agents and to other apps.** No agent can use an app's profiles, and no person opens one except
   through a hand-off or by watching (§10).
 - **On the computer a profile's folder is named by an id the runner makes**, never by the app's own key. Other OS

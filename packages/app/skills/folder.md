@@ -46,4 +46,7 @@ It saves you a build, and it finds mistakes in files that nothing imports yet.
 - **The computer's agentes.chat program is too old**, or your own file tools are off in this turn. The answer says which.
   `read_app` and `change_app` work all the same.
 
+- **The app was deleted.** What was only fetched goes from your folder by itself. What you changed or added stays and is
+  yours: to go on with it, make another app with `create_app`.
+
 An older Version (`version`) comes to be read or compared, and nothing can be submitted from it.

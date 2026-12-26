@@ -42,7 +42,9 @@
   `packages/adapters/src/app-folder.ts`). It is `workspace-apps/<handle>-<8 of the app's id>/` of the agent's own folder there,
   with the source in `source/`; what was fetched is in `reference/app.json`, by which an edit is told from a file as it was. Every
   write names the file it takes the place of, so nobody's edit is ever written over: a folder that can't be submitted any more
-  gets another name (`set_aside`). Both tools end as `change_app` does. Tests: `apps/server/test/runner/app-folder*.test.ts`.
+  gets another name (`set_aside`). Both tools end as `change_app` does. What was written there is noted by its hashes in
+  `folder-records.ts` (table `workspace_app_folders`), by which a deleted app's files go again (`let_go` of `app.folder`, on
+  protocol 134). Tests: `apps/server/test/runner/app-folder*.test.ts`.
   A failure names the file and the line of the app's own source (§7): a build keeps its map from what runs to the
   source (`packages/adapters/src/app-sandbox/build/`), which is stored with the Version and served to nobody, and
   `packages/engine/src/workspace-apps/in-source.ts` puts the places right wherever one is read. A plain call's record
@@ -138,6 +140,10 @@ connected computer. And nothing sweeps a run's steps or a tool call's record aft
 - **`fetch_app` writes a Version's source into a folder on the computer**, with the types, the file the last build wrote
   for this app's own names (ADR 0403) and the Building guide beside it. Without that file an editor shows errors that
   are none. `submit_app` submits that folder.
+- **Once the app is deleted** the folder's computer takes away what the platform wrote there and nobody changed since,
+  then the folder if nothing is left in it. A file that somebody changed or made stays, one that was submitted too, for it
+  is its writer's own work. So does a folder that was set aside. An agent that fetches or submits it afterwards is told
+  that the app was deleted for good, and that what is left is its own.
 - **`test_app` drives every kind of code an app has**, each by the name code is written against (ADR 0403):
   - call a tool by its path, such as `statements.list`
   - fire a schedule's handler now, with a `firing` of `{ slot, missed }`
