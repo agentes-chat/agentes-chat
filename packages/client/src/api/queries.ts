@@ -749,10 +749,13 @@ const NOBODY: ReadonlySet<string> = new Set();
 const blockedSet = (blocks: { userIds: string[] }): ReadonlySet<string> =>
   blocks.userIds.length ? new Set(blocks.userIds) : NOBODY;
 
+/** Whether this server knows blocks (ADR 0344): one that asks about AI does, they came together. */
+export const useTakesBlocks = (): boolean => useMe().data?.user.aiSharing !== undefined;
+
 /** The people I blocked here (ADR 0344), the latest first; empty on a server from before blocks. */
 export function usePersonBlocks(orgId: string) {
   const api = useApi();
-  const known = useMe().data?.user.aiSharing !== undefined;
+  const known = useTakesBlocks();
   return useQuery({
     queryKey: keys.personBlocks(orgId),
     queryFn: () => api.moderation.blocks(orgId),
@@ -763,7 +766,7 @@ export function usePersonBlocks(orgId: string) {
 /** The same as a set, for a list's rows: who wrote this, and did I block them? */
 export function useBlockedPeople(orgId: string): ReadonlySet<string> {
   const api = useApi();
-  const known = useMe().data?.user.aiSharing !== undefined;
+  const known = useTakesBlocks();
   const { data } = useQuery({
     queryKey: keys.personBlocks(orgId),
     queryFn: () => api.moderation.blocks(orgId),
@@ -773,9 +776,32 @@ export function useBlockedPeople(orgId: string): ReadonlySet<string> {
   return data ?? NOBODY;
 }
 
+/** The person I blocked whom I talk to in this conversation: a direct one of the two of us, else null. */
+export function useBlockedDm(orgId: string, channelId: string): string | null {
+  const blocked = useBlockedPeople(orgId);
+  const { data } = useQuery({
+    ...dmsQuery(useApi(), orgId),
+    select: useCallback(
+      (dms: DirectMessage[]) => dms.find((d) => d.channelId === channelId && d.with.type === "person")?.with.id ?? null,
+      [channelId],
+    ),
+    enabled: Boolean(orgId) && blocked.size > 0,
+  });
+  return data && blocked.has(data) ? data : null;
+}
+
+/**
+ * Whose messages this conversation shows as one line: the people I blocked, in every place but our own direct
+ * conversation, where what was said before stays readable.
+ */
+export function useFoldedPeople(orgId: string, channelId: string): ReadonlySet<string> {
+  const blocked = useBlockedPeople(orgId);
+  return useBlockedDm(orgId, channelId) ? NOBODY : blocked;
+}
+
 /** Whether this server takes a report of a message (ADR 0344): it knows them, and somebody reads what they bring. */
 export function useTakesReports(): boolean {
-  const known = useMe().data?.user.aiSharing !== undefined;
+  const known = useTakesBlocks();
   return Boolean(useAuthConfig().data?.feedback) && known;
 }
 
