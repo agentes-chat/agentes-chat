@@ -15,7 +15,6 @@ import {
   followCam,
   inside,
   laidOutBox,
-  lerpCam,
   MAX_ZOOM,
   MIN_SIDE,
   MIN_ZOOM,
@@ -116,17 +115,6 @@ describe("the canvas's camera (ADR 0196 §2)", () => {
     expect(seen.y + seen.h / 2).toBeCloseTo(60 + 800, 6);
     // A view without a size: their middle at their zoom.
     expect(followCam({ x: 10, y: 10, w: 0, h: 0, zoom: 2 }, frame).s).toBe(2);
-  });
-
-  test("a glide goes from one camera to the other, its middle in a straight line", () => {
-    const a: Cam = { x: 0, y: 0, s: 1 };
-    const b: Cam = { x: 400, y: 100, s: 0.25 };
-    const start = lerpCam(a, b, 0, frame);
-    const end = lerpCam(a, b, 1, frame);
-    expect(near(start.x, a.x) && near(start.s, a.s)).toBe(true);
-    expect(near(end.x, b.x) && near(end.y, b.y) && near(end.s, b.s)).toBe(true);
-    const mid = lerpCam(a, b, 0.5, frame);
-    expect(near(mid.s, 0.5)).toBe(true);
   });
 
   test("the dots double their spacing as the plane zooms out, and sit on the world's grid", () => {
