@@ -139,3 +139,12 @@ export function oldestStart(work: readonly NotchWork[]): number | null {
   }
   return oldest;
 }
+
+export type NotchMode = "closed" | "peek" | "hover" | "open";
+
+/** A click pins the list. Only a list opened by pointer intent closes on leave. */
+export function hoverChange(mode: NotchMode, inside: boolean) {
+  if (inside && (mode === "closed" || mode === "peek")) return { next: "hover", delay: 180 } as const;
+  if (!inside && mode === "hover") return { next: "closed", delay: 350 } as const;
+  return null;
+}
