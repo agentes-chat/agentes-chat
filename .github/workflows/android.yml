@@ -61,7 +61,7 @@ env:
 
 # A preview and a production build of the same branch don't cancel each other.
 concurrency:
-  group: android-${{ github.ref }}-${{ inputs.variant }}${{ inputs.emulator && '-emulator' || '' }}${{ inputs.screens && '-screens' || '' }}
+  group: android-${{ github.ref }}-${{ inputs.variant }}${{ inputs.emulator && '-emulator' || '' }}${{ inputs.screens && '-screens' || '' }}-${{ inputs.api }}-${{ inputs.tours }}
   cancel-in-progress: true
 
 defaults:
