@@ -6,7 +6,7 @@ setupDom();
 import { ISLAND_LIFE_MS } from "@agenteschat/client/lib/island";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { NOTICE_GAP_MS } from "@/lib/desktop";
+import { NEWS_AN_HOUR, NOTICE_GAP_MS } from "@/lib/desktop";
 import { island } from "@/lib/island";
 import { createFakeApi, ENG_ID, NOW, ORG_ID, seedState } from "./fake-api";
 import { renderApp, settle } from "./render";
@@ -18,7 +18,7 @@ const NOTICE = "00000000-0000-4000-8000-0000000000c1";
 const win = () => window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
 let asked: { kind: string; title?: string; body?: string; path?: string; ring?: boolean }[] = [];
 let played: SoundName[] = [];
-/** Each test starts well after the notifications of the one before. */
+/** Each test starts more than an hour after the notifications of the one before. */
 let clock = Date.now();
 let focus: ReturnType<typeof spyOn<Document, "hasFocus">>;
 
@@ -77,7 +77,7 @@ async function open() {
   const socket = r.sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? r.sockets.last();
   await act(async () => socket.open());
   await settle(4);
-  clock += 600_000;
+  clock += 10_000_000;
   jest.useFakeTimers({ now: clock });
   const says = async (event: object) => {
     await act(async () => socket.push({ type: "event", scope: "user", event }));
@@ -167,7 +167,7 @@ test("a phone of mine in use there has the notification's Stop, as here; a compu
 test("the app drops what comes too close, so each waits its turn: this workspace's and what waits on me first", async () => {
   const { says } = await open();
   const there = (title: string, waiting = false) =>
-    says(notice({ title, waiting, kind: waiting ? "approval" : "mention", notificationId: crypto.randomUUID() }));
+    says(notice({ title, waiting, kind: waiting ? "approval" : "agent_reply", notificationId: crypto.randomUUID() }));
   await there("first");
   await there("news");
   await there("waits", true);
@@ -189,10 +189,34 @@ test("a burst longer than ten in line loses its last news, never what waits on m
   const { says } = await open();
   const names = Array.from({ length: 13 }, (_, i) => `news ${i}`);
   for (const title of names)
-    await says(notice({ title, waiting: false, kind: "mention", notificationId: crypto.randomUUID() }));
+    await says(notice({ title, waiting: false, kind: "agent_reply", notificationId: crypto.randomUUID() }));
   await says(notice({ title: "waits" }));
   for (let i = 0; i < 14; i++) await wait(NOTICE_GAP_MS);
   expect(titles()).toEqual(["news 0", "waits", ...names.slice(1, 10)]);
+});
+
+test("busy workspaces leave room in the app's hour for what is for me, and for this workspace", async () => {
+  const { says } = await open();
+  const there = async (kind: string, title: string) => {
+    await says(notice({ kind, title, waiting: kind === "approval", notificationId: crypto.randomUUID() }));
+    await wait(NOTICE_GAP_MS);
+  };
+  for (let i = 0; i < 2 * NEWS_AN_HOUR; i++) await there("agent_reply", `news ${i}`);
+  expect(titles()).toHaveLength(NEWS_AN_HOUR);
+  for (const kind of ["approval", "dm", "mention", "call_missed"]) await there(kind, kind);
+  await says(own("agent_reply"));
+  await wait(NOTICE_GAP_MS);
+  expect(titles().slice(NEWS_AN_HOUR)).toEqual([
+    "approval",
+    "dm",
+    "mention",
+    "call_missed",
+    expect.stringMatching(/respondeu/i),
+  ]);
+  // An hour later there is room for news again.
+  await wait(3600_000);
+  await there("agent_reply", "later");
+  expect(titles().at(-1)).toBe("later");
 });
 
 test("back in the window, what still waited its turn goes: none comes after they leave again", async () => {

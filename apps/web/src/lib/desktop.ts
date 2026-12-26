@@ -342,6 +342,14 @@ const invoke = <T>(request: Record<string, unknown>): Promise<T> => {
 export const NOTICE_GAP_MS = 3200;
 /** A longer burst loses its last ones, instead of telling of them long after. */
 const NOTICES_HELD_MAX = 10;
+/** The app shows 60 an hour (main_window.rs), whatever they are: news that yields leaves half of them to the others. */
+export const NEWS_AN_HOUR = 30;
+let shownAt: number[] = [];
+/** A notification went to the app now. */
+const shown = () => {
+  noticeSentAt = Date.now();
+  shownAt = [...shownAt.filter((at) => at > noticeSentAt - 3600_000), noticeSentAt];
+};
 let held: { request: Record<string, unknown>; yields: boolean }[] = [];
 let noticeSentAt = Number.NEGATIVE_INFINITY;
 let noticeTurn: ReturnType<typeof setTimeout> | undefined;
@@ -352,9 +360,11 @@ async function notifyInTurn(request: Record<string, unknown>, yields: boolean) {
   if (front || request.ring) {
     // In front the app shows none, and what waited is no news once they leave again.
     if (front) held = [];
-    else noticeSentAt = Date.now();
+    else shown();
     return invoke<unknown>(request);
   }
+  const recent = shownAt.filter((at) => at > Date.now() - 3600_000).length;
+  if (yields && recent + held.length >= NEWS_AN_HOUR) return;
   const at = yields ? -1 : held.findIndex((one) => one.yields);
   held.splice(at < 0 ? held.length : at, 0, { request, yields });
   held.length = Math.min(held.length, NOTICES_HELD_MAX);
@@ -367,7 +377,7 @@ function nextNotice() {
   if (held.length === 0) return;
   const left = Math.min(noticeSentAt + NOTICE_GAP_MS - Date.now(), NOTICE_GAP_MS);
   if (left <= 0) {
-    noticeSentAt = Date.now();
+    shown();
     void invoke(held.shift()?.request ?? {}).catch(() => {});
   }
   noticeTurn = setTimeout(nextNotice, left > 0 ? left : NOTICE_GAP_MS);

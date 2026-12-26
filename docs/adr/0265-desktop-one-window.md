@@ -311,5 +311,7 @@ The app shows no notification within 3 seconds of the one before it, a call's as
 (`notice_fits`). With every workspace sharing that, one's would silence another's, so the page sends them in turns a
 little over 3 seconds apart (`notifyInTurn`): the open workspace's and what waits on the person first, another
 workspace's news after them, a call's at once. At most 10 wait; a longer burst loses its last ones. Once the window has
-the focus, where the app shows none, what still waited is dropped. The 60 an hour stay, for all workspaces together:
-past them the app shows nothing until the hour frees one.
+the focus, where the app shows none, what still waited is dropped. The 60 an hour stay, for all
+workspaces together, so another workspace's news stops once 30 were shown in the last hour (`NEWS_AN_HOUR`): the other
+half is kept for what waits on the person, their direct messages, mentions and missed calls anywhere, and the workspace
+on screen. Past the 60 the app shows nothing until the hour frees one.
