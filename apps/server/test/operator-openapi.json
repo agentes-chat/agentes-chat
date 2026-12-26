@@ -1020,6 +1020,39 @@
         },
         "required": ["orgId", "linkId", "artifactId", "createdByUserId", "createdAt", "ended", "endedAt", "reason"]
       },
+      "OperatorShownApp": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The app. Never its title or its command."
+          },
+          "agentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The agent that runs it."
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "ended": {
+            "type": "boolean",
+            "description": "By the operator. An app also ends by itself, which this doesn't say."
+          },
+          "endedAt": {
+            "type": ["string", "null"]
+          },
+          "reason": {
+            "type": ["string", "null"]
+          }
+        },
+        "required": ["orgId", "appId", "agentId", "createdAt", "ended", "endedAt", "reason"]
+      },
       "OperatorBillingHoldResult": {
         "type": "object",
         "properties": {
@@ -11287,18 +11320,18 @@
     "/public-links": {
       "get": {
         "tags": ["Operator"],
-        "summary": "Whose public link this is",
-        "description": "From a public link of a Drive file, as a report gives it, to the ids of its workspace, file and author. An expired link answers until a cleanup a few hours later. One that was revoked or replaced is a 404.",
+        "summary": "Whose public link, or agent's app, this is",
+        "description": "From a public link of a Drive file, as a report gives it, to the ids of its workspace, file and author. An expired link answers until a cleanup a few hours later. One that was revoked or replaced is a 404. From an address of an app an agent shows, to the ids of its workspace, agent and app, ended or not.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "minLength": 1,
               "maxLength": 320,
-              "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced."
+              "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced. Or an agent's app: its name, the address of the page that holds it or the app's own. Of an app that ended by itself, the one its agent shows on that port since, if any."
             },
             "required": true,
-            "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced.",
+            "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced. Or an agent's app: its name, the address of the page that holds it or the app's own. Of an app that ended by itself, the one its agent shows on that port since, if any.",
             "name": "link",
             "in": "query"
           }
@@ -11309,7 +11342,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OperatorPublicLink"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OperatorPublicLink"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OperatorShownApp"
+                    }
+                  ]
                 }
               }
             }
@@ -11335,7 +11375,7 @@
             }
           },
           "404": {
-            "description": "No such public link",
+            "description": "No such public link or app",
             "content": {
               "application/json": {
                 "schema": {
@@ -11348,8 +11388,8 @@
       },
       "put": {
         "tags": ["Operator"],
-        "summary": "End one public link, or undo that",
-        "description": "Ended, all its addresses answer as a link that doesn't exist, from the next request on, and its file can't get another one, by a person or an agent. Whoever may share the file reads the reason as it is written, on agentes.chat Cloud followed by how to contest it, so name the Terms section it rests on. The change goes into the workspace's audit log with the reason. `ended: false` undoes it: the link works again if it hasn't expired. A copy of the file is another file. Setting what is already set tells nobody again.",
+        "summary": "End one public link or one agent's app, or undo that",
+        "description": "Ended, all its addresses answer as a link that doesn't exist, from the next request on, and its file can't get another one, by a person or an agent. Whoever may share the file reads the reason as it is written, on agentes.chat Cloud followed by how to contest it, so name the Terms section it rests on. The change goes into the workspace's audit log with the reason. `ended: false` undoes it: the link works again if it hasn't expired. A copy of the file is another file. Setting what is already set tells nobody again. An agent's app: its address lets nobody in from then on, whoever has it open is cut off within 30 seconds, and its computer is told to stop the program. Its agent can show no app, that one or another, until this is undone, and reads the reason as it is written, to pass on; the ones they show already stay. Undone, the app opens again at the same address, unless it had ended by itself or nobody opened it for 7 days.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11361,7 +11401,7 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 320,
-                    "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced."
+                    "description": "The link's code, any of its addresses whole, or its file's id: the link that file has now, when the one reported was replaced. Or an agent's app: its name, the address of the page that holds it or the app's own. Of an app that ended by itself, the one its agent shows on that port since, if any."
                   },
                   "ended": {
                     "type": "boolean"
@@ -11384,7 +11424,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OperatorPublicLink"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/OperatorPublicLink"
+                    },
+                    {
+                      "$ref": "#/components/schemas/OperatorShownApp"
+                    }
+                  ]
                 }
               }
             }
@@ -11410,7 +11457,7 @@
             }
           },
           "404": {
-            "description": "No such public link",
+            "description": "No such public link or app",
             "content": {
               "application/json": {
                 "schema": {

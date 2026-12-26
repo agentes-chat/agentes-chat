@@ -6,6 +6,8 @@ import { STRINGS, serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { cookiesFromApp, cookiesToApp, headersFromApp } from "../src/http/app-headers";
 import { readPass, secretHash, signPass } from "../src/http/app-pass";
+import { createLogger } from "../src/logger";
+import { createOperatorApp } from "../src/operator/app";
 import { createTurns, createWaiting, IDLE_SECONDS } from "../src/realtime/shown-apps";
 import type { SocketData } from "../src/realtime/ws";
 import { appWorld, CONTENT_HOST } from "./app-world";
@@ -301,6 +303,22 @@ describe("on real sockets", () => {
       .where(
         and(eq(schema.channelMembers.userId, user?.id as string), eq(schema.channelMembers.channelId, w.org.channelId)),
       );
+  }
+
+  /** The operator API: a read with the read-only token, a change with the full one. */
+  const OPERATOR = "operator-test-token-".padEnd(48, "x");
+  const READS = "operator-read-token-".padEnd(48, "x");
+  function operator(json?: Record<string, unknown>, link?: string, token = json ? OPERATOR : READS) {
+    const { db, config, adapters, engine } = t;
+    const deps = { db, config, version: "test", log: createLogger("error"), pubsub: adapters.pubsub };
+    return createOperatorApp({ ...deps, hub: engine.machineHub }, OPERATOR, READS).request(
+      `/api/operator/v1/public-links${json ? "" : `?${new URLSearchParams({ link: link ?? "" })}`}`,
+      {
+        method: json ? "PUT" : "GET",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        ...(json ? { body: JSON.stringify(json) } : {}),
+      },
+    );
   }
 
   describe("the door", () => {
@@ -880,6 +898,13 @@ describe("on real sockets", () => {
         },
       ],
       [
+        "an app the operator ended",
+        async (app: ShownApp) => {
+          const ended = await operator({ link: `${PAGE}/${app.name}`, ended: true, reason: "Terms 5: phishing" });
+          expect(ended.status).toBe(200);
+        },
+      ],
+      [
         "an agent held",
         async (app: ShownApp) => {
           await t.db.update(schema.agents).set({ operatorHoldAt: new Date() }).where(eq(schema.agents.id, app.agentId));
@@ -1187,10 +1212,52 @@ describe("on real sockets", () => {
     for (const words of [`${PAGE}/${app.name}`, app.id, w.org.orgId, w.org.agentId])
       expect(sent[0]?.text).toContain(words);
     expect((await report(`${PAGE}/${"a".repeat(26)}`)).status).toBe(404);
+    // Never what the app shows or where in it the visitor was.
+    for (const words of [app.title, app.start, "/deep"]) expect(sent.map((m) => m.text).join()).not.toContain(words);
     // Ended by who shows it, it can still be reported. Ended by the operator, it is as one that never was.
     await endApp({ db: t.db }, app, "ended_by_agent");
     expect((await report(app.name)).status).toBe(204);
-    await t.db.update(schema.shownApps).set({ endReason: "operator" }).where(eq(schema.shownApps.id, app.id));
+    expect((await operator({ link: app.name, ended: true, reason: "Terms 5: phishing" })).status).toBe(200);
     expect((await report(app.name)).status).toBe(404);
+  });
+
+  test("the operator finds and ends an app by any of its addresses, and undoes it", async () => {
+    const { port } = program();
+    const app = await w.show(port);
+    const cookie = await letIn(w.owner, app);
+    const opens = async () => (await at(hostOf(app), "/", { headers: { ...OWN, cookie } })).status;
+    expect(await opens()).toBe(200);
+    // Ids and nothing else: never its title or its command.
+    const ids = { orgId: w.org.orgId, appId: app.id, agentId: w.org.agentId, createdAt: app.createdAt.toISOString() };
+    const standing = { ...ids, ended: false, endedAt: null, reason: null };
+    for (const link of [app.name, `${PAGE}/${app.name}`, `${PAGE}/${app.name}#x`, `https://${hostOf(app)}/deep?x=1`]) {
+      const found = await operator(undefined, link);
+      expect(found.status).toBe(200);
+      expect(await found.json()).toEqual(standing);
+    }
+    for (const link of ["a".repeat(26), `${PAGE}/${app.name}x`, `https://${"a".repeat(26)}.${CONTENT_HOST}/`]) {
+      expect((await operator(undefined, link)).status).toBe(404);
+      expect((await operator({ link, ended: true, reason: "x" })).status).toBe(404);
+    }
+    const end = { link: `https://${hostOf(app)}/`, ended: true, reason: "Terms 5: phishing" };
+    expect((await operator(end, undefined, READS)).status).toBe(403);
+    expect((await operator({ ...end, reason: undefined })).status).toBe(400);
+    expect(await opens()).toBe(200);
+
+    w.asked.length = 0;
+    const ended = { ...ids, ended: true, endedAt: expect.any(String), reason: end.reason };
+    expect(await (await operator(end)).json()).toEqual(ended);
+    expect(await (await operator(undefined, app.name)).json()).toEqual(ended);
+    expect(after(await door(w.owner, app))).toBe("no");
+    for (let i = 0; i < 100 && w.asked.length === 0; i++) await Bun.sleep(10);
+    expect(w.asked).toMatchObject([{ op: "app.stop", app: app.id }]);
+
+    expect(await (await operator({ link: app.name, ended: false })).json()).toEqual(standing);
+    await letIn(w.owner, app);
+    const audit = await t.db.select().from(schema.auditLog).where(eq(schema.auditLog.targetType, "machine"));
+    expect(audit.filter((a) => a.action.startsWith("app."))).toMatchObject([
+      { orgId: w.org.orgId, actorType: "system", action: "app.ended_by_operator", details: { reason: end.reason } },
+      { orgId: w.org.orgId, actorType: "system", action: "app.restored" },
+    ]);
   });
 });
