@@ -30478,6 +30478,8 @@ export const ptBR = {
       filePassword: "Senha do arquivo, se ele tiver",
       issuedBy: "Emitido por {{name}}",
       validUntil: "Válido até {{date}}",
+      ends_one: "O certificado termina em {{date}}",
+      ends_other: "{{count}} certificados terminam em breve, o primeiro em {{date}}",
       kept: "Salvo",
       new: "Valor novo",
       empty: "Nada ainda",
@@ -30552,6 +30554,8 @@ export const ptBR = {
       noneFound: "Nenhuma tem esse nome.",
       noticeMany_one: "{{count}} conta de {{app}} precisa reconectar",
       noticeMany_other: "{{count}} contas de {{app}} precisam reconectar",
+      noticeEnds_one: "Um certificado em {{app}} termina em {{date}}",
+      noticeEnds_other: "{{count}} certificados em {{app}} terminam em breve, o primeiro em {{date}}",
     },
     lending: {
       title_one: "Deixar {{app}} usar a sua conta?",

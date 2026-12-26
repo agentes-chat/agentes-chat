@@ -70383,6 +70383,12 @@
   "workspaceApps.accounts.validUntil": {
     "value": "Valid until {{date}}"
   },
+  "workspaceApps.accounts.ends": {
+    "value": {
+      "one": "Its certificate ends on {{date}}",
+      "other": "{{count}} certificates end soon, the first on {{date}}"
+    }
+  },
   "workspaceApps.accounts.kept": {
     "value": "Saved"
   },
@@ -70582,6 +70588,12 @@
     "value": {
       "one": "{{count}} account of {{app}} needs reconnecting",
       "other": "{{count}} accounts of {{app}} need reconnecting"
+    }
+  },
+  "workspaceApps.accounts.noticeEnds": {
+    "value": {
+      "one": "A certificate in {{app}} ends on {{date}}",
+      "other": "{{count}} certificates in {{app}} end soon, the first on {{date}}"
     }
   },
   "workspaceApps.lending.title": {

@@ -29693,6 +29693,9 @@
       "filePassword": "Contraseña del archivo, si tiene",
       "issuedBy": "Emitido por {{name}}",
       "validUntil": "Válido hasta el {{date}}",
+      "ends_one": "Su certificado vence el {{date}}",
+      "ends_many": "{{count}} certificados vencen pronto, el primero el {{date}}",
+      "ends_other": "{{count}} certificados vencen pronto, el primero el {{date}}",
       "kept": "Guardado",
       "new": "Valor nuevo",
       "empty": "Nada todavía",
@@ -29772,7 +29775,10 @@
       "noneFound": "Ninguna tiene ese nombre.",
       "noticeMany_one": "Hay que reconectar {{count}} cuenta de {{app}}",
       "noticeMany_many": "Hay que reconectar {{count}} cuentas de {{app}}",
-      "noticeMany_other": "Hay que reconectar {{count}} cuentas de {{app}}"
+      "noticeMany_other": "Hay que reconectar {{count}} cuentas de {{app}}",
+      "noticeEnds_one": "Un certificado de {{app}} vence el {{date}}",
+      "noticeEnds_many": "{{count}} certificados de {{app}} vencen pronto, el primero el {{date}}",
+      "noticeEnds_other": "{{count}} certificados de {{app}} vencen pronto, el primero el {{date}}"
     },
     "lending": {
       "title_one": "¿Permitir que {{app}} use tu cuenta?",

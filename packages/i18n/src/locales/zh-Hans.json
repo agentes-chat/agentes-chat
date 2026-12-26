@@ -28257,6 +28257,7 @@
       "filePassword": "文件密码（如果有）",
       "issuedBy": "颁发者：{{name}}",
       "validUntil": "有效期至 {{date}}",
+      "ends_other": "{{count}} 个证书即将到期，最早的在 {{date}}",
       "kept": "已保存",
       "new": "新值",
       "empty": "还没有内容",
@@ -28318,7 +28319,8 @@
       },
       "findMany": "按名称搜索",
       "noneFound": "没有这个名称的账号。",
-      "noticeMany_other": "{{app}} 的 {{count}} 个账号需要重新连接"
+      "noticeMany_other": "{{app}} 的 {{count}} 个账号需要重新连接",
+      "noticeEnds_other": "{{app}} 的 {{count}} 个证书即将到期，最早的在 {{date}}"
     },
     "lending": {
       "title_other": "允许 {{app}} 使用你的账号？",

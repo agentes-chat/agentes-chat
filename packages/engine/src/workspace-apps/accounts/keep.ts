@@ -4,6 +4,7 @@ import type { KeyWrapper } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, or, schema } from "@agenteschat/db";
 import { sweepAppSignIns } from "../sign-in/flow";
 import { keptCertificate } from "./certificates";
+import { noteEndingCertificates } from "./ending";
 import { readValue } from "./service";
 import { breakAccount, mendAccount, settleCertificates, settlePointers } from "./state";
 
@@ -11,11 +12,12 @@ const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: acc
 
 /**
  * Every minute: the accounts whose Vault item whoever pointed at it may no longer use, for a role changed say, and those
- * whose certificate or sign-in is over.
+ * whose certificate or sign-in is over, or whose certificate ends soon.
  */
 export async function sweepAppAccounts({ db }: { db: Database }): Promise<void> {
   await db.transaction((tx) => settlePointers(tx));
   await db.transaction((tx) => settleCertificates(tx));
+  await db.transaction((tx) => noteEndingCertificates(tx));
   await sweepAppSignIns(db);
 }
 

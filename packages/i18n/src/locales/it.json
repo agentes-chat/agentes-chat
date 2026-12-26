@@ -29862,6 +29862,9 @@
       "filePassword": "Password del file, se ne ha una",
       "issuedBy": "Emesso da {{name}}",
       "validUntil": "Valido fino al {{date}}",
+      "ends_one": "Il certificato scade il {{date}}",
+      "ends_many": "{{count}} certificati scadono a breve, il primo il {{date}}",
+      "ends_other": "{{count}} certificati scadono a breve, il primo il {{date}}",
       "kept": "Salvato",
       "new": "Nuovo valore",
       "empty": "Ancora niente",
@@ -29941,7 +29944,10 @@
       "noneFound": "Nessuno ha questo nome.",
       "noticeMany_one": "{{count}} account di {{app}} è da ricollegare",
       "noticeMany_many": "{{count}} account di {{app}} sono da ricollegare",
-      "noticeMany_other": "{{count}} account di {{app}} sono da ricollegare"
+      "noticeMany_other": "{{count}} account di {{app}} sono da ricollegare",
+      "noticeEnds_one": "Un certificato di {{app}} scade il {{date}}",
+      "noticeEnds_many": "{{count}} certificati di {{app}} scadono a breve, il primo il {{date}}",
+      "noticeEnds_other": "{{count}} certificati di {{app}} scadono a breve, il primo il {{date}}"
     },
     "lending": {
       "title_one": "Permettere a {{app}} di usare il tuo account?",

@@ -144,6 +144,10 @@ const Account = z
         description:
           "The app's own code signs in, on a page of the app, and keeps and reads the sign-in. `null`: the platform keeps it from the code",
       }),
+    ends: z.object({ at: z.string(), count: z.number().int() }).nullable().openapi({
+      description:
+        "Certificates of it that end within 30 days, and when the first does. `null`: none does, or it doesn't work",
+    }),
     many: z
       .object({
         total: z.number().int(),
@@ -207,6 +211,7 @@ const Keyed = z
       mayConnect: true,
       mayDisconnect: true,
     }).shape,
+    endsAt: z.string().nullable().openapi({ description: "When its certificate ends, from 30 days before" }),
   })
   .openapi("WorkspaceAppAccountOfKey");
 const keyJson = <T extends AccountOfKey>({ connectedAt, ...one }: T) => ({

@@ -31845,6 +31845,9 @@ export const en = {
       filePassword: "File password, if it has one",
       issuedBy: "Issued by {{name}}",
       validUntil: "Valid until {{date}}",
+      /** In its place in the last 30 days, and of many: `date` is the first's. */
+      ends_one: "Its certificate ends on {{date}}",
+      ends_other: "{{count}} certificates end soon, the first on {{date}}",
       /** What a field holds, in the dialog that fills one in again. */
       kept: "Saved",
       new: "New value",
@@ -31935,6 +31938,8 @@ export const en = {
       /** In the inbox. `count`: how many of an app's accounts, `app`: its name. */
       noticeMany_one: "{{count}} account of {{app}} needs reconnecting",
       noticeMany_other: "{{count}} accounts of {{app}} need reconnecting",
+      noticeEnds_one: "A certificate in {{app}} ends on {{date}}",
+      noticeEnds_other: "{{count}} certificates in {{app}} end soon, the first on {{date}}",
     },
     /**
      * What a person lends an app of their own: an account of an outside service (such as their mailbox) that they connect

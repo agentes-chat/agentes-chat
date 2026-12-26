@@ -89,7 +89,7 @@ export interface PushTextInput {
   messages?: boolean;
   /** The same of its accounts: `halted` changes of this one that its code never took. */
   account?: string | null;
-  /** `workspace_app_account`: how many of a kind need reconnecting. */
+  /** `workspace_app_account`: how many of a kind need reconnecting, or whose certificate ends soon. */
   accounts?: number | null;
   /** Its code failed as it was told that a place was taken back from the app. */
   takenBack?: boolean;
@@ -285,6 +285,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
         s.appRequestBody,
       );
     case "workspace_app_account":
+      if (input.reason === "ending")
+        return out(s.appCertificatesTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
       if ((input.accounts ?? 1) > 1)
         return out(s.appAccountsTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
       if (input.reason === "new_view") return out(s.appViewTitle(what), s.appPausedBody);

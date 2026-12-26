@@ -540,6 +540,23 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
       expect((await viewOf("tax")).form?.fields.map(({ kept }) => kept !== null)).toEqual([false, true]);
       await connect("tax", { file: files(another), code: { keep: true } });
       expect(await call("call", { url: TAX })).toMatchObject({ text: "Another company" });
+      // Whoever gave one with 20 days left saw its date: it is told of once, at 7 days.
+      const days = (left: number) =>
+        [new Date(Date.now() - 9e8), new Date(Date.now() + left * 86_400_000)] as [Date, Date];
+      const short = makeCertificate({ name: "/CN=A short one", dates: days(20) });
+      await connect("tax", { file: files(short), code: { keep: true } });
+      await sweepAppAccounts({ db: f.db });
+      const [held] = await f.db.select().from(fields).where(isIt);
+      expect(held).toMatchObject({ endingStep: 30, endingToldAt: null });
+      expect((await viewOf("tax")).ends).toEqual({ at: held?.certificate?.to as string, count: 1 });
+      const soon = JSON.stringify(days(6)[1].toISOString());
+      await f.db
+        .update(fields)
+        .set({ certificate: sql`jsonb_set(${fields.certificate}, '{to}', ${soon}::jsonb)` })
+        .where(isIt);
+      await sweepAppAccounts({ db: f.db });
+      const [told] = await f.db.select().from(fields).where(isIt);
+      expect(told).toMatchObject({ endingStep: 7, endingToldAt: expect.any(Date) });
       // One that ran out between two looks is found by the call that needs it.
       await over();
       expect(await call("sign", { scheme: "ecdsa-sha256" })).toMatchObject(refused);

@@ -294,6 +294,15 @@ export const CertificateKept = at([fakeAppAccount("bank", kept({ form: signs(fak
 export const CertificateExpired = at([
   fakeAppAccount("bank", kept({ state: "needs_reconnect", why: "expired", form: signs(fakeCertificate()) })),
 ]);
+/** In their last 30 days: one, and many of a kind of which one stopped working. */
+const ENDS = new Date(NOW.getTime() + 19 * 86_400_000).toISOString();
+export const CertificateEnding = at([
+  fakeAppAccount("bank", kept({ ends: { at: ENDS, count: 1 }, form: signs(fakeCertificate({ to: ENDS })) })),
+  fakeAppAccount("tax_offices_of_the_whole_region", {
+    ...{ state: "needs_reconnect", many: { total: 1999, broken: 3 }, mayDisconnect: true },
+    ends: { at: ENDS, count: 1240 },
+  }),
+]);
 /** The longest names, and a file of a longer one picked over it. */
 export const CertificateWorstCase = at(
   [
@@ -420,6 +429,11 @@ const filled = (
   name?: string,
 ) => listed(keys, { access: { ...fakeFilledAccounts(keys, over), several }, name, play });
 export const Filled = filled(CLIENTS, {});
+/** Their certificates end soon: those come after the ones that stopped. */
+export const FilledEnding = filled(
+  CLIENTS.map((one, n) => ({ ...one, ...(n > 0 && n < 3 ? { endsAt: ENDS } : {}) })),
+  {},
+);
 /** As many as there can be, the ones that need a person first. */
 export const FilledFull = filled(
   [

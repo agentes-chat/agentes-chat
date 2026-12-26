@@ -55,7 +55,7 @@ export function AccountKeysScreen({ app, account: name }: { app: string; account
 }
 
 function Keys({ app, account }: { app: { id: string; name: string }; account: WorkspaceAppAccount }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const toast = useToast();
   const orgId = useOrgId();
   const pageAt = useAppPageHref(app.id);
@@ -121,7 +121,7 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
           ) : (
             <GroupedList>
               {keys.map((one) => {
-                const { title, lines, reconnects } = accountKeyRow(t, one);
+                const { title, lines, reconnects } = accountKeyRow(t, i18n.language, one);
                 return (
                   <GroupedRow
                     key={one.key}

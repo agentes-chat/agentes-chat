@@ -294,6 +294,12 @@ describe("an account filled in before", () => {
     ]);
   });
 
+  test("whose certificate ends soon says when, also to who may not connect it", async () => {
+    const ends = { at: "2027-01-20T12:00:00.000Z", count: 1 };
+    await manage([fakeAppAccount("shop", { state: "connected", mayConnect: false, form: null, ends })]);
+    expect(screen().getByText(/O certificado termina em 20 jan 2027/)).toBeTruthy();
+  });
+
   test("is disconnected, or taken from the app, once a person says so", async () => {
     const { calls } = await manage([filledIn(), { ...filledIn(), account: "bank" }]);
     const menu = async (more: string, item: string) => {

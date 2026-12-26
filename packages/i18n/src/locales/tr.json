@@ -28854,6 +28854,8 @@
       "filePassword": "Varsa dosyanın parolası",
       "issuedBy": "Veren: {{name}}",
       "validUntil": "Son geçerlilik: {{date}}",
+      "ends_one": "Sertifikası {{date}} tarihinde sona eriyor",
+      "ends_other": "{{count}} sertifika yakında sona eriyor, ilki {{date}} tarihinde",
       "kept": "Kaydedildi",
       "new": "Yeni değer",
       "empty": "Henüz bir şey yok",
@@ -28924,7 +28926,9 @@
       "findMany": "Ada göre ara",
       "noneFound": "Bu adda hesap yok.",
       "noticeMany_one": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor",
-      "noticeMany_other": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor"
+      "noticeMany_other": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor",
+      "noticeEnds_one": "{{app}} içindeki bir sertifika {{date}} tarihinde sona eriyor",
+      "noticeEnds_other": "{{app}} içindeki {{count}} sertifika yakında sona eriyor, ilki {{date}} tarihinde"
     },
     "lending": {
       "title_one": "{{app}} hesabınızı kullansın mı?",

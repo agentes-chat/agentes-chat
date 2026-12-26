@@ -245,6 +245,9 @@ describe("push text", () => {
     const dropped = { ...ofAccount, kind: "workspace_app_account", title: "phone" };
     expect(renderPush("pt-BR", { ...dropped, accounts: 1 }).title).toBe("A conta phone de Orders precisa reconectar");
     expect(renderPush("pt-BR", { ...dropped, accounts: 4 }).title).toBe("4 contas de Orders precisam reconectar");
+    const ending = { ...dropped, reason: "ending", title: null };
+    expect(renderPush("en", { ...ending, accounts: 1 }).title).toBe("A certificate in Orders ends soon");
+    expect(renderPush("pt-BR", { ...ending, accounts: 12 }).title).toBe("12 certificados em Orders terminam em breve");
     const answers = { waiting: false, actorName: null, label: "Orders", messages: true };
     expect(renderPush("en", { ...answers, kind: "workspace_app_halted", halted: 3 }).title).toBe(
       "Orders skipped 3 messages in a row",

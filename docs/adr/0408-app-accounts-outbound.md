@@ -161,7 +161,10 @@
   Of two certificates in one account the first declared is shown. A signature is refused with `not_bound` once the
   account holds another certificate than its code got. Each such call has a connection of its own, so none is ever used
   by another. Past its last day an account is broken for `expired`, settled by the workers' minute
-  (`settleCertificates`) and told as any other break. The image names both packages, and a server without the program,
+  (`settleCertificates`) and told as any other break. `ending.ts` beside it is the days before that: the workers' minute
+  notes each certificate that came to a step (`noteEndingCertificates`, by the index on the end's date: `ending_step` and
+  `ending_told_at` of the field, set as it is connected to what its person saw), `tellOfEnding` keeps the one notice, and
+  `endingOf` is the date in the rows. Tests: engine `workspace-app-certificates-ending.test.ts`. The image names both packages, and a server without the program,
   or without its older algorithms where a file needs them, says so. Tests: engine `certificates.test.ts` (each packing,
   each refusal and each scheme, checked by `openssl` itself; its files are made as it runs) and
   `workspace-app-certificates.test.ts` (calls, redirects, a renegotiation, a WebSocket, signing), and
@@ -349,6 +352,12 @@ account also has `list()` and `remove(key)`.
 - **What stays readable**: who the certificate names, who issued it, its dates and its fingerprint, for the screens
   and for "needs reconnect" when it runs out. A certificate's `otherName`, where Brazilian certificates carry the
   holder's tax number, is read with `openssl`, since Bun cannot read it.
+- **Before it runs out**, whoever connected the account is told 30 days before and again 7 days before, once each, or
+  whoever is told as one stops working (§7) where they are gone. All of one app's that end are one notice for a person, with
+  how many and when the first ends: another that joins changes the number and rings nobody until the notice reaches the
+  later step, is dealt with or is put away. It goes as they are replaced, disconnected or over. Whoever connects one with
+  less than that left saw its date as they did, and is told of the steps that are still ahead. The account's row says the
+  date in those 30 days to everyone who sees the row, and in a list of many those come right after the ones that stopped.
 - **On a call.** The server presents an account's certificate as the client certificate on calls to that account's
   hosts, and on a WebSocket's handshake to them. Attaching it only for those hosts is the server's work: the guard
   ties no certificate to a host.

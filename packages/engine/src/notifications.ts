@@ -665,6 +665,8 @@ export interface NotificationLatest {
   day?: string;
   /** `workspace_app_noisy`: the day's count it went past. */
   limit?: number;
+  /** `workspace_app_account`: some certificates end in this many days or fewer, the first of them at `until` (ISO). */
+  days?: number;
   /** `workspace_app_update`: the Version to make live, or that didn't go live, and until when the one that is works (ISO). */
   version?: number;
   until?: string;
@@ -781,6 +783,8 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_waiting",
   // Told again as more Halt after the last was put away or gone (`workspace-apps/executions/halted.ts`).
   "workspace_app_halted",
+  // The same of the accounts of one kind, and of the certificates that end (`workspace-apps/accounts`).
+  "workspace_app_account",
   // One per plan sign-in, read or not, counting the routines that wait on it.
   "routine_waiting_plan",
   // One for each agent, read or not, as long as emails wait (`tellUnanswered`).

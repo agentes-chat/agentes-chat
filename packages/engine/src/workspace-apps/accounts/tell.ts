@@ -1,4 +1,7 @@
-/** Telling whoever connected an account that it needs reconnecting (ADR 0408 §7), once each time, and nobody once it is over. */
+/**
+ * Telling whoever connected an account that it needs reconnecting (ADR 0408 §7), once each time, and nobody once it is over.
+ * One whose certificate is about to end is told of beside it (`ending.ts`).
+ */
 import { and, desc, eq, inArray, isNotNull, isNull, ne, schema } from "@agenteschat/db";
 import { adminsOf } from "../../notification-producers";
 import { type NotificationLatest, type NotificationSource, notify, rewriteNotification } from "../../notifications";
@@ -9,6 +12,7 @@ import type { AppStateDeps } from "../states";
 import { putAwaySince, resolveOthers, untold } from "../telling";
 import { type AppVersion, versionOf } from "../versions";
 import { isHeld } from "./approved";
+import { tellOfEnding } from "./ending";
 import { awaitingAnswers, awaitingHosts } from "./own";
 
 const { notifications, workspaceAppAccounts: accounts, workspaceApps, workspaceAppVersions } = schema;
@@ -131,6 +135,7 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
       people,
     });
   await resolveOthers(deps, orgId, KIND, accountGroup(id), [...now, ...collections.values()]);
+  await tellOfEnding(deps, { id, orgId }, app && !app.archivedAt ? app.name : null, tellsWhom);
   if (!app) return;
   for (const { account, where, reason, groupKey, people } of now)
     await notify(deps, {

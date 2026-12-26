@@ -1527,6 +1527,11 @@ export interface WorkspaceAppAccount {
    * server from before it could: the platform keeps it from the code.
    */
   held?: { at: string | null } | null;
+  /**
+   * Certificates of it that end within 30 days, and when the first does (ADR 0408 §5). Null, or absent on a server from
+   * before it said so: none does.
+   */
+  ends?: { at: string; count: number } | null;
   /** Many of a kind, by keys of the app's own: how many, and how many need reconnecting. Null or absent: it is one. */
   many?: {
     total: number;
@@ -1545,6 +1550,8 @@ export interface WorkspaceAppAccountOfKey
     "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
   > {
   key: string;
+  /** When its certificate ends, from 30 days before. Absent from a server of before it said so. */
+  endsAt?: string | null;
 }
 /** One of them, with what I fill in, where I may (`GET …/accounts/{account}/key`). */
 export interface WorkspaceAppAccountOfKeyForm extends WorkspaceAppAccountOfKey {
@@ -11597,7 +11604,7 @@ export interface NotificationLatest {
   messages?: boolean;
   /** Of an app: of what became of this account, `halted` changes its code never took. */
   account?: string;
-  /** `workspace_app_account`: how many of a kind need reconnecting, and which where it is one. */
+  /** `workspace_app_account`: how many of a kind need reconnecting, or whose certificate ends, and which where it is one. */
   accounts?: number;
   accountKey?: string;
   /** Of an app: a place was taken back from it, and its code failed as it was told. */
@@ -11608,7 +11615,10 @@ export interface NotificationLatest {
   computer?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
-  /** `workspace_app_update`: the Version to make live, or that didn't go live, and when the live one stops working. */
+  /**
+   * `workspace_app_update`: the Version to make live, or that didn't go live, and when the live one stops working.
+   * `workspace_app_account` with `reason` `ending`: when the first certificate ends.
+   */
   version?: number;
   until?: string;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

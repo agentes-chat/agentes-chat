@@ -190,6 +190,10 @@ export const cardConnects = (account: WorkspaceAppAccount) =>
 const lastDays = (t: TFunction, locale: string, { form }: Pick<WorkspaceAppAccount, "form">) =>
   (form?.fields ?? []).flatMap(({ kept }) => (kept?.certificate ? [validUntil(t, locale, kept.certificate)] : []));
 
+/** The certificates of it that end soon, for everyone who sees its row. Empty: none does. */
+export const endsLines = (t: TFunction, locale: string, { ends }: Pick<WorkspaceAppAccount, "ends">) =>
+  ends ? [t("workspaceApps.accounts.ends", { count: ends.count, date: formatShortDate(locale, ends.at, true) })] : [];
+
 /** An account as a row of the app's manage page: what it says of itself, and what the reader may do. */
 export interface AccountRow {
   account: string;
@@ -206,7 +210,7 @@ export interface AccountRow {
   ask: WorkspaceAppAccount["ask"];
   mayDisconnect: boolean;
 }
-/** What needs a person comes first: what was taken back, what stopped working, and what nobody connected yet. */
+/** What needs a person comes first: what was taken back, what stopped working, what nobody connected yet, and what ends soon. */
 export function accountRows(
   t: TFunction,
   { accounts, accountsMissing }: Pick<WorkspaceAppAccess, "accounts" | "accountsMissing">,
@@ -227,10 +231,11 @@ export function accountRows(
       mayDisconnect: false,
     }),
   );
-  const ORDER = { needs_reconnect: 0, not_connected: 1, connected: 2 };
+  const ORDER = { needs_reconnect: 0, not_connected: 1, connected: 3 };
+  const placeOf = ({ state, ends }: WorkspaceAppAccount) => (state === "connected" && ends ? 2 : ORDER[state]);
   const rest = accounts
     .map((one) => ({ ...one, its: now?.find(({ account }) => account === one.account) }))
-    .sort((a, b) => (a.its && b.its ? ORDER[a.its.state] - ORDER[b.its.state] : 0))
+    .sort((a, b) => (a.its && b.its ? placeOf(a.its) - placeOf(b.its) : 0))
     .map(({ account, hosts, used, its }): AccountRow => {
       // Each person's own is theirs alone to connect and to take back, and whose it is is said to nobody.
       if (its?.own)
@@ -258,7 +263,8 @@ export function accountRows(
         lines: [
           ...(its ? [accountIs(t, its)] : []),
           ...(why ? [why] : []),
-          ...(its?.state === "connected" ? lastDays(t, locale, its) : []),
+          ...(its ? endsLines(t, locale, its) : []),
+          ...(its?.state === "connected" && !its.ends ? lastDays(t, locale, its) : []),
           accountHosts(t, { hosts, held: its?.held }),
           ...(its?.signIn ? [signInClientLine(t, its.signIn)] : []),
           ...(used ? [] : [t("workspaceApps.accounts.unused")]),
@@ -277,13 +283,14 @@ export function accountRows(
 }
 
 /** One of many of a kind as a row: who it is, by which key of the app's and whom, and why it needs reconnecting. */
-export function accountKeyRow(t: TFunction, one: WorkspaceAppAccountOfKey) {
+export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAccountOfKey) {
   const state = one.why === null ? ("connected" as const) : ("needs_reconnect" as const);
   const why = accountWhy(t, { ...one, state });
   return {
     title: one.connectedAs ?? one.key,
     lines: [
       ...(why ? [why] : []),
+      ...endsLines(t, locale, { ends: one.endsAt ? { at: one.endsAt, count: 1 } : null }),
       [
         ...(one.connectedAs !== null && one.connectedAs !== one.key ? [one.key] : []),
         ...(one.connectedBy ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),

@@ -27,7 +27,7 @@ import type {
 import { useWorkspaceAppAccounts } from "../api/workspace-app-accounts";
 import { errorText } from "./errors";
 import { formatInt, formatShortDate, joinNames, joinSentences, relativeTime, wasAt } from "./format";
-import { accountHosts, accountIs, accountWhy, fieldLabel } from "./workspace-app-accounts";
+import { accountHosts, accountIs, accountWhy, endsLines, fieldLabel } from "./workspace-app-accounts";
 import { fieldsSaid } from "./workspace-app-reach";
 import { appsNamed } from "./workspace-apps";
 
@@ -382,6 +382,7 @@ export function ownAccountRows(
         lines: [
           accountIs(t, { ...account, connectedBy: null }),
           ...(why ? [why] : []),
+          ...endsLines(t, locale, account),
           t(`workspaceApps.lending.${own.away ? "away" : "inUse"}`),
           accountHosts(t, account),
           ...(own.newHosts.length > 0

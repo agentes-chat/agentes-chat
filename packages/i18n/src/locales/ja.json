@@ -28074,6 +28074,7 @@
       "filePassword": "ファイルのパスワード（ある場合）",
       "issuedBy": "発行者: {{name}}",
       "validUntil": "有効期限: {{date}}",
+      "ends_other": "証明書{{count}}件の期限が近づいています。最初の期限は{{date}}です",
       "kept": "保存済み",
       "new": "新しい値",
       "empty": "まだありません",
@@ -28135,7 +28136,8 @@
       },
       "findMany": "名前で検索",
       "noneFound": "その名前のものはありません。",
-      "noticeMany_other": "{{app}}のアカウント{{count}}件は再接続が必要です"
+      "noticeMany_other": "{{app}}のアカウント{{count}}件は再接続が必要です",
+      "noticeEnds_other": "{{app}}の証明書{{count}}件の期限が近づいています。最初の期限は{{date}}です"
     },
     "lending": {
       "title_other": "{{app}}にあなたのアカウントの使用を許可しますか？",

@@ -8,6 +8,7 @@ import { holdAppsOf, noteChange } from "../account-changes/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { holdCopy } from "../listeners/holds";
+import { endsBy } from "./ending";
 
 const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
 
@@ -130,7 +131,7 @@ export async function settleCertificates(tx: Executor): Promise<void> {
     .selectDistinct({ id: accounts.id, revision: accounts.revision, appId: accounts.appId, orgId: accounts.orgId })
     .from(fields)
     .innerJoin(accounts, eq(accounts.id, fields.accountId))
-    .where(and(isNull(accounts.broken), sql`(${fields.certificate}->>'to')::timestamptz <= now()`))
+    .where(and(isNull(accounts.broken), endsBy(new Date().toISOString())))
     .orderBy(accounts.id);
   for (const { appId, orgId, ...account } of over) await breakAccount(tx, { id: appId, orgId }, account, "expired");
 }

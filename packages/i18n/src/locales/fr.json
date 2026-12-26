@@ -29843,6 +29843,9 @@
       "filePassword": "Mot de passe du fichier, s'il en a un",
       "issuedBy": "Délivré par {{name}}",
       "validUntil": "Valable jusqu'au {{date}}",
+      "ends_one": "Son certificat expire le {{date}}",
+      "ends_many": "{{count}} certificats expirent bientôt, le premier le {{date}}",
+      "ends_other": "{{count}} certificats expirent bientôt, le premier le {{date}}",
       "kept": "Enregistré",
       "new": "Nouvelle valeur",
       "empty": "Rien pour l'instant",
@@ -29922,7 +29925,10 @@
       "noneFound": "Aucun ne porte ce nom.",
       "noticeMany_one": "{{count}} compte de {{app}} est à reconnecter",
       "noticeMany_many": "{{count}} comptes de {{app}} sont à reconnecter",
-      "noticeMany_other": "{{count}} comptes de {{app}} sont à reconnecter"
+      "noticeMany_other": "{{count}} comptes de {{app}} sont à reconnecter",
+      "noticeEnds_one": "Un certificat de {{app}} expire le {{date}}",
+      "noticeEnds_many": "{{count}} certificats de {{app}} expirent bientôt, le premier le {{date}}",
+      "noticeEnds_other": "{{count}} certificats de {{app}} expirent bientôt, le premier le {{date}}"
     },
     "lending": {
       "title_one": "Laisser {{app}} utiliser votre compte ?",

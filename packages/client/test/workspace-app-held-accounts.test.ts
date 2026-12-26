@@ -92,17 +92,38 @@ describe("on the app's manage page", () => {
     expect(none).toMatchObject({ act: "connect", lists: false });
   });
 
+  test("a certificate that ends soon is dated in its row for everyone, once, and of many the first's is", () => {
+    const ends = { at: "2027-01-20T12:00:00Z", count: 1 };
+    const certificate = { subject: "Example", issuer: "AC", taxId: null, from: "", to: ends.at, fingerprint: "00" };
+    const field = { name: "file", label: null, kind: "certificate" as const, readable: false, takes: null };
+    const kept = { item: null, vault: false, by: null, certificate };
+    const one = { held: null, form: { over: "c-1", fields: [{ ...field, kept }] } };
+    const dated = (row?: { lines: string[] }) => row?.lines.filter((line) => line.includes("Jan 20, 2027"));
+    expect(dated(rowOf(phone(one)))).toEqual(["Valid until Jan 20, 2027"]);
+    expect(dated(rowOf(phone({ ...one, ends })))).toEqual(["Its certificate ends on Jan 20, 2027"]);
+    expect(dated(rowOf(phone({ held: null, ends, mayConnect: false })))).toHaveLength(1);
+    // Others of the kind may have stopped working: these are said beside them.
+    const many = { state: "needs_reconnect", many: { total: 30, broken: 1 }, held: null } as const;
+    expect(dated(rowOf(phone({ ...many, ends: { ...ends, count: 12 } })))).toEqual([
+      "12 certificates end soon, the first on Jan 20, 2027",
+    ]);
+  });
+
   test("one of many is known by who it is, its key beside that, and by why it stopped", () => {
     const one: WorkspaceAppAccountOfKey = {
       ...{ key: "sales", connectedAs: "+55 11 5555 0101", connectedBy: { id: "u-1", name: "Ana" } },
       ...{ connectedAt: NOW.toISOString(), why: null, said: null, mayConnect: true, mayDisconnect: true },
     };
-    expect(accountKeyRow(t, one)).toEqual({
+    expect(accountKeyRow(t, "en", one)).toEqual({
       title: "+55 11 5555 0101",
       lines: ["sales · Connected by Ana"],
       reconnects: false,
     });
-    const dropped = accountKeyRow(t, { ...one, connectedAs: null, why: "app", said: "Signed out on the phone" });
+    expect(accountKeyRow(t, "en", { ...one, endsAt: "2027-01-20T12:00:00Z" }).lines).toEqual([
+      "Its certificate ends on Jan 20, 2027",
+      "sales · Connected by Ana",
+    ]);
+    const dropped = accountKeyRow(t, "en", { ...one, connectedAs: null, why: "app", said: "Signed out on the phone" });
     expect(dropped).toMatchObject({ title: "sales", reconnects: true });
     expect(dropped.lines[0]).toContain("Signed out on the phone");
   });

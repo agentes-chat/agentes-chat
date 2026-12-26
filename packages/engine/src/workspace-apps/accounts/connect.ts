@@ -72,6 +72,7 @@ import {
   openCertificateFile,
   sealCertificate,
 } from "./certificates";
+import { endingOf } from "./ending";
 import { fullOf, isKey } from "./held";
 import {
   agreesTo,
@@ -190,6 +191,11 @@ export interface AppAccountView {
   signIn: AccountSignIn | null;
   /** The app's own code signs in and keeps it, on this page of the app's. Null: the platform keeps it. */
   held: { at: string | null } | null;
+  /**
+   * Certificates of it that end within 30 days, and when the first does (ADR 0408 §5). One that a person connects for
+   * themselves: the reader's. Null: none does.
+   */
+  ends: { at: string; count: number } | null;
   /** A collection, by the app's own keys: how many there are, and need it anew (`listAccountKeys`). Null: it is one. */
   many: {
     total: number;
@@ -268,6 +274,7 @@ export async function listAppAccounts(
   const manages = can(membership, "manage_apps");
   // Whose own the others are is nobody else's to know, whoever looks after the app.
   const isReaders = or(isNull(accounts.personUserId), eq(accounts.personUserId, asking.userId));
+  const ending = endingOf();
   const [saved, managers, version, approved, answered, rows, held, collections] = await Promise.all([
     clientsOf(db, asking.orgId),
     manages ? [] : adminsOf({ db }, asking.orgId, "manage_apps"),
@@ -275,7 +282,7 @@ export async function listAppAccounts(
     approvedAccounts(db, app.id),
     answeredOf(db, app.id, asking.userId),
     db
-      .select({ row: accounts, by: { id: users.id, name: users.name } })
+      .select({ row: accounts, by: { id: users.id, name: users.name }, endsAt: ending })
       .from(accounts)
       .leftJoin(users, eq(users.id, accounts.connectedByUserId))
       .where(and(eq(accounts.appId, app.id), eq(accounts.key, ""), isReaders)),
@@ -291,6 +298,8 @@ export async function listAppAccounts(
         account: accounts.account,
         total: count(),
         broken: count(accounts.broken),
+        endsAt: sql<string | null>`min(${ending})`,
+        ending: sql<number>`count(${ending})::int`,
         // The reader connected one of them, which is theirs to connect anew.
         mine: sql<boolean>`bool_or(${accounts.connectedByUserId} is not distinct from ${asking.userId})`,
       })
@@ -322,6 +331,8 @@ export async function listAppAccounts(
       total = 0,
       broken = 0,
       mine = false,
+      endsAt = found?.endsAt ?? null,
+      ending: endings = 1,
     } = (isMany && collections.find(({ account }) => account === name)) || {};
     const row = found?.row;
     const itsFields = held.filter(({ field }) => field.accountId === row?.id);
@@ -370,6 +381,7 @@ export async function listAppAccounts(
           }
         : null,
       held: one && isHeld(one) ? { at: one.reconnectAt ?? null } : null,
+      ends: endsAt === null ? null : { at: endsAt, count: endings },
       many: isMany ? { total, broken, columns: mayConnect && one && !isHeld(one) ? severalColumns(one) : null } : null,
       form:
         mayConnect && one && (!isHeld(one) || isIts)
@@ -413,8 +425,12 @@ const reachesIts = (one: Pick<DeclaredAccount, "auth"> | undefined, { level }: P
 export type AccountOfKey = Pick<
   AppAccountView,
   "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
-> & { key: string };
-/** A page of a collection, the ones that need reconnecting first. */
+> & {
+  key: string;
+  /** Its certificate ends then, within 30 days. */
+  endsAt: string | null;
+};
+/** A page of a collection, the ones that need reconnecting first, and then the ones whose certificate ends soon. */
 export interface AppAccountKeys {
   keys: AccountOfKey[];
   /** What to ask the next page with. Null: there are no more. */
@@ -433,11 +449,13 @@ export async function listAccountKeys(
 ): Promise<AppAccountKeys> {
   const { reader, isConnectable } = await readingCollection(db, asking, account);
   const { app, membership } = reader;
+  const endsAt = endingOf();
   // Those that work come after every one that doesn't.
-  const place = sql<string>`case when ${accounts.broken} is null then '1' else '0' end || ${accounts.key}`;
+  const place = sql<string>`case when ${accounts.broken} is not null then '0' when ${endsAt} is not null then '1'
+    else '2' end || ${accounts.key}`;
   const words = `%${escapeLike(search.trim())}%`;
   const rows = await db
-    .select({ row: accounts, by: { id: users.id, name: users.name }, place })
+    .select({ row: accounts, by: { id: users.id, name: users.name }, endsAt, place })
     .from(accounts)
     .leftJoin(users, eq(users.id, accounts.connectedByUserId))
     .where(
@@ -455,7 +473,7 @@ export async function listAccountKeys(
     .limit(APP_ACCOUNT_KEYS_SHOWN + 1);
   const shown = rows.slice(0, APP_ACCOUNT_KEYS_SHOWN);
   return {
-    keys: shown.map(({ row, by }) => ofKey(reader, asking.userId, row, by, isConnectable)),
+    keys: shown.map(({ row, by, endsAt }) => ofKey(reader, asking.userId, { row, by, endsAt }, isConnectable)),
     next: rows.length > shown.length ? (shown.at(-1)?.place ?? null) : null,
   };
 }
@@ -478,15 +496,14 @@ async function readingCollection(db: Database, asking: AccountAsking, account: s
 function ofKey(
   reader: Reader,
   userId: string,
-  row: AccountRow,
-  connectedBy: AccountOfKey["connectedBy"],
+  { row, by: connectedBy, endsAt }: { row: AccountRow; by: AccountOfKey["connectedBy"]; endsAt: string | null },
   isConnectable: boolean,
 ): AccountOfKey {
   const may = rights(reader, userId, row, false);
   const { key, connectedAs, connectedAt, brokenSaid: said } = row;
   const why = row.broken as AccountBreak | null;
   const its = { mayConnect: isConnectable && may.connect, mayDisconnect: may.disconnect };
-  return { ...{ key, connectedAs, connectedBy, connectedAt, why, said }, ...its };
+  return { ...{ key, connectedAs, connectedBy, connectedAt, why, said, endsAt }, ...its };
 }
 
 /** One account of a collection that people fill in, with what it holds, for whoever may fill it in anew. */
@@ -504,7 +521,8 @@ export async function appAccountOfKey(
   const [by = null] = row.connectedByUserId
     ? await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, row.connectedByUserId))
     : [];
-  const its = ofKey(reader, asking.userId, row, by, isConnectable);
+  const [at] = await db.select({ endsAt: endingOf() }).from(accounts).where(eq(accounts.id, row.id));
+  const its = ofKey(reader, asking.userId, { row, by, endsAt: at?.endsAt ?? null }, isConnectable);
   if (!its.mayConnect || !declared || isHeld(declared)) return { ...its, form: null };
   const held = await db
     .select({ field: fields, item: vaultItems, lost: pointerBreakSql(), by: { id: users.id, name: users.name } })

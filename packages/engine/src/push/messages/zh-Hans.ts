@@ -107,6 +107,7 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `${app} 的账号 ${account} 需要重新连接`,
   appHandOffTitle: (app) => `${app} 的浏览器需要有人操作`,
   appAccountsTitle: (app, n) => `${app} 有 ${n} 个账号需要重新连接`,
+  appCertificatesTitle: (app, n) => `${app} 的 ${n} 个证书即将到期`,
   appAccountHostTitle: (account, app) => `${app} 请求在新地址使用你的账号 ${account}`,
   appAccountNewTitle: (account, app) => `${app} 请求同时使用你的账号 ${account}`,
   appViewTitle: (app) => `${app} 请求以你的名义读取`,

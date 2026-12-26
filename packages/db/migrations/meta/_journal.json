@@ -3592,6 +3592,13 @@
       "when": 1798322995266,
       "tag": "0553_workspace_app_go_lives",
       "breakpoints": true
+    },
+    {
+      "idx": 554,
+      "version": "7",
+      "when": 1798323951588,
+      "tag": "0554_workspace_app_certificates_ending",
+      "breakpoints": true
     }
   ]
 }

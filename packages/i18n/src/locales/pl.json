@@ -30660,6 +30660,10 @@
       "filePassword": "Hasło pliku, jeśli je ma",
       "issuedBy": "Wystawca: {{name}}",
       "validUntil": "Ważny do {{date}}",
+      "ends_one": "Certyfikat wygasa {{date}}",
+      "ends_few": "Wkrótce wygasną certyfikaty: {{count}}, pierwszy {{date}}",
+      "ends_many": "Wkrótce wygasną certyfikaty: {{count}}, pierwszy {{date}}",
+      "ends_other": "Wkrótce wygasną certyfikaty: {{count}}, pierwszy {{date}}",
       "kept": "Zapisano",
       "new": "Nowa wartość",
       "empty": "Jeszcze nic",
@@ -30748,7 +30752,11 @@
       "noticeMany_one": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
       "noticeMany_few": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
       "noticeMany_many": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
-      "noticeMany_other": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}"
+      "noticeMany_other": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
+      "noticeEnds_one": "Certyfikat w {{app}} wygasa {{date}}",
+      "noticeEnds_few": "Certyfikaty w {{app}}, które wkrótce wygasną: {{count}}, pierwszy {{date}}",
+      "noticeEnds_many": "Certyfikaty w {{app}}, które wkrótce wygasną: {{count}}, pierwszy {{date}}",
+      "noticeEnds_other": "Certyfikaty w {{app}}, które wkrótce wygasną: {{count}}, pierwszy {{date}}"
     },
     "lending": {
       "title_one": "Zezwolić {{app}} na używanie Twojego konta?",

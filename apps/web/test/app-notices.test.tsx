@@ -204,6 +204,22 @@ describe("in the inbox", () => {
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/${APP}/9`);
   });
 
+  test("certificates that end soon are one notice, with how many and when the first does", async () => {
+    const ending = (id: string, latest: object) =>
+      told(id, "", {
+        kind: "workspace_app_account",
+        waiting: true,
+        source: { workspaceAppId: APP, label: "Pedidos" },
+        latest: { reason: "ending", until: "2027-01-20T12:00:00.000Z", ...latest },
+      });
+    const { router } = await inbox([ending("a", { accounts: 1, title: "receita" }), ending("b", { accounts: 100 })]);
+    expect(row("a")?.textContent).toContain("Um certificado em Pedidos termina em 20 jan 2027");
+    const read = await open("b");
+    expect(read.textContent).toContain("100 certificados em Pedidos terminam em breve, o primeiro em 20 jan 2027");
+    await press("Abrir", read);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-manage/${APP}`);
+  });
+
   test("an app's words are text, whatever they look like", async () => {
     await inbox([told("a", '<img src=x onerror="alert(1)"> **oi** https://example.com')]);
     const read = await open("a");

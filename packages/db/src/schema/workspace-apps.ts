@@ -724,6 +724,13 @@ export const workspaceAppAccountFields = pgTable(
       to: string;
       fingerprint: string;
     }>(),
+    /**
+     * How many days before a certificate's end it was last told of, or seen by whoever connected it then: a number of
+     * `accounts/ending.ts`. Null: its end was further away.
+     */
+    endingStep: integer(),
+    /** When it was told. Null: nobody was, as whoever connected it saw its date. */
+    endingToldAt: timestamp({ withTimezone: true }),
     /** Who pointed it there: it works for as long as they may use the item. */
     pointedByUserId: text().references(() => users.id, { onDelete: "set null" }),
   },
@@ -731,6 +738,10 @@ export const workspaceAppAccountFields = pgTable(
     primaryKey({ columns: [t.accountId, t.field] }),
     index().on(t.orgId),
     index().on(t.vaultItemId).where(sql`${t.vaultItemId} is not null`),
+    // Dates as `Date.toISOString` writes them, so their text is in their order.
+    index("workspace_app_account_fields_ends")
+      .on(sql`(${t.certificate}->>'to') collate "C"`)
+      .where(sql`${t.certificate} is not null`),
   ],
 );
 

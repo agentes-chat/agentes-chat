@@ -28937,6 +28937,8 @@
       "filePassword": "Passwort der Datei, falls sie eins hat",
       "issuedBy": "Ausgestellt von {{name}}",
       "validUntil": "Gültig bis {{date}}",
+      "ends_one": "Das Zertifikat läuft am {{date}} ab",
+      "ends_other": "{{count}} Zertifikate laufen bald ab, das erste am {{date}}",
       "kept": "Gespeichert",
       "new": "Neuer Wert",
       "empty": "Noch nichts",
@@ -29007,7 +29009,9 @@
       "findMany": "Nach Namen suchen",
       "noneFound": "Keins hat diesen Namen.",
       "noticeMany_one": "{{count}} Konto von {{app}} muss neu verbunden werden",
-      "noticeMany_other": "{{count}} Konten von {{app}} müssen neu verbunden werden"
+      "noticeMany_other": "{{count}} Konten von {{app}} müssen neu verbunden werden",
+      "noticeEnds_one": "Ein Zertifikat in {{app}} läuft am {{date}} ab",
+      "noticeEnds_other": "{{count}} Zertifikate in {{app}} laufen bald ab, das erste am {{date}}"
     },
     "lending": {
       "title_one": "{{app}} dein Konto nutzen lassen?",

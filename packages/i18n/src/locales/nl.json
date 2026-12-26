@@ -29115,6 +29115,8 @@
       "filePassword": "Wachtwoord van het bestand, als het er een heeft",
       "issuedBy": "Uitgegeven door {{name}}",
       "validUntil": "Geldig tot en met {{date}}",
+      "ends_one": "Het certificaat verloopt op {{date}}",
+      "ends_other": "{{count}} certificaten verlopen binnenkort, het eerste op {{date}}",
       "kept": "Opgeslagen",
       "new": "Nieuwe waarde",
       "empty": "Nog niets",
@@ -29185,7 +29187,9 @@
       "findMany": "Zoeken op naam",
       "noneFound": "Geen enkel account heeft die naam.",
       "noticeMany_one": "{{count}} account van {{app}} moet opnieuw gekoppeld worden",
-      "noticeMany_other": "{{count}} accounts van {{app}} moeten opnieuw gekoppeld worden"
+      "noticeMany_other": "{{count}} accounts van {{app}} moeten opnieuw gekoppeld worden",
+      "noticeEnds_one": "Een certificaat in {{app}} verloopt op {{date}}",
+      "noticeEnds_other": "{{count}} certificaten in {{app}} verlopen binnenkort, het eerste op {{date}}"
     },
     "lending": {
       "title_one": "{{app}} je account laten gebruiken?",

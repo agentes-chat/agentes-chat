@@ -85,7 +85,7 @@ export function AccountKeysPage({ app, account: name }: { app: string; account: 
 }
 
 function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAppAccount }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const openPage = useOpenAppPage(org.id, app.id);
@@ -165,7 +165,7 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
               <Card>
                 <SettingRows>
                   {keys.map((one) => {
-                    const { title, lines, reconnects } = accountKeyRow(t, one);
+                    const { title, lines, reconnects } = accountKeyRow(t, i18n.language, one);
                     return (
                       <SettingRow
                         key={one.key}

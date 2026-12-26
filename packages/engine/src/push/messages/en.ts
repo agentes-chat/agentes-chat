@@ -112,6 +112,8 @@ export interface PushStrings {
   appHandOffTitle: (app: string) => string;
   /** More than one of many of a kind. */
   appAccountsTitle: (app: string, count: number) => string;
+  /** Certificates of its accounts, in their last 30 days. */
+  appCertificatesTitle: (app: string, count: number) => string;
   /** It would go to an address its person has not agreed to. */
   appAccountHostTitle: (account: string, app: string) => string;
   /** It asks for one it was never lent. */
@@ -324,6 +326,8 @@ export const en: PushStrings = {
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appHandOffTitle: (app) => `${app} needs a person in its browser`,
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `A certificate in ${app} ends soon` : `${n} certificates in ${app} end soon`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,
   appViewTitle: (app) => `${app} asks to read in your name`,
