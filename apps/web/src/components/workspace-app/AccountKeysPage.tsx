@@ -181,7 +181,7 @@ function Keys({ app, account }: { app: ManagedWorkspaceApp; account: WorkspaceAp
               <Card>
                 <SettingRows>
                   {keys.map((one) => {
-                    const { title, lines, reconnects } = accountKeyRow(t, one);
+                    const { title, lines, reconnects } = accountKeyRow(t, i18n.language, one);
                     return (
                       <SettingRow
                         key={one.key}

@@ -6,7 +6,7 @@
 import { APP_KILLS_IN_A_ROW, APP_LISTENER_ENDINGS_IN_A_ROW } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type { AppNotification, WorkspaceAppCount, WorkspaceAppEntry } from "../api/types";
-import { dateFormat } from "./format";
+import { dateFormat, formatShortDate } from "./format";
 import { appLimitTitle } from "./workspace-app-usage";
 
 export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind === "workspace_app_notice";
@@ -115,9 +115,26 @@ function haltedChangesTitle(
     : t("workspaceApps.halted.changes", said);
 }
 
-/** Many accounts of one kind that need reconnecting. Null for one alone, and for any other notice. */
-function accountsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">) {
-  if (kind !== "workspace_app_account" || (latest.accounts ?? 1) < 2) return null;
+/** Somebody paused or archived the reader's app (ADR 0401 §7). Null where agentes.chat did, and for any other notice. */
+function stoppedTitle(t: TFunction, { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">) {
+  const { reason, names } = latest;
+  if (kind !== "workspace_app_paused" || (reason !== "person" && reason !== "archived")) return null;
+  return t(`workspaceApps.pausedNotice.${reason}`, { by: names?.[0] ?? "", name: source.label ?? "" });
+}
+
+/** Many accounts of one kind that need reconnecting, or certificates that end soon. Null for any other notice. */
+function accountsTitle(
+  t: TFunction,
+  { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">,
+  locale: string,
+) {
+  if (kind !== "workspace_app_account") return null;
+  if (latest.reason === "ending" && latest.until)
+    return t("workspaceApps.accounts.noticeEnds", {
+      ...{ app: source.label ?? "", count: latest.accounts ?? 1 },
+      date: formatShortDate(locale, latest.until, true),
+    });
+  if ((latest.accounts ?? 1) < 2) return null;
   return t("workspaceApps.accounts.noticeMany", { app: source.label ?? "", count: latest.accounts });
 }
 
@@ -161,6 +178,8 @@ function updateTitle(
   locale: string,
 ) {
   if (kind !== "workspace_app_update") return null;
+  if (latest.statusTo === "not_live")
+    return t("workspaceApps.versions.notLive", { name: source.label ?? "", version: latest.version });
   const said = t(`workspaceApps.update.${latest.statusTo === "ready" ? "ready" : "failed"}`, {
     name: source.label ?? "",
   });
@@ -169,8 +188,8 @@ function updateTitle(
 }
 
 /**
- * What a notice of an app's own, of one that told too much, met a limit, was built again or has Halted work says at its
- * head. Null for any other.
+ * What a notice of an app's own, of one that told too much, met a limit, was built again, was stopped by somebody or has
+ * Halted work says at its head. Null for any other.
  */
 export const appToldTitle = (
   t: TFunction,
@@ -179,11 +198,12 @@ export const appToldTitle = (
   locale: string,
 ): string | null =>
   updateTitle(t, n, locale) ??
+  stoppedTitle(t, n) ??
   appNoticeTitle(t, n) ??
   haltedTitle(t, n) ??
   noisyAppTitle(t, n, meId) ??
   appLimitTitle(t, n) ??
-  accountsTitle(t, n);
+  accountsTitle(t, n, locale);
 
 /** Under the title: which app, and how many more of its own the row stands for. */
 export function appNoticeFrom(t: TFunction, n: Pick<AppNotification, "group" | "latest" | "source">): string {

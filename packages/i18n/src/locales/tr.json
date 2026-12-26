@@ -28567,6 +28567,8 @@
       "schedule": "{{name}} uygulamasının {{schedule}} zamanlaması, sürekli başarısız olduğu için duraklatıldı",
       "messages": "{{name}}, kodu sürekli başarısız olduğu için mesajları artık almıyor",
       "computing": "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı ve yarına kadar duraklatıldı",
+      "person": "{{by}}, {{name}} uygulamasını duraklattı",
+      "archived": "{{by}}, {{name}} uygulamasını arşivledi",
       "other": "{{name}} duraklatıldı"
     },
     "limitNotice": "{{app}} bir sınıra ulaştı: {{what}}",
@@ -28855,6 +28857,8 @@
       "filePassword": "Varsa dosyanın parolası",
       "issuedBy": "Veren: {{name}}",
       "validUntil": "Son geçerlilik: {{date}}",
+      "ends_one": "Sertifikası {{date}} tarihinde sona eriyor",
+      "ends_other": "{{count}} sertifika yakında sona eriyor, ilki {{date}} tarihinde",
       "kept": "Kaydedildi",
       "new": "Yeni değer",
       "empty": "Henüz bir şey yok",
@@ -28926,7 +28930,9 @@
       "findMany": "Ada göre ara",
       "noneFound": "Bu adda hesap yok.",
       "noticeMany_one": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor",
-      "noticeMany_other": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor"
+      "noticeMany_other": "{{app}} uygulamasının {{count}} hesabının yeniden bağlanması gerekiyor",
+      "noticeEnds_one": "{{app}} içindeki bir sertifika {{date}} tarihinde sona eriyor",
+      "noticeEnds_other": "{{app}} içindeki {{count}} sertifika yakında sona eriyor, ilki {{date}} tarihinde"
     },
     "lending": {
       "title_one": "{{app}} hesabınızı kullansın mı?",
@@ -29382,6 +29388,13 @@
       "allApps": "Tüm uygulamaların yürütmelerini gör",
       "everyApp": "Tüm uygulamaların yürütmeleri",
       "startsItself": "Zamanlamalar ve webhook'lar",
+      "cut": {
+        "tab_one": "Çalışma alanı kullanılamazken {{count}} yürütme kesildi ({{when}}).",
+        "tab_other": "Çalışma alanı kullanılamazken {{count}} yürütme kesildi ({{when}}).",
+        "wentOn": "Çalışma alanı kullanılamazken kesildi, sonra devam etti",
+        "waits": "Çalışma alanı kullanılamazken kesildi, şimdi birini bekliyor",
+        "only": "Çalışma alanı kullanılamazken kesildi"
+      },
       "noCall": "Henüz çağrı yok",
       "lastCall": "Son çağrı: {{when}}",
       "list": {
@@ -30040,6 +30053,7 @@
         "server": "Verilerindeki değişiklik tamamlanamadı. Hiçbir şey değişmedi. Birazdan tekrar deneyin.",
         "full": "Verileri için yer kalmadı. Hiçbir şey değişmedi. Bazı verileri silip tekrar deneyin."
       },
+      "notLive": "{{name}} uygulamasının {{version}}. Sürümü yayına girmedi",
       "done": "Sürüm {{version}} yayında",
       "going": "Sürüm {{version}} yayına giriyor. Verilerindeki değişiklik biraz sürüyor.",
       "alreadyLive": "Sürüm {{version}} yayında.",

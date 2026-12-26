@@ -1,17 +1,21 @@
-/** Telling whoever connected an account that it needs reconnecting (ADR 0408 §7), once each time, and nobody once it is over. */
-import { and, desc, eq, inArray, isNotNull, isNull, ne, schema } from "@agenteschat/db";
+/**
+ * Telling whoever connected an account that it needs reconnecting (ADR 0408 §7), once each time, and nobody once it is over.
+ * One whose certificate is about to end is told of beside it (`ending.ts`).
+ */
+import { and, desc, eq, isNotNull, ne, schema } from "@agenteschat/db";
 import { adminsOf } from "../../notification-producers";
 import { type NotificationLatest, type NotificationSource, notify, rewriteNotification } from "../../notifications";
 import { getMembership } from "../../organizations";
 import type { AppRef } from "../database/records";
 import { appLevelSql } from "../seen";
 import type { AppStateDeps } from "../states";
-import { putAwaySince, resolveOthers, untold } from "../telling";
+import { lastTold, resolveOthers, tellSince, untold } from "../telling";
 import { type AppVersion, versionOf } from "../versions";
 import { isHeld } from "./approved";
+import { tellOfEnding } from "./ending";
 import { awaitingAnswers, awaitingYes } from "./own";
 
-const { notifications, workspaceAppAccounts: accounts, workspaceApps, workspaceAppVersions } = schema;
+const { workspaceAppAccounts: accounts, workspaceApps, workspaceAppVersions } = schema;
 
 /** As `latest.reason`, beside the words of `ACCOUNT_BREAKS`: it would go to a host its person hasn't agreed to. */
 const NEW_HOST = "new_host";
@@ -30,6 +34,12 @@ interface Told {
   reason: string;
   groupKey: string;
   people: string[];
+}
+/** What one person is told of a collection: which of its accounts, and when the last of them broke. */
+interface Collection extends Told {
+  userId: string;
+  newest: Date;
+  keys: string[];
 }
 /** One question for each person, however many accounts are theirs. */
 function cached<T>(ask: (userId: string) => Promise<T>): (userId: string) => Promise<T> {
@@ -91,7 +101,7 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
   };
   const now: Told[] = [];
   /** Of a collection there is one notice for a person, whatever became of its accounts at once. */
-  const collections = new Map<string, Told & { newest: Date; keys: string[] }>();
+  const collections = new Map<string, Collection>();
   for (const one of broken) {
     const { where, people } = await tellsWhom(one);
     const reason = one.broken as string;
@@ -111,7 +121,7 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
         if (its) its.keys.push(one.key);
         else
           collections.set(`${userId} ${groupKey}`, {
-            ...{ account: one.account, where, reason, groupKey, people: [userId] },
+            ...{ account: one.account, where, reason, groupKey, userId, people: [userId] },
             ...{ newest: one.brokenAt ?? new Date(), keys: [one.connectedAs ?? one.key] },
           });
       }
@@ -136,6 +146,7 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
       people,
     });
   await resolveOthers(deps, orgId, KIND, accountGroup(id), [...now, ...collections.values()]);
+  await tellOfEnding(deps, { id, orgId }, app && !app.archivedAt ? app.name : null, tellsWhom);
   if (!app) return;
   for (const { account, where, reason, groupKey, people } of now)
     await notify(deps, {
@@ -154,31 +165,16 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
 async function tellOfCollection(
   deps: AppStateDeps,
   { id, orgId, name }: typeof workspaceApps.$inferSelect,
-  { account, where, reason, groupKey, people, newest, keys }: Told & { newest: Date; keys: string[] },
+  { account, where, reason, groupKey, userId, newest, keys }: Collection,
 ): Promise<void> {
   const source = { workspaceAppId: id, label: name, ...where };
   const latest: NotificationLatest = {
     ...{ title: account, reason, accounts: keys.length },
     ...(keys.length === 1 ? { accountKey: keys[0] } : {}),
   };
-  const [open] = await deps.db
-    .select()
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.orgId, orgId),
-        eq(notifications.kind, KIND),
-        eq(notifications.groupKey, groupKey),
-        inArray(notifications.userId, people),
-        isNull(notifications.doneAt),
-      ),
-    );
-  if (!open) {
-    const putAway = await putAwaySince(deps.db, orgId, groupKey, people, newest);
-    const userIds = people.filter((userId) => !putAway.has(userId));
-    await notify(deps, { orgId, userIds, kind: KIND, groupKey, waiting: true, source, latest });
-    return;
-  }
+  const open = await lastTold(deps.db, orgId, KIND, groupKey, userId);
+  if (!open || open.doneAt)
+    return tellSince(deps, { orgId, userId, kind: KIND, groupKey, newest, waiting: true, source, latest });
   const unread = newest > open.updatedAt;
   const said = open.latest as NotificationLatest;
   if (unread || said.accounts !== keys.length || said.accountKey !== latest.accountKey)

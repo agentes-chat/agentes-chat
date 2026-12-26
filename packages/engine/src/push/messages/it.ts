@@ -84,12 +84,14 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} è stata messa in pausa perché chi la possedeva se n’è andato`,
   },
   appPausedTitle: (app) => `${app} è stata messa in pausa`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} ha archiviato ${app}` : `${by} ha messo in pausa ${app}`),
   appPausedBody: "Tocca per vedere cosa puoi fare.",
   appsComputingTitle: "Le app dello spazio di lavoro hanno raggiunto il limite di calcolo di oggi",
   appsComputingBody: "Restano in pausa fino a domani.",
   appPassedTitle: (app) => `Ora ti occupi tu di ${app}`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} ha un aggiornamento pronto da attivare` : `${app} va corretta prima di poter essere aggiornata`,
+  appNotLiveTitle: (app, version) => `La Versione ${version} di ${app} non è stata attivata`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} esecuzione ferma di ${app} ti aspetta` : `${n} esecuzioni ferme di ${app} ti aspettano`,
   appHaltedCallsTitle: (app, webhook, n) =>
@@ -114,6 +116,8 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `L'account ${account} di ${app} è da ricollegare`,
   appHandOffTitle: (app) => `${app} ha bisogno di una persona nel suo browser`,
   appAccountsTitle: (app, n) => `${n} account di ${app} sono da ricollegare`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Un certificato di ${app} scade a breve` : `${n} certificati di ${app} scadono a breve`,
   appAccountHostTitle: (account, app) => `${app} chiede di usare il tuo account ${account} a un nuovo indirizzo`,
   appAccountFieldTitle: (account, app) => `${app} chiede di leggere di più del tuo account ${account}`,
   appAccountNewTitle: (account, app) => `${app} chiede di usare anche il tuo account ${account}`,

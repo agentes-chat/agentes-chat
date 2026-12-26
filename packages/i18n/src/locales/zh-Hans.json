@@ -27987,6 +27987,8 @@
       "schedule": "{{name}} 的定时计划 {{schedule}} 因一直失败，已暂停",
       "messages": "{{name}} 不再收到消息，因为它的代码一直失败",
       "computing": "工作区的应用已达到今天的计算上限，暂停到明天",
+      "person": "{{by}}暂停了 {{name}}",
+      "archived": "{{by}}归档了 {{name}}",
       "other": "{{name}} 已暂停"
     },
     "limitNotice": "{{app}} 达到了限制：{{what}}",
@@ -28258,6 +28260,7 @@
       "filePassword": "文件密码（如果有）",
       "issuedBy": "颁发者：{{name}}",
       "validUntil": "有效期至 {{date}}",
+      "ends_other": "{{count}} 个证书即将到期，最早的在 {{date}}",
       "kept": "已保存",
       "new": "新值",
       "empty": "还没有内容",
@@ -28320,7 +28323,8 @@
       },
       "findMany": "按名称搜索",
       "noneFound": "没有这个名称的账号。",
-      "noticeMany_other": "{{app}} 的 {{count}} 个账号需要重新连接"
+      "noticeMany_other": "{{app}} 的 {{count}} 个账号需要重新连接",
+      "noticeEnds_other": "{{app}} 的 {{count}} 个证书即将到期，最早的在 {{date}}"
     },
     "lending": {
       "title_other": "允许 {{app}} 使用你的账号？",
@@ -28747,6 +28751,12 @@
       "allApps": "查看所有应用的执行",
       "everyApp": "所有应用的执行",
       "startsItself": "定时计划和 Webhook",
+      "cut": {
+        "tab_other": "工作区不可用期间，{{count}} 个执行被中断（{{when}}）。",
+        "wentOn": "工作区不可用期间被中断，之后已继续",
+        "waits": "工作区不可用期间被中断，正在等待处理",
+        "only": "工作区不可用期间被中断"
+      },
       "noCall": "还没有调用",
       "lastCall": "上次调用：{{when}}",
       "list": {
@@ -29375,6 +29385,7 @@
         "server": "对它的数据的更改没有完成。没有任何改动。请稍后重试。",
         "full": "没有空间存放它的数据了。没有任何改动。请删除一些数据后重试。"
       },
+      "notLive": "{{name}} 的版本 {{version}} 没有上线",
       "done": "版本 {{version}} 已上线",
       "going": "版本 {{version}} 正在上线。更改它的数据需要一些时间。",
       "alreadyLive": "版本 {{version}} 已上线。",

@@ -1140,6 +1140,11 @@ export interface WorkspaceAppExecutionLine {
   /** The Version it is on. */
   version: number;
   halted: { why: WorkspaceAppHaltedWhy; step: string | null } | null;
+  /**
+   * The workspace's last suspension cut off what ran of it, and what became of that: `cut`, nothing yet, or it was
+   * cancelled since. Null once that is over for some days. Absent from a server of before it could tell.
+   */
+  cut?: "went_on" | "waits" | "cut" | null;
   startedAt: string;
   endedAt: string | null;
 }
@@ -1182,6 +1187,8 @@ export interface WorkspaceAppActivity {
   needs: { rows: WorkspaceAppNeed[]; count: number };
   /** So many executions wait for the computer of its browsers, which is off. Absent from a server of before it could. */
   away?: { computer: string; count: number; since: string } | null;
+  /** So many executions were cut off by the workspace's last suspension, and when that was. Absent as `cut` of one is. */
+  cut?: { count: number; from: string; until: string } | null;
   newest: WorkspaceAppExecutionLine[];
   webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
   /** Absent from a server of before it could. */
@@ -1528,6 +1535,11 @@ export interface WorkspaceAppAccount {
    * server from before it could: the platform keeps it from the code.
    */
   held?: { at: string | null } | null;
+  /**
+   * Certificates of it that end within 30 days, and when the first does (ADR 0408 §5). Null, or absent on a server from
+   * before it said so: none does.
+   */
+  ends?: { at: string; count: number } | null;
   /** Many of a kind, by keys of the app's own: how many, and how many need reconnecting. Null or absent: it is one. */
   many?: {
     total: number;
@@ -1546,6 +1558,8 @@ export interface WorkspaceAppAccountOfKey
     "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
   > {
   key: string;
+  /** When its certificate ends, from 30 days before. Absent from a server of before it said so. */
+  endsAt?: string | null;
 }
 /** One of them, with what I fill in, where I may (`GET …/accounts/{account}/key`). */
 export interface WorkspaceAppAccountOfKeyForm extends WorkspaceAppAccountOfKey {
@@ -1937,6 +1951,11 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   listeners?: { listener: string; keys: number; does: "restarts" | "stops" | "starts" }[];
   /** The webhooks outside services may call once it goes live, and can't on the live one. */
   opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
+  /**
+   * Why the last try to make it live failed: a word of `WorkspaceAppWentLive`'s, or the code of what refused it. Null once
+   * it or a later one is live. `unread`: it is mine to hear of, and I wasn't shown it yet.
+   */
+  failed?: { why: string; text: string; file?: string; at: string; unread: boolean } | null;
   waitsFor: {
     kind: "account" | "host" | "need" | "webhook" | "listener" | "view" | "makes";
     /** Null: any public site. Of what it makes here: which kind. */
@@ -11271,8 +11290,9 @@ export type NotificationKind =
   /** ADR 0401: that request was decided (who asked, and the app's owner). `source.requestId`, the app in `source.label`. */
   | "workspace_app_decided"
   /**
-   * ADR 0401 §7: the platform paused an app (its owner), or the workspace's apps used the day's computing (who manages
-   * them, `latest.reason` `computing` and no app). `source.workspaceAppId`, the app's name in `source.label`,
+   * ADR 0401 §7: the platform paused an app (its owner), somebody else did or archived it (`latest.reason` `person` or
+   * `archived`, their name in `latest.names`), or the workspace's apps used the day's computing (who manages them,
+   * `computing` and no app). `source.workspaceAppId`, the app's name in `source.label`,
    * `latest.reason` why. Waits where a person can end it.
    */
   | "workspace_app_paused"
@@ -11599,7 +11619,7 @@ export interface NotificationLatest {
   messages?: boolean;
   /** Of an app: of what became of this account, `halted` changes its code never took. */
   account?: string;
-  /** `workspace_app_account`: how many of a kind need reconnecting, and which where it is one. */
+  /** `workspace_app_account`: how many of a kind need reconnecting, or whose certificate ends, and which where it is one. */
   accounts?: number;
   accountKey?: string;
   /** Of an app: a place was taken back from it, and its code failed as it was told. */
@@ -11610,7 +11630,10 @@ export interface NotificationLatest {
   computer?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
-  /** `workspace_app_update`: the Version to make live, and when the live one stops working. */
+  /**
+   * `workspace_app_update`: the Version to make live, or that didn't go live, and when the live one stops working.
+   * `workspace_app_account` with `reason` `ending`: when the first certificate ends.
+   */
   version?: number;
   until?: string;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

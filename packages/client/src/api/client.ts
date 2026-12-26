@@ -2239,6 +2239,8 @@ export interface ApiClient {
       /** By Durable function, whether its executions in flight move to it. Left out: as the Version declares. */
       moving?: Record<string, boolean>,
     ): Promise<WorkspaceAppWentLive>;
+    /** I was shown why it didn't go live, so my inbox needn't tell me. */
+    goLiveFailureRead(orgId: string, app: string, version: number): Promise<void>;
     /** Whether new ones go live by themselves. */
     setAlone(orgId: string, app: string, alone: boolean): Promise<WorkspaceAppVersions>;
     /** One of the App kit's files, by the address the page's answer gave. */

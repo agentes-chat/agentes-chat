@@ -167,7 +167,8 @@ describe("connecting an account on the phone", () => {
 
 describe("where it opens from", () => {
   test("the app's manage page: connected, asked for, disconnected and taken back, each asked first", async () => {
-    const connected = fakeAppAccount("bank", { state: "connected", connectedBy: JOAO, mayDisconnect: true });
+    const ends = { at: "2027-01-20T12:00:00.000Z", count: 1 };
+    const connected = fakeAppAccount("bank", { state: "connected", connectedBy: JOAO, mayDisconnect: true, ends });
     const dead = fakeAppAccount("shop", { state: "needs_reconnect", said: "The password expired" });
     const state = withAccess(fakeAccounts(connected, dead));
     await show(<AppManageTabScreen app="app-orders" tab="reach" />, { state });
@@ -175,6 +176,7 @@ describe("where it opens from", () => {
     // What needs a person comes first.
     expect(controls().indexOf(row("shop"))).toBeLessThan(controls().indexOf(row("bank")));
     expect(words()).toContain("The app says: The password expired");
+    expect(words()).toContain("Its certificate ends on Jan 20, 2027");
     await pressAction(row("shop"), "Reconnect: shop");
     expect(phone.opened.at(-1)).toBe("/app-account/app-orders?account=shop");
     expect(actionsOf(row("shop"))).not.toContain("Disconnect");
@@ -234,6 +236,10 @@ describe("where it opens from", () => {
     } as unknown as AppNotification;
     await show(<ActivityScreen />, { state: withAccess({}, { notifications: [notice] }) });
     await press(/An account of Orders needs reconnecting/);
+    expect(phone.opened.at(-1)).toBe(`/app-manage/${id}`);
+    const latest = { reason: "ending", accounts: 3, until: "2027-01-20T12:00:00.000Z" };
+    await show(<ActivityScreen />, { state: withAccess({}, { notifications: [{ ...notice, latest }] }) });
+    await press(/3 certificates in Orders end soon, the first on Jan 20, 2027/);
     expect(phone.opened.at(-1)).toBe(`/app-manage/${id}`);
   });
 

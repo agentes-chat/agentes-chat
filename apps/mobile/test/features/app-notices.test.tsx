@@ -128,6 +128,20 @@ test("an app built again opens its Versions, from the inbox and from a push", as
   expect(hrefForPush(push)).toBe(`/app-versions/${APP}`);
 });
 
+test("an app that somebody else paused says who did, and opens where its owner resumes it", async () => {
+  const paused = notification({
+    id: "p",
+    kind: "workspace_app_paused",
+    waiting: true,
+    actors: [{ type: "user", id: "u-gone" }],
+    source: { workspaceAppId: APP, label: "Orders" },
+    latest: { title: "Orders", reason: "person", names: ["Bruno Lima"] },
+  });
+  await show(<ActivityScreen />, { state: seedState({ notifications: [paused] }) });
+  await press(/^Bruno Lima paused Orders/);
+  expect(phone.opened.at(-1)).toBe(`/app-manage/${APP}`);
+});
+
 test("a webhook paused by itself is named, apart from the app it is of", async () => {
   const paused = notification({
     id: "p",
@@ -166,6 +180,12 @@ describe("its push", () => {
     const long = `/orders?note=${"a".repeat(600)}`;
     expect(push({ appHandle: "orders", appRoute: long })).toBe(`/apps/orders?route=${encodeURIComponent(long)}`);
     expect(push({ appHandle: "orders", appRoute: "//example.com" })).toBe("/apps/orders");
+  });
+
+  test("of a Version that didn't go live opens that Version, and of any other the list", () => {
+    const update = { kind: "workspace_app_update" };
+    expect(push({ ...update, version: "9" })).toBe(`/app-versions/${APP}/9`);
+    expect(push({ ...update, version: "../9" })).toBe(`/app-versions/${APP}`);
   });
 
   test("with several waiting, or an app that isn't open to me, opens what the app has for me", () => {

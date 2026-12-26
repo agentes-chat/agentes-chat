@@ -48,6 +48,8 @@ export interface PushOpenData {
   own?: boolean;
   /** The one execution of it that Halted (ADR 0405 §6). */
   execution?: string;
+  /** The Version of it that didn't go live (ADR 0403 §6). */
+  version?: number;
   /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
   appHandle?: string;
   appRoute?: string;
@@ -93,6 +95,7 @@ export function pushOpenDataOf(raw: unknown): PushOpenData | null {
   if (isId(data.user)) out.user = data.user;
   if (data.own === "true") out.own = true;
   if (data.messages === "true") out.messages = true;
+  if (/^[1-9]\d{0,8}$/.test(String(data.version))) out.version = Number(data.version);
   const route = appRoute(data.appRoute);
   if (route) out.appRoute = route;
   return out;
@@ -207,7 +210,8 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
   if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle, data.appRoute);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
-  if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data, kind);
+  if (kind && isAppStateNotice(kind))
+    return appStateTarget(data.workspaceAppId, data.version ? { ...data, statusTo: "not_live" } : data, kind);
   // What waited in an app is gone from the inbox: its page still says how that stands.
   if (kind === "workspace_app_notice") return data.appHandle ? appPageTarget(data.appHandle, data.appRoute) : null;
   // A message of an app's own conversation (ADR 0412 §12), which has no page of its own.

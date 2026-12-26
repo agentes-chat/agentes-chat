@@ -84,11 +84,14 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} は所有者が退出したため、一時停止しました`,
   },
   appPausedTitle: (app) => `${app} を一時停止しました`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}さんが${app}をアーカイブしました` : `${by}さんが${app}を一時停止しました`,
   appPausedBody: "タップして、できることを確認してください。",
   appsComputingTitle: "ワークスペースのアプリが今日の処理量の上限に達しました",
   appsComputingBody: "明日まで一時停止します。",
   appPassedTitle: (app) => `${app} はあなたが管理することになりました`,
   appUpdateTitle: (app, ready) => (ready ? `${app}の更新を稼働できます` : `${app}は更新の前に修正が必要です`),
+  appNotLiveTitle: (app, version) => `${app}のバージョン${version}は稼働しませんでした`,
   appHaltedTitle: (app, n) => `${app} で停止中の実行 ${n} 件があなたの判断を待っています`,
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
@@ -108,6 +111,7 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
   appHandOffTitle: (app) => `${app} のブラウザで人の操作が必要です`,
   appAccountsTitle: (app, n) => `${app} のアカウント ${n} 件は再接続が必要です`,
+  appCertificatesTitle: (app, n) => `${app}の証明書${n}件の期限が近づいています`,
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
   appAccountFieldTitle: (account, app) =>

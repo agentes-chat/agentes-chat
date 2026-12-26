@@ -85,6 +85,7 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} wurde pausiert, weil die Person, der sie gehörte, gegangen ist`,
   },
   appPausedTitle: (app) => `${app} wurde pausiert`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} hat ${app} archiviert` : `${by} hat ${app} pausiert`),
   appPausedBody: "Tippe, um zu sehen, was du tun kannst.",
   appsComputingTitle: "Die Apps des Workspace haben das heutige Rechenlimit erreicht",
   appsComputingBody: "Sie sind bis morgen pausiert.",
@@ -93,6 +94,7 @@ export const strings: Partial<PushStrings> = {
     ready
       ? `${app} hat ein Update, das live gehen kann`
       : `${app} braucht eine Korrektur, bevor ein Update möglich ist`,
+  appNotLiveTitle: (app, version) => `Version ${version} von ${app} ging nicht live`,
   appHaltedTitle: (app, n) =>
     n === 1
       ? `${n} angehaltene Ausführung von ${app} wartet auf dich`
@@ -119,6 +121,8 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `Das Konto ${account} von ${app} muss neu verbunden werden`,
   appHandOffTitle: (app) => `${app} braucht einen Menschen im Browser`,
   appAccountsTitle: (app, n) => `${n} Konten von ${app} müssen neu verbunden werden`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Ein Zertifikat in ${app} läuft bald ab` : `${n} Zertifikate in ${app} laufen bald ab`,
   appAccountHostTitle: (account, app) => `${app} möchte dein Konto ${account} an einer neuen Adresse nutzen`,
   appAccountFieldTitle: (account, app) => `${app} möchte mehr von deinem Konto ${account} lesen`,
   appAccountNewTitle: (account, app) => `${app} möchte auch dein Konto ${account} nutzen`,

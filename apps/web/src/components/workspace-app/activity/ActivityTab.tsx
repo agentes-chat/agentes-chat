@@ -8,12 +8,12 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
-import { type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
+import { cutText, type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
 import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { appConnections } from "@agenteschat/client/lib/workspace-app-sockets";
-import { Button, Chip, CountChip, EmptyState, List, Section, Segmented, SettingNote } from "@agenteschat/ui";
+import { Button, Chip, CountChip, EmptyState, List, Notice, Section, Segmented, SettingNote } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,11 +66,14 @@ export function ActivityTab({ app, tests }: { app: string; tests: boolean }) {
 }
 
 function LiveActivity({ app }: { app: string }) {
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { data, error, refetch } = useWorkspaceAppActivity(org.id, app);
   if (!data) return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingList count={6} />;
+  const cut = cutText(t, i18n.language, data.cut);
   return (
     <div className="app-tools">
+      {cut && <Notice icon="info">{cut}</Notice>}
       {!data.readsAll && <Outsider app={data.app.id} />}
       <Activity activity={data} />
       <Audit app={app} />

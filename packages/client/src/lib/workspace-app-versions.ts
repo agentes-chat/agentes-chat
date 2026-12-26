@@ -19,7 +19,7 @@ import type {
   WorkspaceAppVersionLine,
   WorkspaceAppWentLive,
 } from "../api/types";
-import { useMakeVersionLive, useWorkspaceAppVersion } from "../api/workspace-app-manage";
+import { useGoLiveFailureRead, useMakeVersionLive, useWorkspaceAppVersion } from "../api/workspace-app-manage";
 import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
@@ -499,6 +499,13 @@ export function notLiveText(t: TFunction, problem: NonNullable<WorkspaceAppWentL
   return t(`workspaceApps.versions.failed.${why}`);
 }
 
+/** Why the last try to make a Version live failed, as its page says it. */
+export function failedText(t: TFunction, { why, file }: NonNullable<WorkspaceAppVersion["failed"]>): string {
+  return why === "source" || why === "server" || why === "full"
+    ? notLiveText(t, { why, text: "", file })
+    : errorText(t, new ApiError(409, why, ""));
+}
+
 /** Why a click was refused. Where another Version went live meanwhile, which one it is by now. */
 function refusedText(t: TFunction, error: unknown): string {
   const live = error instanceof ApiError && error.code === "workspace_app.live_changed" && error.params?.live;
@@ -516,12 +523,12 @@ function insteadOf(t: TFunction, { version, standing, manages }: WorkspaceAppVer
 /**
  * A person's hand on a Version that may go live: what it says first (`lead`, `parts`, `note`), its button, and the click,
  * which names the Version it showed as live (ADR 0403 §6). If another went live meanwhile nothing happens, and it says
- * what changes by now.
+ * what changes by now. `shown`: whether the screen it is on is in front of the person.
  */
 export function useGoLive(
   t: TFunction,
   locale: string,
-  { orgId, app, number }: { orgId: string; app: string; number: number },
+  { orgId, app, number, shown }: { orgId: string; app: string; number: number; shown: boolean },
 ) {
   const { data, error, refetch, isFetching } = useWorkspaceAppVersion(orgId, app, number);
   const make = useMakeVersionLive(orgId, app);
@@ -540,6 +547,12 @@ export function useGoLive(
       open.current = false;
     };
   }, []);
+  // The server said why. A connection that was lost says nothing of what became of it.
+  const answered = (went: WorkspaceAppWentLive | null, error: unknown) =>
+    went?.problem !== undefined || error instanceof ApiError;
+  const read = useGoLiveFailureRead(
+    ...([orgId, app, number, shown && asked === null && answered(make.data ?? null, make.error)] as const),
+  );
   const notLive = (went: WorkspaceAppWentLive | null, error: unknown) =>
     went?.problem ? notLiveText(t, went.problem) : error ? refusedText(t, error) : null;
   return {
@@ -559,9 +572,16 @@ export function useGoLive(
     refused: asked ? null : notLive(make.data ?? null, make.error),
     /**
      * How the click ended, in words. `done`: it is live, or on its way. `open`: the person still has this before them,
-     * where `refused` says why it isn't. `asks`: the request that has to be approved for it first.
+     * where `refused` says why it isn't. `asks`: the request that has to be approved for it first. `read`: to call where
+     * `text` was shown to them elsewhere.
      */
-    press: async (): Promise<{ done: boolean; text: string; open: boolean; asks?: string } | null> => {
+    press: async (): Promise<{
+      done: boolean;
+      text: string;
+      open: boolean;
+      asks?: string;
+      read?: () => void;
+    } | null> => {
       if (!version) return null;
       setAsked(version);
       let [went, failed]: [WorkspaceAppWentLive | null, unknown] = [null, null];
@@ -580,7 +600,11 @@ export function useGoLive(
       const refused = notLive(went, failed);
       const how = went?.state === "going" || went?.state === "asked" ? went.state : "done";
       const text = refused ?? t(`workspaceApps.versions.${how}`, { version: number });
-      return { done: refused === null, text, open: open.current, ...(went?.request ? { asks: went.request } : {}) };
+      return {
+        ...{ done: refused === null, text, open: open.current },
+        ...(went?.request ? { asks: went.request } : {}),
+        ...(answered(went, failed) ? { read } : {}),
+      };
     },
   };
 }

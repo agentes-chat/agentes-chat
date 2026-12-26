@@ -29392,6 +29392,8 @@
       "schedule": "La programación {{schedule}} de {{name}} se pausó porque fallaba una y otra vez",
       "messages": "{{name}} ya no oye mensajes, porque su código fallaba una y otra vez con ellos",
       "computing": "Las apps del espacio de trabajo llegaron al límite de procesamiento de hoy y están en pausa hasta mañana",
+      "person": "{{by}} pausó {{name}}",
+      "archived": "{{by}} archivó {{name}}",
       "other": "{{name}} se pausó"
     },
     "limitNotice": "{{app}} llegó a un límite: {{what}}",
@@ -29694,6 +29696,9 @@
       "filePassword": "Contraseña del archivo, si tiene",
       "issuedBy": "Emitido por {{name}}",
       "validUntil": "Válido hasta el {{date}}",
+      "ends_one": "Su certificado vence el {{date}}",
+      "ends_many": "{{count}} certificados vencen pronto, el primero el {{date}}",
+      "ends_other": "{{count}} certificados vencen pronto, el primero el {{date}}",
       "kept": "Guardado",
       "new": "Valor nuevo",
       "empty": "Nada todavía",
@@ -29774,7 +29779,10 @@
       "noneFound": "Ninguna tiene ese nombre.",
       "noticeMany_one": "Hay que reconectar {{count}} cuenta de {{app}}",
       "noticeMany_many": "Hay que reconectar {{count}} cuentas de {{app}}",
-      "noticeMany_other": "Hay que reconectar {{count}} cuentas de {{app}}"
+      "noticeMany_other": "Hay que reconectar {{count}} cuentas de {{app}}",
+      "noticeEnds_one": "Un certificado de {{app}} vence el {{date}}",
+      "noticeEnds_many": "{{count}} certificados de {{app}} vencen pronto, el primero el {{date}}",
+      "noticeEnds_other": "{{count}} certificados de {{app}} vencen pronto, el primero el {{date}}"
     },
     "lending": {
       "title_one": "¿Permitir que {{app}} use tu cuenta?",
@@ -30259,6 +30267,14 @@
       "allApps": "Ver las ejecuciones de todas las apps",
       "everyApp": "Ejecuciones de todas las apps",
       "startsItself": "Programaciones y webhooks",
+      "cut": {
+        "tab_one": "Se interrumpió {{count}} ejecución mientras el espacio de trabajo no estaba disponible ({{when}}).",
+        "tab_many": "Se interrumpieron {{count}} ejecuciones mientras el espacio de trabajo no estaba disponible ({{when}}).",
+        "tab_other": "Se interrumpieron {{count}} ejecuciones mientras el espacio de trabajo no estaba disponible ({{when}}).",
+        "wentOn": "Interrumpida mientras el espacio de trabajo no estaba disponible, luego siguió",
+        "waits": "Interrumpida mientras el espacio de trabajo no estaba disponible, ahora espera a alguien",
+        "only": "Interrumpida mientras el espacio de trabajo no estaba disponible"
+      },
       "noCall": "Ninguna llamada todavía",
       "lastCall": "Última llamada {{when}}",
       "list": {
@@ -30947,6 +30963,7 @@
         "server": "El cambio en sus datos no llegó a hacerse. No se modificó nada. Inténtalo de nuevo en un momento.",
         "full": "No queda espacio para sus datos. No se modificó nada. Borra algunos datos e inténtalo de nuevo."
       },
+      "notLive": "La Versión {{version}} de {{name}} no se activó",
       "done": "La Versión {{version}} está activa",
       "going": "La Versión {{version}} se está activando. El cambio en sus datos tarda un poco.",
       "alreadyLive": "La Versión {{version}} está activa.",

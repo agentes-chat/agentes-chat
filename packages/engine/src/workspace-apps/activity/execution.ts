@@ -32,6 +32,7 @@ import { type AssignmentState, type AssignmentWhy, assignments } from "../assign
 import type { TableChanges } from "../database";
 import { executionAccounts } from "../executions/accounts";
 import { type BrowserWait, stepWaitSql } from "../executions/away";
+import { cutSql } from "../executions/cut";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import type { AppHaltedWhy } from "../executions/halted";
 import { type ExecutionStep, executions, steps, work } from "../executions/state";
@@ -164,7 +165,7 @@ const { movesToId, movedFromId, createdAt, startsAt, beganAt, endedAt } = execut
 const executionColumns = {
   ...{ id, name, title, link, state, halt, haltedAt, startedBy, parentId, webhookCallId, firingId, versionId },
   ...{ movesToId, movedFromId, createdAt, startsAt, beganAt, endedAt },
-  ...{ input: executions.input, result: executions.result },
+  ...{ input: executions.input, result: executions.result, cut: cutSql },
 };
 
 /** What a Step that isn't plainly done is: it runs, waits, failed, was tried more than once, or was set aside. */

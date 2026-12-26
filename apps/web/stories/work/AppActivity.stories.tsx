@@ -353,6 +353,21 @@ function again({ execution, steps }: FakeExecution, id: string): FakeExecution {
 }
 List.parameters = { ...List.parameters, covers: { route: "/org/$orgId/app-manage/$app/executions/" } };
 export const ListOfNoneLike = at(`${LIST}?state=waiting&title=Rio`, { executions: MIXED });
+/** The workspace's suspension cut off some of its work, which went on by itself or waits for a person. */
+const CUT: FakeExecution[] = [
+  halted("48213", { cut: "waits" }),
+  ...MIXED.slice(2, 4).map((one) => ({ ...one, execution: { ...one.execution, cut: "went_on" as const } })),
+];
+export const CutOff = at(TAB, { executions: CUT, cut: { count: 3, from: ago(9), until: ago(6) } });
+export const CutOffWorstCase = at(TAB, {
+  executions: CUT.map((one) => ({ ...one, execution: { ...one.execution, title: LONG_TITLE } })),
+  cut: { count: 12_840, from: ago(24 * 40), until: ago(24 * 6) },
+});
+export const CutOffPage = at(
+  `${APP}/executions/48213`,
+  { executions: CUT },
+  { play: shows(".app-act__try, .app-act__name") },
+);
 /** Those that Halted on one Step, decided on at once. */
 export const HaltedTogether = at(`${LIST}?function=fulfilOrder&why=step_failed&step=charge%20the%20card`, {
   executions: MIXED,

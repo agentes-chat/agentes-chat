@@ -1,4 +1,9 @@
-import { useWorkspaceAppVersion, useWorkspaceAppVersions, type WorkspaceAppVersion } from "@agenteschat/client";
+import {
+  useGoLiveFailureRead,
+  useWorkspaceAppVersion,
+  useWorkspaceAppVersions,
+  type WorkspaceAppVersion,
+} from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { relativeTime } from "@agenteschat/client/lib/format";
@@ -6,6 +11,7 @@ import { appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
 import {
   changeWord,
   FILES_SHOWN,
+  failedText,
   goLiveLabel,
   type VersionFile,
   versionBy,
@@ -15,10 +21,12 @@ import {
 } from "@agenteschat/client/lib/workspace-app-versions";
 import {
   Button,
+  codeAndBold,
   EmptyState,
   GroupHeading,
   Icon,
   List,
+  Notice,
   PageHeader,
   SearchInput,
   Segmented,
@@ -29,8 +37,10 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { usePageVisible } from "@/hooks/useWindowActive";
 import { usePageTitle } from "@/lib/page-title";
 import { softBreaks } from "@/lib/soft-breaks";
+import { AppText } from "../activity/ActivityParts";
 import { ExportPackage } from "../dialogs";
 import { GoLive } from "./GoLive";
 import { VersionChip, VersionParts } from "./VersionParts";
@@ -111,6 +121,7 @@ export function AppVersionPage({ app, number, against }: Shown) {
         }
       />
       <p className="app-ver__said">{message}</p>
+      {version.failed && <NotLive version={version} failed={version.failed} />}
       <div className="ac-groups">
         <Changed version={version} picked={against} />
         <Told version={version} />
@@ -120,6 +131,29 @@ export function AppVersionPage({ app, number, against }: Shown) {
       {going && <GoLive app={app} version={number} here onClose={() => setGoing(false)} />}
       {exporting && <ExportPackage app={version.app} version={number} onClose={() => setExporting(false)} />}
     </div>
+  );
+}
+
+/** Why the last try to make it live failed. Whoever pressed and reads it here isn't told in the inbox. */
+function NotLive({
+  version,
+  failed,
+}: {
+  version: WorkspaceAppVersion;
+  failed: NonNullable<WorkspaceAppVersion["failed"]>;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { number } = version.version;
+  useGoLiveFailureRead(org.id, version.app.id, number, usePageVisible() && failed.unread);
+  const title = t("workspaceApps.versions.notLive", { version: number, name: version.app.name });
+  return (
+    <section className="app-ver__rebuilt">
+      <Notice role="note" tone="warn" icon="alert" title={`${title}.`}>
+        {codeAndBold(failedText(t, failed))}
+      </Notice>
+      {failed.text && <AppText text={failed.text} label={title} />}
+    </section>
   );
 }
 

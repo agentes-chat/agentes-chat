@@ -11,6 +11,7 @@ import type { AppRef } from "../database";
 import { actsSql } from "../standing";
 import { callBack, wakeComputers } from "./away";
 import { endCancelled } from "./cancel";
+import { endCuts } from "./cut";
 import { afterwards } from "./decide";
 import { tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
 import { forgetExecutions } from "./forget";
@@ -31,6 +32,7 @@ import {
   workspaceApps,
 } from "./state";
 
+export { APP_CUT, type AppCut, type AppCuts } from "./cut";
 export {
   APP_EXECUTION_ACTS,
   type AppDecision,
@@ -153,6 +155,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
     deps,
     run: (job) => runWork(deps, logs, job),
     async goOn(app) {
+      await endCuts(db, app);
       await begin(clock(), ["sleeping", "waiting"], app);
       await feedLine(deps, app);
     },

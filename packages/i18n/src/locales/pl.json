@@ -30339,6 +30339,8 @@
       "schedule": "Wstrzymano harmonogram {{schedule}} aplikacji {{name}}, bo ciągle zawodził",
       "messages": "{{name}} nie dostaje już wiadomości, bo kod aplikacji ciągle na nich zawodził",
       "computing": "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń i są wstrzymane do jutra",
+      "person": "Aplikacja {{name}} wstrzymana przez: {{by}}",
+      "archived": "Aplikacja {{name}} zarchiwizowana przez: {{by}}",
       "other": "Wstrzymano aplikację {{name}}"
     },
     "limitNotice": "{{app}} – osiągnięty limit: {{what}}",
@@ -30661,6 +30663,10 @@
       "filePassword": "Hasło pliku, jeśli je ma",
       "issuedBy": "Wystawca: {{name}}",
       "validUntil": "Ważny do {{date}}",
+      "ends_one": "Certyfikat wygasa {{date}}",
+      "ends_few": "Wkrótce wygasną certyfikaty: {{count}}, pierwszy {{date}}",
+      "ends_many": "Wkrótce wygasną certyfikaty: {{count}}, pierwszy {{date}}",
+      "ends_other": "Wkrótce wygasną certyfikaty: {{count}}, pierwszy {{date}}",
       "kept": "Zapisano",
       "new": "Nowa wartość",
       "empty": "Jeszcze nic",
@@ -30750,7 +30756,11 @@
       "noticeMany_one": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
       "noticeMany_few": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
       "noticeMany_many": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
-      "noticeMany_other": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}"
+      "noticeMany_other": "Konta aplikacji {{app}} do ponownego połączenia: {{count}}",
+      "noticeEnds_one": "Certyfikat w {{app}} wygasa {{date}}",
+      "noticeEnds_few": "Certyfikaty w {{app}}, które wkrótce wygasną: {{count}}, pierwszy {{date}}",
+      "noticeEnds_many": "Certyfikaty w {{app}}, które wkrótce wygasną: {{count}}, pierwszy {{date}}",
+      "noticeEnds_other": "Certyfikaty w {{app}}, które wkrótce wygasną: {{count}}, pierwszy {{date}}"
     },
     "lending": {
       "title_one": "Zezwolić {{app}} na używanie Twojego konta?",
@@ -31264,6 +31274,15 @@
       "allApps": "Zobacz wykonania wszystkich aplikacji",
       "everyApp": "Wykonania wszystkich aplikacji",
       "startsItself": "Harmonogramy i webhooki",
+      "cut": {
+        "tab_one": "Przerwano {{count}} wykonanie, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "tab_few": "Przerwano {{count}} wykonania, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "tab_many": "Przerwano {{count}} wykonań, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "tab_other": "Przerwano {{count}} wykonania, gdy przestrzeń robocza była niedostępna ({{when}}).",
+        "wentOn": "Przerwane, gdy przestrzeń robocza była niedostępna, potem ruszyło dalej",
+        "waits": "Przerwane, gdy przestrzeń robocza była niedostępna, teraz czeka na człowieka",
+        "only": "Przerwane, gdy przestrzeń robocza była niedostępna"
+      },
       "noCall": "Jeszcze bez wywołań",
       "lastCall": "Ostatnie wywołanie: {{when}}",
       "list": {
@@ -31982,6 +32001,7 @@
         "server": "Zmiana jej danych nie doszła do skutku. Nic nie zostało zmienione. Spróbuj ponownie za chwilę.",
         "full": "Nie ma już miejsca na jej dane. Nic nie zostało zmienione. Usuń część danych i spróbuj ponownie."
       },
+      "notLive": "Wersja {{version}} aplikacji {{name}} nie została aktywowana",
       "done": "Wersja {{version}} jest aktywna",
       "going": "Trwa aktywowanie Wersji {{version}}. Zmiana jej danych chwilę potrwa.",
       "alreadyLive": "Wersja {{version}} jest aktywna.",

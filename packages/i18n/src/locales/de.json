@@ -28650,6 +28650,8 @@
       "schedule": "Der Zeitplan {{schedule}} von {{name}} wurde pausiert, weil er immer wieder fehlgeschlagen ist",
       "messages": "{{name}} hört keine Nachrichten mehr, weil der Code dabei immer wieder fehlgeschlagen ist",
       "computing": "Die Apps des Workspace haben das heutige Rechenlimit erreicht und sind bis morgen pausiert",
+      "person": "{{by}} hat {{name}} pausiert",
+      "archived": "{{by}} hat {{name}} archiviert",
       "other": "{{name}} wurde pausiert"
     },
     "limitNotice": "{{app}} hat ein Limit erreicht: {{what}}",
@@ -28938,6 +28940,8 @@
       "filePassword": "Passwort der Datei, falls sie eins hat",
       "issuedBy": "Ausgestellt von {{name}}",
       "validUntil": "Gültig bis {{date}}",
+      "ends_one": "Das Zertifikat läuft am {{date}} ab",
+      "ends_other": "{{count}} Zertifikate laufen bald ab, das erste am {{date}}",
       "kept": "Gespeichert",
       "new": "Neuer Wert",
       "empty": "Noch nichts",
@@ -29009,7 +29013,9 @@
       "findMany": "Nach Namen suchen",
       "noneFound": "Keins hat diesen Namen.",
       "noticeMany_one": "{{count}} Konto von {{app}} muss neu verbunden werden",
-      "noticeMany_other": "{{count}} Konten von {{app}} müssen neu verbunden werden"
+      "noticeMany_other": "{{count}} Konten von {{app}} müssen neu verbunden werden",
+      "noticeEnds_one": "Ein Zertifikat in {{app}} läuft am {{date}} ab",
+      "noticeEnds_other": "{{count}} Zertifikate in {{app}} laufen bald ab, das erste am {{date}}"
     },
     "lending": {
       "title_one": "{{app}} dein Konto nutzen lassen?",
@@ -29465,6 +29471,13 @@
       "allApps": "Ausführungen aller Apps ansehen",
       "everyApp": "Ausführungen aller Apps",
       "startsItself": "Zeitpläne und Webhooks",
+      "cut": {
+        "tab_one": "{{count}} Ausführung wurde unterbrochen, als der Workspace nicht verfügbar war ({{when}}).",
+        "tab_other": "{{count}} Ausführungen wurden unterbrochen, als der Workspace nicht verfügbar war ({{when}}).",
+        "wentOn": "Unterbrochen, als der Workspace nicht verfügbar war, lief dann weiter",
+        "waits": "Unterbrochen, als der Workspace nicht verfügbar war, wartet jetzt auf jemanden",
+        "only": "Unterbrochen, als der Workspace nicht verfügbar war"
+      },
       "noCall": "Noch kein Aufruf",
       "lastCall": "Letzter Aufruf {{when}}",
       "list": {
@@ -30123,6 +30136,7 @@
         "server": "Die Änderung an ihren Daten kam nicht durch. Nichts wurde geändert. Versuche es gleich noch einmal.",
         "full": "Für ihre Daten ist kein Platz mehr. Nichts wurde geändert. Lösche einige Daten und versuche es dann noch einmal."
       },
+      "notLive": "Version {{version}} von {{name}} ging nicht live",
       "done": "Version {{version}} ist live",
       "going": "Version {{version}} geht gerade live. Die Änderung an ihren Daten dauert eine Weile.",
       "alreadyLive": "Version {{version}} ist live.",

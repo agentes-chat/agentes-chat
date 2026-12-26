@@ -262,8 +262,9 @@ export const NOTIFICATION_KINDS = [
   "workspace_app_decided",
   /**
    * The platform paused a Workspace app (ADR 0401 §7), for whoever looks after it: `latest.reason` says why (`killed`,
-   * `outdated`, `database`, `owner_left`), `source.workspaceAppId` which, its name in `label`. Waiting where a person
-   * ends it, once each time, and done as it is over. `computing`: all of the workspace's apps until tomorrow, for whoever
+   * `outdated`, `database`, `owner_left`), `source.workspaceAppId` which, its name in `label`. Or somebody else than its
+   * owner paused or archived it (`person`, `archived`): that owner, with who did in `names`. Waiting where a person ends
+   * it, once each time, and done as it is over. `computing`: all of the workspace's apps until tomorrow, for whoever
    * manages them, with no app in `source`. Inbox only.
    */
   "workspace_app_paused",
@@ -294,6 +295,8 @@ export const NOTIFICATION_KINDS = [
    * The platform built a Workspace app again for a newer App kit or protocol number (ADR 0403 §10), for whoever looks after
    * it: `latest.statusTo` `ready`, and `version` which one to make live, or `failed`, and `text` the first of what broke.
    * `until`: when the live Version stops working. Waiting, and told again 3 months and 1 month before. Inbox only.
+   * `not_live`: `version` is one that somebody made live, or their agent, and that failed with nobody there to read it
+   * (ADR 0403 §6). Waiting, until that one or a later one is live.
    */
   "workspace_app_update",
   /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
@@ -663,7 +666,9 @@ export interface NotificationLatest {
   day?: string;
   /** `workspace_app_noisy`: the day's count it went past. */
   limit?: number;
-  /** `workspace_app_update`: the Version to make live, and until when the one that is works (ISO). */
+  /** `workspace_app_account`: some certificates end in this many days or fewer, the first of them at `until` (ISO). */
+  days?: number;
+  /** `workspace_app_update`: the Version to make live, or that didn't go live, and until when the one that is works (ISO). */
   version?: number;
   until?: string;
   /** `workspace_app_halted`: how many executions of which function, and the Step they Halted on. */

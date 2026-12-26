@@ -34,7 +34,8 @@
   rule in SQL, `standing.ts` in `packages/engine/src/workspace-apps/`, which works every pause out from where its cause
   is kept, and everything that runs, starts, lists or shows an app asks it. What a person does to a state, what the
   platform pauses an app for, who is told, and an owner who leaves (§9: `passApps`, from `organizations.ts`) are
-  `states.ts`. The list of every app (§5) is `managed.ts`, behind `GET …/managed-workspace-apps`, with
+  `states.ts`. A pause or an archive by somebody else than the owner is a notice to the owner that names who did it, gone once
+  anybody resumes or restores the app. Its next owner gets it, but not what the one who left did themselves. The list of every app (§5) is `managed.ts`, behind `GET …/managed-workspace-apps`, with
   `POST …/workspace-apps/{app}/state` (`apps/server/src/routes/app/workspace-app-states.ts`): Settings › Apps shows it, on the web
   `components/workspace-app/AppsMadeHere.tsx` and `AppState.tsx`, on the phone `features/workspace-apps/AppTools.tsx`
   and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. Each row opens the app's own manage

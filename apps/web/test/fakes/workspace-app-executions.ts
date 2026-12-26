@@ -37,6 +37,8 @@ export interface FakeAppActivity {
   changes?: Omit<Extract<WorkspaceAppNeed, { kind: "account" }>, "kind"> | undefined;
   /** So many of its executions wait for a computer that is off. */
   away?: WorkspaceAppActivity["away"];
+  /** So many of its executions were cut off by the workspace's last suspension. */
+  cut?: WorkspaceAppActivity["cut"];
   /** The Test runs of the apps' Versions, the newest first. */
   testRuns?: WorkspaceAppTestRun[];
   /** What keeps running of tests, each read as a run. */
@@ -181,6 +183,7 @@ const lineOf = ({ execution: one }: FakeExecution): WorkspaceAppExecutionLine =>
   state: one.state,
   version: one.version,
   halted: one.halted && { why: one.halted.why, step: one.halted.step },
+  cut: one.cut,
   startedAt: one.startedAt,
   endedAt: one.endedAt,
 });
@@ -347,6 +350,7 @@ export function createFakeExecutions(
         },
         needs: { rows: needs.slice(0, 50), count: needs.length },
         away: activity().away ?? null,
+        cut: activity().cut ?? null,
         newest: all.slice(0, 5).map(lineOf),
         listeners: runs.map(listenerLine),
         schedules: timed.map(scheduleLine),

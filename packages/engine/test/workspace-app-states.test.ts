@@ -22,6 +22,7 @@ import {
   listWorkspaceApps,
   managedApps,
   openAppPage,
+  passApps,
   pauseForComputing,
   pauseKilledApps,
   purgeAccount,
@@ -190,6 +191,86 @@ describe("a person pauses an app", () => {
     await expect(act("resume")).rejects.toThrow();
     await hold("active");
     expect(await stateOf()).toMatchObject({ state: "paused", reasons: ["person"] });
+  });
+});
+
+describe("somebody else stops an app", () => {
+  /** What stands in someone's inbox of the apps, each with who did it: as the row's face and by their name. */
+  const told = async (userId = ana) =>
+    (
+      await f.db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.userId, userId), isNull(notifications.doneAt)))
+    ).map(({ latest, actors, waiting }) => {
+      const { reason, names } = latest as { reason?: string; names?: string[] };
+      return `${reason} by ${names}${actors[0]?.id === f.owner.id ? " (them)" : ""}${waiting ? " waits" : ""}`;
+    });
+
+  test("its owner is told once who paused it, until anybody resumes it", async () => {
+    const { id } = await app();
+    await act("pause", f.owner.id);
+    await settle();
+    await sweepAppPauses(deps);
+    await act("pause");
+    await settle();
+    expect(await told()).toEqual([`person by ${f.owner.name} (them) waits`]);
+    expect(await told(f.owner.id)).toEqual([]);
+    await act("resume", f.owner.id);
+    await settle();
+    expect(await told()).toEqual([]);
+    // Another time is news again, and it stays once whoever did it left.
+    const caio = await addMember(f.db, f.org.id, "admin", "Caio");
+    await act("pause", caio.id);
+    await settle();
+    await f.db.delete(organizationMembers).where(eq(organizationMembers.userId, caio.id));
+    await appChanged(deps, { id, orgId: f.org.id }, { state: true });
+    expect(await told()).toEqual(["person by Caio waits"]);
+  });
+
+  test("an archive is told the same, in place of the pause that stood, which is told again once it is restored", async () => {
+    await app();
+    await act("pause", f.owner.id);
+    await settle();
+    await act("archive", f.owner.id);
+    await settle();
+    expect(await told()).toEqual([`archived by ${f.owner.name} (them) waits`]);
+    await act("restore");
+    await settle();
+    expect(await told()).toEqual([`person by ${f.owner.name} (them) waits`]);
+    await act("resume");
+    await act("archive");
+    await settle();
+    expect(await told()).toEqual([]);
+  });
+
+  test("the right hand's act names the person it did it for", async () => {
+    await app();
+    const agent = await f.db.select().from(schema.agents).limit(1);
+    await changeAppState(deps, asking(f.owner.id), "pause", { agentId: agent[0]?.id ?? crypto.randomUUID() });
+    await settle();
+    expect(await told()).toEqual([`person by ${f.owner.name} (them) waits`]);
+  });
+
+  test("it goes along with the app to its next owner, but for what the one who left did to it themselves", async () => {
+    const paused = await app();
+    await openToAll(paused);
+    await openToAll(await app("stock"));
+    const gone = await app("old");
+    await openToAll(gone);
+    await act("pause", f.owner.id);
+    await act("pause", ana, "stock");
+    await act("archive", ana, "old");
+    await settle();
+    const bia = await addMember(f.db, f.org.id, "member", "Bia");
+    await f.db.transaction((tx) => passApps(tx, { orgId: f.org.id, from: ana, heir: bia.id, by: f.owner.id }));
+    await f.db.delete(organizationMembers).where(eq(organizationMembers.userId, ana));
+    await settle();
+    expect(await told()).toEqual([]);
+    expect((await inbox(bia.id)).sort()).toEqual(["passed", "passed", "paused person"]);
+    expect((await told(bia.id)).filter((one) => one.startsWith("person"))).toEqual([
+      `person by ${f.owner.name} (them) waits`,
+    ]);
   });
 });
 

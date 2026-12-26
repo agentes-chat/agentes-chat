@@ -346,6 +346,12 @@ export const AppUpdates: StoryObj = {
           source: { workspaceAppId: APP, label: "Orders" },
           latest: { statusTo: "ready", version: 9, until: "2027-12-20T12:00:00.000Z" },
         }),
+        told("n-app-3", "", 9, {
+          kind: "workspace_app_update",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { statusTo: "not_live", version: 128 },
+        }),
         ...items(),
       ],
     },

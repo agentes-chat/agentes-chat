@@ -1375,9 +1375,11 @@ export async function decideReachRequest(
   // The Version it names goes live now, over the one that was live as the person decided, with its App migrations and built
   // again where its build is gone, unless it waits for more or its builder still tries it. Where that comes to nothing, what
   // was approved stands, and its owner is offered the Version as any other.
+  // Whoever approved it doesn't wait for that: if it fails, whoever asked for it is told.
+  const tells = answer.askedBy.agentId ? null : answer.askedBy.userId;
   for (const { version, over } of toGoLive) {
     if ((await waitsNow(deps.db, version)).length > 0) continue;
-    await publishVersion(deps, version, { over, by: { userId } }).catch((error) =>
+    await publishVersion(deps, version, { over, by: { userId } }, { tells }).catch((error) =>
       deps.log?.warn("an approved app's Version didn't go live", {
         appId: version.appId,
         // A refusal's words may quote the app's source.

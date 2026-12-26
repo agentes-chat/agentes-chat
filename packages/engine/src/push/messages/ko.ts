@@ -84,12 +84,15 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} 앱은 소유자가 나가서 일시중지됐어요`,
   },
   appPausedTitle: (app) => `${app} 앱이 일시중지됐어요`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}님이 ${app} 앱을 보관했어요` : `${by}님이 ${app} 앱을 일시중지했어요`,
   appPausedBody: "탭해서 할 수 있는 일을 확인하세요.",
   appsComputingTitle: "워크스페이스의 앱들이 오늘의 처리 한도에 도달했어요",
   appsComputingBody: "내일까지 일시중지돼요.",
   appPassedTitle: (app) => `이제 ${app} 앱은 회원님이 관리해요`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} 앱의 업데이트가 준비됐어요` : `${app} 앱은 업데이트하기 전에 고쳐야 해요`,
+  appNotLiveTitle: (app, version) => `${app} 앱의 버전 ${version}을(를) 실행하지 못했어요`,
   appHaltedTitle: (app, n) => `${app}의 중단된 실행 ${n}건이 결정을 기다리고 있어요`,
   appHaltedCallsTitle: (app, webhook, n) => `${app}의 ${webhook}에서 중단된 호출 ${n}건이 결정을 기다리고 있어요`,
   appHaltedChangesTitle: (app, account, n) => `${app} 앱이 계정 ${account}의 변경 ${n}건을 처리하지 못했어요`,
@@ -108,6 +111,7 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `${app} 앱의 계정 ${account}을(를) 다시 연결해야 해요`,
   appHandOffTitle: (app) => `${app}: 브라우저에 사람이 필요해요`,
   appAccountsTitle: (app, n) => `${app} 앱의 계정 ${n}개를 다시 연결해야 해요`,
+  appCertificatesTitle: (app, n) => `${app}의 인증서 ${n}개가 곧 만료돼요`,
   appAccountHostTitle: (account, app) => `${app} 앱이 내 계정 ${account}을(를) 새 주소에서 사용하려고 해요`,
   appAccountFieldTitle: (account, app) => `${app} 앱이 내 계정 ${account}에서 더 많은 내용을 읽으려고 해요`,
   appAccountNewTitle: (account, app) => `${app} 앱이 내 계정 ${account}도 사용하려고 해요`,

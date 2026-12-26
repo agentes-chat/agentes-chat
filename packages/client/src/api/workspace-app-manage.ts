@@ -3,7 +3,9 @@
  * Versions, Listeners, schedules, webhooks, data, state, and what it does. Only those screens load it, so what every page needs of apps, such as
  * my own list, stays in `queries.ts`.
  */
+
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
 import { closesPage } from "../lib/workspace-app-states";
 import { useApi } from "./context";
 import { keys } from "./keys";
@@ -383,6 +385,22 @@ export const useMakeVersionLive = (orgId: string, app: string) => {
     onSettled: () => reachChanged(qc, orgId),
   });
 };
+
+/**
+ * Says that I was shown why a Version didn't go live, once `shown`: who isn't there to read it is told in the inbox. One
+ * that doesn't get through costs a notice too many.
+ */
+export function useGoLiveFailureRead(orgId: string, app: string, version: number, shown: boolean) {
+  const api = useApi();
+  const read = useCallback(
+    () => void api.workspaceApps.goLiveFailureRead(orgId, app, version).catch(() => {}),
+    [api, orgId, app, version],
+  );
+  useEffect(() => {
+    if (shown) read();
+  }, [shown, read]);
+  return read;
+}
 
 /** Whether an app's new Versions go live by themselves. */
 export const useSetGoesLiveAlone = (orgId: string, app: string) => {

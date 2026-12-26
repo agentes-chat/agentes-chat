@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { ApiClient } from "@agenteschat/client";
+import { act } from "react";
 import {
   type FakeAppVersions,
   fakeAppVersions,
@@ -7,7 +9,8 @@ import {
   fakeVersion,
 } from "../../../web/test/fakes/workspace-app-versions";
 import { fakeWorkspaceApp } from "../../../web/test/fakes/workspace-apps";
-import { asked, controls, type FakeState, phone, press, seedState, show, type, words } from "../render";
+import { goTo } from "../native";
+import { asked, controls, type FakeState, phone, press, seedState, settle, show, type, words } from "../render";
 
 const { AppVersionRoute } = await import("../../src/features/workspace-apps/AppVersion");
 const { AppVersionsScreen } = await import("../../src/features/workspace-apps/AppVersions");
@@ -43,6 +46,46 @@ describe("making a Version live, on the phone (ADR 0403 §6)", () => {
       ["orders", 8, 7],
       ["orders", 8, 6],
     ]);
+  });
+
+  test("one that failed says why there and on its own screen, and the server hears that it was read", async () => {
+    const went = { state: "not_live", problem: { why: "source", text: "no", file: "migrations/0002_a.sql" } } as const;
+    const pressed = withVersions({ went });
+    await show(<AppVersionRoute at={at} part="live" />, { state: pressed });
+    await press("Make it live");
+    expect(words()).toContain("migrations/0002_a.sql");
+    expect(sent(pressed, "goLiveFailureRead")).toEqual([["orders", 8]]);
+
+    const [ready, ...others] = fakeAppVersions().versions;
+    const failed = { why: "server", text: "", at: "2026-12-24T12:00:00.000Z", unread: true };
+    const left = withVersions({ versions: [fakeVersion(8, { ...ready, failed }), ...others] });
+    await show(<AppVersionRoute at={at} />, { state: left });
+    expect(words()).toContain("Version 8 of Orders didn't go live");
+    expect(words()).toContain("The change to its data didn't get through. Nothing was changed. Try again in a moment.");
+    expect(sent(left, "goLiveFailureRead")).toEqual([["app-orders", 8]]);
+  });
+
+  test("one that failed under another screen is still told: it was read once this one is back on top", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const failed = { why: "server", text: "", at: "2026-12-24T12:00:00.000Z", unread: true };
+    const state = withVersions({ versions: [fakeVersion(8, { ...ready, failed }), ...others] });
+    let covered = () => {};
+    const over = new Promise<void>((resolve) => (covered = resolve));
+    const server = ({ workspaceApps }: ApiClient) => {
+      const read = workspaceApps.version;
+      workspaceApps.version = async (...args) => {
+        await over;
+        return read(...args);
+      };
+    };
+    await show(<AppVersionRoute at={at} />, { state, server });
+    await act(async () => goTo({ focused: false }));
+    await act(async () => covered());
+    await settle();
+    expect(words()).toContain("Version 8 of Orders didn't go live");
+    expect(sent(state, "goLiveFailureRead")).toEqual([]);
+    await act(async () => goTo({ focused: true }));
+    expect(sent(state, "goLiveFailureRead")).toEqual([["app-orders", 8]]);
   });
 
   test("what is in flight moves or stays as the person chooses, and one press moves all that would stay", async () => {

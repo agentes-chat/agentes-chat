@@ -201,6 +201,47 @@ export const workspaceAppVersions = pgTable(
 );
 
 /**
+ * A go-live of a Version that somebody pressed, for as long as it runs, and why it came to nothing where it did (ADR 0403
+ * §6): the last one of each Version. No row: nobody pressed, or that Version or a later one is live since.
+ */
+export const workspaceAppGoLives = pgTable(
+  "workspace_app_go_lives",
+  {
+    versionId: uuid()
+      .primaryKey()
+      .references(() => workspaceAppVersions.id, { onDelete: "cascade" }),
+    /** Of this press: a later one of the same Version takes its place. */
+    id: uuid().notNull(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** Who is told if it fails. Null: an agent did it, so whoever owns the app by then. */
+    userId: text().references(() => users.id, { onDelete: "cascade" }),
+    /** The server that runs it says so again before then. Past it, that server is gone. */
+    runsUntil: timestamp({ withTimezone: true }).notNull(),
+    /** Null: it runs. */
+    failedAt: timestamp({ withTimezone: true }),
+    /** `source`, `server` or `full`, or the code of what refused it. */
+    why: text(),
+    /** What the database said to an App migration, without secrets. */
+    text: text(),
+    file: text(),
+    /** When a screen that showed why said so. */
+    readAt: timestamp({ withTimezone: true }),
+    /** When their inbox was told. */
+    toldAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    index().on(t.orgId),
+    index().on(t.appId),
+    index("workspace_app_go_lives_untold").on(t.runsUntil).where(sql`${t.readAt} is null and ${t.toldAt} is null`),
+  ],
+);
+
+/**
  * How the platform's last rebuild of an app came out (ADR 0403 §10, ADR 0410 §9): of its Version that was live then, for
  * the protocol number and the App kit that were the newest. One row an app; no row, and it never needed one.
  */
@@ -685,6 +726,13 @@ export const workspaceAppAccountFields = pgTable(
       to: string;
       fingerprint: string;
     }>(),
+    /**
+     * How many days before a certificate's end it was last told of, or seen by whoever connected it then: a number of
+     * `accounts/ending.ts`. Null: its end was further away.
+     */
+    endingStep: integer(),
+    /** When it was told. Null: nobody was, as whoever connected it saw its date. */
+    endingToldAt: timestamp({ withTimezone: true }),
     /** Who pointed it there: it works for as long as they may use the item. */
     pointedByUserId: text().references(() => users.id, { onDelete: "set null" }),
   },
@@ -692,6 +740,10 @@ export const workspaceAppAccountFields = pgTable(
     primaryKey({ columns: [t.accountId, t.field] }),
     index().on(t.orgId),
     index().on(t.vaultItemId).where(sql`${t.vaultItemId} is not null`),
+    // Dates as `Date.toISOString` writes them, so their text is in their order.
+    index("workspace_app_account_fields_ends")
+      .on(sql`(${t.certificate}->>'to') collate "C"`)
+      .where(sql`${t.certificate} is not null`),
   ],
 );
 

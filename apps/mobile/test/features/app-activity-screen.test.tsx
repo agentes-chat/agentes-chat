@@ -69,6 +69,20 @@ describe("the Activity screen", () => {
     expect(words()).toContain("Waiting for its browser");
   });
 
+  test("work that a suspension cut off is said on top of its activity, on each execution's row and on its screen", async () => {
+    const executions = [fakeExecution("1", { cut: "went_on" }), fakeExecution("2", { state: "halted", cut: "waits" })];
+    const at = (hour: number) => new Date(2026, 1, 3, hour, 5).toISOString();
+    const cut = { count: 1, from: at(10), until: at(12) };
+    await show(<AppManageTabScreen app="orders" tab="activity" />, { state: stateOf({ executions, cut }) });
+    expect(words()).toMatch(
+      /1 execution was cut off while the workspace was unavailable \([^)]*10:05[^)]*12:05[^)]*\)\./,
+    );
+    expect(words()).toContain("Cut off while the workspace was unavailable, then went on");
+    expect(words()).toContain("Cut off while the workspace was unavailable, now waits for a person");
+    await show(<AppExecutionScreen app="orders" id="1" />, { state: stateOf({ executions }) });
+    expect(words()).toContain("Cut off while the workspace was unavailable, then went on");
+  });
+
   test("what needs a person comes first, each with a screen of its own", async () => {
     const executions = [failing("1"), failing("2"), failing("3", { function: "refund" })];
     await show(<AppManageTabScreen app="orders" tab="activity" />, { state: stateOf({ executions }, paused) });

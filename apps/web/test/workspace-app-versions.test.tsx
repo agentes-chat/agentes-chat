@@ -3,7 +3,12 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WorkspaceAppVersion, WorkspaceAppVersionChange, WorkspaceAppWentLive } from "@agenteschat/client";
+import {
+  NetworkError,
+  type WorkspaceAppVersion,
+  type WorkspaceAppVersionChange,
+  type WorkspaceAppWentLive,
+} from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import {
@@ -78,19 +83,59 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(calls("makeLive")).toEqual([["orders", 6, 7]]);
   });
 
-  test("a change to the data that failed stays in the dialog, naming its file", async () => {
-    await open("/app-versions/orders/8", {
+  test("a change to the data that failed stays in the dialog, naming its file, and the server hears it was read", async () => {
+    const { calls } = await open("/app-versions/orders/8", {
       went: { state: "not_live", problem: { why: "source", text: "no such table", file: "migrations/0002_a.sql" } },
     });
     await press("Colocar no ar");
     await press("Colocar no ar", dialog());
     expect(dialog().getByRole("alert").textContent).toContain("migrations/0002_a.sql");
     expect(dialog().getByRole("button", { name: "Colocar no ar" })).toBeTruthy();
+    expect(calls("goLiveFailureRead")).toEqual([["orders", 8]]);
+  });
+
+  test("a connection that was lost says nothing of what became of it, so nothing is said to be read", async () => {
+    const { app, calls } = await open("/app-versions/orders/8");
+    let cut = () => {};
+    app.wait = new Promise((_, reject) => {
+      cut = () => reject(new NetworkError(new TypeError("Failed to fetch")));
+    });
+    await press("Colocar no ar");
+    await press("Colocar no ar", dialog());
+    cut();
+    await settle(8);
+    expect(dialog().getByRole("alert")).toBeTruthy();
+    expect(calls("goLiveFailureRead")).toEqual([]);
+  });
+
+  test("one that failed once they had left says why on its page, for a hidden tab too once it shows", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const failed = {
+      ...{ why: "source", file: "migrations/0002_a.sql", at: "2026-12-24T12:00:00.000Z", unread: true },
+      text: 'migrations/0002_a.sql, line 1: the database refused it: relation "a" already exists (42P07)',
+    };
+    let tab = "hidden";
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => tab });
+    try {
+      const { calls } = await open("/app-versions/orders/8", {
+        versions: [fakeVersion(8, { ...ready, failed }), ...others],
+      });
+      expect(screen().getByText("A Versão 8 de Orders não entrou no ar.")).toBeTruthy();
+      expect(screen().getByText(/^A mudança nos dados em/)).toBeTruthy();
+      expect(screen().getByText(failed.text)).toBeTruthy();
+      expect(calls("goLiveFailureRead")).toEqual([]);
+      tab = "visible";
+      await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+      await settle();
+      expect(calls("goLiveFailureRead")).toEqual([["app-orders", 8]]);
+    } finally {
+      Reflect.deleteProperty(document, "visibilityState");
+    }
   });
 
   test("it may be closed while it goes live, and how that ended is told all the same", async () => {
     let answer = (_: WorkspaceAppWentLive) => {};
-    const { app } = await open("/app-versions/orders/8");
+    const { app, calls } = await open("/app-versions/orders/8");
     app.wait = new Promise((resolve) => {
       answer = resolve;
     });
@@ -101,6 +146,7 @@ describe("making a Version live (ADR 0403 §6)", () => {
     answer({ state: "not_live", problem: { why: "server", text: "busy" } });
     await settle(8);
     expect(screen().getByText(/^A mudança nos dados não passou/)).toBeTruthy();
+    expect(calls("goLiveFailureRead")).toEqual([["orders", 8]]);
   });
 
   test("it names the files that change the tables, and what agents lose until it is approved", async () => {

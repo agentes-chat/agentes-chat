@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { usePageVisible } from "@/hooks/useWindowActive";
 import { useToast } from "@/lib/toast";
 import { VersionParts } from "./VersionParts";
 
@@ -20,14 +21,20 @@ export function GoLive({ app, version, here, onClose }: Going) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const hand = useGoLive(t, i18n.language, { orgId: org.id, app, number: version });
+  const hand = useGoLive(t, i18n.language, {
+    ...{ orgId: org.id, app, number: version },
+    shown: usePageVisible(),
+  });
   const { busy, label, error, refused, note } = hand;
   const press = async () => {
     const ended = await hand.press();
     if (!ended) return;
     // One that came to nothing is said in the dialog, unless the person closed it meanwhile.
     if (ended.done) toast.show(ended.text);
-    else if (!ended.open) toast.show(ended.text, "error");
+    else if (!ended.open) {
+      toast.show(ended.text, "error");
+      if (document.visibilityState !== "hidden") ended.read?.();
+    }
     // What it asks for stands here next.
     if (ended.done && ended.open && !ended.asks) onClose();
   };

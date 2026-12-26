@@ -84,12 +84,15 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app}, sahibi ayrıldığı için duraklatıldı`,
   },
   appPausedTitle: (app) => `${app} duraklatıldı`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by}, ${app} uygulamasını arşivledi` : `${by}, ${app} uygulamasını duraklattı`,
   appPausedBody: "Neler yapabileceğinizi görmek için dokunun.",
   appsComputingTitle: "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı",
   appsComputingBody: "Yarına kadar duraklatıldılar.",
   appPassedTitle: (app) => `${app} artık sizin sorumluluğunuzda`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} için yayına hazır bir güncelleme var` : `${app} güncellenmeden önce düzeltilmeli`,
+  appNotLiveTitle: (app, version) => `${app} uygulamasının ${version}. Sürümü yayına girmedi`,
   appHaltedTitle: (app, n) => `${app} uygulamasında duran ${n} yürütme sizi bekliyor`,
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} uygulamasının ${webhook} webhookunda duran ${n} çağrı sizi bekliyor`,
@@ -109,6 +112,7 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `${app} uygulamasının ${account} hesabının yeniden bağlanması gerekiyor`,
   appHandOffTitle: (app) => `${app} tarayıcısında bir kişiye ihtiyaç duyuyor`,
   appAccountsTitle: (app, n) => `${app} uygulamasının ${n} hesabının yeniden bağlanması gerekiyor`,
+  appCertificatesTitle: (app, n) => `${app} içindeki ${n} sertifika yakında sona eriyor`,
   appAccountHostTitle: (account, app) => `${app} ${account} hesabını yeni bir adreste kullanmak istiyor`,
   appAccountFieldTitle: (account, app) => `${app} ${account} hesabından daha fazlasını okumak istiyor`,
   appAccountNewTitle: (account, app) => `${app} ${account} hesabını da kullanmak istiyor`,

@@ -105,6 +105,19 @@ describe("in the inbox", () => {
     expect(within(read).queryByRole("button", { name: "Abrir" })).toBeNull();
   });
 
+  test("an app that somebody else paused or archived says who did", async () => {
+    const by = (reason: string) => ({
+      kind: "workspace_app_paused" as const,
+      actors: [{ type: "user" as const, id: "u-gone" }],
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { title: "Pedidos", reason, names: ["Bruno Lima"] },
+      waiting: true,
+    });
+    await inbox([told("p", "", by("person")), told("a", "", by("archived"))]);
+    expect(row("p")?.textContent).toContain("Bruno Lima pausou Pedidos");
+    expect(row("a")?.textContent).toContain("Bruno Lima arquivou Pedidos");
+  });
+
   test("a webhook of an app paused by itself is named, apart from the app it is of", async () => {
     const paused = told("p", "", {
       kind: "workspace_app_paused",
@@ -175,6 +188,36 @@ describe("in the inbox", () => {
     expect(within(read).queryByRole("button", { name: /para corrigir/ })).toBeNull();
     await press("Abrir", read);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/${APP}`);
+  });
+
+  test("a Version that didn't go live opens on its own page, which says why", async () => {
+    const failed = told("u", "", {
+      kind: "workspace_app_update",
+      waiting: true,
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { statusTo: "not_live", version: 9 },
+    });
+    const { router } = await inbox([failed]);
+    const read = await open("u");
+    expect(read.textContent).toContain("A Versão 9 de Pedidos não entrou no ar");
+    await press("Abrir", read);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/${APP}/9`);
+  });
+
+  test("certificates that end soon are one notice, with how many and when the first does", async () => {
+    const ending = (id: string, latest: object) =>
+      told(id, "", {
+        kind: "workspace_app_account",
+        waiting: true,
+        source: { workspaceAppId: APP, label: "Pedidos" },
+        latest: { reason: "ending", until: "2027-01-20T12:00:00.000Z", ...latest },
+      });
+    const { router } = await inbox([ending("a", { accounts: 1, title: "receita" }), ending("b", { accounts: 100 })]);
+    expect(row("a")?.textContent).toContain("Um certificado em Pedidos termina em 20 jan 2027");
+    const read = await open("b");
+    expect(read.textContent).toContain("100 certificados em Pedidos terminam em breve, o primeiro em 20 jan 2027");
+    await press("Abrir", read);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-manage/${APP}`);
   });
 
   test("an app's words are text, whatever they look like", async () => {

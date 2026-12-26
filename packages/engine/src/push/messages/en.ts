@@ -74,6 +74,8 @@ export interface PushStrings {
   /** An app agentes.chat paused, by its reason; others: `appPausedTitle`. */
   appPausedTitles: Record<string, (app: string) => string>;
   appPausedTitle: (app: string) => string;
+  /** Somebody paused or archived the reader's app. `by`: who did. */
+  appStoppedTitle: (by: string, app: string, archived: boolean) => string;
   /** Under it, and under an app that is the reader's now that its owner left. */
   appPausedBody: string;
   /** All of a workspace's apps at once. */
@@ -82,6 +84,8 @@ export interface PushStrings {
   appPassedTitle: (app: string) => string;
   /** An app built again for a newer version of agentes.chat: `ready` to go live, or something of it has to change first. */
   appUpdateTitle: (app: string, ready: boolean) => string;
+  /** `workspace_app_update`: a Version that somebody made live and that failed (ADR 0403 §6). */
+  appNotLiveTitle: (app: string, version: number) => string;
   /** Executions of an app that are Halted until the reader decides on them, and how many. */
   appHaltedTitle: (app: string, count: number) => string;
   /** Calls of outside services to one of its webhooks, Halted likewise. */
@@ -108,6 +112,8 @@ export interface PushStrings {
   appHandOffTitle: (app: string) => string;
   /** More than one of many of a kind. */
   appAccountsTitle: (app: string, count: number) => string;
+  /** Certificates of its accounts, in their last 30 days. */
+  appCertificatesTitle: (app: string, count: number) => string;
   /** It would go to an address its person has not agreed to. */
   appAccountHostTitle: (account: string, app: string) => string;
   /** Its code would read more of one. */
@@ -293,12 +299,14 @@ export const en: PushStrings = {
     owner_left: (app) => `${app} was paused because its owner left`,
   },
   appPausedTitle: (app) => `${app} was paused`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} archived ${app}` : `${by} paused ${app}`),
   appPausedBody: "Tap to see what you can do.",
   appsComputingTitle: "The workspace's apps reached today's computing limit",
   appsComputingBody: "They are paused until tomorrow.",
   appPassedTitle: (app) => `${app} is now yours to look after`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} has an update ready to go live` : `${app} needs a fix before it can be updated`,
+  appNotLiveTitle: (app, version) => `Version ${version} of ${app} didn't go live`,
   appHaltedTitle: (app, n) =>
     `${n} halted ${n === 1 ? "execution" : "executions"} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
   appHaltedCallsTitle: (app, webhook, n) =>
@@ -320,6 +328,8 @@ export const en: PushStrings = {
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appHandOffTitle: (app) => `${app} needs a person in its browser`,
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `A certificate in ${app} ends soon` : `${n} certificates in ${app} end soon`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountFieldTitle: (account, app) => `${app} asks to read more of your account ${account}`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,

@@ -69705,6 +69705,12 @@
   "workspaceApps.pausedNotice.computing": {
     "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
   },
+  "workspaceApps.pausedNotice.person": {
+    "value": "{{by}} paused {{name}}"
+  },
+  "workspaceApps.pausedNotice.archived": {
+    "value": "{{by}} archived {{name}}"
+  },
   "workspaceApps.pausedNotice.other": {
     "value": "{{name}} was paused"
   },
@@ -70386,6 +70392,12 @@
   "workspaceApps.accounts.validUntil": {
     "value": "Valid until {{date}}"
   },
+  "workspaceApps.accounts.ends": {
+    "value": {
+      "one": "Its certificate ends on {{date}}",
+      "other": "{{count}} certificates end soon, the first on {{date}}"
+    }
+  },
   "workspaceApps.accounts.kept": {
     "value": "Saved"
   },
@@ -70588,6 +70600,12 @@
     "value": {
       "one": "{{count}} account of {{app}} needs reconnecting",
       "other": "{{count}} accounts of {{app}} need reconnecting"
+    }
+  },
+  "workspaceApps.accounts.noticeEnds": {
+    "value": {
+      "one": "A certificate in {{app}} ends on {{date}}",
+      "other": "{{count}} certificates in {{app}} end soon, the first on {{date}}"
     }
   },
   "workspaceApps.lending.title": {
@@ -71750,6 +71768,21 @@
   },
   "workspaceApps.activity.startsItself": {
     "value": "Schedules and webhooks"
+  },
+  "workspaceApps.activity.cut.tab": {
+    "value": {
+      "one": "{{count}} execution was cut off while the workspace was unavailable ({{when}}).",
+      "other": "{{count}} executions were cut off while the workspace was unavailable ({{when}})."
+    }
+  },
+  "workspaceApps.activity.cut.wentOn": {
+    "value": "Cut off while the workspace was unavailable, then went on"
+  },
+  "workspaceApps.activity.cut.waits": {
+    "value": "Cut off while the workspace was unavailable, now waits for a person"
+  },
+  "workspaceApps.activity.cut.only": {
+    "value": "Cut off while the workspace was unavailable"
   },
   "workspaceApps.activity.noCall": {
     "value": "No call yet"
@@ -73478,6 +73511,9 @@
   },
   "workspaceApps.versions.failed.full": {
     "value": "There is no room left for its data. Nothing was changed. Delete some data, then try again."
+  },
+  "workspaceApps.versions.notLive": {
+    "value": "Version {{version}} of {{name}} didn't go live"
   },
   "workspaceApps.versions.done": {
     "value": "Version {{version}} is live"

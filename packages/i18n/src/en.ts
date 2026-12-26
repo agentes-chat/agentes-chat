@@ -31478,6 +31478,9 @@ export const en = {
       /** Messages were posted where the app reads, and its code failed on them. */
       messages: "{{name}} no longer hears messages, because its code kept failing on them",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
+      /** {{by}}: the person who did it. {{name}}: the app, which is the reader's. */
+      person: "{{by}} paused {{name}}",
+      archived: "{{by}} archived {{name}}",
       other: "{{name}} was paused",
     },
     /** In the inbox of whoever looks after an app. `what`: one of `limits` below. */
@@ -31847,6 +31850,9 @@ export const en = {
       filePassword: "File password, if it has one",
       issuedBy: "Issued by {{name}}",
       validUntil: "Valid until {{date}}",
+      /** In its place in the last 30 days, and of many: `date` is the first's. */
+      ends_one: "Its certificate ends on {{date}}",
+      ends_other: "{{count}} certificates end soon, the first on {{date}}",
       /** What a field holds, in the dialog that fills one in again. */
       kept: "Saved",
       new: "New value",
@@ -31940,6 +31946,8 @@ export const en = {
       /** In the inbox. `count`: how many of an app's accounts, `app`: its name. */
       noticeMany_one: "{{count}} account of {{app}} needs reconnecting",
       noticeMany_other: "{{count}} accounts of {{app}} need reconnecting",
+      noticeEnds_one: "A certificate in {{app}} ends on {{date}}",
+      noticeEnds_other: "{{count}} certificates in {{app}} end soon, the first on {{date}}",
     },
     /**
      * What a person lends an app of their own: an account of an outside service (such as their mailbox) that they connect
@@ -32526,6 +32534,16 @@ export const en = {
       everyApp: "Executions of every app",
       /** Heads the list of an app's schedules and its webhooks: what starts its code by itself. */
       startsItself: "Schedules and webhooks",
+      /** The workspace was suspended, which ended what the app's code ran. A cut execution goes on by itself, or halted. */
+      cut: {
+        /** `when`: a span, as "today 10:02 – 11:20". */
+        tab_one: "{{count}} execution was cut off while the workspace was unavailable ({{when}}).",
+        tab_other: "{{count}} executions were cut off while the workspace was unavailable ({{when}}).",
+        /** What became of one, after its other facts. */
+        wentOn: "Cut off while the workspace was unavailable, then went on",
+        waits: "Cut off while the workspace was unavailable, now waits for a person",
+        only: "Cut off while the workspace was unavailable",
+      },
       noCall: "No call yet",
       lastCall: "Last call {{when}}",
       list: {
@@ -33344,6 +33362,8 @@ export const en = {
         server: "The change to its data didn't get through. Nothing was changed. Try again in a moment.",
         full: "There is no room left for its data. Nothing was changed. Delete some data, then try again.",
       },
+      /** In the inbox and over the Version itself, whose line under it says why. `name`: the app's. */
+      notLive: "Version {{version}} of {{name}} didn't go live",
       done: "Version {{version}} is live",
       going: "Version {{version}} is going live. The change to its data takes a while.",
       alreadyLive: "Version {{version}} is live.",

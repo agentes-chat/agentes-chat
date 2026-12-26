@@ -136,7 +136,7 @@ const Notification = z
       }),
       names: z.array(z.string()).optional().openapi({
         description:
-          "`join_request`: the first two people who asked, in the order they asked. `workspace_app_computing`: the apps that used most of the day's computing.",
+          "`join_request`: the first two people who asked, in the order they asked. `workspace_app_computing`: the apps that used most of the day's computing. `workspace_app_paused` with `person` or `archived`: who did it.",
       }),
       percent: z.number().optional().openapi({
         description:
@@ -217,10 +217,11 @@ const Notification = z
       }),
       version: z.number().int().optional().openapi({
         description:
-          "`workspace_app_update` with `statusTo` `ready`: the Version built again, to make live. With `failed`, `text` is the first of what broke.",
+          "`workspace_app_update` with `statusTo` `ready`: the Version built again, to make live. With `failed`, `text` is the first of what broke. With `not_live`: the one that somebody made live and that failed.",
       }),
       until: z.string().optional().openapi({
-        description: "`workspace_app_update`: when the app's live Version stops working.",
+        description:
+          "`workspace_app_update`: when the app's live Version stops working. `workspace_app_account` with `ending`: when the first certificate ends.",
       }),
       halted: z.number().int().optional().openapi({
         description:

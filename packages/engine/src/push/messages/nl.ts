@@ -84,12 +84,15 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `${app} is gepauzeerd omdat de eigenaar is vertrokken`,
   },
   appPausedTitle: (app) => `${app} is gepauzeerd`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `${by} heeft ${app} gearchiveerd` : `${by} heeft ${app} gepauzeerd`,
   appPausedBody: "Tik om te zien wat je kunt doen.",
   appsComputingTitle: "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt",
   appsComputingBody: "Ze zijn gepauzeerd tot morgen.",
   appPassedTitle: (app) => `Jij beheert nu ${app}`,
   appUpdateTitle: (app, ready) =>
     ready ? `${app} heeft een update die live kan` : `${app} moet worden hersteld voor een update mogelijk is`,
+  appNotLiveTitle: (app, version) => `Versie ${version} van ${app} ging niet live`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} gestopte uitvoering van ${app} wacht op je` : `${n} gestopte uitvoeringen van ${app} wachten op je`,
   appHaltedCallsTitle: (app, webhook, n) =>
@@ -114,6 +117,8 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `Het account ${account} van ${app} moet opnieuw gekoppeld worden`,
   appHandOffTitle: (app) => `${app} heeft iemand nodig in de browser`,
   appAccountsTitle: (app, n) => `${n} accounts van ${app} moeten opnieuw gekoppeld worden`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Een certificaat in ${app} verloopt binnenkort` : `${n} certificaten in ${app} verlopen binnenkort`,
   appAccountHostTitle: (account, app) => `${app} vraagt om je account ${account} op een nieuw adres te gebruiken`,
   appAccountFieldTitle: (account, app) => `${app} vraagt om meer van je account ${account} te lezen`,
   appAccountNewTitle: (account, app) => `${app} vraagt om ook je account ${account} te gebruiken`,

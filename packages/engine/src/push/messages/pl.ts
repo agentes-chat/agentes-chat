@@ -84,6 +84,8 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `Wstrzymano aplikację ${app}, bo osoba, do której należała, odeszła`,
   },
   appPausedTitle: (app) => `Wstrzymano aplikację ${app}`,
+  appStoppedTitle: (by, app, archived) =>
+    archived ? `Aplikacja ${app} zarchiwizowana przez: ${by}` : `Aplikacja ${app} wstrzymana przez: ${by}`,
   appPausedBody: "Dotknij, aby zobaczyć, co możesz zrobić.",
   appsComputingTitle: "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń",
   appsComputingBody: "Są wstrzymane do jutra.",
@@ -92,6 +94,7 @@ export const strings: Partial<PushStrings> = {
     ready
       ? `Aplikacja ${app} ma aktualizację gotową do aktywacji`
       : `Aplikacja ${app} wymaga poprawki, zanim będzie można ją zaktualizować`,
+  appNotLiveTitle: (app, version) => `Wersja ${version} aplikacji ${app} nie została aktywowana`,
   appHaltedTitle: (app, n) => `Zatrzymane wykonania aplikacji ${app} czekają na Ciebie: ${n}`,
   appHaltedCallsTitle: (app, webhook, n) => `Zatrzymane wywołania ${webhook} aplikacji ${app} czekają na Ciebie: ${n}`,
   appHaltedChangesTitle: (app, account, n) => `${app}: nieobsłużone zmiany konta ${account}: ${n}`,
@@ -111,6 +114,7 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `Konto ${account} aplikacji ${app} wymaga ponownego połączenia`,
   appHandOffTitle: (app) => `${app} potrzebuje człowieka w przeglądarce`,
   appAccountsTitle: (app, n) => `Konta aplikacji ${app} do ponownego połączenia: ${n}`,
+  appCertificatesTitle: (app, n) => `Certyfikaty w ${app}, które wkrótce wygasną: ${n}`,
   appAccountHostTitle: (account, app) => `${app} prosi o użycie Twojego konta ${account} pod nowym adresem`,
   appAccountFieldTitle: (account, app) => `${app} prosi o odczytywanie większej części Twojego konta ${account}`,
   appAccountNewTitle: (account, app) => `${app} prosi o użycie także Twojego konta ${account}`,

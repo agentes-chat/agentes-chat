@@ -84,12 +84,17 @@ export const strings: Partial<PushStrings> = {
     owner_left: (app) => `Приложение ${app} приостановлено: его владелец покинул пространство`,
   },
   appPausedTitle: (app) => `Приложение ${app} приостановлено`,
+  appStoppedTitle: (by, app, archived) =>
+    archived
+      ? `Пользователь ${by} отправил приложение ${app} в архив`
+      : `Пользователь ${by} приостановил приложение ${app}`,
   appPausedBody: "Нажмите, чтобы посмотреть, что можно сделать.",
   appsComputingTitle: "Приложения пространства достигли сегодняшнего лимита вычислений",
   appsComputingBody: "Они приостановлены до завтра.",
   appPassedTitle: (app) => `Теперь за приложение ${app} отвечаете вы`,
   appUpdateTitle: (app, ready) =>
     ready ? `Обновление приложения ${app} готово к запуску` : `Приложение ${app} нужно исправить, прежде чем обновлять`,
+  appNotLiveTitle: (app, version) => `Версия ${version} приложения ${app} не запустилась`,
   appHaltedTitle: (app, n) => `Вас ждут остановленные выполнения приложения ${app}: ${n}`,
   appHaltedCallsTitle: (app, webhook, n) => `Вас ждут остановленные вызовы ${webhook} приложения ${app}: ${n}`,
   appHaltedChangesTitle: (app, account, n) => `${app}: необработанные изменения аккаунта ${account}: ${n}`,
@@ -109,6 +114,7 @@ export const strings: Partial<PushStrings> = {
   appAccountTitle: (account, app) => `Аккаунт ${account} приложения ${app} нужно переподключить`,
   appHandOffTitle: (app) => `${app}: в браузере нужен человек`,
   appAccountsTitle: (app, n) => `Аккаунты приложения ${app}, которые нужно переподключить: ${n}`,
+  appCertificatesTitle: (app, n) => `В ${app} скоро истекают сертификаты: ${n}`,
   appAccountHostTitle: (account, app) => `${app} просит использовать ваш аккаунт ${account} по новому адресу`,
   appAccountFieldTitle: (account, app) => `${app} просит читать больше данных вашего аккаунта ${account}`,
   appAccountNewTitle: (account, app) => `${app} просит использовать и ваш аккаунт ${account}`,

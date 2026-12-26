@@ -3,9 +3,19 @@
  * is cancelled, and what was cut off is done once it lifts.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { APP_SUSPENDED_TOLD_EVERY_MS } from "@agenteschat/adapters";
+import { APP_CUT_SHOWN_DAYS, APP_SUSPENDED_TOLD_EVERY_MS } from "@agenteschat/adapters";
+import { eq, schema, sql } from "@agenteschat/db";
 import { toolCall } from "../../adapters/test/app-sandbox-contract";
-import { appExecutionStep, setOrgStanding, standingSandbox } from "../src/index";
+import {
+  appActivity,
+  appExecution,
+  appExecutionStep,
+  appExecutions,
+  changeAppState,
+  decideExecutions,
+  setOrgStanding,
+  standingSandbox,
+} from "../src/index";
 import { executionsSandbox, MINUTE } from "./executions-app";
 import { declares, type WebhooksApp, webhooksApp } from "./webhooks-app";
 
@@ -62,9 +72,9 @@ const wrote = async (): Promise<string[]> =>
   JSON.parse(
     await a.databases.run(a.app, [{ text: "select what from notes order by id", values: [] }], { readOnly: true }),
   )[0].rows.flat();
-const until = async (what: string) => {
+const until = async (what: string, times = 1) => {
   for (let i = 0; i < 500; i++) {
-    if ((await wrote()).includes(what)) return;
+    if ((await wrote()).filter((one) => one === what).length >= times) return;
     await Bun.sleep(10);
   }
   throw new Error(`it never wrote "${what}"`);
@@ -191,6 +201,90 @@ describe("work in flight as its workspace is suspended", () => {
     expect((await a.rows("kept")).map(({ state, attempts }) => [state, attempts])).toEqual([["handled", 0]]);
     const ended = (await wrote()).filter((what) => what.endsWith("ended"));
     expect(ended).toEqual(["webhook ended"]);
+  });
+});
+
+describe("what is said of it once it lifts", () => {
+  /** What the tab says was cut, and each execution's row and page, which say the same. */
+  const said = async (ids: string[]) => {
+    const { cut } = await appActivity(a.deps, a.asking);
+    const { executions } = await appExecutions(a.deps, a.asking, {});
+    const rows = ids.map((id) => executions.find((one) => one.id === id)?.cut);
+    const pages = await Promise.all(ids.map((id) => appExecution(a.deps, a.asking, id)));
+    expect(pages.map((page) => page.cut)).toEqual(rows as never);
+    return { count: cut?.count ?? null, rows };
+  };
+  const changedAt = async () => {
+    const { organizations } = schema;
+    const [org] = await a.f.db
+      .select({ at: organizations.standingChangedAt })
+      .from(organizations)
+      .where(eq(organizations.id, a.f.org.id));
+    return org?.at as Date;
+  };
+  /** A Step of it is cut off by a suspension, which then lifts with nothing done yet. */
+  const cut = async (nth = 1) => {
+    const id = await a.start("works");
+    const working = a.settle();
+    await until("step began", nth);
+    await stands("suspended");
+    await working;
+    a.later(MINUTE);
+    return id;
+  };
+
+  test("how many executions were cut and when, and on each that it went on", async () => {
+    const idle = await a.start("sleeps");
+    const id = await cut();
+    const from = await changedAt();
+    await stands("active");
+    const over = await changedAt();
+    // Before anything of it had its turn.
+    await a.executions.goOn(a.app);
+    expect((await appActivity(a.deps, a.asking)).cut).toEqual({ count: 1, from, until: over });
+    await a.call("note", { what: "open" });
+    a.later(MINUTE);
+    await a.settle();
+    expect(await said([id, idle])).toEqual({ count: 1, rows: ["went_on", null] });
+    // It leaves by itself.
+    const { workspaceAppExecutions: executions } = schema;
+    await a.f.db
+      .update(executions)
+      .set({ cutUntil: sql`now() - make_interval(days => ${APP_CUT_SHOWN_DAYS}, mins => 1)` })
+      .where(eq(executions.id, id));
+    expect(await said([id, idle])).toEqual({ count: null, rows: [null, null] });
+  });
+
+  test("an app that had nothing running says nothing", async () => {
+    const [waits, sleeps] = [await a.start("hears"), await a.start("sleeps")];
+    await a.settle();
+    await stands("suspended");
+    a.later(60 * MINUTE);
+    await a.settle();
+    await stands("active");
+    await a.settle();
+    expect(await said([waits, sleeps])).toEqual({ count: null, rows: [null, null] });
+  });
+
+  test("one that hasn't gone on yet doesn't say it did, one that Halted waits, and a later suspension counts by itself", async () => {
+    const id = await cut();
+    await stands("active");
+    // Paused by a person before it had its turn.
+    await changeAppState(a.deps, a.asking, "pause");
+    await a.settle();
+    expect(await said([id])).toEqual({ count: 1, rows: ["cut"] });
+    await changeAppState(a.deps, a.asking, "resume");
+    const { workspaceAppExecutions: executions } = schema;
+    await a.f.db.update(executions).set({ startsAt: sql`now() - interval '400 days'` }).where(eq(executions.id, id));
+    await a.executions.sweep();
+    expect(await a.states([id])).toEqual(["halted"]);
+    expect(await said([id])).toEqual({ count: 1, rows: ["waits"] });
+    await decideExecutions(a.executions.deps, a.asking, { act: "cancel", which: { id } });
+    expect((await said([id])).rows).toEqual(["cut"]);
+    const another = await cut(2);
+    await stands("active");
+    await a.executions.goOn(a.app);
+    expect(await said([id, another])).toEqual({ count: 1, rows: ["cut", "cut"] });
   });
 });
 

@@ -28828,6 +28828,8 @@
       "schedule": "De planning {{schedule}} van {{name}} is gepauzeerd omdat hij bleef mislukken",
       "messages": "{{name}} hoort geen berichten meer, omdat de code daarop bleef mislukken",
       "computing": "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt en zijn gepauzeerd tot morgen",
+      "person": "{{by}} heeft {{name}} gepauzeerd",
+      "archived": "{{by}} heeft {{name}} gearchiveerd",
       "other": "{{name}} is gepauzeerd"
     },
     "limitNotice": "{{app}} heeft een limiet bereikt: {{what}}",
@@ -29116,6 +29118,8 @@
       "filePassword": "Wachtwoord van het bestand, als het er een heeft",
       "issuedBy": "Uitgegeven door {{name}}",
       "validUntil": "Geldig tot en met {{date}}",
+      "ends_one": "Het certificaat verloopt op {{date}}",
+      "ends_other": "{{count}} certificaten verlopen binnenkort, het eerste op {{date}}",
       "kept": "Opgeslagen",
       "new": "Nieuwe waarde",
       "empty": "Nog niets",
@@ -29187,7 +29191,9 @@
       "findMany": "Zoeken op naam",
       "noneFound": "Geen enkel account heeft die naam.",
       "noticeMany_one": "{{count}} account van {{app}} moet opnieuw gekoppeld worden",
-      "noticeMany_other": "{{count}} accounts van {{app}} moeten opnieuw gekoppeld worden"
+      "noticeMany_other": "{{count}} accounts van {{app}} moeten opnieuw gekoppeld worden",
+      "noticeEnds_one": "Een certificaat in {{app}} verloopt op {{date}}",
+      "noticeEnds_other": "{{count}} certificaten in {{app}} verlopen binnenkort, het eerste op {{date}}"
     },
     "lending": {
       "title_one": "{{app}} je account laten gebruiken?",
@@ -29643,6 +29649,13 @@
       "allApps": "Uitvoeringen van alle apps bekijken",
       "everyApp": "Uitvoeringen van alle apps",
       "startsItself": "Planningen en webhooks",
+      "cut": {
+        "tab_one": "{{count}} uitvoering is onderbroken toen de werkruimte niet beschikbaar was ({{when}}).",
+        "tab_other": "{{count}} uitvoeringen zijn onderbroken toen de werkruimte niet beschikbaar was ({{when}}).",
+        "wentOn": "Onderbroken toen de werkruimte niet beschikbaar was, daarna verdergegaan",
+        "waits": "Onderbroken toen de werkruimte niet beschikbaar was, wacht nu op iemand",
+        "only": "Onderbroken toen de werkruimte niet beschikbaar was"
+      },
       "noCall": "Nog geen aanroep",
       "lastCall": "Laatste aanroep {{when}}",
       "list": {
@@ -30301,6 +30314,7 @@
         "server": "De wijziging van de gegevens kwam niet door. Er is niets veranderd. Probeer het zo opnieuw.",
         "full": "Er is geen ruimte meer voor de gegevens. Er is niets veranderd. Verwijder wat gegevens en probeer het dan opnieuw."
       },
+      "notLive": "Versie {{version}} van {{name}} ging niet live",
       "done": "Versie {{version}} is live",
       "going": "Versie {{version}} gaat live. De wijziging van de gegevens duurt even.",
       "alreadyLive": "Versie {{version}} is live.",

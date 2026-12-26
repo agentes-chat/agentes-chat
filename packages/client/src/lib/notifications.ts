@@ -564,6 +564,7 @@ export type OpenTarget =
   | { to: "/org/$orgId/apps/$app/$"; params: { app: string }; route: string }
   /** An app's Versions, where one is made live. */
   | { to: "/org/$orgId/app-versions/$app"; params: { app: string } }
+  | { to: "/org/$orgId/app-versions/$app/$version"; params: { app: string; version: number } }
   /** The app with its own conversation beside it, at a message (ADR 0412 §12). */
   | { to: "/org/$orgId/app-conversation/$app"; params: { app: string }; search?: { m: string } }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
@@ -973,7 +974,17 @@ export function appStateTarget(
   app: string | undefined,
   about: Pick<
     NotificationLatest,
-    "webhook" | "schedule" | "messages" | "takenBack" | "account" | "execution" | "function" | "reason" | "step"
+    | "webhook"
+    | "schedule"
+    | "messages"
+    | "takenBack"
+    | "account"
+    | "execution"
+    | "function"
+    | "reason"
+    | "step"
+    | "statusTo"
+    | "version"
   > = {},
   kind?: string,
 ): OpenTarget {
@@ -984,6 +995,8 @@ export function appStateTarget(
   // Where its code is told again, and what it failed on is said.
   if (about.messages || about.takenBack || about.account)
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+  if (kind === "workspace_app_update" && about.statusTo === "not_live" && about.version)
+    return { to: "/org/$orgId/app-versions/$app/$version", params: { app, version: about.version } };
   if (kind === "workspace_app_update") return { to: "/org/$orgId/app-versions/$app", params: { app } };
   if (kind === "workspace_app_limit")
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "usage" } };

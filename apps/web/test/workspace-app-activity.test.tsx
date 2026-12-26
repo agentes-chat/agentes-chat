@@ -301,6 +301,33 @@ describe("an execution's page", () => {
     expect(screen().getByRole("link", { name: /^portal/ }).textContent).toContain("Esperando o navegador");
   });
 
+  test("work that a suspension cut off is said on top of the tab, on each execution's row and on its page", async () => {
+    const executions = [
+      fakeExecution("1", { cut: "went_on" }),
+      failing("2", { cut: "waits" }),
+      fakeExecution("3", { state: "cancelled", cut: "cut" }),
+      fakeExecution("4"),
+    ];
+    const at = (hour: number) => new Date(2026, 1, 3, hour, 5).toISOString();
+    // A Halted one is among what needs a person first.
+    const row = (id: string) =>
+      [...document.querySelectorAll(`a[href$="/executions/${id}"]`)].at(-1)?.closest("li")?.textContent;
+    await open(`${APP}?tab=activity`, { executions, cut: { count: 3, from: at(10), until: at(12) } });
+    expect(words()).toMatch(
+      /3 execuções foram interrompidas enquanto o workspace estava indisponível \([^)]*3 fev[^)]*10:05 – 12:05\)\./,
+    );
+    expect(row("1")).toContain("Interrompida enquanto o workspace estava indisponível, depois continuou");
+    expect(row("2")).toContain("Interrompida enquanto o workspace estava indisponível, agora espera por alguém");
+    expect(row("3")).toEndWith("Interrompida enquanto o workspace estava indisponível");
+    expect(row("4")).not.toContain("Interrompida");
+    cleanup();
+    await open(page("1"), { executions });
+    expect(words()).toContain("Interrompida enquanto o workspace estava indisponível, depois continuou");
+    cleanup();
+    await open(`${APP}?tab=activity`, { executions: [fakeExecution("4")] });
+    expect(words()).not.toContain("indisponível");
+  });
+
   test("a Step has an address, and says what it answered, logged, changed and called", async () => {
     const steps = [
       fakeStep("reserve", {

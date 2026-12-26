@@ -202,6 +202,8 @@ export interface PushPayload {
   own?: unknown;
   /** The one execution of it that Halted (ADR 0405 §6). */
   execution?: unknown;
+  /** The Version of it that didn't go live (ADR 0403 §6). */
+  version?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
   dashboardId?: unknown;
@@ -257,6 +259,7 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
       ...(isSafeId(p.schedule) ? { schedule: p.schedule } : {}),
       ...(p.messages === "true" ? { messages: true } : {}),
       ...(isSafeId(p.execution) ? { execution: p.execution } : {}),
+      ...(/^[1-9]\d{0,8}$/.test(String(p.version)) ? { statusTo: "not_live", version: Number(p.version) } : {}),
     },
   };
 }
@@ -347,6 +350,8 @@ function appTargetHref(target: OpenTarget): AppHref {
       return appExecutionsHref(target.params.app, { on: haltedOnOf(target.search) ?? undefined });
     case "/org/$orgId/app-manage/$app":
       return appManageHref(target.params.app, target.search?.tab);
+    case "/org/$orgId/app-versions/$app/$version":
+      return appVersionHref(target.params.app, target.params.version);
     case "/org/$orgId/app-versions/$app":
       return appVersionHref(target.params.app);
     default:

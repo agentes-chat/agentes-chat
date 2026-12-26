@@ -83,11 +83,13 @@ export interface PushTextInput {
   webhook?: string | null;
   /** The same of its schedules: which is paused, or failed `halted` times. */
   schedule?: string | null;
+  /** `workspace_app_update` with `not_live`: which Version of the app. */
+  version?: number | null;
   /** It is about messages, which the app no longer hears or skipped (`halted` of them). */
   messages?: boolean;
   /** The same of its accounts: `halted` changes of this one that its code never took. */
   account?: string | null;
-  /** `workspace_app_account`: how many of a kind need reconnecting. */
+  /** `workspace_app_account`: how many of a kind need reconnecting, or whose certificate ends soon. */
   accounts?: number | null;
   /** Its code failed as it was told that a place was taken back from the app. */
   takenBack?: boolean;
@@ -259,10 +261,13 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       if (input.webhook) return out(s.appWebhookPausedTitle(input.webhook, what), s.appPausedBody);
       if (input.schedule) return out(s.appSchedulePausedTitle(input.schedule, what), s.appPausedBody);
       if (input.messages) return out(s.appMessagesPausedTitle(what), s.appPausedBody);
+      if (input.reason === "person" || input.reason === "archived")
+        return out(s.appStoppedTitle(actor, what, input.reason === "archived"), s.appPausedBody);
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_update":
+      if (input.status === "not_live") return out(s.appNotLiveTitle(what, input.version ?? 0), s.appPausedBody);
       return out(s.appUpdateTitle(what, input.status === "ready"), s.appPausedBody);
     case "workspace_app_halted":
       if (input.computer) return out(s.appWaitsForComputerTitle(what, input.computer), s.appPausedBody);
@@ -280,6 +285,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
         s.appRequestBody,
       );
     case "workspace_app_account":
+      if (input.reason === "ending")
+        return out(s.appCertificatesTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
       if ((input.accounts ?? 1) > 1)
         return out(s.appAccountsTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
       if (input.reason === "new_view") return out(s.appViewTitle(what), s.appPausedBody);

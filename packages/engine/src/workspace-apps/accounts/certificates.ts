@@ -10,6 +10,7 @@ import type { schema } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
 import { ValidationError } from "../../errors";
 import { refusal } from "../database/answers";
+import { stepSeen } from "./ending";
 import { type OpensslAsked, runOpenssl } from "./openssl";
 
 /** What is sealed of one, each in PEM. */
@@ -50,6 +51,7 @@ export async function sealCertificate(
   const sealed = await sealSecret(wrapper, JSON.stringify(kept), aad(orgId, accountId, field));
   return {
     certificate: facts,
+    endingStep: stepSeen(facts),
     secretCiphertext: sealed.ciphertext,
     wrappedDataKey: sealed.wrappedDataKey,
     kekId: sealed.kekId,

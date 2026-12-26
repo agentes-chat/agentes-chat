@@ -27906,6 +27906,8 @@
       "schedule": "Jadwal {{schedule}} dari {{name}} dijeda karena terus gagal",
       "messages": "{{name}} tidak lagi menerima pesan karena kodenya terus gagal",
       "computing": "Aplikasi di ruang kerja mencapai batas komputasi hari ini dan dijeda sampai besok",
+      "person": "{{by}} menjeda {{name}}",
+      "archived": "{{by}} mengarsipkan {{name}}",
       "other": "{{name}} dijeda"
     },
     "limitNotice": "{{app}} mencapai suatu batas: {{what}}",
@@ -28177,6 +28179,7 @@
       "filePassword": "Kata sandi file, jika ada",
       "issuedBy": "Diterbitkan oleh {{name}}",
       "validUntil": "Berlaku sampai {{date}}",
+      "ends_other": "{{count}} sertifikat segera berakhir, yang pertama pada {{date}}",
       "kept": "Tersimpan",
       "new": "Nilai baru",
       "empty": "Belum ada",
@@ -28239,7 +28242,8 @@
       },
       "findMany": "Cari nama",
       "noneFound": "Tidak ada yang bernama itu.",
-      "noticeMany_other": "{{count}} akun {{app}} perlu dihubungkan ulang"
+      "noticeMany_other": "{{count}} akun {{app}} perlu dihubungkan ulang",
+      "noticeEnds_other": "{{count}} sertifikat di {{app}} segera berakhir, yang pertama pada {{date}}"
     },
     "lending": {
       "title_other": "Izinkan {{app}} memakai akunmu?",
@@ -28666,6 +28670,12 @@
       "allApps": "Lihat eksekusi semua aplikasi",
       "everyApp": "Eksekusi semua aplikasi",
       "startsItself": "Jadwal dan webhook",
+      "cut": {
+        "tab_other": "{{count}} eksekusi terputus saat ruang kerja tidak tersedia ({{when}}).",
+        "wentOn": "Terputus saat ruang kerja tidak tersedia, lalu berlanjut",
+        "waits": "Terputus saat ruang kerja tidak tersedia, kini menunggu seseorang",
+        "only": "Terputus saat ruang kerja tidak tersedia"
+      },
       "noCall": "Belum ada panggilan",
       "lastCall": "Panggilan terakhir {{when}}",
       "list": {
@@ -29294,6 +29304,7 @@
         "server": "Perubahan pada datanya tidak berhasil masuk. Tidak ada yang diubah. Coba lagi sebentar lagi.",
         "full": "Tidak ada ruang lagi untuk datanya. Tidak ada yang diubah. Hapus sebagian data, lalu coba lagi."
       },
+      "notLive": "Versi {{version}} {{name}} tidak aktif",
       "done": "Versi {{version}} aktif",
       "going": "Versi {{version}} sedang diaktifkan. Perubahan pada datanya butuh waktu.",
       "alreadyLive": "Versi {{version}} aktif.",

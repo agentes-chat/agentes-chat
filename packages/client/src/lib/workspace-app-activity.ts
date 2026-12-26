@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type {
+  WorkspaceAppActivity,
   WorkspaceAppAgentWork,
   WorkspaceAppExecution,
   WorkspaceAppExecutionLine,
@@ -32,9 +33,11 @@ import {
   formatFullDate,
   formatInt,
   formatLineTime,
+  formatTime,
   formatTimeToSecond,
   upcomingAt,
   upperFirst,
+  wasAt,
   whenAt,
 } from "./format";
 import { visitRows } from "./workspace-app-browsers";
@@ -206,6 +209,19 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
 export const executionTitle = ({ title, function: name }: Pick<WorkspaceAppExecutionLine, "title" | "function">) =>
   title?.trim() || name;
 
+const CUT = { went_on: "wentOn", waits: "waits", cut: "only" } as const;
+/** That the workspace's suspension cut it off, and what became of that. Empty: it didn't, or that is over for long. */
+const cutOffText = (t: TFunction, { cut }: Pick<WorkspaceAppExecutionLine, "cut">) =>
+  cut ? t(`workspaceApps.activity.cut.${CUT[cut] ?? "only"}`) : "";
+/** On top of the Activity tab for some days: how many executions a suspension cut off, and when it was. */
+export function cutText(t: TFunction, locale: string, cut: WorkspaceAppActivity["cut"], now = new Date()) {
+  if (!cut) return null;
+  const { count, from, until } = cut;
+  const isOneDay = new Date(from).toDateString() === new Date(until).toDateString();
+  const end = isOneDay ? formatTime(locale, until) : wasAt(t, locale, until, now);
+  return t("workspaceApps.activity.cut.tab", { count, when: `${wasAt(t, locale, from, now)} – ${end}` });
+}
+
 /** A line of a list: what it is, what it halted on, and when. `app`: whose, where the list is of several. */
 export function executionRow(
   t: TFunction,
@@ -229,6 +245,7 @@ export function executionRow(
             time: durationText(t, new Date(endedAt).getTime() - new Date(startedAt).getTime()),
           })
         : "",
+      cutOffText(t, line),
     ]
       .filter(Boolean)
       .join(" · "),
@@ -330,6 +347,14 @@ export const decidedText = (t: TFunction, act: "retry" | "cancel", count: number
     : t(`workspaceApps.activity.execution.${act === "retry" ? "retried" : "cancelled"}`, { count });
 
 /* One execution. */
+
+/** Under its title: whose it is, of which test where it is of one, and that it was cut off. */
+export const executionOf = (t: TFunction, ex: WorkspaceAppExecution) =>
+  [
+    t("workspaceApps.activity.execution.of", { app: ex.app.name }),
+    ex.isTest ? t("workspaceApps.test.title", { version: ex.version }) : "",
+    cutOffText(t, ex),
+  ].filter(Boolean);
 
 /** Over a Halted one: since when and that it waits for a person, why, and what its code failed with. */
 export function haltedNotice(

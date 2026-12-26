@@ -83,6 +83,7 @@ export const ptBR: PushStrings = {
     owner_left: (app) => `${app} foi pausado porque quem era dono dele saiu`,
   },
   appPausedTitle: (app) => `${app} foi pausado`,
+  appStoppedTitle: (by, app, archived) => (archived ? `${by} arquivou ${app}` : `${by} pausou ${app}`),
   appPausedBody: "Toque para ver o que você pode fazer.",
   appsComputingTitle: "Os apps do workspace chegaram ao limite de processamento de hoje",
   appsComputingBody: "Eles ficam pausados até amanhã.",
@@ -91,6 +92,7 @@ export const ptBR: PushStrings = {
     ready
       ? `${app} tem uma atualização pronta para entrar no ar`
       : `${app} precisa de um conserto antes de ser atualizado`,
+  appNotLiveTitle: (app, version) => `A Versão ${version} de ${app} não entrou no ar`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} execução parada de ${app} espera você` : `${n} execuções paradas de ${app} esperam você`,
   appHaltedCallsTitle: (app, webhook, n) =>
@@ -114,6 +116,8 @@ export const ptBR: PushStrings = {
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
   appHandOffTitle: (app) => `${app} precisa de uma pessoa no navegador`,
   appAccountsTitle: (app, n) => `${n} contas de ${app} precisam reconectar`,
+  appCertificatesTitle: (app, n) =>
+    n === 1 ? `Um certificado em ${app} termina em breve` : `${n} certificados em ${app} terminam em breve`,
   appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
   appAccountFieldTitle: (account, app) => `${app} pede para ler mais da sua conta ${account}`,
   appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,

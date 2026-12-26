@@ -12,6 +12,7 @@ import {
   agentWorkRows,
   executionActs,
   executionFacts,
+  executionOf,
   executionStateText,
   executionTitle,
   haltedNotice,
@@ -110,6 +111,7 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
     watch,
   } = execution;
   const halted = haltedNotice(t, i18n.language, execution);
+  const [whose, ...more] = executionOf(t, execution);
   const said = (key: "input" | "result" | "log") => t(`workspaceApps.activity.execution.${key}`);
   const texts = [
     ...(input ? [{ key: "input", title: said("input"), json: true, ...input }] : []),
@@ -127,9 +129,9 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
           leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={ROW_TILE} />}
           label={executionTitle(execution)}
           labelLines={0}
-          sub={t("workspaceApps.activity.execution.of", { app: app.name })}
+          sub={whose}
           subLines={0}
-          {...(isTest ? { belowText: t("workspaceApps.test.title", { version }) } : {})}
+          {...(more.length > 0 ? { belowText: more.join(" · ") } : {})}
           value={executionStateText(t, state)}
           valueTone={stateTone(state)}
           wholeValue

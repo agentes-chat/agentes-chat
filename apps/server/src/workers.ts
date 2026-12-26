@@ -127,6 +127,7 @@ import {
   sweepExpiredVoice,
   sweepFeedbackFiles,
   sweepFileUploads,
+  sweepGoLives,
   sweepLeftAppDatabases,
   sweepLiveActivityChannels,
   sweepLostAppFiles,
@@ -452,6 +453,7 @@ export const WORKER_INTERVALS_MS = {
   /** Apps that a newer release has to build again (ADR 0403 §10): the next of them, and what their owners are told. */
   appRebuilds: 60_000,
   appRebuildsTold: 3600_000,
+  appGoLives: 60_000,
   /** What changed in the places apps read, and how often they did, once it is too old to be asked for (ADR 0409 §6). */
   appPlaces: 3600_000,
   /** Bytes of the files that apps replaced, deleted or never finished (ADR 0415 §3), an hour after. */
@@ -843,6 +845,12 @@ export function startWorkers(deps: WorkerDeps) {
     });
     every("appRebuilds", WORKER_INTERVALS_MS.appRebuilds, async () => {
       if (await sweepsHere(db, deps.role)) await queueRebuild(db);
+    });
+    every("appGoLives", WORKER_INTERVALS_MS.appGoLives, async () => {
+      if (await sweepsHere(db, deps.role))
+        await sweepGoLives({ db, pubsub: deps.pubsub }, (appId, error) =>
+          log.warn("what became of a Version going live wasn't settled", { appId, error: String(error) }),
+        );
     });
     every("appRebuildsTold", WORKER_INTERVALS_MS.appRebuildsTold, async () => {
       if (await sweepsHere(db, deps.role))

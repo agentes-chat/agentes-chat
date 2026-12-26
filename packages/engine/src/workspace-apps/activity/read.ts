@@ -10,6 +10,7 @@ import { can, requireActiveMembership } from "../../organizations";
 import { areAppsOn } from "../../tools/scopes";
 import type { AppRef } from "../database";
 import { awayApps } from "../executions/away";
+import { type AppCut, type AppCuts, cutOfApp, cutSql } from "../executions/cut";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import { type AppHaltedOn, type AppHaltedWhy, haltedOn } from "../executions/halted";
 import { type Execution, executions, liveVersion, workspaceApps } from "../executions/state";
@@ -51,6 +52,8 @@ export interface AppExecutionLine {
   /** The Version it is on. */
   version: number;
   halted: { why: AppHaltedWhy; step: string | null } | null;
+  /** The workspace's last suspension cut off what ran of it: what became of that. Null: it didn't, or that is over for long. */
+  cut: AppCut | null;
   startedAt: Date;
   endedAt: Date | null;
 }
@@ -62,21 +65,23 @@ const LINE = {
   state: executions.state,
   version: versions.number,
   halt: executions.halt,
+  cut: cutSql,
   startedAt: executions.createdAt,
   endedAt: executions.endedAt,
 };
 type LineRow = Pick<Execution, "id" | "title" | "state" | "halt" | "endedAt"> & {
   function: string;
   version: number;
+  cut: AppCut | null;
   startedAt: Date;
 };
 /** Executions as their lines have them, each with the number of its Version. */
 const lines = (db: Database) =>
   db.select(LINE).from(executions).innerJoin(versions, eq(versions.id, executions.versionId));
 export const lineOf = (row: LineRow, readsAll: boolean): AppExecutionLine => {
-  const { id, state, version, halt, title, startedAt, endedAt } = row;
+  const { id, state, version, halt, cut, title, startedAt, endedAt } = row;
   return {
-    ...{ id, state, version, startedAt, endedAt, function: row.function },
+    ...{ id, state, version, cut, startedAt, endedAt, function: row.function },
     title: readsAll ? title : null,
     halted: state === "halted" && halt ? { why: halt.why, step: halt.op ?? null } : null,
   };
@@ -101,6 +106,8 @@ export interface AppActivity {
   needs: { rows: AppNeed[]; count: number };
   /** Executions wait for the computer of its browsers, which is off (ADR 0411 §12): how many, and since when. */
   away: { computer: string; count: number; since: Date } | null;
+  /** What the workspace's last suspension cut off of its executions, for some days after it lifted (ADR 0405 §9). */
+  cut: AppCuts | null;
   newest: AppExecutionLine[];
   webhooks: AppWebhookLine[];
   schedules: AppScheduleLine[];
@@ -114,7 +121,7 @@ const FIRST = 5;
 export async function appActivity({ db }: AppActivityDeps, asking: Asking): Promise<AppActivity> {
   const { app, readsAll } = await activityReader(db, asking);
   const its = eq(executions.appId, app.id);
-  const [counts, needs, [away], newest, hooks, schedules, listeners] = await Promise.all([
+  const [counts, needs, [away], cut, newest, hooks, schedules, listeners] = await Promise.all([
     Promise.all(
       APP_EXECUTION_STATES.map(async (state) => {
         const some = db
@@ -128,6 +135,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
     ),
     appNeeds(db, app, readsAll),
     awayApps(db, app),
+    cutOfApp(db, app),
     lines(db).where(its).orderBy(desc(executions.id)).limit(FIRST),
     db
       .select({
@@ -153,6 +161,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
     counts: Object.fromEntries(counts) as AppActivity["counts"],
     needs,
     away: away ? { computer: away.computer.name, count: away.count, since: away.since } : null,
+    cut,
     newest: newest.map((row) => lineOf(row, readsAll)),
     webhooks: hooks,
     schedules,

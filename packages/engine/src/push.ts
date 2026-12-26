@@ -872,6 +872,7 @@ async function pushWords(
     halted: latest.halted ?? null,
     webhook: latest.webhook ?? null,
     schedule: latest.schedule ?? null,
+    version: latest.version ?? null,
     messages: latest.messages === true,
     account: latest.account ?? null,
     accounts: latest.accounts ?? null,
@@ -1038,6 +1039,8 @@ async function deliverRow(
   if (latest.webhook) data.webhook = latest.webhook;
   if (latest.schedule) data.schedule = latest.schedule;
   if (latest.messages || latest.takenBack) data.messages = "true";
+  // The Version that didn't go live (ADR 0403 §6): its page says why.
+  if (latest.statusTo === "not_live" && latest.version) data.version = String(latest.version);
   // The one execution that Halted (ADR 0405 §6): its page.
   if (latest.execution) data.execution = latest.execution;
   const workspaceOn = (d: { elsewhere: boolean }) =>
