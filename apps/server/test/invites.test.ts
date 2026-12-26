@@ -755,3 +755,17 @@ test("accepting an invitation, the device's zone is the person's in the workspac
   await kai(`/api/app/invitations/${kaiToken}/accept`, { json: { timeZone: "Mars/Olympus" } });
   expect(await zoneOf("kai@example.com")).toBeNull();
 });
+
+test("self-hosted invitations return a distinct private link for each address without a mail service", async () => {
+  const { owner, orgId } = await start();
+  const emails = ["one@example.com", "two@example.com"];
+  const res = await owner(`/api/app/organizations/${orgId}/invitations/batch`, { json: { emails } });
+  expect(res.status).toBe(200);
+  const { results } = (await res.json()) as { results: { email: string; status: string; url: string }[] };
+  expect(results.map((r) => r.email).sort()).toEqual(emails);
+  for (const result of results) {
+    expect(result.status).toBe("invited");
+    expect(new URL(result.url).pathname).toMatch(/^\/invite\/.+/);
+  }
+  expect(new Set(results.map((r) => r.url)).size).toBe(2);
+});
