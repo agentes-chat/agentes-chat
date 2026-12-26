@@ -39,12 +39,12 @@ import { useLiveActions } from "../shared/LiveBar";
 import type { LiveFile } from "../shared/useLiveFile";
 import { useFileDock } from "../talk/FileDock";
 import { useRevealHere } from "../talk/hooks";
-import { Lead } from "./Lead";
 import { shownSlides, slideHeight } from "./logic";
 import { useFilePictures } from "./pictures";
 import { slideRoute, slideShowRoute } from "./routes";
 import { SLIDE_LINE, SlideLine } from "./SlideLine";
 import { SlideBones, SlidePaper, SlideRing, useSlideFrame } from "./SlidePaper";
+import { SlidesLead } from "./SlidesLead";
 import { type PictureOf, SlideFontsContext } from "./SlideView";
 import { useDeck } from "./useDeck";
 import { useSlideActs } from "./useSlideActs";
@@ -241,7 +241,7 @@ export function DeckPage({ id, file }: { id: string; file: LiveFile }) {
         />
         <PaperBar paper={paper} title={title} actions={actions} />
         <Dock shape={shape} />
-        <Lead live={live} fileId={id} quiet={talk.shape !== null} onGo={show} />
+        <SlidesLead live={live} fileId={id} quiet={talk.shape !== null} onGo={show} />
       </View>
     </SlideFontsContext.Provider>
   );

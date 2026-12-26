@@ -50,7 +50,6 @@ import { useFileDock } from "../talk/FileDock";
 import { useRevealHere } from "../talk/hooks";
 import { PART_ICONS, type PartAct, partActs } from "./acts";
 import { boxWords, placePhoto, takeBackBox, writeBox } from "./edits";
-import { Lead } from "./Lead";
 import { holdsText, partName, placeholderOf, shownSlides, slideHeight } from "./logic";
 import { Notes } from "./Notes";
 import { usePhotoPick } from "./photos";
@@ -59,6 +58,7 @@ import { slideShowRoute } from "./routes";
 import { SlideLine } from "./SlideLine";
 import { RING_OUT, SlideBones } from "./SlidePaper";
 import { SlideParts } from "./SlideParts";
+import { SlidesLead } from "./SlidesLead";
 import { SlideFontsContext } from "./SlideView";
 import { STAGE_AIR, Stage } from "./Stage";
 import { Strip } from "./Strip";
@@ -425,7 +425,7 @@ export function SlidePage({ id, file, first }: { id: string; file: LiveFile; fir
         </KeyboardAwareScrollView>
         <PaperBar paper={paper} title={name} actions={actions} always />
         <Dock shape={shape} />
-        <Lead live={live} fileId={id} quiet={shape.key !== "rest"} onGo={look} />
+        <SlidesLead live={live} fileId={id} quiet={shape.key !== "rest"} onGo={look} />
       </View>
     </SlideFontsContext.Provider>
   );
