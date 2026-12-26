@@ -4,7 +4,8 @@ import { userEvent, within } from "storybook/test";
 import { withChatPrefs } from "../../test/fake-api";
 import { openThreads, withMessageChanges } from "../../test/fakes/message-changes";
 import { ENG_ID, ORG_ID, screen, storyI18n } from "../app";
-import { dialogOpen, messageMenu, onPage } from "../plays";
+import { dialogOpen, onPage, rightClick } from "../plays";
+import { listStill } from "./still";
 
 const meta = {
   title: "Web/Chat/Message changes",
@@ -23,9 +24,21 @@ const words = (id: string) => onPage(`article[data-message-id="${id}"] .ac-msg__
 
 const changed = { state: withMessageChanges, prepare: (api: ApiClient) => openThreads(api) };
 
+/** Opens a message's menu: a right click, or on a touch screen a phone's long press. A list still moving closes it. */
+const openMenuOf = async (id: string) => {
+  const row = await words(id);
+  await listStill();
+  if (matchMedia("(pointer: coarse)").matches) {
+    const { left, top, width, height } = row.getBoundingClientRect();
+    const at = { clientX: left + width / 2, clientY: top + height / 2 };
+    row.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, pointerType: "touch", ...at }));
+  }
+  await rightClick(row);
+};
+
 type Context = { loaded: Record<string, unknown> };
 const choose = async (context: Context, id: string, key: "contextMenu.edit" | "contextMenu.delete") => {
-  await messageMenu(await words(id));
+  await openMenuOf(id);
   const item = await page().findByRole("menuitem", { name: storyI18n(context).t(key) }, { timeout: 5000 });
   await userEvent.click(item);
 };
@@ -58,7 +71,7 @@ export const Compact: StoryObj = screen(ENG, {
 export const Menu: StoryObj = screen(ENG, {
   ...changed,
   play: async (context) => {
-    await messageMenu(await words("mine"));
+    await openMenuOf("mine");
     await page().findByRole("menuitem", { name: storyI18n(context).t("contextMenu.delete") }, { timeout: 5000 });
   },
 });
