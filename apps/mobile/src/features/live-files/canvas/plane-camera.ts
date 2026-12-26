@@ -1,9 +1,10 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWindowDimensions } from "react-native";
 import {
   type AnimationObject,
   cancelAnimation,
   defineAnimation,
+  makeMutable,
   type SharedValue,
   useAnimatedReaction,
   useDerivedValue,
@@ -15,12 +16,16 @@ import { os } from "@/ui/Text";
 import {
   betweenCams,
   type Cam,
+  centerOn,
   clearOf,
   type Frame,
+  fitCam,
   type Pt,
   panBy,
+  revealCam,
   sameCam,
   toScreen,
+  viewCenter,
   type WBox,
   writesCam,
   zoomAt,
@@ -51,6 +56,8 @@ export interface PlaneCamera {
   rest: SharedValue<Cam | null>;
   /** When a finger last moved it. */
   moved: SharedValue<number>;
+  /** What it opened on, all of it in sight, for as long as nothing took it elsewhere. */
+  opened: SharedValue<WBox | null>;
   /** What one writes in stays in sight, whatever comes over the plane. */
   written: SharedValue<Written | null>;
   /** The person asked their phone for less motion: it goes everywhere at once. */
@@ -67,9 +74,10 @@ export const frameOf = ({ size, over, under }: PlaneCamera): Frame => {
 const STILL = 12;
 
 /** A finger landed: what moved by itself stands still. Answers whether that is what the touch did. */
-export function catches({ cam, rest }: PlaneCamera): boolean {
+export function catches({ cam, rest, opened }: PlaneCamera): boolean {
   "worklet";
   const to = rest.get();
+  opened.set(null);
   cancelAnimation(cam);
   rest.set(null);
   if (!to) return false;
@@ -90,6 +98,22 @@ export function zooms({ cam, moved }: PlaneCamera, next: number, focal: Pt) {
   "worklet";
   moved.set(Date.now());
   cam.set(zoomAt(cam.get(), next, focal));
+}
+
+/** Its own box is another one (a fold, a split): what it opened on is all in sight still, or its middle stays there. */
+export function resizes(camera: PlaneCamera, next: { width: number; height: number }) {
+  "worklet";
+  const { cam, size, rest, opened } = camera;
+  const was = frameOf(camera);
+  if (was.width === next.width && was.height === next.height) return;
+  size.set(next);
+  const now = rest.get() ?? cam.get();
+  const all = opened.get();
+  const frame = frameOf(camera);
+  const to = all ? fitCam(all, frame) : centerOn(viewCenter(now, was), frame, now.s);
+  cancelAnimation(cam);
+  cam.set(to);
+  if (rest.get()) rest.set(to);
 }
 
 /** Whatever moves it stops there. */
@@ -202,8 +226,9 @@ const LONG = 520;
 /** Sends the plane to `to`: the farther the way, the longer it takes. */
 export function goes(camera: PlaneCamera, to: Cam) {
   "worklet";
-  const { cam, rest, still } = camera;
+  const { cam, rest, opened, still } = camera;
   const from = cam.get();
+  opened.set(null);
   rest.set(to);
   if (still || sameCam(from, to)) {
     cancelAnimation(cam);
@@ -215,6 +240,40 @@ export function goes(camera: PlaneCamera, to: Cam) {
   cam.set(withWay({ to, lasts: Math.min(LONG, SHORT + 90 * (far + Math.abs(Math.log(to.s / from.s)))) }));
 }
 
+/** Shows all of `box`, and goes on showing it, whatever its own box becomes, for as long as nobody takes it elsewhere. */
+export function fits(camera: PlaneCamera, box: WBox) {
+  "worklet";
+  goes(camera, fitCam(box, frameOf(camera)));
+  camera.opened.set(box);
+}
+
+/** Moves as little as it takes to have all of `box` in sight. */
+export function brings(camera: PlaneCamera, box: WBox) {
+  "worklet";
+  goes(camera, revealCam(box, camera.rest.get() ?? camera.cam.get(), frameOf(camera)));
+}
+
+/** The closest it comes to one thing by itself, and the ground around it (points). */
+const CLOSE = 2;
+const AROUND = 24;
+
+/** Comes close to one thing. */
+export function nears(camera: PlaneCamera, box: WBox) {
+  "worklet";
+  goes(camera, fitCam(box, frameOf(camera), AROUND, CLOSE));
+}
+
+/** Shows everything (`all`), or, where that is what it shows, comes to its own size about `at` (points). */
+export function turns(camera: PlaneCamera, all: WBox | null, at: Pt) {
+  "worklet";
+  const now = camera.rest.get() ?? camera.cam.get();
+  const whole = all && fitCam(all, frameOf(camera));
+  const off = whole && toScreen(whole, now);
+  const shows = !whole || !off || (Math.abs(whole.s / now.s - 1) < 0.02 && Math.hypot(off.x, off.y) < STILL);
+  if (all && !shows) fits(camera, all);
+  else goes(camera, zoomAt(now, 1, at));
+}
+
 /** Its box or what floats over it changed: what is written in stays in sight. */
 export function keepsWritten(camera: PlaneCamera) {
   "worklet";
@@ -224,19 +283,42 @@ export function keepsWritten(camera: PlaneCamera) {
   if (!sameCam(to, camera.rest.get() ?? camera.cam.get())) goes(camera, to);
 }
 
-/** The camera of a canvas's page: `over` its bar's height, `under` what floats at its foot, `at` where it opens. */
-export function usePlaneCamera({ over, under, at }: { over: number; under: Read<number>; at: Cam }): PlaneCamera {
+/** The size of a canvas with nothing on it, about its own middle: it opens there, and what comes is drawn whole. */
+const EMPTY: WBox = { x: 0, y: 0, w: 0, h: 0 };
+
+/**
+ * The camera of a canvas's page: `over` its bar's height, `under` what floats at its foot. It is `of` one canvas, whose
+ * things it opens on (`opens`): where it stands is made with it, so the first drawing is already the right one.
+ */
+export function usePlaneCamera({
+  over,
+  under,
+  of,
+  opens,
+}: {
+  over: number;
+  under: Read<number>;
+  of: unknown;
+  opens: () => WBox | null;
+}): PlaneCamera {
   const { width, height } = useWindowDimensions();
-  const cam = useSharedValue(at);
+  const makes = () => {
+    const box = opens();
+    const at = fitCam(box ?? EMPTY, { width, height, over, under: under.get() });
+    return { of, cam: makeMutable(at), rest: makeMutable<Cam | null>(at), opened: makeMutable(box) };
+  };
+  const [made, setMade] = useState(makes);
+  if (made.of !== of) setMade(makes());
+  const { cam, rest, opened } = made;
+  useEffect(() => () => cancelAnimation(cam), [cam]);
   const size = useSharedValue({ width, height });
-  const rest = useSharedValue<Cam | null>(at);
   const moved = useSharedValue(0);
   const written = useSharedValue<Written | null>(null);
   const still = useReducedMotion();
   const zoom = useDerivedValue(() => cam.get().s, [cam]);
   const camera = useMemo<PlaneCamera>(
-    () => ({ cam, zoom, size, over, under, rest, moved, written, still }),
-    [cam, zoom, size, over, under, rest, moved, written, still],
+    () => ({ cam, zoom, size, over, under, rest, moved, opened, written, still }),
+    [cam, zoom, size, over, under, rest, moved, opened, written, still],
   );
   useAnimatedReaction(
     () => ({ size: size.get(), under: under.get(), written: written.get() }),

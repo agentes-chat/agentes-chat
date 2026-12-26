@@ -174,6 +174,8 @@ function BentGoing({
 
 /** What an arrow being drawn is tied to at each end: the box of the thing there. */
 export interface Aimed {
+  /** Which drawing it is about: the next one starts tied to nothing. */
+  of: number;
   from: Box | null;
   to: Box | null;
 }
@@ -227,10 +229,12 @@ export const Ink = memo(function Ink({
   }, [ink]);
   const { route, heads } = arrow;
   const drawn = useDerivedValue(() => {
-    const { as, points } = ink.get();
+    const { of, as, points } = ink.get();
     const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = points;
     if (as !== "arrow" || points.length < 4) return noArrow();
-    const { from, to } = aimed.get();
+    const on = aimed.get();
+    const from = on.of === of ? on.from : null;
+    const to = on.of === of ? on.to : null;
     const line = arrowPath(from ?? { x: x1, y: y1 }, to ?? { x: x2, y: y2 }, ARROW_AIR);
     return arrowNow(line, { route, ...(heads ? { heads } : {}) });
   }, [ink, aimed, route, heads]);

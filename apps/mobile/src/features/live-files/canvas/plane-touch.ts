@@ -70,8 +70,8 @@ export interface PlaneTells {
   /** Its handle, pulled that far (world units) at that zoom, and let go of. */
   pulled: (by: Pt, zoom: number) => void;
   stretched: () => void;
-  /** A line was drawn. */
-  drew: (line: Drawing) => void;
+  /** A line was drawn, at that zoom. */
+  drew: (line: Drawing, zoom: number) => void;
   /** The arrow being drawn is there now, at that zoom; it was let go of. */
   aims: (arrow: Drawing, zoom: number) => void;
   tied: (arrow: Drawing, zoom: number) => void;
@@ -264,7 +264,7 @@ export function lifts(
     took.set(null);
     halts(camera);
     scheduleOnRN(tells.stretched);
-  } else if (it === "ink") scheduleOnRN(tells.drew, ink.get());
+  } else if (it === "ink") scheduleOnRN(tells.drew, ink.get(), camera.cam.get().s);
   else if (it === "arrow") scheduleOnRN(tells.tied, ink.get(), camera.cam.get().s);
 }
 
@@ -274,7 +274,7 @@ export function pinches(touch: PlaneTouch, tells: PlaneTells) {
   const { camera, became, from, ink } = touch;
   const it = became.get();
   if (it === "move" || it === "stretch" || it === "hold") return;
-  if (it === "ink" && !barely(touch)) scheduleOnRN(tells.drew, ink.get());
+  if (it === "ink" && !barely(touch)) scheduleOnRN(tells.drew, ink.get(), camera.cam.get().s);
   else if (it === "ink" || it === "arrow") wipes(touch);
   became.set("pinch");
   from.set(camera.cam.get().s);
