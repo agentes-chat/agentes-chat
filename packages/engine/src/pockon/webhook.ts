@@ -152,8 +152,11 @@ export async function deliverToPockon(
     }
   } else if (payload.runId) {
     const id = String(payload.runId);
-    const end = await endingOf(db, orgId, id, payload.since ? new Date(String(payload.since)) : undefined);
-    const to = end && (await heldFrom(db, link, { channelId: end.channelId, agentId: end.agent }, end.at));
+    const since = payload.since ? new Date(String(payload.since)) : undefined;
+    const end = await endingOf(db, orgId, id, since);
+    // The words that joined it count too: a date here drops the microseconds that the database keeps.
+    const upTo = since ? new Date(since.getTime() + 1) : (end?.at ?? new Date());
+    const to = end && (await heldFrom(db, link, { channelId: end.channelId, agentId: end.agent }, upTo));
     if (!end || !to || to.away) return;
     event = {
       id: `${id}:${end.status}:${end.at.getTime()}`,

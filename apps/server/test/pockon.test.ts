@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { verifyStandardWebhook } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   askDecision,
   createLocalKeyWrapper,
@@ -707,6 +707,8 @@ test("a turn that stops with no words says so, and one that answered does not", 
 test("what is said to an agent that already waits is told as waiting, not left thinking", async () => {
   await connect("write");
   await say("Oi");
+  // As if written in the app: only the second one makes the gadget the place of the conversation.
+  await t.db.update(schema.messages).set({ meta: {} }).where(eq(schema.messages.authorUserId, userId));
   await t.db
     .update(schema.agentRuns)
     .set({ status: "waiting_input", transcript: { outage: { n: 1 } }, finishedAt: null })
@@ -720,7 +722,12 @@ test("what is said to an agent that already waits is told as waiting, not left t
     body: "My AI provider isn't answering right now.",
   });
   await deliver();
-  await say("Ainda está aí?");
+  const second = await say("Ainda está aí?");
+  // A real database keeps microseconds, which a date here drops.
+  await t.db
+    .update(schema.messages)
+    .set({ createdAt: sql`${schema.messages.createdAt} + interval '400 microseconds'` })
+    .where(eq(schema.messages.id, second));
   const told = (await deliver()).filter((e) => e.data.type === "ended");
   expect(told).toHaveLength(1);
   expect(told[0]).toMatchObject({
