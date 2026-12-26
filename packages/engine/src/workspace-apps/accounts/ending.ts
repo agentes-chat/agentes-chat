@@ -3,34 +3,20 @@
  * a person and an app however many of them end. Whoever connects one that ends sooner saw its date then, and hears only of
  * the steps that are still ahead.
  */
-import {
-  and,
-  type Executor,
-  eq,
-  gt,
-  inArray,
-  isNotNull,
-  isNull,
-  lte,
-  or,
-  type SQL,
-  schema,
-  sql,
-} from "@agenteschat/db";
+import { and, type Executor, eq, gt, isNotNull, isNull, lte, or, type SQL, schema, sql } from "@agenteschat/db";
 import {
   type NotificationLatest,
   type NotificationSource,
-  notify,
   resolveNotifications,
   rewriteNotification,
 } from "../../notifications";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import type { AppStateDeps } from "../states";
-import { putAwaySince, resolveOthers } from "../telling";
+import { lastTold, resolveOthers, tellSince } from "../telling";
 import type { CertificateFacts } from "./certificates";
 
-const { notifications, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
+const { workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
 
 /** In days before the end. */
 const FIRST = 30;
@@ -77,7 +63,7 @@ export async function noteEndingCertificates(tx: Executor): Promise<void> {
 
 type AccountRow = typeof accounts.$inferSelect;
 interface Ending {
-  people: string[];
+  userId: string;
   groupKey: string;
   source: NotificationSource;
   /** Of each certificate, the one that ends first before the others. */
@@ -109,18 +95,19 @@ export async function tellOfEnding(
     const groupKey = `${prefix}${row.personUserId ? "own" : "shared"}`;
     for (const userId of people) {
       const its = notices.get(`${userId} ${groupKey}`) ?? {
-        ...{ people: [userId], groupKey, its: [] },
+        ...{ userId, groupKey, its: [] },
         source: { workspaceAppId: id, label: name ?? "", ...where },
       };
       its.its.push({ row, to, step: step ?? FIRST, toldAt: toldAt as Date });
       notices.set(`${userId} ${groupKey}`, its);
     }
   }
-  await resolveOthers(deps, orgId, KIND, prefix, [...notices.values()]);
+  const stay = [...notices.values()].map(({ groupKey, userId }) => ({ groupKey, people: [userId] }));
+  await resolveOthers(deps, orgId, KIND, prefix, stay);
   for (const one of notices.values()) await tellOne(deps, orgId, one);
 }
 
-async function tellOne(deps: AppStateDeps, orgId: string, { people, groupKey, source, its }: Ending): Promise<void> {
+async function tellOne(deps: AppStateDeps, orgId: string, { userId, groupKey, source, its }: Ending): Promise<void> {
   const [first] = its;
   if (!first) return;
   const { row, to } = first;
@@ -133,28 +120,17 @@ async function tellOne(deps: AppStateDeps, orgId: string, { people, groupKey, so
       ? { title: its.length === 1 && row.key ? (row.connectedAs ?? row.key) : row.account }
       : {}),
   };
-  const [open] = await deps.db
-    .select()
-    .from(notifications)
-    .where(
-      and(
-        ...[eq(notifications.orgId, orgId), eq(notifications.kind, KIND), eq(notifications.groupKey, groupKey)],
-        inArray(notifications.userId, people),
-        isNull(notifications.doneAt),
-      ),
-    );
-  if (open) {
-    const said = open.latest as NotificationLatest;
+  const last = await lastTold(deps.db, orgId, KIND, groupKey, userId);
+  if (last && !last.doneAt) {
+    const said = last.latest as NotificationLatest;
     if (step >= (said.days ?? FIRST)) {
       const isSame = (["accounts", "until", "days", "title"] as const).every((what) => said[what] === latest[what]);
-      if (!isSame) await rewriteNotification(deps, open.id, { count: 1, source, latest });
+      if (!isSame) await rewriteNotification(deps, last.id, { count: 1, source, latest });
       return;
     }
     // The later step is told anew: a notice reaches a person's devices as it comes, and not as it changes.
-    await resolveNotifications(deps, orgId, { ids: [open.id] });
-  } else {
-    const newest = new Date(Math.max(...its.map(({ toldAt }) => toldAt.getTime())));
-    if ((await putAwaySince(deps.db, orgId, groupKey, people, newest)).size > 0) return;
+    await resolveNotifications(deps, orgId, { ids: [last.id] });
   }
-  await notify(deps, { orgId, userIds: people, kind: KIND, groupKey, waiting: true, source, latest });
+  const newest = new Date(Math.max(...its.map(({ toldAt }) => toldAt.getTime())));
+  await tellSince(deps, { orgId, userId, kind: KIND, groupKey, newest, waiting: true, source, latest });
 }

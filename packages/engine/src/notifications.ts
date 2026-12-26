@@ -783,8 +783,6 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_waiting",
   // Told again as more Halt after the last was put away or gone (`workspace-apps/executions/halted.ts`).
   "workspace_app_halted",
-  // The same of the accounts of one kind, and of the certificates that end (`workspace-apps/accounts`).
-  "workspace_app_account",
   // One per plan sign-in, read or not, counting the routines that wait on it.
   "routine_waiting_plan",
   // One for each agent, read or not, as long as emails wait (`tellUnanswered`).

@@ -25,6 +25,7 @@ import {
   versionState,
   versionsBeside,
 } from "@agenteschat/client/lib/workspace-app-versions";
+import { useIsFocused } from "expo-router";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AppState, StyleSheet, View } from "react-native";
@@ -173,6 +174,12 @@ function AppVersionScreen({ at }: { at: At }) {
   );
 }
 
+/** The app is in front, and in it this screen: one that another was opened over is still drawn. */
+function useInFront() {
+  const isFocused = useIsFocused();
+  return useAppActive() && isFocused;
+}
+
 /** Why the last try to make it live failed. Whoever pressed and reads it here isn't told in the inbox. */
 function NotLive({
   version,
@@ -183,10 +190,10 @@ function NotLive({
 }) {
   const { t } = useTranslation();
   const { number } = version.version;
-  useGoLiveFailureRead(useOrgId(), version.app.id, number, useAppActive() && failed.unread);
+  useGoLiveFailureRead(useOrgId(), version.app.id, number, useInFront() && failed.unread);
   return (
     <View style={styles.notLive}>
-      <Notice icon="info">
+      <Notice icon="alert">
         <Text variant="small">{t("workspaceApps.versions.notLive", { version: number, name: version.app.name })}</Text>
         <Text variant="small" tone="ink2">
           <CodeWords text={failedText(t, failed)} />
@@ -276,7 +283,7 @@ function GoLiveScreen({ app, number }: At) {
   const toast = useToast();
   const hand = useGoLive(t, i18n.language, {
     ...{ orgId: useOrgId(), app, number },
-    shown: useAppActive(),
+    shown: useInFront(),
   });
   const { label, busy, refused, lead, note } = hand;
   const press = async () => {

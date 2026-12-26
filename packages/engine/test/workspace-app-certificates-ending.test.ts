@@ -246,3 +246,17 @@ test("nothing is said of an app that was archived", async () => {
 async function changed() {
   await appChanged(deps, { id: app, orgId: f.org.id }, { state: true });
 }
+
+test("two servers that look at once tell it once", async () => {
+  await holds(20);
+  await holds(300, { account: "bank", key: "a" });
+  await f.db.update(accounts).set({ broken: "refused", brokenAt: new Date() }).where(eq(accounts.key, "a"));
+  await sweepAppAccounts({ db: f.db });
+  const ref = { id: app, orgId: f.org.id };
+  await Promise.all([1, 2, 3].map(() => appChanged(deps, ref, {})));
+  const rows = await f.db.select().from(notifications).where(eq(notifications.userId, ana));
+  expect(rows.map(({ count, latest }) => [count, (latest as { reason: string }).reason]).sort()).toEqual([
+    [1, "ending"],
+    [1, "refused"],
+  ]);
+});

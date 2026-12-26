@@ -431,6 +431,7 @@ the 5 s a deletion waits for a table, the 5 GiB and 1 GiB, the 5 s a call waits 
 | A Step that runs as its execution is cancelled | 10 s from the signal until it is cut off |
 | A Halted Durable execution | reminded after a day, cancelled after 30 days |
 | The log | detail 30 days, the bare row one year |
+| What a workspace's suspension cut off is told for | 7 days after it lifted |
 | The lines executions logged and the counts of what they changed, per app | 256 MiB, the newest |
 | Shown at once: executions, Steps, a Step's outside calls | 50, 200, 100 |
 | Shown of an input or a result | 20,000 characters |

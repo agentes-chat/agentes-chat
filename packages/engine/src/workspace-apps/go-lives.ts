@@ -6,7 +6,7 @@
 import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, isNotNull, isNull, lt, or, schema, sql, type Transaction } from "@agenteschat/db";
 import { publishListChanged } from "../events";
-import { type NotificationDeps, notify } from "../notifications";
+import { type NotificationDeps, notify, resolveNotifications } from "../notifications";
 import { getMembership } from "../organizations";
 import { redactCredentials } from "../tool-detail";
 import type { AppRef } from "./database/records";
@@ -109,8 +109,8 @@ export interface AppGoLiveFailure {
   unread: boolean;
 }
 
-/** Of those who are told where an agent did it. */
-const isFor = (row: GoLiveRow, ownerUserId: string | null, userId: string) => (row.userId ?? ownerUserId) === userId;
+/** Who hears of it: whoever pressed or, where an agent did it, the app's owner. */
+const hears = ({ userId }: GoLiveRow, ownerUserId: string | null) => userId ?? ownerUserId;
 
 export async function goLiveFailure(
   deps: InSourceDeps,
@@ -126,7 +126,7 @@ export async function goLiveFailure(
   return {
     ...{ why: row.why, text, at: row.failedAt },
     ...(row.file && { file: row.file }),
-    unread: row.readAt === null && isFor(row, reader.ownerUserId, reader.userId),
+    unread: row.readAt === null && hears(row, reader.ownerUserId) === reader.userId,
   };
 }
 
@@ -177,7 +177,7 @@ export async function tellOfGoLives(deps: NotificationDeps, { id, orgId }: AppRe
       : [];
   const theirs = [];
   for (const { row, version } of rows) {
-    const userId = row.userId ?? app?.ownerUserId;
+    const userId = hears(row, app?.ownerUserId ?? null);
     if (userId && (await opensVersions(db, { id, orgId }, userId)))
       theirs.push({ id: row.id, version, groupKey: groupOf(id, row.id), people: [userId] });
   }
@@ -189,10 +189,13 @@ export async function tellOfGoLives(deps: NotificationDeps, { id, orgId }: AppRe
       source: { workspaceAppId: id, label: app?.name },
       latest: { title: app?.name, statusTo: "not_live", version },
     });
-    await db
+    const [stands] = await db
       .update(workspaceAppGoLives)
       .set({ toldAt: sql`coalesce(${workspaceAppGoLives.toldAt}, now())` })
-      .where(eq(workspaceAppGoLives.id, goLive));
+      .where(eq(workspaceAppGoLives.id, goLive))
+      .returning({ id: workspaceAppGoLives.id });
+    // It went live, or was pressed again, as this was being told.
+    if (!stands) await resolveNotifications(deps, orgId, { kind: KIND, groupKey });
   }
 }
 
