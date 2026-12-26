@@ -287,7 +287,8 @@ describe("an old tab moves to the new version at a safe moment", () => {
       onStale: () => {},
     });
     const later = () => Date.now() + 60 * 60_000;
-    let stop = reloadWhenSafe(watch, later);
+    const settled = () => new Promise((done) => setTimeout(done, 0));
+    let stop = reloadWhenSafe(watch, later, () => 0);
     try {
       // Not stale yet: nothing moves.
       expect(reload).not.toHaveBeenCalled();
@@ -297,11 +298,13 @@ describe("an old tab moves to the new version at a safe moment", () => {
       const field = document.getElementById("field") as HTMLInputElement;
       field.value = "draft";
       field.dispatchEvent(new Event("input", { bubbles: true }));
-      stop = reloadWhenSafe(watch, later);
+      stop = reloadWhenSafe(watch, later, () => 0);
+      await settled();
       expect(reload).not.toHaveBeenCalled();
       stop();
       field.value = "";
-      stop = reloadWhenSafe(watch, later);
+      stop = reloadWhenSafe(watch, later, () => 0);
+      await settled();
       expect(reload).toHaveBeenCalledTimes(1);
       expect(reloadingForNewVersion()).toBe(true);
     } finally {
