@@ -31,8 +31,12 @@ const statusOf = (machineId: string, over: Partial<MachineStatus> = {}): Machine
   ...over,
 });
 
-/** The fixture's agent on Claude Code on a paired computer, a fake brain that keeps its turns and warm starts. */
-async function claudeCodeAgent(fx: Fixture, status: Partial<MachineStatus> = {}) {
+/** The fixture's agent on Claude Code (or Codex) on a paired computer, a fake brain that keeps its turns and warm starts. */
+async function claudeCodeAgent(
+  fx: Fixture,
+  status: Partial<MachineStatus> = {},
+  kind: "claude_code" | "codex" = "claude_code",
+) {
   const paired = await pairMachine({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, {
     name: "MacBook",
     hostname: "mac",
@@ -45,13 +49,13 @@ async function claudeCodeAgent(fx: Fixture, status: Partial<MachineStatus> = {})
   });
   await fx.db
     .update(schema.agents)
-    .set({ machineId: paired.machineId, brain: "claude_code" })
+    .set({ machineId: paired.machineId, brain: kind })
     .where(eq(schema.agents.id, fx.agent.id));
   const turns: BrainTurn[] = [];
   const warmed: BrainTurn[] = [];
   const woken: string[] = [];
   const brain: Brain = {
-    kind: "claude_code",
+    kind,
     async *run(turn) {
       turns.push(turn);
       yield { type: "done", text: "ok" };
@@ -60,7 +64,7 @@ async function claudeCodeAgent(fx: Fixture, status: Partial<MachineStatus> = {})
   };
   const deps = {
     ...fx.jobDeps,
-    brains: { claude_code: () => brain },
+    brains: { [kind]: () => brain },
     machines: {
       status: async (id: string) => statusOf(id, status),
       wake: async (id: string) => void woken.push(id),
@@ -104,6 +108,29 @@ test("typing in a DM warms the session its next turn takes, once per conversatio
   const later = warmed.length;
   await warmWhileTyping(deps, where, now + TYPING_WARM_EVERY_MS);
   expect(warmed.slice(later).map((t) => t.session?.id)).toEqual([turns[1]?.session?.id]);
+});
+
+test("typing in a DM with an agent on Codex warms its session too, and nothing before it has one", async () => {
+  f = await setup();
+  const { deps, handlers, turns, warmed } = await claudeCodeAgent(
+    f,
+    {
+      executors: { codex: { version: "codex-cli 0.170.0", loggedIn: true }, detectedAt: new Date().toISOString() },
+    },
+    "codex",
+  );
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  const where = { orgId: f.org.id, channelId: dm.id, threadId: null, userId: f.owner.id };
+  const now = Date.now();
+  await warmWhileTyping(deps, where, now - TYPING_WARM_EVERY_MS);
+  expect(warmed).toHaveLength(0);
+  await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, dm.id, { body: "oi" });
+  await drainOutbox(f.db, handlers);
+  expect(turns).toHaveLength(1);
+  const before = warmed.length;
+  await warmWhileTyping(deps, where, now);
+  expect(warmed).toHaveLength(before + 1);
+  expect(warmed.at(-1)?.session?.id).toBe(turns[0]?.session?.id);
 });
 
 test("in a thread: the agent that last replied there, only for a person who may talk to it", async () => {

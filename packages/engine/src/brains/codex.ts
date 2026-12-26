@@ -6,9 +6,11 @@ import {
   BRAIN_PROTOCOL,
   type BrainEffort,
   type BrainTurnRequest,
+  type BrainWarmRequest,
   brainTopic,
   CLI_COPIES_PROTOCOL,
   CODEX_FOLDER_PROTOCOL,
+  CODEX_WARM_PROTOCOL,
   CODEX_WINDOWS_PROTOCOL,
   CURSOR_PROTOCOL,
   DEVIN_PROTOCOL,
@@ -42,6 +44,7 @@ import {
   speedFields,
   steerOnMachine,
   TurnGoneError,
+  WARM_CALL_MS,
 } from "./claude-code";
 import { noteModelRefusal, skipRefusedModel, withFailureCause } from "./failure-causes";
 import { inPhase } from "./phase";
@@ -163,6 +166,8 @@ export interface ComputerBrainLink {
     target: { runId: string; session: string; agent: AgentScope },
     messages: SteerMessage[],
   ): Promise<SteerReply>;
+  /** `CODEX_WARM_PROTOCOL`: starts the session's process before its turn; whether it is open now. */
+  warm?(machineId: string, request: BrainWarmRequest & { agent: AgentScope }): Promise<boolean>;
 }
 
 export interface CodexBrainDeps {
@@ -356,6 +361,36 @@ export class CodexBrain implements Brain {
     private readonly cli: CliBrainSpec = CODEX_CLI,
   ) {
     this.kind = cli.kind;
+  }
+
+  /** Only Codex keeps a process between turns. The model stays out: each turn names its own on the open process. */
+  async warm(turn: BrainTurn): Promise<boolean> {
+    const { link } = this.deps;
+    const session = turn.session;
+    if (this.kind !== "codex" || !session || !link.warm || this.deps.keepAlive === false) return false;
+    try {
+      const status = await link.status(session.machineId);
+      if (!status?.online || status.paused || (status.protocol ?? 0) < CODEX_WARM_PROTOCOL) return false;
+      if (accountUnavailable(status, turn.account, this.kind)) return false;
+      const [agent, allowed] = await Promise.all([this.deps.agent?.(turn), this.deps.permissions?.(turn)]);
+      const permissions = askingPermissions(allowed, false);
+      // A locked-down turn is a `codex exec`: nothing of it can start before its words.
+      if (!agent || permissions?.mode === "chat") return false;
+      return await link.warm(session.machineId, {
+        runId: turn.runId,
+        kind: this.kind,
+        session: { id: session.id, resume: session.resume },
+        cwd: session.cwd,
+        ...(permissions ? { permissions } : {}),
+        ...(turn.account ? { account: turn.account.id } : {}),
+        ...contextFields(status.protocol, turn, this.kind),
+        ...(turn.timeZone ? { timeZone: turn.timeZone } : {}),
+        agent,
+      });
+    } catch {
+      // the turn starts its process itself
+      return false;
+    }
   }
 
   /**
@@ -707,6 +742,10 @@ export function hubBrainLink(deps: {
   return {
     status: (machineId) => deps.hub.status(machineId).catch(() => null),
     steer: (machineId, target, messages) => steerOnMachine(deps.hub, { machineId, ...target }, messages),
+    warm: async (machineId, request) => {
+      const ask = { op: "brain.warm" as const, ...request };
+      return (await deps.hub.call<"brain.warm">(machineId, ask, { timeoutMs: WARM_CALL_MS })).open === true;
+    },
     async turn(machineId, request, options) {
       let streamEnded = false;
       let finalSeen = false;

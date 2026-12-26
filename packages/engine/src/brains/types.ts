@@ -94,6 +94,9 @@ export const isComputerBrain = (v: unknown): v is ComputerBrainKind =>
   v === "antigravity" ||
   v === "devin";
 
+/** Brains whose CLI can start before its turn and stay open for it (`Brain.warm`). */
+export const warmsAhead = (v: unknown): v is "claude_code" | "codex" => v === "claude_code" || v === "codex";
+
 /**
  * Brains whose shell runs in a sandbox of the CLI's own (ADR 0053 §3, 0114, 0142, 0143), the limit of what their turns
  * do. Claude Code's own sandbox is never switched on here, and OpenCode has none.

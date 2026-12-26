@@ -1,4 +1,5 @@
 import { type ChildProcess, execFile, spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import type { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
@@ -14,6 +15,8 @@ import {
   type BrainRefusedBy,
   type BrainSpeed,
   type BrainTurnTimings,
+  type BrainWarmReply,
+  type BrainWarmRequest,
   type CodexSandbox,
   freshPromptOf,
   isAccountId,
@@ -1030,6 +1033,8 @@ export interface CodexTurnOptions {
    * messages mid-turn); when it can't, `codex exec` runs it as before.
    */
   app?: CodexAppRunner;
+  /** An early start (`brain.warm`), told how it went: the app-server this turn would run on, and no turn. */
+  prewarm?: (reply: BrainWarmReply) => void;
 }
 
 /** What one Codex turn needs (either mode). */
@@ -1079,6 +1084,13 @@ export interface CodexTurnInput {
 export interface CodexAppRunner {
   /** Runs the turn on an app-server, or with `exec` (`codex exec`) when it can't there. */
   turn(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions, exec: () => Promise<void>): Promise<void>;
+  /**
+   * Starts the session's app-server before its turn comes, as that turn would, and leaves it idle for it; one already
+   * open stays. Never past the agent's cap with none of its processes idle.
+   */
+  prewarm(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions): Promise<BrainWarmReply>;
+  /** Where that conversation's last turn ran, else the agent's: its next one's most likely folder. */
+  lastFolder(agentId: string, sessionId: string, account?: string): string | undefined;
 }
 
 const codexVersion = cachedCodexVersion();
@@ -1113,6 +1125,10 @@ export async function runCodexTurn(input: CodexTurnInput, opts: CodexTurnOptions
   // A `chat` turn's flags exist only for `exec`, and so does leaving someone's own Codex rules out (`--ignore-rules`),
   // which a turn needs wherever Codex would load some (an allow there runs a command outside the sandbox, unasked).
   const appServer = !codexRulesNear(codexHomeOf(input.account), input.cwd);
+  if (opts.prewarm) {
+    if (opts.app && !input.chat && appServer) opts.prewarm(await opts.app.prewarm({ ...turnInput, version }, opts));
+    return;
+  }
   const run = (turn: CodexTurnInput, turnOpts: CodexTurnOptions) =>
     turnOpts.app && !turn.chat && appServer
       ? turnOpts.app.turn({ ...turn, version }, turnOpts, () => runCodexExec(turn, turnOpts, version))
@@ -1386,7 +1402,10 @@ const threadStores = new Map<string, CodexThreads>();
 export async function handleCodexBrainTurn(
   ctx: CodexBrainContext,
   req: CodexBrainTurnRequest,
-  scope: { signal: AbortSignal; emit: (event: CodexBrainEvent) => void } & Pick<CodexTurnOptions, "warm" | "mark">,
+  scope: { signal: AbortSignal; emit: (event: CodexBrainEvent) => void } & Pick<
+    CodexTurnOptions,
+    "warm" | "mark" | "prewarm"
+  >,
 ): Promise<void> {
   if (!ctx.exec) {
     throw new RunnerError(
@@ -1478,6 +1497,7 @@ export async function handleCodexBrainTurn(
         signal: scope.signal,
         ...(scope.warm ? { warm: scope.warm } : {}),
         ...(scope.mark ? { mark: scope.mark } : {}),
+        ...(scope.prewarm ? { prewarm: scope.prewarm } : {}),
         runnerHome: ctx.runnerHome,
         ...(ctx.mcp ? { mcpCommand: ctx.mcp.command, socketPath: ctx.mcp.socketPath } : {}),
         env: { ...secrets?.env, ...turnZoneEnv(req.timeZone) },
@@ -1491,4 +1511,28 @@ export async function handleCodexBrainTurn(
   } finally {
     release?.();
   }
+}
+
+/**
+ * `brain.warm` with `kind: "codex"`: the way a turn goes to its app-server (its folder, sign-in, secrets and sandbox),
+ * with no words, no run and no token, so what starts is what that turn takes.
+ */
+export async function handleCodexBrainWarm(
+  ctx: CodexBrainContext,
+  req: BrainWarmRequest & { agent: AgentScope },
+): Promise<BrainWarmReply> {
+  let reply: BrainWarmReply = { open: false, started: false };
+  // A locked-down turn is a `codex exec`: nothing of it starts before its words.
+  if (req.permissions?.mode === "chat" || req.permissions?.mode === "files") return reply;
+  const last = req.cwd || ctx.app?.lastFolder(String(req.agent.id), String(req.session?.id), req.account) || "";
+  const cwd = isInside(ctx.folder, last) ? path.relative(ctx.folder, last) : last;
+  const turn = { ...req, cwd, runId: randomUUID(), system: "", prompt: "", mcp: { token: "none" } };
+  await handleCodexBrainTurn(ctx, turn as CodexBrainTurnRequest, {
+    signal: new AbortController().signal,
+    emit: () => {},
+    prewarm: (r) => {
+      reply = r;
+    },
+  });
+  return reply;
 }

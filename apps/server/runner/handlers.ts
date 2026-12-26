@@ -45,6 +45,7 @@ import {
   type CodexTurnStart,
   codexAttempt,
   handleCodexBrainTurn,
+  handleCodexBrainWarm,
   type SpokenAnswer,
 } from "./brain-codex";
 import type { CodexAppServers } from "./brain-codex-app";
@@ -1176,6 +1177,10 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
           ...(ctx.grant ? { grant: ctx.grant } : {}),
         });
       }
+      if (req.kind === "codex" && ctx.codex && req.agent) {
+        requireTool(ctx, "codex");
+        return handleCodexBrainWarm(codexContext(ctx, ctx.codex, false), { ...req, agent: req.agent });
+      }
       if (req.kind !== "claude_code" || !ctx.brains || !req.agent) return { open: false, started: false };
       requireTool(ctx, "claude");
       const chat = req.permissions?.mode === "chat";
@@ -1917,6 +1922,21 @@ function signedOut(
     .catch(() => undefined);
 }
 
+/** What a Codex turn, or its early start, runs with here; a locked-down turn (`chat`) has no secrets nor folders. */
+const codexContext = (ctx: HandlerContext, codex: NonNullable<HandlerContext["codex"]>, chat: boolean) => ({
+  folder: ctx.workspaceReal,
+  exec: toolOn(ctx, "codex"),
+  runnerHome: codex.runnerHome,
+  ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
+  ...(codex.mcp ? { mcp: codex.mcp } : {}),
+  ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
+  ...(ctx.accounts || codex.accounts ? { accounts: ctx.accounts ?? codex.accounts } : {}),
+  ...(codex.app ? { app: codex.app } : {}),
+  ...(codex.codexVersion ? { codexVersion: codex.codexVersion } : {}),
+  ...(codex.spawn ? { spawn: codex.spawn } : {}),
+  ...(ctx.grant ? { grant: ctx.grant } : {}),
+});
+
 /**
  * The Codex branch of `brain.turn`: on the session's `codex app-server`
  * (`brain-codex-app.ts`; its bridge is the process's, relayed for this run),
@@ -2082,20 +2102,7 @@ async function doCodexTurn(
       );
     } else
       await handleCodexBrainTurn(
-        {
-          folder,
-          exec: toolOn(ctx, "codex"),
-          ...(kept ? { spoken, threads: kept, usage: kept } : {}),
-          runnerHome: codex.runnerHome,
-          ...(ctx.secretsDir && !chat ? { secretsDir: ctx.secretsDir } : {}),
-          ...(codex.mcp ? { mcp: codex.mcp } : {}),
-          ...(ctx.grants && !chat ? { grants: ctx.grants } : {}),
-          ...(ctx.accounts || codex.accounts ? { accounts: ctx.accounts ?? codex.accounts } : {}),
-          ...(codex.app ? { app: codex.app } : {}),
-          ...(codex.codexVersion ? { codexVersion: codex.codexVersion } : {}),
-          ...(codex.spawn ? { spawn: codex.spawn } : {}),
-          ...(ctx.grant ? { grant: ctx.grant } : {}),
-        },
+        { ...codexContext(ctx, codex, chat), ...(kept ? { spoken, threads: kept, usage: kept } : {}) },
         req as unknown as CodexBrainTurnRequest,
         {
           signal: scope.signal,
