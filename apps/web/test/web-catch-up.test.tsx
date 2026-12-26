@@ -185,6 +185,7 @@ describe("the whole app", () => {
         id,
         channelId: ENG_ID,
         threadId: null,
+        mentionedAgentIds: [],
         body,
         createdAt: new Date(Date.now() - ago).toISOString(),
       }) as Message;
