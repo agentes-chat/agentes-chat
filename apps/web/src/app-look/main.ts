@@ -8,7 +8,7 @@ import { APP_PAGE_START_MS } from "@agenteschat/adapters/app-guards";
 import type { PageLookState } from "@agenteschat/adapters/page-look";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
 import type { AppPageAnswer, WorkspaceAppPage } from "@agenteschat/client";
-import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
+import { PAGE_FRAME_PATH, PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { AppBridge } from "@agenteschat/client/lib/workspace-app-bridge";
 import {
@@ -196,7 +196,7 @@ async function draw() {
     if (source === frame.contentWindow) bridge.hear(data);
   });
   document.documentElement.style.colorScheme = theme;
-  frame.src = page.kit.frame;
+  frame.src = PAGE_FRAME_PATH;
   document.body.append(frame);
 }
 

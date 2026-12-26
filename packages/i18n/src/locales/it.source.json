@@ -36734,9 +36734,6 @@
   "artifacts.htmlFrame": {
     "value": "Page: {{title}}"
   },
-  "artifacts.htmlFailed": {
-    "value": "The page didn't open in this browser. Download it to open elsewhere."
-  },
   "artifacts.htmlError": {
     "value": "The page hit an error: {{message}}"
   },

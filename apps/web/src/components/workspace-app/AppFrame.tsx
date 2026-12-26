@@ -1,12 +1,12 @@
-import { PAGE_SANDBOX } from "@agenteschat/client/lib/isolated-page";
 import { type AppPages, type AppPlaying, useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
-import type { AppOpenKind, AppPageParts, AppWithPage } from "@agenteschat/client/lib/workspace-app-page";
+import type { AppOpenKind, AppWithPage } from "@agenteschat/client/lib/workspace-app-page";
 import { Button, EmptyState } from "@agenteschat/ui";
-import { type ReactNode, type Ref, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { PageFrame } from "@/components/PageFrame";
 import { useFrameFocus } from "@/hooks/useFrameFocus";
 import { usePageVisible } from "@/hooks/useWindowActive";
 import { DEFAULT_LOCALE } from "@/i18n";
@@ -163,16 +163,7 @@ export function AppFrame({
   return (
     <>
       <div className="app-page__frame" data-ready={stage === "open" || undefined}>
-        {page && (
-          <Sealed
-            key={page.opening}
-            ref={iframe}
-            src={opened.page.kit.frame}
-            parts={page.parts}
-            title={t("workspaceApps.page", { name })}
-            onLeft={left}
-          />
-        )}
+        {page && <PageFrame ref={iframe} page={page.parts} title={t("workspaceApps.page", { name })} onLeft={left} />}
         {stage === "opening" && (
           <div className="app-page__wait">
             <LoadingPage />
@@ -184,38 +175,6 @@ export function AppFrame({
       </div>
       {stage === "open" && marks?.bar}
     </>
-  );
-}
-
-/** The frame itself, once for each opening: it loads empty, and is handed the page to draw. */
-function Sealed({
-  ref,
-  src,
-  parts,
-  title,
-  onLeft,
-}: {
-  ref: Ref<HTMLIFrameElement>;
-  src: string;
-  parts: AppPageParts;
-  title: string;
-  onLeft: () => void;
-}) {
-  const loaded = useRef(false);
-  return (
-    <iframe
-      ref={ref}
-      src={src}
-      title={title}
-      sandbox={PAGE_SANDBOX}
-      referrerPolicy="no-referrer"
-      onLoad={({ currentTarget }) => {
-        // None of the app's code ran before the first load. A second is a page that went somewhere else, whatever is there.
-        if (loaded.current) return onLeft();
-        loaded.current = true;
-        currentTarget.contentWindow?.postMessage(parts, "*");
-      }}
-    />
   );
 }
 

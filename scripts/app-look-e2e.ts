@@ -177,7 +177,7 @@ try {
     assert.equal(cookie, null, `${path} came with a cookie`);
     assert.match(
       path,
-      /^\/(app-look\.html|assets\/|api\/app-look\/[a-z]+$|api\/app-kit\/|favicon)/,
+      /^\/(app-look\.html|assets\/|api\/app-look\/[a-z]+$|api\/(app-kit\/|page-frame$)|favicon)/,
       `It asked for ${path}`,
     );
   }

@@ -1,5 +1,4 @@
 import { ApiError } from "@agenteschat/client";
-import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -28,12 +27,8 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** The server's frame, which the catalog has no server to ask for. */
-const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
 const app = (over: Partial<FakeWorkspaceApp> = {}, more: Partial<FakeState> = {}) => {
-  const { page, ...rest } = fakeWorkspaceApp(over);
-  const opened = { ...rest, page: page && { ...page, kit: { ...page.kit, frame } } };
-  return { state: (s: FakeState): FakeState => ({ ...s, openedApps: [opened], ...more }) };
+  return { state: (s: FakeState): FakeState => ({ ...s, openedApps: [fakeWorkspaceApp(over)], ...more }) };
 };
 const at = `/org/${ORG_ID}/apps/orders`;
 /** Drawn once this sentence is there, in the language the catalog draws in: what stands around its names. */

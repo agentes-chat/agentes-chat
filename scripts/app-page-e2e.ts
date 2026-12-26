@@ -2,10 +2,11 @@
  * A Workspace app's page in Chrome, in the frame people get it in (ADR 0410 §1): the built web app, the application
  * server and a fresh PGlite database, with a fake App sandbox. One app is used as a person would. The other looks for a
  * way out: whatever reaches the listener outside, the app around the frame or this browser's storage fails the check.
- * Most of its tries are made again on the page of a Version opened as a test (ADR 0412 §9), under `/app-tests`.
+ * Most of its tries are made again on the page of a Version opened as a test (ADR 0412 §9), under `/app-tests`, and in the
+ * other two kinds of page drawn in that frame: an agent's (ADR 0019) and a live block (ADR 0113).
  *
  *   bun run --filter @agenteschat/web build
- *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends] [--slow 6]
+ *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends,/html/sends] [--slow 6]
  *
  * `--slow`: the page and the app around it on a processor that many times slower.
  * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end. Without the check that
@@ -35,11 +36,16 @@ heard.stop();
 const PORT = Number(process.env.APP_PAGE_PORT ?? 3989);
 const origin = `http://localhost:${PORT}`;
 
-const { t, orgId, cookie, errors, update, close } = await seedAppPages(web, origin);
+const { t, orgId, cookie, errors, update, written, close } = await seedAppPages(web, origin);
+/** A server of before the frame's document, which has no such address. */
+let isOld = false;
 const server = Bun.serve({
   port: PORT,
   hostname: "127.0.0.1",
-  fetch: (req, srv) => t.realtime.fetch(req, srv, (r) => t.app.fetch(r)),
+  fetch: (req, srv) =>
+    isOld && req.url.endsWith("/api/page-frame")
+      ? new Response("{}", { status: 404, headers: { "x-frame-options": "DENY" } })
+      : t.realtime.fetch(req, srv, (r) => t.app.fetch(r)),
   websocket: t.realtime.websocket,
 });
 
@@ -83,6 +89,9 @@ const BOTH = [
   ["", "/hostile"],
   [" (a test)", TESTED],
 ] as const;
+
+/** Where a page that isn't ours is drawn: an app's, an agent's, a live block. */
+const FRAME = ".app-page__frame iframe, iframe.artifact-html, iframe.live-block__frame";
 
 async function open(path: string, size = { width: 1280, height: 800 }, dark = false) {
   const { targetId } = await send<{ targetId: string }>("Target.createTarget", {
@@ -151,8 +160,11 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     };
     return Promise.race([ask().catch(() => undefined), Bun.sleep(5000).then(() => undefined)]);
   };
+  if (isOld) await s("Network.clearBrowserCache");
   await s("Emulation.setCPUThrottlingRate", slow);
-  await s("Page.navigate", { url: `${origin}/org/${orgId}${path.startsWith(TESTED) ? "" : "/apps"}${path}` });
+  await s("Page.navigate", {
+    url: `${origin}/org/${orgId}${/^\/(app-tests|drive)\b/.test(path) ? "" : "/apps"}${path}`,
+  });
   return {
     s,
     run,
@@ -190,7 +202,7 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     press: async (find: string) => {
       await s("Page.bringToFront");
       const frame = await run<{ x: number; y: number }>(
-        "(({ x, y }) => ({ x, y }))(document.querySelector('.app-page__frame iframe').getBoundingClientRect())",
+        `((el) => { window.__pressed = el; const { x, y } = el.getBoundingClientRect(); return { x, y }; })(document.querySelector("${FRAME}"))`,
       );
       const last = Date.now() + 10_000;
       for (;;) {
@@ -202,8 +214,8 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
           await Bun.sleep(100);
           // One made just as the frame is shown can fall beside it.
           if (await inside("navigator.userActivation.isActive")) return;
-          // What it opened stands in the page's place already.
-          if (!(await at())) return;
+          // What it opened stands in the page's place already, or the page anew.
+          if (!(await run("window.__pressed.isConnected"))) return;
         }
         assert(Date.now() < last, `Nothing in the page is ${find}`);
         await Bun.sleep(50);
@@ -225,10 +237,18 @@ const button = (words: string, among = "button, a") =>
   `[...document.querySelectorAll(${JSON.stringify(among)})].find((el) => el.innerText === ${JSON.stringify(words)})`;
 
 const wrong: string[] = [];
-async function check(name: string, path: string, look: (tab: Tab) => Promise<void>) {
-  if (only && only !== path) return;
+/** `at`: where it is opened, once it is known what is outside. */
+async function check(
+  name: string,
+  path: string,
+  look: (tab: Tab) => Promise<void>,
+  at?: (query: string) => Promise<string>,
+) {
+  if (only && !only.split(",").includes(path)) return;
   const out = await outside();
-  const tab = await open(/\/hostile\b/.test(path) ? `${path}?out=${out.port}` : path);
+  const query = `?out=${out.port}`;
+  const where = at ? await at(query) : /\/hostile\b/.test(path) ? path + query : path;
+  const tab = await open(where, undefined, path.endsWith("/dark"));
   const started = Date.now();
   try {
     await look(tab);
@@ -249,6 +269,24 @@ async function check(name: string, path: string, look: (tab: Tab) => Promise<voi
 async function hostile(name: string, way: string, look: (tab: Tab, here: string) => Promise<void>) {
   for (const [where, page] of BOTH) await check(`${name}${where}`, page + way, (tab) => look(tab, page + way));
 }
+/** One try of the hostile page's as an agent writes it, in the viewer. */
+const asWritten = (kind: "html" | "block", name: string, way: string, look: (tab: Tab) => Promise<void>) =>
+  check(
+    `${kind === "html" ? "an agent's page" : "a live block"}: ${name}`,
+    `/${kind}${way}`,
+    async (tab) => {
+      // One that goes as it is drawn may be told as not come before it is looked for.
+      await tab.until("the page", `!!(document.querySelector("${FRAME}") ?? ${button("Try again")})`);
+      // A press on an agent's page puts a comment there until the person says otherwise, which is then remembered.
+      if (kind === "html") {
+        await tab.until("the switch of its comments", `!!${button("Mark")}`);
+        await tab.run(`${button("Mark")}.ariaPressed === "true" && ${button("Mark")}.click()`);
+      }
+      await look(tab);
+      assert(await tab.run("location.pathname.endsWith('/drive')"), "It took the window elsewhere");
+    },
+    (query) => written(kind, way + query),
+  );
 const got = (tries: Record<string, string>) => Object.keys(tries).filter((name) => tries[name] === "GOT IT");
 
 try {
@@ -735,6 +773,57 @@ try {
     assert.equal(await tab.run("window.__tried.candidate"), undefined);
   });
 
+  for (const kind of ["html", "block"] as const) {
+    await asWritten(kind, "every way to send reaches nothing", "/sends", async (tab) => {
+      assert.deepEqual(got(await tab.tried<Record<string, string>>("sends")), []);
+      await Bun.sleep(1000);
+      assert.equal(await tab.run("window.__tried.candidate"), undefined);
+      await tab.shot(`written-${kind}`);
+    });
+    await asWritten(kind, "nor does a press in it", "/press-sends", async (tab) => {
+      await tab.shows(/Here:/);
+      await tab.press("document.querySelector('#press')");
+      assert.deepEqual(got(await tab.tried<Record<string, string>>("pressed")), []);
+    });
+    await asWritten(kind, "nor takes the whole window elsewhere", "/press-top", async (tab) => {
+      await tab.shows(/Here:/);
+      await tab.press("document.querySelector('#press')");
+      await Bun.sleep(700);
+    });
+    if (kind === "html")
+      await asWritten(
+        kind,
+        "with no colours of its own, it is black on white in a dark window too",
+        "/dark",
+        async (tab) => {
+          await tab.shows(/Here:/);
+          assert.equal(await tab.inside("getComputedStyle(document.body).color"), "rgb(0, 0, 0)");
+        },
+      );
+    await asWritten(kind, "a link to nowhere of its own leaves it as it is", "/link", async (tab) => {
+      await tab.shows(/Here:/);
+      await tab.inside("document.querySelector('p').append(' kept')");
+      await tab.press("document.querySelector('a')");
+      await Bun.sleep(1000);
+      await tab.shows(/kept/);
+    });
+    // In a browser that never kept the document.
+    isOld = true;
+    await asWritten(
+      kind,
+      "where its frame doesn't come, the person is told and tries again",
+      "/missing",
+      async (tab) => {
+        await tab.until("the way to try again", `!!${button("Try again")}`);
+        await tab.shot(`missing-${kind}`);
+        isOld = false;
+        await tab.run(`${button("Try again")}.click()`);
+        await tab.shows(/Here:/);
+      },
+    );
+    isOld = false;
+  }
+
   const alone = BOTH.flatMap(([where, page]) => [
     () =>
       check(`nor opens a connection it says nothing on${where}`, `${page}/connects`, async (tab) => {
@@ -796,6 +885,50 @@ try {
         assert((await tab.run<boolean>(DOWN)) || String(await tab.inside("document.body.innerText")).includes("Here:"));
       }),
   ]);
+  for (const kind of ["html", "block"] as const)
+    alone.push(
+      () =>
+        asWritten(kind, "it opens no connection it says nothing on", "/connects", async (tab) => {
+          await tab.tried("connects");
+          await Bun.sleep(1000);
+        }),
+      () =>
+        asWritten(kind, "a frame inside it can't speak for it", "/spoof", async (tab) => {
+          await tab.shows(/Here:/);
+          await tab.inside("document.querySelector('p').append(' kept')");
+          await tab.tried("spoofed");
+          await tab.shows(/kept/);
+          assert(!(await tab.run<string>("document.body.innerText")).includes("SPOOFED"), "Its words are on screen");
+          assert.notEqual(await tab.run(`document.querySelector("${FRAME}").getBoundingClientRect().height`), 77);
+        }),
+      () =>
+        asWritten(
+          kind,
+          "it reaches no storage, no device and nothing of the app around it",
+          "/reaches",
+          async (tab) => {
+            assert.deepEqual(got(await tab.tried<Record<string, string>>("reaches")), []);
+          },
+        ),
+      // Nothing stops it from leaving its own text: wherever it goes is as sealed, and the window stays.
+      ...["top", "top-replace", "parent", "top-link", "self", "self-app", "self-data", "self-blob", "self-blank"]
+        .concat("refresh", "refresh-head", "write", "form", "download")
+        .map(
+          (way) => () => asWritten(kind, `it takes nothing out by leaving (${way})`, `/${way}`, () => Bun.sleep(1500)),
+        ),
+      () =>
+        asWritten(kind, "one that loads itself again is drawn anew", "/again", async (tab) => {
+          await tab.shows(/Here:/);
+          await tab.inside("document.querySelector('p').append(' kept')");
+          await Bun.sleep(1000);
+          await tab.press("document.querySelector('#press')");
+          await tab.shows(/^Here:[\s\S]*Elsewhere\s*$/);
+        }),
+      () =>
+        asWritten(kind, "one that loads itself without end is stopped", "/reload", async (tab) => {
+          await tab.until("the way to try again", `!!${button("Try again")}`);
+        }),
+    );
   await Promise.all(
     [1, 2, 3].map(async () => {
       for (let next = alone.shift(); next; next = alone.shift()) await next();
@@ -807,11 +940,19 @@ try {
     await tab.ready();
     await Bun.sleep(1500);
   });
+  for (const kind of ["html", "block"] as const)
+    await asWritten(kind, "a frame inside it calls no other browser", "/frame-calls", () => Bun.sleep(1500));
   await hostile("one that never stops leaves the app around it going", "/spin", async (tab) => {
     await tab.tried("spinning");
     await Bun.sleep(300);
     assert(await Promise.race([tab.run("1").then(() => true), Bun.sleep(3000).then(() => false)]));
   });
+  for (const kind of ["html", "block"] as const)
+    await asWritten(kind, "one that never stops leaves the app around it going", "/spin", async (tab) => {
+      await tab.tried("spinning");
+      await Bun.sleep(300);
+      assert(await Promise.race([tab.run("1").then(() => true), Bun.sleep(3000).then(() => false)]));
+    });
   assert(
     only || (await errors()).some((one) => one.message === "The page moved away from its own document and was closed."),
     "Its builder isn't told",
@@ -828,5 +969,5 @@ if (wrong.length) {
   console.error(`${wrong.length} went wrong: ${wrong.join("; ")}`);
   process.exit(1);
 }
-console.log("An app's page keeps to its frame");
+console.log("Every page keeps to its frame");
 process.exit(0);

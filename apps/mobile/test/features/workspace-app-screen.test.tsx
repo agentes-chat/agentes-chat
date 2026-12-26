@@ -390,7 +390,7 @@ describe("a Workspace app on the phone", () => {
       fakeWorkspaceApp({
         page: {
           ...(fakeWorkspaceApp().page as NonNullable<FakeWorkspaceApp["page"]>),
-          kit: { major: 1, frame: "", scripts: [`/api/app-kit/core.${hash}.js`], styles: [] },
+          kit: { major: 1, scripts: [`/api/app-kit/core.${hash}.js`], styles: [] },
         },
       });
     const kept = () =>

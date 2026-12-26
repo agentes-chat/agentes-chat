@@ -278,9 +278,8 @@
   flex: 1 1 auto;
   min-height: 0;
   border-radius: var(--radius-sm);
-  box-shadow: 0 0 0 1px var(--line);
-  background: #fff;
 }
+/* The paper and its edge are the frame's own: where a page doesn't come, what says so stands on the theme's ground. */
 .mf-pagebox > .artifact-html {
   position: absolute;
   inset: 0;
@@ -289,6 +288,7 @@
   min-height: 0;
   border: 0;
   border-radius: inherit;
+  box-shadow: 0 0 0 1px var(--line);
 }
 
 .mf-pages-now {

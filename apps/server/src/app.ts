@@ -30,6 +30,7 @@ import { pathOf } from "./http/path-ids";
 import { busyResponse, readsInLine } from "./load-shed";
 import { createLogger, type Logger, loggedPath } from "./logger";
 import { ownHosts } from "./operator/hosts";
+import { registerPageFrame } from "./page-frame";
 import { directPushSenders, relayServeSender } from "./push-senders";
 import { timeRoutes } from "./route-times";
 import { accessRoutes } from "./routes/app/access";
@@ -198,6 +199,7 @@ export interface AppOptions {
  * - `/api/health`         health probe
  * - `/api/fonts/*`        public: the fonts live files use, their `@font-face` CSS and files (ADR 0220)
  * - `/api/app-kit/*`      public: the App kit a Workspace app's page is written with, by hash (ADR 0410)
+ * - `/api/page-frame`     public: the empty document apps' pages, live blocks and agents' pages are drawn in (ADR 0410)
  * - `/api/help/guide.md`  public: the help pages and the app's labels as one Markdown file, for a support assistant
  * - `/api/instance`       public: what this server is, for the phone and desktop apps choosing a server
  * - `/api/auth/*`         Better Auth (sign-up, sign-in, sessions, OAuth callbacks)
@@ -232,7 +234,7 @@ export interface AppOptions {
  * - everything else       web app (single-page app), when built
  */
 const APP_CSP =
-  "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src 'self' blob: data: https://challenges.cloudflare.com";
+  "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src 'self' blob: https://challenges.cloudflare.com";
 
 export function createApp(options: AppOptions) {
   const log = options.log ?? createLogger("warn");
@@ -254,6 +256,7 @@ export function createApp(options: AppOptions) {
   registerFonts(api);
   const appKit = createAppKit(options.webDir);
   registerAppKit(api, appKit);
+  registerPageFrame(api);
   registerHelpGuide(api);
   registerHealth(api, {
     version,
@@ -540,8 +543,8 @@ export function createApp(options: AppOptions) {
   // cards), <base> is pinned to our own origin, plugins (`<object>`, `<embed>`) load nothing, a file is never read as
   // another type than the one it is served with, and HSTS is sent where the instance is served over TLS. `frame-src`
   // keeps a frame on our pages from navigating itself to another site with what it holds: an agent's page has no
-  // other way out (ADR 0019), and no policy inside the page can stop that. Frames are our own blobs (pages, PDFs)
-  // and the bot check, and the support chat's page where this server has one.
+  // other way out (ADR 0019), and no policy inside the page can stop that. Frames are the empty document pages are drawn in,
+  // our own blobs (PDFs) and the bot check, and the support chat's page where this server has one.
   const httpsPublicUrl = options.services?.config.PUBLIC_URL?.startsWith("https:") ?? false;
   const supportChat = options.services && supportChatOf(options.services.config);
   // `frame-src` is APP_CSP's last directive.

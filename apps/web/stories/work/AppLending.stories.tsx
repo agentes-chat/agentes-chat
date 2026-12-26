@@ -1,5 +1,4 @@
 import type { WorkspaceAppAccount, WorkspaceAppView } from "@agenteschat/client";
-import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -26,8 +25,6 @@ const meta = {
 } satisfies Meta;
 export default meta;
 
-/** The server's frame, which the catalog has no server to ask for. */
-const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
 const NAME = "Orders";
 const LONG_NAME = "Orders and invoices of the shops of the whole south region";
 const found = (selector: string) =>
@@ -41,13 +38,13 @@ interface Asks {
   play?: () => Promise<void>;
 }
 const at = (held: WorkspaceAppAccount[], { name = NAME, answered, mine, play }: Asks = {}): StoryObj => {
-  const { page, ...opened } = fakeWorkspaceApp({
+  const opened = fakeWorkspaceApp({
     app: { id: "app-orders", handle: "orders", name, draft: false },
   });
   return screen(`/org/${ORG_ID}/apps/orders`, {
     state: (s: FakeState): FakeState => ({
       ...s,
-      openedApps: [{ ...opened, page: page && { ...page, kit: { ...page.kit, frame } } }],
+      openedApps: [opened],
       appAccesses: [
         fakeAppAccess({
           app: opened.app,

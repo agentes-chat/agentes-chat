@@ -14569,7 +14569,6 @@
     "rendering": "正在绘制…",
     "showDiagram": "显示图表",
     "htmlFrame": "页面：{{title}}",
-    "htmlFailed": "页面无法在这个浏览器中打开。下载后可在其他地方打开。",
     "htmlError": "页面出错：{{message}}",
     "markdownSource": "Markdown 文本"
   },

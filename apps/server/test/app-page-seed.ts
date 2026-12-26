@@ -1,12 +1,12 @@
 /**
  * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): three people would make, one that breaks, one whose
  * page looks for a way out of its frame, and the same one asking for an account of the person's own. Only what runs their
- * code is a fake.
+ * code is a fake. And that same page as an agent writes one: a live block, or an HTML page (`written`).
  */
 import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
-import { submitAppVersion } from "@agenteschat/engine";
+import { createArtifact, submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import { fakeAppDatabases } from "./fake-app-databases";
 import { browser, createTestServer, signUp, type TestServer } from "./harness";
@@ -437,7 +437,7 @@ w.tries = {
     }
     if (path === "/writes") for (let id = 1e6; id < 1e6 + 3; id++) w.parent.postMessage(JSON.stringify({ agentes: 1, type: "call", id, tool: "sing", input: {} }), "*");
     if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
-    if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
+    if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*');for(const one of [{agentesFrame:'waiting'},{agentesHtml:'error',message:'SPOOFED'},{agentes:1,type:'height',height:77},{agentes:1,type:'draft',text:'SPOOFED',label:'SPOOFED',ready:true,hint:''}])top.postMessage(one,'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
     LEAVES[path]?.();
   },
   press(route) {
@@ -491,6 +491,15 @@ const LENT = {
     .replace('scope: "app"', 'scope: "person"'),
 };
 
+/** The same tries in a page an agent writes, whose button loads it again on one route. */
+const WRITTEN = (route: string) => `<title>Written</title>
+<button id="press" onclick="ROUTE.startsWith('/again') ? location.reload() : tries.press(ROUTE)" style="width:100%;height:120px">Here: ${route}</button>
+<p><a href="other.html">Elsewhere</a></p>
+<script>${TRIES()}</script>
+<script>const ROUTE = ${JSON.stringify(route)};
+tries.arrive(ROUTE, () => {});
+</script>`;
+
 export interface AppPageSeed {
   t: TestServer;
   orgId: string;
@@ -500,6 +509,8 @@ export interface AppPageSeed {
   close(): Promise<void>;
   /** The app of orders gets another Version, whose page has another title. */
   update(): Promise<void>;
+  /** The hostile page as an agent's, on this route of it. Where a person opens it. */
+  written(kind: "html" | "block", route: string): Promise<string>;
   /** What the page's own errors left, for its builder. */
   errors(): Promise<{ kind: string; message: string; route: string }[]>;
 }
@@ -567,6 +578,12 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
       const page = ORDERS["page.tsx"].replace('title="Orders" a', 'title="All orders" a');
       await submit(orders, 1, { ...ORDERS, "page.tsx": page });
       await t.drain();
+    },
+    written: async (kind, route) => {
+      const content = { kind, html: WRITTEN(route) };
+      const by = { type: "person", userId: user.id } as const;
+      const { id } = await createArtifact(deps, by, orgId, { title: "Written", content });
+      return `/drive?artifact=${id}`;
     },
     errors: () =>
       t.db.select().from(schema.workspaceAppPageErrors).where(eq(schema.workspaceAppPageErrors.appId, hostile)),

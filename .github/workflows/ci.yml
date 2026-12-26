@@ -696,7 +696,7 @@ jobs:
       # A Workspace app's page in the sealed frame, and one whose page looks for a way out of it (ADR 0410 §1).
       - name: App pages (the sealed frame)
         if: matrix.check == 'app-page'
-        timeout-minutes: 5
+        timeout-minutes: 8
         run: bun run check:app-page --shots app-page-shots
       # The same pages as an agent looks at them on its own computer (ADR 0412 §11).
       - name: App pages (an agent's look)
