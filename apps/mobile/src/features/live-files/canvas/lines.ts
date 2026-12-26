@@ -19,7 +19,9 @@ import { thinPoints } from "./logic";
 /** No drawing is larger than this on a side. */
 const MOST = 180;
 /** No line is thinner than this, however far off it is seen from. */
-const THIN = 1.25;
+export const THIN = 1.25;
+/** The dashes of an arrow (world units): a stroke, a gap. */
+export const DASH = [8, 7] as const;
 const wide = (width: number, k: number) => Math.max(THIN, width * k);
 
 /** A straight bit of a line. */

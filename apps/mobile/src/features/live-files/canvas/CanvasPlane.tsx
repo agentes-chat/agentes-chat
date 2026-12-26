@@ -785,6 +785,7 @@ export function CanvasPlane({
     return {
       off: [off.x, off.y],
       spacing,
+      grid: 0,
       r: 0.75,
       color: [dotColor[0], dotColor[1], dotColor[2], dotColor[3] * dotAlpha(now.s)],
     };

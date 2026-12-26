@@ -1,11 +1,11 @@
 import type { Segment, ShapeView } from "@agenteschat/live/canvas";
-import { memo, useMemo } from "react";
+import { type ComponentProps, memo, useMemo } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 import { useTheme } from "@/ui";
 import { lineInk } from "./board";
 import { overlaps, type Pt, type WBox } from "./camera";
-import { arrowDrawn, type Drawn, strokeLine } from "./lines";
+import { arrowDrawn, DASH, type Drawn, strokeLine } from "./lines";
 import { LaidOut, type Lift, Placed } from "./Placed";
 
 /*
@@ -15,9 +15,6 @@ import { LaidOut, type Lift, Placed } from "./Placed";
 
 /** A line this long (points) draws only what of it is near the screen. */
 export const LONG_LINE = 1200;
-
-/** The dashes of an arrow (world units): a stroke, a gap. */
-const DASH = [8, 7] as const;
 
 function LineDrawn({
   line: { bars, pieces, width },
@@ -133,13 +130,15 @@ export interface ArrowProps {
   line: Segment;
   k: number;
   lift: Lift | null;
+  /** How much of it shows, for one that bends after a finger: it is drawn apart as it does (`Ink`). */
+  veil: ComponentProps<typeof Placed>["veil"];
   seen: WBox | undefined;
   fresh: boolean;
 }
 
 /** An arrow or a line among the things of the canvas, its words on a plate in its middle. */
 export const Arrow = memo(
-  function Arrow({ arrow, line, k, lift, seen, fresh }: ArrowProps) {
+  function Arrow({ arrow, line, k, lift, veil, seen, fresh }: ArrowProps) {
     const { colors: c } = useTheme();
     const { x1, y1, x2, y2 } = line;
     const x = Math.min(x1, x2);
@@ -152,7 +151,7 @@ export const Arrow = memo(
     const near = nearTo(seen, x, y, k);
     const size = 14 * k;
     return (
-      <Placed at={{ x, y, w: 0, h: 0 }} k={k} lift={lift} fresh={fresh}>
+      <Placed at={{ x, y, w: 0, h: 0 }} k={k} lift={lift} veil={veil} fresh={fresh}>
         <LaidOut w={0} h={0} k={k}>
           <LineDrawn line={drawn} color={color} dash={arrow.dashed ? DASH.map((v) => v * k) : undefined} near={near} />
           {drawn.heads.map((points, i) => (
@@ -188,6 +187,7 @@ export const Arrow = memo(
     a.arrow === b.arrow &&
     a.k === b.k &&
     a.lift === b.lift &&
+    a.veil === b.veil &&
     a.seen === b.seen &&
     a.line.x1 === b.line.x1 &&
     a.line.y1 === b.line.y1 &&
