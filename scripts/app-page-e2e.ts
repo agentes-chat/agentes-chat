@@ -468,6 +468,25 @@ try {
     },
   );
 
+  await hostile(
+    "one that asks for pages about apps opens a side of its own manage page alone, once pressed",
+    "/manage",
+    async (tab, here) => {
+      await tab.ready();
+      await tab.tried("asked");
+      await Bun.sleep(300);
+      assert.equal(await tab.at(), here, "Nobody pressed anything");
+      await tab.press("document.body");
+      await tab.until("its manage page", "location.search === '?tab=versions'");
+      const page = await tab.run<string>("location.pathname");
+      const itself = await tab.run<string>("document.querySelector('main h1')?.innerText ?? ''");
+      assert(/\/app-manage\/[^/]+$/.test(page) && itself.includes("Hostile"), `It is at ${page}, of ${itself}`);
+      // One step back is where it was pressed: nothing else was opened on the way.
+      await tab.run("history.back()");
+      await tab.until("its page again", `location.pathname.endsWith("/manage")`);
+    },
+  );
+
   await check(
     "nothing of an app runs before its card is answered, and the card its page asks for holds none of its words",
     "/hostile-lent/review",

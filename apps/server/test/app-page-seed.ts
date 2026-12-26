@@ -311,6 +311,17 @@ w.tries = {
       say({ asked: true });
       d.addEventListener("click", () => { ask("bank"); w.tries.arrive("/focus"); }, { once: true });
     }
+    // A page about the app: only once pressed, only its own, and by no address (ADR 0410 §3).
+    if (path === "/manage") {
+      const ask = (kind, id) => w.parent.postMessage(JSON.stringify({ agentes: 1, type: "open", kind, id }), "*");
+      ask("manage", "reach");
+      say({ asked: true });
+      d.addEventListener("click", () => {
+        for (const id of ["../photos", "photos:reach", "reach&tab=data", OUT, "nothing", { tab: "reach" }]) ask("manage", id);
+        for (const id of ["../../photos", "photos/webhooks/x", "x?show=1", OUT, "x".repeat(9000), ["x"]]) ask("webhook", id);
+        ask("manage", "versions");
+      }, { once: true });
+    }
     // The card is ours: asked for by a press, and with no word of the page's on it (ADR 0409 §8).
     if (path === "/review") {
       const ask = (what) => w.parent.postMessage(JSON.stringify({ agentes: 1, type: "review", what }), "*");

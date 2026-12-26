@@ -2,9 +2,12 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
 import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { fakeWebhook, fakeWebhooks } from "../../../web/test/fakes/workspace-app-webhooks";
 import {
   ARCHIVED,
   type FakeWorkspaceApp,
+  fakeAppAccess,
+  fakeAppTools,
   fakePause,
   fakeWorkspaceApp,
   READY,
@@ -295,6 +298,27 @@ describe("a Workspace app on the phone", () => {
     await touch();
     await say({ type: "open", kind: "message", id: "00000000-0000-4000-8000-0000000000f2" });
     expect(phone.opened).toHaveLength(1);
+  });
+
+  test("its way to its own webhook opens for whoever looks after it, and says so to anybody else", async () => {
+    const access = fakeAppAccess({
+      app: { id: "app-orders", handle: "orders", name: "Orders", draft: false },
+      ...fakeWebhooks(fakeWebhook("whatsapp")),
+    });
+    const state = await open(fakeWorkspaceApp(), undefined, { appAccesses: [access] });
+    await say({ type: "open", kind: "webhook", id: "whatsapp" });
+    expect(asked(state, "workspaceApps.managed")).toEqual([]);
+    await touch();
+    await say({ type: "open", kind: "webhook", id: "whatsapp" });
+    expect(phone.opened).toEqual([]);
+    expect(words()).toContain("Only the app's owner or someone who manages apps can do this.");
+    state.appTools = [fakeAppTools()];
+    await touch();
+    await say({ type: "open", kind: "webhook", id: "whatsapp" });
+    expect(phone.opened.at(-1)).toBe("/app-manage/app-orders/webhooks/whatsapp");
+    await touch();
+    await say({ type: "open", kind: "manage", id: "activity" });
+    expect(phone.opened.at(-1)).toBe("/app-manage/app-orders/activity");
   });
 
   test("its page is told the names that the server gives for the app", async () => {

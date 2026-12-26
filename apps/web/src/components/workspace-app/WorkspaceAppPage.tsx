@@ -1,11 +1,10 @@
-import { useApi, useAppPageSeen, useWorkspaceAppAccess } from "@agenteschat/client";
+import { useAppPageSeen, useWorkspaceAppAccess } from "@agenteschat/client";
 import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { lendingStrip, useLendingCard } from "@agenteschat/client/lib/workspace-app-lending";
 import {
   type AppWithPage,
-  appOpenPath,
   appWithoutPage,
   isClosed,
   saysItsStanding,
@@ -19,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { NavToggle } from "@/components/NavDrawer";
 import { useOrg } from "@/components/org-context";
+import { useAppOpens } from "@/hooks/useAppOpens";
 import { useAppRoute } from "@/hooks/useAppRoute";
 import { usePageVisible } from "@/hooks/useWindowActive";
 import { usePageTitle } from "@/lib/page-title";
@@ -55,7 +55,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const card = useLendingCard(opened);
   const pathOf = useCallback((route?: string) => appPath(org.id, app, route), [org.id, app]);
   const { route, go, back } = useAppRoute(pathOf);
-  const api = useApi();
+  const openIt = useAppOpens(opened?.app.id ?? app);
   const [sharing, setSharing] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
   /** What the app asks of the person's own, over its page: all of it, or the one thing named. */
@@ -250,7 +250,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           route={route}
           go={go}
           back={back}
-          onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
+          onOpen={openIt}
           onConnect={setConnecting}
           onReview={(only) => setReviewing({ only })}
           marks={beside.marks}

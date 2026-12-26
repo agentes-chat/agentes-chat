@@ -1,6 +1,7 @@
 import type * as Kit from "@agenteschat/app-kit";
-import type { CallState, Moment, OpenKind, Refusal, WatchResult } from "@agenteschat/app-kit";
+import type { CallState, Moment, Refusal, WatchResult } from "@agenteschat/app-kit";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { OpensWhat } from "./host";
 import { hostOnScreen, useLive, usePage } from "./page";
 import { isKitsOwn, refusalOf } from "./refusal";
 
@@ -128,7 +129,7 @@ export const useLocale: typeof Kit.useLocale = () => {
   return useMemo(() => localeOf(language, page.dir), [language, page.dir]);
 };
 
-export const open = (kind: OpenKind, id: string) => hostOnScreen().open(kind, id);
+export const open: typeof Kit.open = (kind: OpensWhat, id: string) => hostOnScreen().open(kind, id);
 export const copy = (text: string) => hostOnScreen().copy(text);
 export const connect = (account: string) => hostOnScreen().connect(account);
 

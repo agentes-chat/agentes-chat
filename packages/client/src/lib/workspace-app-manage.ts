@@ -1,6 +1,6 @@
 /**
  * An app's own manage page (ADR 0401 §5): its tabs, what its Reach is made of and what it keeps, as a person reads them,
- * one for the web and the phone. A new tab gets its place in `APP_TABS`, a new kind of Reach its section in the Reach tab.
+ * one for the web and the phone. A new tab gets its place in `APP_TABS` (`workspace-app-address.ts`), a new kind of Reach its section in the Reach tab.
  */
 import type { TFunction } from "i18next";
 import type {
@@ -11,11 +11,10 @@ import type {
   WorkspaceAppTable,
 } from "../api/types";
 import { formatBytes } from "./files";
+import { APP_TABS, type AppTab } from "./workspace-app-address";
 import { hostTitle, type ReachNames, subjectKey, subjectName } from "./workspace-app-reach";
 
-/** In their order. */
-export const APP_TABS = ["reach", "tools", "versions", "activity", "data", "usage"] as const;
-export type AppTab = (typeof APP_TABS)[number];
+export { APP_TABS, type AppTab };
 export const appTabOf = (tab: unknown): AppTab => APP_TABS.find((one) => one === tab) ?? "reach";
 export const appTabLabel = (t: TFunction, tab: AppTab) =>
   tab === "versions" ? t("workspaceApps.versions.title") : t(`workspaceApps.manage.tabs.${tab}`);

@@ -1,5 +1,6 @@
 import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
 import { useApi, useAppPageSeen } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { type AppPages, type AppPlaying, useAppFrame, useKitTexts } from "@agenteschat/client/lib/workspace-app-host";
 import { type AppWithPage, appOpenPath, appPageDocument } from "@agenteschat/client/lib/workspace-app-page";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
@@ -134,7 +135,7 @@ export function AppFrame({
   onRefused,
   onHeld,
   onRoute,
-  accountsOf = opened.app.id,
+  itself = opened.app.id,
   playing,
   shown,
   broken,
@@ -146,8 +147,8 @@ export function AppFrame({
   onHeld: (held: Held | null) => void;
   /** Hears each route the page shows. */
   onRoute?: (route: string) => void;
-  /** The app whose accounts it asks people for, by its id: a test has none of its own. */
-  accountsOf?: string | undefined;
+  /** The app itself, by its id, whose accounts and Manage page it asks for: a test has none of its own. */
+  itself?: string | undefined;
   /** Of a page opened as a test, what its host plays of it (ADR 0412 §9). */
   playing?: AppPlaying;
   /** Another look or language than the person's own. */
@@ -205,10 +206,14 @@ export function AppFrame({
     back,
     open: (kind, id) => {
       if (!asked()) return;
-      void appOpenPath(api, orgId, kind, id).then((path) => {
-        const href = path && ownLinkHref(serverUrl() + path, serverUrl(), orgId);
-        if (href) router.push(href);
-      });
+      void appOpenPath(api, orgId, itself, kind, id).then(
+        (path) => {
+          const href = path && ownLinkHref(serverUrl() + path, serverUrl(), orgId);
+          if (href) router.push(href);
+        },
+        // A page about the app, which they may not see.
+        (error: unknown) => toast({ title: errorText(t, error), icon: "x" }),
+      );
     },
     copy: (text) => {
       if (!asked()) return;
@@ -219,10 +224,10 @@ export function AppFrame({
       );
     },
     connect: (account) => {
-      if (asked()) router.push(appAccountHref(accountsOf, account));
+      if (asked()) router.push(appAccountHref(itself, account));
     },
     review: (what) => {
-      if (asked()) router.push(appLendHref(accountsOf, what));
+      if (asked()) router.push(appLendHref(itself, what));
     },
     file,
     pick,

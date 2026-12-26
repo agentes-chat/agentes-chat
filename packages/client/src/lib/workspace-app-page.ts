@@ -12,6 +12,7 @@ import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
 import { BLOCK_VIEWPORT } from "./blocks";
 import { errorCode, isGone } from "./errors";
 import { appPageText } from "./page-text";
+import { APP_TABS, type AppTab, appManagePath } from "./workspace-app-address";
 import { appStandingLine } from "./workspace-app-states";
 import { limitText } from "./workspace-app-usage";
 
@@ -120,24 +121,45 @@ export function appWithoutPage(
   return { title: t("workspaceApps.states.gone.title"), line: t("workspaceApps.states.gone.line") };
 }
 
-/** What a page may ask to open in the product. */
-export const APP_OPENS = ["channel", "message", "file", "wiki", "task", "person"] as const;
+/** What a page may ask to open in the product: a thing of the workspace, or a page about its own app. */
+export const APP_OPENS = ["channel", "message", "file", "wiki", "task", "person", "manage", "webhook"] as const;
 export type AppOpenKind = (typeof APP_OPENS)[number];
 /** What a page may ask the name of. A message has none. */
 export const APP_NAMED = ["person", "channel", "file", "wiki", "task"] as const satisfies AppOpenKind[];
 
+/** An id, or a wiki page's name in its folders. */
+export const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
+/** What an app may call a webhook of its own. */
+const WEBHOOK = /^[A-Za-z]\w{0,199}$/;
+/** What a page asks to open, or null where it names nothing there can be. */
+export function appOpens({ kind, id }: Record<string, unknown>): { kind: AppOpenKind; id: string } | null {
+  const its = APP_OPENS.find((one) => one === kind);
+  if (!its || typeof id !== "string") return null;
+  const names = its === "manage" ? APP_TABS.some((tab) => tab === id) : (its === "webhook" ? WEBHOOK : THING).test(id);
+  return names ? { kind: its, id } : null;
+}
+
 /**
- * The address in the product of a thing a page asks to open, or null where the person has no such thing: the server says
- * where a message and a task are only to who may see them, and every other screen checks who opens it.
+ * The address in the product of what the page of `app`, by its id, asks to open, or null where the person has no such
+ * thing: the server says where a message and a task are only to who may see them, and every other screen checks who opens
+ * it. A page of the app's own is for whoever looks after it: to anyone else, and where the app has no such webhook, it
+ * throws why, for the host to say. The page hears neither.
  */
 export async function appOpenPath(
-  api: Pick<ApiClient, "chat">,
+  api: Pick<ApiClient, "chat" | "workspaceApps">,
   orgId: string,
+  app: string,
   kind: AppOpenKind,
   id: string,
 ): Promise<string | null> {
   const at = `/org/${orgId}`;
   const one = encodeURIComponent(id);
+  if (kind === "manage" || kind === "webhook") {
+    const mine = await api.workspaceApps.managed(orgId);
+    if (!mine.some((its) => its.id === app)) throw new ApiError(403, "workspace_app.not_owner", "Not theirs to manage");
+    if (kind === "manage") return appManagePath(orgId, app, { tab: id as AppTab });
+    return appManagePath(orgId, app, { webhook: (await api.workspaceApps.webhook(orgId, app, id)).webhook });
+  }
   if (kind === "channel") return `${at}/c/${one}`;
   if (kind === "person") return `${at}/dm/person/${one}`;
   if (kind === "wiki") return `${at}/wiki/${one}`;

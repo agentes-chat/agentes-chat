@@ -1,5 +1,18 @@
 /** A page as an app writes one, compiled by this package's own typecheck: what must be refused is marked so. */
-import { Button, Field, Form, List, ListRow, Page, TextInput, useCall, useRoute, useWatch, WatchView } from "../index";
+import {
+  Button,
+  Field,
+  Form,
+  List,
+  ListRow,
+  open,
+  Page,
+  TextInput,
+  useCall,
+  useRoute,
+  useWatch,
+  WatchView,
+} from "../index";
 import { Table } from "../table";
 import { Person, PersonPicker, Thing } from "../things";
 
@@ -49,6 +62,16 @@ export default function Orders({ id }: { id: string | null }) {
       </Form>
     </Page>
   );
+}
+
+export function Ways() {
+  open("task", "t1");
+  open("webhook", "whatsapp");
+  open("manage", "reach");
+  // @ts-expect-error: its manage page has no such side
+  open("manage", "secrets");
+  // @ts-expect-error: a schedule has no page to open
+  open("schedule", "nightly");
 }
 
 export function Refused() {

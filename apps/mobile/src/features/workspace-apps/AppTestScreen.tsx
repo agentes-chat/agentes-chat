@@ -127,7 +127,7 @@ export function AppTestScreen({ app, version, at }: { app: string; version: numb
           onRefused={test.refused}
           onHeld={setHeld}
           onRoute={onRoute}
-          accountsOf={its?.of}
+          itself={its?.of}
           playing={playing}
           shown={play}
           broken={

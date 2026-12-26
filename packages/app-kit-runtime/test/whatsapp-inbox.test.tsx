@@ -91,11 +91,14 @@ test("whoever only uses the app reads how the number is set up, and is offered n
   const of = (level: "use" | "edit") => ({
     ...{ route: "/setup/meta", tools: tools([]), viewer: { ...ANA, level } },
   });
+  const ways = () => ["Connect the number again", "Open the webhook", "Turn on again"].map(button);
   await show(Inbox, of("use"));
-  expect([button("Connect the number again"), button("Turn on again")]).toEqual([null, null]);
+  expect(ways()).toEqual([null, null, null]);
   cleanup();
-  await show(Inbox, of("edit"));
-  expect([button("Connect the number again"), button("Turn on again")]).not.toContain(null);
+  const { host } = await show(Inbox, of("edit"));
+  expect(ways()).not.toContain(null);
+  await press(button("Open the webhook") as Element);
+  expect(askedFor(host, "open")).toEqual([["webhook", "whatsapp"]]);
 });
 
 test("a token Meta no longer takes is said where the team answers, and not only on the setup page", async () => {
