@@ -46,7 +46,7 @@ import { appArchived, type ReachDeps, reachChanged, versionToAsk } from "../requ
 import { type AppLevel, appLevelSql, appNamed, managesApp } from "../seen";
 import { clientsOf, pasteView, type SignInPaste, type SignInView, signInView } from "../sign-in/clients";
 import { type SignedIn, settleSignedIn, signedInAs, signInOver } from "../sign-in/flow";
-import { endsAt, sealRefresh } from "../sign-in/renew";
+import { lifeOf, sealRefresh } from "../sign-in/renew";
 import { takesInSignIn } from "../sign-in/service";
 import { type AppState, appPaused, appRefusal, assertAppCanWork, stateColumns, stateOf } from "../standing";
 import type { AppStateDeps } from "../states";
@@ -60,6 +60,7 @@ import {
   declaredAccounts,
   fieldsOf,
   heldAs,
+  isFromFile,
   isHeld,
   isOwn,
   isServed,
@@ -393,7 +394,9 @@ export async function listAppAccounts(
         : null,
       held: one && isHeld(one) ? { at: one.reconnectAt ?? null } : null,
       ends: endsAt === null ? null : { at: endsAt, count: endings },
-      many: isMany ? { total, broken, columns: mayConnect && one && !isHeld(one) ? severalColumns(one) : null } : null,
+      many: isMany
+        ? { total, broken, columns: mayConnect && one && isFromFile(one) ? severalColumns(one) : null }
+        : null,
       form:
         mayConnect && one && (!isHeld(one) || isIts)
           ? { over: row?.revision ?? null, fields: fieldsToFill(one, itsFields, viewer) }
@@ -735,7 +738,7 @@ export async function tryAccount(
   if (isHeld(declared)) return { holds: true };
   if ((declared.signIn === undefined) !== (given.signedIn === undefined)) throw changedMeanwhile();
   const signedIn = given.signedIn
-    ? await signedInAs(deps, asking, { id: given.signedIn, appId: app.id, account })
+    ? await signedInAs(deps, asking, { id: given.signedIn, appId: app.id, account, key })
     : null;
   const lends = signedIn ? signedIn.lends : (given.lends ?? null);
   // It was shared as they opened it and is each person's own by now, or the other way round.
@@ -926,13 +929,15 @@ async function keepSignIn(
     clientId,
     signIn,
     ...refresh,
-    expiresAt: endsAt(tokens, settled.tradedAt ?? undefined),
+    ...lifeOf(tokens, settled.tradedAt ?? undefined),
+    // There is nothing to renew it with.
+    ...(tokens.refresh ? {} : { renewAt: null }),
   });
 }
 
 /**
  * All that has to hold for this person to connect this account now. `isHeld`: a hold is the caller's to look at. `key`: which
- * of a collection, that has none of it yet where nothing is connected `over`. Null: one that is still to be named.
+ * of a collection, that has none of it yet where nothing is connected `over`. Null: the ones of a file, still to be named.
  * `whileItActs`: a Paused app takes none either, for it can't check them.
  */
 export async function toConnect(
@@ -955,7 +960,9 @@ export async function toConnect(
   const key = given?.trim() ?? "";
   // One of a collection that its own code signs in to has no key before it does: `letHold` refuses it.
   const isKeyed = declared.many && !isHeld(declared);
-  if (given === null ? !isKeyed : isKeyed ? !isKey(key) || /[\p{Cc}\p{Cs}]/u.test(key) : given !== undefined)
+  if (
+    given === null ? !isFromFile(declared) : isKeyed ? !isKey(key) || /[\p{Cc}\p{Cs}]/u.test(key) : given !== undefined
+  )
     throw new ValidationError(
       "An account that is one of many needs a key, and no other has one",
       "workspace_app.account_key_invalid",

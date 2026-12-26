@@ -569,7 +569,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         // Of a collection, the ones it names: a Stand-in works in a later call than the one that got it.
         const of = { standIns: textsOf(going).flatMap(standInsIn) };
         let its = await deps.accounts.open(app, asking, now.accounts, toward(now), { of });
-        const due = heldIn(going, its).filter(({ broken, expiresAt }) => !broken && isDue(expiresAt));
+        const due = heldIn(going, its).filter((one) => !one.broken && isDue(one));
         if (due.length > 0) {
           for (const { id } of due) if (id) await orAborted(deps.accounts.renew(itself, id), signal);
           now = await approvedReach(db, itself.id);

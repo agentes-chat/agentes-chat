@@ -331,6 +331,13 @@ export const APP_SIGN_IN_WAIT_MS = 15 * SECOND;
 export const APP_SIGN_IN_ANSWER_BYTES = 256 * KiB;
 /** How long before a sign-in's token ends it is renewed, where a request needs it. Chosen. */
 export const APP_RENEW_AHEAD_MS = MINUTE;
+/**
+ * Many that were signed in or renewed together don't come due together: each is renewed at a moment of its own, up to this
+ * much sooner and never in the first half of its token's time. A server asks one Sign-in client's service for so many at
+ * once. Chosen, not yet measured.
+ */
+export const APP_RENEW_SPREAD_MS = 10 * MINUTE;
+export const APP_RENEWALS_AT_ONCE = 5;
 /** How often a Vault item an app keeps using to one host is written down as used. Chosen, not yet measured. */
 export const APP_VAULT_USE_MS = 10 * MINUTE;
 /** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */

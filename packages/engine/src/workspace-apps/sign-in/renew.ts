@@ -1,16 +1,17 @@
 /**
  * An account's sign-in renewed ahead of its token's end (ADR 0408 §6): one call at a time over every process, since a
  * service may take a refresh token once, and what it answers is kept before anything else is done with it. The service's no
- * makes the account need reconnecting. Its silence does not.
+ * makes the account need reconnecting. Its silence does not. Of the many accounts of one collection each comes due at a
+ * moment of its own, and a service is asked for a few at a time.
  */
-import { APP_RENEW_AHEAD_MS, type KeyWrapper } from "@agenteschat/adapters";
+import { APP_RENEW_AHEAD_MS, APP_RENEW_SPREAD_MS, APP_RENEWALS_AT_ONCE, type KeyWrapper } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { underLease } from "../../connectors/lease";
 import { openSecret, sealSecret } from "../../crypto";
 import { sealField } from "../accounts/service";
 import { breakAccount } from "../accounts/state";
 import type { AppRef } from "../database/records";
-import { type SignInClient, shownClient, stopAccountsOf } from "./clients";
+import { holdAppsWith, type SignInClient, shownClient, stopAccountsOf } from "./clients";
 import { ServiceAway, ServiceRefused, type SignInTokens, type SignInWire, TOKEN_LASTS_MS } from "./wire";
 
 const {
@@ -37,13 +38,37 @@ export async function sealRefresh(wrapper: KeyWrapper, orgId: string, accountId:
   const { ciphertext, wrappedDataKey, kekId } = await sealSecret(wrapper, refresh, refreshAad(orgId, accountId));
   return { refreshCiphertext: ciphertext, wrappedDataKey, kekId };
 }
-/** When a token ends that the service gave at `from`. Null: it isn't known to. */
-export const endsAt = ({ lastsMs }: Pick<SignInTokens, "lastsMs">, from = new Date()) =>
-  lastsMs ? new Date(from.getTime() + lastsMs) : null;
+/** When a token ends that the service gave at `from`, and from when it is renewed. Null: it isn't known to end. */
+export function lifeOf({ lastsMs }: Pick<SignInTokens, "lastsMs">, from = new Date()) {
+  if (!lastsMs) return { expiresAt: null, renewAt: null };
+  const at = (ms: number) => new Date(from.getTime() + ms);
+  const renewed = lastsMs - APP_RENEW_AHEAD_MS - Math.random() * APP_RENEW_SPREAD_MS;
+  return { expiresAt: at(lastsMs), renewAt: at(Math.max(renewed, lastsMs / 2)) };
+}
 
 /** Whether a token is to be renewed before it is sent. */
-export const isDue = (expiresAt: Date | null) =>
-  expiresAt !== null && expiresAt.getTime() - Date.now() < APP_RENEW_AHEAD_MS;
+export const isDue = ({ expiresAt, renewAt }: { expiresAt: Date | null; renewAt: Date | null }) =>
+  expiresAt !== null &&
+  Math.min(expiresAt.getTime() - APP_RENEW_AHEAD_MS, renewAt?.getTime() ?? Number.POSITIVE_INFINITY) < Date.now();
+
+/** Runs a few pieces of work at once for each name, and the others in the order they came. */
+function fewAtOnce(max: number) {
+  const lines = new Map<string, { running: number; waiting: (() => void)[] }>();
+  return async <T>(name: string, work: () => Promise<T>): Promise<T> => {
+    const line = lines.get(name) ?? { running: 0, waiting: [] };
+    lines.set(name, line);
+    // Whoever ends hands its place on.
+    if (line.running < max) line.running++;
+    else await new Promise<void>((go) => line.waiting.push(go));
+    try {
+      return await work();
+    } finally {
+      const next = line.waiting.shift();
+      if (next) next();
+      else if (--line.running === 0) lines.delete(name);
+    }
+  };
+}
 
 export interface RenewalDeps {
   db: Database;
@@ -55,7 +80,8 @@ export interface RenewalDeps {
 export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
   /** What this process renews now, by account: whoever needs the same one waits for it. */
   const running = new Map<string, Promise<void>>();
-  /** The accounts whose service just didn't answer: not asked again until then. */
+  const inLine = fewAtOnce(APP_RENEWALS_AT_ONCE);
+  /** The accounts whose service just didn't answer, and the clients it asked for a pause of: not asked again until then. */
   const resting = new Map<string, { until: number; why: ServiceAway }>();
 
   const read = async (accountId: string) =>
@@ -71,7 +97,7 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
   /** Renews what is due. An account that can't be is written down as such. Throws where its token is over and stays so. */
   async function renewOnce(app: AppRef, accountId: string): Promise<void> {
     const row = await read(accountId);
-    if (!row || row.account.broken || !isDue(row.signIn.expiresAt)) return;
+    if (!row || row.account.broken || !isDue(row.signIn)) return;
     const { signIn, account, client } = row;
     const { refreshCiphertext: old, wrappedDataKey, kekId } = signIn;
     const isOver = () => (signIn.expiresAt?.getTime() ?? 0) <= Date.now();
@@ -103,14 +129,20 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
       }
     }
 
-    const rest = resting.get(accountId);
-    if (rest && rest.until > Date.now()) {
-      if (isOver()) throw rest.why;
-      return;
+    /** Whether the service is left alone now. Throws where that leaves nothing to send. */
+    function isResting(): boolean {
+      for (const one of [accountId, (client as SignInClient).id]) {
+        const rest = resting.get(one);
+        if (!rest) continue;
+        if (rest.until <= Date.now()) resting.delete(one);
+        else if (isOver()) throw rest.why;
+        else return true;
+      }
+      return false;
     }
-    resting.delete(accountId);
-    try {
-      await underLease<void>({
+    if (isResting()) return;
+    const leased = () =>
+      underLease<void>({
         async take() {
           const taken = await db
             .update(signIns)
@@ -138,10 +170,13 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
           return isAsItWas ? null : { value: undefined };
         },
       });
+    try {
+      // The ones before it may have been told to wait.
+      await inLine(client.id, async () => void (isResting() || (await leased())));
     } catch (error) {
       if (!(error instanceof ServiceAway)) throw error;
       const forMs = Math.min(error.waitMs ?? REST_MS, MOST_REST_MS);
-      resting.set(accountId, { until: Date.now() + forMs, why: error });
+      resting.set(error.waitMs === null ? accountId : client.id, { until: Date.now() + forMs, why: error });
       // What it has is good for a little longer.
       if (isOver()) throw error;
     }
@@ -164,7 +199,7 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
             .update(signIns)
             .set({
               ...refresh,
-              expiresAt: endsAt({ lastsMs: got.lastsMs ?? TOKEN_LASTS_MS }),
+              ...lifeOf({ lastsMs: got.lastsMs ?? TOKEN_LASTS_MS }),
               renewingUntil: null,
             })
             .where(and(eq(signIns.accountId, accountId), eq(signIns.refreshCiphertext, old)))
@@ -221,6 +256,7 @@ export async function clientRefused(
   said: string | null,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
+    await holdAppsWith(tx, client.id);
     if (client.registrationUrl) {
       await tx
         .update(clients)

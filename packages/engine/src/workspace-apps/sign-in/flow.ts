@@ -70,6 +70,8 @@ export interface SignInOutcome {
   id: string;
   app: { id: string; handle: string; name: string };
   account: string;
+  /** Which of a collection. Empty: there is one. */
+  key: string;
   ended: SignInEnd;
   said: string | null;
   /** It waits for `connectAppAccount` with this id, once more or without the check. */
@@ -93,16 +95,23 @@ const noClient = (signIn: AppSignIn, said: string | null, registers: boolean) =>
 const unreachable = (signIn: AppSignIn) =>
   new ConflictError("The service didn't answer", "workspace_app.sign_in_unreachable", { host: hostsOf(signIn).host });
 
+export interface SignInStart {
+  over: string | null;
+  /** Of a collection, which one. */
+  key?: string;
+  returnTo?: string;
+  lends?: AccountLends;
+}
 /** Starts a sign-in: the address at the service the person is sent to. */
 export async function startAppSignIn(
   deps: AppSignInDeps,
   asking: AccountAsking,
   account: string,
-  { over, returnTo, lends }: { over: string | null; returnTo?: string; lends?: AccountLends },
+  { over, key: named, returnTo, lends }: SignInStart,
 ): Promise<{ url: string }> {
   const { db, publicUrl } = deps;
   const { orgId, userId } = asking;
-  const { reader, declared } = await toConnect(db, asking, account, over);
+  const { reader, declared, key } = await toConnect(db, asking, account, over, { key: named });
   const { signIn } = declared;
   if (!signIn || isOwn(declared) !== (lends !== undefined)) throw notASignIn();
   const app = { id: reader.app.id, orgId };
@@ -117,10 +126,11 @@ export async function startAppSignIn(
   const returnUrl = returnUrlOf(publicUrl, client.id);
   const [state, verifier, id] = [randomToken(32), randomToken(48), Bun.randomUUIDv7()];
   const sealed = await sealSecret(deps.keyWrapper, verifier, stateAad(orgId, id, "verifier"));
-  // Another they left open for the same account is over with this one.
-  await db.delete(states).where(and(eq(states.appId, app.id), eq(states.account, account), eq(states.userId, userId)));
+  // Another they left open for the same account is over with this one. Of a collection each goes on by itself.
+  const same = and(eq(states.account, account), eq(states.key, key), eq(states.userId, userId));
+  await db.delete(states).where(and(eq(states.appId, app.id), same));
   await db.insert(states).values({
-    ...{ id, orgId, appId: app.id, account, userId, clientId: client.id, over, signIn, returnUrl, lends },
+    ...{ id, orgId, appId: app.id, account, key, userId, clientId: client.id, over, signIn, returnUrl, lends },
     stateHash: sha256(state),
     verifierCiphertext: sealed.ciphertext,
     verifierDataKey: sealed.wrappedDataKey,
@@ -281,12 +291,13 @@ async function settle(
 ): Promise<void> {
   const { db } = deps;
   const { id, orgId, appId, account, userId } = row;
+  const key = row.key || undefined;
   const end = (ended: SignInEnd, said: string | null = null) =>
     db.update(states).set({ ended, said }).where(eq(states.id, id));
   const asking = { orgId, userId, app: appId };
   try {
     // Whatever changed while they were away is known before their code is spent.
-    await toConnect(db, asking, account, row.over);
+    await toConnect(db, asking, account, row.over, { key });
   } catch (error) {
     return void (await end(endOf(error)));
   }
@@ -314,7 +325,7 @@ async function settle(
     return void (await end(error.isClient ? "client_refused" : "refused", error.said));
   }
   try {
-    await connectAppAccount(deps, asking, account, { over: row.over, signedIn: id }, { signal });
+    await connectAppAccount(deps, asking, account, { key, over: row.over, signedIn: id }, { signal });
   } catch (error) {
     await settleSignedIn(db, id, { ended: endOf(error) });
   }
@@ -340,9 +351,10 @@ export async function appSignInOutcome(
     .innerJoin(workspaceApps, eq(workspaceApps.id, states.appId))
     .where(and(eq(states.id, id), eq(states.userId, userId), eq(states.orgId, orgId)));
   if (!row?.state.ended) return null;
-  const { account, ended, said, tokensCiphertext, returnTo: to } = row.state;
+  const { account, key, ended, said, tokensCiphertext, returnTo: to } = row.state;
   const returnTo = isDesktopReturn(to) ? desktopReturnPath(to) : isAppReturn(to) ? "/" : to;
-  return { id, app: row.app, account, ended: ended as SignInEnd, said, waits: tokensCiphertext !== null, returnTo };
+  const waits = tokensCiphertext !== null;
+  return { id, app: row.app, account, key, ended: ended as SignInEnd, said, waits, returnTo };
 }
 
 /* What the service gave, until the account is connected with it. */
@@ -360,13 +372,14 @@ export interface SignedIn {
 export async function signedInAs(
   { db, keyWrappers }: Pick<AppAccountDeps, "db" | "keyWrappers">,
   { orgId, userId }: { orgId: string; userId: string },
-  { id, appId, account }: { id: string; appId: string; account: string },
+  { id, appId, account, key }: { id: string; appId: string; account: string; key: string },
 ): Promise<SignedIn> {
   const its = and(
     eq(states.orgId, orgId),
     eq(states.userId, userId),
     eq(states.appId, appId),
     eq(states.account, account),
+    eq(states.key, key),
   );
   const [row] = await db
     .select()
