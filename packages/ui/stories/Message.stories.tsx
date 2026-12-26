@@ -314,7 +314,7 @@ export const CardTimesInBubbles: Story = {
   parameters: { pseudo: { hover: [".ac-msg"] } },
   render: (args) => {
     const card = (words: string, style?: CSSProperties) => (
-      <Card style={{ padding: "var(--space-3)", ...style }}>
+      <Card className="ac-msgcard" style={{ padding: "var(--space-3)", ...style }}>
         <strong>{words}</strong>
       </Card>
     );
@@ -331,7 +331,7 @@ export const CardTimesInBubbles: Story = {
           time: "12:48 AM",
           children: card("Renewals by month", { width: "100%", maxWidth: "var(--msg-card-w)" }),
         })}
-        {row(440, { own: true, time: "12:48 AM", children: card("plan.pdf", { width: "var(--bubble-w)" }) })}
+        {row(440, { own: true, time: "12:48 AM", children: card("plan.pdf", { width: 240 }) })}
         {row(340, { time: "12:48 AM", children: card("Share the Acme renewal plan with the whole finance team?") })}
       </div>
     );

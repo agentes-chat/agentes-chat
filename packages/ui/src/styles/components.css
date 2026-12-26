@@ -9496,7 +9496,7 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
   .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time {
     display: none;
   }
-  .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time ~ .ac-msg__body {
+  .ac-msg[data-look="bubbles"]:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time ~ .ac-msg__body {
     padding-inline-end: 0;
   }
 }
@@ -9830,17 +9830,17 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
 .ac-msg:not(:has(> .ac-msg__body > :not(.ac-visually-hidden, .ac-msg__bubble-end))) > .ac-msg__bubble-time {
   display: none;
 }
-/* Its room is the longest time a language writes ("오전 12:48", 54px). Beside someone else's message the whole body
-   stops short of it, not each part: charts, screens and recaps set widths of their own. */
+/* Its room is the longest time a language writes ("오전 12:48", 54px) and a gap. Someone else's whole message stops
+   short of it, not each part: charts, screens and recaps set widths of their own. */
 article.ac-msg[data-look="bubbles"]:has(> .ac-msg__bubble-time) {
-  --bubble-clear: calc(var(--space-8) + var(--space-6));
+  --bubble-clear: calc(2 * var(--space-8));
 }
 @media (min-width: 641px) {
   article.ac-msg[data-look="bubbles"]:not(.ac-msg--own):has(> .ac-msg__bubble-time) {
     --bubble-clear: 0px;
   }
-  .ac-msg:not(.ac-msg--own) > .ac-msg__bubble-time ~ .ac-msg__body {
-    padding-inline-end: calc(var(--space-8) + var(--space-6));
+  .ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__bubble-time ~ .ac-msg__body {
+    padding-inline-end: calc(2 * var(--space-8));
   }
 }
 /* On a phone's width a card leaves no margin for it: the day's line and the menu say when. */
