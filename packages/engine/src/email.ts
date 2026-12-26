@@ -298,6 +298,11 @@ export type EmailTemplate =
    */
   | { kind: "waitlist_confirm"; locale: EmailLocale; url: string; email?: string }
   /**
+   * The receipt of an application to the partner program (`joinPartnerWaitlist`). It carries nothing the person typed:
+   * anyone can type any address into a public form. `url`: the server's own address, for the pictures.
+   */
+  | { kind: "partner_waitlist"; locale: EmailLocale; url: string }
+  /**
    * Early access (ADR 0078): `email` may now create an account and workspaces, through `url` (the sign-up page
    * with the address filled in and the link's token), for `days` days.
    */
@@ -811,6 +816,10 @@ function docOf(t: EmailTemplate, sender: string | null, help?: EmailHelp): Email
         ],
         c.why,
       );
+    }
+    case "partner_waitlist": {
+      const c = w.partnerWaitlist;
+      return doc(c.subject, c.preheader, c.headline, [{ p: c.body }, { p: c.next }], c.why, { crew: ONBOARDING_CREW });
     }
     case "early_access": {
       const c = w.earlyAccess;

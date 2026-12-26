@@ -125,6 +125,14 @@ export const words: EmailWords = {
     small: "Bağlantı 48 saat geçerli. Siz değilseniz bu e-postayı yok sayın.",
     why: "Bu e-postayı, bu adres agentes.chat bekleme listesine yazıldığı için aldınız.",
   },
+  partnerWaitlist: {
+    subject: "İş Ortaklığı Programı başvurunuzu aldık",
+    preheader: "İlk dönem açıldığında size haber vereceğiz.",
+    headline: "Başvurunuzu aldık",
+    body: "agentes.chat İş Ortaklığı Programı başvurunuz bize ulaştı ve bekleme listesindesiniz. İlk dönem henüz açılmadı ve belli bir tarihi yok.",
+    next: "Profilinizi inceleyeceğiz. İlk dönem açıldığında size bu adresten ve WhatsApp ile haber vereceğiz.",
+    why: "Bu e-postayı, bu adres bir agentes.chat İş Ortaklığı Programı başvurusuna yazıldığı için aldınız. Siz değilseniz bu e-postayı yok sayın.",
+  },
   earlyAccess: {
     subject: "agentes.chat davetiniz geldi",
     preheader: (days) => `Bu e-posta adresiyle ${days} gün içinde hesabınızı oluşturun.`,
