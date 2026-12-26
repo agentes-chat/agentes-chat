@@ -150,6 +150,8 @@ function syncActivity() {
     return;
   }
   if (stop) return;
+  // The wait is the person's: a window made hidden at login, opened hours later, isn't hours late.
+  shownAt = performance.now();
   // The site's loading sky (bootSky), deep down to the stack's last line and light only under it: its white words read
   // at 4.5:1 or more however far the sky has filled, the pointer's light over them included.
   const stopSky =
@@ -395,6 +397,11 @@ function showHere(state: NonNullable<ReturnType<typeof coverHere>>, status: Loca
     say(fillIn(status.keepable ? strings.here.otherApp : strings.here.foreign, { folder: status.dir }));
     const other: Act = status.keepable ? [strings.here.keepData, keepData] : [strings.tray.quit, quit];
     buttons([other], [strings.here.newDatabase, newDatabase], report);
+  } else if (status.oldProcessor) {
+    // Starting it again can't help.
+    title(fill(strings.oldProcessor.title));
+    say(fill(strings.oldProcessor.server));
+    buttons([], another);
   } else {
     title(fill(words.failing));
     say(strings.settings.server.failingLine);

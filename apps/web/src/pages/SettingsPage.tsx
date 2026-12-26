@@ -419,13 +419,12 @@ function SettingsPart({ id, here, children }: { id: "billing"; here: boolean; ch
 function BillingSection() {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const title = t(settingsSectionNameKey(org, "billing"));
   return (
     <Card>
       <CardHeader
         id="settings-part-billing"
-        title={title}
-        hint={{ name: t("common.about", { label: title }), text: t(settingsSectionTextKey(org, "billing")) }}
+        title={t(settingsSectionNameKey(org, "billing"))}
+        subtitle={t(settingsSectionTextKey(org, "billing"))}
       />
       <BillingMeters />
       <div className="ac-acts">
@@ -1059,7 +1058,7 @@ function UsageSection() {
   const { org } = useOrg();
   const usesApi = useWorkspaceUsesApi(org.id);
   const allowed = can(org, "view_usage") && usesApi;
-  const report = useUsageReport(org.id, allowed);
+  const report = useUsageReport(org.id, allowed, true);
   // Calls, not money: every member sees them.
   const composio = useComposioUsage(org.id);
   return (

@@ -26,6 +26,7 @@ import {
   RIGHT_HAND_DEFAULTS,
   renderEmail,
   sendQueuedEmail,
+  setNoticePref,
 } from "../src";
 import { BREAK } from "../src/email/inert";
 import { ASSISTANT_LOOK } from "../src/email/layout";
@@ -137,6 +138,7 @@ describe("every email, in both languages", () => {
       invite_request: true,
       calendar_invite: true,
       waitlist_confirm: true,
+      partner_waitlist: true,
       early_access: true,
       early_access_allowed: true,
       budget: true,
@@ -427,6 +429,18 @@ describe("the look", () => {
     expect(renderEmail(EMAIL_SAMPLES["sign_in_code.en"] as EmailTemplate, cloud).text).not.toContain("Questions?");
   });
 
+  test("someone who may have no account is given an address before the app's support chat", () => {
+    const help = { chat: true, replies: true, email: "help@example.com" };
+    const at = (id: string, over = help as Omit<typeof help, "email"> & { email: string | null }) =>
+      renderEmail(EMAIL_SAMPLES[id] as EmailTemplate, { ...emailArtAt("https://agentes.chat"), help: over }).text;
+    for (const id of ["partner_waitlist.en", "waitlist_confirm.en", "early_access.en", "invitation.en"]) {
+      expect(at(id)).toContain("\nQuestions? Write to help@example.com.\n");
+      expect(at(id)).not.toContain("in the app");
+      expect(at(id, { ...help, email: null })).toContain("use Contact us in the app");
+    }
+    expect(at("password_reset.en")).toContain("use Contact us in the app");
+  });
+
   test("a self-hosted server's sign-up and password emails name it, not agentes.chat, as the place", () => {
     const reset = EMAIL_SAMPLES["password_reset.en"] as EmailTemplate;
     const box = emailArtAt("https://chat.acme.com");
@@ -657,6 +671,8 @@ describe("the picture over the headline", () => {
       "invitation.en": faces("sky", "violet", "teal"),
       "invitation-starts.en": faces("amber", "sky"),
       "invitation.pt-BR": ONBOARDING,
+      "partner_waitlist.en": ONBOARDING,
+      "partner_waitlist.pt-BR": ONBOARDING,
       "early_access.en": ONBOARDING,
       "early_access_allowed.en": ONBOARDING,
       "join_answer-joined.en": [...faces("graphite"), "agent-rose-dots-flower.png 36×46"],
@@ -1092,6 +1108,12 @@ describe("outbox delivery", () => {
         template: { url: `https://x/org/${f.org.id}/approvals?open=${approval?.id}` },
       });
     }
+    // Turned off in this workspace: none, and turning it on again brings nothing back for that request.
+    await f.db.update(schema.approvals).set({ remindedAt: null });
+    await setNoticePref(f.db, f.org.id, f.owner.id, "waitingEmail", false);
+    expect(await queueApprovalDigests(f.db, "https://x", 4, later)).toBe(0);
+    await setNoticePref(f.db, f.org.id, f.owner.id, "waitingEmail", true);
+    expect(await queueApprovalDigests(f.db, "https://x", 4, later)).toBe(0);
   });
 
   test("invitation: what it gives, named, a list cut at five places; an owner's stays an owner's (ADR 0184)", () => {

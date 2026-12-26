@@ -116,6 +116,14 @@ export const words: EmailWords = {
     small: "Il link vale per 48 ore. Se non sei stato tu, ignora questa email.",
     why: "Ricevi questa email perché questo indirizzo è stato inserito nella lista d’attesa di agentes.chat.",
   },
+  partnerWaitlist: {
+    subject: "Abbiamo ricevuto la tua iscrizione al Programma Partner",
+    preheader: "Ti avviseremo quando si aprirà il primo gruppo.",
+    headline: "Abbiamo ricevuto la tua iscrizione",
+    body: "Sei nella lista d’attesa del Programma Partner di agentes.chat. Il primo gruppo non è ancora aperto e non ha una data.",
+    next: "Valuteremo il tuo profilo. Quando si aprirà il primo gruppo, ti avviseremo a questo indirizzo e su WhatsApp.",
+    why: "Ricevi questa email perché questo indirizzo è stato inserito in un’iscrizione al Programma Partner di agentes.chat. Se non sei stato tu, ignora questa email.",
+  },
   earlyAccess: {
     subject: "Il tuo invito ad agentes.chat è arrivato",
     preheader: (days) => `Crea il tuo account entro ${days} giorni, con questo indirizzo email.`,
@@ -157,8 +165,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "Il disco di un computer è pieno all’85%", last: "Il disco di un computer è quasi pieno" },
     preheader: "Chiedi a un agente di cancellare ciò che nessuno usa più.",
-    used: (used, size, computer) =>
-      `${used} su ${size} in uso su ${computer}. Quando è pieno, gli agenti non possono salvare più nulla.`,
+    used: (used, size, computer, org) =>
+      `${used} su ${size} in uso su ${computer} (${org}). Quando è pieno, gli agenti non possono salvare più nulla.`,
     fills: "Chiedi a un agente di cancellare le cache e i file che nessuno usa.",
     bigger: (gb) => `Un altro piano include ${gb} di archiviazione.`,
     button: "Vedi cosa occupa spazio",

@@ -727,8 +727,8 @@ export const ptBR = {
     /** A provider's sign-in that didn't finish (`/login?error=`, Better Auth's code), by what the person can do. */
     refused: {
       cancelled: "O login foi cancelado.",
-      linked: "Este email já tem uma conta aqui. Entre do jeito que você entrou antes.",
-      noEmail: "Essa conta não informou um email confirmado. Tente outro jeito de entrar.",
+      linked: "Este e-mail já tem uma conta aqui. Entre do jeito que você entrou antes.",
+      noEmail: "Essa conta não informou um e-mail confirmado. Tente outro jeito de entrar.",
       expired: "Esse login demorou demais ou já foi usado. Tente de novo.",
       server: "Algo deu errado do nosso lado. Tente de novo em instantes.",
       other: "Não deu para entrar. Tente de novo.",
@@ -1163,7 +1163,7 @@ export const ptBR = {
           download: "Baixe o arquivo do outro workspace",
           where: "Lá, em Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Baixar o arquivo.",
           open: "Abrir {{org}} numa aba nova",
-          drop: "Solte aqui o .json",
+          drop: "Solte aqui",
         },
         lead: "O seu assistente lê o {{app}} neste computador e grava um arquivo onde você escolher. Você confere tudo antes de criar.",
         leadCommand:
@@ -1227,7 +1227,7 @@ export const ptBR = {
           "Arraste a pasta `~/.openclaw` inteira (ela traz todos os agentes) ou só um workspace. No Mac, ⌘⇧. mostra as pastas ocultas na janela de escolher.",
         paperclip: "Arraste a pasta do pacote (a que tem o COMPANY.md), solte um .zip dela ou cole o link do GitHub.",
         agenteschat:
-          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar o .json aqui.",
+          "No outro workspace: Configurações → Importar e exportar → Baixar o arquivo. Depois é só soltar aqui.",
       },
       request: {
         "grok-bot": {
@@ -1495,6 +1495,7 @@ export const ptBR = {
       systemFiles_other: "{{count}} arquivos de sistema ficaram de fora",
       systemFilesHelp: "Dependências, caches e pastas como node_modules e .git. Só lemos o que é dos agentes.",
       never: "Chaves, senhas e histórico de conversa nunca vêm.",
+      private: "Os agentes novos atendem só você até você compartilhar cada um na página dele.",
       go_one: "Importar {{count}} item",
       go_other: "Importar {{count}} itens",
       nothingNew: "Tudo isso já está aqui.",
@@ -2059,6 +2060,8 @@ export const ptBR = {
     label: "Ações",
     react: "Reagir",
     reply: "Responder",
+    edit: "Editar mensagem",
+    delete: "Apagar mensagem",
     copy: "Copiar",
     copyText: "Copiar texto",
     textCopied: "Texto copiado.",
@@ -2100,6 +2103,9 @@ export const ptBR = {
     moveUp: "Mover para cima",
     moveDown: "Mover para baixo",
     restoreOrder: "Restaurar ordem padrão",
+    hideFromList: "Esconder desta lista",
+    showInList: "Mostrar na minha lista",
+    hiddenFromList: "Fora da sua lista. Continua na Equipe e na busca.",
   },
   /** Instalar o app desktop na primeira vez (ADR 0036 §10): os passos embaixo de cada download e a página `/download`. */
   install: {
@@ -2329,8 +2335,20 @@ export const ptBR = {
         title: "Esperando você",
         help: "Aprovações, perguntas dos agentes, pedidos de ajuda no navegador",
       },
+      waitingEmail: {
+        title: "E-mail sobre aprovações esperando",
+        help: "Um e-mail quando aprovações esperam há horas",
+      },
       replies: { title: "Respostas dos agentes", help: "Quando um agente responde o que você pediu" },
       mentions: { title: "Menções e mensagens diretas", help: "Quando chamam você ou mandam mensagem" },
+      agentMentions: {
+        title: "Menções e mensagens de agentes",
+        help: "Quando um agente menciona você ou escreve primeiro, lembretes também",
+      },
+      agentCalls: {
+        title: "Agentes podem me ligar quando for urgente",
+        help: "Desligado: só ligam quando você pede",
+      },
       threads: { title: "Threads que você segue", help: "Respostas nas threads em que você escreveu ou que segue" },
       tasks: { title: "Tarefas", help: "Tarefa para você, comentários e quando muda de etapa" },
       routines: {
@@ -2398,6 +2416,8 @@ export const ptBR = {
       orderHint: "Arraste ou use as setas. Agentes primeiro, por exemplo.",
       moveSection: "Arraste para mover a seção {{name}} ou clique para ver as opções",
       moveTool: "Arraste para mover {{name}}",
+      hiddenAgents: "Agentes escondidos",
+      showAgent: "Mostrar",
     },
     profileHint: "Nome, foto e @",
     /** Sua conta › E-mail: the same account under a new address, confirmed by a link to it. */
@@ -2913,6 +2933,8 @@ export const ptBR = {
     restoreAction_female: "Restaurar a {{name}}",
     restored: "O {{name}} voltou para o time.",
     restored_female: "A {{name}} voltou para o time.",
+    restoredMany_one: "{{count}} agente voltou para o time.",
+    restoredMany_other: "{{count}} agentes voltaram para o time.",
     emptyTitle: "Monte seu time de agentes",
     empty: "Cada agente tem uma função e trabalha junto com as pessoas, nos mesmos canais.",
     emptyViewerTitle: "Seu time de agentes aparece aqui",
@@ -3172,6 +3194,11 @@ export const ptBR = {
     quoteGone: "Mensagem original apagada",
     quoteNoWords: "Mensagem sem texto",
     replyingTo: "Respondendo a {{name}}",
+    editing: "Editando mensagem",
+    edited: "Editada",
+    editHistory: "Histórico de edições",
+    original: "Original",
+    deleted: "Mensagem apagada",
     quoteFull: "Esta mensagem já tem {{max}} citações. Envie e continue na próxima.",
     selectText: "Selecionar texto",
     selectDone: "Pronto",
@@ -3256,6 +3283,7 @@ export const ptBR = {
     archivedCount_other: "{{count}} canais arquivados",
     archivedNone: "Nenhum canal arquivado para restaurar",
     archivedOn: "Arquivado em {{date}}",
+    deleteName: "Apagar #{{channel}}",
     restore: "Restaurar",
     restoreName: "Restaurar #{{channel}}",
     restored: "#{{channel}} voltou.",
@@ -3445,23 +3473,12 @@ export const ptBR = {
    * dos admins (`{{name}}`); "Lodi" só por padrão.
    */
   rightHand: {
-    brain: {
-      unusable: {
-        title: "Precisa de um computador",
-        computerOnly: "De {{owner}}, conectado só em {{computer}}. O Lodi pensa com um plano conectado como conta.",
-        noComputer: "De {{owner}}. Precisa de um computador, e o workspace não tem nenhum conectado.",
-        away: "De {{owner}}, em {{computer}}, que está ausente.",
-        connect: "Conectar um computador",
-        plans: "Ver planos",
-      },
-    },
     label: "seu braço direito",
     labelCapitalized: "Seu braço direito",
     unusable: {
       title: "Não pensa pelo {{name}} agora",
       title_female: "Não pensa pela {{name}} agora",
-      computerOnly: "Conectado só em {{computer}}. O {{name}} pensa com um plano conectado como conta.",
-      computerOnly_female: "Conectado só em {{computer}}. A {{name}} pensa com um plano conectado como conta.",
+      computerOnly: "Conectado só em {{computer}}. Conecte como conta para usar aqui.",
       away: "De {{owner}}, em {{computer}}, que está ausente.",
       awayYours: "Seu, em {{computer}}, que está ausente.",
       connect: "Conectar um computador",
@@ -3794,6 +3811,8 @@ export const ptBR = {
       set_my_status: "Mudar seu status: <b>{{what}}</b>",
       set_notifications_on: "Ligar suas notificações de <b>{{category}}</b>",
       set_notifications_off: "Desligar suas notificações de <b>{{category}}</b>",
+      set_notifications_calls_on: "Deixar os agentes ligarem para você <b>quando for urgente</b>",
+      set_notifications_calls_off: "Deixar os agentes ligarem para você <b>só quando você pedir</b>",
       set_my_timezone: "Mudar seu fuso horário para <b>{{timezone}}</b>",
       set_my_timezone_workspace: "Voltar a seguir o fuso horário do workspace",
       set_computer_help: "Deixar <b>{{computer}}</b> ajudar quando o computador dos seus agentes estiver cheio ou fora",
@@ -3899,18 +3918,18 @@ export const ptBR = {
       set_email_domain_stop: "Tirar os endereços de e-mail dos agentes de <b>{{name}}</b>",
       set_email_domain_remove: "Remover o domínio <b>{{name}}</b> e apagar as caixas dele de vez",
       /** {{agents}}, {{list}}: names or addresses in a row. `_listed`: the agent's saved list, unchanged. */
-      set_agent_email_on: "Ligar o email de <b>{{agent}}</b>",
-      set_agent_email_off: "Desligar o email de <b>{{agent}}</b>",
-      set_agent_email_anyone: "Deixar qualquer pessoa escrever para <b>{{agent}}</b> por email",
-      set_agent_email_team: "Deixar só o time escrever para <b>{{agent}}</b> por email",
-      set_agent_email_list: "Deixar só <b>{{list}}</b> escrever para <b>{{agent}}</b> por email",
-      set_agent_email_listed: "Deixar só quem está na lista escrever para <b>{{agent}}</b> por email",
-      set_workspace_email_all_on: "Ligar o email de todos os agentes",
-      set_workspace_email_all_off: "Desligar o email de todos os agentes",
-      set_workspace_email_some_on: "Ligar o email de <b>{{agents}}</b>",
-      set_workspace_email_some_off: "Desligar o email de <b>{{agents}}</b>",
-      set_workspace_email_new_on: "Dar aos agentes novos um endereço de email já ligado",
-      set_workspace_email_new_off: "Deixar o email dos agentes novos desligado",
+      set_agent_email_on: "Ligar o e-mail de <b>{{agent}}</b>",
+      set_agent_email_off: "Desligar o e-mail de <b>{{agent}}</b>",
+      set_agent_email_anyone: "Deixar qualquer pessoa escrever para <b>{{agent}}</b> por e-mail",
+      set_agent_email_team: "Deixar só o time escrever para <b>{{agent}}</b> por e-mail",
+      set_agent_email_list: "Deixar só <b>{{list}}</b> escrever para <b>{{agent}}</b> por e-mail",
+      set_agent_email_listed: "Deixar só quem está na lista escrever para <b>{{agent}}</b> por e-mail",
+      set_workspace_email_all_on: "Ligar o e-mail de todos os agentes",
+      set_workspace_email_all_off: "Desligar o e-mail de todos os agentes",
+      set_workspace_email_some_on: "Ligar o e-mail de <b>{{agents}}</b>",
+      set_workspace_email_some_off: "Desligar o e-mail de <b>{{agents}}</b>",
+      set_workspace_email_new_on: "Dar aos agentes novos um endereço de e-mail já ligado",
+      set_workspace_email_new_off: "Deixar o e-mail dos agentes novos desligado",
       computer_rename: "Renomear o computador <b>{{name}}</b>",
       computer_pause: "Pausar o computador <b>{{name}}</b>",
       computer_resume: "Retomar o computador <b>{{name}}</b>",
@@ -4224,6 +4243,7 @@ export const ptBR = {
       runner_outdated:
         "{{name}} não consegue responder agora: o programa no computador do plano precisa ser atualizado.",
       plan_tools: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat.",
+      plan_toolsWhy: "{{name}} parou: a IA do plano tentou usar uma ferramenta fora do agentes.chat ({{why}}).",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} não consegue responder agora: o {{model}} chegou ao limite dele no plano. Os outros modelos do plano continuam funcionando.",
@@ -4554,10 +4574,12 @@ export const ptBR = {
     title: "Isso parece uma chave de API",
     titleSecret: "Isso parece uma chave ou senha",
     line: "Ela ainda não foi enviada. Todo mundo nesta conversa leria.",
+    skillLine: "Ela ainda não foi salva. Quem pode abrir esta skill leria.",
     vault: "Salvar no Cofre",
     useAsAi: "Usar como chave de IA",
     remove: "Tirar do texto",
     send: "Enviar mesmo assim",
+    saveAnyway: "Salvar mesmo assim",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Os agentes com acesso usam pelo nome {{name}}.",
   },
@@ -4590,6 +4612,8 @@ export const ptBR = {
     risky: {
       title: "Só o arriscado",
       text: "Pergunta antes de enviar, pagar ou apagar de vez.",
+      textAsked:
+        "Pergunta antes de enviar, pagar ou apagar de vez. Posts e links públicos que você pediu saem sem perguntar de novo.",
       when: "Só o arriscado",
     },
     never: {
@@ -4636,29 +4660,42 @@ export const ptBR = {
   agentEmail: {
     copy: "Copiar endereço",
     copied: "Endereço copiado",
-    settings: "Configurações de email",
-    search: "Buscar email",
+    settings: "Configurações de e-mail",
+    search: "Buscar e-mail",
     /** The three views' name to a screen reader. */
     show: "Mostrar",
-    filter: { all: "Todos", waiting: "Esperando", held: "Retidos" },
+    folder: { inbox: "Entrada", sent: "Enviados", spam: "Spam" },
+    searchIn: { inbox: "Buscar na entrada", sent: "Buscar nos enviados", spam: "Buscar no spam" },
+    unread: "Não lido",
+    asksOne: "{{name}} precisa da sua aprovação: {{subject}}",
+    asks_one: "{{name}} precisa da sua aprovação em {{count}} e-mail",
+    asks_other: "{{name}} precisa da sua aprovação em {{count}} e-mails",
+    asksAnswer: "{{name}} tem uma pergunta sobre o e-mail “{{subject}}”",
+    asksAny_one: "{{name}} precisa de você em {{count}} e-mail",
+    asksAny_other: "{{name}} precisa de você em {{count}} e-mails",
+    sentTo: "Para: {{name}}",
+    notFound: {
+      inbox: "Nada na entrada para “{{q}}”",
+      sent: "Nada nos enviados para “{{q}}”",
+      spam: "Nada no spam para “{{q}}”",
+    },
     empty: {
-      title: "Nenhum email ainda",
-      text: "Qualquer pessoa pode escrever para {{name}} em {{address}}.",
+      title: "Nenhum e-mail ainda",
+      text: "Qualquer pessoa pode escrever para {{name}} neste endereço.",
       /** The same while only the workspace's people, or only who is on a list, can write. */
-      textTeam: "As pessoas de {{org}} podem escrever para {{name}} em {{address}}.",
-      textList: "Quem está na sua lista pode escrever para {{name}} em {{address}}.",
-      waiting: "Nada esperando aprovação",
-      held: "Nada retido",
-      heldText: "Email suspeito fica aqui, e {{name}} nunca lê.",
+      textTeam: "As pessoas de {{org}} podem escrever para {{name}} neste endereço.",
+      textList: "Quem está na sua lista pode escrever para {{name}} neste endereço.",
+      inbox: "Nada na entrada",
+      sent: "Nada enviado ainda",
+      spam: "Nenhum spam",
     },
     /** Only who is on a list can write, and the list is empty. */
     nobody: "Ninguém pode escrever para {{name}} até você listar alguém.",
     off: {
-      title: "O email de {{name}} está desligado",
-      text: "Ligue para que pessoas e serviços possam escrever para {{address}}.",
+      title: "O e-mail de {{name}} está desligado",
       /** Before it ever had an address. */
       textNew: "Ligue para que pessoas e serviços possam escrever para {{name}}.",
-      turnOn: "Ligar o email",
+      turnOn: "Ligar o e-mail",
     },
     creating: {
       title: "Preparando o endereço de {{name}}",
@@ -4670,40 +4707,35 @@ export const ptBR = {
     },
     /** A conversation's state in the list, beside its subject. `waitingYou`: the person reading decides what waits. */
     waitingYou: "Esperando você",
-    notAnswered: "Sem resposta",
-    notDelivered: "Não entregue",
     runFailed: "Algo deu errado enquanto {{name}} respondia.",
     ask: "Perguntar a {{name}} sobre isto",
     /** What the message to the agent starts with. {{address}}: who the emails are with, {{date}}: the last one's. */
-    askDraft: "Sobre os emails com {{address}} ({{date}}): ",
-    waits: "{{name}} precisa da sua resposta para continuar.",
+    askDraft: "Sobre os e-mails com {{address}} ({{date}}): ",
+    askAnswer: "Pedir a {{name}} que responda",
+    answerDraft: "Responda ao e-mail de {{address}} ({{date}}).",
+    waits: "{{name}} precisa da sua aprovação para continuar",
     /** The same to who may not decide it. */
-    waitsOther: "{{name}} espera uma aprovação para continuar.",
-    seeRequest: "Ver o pedido",
+    waitsAnswer: "{{name}} tem uma pergunta para você",
+    waitsOther: "{{name}} está esperando outra pessoa daqui.",
     /** The notification that the workspace's agents can't send, by why. */
     pausedNotice: {
-      bounce: "Os agentes não podem enviar email por enquanto: muitos emails deles voltaram",
-      complaint: "Os agentes não podem enviar email por enquanto: marcaram emails deles como spam",
+      bounce: "Os agentes não podem enviar e-mail por enquanto: muitos e-mails deles voltaram",
+      complaint: "Os agentes não podem enviar e-mail por enquanto: marcaram e-mails deles como spam",
     },
     /** The notification about the workspace's own domain for its agents' email. {{name}}: the domain. */
     domainNotice: {
-      broken: "{{name}} parou de funcionar, então os emails dos seus agentes esperam",
+      broken: "{{name}} parou de funcionar, então os e-mails dos seus agentes esperam",
       givenUp: "Os registros de {{name}} sumiram por 30 dias, então seus agentes saíram dele",
     },
+    unansweredNotice_one: "{{name}} tem {{count}} conversa por e-mail de fora sem resposta",
+    unansweredNotice_other: "{{name}} tem {{count}} conversas por e-mail de fora sem resposta",
     /** Its state in a word or two, on the agent's overview, where its address stands while it works. */
     state: { off: "Desligado", creating: "Preparando", failed: "Ainda não está pronto" },
     /** Why an email was held back, and why one got no answer. */
     reason: {
-      phishing: "Parece phishing",
-      orders: "Tenta dar ordens ao agente",
-      virus: "Tem vírus",
-      file: "Tem um arquivo arriscado",
       sender: "Não conseguimos confirmar quem enviou",
-      unchecked: "Não conseguimos verificar se é seguro",
       /** The mail service keeps a list of who may write to this address. */
-      allowlist: "Fora da lista de remetentes permitidos",
-      unsafe: "Parece perigoso",
-      automatic: "Email automático",
+      automatic: "E-mail automático",
       team: "Só o seu time pode escrever para {{name}}",
       list: "Fora da lista de {{name}}",
       /** Not allowed when it came, and since then anyone can write. */
@@ -4711,22 +4743,46 @@ export const ptBR = {
       archived: "{{name}} estava no arquivo",
       workspace: "O trabalho de {{name}} estava em pausa",
       audience: "{{name}} só fala com algumas pessoas",
-      limit: "Emails demais de fora naquele dia",
+      plan: "O plano de IA de {{name}} só responde a algumas pessoas",
+      limit: "E-mails demais de fora naquele dia",
       sending: "O envio estava em pausa",
       undeliverable: "As respostas para este endereço sempre voltam",
       senderLeft: "Quem enviou saiu de {{org}}",
       noApproval: "Ninguém aprovou a resposta a tempo",
+      refused: "A resposta foi recusada",
+      requestCanceled: "O pedido para aprovar a resposta foi cancelado",
       notSent: "A resposta aprovada não pôde ser enviada",
+      notNeeded: "Não precisava de resposta",
+    },
+    /** Over an email in Spam: why it is there, in one sentence. */
+    spam: {
+      phishing: "Isto parece phishing, então {{name}} não leu.",
+      orders: "Isto tenta dar ordens ao seu agente, então {{name}} não leu.",
+      virus: "Isto tem vírus, então {{name}} não leu.",
+      file: "Isto tem um arquivo arriscado, então {{name}} não leu.",
+      sender: "Não conseguimos confirmar quem enviou, então {{name}} não leu.",
+      unchecked: "Não conseguimos verificar se é seguro, então {{name}} não leu.",
+      allowlist: "Quem enviou está fora da lista de remetentes permitidos, então {{name}} não leu.",
+      unsafe: "Isto parece perigoso, então {{name}} não leu.",
+      person: "Alguém daqui moveu os e-mails deste remetente para o spam, então {{name}} não lê.",
+      show: "Mostrar texto",
+      not: "Não é spam, deixar {{name}} ler",
+      textLabel: "O que o e-mail diz",
+      noText: "Não tem texto.",
+      moved: "Foi para a entrada, onde {{name}} pode ler",
+      move: "Mover para o spam",
+      done: "Movido para o spam",
     },
     /** On the email itself, {{reason}} from `reason`. */
-    heldBack: "Retido. {{reason}}. {{name}} nunca lê.",
     unanswered: "Sem resposta. {{reason}}.",
-    back: "Todos os emails",
     /** Over a very long conversation: only its newest emails are shown. */
-    earlier: "Emails anteriores não aparecem aqui.",
+    earlier: "E-mails anteriores não aparecem aqui.",
+    showEarlier_one: "Mostrar {{count}} e-mail anterior",
+    showEarlier_other: "Mostrar {{count}} e-mails anteriores",
+    date: "Data",
     /** Under a sender's name: who the email went to. {{people}}: their addresses. */
     to: "para {{people}}",
-    cc: "cc {{people}}",
+    downloadFile: "Baixar {{name}}",
     /** Under an email the agent sent: who let it out. The last two went with nobody's approval. */
     approvedBy: "Aprovado por {{person}}",
     approvedByGone: "Aprovado por alguém que saiu",
@@ -4735,12 +4791,13 @@ export const ptBR = {
     /** Under an email the agent sent: what became of it. */
     sent: {
       sending: "Enviando",
-      bounced: "Voltou. O endereço não aceita email.",
+      onItsWay: "Ainda a caminho.",
+      bounced: "Voltou. O endereço não aceita e-mail.",
       cameBack: "Voltou. O endereço não pôde receber desta vez.",
       spam: "Marcado como spam por quem recebeu.",
-      failed: "Este email não foi enviado.",
+      failed: "Este e-mail não foi enviado.",
       addressGone: "Não enviado. O endereço de onde ele sairia foi removido.",
-      off: "Não enviado. O email do agente já estava desligado.",
+      off: "Não enviado. O e-mail do agente já estava desligado.",
       archived: "Não enviado. O agente já estava no arquivo.",
       workspacePaused: "Não enviado. O trabalho no workspace estava em pausa.",
       sendingPaused: "Não enviado. O envio do workspace estava em pausa.",
@@ -4749,67 +4806,71 @@ export const ptBR = {
       /** Two automatic senders that answer each other. */
       loop: "Não enviado. Poderia começar uma troca sem fim com outra máquina.",
       redirect: "Não enviado. Quem escreveu queria a resposta em outro endereço.",
-      gone: "Não enviado. O email que ele responde não existe mais.",
-      refused: "Não enviado. Este endereço já recusou email antes.",
+      gone: "Não enviado. O e-mail que ele responde não existe mais.",
+      refused: "Não enviado. Este endereço já recusou e-mail antes.",
       canceled: "Não enviado. Foi cancelado antes.",
-      service: "Não enviado. O serviço de email desistiu dele.",
+      service: "Não enviado. O serviço de e-mail desistiu dele.",
     },
     notice: {
-      plan: "{{name}} não consegue responder a quem é de fora do time. O plano de IA que usa só responde a algumas pessoas.",
+      outside: "{{name}} não consegue responder a quem é de fora do time.",
+      outsideWhy: "O plano de IA que usa só responde a algumas pessoas.",
+      why: "Por quê?",
       changePlan: "Trocar o plano de IA",
-      workspacePaused: "O trabalho de {{name}} está em pausa, por isso os emails ficam sem resposta.",
+      workspacePaused: "O trabalho de {{name}} está em pausa, por isso os e-mails ficam sem resposta.",
+      wroteFirst: "Quem é de fora só recebe resposta quando {{name}} escreveu primeiro.",
     },
     /** How the workspace's email fares. {{rate}}, {{limit}}: percentages, as "4.3%". */
     health: {
-      bouncing: "Muitos emails de {{org}} estão voltando.",
+      bouncing: "Muitos e-mails de {{org}} estão voltando.",
       bouncingText:
         "{{rate}} voltaram nos últimos 7 dias. Se mais voltarem, o envio pausa para o workspace inteiro. Confira os endereços para onde seus agentes escrevem.",
-      spam: "Tem gente marcando emails de {{org}} como spam.",
+      spam: "Tem gente marcando e-mails de {{org}} como spam.",
       spamText: "{{rate}} marcaram nos últimos 7 dias. Se mais marcarem, o envio pausa para o workspace inteiro.",
       /** {{when}}: a weekday and a time, "Friday 9:00 PM". */
-      paused: "Os agentes não podem enviar email até {{when}}.",
-      pausedOpen: "Os agentes não podem enviar email por enquanto.",
+      paused: "Os agentes não podem enviar e-mail até {{when}}.",
+      pausedOpen: "Os agentes não podem enviar e-mail por enquanto.",
       pausedBounce:
-        "{{rate}} dos emails de {{org}} voltaram nos últimos 2 dias, e o limite é {{limit}}. Os agentes continuam recebendo email normalmente.",
+        "{{rate}} dos e-mails de {{org}} voltaram nos últimos 2 dias, e o limite é {{limit}}. Os agentes continuam recebendo e-mail normalmente.",
       pausedSpam:
-        "{{rate}} de quem recebeu emails de {{org}} marcou como spam, e o limite é {{limit}}. Os agentes continuam recebendo email normalmente.",
+        "{{rate}} de quem recebeu e-mails de {{org}} marcou como spam, e o limite é {{limit}}. Os agentes continuam recebendo e-mail normalmente.",
     },
     /** The agent's email settings, in a dialog. */
     dialog: {
-      title: "Email de {{name}}",
-      address: "Endereço de email",
+      title: "E-mail de {{name}}",
+      address: "Endereço de e-mail",
       who: "Quem pode escrever",
       anyone: "Qualquer pessoa",
       team: "Pessoas de {{org}}",
       list: "Só quem eu listar",
       listLabel: "Quem está na lista",
-      whoHelp: "Spam e emails suspeitos são retidos antes de {{name}} ler.",
+      whoHelp: "E-mail suspeito vai para o spam, e {{name}} não lê.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
-        risky: "Responde por conta própria a quem escreveu. Pergunta a você antes de escrever para alguém novo.",
+        risky:
+          "Responde por conta própria. Pergunta a você antes de uma resposta a alguém de fora que use algo de dentro do workspace, e antes de escrever para alguém novo.",
         never:
-          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o email de alguém de fora, pergunta a você antes de tudo que não for a resposta.",
-        always: "Pergunta a você antes de cada email.",
+          "Escreve para qualquer pessoa sem perguntar. Quando o trabalho começa com o e-mail de alguém de fora, ainda pergunta a você antes de uma resposta que use algo de dentro do workspace, e antes de qualquer outra coisa que fizer.",
+        always: "Pergunta a você antes de cada e-mail.",
       },
       strangers:
-        "Respostas a pessoas de fora podem usar o que está nas instruções de {{name}} e na descrição de {{org}}.",
+        "Respostas a pessoas de fora podem usar as instruções de {{name}} e a descrição de {{org}}. {{name}} também pode consultar a wiki, as tarefas, os arquivos compartilhados, a memória do time e os canais públicos que pode ler. Nesse caso, uma pessoa aprova a resposta antes de ela sair.",
       done: "Pronto",
     },
     /** After the agent's @ changed. */
-    addressStays: "O endereço de email de {{name}} continua sendo {{address}}.",
-    /** Settings, Workspace, Email. */
+    addressStays: "O endereço de e-mail de {{name}} continua sendo {{address}}.",
+    /** Settings, Workspace, Agents' email. */
     workspace: {
-      domain: "Domínio",
+      domain: "Domínio do e-mail dos agentes",
       ready: "Pronto",
       included: "Já funciona, sem nada para configurar",
       oldStill: "Os endereços antigos aqui continuam recebendo",
-      agents: "Agentes",
+      agents: "Endereços de e-mail dos agentes",
       newAgents: "Agentes novos ganham um endereço",
       settingUp: "Preparando o endereço",
       notReady: "O endereço ainda não está pronto",
       allOff: {
-        title: "Desligar o email de todos os agentes?",
-        text: "Emails novos não vão chegar a eles. Os endereços continuam reservados.",
+        title: "Desligar o e-mail de todos os agentes?",
+        text: "E-mails novos não vão chegar a eles. Os endereços continuam reservados.",
         confirm: "Desligar",
       },
     },
@@ -4819,13 +4880,13 @@ export const ptBR = {
       field: "Domínio",
       /** Under the field: what an agent's address becomes. */
       becomes: "{{name}} passa a ser {{address}}",
-      subdomain: "Use um subdomínio, como {{example}}. O email que você já tem não muda.",
+      subdomain: "Use um subdomínio, como {{example}}. O e-mail que você já tem não muda.",
       useSuggestion: "Usar {{domain}}",
       /** The domain's line in the list, by its state. */
       line: {
         making: "Buscando os registros",
         found: "{{found}} de {{total}} registros encontrados",
-        conflict: "Outro servidor de email ainda recebe os emails dele",
+        conflict: "Outro servidor de e-mail ainda recebe os e-mails dele",
         unused: "Pronto, e nenhum agente está nele",
         moving_one: "Mudando {{count}} agente",
         moving_other: "Mudando {{count}} agentes",
@@ -4839,23 +4900,36 @@ export const ptBR = {
       attention: "Precisa de você",
       records: {
         title: "Adicione estes registros de {{domain}}",
-        text: "Cole onde você gerencia {{zone}}. Continuamos verificando, então pode fechar.",
+        text: "Cole onde você gerencia {{zone}}, em geral o site onde você comprou, na parte de DNS. Continuamos verificando, então pode fechar.",
+        textAt: "{{zone}} é gerenciado em {{host}}. Continuamos verificando, então pode fechar.",
+        toAdd_one: "{{count}} registro para adicionar",
+        toAdd_other: "{{count}} registros para adicionar",
+        there_one: "{{count}} registro encontrado",
+        there_other: "{{count}} registros encontrados",
+        file: "Baixe os registros em um arquivo",
+        download: "Baixar",
+        importAt: "Importe em {{host}}",
+        copyText: "Copie os registros",
+        pasteAt: "Cole em {{host}}",
+        open: "Abrir {{host}}",
+        byHand: "Adicionar um por um",
         /** In place of those two while the only thing left is another MX record, whose email comes before the agents'. */
         conflictTitle: "Remova o outro registro MX de {{domain}}",
         conflictText:
-          "Enquanto ele estiver lá, os emails deste domínio não chegam aos seus agentes. Remova onde você gerencia {{zone}}. Continuamos verificando, então pode fechar.",
+          "Enquanto ele estiver lá, os e-mails deste domínio não chegam aos seus agentes. Remova onde você gerencia {{zone}}. Continuamos verificando, então pode fechar.",
         makingTitle: "Buscando os registros de {{domain}}",
         makingText: "Leva cerca de um minuto. Pode fechar.",
         brokenTitle: "{{domain}} parou de funcionar",
         brokenText:
-          "Coloque de volta o que falta onde você gerencia {{zone}}, e os agentes voltam a enviar por ele. Eles continuam recebendo email.",
+          "Coloque de volta o que falta onde você gerencia {{zone}}, e os agentes voltam a enviar por ele. Eles continuam recebendo e-mail.",
         /** When the record that brings its email in is the one to fix. */
         brokenReceiveText:
-          "Corrija isto onde você gerencia {{zone}}. Até lá, emails novos para este domínio não chegam e os agentes não podem enviar por ele.",
+          "Falta um registro. Adicione de novo onde você gerencia {{zone}}. Até lá, e-mails novos para este domínio não chegam e os agentes não podem enviar por ele.",
         type: "Tipo",
         name: "Nome",
         value: "Valor",
         priority: "Prioridade {{number}}",
+        priorityName: "Prioridade",
         found: "Encontrado",
         waiting: "Esperando",
         missing: "Faltando",
@@ -4868,9 +4942,9 @@ export const ptBR = {
         /** Under the record that proves the domain is the workspace's. */
         proof: "Mais alguém pediu este domínio. Este registro mostra que ele é seu.",
         /** Another mail server gets the domain's email. {{server}}: its name. */
-        conflict: "{{server}} recebe os emails deste domínio primeiro. Remova o registro MX dele.",
+        conflict: "{{server}} recebe os e-mails deste domínio primeiro. Remova o registro MX dele.",
         /** A record that says the domain takes no email at all. */
-        refuses: "Um registro MX diz que este domínio não aceita email. Remova esse registro.",
+        refuses: "Um registro MX diz que este domínio não aceita e-mail. Remova esse registro.",
       },
       ready: {
         title: "{{domain}} está pronto",
@@ -4887,7 +4961,7 @@ export const ptBR = {
       },
       lost: {
         title: "{{domain}} parou de funcionar",
-        text: "Nenhum registro traz ele de volta. Remova e adicione de novo para receber registros novos. Os emails nas caixas dele são apagados, e o que você vê aqui continua.",
+        text: "Nenhum registro traz ele de volta. Remova e adicione de novo para receber registros novos. Os e-mails nas caixas dele são apagados, e o que você vê aqui continua.",
         again: "Remover e adicionar de novo",
       },
       expired: {
@@ -4901,9 +4975,9 @@ export const ptBR = {
       remove: "Remover domínio",
       removeTitle: "Remover {{domain}}?",
       removeText:
-        "Seus agentes voltam para {{home}}, e as caixas do domínio são apagadas com os emails nelas. O que você vê aqui continua.",
+        "Seus agentes voltam para {{home}}, e as caixas do domínio são apagadas com os e-mails nelas. O que você vê aqui continua.",
       /** One no agent is on now. */
-      removeIdle: "As caixas que ele tiver são apagadas com os emails nelas. O que você vê aqui continua.",
+      removeIdle: "As caixas que ele tiver são apagadas com os e-mails nelas. O que você vê aqui continua.",
       /** One whose records were never all there. */
       removeUnused: "Para usar depois, você adiciona de novo com registros novos.",
       removed: "{{domain}} foi removido",
@@ -4935,6 +5009,8 @@ export const ptBR = {
     projectHelp: "Agentes de projetos diferentes não chamam uns aos outros.",
     projectPlaceholder: "App mobile",
     otherProjects: "Pode chamar agentes de outros projetos",
+    callPeople: "Pode ligar para as pessoas quando for urgente",
+    callPeopleHelp: "Desligado: só liga para alguém quando pedem.",
     peopleNote: "Esses limites nunca seguram o que uma pessoa pede.",
     failed: "Não deu para salvar. Tente de novo.",
   },
@@ -4971,6 +5047,8 @@ export const ptBR = {
     resumed: "{{agent}} retomou o trabalho",
     ended: "Este trabalho terminou antes de retomar",
     canceled: "Cancelado. Não vai rodar quando o limite voltar.",
+    tryNow: "Tentar agora",
+    trying: "Tentando agora",
     dontRun: "Não rodar",
     dontRunThese: "Não rodar estas {{count}}",
     dontRunHint: "Cancelar: nada roda quando o limite voltar",
@@ -5091,6 +5169,7 @@ export const ptBR = {
     subtitle: "{{role}} · de {{owner}}",
     subtitleNoOwner: "{{role}} · dos administradores",
     emptyAgent: "Peça para lembrar, esquecer ou trabalhar de outro jeito.",
+    onlyYou: "Só você vê esta conversa.",
     opening: "Abrindo a conversa…",
     title: "Mensagem direta com {{name}}",
   },
@@ -5132,14 +5211,14 @@ export const ptBR = {
     allowMe: "Quero falar com ele",
     allowMe_female: "Quero falar com ela",
     allowedMe: "Você já pode falar com {{name}}.",
-    mailLossTitle: "Tirar o acesso à caixa de email?",
+    mailLossTitle: "Tirar o acesso à caixa de e-mail?",
     mailLoss:
-      "{{name}} tem acesso à caixa de email de {{owners}}. Com mais pessoas falando com ele, elas poderiam chegar a esses emails por ele, então esse acesso é removido. Quem conectou a caixa de email pode dar de novo.",
+      "{{name}} tem acesso à caixa de e-mail de {{owners}}. Com mais pessoas falando com ele, elas poderiam chegar a esses e-mails por ele, então esse acesso é removido. Quem conectou a caixa de e-mail pode dar de novo.",
     mailLoss_female:
-      "{{name}} tem acesso à caixa de email de {{owners}}. Com mais pessoas falando com ela, elas poderiam chegar a esses emails por ela, então esse acesso é removido. Quem conectou a caixa de email pode dar de novo.",
+      "{{name}} tem acesso à caixa de e-mail de {{owners}}. Com mais pessoas falando com ela, elas poderiam chegar a esses e-mails por ela, então esse acesso é removido. Quem conectou a caixa de e-mail pode dar de novo.",
     planTitle: "Usar o plano de {{owner}}?",
     planOpen:
-      "As conversas com {{name}} vão usar o plano do {{plan}} de {{owner}} e os limites dele. {{owner}} vai receber um email avisando.",
+      "As conversas com {{name}} vão usar o plano do {{plan}} de {{owner}} e os limites dele. {{owner}} vai receber um e-mail avisando.",
     plansTitle: "Usar os planos de {{owners}}?",
   },
   talkAsk: {
@@ -5153,6 +5232,8 @@ export const ptBR = {
     denied: "{{name}} não vai responder esta mensagem.",
     /** Over the composer, while the draft names an agent that doesn't answer me. */
     composer: "{{name}} ainda não responde a você. Depois de enviar, você pode pedir para falar.",
+    /** Em cima do campo, na primeira vez que escrevo num canal cujos agentes não me respondem. */
+    nobodyHere: "Nenhum agente daqui responde a você ainda. Mencione um para ver por quê.",
     /** Under the person's message, for whoever looks after the agent. */
     requestTitle: "{{person}} quer falar com {{name}}",
     requestSub: "Ainda não está em Quem pode falar.",
@@ -5206,10 +5287,12 @@ export const ptBR = {
     routine: {
       created: "Criei a rotina <b>{{name}}</b> · {{schedule}}",
       created_bare: "Criei a rotina <b>{{name}}</b>",
+      created_scheduled: "Agendado para {{when}}: <b>{{name}}</b>",
       ownActions: "Faz sozinha, sem pedir: {{actions}}",
       updated: "Mudei {{fields}} da rotina <b>{{name}}</b>",
       updated_paused: "Pausei a rotina <b>{{name}}</b>",
       updated_resumed: "Retomei a rotina <b>{{name}}</b>",
+      updated_ended: "Encerrei a rotina <b>{{name}}</b>: o objetivo foi cumprido",
       deleted: "Apaguei a rotina <b>{{name}}</b>",
     },
     channel: {
@@ -5272,6 +5355,8 @@ export const ptBR = {
       changed_set_my_status: "Mudei seu status: <b>{{what}}</b>",
       changed_set_notifications_on: "Liguei suas notificações de <b>{{category}}</b>",
       changed_set_notifications_off: "Desliguei suas notificações de <b>{{category}}</b>",
+      changed_set_notifications_calls_on: "Agora os agentes podem ligar para você <b>quando for urgente</b>",
+      changed_set_notifications_calls_off: "Agora os agentes ligam para você <b>só quando você pedir</b>",
       changed_set_my_timezone: "Mudei seu fuso horário para <b>{{timezone}}</b>",
       changed_set_my_timezone_workspace: "Seu fuso horário voltou a seguir o do workspace",
       changed_set_computer_help:
@@ -5363,18 +5448,18 @@ export const ptBR = {
       changed_set_email_domain_use: "Coloquei os endereços de e-mail dos agentes em <b>{{name}}</b>",
       changed_set_email_domain_stop: "Tirei os endereços de e-mail dos agentes de <b>{{name}}</b>",
       changed_set_email_domain_remove: "Removi o domínio <b>{{name}}</b> e as caixas dele",
-      changed_set_agent_email_on: "Liguei o email de <b>{{agent}}</b>",
-      changed_set_agent_email_off: "Desliguei o email de <b>{{agent}}</b>",
-      changed_set_agent_email_anyone: "Deixei qualquer pessoa escrever para <b>{{agent}}</b> por email",
-      changed_set_agent_email_team: "Deixei só o time escrever para <b>{{agent}}</b> por email",
-      changed_set_agent_email_list: "Deixei só <b>{{list}}</b> escrever para <b>{{agent}}</b> por email",
-      changed_set_agent_email_listed: "Deixei só quem está na lista escrever para <b>{{agent}}</b> por email",
-      changed_set_workspace_email_all_on: "Liguei o email de todos os agentes",
-      changed_set_workspace_email_all_off: "Desliguei o email de todos os agentes",
-      changed_set_workspace_email_some_on: "Liguei o email de <b>{{agents}}</b>",
-      changed_set_workspace_email_some_off: "Desliguei o email de <b>{{agents}}</b>",
-      changed_set_workspace_email_new_on: "Agentes novos ganham um endereço de email já ligado",
-      changed_set_workspace_email_new_off: "O email dos agentes novos começa desligado",
+      changed_set_agent_email_on: "Liguei o e-mail de <b>{{agent}}</b>",
+      changed_set_agent_email_off: "Desliguei o e-mail de <b>{{agent}}</b>",
+      changed_set_agent_email_anyone: "Deixei qualquer pessoa escrever para <b>{{agent}}</b> por e-mail",
+      changed_set_agent_email_team: "Deixei só o time escrever para <b>{{agent}}</b> por e-mail",
+      changed_set_agent_email_list: "Deixei só <b>{{list}}</b> escrever para <b>{{agent}}</b> por e-mail",
+      changed_set_agent_email_listed: "Deixei só quem está na lista escrever para <b>{{agent}}</b> por e-mail",
+      changed_set_workspace_email_all_on: "Liguei o e-mail de todos os agentes",
+      changed_set_workspace_email_all_off: "Desliguei o e-mail de todos os agentes",
+      changed_set_workspace_email_some_on: "Liguei o e-mail de <b>{{agents}}</b>",
+      changed_set_workspace_email_some_off: "Desliguei o e-mail de <b>{{agents}}</b>",
+      changed_set_workspace_email_new_on: "Agentes novos ganham um endereço de e-mail já ligado",
+      changed_set_workspace_email_new_off: "O e-mail dos agentes novos começa desligado",
       changed_computer_rename: "Renomeei o computador <b>{{name}}</b>",
       changed_computer_pause: "Pausei o computador <b>{{name}}</b>",
       changed_computer_resume: "Retomei o computador <b>{{name}}</b>",
@@ -5798,9 +5883,12 @@ export const ptBR = {
     notInChannel: "não está no canal",
     /** Under `@everyone` (this language's word) in the "@" list. */
     everyone: "Todo mundo desta conversa, pessoas e agentes",
-    offer: "{{name}} não está no canal e não vai ver a menção.",
+    offer: "{{name}} não está no canal.",
     add: "Adicionar ao canal",
     dismiss: "Agora não",
+    /** A button beside "Add to channel": the agent answers the message being written, and stays out of the channel. */
+    askOnce: "Perguntar uma vez",
+    askOnceOn: "{{name}} vai responder só a esta mensagem.",
     added: "{{name}} entrou no canal.",
   },
   /** "Pedir a um admin": what a person can't do here goes to whoever can, as an inbox row that does it. */
@@ -5825,6 +5913,7 @@ export const ptBR = {
     busy: "Seguiu na conta <to/> porque a conta <from/> já estava respondendo o máximo de conversas ao mesmo tempo",
     signed_out: "Seguiu na conta <to/> porque o login da conta <from/> acabou",
     not_shared: "Seguiu na conta <to/> porque a conta <from/> não atende quem pediu",
+    wentOn: "Seguiu com <to></to>",
   },
   channelRefs: {
     list: "Canais",
@@ -5901,6 +5990,7 @@ export const ptBR = {
     endedPersonLeft: "{{person}} saiu do workspace antes de responder.",
     endedClosed: "Este pedido fechou antes da resposta. Peça de novo a {{agent}} se ainda precisar.",
     seeNewer: "Ver o pedido novo",
+    againBody: "@{{handle}} “{{title}}” expirou antes de eu responder. Peça de novo para mim.",
     computerAway:
       "O computador de {{agent}} não está respondendo agora. O pedido continua aberto até {{time}}. Tente de novo em instantes.",
     computerPaused: "O dono pausou o computador de {{agent}}. O pedido continua aberto até {{time}}.",
@@ -5958,7 +6048,8 @@ export const ptBR = {
       personalEmptyText: "Só você vê estes itens, e seus agentes só usam quando você pede.",
       teamEmpty: "Compartilhe logins sem passar senha",
       teamEmptyPersonal: "Guarde os logins compartilhados num lugar só",
-      teamEmptyText: "Salve um login, uma chave ou dados de contato uma vez e escolha quais agentes podem usar.",
+      teamEmptyText:
+        "Salve um login, uma chave, um certificado ou dados de contato uma vez e escolha quais agentes podem usar.",
       sharedEmpty: "Nada compartilhado com você ainda",
       sharedEmptyText: "Quando alguém compartilhar com você um login ou uma chave da equipe, aparece aqui.",
       sharedEmptyTextPersonal: "Quando alguém daqui compartilhar com você um login ou uma chave, aparece aqui.",
@@ -5999,17 +6090,21 @@ export const ptBR = {
     kind: {
       login: "Login",
       key: "Chave",
+      certificate: "Certificado",
       contact: "Contato",
       loginText: "Usuário e senha de um site",
       keyText: "Uma chave que seus agentes usam num comando",
+      certificateText: "Um arquivo que agentes usam em comandos para assinar ou entrar",
       contactText: "Dados que os agentes preenchem em formulários",
     },
     kindPlural: {
       login: "logins",
       key: "chaves",
+      certificate: "certificados",
       contact: "contatos",
       loginTitle: "Logins",
       keyTitle: "Chaves",
+      certificateTitle: "Certificados",
       contactTitle: "Contatos",
     },
     scope: {
@@ -6026,6 +6121,7 @@ export const ptBR = {
       loginPlaceholder: "E-mail da empresa",
       loginPlaceholderPersonal: "E-mail pessoal",
       keyPlaceholder: "Chave de pagamentos",
+      certificatePlaceholder: "Certificado da empresa",
       contactPlaceholder: "Dados de cobrança",
       website: "Site",
       websitePlaceholder: "app.exemplo.com.br",
@@ -6037,11 +6133,17 @@ export const ptBR = {
       keyNameHelp: "Seus agentes usam a chave por este nome num comando.",
       keyNamePlaceholder: "ACME_API_KEY",
       value: "Valor",
+      certificateFile: "Arquivo do certificado",
+      certificatePassword: "Senha do certificado",
+      certificatePasswordPlaceholder: "Se tiver",
+      certificateNameHelp:
+        "Seus agentes usam o certificado por este nome num comando. Cada uso espera um sim, a não ser que o agente nunca pergunte.",
       description: "Nota para seus agentes",
       descriptionHelp: "Quando usar e para que serve. Os agentes leem isto para escolher o certo.",
       descriptionPlaceholder: {
         login: "A conta que usamos para publicar posts",
         key: "Para o serviço de pagamentos, modo de teste",
+        certificate: "Assina o app de computador antes de cada versão",
         contact: "Use nas notas fiscais da empresa",
       },
     },
@@ -6072,6 +6174,7 @@ export const ptBR = {
       keyName: "Use letras maiúsculas, números e _, começando com uma letra, como `ACME_API_KEY`.",
       password: "Digite a senha.",
       value: "Digite o valor.",
+      certificate: "Escolha o arquivo do certificado.",
       contact: "Preencha pelo menos um campo.",
     },
     item: {
@@ -6080,7 +6183,7 @@ export const ptBR = {
       editIn: "Edite no {{source}}. As mudanças chegam aqui na próxima sincronização.",
       unreadable:
         "Os dados deste contato não podem ser lidos aqui. Quem gerencia o contato pode digitá-los de novo e salvar.",
-      ownFirst: "Existe mais de uma {{name}}. Quando agentes trabalham para você, eles usam a sua chave pessoal.",
+      ownFirst: "Existe mais de um item {{name}}. Quando agentes trabalham para você, eles usam o seu item pessoal.",
       hidden: "Oculto",
       endsIn: "termina em {{hint}}",
       noValue: "Nada salvo",
@@ -6581,7 +6684,10 @@ export const ptBR = {
       /** Its author has no name to show (an app, or someone no longer here). */
       plain: "Em resposta a uma mensagem",
       open: "Abrir na conversa",
+      email: "{{from}} escreveu",
     },
+    readIt: "Ler",
+    mayHoldInside: "Isto pode usar algo de dentro de {{org}}. Leia antes de aprovar.",
     /** Over the command a request runs, in its details. */
     command: "Comando",
     commandIn: "Comando em {{language}}",
@@ -6606,25 +6712,16 @@ export const ptBR = {
       button: "Aprovar sempre",
       /** The SQL tool's reads of one project only (anything else it runs still asks). */
       reads: "Aprovar sempre leituras",
-      note: "Cobre {{actions}}, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página do {{name}}.",
-      note_female:
-        "Cobre {{actions}}, de agora em diante, com qualquer valor. Para desfazer: Aplicativos, na página da {{name}}.",
-      noteTarget: "Cobre {{actions}}, de agora em diante. Para desfazer: Aplicativos, na página do {{name}}.",
-      noteTarget_female: "Cobre {{actions}}, de agora em diante. Para desfazer: Aplicativos, na página da {{name}}.",
-      noteCommand:
-        "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos. Para desfazer: Aplicativos, na página do {{name}}.",
-      noteCommand_female:
-        "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos. Para desfazer: Aplicativos, na página da {{name}}.",
+      note: "Cobre {{actions}}, de agora em diante, com qualquer valor.",
+      noteTarget: "Cobre {{actions}}, de agora em diante.",
+      noteCommand: "Cobre {{actions}} no computador, de agora em diante, com quaisquer argumentos.",
       computer: "Comandos no computador",
       /** `target`: the call's other arguments, as `project_id=abc`. */
       noteReads:
-        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página do {{name}}.",
+        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo.",
       noteReadsAll:
-        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página do {{name}}.",
-      noteReads_female:
-        "Cobre só leituras de {{actions}}, neste projeto ({{target}}), de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página da {{name}}.",
-      noteReadsAll_female:
-        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo. Para desfazer: Aplicativos, na página da {{name}}.",
+        "Cobre só leituras de {{actions}}, nesta conexão, de agora em diante. O que muda dados continua pedindo.",
+      andWaiting: "{{note}} Também aprova os pedidos que cobre e já esperam.",
       /** A remembered SQL reads rule in Apps. */
       readsRule: "Leituras de {{tool}}",
       pushTo: "enviar para {{branch}} em {{repo}}",
@@ -6635,15 +6732,15 @@ export const ptBR = {
       routine: "Sempre nesta rotina",
       thisRoutine: "Esta rotina",
       noteRoutine:
-        "{{routine}} faz {{actions}} sozinha de agora em diante, com qualquer valor. Fora desta rotina continua pedindo. Para desfazer: configurações da rotina.",
+        "{{routine}} faz {{actions}} sozinha de agora em diante, com qualquer valor. Fora desta rotina continua pedindo.",
       doneRoutine: "Aprovado. {{routine}} não pede mais para isso.",
       undoRoutine: "Para desfazer, vá nas configurações da rotina.",
       several_one: "Aprova este e os próximos, com qualquer valor.",
       several_other: "Aprova os {{count}} e os próximos, com qualquer valor.",
       off: {
         level: "{{name}} está em Sempre perguntar.",
-        mail: "Ações de e-mail pedem o ok toda vez.",
-        outside: "Veio de um webhook ou de um app integrado: vale só desta vez.",
+        mail: "E-mail pede o ok toda vez. Mude nas configurações da caixa, em Apps.",
+        outside: "Veio de um e-mail, de um webhook ou de um app integrado: vale só desta vez.",
         asked: "{{name}} pediu este ok de propósito.",
         once: "Este pedido vale só desta vez.",
         cover: "Cobrindo alguém, você aprova só desta vez.",
@@ -6767,6 +6864,7 @@ export const ptBR = {
     },
     titles: {
       run_code: "Executar um comando",
+      certificate: "Usar o certificado {{name}}",
       clone_coding_project: "Clonar e adicionar projeto",
       upload_file: "Enviar {{path}} para o Drive",
       run_skill_script: "Usar a skill {{skill}}",
@@ -6792,6 +6890,13 @@ export const ptBR = {
         draft: "Salvar um rascunho",
       },
       deleteNamed: "Apagar {{target}}",
+      replaceNamed: "Substituir {{target}}",
+      replaceNamedWith: "Substituir {{target}} por {{source}}",
+      replaceWith: "Substituir um arquivo por {{source}}",
+      trashNamed: "Mover {{target}} para a lixeira",
+      trashFolderNamed: "Mover a pasta {{target}} para a lixeira",
+      restoreNamed: "Restaurar {{target}} da lixeira",
+      postInstagram: "Publicar no Instagram",
       vault_make_password: "Criar uma senha",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Responder {{person}} com o plano de {{owner}}",
@@ -6905,8 +7010,8 @@ export const ptBR = {
         "O provedor colocou {{names}} em espera. Recorra, ou escolha outras contas para os agentes delas.",
       connector_one: "{{names}} precisa ser reconectado.",
       connector_other: "{{names}} precisam ser reconectados.",
-      mailbox_one: "A caixa de email {{names}} precisa ser reconectada.",
-      mailbox_other: "As caixas de email {{names}} precisam ser reconectadas.",
+      mailbox_one: "A caixa de e-mail {{names}} precisa ser reconectada.",
+      mailbox_other: "As caixas de e-mail {{names}} precisam ser reconectadas.",
       database_one: "O banco de dados {{names}} precisa ser reconectado.",
       database_other: "Os bancos de dados {{names}} precisam ser reconectados.",
       budget_out_one: "O orçamento de {{names}} acabou.",
@@ -7071,10 +7176,15 @@ export const ptBR = {
       /** The agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       planModelDropped:
         "O {{model}} saiu do {{plan}}. <b>{{name}}</b> está usando o {{runs}} até você escolher outro modelo.",
+      /** A plan almost at its limit (`plan_near_limit`): `plan` the account's name ("ana@example.com · Max"). */
+      planNearWeekly: "<b>{{plan}}</b> usou {{percent}}% do limite semanal",
+      planNearMonthly: "<b>{{plan}}</b> usou {{percent}}% do limite mensal",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audienceNarrowed:
         "Só você fala com <b>{{name}}</b> agora: o plano de outra pessoa saiu, e o seu só responde a você.",
       routineWaitingPlan: "<b>{{name}}</b> espera o plano renovar para rodar uma rotina",
+      routineWaitingPlanAt_one: "{{count}} rotina espera o {{plan}} voltar {{when}}",
+      routineWaitingPlanAt_other: "{{count}} rotinas esperam o {{plan}} voltar {{when}}",
       planResetUnknown: "O {{plan}} não disse quando o limite renova. O trabalho de <b>{{name}}</b> segue esperando.",
       catchUpClosed_one: "<b>{{name}}</b> retomou e pulou {{count}} conversa que não precisava de resposta",
       catchUpClosed_other: "<b>{{name}}</b> retomou e pulou {{count}} conversas que não precisavam de resposta",
@@ -7104,6 +7214,9 @@ export const ptBR = {
       proposalAppliedAuto_other: "{{count}} melhorias foram aplicadas automaticamente",
       changeRequestAgent: "<b>{{name}}</b> pede um novo agente: <b>{{agent}}</b>",
       changeRequestAction: "<b>{{name}}</b> pede uma mudança no workspace",
+      changeRequestTeam_one: "<b>{{name}}</b> propõe um time de <b>{{count}} agente</b>",
+      changeRequestTeam_other: "<b>{{name}}</b> propõe um time de <b>{{count}} agentes</b>",
+      changeRequestSkill: "<b>{{name}}</b> pede para instalar a skill <b>{{skill}}</b>",
       approvalCover: "<b>{{name}}</b> escolheu você em Quem aprova por mim",
       approvalCoverDeclined: "<b>{{name}}</b> não vai mais aprovar por você",
       approvalCoverEnded: "<b>{{name}}</b> encerrou quem aprova por você",
@@ -7279,6 +7392,7 @@ export const ptBR = {
     refusePlaceholder: "Opcional",
     refuseLearn: "Vira uma lição na memória do {{name}}",
     refuseLearn_female: "Vira uma lição na memória da {{name}}",
+    refuseEmailHelp: "{{name}} escreve de novo e pergunta a você. Sem explicação, nada é enviado.",
     back: "Voltar",
     refuseConfirm: "Recusar e avisar",
     refused: "Recusado. {{name}} já sabe o motivo.",
@@ -7666,6 +7780,7 @@ export const ptBR = {
           waits: "No limite, espera a conta renovar.",
           now: "Enquanto isso, segue com {{account}}.",
           waitsNow: "Espera a conta renovar.",
+          otherMaker: "{{account}} ({{maker}})",
           ownFirst: "Usar primeiro a conta deste computador",
         },
         pinned: "Só esta conta",
@@ -8011,7 +8126,7 @@ export const ptBR = {
       access: "Aplicativos",
       skills: "Skills",
       memory: "Memória",
-      email: "Email",
+      email: "E-mail",
       files: "Arquivos",
       usage: "Uso",
       activity: "Atividade",
@@ -8019,10 +8134,6 @@ export const ptBR = {
       more: "Mais",
       /** A personal workspace's tab with what one person rarely needs. */
       advanced: "Avançado",
-    },
-    /** A personal workspace's Advanced tab: the tabs its bar leaves out, then the hard settings and tools. */
-    advanced: {
-      tools: "Ferramentas e regras",
     },
     /** The overview's two lists of rows: how it works, then who it works with. */
     ficha: {
@@ -8116,6 +8227,8 @@ export const ptBR = {
       of: "de {{amount}}",
       budget: "Orçamento do mês",
     },
+    duplicate: "Duplicar {{name}}",
+    duplicateLeft: "Ficou de fora da cópia: {{what}}.",
     copyHandle: "Copiar @{{handle}}",
     copied: "@{{handle}} copiado.",
     facts: {
@@ -8148,8 +8261,6 @@ export const ptBR = {
       does_female: "O que a {{name}} faz",
       readAll: "Ler tudo",
       seeAll: "Ver tudo",
-      changeAccess: "Mudar acessos",
-      seeAccess: "Ver acessos",
       who: "Quem responde",
       ownerRole: "Responsável · recebe aprovações e avisos de orçamento",
       where: "Onde trabalha",
@@ -8172,7 +8283,6 @@ export const ptBR = {
       builtinCount_zero: "Todos os {{total}} desligados",
       builtinCount_one: "{{count}} de {{total}} ligado",
       builtinCount_other: "{{count}} de {{total}} ligados",
-      builtinChange: "Mudar",
       builtinSaved: "Nativos do {{name}} salvos.",
       builtinSaved_female: "Nativos da {{name}} salvos.",
       openInInstructions: "Abrir em Instruções",
@@ -8183,15 +8293,14 @@ export const ptBR = {
       diff: "O que mudou nas instruções",
     },
     access: {
-      search: "Buscar app ou área",
-      filter: "Filtrar",
-      filters: { all: "Todos", on: "Com acesso", ask: "Pedem aprovação" },
+      asksBefore_one: "Pergunta antes de {{count}} ação",
+      asksBefore_other: "Pergunta antes de {{count}} ações",
+      approves_one: "Roda {{count}} ação sem perguntar",
+      approves_other: "Roda {{count}} ações sem perguntar",
       /** Opens the three levels, for every connector at once. */
       setAll: "Mudar todos",
       connectorsPersonal: "Os seus apps",
-      builtin: "Nativos do agentes",
-      noneHere: "Nada neste filtro",
-      fineTune: "O ajuste fino, ferramenta por ferramenta, fica em Aplicativos. Aqui é um nível por app.",
+      builtin: "Ferramentas nativas",
       always: {
         title: "Aprovado sempre",
         help: "Roda sem pedir, com qualquer valor.",
@@ -8371,6 +8480,7 @@ export const ptBR = {
         no_ai_plan_tools: "A IA do plano tentou usar uma ferramenta fora do agentes.chat.",
         person_limit: "Quem pediu chegou ao limite de uso deste mês.",
         org_paused: "Os agentes do workspace estão pausados.",
+        org_agents_paused: "Um admin pausou todos os agentes.",
         org_suspended: "O workspace está indisponível.",
         org_deleting: "O workspace está sendo apagado.",
         agent_paused: "O agente está pausado.",
@@ -8621,6 +8731,12 @@ export const ptBR = {
     unpin: "Desafixar",
     archive: "Arquivar",
     restore: "Restaurar",
+    archivedMany_one: "{{count}} memória arquivada.",
+    archivedMany_other: "{{count}} memórias arquivadas.",
+    restoredMany_one: "{{count}} memória restaurada.",
+    restoredMany_other: "{{count}} memórias restauradas.",
+    manyFailed_one: "{{count}} memória não mudou.",
+    manyFailed_other: "{{count}} memórias não mudaram.",
     actions: {
       decision: "Ações desta decisão",
       fact: "Ações deste fato",
@@ -8695,6 +8811,7 @@ export const ptBR = {
     leftOutBy_female: "Não aplicado pela {{name}}",
     leftOut: "Não aplicado",
     reviewLine: {
+      noReviewLegacy: "Não foi possível revisar a alteração naquele momento.",
       noAnswer: "A revisão não respondeu sobre isso.",
       leftOut: "A revisão não viu motivo para aplicar agora.",
       ruleRefused: "A regra que isso adicionaria foi recusada pelas verificações de conteúdo.",
@@ -9088,7 +9205,7 @@ export const ptBR = {
         agent: "Leo",
         desc: "Prepara propostas e acompanha os interessados.",
         instructions:
-          "Antes de falar com alguém, pesquisa a empresa, o histórico com ela e o que já foi combinado, e volta com um resumo e o próximo passo.\nMantém a lista de interessados em dia e lembra o time do que está parado.\nNunca inventa preço, desconto ou condição: usa só o que está na tabela. Envia proposta ou email ao cliente só com aprovação.",
+          "Antes de falar com alguém, pesquisa a empresa, o histórico com ela e o que já foi combinado, e volta com um resumo e o próximo passo.\nMantém a lista de interessados em dia e lembra o time do que está parado.\nNunca inventa preço, desconto ou condição: usa só o que está na tabela. Envia proposta ou e-mail ao cliente só com aprovação.",
         tasks: {
           a: "Quem está parado há mais de uma semana?",
           b: "Prepare uma proposta para o último interessado",
@@ -9166,9 +9283,9 @@ export const ptBR = {
       assistant: {
         name: "Assistente",
         agent: "Eva",
-        desc: "Cuida da agenda, dos emails e dos lembretes.",
+        desc: "Cuida da agenda, dos e-mails e dos lembretes.",
         instructions:
-          "Antes de perguntar, olha a agenda, os emails e as conversas recentes, e volta com o que encontrou e uma sugestão.\nOrganiza compromissos, prepara rascunhos de resposta e lembra das tarefas na hora certa.\nEnviar email ou mensagem em nome de alguém, aceitar convites e fazer pagamentos só com aprovação.",
+          "Antes de perguntar, olha a agenda, os e-mails e as conversas recentes, e volta com o que encontrou e uma sugestão.\nOrganiza compromissos, prepara rascunhos de resposta e lembra das tarefas na hora certa.\nEnviar e-mail ou mensagem em nome de alguém, aceitar convites e fazer pagamentos só com aprovação.",
         tasks: {
           a: "Resuma meus e-mails de hoje",
           b: "O que eu prometi responder esta semana?",
@@ -9246,9 +9363,9 @@ export const ptBR = {
     ownerRoleHelp_female:
       "Quem tem {{role}} recebe os pedidos de aprovação e os avisos dela. Qualquer um decide, inclusive quem entrar no cargo depois.",
     ownerYours: "Quem cria o agente é o responsável. Um admin pode passar para outra pessoa depois.",
-    accessAdmins: "Só admins dão acesso a apps e caixas de email. Depois de criar, peça a um admin.",
-    accessAdminsKeeper: "Só {{keeper}} dá acesso a apps e caixas de email. Depois de criar, peça a {{keeper}}.",
-    accessAdminsPersonal: "Só quem cuida daqui dá acesso a apps e caixas de email. Depois de criar, é só pedir.",
+    accessAdmins: "Só admins dão acesso a apps e caixas de e-mail. Depois de criar, peça a um admin.",
+    accessAdminsKeeper: "Só {{keeper}} dá acesso a apps e caixas de e-mail. Depois de criar, peça a {{keeper}}.",
+    accessAdminsPersonal: "Só quem cuida daqui dá acesso a apps e caixas de e-mail. Depois de criar, é só pedir.",
     modelAndCost: "Modelo e custo",
     model: "Modelo",
     modelDesc: {
@@ -9640,7 +9757,7 @@ export const ptBR = {
     },
     /** Before inviting, while every agent with an AI answers only the person. */
     agentsOnlyYou: "Seus agentes só atendem você.",
-    agentsOnlyYouHint: "Num plano, você pode deixar cada um atender outras pessoas na página dele.",
+    agentsOnlyYouHint: "Você pode deixar cada um atender outras pessoas na página dele.",
     filters: "Filtrar pessoas",
     rolesOf: "Cargos de {{name}}",
     moreOf: "Mais de {{name}}",
@@ -10184,7 +10301,7 @@ export const ptBR = {
     vault_read: {
       label: "Ver o Cofre",
       description:
-        "Ver os logins, chaves e contatos que o Cofre compartilha com ele, e usá-los. Ele digita senhas salvas e usa chaves salvas sem nunca vê-las.",
+        "Ver os logins, chaves, certificados e contatos que o Cofre compartilha com ele, e usá-los. Ele digita senhas salvas e usa chaves salvas sem nunca vê-las.",
     },
     vault_write: {
       label: "Editar contatos do Cofre",
@@ -10483,6 +10600,7 @@ export const ptBR = {
       waitingTitle_female: "A {{name}} espera você",
       stalledTitle: "O {{name}} parou {{when}}",
       stalledTitle_female: "A {{name}} parou {{when}}",
+      downstream: "Trabalho delegado",
       stalledText: "A tarefa segue com o {{name}}, mas nenhuma execução está rodando.",
       stalledText_female: "A tarefa segue com a {{name}}, mas nenhuma execução está rodando.",
       started: "começou {{when}}",
@@ -10606,14 +10724,19 @@ export const ptBR = {
     activity: "Atividade",
     noActivity: "Nada ainda.",
     discussion: "Discussão",
+    idle: {
+      chip_one: "Sem movimento há {{count}} dia",
+      chip_other: "Sem movimento há {{count}} dias",
+      count_one: "{{count}} sem movimento",
+      count_other: "{{count}} sem movimento",
+    },
+    unreadElsewhere_one: "{{count}} tarefa com mensagens não lidas não aparece aqui.",
+    unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
       button: "Conversa",
-      toggle_one: "Conversa, {{count}} mensagem",
-      toggle_other: "Conversa, {{count}} mensagens",
       title: "Conversa da tarefa",
       messages_one: "{{count}} mensagem",
       messages_other: "{{count}} mensagens",
-      open: "Abrir",
       start: "Conversar sobre a tarefa",
       close: "Fechar a conversa",
     },
@@ -10675,6 +10798,16 @@ export const ptBR = {
       due_date_set: "definiu o prazo para {{date}}",
       due_date_removed: "removeu o prazo",
       pr_linked: "ligou o PR #{{number}}",
+      pr_merged: "fez o merge do PR #{{number}}",
+      pr_merged_open: "fez o merge do PR #{{number}}. O trabalho não terminou, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critério em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_criteria_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} critérios em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_one:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefa em aberto, então a tarefa continua {{status}}",
+      pr_merged_open_steps_other:
+        "fez o merge do PR #{{number}}. Ainda há {{count}} subtarefas em aberto, então a tarefa continua {{status}}",
       github_linked: "ligou ao GitHub",
       after_set: "pôs a tarefa para depois da #{{number}}",
       after_cleared: "tirou a ordem",
@@ -10690,6 +10823,7 @@ export const ptBR = {
     },
   },
   routines: {
+    order: { next: "Próxima execução", used: "Mais usadas na semana" },
     resume: "Retomar",
     pause: "Pausar",
     edit: "Editar",
@@ -10993,7 +11127,7 @@ export const ptBR = {
       list: "Modelos",
       needsApp: "Precisa deste app: {{app}}",
       needsApps: "Precisa de um destes apps: {{apps}}",
-      needsMailbox: "Precisa de uma caixa de email conectada",
+      needsMailbox: "Precisa de uma caixa de e-mail conectada",
       connectFirst: "Conecte para a rotina funcionar.",
       fillBlank: "Troque o texto entre parênteses primeiro.",
       replaceTitle: "Trocar o que você escreveu por este modelo?",
@@ -11045,16 +11179,16 @@ export const ptBR = {
           "Pesquise na internet 5 empresas que combinam com o nosso cliente ideal. Para cada uma, diga o que ela faz e por que vale o contato.",
       },
       newEmail: {
-        name: "Preparar respostas de email",
-        text: "Quando chegar um email, o agente prepara a resposta.",
+        name: "Preparar respostas de e-mail",
+        text: "Quando chegar um e-mail, o agente prepara a resposta.",
         prompt:
-          "Leia o email que chegou e diga do que se trata e o quanto é urgente. Escreva uma sugestão de resposta, sem enviar.",
+          "Leia o e-mail que chegou e diga do que se trata e o quanto é urgente. Escreva uma sugestão de resposta, sem enviar.",
       },
       inbox: {
-        name: "Emails que pedem resposta",
+        name: "E-mails que pedem resposta",
         text: "Dias úteis às 9h e às 14h, o que precisa de resposta, com rascunho.",
         prompt:
-          "Veja os emails que chegaram desde a última vez. Liste os que precisam de resposta, do mais urgente ao menos, e escreva um rascunho de resposta para cada um, sem enviar.",
+          "Veja os e-mails que chegaram desde a última vez. Liste os que precisam de resposta, do mais urgente ao menos, e escreva um rascunho de resposta para cada um, sem enviar.",
       },
       tickets: {
         name: "Chamados sem resposta",
@@ -11221,19 +11355,21 @@ export const ptBR = {
       kind: {
         schedule: "Horário",
         event: "Evento",
-        email: "Email",
+        email: "E-mail",
         webhook: "Webhook",
-        connector: "Email no MillionSend",
+        connector: "E-mail no MillionSend",
       },
       start: {
         schedule: "Em um horário definido",
         event: "Quando um evento acontecer",
-        email: "Quando chegar um email",
+        email: "Quando chegar um e-mail",
+        telegram: "Quando chegar uma mensagem no Telegram",
       },
       example: {
         schedule: "Por exemplo, toda segunda às 9h.",
         event: "Por exemplo, quando alguém abrir um PR no GitHub.",
         email: "Filtre por pasta, remetente ou assunto.",
+        telegram: "Uma conversa privada com o seu bot, ou uma mensagem que o menciona.",
         connector: "Filtre por destinatário, remetente ou assunto.",
         webhook: "Outro serviço envia dados para a URL da rotina.",
       },
@@ -11245,6 +11381,7 @@ export const ptBR = {
       created: "Rotina criada.",
       required: "Diga o que o agente deve fazer.",
       noAgents: "Crie um agente antes de criar uma rotina.",
+      noTelegram: "Conecte um bot do Telegram primeiro.",
       parseError: {
         schedule_unreadable: "Não entendi o período. Tente “a cada 2 semanas na segunda às 9h”.",
         schedule_never: "Esse período nunca acontece.",
@@ -11286,6 +11423,7 @@ export const ptBR = {
       agent_not_in_channel: "Pausada: o agente não está mais no canal",
       audience: "Pausada: quem criou não pode mais falar com o agente",
       failing: "Pausada: não deu certo 5 vezes seguidas",
+      done: "Encerrada: o objetivo foi cumprido",
     },
     fix: {
       add_agent: "Adicionar agente ao canal",
@@ -11331,6 +11469,7 @@ export const ptBR = {
       waitingApproval: "Esperando sua aprovação",
       waitingComputer: "Esperando o computador",
       waitingAi: "Esperando: a IA do agente não consegue rodar no computador",
+      waitingAiBack: "Esperando: roda quando o agente tiver IA de novo",
       waitingPlan: "Esperando o plano",
       waitingBudget: "Esperando o orçamento renovar",
       reported: "Contou o que achou",
@@ -11352,6 +11491,7 @@ export const ptBR = {
       stale: "Perdeu o horário: o computador voltou tarde demais",
       waiting_plan_late: "Perdeu o horário: o plano renovou tarde demais",
       waiting_budget_late: "Perdeu o horário: o orçamento renovou tarde demais",
+      ai_late: "Perdeu o horário: o agente continuava sem IA",
       stopped: "Parada por alguém",
       stoppedBy: "Parada por {{name}}",
       declined: "Não rodou desta vez: o dono do plano disse não",
@@ -11402,6 +11542,29 @@ export const ptBR = {
     openInChat: "Abrir na conversa",
     stop: "Parar",
     stoppedToast: "Execução parada.",
+    stopTitle: "Parar “{{title}}”?",
+    stopTitleUnnamed: "Parar a execução desta rotina?",
+    pauseRunningTitle: "Pausar “{{title}}”?",
+    pauseRunningBody: "A execução em andamento também para, e não pode ser continuada.",
+    stopBody: "O {{name}} para agora. Esta execução não pode ser continuada.",
+    stopBody_female: "A {{name}} para agora. Esta execução não pode ser continuada.",
+    bulk: {
+      deleteTitle_one: "Apagar {{count}} rotina?",
+      deleteTitle_other: "Apagar {{count}} rotinas?",
+      deleteBody: "Elas param de rodar e saem da lista. As execuções passadas continuam no histórico.",
+      pauseTitle_one: "Pausar {{count}} rotina?",
+      pauseTitle_other: "Pausar {{count}} rotinas?",
+      runsStop: "As execuções em andamento também param e não podem ser continuadas.",
+      paused_one: "{{count}} rotina pausada.",
+      paused_other: "{{count}} rotinas pausadas.",
+      resumed_one: "{{count}} rotina retomada.",
+      resumed_other: "{{count}} rotinas retomadas.",
+      deleted_one: "{{count}} rotina apagada.",
+      deleted_other: "{{count}} rotinas apagadas.",
+      failed_one: "{{count}} rotina não mudou.",
+      failed_other: "{{count}} rotinas não mudaram.",
+      runsStopped: "As execuções em andamento também pararam.",
+    },
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
       line: "Retoma sozinha quando o limite renovar. Nada é postado na conversa.",
@@ -11742,7 +11905,7 @@ export const ptBR = {
       alwaysBy: "Liberado nesta missão por {{name}} · {{time}}: {{rules}}",
       alwaysAgent: "Aprovar sempre para este agente",
       alwaysAgentHint:
-        "Aprovar sempre para este agente libera {{kind}} com quaisquer argumentos, em toda missão e conversa. Para desfazer: Aplicativos, na página do agente.",
+        "Aprovar sempre para este agente libera {{kind}} com quaisquer argumentos, em toda missão e conversa.",
       alwaysAgentBy: "Liberado para este agente por {{name}} · {{time}}: {{kind}}",
       state: { allowed: "Aprovado", denied: "Recusado", expired: "Sem resposta", pending: "Esperando" },
       blocked: "Bloqueado:",
@@ -12459,6 +12622,7 @@ export const ptBR = {
       minutely_other: "A cada {{count}} minutos",
       hourly_one: "A cada hora",
       hourly_other: "A cada {{count}} horas",
+      minutes: "nos minutos {{minutes}}",
       daily_one: "Todos os dias",
       daily_other: "A cada {{count}} dias",
       businessDays: "De segunda a sexta",
@@ -12467,11 +12631,14 @@ export const ptBR = {
       monthly_one: "Todo mês",
       monthly_other: "A cada {{count}} meses",
       monthDay: "{{every}} no dia {{day}}",
+      monthDays: "{{every}} nos dias {{days}}",
       lastDay: "{{every}} no último dia",
       nth: "{{every}} na {{nth}} {{weekday}}",
       lastBusiness: "{{every}} no último dia útil",
       yearly_one: "Todo ano em {{date}}",
       yearly_other: "A cada {{count}} anos em {{date}}",
+      yearlyIn_one: "Todo ano em {{months}}",
+      yearlyIn_other: "A cada {{count}} anos em {{months}}",
       at: "às {{times}}",
       from: "a partir das {{time}}",
       until: "até {{date}}",
@@ -12552,6 +12719,7 @@ export const ptBR = {
     delete: "Apagar",
     saved: "Evento salvo.",
     grid: "Grade do calendário",
+    external: { open: "Abrir no Google Calendar", reconnect: "Reconectar o Google Calendar" },
     location: "Local",
     series: {
       editTitle: "Alterar evento recorrente",
@@ -13100,6 +13268,9 @@ export const ptBR = {
       title: "Ordem de uso",
       sub: "No limite, os agentes passam para a próxima conta.",
       group: "{{maker}} · {{computer}}",
+      allMakers: "Todos os provedores",
+      allMakersHint:
+        "No limite, os agentes seguem com a próxima conta que tem espaço, de qualquer provedor, e voltam para a primeira quando ela renova. Nunca passam de uma conta do Gemini para outra, porque o Google não permite.",
       signedOut: "Sessão encerrada · pulada",
       /** Its provider put it on hold. */
       held: "Em espera · pulada",
@@ -13302,7 +13473,7 @@ export const ptBR = {
     },
     page: {
       title: "Seus planos",
-      hint: "Cada plano fica no computador onde foi conectado, e quem administra esse computador pode acessá-lo. O agentes.chat guarda só o nome, o email e o uso.",
+      hint: "Cada plano fica no computador onde foi conectado, e quem administra esse computador pode acessá-lo. O agentes.chat guarda só o nome, o e-mail e o uso.",
       emptyTitle: "Use o plano de IA que você já paga",
       emptyViewer: "Quem cuida das IAs do workspace conecta um plano, e ele aparece aqui.",
       connect: "Conectar uma IA",
@@ -13339,11 +13510,12 @@ export const ptBR = {
       renameTitle: "Renomear {{label}}",
       nameLabel: "Nome",
       disconnectTitle: "Desconectar {{label}}?",
-      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta.",
-      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta.",
-      disconnectNone: "O {{computer}} sai da conta.",
-      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta.",
-      disconnectMoves_other: "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta.",
+      disconnectAgents_one: "{{agents}} deixa de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectAgents_other: "{{agents}} deixam de pensar com ela. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectNone: "O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectMoves_one: "{{agents}} passa a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
+      disconnectMoves_other:
+        "{{agents}} passam a pensar com {{next}}. O {{computer}} sai da conta e apaga o login salvo.",
       disconnected: "{{label}} desconectada.",
       useFor: "Usar também para o {{name}}",
       useFor_female: "Usar também para a {{name}}",
@@ -13572,6 +13744,7 @@ export const ptBR = {
     pcText: "rodar no PC do {{name}}",
     pcText_female: "rodar no PC da {{name}}",
     pcInsert: "rode no seu PC: ",
+    skillInsert: "use a skill “{{name}}” para ",
     /** The round "+" at the start of the message box and its menu (each item's name comes from elsewhere). */
     add: {
       button: "Adicionar",
@@ -15143,6 +15316,7 @@ export const ptBR = {
     audienceRoles: "Cargos",
     audienceRoleDetail: "Cargo",
     audienceAgentDetail: "Agente",
+    audienceWriter: "Escreveu a maioria destas páginas",
     audiencePeople: "Pessoas",
     audienceSaved: "Acesso atualizado.",
     audienceOpened: "Todos podem ver e editar.",
@@ -15408,6 +15582,8 @@ export const ptBR = {
     elapsedMinutes: "{{m}} min {{s}} s",
     stopAgent: "Parar o {{name}}",
     stopAgent_female: "Parar a {{name}}",
+    escAgain: "Aperte Esc de novo para parar o {{name}}",
+    escAgain_female: "Aperte Esc de novo para parar a {{name}}",
     stopped: "Parou aqui",
     continueRun: "Continuar",
     steer: {
@@ -15692,8 +15868,7 @@ export const ptBR = {
       private: "uma conversa privada",
     },
     waiting: "Na fila · começa em seguida",
-    waitingAfter: "Na fila, depois do {{name}}",
-    waitingAfter_female: "Na fila, depois da {{name}}",
+    waitingPlace: "Na fila · {{place}}",
     nth: {
       one: "{{n}}º",
       two: "{{n}}º",
@@ -16116,6 +16291,7 @@ export const ptBR = {
     trashBy: "{{name}} · apagado {{when}}",
     goneIn_one: "some em {{count}} dia",
     goneIn_other: "some em {{count}} dias",
+    goneOn: "some em {{date}}",
     fileBadge: "ARQ",
     /** Folders (the shared Drive's own structure: everyone sees them, a file in one keeps who sees it). */
     folders: "Pastas",
@@ -16554,6 +16730,7 @@ export const ptBR = {
   meetingGoogle: {
     /** On the card of a Google Meet Lodi was sent to, for who sent the link, beside `connect`. */
     offer: "Conecte o Google uma vez e o Lodi reconhece você em todo Meet.",
+    after: "O Lodi não conseguiu saber quem pediu. Se foi você, conecte o Google.",
     connect: "Conectar o Google",
     connected: "Conectado. O Lodi reconhece você no Google Meet.",
     /** Under "Google Meet" in Linked accounts, one of the three. {{email}}: the account they connected. */
@@ -16588,13 +16765,13 @@ export const ptBR = {
     linkedToast: "Vinculada. Agora você pode entrar com ela.",
     last: "Esta é sua única forma de entrar. Adicione uma senha ou vincule outra antes.",
     /** A conta do provedor tem outro email: só o mesmo endereço vincula (`email_does_not_match`). */
-    emailMismatch: "Essa conta usa outro email. Vincule uma com o endereço desta conta.",
+    emailMismatch: "Essa conta usa outro e-mail. Vincule uma com o endereço desta conta.",
   },
   oauthReturn: {
     cancelled: "A conexão foi cancelada. Nada mudou.",
     expired: "Esse link expirou. Comece de novo em Aplicativos.",
     used: "Esse link já foi usado. Se não conectou, comece de novo em Aplicativos.",
-    otherAccount: "Termine com a conta que começou. Este navegador entrou com outra.",
+    otherAccount: "Comece de novo com a mesma conta do início. Este navegador entrou com outra.",
     failed: "Não deu para conectar. Tente de novo em instantes.",
   },
   repos: {
@@ -16612,8 +16789,6 @@ export const ptBR = {
     all: "Todos os repositórios",
     none: "Nenhum repositório",
     noneChosen: "Nenhum repositório escolhido.",
-    count_one: "{{count}} repositório",
-    count_other: "{{count}} repositórios",
     wholeAccount: "Toda a conta {{owner}}",
     wholeAccountHelp_one: "{{count}} repositório hoje, e os que entrarem depois",
     wholeAccountHelp_other: "{{count}} repositórios hoje, e os que entrarem depois",
@@ -16650,6 +16825,10 @@ export const ptBR = {
     loading: "Carregando repositórios…",
     unavailable: "Não deu para listar os repositórios agora. Tente de novo em instantes.",
     truncated: "Algumas contas têm repositórios demais para listar aqui: busque pelo nome.",
+    appOnly:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, conecte uma conta do GitHub.",
+    appOnlyAsk:
+      "Do GitHub, só aparecem aqui os repositórios onde o app agentes.chat está instalado. Para outros em que você trabalha, peça a quem gerencia os apps para conectar uma conta do GitHub.",
     realTitle: "Os repositórios valem de verdade.",
     realText:
       "Fora da lista, o {{name}} não baixa nem envia código e não abre PR. Avisa no chat e mostra quem pode liberar.",
@@ -16722,14 +16901,14 @@ export const ptBR = {
       emptyTitle: "Conecte suas próprias contas",
       emptyText: "Só você abre suas conexões, e seus agentes só usam quando você pede.",
       /** Over the person's own mailboxes on Pessoal: their rule (ADR 0038), not the connections' one. */
-      mailTitle: "Suas caixas de email",
+      mailTitle: "Suas caixas de e-mail",
       mailNote:
         "Os agentes que você deixou usam suas caixas como você permitiu, também para quem fala direto com eles. Quando outra pessoa pede algo que precisa de aprovação, quem aprova é você.",
       others: "Pessoais de outras pessoas",
       of: "Pessoal de {{name}}",
       seeAll: "Ver todas as {{count}}",
       forWhom: "Para quem",
-      mailLocked: "Uma caixa de email é sempre de quem a conecta.",
+      mailLocked: "Uma caixa de e-mail é sempre de quem a conecta.",
       done: "Seus agentes só usam quando você pede.",
       githubDone: "Nas sessões de código, commits, pushes e pull requests do que você pedir saem no seu nome.",
       worksWhenAsked: "Só funciona quando você pede.",
@@ -16762,7 +16941,7 @@ export const ptBR = {
       marketing: "Marketing",
       automation: "Automação",
       social: "Redes sociais",
-      email: "Email",
+      email: "E-mail",
       messaging: "Mensagens",
       appStores: "Publicar apps",
     },
@@ -16793,7 +16972,6 @@ export const ptBR = {
       addAccount: "Adicionar outra conta",
       accountsText: "Cada conta tem quem usa e níveis próprios.",
       reconnect: "Reconectar",
-      replaceText: "Substitui o login atual. Quem usa continua igual.",
     },
     can: {
       github: {
@@ -16835,22 +17013,22 @@ export const ptBR = {
       zapier: { "1": "Rodar as ações que você ligou no Zapier" },
       canva: { "1": "Ver e criar designs" },
       mail_gmail: {
-        "1": "Ler e buscar emails",
+        "1": "Ler e buscar e-mails",
         "2": "Criar rascunhos e organizar em pastas",
         ask: "Enviar sempre pede sua aprovação",
       },
       mail_outlook: {
-        "1": "Ler e buscar emails",
+        "1": "Ler e buscar e-mails",
         "2": "Criar rascunhos e organizar em pastas",
         ask: "Enviar sempre pede sua aprovação",
       },
       mail_icloud: {
-        "1": "Ler e buscar emails",
+        "1": "Ler e buscar e-mails",
         "2": "Criar rascunhos e organizar em pastas",
         ask: "Enviar sempre pede sua aprovação",
       },
       mail_other: {
-        "1": "Ler e buscar emails",
+        "1": "Ler e buscar e-mails",
         "2": "Criar rascunhos e organizar em pastas",
         ask: "Enviar sempre pede sua aprovação",
       },
@@ -16871,7 +17049,7 @@ export const ptBR = {
       grafana: { "1": "Ver dashboards, métricas e logs", "2": "Criar dashboards e alertas" },
       postman: { "1": "Ver coleções e APIs", "2": "Criar e editar coleções" },
       jam: { "1": "Ver relatos de bug com console e rede" },
-      resend: { "1": "Ver emails e domínios", "2": "Enviar emails e gerenciar contatos" },
+      resend: { "1": "Ver e-mails e domínios", "2": "Enviar e-mails e gerenciar contatos" },
       monday: { "1": "Ler quadros e itens", "2": "Criar e atualizar itens" },
       clickup: { "1": "Ler tarefas e docs", "2": "Criar e atualizar tarefas" },
       todoist: { "1": "Ver tarefas e projetos", "2": "Criar e concluir tarefas" },
@@ -16998,12 +17176,12 @@ export const ptBR = {
       apollo: {
         "1": "Encontrar e enriquecer pessoas e empresas",
         "2": "Adicionar e atualizar contatos",
-        ask: "Enviar emails, mudanças em massa e compras pedem sua aprovação",
+        ask: "Enviar e-mails, mudanças em massa e compras pedem sua aprovação",
       },
       mailchimp: {
         "1": "Ver públicos, campanhas e resultados",
         "2": "Criar segmentos e rascunhos de campanha",
-        ask: "Emails de teste e agendamentos pedem sua aprovação",
+        ask: "E-mails de teste e agendamentos pedem sua aprovação",
       },
       cloudflare: {
         "1": "Consultar e mudar qualquer coisa na conta",
@@ -17016,6 +17194,11 @@ export const ptBR = {
       firecrawl: { "1": "Raspar, rastrear e buscar sites" },
       apify: { "1": "Rodar Actors e pegar os dados" },
       context7: { "1": "Consultar a documentação atual de bibliotecas" },
+      executor: {
+        "1": "Achar e ler as ferramentas dos seus apps lá",
+        "2": "Chamar essas ferramentas e rodar código com elas",
+        ask: "Por padrão, rodar ferramentas e código pede sua aprovação",
+      },
       digitalocean: { "1": "Ver e mudar Droplets, apps e bancos de dados", ask: "Cada ação pede sua aprovação" },
       render: { "1": "Ver serviços, deploys e logs" },
       otter: { "1": "Buscar e ler transcrições e resumos" },
@@ -17149,7 +17332,7 @@ export const ptBR = {
       grafana: "Dashboards, métricas, logs e alertas do Grafana Cloud.",
       postman: "Workspaces, coleções e APIs.",
       jam: "Relatos de bug: gravação, console e rede.",
-      resend: "Emails, domínios e audiências.",
+      resend: "E-mails, domínios e audiências.",
       monday: "Quadros, itens e atualizações.",
       clickup: "Tarefas, listas e docs.",
       todoist: "Tarefas e projetos.",
@@ -17172,7 +17355,7 @@ export const ptBR = {
       meta_ads: "Campanhas e resultados de anúncios no Facebook e Instagram.",
       tiktok_ads: "Campanhas, grupos de anúncios e anúncios do TikTok, com os resultados.",
       klaviyo: "Campanhas, fluxos, listas e perfis.",
-      millionsend: "Campanhas de email, listas e contatos.",
+      millionsend: "Campanhas de e-mail, listas e contatos.",
       elevenlabs: "Vozes, fala e agentes de voz.",
       semrush: "Dados de palavras-chave, domínios e backlinks.",
       ahrefs: "Dados de palavras-chave, backlinks e sites.",
@@ -17210,6 +17393,7 @@ export const ptBR = {
       firecrawl: "Raspagem, rastreamento e busca de sites.",
       apify: "Raspadores e automações (Actors) e seus dados.",
       context7: "Documentação atual e exemplos de código de bibliotecas.",
+      executor: "Seus servidores MCP e APIs, numa conexão só.",
       digitalocean: "Droplets, apps, bancos de dados e mais.",
       render: "Serviços, deploys, logs e métricas.",
       otter: "Transcrições e resumos de reuniões.",
@@ -17636,6 +17820,9 @@ export const ptBR = {
       move_file: "Mover arquivo",
       move_item: "Mover arquivo",
       move_file_or_folder: "Mover arquivo",
+      upload_update_file: "Substituir arquivo",
+      trash_file: "Mover para a lixeira",
+      untrash_file: "Restaurar da lixeira",
       copy_item: "Copiar arquivo",
       copy_file_or_folder: "Copiar arquivo",
       create_permission: "Compartilhar arquivo",
@@ -17693,6 +17880,7 @@ export const ptBR = {
       list_calendars: "Listar agendas",
       events_list: "Listar eventos",
       list_events: "Listar eventos",
+      get_event: "Ver evento",
       find_event: "Encontrar evento",
       events_get: "Ver evento",
       find_free_slots: "Encontrar horários livres",
@@ -17979,6 +18167,7 @@ export const ptBR = {
       mouse_move: "Mover o mouse",
       screenshot: "Tirar uma captura de tela",
       send_dm: "Enviar mensagem direta",
+      call_person: "Ligar para uma pessoa",
       read_conversation: "Ler conversa",
       read_call_transcript: "Ler a transcrição de uma chamada",
       add_agent_to_channel: "Adicionar agente a um canal",
@@ -18243,6 +18432,12 @@ export const ptBR = {
       levelOf: "Acesso de {{name}}",
       /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
       all: "Selecionar todos",
+      /** Over the agents picked: the row whose level is one for all of them. */
+      every: "Todos",
+      /** The name of that row's level menu. */
+      allLevel: "Acesso de todos os escolhidos",
+      /** Its words while the agents picked have different levels. */
+      mixed: "Vários",
     },
     adjust: "Ajustar",
     opening: "Abrindo a página do {{name}}…",
@@ -18406,6 +18601,7 @@ export const ptBR = {
       refused: "O servidor não aceitou esses cabeçalhos. Confira os valores, ou conecte com uma chave de API.",
     },
     replace: "Substitui o login atual. Quem usa continua igual.",
+    replaceAccount: "Substitui o login de {{account}}. Quem usa continua igual.",
     replaceUnchecked: "Entre na mesma conta de antes. A gente não consegue conferir qual é, e quem usa continua igual.",
     newAccountUnchecked: "Entre numa conta que ainda não está conectada, a gente não consegue conferir.",
     addTitle: "Outra conta do {{name}}",
@@ -18443,7 +18639,7 @@ export const ptBR = {
     },
     /** The routine that comes on with the connection (ADR 0242): what it does, with the agent's name in it. */
     routine: {
-      inbox: "{{name}} lê seus emails e te manda no privado o que precisa de resposta, já com rascunho.",
+      inbox: "{{name}} lê seus e-mails e te manda no privado o que precisa de resposta, já com rascunho.",
       dayPlan: "{{name}} olha sua agenda e te manda no privado as reuniões do dia e o que preparar.",
       failed: "{{name}} confere recusas, reembolsos e contestações e te manda no privado.",
       leads: "{{name}} vê quem chegou no CRM e te manda no privado por quem começar.",
@@ -18469,6 +18665,10 @@ export const ptBR = {
       /** Added to a mailbox routine's instructions: the mailbox it was made for. */
       mailboxOnly: "Só a caixa {{address}}.",
     },
+    ownAddress: {
+      label: "Seu próprio endereço",
+      help: "Só para um {{name}} que você mesmo hospeda, ou o endereço da sua organização nele. Em branco, você entra no próprio {{name}}.",
+    },
     git: {
       token: "Token de acesso",
       address: "Endereço",
@@ -18481,7 +18681,7 @@ export const ptBR = {
         gitlab:
           "Um token de acesso do GitLab (pessoal, de grupo ou de projeto) com os escopos api e write_repository. Ele fica no servidor: os computadores dos agentes nunca o recebem.",
         bitbucket:
-          "Um token de acesso do workspace ou do repositório, com escrita em repositórios e em pull requests. Com o seu próprio token de API, escreva o seu email da Atlassian, dois-pontos e o token: voce@empresa.com:TOKEN.",
+          "Um token de acesso do workspace ou do repositório, com escrita em repositórios e em pull requests. Com o seu próprio token de API, escreva o seu e-mail da Atlassian, dois-pontos e o token: voce@empresa.com:TOKEN.",
         git: "O token que o servidor aceita como senha do git. Se ele pede um usuário, escreva usuario:token.",
       },
     },
@@ -18665,9 +18865,7 @@ export const ptBR = {
       seconds_other: "{{count}} segundos",
     },
     agent: {
-      title: "Bancos de dados",
       levelText: "Consulta as tabelas que as regras deixam, só leitura.",
-      rulesOf: "Regras em {{name}}",
       saved: "Acesso de {{name}} ao banco salvo.",
       allDatabases: "Todos os bancos de {{name}}",
       someDatabases_one: "{{count}} banco de {{name}}",
@@ -18676,33 +18874,33 @@ export const ptBR = {
   },
   mail: {
     choice: {
-      gmail: { name: "Gmail", text: "Ler, organizar e responder emails do Gmail." },
-      outlook: { name: "Outlook", text: "Emails do Outlook e do Microsoft 365." },
-      icloud: { name: "iCloud", text: "Emails do iCloud, inclusive com domínio próprio." },
-      other: { name: "Outro email", text: "Locaweb, Hostinger, Zoho e outros provedores." },
+      gmail: { name: "Gmail", text: "Ler, organizar e responder e-mails do Gmail." },
+      outlook: { name: "Outlook", text: "E-mails do Outlook e do Microsoft 365." },
+      icloud: { name: "iCloud", text: "E-mails do iCloud, inclusive com domínio próprio." },
+      other: { name: "Outro e-mail", text: "Locaweb, Hostinger, Zoho e outros provedores." },
     },
     auth: { oneClick: "Um clique", appPassword: "Senha de app" },
     company: { gmail: "Google", outlook: "Microsoft" },
     oauthText: "Você entra com a sua conta {{company}} e volta para cá.",
     continueWith: "Conectar com {{company}}",
-    returned: "Email conectado. Agora escolha o que os agentes podem fazer.",
-    failed: "Não deu para conectar o email. Tente de novo.",
+    returned: "E-mail conectado. Agora escolha o que os agentes podem fazer.",
+    failed: "Não deu para conectar o e-mail. Tente de novo.",
     connectedToast: "{{address}} conectado.",
     imapText: {
       icloud: "Os agentes entram no seu iCloud com uma senha de app, nunca com a sua senha da Apple.",
-      other: "Os agentes entram no seu email com uma senha de app (ou a senha da caixa, se o provedor não tiver).",
+      other: "Os agentes entram no seu e-mail com uma senha de app (ou a senha da caixa, se o provedor não tiver).",
     },
-    provider: "Onde fica o seu email",
+    provider: "Onde fica o seu e-mail",
     providerCustom: "Outro servidor",
-    address: "Endereço de email",
+    address: "Endereço de e-mail",
     addressPlaceholder: "voce@empresa.com.br",
-    addressInvalid: "Digite um email válido, como voce@empresa.com.br.",
+    addressInvalid: "Digite um e-mail válido, como voce@empresa.com.br.",
     icloudHint: "Use o endereço do Mail do iCloud, como nome@icloud.com, mesmo que a sua Conta Apple use o {{name}}.",
     password: "Senha de app",
     passwordInvalid: "Cole a senha de app.",
     whatIs: "O que é uma senha de app?",
     whatIsText:
-      "Uma senha só para os agentes. Você cria no site do seu email e pode apagar quando quiser, sem mudar a sua senha.",
+      "Uma senha só para os agentes. Você cria no site do seu e-mail e pode apagar quando quiser, sem mudar a sua senha.",
     step: {
       "1": "Abra a página de segurança da sua conta.",
       "2": "Crie uma senha de app com o nome “agentes”.",
@@ -18711,23 +18909,23 @@ export const ptBR = {
     openPage: "Abrir a página de {{name}}",
     advanced: "Configurações avançadas",
     username: "Usuário",
-    usernameHelp: "Só se o provedor pedir algo diferente do email.",
+    usernameHelp: "Só se o provedor pedir algo diferente do e-mail.",
     imapHost: "Servidor de entrada (IMAP)",
     smtpHost: "Servidor de saída (SMTP)",
     port: "Porta",
     hostsRequired: "Preencha os servidores de entrada e de saída.",
     connect: "Conectar",
     testing: {
-      login: "Entrando no email…",
+      login: "Entrando no e-mail…",
       send: "Testando o envio…",
       almost: "Quase lá…",
     },
     error: {
-      auth: "O email ou a senha de app não conferem. Confira e tente de novo.",
+      auth: "O e-mail ou a senha de app não conferem. Confira e tente de novo.",
       auth_icloud:
         "O iCloud não aceitou. Confira se o endereço é o do Mail do iCloud, como nome@icloud.com, e se a senha é uma senha de app, não a da sua Conta Apple.",
       imap_unreachable: "Não conseguimos falar com o servidor de entrada. Confira o provedor ou o servidor.",
-      smtp_unreachable: "Entramos no email, mas o servidor de saída não respondeu. Confira o servidor de saída.",
+      smtp_unreachable: "Entramos no e-mail, mas o servidor de saída não respondeu. Confira o servidor de saída.",
       tls: "O servidor não ofereceu uma conexão segura.",
       blocked_host: "Esse servidor não é permitido. Use o endereço público do seu provedor.",
       unknown: "Não deu para conectar agora. Tente de novo em instantes.",
@@ -18746,7 +18944,7 @@ export const ptBR = {
     toolsLead:
       "O que os agentes podem fazer em {{name}}. Desligue o que nenhum agente deve fazer, ou peça aprovação também para rascunhos e para organizar. Enviar, responder e encaminhar pedem aprovação no chat, mostrando para quem vai e o texto, a não ser que o agente nunca pergunte.",
     /** The one line a screen shows, with `toolsLead` behind its ⓘ. */
-    toolsShort: "Escolha o que os agentes fazem com este email.",
+    toolsShort: "Escolha o que os agentes fazem com este e-mail.",
     group: {
       read: "Lê",
       write: "Escreve",
@@ -18754,14 +18952,14 @@ export const ptBR = {
       off: "Só por agente",
     },
     action: {
-      search: { name: "Buscar emails", text: "Procura por remetente, assunto ou texto." },
-      read: { name: "Ler emails", text: "Abre um email ou uma conversa, sem marcar como lido." },
+      search: { name: "Buscar e-mails", text: "Procura por remetente, assunto ou texto." },
+      read: { name: "Ler e-mails", text: "Abre um e-mail ou uma conversa, sem marcar como lido." },
       folders: { name: "Ver pastas", text: "Lista as pastas da caixa." },
       draft: { name: "Criar rascunho", text: "Deixa um rascunho na caixa. Nunca envia." },
-      organize: { name: "Organizar", text: "Move, marca e arquiva emails." },
-      send: { name: "Enviar", text: "Um email novo." },
+      organize: { name: "Organizar", text: "Move, marca e arquiva e-mails." },
+      send: { name: "Enviar", text: "Um e-mail novo." },
       reply: { name: "Responder", text: "Responde na mesma conversa." },
-      forward: { name: "Encaminhar", text: "Encaminha um email recebido." },
+      forward: { name: "Encaminhar", text: "Encaminha um e-mail recebido." },
       delete: {
         name: "Apagar",
         text: "Cada agente precisa de permissão própria, e pede aprovação a não ser que nunca pergunte.",
@@ -18778,41 +18976,32 @@ export const ptBR = {
       button: "Endereços",
       buttonName: "Endereços de {{name}}",
       title: "Endereços de {{address}}",
-      lead: "Os agentes respondem pelo endereço que recebeu o email. Se esta caixa também recebe em outros endereços, como um domínio próprio ou um apelido, coloque aqui.",
+      lead: "Os agentes respondem pelo endereço que recebeu o e-mail. Se esta caixa também recebe em outros endereços, como um domínio próprio ou um apelido, coloque aqui.",
       /** The one line a screen shows, with `lead` behind its ⓘ. */
-      short: "Os agentes respondem pelo endereço que recebeu o email.",
+      short: "Os agentes respondem pelo endereço que recebeu o e-mail.",
       main: "Endereço principal: {{address}}",
       others: "Outros endereços desta caixa",
       othersHelp: "Apelidos e domínios próprios, como contato@suaempresa.com.",
-      found: "Achamos estes nos emails que você enviou. Tire o que não for desta caixa.",
-      searching: "Procurando endereços nos emails que você enviou…",
+      found: "Achamos estes nos e-mails que você enviou. Tire o que não for desta caixa.",
+      searching: "Procurando endereços nos e-mails que você enviou…",
       placeholder: "contato@suaempresa.com",
-      invalid: "Use um email, como contato@suaempresa.com.",
-      newFrom: "Emails novos saem de",
-      newFromHelp: "Respostas saem sempre pelo endereço que recebeu o email.",
+      invalid: "Use um e-mail, como contato@suaempresa.com.",
+      newFrom: "E-mails novos saem de",
+      newFromHelp: "Respostas saem sempre pelo endereço que recebeu o e-mail.",
       later: "Dá para mudar depois em Endereços.",
       saved: "Endereços de {{address}} salvos.",
     },
     agent: {
-      title: "Email",
-      none: "A {{org}} ainda não conectou nenhum email.",
-      canDelete: "Pode apagar emails",
+      canDelete: "Pode apagar e-mails",
       canDeleteHelp: "Mesmo ligado, cada exclusão pede aprovação, a não ser que o agente nunca pergunte.",
       rules: "Regras",
-      rulesOf: "Regras de {{address}}",
-      rulesCount_one: "{{count}} regra",
-      rulesCount_other: "{{count}} regras",
       save: "Salvar",
-      saved: "Email de {{name}} salvo.",
-      unsaved: "Alterações não salvas",
-      warning: "Lê emails de qualquer pessoa e envia sem pedir: um email malicioso pode tentar enganar o agente.",
-      pending: "Ainda não terminou de conectar.",
+      saved: "E-mail de {{name}} salvo.",
+      warning: "Lê e-mails de qualquer pessoa e envia sem pedir: um e-mail malicioso pode tentar enganar o agente.",
       needsReconnect: "Os agentes só usam depois de reconectar.",
       ownerOnly: "Só {{name}} dá acesso a esta caixa.",
       ownerOnlyUnknown: "Só quem conectou esta caixa pode dar acesso.",
       onlyYou: "{{name}} só usa esta caixa para você, na sua DM.",
-      /** The same, said once over a list of mailboxes. */
-      onlyYouAll: "{{name}} só usa as suas caixas para você, na sua DM.",
       remove: "Remover acesso",
       removed: "{{name}} não tem mais acesso a {{address}}.",
       saveError: {
@@ -18825,9 +19014,9 @@ export const ptBR = {
       foldersHelp: "Nenhuma marcada = todas as pastas.",
       foldersLoading: "Carregando as pastas…",
       foldersError: "Não deu para ler as pastas agora.",
-      senders: "Só ler emails de",
+      senders: "Só ler e-mails de",
       sendersHelp: "Endereços ou @dominio.com. Vazio = de qualquer pessoa.",
-      window: "Só emails dos últimos",
+      window: "Só e-mails dos últimos",
       windowUnit: "dias",
       windowHelp: "Vazio = sem limite de tempo.",
       recipients: "Só enviar para",
@@ -18839,13 +19028,13 @@ export const ptBR = {
       sendWithoutAskingLocked:
         "Preencha “Só enviar para” antes. Sem essa lista, todo envio pede aprovação, a não ser que o agente nunca pergunte.",
       from: "Enviar como",
-      fromHelp: "Automático: as respostas saem pelo endereço que recebeu o email. Emails novos saem de {{address}}.",
+      fromHelp: "Automático: as respostas saem pelo endereço que recebeu o e-mail. E-mails novos saem de {{address}}.",
       fromAuto: "Automático",
     },
     list: {
       add: "Adicionar",
       addTo: "Adicionar em {{name}}",
-      invalid: "Use um email ou @dominio.com.",
+      invalid: "Use um e-mail ou @dominio.com.",
       placeholder: "nome@empresa.com ou @empresa.com",
       clear: "Remover tudo",
       clearName: "Remover tudo de {{name}}",
@@ -18854,7 +19043,7 @@ export const ptBR = {
       undo: "Desfazer",
     },
     routine: {
-      mailbox: "Caixa de email",
+      mailbox: "Caixa de e-mail",
       folder: "Pasta",
       inbox: "Caixa de entrada",
       filters: "Filtros (opcional)",
@@ -18862,28 +19051,28 @@ export const ptBR = {
       fromHelp: "Endereços ou @dominio.com. Vazio = de qualquer pessoa.",
       subject: "Assunto contém",
       text: "Texto contém",
-      noMailbox: "Conecte uma caixa de email primeiro.",
-      readsNone: "O {{name}} ainda não lê nenhuma caixa de email.",
-      readsNone_female: "A {{name}} ainda não lê nenhuma caixa de email.",
-      cantRead: "O {{name}} não lê esta caixa de email.",
-      cantRead_female: "A {{name}} não lê esta caixa de email.",
+      noMailbox: "Conecte uma caixa de e-mail primeiro.",
+      readsNone: "O {{name}} ainda não lê nenhuma caixa de e-mail.",
+      readsNone_female: "A {{name}} ainda não lê nenhuma caixa de e-mail.",
+      cantRead: "O {{name}} não lê esta caixa de e-mail.",
+      cantRead_female: "A {{name}} não lê esta caixa de e-mail.",
       connectorReadsNone: "O {{name}} ainda não lê o {{connector}}.",
       connectorReadsNone_female: "A {{name}} ainda não lê o {{connector}}.",
       connectorCantRead: "O {{name}} não lê o {{connector}}.",
       connectorCantRead_female: "A {{name}} não lê o {{connector}}.",
       giveAccess: "Dar acesso",
       openConnectors: "Abrir a loja de apps",
-      when: "Quando chegar um email em {{address}}",
-      whenFolder: "Quando chegar um email em {{address}} ({{folder}})",
+      when: "Quando chegar um e-mail em {{address}}",
+      whenFolder: "Quando chegar um e-mail em {{address}} ({{folder}})",
       /** A routine on MillionSend's received email (ADR 0130) that names no inbox. */
-      whenMillionSend: "Quando chegar um email no MillionSend",
+      whenMillionSend: "Quando chegar um e-mail no MillionSend",
       inboxAddress: "Endereço da caixa",
       inboxAddressHelp: "Vazio = qualquer caixa do MillionSend.",
-      unknownMailbox: "uma caixa de email",
-      waiting: "Esperando um email",
-      thisWeek_one: "{{count}} email esta semana",
-      thisWeek_other: "{{count}} emails esta semana",
-      every: "Roda a cada email novo que passa nos filtros.",
+      unknownMailbox: "uma caixa de e-mail",
+      waiting: "Esperando um e-mail",
+      thisWeek_one: "{{count}} e-mail esta semana",
+      thisWeek_other: "{{count}} e-mails esta semana",
+      every: "Roda a cada e-mail novo que passa nos filtros.",
       needsReconnect: "Precisa reconectar",
       error: "Com erro",
     },
@@ -18966,6 +19155,10 @@ export const ptBR = {
     uploadVersion: "Enviar nova versão",
     uploadingVersion: "Enviando…",
     tooLarge: "“{{name}}” passa de {{max}}, o limite por arquivo.",
+    folderFull: "Esta pasta tem mais arquivos do que cabem aqui. Compacte em um .zip e adicione o .zip.",
+    folderEmpty: "Não há arquivos para adicionar nesta pasta.",
+    folderUnread:
+      "Não deu para ler tudo nesta pasta, então nada foi adicionado. Confira se os arquivos dela abrem no seu computador.",
     dropHint: "Solte para enviar ao Drive",
     previewLoading: "Carregando a prévia…",
     previewFailed: "Não deu para mostrar a prévia. Baixe o arquivo para abrir.",
@@ -19179,6 +19372,8 @@ export const ptBR = {
       accountStart: "O computador não conseguiu iniciar o login. Confira se ele está ligado e tente de novo.",
       accountInUse: "Essa conta já pensa para outro agente.",
       noAiYet: "Ainda não há IA conectada.",
+      noSummaryAi: "Para resumir conversas, é preciso uma chave de API. Um admin pode adicionar uma nas configurações.",
+      nothingToSumUp: "Não há nada para resumir aqui.",
       filePurged: "Este arquivo foi apagado há mais de 30 dias e não pode voltar.",
       looksSecret:
         "Isso parece uma senha ou uma chave, e todo mundo aqui veria. Peça ao agente para pedir em particular.",
@@ -19192,6 +19387,8 @@ export const ptBR = {
       generalRename: "O #general não pode ser renomeado.",
       generalStays: "Todo mundo fica no #general.",
       dmFixed: "Uma conversa direta não muda como um canal.",
+      messageFixed: "Esta mensagem não pode ser alterada.",
+      messageWaiting: "Algo nesta mensagem ainda está em aberto. Apague quando isso estiver resolvido.",
       rolesPrivate: "Só um canal privado pode ser limitado a funções. Torne o canal privado primeiro.",
       rolesUnknown: "Uma dessas funções não está mais no workspace.",
       rolesMax: "Um canal pode ser limitado a no máximo {{max}} funções.",
@@ -19227,6 +19424,17 @@ export const ptBR = {
       card: "Este cartão não pode ser aplicado como está. Peça um novo ao agente.",
       conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
       computer: "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
+    },
+    agentEmail: {
+      stillHeld: "Continua no spam. Ainda não é seguro deixar passar.",
+      releaseOff: "Este agente não recebe e-mail agora. Ligue o e-mail dele antes.",
+      heldGone: "Este e-mail não está mais guardado, então não dá para abrir.",
+      fileGone: "Este arquivo não está mais guardado. Peça a quem enviou para mandar de novo.",
+      fileHeld: "Este e-mail está retido agora, então não dá para abrir os arquivos dele.",
+      fileVirus: "Este e-mail tem vírus, então não dá para abrir os arquivos dele.",
+      fileTooLarge:
+        "Este arquivo passa de {{maxMb}} MB, grande demais para abrir aqui. Peça um link dele a quem enviou.",
+      serviceDown: "O serviço de e-mail não está respondendo agora. Tente de novo em um minuto.",
     },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",
@@ -19343,6 +19551,9 @@ export const ptBR = {
       titleNoLetters: "O título precisa de letras ou números.",
       lockAdminsOnly: "Só admins trancam páginas.",
     },
+    forwardGone: "Esta mensagem não está mais lá, ou você não pode vê-la.",
+    forwardConfidential: "Mensagens confidenciais não podem ser encaminhadas.",
+    forwardNothing: "Esta mensagem não tem nada para encaminhar.",
     replyGone: "A mensagem que você estava respondendo não está mais aqui.",
     /** GIFs and stickers (ADR 0091). */
     media: {
@@ -19393,7 +19604,7 @@ export const ptBR = {
       alwaysUnavailable: "Este pedido não pode ser aprovado para sempre. Aprove só este.",
     },
     mail: {
-      accountNotFound: "Esta caixa de email não está mais conectada. Conecte de novo em Aplicativos.",
+      accountNotFound: "Esta caixa de e-mail não está mais conectada. Conecte de novo em Aplicativos.",
       fromNotMailbox: "“Enviar como” precisa ser um endereço desta caixa. Escolha outro.",
       ownerOnly: "Só {{ownerName}} pode dar a um agente acesso a {{address}}: foi quem conectou a caixa.",
       ownerOnlyUnknown: "Só quem conectou {{address}} pode dar a um agente acesso a ela.",
@@ -19435,7 +19646,7 @@ export const ptBR = {
       paused: "Este workspace está pausado, então não conecta apps agora. Quem administra o workspace pode reativá-lo.",
     },
     reauth: {
-      code: "Digite o código que mandamos por email.",
+      code: "Digite o código que mandamos por e-mail.",
       password: "Essa senha não está certa.",
       signIn: "Entre de novo para confirmar que é você.",
     },
@@ -19496,7 +19707,7 @@ export const ptBR = {
       tooFrequent: "Uma rotina roda no máximo a cada 15 minutos. Escolha um intervalo maior.",
       tooMany: "Este agente já tem 20 rotinas ativas. Pause ou apague uma antes.",
       creatorCannotPost: "Quem cria a rotina precisa estar na conversa e poder escrever nela.",
-      actTakeOver: "Assuma a rotina antes de mudar as instruções ou o agente dela.",
+      actTakeOver: "Assuma a rotina antes de mudar isso.",
       trustCreatorOnly:
         'Só quem criou a rotina pode ligar "Vem de um sistema nosso". Peça a essa pessoa, ou assuma a rotina antes.',
       takeOverNoAccess: "Entre na conversa da rotina antes de assumi-la.",
@@ -19523,6 +19734,8 @@ export const ptBR = {
       notRestartableVoice: "Esta resposta já tinha começado, então não dá para recomeçar. Grave a mensagem de novo.",
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
+      retryMayCharge:
+        "Tentar agora poderia gastar o uso pago do dono do plano. O trabalho continua quando o limite renovar.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",
@@ -19544,6 +19757,7 @@ export const ptBR = {
     },
     drive: {
       folderIntoItself: "Uma pasta não pode ir para dentro dela mesma nem de uma pasta dentro dela.",
+      zipTooBig: "Grande demais para um download só. Escolha menos.",
     },
     live: {
       readOnly: "Este arquivo está só para leitura agora e não pode ser alterado.",
@@ -19721,7 +19935,11 @@ export const ptBR = {
       notHttps: "Use um endereço que comece com https://",
       keyNameInvalid: "Use letras maiúsculas, números e _ no nome, como `ACME_API_KEY`.",
       keyNameReserved: "Este nome é reservado. Escolha outro.",
-      keyNameTaken: "Já existe uma chave com este nome aqui.",
+      keyNameTaken: "Este nome já está em uso aqui.",
+      certificatePasswordName:
+        "{{name}} é o nome da senha do certificado {{certificate}}. Os dois não cabem aqui: use outro nome.",
+      certificateType: "Escolha um arquivo .pfx, .p12 ou .pem.",
+      certificateTooLarge: "Este arquivo é grande demais (máximo de 32 KB).",
       contactEmpty: "Preencha pelo menos um campo.",
       teamNeedsPermission: "Só quem gerencia credenciais pode salvar itens da equipe.",
       externalReadOnly: "Isto vem de um gerenciador de senhas. Mude por lá.",
@@ -21291,11 +21509,12 @@ export const ptBR = {
       workspace: "Workspace",
       paused: "{{name}} (pausado)",
       write: "Ler e mandar tarefas aos agentes",
-      writeHelp: "Manda mensagens em seu nome e lê as respostas.",
+      writeHelp: "Manda mensagens e arquivos em seu nome e lê as respostas.",
       manage: "Tudo o que você pode fazer",
       manageHelp: "Também muda agentes, rotinas, canais e configurações por você, só onde as suas permissões deixam.",
       read: "Só ler",
-      readHelp: "Vê agentes, canais, páginas da wiki e respostas, sem mandar nada.",
+      readHelp: "Vê agentes, canais, páginas da wiki, arquivos e respostas, sem mandar nada.",
+      never: "Ele nunca pode fazer mais do que você.",
       neverLine:
         "Nunca mais do que você mesmo pode fazer: não decide uma aprovação que você não poderia decidir, não muda o que as suas permissões não deixam e não vê o que você não vê.",
       startedNow: "Continue só se você começou esta conexão agora.",
@@ -21427,7 +21646,13 @@ export const ptBR = {
     },
     change: {
       mergedWithoutAsking: "Fez o merge em {{repo}} sem perguntar",
+      approvalRuleAdded: "Aprovou para sempre uma ação de um agente",
+      approvalRuleRemoved: "Fez uma ação de um agente voltar a pedir aprovação",
       accentChanged: "Mudou a cor de destaque do workspace",
+      agentsPaused: "Pausou todos os agentes e rotinas",
+      agentsResumed: "Retomou todos os agentes e rotinas",
+      publicLinkEnded: "O link público de um arquivo foi encerrado",
+      publicLinkRestored: "Um arquivo pode ter link público de novo",
       routineScriptUndone: "Devolveu uma rotina ao agente",
       pattern: "{{verb}} {{area}}",
       approval: {
@@ -21453,7 +21678,7 @@ export const ptBR = {
       },
       apps: {
         connected: "Conectou o {{app}}",
-        scopes_changed: "Deixou o {{app}} mandar tarefas",
+        scopes_changed: "Deu mais acesso ao {{app}}",
         disconnected: "Desconectou o {{app}}",
         token_created: "Criou o token pessoal {{app}}",
         token_revoked: "Revogou o token pessoal {{app}}",
@@ -21646,7 +21871,7 @@ export const ptBR = {
       import: "Importar e exportar",
       billing: "Plano e cobrança",
       media: "GIFs e figurinhas",
-      email: "Email",
+      email: "E-mail dos agentes",
       voice: "Voz",
       integrations: "Integrações",
       apps: "Apps de IA",
@@ -21674,7 +21899,7 @@ export const ptBR = {
       members: "Quem está no workspace.",
       invites: "Quem pode entrar e o que recebe.",
       roles: "Cada cargo soma permissões, canais e agentes.",
-      vault: "Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
+      vault: "Senhas, chaves, certificados e contatos dos agentes. Senhas eles nunca veem.",
       access: "O que cada agente pode usar: um nível por app.",
       connectors: "Apps e servidores MCP, conectados para a equipe ou só para você.",
       skills: "Instruções que os agentes abrem quando precisam.",
@@ -21684,9 +21909,9 @@ export const ptBR = {
       usage: "As contas de IA do workspace, e quanto cada pessoa e agente usa.",
       audit: "O que os agentes fizeram fora da conversa e o que as pessoas mudaram.",
       import: "Traga agentes de outro app ou workspace, e leve este para onde quiser.",
-      billing: "O plano, o cartão e as faturas, numa página nossa fora do app.",
+      billing: "Troque o cartão, baixe faturas ou cancele na nossa página de cobrança.",
       media: "O que dá para mandar na conversa, e os GIFs e figurinhas dos agentes.",
-      email: "Os endereços de email dos agentes.",
+      email: "Os endereços de e-mail dos agentes.",
       voice: "Mensagens de voz nas conversas, e quem transforma a voz em texto.",
       integrations: "Apps que postam nos canais como eles mesmos, como um bot de atendimento.",
       apps: "Peça tarefas aos agentes pelo Claude, Cursor e outros apps.",
@@ -21766,6 +21991,12 @@ export const ptBR = {
         /** The words of every message, in every look, smallest step first. */
         textSize: "Tamanho do texto",
         textSizeHelp: "Das mensagens, em todas as conversas e nos seus aparelhos",
+        width: "Largura da conversa",
+        widthHelp: "Em telas largas, centraliza as mensagens e o campo de mensagem, na web e no app de computador",
+        width_full: "Largura toda",
+        width_narrow: "Estreita",
+        width_medium: "Média",
+        width_wide: "Larga",
         fullMessages: "Mostrar mensagens completas",
         fullMessagesHelp: "Mostra mensagens longas sem “Ver mais”, em todas as conversas e nos seus aparelhos",
         dockRequests: "Pedidos acima do campo de mensagem",
@@ -21908,6 +22139,8 @@ export const ptBR = {
       title: "Importar",
       exportTitle: "Exportar",
       download: "Baixar o arquivo",
+      holdsLine: "Leva a wiki e os arquivos. Nunca chaves, senhas, logins nem conversas.",
+      missingFiles: "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:",
       neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
     },
@@ -22163,6 +22396,7 @@ export const ptBR = {
       label: "Tokens por dia e por modelo",
       byAccount: "Tokens por dia e por conta",
       byAgent: "Tokens por dia e por agente",
+      byDepartment: "Tokens por dia e por setor",
       today: "hoje",
       soFar: "até agora",
     },
@@ -22206,10 +22440,8 @@ export const ptBR = {
       night: "Da meia-noite às 7h",
       each: "Por resposta",
       tokens: "{{n}} tokens",
-      price: "Preço na API",
-      billed: "Cobrado na API",
-      /** Beside the price: what the API keys charged of it. */
-      keys: "{{billed}} pagos pela chave",
+      /** What the API keys charged: plans have no amount. */
+      billed: "Pago pela chave",
     },
     /** The week by hour. */
     when: {
@@ -22228,6 +22460,19 @@ export const ptBR = {
     empty: "Nenhum uso de IA nesse período.",
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  forward: {
+    action: "Encaminhar",
+    title: "Encaminhar mensagem",
+    from: "Encaminhada de <who/>",
+    search: "Pessoa, agente ou canal",
+    to: "Para onde vai",
+    comment: "Escreva um comentário",
+    most: "Até {{count}} conversas por vez.",
+    sentTo: "Encaminhada para {{names}}",
+    sentToMany_one: "Encaminhada para {{count}} conversa",
+    sentToMany_other: "Encaminhada para {{count}} conversas",
+    failed: "Não foi para {{names}}. {{reason}}",
+  },
   usageShare: {
     title: "Compartilhar",
     picture: "Imagem",
@@ -22287,7 +22532,6 @@ export const ptBR = {
     view: { usage: "Uso", limits: "Limites" },
     title: "Uso por pessoa",
     about: "Você vê quanto cada pessoa usa e com quais agentes. O conteúdo das conversas privadas não aparece aqui.",
-    plansAbout: "O plano já está pago. Este valor só compara o uso entre pessoas.",
     sub_one: "{{month}} · {{count}} pessoa · {{amount}} de IA",
     sub_other: "{{month}} · {{count}} pessoas · {{amount}} de IA",
     subPlans_one: "{{month}} · {{count}} pessoa · {{amount}}",
@@ -22325,6 +22569,9 @@ export const ptBR = {
     meter: {
       of: "de {{limit}}",
       noLimit: "· sem limite",
+      /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
+      ofLimit: "<b>{{percent}}</b> do limite",
+      ofTotal: "<b>{{percent}}</b> do total",
       estimate: "≈ {{amount}} pelo preço da API",
       approx: "≈ {{amount}}",
     },
@@ -22389,7 +22636,6 @@ export const ptBR = {
       renews: "Renova em {{date}}.",
       near: "Perto do limite, peça mais a um admin.",
       recent: "O que você fez recentemente",
-      ofLimit: "{{percent}}% do limite",
     },
     card: {
       title: "Você chegou ao seu limite de uso deste mês",
@@ -22601,13 +22847,13 @@ export const ptBR = {
       provider_timeout: "Sem resposta de {{provider}} a tempo.",
       provider_unreachable: "A conexão do nosso servidor com {{provider}} falhou.",
     },
-    continueInThread: "Continuar em uma thread",
-    continueInThisThread: "Continuar nesta thread",
-    backToMain: "Continuar no chat principal",
+    postInThread: "Postar o andamento em uma thread",
+    postInMain: "Postar o andamento no chat",
     moveFailed: "Não foi possível mover esta tarefa agora.",
     viewQuestion: "Ver pergunta",
     viewApproval: "Ver pedido",
-    openThread: "Abrir thread",
+    lastSaid: "Última mensagem · {{time}}",
+    openConversation: "Abrir conversa",
     plan: "Plano do agente",
     planProgress: "{{done}} de {{total}}",
     lastUpdate: "Último update",
@@ -23229,6 +23475,7 @@ export const ptBR = {
         deletingBranches: "Apagou branches",
         postingMessage: "Postou uma mensagem",
         sendingDm: "Enviou uma mensagem direta",
+        callingPerson: "Ligou para uma pessoa",
         settingStatus: "Atualizou o próprio status",
         settingReplyStyle: "Ajustou como responde",
         settingVoice: "Mudou a própria voz",
@@ -23378,6 +23625,7 @@ export const ptBR = {
       deletingBranches: "apagando branches",
       postingMessage: "postando uma mensagem",
       sendingDm: "enviando uma mensagem direta",
+      callingPerson: "ligando para uma pessoa",
       settingStatus: "atualizando o próprio status",
       settingReplyStyle: "ajustando como responde",
       settingVoice: "mudando a própria voz",
@@ -23472,6 +23720,8 @@ export const ptBR = {
       meeting_invite: "{{name}}: convite para uma reunião",
       call_voice_capped:
         "O tempo de voz deste mês acabou. Os agentes nesta chamada continuam ouvindo, anotando e respondendo aqui no chat. A voz volta em {{date}}.",
+      call_missed: "Chamada perdida",
+      call_answered: "Chamada atendida",
       routine_declined: "Ok, desta vez não vou rodar. Ela roda de novo {{when}}.",
       routine_declinedNoNext: "Ok, desta vez não vou rodar.",
       lodi_slowed:
@@ -23518,6 +23768,12 @@ export const ptBR = {
         "O {{brain}} está desligado no meu computador. Respondo quando quem cuida dele ligar.",
       brain_unavailable_outdated:
         "O programa no meu computador precisa ser atualizado para o {{brain}} responder. Respondo assim que ele for atualizado.",
+      brain_update_app:
+        "A versão nova do app do agentes.chat resolve isto. Para atualizar, abra as configurações do app em {{computer}} e vá em Atualizações.",
+      brain_update_command:
+        "A versão nova do programa do agentes.chat resolve isto. Para atualizar, rode `agentes-runner update` em {{computer}}.",
+      brain_update_installer:
+        "A versão nova do programa do agentes.chat resolve isto. Para atualizar, rode de novo o comando de instalação em {{computer}}, como root.",
       brain_unavailable_plan_owner:
         "O {{brain}} pensaria com um plano que não é do meu dono, então não uso. Conecte a conta do meu dono na minha página.",
       brain_unavailable_shared_login:
@@ -23614,6 +23870,7 @@ export const ptBR = {
       no_ai_runner_outdated:
         "Agora não consigo responder: o programa no computador do meu plano precisa ser atualizado.",
       no_ai_plan_tools: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat.",
+      no_ai_plan_toolsWhy: "Parei: a IA do meu plano tentou usar uma ferramenta fora do agentes.chat ({{why}}).",
       no_ai_model_limit: "Agora não consigo responder: o {{model}} chegou ao limite dele no meu plano.",
       no_ai_model_region:
         "Não consigo responder: o {{model}} precisa da região Global ligada no OpenCode (Settings\u00a0›\u00a0Privacy).",
@@ -23711,7 +23968,8 @@ export const ptBR = {
     },
     vault_list: {
       label: "Olhar no Cofre",
-      description: "Lista os logins, chaves e contatos compartilhados com o agente, nunca uma senha ou chave.",
+      description:
+        "Lista os logins, chaves, certificados e contatos compartilhados com o agente, nunca uma senha ou chave.",
     },
     vault_save: {
       label: "Salvar no Cofre",
@@ -23872,7 +24130,7 @@ export const ptBR = {
     list_issue_columns: { label: "Listar colunas do quadro", description: "Mostra a ordem e a etapa de cada coluna." },
     request_public_link: {
       label: "Solicitar link público",
-      description: "Pede sua confirmação para criar um link público de um único arquivo do Drive.",
+      description: "Cria um link público de um único arquivo do Drive.",
     },
     list_issues: {
       label: "Ver tarefas",
@@ -23893,6 +24151,10 @@ export const ptBR = {
     list_events: {
       label: "Ver agenda",
       description: "Lista eventos.",
+    },
+    get_event: {
+      label: "Ver evento",
+      description: "Lê o local ou link da reunião e a descrição de um evento.",
     },
     find_free_time: {
       label: "Achar horário livre",
@@ -24629,6 +24891,7 @@ export const ptBR = {
     /** The same refusal with no call to pay, for the phone app: the stores allow paying only in their own flow. */
     createInactive: "Você já tem um workspace que ainda não está ativo, então não dá para criar outro por enquanto.",
     agentPaused: "Este agente está pausado por enquanto.",
+    agentsPaused: "Um admin pausou todos os agentes.",
     onHold: "Este workspace está em espera: {{reason}}",
     suspendedFor: "Este workspace está suspenso: {{reason}}",
     bannerSub: "Os agentes estão pausados.",
@@ -24733,17 +24996,17 @@ export const ptBR = {
     title: "Apagar {{name}}?",
     goes: {
       content: "As conversas, os arquivos, os agentes e a memória deles",
-      people: "Todos passam a só ler e recebem um email",
+      people: "Todos passam a só ler e recebem um e-mail",
       peopleQuiet: "Todos passam a só ler",
       computer: "O computador dele para agora e é apagado",
       computers:
         "Os computadores conectados são desconectados. As pastas dos agentes ficam neles até o agentes.chat ser removido deles.",
-      connectors: "Os aplicativos e as caixas de email são desconectados",
+      connectors: "Os aplicativos e as caixas de e-mail são desconectados",
     },
     undo: "Qualquer dono pode restaurar até {{date}} às {{time}}. Depois disso, não tem volta.",
     /** `<export>` is the link that downloads the export. */
     export:
-      "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills e rotinas, sem conversas nem arquivos.",
+      "Quer guardar os agentes? <export>Exporte antes</export>. O arquivo tem agentes, skills, rotinas, páginas da wiki e arquivos compartilhados, sem conversas.",
     bucket: "Os arquivos no seu próprio armazenamento continuam lá.",
     github: "O app do GitHub continua instalado lá. Remova pelo GitHub.",
     plan: "O plano dele para de renovar. Nada é reembolsado.",
@@ -24771,13 +25034,13 @@ export const ptBR = {
     /** `{{email}}`: the account's own address. */
     willSend: "Vamos mandar um código para {{email}} para confirmar que é você.",
     send: "Enviar código",
-    code: "Código do email",
+    code: "Código do e-mail",
     sent: "Mandamos para {{email}}. Vale por 10 minutos.",
     resend: "Enviar outro",
     /** `{{time}}`: what's left, as 0:42. */
     resendIn: "Enviar outro em {{time}}",
     /** A self-hosted server with no email, and an account with no password yet. */
-    addPassword: "Este servidor não manda email. Adicione uma senha para confirmar que é você.",
+    addPassword: "Este servidor não manda e-mail. Adicione uma senha para confirmar que é você.",
     password: "Sua senha",
     signInButton: "Entrar de novo",
   },
@@ -25521,6 +25784,13 @@ export const ptBR = {
       fromRoutine: "começou na rotina {{name}}",
       stopNote: "Se parar, {{name}} fica sabendo que você parou e não pede de novo por conta própria.",
     },
+    pause: {
+      button: "Pausar todos os agentes e rotinas",
+      title: "Todos os agentes e rotinas estão pausados",
+      by: "{{name}} pausou · {{ago}}",
+      byYou: "Você pausou · {{ago}}",
+      resume: "Retomar",
+    },
     columns: { task: "Tarefa", state: "Estado", using: "Usando agora", time: "Tempo" },
     sections: {
       asked: "Pedidas por pessoas",
@@ -25537,6 +25807,7 @@ export const ptBR = {
       computerOffline: "Computador desligado",
       plan: "Esperando o plano",
       budget: "Esperando o orçamento",
+      paused: "Pausada",
       queued: "Na fila",
       stopping: "Parando…",
       stopped: "Parada",
@@ -25622,6 +25893,7 @@ export const ptBR = {
       stopped: "Você parou",
       stoppedBy: "{{name}} parou",
       failed: "Não conseguiu",
+      noCredit: "Parou, sem crédito",
       /** A return that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Retorno cancelado",
       returnCanceledYou: "Você cancelou o retorno",
@@ -25805,7 +26077,7 @@ export const ptBR = {
     needsAi: {
       body: "{{name}} monta o widget assim que uma IA for conectada.",
       short: "Precisa de uma IA",
-      not_signed_in: "O plano de {{name}} foi desconectado.",
+      not_signed_in: "A sessão do plano de {{name}} acabou.",
       no_computer: "A IA de {{name}} precisa de um computador e não há nenhum.",
       cli_missing: "O programa da IA de {{name}} não está instalado no computador.",
       plan_not_shared: "O plano de {{name}} só atende o próprio dono, então não atualiza widgets.",
@@ -25994,6 +26266,7 @@ export const ptBR = {
     share: {
       action: "Compartilhar",
       addRole: "Adicionar um cargo",
+      admins: "A administração também vê e edita.",
       save: "Salvar",
       nowWorkspace: "“{{title}}” agora é do workspace",
       nowPrivate: "Só você vê “{{title}}”",
@@ -26365,6 +26638,7 @@ export const ptBR = {
     revokeTitle: "Revogar o link público?",
     revokeText: "Quem tem o link não abre mais o arquivo. Um link novo tem outro endereço.",
     revoked: "Link revogado",
+    ended: "O link público deste arquivo foi encerrado: {{reason}}",
     created: "Link público criado",
     expiry: "Expira em {{when}}",
     never: "Sem expiração",
@@ -26376,6 +26650,22 @@ export const ptBR = {
     unavailable: "Este link está indisponível",
     unavailableText: "Ele pode ter expirado ou sido revogado. Peça um novo link.",
     noPreview: "Baixe o arquivo para abrir no seu dispositivo.",
+    notice: "Feito por um usuário ou agente. Não verificado pelo {{product}}.",
+    report: "Denunciar",
+    home: "Arquivos e apps compartilhados por pessoas e agentes que usam o {{product}}. Eles não são verificados pelo {{product}}.",
+    reportTitle: "Denunciar um link",
+    reportWhat: "O que há de errado?",
+    reportReasons: {
+      deceptive: "Finge ser outra pessoa ou empresa, ou pede senhas",
+      malware: "É um programa malicioso",
+      illegal: "Mostra algo ilegal",
+      other: "Outra coisa",
+    },
+    reportLink: "Link",
+    reportDetails: "Detalhes (opcional)",
+    reportEmail: "Seu e-mail (opcional)",
+    reportSend: "Enviar denúncia",
+    reportSent: "Obrigado. Vamos verificar.",
     permission: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min. Arquivos incluídos · {{total}}",
     permissionPeriod:
       "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login. Arquivos incluídos · {{total}}",
@@ -28994,6 +29284,7 @@ export const ptBR = {
       dm: "Chamada de voz",
       decline: "Recusar",
       answer: "Atender",
+      over: "Esta chamada parou de tocar.",
     },
     stillHere: {
       title: "Ainda está aí?",
@@ -29009,6 +29300,18 @@ export const ptBR = {
       removed: "Tiraram você da chamada.",
       again: "Ligar de novo",
       joinHere: "Entrar aqui",
+    },
+    missed: {
+      noAnswer: "Sem resposta",
+      callBack: "Ligar de volta",
+      declined: "Chamada recusada",
+      why: "{{said}}. {{reason}}",
+      asked: "Você pediu: “{{words}}”",
+    },
+    dontCall: {
+      ask: "Não me ligue mais por isso",
+      done: "Sem mais ligações sobre isso",
+      undo: "Desfazer",
     },
     problem: {
       micBlocked:
@@ -29066,6 +29369,7 @@ export const ptBR = {
       cantTellYet:
         "Não consigo saber quem está pedindo, então não posso abrir nada de um workspace aqui. Se você é da equipe, conecte o Google no app e eu vou reconhecer você.",
       whoSpoke: "Não consegui ver quem falou. Pode repetir?",
+      cantTellTeams: "No Teams não consigo saber quem é quem, então não posso abrir isso aqui. Me peça no app.",
       needsYes: "Isso precisa do seu sim no app.",
       failed: "Não deu certo. O motivo está no app.",
       inApp: "Deixei a resposta no app.",
@@ -29119,6 +29423,7 @@ export const ptBR = {
     admitMeet:
       "No Meet, abra a lista de pessoas. Lodi AI está no grupo de possíveis riscos: toque em ⋮ ao lado dele e permita a entrada.",
     admitTeams: "No Teams, deixe Lodi AI entrar pela sala de espera. Olhe também na lista de suspeitos.",
+    teamsUnknown: "No Teams, o Lodi não consegue saber quem é quem. Melhor pedir aqui.",
     in: "O Lodi está na reunião",
     sees: "A reunião está vendo <b>{{what}}</b>",
     screenOf: "Tela de {{name}}",

@@ -103,6 +103,14 @@ export const ptBR: Words = {
     small: "O link vale por 48 horas. Se não foi você, ignore este e-mail.",
     why: "Você recebeu este e-mail porque este endereço foi informado na lista de espera do agentes.chat.",
   },
+  partnerWaitlist: {
+    subject: "Recebemos sua inscrição no Programa de Parceiros",
+    preheader: "Avisamos quando a primeira turma abrir.",
+    headline: "Recebemos sua inscrição",
+    body: "Você está na lista de espera do Programa de Parceiros do agentes.chat. A primeira turma ainda não abriu e não tem data.",
+    next: "Vamos analisar seu perfil. Quando a primeira turma abrir, avisamos neste endereço e pelo WhatsApp.",
+    why: "Você recebeu este e-mail porque este endereço foi informado em uma inscrição no Programa de Parceiros do agentes.chat. Se não foi você, ignore este e-mail.",
+  },
   earlyAccess: {
     subject: "Seu convite para o agentes.chat chegou",
     preheader: (days) => `Crie sua conta em até ${days} dias, com este endereço de e-mail.`,
@@ -144,8 +152,8 @@ export const ptBR: Words = {
   diskFull: {
     subject: { warning: "O disco de um computador está 85% cheio", last: "O disco de um computador está quase cheio" },
     preheader: "Peça a um agente para apagar o que ninguém usa mais.",
-    used: (used, size, computer) =>
-      `${used} de ${size} em uso em ${computer}. Quando enche, os agentes não conseguem salvar mais nada.`,
+    used: (used, size, computer, org) =>
+      `${used} de ${size} em uso em ${computer} (${org}). Quando enche, os agentes não conseguem salvar mais nada.`,
     fills: "Peça a um agente para apagar caches e arquivos que ninguém usa.",
     bigger: (gb) => `Outro plano vem com ${gb} de armazenamento.`,
     button: "Ver o que ocupa o espaço",

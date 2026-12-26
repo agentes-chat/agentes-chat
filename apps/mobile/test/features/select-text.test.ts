@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PAGE_TEXT_RHYTHM, TEXT_RHYTHM } from "../../src/features/chat/logic";
+import { LIST_DEPTH_INDENT, PAGE_TEXT_RHYTHM, TEXT_RHYTHM } from "../../src/features/chat/logic";
 import {
   quotedPassage,
   selectableText,
@@ -24,6 +24,17 @@ describe("Select text, in a sheet of its own", () => {
       { ...at(words.text, "npm test"), mono: true, plate: true, size: "code" },
     ]);
     expect(words.paragraphs).toEqual([{ start: 0, end: words.text.length, gap: 0, indent: 0, line: "body" }]);
+  });
+
+  test("a link and code in bold keep both marks", () => {
+    const words = selectWordsOf("**See [the plan](https://example.com), run `npm test`**");
+    expect(words.text).toBe("See the plan, run npm test");
+    expect(words.runs).toEqual([
+      { ...at(words.text, "See "), bold: true },
+      { ...at(words.text, "the plan"), bold: true, link: true },
+      { ...at(words.text, ", run "), bold: true },
+      { ...at(words.text, "npm test"), bold: true, mono: true, plate: true, size: "code" },
+    ]);
   });
 
   test("each block a paragraph, the room above it a conversation's (`blockGap`)", () => {
@@ -66,6 +77,20 @@ describe("Select text, in a sheet of its own", () => {
     expect(selectWordsOf("- one\n- two").paragraphs.map((p) => p.marker)).toEqual(["•", "•"]);
   });
 
+  test("nested list markers and their words are indented together", () => {
+    const words = selectWordsOf("- Parent\n  9. Child\n  10. Another child\n- Sibling\n  0. Restart");
+    expect(words.text).toBe("•\tParent\n9.\tChild\n10.\tAnother child\n•\tSibling\n0.\tRestart");
+    const root = { indent: WORDS_LIST_INDENT, marker: "•", hang: true };
+    const child = { indent: WORDS_LIST_INDENT + LIST_DEPTH_INDENT, markerIndent: LIST_DEPTH_INDENT, hang: true };
+    expect(words.paragraphs).toMatchObject([
+      root,
+      { ...child, marker: "10." },
+      { ...child, marker: "10." },
+      root,
+      { ...child, marker: "0." },
+    ]);
+  });
+
   test("a line break inside a block keeps its indent, with no room of its own", () => {
     const words = selectWordsOf("Before\n\n> one\n> two\n\nplain\nsoft break");
     expect(words.paragraphs.map((p) => [words.text.slice(p.start, p.end), p.gap, p.indent])).toEqual([
@@ -102,6 +127,7 @@ describe("Select text, in a sheet of its own", () => {
       "Hi Ana, see the plan.\n\n• one\n• two",
     );
     expect(selectableText("1. first\n2. second")).toBe("1. first\n2. second");
+    expect(selectableText("- Parent\n  3. Child\n- Sibling")).toBe("• Parent\n  3. Child\n• Sibling");
     expect(selectableText("## Title\nWords under it")).toBe("Title\n\nWords under it");
     expect(selectableText("```\nconst a = 1;\n```")).toBe("const a = 1;");
     expect(selectableText("   ")).toBe("");

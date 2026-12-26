@@ -115,6 +115,14 @@ export const words: EmailWords = {
     small: "링크는 48시간 동안 유효해요. 본인이 아니라면 이 메일은 무시하세요.",
     why: "이 주소가 agentes.chat 대기자 명단에 입력되어 이 메일을 보내 드렸어요.",
   },
+  partnerWaitlist: {
+    subject: "파트너 프로그램 신청이 접수됐어요",
+    preheader: "1기 모집이 시작되면 알려 드릴게요.",
+    headline: "신청이 접수됐어요",
+    body: "agentes.chat 파트너 프로그램 대기자 명단에 올랐어요. 1기 모집은 아직 시작되지 않았고 정해진 날짜도 없어요.",
+    next: "프로필을 검토할게요. 1기 모집이 시작되면 이 주소와 WhatsApp으로 알려 드릴게요.",
+    why: "이 주소가 agentes.chat 파트너 프로그램 신청서에 입력되어 이 메일을 보내 드렸어요. 본인이 아니라면 이 메일은 무시하세요.",
+  },
   earlyAccess: {
     subject: "agentes.chat 초대가 도착했어요",
     preheader: (days) => `${days}일 안에 이 이메일 주소로 계정을 만드세요.`,
@@ -156,8 +164,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "컴퓨터 디스크가 85% 찼어요", last: "컴퓨터 디스크가 거의 다 찼어요" },
     preheader: "아무도 쓰지 않는 것을 지워 달라고 에이전트에게 부탁하세요.",
-    used: (used, size, computer) =>
-      `${computer}에서 ${size} 중 ${used}를 쓰고 있어요. 다 차면 에이전트가 아무것도 저장할 수 없어요.`,
+    used: (used, size, computer, org) =>
+      `${computer}(${org})에서 ${size} 중 ${used}를 쓰고 있어요. 다 차면 에이전트가 아무것도 저장할 수 없어요.`,
     fills: "캐시와 아무도 쓰지 않는 파일을 지워 달라고 에이전트에게 부탁하세요.",
     bigger: (gb) => `다른 요금제에는 ${gb} 저장 공간이 있어요.`,
     button: "공간을 차지하는 것 보기",

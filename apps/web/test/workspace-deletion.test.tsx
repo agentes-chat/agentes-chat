@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { domWindow, setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -13,8 +13,10 @@ import {
   useRestoreAccount,
 } from "@agenteschat/client";
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
+import { ptBR } from "@agenteschat/i18n";
 import type { QueryClient } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { fileSaver } from "@/components/artifacts/fileSaver";
 import { createFakeApi, ENG_ID, meAsAdmin, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
 import { renderApp, renderPage, screen, settle } from "./render";
@@ -127,7 +129,7 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     await settle(4);
     const dialog = screen().getByRole("dialog", { name: "Apagar Ac\u200bme?" });
     expect(dialog.textContent).toContain("Qualquer dono pode restaurar até");
-    expect(dialog.textContent).toContain("Todos passam a só ler e recebem um email");
+    expect(dialog.textContent).toContain("Todos passam a só ler e recebem um e-mail");
     expect(dialog.textContent).toContain(`Vamos mandar um código para ${email} para confirmar que é você.`);
     const send = within(dialog).getByRole("button", { name: "Enviar código" });
     expect(send.hasAttribute("disabled")).toBe(true);
@@ -147,7 +149,7 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     const submit = within(dialog).getByRole("button", { name: "Apagar workspace" });
     expect(submit.hasAttribute("disabled")).toBe(true);
     // Pasted with its space: the digits are what count.
-    await type(within(dialog).getByLabelText("Código do email"), "482 913");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "482 913");
     expect(submit.hasAttribute("disabled")).toBe(false);
     await click(submit);
     await settle(6);
@@ -162,6 +164,31 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     expect(router.state.location.search).not.toHaveProperty("delete");
   });
 
+  test("its export downloads from the dialog, and a refusal is said, never saved as a file", async () => {
+    const saved = spyOn(fileSaver, "save").mockImplementation(() => {});
+    try {
+      const state = seedState({ exportError: new ApiError(429, "rate_limited", "Too many exports.") });
+      await open(`/org/${ORG_ID}/settings/general?delete=1`, { state });
+      const dialog = screen().getByRole("dialog", { name: "Apagar Acme?" });
+      expect(dialog.textContent).toContain(
+        "O arquivo tem agentes, skills, rotinas, páginas da wiki e arquivos compartilhados, sem conversas.",
+      );
+      const link = within(dialog).getByRole("button", { name: "Exporte antes" });
+      await click(link);
+      await settle(2);
+      expect(saved).not.toHaveBeenCalled();
+      expect(document.body.textContent).toContain(ptBR.common.tooMany);
+      state.exportError = undefined;
+      await click(link);
+      await settle(2);
+      expect(saved.mock.calls).toEqual([
+        [`/api/app/organizations/${ORG_ID}/export/zip`, "agentes-chat-2026-12-25.zip"],
+      ]);
+    } finally {
+      saved.mockRestore();
+    }
+  });
+
   test("a code refused says why under its field, which empties for the next one", async () => {
     const state = seedState({ deletionError: new ApiError(400, "reauth.code_wrong", "That code isn't right.") });
     await open(`/org/${ORG_ID}/settings/general?delete=1`, { state });
@@ -169,11 +196,11 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     await type(within(dialog).getByLabelText("Digite Acme para confirmar"), "Acme");
     await click(within(dialog).getByRole("button", { name: "Enviar código" }));
     await settle(4);
-    await type(within(dialog).getByLabelText("Código do email"), "111111");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "111111");
     await click(within(dialog).getByRole("button", { name: "Apagar workspace" }));
     await settle(6);
     expect(dialog.textContent).toContain("Código errado. Tente de novo.");
-    expect((within(dialog).getByLabelText("Código do email") as HTMLInputElement).value).toBe("");
+    expect((within(dialog).getByLabelText("Código do e-mail") as HTMLInputElement).value).toBe("");
     expect(within(dialog).queryByRole("alert", { name: /Código errado/ })).toBeNull();
   });
 
@@ -201,7 +228,7 @@ describe("deleting a workspace (Configurações › Geral)", () => {
     await open(`/org/${ORG_ID}/settings/general?delete=1`, { state: none });
     dialog = screen().getByRole("dialog", { name: "Apagar Acme?" });
     expect(dialog.textContent).toContain(
-      "Este servidor não manda email. Adicione uma senha para confirmar que é você.",
+      "Este servidor não manda e-mail. Adicione uma senha para confirmar que é você.",
     );
     expect(within(dialog).queryByRole("button", { name: "Apagar workspace" })).toBeNull();
     await click(within(dialog).getByRole("button", { name: "Adicionar uma senha" }));
@@ -839,7 +866,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     expect(state.calls.some((c) => c.method === "orgs.deletionCode")).toBe(false);
     const submit = within(dialog).getByRole("button", { name: "Recomeçar workspace" });
     expect(submit.hasAttribute("disabled")).toBe(true);
-    await type(within(dialog).getByLabelText("Código do email"), "482913");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "482913");
     expect(submit.hasAttribute("disabled")).toBe(false);
     await click(submit);
     await settle(6);
@@ -956,7 +983,7 @@ describe("deleting your account (Configurações › Sua conta)", () => {
     expect(state.calls.filter((c) => c.method === "account.deletionCode")).toHaveLength(1);
     const submit = within(dialog).getByRole("button", { name: "Apagar conta" });
     expect(submit.hasAttribute("disabled")).toBe(true);
-    await type(within(dialog).getByLabelText("Código do email"), "482913");
+    await type(within(dialog).getByLabelText("Código do e-mail"), "482913");
     await click(submit);
     await settle(8);
     expect(state.calls.find((c) => c.method === "account.delete")?.args).toEqual([{ code: "482913" }]);

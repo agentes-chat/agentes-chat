@@ -112,6 +112,14 @@ export const words: EmailWords = {
     small: "Tautannya berlaku 48 jam. Kalau bukan kamu, abaikan email ini.",
     why: "Kamu menerima email ini karena alamat ini didaftarkan ke daftar tunggu agentes.chat.",
   },
+  partnerWaitlist: {
+    subject: "Pendaftaran Program Mitra sudah kami terima",
+    preheader: "Kami akan mengabarimu saat angkatan pertama dibuka.",
+    headline: "Pendaftaranmu sudah kami terima",
+    body: "Kamu ada di daftar tunggu Program Mitra agentes.chat. Angkatan pertama belum dibuka dan belum ada tanggalnya.",
+    next: "Kami akan melihat profilmu. Saat angkatan pertama dibuka, kami mengabarimu di alamat ini dan lewat WhatsApp.",
+    why: "Kamu menerima email ini karena alamat ini diisi dalam pendaftaran Program Mitra agentes.chat. Kalau bukan kamu, abaikan email ini.",
+  },
   earlyAccess: {
     subject: "Undanganmu ke agentes.chat sudah tiba",
     preheader: (days) => `Buat akunmu dalam ${days} hari, dengan alamat email ini.`,
@@ -154,8 +162,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "Disk sebuah komputer sudah 85% penuh", last: "Disk sebuah komputer hampir penuh" },
     preheader: "Minta agen menghapus yang sudah tidak dipakai siapa pun.",
-    used: (used, size, computer) =>
-      `${used} dari ${size} terpakai di ${computer}. Kalau penuh, agen tidak bisa menyimpan apa pun.`,
+    used: (used, size, computer, org) =>
+      `${used} dari ${size} terpakai di ${computer} (${org}). Kalau penuh, agen tidak bisa menyimpan apa pun.`,
     fills: "Minta agen menghapus cache dan file yang tidak dipakai siapa pun.",
     bigger: (gb) => `Paket lain punya penyimpanan ${gb}.`,
     button: "Lihat yang memakai ruang",

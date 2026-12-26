@@ -109,6 +109,14 @@ export const words: EmailWords = {
     small: "链接 48 小时内有效。如果不是你本人操作，请忽略这封邮件。",
     why: "你收到这封邮件，是因为有人在 agentes.chat 候补名单中填写了这个地址。",
   },
+  partnerWaitlist: {
+    subject: "我们已收到你的合作伙伴计划申请",
+    preheader: "首期开放时，我们会通知你。",
+    headline: "我们已收到你的申请",
+    body: "你已在 agentes.chat 合作伙伴计划的候补名单上。首期尚未开放，日期也未确定。",
+    next: "我们会查看你的资料。首期开放时，我们会通过这个邮箱和 WhatsApp 通知你。",
+    why: "你收到这封邮件，是因为有人在 agentes.chat 合作伙伴计划的申请中填写了这个地址。如果不是你本人操作，请忽略这封邮件。",
+  },
   earlyAccess: {
     subject: "你的 agentes.chat 邀请到了",
     preheader: (days) => `请在 ${days} 天内用这个邮箱地址创建账号。`,
@@ -150,7 +158,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "一台电脑的磁盘已用掉 85%", last: "一台电脑的磁盘快满了" },
     preheader: "请智能体删掉没人再用的东西。",
-    used: (used, size, computer) => `${computer}已用 ${used}，共 ${size}。磁盘满了以后，智能体就什么也存不了。`,
+    used: (used, size, computer, org) =>
+      `${computer}（${org}）已用 ${used}，共 ${size}。磁盘满了以后，智能体就什么也存不了。`,
     fills: "请智能体清理缓存和没人用的文件。",
     bigger: (gb) => `另一个套餐带 ${gb} 存储空间。`,
     button: "查看占用空间的内容",

@@ -125,6 +125,14 @@ export const words: EmailWords = {
     small: "Bağlantı 48 saat geçerli. Siz değilseniz bu e-postayı yok sayın.",
     why: "Bu e-postayı, bu adres agentes.chat bekleme listesine yazıldığı için aldınız.",
   },
+  partnerWaitlist: {
+    subject: "İş Ortaklığı Programı başvurunuzu aldık",
+    preheader: "İlk dönem açıldığında size haber vereceğiz.",
+    headline: "Başvurunuzu aldık",
+    body: "agentes.chat İş Ortaklığı Programı bekleme listesindesiniz. İlk dönem henüz açılmadı ve belli bir tarihi yok.",
+    next: "Profilinizi inceleyeceğiz. İlk dönem açıldığında size bu adrese yazarak ve WhatsApp ile haber vereceğiz.",
+    why: "Bu e-postayı, bu adres bir agentes.chat İş Ortaklığı Programı başvurusuna yazıldığı için aldınız. Siz değilseniz bu e-postayı yok sayın.",
+  },
   earlyAccess: {
     subject: "agentes.chat davetiniz geldi",
     preheader: (days) => `Bu e-posta adresiyle ${days} gün içinde hesabınızı oluşturun.`,
@@ -166,8 +174,8 @@ export const words: EmailWords = {
   diskFull: {
     subject: { warning: "Bir bilgisayarın diski %85 dolu", last: "Bir bilgisayarın diski neredeyse dolu" },
     preheader: "Kimsenin artık kullanmadığı şeyleri silmesini bir ajandan isteyin.",
-    used: (used, size, computer) =>
-      `${computer} üzerinde ${size} alanın ${used} kadarı kullanımda. Dolduğunda ajanlar hiçbir şey kaydedemez.`,
+    used: (used, size, computer, org) =>
+      `${computer} (${org}) üzerinde ${size} alanın ${used} kadarı kullanımda. Dolduğunda ajanlar hiçbir şey kaydedemez.`,
     fills: "Bir ajandan önbellekleri ve kimsenin kullanmadığı dosyaları silmesini isteyin.",
     bigger: (gb) => `Başka bir plan ${gb} depolama ile gelir.`,
     button: "Yer kaplayanları görün",

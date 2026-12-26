@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { LEAVE_MS } from "@/pages/AuthorizePage";
 import { createFakeApi, type FakeState, fakeAppsOf, ORG_ID, seedState } from "./fake-api";
 import type { FakeApps } from "./fakes/apps";
+import { shownText } from "./hint";
 import { pick } from "./new-agent-flow";
 import { renderApp, settle } from "./render";
 
@@ -67,10 +68,13 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
         .getByRole("radio", { name: /Ler e mandar tarefas aos agentes/ })
         .getAttribute("aria-checked"),
     ).toBe("true");
-    // Each option says what it gives in its own line; what it never does waits behind the label's ⓘ.
+    // Each option says what it gives in its own line; that it never passes the person's own reach stays in sight under
+    // them, what that covers behind the label's ⓘ.
+    expect(shownText(page())).toContain("Ele nunca pode fazer mais do que você.");
+    expect(shownText(page())).not.toContain("Nunca mais do que você mesmo pode fazer");
     expect([...page().querySelectorAll(".ac-optrow__desc")].map((d) => d.textContent)).toEqual([
-      "Manda mensagens em seu nome e lê as respostas.",
-      "Vê agentes, canais, páginas da wiki e respostas, sem mandar nada.",
+      "Manda mensagens e arquivos em seu nome e lê as respostas.",
+      "Vê agentes, canais, páginas da wiki, arquivos e respostas, sem mandar nada.",
     ]);
     expect(within(page()).getByRole("button", { name: "Sobre Acesso" })).toBeTruthy();
     expect(page().querySelector(".consent__note")?.textContent).toBe("Continue só se você começou esta conexão agora.");
@@ -258,7 +262,7 @@ describe("/autorizar: an AI app asks to act as this person (ADR 0119)", () => {
     // One access is no choice: said as the workspace is, with no card to pick.
     expect(within(page()).queryByRole("radio")).toBeNull();
     expect(page().querySelector(".consent__only")?.textContent).toBe(
-      "Só lerVê agentes, canais, páginas da wiki e respostas, sem mandar nada.",
+      "Só lerVê agentes, canais, páginas da wiki, arquivos e respostas, sem mandar nada.",
     );
   });
 

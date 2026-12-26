@@ -146,6 +146,15 @@ export const en = {
     small: "The link works for 48 hours. If it wasn't you, ignore this email.",
     why: "You got this email because this address was entered on the agentes.chat waiting list.",
   },
+  /** A receipt: it must not read as the program's opening. Nothing typed in the form is in it. */
+  partnerWaitlist: {
+    subject: "We got your Partner Program application",
+    preheader: "We'll let you know when the first cohort opens.",
+    headline: "We got your application",
+    body: "You're on the waiting list for the agentes.chat Partner Program. The first cohort isn't open yet and has no date.",
+    next: "We'll look at your profile. When the first cohort opens, we'll let you know at this address and on WhatsApp.",
+    why: "You got this email because this address was entered in an application to the agentes.chat Partner Program. If it wasn't you, ignore this email.",
+  },
   earlyAccess: {
     subject: "Your invitation to agentes.chat is here",
     preheader: (days: number) => `Create your account within ${days} days, with this email address.`,
@@ -188,8 +197,8 @@ export const en = {
   diskFull: {
     subject: { warning: "A computer's disk is 85% full", last: "A computer's disk is almost full" },
     preheader: "Ask an agent to clear what nobody uses anymore.",
-    used: (used: string, size: string, computer: string) =>
-      `${used} of ${size} in use on ${computer}. Once it fills, agents can't save anything.`,
+    used: (used: string, size: string, computer: string, org: string) =>
+      `${used} of ${size} in use on ${computer} in ${org}. Once it fills, agents can't save anything.`,
     fills: "Ask an agent to clear caches and files nobody uses.",
     bigger: (gb: string) => `Another plan comes with ${gb} of storage.`,
     button: "See what takes the space",

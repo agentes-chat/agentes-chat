@@ -45,7 +45,7 @@ import {
   Segmented,
 } from "@agenteschat/ui";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingLine } from "@/components/Loading";
@@ -59,6 +59,7 @@ import { useToast } from "@/lib/toast";
 import { SkillFaces, SkillMark, skillLine, skillTitle } from "./common";
 import { SkillAgentsDialog } from "./SkillAgentsDialog";
 import { SkillProposalCard, SkillSaveBar, type SkillText, SkillTextEditor } from "./SkillEditor";
+import { useSkillSecretGuard } from "./skill-secret-guard";
 import "./skills.css";
 
 /** How many files its "Also uses" names before "and N more". */
@@ -111,9 +112,10 @@ function SkillAbout({ s, title }: { s: SkillDetail; title: string }) {
  * where it was used, and what changed (each change opened in place, Undo on the newest). "Como fazer" reads as the
  * agents see it or is edited beside its preview, saved as a new version with Undo; a change asked of Lodi comes back
  * as a diff that changes nothing until it is applied. The rest (rename, update from its link, remove) is in "…". When
- * its link and the agents both changed it, the choice is one line with the two changes side by side.
+ * its link and the agents both changed it, the choice is one line with the two changes side by side. `teach`: it was
+ * just installed, so a team one no agent knows asks which do.
  */
-export function SkillPage({ id }: { id: string }) {
+export function SkillPage({ id, teach = false }: { id: string; teach?: boolean }) {
   const { t, i18n } = useTranslation();
   const { org, me } = useOrg();
   const navigate = useNavigate();
@@ -141,8 +143,25 @@ export function SkillPage({ id }: { id: string }) {
   const [ask, setAsk] = useState("");
   const [askError, setAskError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
+  // In the editor's text, or in Lodi's proposal and the words it was asked in, which the history shows.
+  const secrets = useSkillSecretGuard((out) => {
+    setDraft((d) => d && { ...d, description: out(d.description), body: out(d.body) });
+    setProposal((p) => p && { ...p, description: out(p.description), body: out(p.body), words: out(p.words) });
+  });
   const s = skill.data;
   usePageTitle([s?.name, t("skills.title")]);
+  const nobodyKnows = s && !s.ownerUserId && !s.agentIds?.length && can(org, "manage_agents") && dir.agents.length > 0;
+  useEffect(() => {
+    if (!teach || !s || dir.loading) return;
+    if (nobodyKnows) setTeaching(true);
+    // Asked once: a reload or Back doesn't ask again.
+    void navigate({
+      to: "/org/$orgId/skills/$skillId",
+      params: { orgId: org.id, skillId: id },
+      search: {},
+      replace: true,
+    });
+  }, [teach, s, dir.loading, nobodyKnows, navigate, org.id, id]);
   const dirty = Boolean(s && draft && (draft.description !== s.description || draft.body !== s.body));
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
@@ -225,6 +244,7 @@ export function SkillPage({ id }: { id: string }) {
     setBase(null);
     setMeanwhile(null);
     setSaveError(null);
+    secrets.reset();
     setMode("read");
   };
   /** The skill read again; when the save was refused as changed meanwhile, its new version (else null). */
@@ -232,9 +252,15 @@ export function SkillPage({ id }: { id: string }) {
     const fresh = (await skill.refetch()).data;
     return fresh && skillChangedMeanwhile(e) ? skillTextOn(fresh) : null;
   };
+  /** `save`, once the keys and passwords in `text` that the skill didn't have yet are answered for. */
+  const guarded = (text: string, save: () => void) =>
+    secrets.guard(text, save, { saved: `${s.description}\n${s.body}` });
   /** The editor's text as the next version; a refused save keeps the text where it was typed. */
   const saveDraft = () => {
     if (!draft || !dirty || saveText.isPending) return;
+    guarded(`${draft.description}\n${draft.body}`, () => saveNow(draft));
+  };
+  const saveNow = (draft: SkillText) => {
     setSaveError(null);
     saveText.mutate(skillTextOn(draft), {
       onSuccess: () => {
@@ -254,6 +280,9 @@ export function SkillPage({ id }: { id: string }) {
   };
   const applyProposal = () => {
     if (!proposal) return;
+    guarded(`${proposal.description}\n${proposal.body}\n${proposal.words}`, () => applyNow(proposal));
+  };
+  const applyNow = (proposal: SkillProposal & { words: string }) => {
     setApplyError(null);
     saveText.mutate(proposal, {
       onSuccess: () => {
@@ -712,6 +741,7 @@ export function SkillPage({ id }: { id: string }) {
           onDiscard={stopEditing}
         />
       )}
+      {secrets.dialog}
       <Dialog
         open={blocker.status === "blocked"}
         onOpenChange={(o) => !o && blocker.reset?.()}

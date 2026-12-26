@@ -18,7 +18,7 @@ export const RUN_STOPPED_TRANSCRIPT_KEPT_DAYS = 30;
  * What an old ended run is still read for, none of it from the conversation: who is behind it (without `steeredBy`, a
  * consultation hidden from that person would show), what holds its mission from going on, the hash of the prompt a
  * mission's session last had, and what the run history shows. A list of what stays, so a key added to the transcript is
- * dropped by default (ADR 0334).
+ * dropped by default (ADR 0343).
  */
 const KEPT_KEYS = [
   "steeredBy",
