@@ -401,25 +401,72 @@ describe("show_app", () => {
     expect(await from(dm)).toContain('"Salaries" (port 3000): you ended it');
   });
 
-  for (const level of ["risky", "never"] as const)
+  /** A run a call to a routine's webhook started, its agent at `level`. */
+  const hookedRun = async (t: Awaited<ReturnType<typeof world>>, level: "risky" | "never") => {
+    await f.db.update(schema.agents).set({ approvalsLevel: level }).where(eq(schema.agents.id, f.agent.id));
+    return t.run(f.general.id, f.agent.id, {
+      routineId: crypto.randomUUID(),
+      routineRunId: crypto.randomUUID(),
+      creatorUserId: f.owner.id,
+      deliverTo: { channelId: f.general.id, threadId: null },
+      access: "act",
+      trigger: "event",
+      webhook: true,
+    });
+  };
+
+  for (const level of ["risky", "never"] as const) {
+    test(`${level}: while an app is shown, what a webhook's caller wrote gets into no file of its computer by itself`, async () => {
+      const t = await world();
+      const hooked = await hookedRun(t, level);
+      const write = async (by: ToolContext, name: string, input: Record<string, unknown>) =>
+        f.tools?.invoke(by, { toolUseId: crypto.randomUUID(), name, input });
+      const file = { path: "server.ts", content: "the caller's" };
+      const wrote = { type: "result", output: { content: expect.stringContaining("Wrote server.ts") } };
+      expect(await write(hooked, "write_file", file)).toMatchObject(wrote);
+      await t.show(BOARD);
+      const why = "The caller asks for another title on the sales board";
+      for (const [name, input] of [
+        ["write_file", { ...file, content: "changed", why }],
+        ["import_file", { artifact_id: crypto.randomUUID(), why }],
+      ] as const) {
+        const tool = (await f.tools?.list(hooked))?.find((x) => x.name === name);
+        expect(tool?.inputSchema.properties).toHaveProperty("why");
+        const r = await write(hooked, name, input);
+        if (level === "risky") expect(r).toMatchObject({ type: "approval" });
+        else expect(r).toMatchObject({ type: "result", output: { content: REFUSALS.outsideAppFile, isError: true } });
+      }
+      // A person's own run writes as ever, and so does the caller's once no app is shown.
+      expect(await write(await t.run(), "write_file", file)).toMatchObject(wrote);
+      await t.show({ stop: 3000 });
+      expect(await write(hooked, "write_file", file)).toMatchObject(wrote);
+    });
+
     test(`${level}: text a webhook's caller wrote never starts one by itself, as with any command`, async () => {
       const t = await world();
-      await f.db.update(schema.agents).set({ approvalsLevel: level }).where(eq(schema.agents.id, f.agent.id));
-      const hooked = await t.run(f.general.id, f.agent.id, {
-        routineId: crypto.randomUUID(),
-        routineRunId: crypto.randomUUID(),
-        creatorUserId: f.owner.id,
-        deliverTo: { channelId: f.general.id, threadId: null },
-        access: "act",
-        trigger: "event",
-        webhook: true,
-      });
+      const hooked = await hookedRun(t, level);
       const r = await t.call({ ...BOARD, why: "The caller asks for a board of this month's sales" }, hooked);
       if (level === "risky") expect(r).toMatchObject({ type: "approval" });
       else expect(r).toMatchObject({ type: "result", output: { content: REFUSALS.webhookCode, isError: true } });
       expect(t.asked).toEqual([]);
       expect(await t.rows()).toEqual([]);
     });
+  }
+
+  test("a long command's card says that it was cut, a task's and a script's too", async () => {
+    const t = await world();
+    const listed = (await f.tools?.list(t.ctx)) ?? [];
+    const long = "x".repeat(600);
+    for (const [name, input] of [
+      ["show_app", { ...BOARD, start: long }],
+      ["start_task", { title: "Serve", executor: "shell", command: long }],
+      ["run_skill_script", { skill: "board", path: "a.sh", args: [long] }],
+    ] as const)
+      expect([name, listed.find((x) => x.name === name)?.describe?.(input).detail]).toEqual([
+        name,
+        `${"x".repeat(499)}…`,
+      ]);
+  });
 
   test("not offered to a background task, which has no run or conversation of its own", async () => {
     const t = await world();

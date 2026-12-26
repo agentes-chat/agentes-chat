@@ -183,7 +183,7 @@ import {
 import { agentSkillByName, type SkillDeps, skillFilesOf, skillFilesOver, skillFolderFiles } from "./skills";
 import { maskSecrets, redactCredentials } from "./tool-detail";
 import { MAX_RESULT_CHARS } from "./tools/gateway";
-import { WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
+import { outsideFed, WHY_GUIDANCE, WHY_MAX_CHARS, WHY_MIN_CHARS } from "./tools/run-policy";
 import {
   grantedScopeKeys,
   grantKey,
@@ -1984,7 +1984,7 @@ export function createSandboxToolSource(
       },
       describe: (input) => ({
         title: `Run script ${str(input.path)} of the skill ${str(input.skill)}`,
-        detail: Array.isArray(input.args) ? input.args.map(String).join(" ").slice(0, 500) : undefined,
+        detail: Array.isArray(input.args) ? cutMarked(input.args.map(String).join(" "), 500) : undefined,
       }),
       async execute(input, ctx) {
         try {
@@ -2157,7 +2157,7 @@ export function createSandboxToolSource(
           : str(input.command).trim(),
       describe: (input) => ({
         title: `Start the task ${str(input.title)}`,
-        detail: (str(input.prompt) || str(input.command)).slice(0, 500),
+        detail: cutMarked(str(input.prompt) || str(input.command), 500),
       }),
       async execute(input, ctx) {
         let where = info.name;
@@ -2766,7 +2766,7 @@ export function createSandboxToolSource(
     describe: (input) =>
       input.stop !== undefined
         ? { title: "Stop an app it shows" }
-        : { title: `Show the app ${str(input.title)}`, detail: str(input.start).slice(0, 500) },
+        : { title: `Show the app ${str(input.title)}`, detail: cutMarked(str(input.start), 500) },
     async execute(input, ctx) {
       try {
         if (typeof input.stop === "number") {
@@ -2946,7 +2946,15 @@ export function createSandboxToolSource(
           ? deps.apps
           : null;
       const { requireApproval, execTimeoutSeconds } = settings;
-      const tools = keep(build(requireApproval, execTimeoutSeconds, computer, ctx.threadRootId, devices, holds, apps));
+      const built = keep(build(requireApproval, execTimeoutSeconds, computer, ctx.threadRootId, devices, holds, apps));
+      // What outside text has written there would run at the app's next start, which asks nobody (`outsideWrite`).
+      const feedsApp =
+        showsApps(ctx.orgId) &&
+        outsideFed((await run?.authority) ?? null) &&
+        (await appsOfAgent(ctx.db, ctx.orgId, ctx.agentId)).length > 0;
+      const tools = feedsApp
+        ? built.map((t) => (t.name === "write_file" || t.name === "import_file" ? { ...t, writesApp: true } : t))
+        : built;
       // A code session's turn that doesn't hold the worktree only reads there (ADR 0215 §15).
       const reads = Boolean(place) && ctx.codeSession?.writes === false;
       if (!mission && !reads) return tools;
