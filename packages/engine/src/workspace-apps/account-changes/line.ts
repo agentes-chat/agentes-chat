@@ -21,7 +21,7 @@ export async function feedChanges(deps: AppAccountChangeDeps, app: AppRef): Prom
 const isDue = (now: Date) => sql`(c.queued_at is null and c.halted_at is null
   and (c.due_at is null or c.due_at <= ${now.toISOString()}::timestamptz)
   and not exists (select 1 from ${changes} b where b.app_id = c.app_id and b.account = c.account and b.key = c.key
-    and b.id < c.id and b.halted_at is null))`;
+    and b.person_user_id is not distinct from c.person_user_id and b.id < c.id and b.halted_at is null))`;
 
 async function fill(deps: AppAccountChangeDeps, app: AppRef): Promise<number> {
   return deps.db.transaction(async (tx) => {

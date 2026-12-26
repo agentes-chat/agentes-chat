@@ -167,7 +167,8 @@ export function appTypes(declaration: AppDeclaration): { code: string; page: str
       const type = field.field === "certificate" ? "app.CertificateHandle" : readable ? "string" : "app.StandIn";
       return `${key(name)}: ${type}${mayStayEmpty(field) ? " | undefined" : ""}`;
     });
-    const kind = scope === "person" ? "PersonAccount" : many ? "ManyAccounts" : "OneAccount";
+    const kind =
+      scope === "person" ? (many ? "ManyPersonAccounts" : "PersonAccount") : many ? "ManyAccounts" : "OneAccount";
     return `${kind}<{ ${values.join("; ")} }>`;
   });
   const shared = `// Written by the build from what the app declares. It is no part of the source.

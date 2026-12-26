@@ -41,7 +41,7 @@ import {
   isOwn,
   isServed,
 } from "./approved";
-import { auditOwn, isLentNowSql, levelWord, notLent, presentIn, whoseOwn } from "./own";
+import { auditOwn, dropOwn, isLentBy, levelWord, notLent, whoseOwn } from "./own";
 import type { AccountsAsking } from "./service";
 
 const {
@@ -89,8 +89,16 @@ export function requireKey({ many }: Pick<DeclaredAccount, "many">, key: string 
 
 /** Over the accounts: a deleted app has none, though its code still runs once to log out of them. */
 const isOfKeptSql = sql`exists (select 1 from ${workspaceApps} where ${workspaceApps.id} = ${accounts.appId} and ${isKeptSql})`;
-/** Over them: the person lent it, and for a call like this one. */
-const isLentFor = (caller: AppCaller) => and(isLentNowSql, presentIn(caller) ? undefined : eq(accounts.away, true));
+
+/** Whose own the code means. Null: the workspace shares it. Refused where it is a person's, and nobody is meant. */
+function whoseOf({ caller }: AccountsAsking, declared: DeclaredAccount, { account, person }: HeldAsked): string | null {
+  if (!isOwn(declared)) return null;
+  const who = whoseOwn(caller, person);
+  if (!who) throw refusal("not_lent", notLent(account));
+  return who;
+}
+const ofPerson = (person: string | null) =>
+  person === null ? isNull(accounts.personUserId) : eq(accounts.personUserId, person);
 
 interface Which {
   /** Whose own. Null: the workspace shares it. */
@@ -98,25 +106,12 @@ interface Which {
   key: string;
   its: SQL | undefined;
 }
-function whichOf(
-  app: AppRef,
-  asking: AccountsAsking,
-  declared: DeclaredAccount,
-  { account, key, person }: HeldAsked,
-): Which {
-  requireKey(declared, key);
-  const who = isOwn(declared) ? whoseOwn(asking.caller, person) : null;
-  if (isOwn(declared) && !who) throw refusal("not_lent", notLent(account));
-  return {
-    person: who,
-    key: key ?? "",
-    its: and(
-      eq(accounts.appId, app.id),
-      eq(accounts.account, account),
-      eq(accounts.key, key ?? ""),
-      who ? eq(accounts.personUserId, who) : isNull(accounts.personUserId),
-    ),
-  };
+function whichOf(app: AppRef, asking: AccountsAsking, declared: DeclaredAccount, asked: HeldAsked): Which {
+  const { account, key = "" } = asked;
+  requireKey(declared, asked.key);
+  const person = whoseOf(asking, declared, asked);
+  const its = and(eq(accounts.appId, app.id), eq(accounts.account, account), eq(accounts.key, key), ofPerson(person));
+  return { person, key, its };
 }
 
 /** The person behind a call, or whoever started the key of the Listener whose copy asks. Null: nobody is known. */
@@ -128,13 +123,19 @@ async function connecterOf(tx: Executor, app: AppRef, { person }: AppCaller): Pr
 }
 
 /**
- * Which limit keeps one more out: of all an app's accounts, or of this collection's. Null: there is room. The app's row, or
- * its accounts (`lockAccounts`), is held: two that connect at once are counted one after another.
+ * Which limit keeps one more out: of all an app's accounts, or of this collection's, which each person has of their own
+ * where it is theirs. Null: there is room. The app's row, or its accounts (`lockAccounts`), is held: two that connect at
+ * once are counted one after another.
  */
-export async function fullOf(tx: Executor, app: Pick<AppRef, "id">, account: string): Promise<number | null> {
+export async function fullOf(
+  tx: Executor,
+  app: Pick<AppRef, "id">,
+  account: string,
+  person: string | null,
+): Promise<number | null> {
   const its = eq(accounts.appId, app.id);
   if ((await tx.$count(accounts, its)) >= APP_ACCOUNTS_KEPT) return APP_ACCOUNTS_KEPT;
-  const ofIt = and(its, eq(accounts.account, account), isNull(accounts.personUserId));
+  const ofIt = and(its, eq(accounts.account, account), ofPerson(person));
   return (await tx.$count(accounts, ofIt)) >= APP_ACCOUNTS_IN_ONE ? APP_ACCOUNTS_IN_ONE : null;
 }
 
@@ -194,17 +195,17 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
   };
 
   /**
-   * Whether whoever's own it is lets the app hold one of theirs, for a call like this. In a test that is what they said to
-   * the app itself, and the sign-in is still the test's own, which begins without any (ADR 0412 §6).
+   * Whether whoever's own it is lends it for a call like this. In a test that is what they said to the app itself, and a
+   * sign-in that its code holds is still the test's own, which begins without any (ADR 0412 §6).
    */
-  const lentTo = async (tx: Executor, app: AppRef, { caller }: AccountsAsking, account: string, person: string) => {
-    const its = and(eq(accounts.appId, appItself(app).id), eq(accounts.account, account), eq(accounts.key, ""));
-    const [row] = await tx
-      .select({ away: accounts.away, agreedHosts: accounts.agreedHosts })
-      .from(accounts)
-      .where(and(its, eq(accounts.personUserId, person), isLentFor(caller)));
-    return row ?? null;
-  };
+  const lentBy = (
+    tx: Executor,
+    app: AppRef,
+    { caller }: AccountsAsking,
+    account: string,
+    person: string,
+    lock = false,
+  ) => isLentBy(tx, appItself(app), caller, { account, person }, { lock });
 
   return {
     /** That it is connected: the app keeps all there is of it. */
@@ -213,12 +214,12 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       const declared = heldOf(asking, account);
       if (!declared) throw refusal("not_bound", { what: account });
       const { its, person } = whichOf(app, asking, declared, asked);
-      const isTheirs = !person || (await lentTo(db, app, asking, account, person)) !== null;
+      const isTheirs = !person || (await lentBy(db, app, asking, account, person)) !== null;
       const [row] =
         isTheirs && (await isApproved(db, app, account, declared))
           ? await db.select().from(accounts).where(and(its, isOfKeptSql))
           : [];
-      if (!row && app.test && person && isTheirs)
+      if (!row && app.test && person && isTheirs && !declared.many)
         throw refusal("needs_reconnect", { what: account, reason: "unpaired" });
       if (!row) throw person ? refusal("not_lent", notLent(account)) : refusal("not_bound", { what: account });
       if (row.broken) throw refusal("needs_reconnect", { what: account, reason: row.broken });
@@ -232,14 +233,13 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       await writing(app, asking, asked, async (tx, declared, { its, key, person }) => {
         if (!(await isApproved(tx, app, account, declared))) throw refusal("not_bound", { what: account });
         const by = person ?? (await connecterOf(tx, app, asking.caller));
-        // They never said the app may hold one of theirs, or not while they are away.
-        const lent = person ? await lentTo(tx, app, asking, account, person) : null;
+        // They never said the app may hold one of theirs, or not while they are away, or took it back.
+        const lent = person ? await lentBy(tx, app, asking, account, person, true) : null;
         if (person && !lent) throw refusal("not_lent", notLent(account));
         const [row] = await tx.select().from(accounts).where(its).for("update");
-        // Taken back meanwhile, by whoever waited for its row first.
-        if (person && !row && !app.test) throw refusal("not_lent", notLent(account));
         if (row && !row.broken && row.connectedAs === as && (!by || row.connectedByUserId === by)) return;
-        if (!row && (await fullOf(tx, app, account)) !== null) throw refusal("limit_reached", { what: "accounts" });
+        if (!row && (await fullOf(tx, app, account, person)) !== null)
+          throw refusal("limit_reached", { what: "accounts" });
         const isFirst = !row || row.broken === "unpaired";
         const set = {
           revision: crypto.randomUUID(),
@@ -258,10 +258,10 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
         } else
           await tx
             .insert(accounts)
-            .values({ orgId: app.orgId, appId: app.id, account, key, personUserId: person, ...lent, ...set });
-        if (person && row && !app.test)
+            .values({ orgId: app.orgId, appId: app.id, account, key, personUserId: person, ...set });
+        if (person && lent && !app.test)
           await auditOwn(tx, await appNamed(tx, app), person, isFirst ? "signed_in" : "renewed", account, {
-            level: levelWord(row.away),
+            level: levelWord(lent.away),
           });
         if (!person) await audit(tx, app, isFirst ? "connected" : "replaced", { account, key, by });
         await noteChange(tx, app, { account, key, personUserId: person }, isFirst ? "connected" : "replaced");
@@ -269,10 +269,13 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       });
     },
 
-    /** Every one of a collection that is connected, or needs it anew. */
-    async list(app: AppRef, asking: AccountsAsking, account: string) {
+    /** Every one of a collection that is connected, or needs it anew: of a person's own, those of the one person meant. */
+    async list(app: AppRef, asking: AccountsAsking, asked: Omit<HeldAsked, "key">) {
+      const { account } = asked;
       const declared = manyOf(asking, account);
       if (!declared) throw refusal("not_bound", { what: account });
+      const person = whoseOf(asking, declared, asked);
+      if (person && !(await lentBy(db, app, asking, account, person))) throw refusal("not_lent", notLent(account));
       // A test signs in for itself, and what people filled in is the app's.
       const { id } = isHeld(declared) ? app : appItself(app);
       const rows = await db
@@ -281,7 +284,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
         .where(
           and(
             ...[eq(accounts.appId, id), eq(accounts.account, account), ne(accounts.key, "")],
-            ...[isNull(accounts.personUserId), isOfKeptSql],
+            ...[ofPerson(person), isOfKeptSql],
           ),
         )
         .orderBy(asc(accounts.key))
@@ -293,9 +296,15 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     async remove(app: AppRef, asking: HeldAsking, asked: HeldAsked): Promise<void> {
       const { account } = asked;
       if (!manyOf(asking, account)) throw refusal("not_bound", { what: account });
-      await writing(app, asking, asked, async (tx, declared, { its, key }) => {
+      await writing(app, asking, asked, async (tx, declared, { its, key, person }) => {
+        if (person && !(await lentBy(tx, app, asking, account, person, true)))
+          throw refusal("not_lent", notLent(account));
         // What people filled in is the app's: a Version that isn't live drops nothing of it.
         if (app.test && !isHeld(declared)) return;
+        if (person) {
+          await dropOwn(tx, { orgId: app.orgId, appId: app.id, person, account, key }, null, "app");
+          return;
+        }
         const [gone] = await tx.delete(accounts).where(its).returning();
         if (!gone) return;
         await audit(tx, app, "removed", { account, key, by: asking.caller.person?.id ?? null });

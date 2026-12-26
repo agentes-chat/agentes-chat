@@ -3,20 +3,11 @@
  * certificate what is public of it, with a `sign` that the server answers.
  */
 import { PLATFORM_URL } from "./sql";
-import type { Account, CertificateHandle, ManyAccounts, OneAccount, PersonAccount } from "./types";
+import type { Account, CertificateHandle, ManyAccounts, ManyPersonAccounts, OneAccount, PersonAccount } from "./types";
 
 const ask = async (what: string, body: unknown): Promise<unknown> => {
   const response = await fetch(`${PLATFORM_URL}/accounts/${what}`, { method: "POST", body: JSON.stringify(body) });
   return response.json();
-};
-
-/**
- * Whether the server keeps an account of this kind yet: shared or a person's own, filled in, signed in at its service or
- * held by the app's own code, and a collection only where it is shared and signs in at no service.
- */
-const isServed = ({ scope, many }: Account) => !many || scope === "app";
-const notYet = (what: string) => async () => {
-  throw new Error(`${what} is not served by this server yet`);
 };
 
 /** Whose own account is meant, as it goes to the server. A slip here would read as nobody named, and so as another's. */
@@ -67,18 +58,11 @@ async function held(own: string, { auth }: Account, which: Which): Promise<unkno
   return values;
 }
 
-function one(name: string, account: Account): OneAccount<unknown> | PersonAccount<unknown> | ManyAccounts<unknown> {
+function one(
+  name: string,
+  account: Account,
+): OneAccount<unknown> | PersonAccount<unknown> | ManyAccounts<unknown> | ManyPersonAccounts<unknown> {
   const own = `ctx.accounts.${name}`;
-  if (!isServed(account)) {
-    const not = (what: string) => notYet(`${own}.${what}`);
-    return {
-      get: notYet(own),
-      needsReconnect: notYet(own),
-      connected: not("connected"),
-      list: not("list"),
-      remove: not("remove"),
-    };
-  }
   /** Only the app's own code can say so, of a sign-in it made. */
   const connected = async (body: () => { as: string }) => {
     if (account.auth.auth !== "held")
@@ -86,19 +70,27 @@ function one(name: string, account: Account): OneAccount<unknown> | PersonAccoun
     await ask("connected", { account: name, ...body() });
   };
   if (account.many) {
-    const many: ManyAccounts<unknown> = {
-      get: async (key) => held(own, account, { account: name, ...keyed(`${own}.get`, key) }),
-      list: () => ask("list", { account: name }) as ReturnType<ManyAccounts<unknown>["list"]>,
-      async remove(key) {
-        await ask("remove", { account: name, ...keyed(`${own}.remove`, key) });
+    /** Which one of them, and whose where each person has their own. */
+    const which = (what: string, key: unknown, who: unknown) => ({
+      ...keyed(`${own}.${what}`, key),
+      ...(account.scope === "person" ? named(`${own}.${what}`, who) : {}),
+    });
+    const many: ManyPersonAccounts<unknown> = {
+      get: async (key, who) => held(own, account, { account: name, ...which("get", key, who) }),
+      async list(who) {
+        const whose = account.scope === "person" ? named(`${own}.list`, who) : {};
+        return (await ask("list", { account: name, ...whose })) as Awaited<ReturnType<ManyAccounts<unknown>["list"]>>;
       },
-      connected: (key, who) =>
-        connected(() => ({ ...keyed(`${own}.connected`, key), ...signedInAs(`${own}.connected`, who) })),
-      async needsReconnect(key, reason) {
+      async remove(key, who) {
+        await ask("remove", { account: name, ...which("remove", key, who) });
+      },
+      connected: (key, as, who) =>
+        connected(() => ({ ...which("connected", key, who), ...signedInAs(`${own}.connected`, as) })),
+      async needsReconnect(key, reason, who) {
         await ask("needs-reconnect", {
           account: name,
           reason: String(reason),
-          ...keyed(`${own}.needsReconnect`, key),
+          ...which("needsReconnect", key, who),
         });
       },
     };

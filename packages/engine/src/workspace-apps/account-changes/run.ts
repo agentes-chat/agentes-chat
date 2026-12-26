@@ -75,12 +75,13 @@ export async function runChange(deps: AppAccountChangeDeps, job: OutboxJob): Pro
 
 async function handle(deps: AppAccountChangeDeps, app: AppRef, { change, version, standing, jobId }: Taken) {
   const { db } = deps;
-  const { id, account, key, state } = change;
+  const { id, account, key, personUserId: person, state } = change;
   const tried = await tryHandler(deps, {
     names: { appId: app.id, account },
     isHeld: async () => (await db.select({ id: changes.id }).from(changes).where(isTaken(change))).length > 0,
     letGo: () => db.update(changes).set({ claim: null }).where(isTaken(change)),
-    call: (signal, ask) => callAppAccountChanged(deps, version, standing, { ...{ account, key, state, signal, ask } }),
+    call: (signal, ask) =>
+      callAppAccountChanged(deps, version, standing, { ...{ account, key, person, state, signal, ask } }),
   });
   const halted = await db.transaction(async (tx) => {
     if (!(await holdApp(tx, app))) return false;

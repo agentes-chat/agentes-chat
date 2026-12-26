@@ -3620,6 +3620,13 @@
       "when": 1798327501082,
       "tag": "0557_workspace_app_accounts_by_key",
       "breakpoints": true
+    },
+    {
+      "idx": 558,
+      "version": "7",
+      "when": 1798328331516,
+      "tag": "0558_workspace_app_lent_collections",
+      "breakpoints": true
     }
   ]
 }

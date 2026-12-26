@@ -20,6 +20,7 @@ export async function appsOfItem(db: Executor, orgId: string, itemId: string): P
       name: workspaceApps.name,
       account: accounts.account,
       key: accounts.key,
+      lentBy: accounts.personUserId,
       field: fields.field,
       pointedByUserId: fields.pointedByUserId,
     })
@@ -35,11 +36,12 @@ export async function appsOfItem(db: Executor, orgId: string, itemId: string): P
     .where(and(eq(vaultUses.orgId, orgId), eq(vaultUses.itemId, itemId), eq(vaultUses.action, "app")))
     .groupBy(vaultUses.workspaceAppId);
   const apps = new Map<string, VaultItemApp>();
-  for (const { id, name, key, ...field } of pointing) {
+  for (const { id, name, key, lentBy, ...field } of pointing) {
     const lastUsedAt = used.find(({ app }) => app === id)?.at?.toISOString() ?? null;
     const app = apps.get(id) ?? { id, name, fields: [], lastUsedAt };
-    // One of a collection is told from the others by its key.
-    app.fields.push(key ? { ...field, account: `${field.account}: ${key}` } : field);
+    // One of a collection is told from the others by its key, but for a person's own: which ones they have is theirs to know.
+    const named = key && !lentBy ? { ...field, account: `${field.account}: ${key}` } : field;
+    if (!app.fields.some((one) => Bun.deepEquals(one, named))) app.fields.push(named);
     apps.set(id, app);
   }
   return [...apps.values()];

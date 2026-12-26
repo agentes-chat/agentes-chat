@@ -64,6 +64,7 @@
 @agenteschat/app has ListenerStop
 @agenteschat/app has Makes
 @agenteschat/app has ManyAccounts
+@agenteschat/app has ManyPersonAccounts
 @agenteschat/app has MarkColor
 @agenteschat/app has Message
 @agenteschat/app has Method
@@ -145,6 +146,8 @@ Account: Account<S, M, F>
 AccountChange.key is always there
 AccountChange.key is never null
 AccountChange.key: string
+AccountChange.person is never null
+AccountChange.person: string
 AccountChange.state is always there
 AccountChange.state is never null
 AccountChange.state: AccountState
@@ -1664,6 +1667,49 @@ ManyAccounts.remove(): Promise<void>
 ManyAccounts.remove(0): string
 ManyAccounts.remove: a function
 ManyAccounts: an object
+ManyPersonAccounts.connected is always there
+ManyPersonAccounts.connected is never null
+ManyPersonAccounts.connected(): Promise<void>
+ManyPersonAccounts.connected(0): string
+ManyPersonAccounts.connected(1).as: string
+ManyPersonAccounts.connected(1): an object
+ManyPersonAccounts.connected(2) may be left out
+ManyPersonAccounts.connected(2).person: string
+ManyPersonAccounts.connected(2): an object
+ManyPersonAccounts.connected: a function
+ManyPersonAccounts.get is always there
+ManyPersonAccounts.get is never null
+ManyPersonAccounts.get(): Promise<V>
+ManyPersonAccounts.get(0): string
+ManyPersonAccounts.get(1) may be left out
+ManyPersonAccounts.get(1).person: string
+ManyPersonAccounts.get(1): an object
+ManyPersonAccounts.get: a function
+ManyPersonAccounts.list is always there
+ManyPersonAccounts.list is never null
+ManyPersonAccounts.list(): Promise<{ key: string; state: "connected" | "needs_reconnect"; }[]>
+ManyPersonAccounts.list(0) may be left out
+ManyPersonAccounts.list(0).person: string
+ManyPersonAccounts.list(0): an object
+ManyPersonAccounts.list: a function
+ManyPersonAccounts.needsReconnect is always there
+ManyPersonAccounts.needsReconnect is never null
+ManyPersonAccounts.needsReconnect(): Promise<void>
+ManyPersonAccounts.needsReconnect(0): string
+ManyPersonAccounts.needsReconnect(1): string
+ManyPersonAccounts.needsReconnect(2) may be left out
+ManyPersonAccounts.needsReconnect(2).person: string
+ManyPersonAccounts.needsReconnect(2): an object
+ManyPersonAccounts.needsReconnect: a function
+ManyPersonAccounts.remove is always there
+ManyPersonAccounts.remove is never null
+ManyPersonAccounts.remove(): Promise<void>
+ManyPersonAccounts.remove(0): string
+ManyPersonAccounts.remove(1) may be left out
+ManyPersonAccounts.remove(1).person: string
+ManyPersonAccounts.remove(1): an object
+ManyPersonAccounts.remove: a function
+ManyPersonAccounts: an object
 MarkColor: "amber"
 MarkColor: "blue"
 MarkColor: "green"

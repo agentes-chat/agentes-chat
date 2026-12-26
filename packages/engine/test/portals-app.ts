@@ -6,14 +6,16 @@
 import { request as httpRequest } from "node:http";
 import type { Outside } from "./executions-app";
 
-export const portalApp = ({ certificate = false, extra = "", readable = false } = {}) => `
+/** `scope`: whose the credentials are, the workspace's or each person's own. */
+export const portalApp = ({ certificate = false, extra = "", readable = false, scope = "app" } = {}) => `
 import { account, ${certificate ? "certificate, " : ""}defineApp, mutation, plain, query, secret, secrets, z } from "@agenteschat/app";
 type Any = any;
 const PORTAL = "https://portal.example.com";
-const Key = z.object({ key: z.string() });
+const Key = z.object({ key: z.string(), person: z.string().optional() });
+const whose = (person?: string) => person === undefined ? undefined : { person };
 export default defineApp({ name: "Portals", description: "The clients' portals", language: "en",
   accounts: {
-    portal: account({ scope: "app", many: true, hosts: ["portal.example.com"],
+    portal: account({ scope: "${scope}", many: true, hosts: ["portal.example.com"],
       auth: secrets({
         user: plain({ label: "User" }),
         password: secret({ label: "Password"${readable ? ", readable: true" : ""} }),
@@ -36,9 +38,9 @@ export default defineApp({ name: "Portals", description: "The clients' portals",
     heard: query({ description: "What it heard", input: z.object({}) }, async (ctx: Any) =>
       (await ctx.sql.exec("select what from heard order by id")).rows.map(({ what }: Any) => what)),
     list: query({ description: "Its clients", input: z.object({}) }, (ctx: Any) => ctx.accounts.portal.list()),
-    holds: query({ description: "What one holds", input: Key }, (ctx: Any, { key }) => ctx.accounts.portal.get(key)),
-    visit: mutation({ description: "Calls the portal as one", input: Key }, async (ctx: Any, { key }) => {
-      const { user, password } = await ctx.accounts.portal.get(key);
+    holds: query({ description: "What one holds", input: Key }, (ctx: Any, { key, person }) => ctx.accounts.portal.get(key, whose(person))),
+    visit: mutation({ description: "Calls the portal as one", input: Key }, async (ctx: Any, { key, person }) => {
+      const { user, password } = await ctx.accounts.portal.get(key, whose(person));
       const answer = await fetch(PORTAL + "/me", { headers: { "x-user": user, "x-password": password } });
       return { status: answer.status, text: await answer.text() };
     }),

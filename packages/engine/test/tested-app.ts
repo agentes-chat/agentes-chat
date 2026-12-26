@@ -87,7 +87,8 @@ export const everything = ({
   hosts: ["api.example.com"${fresh ? ', "new.example.com"' : ""}],
   accounts: {
     shop: keyed("api.example.com"),
-    shops: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) })${fresh ? ', bank: keyed("bank.example.com")' : ""}${seal ? ', seal: account({ scope: "app", hosts: ["shop.example.com"], auth: secrets({ file: certificate({ label: "Certificate" }) }) })' : ""}
+    shops: account({ scope: "app", many: true, hosts: ["api.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) }),
+    mine: account({ scope: "person", many: true, hosts: ["api.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) })${fresh ? ', bank: keyed("bank.example.com")' : ""}${seal ? ', seal: account({ scope: "app", hosts: ["shop.example.com"], auth: secrets({ file: certificate({ label: "Certificate" }) }) })' : ""}
   },
   needs: {
     desk: need.channel({ label: "The desk", post: true, read: "history" }),
@@ -213,6 +214,10 @@ export async function testedApp(
   await connectAppAccount(deps, l.asking, "shops", {
     ...{ key: "north", over: null },
     fields: { token: { value: "the token of north" } },
+  });
+  await connectAppAccount(deps, l.asking, "mine", {
+    ...{ key: "home", over: null, lends: { away: true, hosts: ["api.example.com"], fields: [] } },
+    fields: { token: { value: "the token of home" } },
   });
   await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "apps:build" });
   /** The agent's browser: none, until a test puts one here. */

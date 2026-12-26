@@ -39,10 +39,13 @@ export async function holdAppsOf(tx: Executor, appIds: readonly string[]): Promi
 }
 
 /** How the app's code knows an account: by its own key of one of many, by whose own it is, or by nothing where it is one. */
-export const keyForCode = ({ key, personUserId }: Omit<ChangedAccount, "account">) => personUserId ?? key;
+export const keyForCode = ({ key, personUserId }: Omit<ChangedAccount, "account">) => key || (personUserId ?? "");
 
-export const ofKey = (appId: string, { account, key }: Pick<AccountChange, "account" | "key">) =>
-  and(eq(changes.appId, appId), eq(changes.account, account), eq(changes.key, key));
+export const ofKey = (appId: string, { account, key, personUserId }: Pick<AccountChange, keyof ChangedAccount>) =>
+  and(
+    ...[eq(changes.appId, appId), eq(changes.account, account), eq(changes.key, key)],
+    personUserId === null ? isNull(changes.personUserId) : eq(changes.personUserId, personUserId),
+  );
 
 /**
  * Has the app told of this, where its live Version hears of the account. The one before it that ran out of tries, or waits
@@ -60,7 +63,8 @@ export async function noteChange(
     .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
     .where(eq(workspaceApps.id, appId));
   if (!live || !hears(versionOf(live.version).declaration, account.account)) return;
-  const its = { account: account.account, key: keyForCode(account) };
+  const { personUserId } = account;
+  const its = { account: account.account, key: keyForCode(account), personUserId };
   const wasTried = or(isNotNull(changes.haltedAt), and(isNotNull(changes.error), isNull(changes.claim)));
   await tx.delete(changes).where(and(ofKey(appId, its), wasTried));
   await tx.insert(changes).values({ appId, orgId, state, ...its });

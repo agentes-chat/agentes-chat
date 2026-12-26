@@ -15,8 +15,8 @@ const ASKS = {
   sign: z.object({ ...one, field: z.string(), certificate: z.string(), scheme: z.string(), bytes: z.base64() }),
   "needs-reconnect": z.object({ ...one, reason: z.string() }),
   connected: z.object({ ...one, as: z.string() }),
-  list: z.object({ account: z.string() }),
-  remove: z.object({ account: z.string(), key: z.string() }),
+  list: z.object({ account: one.account, person: one.person }),
+  remove: z.object({ ...one, key: z.string() }),
 };
 type What = keyof typeof ASKS;
 const ASK_BYTES = 64 * 1024;
@@ -89,7 +89,7 @@ export function answerAccounts(
         await accounts.connected(app, asking, asked("connected"));
         return null;
       case "list":
-        return accounts.list(app, asking, asked("list").account);
+        return accounts.list(app, asking, asked("list"));
       case "remove":
         await accounts.remove(app, asking, asked("remove"));
         return null;

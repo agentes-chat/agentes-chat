@@ -21,6 +21,8 @@ export const workspaceAppAccountChanges = pgTable(
     account: text().notNull(),
     /** As its code knows it: the app's own key, the id of whoever's own it is, or empty for the one the workspace shares. */
     key: text().notNull(),
+    /** Whose own it is: several people may have one by the same key. Null: the workspace shares it. */
+    personUserId: text(),
     state: text().$type<WorkspaceAppAccountState>().notNull(),
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     attempts: integer().notNull().default(0),

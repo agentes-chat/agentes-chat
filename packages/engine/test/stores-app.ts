@@ -157,7 +157,7 @@ export async function openStores(
     ...h,
     ...{ deps, as, client, leave, comeBack },
     signIn: async (key: string, userId = h.f.owner.id, lends?: AccountLends) => {
-      const over = await appAccountOfKey(db, as(userId), "store", key).then(
+      const over = await appAccountOfKey(db, as(userId), "store", key, lends !== undefined).then(
         ({ form }) => form?.over ?? null,
         () => null,
       );
