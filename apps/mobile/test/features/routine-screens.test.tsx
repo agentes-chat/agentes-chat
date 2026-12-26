@@ -161,6 +161,31 @@ test("a service's own signing secret is pasted hidden, and never shown back", as
   expect(words()).not.toContain("whsec-example");
 });
 
+test("history shows recorded models without falling back to the current choice", async () => {
+  const ran: RoutineRun = {
+    id: "recorded",
+    at: new Date().toISOString(),
+    status: "silent",
+    code: null,
+    summary: "",
+    brain: "model",
+    link: null,
+    finishedAt: new Date().toISOString(),
+    models: ["past-actual-model", "past-fallback-model"],
+  };
+  await show(<RoutineScreen id="rt" />, {
+    server: routineIs({}, () => ({
+      runs: async () => [ran, { ...ran, id: "missing", models: undefined, status: "skipped" }],
+    })),
+  });
+  expect(on().getAllByText("past-actual-model, past-fallback-model")).toHaveLength(1);
+  await show(<RoutineScreen id="rt" />, {
+    server: routineIs({ canSeeDetails: false }, () => ({ runs: async () => [ran] })),
+  });
+  expect(words()).not.toContain("past-actual-model");
+  expect(words()).not.toContain("past-fallback-model");
+});
+
 test("a webhook run opens the calls it answered, for who changes the routine", async () => {
   const call = {
     n: 1,

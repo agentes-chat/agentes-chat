@@ -87,6 +87,7 @@ import {
   routineStateTime,
   routineStateWords,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runPixels,
@@ -1921,6 +1922,7 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
   const pixel = runPixelStatus(x.status);
   // A run in line is drawn as waiting: only one at work gets the running mark.
   const atWork = isRunAtWork(x.status, x.code) && x.status !== "queued";
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
@@ -1936,6 +1938,7 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
         ) : (
           <b>{outcome}</b>
         )}
+        {models ? <div className="routine-runs__models">{models}</div> : null}
         <RunScriptLine mark={x.script} />
         {words && (
           <div className="routine-runs__words">
