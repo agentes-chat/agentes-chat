@@ -985,6 +985,7 @@ ones a self-hosted instance usually touches:
 | --- | --- | --- |
 | `PUBLIC_URL` | `http://localhost:3000` | The exact address people open. |
 | `DRIVE_PUBLIC_URL` | | Optional address of its own for public Drive links, such as `https://files.example.com`. It serves nothing else. |
+| `SHOW_APPS` | | Under construction, leave it unset: web apps agents show to people. The page that opens them isn't there yet. |
 | `CONTENT_REPORT_EMAIL` | | Where visitors' reports of public links go. Unset: the pages offer no Report. |
 | `EXTRA_TRUSTED_ORIGINS` | | Other addresses this instance is opened at, comma-separated, each an origin such as `http://192.168.0.10:3000` or `https://agentes.tail1234.ts.net`. Sign-in and saving work from them too; `PUBLIC_URL` is always trusted. |
 | `AGENTES_SECRET` | required | Master secret, at least 32 characters. Never change it on an instance in use. |

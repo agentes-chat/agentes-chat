@@ -172,7 +172,7 @@ off until somebody wrote to it.
 - The job is queued in the transaction that ends the holds. It leaves out what the agent kept again meanwhile, by its
   command or its name, and wakes nobody when nothing is left.
 - The server runs nothing by itself: the agent does, under its own approvals level, after looking at what already runs
-  (a service may have brought the program back).
+  (a service may have brought the program back). An app shown to people is the one exception (addendum of 2026-12-26).
 - The notice is a `wait_result`, which only its agent reads, and the turn may end in silence. People hear of it only when
   a program doesn't start, in the agent's words.
 - A time's hold is taken again as before and wakes nobody, and neither does a program that stopped by itself
@@ -184,3 +184,6 @@ off until somebody wrote to it.
 
 The runner refuses a hold on a program of an app (ADR 0342, told by its slice). A hold counts as use of the computer for
 as long as the program lives, and an app needs none: opening it starts it again.
+
+The server starts an app's program by itself (ADR 0343): when a person has the app in front of them, with the command the
+agent gave `show_app`, and only where that call would ask nobody. A hold's `restart` stays the agent's to run.

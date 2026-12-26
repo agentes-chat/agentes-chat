@@ -1,7 +1,6 @@
 # 0342. Apps an agent runs on its computer: the computer's side
 
-- Status: Accepted (built: the runner, protocol 128). No server asks for it yet: who may open an app, its address and its
-  page come with their own record
+- Status: Accepted (built: the runner, protocol 128). The server's side is [0343](0343-apps-shown-to-people.md)
 - Date: 2026-12-26
 - Builds on [0025](0025-connected-computers.md) (the runner and its requests), [0058](0058-agent-desktop.md) §7 and §11
   (the socket only an agent's group reaches, data sockets) and [0237](0237-agents-use-a-persons-internet.md) (one TCP

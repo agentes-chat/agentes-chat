@@ -318,19 +318,21 @@ test("an app that isn't live is never dialed, and what is open to one that ended
 test("a data socket is taken only from the computer that was asked for it", async () => {
   const port = serve(() => new Response("ok"));
   const app = await shown(port);
+  const taken: unknown[] = [];
   const other = createAppRoad({
     db: f.db,
     hub: {
       call: (async (_on: string, request: Extract<MachineRequest, { op: "app.dial" }>) => {
         const hello = { type: "stream.hello" as const, token: "agm_unused", streamId: request.streamId };
         const socket = { send() {}, close() {}, buffered: () => 0 };
-        expect(other.claim(hello, crypto.randomUUID(), socket)).toBeNull();
-        expect(other.claim({ ...hello, streamId: "b".repeat(43) }, machineId, socket)).toBeNull();
+        taken.push(other.claim(hello, crypto.randomUUID(), socket));
+        taken.push(other.claim({ ...hello, streamId: "b".repeat(43) }, machineId, socket));
         return { connected: true };
       }) as never,
     },
   });
   await expect(other.fetch(app, "/", { headers: new Headers() })).rejects.toThrow();
+  expect(taken).toEqual([null, null]);
   other.stop();
 });
 
