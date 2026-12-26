@@ -816,10 +816,12 @@ test("what stops more is said in its place, and a notice from a newer server not
   };
   for (const notice of ["plan", "workspace_paused", "something_new" as "plan"] as const)
     expect(await said((mail) => void Object.assign(mail, { notice }))).not.toContain("only replies to");
-  expect(await said((mail) => void Object.assign(mail, { health: EMAIL_HEALTH.bouncePaused }))).not.toContain(
-    "only replies to",
-  );
-  expect(await said((mail) => void Object.assign(mail, { health: EMAIL_HEALTH.bounceWarning }))).toContain(ONLY);
+  // How it is set waits for what asks somebody to act, a warning too.
+  for (const health of [EMAIL_HEALTH.bouncePaused, EMAIL_HEALTH.bounceWarning]) {
+    const warned = await said((mail) => void Object.assign(mail, { health }));
+    expect(warned).toContain("Why?");
+    expect(warned).not.toContain("only replies to");
+  }
   const off = await said(
     (mail) => void Object.assign(mail.settings.get(ADA_ID) ?? {}, { enabled: false, state: "off" }),
   );
@@ -844,6 +846,19 @@ test("the email settings promise no more than whom it answers", async () => {
   expect(dialog()).toContain("Ada only replies to João.");
   expect(dialog()).not.toContain("People outside get an answer");
   cleanup();
+  // Its plan answers nobody outside, or the server is one that doesn't say.
+  for (const notice of ["plan", undefined]) {
+    await open(TAB, {
+      change: (mail, state) => {
+        onlyOwner(mail, state);
+        Object.assign(mail, { notice });
+      },
+    });
+    await click(button("Email settings"));
+    expect(dialog()).toContain("Ada only replies to João.");
+    expect(dialog()).not.toContain("People outside get an answer");
+    cleanup();
+  }
   await open(TAB);
   await click(button("Email settings"));
   expect(dialog()).not.toContain("only replies to");

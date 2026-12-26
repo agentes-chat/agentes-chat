@@ -457,8 +457,26 @@ describe("its email", () => {
       );
       expect(words()).not.toContain("only replies to");
     }
-    await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: withMail(), state: only() });
+    // How it is set waits for what asks somebody to act.
+    await open(
+      (mail) => {
+        audience(mail);
+        mail.health = EMAIL_HEALTH.bounceWarning;
+      },
+      { state: only() },
+    );
+    expect(words()).toContain("Why?");
+    expect(words()).not.toContain("only replies to");
+
+    await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: withMail(audience), state: only() });
     expect(words()).toContain(ONLY);
+    // Its plan answers nobody outside, or the server is one that doesn't say.
+    for (const notice of ["plan", undefined]) {
+      const mail = withMail((m) => void Object.assign(m, { notice }));
+      await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: mail, state: only() });
+      expect(words()).toContain("Ada only replies to João.");
+      expect(words()).not.toContain("People outside get an answer");
+    }
   });
 
   test("its address is copied whole wherever it is pressed", async () => {

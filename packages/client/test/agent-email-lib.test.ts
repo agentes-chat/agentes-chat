@@ -43,11 +43,12 @@ const who = { agent: "Ada", org: "Acme", writers: "anyone" as const };
 
 describe("whom an agent answers by email", () => {
   const PEOPLE: Record<string, string> = { ana: "Ana Lima", rui: "Rui Prado", lin: "Lin Wei", jo: "Jo" };
-  const line = (more: Partial<Agent>, writers: "anyone" | "team" | "list" = "anyone") =>
+  type At = Parameters<typeof emailAudienceLine>[2];
+  const line = (more: Partial<Agent>, writers: At["writers"] = "anyone", notice: At["notice"] = "audience") =>
     emailAudienceLine(
       t,
       { name: "Ada", ownerUserId: "ana", ...more } as Agent,
-      writers,
+      { writers, notice },
       (id) => PEOPLE[id],
       (id) => (id === "support" ? "Support" : undefined),
     );
@@ -70,8 +71,26 @@ describe("whom an agent answers by email", () => {
 
   test("a role that answers for it is named, and nobody only where there is nobody", () => {
     expect(line({ ...only, ownerUserId: null, ownerRoleId: "support" })).toBe(`Ada only replies to Support.${OUTSIDE}`);
-    expect(line({ ...only, ownerUserId: null })).toBe(`Ada isn't replying to anyone right now.${OUTSIDE}`);
+    expect(line({ ...only, ownerUserId: null })).toBe("Ada isn't replying to anyone right now.");
+    expect(line({ ...some([]), ownerUserId: null })).toBe("Ada isn't replying to anyone right now.");
+    // The list alone, from a directory that doesn't say who is on it.
+    expect(line({ audienceMode: "people", ownerUserId: null })).toBe(`Ada only replies to some people.${OUTSIDE}`);
     expect(line({ ...only, ownerUserId: "unknown" })).toBe(`Ada only replies to some people.${OUTSIDE}`);
+  });
+
+  test("where nobody outside is answered at all, or the server doesn't say, nothing is promised", () => {
+    const at = (notice: unknown) =>
+      emailAudienceLine(
+        t,
+        { name: "Ada", ownerUserId: "ana", ...only } as Agent,
+        { writers: "anyone", notice } as At,
+        (id) => PEOPLE[id],
+        () => undefined,
+      );
+    for (const notice of ["plan", "workspace_paused", "something_new", undefined])
+      expect(at(notice)).toBe("Ada only replies to Ana Lima.");
+    // Read before it was narrowed.
+    expect(at(null)).toBe(`Ada only replies to Ana Lima.${OUTSIDE}`);
   });
 
   test("a long list is no list of names", () => {

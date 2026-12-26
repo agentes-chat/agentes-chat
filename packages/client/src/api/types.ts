@@ -11421,6 +11421,8 @@ export interface AgentEmailSettings {
   /** Addresses and `@domains`, lowercased. */
   writerRules: string[];
   health?: AgentEmailHealth;
+  /** As on its page. Absent: a server that answers nobody outside such an agent's audience, whoever wrote first. */
+  notice?: AgentEmailPage["notice"];
 }
 
 /** What is left out stays. */

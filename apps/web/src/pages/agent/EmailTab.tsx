@@ -179,7 +179,13 @@ export function EmailTab({
   const health = emailHealthNotice(t, i18n.language, first?.health, org.name);
 
   // From the agent as it is now: what was read with the emails is from before a change made here.
-  const answers = emailAudienceLine(t, agent, writers, (id) => dir.memberById.get(id)?.name, dir.roleName);
+  const answers = emailAudienceLine(
+    t,
+    agent,
+    { writers, notice: first?.notice },
+    (id) => dir.memberById.get(id)?.name,
+    dir.roleName,
+  );
 
   // One at a time, the one that stops the most first.
   const note =
@@ -204,7 +210,11 @@ export function EmailTab({
       >
         {t("agentEmail.notice.outside", g)}
       </EmailNote>
-    ) : first?.notice === "audience" && answers && state === "on" && !health?.paused ? (
+    ) : health ? (
+      <EmailNote icon="alert" why={health.text} urgent={health.paused}>
+        {health.title}
+      </EmailNote>
+    ) : first?.notice === "audience" && answers && state === "on" ? (
       <EmailNote
         icon="members"
         quiet
@@ -218,10 +228,6 @@ export function EmailTab({
         }
       >
         {answers}
-      </EmailNote>
-    ) : health ? (
-      <EmailNote icon="alert" why={health.text} urgent={health.paused}>
-        {health.title}
       </EmailNote>
     ) : null;
   const asks =

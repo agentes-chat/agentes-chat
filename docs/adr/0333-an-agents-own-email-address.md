@@ -205,8 +205,10 @@ address is on for every agent.
     is paused, the agent's AI plan answers only some people, or the agent itself does (its audience, ADR 0085). The last
     one is said while others than the team may write to it, names whom the agent answers, and leads whoever may change that
     to where it is set. It changes nothing by itself: a wider audience can take from the agent the mailboxes others gave it.
-    The email settings say the same beside who may write, so "Anyone" there promises no answer. An app that doesn't know a
-    notice shows none.
+    How the agent is set asks for nothing, so a warning about bounces or complaints comes before that last one. The email
+    settings say whom it answers beside who may write, so "Anyone" there promises no answer, and what somebody outside can
+    expect only where the server's notice leaves it open: not with a plan that answers none of them, nor when the agent
+    answers nobody. An app that doesn't know a notice shows none.
 
 ## Consequences
 

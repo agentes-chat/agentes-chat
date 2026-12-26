@@ -96,8 +96,7 @@ export function AgentEmailDialog({
                   title={t("agentEmail.dialog.who")}
                   hint={t("agentEmail.dialog.whoHelp", g)}
                   status={
-                    emailAudienceLine(t, agent, shown.writers, (id) => dir.memberById.get(id)?.name, dir.roleName) ||
-                    undefined
+                    emailAudienceLine(t, agent, shown, (id) => dir.memberById.get(id)?.name, dir.roleName) || undefined
                   }
                   under={
                     shown.writers === "list" ? (

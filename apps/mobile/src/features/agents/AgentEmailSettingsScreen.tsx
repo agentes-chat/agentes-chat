@@ -54,7 +54,7 @@ export function AgentEmailSettingsScreen({ id }: { id: string }) {
   const facts = { ...agentGrammar(agent.name), org: org?.name ?? "" };
   // What is being saved shows at once.
   const shown = settings.data && { ...settings.data, ...(update.isPending ? update.variables : {}) };
-  const answers = answersLine(agent, shown?.writers);
+  const answers = answersLine(agent, shown ?? {});
   const save = (input: AgentEmailInput, onSuccess?: () => void) =>
     update.mutate({ agentId: id, ...input }, { onError: failed, ...(onSuccess ? { onSuccess } : {}) });
   const add = () => {

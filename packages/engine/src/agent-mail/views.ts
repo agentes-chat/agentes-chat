@@ -237,7 +237,7 @@ export interface AgentEmailPage {
   health: AgentEmailHealth;
 }
 
-async function noticeOf(db: Database, agent: Agent): Promise<AgentEmailNotice | null> {
+async function noticeOf(db: Executor, agent: Agent): Promise<AgentEmailNotice | null> {
   if (await standingRefusal(db, agent.orgId, agent.id)) return "workspace_paused";
   // Asked for an integration app's id, which is nobody's: only a plan that answers everyone answers a stranger.
   const [row] = await db
@@ -251,7 +251,7 @@ async function noticeOf(db: Database, agent: Agent): Promise<AgentEmailNotice | 
 }
 
 /** Whether the right hand's plan refuses a run no person is behind, as a stranger's email starts one. */
-async function rightHandRefusesNobody(db: Database, agent: Agent): Promise<boolean> {
+async function rightHandRefusesNobody(db: Executor, agent: Agent): Promise<boolean> {
   if (!isRightHand(agent)) return false;
   const thinks = await thinkingAgent(db, agent, null);
   if (!isComputerBrain(thinks.brain) || !(thinks.brainAccountId || thinks.machineId)) return false;
@@ -668,6 +668,8 @@ export interface AgentEmailSettings {
   writers: AgentEmailWriters;
   writerRules: string[];
   health: AgentEmailHealth;
+  /** As its page says it: what its settings may promise of an answer to somebody outside follows from it. */
+  notice: AgentEmailNotice | null;
 }
 
 export interface AgentEmailInput {
@@ -677,13 +679,17 @@ export interface AgentEmailInput {
 }
 
 /** `coming`: an agent with no address yet gets one when the sweep reaches it. */
-const settingsOf = (row: AgentAddress | null, coming: boolean, health: AgentEmailHealth): AgentEmailSettings => ({
+const settingsOf = (
+  row: AgentAddress | null,
+  coming: boolean,
+  said: Pick<AgentEmailSettings, "health" | "notice">,
+): AgentEmailSettings => ({
   address: row?.address ?? null,
   enabled: row?.enabled ?? coming,
   state: stateOf(row ?? { enabled: coming, state: "creating" }),
   writers: row?.writers ?? "anyone",
   writerRules: row?.writerRules ?? [],
-  health,
+  ...said,
 });
 
 const workspaceSettings = async (db: Executor, orgId: string) => {
@@ -708,10 +714,11 @@ const currentOf = async (db: Executor, orgId: string, agentId: string) =>
       .where(and(eq(agentAddresses.orgId, orgId), eq(agentAddresses.agentId, agentId), agentAddresses.isCurrent))
   )[0] ?? null;
 
-const readSettings = async (db: Executor, orgId: string, agentId: string) => {
-  const row = await currentOf(db, orgId, agentId);
+const readSettings = async (db: Executor, agent: Agent) => {
+  const { orgId } = agent;
+  const row = await currentOf(db, orgId, agent.id);
   const coming = row ? row.enabled : (await workspaceSettings(db, orgId)).coming;
-  return settingsOf(row, coming, await agentEmailHealth(db, orgId));
+  return settingsOf(row, coming, { health: await agentEmailHealth(db, orgId), notice: await noticeOf(db, agent) });
 };
 
 export async function getAgentEmail(
@@ -720,8 +727,7 @@ export async function getAgentEmail(
   orgId: string,
   agentId: string,
 ): Promise<AgentEmailSettings> {
-  await emailAgent(db, actorId, orgId, agentId);
-  return readSettings(db, orgId, agentId);
+  return readSettings(db, await emailAgent(db, actorId, orgId, agentId));
 }
 
 /** Each entry as it is stored; 422 `agent_mail.rule` on one that is neither an address nor a domain. */
@@ -785,13 +791,12 @@ export async function updateAgentEmail(
   input: AgentEmailInput,
   pubsub?: PubSub,
 ): Promise<AgentEmailSettings> {
-  await emailAgent(db, actorId, orgId, agentId);
-  if (Object.values(input).every((v) => v === undefined)) return readSettings(db, orgId, agentId);
+  const agent = await emailAgent(db, actorId, orgId, agentId);
+  if (Object.values(input).every((v) => v === undefined)) return readSettings(db, agent);
   const writers = {
     ...(input.writers !== undefined ? { writers: input.writers } : {}),
     ...(input.writerRules !== undefined ? { writerRules: writerRulesOf(input.writerRules) } : {}),
   };
-  const agent = { id: agentId, orgId };
   const saved = await db.transaction(async (raw) => {
     const tx = raw as unknown as Database;
     if (input.enabled !== undefined) await setAddressEnabled(tx, agent, input.enabled);
@@ -807,7 +812,7 @@ export async function updateAgentEmail(
       target: { type: "agent", id: agentId },
       details: { ...(input.enabled !== undefined ? { enabled: input.enabled } : {}), ...writers },
     });
-    return readSettings(tx, orgId, agentId);
+    return readSettings(tx, agent);
   });
   if (input.enabled !== undefined) await publishAgentsChanged(pubsub, orgId);
   return saved;

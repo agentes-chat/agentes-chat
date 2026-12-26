@@ -434,7 +434,12 @@ describe("an agent's email", () => {
     const { agents, machineAccounts, organizations } = schema;
     const set = (values: Partial<typeof agents.$inferInsert>) =>
       f.db.update(agents).set(values).where(eq(agents.id, f.agent.id));
-    const notice = async () => (await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id)).notice;
+    const notice = async () => {
+      const { notice } = await listAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id);
+      // Its settings say the same.
+      expect((await getAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id)).notice).toBe(notice);
+      return notice;
+    };
     const writers = (input: Parameters<typeof updateAgentEmail>[4]) =>
       updateAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id, input);
     expect(await notice()).toBeNull();
@@ -443,9 +448,9 @@ describe("an agent's email", () => {
       expect(await notice()).toBe("audience");
       await writers({ writers: "list", writerRules: ["@example.org"] });
       expect(await notice()).toBe("audience");
-      await writers({ writers: "team" });
+      expect((await writers({ writers: "team" })).notice).toBeNull();
       expect(await notice()).toBeNull();
-      await writers({ writers: "anyone" });
+      expect((await writers({ writers: "anyone" })).notice).toBe("audience");
     }
     const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, {
       name: "Mac",

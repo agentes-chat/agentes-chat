@@ -2,7 +2,6 @@ import {
   type Agent,
   type AgentEmailHealth,
   type AgentEmailThread,
-  type AgentEmailWriters,
   useAgentEmail,
   useAgentEmailActions,
   useAgentEmailMutations,
@@ -120,11 +119,11 @@ export function useAnswersLine() {
   const { t } = useTranslation();
   const { memberById } = useDirectory();
   const roles = useOwnerRoles();
-  return (agent: Agent, writers: AgentEmailWriters | undefined) =>
+  return (agent: Agent, at: Parameters<typeof emailAudienceLine>[2]) =>
     emailAudienceLine(
       t,
       agent,
-      writers,
+      at,
       (id) => memberById.get(id)?.name,
       (id) => roles?.find((r) => r.id === id)?.name,
     );
@@ -272,7 +271,7 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
   const count = { inbox: counts?.unread, sent: 0, spam: counts?.held };
 
   // From the agent as it is now: what was read with the emails is from before a change made here.
-  const answers = answersLine(agent, writers);
+  const answers = answersLine(agent, { writers, notice: first?.notice });
 
   // One at a time, the one that stops the most first.
   const note =
@@ -294,7 +293,11 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
       >
         {t("agentEmail.notice.outside", facts)}
       </EmailNote>
-    ) : first?.notice === "audience" && answers && state === "on" && !health?.paused ? (
+    ) : health ? (
+      <EmailNote icon="info" why={health.text} urgent={health.paused}>
+        {health.title}
+      </EmailNote>
+    ) : first?.notice === "audience" && answers && state === "on" ? (
       <EmailNote
         icon="members"
         quiet
@@ -308,10 +311,6 @@ export function AgentEmailScreen({ id, from = "inbox" }: { id: string; from?: Em
         }
       >
         {answers}
-      </EmailNote>
-    ) : health ? (
-      <EmailNote icon="info" why={health.text} urgent={health.paused}>
-        {health.title}
       </EmailNote>
     ) : null;
   const asks =
