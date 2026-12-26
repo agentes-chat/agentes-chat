@@ -287,6 +287,18 @@ const store = async (api: ApiClient, plugin: string) => {
 };
 
 describe("Settings › Connectors: the Plugins group (ADR 0280)", () => {
+  test("an agent with only a plugin sees its plugin instead of the empty list", async () => {
+    const { api } = withPlugins([
+      installOf({ id: "pi-wa", plugin: "whatsapp", agentId: ATLAS_ID }),
+      installOf({ id: "pi-x", plugin: "x-api", agentId: ADA_ID }),
+    ]);
+    await renderApp(`/org/${ORG_ID}/settings/connectors?for=${ATLAS_ID}`, { api });
+    await settle(8);
+    expect(pluginsGroup().textContent).toContain("WhatsApp");
+    expect(pluginsGroup().querySelectorAll(".store-item")).toHaveLength(1);
+    expect(screen().queryAllByText("Nada com esse filtro.")).toHaveLength(0);
+  });
+
   test("nothing installed: no Plugins group", async () => {
     const { api } = withPlugins();
     await settings(api);
