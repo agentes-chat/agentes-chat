@@ -12628,6 +12628,12 @@ html:not([data-pointer]) .channel__latest-btn.ac-btn:focus-visible {
 .run-tail__clock:not(:empty)::before {
   content: "· ";
 }
+/* The narrowest phone: the step keeps its room, the time alone opens the steps. */
+@container (max-width: 17rem) {
+  .run-tail__steps {
+    display: none;
+  }
+}
 .run-tail .stop-run {
   width: 24px;
   height: 24px;

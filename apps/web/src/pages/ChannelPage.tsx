@@ -5732,9 +5732,19 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
             {solo &&
               step !== null &&
               (steps.toggle ? (
-                <Button variant="bare" className="run-tail" aria-expanded={steps.expanded} onClick={steps.toggle}>
+                <Button
+                  variant="bare"
+                  className="run-tail"
+                  aria-expanded={steps.expanded}
+                  aria-label={
+                    steps.expanded ? t("folded.less") : `${steps.time}, ${t("chat.work.steps", { count: steps.count })}`
+                  }
+                  onClick={steps.toggle}
+                >
                   <span className="run-tail__clock ac-num">{steps.time}</span>
-                  {steps.expanded ? t("folded.less") : `· ${t("chat.work.steps", { count: steps.count })}`}
+                  <span className="run-tail__steps">
+                    {steps.expanded ? t("folded.less") : `· ${t("chat.work.steps", { count: steps.count })}`}
+                  </span>
                 </Button>
               ) : (
                 <RunTail run={solo} canStop={false} />

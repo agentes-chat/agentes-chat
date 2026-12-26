@@ -494,8 +494,8 @@ function Line({
 }) {
   const c = useColors();
   const reduced = useReducedMotion();
-  const [local, setOpen] = useState(() => line.defaultOpen === true || keptOpen(keep));
-  const open = controlled ?? local;
+  const [open, setOpen] = useState(() => line.defaultOpen === true || keptOpen(keep));
+  const shown = controlled ?? open;
   const compact = controlled !== undefined;
   const grows = useRowGrows();
   // Open while it runs (its code), it folds when the call ends; a tap opens it again.
@@ -554,13 +554,13 @@ function Line({
         <Pressable
           onPress={() => {
             tapHaptic();
-            grows?.(!open);
-            setOpen(!open);
+            grows?.(!shown);
+            setOpen(!shown);
             keepOpen(keep, !open);
-            onToggle?.(!open);
+            onToggle?.(!shown);
           }}
           accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
+          accessibilityState={{ expanded: shown }}
           accessibilityLabel={said}
           unstable_pressDelay={ROW_PRESS_DELAY}
           style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.plateSoft }]}
@@ -577,7 +577,7 @@ function Line({
           {line.why}
         </Text>
       ) : null}
-      {open && opens ? (
+      {shown && opens ? (
         <Animated.View entering={reduced ? undefined : FadeIn.duration(160)} style={styles.detail}>
           {line.detail}
         </Animated.View>
