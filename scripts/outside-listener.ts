@@ -1,5 +1,15 @@
-/** Somewhere outside, one for each try. It counts whoever opens a connection, before anything is said on it. */
-export async function outside() {
+/**
+ * Somewhere outside, one for each try. It counts whoever opens a connection, before anything is said on it. It listens for
+ * datagrams on the same port: where that one is taken, on another.
+ */
+export async function outside(tries = 5): ReturnType<typeof listening> {
+  return listening().catch((error) => {
+    if (tries > 1 && error?.code === "EADDRINUSE") return outside(tries - 1);
+    throw error;
+  });
+}
+
+async function listening() {
   const reached: string[] = [];
   const listener = Bun.listen({
     hostname: "127.0.0.1",
@@ -18,6 +28,9 @@ export async function outside() {
     hostname: "127.0.0.1",
     port: listener.port,
     socket: { data: () => void reached.push("(a datagram)") },
+  }).catch((error) => {
+    listener.stop(true);
+    throw error;
   });
   const stop = () => {
     listener.stop(true);
