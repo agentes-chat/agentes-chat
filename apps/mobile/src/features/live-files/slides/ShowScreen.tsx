@@ -15,6 +15,7 @@ import {
   PressScale,
   sidesPastFold,
   Text,
+  TOUCH,
   useFoldRoom,
   useReducedMotion,
 } from "@/ui";
@@ -35,7 +36,7 @@ import { useDeck } from "./useDeck";
  * screen, on the system's pager; the phone lies down for it (and stands up again with a button or when it ends). A tap
  * shows or hides the controls: ×, "3 / 12", ‹ ›, the slide's notes and turning the phone. While this person presents,
  * everyone in the file sees it ("Ada está apresentando · Seguir"); with `follow`, this screen goes with whoever
- * presents, until the person swipes themselves.
+ * presents, whom the controls name, until the person swipes themselves.
  */
 export function ShowScreen({ id, at, follow }: { id: string; at: string | null; follow: number | null }) {
   const live = useLiveDoc(id, { kind: "slides" });
@@ -246,8 +247,9 @@ function Show({
       </PagerView>
 
       <HereIsland
+        // With the controls, in the count's place: the slide is seen whole once they are gone.
         here={
-          presenter
+          presenter && chrome
             ? {
                 who: presenter.user,
                 words: t("live.slides.present.following", { name: look(presenter.user).name }),
@@ -256,7 +258,7 @@ function Show({
               }
             : null
         }
-        top={insets.top + 12}
+        top={offEdge(insets.top) + 8 + (ROUND - TOUCH) / 2}
       />
 
       <Animated.View
@@ -276,7 +278,7 @@ function Show({
         >
           <Round icon="x" label={t("live.slides.present.exit")} onPress={() => goBack()} />
           <Text variant="subhead" style={styles.count}>
-            {t("live.slides.present.count", { n: index + 1, total: shown.length })}
+            {presenter ? "" : t("live.slides.present.count", { n: index + 1, total: shown.length })}
           </Text>
           <Round
             icon="swap"
