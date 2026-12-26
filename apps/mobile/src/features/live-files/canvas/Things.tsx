@@ -68,7 +68,14 @@ export const Thing = memo(function Thing({ shape, k, picture, lift, ink, seen, f
   );
 });
 
-function Body({ shape, k, picture, ink, seen }: Pick<ThingProps, "shape" | "k" | "picture" | "ink" | "seen">) {
+/** What it is made of, drawn again only as that changes: not as a finger takes it. */
+const Body = memo(function Body({
+  shape,
+  k,
+  picture,
+  ink,
+  seen,
+}: Pick<ThingProps, "shape" | "k" | "picture" | "ink" | "seen">) {
   const { colors: c } = useTheme();
   switch (shape.type) {
     case "note":
@@ -91,7 +98,7 @@ function Body({ shape, k, picture, ink, seen }: Pick<ThingProps, "shape" | "k" |
     default:
       return null;
   }
-}
+});
 
 const corners = ([tl, tr, br, bl]: Four, k: number): ViewStyle => ({
   borderTopLeftRadius: tl * k,
