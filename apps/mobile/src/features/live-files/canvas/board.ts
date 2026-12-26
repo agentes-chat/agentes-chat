@@ -1,4 +1,4 @@
-import { contrastRatio, readableOn } from "@agenteschat/live";
+import { contrastRatio, hexRgb, readableOn } from "@agenteschat/live";
 import {
   type CanvasTextStyle,
   type CanvasView,
@@ -130,6 +130,15 @@ export const paperOf = (color: string | undefined) => NOTE_PAPER[(color ?? "yell
 const ON_FILL = ["#1a1a1d", "#ffffff"] as const;
 export const inkOn = (fill: string) => readableOn(fill, ON_FILL);
 
+/** `part` of a colour laid over another, as the one colour it reads as. */
+export function blend(ground: string, over: string, part: number): string {
+  const under = hexRgb(ground);
+  const top = hexRgb(over);
+  if (!under || !top) return ground;
+  const mixed = under.map((v, i) => Math.round(v + ((top[i] ?? v) - v) * part));
+  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+}
+
 /** A form's own colour, or none: what is behind it shows. */
 export const fillOf = ({ type, fill, color }: ShapeView): string | undefined =>
   type === "note" ? paperOf(color) : fill === "none" ? undefined : fill;
@@ -144,6 +153,27 @@ const LOST = 2;
 export const lineInk = (stroke: string | undefined, { bg, ink }: Pick<BoardInks, "bg" | "ink">): string =>
   !stroke || stroke === "none" || (isInk(stroke) && contrastRatio(stroke, bg) < LOST) ? ink : stroke;
 
+/** A form's border, or none. A form that was only given a fill has it a shade deeper around it. */
+export function borderOf(form: ShapeView, inks: BoardInks): { color: string; width: number } | null {
+  const { stroke, strokeWidth: width = 2 } = form;
+  if (stroke === "none") return null;
+  const fill = fillOf(form);
+  if (stroke) return { width, color: fill || form.src ? stroke : lineInk(stroke, inks) };
+  return { width, color: fill ? blend(fill, inkOn(fill), 0.35) : inks.lineStrong };
+}
+
+/** The colour of the words in a form: the one they were given, else whichever reads on it. */
+export function formInk(form: ShapeView, { bg, ink }: Pick<BoardInks, "bg" | "ink">): string {
+  const ground = fillOf(form) ?? form.gradient?.from;
+  const own = form.style?.color;
+  if (own) return ground || form.src || contrastRatio(own, bg) >= LOST ? own : ink;
+  return ground ? inkOn(ground) : ink;
+}
+
+/** A section's ground: a soft one of the page's own, or a touch of its colour. */
+export const sectionGround = (fill: string | undefined, { bg, raised }: Pick<BoardInks, "bg" | "raised">): string =>
+  fill && fill !== "none" ? blend(bg, fill, isInk(bg) ? 0.24 : 0.6) : raised;
+
 /** The colour of the words of a text that stands on the plane itself: the one it was given, unless it is lost there. */
 export function textInk(text: ShapeView, { list }: CanvasView, inks: Pick<BoardInks, "bg" | "ink">): string {
   const color = text.style?.color;
@@ -151,9 +181,8 @@ export function textInk(text: ShapeView, { list }: CanvasView, inks: Pick<BoardI
   // An agent's screen has a page of its own under its words.
   if (text.src || contrastRatio(color, inks.bg) >= LOST) return color;
   const middle = center(text);
-  const under = list.some(
-    (s) => s !== text && !s.hidden && (s.type === "image" || fillOf(s)) && containsPoint(s, middle, s.rot ?? 0),
-  );
+  const holds = (s: ShapeView) => s.type === "image" || (s.type !== "frame" && fillOf(s));
+  const under = list.some((s) => s !== text && !s.hidden && holds(s) && containsPoint(s, middle, s.rot ?? 0));
   return under ? color : inks.ink;
 }
 
@@ -258,6 +287,9 @@ export function wordBars(rich: RichDoc, { size, lineHeight }: Pick<TextLook, "si
 const MOST_PIXELS = 4_000_000;
 /** The longest side a part of the screen is laid out at, in points: an iPhone draws no words on a longer one. */
 const LONGEST = 4000;
+
+/** A picture is read anew only at these steps of zoom, always with the pixels it needs: half as much again each. */
+export const pictureAt = (k: number) => 2 ** (Math.ceil(Math.log2(k) * 2 - 1e-6) / 2);
 
 /** How many points a unit a thing `w` by `h` world units large is laid out at, of `k`: less when it would be too much. */
 export function laidAt(w: number, h: number, k: number, { drawn = false, density = 3 } = {}): number {

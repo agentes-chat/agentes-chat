@@ -7,13 +7,20 @@ import {
   type ShapeView,
 } from "@agenteschat/live/canvas";
 import type { Pt, WBox } from "./camera";
+import { thinPoints } from "./logic";
 
 /*
  * An arrow, a line or a pen's stroke as the phone draws it (ADR 0196 §2, ADR 0339). A drawing takes the memory of its
  * whole box however little of it is drawn, and a long curve brought close would take all there is: so a line is cut in
- * small pieces, each a drawing of its own, and a straight one is no drawing at all, only a turned bar. Pure: the plane
- * draws it and the tests read it.
+ * small pieces, each a drawing of its own, and a straight one is no drawing at all, only a turned bar. All of it is in
+ * points, as large as the line is laid out (`k` of them a world unit). Pure: the plane draws it and the tests read it.
  */
+
+/** No drawing is larger than this on a side. */
+const MOST = 180;
+/** No line is thinner than this, however far off it is seen from. */
+const THIN = 1.25;
+const wide = (width: number, k: number) => Math.max(THIN, width * k);
 
 /** A straight bit of a line. */
 export interface Bar {
@@ -39,6 +46,8 @@ export interface Line {
 }
 
 const mid = (p: Pt, q: Pt): Pt => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+/** A straight line said as a bend. */
+const straight = (a: Pt, b: Pt): Bend => ({ a, c: mid(a, b), b });
 const far = (p: Pt, q: Pt) => Math.hypot(q.x - p.x, q.y - p.y);
 const round = (v: number) => Math.round(v * 100) / 100;
 /** How long a bend is, near enough for its dashes to go on from one piece to the next. */
@@ -62,7 +71,10 @@ function cut(bend: Bend, most: number): Bend[] {
   return [...cut({ a: bend.a, c: left, b: half }, most), ...cut({ a: half, c: right, b: bend.b }, most)];
 }
 
-/** Bends one after another as drawings, none larger than `most` on a side, with `air` around each for the line's width. */
+/**
+ * Bends one after another as drawings, none larger than `most` on a side, with `air` around each for the line's width.
+ * Each stands on whole points: where two meet nothing is a hair off.
+ */
 export function piecesOf(bends: readonly Bend[], most: number, air: number, from = 0): Piece[] {
   const pieces: Piece[] = [];
   let bits: Bend[] = [];
@@ -72,8 +84,10 @@ export function piecesOf(bends: readonly Bend[], most: number, air: number, from
     const [first] = bits;
     if (!first) return;
     const bare = around(bits.flatMap(({ a, b, c }) => [a, b, c]));
-    const box = { x: bare.x - air, y: bare.y - air, w: bare.w + 2 * air, h: bare.h + 2 * air };
-    const at = ({ x, y }: Pt) => `${round(x - box.x)} ${round(y - box.y)}`;
+    const x = Math.floor(bare.x - air);
+    const y = Math.floor(bare.y - air);
+    const box = { x, y, w: Math.ceil(bare.x + bare.w + air) - x, h: Math.ceil(bare.y + bare.h + air) - y };
+    const at = (p: Pt) => `${round(p.x - x)} ${round(p.y - y)}`;
     pieces.push({ box, d: `M${at(first.a)}${bits.map(({ b, c }) => ` Q${at(c)} ${at(b)}`).join("")}`, from: start });
     bits = [];
     start = gone;
@@ -105,17 +119,25 @@ export function bendsOf(points: readonly number[]): Bend[] {
   return bends;
 }
 
-/** A pen's stroke, in the units of its own box: a dot and a line of two points are a bar. */
-export function strokeLine(points: readonly number[], most: number, width: number): Line {
-  const [x = 0, y = 0, x2 = x, y2 = y] = points;
-  if (points.length < 2) return { bars: [], pieces: [] };
-  if (points.length < 6) return { bars: [{ a: { x, y }, b: { x: x2, y: y2 }, from: 0 }], pieces: [] };
-  return { bars: [], pieces: piecesOf(bendsOf(points), most, width / 2 + 1) };
+/** A line as it is drawn: how thick, and what of it. */
+export interface Drawn extends Line {
+  width: number;
+}
+
+/** A pen's stroke from its box's corner: a dot and a line of two points are a bar. */
+export function strokeLine({ points = [], ...shape }: ShapeView, k: number): Drawn {
+  const width = wide(lineWidth(shape), k);
+  // From far off a point a hair from the last one adds nothing but work.
+  const close = k < 1 ? thinPoints(points, 1 / k) : points;
+  const at = close.map((v) => v * k);
+  const [x = 0, y = 0, x2 = x, y2 = y] = at;
+  if (at.length < 2) return { width, bars: [], pieces: [] };
+  if (at.length < 6) return { width, bars: [{ a: { x, y }, b: { x: x2, y: y2 }, from: 0 }], pieces: [] };
+  return { width, bars: [], pieces: piecesOf(bendsOf(at), MOST, width / 2 + 1) };
 }
 
 /** What of an arrow is drawn: its line, its heads (a tip and its two corners each) and where its words go. */
-export interface ArrowDrawn extends Line {
-  width: number;
+export interface ArrowDrawn extends Drawn {
   heads: [Pt, Pt, Pt][];
   mid: Pt;
 }
@@ -136,24 +158,27 @@ export const routeOf = (line: Segment, arrow: Pick<ShapeView, "route" | "heads" 
   return routeArrow(line, route ?? "straight", { start, end });
 };
 
-/** An arrow along its line, in the world's units, cut in pieces no larger than `most`. */
-export function arrowDrawn(line: Segment, arrow: ShapeView, most: number): ArrowDrawn {
-  const width = lineWidth(arrow);
+/** An arrow along its line (world units), from the same corner of the world the line is told from. */
+export function arrowDrawn(line: Segment, arrow: ShapeView, k: number): ArrowDrawn {
+  const width = wide(lineWidth(arrow), k);
   const long = Math.hypot(line.x2 - line.x1, line.y2 - line.y1) > 1;
   const routed = routeOf(line, arrow);
-  const numbers = (routed.d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+  const numbers = (routed.d.match(/-?\d*\.?\d+/g) ?? []).map((n) => Number(n) * k);
   const points: Pt[] = [];
   for (let i = 0; i + 1 < numbers.length; i += 2) points.push({ x: numbers[i] ?? 0, y: numbers[i + 1] ?? 0 });
-  const size = headSize(width);
+  const size = headSize(lineWidth(arrow)) * k;
   const heads: [Pt, Pt, Pt][] = [];
-  const { start, end, startDir, endDir } = routed;
-  if (long && (arrow.heads?.end ?? "arrow") === "arrow") heads.push(arrowHeadPoints(end, endDir, size));
+  const { start, end, startDir, endDir, mid: middle } = routed;
+  const laid = ({ x, y }: Pt): Pt => ({ x: x * k, y: y * k });
+  if (long && (arrow.heads?.end ?? "arrow") === "arrow") heads.push(arrowHeadPoints(laid(end), endDir, size));
   if (long && arrow.heads?.start === "arrow")
-    heads.push(arrowHeadPoints(start, { x: -startDir.x, y: -startDir.y }, size));
-  const drawn = { width, heads, mid: routed.mid };
+    heads.push(arrowHeadPoints(laid(start), { x: -startDir.x, y: -startDir.y }, size));
+  const drawn = { width, heads, mid: laid(middle) };
   const [a, b, c] = points;
-  if (routed.d.includes("Q") && a && b && c)
-    return { ...drawn, bars: [], pieces: piecesOf([{ a, c: b, b: c }], most, width / 2 + 1) };
+  const bend = routed.d.includes("Q") && a && b && c ? [{ a, c: b, b: c }] : null;
+  // The dashes of a straight one are drawn too.
+  const bends = bend ?? (arrow.dashed ? points.slice(1).map((to, i) => straight(points[i] ?? to, to)) : null);
+  if (bends) return { ...drawn, bars: [], pieces: piecesOf(bends, MOST, width / 2 + 1) };
   let from = 0;
   const bars = points.slice(1).map((to, i) => {
     const bar = { a: points[i] ?? to, b: to, from };

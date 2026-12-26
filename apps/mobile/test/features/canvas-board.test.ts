@@ -271,19 +271,29 @@ describe("its lines, cut so that a long one costs no more than a short one", () 
     const pieces = piecesOf([{ a: { x: 0, y: 0 }, c: { x: 500, y: 0 }, b: { x: 500, y: 500 } }], 200, 0);
     expect(pieces.length).toBeGreaterThan(2);
     for (const { box } of pieces) expect(Math.max(box.w, box.h)).toBeLessThanOrEqual(200);
-    expect(strokeLine([3, 4], 200, 4).bars).toEqual([{ a: { x: 3, y: 4 }, b: { x: 3, y: 4 }, from: 0 }]);
-    expect(strokeLine([3, 4, 9, 4], 200, 4)).toMatchObject({ bars: [{ b: { x: 9, y: 4 } }], pieces: [] });
+    const drawn = (points: number[], k: number) => strokeLine(shape("s", { type: "draw", points }), k);
+    expect(drawn([3, 4], 2).bars).toEqual([{ a: { x: 6, y: 8 }, b: { x: 6, y: 8 }, from: 0 }]);
+    expect(drawn([3, 4, 9, 4], 2)).toMatchObject({ width: 8, bars: [{ b: { x: 18, y: 8 } }], pieces: [] });
+  });
+
+  test("from far off a line is still seen, and drawn through no more points than show", () => {
+    const wave = Array.from({ length: 400 }, (_, i) => [i, Math.sin(i / 9) * 20]).flat();
+    const far = strokeLine(shape("s", { type: "draw", points: wave }), 0.1);
+    expect(far.width).toBe(1.25);
+    const through = far.pieces.flatMap(({ d }) => d.match(/Q/g) ?? []).length;
+    expect(through).toBeLessThan(100);
+    expect(far.pieces.at(-1)?.box.x).toBeLessThan(40);
   });
 
   test("an arrow ends under its head, by its own route, and a line has none", () => {
     const line = { x1: 0, y1: 0, x2: 200, y2: 100 };
     const arrow = shape("a", { type: "arrow" });
-    const straight = arrowDrawn(line, arrow, 200);
+    const straight = arrowDrawn(line, arrow, 1);
     expect([straight.bars.length, straight.heads.length, straight.width]).toEqual([1, 1, 2]);
     expect(straight.heads[0]?.[0]).toEqual({ x: 200, y: 100 });
     const tip = straight.bars[0]?.b ?? { x: 0, y: 0 };
     expect(Math.hypot(200 - tip.x, 100 - tip.y)).toBeCloseTo(14 * 0.8, 1);
-    const elbow = arrowDrawn(line, { ...arrow, route: "elbow", heads: { start: "arrow", end: "none" } }, 200);
+    const elbow = arrowDrawn(line, { ...arrow, route: "elbow", heads: { start: "arrow", end: "none" } }, 1);
     expect(elbow.bars.map(({ a, b }) => (a.x === b.x ? "down" : a.y === b.y ? "across" : "askew"))).toEqual([
       "across",
       "down",
@@ -291,8 +301,14 @@ describe("its lines, cut so that a long one costs no more than a short one", () 
     ]);
     expect(elbow.bars.map(({ from }) => Math.round(from))).toEqual([0, 89, 189]);
     expect(elbow.heads[0]?.[0]).toEqual({ x: 0, y: 0 });
-    const curve = arrowDrawn(line, { ...arrow, route: "curve", heads: { end: "none" } }, 60);
-    expect([curve.bars.length, curve.heads.length]).toEqual([0, 0]);
+    const curve = arrowDrawn(line, { ...arrow, route: "curve", heads: { end: "none" } }, 4);
+    expect([curve.bars.length, curve.heads.length, curve.width]).toEqual([0, 0, 8]);
     expect(curve.pieces.length).toBeGreaterThan(2);
+    // The dashes of a straight one are drawn, and go on from one drawing to the next.
+    const dashed = arrowDrawn({ ...line, y2: 0 }, { ...arrow, dashed: true, heads: { end: "none" } }, 4);
+    expect([dashed.bars.length, dashed.pieces.map(({ from }) => Math.round(from))]).toEqual([
+      0,
+      [0, 100, 200, 300, 400, 500, 600, 700],
+    ]);
   });
 });
