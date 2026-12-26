@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -115,5 +115,39 @@ test("a desktop release branch is compared with the branch main, not with a tag 
     expect(run.exitCode).toBe(1);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe("nothing is published that another updater key signed", () => {
+  const minisign = (keyId: string) =>
+    btoa(`untrusted comment: a\n${Buffer.concat([Buffer.from(`Ed${keyId}`), Buffer.alloc(32)]).toString("base64")}\n`);
+  for (const [file, folder] of [
+    ["desktop.yml", "out"],
+    ["ci.yml", "native"],
+  ] as const) {
+    test(file, () => {
+      const dir = mkdtempSync(join(tmpdir(), "updater-key-"));
+      try {
+        const app = join(dir, "apps/desktop/src-tauri");
+        mkdirSync(app, { recursive: true });
+        mkdirSync(join(dir, folder));
+        writeFileSync(
+          join(app, "tauri.conf.json"),
+          JSON.stringify({ plugins: { updater: { pubkey: minisign("12345678") } } }),
+        );
+        const exitWith = (keyId: string) => {
+          writeFileSync(join(dir, folder, "b.sig"), minisign(keyId));
+          return Bun.spawnSync(
+            ["bash", "-eo", "pipefail", "-c", stepNamed(read(file), "Signed with the key the apps carry")],
+            { cwd: dir, env: { ...process.env, GITHUB_WORKSPACE: dir, RUNNER_TEMP: dir } },
+          ).exitCode;
+        };
+        writeFileSync(join(dir, folder, "a.sig"), minisign("12345678"));
+        expect(exitWith("12345678")).toBe(0);
+        expect(exitWith("87654321")).toBe(1);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
   }
 });

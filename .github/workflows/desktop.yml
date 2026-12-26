@@ -959,6 +959,16 @@ jobs:
           pattern: desktop-{macos,windows-x64,windows-arm64,linux-x64,linux-arm64}
           merge-multiple: true
 
+      # Installed apps and the installer take only what the key they carry signed; the key's id is in both.
+      - name: Signed with the key the apps carry
+        shell: bash
+        run: |
+          id() { base64 -d | sed -n 2p | base64 -d | head -c 10 | tail -c 8 | od -An -tx1; }
+          want=$(jq -r .plugins.updater.pubkey "$GITHUB_WORKSPACE/apps/desktop/src-tauri/tauri.conf.json" | id)
+          for sig in out/*.sig; do
+            [ "$(id < "$sig")" = "$want" ] || { echo "::error::$sig isn't signed with the key the apps carry (TAURI_SIGNING_PRIVATE_KEY)"; exit 1; }
+          done
+
       - name: Publish the release
         shell: bash
         env:
