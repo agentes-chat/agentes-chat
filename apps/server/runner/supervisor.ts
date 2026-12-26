@@ -507,6 +507,8 @@ interface Inflight {
   held?: "waiting" | "asked";
   /** `app.start`: its program was moved into the app's scope; once. */
   entered?: true;
+  /** `app.start`: its agent lived here as it was asked. One that only uses this computer never does (`here`). */
+  lived?: boolean;
 }
 
 interface Worker {
@@ -600,6 +602,8 @@ export class Supervisor {
   private pinger: ReturnType<typeof setInterval> | null = null;
   /** Each listed agent's wait for its check at the runner's start (`prepareExisting`), when it runs in the background. */
   private prepared: ((agentId: string) => Promise<void>) | undefined;
+  /** By app: its program that root moves into its scope now (`enterApp`). */
+  private readonly appMoves = new Map<string, Promise<unknown>>();
   /** Ends the checks still running in the background when the session ends, so the next session's don't add up. */
   private readonly preparing = new AbortController();
   /** What the workers said their agents' Chromes sent and received, not taken yet (protocol 23). */
@@ -767,6 +771,7 @@ export class Supervisor {
       const entry: Inflight = {
         req,
         scope,
+        lived: this.opts.here?.(w.user.id),
         settle: (outcome) => {
           if (w.inflight.get(id) !== entry) return;
           w.inflight.delete(id);
@@ -2125,13 +2130,23 @@ export class Supervisor {
     if (!e || !asks(e.req)) return "No app of this agent is starting";
     // Paused, its commands turned off or its agent gone since the request came.
     const { paused, access } = this.opts.state();
-    if (paused.paused || !access.tools.commands || this.opts.here?.(w.user.id) === false)
+    if (paused.paused || !access.tools.commands || (e.lived && !this.opts.here?.(w.user.id)))
       return "This computer takes no new work of this agent's now";
     if (!inRange(pid, [2, 2 ** 22])) return "That isn't a process id";
     e.entered = true;
     const stop = ["TimeoutStopUSec", "t", String(APP_SHARE.stopMs * 1000)];
-    const refused = await this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(e.req.app), stop);
+    const { app } = e.req;
+    const move = this.moveProcess(w, pid, agentCategorySlice(w.user.uid, "app"), appScope(app), stop);
+    this.appMoves.set(app, move);
+    const refused = await move.finally(() => this.appMoves.delete(app));
     return refused ?? ([...w.inflight.values()].includes(e) ? undefined : "The start was given up meanwhile");
+  }
+
+  /** Whether a program was on its way into this app's scope, said once it got there or didn't. */
+  async appMoved(app: string): Promise<boolean> {
+    const move = this.appMoves.get(app);
+    await move?.catch(() => undefined);
+    return move !== undefined;
   }
 
   /** One of the worker's agent's own processes, already in its slice, into a new scope of `slice`, or why not. */

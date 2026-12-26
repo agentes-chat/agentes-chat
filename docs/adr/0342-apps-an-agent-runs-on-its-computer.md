@@ -75,6 +75,8 @@ starts the program, carries connections to it, and ends it.
 9. **`app.stop` ends the scope and everything in it**, and says whether anything is left. What ignores SIGTERM is killed
    after 10 s (`TimeoutStopSec`). It reaches a paused computer and a held agent. It needs nothing of the worker: a start
    that waits for one, or for the agent's check at the runner's start, is given up, and what that start held never runs.
+   When root is moving that start's program at that moment, the stop, like the next start, waits until the move is over
+   (seconds at most, and root's own) and the scope is empty again.
    A connection that waited meanwhile starts nothing, and finds nothing in the app's scope.
 10. **An app outlives the runner**, as tasks do: its scope isn't the runner's. Its agent's worker starts again with the
     runner, and when it ends by itself, to keep the log in bounds. The data sockets of open connections close and are

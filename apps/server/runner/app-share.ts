@@ -188,9 +188,17 @@ export class AppShare {
 
   /**
    * The app started unless it runs, and where it stands. One that ended, or never listened, says its last lines once.
-   * `user` may take its time: it is waited for inside the start's turn, where a stop ends it.
+   * `user` may take its time: it is waited for inside the start's turn, where a stop ends it. `moved`: whether root was
+   * moving the app's program into its scope, once that is over.
    */
-  start(user: () => Promise<AgentUser>, agent: AgentScope, req: StartRequest, ask: Ask, signal: AbortSignal) {
+  start(
+    user: () => Promise<AgentUser>,
+    agent: AgentScope,
+    req: StartRequest,
+    ask: Ask,
+    signal: AbortSignal,
+    moved: () => Promise<boolean> = async () => false,
+  ) {
     const { app, port, start, cwd } = req;
     if (typeof start !== "string" || !start.trim() || start.length > APP_SHARE.command || start.includes("\0")) {
       throw new RunnerError(
@@ -217,7 +225,12 @@ export class AppShare {
         this.starting.delete(cgroup);
         return inScope("ended");
       }
-      const reply = await inScope(alive ? "alive" : "gone");
+      const reply = await inScope(alive ? "alive" : "gone").catch(async (error: unknown) => {
+        // Given up during the move, its program never runs, but the scope would look like a running app's to the next
+        // start, or refuse that one's program.
+        if ((await moved()) && this.system.populated(cgroup)) await this.end(app);
+        throw error;
+      });
       if (reply.state !== "starting") {
         this.starting.delete(cgroup);
         return reply;
@@ -372,7 +385,7 @@ export class AppShare {
 export function appOps(
   apps: AppShare,
   user: (agent: AgentScope) => AgentUser,
-  supervisor: Pick<Supervisor, "agentPrepared" | "run">,
+  supervisor: Pick<Supervisor, "agentPrepared" | "appMoved" | "run">,
   streams: Pick<DataSockets, "dial">,
 ): Required<NonNullable<HandlerContext["agentApps"]>> {
   const ask = (scope: RequestScope) => (req: MachineRequest, signal: AbortSignal) =>
@@ -383,7 +396,7 @@ export function appOps(
         await supervisor.agentPrepared(String(agent.id));
         return user(agent);
       };
-      return apps.start(prepared, agent, req, ask(scope), scope.signal);
+      return apps.start(prepared, agent, req, ask(scope), scope.signal, () => supervisor.appMoved(req.app));
     },
     dial: (agent, req, scope) =>
       apps.dial(agent, req, ask(scope), (id, signal) => streams.dial(id, "app", signal), scope.signal),

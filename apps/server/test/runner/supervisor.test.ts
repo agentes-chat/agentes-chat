@@ -1695,9 +1695,11 @@ test("app.enter: only for a start root asked for with no scope, on a computer th
   t.setState(STATE);
   expect(await enter("gone", () => (here = false))).toBe(noWork);
   expect(moves).toBe(0);
+  // One that lives on another computer and only uses this one was never here.
+  await enter("gone");
   here = true;
   await enter("gone");
-  expect(moves).toBe(1);
+  expect(moves).toBe(2);
 });
 
 test("an app's request given up ends at once, whatever its worker does, and its program gets into no scope", async () => {

@@ -820,6 +820,33 @@ test("a worker that says nothing is given up after its time, or as soon as the s
   }
 });
 
+test("a start given up ends what root was moving into the scope, whatever the worker does, and never an app that runs", async () => {
+  const t = share();
+  const given = (moved?: () => Promise<boolean>) => {
+    const req = { op: "app.start" as const, app: APP_A, port: 4100, start: "bun run dev" };
+    const cancel = AbortSignal.timeout(20);
+    return errorCode(() =>
+      t.root.start(
+        async () => USERS[0] as AgentUser,
+        ANA,
+        req,
+        () => new Promise(() => {}),
+        cancel,
+        moved,
+      ),
+    );
+  };
+  const intoScope = async () => {
+    t.scopes.add(scopeOf(APP_A));
+    return true;
+  };
+  expect(await given(intoScope)).toBe("internal");
+  expect(t.scopes.size).toBe(0);
+  await intoScope();
+  expect(await given()).toBe("internal");
+  expect(t.scopes.size).toBe(1);
+});
+
 /** Root's dial with a worker that hands over a connection of its own: root is given no other way to the app. */
 function dials(t: ReturnType<typeof share>, agent = ANA) {
   const conns: Socket[] = [];
@@ -977,6 +1004,8 @@ function road(over: Partial<SupervisorOptions> = {}) {
   const toWorker: string[] = [];
   const pids = new Map<string, number>();
   const moved: string[][] = [];
+  /** What systemd's answer waits for once it moved a program. */
+  const systemd = { answers: Promise.resolve() };
   const alive = (pid: number | undefined) => {
     try {
       process.kill(-(pid as number), 0);
@@ -1028,8 +1057,10 @@ function road(over: Partial<SupervisorOptions> = {}) {
       moved.push(args);
       const pid = Number(args[args.indexOf("PIDs") + 3]);
       const scope = `${SLICE}/${args[args.indexOf("Slice") + 2]}/${args[7]}`;
+      if (alive(pids.get(scope))) return { code: 1, output: "Unit already exists" };
       writeFileSync(path.join(proc, String(pid), "cgroup"), `0::${scope}\n`);
       pids.set(scope, pid);
+      await systemd.answers;
       return { code: 0, output: "" };
     },
     scopeOomPolicy: () => true,
@@ -1079,12 +1110,12 @@ function road(over: Partial<SupervisorOptions> = {}) {
     await sup.close(2000);
     await Promise.all(runs);
   });
-  const run = (req: Record<string, unknown>) =>
+  const run = (req: Record<string, unknown>, signal = new AbortController().signal) =>
     handleRequest(ctx, { agent: ANA, ...req } as MachineRequest, {
-      signal: new AbortController().signal,
+      signal,
       output: () => {},
     });
-  return { run, ctx, computer, toWorker, moved, pids, data, dialed, paused };
+  return { run, ctx, computer, toWorker, moved, pids, data, dialed, paused, systemd };
 }
 
 test.if(posix)(
@@ -1187,6 +1218,36 @@ test.if(posix)("the program of a start that was stopped never runs for the start
   await waitFor(() => existsSync(ran) && readFileSync(ran, "utf8") !== "");
   expect(readFileSync(ran, "utf8")).toBe("second\n");
 });
+
+test.if(posix)(
+  "a start given up while root moves its program leaves nothing in the scope for the next one",
+  async () => {
+    const t = road();
+    const ran = path.join(newDir("ran-"), "ran");
+    const start = (name: string, signal?: AbortSignal) =>
+      t.run({ op: "app.start", app: APP_A, port: 4100, start: `echo ${name} >> ${ran}; exec sleep 30` }, signal);
+    // By a stop, then by the server.
+    for (const n of [1, 3]) {
+      const move = Promise.withResolvers<void>();
+      t.systemd.answers = move.promise;
+      const cancel = new AbortController();
+      const given = errorCode(() => start("given up", cancel.signal));
+      await waitFor(() => t.moved.length === n);
+      if (n === 3) cancel.abort();
+      const stopped = n === 1 ? t.run({ op: "app.stop", app: APP_A }) : undefined;
+      const next = start("next");
+      await Bun.sleep(20);
+      t.systemd.answers = Promise.resolve();
+      move.resolve();
+      expect(await given).toBe("internal");
+      if (stopped) expect(await stopped).toEqual({ stopped: true });
+      expect(await next).toEqual({ state: "starting" });
+      expect(t.moved).toHaveLength(n + 1);
+      await waitFor(() => existsSync(ran) && readFileSync(ran, "utf8") === "next\n".repeat((n + 1) / 2));
+      if (n === 1) expect(await t.run({ op: "app.stop", app: APP_A })).toEqual({ stopped: true });
+    }
+  },
+);
 
 test("a runner in any other mode says it can't, and one from before these requests knows none of them", async () => {
   const ctx: HandlerContext = { workspaceReal: "/tmp", exec: true, token: "" };
