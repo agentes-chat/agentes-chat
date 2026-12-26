@@ -31,8 +31,7 @@
   `packages/engine/test/app-database/`.
 - Built: §1 to §11, §13 and §14, but for what follows. Not built yet: a Need of the kind `directory` (ADR 0409 §6), which is refused by
   name; of a Version's page (§13), "Choose" beside a Need, which is chosen on the app's request; the build's report of
-  deprecated names (§7), of which there is none today; the caller's language on `ctx` (§2); taking a Version's source files along when a workspace
-  changes its storage, where they stay readable at the old one (§5); and of §10, building against the Authoring package's major before.
+  deprecated names (§7), of which there is none today; the caller's language on `ctx` (§2); and of §10, building against the Authoring package's major before.
 - Code of §10: what this release has is `APP_PROTOCOLS` and `APP_KITS` in `packages/adapters/src/app-guards.ts`, and the rest is
   `packages/engine/src/workspace-apps/upgrades/`. `served.ts` says until when an older one is kept: 12 months from the day a
   server of this database first had the next (table `server_tasks`), and only while the release has it at all. `rebuild.ts` builds the
@@ -45,6 +44,10 @@
   built for each number, as the build left it, is in `packages/engine/test/programs/` and runs whole
   (`packages/engine/test/workspace-app-protocols.test.ts`), and what the Authoring package promises is `packages/app/promised.txt`
   (`bun run check:app-kit`). Tests: `packages/engine/test/workspace-app-upgrades.test.ts`.
+- Code of a change of storage (§5): `relocateVersionFile` in `packages/engine/src/workspace-apps/files.ts`, and `relocateDownload`
+  in `download.ts` for a zip somebody asked for, both called by `runMigration` (`packages/engine/src/storage.ts`). A Version
+  submitted as the storage changes is stored again in the new one (`builds.ts`: a shared lock as it is written down, which
+  the move waits for with `waitForStores` before it looks a last time). Tests: `packages/engine/test/workspace-app-moves.test.ts`.
 - To be confirmed, of §10: the 12 months count from each server's own upgrade, so whoever upgrades late has as long as
   anybody. Executions that are in flight on an older Version of a number no longer kept go on where they can and pause nothing, since only the
   live Version does.
@@ -304,6 +307,11 @@ export default defineApp({
   variables. A placeholder is none.
 - **A file is stored once per app**, whatever its role and however many of its Versions hold it, and counts once toward
   the workspace's stored bytes.
+- **Its files move with the workspace when it changes its storage** (`storage.migrate`, ADR 0019), either way: of every
+  Version, live, older or a Draft's, the source and what is kept of its build. They count in the move and its progress.
+  Each is read from where it is, so a Version runs and is read meanwhile, and a move that is cut goes on with the ones left.
+  Of each, the copy on the server's storage is deleted as it arrives. One that the storage had lost doesn't stop the move:
+  it is noted as lost and built again (§9).
 
 ### 6. Making a Version live, and going back
 

@@ -25,8 +25,9 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { UPLOAD_PART_BYTES, uploadPartBytes } from "@agenteschat/tokens/files";
+import { uploadPartBytes } from "@agenteschat/tokens/files";
 import { recordAudit } from "./audit";
+import { copyObject } from "./blob-copy";
 import { openSecret, randomToken, sealSecret, sha256 } from "./crypto";
 import { NotFoundError, ValidationError } from "./errors";
 import { transcriptKey } from "./file-reader";
@@ -37,6 +38,9 @@ import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { withoutTrailingSlashes } from "./url-text";
 import { appFilesNotAt, isWritingElsewhere, relocateAppFile } from "./workspace-apps/app-files/relocate";
+import { waitForStores } from "./workspace-apps/builds";
+import { downloadsNotAt, relocateDownload } from "./workspace-apps/download";
+import { relocateVersionFile, versionFilesNotAt } from "./workspace-apps/files";
 
 const {
   storageConfigs,
@@ -49,6 +53,7 @@ const {
   liveDocs,
   workspaceAppFiles,
   workspaceAppDatabases,
+  workspaceAppDownloads,
   workspaceAppStoredFiles,
   workspaceAppStoredTotals,
 } = schema;
@@ -708,7 +713,22 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
     .select({ n: sql<number>`count(*)::int` })
     .from(workspaceAppStoredFiles)
     .where(appFilesNotAt(orgId, target));
-  const remaining = (counted?.n ?? 0) + (countedClips?.n ?? 0) + (countedAssets?.n ?? 0) + (countedAppFiles?.n ?? 0);
+  const [countedVersionFiles] = await deps.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(workspaceAppFiles)
+    .where(versionFilesNotAt(orgId, target));
+  const [countedDownloads] = await deps.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(workspaceAppDownloads)
+    .where(downloadsNotAt(orgId, target));
+  const remaining = [
+    counted,
+    countedClips,
+    countedAssets,
+    countedAppFiles,
+    countedVersionFiles,
+    countedDownloads,
+  ].reduce((sum, one) => sum + (one?.n ?? 0), 0);
   // Back onto this server's storage, the files it copies count against its limit.
   if (target === null) {
     const [moving] = await deps.db
@@ -727,7 +747,14 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
       .select({ bytes: sql<string>`coalesce(sum(${workspaceAppStoredFiles.size}), 0)` })
       .from(workspaceAppStoredFiles)
       .where(appFilesNotAt(orgId, null));
-    const bytes = [moving, movingClips, movingAssets, movingAppFiles].reduce((sum, one) => sum + Number(one?.bytes), 0);
+    const [movingVersionFiles] = await deps.db
+      .select({ bytes: sql<string>`coalesce(sum(${workspaceAppFiles.size}), 0)` })
+      .from(workspaceAppFiles)
+      .where(versionFilesNotAt(orgId, null));
+    const bytes = [moving, movingClips, movingAssets, movingAppFiles, movingVersionFiles].reduce(
+      (sum, one) => sum + Number(one?.bytes),
+      0,
+    );
     if (bytes > 0) await assertStorageRoom(deps.db, orgId, bytes, { daily: false });
   }
   const resume = last && last.status !== "done" && last.toStorageConfigId === target ? last : null;
@@ -806,44 +833,8 @@ async function purgePrefixes(platform: BlobStore, prefixes: string[], limit: num
   return full;
 }
 
-/**
- * One object from a store to another. Past one part it goes in parts as it is read (ADR 0328), so a big file is never
- * whole in memory; `beat` runs before the first and after each, so a long copy isn't taken for a dead one.
- */
-async function copyObject(
-  source: BlobStore,
-  from: string,
-  target: BlobStore,
-  key: string,
-  object: { size: number; contentType: string },
-  beat: (uploadId: string) => PromiseLike<unknown>,
-) {
-  const missing = () => new StorageError("not_found", `missing object ${from}`);
-  if (object.size <= UPLOAD_PART_BYTES || !source.stream) {
-    const whole = await source.get(from);
-    if (!whole) throw missing();
-    await target.put(key, whole.body, { contentType: whole.contentType });
-    return;
-  }
-  const partSize = uploadPartBytes(object.size);
-  const { contentType } = object;
-  const upload = { key, partSize, id: await target.parts.start(key, { contentType }) };
-  try {
-    await beat(upload.id);
-    for (let number = 1, at = 0; at < object.size; number++, at += partSize) {
-      const end = Math.min(at + partSize, object.size) - 1;
-      // Asked a range at a time: a part sent slowly never holds the source's connection open for the whole file.
-      const part = await source.stream(from, { start: at, end });
-      if (!part) throw missing();
-      await target.parts.put(upload, number, new Uint8Array(await new Response(part).arrayBuffer()));
-      await beat(upload.id);
-    }
-    await target.parts.complete(upload, await target.parts.list(upload));
-  } catch (error) {
-    await target.parts.abort(upload).catch(() => undefined);
-    throw error;
-  }
-}
+/** Small files, most of them: object storage takes them side by side. Each is whole in memory. */
+const VERSION_FILES_AT_A_TIME = 8;
 
 /** Job `storage.migrate`: copies in batches, saving progress after each object. */
 export async function runMigration(deps: StorageDeps, migrationId: string, options: { batch?: number } = {}) {
@@ -969,7 +960,7 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
     }
   }
-  // The files its apps keep last (ADR 0415).
+  // The files its apps keep (ADR 0415).
   for (;;) {
     const batch = await db
       .select()
@@ -1005,6 +996,48 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
     }
   }
+  /** The same for what is left of its apps, each of which stops matching once it is moved. False: it failed. */
+  const moveAll = async <T>(at: number, next: (limit: number) => Promise<T[]>, move: (one: T) => Promise<void>) => {
+    for (;;) {
+      const batch = await next(options.batch ?? 50);
+      if (batch.length === 0) return true;
+      for (let i = 0; i < batch.length; i += at) {
+        const some = batch.slice(i, i + at);
+        const failed = (await Promise.allSettled(some.map(move))).filter((one) => one.status === "rejected");
+        copied += some.length - failed.length;
+        const [first] = failed;
+        await db
+          .update(storageMigrations)
+          .set({
+            copied,
+            updatedAt: new Date(),
+            ...(first && { status: "failed" as const, error: storageErrorText(first.reason) }),
+          })
+          .where(eq(storageMigrations.id, m.id));
+        if (first) return false;
+      }
+    }
+  };
+  // What its apps' Versions are made of (ADR 0403 §5): their source and what was built of it. Again once every Version
+  // that was being kept is: one that began before the storage changed may have put its files where they went then.
+  for (const last of [false, true]) {
+    if (last) await waitForStores(db, m.orgId);
+    const moved = await moveAll(
+      VERSION_FILES_AT_A_TIME,
+      (limit) =>
+        db.select().from(workspaceAppFiles).where(versionFilesNotAt(m.orgId, m.toStorageConfigId)).limit(limit),
+      (file) => relocateVersionFile({ db, blobs: resolver }, file, target),
+    );
+    if (!moved) return;
+  }
+  // And the zips of its apps' data that wait for whoever asked for them.
+  const beat = () => db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+  const moved = await moveAll(
+    1,
+    (limit) => db.select().from(workspaceAppDownloads).where(downloadsNotAt(m.orgId, m.toStorageConfigId)).limit(limit),
+    (row) => relocateDownload({ db, blobs: resolver }, row, target, beat),
+  );
+  if (!moved) return;
   await db
     .update(storageMigrations)
     .set({ status: "done", copied, total: Math.max(m.total, copied), updatedAt: new Date(), finishedAt: new Date() })

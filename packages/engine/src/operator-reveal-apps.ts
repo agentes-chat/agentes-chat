@@ -187,7 +187,7 @@ const findSkill: Find = (db, orgId, { id, seq = 0 }, { blobs }) =>
     if (!file || !blobs) return null;
     return {
       has: file.size > 0,
-      text: async () => readableText(await readAppFile({ blobs }, orgId, file)),
+      text: async () => readableText(await readAppFile({ db, blobs }, orgId, file)),
       seen: readsSource(app),
     };
   });
@@ -319,7 +319,7 @@ const findVersion: Find = (db, orgId, { id, seq = 0, field, file: at = 0 }, { bl
     return {
       ...its,
       has: file.size > 0,
-      text: async () => readableText(await readAppFile({ blobs }, orgId, file)) ?? "",
+      text: async () => readableText(await readAppFile({ db, blobs }, orgId, file)) ?? "",
     };
   });
 

@@ -37,7 +37,7 @@ import { isThereSql } from "./seen";
 import { isWhollyKept } from "./upgrades/served";
 import { type AppVersion, appVersionFiles } from "./versions";
 
-const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
+const { storageConfigs, workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
 type Role = schema.WorkspaceAppFileRole;
 
 export const noSuchApp = () => new NotFoundError("This person has no such app", "workspace_app.not_found");
@@ -99,7 +99,19 @@ export function outputOf({ program, page, maps, packages }: BuiltApp): VersionFi
   ];
 }
 
-/** A file that was to be shared went with an older Version's build meanwhile, or came with another's: look again. */
+/** Where a store keeps a file of an app's Versions. */
+export const versionFileKey = (prefix: string, appId: string, id: string) => `${prefix}workspace-apps/${appId}/${id}`;
+
+/**
+ * Held by whatever gives a Version its files, shared, until it commits, and by the end of a move of the workspace's
+ * storage alone: what began before the storage changed is then there to be moved, or sees the change and looks again.
+ */
+const storingLock = (orgId: string) => sql`hashtext(${`workspace-app-files:${orgId}`})`;
+/** Waits for every Version that is being kept now. */
+export const waitForStores = (db: Database, orgId: string) =>
+  db.transaction((tx) => tx.execute(sql`select pg_advisory_xact_lock(${storingLock(orgId)})`));
+
+/** A file that was to be shared went with an older Version's build meanwhile, or came with another's, or the storage changed: look again. */
 class Changed extends Error {}
 /** How often a store looks again: each time others were quicker, which they are a time or two. */
 const LOOKS = 4;
@@ -161,13 +173,13 @@ async function store<K extends { versionId: string }, T>(
     if (ids.has(sha256)) continue;
     const id = Bun.randomUUIDv7();
     ids.set(sha256, id);
-    const blobKey = `${prefix}workspace-apps/${appId}/${id}`;
+    const blobKey = versionFileKey(prefix, appId, id);
     added.push({ id, orgId, appId, sha256, size: data.byteLength, storageConfigId, blobKey, data });
   }
   // What the storage lost is put there again under its own name, whichever Version it was of.
   const again = known.flatMap(({ id, sha256, lostAt }) => {
     const data = lostAt && files.find((file) => file.sha256 === sha256)?.data;
-    return data ? [{ id, blobKey: `${prefix}workspace-apps/${appId}/${id}`, data }] : [];
+    return data ? [{ id, blobKey: versionFileKey(prefix, appId, id), data }] : [];
   });
   const incoming = added.reduce((sum, { size }) => sum + size, 0);
   // The workspace's own bucket counts against no limit of ours.
@@ -178,6 +190,12 @@ async function store<K extends { versionId: string }, T>(
       storage.put(blobKey, data, { contentType: "application/octet-stream" }),
     );
     return await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock_shared(${storingLock(orgId)})`);
+      const [active] = await tx
+        .select({ id: storageConfigs.id })
+        .from(storageConfigs)
+        .where(and(eq(storageConfigs.orgId, orgId), eq(storageConfigs.status, "active")));
+      if ((active?.id ?? null) !== storageConfigId) throw new Changed();
       await makes?.(tx);
       // Before everything of the app's, and against what takes away files nothing holds any more.
       const [app] = await tx
