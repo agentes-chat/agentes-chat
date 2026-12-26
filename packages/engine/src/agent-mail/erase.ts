@@ -64,7 +64,6 @@ export async function eraseAgentMail(tx: Executor, orgId: string, agentId: strin
       ccAddresses: [],
       bccAddresses: [],
       replyTo: [],
-      flags: [],
       memberId: null,
       subject: null,
       text: null,
