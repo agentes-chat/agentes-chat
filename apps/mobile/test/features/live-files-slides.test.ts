@@ -13,6 +13,7 @@ import {
   updateElement,
 } from "@agenteschat/live/slides";
 import * as Y from "yjs";
+import { partActs, slideActs } from "../../src/features/live-files/slides/acts";
 import {
   drawnParagraphs,
   editorText,
@@ -226,6 +227,57 @@ describe("who is on which slide, and who presents", () => {
     expect(moveTarget(0, 3, -1)).toBeNull();
     expect(moveTarget(0, 3, 1)).toBe(1);
     expect(moveTarget(2, 3, 1)).toBeNull();
+  });
+});
+
+describe("what may be done to a slide, and to what stands on it", () => {
+  const writes = { edits: true, asks: true };
+  const reads = { edits: false, asks: true };
+
+  test("whoever only reads the file asks about a slide and presents from one that is shown", () => {
+    expect(slideActs({ index: 1 }, { ...reads, count: 3 })).toEqual([["ask"], ["present"]]);
+    expect(slideActs({ index: 1, hidden: true }, { ...reads, count: 3 })).toEqual([["ask"]]);
+    expect(slideActs({ index: 1, hidden: true }, { edits: false, asks: false, count: 3 })).toEqual([]);
+  });
+
+  test("it moves only to where there is a place, and a hidden one is shown again", () => {
+    expect(slideActs({ index: 0 }, { ...writes, count: 2 })[2]).toEqual(["down"]);
+    expect(slideActs({ index: 1 }, { ...writes, count: 2 })[2]).toEqual(["up"]);
+    expect(slideActs({ index: 0, hidden: true }, { ...writes, count: 1 })).toEqual([
+      ["ask"],
+      ["after", "duplicate"],
+      ["show", "delete"],
+    ]);
+  });
+
+  test("the longest of its menus is still one the system's holds", () => {
+    expect(slideActs({ index: 1 }, { ...writes, count: 3 }).flat()).toHaveLength(8);
+  });
+
+  test("words are written and copied, by whoever reads them only copied", () => {
+    const words = { type: "text" as const, text: [{ runs: [{ text: "Twelve boxes" }] }] };
+    const alone = { at: 0, count: 1 };
+    expect(partActs(words, { ...writes, ...alone })).toEqual([["ask"], ["edit", "copy"], ["delete"]]);
+    expect(partActs(words, { ...reads, ...alone })).toEqual([["ask"], ["copy"]]);
+    // An empty one has nothing to copy.
+    expect(partActs({ type: "text", text: [{ runs: [] }] }, { ...writes, ...alone })).toEqual([
+      ["ask"],
+      ["edit"],
+      ["delete"],
+    ]);
+  });
+
+  test("a picture is changed for another and fills its box or shows whole, once there is one", () => {
+    const at = { at: 0, count: 1, edits: true, asks: false };
+    expect(partActs({ type: "image" }, at)).toEqual([["photo"], ["delete"]]);
+    expect(partActs({ type: "image", asset: "a", fit: "cover" }, at)[0]).toEqual(["photo", "contain"]);
+    expect(partActs({ type: "image", asset: "a", fit: "contain" }, at)[0]).toEqual(["photo", "cover"]);
+    expect(partActs({ type: "image", asset: "a" }, { ...at, edits: false })).toEqual([]);
+  });
+
+  test("a part goes over the others or under them only where it isn't already", () => {
+    const at = (i: number) => partActs({ type: "chart" }, { at: i, count: 3, edits: true, asks: false })[0];
+    expect([at(0), at(1), at(2)]).toEqual([["front"], ["front", "back"], ["back"]]);
   });
 });
 
