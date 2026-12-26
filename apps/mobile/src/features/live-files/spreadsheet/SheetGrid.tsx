@@ -1,7 +1,13 @@
 import { sheetLocale } from "@agenteschat/live/spreadsheet";
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import {
+  type AccessibilityActionEvent,
+  AccessibilityInfo,
+  type LayoutChangeEvent,
+  StyleSheet,
+  View,
+} from "react-native";
 import {
   GestureDetector,
   useLongPressGesture,
@@ -15,19 +21,30 @@ import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedReaction,
-  useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import { haptics, useTheme } from "@/ui";
+import { os } from "@/ui/Text";
 import { touchHeld, touchLanded } from "@/ui/touched";
 import { useLatest } from "../../shared/parts";
+import { chosenWords } from "./cell-acts";
 import { Layers } from "./GridLayers";
 import type { GridPeer } from "./GridMarks";
 import { boxOnScreen, cameraEnds, dropOf, type GridBox, hitCell, paneOrigin } from "./grid-view";
 import { dataGridSource, type GridSource } from "./model";
-import { chosenAt, type GridSelection, isChosen, sameChoice, stretchedTo } from "./selection";
+import {
+  beside,
+  cellAt,
+  chosenAt,
+  type GridSelection,
+  isChosen,
+  isOneCell,
+  sameChoice,
+  stretchedTo,
+} from "./selection";
 import {
   brings,
   cameraAt,
@@ -36,6 +53,7 @@ import {
   frameOf,
   letsGo,
   type SheetCamera,
+  useRides,
   useSheetCamera,
   zooms,
 } from "./sheet-camera";
@@ -50,7 +68,8 @@ export type { GridSelection } from "./selection";
  * size when the fingers lift, so they read sharp.
  *
  * A tap chooses a cell (a column's letter its column, a row's number its row, the corner everything); dragging the
- * round handle of what is chosen stretches it, the sheet going on by itself near its edges; a hold asks for its menu.
+ * round handle of what is chosen stretches it, the sheet going on by itself near its edges; a hold asks for its menu. To
+ * a screen reader it is one thing whose value is the cell chosen, gone through by its rows and columns.
  */
 export interface SheetGridProps {
   source: GridSource;
@@ -58,12 +77,12 @@ export interface SheetGridProps {
   selection: GridSelection | null;
   onSelect: (selection: GridSelection) => void;
   /**
-   * A cell tapped, before it is chosen: true when the screen took the tap (the cell already chosen was tapped again to
-   * write in it, or a formula being typed takes the cell's address).
+   * A tap, before it chooses: true when the screen took it (`again`: on what is chosen already, to write in it, or a
+   * formula being written takes the address).
    */
-  onTapCell?: (row: number, col: number, again: boolean) => boolean;
-  /** A hold on a cell, a letter or a number (its menu), after what it is on was chosen. */
-  onHold?: (selection: GridSelection) => void;
+  onTap?: (on: GridSelection, again: boolean) => boolean;
+  /** A hold, for a menu: on all that is chosen when the finger is on it, else on what a tap there would choose. */
+  onHold?: (on: GridSelection) => void;
   peers?: readonly GridPeer[];
   /** Brings a block into view whenever `n` changes (the cell being written, someone followed). */
   reveal?: { box: GridBox; n: number } | null;
@@ -88,21 +107,23 @@ const ONE_WAY = 2;
 const EDGE = 40;
 const EDGE_SPEED = 720;
 
+/** `lead`: how far down the page lays it out for what stands over its letters, as it told the camera (`GridPage`). */
 export function Grid({
   camera,
+  lead = 0,
   source,
   selection,
   onSelect,
-  onTapCell,
+  onTap,
   onHold,
   peers = NOBODY,
   reveal,
   onMoved,
   editing = false,
-}: SheetGridProps & { camera: SheetCamera }) {
+}: SheetGridProps & { camera: SheetCamera; lead?: number }) {
   const { colors: c } = useTheme();
   const { layout } = source;
-  const { size, axes, drop, held, laid, s, x, y } = camera;
+  const { size, axes, held, laid, s, x, y } = camera;
 
   const chosen = useSharedValue<GridBox | null>(selection?.box ?? null);
   useEffect(() => {
@@ -122,20 +143,19 @@ export function Grid({
   const moved = useLatest(() => onMoved?.());
   const tapped = useLatest((row: number, col: number) => {
     const next = chosenAt(layout, { row, col });
-    if (!next) return;
-    if (row >= 0 && col >= 0 && onTapCell?.(next.row, next.col, sameChoice(next, selection))) return;
+    if (!next || onTap?.(next, sameChoice(next, selection))) return;
     haptics.selection();
     onSelect(next);
+    // Half out of sight it comes in whole.
+    if (isOneCell(layout, next)) scheduleOnUI(brings, camera, next.box);
   });
   const holds = useLatest((row: number, col: number) => {
     const at = { row, col };
-    const kept = selection && isChosen(layout, selection, at) ? selection : null;
-    const next = kept ?? chosenAt(layout, at);
-    if (!next) return;
+    const on = selection && isChosen(layout, selection, at) ? selection : chosenAt(layout, at);
+    if (!on) return;
     haptics.medium();
-    if (!kept) onSelect(next);
     touchHeld();
-    onHold?.(next);
+    onHold?.(on);
   });
   const stretched = useLatest((row: number, col: number) => {
     if (!selection) return;
@@ -270,12 +290,17 @@ export function Grid({
   });
   const gestures = useSimultaneousGestures(pinch, pan, tap, hold);
 
-  const drops = useAnimatedStyle(() => ({ transform: [{ translateY: drop.get() }] }), [drop]);
+  const rides = useRides(camera);
+  const told = useTold({ source, selection, onSelect, onTap, onHold, camera });
   return (
     // What it holds grows its menu from the finger: this one stands still, whatever the sheet does under it.
     <View style={styles.fill} onLayout={measured} onTouchStart={touchLanded} pointerEvents="box-none">
       <GestureDetector gesture={gestures}>
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }, drops]} collapsable={false}>
+        <Animated.View
+          {...told}
+          collapsable={false}
+          style={[styles.sheet, { top: lead, bottom: -lead, backgroundColor: c.bg }, rides]}
+        >
           <Layers camera={camera} source={source} selection={selection} peers={peers} writing={editing} />
         </Animated.View>
       </GestureDetector>
@@ -284,6 +309,61 @@ export function Grid({
 }
 
 const NOBODY: readonly GridPeer[] = [];
+
+/** The rows, by the swipe that goes through a value; the columns and the menu by name. */
+const STEPS = {
+  increment: { down: 1 },
+  decrement: { down: -1 },
+  nextCol: { across: 1 },
+  prevCol: { across: -1 },
+} as const;
+
+/** The sheet as a screen reader finds it: the cell chosen on it, and the ways to the next. */
+function useTold({
+  source,
+  selection,
+  onSelect,
+  onTap,
+  onHold,
+  camera,
+}: Pick<SheetGridProps, "source" | "selection" | "onSelect" | "onTap" | "onHold"> & { camera: SheetCamera }) {
+  const { t, i18n } = useTranslation();
+  const on = useScreenReaderOn();
+  const { layout } = source;
+  const says = (what: GridSelection) => {
+    const { over, shown } = chosenWords(t, i18n.language, source, what);
+    return over ? `${over}, ${shown}` : shown;
+  };
+  if (!on) return null;
+  const step = (way: (typeof STEPS)[keyof typeof STEPS]) => {
+    const next = selection ? beside(layout, selection, way) : cellAt(layout, layout.frozenRows, layout.frozenCols);
+    if (!next || layout.rows === 0 || layout.cols === 0) return;
+    onSelect(next);
+    scheduleOnUI(brings, camera, next.box);
+    // An iPhone says the new value by itself only for the swipe up or down.
+    if (os === "ios" && "across" in way) AccessibilityInfo.announceForAccessibility(says(next));
+  };
+  return {
+    accessible: true,
+    accessibilityRole: "adjustable",
+    accessibilityLabel: t("live.kinds.spreadsheet"),
+    accessibilityValue: { text: selection ? says(selection) : "" },
+    accessibilityActions: [
+      { name: "increment" },
+      { name: "decrement" },
+      { name: "nextCol", label: t("mobile.live.sheet.nextCol") },
+      { name: "prevCol", label: t("mobile.live.sheet.prevCol") },
+      ...(selection && onTap ? [{ name: "activate" }] : []),
+      ...(selection && onHold ? [{ name: "menu", label: t("common.more") }] : []),
+    ],
+    onAccessibilityAction: ({ nativeEvent: { actionName } }: AccessibilityActionEvent) => {
+      if (actionName in STEPS) step(STEPS[actionName as keyof typeof STEPS]);
+      else if (!selection) return;
+      else if (actionName === "menu") onHold?.(selection);
+      else if (actionName === "activate") onTap?.(selection, true);
+    },
+  } as const;
+}
 
 /** Near an edge of its view the sheet goes on under the finger that stretches what is chosen, to its own end. */
 function goesOn(camera: SheetCamera, at: { x: number; y: number }) {
@@ -328,4 +408,7 @@ export function GridBones(): ReactNode {
 /** As large as a new sheet. */
 export const EMPTY = dataGridSource({ name: "", rows: 100, cols: 26, cells: [] }, sheetLocale("en"), "empty");
 
-const styles = StyleSheet.create({ fill: { flex: 1, overflow: "hidden" } });
+const styles = StyleSheet.create({
+  fill: { flex: 1, overflow: "hidden" },
+  sheet: { position: "absolute", left: 0, right: 0 },
+});

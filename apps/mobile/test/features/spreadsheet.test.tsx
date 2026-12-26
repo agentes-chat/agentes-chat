@@ -1,116 +1,453 @@
-import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
-import { closeAllLiveRooms } from "@agenteschat/client";
-import type { FakeLiveServer } from "@agenteschat/client/live/testing";
-import { initLiveDoc, SYSTEM } from "@agenteschat/live";
-import { addSheet, getCell, sheetIds, sheetLocale, sheetName, sheetSize } from "@agenteschat/live/spreadsheet";
-import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { fakeLiveOf } from "../../../web/test/fake-api";
-import { disk } from "../disk";
-import { longPresses } from "../native";
-import { phone, press, settle, show, until, words } from "../render";
+import { describe, expect, test } from "bun:test";
+import { type PeerState, SYSTEM } from "@agenteschat/live";
+import { deleteRows, deleteSheet, insertRows, parseA1Range } from "@agenteschat/live/spreadsheet";
+import { act, within } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { caughtUp, hand } from "../live";
+import { given, leaveMenu, spokenActions, tell } from "../native";
+import { asked, controls, field, leave, on, phone, press, pressable, seedState, settle, type, words } from "../render";
+import {
+  cellsAreWritten,
+  cellsOf,
+  change,
+  hold,
+  JOAO,
+  me,
+  openSheets,
+  PRICES,
+  type Sheets,
+  stretch,
+  tap,
+  theirs,
+} from "../sheet";
 
-const { SpreadsheetScreen } = await import("../../src/features/live-files/spreadsheet/SpreadsheetScreen");
-const { commitCell } = await import("../../src/features/live-files/spreadsheet/edit");
+const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
+const { setFollowing } = await import("../../src/features/live-files/shared/follow");
+const { liveGridLayout } = await import("../../src/features/live-files/spreadsheet/model");
+const { idsAt } = await import("../../src/features/live-files/spreadsheet/selection");
 
-let socketTo: (url: string) => unknown = () => null;
-const { WebSocket } = globalThis;
-globalThis.WebSocket = function PhoneSocket(url: string) {
-  return socketTo(url);
-} as never;
-afterAll(() => {
-  globalThis.WebSocket = WebSocket;
-});
-beforeEach(() => disk.clear());
-afterEach(closeAllLiveRooms);
+cellsAreWritten();
 
-const FILE = "sheet-1";
-/** The file's sheets as the server has them, which is what everyone else gets: a line for each, then one a row. */
-let theirs: () => string[];
-/** Opens a file of two sheets, the first with three rows of prices. */
-async function open() {
-  await show(<SpreadsheetScreen id={FILE} />, {
-    server: (api) => {
-      const server = fakeLiveOf.get(api)?.server as FakeLiveServer;
-      server.addFile(FILE, {
-        kind: "spreadsheet",
-        init: (doc) => {
-          initLiveDoc(doc, "spreadsheet", { sheetName: "Prices" });
-          const [sheet = ""] = doc.getArray<string>("sheetOrder").toArray();
-          for (const [row, line] of PRICES.entries())
-            for (const [col, text] of line.split(" ").entries())
-              commitCell(doc, { sheet, row, col }, text, sheetLocale("en"));
-          addSheet(doc, "Costs", SYSTEM);
-        },
-      });
-      socketTo = server.socketFactory();
-      theirs = () => {
-        const { doc } = server.file(FILE);
-        return sheetIds(doc).flatMap((id) => {
-          const { rows, cols } = sheetSize(doc, id);
-          const lines = Array.from({ length: 6 }, (_, row) =>
-            Array.from({ length: 6 }, (_, col) => getCell(doc, id, row, col)?.v ?? "-")
-              .join(" ")
-              .replace(/( ?-)+$/, ""),
-          );
-          return [`${sheetName(doc, id)} ${rows}x${cols}`, ...lines.slice(0, lines.findLastIndex(Boolean) + 1)];
-        });
-      };
-    },
+/** The file as it opens, the first sheet as it is after a change, the other as it was. */
+const PLAIN = { "Prices 100x26": PRICES.Prices, "Costs 100x26": [] };
+const prices = (rows: string[], size = "100x26") => ({ [`Prices ${size}`]: rows, "Costs 100x26": [] });
+
+/** The sheet in sight, by the name marked among them. */
+const inSight = () => document.querySelector("[role=tab][aria-selected=true]")?.textContent;
+
+const lines = async (names: string[]) => {
+  for (const name of names) await press(name);
+};
+/** By a hold on a cell, a column's letter or a row's number. */
+const holding =
+  (at: string, ...names: string[]) =>
+  async (page: Sheets) => {
+    await hold(page, at);
+    await lines(names);
+  };
+/** By the ⋯ beside what the glass says of the cell. */
+const inGlass =
+  (at: string, ...names: string[]) =>
+  async (page: Sheets) => {
+    await tap(page, at);
+    await press(`More actions for ${at}`);
+    await lines(names);
+  };
+const inBar =
+  (...names: string[]) =>
+  () =>
+    lines(["More options", ...names]);
+
+describe("what is done to its cells and its sheets reaches everyone, and Undo takes it back", () => {
+  test.each([
+    ["Paste", holding("A1", "Paste"), prices(["Bread 2", "Tea 4", "Fig 3"])],
+    ["Clear", inGlass("A1", "Clear"), prices(["- 2", "Tea 4", "Fig 3"])],
+    [
+      "Insert a row above",
+      inGlass("A1", "Rows and columns", "Insert a row above"),
+      prices(["", "Jam 2", "Tea 4", "Fig 3"], "101x26"),
+    ],
+    ["Insert a row below", holding("1", "Insert a row below"), prices(["Jam 2", "", "Tea 4", "Fig 3"], "101x26")],
+    [
+      "Insert a column to the left",
+      holding("B", "Insert a column to the left"),
+      prices(["Jam - 2", "Tea - 4", "Fig - 3"], "100x27"),
+    ],
+    [
+      "Insert a column to the right",
+      inGlass("B2", "Rows and columns", "Insert a column to the right"),
+      prices(["Jam 2", "Tea 4", "Fig 3"], "100x27"),
+    ],
+    ["Sort A to Z", holding("A1", "Sort", "Sort A to Z"), prices(["Fig 3", "Jam 2", "Tea 4"])],
+    ["Sort Z to A", holding("B", "Sort", "Sort Z to A"), prices(["Tea 4", "Fig 3", "Jam 2"])],
+    ["Delete the row", holding("2", "Delete the row"), prices(["Jam 2", "Fig 3"], "99x26")],
+    ["Delete the column", inGlass("A1", "Rows and columns", "Delete the column"), prices(["2", "4", "3"], "100x25")],
+    ["New sheet", inBar("New sheet"), { ...PLAIN, "Sheet 3 100x26": [] }],
+    [
+      "Duplicate sheet",
+      inBar("Duplicate sheet"),
+      { "Prices 100x26": PRICES.Prices, "Prices (copy) 100x26": PRICES.Prices, "Costs 100x26": [] },
+    ],
+    ["Delete sheet", inBar("Delete sheet", "Delete sheet"), { "Costs 100x26": [] }],
+  ])("%s", async (_name, does, after) => {
+    const page = await openSheets(PRICES);
+    phone.copied.push("Bread");
+    await does(page);
+    await caughtUp();
+    expect(theirs(page)).toEqual(after);
+    await inBar("Undo")();
+    await caughtUp();
+    expect(theirs(page)).toEqual(PLAIN);
   });
-  await until(() => expect(words()).toContain("A1"));
-}
-/** Holds the first cell: its menu opens. */
-async function holdCell() {
-  const [hold] = [...document.querySelectorAll("[data-gesture]")].flatMap((el) => longPresses.get(el) ?? []);
-  await act(async () => hold?.onActivate({ x: 60, y: 30 }));
-  await settle();
-}
-const inMenu = async (name: string) => {
-  await holdCell();
-  await press(name);
-};
-/** The same menu from the ⋯ beside the cell, and the list its line opens. */
-const under = (line: string) => async (name: string) => {
-  await press("More actions for A1");
-  await press(line);
-  await press(name);
-};
-const inBar = async (name: string) => {
-  await press("More options");
-  await press(name);
-};
+});
 
-/** The first sheet as the file opens, and what is around it. */
-const PRICES = ["Jam 2", "Tea 4", "Fig 3"];
-const PLAIN = "Prices 100x26";
-const COSTS = "Costs 100x26";
+describe("what is chosen on it", () => {
+  test("a cell copied over several fills them, each with its own row's formula", async () => {
+    const page = await openSheets({ Prices: ["Jam 2 =B1*10", "Tea 4", "Fig 3"], Costs: [] });
+    await holding("C1", "Copy")(page);
+    expect(phone.copied).toEqual(["20"]);
+    await tap(page, "C2");
+    await stretch(page, "C2", "C3");
+    await press("More actions for C2:C3");
+    await press("Paste");
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["Jam 2 =B1*10", "Tea 4 =B2*10", "Fig 3 =B3*10"]);
+    expect(words()).toContain("Sum 70");
+  });
 
-test.each([
-  ["Paste", inMenu, [PLAIN, "Bread 2", "Tea 4", "Fig 3", COSTS]],
-  ["Clear", inMenu, [PLAIN, "- 2", "Tea 4", "Fig 3", COSTS]],
-  ["Insert a row above", under("Rows and columns"), ["Prices 101x26", "", ...PRICES, COSTS]],
-  ["Insert a row below", under("Rows and columns"), ["Prices 101x26", "Jam 2", "", "Tea 4", "Fig 3", COSTS]],
-  ["Insert a column to the left", under("Rows and columns"), ["Prices 100x27", "- Jam 2", "- Tea 4", "- Fig 3", COSTS]],
-  [
-    "Insert a column to the right",
-    under("Rows and columns"),
-    ["Prices 100x27", "Jam - 2", "Tea - 4", "Fig - 3", COSTS],
-  ],
-  ["Sort A to Z", under("Sort"), [PLAIN, "Fig 3", "Jam 2", "Tea 4", COSTS]],
-  ["Sort Z to A", under("Sort"), [PLAIN, "Tea 4", "Jam 2", "Fig 3", COSTS]],
-  ["Delete the row", under("Rows and columns"), ["Prices 99x26", "Tea 4", "Fig 3", COSTS]],
-  ["Delete the column", under("Rows and columns"), ["Prices 100x25", "2", "4", "3", COSTS]],
-  ["New sheet", inBar, [PLAIN, ...PRICES, COSTS, "Sheet 3 100x26"]],
-  ["Duplicate sheet", inBar, [PLAIN, ...PRICES, "Prices (copy) 100x26", ...PRICES, COSTS]],
-  ["Delete sheet", inBar, [COSTS]],
-])("%s in a live spreadsheet reaches everyone, and Undo takes it back", async (name, choose, after) => {
-  await open();
-  const before = [PLAIN, ...PRICES, COSTS];
-  expect(theirs()).toEqual(before);
-  phone.copied.push("Bread");
-  await choose(name);
-  if (name === "Delete sheet") await press("Delete sheet");
-  await until(() => expect(theirs()).toEqual(after));
-  await inBar("Undo");
-  await until(() => expect(theirs()).toEqual(before));
+  test("sorting takes each row whole, by a column's letter too, and leaves the names of the columns on top", async () => {
+    const page = await openSheets({ Prices: ["Item Price", ...PRICES.Prices], Costs: [] });
+    await holding("B", "Sort", "Sort Z to A")(page);
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["Item Price", "Tea 4", "Fig 3", "Jam 2"]);
+    await holding("A2", "Sort", "Sort A to Z")(page);
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["Item Price", "Fig 3", "Jam 2", "Tea 4"]);
+  });
+
+  test("several come to a sum, an average and a count, and a tap on the page's head lets them go", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "B1");
+    await stretch(page, "B1", "B3");
+    expect(words()).toContain("B1:B3 · Average 3 · Count 3");
+    expect(words()).toContain("Sum 9");
+    // Writing is one cell's.
+    expect(controls()).not.toContain("Edit");
+    await tap(page, "2");
+    expect(words()).toContain("Row 2 · Average 4 · Count 2");
+    await press(on().getAllByText("December menu")[0] as HTMLElement);
+    expect(controls()).toEqual(["Share", "More options", "Prices", "Costs", "Ask Ada for a change"]);
+  });
+
+  test("it stays on its cells whatever others put in before them, and so does what one is about to do", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "A2");
+    change(page, (doc, sheet) => insertRows(doc, sheet, 0, 1, SYSTEM));
+    await caughtUp();
+    expect(controls()).toContain("A3, Tea");
+    await press("More actions for A3");
+    change(page, (doc, sheet) => insertRows(doc, sheet, 0, 1, SYSTEM));
+    await caughtUp();
+    await press("Clear");
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["", "", "Jam 2", "- 4", "Fig 3"]);
+  });
+});
+
+describe("writing in a cell", () => {
+  test("what one typed and never confirmed goes in as one leaves the page, and the × leaves the cell as it was", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "A1");
+    await press("Edit");
+    await hand.type("s");
+    await press("Leave it as it was");
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(PRICES.Prices);
+    await press("A1, Jam");
+    await hand.type("s");
+    act(leave);
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["Jams 2", "Tea 4", "Fig 3"]);
+  });
+
+  test("rows others put in over it leave one writing in the same cell", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "A2");
+    await press("Edit");
+    change(page, (doc, sheet) => insertRows(doc, sheet, 0, 2, SYSTEM));
+    await caughtUp();
+    expect(hand.shown).toBe("Tea|");
+    expect(words()).toContain("A4");
+    await hand.type("s");
+    await press("Done");
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["", "", "Jam 2", "Teas 4", "Fig 3"]);
+  });
+
+  test("a row that comes in as one confirms, before it is drawn, sends no words to another cell", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "A2");
+    await press("Edit");
+    await hand.type("s");
+    const writes = document.activeElement;
+    await act(async () => {
+      page.server.edit(page.id, (doc) => insertRows(doc, page.ids[0] ?? "", 0, 1, SYSTEM));
+      await page.server.settle();
+      if (writes) given.get(writes)?.onSubmitEditing({ nativeEvent: {} });
+    });
+    expect(hand.shown).toBe("Fig|");
+    await press("Done");
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["", "Jam 2", "Teas 4", "Fig 3"]);
+  });
+
+  test("the row of the cell one writes in taken out by someone else ends it, and it is said", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "A2");
+    await press("Edit");
+    await hand.type("s");
+    change(page, (doc, sheet) => deleteRows(doc, sheet, 1, 1, SYSTEM));
+    await caughtUp();
+    expect(controls()).not.toContain("Done");
+    expect(words()).toContain("Someone just deleted that");
+    await caughtUp();
+    expect(cellsOf(page)).toEqual(["Jam 2", "Fig 3"]);
+  });
+
+  test("what one goes on to from it, but for another cell, writes what was typed and ends it", async () => {
+    const page = await openSheets(PRICES);
+    const typed = async (at: string, text: string) => {
+      await tap(page, at);
+      await press("Edit");
+      await hand.type(text);
+    };
+    const ended = async (at: string, words: string) => {
+      expect(controls()).not.toContain("Done");
+      await caughtUp();
+      const { r1 = 0, c1 = 0 } = parseA1Range(at) ?? {};
+      expect(cellsOf(page)?.[r1]?.split(" ")[c1]).toBe(words);
+    };
+    // Its column by its letter, another cell's menu, the names of the sheets and what the bar does with them.
+    await typed("A1", "s");
+    await tap(page, "B");
+    await ended("A1", "Jams");
+    expect(controls()).toContain("More actions for Column B");
+    await typed("A2", "s");
+    await hold(page, "A1");
+    await ended("A2", "Teas");
+    await press("Clear");
+    await typed("A3", "s");
+    await press("Costs", { hold: 500 });
+    await ended("A3", "Figs");
+    await act(async () => leaveMenu());
+    await typed("B1", "0");
+    await press("Costs");
+    await ended("B1", "20");
+    await press("Prices");
+    await typed("B2", "0");
+    await inBar("New sheet")();
+    await ended("B2", "40");
+    expect(theirs(page)).toEqual({ ...prices(["- 20", "Teas 40", "Figs 3"]), "Sheet 3 100x26": [] });
+  });
+});
+
+describe("its sheets, by name", () => {
+  test("each comes back with what was chosen on it", async () => {
+    const page = await openSheets(PRICES);
+    await tap(page, "B2");
+    await press("Costs");
+    expect(controls()).toContain("Ask Ada for a change");
+    await press("Prices");
+    expect(controls()).toContain("B2, 4");
+  });
+
+  test("a hold on one's name offers what may be done to it, and a name already taken is refused in words", async () => {
+    const page = await openSheets(PRICES);
+    await press("Costs", { hold: 500 });
+    expect(controls()).toEqual(["Rename", "Duplicate", "Delete"]);
+    await press("Rename");
+    const name = async (typed: string) => {
+      await type("Rename sheet", typed);
+      await press("Save");
+      await caughtUp();
+    };
+    await name("Prices");
+    expect(words()).toContain("There's already a sheet with that name");
+    expect(field("Rename sheet").value).toBe("Prices");
+    await name("Rent");
+    expect(Object.keys(theirs(page))).toEqual(["Prices 100x26", "Rent 100x26"]);
+    expect(pressable("Save")).toBeNull();
+  });
+
+  test("a copy comes in sight, a second one too, and once it is deleted the one beside it does", async () => {
+    const page = await openSheets(PRICES);
+    await inBar("Duplicate sheet")();
+    await press("Prices");
+    await inBar("Duplicate sheet")();
+    await caughtUp();
+    expect(Object.keys(theirs(page))).toHaveLength(4);
+    expect(inSight()).toBe("Prices (copy) (2)");
+    await inBar("Delete sheet", "Delete sheet")();
+    await caughtUp();
+    expect(Object.keys(theirs(page))).toEqual(["Prices 100x26", "Prices (copy) 100x26", "Costs 100x26"]);
+    expect(inSight()).toBe("Prices (copy)");
+  });
+
+  test("the one in sight taken out by someone else gives way to another, and what was typed there is let go of", async () => {
+    const page = await openSheets(PRICES);
+    await press("Costs");
+    await tap(page, "A1", 1);
+    await press("Edit");
+    await hand.type("Rent");
+    change(page, (doc, sheet) => deleteSheet(doc, sheet, SYSTEM), 1);
+    await caughtUp();
+    expect(controls()).toEqual(["Share", "More options", "Ask Ada for a change"]);
+    expect(words()).toContain("Jam");
+    expect(words()).toContain("Someone just deleted that");
+    expect(theirs(page)).toEqual({ "Prices 100x26": PRICES.Prices });
+  });
+});
+
+describe("with others in it", () => {
+  const at = (page: Sheets, sheet: number, ...cells: [string, string] | []) => {
+    const id = page.ids[sheet] ?? "";
+    const [from, to] = cells.map((name) => {
+      const cell = parseA1Range(name);
+      return cell && idsAt(liveGridLayout(page.doc(), id), { row: cell.r1, col: cell.c1 });
+    });
+    const sel = from && to ? { sheet: { sheet: id, r1: from.row, c1: from.col, r2: to.row, c2: to.col } } : undefined;
+    return page.here(JOAO, { mode: "viewing", at: { sheet: id }, ...(sel ? { sel } : {}) });
+  };
+  const client = (page: Sheets) => {
+    for (const [id, { state }] of page.server.file(page.id).peers)
+      if ((state as PeerState | null)?.user.id === JOAO.id) return id;
+    throw new Error("João isn't in the file");
+  };
+
+  test("they hear which sheet one looks at, what is chosen there, and that one writes", async () => {
+    const page = await openSheets(PRICES);
+    const [prices, costs] = page.ids;
+    const cell = (name: string) => {
+      const one = parseA1Range(name);
+      const ids = one && idsAt(liveGridLayout(page.doc(), prices ?? ""), { row: one.r1, col: one.c1 });
+      return ids ?? { row: "", col: "" };
+    };
+    const [from, to] = [cell("A1"), cell("B2")];
+    await tap(page, "A1");
+    await stretch(page, "A1", "B2");
+    await caughtUp();
+    expect(me(page)).toMatchObject({
+      mode: "viewing",
+      at: { sheet: prices },
+      sel: { sheet: { sheet: prices, r1: from.row, c1: from.col, r2: to.row, c2: to.col } },
+    });
+    await tap(page, "A1");
+    await press("Edit");
+    await caughtUp();
+    expect(me(page)).toMatchObject({ mode: "editing", sel: { sheet: { r2: from.row, c2: from.col, editing: true } } });
+    await press("Costs");
+    await caughtUp();
+    expect(me(page)).toMatchObject({ mode: "viewing", at: { sheet: costs } });
+    expect(me(page)?.sel).toBeUndefined();
+  });
+
+  test("whoever one follows takes one to their sheet and their cells, until one goes on by oneself", async () => {
+    const page = await openSheets(PRICES);
+    await at(page, 1, "C2", "C4");
+    const follows = async () => {
+      await act(async () => setFollowing(page.id, client(page)));
+      await caughtUp();
+      expect(words()).toContain("Following João");
+    };
+    await follows();
+    expect(inSight()).toBe("Costs");
+    await at(page, 0);
+    expect(inSight()).toBe("Prices");
+    await tap(page, "A1");
+    expect(words()).not.toContain("Following João");
+    await at(page, 1);
+    expect(inSight()).toBe("Prices");
+    await follows();
+    await press("Prices");
+    expect(words()).not.toContain("Following João");
+  });
+
+  test("a message about some cells brings them, chosen, once the page has slid in", async () => {
+    const page = await openSheets(PRICES);
+    await act(async () => revealOnOpen(page.id, { label: "Costs!B2:C3", sheet: page.ids[1] ?? "", range: "B2:C3" }));
+    await caughtUp(1000);
+    expect(inSight()).toBe("Costs");
+    expect(controls()).toContain("More actions for B2:C3");
+  });
+
+  test.each([
+    ["what is chosen", { label: "Prices!B1:B3", sheet: 0, range: "B1:B3" }],
+    ["the sheet in sight", { label: "Costs", sheet: 1 }],
+  ])("the agent is asked about %s", async (_what, { sheet, ...about }) => {
+    const state = seedState();
+    const talk = { channelId: "talk", rootId: "root", count: 0, lastAt: null, participants: [], working: false };
+    const page = await openSheets(PRICES, { state, file: { conversation: talk } });
+    if (sheet) await press("Costs");
+    else {
+      await tap(page, "B1");
+      await stretch(page, "B1", "B3");
+    }
+    await press("Ask Ada for a change");
+    await type("Ask Ada for a change", "In euros");
+    await press("Send");
+    const [, , post] = asked(state, "chat.post")[0] ?? [];
+    expect(post).toMatchObject({
+      liveRef: { artifactId: page.id, selection: { ...about, sheet: page.ids[sheet] ?? "" } },
+    });
+  });
+});
+
+describe("for who only reads it", () => {
+  test("nothing in it can be changed, and all of a cell's words can be read", async () => {
+    const page = await openSheets({ Prices: ["Jam =2+3", "Tea 4"], Costs: [] }, { mode: "view" });
+    expect(words()).toContain("Read-only");
+    await tap(page, "B1");
+    await tap(page, "B1");
+    // A second tap writes in nothing.
+    expect(controls()).not.toContain("Done");
+    expect(controls()).not.toContain("Edit");
+    await press("B1 · =2+3, 5");
+    expect(within(document.querySelector("[role=dialog]") as HTMLElement).getByText("=2+3")).toBeTruthy();
+    await press("Close");
+    await hold(page, "A1");
+    expect(controls()).toEqual(["Ask Ada", "Copy"]);
+    await press("Copy");
+    expect(phone.copied).toEqual(["Jam"]);
+    await press("Costs", { hold: 500 });
+    expect(controls()).not.toContain("Rename");
+    await press("More options");
+    expect(controls()).not.toContain("New sheet");
+  });
+});
+
+test("a screen reader goes through its cells as one value, writes in one and opens its menu", async () => {
+  const page = await openSheets(PRICES);
+  const cells = () => document.querySelector("[role=slider]");
+  expect(cells()).toBeNull();
+  await act(async () => tell("screenReaderChanged", true));
+  const does = async (action: string) => {
+    const el = cells();
+    await act(async () => el && spokenActions.get(el)?.run(action));
+    await settle();
+    return cells()?.getAttribute("aria-valuetext");
+  };
+  await does("increment");
+  await does("Next column");
+  expect(await does("increment")).toBe("B2, 4");
+  await does("decrement");
+  expect(await does("Previous column")).toBe("A1, Jam");
+  // An iPhone's reader says by itself only what the swipe up or down changes.
+  expect(phone.said).toEqual(["B1, 2", "A1, Jam"]);
+  await does("activate");
+  await hand.type("s");
+  await press("Done");
+  await caughtUp();
+  expect(cellsOf(page)).toEqual(["Jams 2", "Tea 4", "Fig 3"]);
+  await does("More options");
+  expect(controls()).toContain("Clear");
+  await act(async () => tell("screenReaderChanged", false));
 });

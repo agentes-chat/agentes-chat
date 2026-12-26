@@ -3227,15 +3227,17 @@
       "editing": "Editando {{cell}}",
       "placeholder": "Escribe un valor o =",
       "empty": "Vacía",
+      "col": "Columna {{name}}",
+      "row": "Fila {{n}}",
+      "nextCol": "Columna siguiente",
+      "prevCol": "Columna anterior",
       "cancel": "Dejarla como estaba",
       "done": "Listo",
       "typeKey": "Escribir {{key}}",
-      "stats": "Suma {{sum}} · Promedio {{average}} · Recuento {{count}}",
-      "countOnly": "Recuento {{count}}",
-      "cantDo": "Eso no se puede hacer aquí",
       "copied": "Copiado",
       "newSheet": "Nueva hoja",
       "sheetWord": "Hoja",
+      "renameSheet": "Cambiar nombre de la hoja",
       "duplicateSheet": "Duplicar hoja",
       "copyOf": "{{name}} (copia)",
       "deleteSheet": "Eliminar hoja",
@@ -3404,7 +3406,6 @@
       "italic": "Cursiva",
       "bullets": "Lista con viñetas",
       "numbers": "Lista numerada",
-      "quote": "Cita",
       "link": "Agregar un enlace",
       "linkChoose": "Primero elige las palabras del enlace",
       "linkBad": "Esa dirección no sirve como enlace",
@@ -3412,8 +3413,7 @@
       "linkApply": "Agregar el enlace",
       "placeholder": "Escribe aquí",
       "add": "Agregar un párrafo",
-      "editHint": "Edita esta parte",
-      "notHere": "Esta parte se edita en la computadora"
+      "editHint": "Edita esta parte"
     }
   },
   "aiHub": {

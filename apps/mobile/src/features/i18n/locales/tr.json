@@ -3099,15 +3099,17 @@
       "editing": "Düzenleniyor: {{cell}}",
       "placeholder": "Bir değer veya = yazın",
       "empty": "Boş",
+      "col": "{{name}} sütunu",
+      "row": "{{n}}. satır",
+      "nextCol": "Sonraki sütun",
+      "prevCol": "Önceki sütun",
       "cancel": "Olduğu gibi bırak",
       "done": "Bitti",
       "typeKey": "{{key}} yaz",
-      "stats": "Toplam {{sum}} · Ortalama {{average}} · Sayı {{count}}",
-      "countOnly": "Sayı {{count}}",
-      "cantDo": "Bu burada yapılamaz",
       "copied": "Kopyalandı",
       "newSheet": "Yeni sayfa",
       "sheetWord": "Sayfa",
+      "renameSheet": "Sayfayı yeniden adlandır",
       "duplicateSheet": "Sayfayı çoğalt",
       "copyOf": "{{name}} (kopya)",
       "deleteSheet": "Sayfayı sil",
@@ -3267,7 +3269,6 @@
       "italic": "İtalik",
       "bullets": "Madde işaretli liste",
       "numbers": "Numaralı liste",
-      "quote": "Alıntı",
       "link": "Bağlantı ekle",
       "linkChoose": "Önce bağlantı için kelimeleri seçin",
       "linkBad": "Bu adres bağlantı olamaz",
@@ -3275,8 +3276,7 @@
       "linkApply": "Bağlantıyı ekle",
       "placeholder": "Buraya yazın",
       "add": "Paragraf ekle",
-      "editHint": "Bu kısmı düzenler",
-      "notHere": "Bu kısım bilgisayarda düzenlenir"
+      "editHint": "Bu kısmı düzenler"
     }
   },
   "aiHub": {

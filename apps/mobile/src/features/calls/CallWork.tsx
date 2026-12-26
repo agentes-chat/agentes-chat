@@ -149,7 +149,7 @@ function CallSheet({ room, agent, name }: { room: LiveRoom; agent: Peer | null; 
         source={source}
         selection={selection}
         onSelect={setSelection}
-        onTapCell={() => true}
+        onTap={() => true}
         peers={rings}
         reveal={reveal}
         onMoved={() => setStopped(true)}

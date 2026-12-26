@@ -440,7 +440,12 @@ function View({ ref, children, ...p }: Props) {
   }, []);
   return (
     // biome-ignore lint: the stand-in of a native view, whose role is the app's own
-    <div ref={own} {...aria(p)} onTouchStart={p.onTouchStart} onClick={activates ? activate : undefined}>
+    <div
+      ref={own}
+      {...aria(p)}
+      onTouchStart={p.onTouchStart ? (e) => p.onTouchStart(lands(e, e.currentTarget)) : undefined}
+      onClick={activates ? activate : undefined}
+    >
       {children}
     </div>
   );
@@ -1552,8 +1557,11 @@ const alone = (gesture: Props): Props[] =>
   gesture === inert ? [{ pan: unread, hold: unread }] : gesture.all ? gesture.all.flatMap(alone) : [gesture];
 /** The pans on each part a finger can hold or drag, as the app set them up, by the element around that part. */
 export const pans = new WeakMap<Element, Props[]>();
-/** The long presses on each part that has its own, by the same element. */
+/** The long presses on each part that has its own, by the same element, and its taps and pinches. */
 export const longPresses = new WeakMap<Element, Props[]>();
+export const taps = new WeakMap<Element, Props[]>();
+export const pinches = new WeakMap<Element, Props[]>();
+const GESTURES = { pan: pans, hold: longPresses, tap: taps, pinch: pinches };
 /** The gestures the app ended itself with the finger still down, by the tag each is told as it begins (`rest`). */
 export const ended = new Set<number>();
 /** The app has the gesture on (`enabled`, a value or one of the UI thread's). */
@@ -1572,14 +1580,11 @@ function GestureDetector({ gesture, children }: Props) {
   useEffect(() => {
     if (!own.current) return;
     const each = alone(gesture);
-    pans.set(
-      own.current,
-      each.flatMap((one) => one.pan ?? []),
-    );
-    longPresses.set(
-      own.current,
-      each.flatMap((one) => one.hold ?? []),
-    );
+    for (const [kind, on] of Object.entries(GESTURES))
+      on.set(
+        own.current,
+        each.flatMap((one) => one[kind] ?? []),
+      );
   });
   return (
     <div ref={own} data-gesture="">
@@ -1593,9 +1598,9 @@ standIn("react-native-gesture-handler", () => ({
   ScrollView,
   Gesture: inert,
   usePanGesture: (pan: Props) => ({ pan }),
-  useTapGesture: gesture,
+  useTapGesture: (tap: Props) => ({ tap }),
   useLongPressGesture: (hold: Props) => ({ hold }),
-  usePinchGesture: gesture,
+  usePinchGesture: (pinch: Props) => ({ pinch }),
   useManualGesture: gesture,
   useExclusiveGestures: together,
   useSimultaneousGestures: together,

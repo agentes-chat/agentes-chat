@@ -7473,6 +7473,18 @@
   "live.sheet.empty": {
     "value": "Empty"
   },
+  "live.sheet.col": {
+    "value": "Column {{name}}"
+  },
+  "live.sheet.row": {
+    "value": "Row {{n}}"
+  },
+  "live.sheet.nextCol": {
+    "value": "Next column"
+  },
+  "live.sheet.prevCol": {
+    "value": "Previous column"
+  },
   "live.sheet.cancel": {
     "value": "Leave it as it was"
   },
@@ -7482,15 +7494,6 @@
   "live.sheet.typeKey": {
     "value": "Type {{key}}"
   },
-  "live.sheet.stats": {
-    "value": "Sum {{sum}} · Average {{average}} · Count {{count}}"
-  },
-  "live.sheet.countOnly": {
-    "value": "Count {{count}}"
-  },
-  "live.sheet.cantDo": {
-    "value": "That can't be done here"
-  },
   "live.sheet.copied": {
     "value": "Copied"
   },
@@ -7499,6 +7502,9 @@
   },
   "live.sheet.sheetWord": {
     "value": "Sheet"
+  },
+  "live.sheet.renameSheet": {
+    "value": "Rename sheet"
   },
   "live.sheet.duplicateSheet": {
     "value": "Duplicate sheet"
@@ -7875,9 +7881,6 @@
   "live.doc.numbers": {
     "value": "Numbered list"
   },
-  "live.doc.quote": {
-    "value": "Quote"
-  },
   "live.doc.link": {
     "value": "Add a link"
   },
@@ -7901,9 +7904,6 @@
   },
   "live.doc.editHint": {
     "value": "Edits this part"
-  },
-  "live.doc.notHere": {
-    "value": "This part is edited on the computer"
   },
   "aiHub.ownerSignsIn": {
     "value": "{{name}} has to sign in again."

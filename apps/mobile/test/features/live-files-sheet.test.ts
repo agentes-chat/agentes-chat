@@ -10,15 +10,7 @@ import {
   type WorkbookData,
 } from "@agenteschat/live/spreadsheet";
 import * as Y from "yjs";
-import {
-  boxLabel,
-  cellLabel,
-  commitCell,
-  formulaKeys,
-  formulaProblem,
-  insertReference,
-  takesReference,
-} from "../../src/features/live-files/spreadsheet/edit";
+import { boxLabel, cellLabel, commitCell, formulaProblem } from "../../src/features/live-files/spreadsheet/edit";
 import {
   colWide,
   dataGridSource,
@@ -30,6 +22,13 @@ import {
   tableWorkbook,
   workbookTabs,
 } from "../../src/features/live-files/spreadsheet/model";
+import {
+  addressInto,
+  formulaKeys,
+  keyInto,
+  sumInto,
+  type Typing,
+} from "../../src/features/live-files/spreadsheet/typing";
 
 const PT = sheetLocale("pt-BR");
 const EN = sheetLocale("en-US");
@@ -67,9 +66,8 @@ describe("typing into a cell on the phone, in the person's language (ADR 0196)",
 
   test("a formula that can't be read is not written: the bar says why, in words", () => {
     const { doc, id, source } = sheet();
-    const result = commitCell(doc, { sheet: id, row: 0, col: 0 }, "=SOMA(B1;B2", PT);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.problem.key).toBe("paren");
+    const write = (text: string) => commitCell(doc, { sheet: id, row: 0, col: 0 }, text, PT);
+    expect(write("=B1+")).toEqual({ ok: false, problem: { key: "operand" } });
     expect(source().input(0, 0)).toBe("");
     expect(formulaProblem({ code: "args", fn: "SOMA", min: 1, max: 255 } as never)).toEqual({
       key: "args",
@@ -88,31 +86,84 @@ describe("typing into a cell on the phone, in the person's language (ADR 0196)",
   });
 });
 
-describe("formulas typed with taps", () => {
-  test("a tap on a cell puts its address where a formula takes one", () => {
-    expect(takesReference("=SOMA(", 6, PT)).toBe(true);
-    expect(takesReference("=SOMA(B1;", 9, PT)).toBe(true);
-    expect(takesReference("=SUM(B1,", 8, EN)).toBe(true);
-    expect(takesReference("=SOMA(B1", 8, PT)).toBe(false);
-    expect(takesReference("SOMA(", 5, PT)).toBe(false);
+test("parentheses left open at a formula's end are closed, and what else is wrong with it is what is said", () => {
+  const { doc, id, source } = sheet();
+  const write = (text: string) => commitCell(doc, { sheet: id, row: 0, col: 0 }, text, PT);
+  expect(write("=SOMA(B1;SOMA(B2;B3")).toEqual({ ok: true });
+  expect(source().input(0, 0)).toBe("=SOMA(B1;SOMA(B2;B3))");
+  // Closed, it is how little VLOOKUP was given that is wrong, not its parenthesis.
+  expect(write("=PROCV(B1")).toMatchObject({ ok: false, problem: { key: "args", params: { fn: "PROCV" } } });
+  expect(source().input(0, 0)).toBe("=SOMA(B1;SOMA(B2;B3))");
+});
+
+describe("a formula written with keys and taps", () => {
+  /** The words with the caret in them, or what is chosen between two. */
+  const at = (marked: string) => {
+    const [before = "", chosen = "", after] = marked.split("|");
+    const start = before.length;
+    return after === undefined
+      ? { text: before + chosen, caret: { start, end: start } }
+      : { text: before + chosen + after, caret: { start, end: start + chosen.length } };
+  };
+  const says = (now: Typing | null) => now && `${now.text.slice(0, now.caret)}|${now.text.slice(now.caret)}`;
+  const taps = (marked: string, address: string, locale = PT) => {
+    const { text, caret } = at(marked);
+    return says(addressInto(text, caret, address, null, locale));
+  };
+  const presses = (marked: string, key: string) => {
+    const { text, caret } = at(marked);
+    return says(keyInto(text, caret, key));
+  };
+
+  test("a cell tapped gives its address where a formula waits for a value, over what is chosen there", () => {
+    expect(taps("=SOMA(|", "B2")).toBe("=SOMA(B2|");
+    expect(taps("=SOMA(B1; |", "B2")).toBe("=SOMA(B1; B2|");
+    expect(taps("=B1*|+2", "C:C")).toBe("=B1*C:C|+2");
+    expect(taps("=SOMA(|C2:C8|)", "D2")).toBe("=SOMA(D2|)");
+    expect(taps("=SUM(B1,|", "B2", EN)).toBe("=SUM(B1,B2|");
+    // A comma is part of a number in Portuguese.
+    expect(taps("=SOMA(1,|", "B2")).toBeNull();
+    expect(taps("=SOMA(B1|", "B2")).toBeNull();
+    expect(taps("SOMA(|", "B2")).toBeNull();
+    expect(taps("|=B1", "B2")).toBeNull();
   });
 
-  test("tapping around swaps the address just put for the new one", () => {
-    const first = insertReference("=SOMA(", 6, "B2", null);
-    expect(first).toEqual({ text: "=SOMA(B2", caret: 8, inserted: { start: 6, end: 8 } });
-    const second = insertReference(first.text, first.caret, "C10", first.inserted);
-    expect(second.text).toBe("=SOMA(C10");
-    // Typed on after it: the next tap adds, never swaps.
-    expect(insertReference("=SOMA(C10;", 10, "E1", second.inserted).text).toBe("=SOMA(C10;E1");
+  test("tapping around swaps the address just put for the new one, until something is typed after it", () => {
+    const first = addressInto("=SOMA()", { start: 6, end: 6 }, "B2", null, PT);
+    expect(says(first)).toBe("=SOMA(B2|)");
+    const caret = { start: first?.caret ?? 0, end: first?.caret ?? 0 };
+    const second = addressInto(first?.text ?? "", caret, "C10", first?.put ?? null, PT);
+    expect(says(second)).toBe("=SOMA(C10|)");
+    expect(says(addressInto("=SOMA(C10;)", { start: 10, end: 10 }, "E1", second?.put ?? null, PT))).toBe(
+      "=SOMA(C10;E1|)",
+    );
   });
 
-  test("the keys over the keyboard follow the person's separator", () => {
-    expect(formulaKeys(PT)).toContain(";");
-    expect(formulaKeys(EN)).toContain(",");
+  test("a key goes where the caret is, over what is chosen, and = by a value starts a formula with it", () => {
+    expect(presses("=B1|+2", "*")).toBe("=B1*|+2");
+    expect(presses("=B1|+2|", "%")).toBe("=B1%|");
+    expect(presses("7180|", "=")).toBe("=7180|");
+    expect(presses("|", "=")).toBe("=|");
+    expect(presses("=B1|", "=")).toBe("=B1=|");
+  });
+
+  test("the sum's key adds up the numbers by the cell, ready to be of others, and in a formula it is its name", () => {
+    const by = sumInto("", { start: 0, end: 0 }, "C2:C8", PT);
+    expect(says(by)).toBe("=SOMA(C2:C8|)");
+    expect(says(addressInto(by.text, { start: by.caret, end: by.caret }, "D2", by.put, PT))).toBe("=SOMA(D2|)");
+    // What it held gives way to it, as to whatever one would write instead.
+    expect(says(sumInto("7180", { start: 4, end: 4 }, "C2:C8", PT))).toBe("=SOMA(C2:C8|)");
+    expect(says(sumInto("", { start: 0, end: 0 }, null, EN))).toBe("=SUM(|");
+    expect(says(sumInto("=B1+", { start: 4, end: 4 }, "C2:C8", PT))).toBe("=B1+SOMA(|");
+  });
+
+  test("the keys over the keyboard follow the person's language", () => {
+    expect(formulaKeys(PT)).toEqual(expect.arrayContaining([";", "SOMA"]));
+    expect(formulaKeys(EN)).toEqual(expect.arrayContaining([",", "SUM"]));
     expect(formulaKeys(EN)).not.toContain(";");
   });
 
-  test("addresses as the bar says them", () => {
+  test("addresses as the glass says them", () => {
     expect(cellLabel(3, 1)).toBe("B4");
     expect(boxLabel({ r1: 1, c1: 1, r2: 8, c2: 4 }, { rows: 100, cols: 26 })).toBe("B2:E9");
   });

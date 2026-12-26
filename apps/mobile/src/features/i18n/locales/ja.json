@@ -2961,15 +2961,17 @@
       "editing": "{{cell}}を編集中",
       "placeholder": "値または=を入力",
       "empty": "空",
+      "col": "{{name}}列",
+      "row": "{{n}}行目",
+      "nextCol": "次の列",
+      "prevCol": "前の列",
       "cancel": "元のままにする",
       "done": "完了",
       "typeKey": "{{key}}を入力",
-      "stats": "合計 {{sum}} · 平均 {{average}} · 個数 {{count}}",
-      "countOnly": "個数 {{count}}",
-      "cantDo": "ここではその操作はできません",
       "copied": "コピーしました",
       "newSheet": "新しいシート",
       "sheetWord": "シート",
+      "renameSheet": "シートの名前を変更",
       "duplicateSheet": "シートを複製",
       "copyOf": "{{name}}（コピー）",
       "deleteSheet": "シートを削除",
@@ -3120,7 +3122,6 @@
       "italic": "斜体",
       "bullets": "箇条書き",
       "numbers": "番号付きリスト",
-      "quote": "引用",
       "link": "リンクを追加",
       "linkChoose": "先にリンクにする文字を選んでください",
       "linkBad": "そのアドレスはリンクにできません",
@@ -3128,8 +3129,7 @@
       "linkApply": "リンクを追加",
       "placeholder": "ここに書く",
       "add": "段落を追加",
-      "editHint": "この部分を編集します",
-      "notHere": "この部分はコンピューターで編集します"
+      "editHint": "この部分を編集します"
     }
   },
   "aiHub": {

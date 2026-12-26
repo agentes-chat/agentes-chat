@@ -3455,18 +3455,22 @@ export const featureKeysEn = {
       editing: "Editing {{cell}}",
       placeholder: "Type a value or =",
       empty: "Empty",
+      /** What is chosen whole: a column by its letter, a row by its number. */
+      col: "Column {{name}}",
+      row: "Row {{n}}",
+      /** What a screen reader offers over the sheet. */
+      nextCol: "Next column",
+      prevCol: "Previous column",
       cancel: "Leave it as it was",
       done: "Done",
       /** The formula keys over the keyboard. */
       typeKey: "Type {{key}}",
       /** Several cells selected. */
-      stats: "Sum {{sum}} · Average {{average}} · Count {{count}}",
-      countOnly: "Count {{count}}",
-      cantDo: "That can't be done here",
       copied: "Copied",
       newSheet: "New sheet",
       /** A new sheet's name before its number ("Sheet 2"). */
       sheetWord: "Sheet",
+      renameSheet: "Rename sheet",
       duplicateSheet: "Duplicate sheet",
       copyOf: "{{name}} (copy)",
       deleteSheet: "Delete sheet",
@@ -3640,7 +3644,6 @@ export const featureKeysEn = {
       italic: "Italic",
       bullets: "Bulleted list",
       numbers: "Numbered list",
-      quote: "Quote",
       link: "Add a link",
       linkChoose: "Choose the words for the link first",
       linkBad: "That address can't be a link",
@@ -3649,7 +3652,6 @@ export const featureKeysEn = {
       placeholder: "Write here",
       add: "Add a paragraph",
       editHint: "Edits this part",
-      notHere: "This part is edited on the computer",
     },
   },
   /** "Contas de IA" (ADR 0059, ADR 0041 §6): every AI account of the workspace, its permissions, the order of use. */

@@ -125,7 +125,7 @@ const PLAIN = [
   "features/files/ShareSheet.tsx: address",
   "features/live-files/document/DocumentScreen.tsx: blockText(on)",
   "features/live-files/slides/SlidePage.tsx: words",
-  "features/live-files/spreadsheet/SpreadsheetScreen.tsx: clip.tsv",
+  "features/live-files/spreadsheet/useCellActs.ts: tsv",
   "features/members/InviteLinkList.tsx: url",
   "features/members/InviteSheets.tsx: url",
   "features/members/InvitesScreen.tsx: link.url",

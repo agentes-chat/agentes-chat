@@ -2961,15 +2961,17 @@
       "editing": "Mengedit {{cell}}",
       "placeholder": "Ketik nilai atau =",
       "empty": "Kosong",
+      "col": "Kolom {{name}}",
+      "row": "Baris {{n}}",
+      "nextCol": "Kolom berikutnya",
+      "prevCol": "Kolom sebelumnya",
       "cancel": "Biarkan seperti semula",
       "done": "Selesai",
       "typeKey": "Ketik {{key}}",
-      "stats": "Jumlah {{sum}} · Rata-rata {{average}} · Hitungan {{count}}",
-      "countOnly": "Hitungan {{count}}",
-      "cantDo": "Itu tidak bisa dilakukan di sini",
       "copied": "Disalin",
       "newSheet": "Lembar baru",
       "sheetWord": "Lembar",
+      "renameSheet": "Ganti nama lembar",
       "duplicateSheet": "Duplikat lembar",
       "copyOf": "{{name}} (salinan)",
       "deleteSheet": "Hapus lembar",
@@ -3120,7 +3122,6 @@
       "italic": "Miring",
       "bullets": "Daftar berpoin",
       "numbers": "Daftar bernomor",
-      "quote": "Kutipan",
       "link": "Tambahkan tautan",
       "linkChoose": "Pilih dulu kata-kata untuk tautannya",
       "linkBad": "Alamat itu tidak bisa dijadikan tautan",
@@ -3128,8 +3129,7 @@
       "linkApply": "Tambahkan tautan",
       "placeholder": "Tulis di sini",
       "add": "Tambah paragraf",
-      "editHint": "Mengubah bagian ini",
-      "notHere": "Bagian ini diubah di komputer"
+      "editHint": "Mengubah bagian ini"
     }
   },
   "aiHub": {

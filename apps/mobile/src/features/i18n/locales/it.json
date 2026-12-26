@@ -3227,15 +3227,17 @@
       "editing": "Modifica di {{cell}}",
       "placeholder": "Digita un valore o =",
       "empty": "Vuota",
+      "col": "Colonna {{name}}",
+      "row": "Riga {{n}}",
+      "nextCol": "Colonna successiva",
+      "prevCol": "Colonna precedente",
       "cancel": "Lascia com'era",
       "done": "Fatto",
       "typeKey": "Digita {{key}}",
-      "stats": "Somma {{sum}} · Media {{average}} · Conteggio {{count}}",
-      "countOnly": "Conteggio {{count}}",
-      "cantDo": "Qui non si può fare",
       "copied": "Copiato",
       "newSheet": "Nuovo foglio",
       "sheetWord": "Foglio",
+      "renameSheet": "Rinomina foglio",
       "duplicateSheet": "Duplica foglio",
       "copyOf": "{{name}} (copia)",
       "deleteSheet": "Elimina foglio",
@@ -3404,7 +3406,6 @@
       "italic": "Corsivo",
       "bullets": "Elenco puntato",
       "numbers": "Elenco numerato",
-      "quote": "Citazione",
       "link": "Aggiungi un link",
       "linkChoose": "Scegli prima le parole per il link",
       "linkBad": "Questo indirizzo non può essere un link",
@@ -3412,8 +3413,7 @@
       "linkApply": "Inserisci il link",
       "placeholder": "Scrivi qui",
       "add": "Aggiungi un paragrafo",
-      "editHint": "Modifica questa parte",
-      "notHere": "Questa parte si modifica sul computer"
+      "editHint": "Modifica questa parte"
     }
   },
   "aiHub": {

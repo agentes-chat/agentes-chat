@@ -64,7 +64,6 @@ const OWN_GROUND: ReadonlySet<string> = new Set([
   "table",
   "block/[id]",
   "file/[id]",
-  "spreadsheet/[id]",
   "slides-show/[id]",
   "canvas/[id]",
   "computer/[agentId]",
@@ -185,8 +184,6 @@ function useScreenOptions() {
       },
       // A file: pushed with its bar opaque over the file itself (a web view lays out below it, as a block does).
       "file/[id]": solid,
-      // A live spreadsheet (ADR 0196): the grid, its bars and the keyboard's cell bar lay out below an opaque bar.
-      "spreadsheet/[id]": solid,
       // A live canvas (ADR 0196): its plane and its tools lay out below an opaque bar, as the words of a text box do
       // over the keyboard.
       "canvas/[id]": solid,
@@ -194,6 +191,8 @@ function useScreenOptions() {
       // A live document and a live presentation: pages with a clear bar that takes their own ground (`PaperBar`).
       "document/[id]": cover,
       "slides/[id]": cover,
+      // A live spreadsheet, the same: a finger takes its cells wherever it goes, and only the screen's edge goes back.
+      "spreadsheet/[id]": { ...cover, fullScreenGestureEnabled: false },
       // Presenting: no bar, black around the slides, faded in; the edge swipe is the pager's (× leaves). Never a
       // modal, as the computer's screen below (the app's toasts present over it).
       "slides-show/[id]": {

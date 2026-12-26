@@ -3099,15 +3099,17 @@
       "editing": "{{cell}} wird bearbeitet",
       "placeholder": "Wert oder = eingeben",
       "empty": "Leer",
+      "col": "Spalte {{name}}",
+      "row": "Zeile {{n}}",
+      "nextCol": "Nächste Spalte",
+      "prevCol": "Vorherige Spalte",
       "cancel": "So lassen, wie es war",
       "done": "Fertig",
       "typeKey": "{{key}} eingeben",
-      "stats": "Summe {{sum}} · Mittelwert {{average}} · Anzahl {{count}}",
-      "countOnly": "Anzahl {{count}}",
-      "cantDo": "Das geht hier nicht",
       "copied": "Kopiert",
       "newSheet": "Neues Blatt",
       "sheetWord": "Blatt",
+      "renameSheet": "Blatt umbenennen",
       "duplicateSheet": "Blatt duplizieren",
       "copyOf": "{{name}} (Kopie)",
       "deleteSheet": "Blatt löschen",
@@ -3267,7 +3269,6 @@
       "italic": "Kursiv",
       "bullets": "Aufzählung",
       "numbers": "Nummerierte Liste",
-      "quote": "Zitat",
       "link": "Link hinzufügen",
       "linkChoose": "Wähl zuerst die Wörter für den Link aus",
       "linkBad": "Diese Adresse kann kein Link sein",
@@ -3275,8 +3276,7 @@
       "linkApply": "Link einfügen",
       "placeholder": "Hier schreiben",
       "add": "Absatz hinzufügen",
-      "editHint": "Bearbeitet diesen Teil",
-      "notHere": "Dieser Teil wird am Computer bearbeitet"
+      "editHint": "Bearbeitet diesen Teil"
     }
   },
   "aiHub": {

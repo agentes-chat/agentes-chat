@@ -3099,15 +3099,17 @@
       "editing": "{{cell}} bewerken",
       "placeholder": "Typ een waarde of =",
       "empty": "Leeg",
+      "col": "Kolom {{name}}",
+      "row": "Rij {{n}}",
+      "nextCol": "Volgende kolom",
+      "prevCol": "Vorige kolom",
       "cancel": "Laten zoals het was",
       "done": "Klaar",
       "typeKey": "{{key}} typen",
-      "stats": "Som {{sum}} · Gemiddelde {{average}} · Aantal {{count}}",
-      "countOnly": "Aantal {{count}}",
-      "cantDo": "Dat kan hier niet",
       "copied": "Gekopieerd",
       "newSheet": "Nieuw tabblad",
       "sheetWord": "Blad",
+      "renameSheet": "Naam van tabblad wijzigen",
       "duplicateSheet": "Tabblad dupliceren",
       "copyOf": "{{name}} (kopie)",
       "deleteSheet": "Tabblad verwijderen",
@@ -3267,7 +3269,6 @@
       "italic": "Cursief",
       "bullets": "Opsommingslijst",
       "numbers": "Genummerde lijst",
-      "quote": "Citaat",
       "link": "Een link toevoegen",
       "linkChoose": "Kies eerst de woorden voor de link",
       "linkBad": "Dat adres kan geen link zijn",
@@ -3275,8 +3276,7 @@
       "linkApply": "Link toevoegen",
       "placeholder": "Schrijf hier",
       "add": "Een alinea toevoegen",
-      "editHint": "Bewerkt dit deel",
-      "notHere": "Dit deel bewerk je op de computer"
+      "editHint": "Bewerkt dit deel"
     }
   },
   "aiHub": {

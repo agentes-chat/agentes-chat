@@ -1,13 +1,17 @@
 import { expect, test } from "bun:test";
 import {
+  beside,
   cellAt,
   choiceNow,
   chosenAt,
+  chosenIn,
   type GridSelection,
+  heardBox,
   isChosen,
   isOneCell,
   pinChoice,
   stretchedTo,
+  toldBox,
 } from "../../src/features/live-files/spreadsheet/selection";
 
 const ids = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
@@ -41,6 +45,38 @@ test("the handle stretches from the active cell to the finger, over whole merged
   // Back over where it started it is one cell again.
   expect(isOneCell(s, stretchedTo(s, cell(2, 1), { row: 2, col: 1 }))).toBe(true);
   expect(isOneCell(s, cellAt(s, 4, 2))).toBe(true);
+});
+
+test("from cell to cell a merged block is one step, and there is nothing past the sheet's edges", () => {
+  const s = sheet();
+  const block = { row: 3, col: 1, box: box(3, 1, 4, 2) };
+  expect(beside(s, cell(2, 1), { down: 1 })).toEqual(block);
+  expect(beside(s, block, { down: 1 })).toEqual(cell(5, 1));
+  expect(beside(s, block, { across: 1 })).toEqual(cell(3, 3));
+  expect(beside(s, cell(4, 3), { across: -1 })).toEqual(block);
+  expect(beside(s, block, { down: -1 })).toEqual(cell(2, 1));
+  expect(beside(s, cell(9, 0), { down: 1 })).toBeNull();
+  expect(beside(s, cell(0, 0), { across: -1 })).toBeNull();
+});
+
+test("an address in a message chooses as much of it as the sheet has, over whole merged blocks", () => {
+  const s = sheet();
+  // "D9:D", to the last row there may be.
+  expect(chosenIn(s, box(8, 3, 19_999, 3))).toEqual({ row: 8, col: 3, box: box(8, 3, 9, 3) });
+  expect(chosenIn(s, box(50, 50))).toEqual(cell(9, 4));
+  expect(chosenIn(s, box(4, 2, 5, 2))).toEqual({ row: 3, col: 1, box: box(3, 1, 5, 2) });
+  expect(chosenIn({ ...s, cols: 0 }, box(0, 0))).toBeNull();
+});
+
+test("a block told to the others is found where its cells are by then, and nowhere once one is gone", () => {
+  const s = sheet();
+  const told = toldBox(s, box(5, 3, 7, 4));
+  if (!told) throw new Error("nothing told");
+  expect(heardBox({ ...s, rowIds: ["new", ...s.rowIds], colIds: s.colIds.slice(2) }, told)).toEqual(box(6, 1, 8, 2));
+  // Moved past each other, they are still the two ends of one block.
+  expect(heardBox({ ...s, rowIds: [...s.rowIds].reverse() }, told)).toEqual(box(2, 3, 4, 4));
+  expect(heardBox({ ...s, rowIds: s.rowIds.filter((id) => id !== "r7") }, told)).toBeNull();
+  expect(toldBox(s, box(5, 3, 10, 4))).toBeNull();
 });
 
 test("a hold inside what is chosen is about all of it, on a letter only when its whole column is", () => {

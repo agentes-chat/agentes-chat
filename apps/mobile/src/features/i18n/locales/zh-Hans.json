@@ -2961,15 +2961,17 @@
       "editing": "正在编辑 {{cell}}",
       "placeholder": "输入一个值或 =",
       "empty": "空",
+      "col": "{{name}} 列",
+      "row": "第 {{n}} 行",
+      "nextCol": "下一列",
+      "prevCol": "上一列",
       "cancel": "保持原样",
       "done": "完成",
       "typeKey": "输入 {{key}}",
-      "stats": "求和 {{sum}} · 平均值 {{average}} · 计数 {{count}}",
-      "countOnly": "计数 {{count}}",
-      "cantDo": "这里无法这样操作",
       "copied": "已复制",
       "newSheet": "新建工作表",
       "sheetWord": "工作表",
+      "renameSheet": "重命名工作表",
       "duplicateSheet": "复制工作表",
       "copyOf": "{{name}}（副本）",
       "deleteSheet": "删除工作表",
@@ -3120,7 +3122,6 @@
       "italic": "斜体",
       "bullets": "项目符号列表",
       "numbers": "编号列表",
-      "quote": "引用",
       "link": "添加链接",
       "linkChoose": "请先选中要加链接的文字",
       "linkBad": "这个地址不能用作链接",
@@ -3128,8 +3129,7 @@
       "linkApply": "添加链接",
       "placeholder": "在这里写",
       "add": "添加段落",
-      "editHint": "编辑这一部分",
-      "notHere": "这一部分需要在电脑上编辑"
+      "editHint": "编辑这一部分"
     }
   },
   "aiHub": {

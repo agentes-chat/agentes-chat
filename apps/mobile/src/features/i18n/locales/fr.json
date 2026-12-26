@@ -3227,15 +3227,17 @@
       "editing": "Modification de {{cell}}",
       "placeholder": "Saisissez une valeur ou =",
       "empty": "Vide",
+      "col": "Colonne {{name}}",
+      "row": "Ligne {{n}}",
+      "nextCol": "Colonne suivante",
+      "prevCol": "Colonne précédente",
       "cancel": "La laisser comme avant",
       "done": "Terminé",
       "typeKey": "Saisir {{key}}",
-      "stats": "Somme {{sum}} · Moyenne {{average}} · Nombre {{count}}",
-      "countOnly": "Nombre {{count}}",
-      "cantDo": "Impossible de faire cela ici",
       "copied": "Copié",
       "newSheet": "Nouvelle feuille",
       "sheetWord": "Feuille",
+      "renameSheet": "Renommer la feuille",
       "duplicateSheet": "Dupliquer la feuille",
       "copyOf": "{{name}} (copie)",
       "deleteSheet": "Supprimer la feuille",
@@ -3404,7 +3406,6 @@
       "italic": "Italique",
       "bullets": "Liste à puces",
       "numbers": "Liste numérotée",
-      "quote": "Citation",
       "link": "Ajouter un lien",
       "linkChoose": "Choisissez d'abord les mots du lien",
       "linkBad": "Cette adresse ne peut pas servir de lien",
@@ -3412,8 +3413,7 @@
       "linkApply": "Ajouter le lien",
       "placeholder": "Écrivez ici",
       "add": "Ajouter un paragraphe",
-      "editHint": "Modifie cette partie",
-      "notHere": "Cette partie se modifie sur ordinateur"
+      "editHint": "Modifie cette partie"
     }
   },
   "aiHub": {

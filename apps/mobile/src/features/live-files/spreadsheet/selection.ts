@@ -1,5 +1,6 @@
+import type { SheetSel } from "@agenteschat/live/awareness";
 import { type GridBox, mergeAt, sameBox, spanBox, withMerges } from "./grid-view";
-import type { GridLayout } from "./model";
+import type { GridLayout, LiveLayout } from "./model";
 
 /*
  * What is chosen on a sheet (ADR 0196, 0339): a cell, a block of them, whole rows or columns. A merged block is chosen
@@ -41,6 +42,33 @@ export function chosenAt(layout: Shape, { row, col }: { row: number; col: number
     c2: col < 0 ? cols - 1 : col,
   };
   return { ...active, box };
+}
+
+/**
+ * The cell beside the active one, `down` or `across` by one: the merged block that one is in is left whole. Null past
+ * the sheet's edge.
+ */
+export function beside(
+  layout: Shape,
+  { row, col }: Pick<GridSelection, "row" | "col">,
+  { down = 0, across = 0 }: { down?: 1 | -1 | 0; across?: 1 | -1 | 0 },
+): GridSelection | null {
+  const { box } = cellAt(layout, row, col);
+  const next = (by: number, from: number, first: number, last: number) =>
+    by === 0 ? from : by > 0 ? last + 1 : first - 1;
+  const to = { row: next(down, row, box.r1, box.r2), col: next(across, col, box.c1, box.c2) };
+  const on = to.row >= 0 && to.row < layout.rows && to.col >= 0 && to.col < layout.cols;
+  return on ? cellAt(layout, to.row, to.col) : null;
+}
+
+/** What an address says is chosen ("B2:C9" in a message's line): as much of it as the sheet has. */
+export function chosenIn(layout: Shape, { r1, c1, r2, c2 }: GridBox): GridSelection | null {
+  const { rows, cols, merges } = layout;
+  if (rows <= 0 || cols <= 0) return null;
+  const row = (at: number) => Math.min(at, rows - 1);
+  const col = (at: number) => Math.min(at, cols - 1);
+  const box = withMerges({ r1: row(r1), c1: col(c1), r2: row(r2), c2: col(c2) }, merges);
+  return { row: box.r1, col: box.c1, box };
 }
 
 /** A cell chosen stretched over to another: the block between the two, whole merged blocks in it. */
@@ -125,4 +153,37 @@ function placesNow(
     return at < 0 ? was : at;
   };
   return [now(0), now(1), now(2)];
+}
+
+type Named = Pick<LiveLayout, "rowIds" | "colIds">;
+
+/** A cell by what tells its row and its column. */
+export interface CellIds {
+  row: string;
+  col: string;
+}
+
+export function idsAt({ rowIds, colIds }: Named, at: { row: number; col: number }): CellIds | null {
+  const row = rowIds[at.row];
+  const col = colIds[at.col];
+  return row !== undefined && col !== undefined ? { row, col } : null;
+}
+
+/** Where that cell is by now, null once someone took its row or its column out. */
+export function placeOf({ rowIds, colIds }: Named, ids: CellIds): { row: number; col: number } | null {
+  const row = rowIds.indexOf(ids.row);
+  const col = colIds.indexOf(ids.col);
+  return row >= 0 && col >= 0 ? { row, col } : null;
+}
+
+/** A block as everyone in the file hears of it (ADR 0196 §5), and one heard of from someone else. */
+export function toldBox(layout: Named, { r1, c1, r2, c2 }: GridBox): Omit<SheetSel, "sheet"> | null {
+  const from = idsAt(layout, { row: r1, col: c1 });
+  const to = idsAt(layout, { row: r2, col: c2 });
+  return from && to && { r1: from.row, c1: from.col, r2: to.row, c2: to.col };
+}
+export function heardBox(layout: Named, { r1, c1, r2, c2 }: Omit<SheetSel, "sheet">): GridBox | null {
+  const from = placeOf(layout, { row: r1, col: c1 });
+  const to = placeOf(layout, { row: r2, col: c2 });
+  return from && to && spanBox(from, to);
 }

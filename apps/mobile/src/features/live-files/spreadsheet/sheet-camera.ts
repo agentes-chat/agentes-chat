@@ -4,6 +4,7 @@ import {
   cancelAnimation,
   type SharedValue,
   useAnimatedReaction,
+  useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
   withTiming,
@@ -278,6 +279,14 @@ export function useSheetCamera(layout: GridLayout, page?: GridPage): SheetCamera
     [size, foot, camera],
   );
   return camera;
+}
+
+/**
+ * What goes up with the sheet's rows until its letters stay (the page over it, its names, the sheet itself) stands where
+ * the page lays it out, and is moved by this from there.
+ */
+export function useRides({ drop, lead }: SheetCamera) {
+  return useAnimatedStyle(() => ({ transform: [{ translateY: drop.get() - lead.get() }] }), [drop, lead]);
 }
 
 const tops = (layout: GridLayout) => ({ starts: layout.rowStarts, ids: layout.rowIds });
