@@ -65,6 +65,9 @@ concurrency:
 permissions:
   contents: read
 
+# What a release builds never comes from Actions' cache.
+cache-mode: none
+
 jobs:
   # A job that names the release environment never starts on a ref the environment refuses, so the reason is said here.
   allowed-ref:
@@ -179,7 +182,7 @@ jobs:
           for attempt in 1 2 3; do
             if [ "$BRANCH" = main ]; then git pull --rebase origin refs/heads/main; fi
             git tag -f -a "$TAG" -m "$NOTES"
-            if git push --atomic origin "HEAD:$BRANCH" "refs/tags/$TAG"; then break; fi
+            if git push --atomic origin "HEAD:refs/heads/$BRANCH" "refs/tags/$TAG"; then break; fi
             if [ "$attempt" = 3 ]; then echo "::error::Couldn't push the version to $BRANCH"; exit 1; fi
           done
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
@@ -266,13 +269,10 @@ jobs:
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: apps/desktop/src-tauri -> target
-
       - run: bun install --frozen-lockfile
 
-      # A release's: a test build is ad-hoc signed. The updater key is always required. Signing and notarization (Developer ID .p12 + App Store Connect API
+      # A release's: a test build is ad-hoc signed.
+      # The updater key is always required. Signing and notarization (Developer ID .p12 + App Store Connect API
       # key) are optional (ADR 0036 §10): with all six Apple secrets the app is signed and notarized; with none,
       # it is signed with our own certificate when MACOS_SELF_SIGNED_P12 and its password are set (not notarized,
       # but every version keeps one designated requirement, so macOS's privacy grants such as Screen Recording
@@ -408,12 +408,6 @@ jobs:
           bun scripts/icons.ts
           bun run tauri icon app-icon.png
           bun scripts/dmg-art.ts
-
-      # The cached target may keep an older build's .app, .dmg and updater bundle (another name, another
-      # version): the steps below pick the first one they find, so only this build's may be there.
-      - name: Clear older bundles
-        shell: bash
-        run: rm -rf apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle
 
       # Our own code-signing certificate (apps/desktop/scripts/self-signed-cert.sh), in a keychain of this job,
       # trusted for code signing so codesign takes it; the build names it as the signing identity. Nothing is
@@ -621,10 +615,6 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
 
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: apps/desktop/src-tauri -> target
-
       - run: bun install --frozen-lockfile
 
       - *test-key
@@ -683,11 +673,6 @@ jobs:
           bun scripts/icons.ts
           bun run tauri icon app-icon-tile.png
           bun scripts/installer-art.ts
-
-      # The cached target may keep an older build's installer (another version): only this build's may be there.
-      - name: Clear older bundles
-        shell: bash
-        run: rm -rf apps/desktop/src-tauri/target/release/bundle
 
       # Unsigned for now: SmartScreen asks once ("More info › Run anyway") until a code-signing certificate.
       - name: Build the app (NSIS)
@@ -779,10 +764,6 @@ jobs:
           bun-version-file: package.json
 
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
-
-      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: apps/desktop/src-tauri -> target
 
       - run: bun install --frozen-lockfile
 

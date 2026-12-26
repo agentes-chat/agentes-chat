@@ -1600,10 +1600,11 @@ jobs:
       github.ref_type == 'tag' && !cancelled() &&
       !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
-    # The updater's key: the environment takes `v*` tags.
+    # The updater's key: the environment takes `v*` tags. What it signs never comes from Actions' cache.
     environment:
       name: release
       deployment: false
+    cache-mode: none
     timeout-minutes: 20
     permissions:
       contents: write

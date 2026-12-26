@@ -50,6 +50,9 @@ concurrency:
 permissions:
   contents: read
 
+# What a release builds never comes from Actions' cache.
+cache-mode: none
+
 jobs:
   # A job that names the release environment never starts on a ref the environment refuses, so the reason is said here.
   allowed-ref:
@@ -142,7 +145,7 @@ jobs:
           for attempt in 1 2 3; do
             git pull --rebase origin refs/heads/main
             git tag -f -a "$TAG" -m "$NOTES"
-            if git push --atomic origin HEAD:main "refs/tags/$TAG"; then break; fi
+            if git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"; then break; fi
             if [ "$attempt" = 3 ]; then echo "::error::Couldn't push the version to main"; exit 1; fi
           done
           echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"

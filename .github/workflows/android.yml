@@ -59,6 +59,9 @@ concurrency:
   group: android-${{ github.ref }}-${{ inputs.variant }}${{ inputs.emulator && '-emulator' || '' }}${{ inputs.screens && '-screens' || '' }}
   cancel-in-progress: true
 
+# What a release builds never comes from Actions' cache.
+cache-mode: none
+
 defaults:
   run:
     shell: bash

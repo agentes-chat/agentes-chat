@@ -5,8 +5,10 @@ import { join } from "node:path";
 
 const FOLDER = join(import.meta.dir, "../.github/workflows");
 type Step = { name?: string; run?: string };
-type Job = { environment?: string | { name?: string }; steps?: Step[] };
-type Workflow = { jobs: Record<string, Job> };
+type Job = { environment?: string | { name?: string }; "cache-mode"?: string; steps?: Step[] };
+type Workflow = { jobs: Record<string, Job>; "cache-mode"?: string };
+const environmentOf = ({ environment }: Job) =>
+  (typeof environment === "string" ? environment : environment?.name) ?? "";
 const read = (file: string) => Bun.YAML.parse(readFileSync(join(FOLDER, file), "utf8")) as Workflow;
 const stepNamed = (workflow: Workflow, name: string) => {
   const step = Object.values(workflow.jobs)
@@ -32,8 +34,7 @@ const KEEPS_KEYS = /^(chrome-web-store|release|\$\{\{ .+ && 'release' \|\| 'test
 
 function outsideAnEnvironment({ jobs, ...rest }: Workflow): string[] {
   const loose = Object.entries(jobs).filter(([, job]) => {
-    const name = typeof job.environment === "string" ? job.environment : job.environment?.name;
-    return readsSecrets(job) && !KEEPS_KEYS.test(name ?? "");
+    return readsSecrets(job) && !KEEPS_KEYS.test(environmentOf(job));
   });
   return [...(readsSecrets(rest) ? ["(whole workflow)"] : []), ...loose.map(([id]) => id)];
 }
@@ -68,6 +69,18 @@ describe("the release jobs read their keys from the release environment", () => 
       ...["none", "other", "empty", "index", "all", "calls"],
     ]);
   });
+});
+
+describe("a job of the release environment uses nothing from Actions' cache", () => {
+  for (const file of readdirSync(FOLDER)) {
+    const workflow = read(file);
+    const jobs = Object.entries(workflow.jobs).filter(([, job]) => /\brelease\b/.test(environmentOf(job)));
+    if (!jobs.length) continue;
+    test(file, () => {
+      const modes = jobs.map(([id, job]) => [id, job["cache-mode"] ?? workflow["cache-mode"]]);
+      expect(modes).toEqual(jobs.map(([id]) => [id, "none"]));
+    });
+  }
 });
 
 describe("a release on a ref the environment refuses says where one may run", () => {

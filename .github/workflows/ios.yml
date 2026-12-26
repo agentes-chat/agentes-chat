@@ -69,9 +69,12 @@ permissions:
   contents: read
 
 concurrency:
-  # Pictures and builds don't cancel each other.
-  group: ios-${{ github.ref }}${{ inputs.screens && '-screens' || '' }}${{ inputs.watch && '-watch' || '' }}${{ inputs.status_build && '-status' || '' }}
+  # Pictures, builds and the status checks of two builds don't cancel each other.
+  group: ios-${{ github.ref }}${{ inputs.screens && '-screens' || '' }}${{ inputs.watch && '-watch' || '' }}${{ inputs.status_build && format('-status-{0}', inputs.status_build) || '' }}
   cancel-in-progress: true
+
+# What a release builds never comes from Actions' cache.
+cache-mode: none
 
 defaults:
   run:
