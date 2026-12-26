@@ -48,19 +48,21 @@ function runsOf(block: DocBlock) {
   return p ? p.runs : [{ text: blockText(block) }];
 }
 
-/** The block in another style, its words and its id kept (code keeps the words alone). */
+/** The block in another style, its words, their side and its id kept (code keeps the words alone). */
 export function restyled(block: DocBlock, style: BlockStyle): DocBlock {
   const id = block.id ? { id: block.id } : {};
   const runs = runsOf(block);
+  const words = quoted(block) ?? block;
+  const align = "align" in words && words.align ? { align: words.align } : {};
   switch (style) {
     case "paragraph":
-      return { type: "paragraph", ...id, runs };
+      return { type: "paragraph", ...id, ...align, runs };
     case "h1":
     case "h2":
     case "h3":
-      return { type: "heading", ...id, level: style === "h1" ? 1 : style === "h2" ? 2 : 3, runs };
+      return { type: "heading", ...id, ...align, level: style === "h1" ? 1 : style === "h2" ? 2 : 3, runs };
     case "quote":
-      return { type: "blockquote", ...id, blocks: [{ type: "paragraph", runs }] };
+      return { type: "blockquote", ...id, blocks: [{ type: "paragraph", ...align, runs }] };
     case "code":
       return { type: "code_block", ...id, text: runsText(runs) };
   }

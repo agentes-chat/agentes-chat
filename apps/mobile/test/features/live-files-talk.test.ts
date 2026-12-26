@@ -503,6 +503,16 @@ describe("a document's blocks on the phone", () => {
       blocks: [{ type: "paragraph", runs: [{ text: "x" }] }],
     });
     expect(toggledQuote(toggledQuote(p("x")))).toEqual(p("x"));
+    // Words set to a side stay on it, into a quote and out of it too.
+    const centred = p("x", { align: "center" });
+    expect(restyled(centred, "h1")).toEqual({
+      type: "heading",
+      id: "b1",
+      align: "center",
+      level: 1,
+      runs: [{ text: "x" }],
+    });
+    expect(restyled(restyled(centred, "quote"), "paragraph")).toEqual(centred);
   });
 
   test("a numbered list counts along its items, starting again after anything else", () => {
