@@ -449,6 +449,7 @@ export { TimezoneSelect, type TimezoneSelectLabels, type TimezoneSelectProps } f
 export { TIP_HOLD_MS, Tip, type TipProps } from "./components/Tip";
 export { Token, TokenList, type TokenProps } from "./components/Token";
 export {
+  Line as ToolRow,
   ToolBlock,
   type ToolBlockHead,
   type ToolBlockItem,

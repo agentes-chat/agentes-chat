@@ -739,6 +739,41 @@ export const ReadingTheWeb: StoryObj = {
   tags: ["narrow", "long-text"],
 };
 
+export const LiveSteps: StoryObj = screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+  play: async (context) => {
+    const run = { threadId: null, runId: "fix", agentId: ADA_ID };
+    const startedAt = new Date(Date.now() - 21_000).toISOString();
+    channelHears(context, ENG_ID, { type: "agent.run", ...run, status: "running", startedAt });
+    for (const [verb, target] of [
+      ["search", "expires_at"],
+      ["read", "auth.ts"],
+      ["run", "bun test"],
+      ["read", "session.ts"],
+      ["edit", "refresh.ts"],
+      ["read", "refresh.test.ts"],
+      ["run", "bun run typecheck"],
+    ] as const) {
+      channelHears(context, ENG_ID, {
+        type: "agent.step",
+        ...run,
+        tool: verb,
+        toolUseId: target,
+        cli: { verb, target },
+        ended: target !== "bun run typecheck",
+      });
+    }
+    channelHears(context, ENG_ID, {
+      type: "agent.tool.output",
+      ...run,
+      toolUseId: "bun test",
+      stream: "stdout",
+      text: "12 pass, 0 fail",
+    });
+    const toggle = await within(document.body).findByRole("button", { name: /Ada .*bun run typecheck/ });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+  },
+});
+
 export const BackgroundWork: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: workConversation,

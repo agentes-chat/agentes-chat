@@ -12554,6 +12554,35 @@ html:not([data-pointer]) .ac-tools__head:focus-visible {
 .ac-tools__line {
   border-radius: var(--radius-item);
 }
+.ac-tools__lines--live {
+  position: relative;
+  overflow: clip;
+  border: 0;
+  padding: 0;
+}
+.ac-tools__lines--live > [inert] {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.ac-tools__lines--live .ac-tools__row {
+  min-height: var(--space-5);
+  padding: 0;
+  gap: var(--space-1);
+  font-size: 11px;
+  color: var(--muted);
+}
+.ac-tools__lines--live .ac-tools__logo {
+  scale: 0.8;
+}
+.ac-tools__lines--live .ac-tools__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ac-tools__lines--live .ac-tools__label :is(small, code) {
+  display: inline;
+  font-size: inherit;
+}
 /* A line's words wrap: the logo, the time and the mark stay on its first 20px line. */
 .ac-tools__row {
   display: flex;

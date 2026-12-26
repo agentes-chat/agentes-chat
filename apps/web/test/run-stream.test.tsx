@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
+import { afterEach, describe, expect, jest, setSystemTime, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -82,6 +82,75 @@ describe("live row and Parar", () => {
     return { state, api, ev };
   };
   const ids = { threadId: null, runId: "r-live", agentId: ADA_ID };
+
+  test("reading a result holds the recent steps until the reader closes it", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const step = (target: string) =>
+      ev({ type: "agent.step", ...ids, tool: "run", toolUseId: target, cli: { verb: "run", target }, ended: true });
+    await step("bun test");
+    await ev({ type: "agent.tool.output", ...ids, toolUseId: "bun test", stream: "stdout", text: "12 pass" });
+    for (const target of ["a", "b", "c", "d"]) await step(target);
+    const tail = within(document.querySelector(".working-tail") as HTMLElement);
+    jest.useFakeTimers();
+    try {
+      fireEvent.click(tail.getByRole("button", { name: /Ada/ }));
+      const result = tail.getByRole("button", { name: /bun test/ });
+      fireEvent.click(result);
+      act(() => void jest.advanceTimersByTime(6000));
+      expect(tail.queryByText("12 pass")).not.toBeNull();
+      await step("next");
+      expect(tail.queryByText("12 pass")).not.toBeNull();
+      expect(tail.getAllByRole("listitem")).toHaveLength(5);
+      fireEvent.click(result);
+      expect(tail.queryByText("next")).not.toBeNull();
+      act(() => void jest.advanceTimersByTime(2000));
+      expect(tail.getAllByRole("listitem")).toHaveLength(4);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  test("the working line toggles between five recent calls and the full run without duplicating replays", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const read = (n: number) =>
+      ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: `t${n}`, detail: `file-${n}.ts` });
+    for (let n = 1; n <= 7; n++) await read(n);
+    await read(7);
+    const tail = document.querySelector(".working-tail") as HTMLElement;
+    const files = () => [...tail.querySelectorAll(".ac-tools__label small")].map((el) => el.textContent);
+    const click = (name: RegExp) =>
+      act(async () => {
+        fireEvent.click(within(tail).getByRole("button", { name }));
+      });
+    expect(files()).toHaveLength(0);
+    jest.useFakeTimers();
+    try {
+      await click(/Ada/);
+      expect(files()).toEqual(["file-3.ts", "file-4.ts", "file-5.ts", "file-6.ts", "file-7.ts"]);
+      for (const count of [4, 3]) {
+        act(() => void jest.advanceTimersByTime(2000));
+        expect(files()).toHaveLength(count);
+      }
+      act(() => void jest.advanceTimersByTime(1500));
+      await read(8);
+      act(() => void jest.advanceTimersByTime(500));
+      expect(files()).toEqual(["file-6.ts", "file-7.ts", "file-8.ts"]);
+      act(() => void jest.advanceTimersByTime(2000));
+      expect(files()).toEqual(["file-7.ts", "file-8.ts"]);
+    } finally {
+      jest.useRealTimers();
+    }
+    await click(/8 passos/);
+    expect(files()).toHaveLength(8);
+    await read(9);
+    expect(files()).toHaveLength(9);
+    await click(/Mostrar menos/);
+    expect(files()).toEqual(["file-5.ts", "file-6.ts", "file-7.ts", "file-8.ts", "file-9.ts"]);
+    await click(/Ada/);
+    expect(files()).toHaveLength(0);
+  });
 
   test("its tools: the bar says the one running; its reply, posted whole, keeps them folded in its steps", async () => {
     const { ev } = await open();

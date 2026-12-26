@@ -6912,6 +6912,12 @@ p.run-canceled {
     background-position: 0% 0;
   }
 }
+.working-tail__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
 .working-tail__body {
   display: flex;
   flex: 1 1 0;
