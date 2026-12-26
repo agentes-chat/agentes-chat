@@ -8,7 +8,8 @@
   `catchUpWorkspace`, `keptLive`, `messagesQuery`, `conversationKept`, `seedCards`, `notifyOncePerFrame`), phone
   `providers/query.ts`; tests `apps/server/test/boot.test.ts`, `compress.test.ts`, `message-cards.test.ts`,
   `packages/client/test/boot.test.ts`, `freshness.test.ts`; read ahead: `packages/client/src/api/read-ahead.ts`,
-  `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test `packages/client/test/read-ahead.test.ts`
+  `readNews` in `api/queries.ts`, phone `app/(app)/_layout.tsx`, test `packages/client/test/read-ahead.test.ts`; web:
+  `apps/web/src/realtime/catch-up.ts` (`createCatchUp`), test `apps/web/test/web-catch-up.test.tsx`
 
 ## Context
 
@@ -75,3 +76,23 @@ read now is its part of the boot read on its way (`bootFirst`), and it asks for 
 whole read, failed, or when the read left over three seconds ago: a server that doesn't answer is asked again the moment
 the person asks. A list that is read again because something changed asks at once, as before. The boot read leaves
 after what the page opening in the same turn asks for, so a conversation's messages go first.
+
+## Amendment (2026-12-26): the web catches up in order too
+
+Every restart of the server ends everyone's socket, and each browser tab, hidden ones too, then read again all it had
+on screen in one moment. Decision 3 now holds on the web, with what a browser tab needs besides (`createCatchUp`):
+
+1. **First**: the shared lists in one read, the conversation on screen, `me`, the inbox and thread lists, and what may
+   hold something a person must act on: what waits on them, missions to decide, asks to talk, an agent asking for help
+   on its screen, requests to join, a live call, the open task's comments.
+2. **The rest of what is on screen reads later**, from a random moment 5 to 30 seconds after, three at a time. The phone
+   leaves it until its screens show again; a tab's panels are in sight all along. What the person opens meanwhile reads
+   as it mounts and leaves the list, and a second gap starts the list over: nothing in it is read twice.
+3. **After a short gap** the conversation's news come with its new subscription (its last 20 messages), once however
+   many screens show it, so its page reads whole with the rest, for an edit or a reaction further up. Its members,
+   questions and returns, and `me`, wait with them. What no live event changes isn't read at all.
+4. **A hidden tab** marks, asks which calls ring, and reads the three lists its title and the app's badge count
+   (channels, direct messages, the inbox's count), late as in 2. The rest reads as in 1 and 2 when it shows again, and
+   the lists that also read on focus leave that to the first-screen read on its way (`unlessBooting`).
+5. A conversation the web keeps ready in the background has no live queries while hidden: it is marked, and reads when
+   it is shown.

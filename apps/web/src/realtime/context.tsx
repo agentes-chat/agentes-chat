@@ -137,6 +137,7 @@ import { hearRelay } from "@agenteschat/client/lib/relay";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { playSound, soundForEvent } from "@agenteschat/client/lib/sounds";
 import { playAgentReaction } from "@agenteschat/ui";
+import { pageHidden } from "@agenteschat/ui/sight";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import {
@@ -159,6 +160,7 @@ import { notificationAudience } from "@/lib/sounds";
 import { useToast } from "@/lib/toast";
 import { countReconnect } from "@/lib/vitals";
 import { settleShownPushes } from "@/lib/web-push";
+import { createCatchUp } from "./catch-up";
 
 /** Live state shared by the channel and the sidebar: runs, receipts and who is typing. */
 export interface LiveState {
@@ -554,25 +556,15 @@ export function RealtimeProvider({
       // reconnects within half a second.
       ...(batchFrames() ? {} : { catchUpSpreadMs: 0, backoffMs: [500] }),
     });
+    const catchUp = createCatchUp(qc, api, orgId, batchFrames() ? {} : { restAfterMs: [0, 0] });
     // A reconnect is often a deploy: is this tab still on the app the server serves?
     const offReconnect = conn.onReconnect(() => {
+      catchUp.back();
       void checkAppVersion();
       countReconnect();
     });
     // Catch up over HTTP after a reconnect or a server's resync: events sent meanwhile are gone.
-    const offCatchUp = conn.onCatchUp((full) => {
-      if (!full) {
-        void qc.refetchQueries({ queryKey: keys.org(orgId), type: "active" });
-        void qc.refetchQueries({ queryKey: keys.me, type: "active" });
-        return;
-      }
-      // Reactions heard live may be stale now: the refetched message lists carry them again.
-      qc.removeQueries({ queryKey: ["org", orgId, "reactions"] });
-      // Nothing sent while the socket was down reached this tab, so everything the workspace holds may be old: what
-      // is on screen reads again now, the rest when it is shown.
-      void qc.invalidateQueries({ queryKey: keys.org(orgId) });
-      void qc.invalidateQueries({ queryKey: keys.me });
-    });
+    const offCatchUp = conn.onCatchUp(catchUp.run);
     // The first open too, for what a return from the billing service changes: a new plan's limits, standing and
     // computer can land in core between this page's first reads and the socket's open, and that event reaches no one.
     let opened = false;
@@ -716,9 +708,12 @@ export function RealtimeProvider({
     conn.start();
     setConnection(conn);
     // Back from a sleep or a network change, the socket may be dead while it still says open: check it now (and a
-    // reconnect still waiting dials within the first step).
+    // reconnect still waiting dials within the first step). What a hidden tab left unread is read now, ahead of the
+    // screens' own listeners and of what reads on focus, which then join these reads.
     const wake = () => {
-      if (document.visibilityState === "visible") conn.checkAlive();
+      if (document.visibilityState !== "visible") return;
+      conn.checkAlive();
+      catchUp.shown();
     };
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
@@ -729,6 +724,7 @@ export function RealtimeProvider({
       window.removeEventListener("online", wake);
       offReconnect();
       offCatchUp();
+      catchUp.stop();
       offOpen();
       offUser();
       offError();
@@ -933,6 +929,19 @@ const handledEvents = new WeakSet<ChannelEvent>();
 /** How many latest messages a subscription catch-up reads first before falling back to a full page. */
 const CATCH_UP_RECENT = 20;
 
+/** The channels each workspace's screens are reading again in this turn. */
+const resyncing = new WeakMap<StreamsStore, Set<string>>();
+
+/** A thread open beside its channel is a second screen on it, told the same: the first one's reads serve both. */
+function firstToResync(streams: StreamsStore, channelId: string): boolean {
+  const now = resyncing.get(streams) ?? new Set();
+  resyncing.set(streams, now);
+  if (now.has(channelId)) return false;
+  now.add(channelId);
+  setTimeout(() => now.delete(channelId), 0);
+  return true;
+}
+
 /** Subscribes to a channel while mounted: live runs + message cache updates. */
 export function useChannelRealtime(orgId: string, channelId: string, enabled: boolean) {
   const { connection, streams } = useRealtime();
@@ -950,18 +959,24 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
     void reconcileChannelRuns(api, streams, orgId, channelId).then((dropped) => {
       if (dropped) void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
     });
-    const resync = (reconnect: boolean) => {
+    const resync = (reconnect: boolean, sinceHidden = false) => {
+      if (!sinceHidden) heard.current = new Set();
+      if (!firstToResync(streams, channelId)) return;
       void reconcileChannelRuns(api, streams, orgId, channelId);
-      heard.current = new Set();
       catchUpLists(api, qc, streams, orgId, channelId, { recent: CATCH_UP_RECENT, heard: heard.current });
       // On reconnect or return after being hidden, refresh computer queues too (a missed `computer.queue` event).
-      if (reconnect) void qc.invalidateQueries({ queryKey: [...keys.machines(orgId), "queue"] });
+      if (reconnect)
+        void qc.invalidateQueries({ queryKey: [...keys.machines(orgId), "queue"] }, { cancelRefetch: false });
     };
+    // Confirmed again while nobody could see the page: read once it shows, up to what was heard before that.
+    let missed = false;
     const offSubscribed = connection.onSubscribed((id) => {
       if (id !== channelId) return;
       const isReconnect = subscribedOnce;
       subscribedOnce = true;
-      resync(isReconnect);
+      if (!isReconnect || !pageHidden()) return resync(isReconnect);
+      if (!missed) heard.current = new Set();
+      missed = true;
     });
     // Back to the tab after a while: read it again at once. The socket may have died in the meantime (its check takes
     // seconds), or stayed up while events never reached it (a sleeping tab, the server's pub/sub reconnecting).
@@ -973,9 +988,13 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       }
       const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
       hiddenAt = null;
-      if (away < RESYNC_AFTER_HIDDEN_MS) return;
-      resync(true);
-      void qc.invalidateQueries({ queryKey: ["org", orgId, "threads", "channel", channelId] });
+      if (!missed && away < RESYNC_AFTER_HIDDEN_MS) return;
+      resync(true, missed);
+      missed = false;
+      void qc.invalidateQueries(
+        { queryKey: ["org", orgId, "threads", "channel", channelId] },
+        { cancelRefetch: false },
+      );
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
@@ -1136,9 +1155,12 @@ function catchUpLists(
   });
 }
 
-/** An open task's activity, live: comments and events from others land in its feed (`useIssueLive`). */
+/**
+ * An open task's activity, live: comments and events from others land in its feed (`useIssueLive`); after a gap the
+ * tab's own catch-up reads it (`createCatchUp`).
+ */
 export function useIssueRealtime(orgId: string, issue: { id: string; channelId: string | null }) {
-  useIssueLive(orgId, useRealtime().connection, issue);
+  useIssueLive(orgId, useRealtime().connection, issue, { reread: false });
 }
 
 /** Each live event of a channel while mounted and `enabled` (the handler is read through a ref). */

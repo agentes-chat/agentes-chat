@@ -397,6 +397,7 @@ const workspaces = new WeakMap<QueryClient, { api: ApiClient; orgId: string }>()
 /**
  * `refetchOnMount` for the lists the first-screen read brings: while it is on its way, a screen that mounts with the
  * list kept from before (the saved copy, an earlier visit) waits for it rather than asking for the same list again.
+ * So does a page shown again (`refetchOnWindowFocus`), whose catch-up asks for that read.
  * A list with nothing kept waits for it in its own read (`bootFirst`).
  */
 export const unlessBooting = (query: Pick<Query, "queryKey">) => !booting.get(String(query.queryKey[1]));
@@ -539,7 +540,7 @@ export const channelsQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("channels", orgId, () => api.chat.channels(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    ...BACK_TO_TAB,
+    refetchOnWindowFocus: unlessBooting,
   });
 
 /** The workspace's people (`usePeople`); also for a `select` of one person. */
@@ -1099,7 +1100,7 @@ export const membersQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("members", orgId, () => api.orgs.members(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    ...BACK_TO_TAB,
+    refetchOnWindowFocus: unlessBooting,
   });
 
 export const useMembers = (orgId: string) => useQuery(membersQuery(useApi(), orgId));
@@ -1342,7 +1343,7 @@ export const agentsQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("agents", orgId, () => api.agents.list(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    ...BACK_TO_TAB,
+    refetchOnWindowFocus: unlessBooting,
   });
 
 export const useAllAgents = (orgId: string) => useQuery(agentsQuery(useApi(), orgId));
@@ -3250,6 +3251,16 @@ export function openConversationIds(qc: QueryClient, orgId: string): string[] {
   );
 }
 
+/** Where an app's catch-up (`catchUpWorkspace`) parts from what every app reads now and what waits until it shows. */
+export interface CatchUpOptions {
+  /** What the gap left as it was: neither marked nor read. */
+  keep?: (query: Query) => boolean;
+  /** Whether a query that is shown reads now; `first`: every app reads it now. */
+  now?: (query: Query, first: boolean) => boolean;
+  /** Handed what else is shown, for an app whose screens stay in sight and so can't wait to be shown again. */
+  rest?: (queries: Query[]) => void;
+}
+
 /**
  * What the app reads again when its socket comes back (`RealtimeConnection.onCatchUp`): nothing sent meanwhile
  * reached it, but reading everything cached and mounted again (a phone keeps every screen under the one on top, and
@@ -3263,7 +3274,7 @@ export function openConversationIds(qc: QueryClient, orgId: string): string[] {
  * Without a workspace remembered (`rememberWorkspace`), as before: everything shown reads now, after a long gap the
  * rest when shown.
  */
-export function catchUpWorkspace(qc: QueryClient, full: boolean): Promise<unknown> {
+export function catchUpWorkspace(qc: QueryClient, full: boolean, app: CatchUpOptions = {}): Promise<unknown> {
   const options = { cancelRefetch: false };
   const shown = workspaces.get(qc);
   if (!shown) return full ? qc.invalidateQueries(undefined, options) : qc.refetchQueries({ type: "active" }, options);
@@ -3279,17 +3290,20 @@ export function catchUpWorkspace(qc: QueryClient, full: boolean): Promise<unknow
   const tabs = (k: readonly unknown[]) =>
     inOrg(k) && ((k[2] === "notifications" && k[3] === "list") || (k[2] === "threads" && k[3] === "list"));
   const covered = new Set(BOOT_PART_NAMES.map((n) => hashKey(BOOT_SEEDS[n].key(orgId))));
-  void qc.invalidateQueries({ refetchType: "none", predicate: (q) => full || !page(q.queryKey) });
+  const keep = (q: Query) => app.keep?.(q) ?? false;
+  const now = (q: Query) => {
+    if (covered.has(q.queryHash) || keep(q)) return false;
+    const first = q.queryHash === ME_HASH || conversation(q.queryKey) || tabs(q.queryKey);
+    return app.now?.(q, first) ?? first;
+  };
+  void qc.invalidateQueries({ refetchType: "none", predicate: (q) => (full || !page(q.queryKey)) && !keep(q) });
+  app.rest?.(
+    qc.getQueryCache().findAll({ type: "active", predicate: (q) => !covered.has(q.queryHash) && !keep(q) && !now(q) }),
+  );
   const lists = readBoot(qc, api, orgId, { force: true }).then((read) =>
     read ? undefined : qc.refetchQueries({ type: "active", predicate: (q) => covered.has(q.queryHash) }, options),
   );
-  return Promise.all([
-    lists,
-    qc.refetchQueries(
-      { type: "active", predicate: (q) => q.queryHash === ME_HASH || conversation(q.queryKey) || tabs(q.queryKey) },
-      options,
-    ),
-  ]);
+  return Promise.all([lists, qc.refetchQueries({ type: "active", predicate: now }, options)]);
 }
 
 /**
@@ -6177,7 +6191,7 @@ export const dmsQuery = (api: ApiClient, orgId: string) =>
     queryFn: bootFirst("dms", orgId, () => api.dms.list(orgId)),
     staleTime: 30_000,
     refetchOnMount: unlessBooting,
-    ...BACK_TO_TAB,
+    refetchOnWindowFocus: unlessBooting,
   });
 
 export const useDms = (orgId: string) => useQuery(dmsQuery(useApi(), orgId));
@@ -7620,12 +7634,14 @@ export function applyIssueActivityEvent(
 
 /**
  * A task's activity live while it is open: comments and events come on the task's channel, or as org broadcasts
- * for a task with none. What was missed while the connection was down comes back on reconnect.
+ * for a task with none. What was missed while the connection was down comes back on reconnect, unless the app's own
+ * catch-up reads it (`reread: false`).
  */
 export function useIssueLive(
   orgId: string,
   connection: RealtimeConnection | null,
   issue: { id: string; channelId: string | null } | undefined,
+  { reread = true }: { reread?: boolean } = {},
 ) {
   const qc = useQueryClient();
   const issueId = issue?.id;
@@ -7638,15 +7654,15 @@ export function useIssueLive(
     };
     const offOrg = connection.onUserEvent(take);
     const offChannel = channelId ? connection.subscribe(channelId, take) : undefined;
-    const offReconnect = connection.onReconnect(() => {
-      void qc.invalidateQueries({ queryKey: keys.issueActivity(orgId, issueId) });
-    });
+    const offReconnect = reread
+      ? connection.onReconnect(() => void qc.invalidateQueries({ queryKey: keys.issueActivity(orgId, issueId) }))
+      : undefined;
     return () => {
       offOrg();
       offChannel?.();
-      offReconnect();
+      offReconnect?.();
     };
-  }, [connection, orgId, qc, issueId, channelId]);
+  }, [connection, orgId, qc, issueId, channelId, reread]);
 }
 
 type IssueChange =
@@ -8860,7 +8876,7 @@ export const useMachineOutages = (orgId: string, enabled = true) => {
     retry: false,
     refetchOnMount: unlessBooting,
     refetchInterval: (q) => ((q.state.data?.outages.length ?? 0) > 0 ? 30_000 : false),
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: unlessBooting,
     meta: { quiet: true },
   });
 };

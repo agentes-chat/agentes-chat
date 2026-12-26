@@ -106,8 +106,8 @@ describe("a thread open, then the inbox, then back to the channel and the thread
     const side = panel();
     // Said after the thread was read for this showing, before the server had the channel again: no event for it.
     state.messages.push(message("r-gap", "resposta no meio da volta"));
-    // Both screens on the channel (it and the thread beside it) catch up: both their reads of the thread fail.
-    failingThreadReads = 2;
+    // The channel and the thread beside it catch up in one read of each list: the thread's fails.
+    failingThreadReads = 1;
     await subscribed(socket);
     await settle(5);
     expect(inView(side, "resposta no meio da volta")).toHaveLength(1);
