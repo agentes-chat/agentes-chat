@@ -23262,11 +23262,11 @@ export const en = {
         other: "Something else",
       },
       goesTeam: "The message and your name go to the agentes.chat team. {{name}} isn't told.",
-      goesServer: "The message and your name go to who runs this server. {{name}} isn't told.",
+      goesServer: "The message and your name go to whoever runs this server. {{name}} isn't told.",
       send: "Send report",
       sent: "Report sent",
       teamReads: "The agentes.chat team will look into it. If they need anything else, the answer comes to {{email}}.",
-      serverReads: "Who runs this server will look into it. If they need anything else, the answer comes to {{email}}.",
+      serverReads: "Whoever runs this server will look into it. If they need anything else, the answer comes to {{email}}.",
     },
     block: {
       /** In a direct conversation's menu, and once a report is sent. */
