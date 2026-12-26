@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HumanCheck } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
-import { enableCaches, listHosts, putHost } from "@agenteschat/engine";
+import { enableCaches, listHosts, putHost, setShownApps } from "@agenteschat/engine";
 import { createApp } from "../src/app";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
@@ -36,6 +36,7 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0
 let t: TestServer | undefined;
 afterEach(async () => {
   enableCaches(false);
+  setShownApps(null);
   await t?.close();
   t = undefined;
 });
@@ -535,6 +536,23 @@ test("the operator's routes: auth, shapes, refusals, and the cache dropped on a 
   expect((await call("DELETE", `/hosts/${HOST}`)).status).toBe(204);
   expect(await look()).toBeNull();
   expect(await refusal(await call("DELETE", `/hosts/${HOST}`))).toEqual([404, "not_found"]);
+});
+
+test("no host on the content domain's site while agents' apps answer there: their pages could plant its cookies", async () => {
+  const s = await server({ PUBLIC_URL: "https://chat.example.com", DRIVE_PUBLIC_URL: "https://files.example.net" });
+  const put = async (host: string) => {
+    const res = await operatorApp(s).request(`/api/operator/v1/hosts/${host}`, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+      body: JSON.stringify({ name: "N" }),
+    });
+    return res.ok || (await codeOf(res));
+  };
+  setShownApps({ host: "files.example.net", orgs: ["all"] });
+  expect(await put("chat.example.net")).toBe("host.near_apps");
+  expect(await put("chat.example.org")).toBe(true);
+  setShownApps(null);
+  expect(await put("chat.example.net")).toBe(true);
 });
 
 /** The app with a WEB_DIR holding the real index.html; the directory goes when the test does. */

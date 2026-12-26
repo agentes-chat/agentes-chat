@@ -50,6 +50,14 @@ describe("where apps may answer", () => {
   });
 });
 
+test("a shutdown never turns apps off: what still runs meanwhile would end every one of them for good", async () => {
+  const start = await Bun.file(`${import.meta.dir}/../src/start.ts`).text();
+  const [boot, shutdown] = start.split("const shutdown = async");
+  expect(boot).toContain("setShownApps(null)");
+  expect(shutdown).toContain("process.exit(0)");
+  expect(shutdown).not.toContain("setShownApps(");
+});
+
 describe("with a computer on real sockets", () => {
   let t: TestServer;
   let server: ReturnType<typeof listen>;

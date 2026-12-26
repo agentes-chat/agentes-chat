@@ -559,6 +559,8 @@ async function boot(
     log.warn("emails' pictures not found: they won't show", { dir: join(webDir, "email"), missing });
   }
   const registered = config.DRIVE_PUBLIC_URL ? (await listHosts(database.db)).map((h) => h.host) : [];
+  // Never cleared by a shutdown: work goes on until it exits, and apps that look switched off end for good.
+  setShownApps(null);
   if (config.SHOW_APPS?.length) {
     const at = appsHost(config, registered);
     if ("host" in at) setShownApps({ host: at.host, orgs: config.SHOW_APPS });
@@ -1028,7 +1030,6 @@ async function boot(
     // The lists are the process's: a server started after this one sets its own.
     allowOutbound();
     setServerLending(false);
-    setShownApps(null);
     // `/api/health` answers 503 from now on: the proxy's health check takes this instance out before it stops
     // listening, and holds new requests for the next one instead of failing them.
     const handOverMs = worker ? 0 : config.SHUTDOWN_HANDOVER_MS;
