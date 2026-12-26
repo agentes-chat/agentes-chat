@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { connect, type Socket } from "node:net";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { connect, createServer, type Server, type Socket } from "node:net";
 import { gzipSync } from "node:zlib";
 import { type MachineRequest, parseStreamControl } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
@@ -97,6 +98,19 @@ async function shown(port: number, values: Partial<typeof schema.shownApps.$infe
   return app as ShownApp;
 }
 
+/** The first message's size, or that the connection was cut before one came whole. */
+const first = async (app: ShownApp) => {
+  const ws = await road.socket(app, "/", new Headers());
+  ws.binaryType = "arraybuffer";
+  return new Promise<number | "cut">((resolve) => {
+    ws.onmessage = (e) => {
+      resolve((e.data as ArrayBuffer).byteLength);
+      ws.close();
+    };
+    ws.onclose = () => resolve("cut");
+  });
+};
+
 test("a request as the app gets it: its own localhost address, nobody's IP, our cookie left out; its answer whole", async () => {
   const port = serve(async (req) =>
     Response.json({
@@ -144,6 +158,22 @@ test("a request as the app gets it: its own localhost address, nobody's IP, our 
 test("a request with no cookie but ours reaches the app with none, and one with no origin gets none", () => {
   const to = headersToApp(new Headers({ cookie: "__Host-agentes-app=ours" }), 3000);
   expect(Object.fromEntries(to)).toEqual({ host: "localhost:3000", "x-forwarded-for": "192.0.2.1" });
+});
+
+test("the visitor's address never reaches the app, whatever the proxy in front calls it", () => {
+  const says = [
+    ..."forwarded x-forwarded-for x-original-forwarded-for x-vercel-forwarded-for x-real-ip x-client-ip".split(" "),
+    ..."true-client-ip fly-client-ip fastly-client-ip x-cluster-client-ip do-connecting-ip cf-connecting-ip".split(" "),
+    ..."x-azure-clientip x-azure-socketip x-appengine-user-ip x-envoy-external-address x-remote-addr".split(" "),
+    "cloudfront-viewer-address",
+  ];
+  const kept = { "x-tooltip": "a", "x-zip": "b", "x-address": "c", "x-client": "d" };
+  const from = new Headers({ ...kept, ...Object.fromEntries(says.map((name) => [name, "203.0.113.9"])) });
+  expect(Object.fromEntries(headersToApp(from, 3000))).toEqual({
+    ...kept,
+    host: "localhost:3000",
+    "x-forwarded-for": "192.0.2.1",
+  });
 });
 
 test("an app that redirects to an address only this server reaches: never followed, the visitor gets the redirect", async () => {
@@ -220,23 +250,105 @@ test("a WebSocket message past 16 MB cuts the connection before it fills this pr
     },
   );
   const app = await shown(port);
-  const got = async (bytes: number) => {
+  const got = (bytes: number) => {
     size = bytes;
-    const ws = await road.socket(app, "/", new Headers());
-    ws.binaryType = "arraybuffer";
-    return new Promise<number | "cut">((resolve) => {
-      ws.onmessage = (e) => {
-        resolve((e.data as ArrayBuffer).byteLength);
-        ws.close();
-      };
-      ws.onclose = () => resolve("cut");
-    });
+    return first(app);
   };
   expect(await got(9_000_000)).toBe(9_000_000);
   expect(await got(17 * 1024 * 1024)).toBe("cut");
 });
 
-test("a message counts whole however it is cut up, and nothing but a WebSocket's is counted", () => {
+/** An app that answers a WebSocket's request by hand: `answer` gets the key's proof, and what follows it is `frames`. */
+async function byHand(answer: (accept: string) => string, frames: Buffer): Promise<ShownApp> {
+  const server: Server = createServer((c: Socket) => {
+    c.on("error", () => undefined);
+    c.once("data", (asked) => {
+      const key = /sec-websocket-key: (.*)\r\n/i.exec(asked.toString())?.[1];
+      const accept = createHash("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+      c.write(answer(`Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}`));
+      c.write(frames);
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  servers.push({ stop: () => server.close() });
+  return shown((server.address() as { port: number }).port);
+}
+const PLAIN = (accept: string) => `HTTP/1.1 101 Switching Protocols\r\n${accept}\r\n\r\n`;
+
+test("no other spelling of a WebSocket's answer gets a message past the limit", async () => {
+  const small = Buffer.concat([Buffer.from([0x82, 4]), Buffer.alloc(4)]);
+  expect(await first(await byHand(PLAIN, small))).toBe(4);
+  const head = Buffer.from([0x82, 127, 0, 0, 0, 0, 0, 0, 0, 0]);
+  head.writeUInt32BE(17 * 1024 * 1024, 6);
+  // Its message reads as the end of an answer and small frames after it, to whoever missed where the answer ended.
+  const small60k = Buffer.concat([Buffer.from([0x82, 126, 0xea, 0x60]), Buffer.alloc(60_000)]);
+  const big = Buffer.concat([head, Buffer.from("\r\n\r\n"), Buffer.alloc(17 * 1024 * 1024 - 4, small60k)]);
+  const others: Record<string, (accept: string) => string> = {
+    "another version": (a) => PLAIN(a).replace("HTTP/1.1", "HTTP/1.0"),
+    "two spaces": (a) => PLAIN(a).replace(" 101", "  101"),
+    "an answer before it": (a) => `HTTP/1.1 100 Continue\r\n\r\n${PLAIN(a)}`,
+    "hints before it": (a) => `HTTP/1.1 103 Early Hints\r\n\r\n${PLAIN(a)}`,
+    "short line ends": (a) => PLAIN(a).replaceAll("\r\n", "\n"),
+    "a short last line": (a) => PLAIN(a).replace(/\r\n$/, "\n"),
+  };
+  for (const [what, answer] of Object.entries(others))
+    expect({ what, got: await first(await byHand(answer, big)) }).toEqual({ what, got: "cut" });
+}, 20_000);
+
+test("a WebSocket whose app floods this process with frames is cut; a busy one isn't", async () => {
+  const flood = (count: number) => Buffer.alloc(count * 2, Buffer.from([0x82, 0]));
+  const last = Buffer.from([0x82, 1, 0]);
+  /** How many messages came before the last one, or before the cut. */
+  const heard = async (count: number) => {
+    const ws = await road.socket(await byHand(PLAIN, Buffer.concat([flood(count), last])), "/", new Headers());
+    ws.binaryType = "arraybuffer";
+    return new Promise<string>((resolve) => {
+      ws.onmessage = (e) => (e.data as ArrayBuffer).byteLength > 0 && resolve("all");
+      ws.onclose = () => resolve("cut");
+    });
+  };
+  expect(await heard(15_000)).toBe("all");
+  expect(await heard(60_000)).toBe("cut");
+});
+
+test("a path can't climb out of the app's own socket, to another app's or any other file's", async () => {
+  const asked: string[] = [];
+  const app = (name: string) =>
+    serve(
+      (req, server) => {
+        asked.push(`${name} ${new URL(req.url).pathname}`);
+        return server.upgrade(req, { data: undefined } as never) ? undefined : new Response("no", { status: 400 });
+      },
+      { websocket: { open: (ws: { send(s: string): void }) => void ws.send(name), message() {} } },
+    );
+  const [a, b] = [await shown(app("a")), await shown(app("b"))];
+  const says = async (to: ShownApp, path: string) => {
+    const ws = await road.socket(to, path, new Headers());
+    return new Promise<string>((resolve) => {
+      ws.onmessage = (e) => {
+        resolve(String(e.data));
+        ws.close();
+      };
+      ws.onclose = () => resolve("cut");
+    });
+  };
+  // The first socket made here is `1.sock`.
+  expect(await says(a, "/")).toBe("a");
+  for (const climb of ["/../1.sock:/", "/%2e%2e/1.sock:/", "/x/../../1.sock:/", "/..\\1.sock:/"])
+    expect(await says(b, climb)).toBe("b");
+  expect(asked.slice(1).every((x) => x.startsWith("b /1.sock:/"))).toBe(true);
+  await expect(road.socket(b, "../1.sock:/", new Headers())).rejects.toThrow("starts with /");
+});
+
+test("an answer may stay quiet for as long as the app likes", async () => {
+  const app = await shown(serve(() => new Response("ok")));
+  const asked = spyOn(globalThis, "fetch");
+  await road.fetch(app, "/", { headers: new Headers() });
+  expect(asked.mock.calls[0]?.[1] as object).toMatchObject({ timeout: false });
+  asked.mockRestore();
+});
+
+test("a message counts whole however it is cut up, and only a WebSocket's plain answer comes before one", () => {
   const upgrade = Buffer.from("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n");
   const frame = (first: number, length: number) => {
     const head = length < 126 ? Buffer.from([first, length]) : Buffer.from([first, 126, length >> 8, length & 255]);
@@ -255,7 +367,8 @@ test("a message counts whole however it is cut up, and nothing but a WebSocket's
     // In parts, with a ping between them.
     expect(say(frame(0x02, 200), frame(0x89, 4), frame(0x80, 100), frame(0x82, 300))).toBe(true);
     expect(say(frame(0x02, 200), frame(0x89, 4), frame(0x80, 101))).toBe(false);
-    expect(fits(Buffer.concat([Buffer.from("HTTP/1.1 200 OK\r\n\r\n"), frame(0x82, 5_000)]), step)).toBe(true);
+    expect(fits(Buffer.from("HTTP/1.1 200 OK\r\n\r\n"), step)).toBe(false);
+    expect(fits(Buffer.from(`HTTP/1.1 101 x\r\n${"a: b\r\n".repeat(5_000)}`), step)).toBe(false);
   }
 });
 
@@ -271,7 +384,6 @@ test("two apps at once: no request reaches the other's program", async () => {
 });
 
 test("a long answer that ends with the connection arrives whole", async () => {
-  const { createServer } = await import("node:net");
   const body = Buffer.alloc(6_000_000, "z");
   const server = createServer((c: Socket) => {
     c.once("data", () => {

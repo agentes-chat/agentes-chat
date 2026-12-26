@@ -19,6 +19,15 @@ const LOOK_MS = 30_000;
 
 /** The most one WebSocket message of an app may hold: `WebSocket` keeps one whole in memory until its last byte came. */
 const MESSAGE_MAX = 16 * 1024 * 1024;
+/**
+ * The most frames one WebSocket of an app may send in `FRAMES_MS`. Each is an event on the thread that serves every
+ * computer's socket, and an empty one costs the app two bytes.
+ */
+const FRAMES_MAX = 20_000;
+const FRAMES_MS = 10_000;
+/** How a WebSocket's answer begins, and the most it may hold before its first frame. */
+const PLAIN_101 = "HTTP/1.1 101 ";
+const HEAD_MAX = 16_384;
 
 /** Our own cookie for one app: never told to the app. */
 export const APP_COOKIE = "__Host-agentes-app";
@@ -27,9 +36,12 @@ export const APP_COOKIE = "__Host-agentes-app";
  * console to visitors from the computer itself sees an outsider, and nobody's own address reaches an agent's program.
  */
 const VISITOR = "192.0.2.1";
-/** What the proxies in front say of the visitor, and what holds for one connection alone. */
+/**
+ * What the proxies in front say of the visitor, and what holds for one connection alone. Each proxy has its own name
+ * for the visitor's address, so they are known by their shape.
+ */
 const NOT_PASSED =
-  /^(host|connection|keep-alive|upgrade|te|trailer|transfer-encoding|proxy-.*|forwarded|x-forwarded-.*|x-real-ip|true-client-ip|cf-.*|cdn-loop|sec-websocket-(key|version|extensions|protocol))$/;
+  /^(host|connection|keep-alive|upgrade|te|trailer|transfer-encoding|proxy-.*|cf-.*|cdn-loop|sec-websocket-(key|version|extensions|protocol)|.*forwarded.*|(.*-)?(client|socket|remote|real)?ip|(.*-)?(client|remote|external|viewer)-?addr(ess)?)$/;
 
 /**
  * The headers of a visitor's request as the app gets them: it is asked as `localhost` on its own port, what
@@ -54,32 +66,35 @@ export function locationFromApp(location: string, port: number, origin: string):
 }
 
 /**
- * Follows what an app sends on one connection: false once it is a WebSocket's and one message in it passes
- * `MESSAGE_MAX`. Any other answer is passed on as it is read, so nothing of it piles up here.
+ * Follows what an app sends on a WebSocket's connection: false once one message passes `max`, or more than `frames`
+ * frames came in `FRAMES_MS`. Also false for any answer but a plain `101`: `WebSocket` accepts other spellings of one
+ * (another version, an answer before it, lines that end otherwise), whose frames would then not be found here.
  */
-export function messagesFit(max = MESSAGE_MAX): (bytes: Uint8Array) => boolean {
-  let state: "answer" | "frames" | "any" = "answer";
+export function messagesFit(max = MESSAGE_MAX, frames = FRAMES_MAX): (bytes: Uint8Array) => boolean {
+  let answered = false;
   /** What came of the answer's head, or of a frame's, and doesn't say enough yet. */
   let head = Buffer.alloc(0);
   /** Bytes of the frame under way still to come, and of its message so far. */
   let left = 0;
   let message = 0;
+  let seen = 0;
+  let since = Date.now();
   return (bytes) => {
-    if (state === "any") return true;
     let at = 0;
-    if (state === "answer") {
+    if (!answered) {
       const before = head.length;
       head = Buffer.concat([head, bytes]);
       const end = head.indexOf("\r\n\r\n");
-      if (!"HTTP/1.1 101".startsWith(head.toString("latin1", 0, 12)) || (end < 0 && head.length > 65_536)) {
-        state = "any";
-        head = Buffer.alloc(0);
-        return true;
-      }
-      if (end < 0) return true;
-      state = "frames";
+      if (!PLAIN_101.startsWith(head.toString("latin1", 0, PLAIN_101.length))) return false;
+      if (end < 0) return head.length <= HEAD_MAX;
+      if (/(?<!\r)\n/.test(head.toString("latin1", 0, end))) return false;
+      answered = true;
       at = end + 4 - before;
       head = Buffer.alloc(0);
+    }
+    if (Date.now() - since >= FRAMES_MS) {
+      since = Date.now();
+      seen = 0;
     }
     while (at < bytes.length) {
       if (left > 0) {
@@ -98,14 +113,17 @@ export function messagesFit(max = MESSAGE_MAX): (bytes: Uint8Array) => boolean {
       const opcode = first & 15;
       // A ping or a close may come between two parts of a message, and holds 125 bytes at most.
       if (opcode < 8) message = opcode === 0 ? message + left : left;
-      if (left > max || message > max) return false;
+      if (left > max || message > max || ++seen > frames) return false;
     }
     return true;
   };
 }
 
 interface Door {
+  key: string;
   app: ShownApp;
+  /** For its WebSockets alone, whose frames are looked at; any other answer is passed on as it is read. */
+  frames: boolean;
   path: string;
   server: Server;
   listening: Promise<void>;
@@ -114,9 +132,10 @@ interface Door {
 }
 
 /**
- * The way to an agent's app from this process (ADR 0343): each open app has a Unix socket of its own here, in a folder
- * only this process's user reads, and each connection to it is one `app.dial` on the app's computer, joined to the data
- * socket the computer opens for it. `fetch` and `WebSocket` use that socket as if the app listened on it.
+ * The way to an agent's app from this process (ADR 0343): each open app has a Unix socket of its own here, and another
+ * for its WebSockets, in a folder only this process's user reads. Each connection to one is one `app.dial` on the app's
+ * computer, joined to the data socket the computer opens for it. `fetch` and `WebSocket` use it as if the app listened
+ * there.
  *
  * Who may ask is the caller's to check, on every request. Here an app is only looked up as live: at each connection, and
  * every `LOOK_MS` while it is open.
@@ -129,9 +148,11 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
   let made = 0;
   let look: ReturnType<typeof setInterval> | null = null;
 
+  /** Its `..` resolved: in `ws+unix://<socket>:<path>` they would climb out of the path, to another socket's file. */
   const addressOf = (path: string) => {
     if (!path.startsWith("/")) throw new Error("An app's path starts with /");
-    return path;
+    const { pathname, search } = new URL(`http://localhost${path}`);
+    return pathname + search;
   };
 
   async function dial(door: Door, leg: Leg) {
@@ -155,7 +176,7 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
 
   function accept(door: Door, client: Socket) {
     client.pause();
-    const fits = messagesFit();
+    const fits = door.frames ? messagesFit() : () => true;
     const socket: StreamSocket = {
       send(data) {
         if (typeof data !== "string") return void (fits(data) ? client.write(data) : client.destroy());
@@ -182,7 +203,7 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
   }
 
   function shut(door: Door) {
-    if (doors.get(door.app.id) === door) doors.delete(door.app.id);
+    if (doors.get(door.key) === door) doors.delete(door.key);
     door.server.close();
     for (const leg of door.legs) end(leg);
   }
@@ -203,8 +224,9 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
   }
 
   /** The app's socket here. The port and the computer are read at each connection: it may be shown again meanwhile. */
-  async function doorOf(app: ShownApp): Promise<Door> {
-    const known = doors.get(app.id);
+  async function doorOf(app: ShownApp, frames = false): Promise<Door> {
+    const key = `${app.id}${frames ? ":ws" : ""}`;
+    const known = doors.get(key);
     if (known) {
       known.usedAt = Date.now();
       await known.listening;
@@ -218,11 +240,11 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
       (server as unknown as EventEmitter).once("error", reject);
       server.listen(path, resolve);
     });
-    const door: Door = { app, path, server, listening, legs: new Set(), usedAt: Date.now() };
+    const door: Door = { key, app, frames, path, server, listening, legs: new Set(), usedAt: Date.now() };
     (server as unknown as EventEmitter).on("connection", (client: Socket) => accept(door, client));
     // An open app never keeps the process up on its own.
     server.unref();
-    doors.set(app.id, door);
+    doors.set(key, door);
     look ??= setInterval(() => void lookAtDoors().catch(() => undefined), deps.lookMs ?? LOOK_MS);
     look.unref?.();
     await listening.catch((error: unknown) => {
@@ -270,7 +292,7 @@ export function createAppRoad(deps: { db: Database; hub: Pick<MachineCaller, "ca
     },
     /** A WebSocket to the app, for the caller to join to the visitor's. Its frames are never compressed. */
     async socket(app: ShownApp, path: string, headers: Headers, protocols: string[] = []): Promise<WebSocket> {
-      const door = await doorOf(app);
+      const door = await doorOf(app, true);
       return new WebSocket(`ws+unix://${door.path}:${addressOf(path)}`, {
         headers: Object.fromEntries(headersToApp(headers, app.port)),
         protocols,
