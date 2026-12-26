@@ -5,6 +5,7 @@ import { expect, userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { fakeSignInAccount } from "../../test/fakes/app-sign-in";
 import {
+  fakeAccountField,
   fakeAccounts,
   fakeAppAccess,
   fakeAppAccount,
@@ -21,7 +22,10 @@ const meta = {
   title: "Web/Work/App lending",
   tags: ["long-text"],
   parameters: {
-    covers: { route: "/org/$orgId/apps/$app/$", files: ["components/workspace-app/Lending.tsx"] },
+    covers: {
+      route: "/org/$orgId/apps/$app/$",
+      files: ["components/workspace-app/Lending.tsx", "components/workspace-app/TakeBackAccount.tsx"],
+    },
   },
 } satisfies Meta;
 export default meta;
@@ -106,6 +110,46 @@ export const StripLong = at(WORST, {
   play: () => found(".app-page__frame[data-ready]"),
 });
 export const ReviewOverThePage = at([mail], { answered: true, play: reviews });
+/** Its code would read another field of one that is lent: agreed to there, left as it is, or answered by taking it back. */
+const user = fakeAccountField("user", { label: "User", kind: "plain", readable: true });
+const readsMore = fakeOwnAccount("mail", {
+  state: "connected",
+  form: { over: "c-1", fields: [user] },
+  own: { newFields: ["user"] },
+});
+export const ReadsMore = at([readsMore], { answered: true, play: reviews });
+/** Several names as long as a name may be, and a new address beside them. */
+const LONG_FIELD = "The name and the number of the customer as they stand on the last invoice";
+export const ReadsMoreLongest = at(
+  [
+    {
+      ...readsMore,
+      account: "personal_mailbox_of_the_whole_south_region",
+      form: {
+        over: "c-1",
+        fields: ["user", "server", "customer"].map((name) =>
+          fakeAccountField(name, { label: `${LONG_FIELD} (${name})`, kind: "plain", readable: true }),
+        ),
+      },
+      own: {
+        away: true,
+        newFields: ["server", "customer"],
+        newHosts: ["calendar-files.southern-region.example.com"],
+        takenBackAt: null,
+      },
+    },
+    mail,
+  ],
+  { name: LONG_NAME, answered: true, play: reviews },
+);
+export const ReadsMoreTakenBack = at([readsMore], {
+  answered: true,
+  play: async () => {
+    await reviews();
+    await userEvent.click(document.querySelector('[role="dialog"] .wa-reach__picks .ac-btn') as HTMLElement);
+    await found('[role="dialog"] .ac-btn--danger');
+  },
+});
 export const LongestReview = at(WORST, { name: LONG_NAME, answered: true, play: reviews });
 
 const LONG_LABEL = "Finding what every shop of the whole south region still waits for, and who promised to answer it";

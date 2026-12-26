@@ -20949,6 +20949,7 @@
         "inUse": "{{app}} çalışma alanı uygulamasının kendi hesabını kullanmasını, uygulamayı kullandığı zamanla sınırladı: {{account}}",
         "away": "{{app}} çalışma alanı uygulamasının kendi hesabını kendisi yokken de kullanmasına izin verdi: {{account}}",
         "hostAgreed": "{{app}} çalışma alanı uygulamasının kendi hesabını yeni bir adreste kullanmasına izin verdi: {{account}}",
+        "fieldAgreed": "{{app}} çalışma alanı uygulamasının kendi hesabından daha fazlasını okumasına izin verdi: {{account}}",
         "takenBack": "{{app}} çalışma alanı uygulamasından kendi hesabını geri aldı: {{account}}",
         "left": "Çalışma alanından ayrılan bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}",
         "closed": "{{app}} çalışma alanı uygulaması artık kendisine açık olmayan bir kişinin hesabını uygulamadan kaldırdı: {{account}}",
@@ -28939,14 +28940,17 @@
       "inUseLine": "Yalnızca uygulamayla yaptıklarınızda, uygulamanın sayfasında veya bir ajan aracılığıyla.",
       "awayLine": "Günler süren bir iş gibi, siz yokken uygulamanın yaptığı işlerde de.",
       "newHost": "Yeni bir adreste de kullanmak istiyor: {{hosts}}.",
+      "newField": "Şunları da okumak istiyor: {{fields}}. Siz izin verene kadar hesabınızı kullanmaz.",
       "allow": "İzin ver",
       "strip": {
         "notLent": "{{app}} {{account}} hesabınızı kullanmıyor. Bu sayfanın bir kısmı boş kalır.",
         "needsReconnect": "{{account}} hesabınızın yeniden bağlanması gerekiyor.",
-        "newHost": "{{app}} {{account}} hesabınızı yeni bir adreste kullanmak istiyor."
+        "newHost": "{{app}} {{account}} hesabınızı yeni bir adreste kullanmak istiyor.",
+        "newField": "{{app}} {{account}} hesabınızdan daha fazlasını okumak istiyor. Siz izin verene kadar onu kullanmaz."
       },
       "notice": "{{name}} uygulamasındaki hesabınızın yeniden bağlanması gerekiyor",
       "noticeHost": "{{name}} hesabınızı yeni bir adreste kullanmak istiyor",
+      "noticeField": "{{name}} hesabınızdan daha fazlasını okumak istiyor",
       "noticeNew": "{{name}} başka bir hesabınızı daha kullanmak istiyor",
       "open": "Sizden tuttukları",
       "holds_one": "Kullandığı hesabınız: {{accounts}}",

@@ -21087,6 +21087,7 @@
         "inUse": "De werkruimte-app {{app}} het eigen account {{account}} alleen laten gebruiken tijdens het gebruik van de app",
         "away": "De werkruimte-app {{app}} het eigen account {{account}} ook bij afwezigheid laten gebruiken",
         "hostAgreed": "De werkruimte-app {{app}} het eigen account {{account}} op een nieuw adres laten gebruiken",
+        "fieldAgreed": "De werkruimte-app {{app}} meer van het eigen account {{account}} laten lezen",
         "takenBack": "Het eigen account {{account}} van de werkruimte-app {{app}} ingetrokken",
         "left": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat die persoon de werkruimte heeft verlaten",
         "closed": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app niet meer open is voor die persoon",
@@ -29200,14 +29201,17 @@
       "inUseLine": "Alleen bij wat jij met de app doet, op de pagina ervan of via een agent.",
       "awayLine": "Ook bij werk dat de app doet terwijl jij er niet bent, zoals iets dat dagen duurt.",
       "newHost": "De app vraagt het ook op een nieuw adres te gebruiken: {{hosts}}.",
+      "newField": "De app vraagt ook {{fields}} te lezen. Tot je dat toestaat, gebruikt de app je account niet.",
       "allow": "Toestaan",
       "strip": {
         "notLent": "{{app}} gebruikt je account {{account}} niet. Een deel van deze pagina blijft leeg.",
         "needsReconnect": "Je account {{account}} moet opnieuw gekoppeld worden.",
-        "newHost": "{{app}} vraagt je account {{account}} op een nieuw adres te gebruiken."
+        "newHost": "{{app}} vraagt je account {{account}} op een nieuw adres te gebruiken.",
+        "newField": "{{app}} vraagt meer van je account {{account}} te lezen. Tot je dat toestaat, wordt het niet gebruikt."
       },
       "notice": "Je account in {{name}} moet opnieuw gekoppeld worden",
       "noticeHost": "{{name}} vraagt je account op een nieuw adres te gebruiken",
+      "noticeField": "{{name}} vraagt meer van je account te lezen",
       "noticeNew": "{{name}} vraagt nog een account van je te gebruiken",
       "open": "Wat de app van jou heeft",
       "holds_one": "Gebruikt je account {{accounts}}",

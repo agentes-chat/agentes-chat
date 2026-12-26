@@ -158,6 +158,9 @@ mail: account({ scope: "person", hosts: ["api.mail.example.com"], auth: oauth2({
   `get({ person })` the one you name, by the `ctx.caller.person.id` you kept when they asked for it.
 - Until they lend it, or not for this, `get` is refused with `not_lent`. So is the next use of what `get` gave, once they
   take it back, also in a call that runs. In a Step, catch it and end the work or wait: trying again changes nothing.
+- A later Version that sends it to a new host, or whose code reads another field of it (`plain`, or `readable: true`), asks
+  each of them again. Until they agree nothing goes to the new host, and of new fields `get` is refused with `not_lent`
+  whole. So declare from the start what the app will read, and no field "for later".
 - The product asks for it, on a card before the app's page opens the first time. Never ask on a page of your own, and never
   tell the person to choose "Also when I'm away" unless the app really works while they are away.
 - They may say "Not now" and use the app all the same. So don't let one missing account take the page down: show the rest,

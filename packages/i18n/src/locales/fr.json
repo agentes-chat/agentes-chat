@@ -21684,6 +21684,7 @@
         "inUse": "A autorisé l'app de l'espace de travail {{app}} à utiliser son propre compte {{account}} seulement pendant qu'il ou elle s'en sert",
         "away": "A autorisé l'app de l'espace de travail {{app}} à utiliser son propre compte {{account}} même en son absence",
         "hostAgreed": "A autorisé l'app de l'espace de travail {{app}} à utiliser son propre compte {{account}} à une nouvelle adresse",
+        "fieldAgreed": "A autorisé l'app de l'espace de travail {{app}} à lire davantage de son propre compte {{account}}",
         "takenBack": "A retiré son propre compte {{account}} à l'app de l'espace de travail {{app}}",
         "left": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, car elle a quitté l'espace de travail",
         "closed": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne lui est plus ouverte",
@@ -29938,14 +29939,17 @@
       "inUseLine": "Seulement dans ce que vous faites avec l'app, sur sa page ou par un agent.",
       "awayLine": "Aussi dans le travail que l'app fait en votre absence, comme une tâche qui prend des jours.",
       "newHost": "Elle demande à l'utiliser aussi à une nouvelle adresse : {{hosts}}.",
+      "newField": "Elle demande à lire aussi {{fields}}. Tant que vous ne l'autorisez pas, elle n'utilise pas votre compte.",
       "allow": "Autoriser",
       "strip": {
         "notLent": "{{app}} n'utilise pas votre compte {{account}}. Une partie de cette page reste vide.",
         "needsReconnect": "Votre compte {{account}} doit être reconnecté.",
-        "newHost": "{{app}} demande à utiliser votre compte {{account}} à une nouvelle adresse."
+        "newHost": "{{app}} demande à utiliser votre compte {{account}} à une nouvelle adresse.",
+        "newField": "{{app}} demande à lire davantage de votre compte {{account}}. Tant que vous ne l'autorisez pas, il n'est pas utilisé."
       },
       "notice": "Votre compte dans {{name}} doit être reconnecté",
       "noticeHost": "{{name}} demande à utiliser votre compte à une nouvelle adresse",
+      "noticeField": "{{name}} demande à lire davantage de votre compte",
       "noticeNew": "{{name}} demande à utiliser un autre de vos comptes",
       "open": "Ce qu'elle a de vous",
       "holds_one": "Utilise votre compte {{accounts}}",

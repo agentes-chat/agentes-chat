@@ -51395,6 +51395,9 @@
   "audit.change.workspaceAppOwnAccount.hostAgreed": {
     "value": "Let the Workspace app {{app}} use their own account {{account}} at a new address"
   },
+  "audit.change.workspaceAppOwnAccount.fieldAgreed": {
+    "value": "Let the Workspace app {{app}} read more of their own account {{account}}"
+  },
   "audit.change.workspaceAppOwnAccount.takenBack": {
     "value": "Took their own account {{account}} back from the Workspace app {{app}}"
   },
@@ -70620,6 +70623,9 @@
   "workspaceApps.lending.newHost": {
     "value": "It asks to use it at a new address too: {{hosts}}."
   },
+  "workspaceApps.lending.newField": {
+    "value": "It asks to read {{fields}} too. Until you allow it, it doesn't use your account."
+  },
   "workspaceApps.lending.allow": {
     "value": "Allow"
   },
@@ -70632,11 +70638,17 @@
   "workspaceApps.lending.strip.newHost": {
     "value": "{{app}} asks to use your account {{account}} at a new address."
   },
+  "workspaceApps.lending.strip.newField": {
+    "value": "{{app}} asks to read more of your account {{account}}. Until you allow it, it doesn't use the account."
+  },
   "workspaceApps.lending.notice": {
     "value": "Your account in {{name}} needs reconnecting"
   },
   "workspaceApps.lending.noticeHost": {
     "value": "{{name}} asks to use your account at a new address"
+  },
+  "workspaceApps.lending.noticeField": {
+    "value": "{{name}} asks to read more of your account"
   },
   "workspaceApps.lending.noticeNew": {
     "value": "{{name}} asks to use another account of yours"

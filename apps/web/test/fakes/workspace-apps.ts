@@ -423,13 +423,14 @@ export const fakeOwnAccount = (
   account: string,
   { own, ...over }: Omit<Partial<WorkspaceAppAccount>, "own"> & { own?: Partial<WorkspaceAppAccount["own"]> } = {},
 ): WorkspaceAppAccount =>
-  fakeAppAccount(account, { ...over, own: { away: false, newHosts: [], takenBackAt: null, ...own } });
+  fakeAppAccount(account, { ...over, own: { away: false, newHosts: [], newFields: [], takenBackAt: null, ...own } });
 /** What the server says of mine as I open the app: a card while something was never answered, else a strip. */
 function lendingOf({ held = [], answered = [], mine }: FakeAppAccess): WorkspaceAppLending | null {
   type Lack = Pick<WorkspaceAppLending, "account" | "why">;
   const lacks = held.flatMap(({ account, own, state, why, approved, used }): Lack[] => {
     if (!own || !approved || !used) return [];
     if (why === "unpaired") return [];
+    if (state === "connected" && own.newFields.length > 0) return [{ account, why: "new_field" }];
     if (state === "connected") return own.newHosts.length > 0 ? [{ account, why: "new_host" }] : [];
     return [{ account, why: state === "not_connected" ? "not_lent" : "needs_reconnect" }];
   });
@@ -546,7 +547,11 @@ function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnec
     why: null,
     said: null,
     mayDisconnect: !one.own,
-    own: one.own && { ...one.own, away: given.lends?.away ?? one.own.away, newHosts: [], takenBackAt: null },
+    own: one.own && {
+      ...one.own,
+      away: given.lends?.away ?? one.own.away,
+      ...{ newHosts: [], newFields: [], takenBackAt: null },
+    },
     form: one.form && {
       ...one.form,
       over: crypto.randomUUID(),
@@ -787,7 +792,7 @@ function createFakeReach(
       if (refused) throw refused;
       const access = accessOf(app);
       access.held = access.held?.map((one) =>
-        one.account === account && one.own ? { ...one, own: { ...one.own, away, newHosts: [] } } : one,
+        one.account === account && one.own ? { ...one, own: { ...one.own, away, newHosts: [], newFields: [] } } : one,
       );
       return structuredClone(access.held ?? []);
     },

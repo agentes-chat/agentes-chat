@@ -1,3 +1,4 @@
+import { useTakeBackAppAccount } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   type Asked,
@@ -5,6 +6,7 @@ import {
   type LendingHand,
   type LendRow,
   lendingTitle,
+  type OwnAccount,
   useLendingAsked,
   useLendingHand,
   useOnceSo,
@@ -33,6 +35,7 @@ import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
 import { useAppName, useAppPageHref } from "./account-parts";
+import { TakingBack } from "./TakingBack";
 
 type App = { id: string; name: string };
 
@@ -87,7 +90,16 @@ function Ask({
   onDone: (at?: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const hand = useLendingHand(t, useOrgId(), app, asked, onDone);
+  const orgId = useOrgId();
+  const hand = useLendingHand(t, orgId, app, asked, onDone);
+  const takeBack = useTakeBackAppAccount(orgId, app.id);
+  /** The one to be taken back: kept while its sheet leaves. */
+  const [taking, setTaking] = useState<{ account: OwnAccount; open: boolean } | null>(null);
+  const takes = async (account: string) => {
+    await takeBack.mutateAsync(account);
+    // Over the page it is the answer. Before it, the others are still asked.
+    if (!before) onDone();
+  };
   /** The ones that went to be connected, each on a screen over this one. */
   const [sent, setSent] = useState<string[]>([]);
   const onTop = useIsFocused();
@@ -135,7 +147,13 @@ function Ask({
       <Gap />
       <GroupedList>
         {hand.rows.map((row) => (
-          <Row key={row.id} app={app} row={row} hand={hand} />
+          <Row
+            key={row.id}
+            app={app}
+            row={row}
+            hand={hand}
+            onTakeBack={(account) => setTaking({ account, open: true })}
+          />
         ))}
       </GroupedList>
       {hand.failed ? (
@@ -146,13 +164,24 @@ function Ask({
           </Notice>
         </>
       ) : null}
+      {taking ? (
+        <TakingBack
+          app={app}
+          what={taking.account}
+          open={taking.open}
+          takes={() => takes(taking.account.account)}
+          pending={takeBack.isPending}
+          onClose={() => setTaking({ ...taking, open: false })}
+        />
+      ) : null}
     </SettingsPage>
   );
 }
 
-function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) {
+type RowProps = { app: App; row: LendRow; hand: LendingHand; onTakeBack: (account: OwnAccount) => void };
+function Row({ app, row, hand, onTakeBack }: RowProps) {
   const { t } = useTranslation();
-  const { id, title, lines, boxed, on, away, history } = row;
+  const { id, title, lines, boxed, on, away, history, takesBack } = row;
   /** One of its two choices of two, as a button that says how it is and opens both. */
   const choice = (said: string, now: boolean, words: (yes: boolean) => string, choose: (yes: boolean) => void) => ({
     label: words(now),
@@ -194,6 +223,15 @@ function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) 
           )}
         />
       )}
+      {takesBack ? (
+        <GroupedRow
+          danger
+          label={t("workspaceApps.lending.takeBack")}
+          sub={title}
+          subLines={0}
+          onPress={() => onTakeBack(takesBack)}
+        />
+      ) : null}
     </>
   );
 }

@@ -361,7 +361,7 @@ the app where there is one.
 - **Not entries:** a build that did not go live, which the Version list holds, and each page call, firing, App
   webhook call, Durable execution and Step. Those are the Activity tab's.
 - **What a person grants.** Lending a Lent view or an account, changing its level, taking it back and agreeing to
-  a new address are entries with the person as actor. Each records the app, the kind and the level, never what was
+  a new address, or to more of it being read, are entries with the person as actor. Each records the app, the kind and the level, never what was
   read.
 - **Who reads them.** An app's manage page shows that app's own entries to its owner and to whoever holds
   `manage_apps`, without `view_audit`. People with the edit level do not see them. What each person lent is left

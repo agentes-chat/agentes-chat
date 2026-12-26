@@ -22386,6 +22386,7 @@
         "inUse": "Zezwolono aplikacji przestrzeni roboczej {{app}} na używanie własnego konta {{account}} tylko podczas korzystania z niej",
         "away": "Zezwolono aplikacji przestrzeni roboczej {{app}} na używanie własnego konta {{account}} także pod nieobecność",
         "hostAgreed": "Zezwolono aplikacji przestrzeni roboczej {{app}} na używanie własnego konta {{account}} pod nowym adresem",
+        "fieldAgreed": "Zezwolono aplikacji przestrzeni roboczej {{app}} na odczytywanie większej części własnego konta {{account}}",
         "takenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} dostęp do własnego konta {{account}}",
         "left": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, bo ta osoba opuściła przestrzeń roboczą",
         "closed": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, która nie jest już dostępna dla tej osoby",
@@ -30765,14 +30766,17 @@
       "inUseLine": "Tylko w tym, co robisz z aplikacją, na jej stronie lub przez agenta.",
       "awayLine": "Także w pracy, którą aplikacja wykonuje pod Twoją nieobecność, na przykład trwającej kilka dni.",
       "newHost": "Prosi też o używanie go pod nowym adresem: {{hosts}}.",
+      "newField": "Prosi też o odczytywanie: {{fields}}. Dopóki na to nie pozwolisz, nie używa Twojego konta.",
       "allow": "Zezwól",
       "strip": {
         "notLent": "{{app}} nie używa Twojego konta {{account}}. Część tej strony pozostaje pusta.",
         "needsReconnect": "Twoje konto {{account}} wymaga ponownego połączenia.",
-        "newHost": "{{app}} prosi o używanie Twojego konta {{account}} pod nowym adresem."
+        "newHost": "{{app}} prosi o używanie Twojego konta {{account}} pod nowym adresem.",
+        "newField": "{{app}} prosi o odczytywanie większej części Twojego konta {{account}}. Dopóki na to nie pozwolisz, nie używa go."
       },
       "notice": "Twoje konto w {{name}} wymaga ponownego połączenia",
       "noticeHost": "{{name}} prosi o używanie Twojego konta pod nowym adresem",
+      "noticeField": "{{name}} prosi o odczytywanie większej części Twojego konta",
       "noticeNew": "{{name}} prosi o używanie jeszcze jednego Twojego konta",
       "open": "Co ma od Ciebie",
       "holds_one": "Używa Twojego konta {{accounts}}",

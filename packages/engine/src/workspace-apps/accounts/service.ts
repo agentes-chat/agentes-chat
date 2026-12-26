@@ -62,8 +62,11 @@ export interface OpenAccount {
   /** Null: one being tried before it is kept (`Trying`). */
   id: string | null;
   revision: string | null;
-  /** Whose own it is, with the hosts they agreed to. Null: the workspace shares it. */
-  own: { person: string; agreed: readonly string[] } | null;
+  /**
+   * Whose own it is, with the hosts they agreed to. `asksAgain`: the Version that runs would read more of it than they
+   * agreed to, so it is used nowhere until they do. Null: the workspace shares it.
+   */
+  own: { person: string; agreed: readonly string[]; asksAgain: boolean } | null;
   broken: AccountBreak | null;
   /** None of a broken one. */
   values: HeldValue[];
@@ -339,12 +342,18 @@ export function createAppAccounts({
     const opened = await Promise.all(
       byAccount(rows).map(async (its) => {
         const { account, signIn } = its[0] as (typeof rows)[number];
+        const { personUserId: person, agreedHosts, agreedFields } = account;
+        const fields = declared[account.account]?.fields ?? {};
+        const reach = approvedOf(approved, { account: account.account, own: person !== null });
+        const isUnread = ([name, field]: [string, DeclaredAccount["fields"][string]]) =>
+          heldAs(field, name, reach) !== "hidden" && !agreedFields.includes(name);
+        const asksAgain = person !== null && Object.entries(fields).some(isUnread);
         const one: OpenAccount = {
           name: account.account,
           key: account.key,
           id: account.id,
           revision: account.revision,
-          own: account.personUserId === null ? null : { person: account.personUserId, agreed: account.agreedHosts },
+          own: person === null ? null : { person, agreed: asksAgain ? [] : agreedHosts, asksAgain },
           broken: account.broken as AccountBreak | null,
           values: [],
           known: [],
@@ -353,8 +362,6 @@ export function createAppAccounts({
           standIns: its.map(({ field }) => field.standIn),
           expiresAt: signIn?.expiresAt ?? null,
         };
-        const fields = declared[account.account]?.fields ?? {};
-        const reach = approvedOf(approved, { account: account.account, own: account.personUserId !== null });
         const asked = declared[account.account];
         let why: AccountBreak | null = asked ? misfit(asked, signIn, true) : null;
         const isMisfit = why !== null;
@@ -593,6 +600,7 @@ export function createAppAccounts({
       : opened.find((one) => one.id !== null && one.key === (key ?? "") && (one.own?.person ?? null) === who);
     if (!account) throw isOwn(declared) ? refusal("not_lent", notLent(name)) : refusal("not_bound", { what: name });
     if (account.broken) throw refusal("needs_reconnect", { what: name, reason: account.broken });
+    if (account.own?.asksAgain) throw refusal("not_lent", notLent(name));
     return account;
   }
 

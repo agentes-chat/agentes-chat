@@ -118,7 +118,7 @@ describe("on the app's manage page", () => {
 describe("one of my own", () => {
   const mine = (more: Partial<WorkspaceAppAccount> = {}) =>
     phone({
-      ...{ own: { away: true, newHosts: [], takenBackAt: null }, form: { over: "c-1", fields: [] } },
+      ...{ own: { away: true, newHosts: [], newFields: [], takenBackAt: null }, form: { over: "c-1", fields: [] } },
       ...more,
     }) as OwnAccount;
   const rows = (one: OwnAccount) => ownAccountRows(t, "en", [one], NOW)[0];

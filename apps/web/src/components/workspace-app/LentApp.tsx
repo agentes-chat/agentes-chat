@@ -1,6 +1,5 @@
 import {
   useMuteApp,
-  useTakeBackAppAccount,
   useTakeBackAppView,
   useWorkspaceAppAccounts,
   useWorkspaceAppView,
@@ -14,7 +13,6 @@ import {
   ownAccountRows,
   ownViewRow,
   THE_VIEW,
-  takingLine,
   useLentApps,
 } from "@agenteschat/client/lib/workspace-app-lending";
 import {
@@ -41,6 +39,7 @@ import { useToast } from "@/lib/toast";
 import { ConnectAccount } from "./ConnectAccount";
 import { LendingDialog } from "./Lending";
 import { TakeBack } from "./manage/TakeBack";
+import { TakeBackAccount } from "./TakeBackAccount";
 import { ViewReads } from "./ViewReads";
 import "./app-tools.css";
 
@@ -214,9 +213,6 @@ function View({ app, row }: { app: WorkspaceAppLent["app"]; row: NonNullable<Ret
 type Act = NonNullable<OwnAccountRow["act"]> | "takeBack";
 function Accounts({ app, rows }: { app: WorkspaceAppLent["app"]; rows: OwnAccountRow[] }) {
   const { t } = useTranslation();
-  const { org } = useOrg();
-  const toast = useToast();
-  const takeBack = useTakeBackAppAccount(org.id, app.id);
   const [open, setOpen] = useState<{ account: OwnAccount; how: Act } | null>(null);
   const close = () => setOpen(null);
   const row = ({ account, lines, held, act }: OwnAccountRow) => {
@@ -248,22 +244,7 @@ function Accounts({ app, rows }: { app: WorkspaceAppLent["app"]; rows: OwnAccoun
       {(open?.how === "reconnect" || open?.how === "connect") && (
         <ConnectAccount app={app} account={open.account.account} onClose={close} />
       )}
-      {open?.how === "takeBack" && (
-        <TakeBack
-          title={softBreaks(t("workspaceApps.lending.taking", { account: open.account.account, app: app.name }), "._")}
-          line={takingLine(t, app.name, open.account)}
-          action={t("workspaceApps.lending.takeBack")}
-          leave={t("workspaceApps.lending.keep")}
-          pending={takeBack.isPending}
-          onConfirm={() =>
-            takeBack.mutate(open.account.account, {
-              onSuccess: close,
-              onError: (error) => toast.show(errorText(t, error), "error"),
-            })
-          }
-          onClose={close}
-        />
-      )}
+      {open?.how === "takeBack" && <TakeBackAccount app={app} account={open.account} onClose={close} />}
     </Section>
   );
 }

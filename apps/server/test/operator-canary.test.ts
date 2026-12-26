@@ -1074,6 +1074,7 @@ beforeAll(async () => {
     personUserId: ownerId,
     away: true,
     agreedHosts: ["tripwire-agreed.example.com"],
+    agreedFields: ["tripwire agreed field"],
     revision: crypto.randomUUID(),
   });
   await db

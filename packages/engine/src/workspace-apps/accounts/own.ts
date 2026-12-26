@@ -34,6 +34,7 @@ import {
   declaredAccounts,
   isOwn,
   isServed,
+  readsOf,
 } from "./approved";
 
 const {
@@ -86,6 +87,10 @@ export const agreesTo = (agreed: readonly string[], host: string) => agreed.some
 /** The hosts it would go to that its person has yet to agree to: until then it goes to the others alone. */
 export const newHosts = ({ hosts }: Pick<DeclaredAccount, "hosts">, { agreedHosts }: Pick<AccountRow, "agreedHosts">) =>
   hosts.filter((host) => !agreesTo(agreedHosts, host));
+
+/** The fields its code would read that its person has yet to agree to: until then the app uses none of it. */
+export const newFields = (one: Pick<DeclaredAccount, "fields">, { agreedFields }: Pick<AccountRow, "agreedFields">) =>
+  readsOf(one).filter((field) => !agreedFields.includes(field));
 
 /** The person this call would need it of hasn't lent it, not for this, or not any more. */
 export const notLent = (account: string): AppFailure => ({
@@ -141,7 +146,7 @@ export async function answeredOf(
 export interface AppLendingAsk {
   /** `card`: before its page, for they were never asked for some of it. `strip`: over its page, on every visit. */
   shows: "card" | "strip";
-  why: "needs_reconnect" | "new_host" | "not_lent";
+  why: "needs_reconnect" | "new_field" | "new_host" | "not_lent";
   /** Null: what they see of the workspace. */
   account: string | null;
 }
@@ -188,10 +193,11 @@ export async function lendingAsked(
     // They said the app may hold it: its page is where they sign in, and says so itself.
     if (row.broken === "unpaired") return [];
     if (row.broken) return [{ account, why: "needs_reconnect", isNew: false }];
+    if (newFields(one, row).length > 0) return [{ account, why: "new_field", isNew: false }];
     return newHosts(one, row).length > 0 ? [{ account, why: "new_host", isNew: false }] : [];
   });
   if (view === 0) asked.push({ account: null, why: "not_lent", isNew: !answered.has(VIEW) });
-  const first = (["needs_reconnect", "new_host", "not_lent"] as const).flatMap((why) =>
+  const first = (["needs_reconnect", "new_field", "new_host", "not_lent"] as const).flatMap((why) =>
     asked.filter((one) => one.why === why),
   )[0];
   if (!first) return null;
@@ -223,7 +229,7 @@ export const auditOwn = (
   app: NamedApp,
   /** Who did it: its person, or whoever removed them. Null: the server, as the app closed to them. */
   by: string | null,
-  what: "lent" | "signed_in" | "renewed" | "level_changed" | "host_agreed" | "taken_back",
+  what: "lent" | "signed_in" | "renewed" | "level_changed" | "host_agreed" | "field_agreed" | "taken_back",
   account: string,
   details: Record<string, unknown> = {},
 ) =>
@@ -297,8 +303,8 @@ export async function settleOwn(db: Database, { id }: AppRef): Promise<void> {
   });
 }
 
-/** Of a person's own accounts that they lend while away: the ones a Version would use at a host they haven't agreed to. */
-export async function awaitingHosts(db: Executor, appId: string, declared: Declared) {
+/** Of a person's own accounts that they lend while away: the ones a Version wants more of than they agreed to. */
+export async function awaitingYes(db: Executor, appId: string, declared: Declared) {
   const names = ownNames(declared);
   if (names.length === 0) return [];
   const approved = await approvedAccounts(db, appId);
@@ -316,9 +322,10 @@ export async function awaitingHosts(db: Executor, appId: string, declared: Decla
     );
   return rows.flatMap((row) => {
     const one = declared[row.account] as DeclaredAccount;
-    const goes = approvedOf(approved, { account: row.account, own: true })?.hosts ?? [];
-    const hosts = newHosts(one, row).filter((host) => agreesTo(goes, host));
-    return hosts.length > 0 ? [{ row, hosts }] : [];
+    const reach = approvedOf(approved, { account: row.account, own: true });
+    const hosts = newHosts(one, row).filter((host) => agreesTo(reach?.hosts ?? [], host));
+    const fields = newFields(one, row).filter((field) => reach?.readable.includes(field));
+    return hosts.length + fields.length > 0 ? [{ row, hosts, fields }] : [];
   });
 }
 

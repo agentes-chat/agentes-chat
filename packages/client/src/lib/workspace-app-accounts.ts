@@ -317,9 +317,14 @@ export function accountEnding(
 
 /* The dialog. */
 
-/** How a person lends an account of their own as they connect it: to the addresses its dialog names. Nothing of another. */
-export const lendsOf = ({ own, hosts }: WorkspaceAppAccount, away = own?.away ?? false) =>
-  own ? { lends: { away, hosts } } : {};
+/** What a dialog says the app has of an account: the addresses it goes to, and the fields its code reads. */
+export const saidOf = ({ hosts, form }: Pick<WorkspaceAppAccount, "hosts" | "form">) => ({
+  hosts,
+  fields: (form?.fields ?? []).filter(({ readable }) => readable).map(({ name }) => name),
+});
+/** How a person lends an account of their own as they connect it: for what its dialog says. Nothing of another. */
+export const lendsOf = (account: WorkspaceAppAccount, away = account.own?.away ?? false) =>
+  account.own ? { lends: { away, ...saidOf(account) } } : {};
 
 /** What a field takes of a Vault item: whether this one has it. */
 const holds = (item: WorkspaceAppAccountItem, takes: WorkspaceAppAccountField["takes"]) =>

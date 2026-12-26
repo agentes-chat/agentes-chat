@@ -120,6 +120,7 @@ export const strings: Partial<PushStrings> = {
   appHandOffTitle: (app) => `${app} braucht einen Menschen im Browser`,
   appAccountsTitle: (app, n) => `${n} Konten von ${app} müssen neu verbunden werden`,
   appAccountHostTitle: (account, app) => `${app} möchte dein Konto ${account} an einer neuen Adresse nutzen`,
+  appAccountFieldTitle: (account, app) => `${app} möchte mehr von deinem Konto ${account} lesen`,
   appAccountNewTitle: (account, app) => `${app} möchte auch dein Konto ${account} nutzen`,
   appViewTitle: (app) => `${app} möchte in deinem Namen lesen`,
   appNoticesWait: (n) => `${n} Sachen warten auf dich`,

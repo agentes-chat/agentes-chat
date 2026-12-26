@@ -225,7 +225,7 @@ export interface AppPagePlayed {
 /** `card`: before the page, for I was never asked for some of it. `strip`: over the page. `why` is about `account`. */
 export interface WorkspaceAppLending {
   shows: "card" | "strip";
-  why: "needs_reconnect" | "new_host" | "not_lent";
+  why: "needs_reconnect" | "new_field" | "new_host" | "not_lent";
   /** Null: what I can see of the workspace, for it to read in my name. */
   account: string | null;
 }
@@ -1519,9 +1519,10 @@ export interface WorkspaceAppAccount {
   signIn?: (WorkspaceAppSignIn & { paste: WorkspaceAppSignInPaste | null; manager: NamedPerson | null }) | null;
   /**
    * Each person connects their own, and all of this is mine (ADR 0408 §7). `away`: lent also when I'm away. `newHosts`:
-   * where it would go that I haven't agreed to. Null, or absent on a server from before it could: the workspace's.
+   * where it would go that I haven't agreed to. `newFields`: what of it the app's code would read that I haven't, until
+   * when the app uses none of it. Null, or absent on a server from before it could: the workspace's.
    */
-  own?: { away: boolean; newHosts: string[]; takenBackAt: string | null } | null;
+  own?: { away: boolean; newHosts: string[]; newFields: string[]; takenBackAt: string | null } | null;
   /**
    * The app's own code signs in and keeps the sign-in (ADR 0408 §8), on the page `at` of the app. Null, or absent on a
    * server from before it could: the platform keeps it from the code.
@@ -1554,10 +1555,11 @@ export interface WorkspaceAppAccountKeys {
   keys: WorkspaceAppAccountOfKey[];
   next: string | null;
 }
-/** How I lend an account of my own: `hosts` are the addresses I saw it goes to. */
+/** How I lend an account of my own: `hosts` are the addresses I saw it goes to, `fields` those I saw the app's code reads. */
 export interface WorkspaceAppAccountLends {
   away: boolean;
   hosts: string[];
+  fields: string[];
 }
 /**
  * What an app holds of mine (`GET …/me/workspace-apps`). One that is Archived or `closed` to me by now is there while it

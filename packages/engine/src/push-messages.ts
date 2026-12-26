@@ -286,9 +286,11 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(
         (input.reason === "new_host"
           ? s.appAccountHostTitle
-          : input.reason === "new_account"
-            ? s.appAccountNewTitle
-            : s.appAccountTitle)(what, input.label?.trim() ?? ""),
+          : input.reason === "new_field"
+            ? s.appAccountFieldTitle
+            : input.reason === "new_account"
+              ? s.appAccountNewTitle
+              : s.appAccountTitle)(what, input.label?.trim() ?? ""),
         s.appPausedBody,
       );
     case "workspace_app_hand_off":

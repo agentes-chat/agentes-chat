@@ -1,4 +1,5 @@
 import {
+  APP_ACCOUNT_FIELDS,
   APP_ACCOUNT_KEY_CHARS,
   APP_ACCOUNTS,
   APP_CERTIFICATE_BYTES,
@@ -69,6 +70,10 @@ export const Lends = z
     hosts: z.array(z.string().max(300)).max(APP_HOSTS).openapi({
       description: "The addresses I saw it goes to (`hosts`). It goes to no other until I agree to it",
     }),
+    fields: z.array(z.string().max(300)).max(APP_ACCOUNT_FIELDS).openapi({
+      description:
+        "The fields I saw the app's code reads (`readable`). While it would read another, it uses none of the account",
+    }),
   })
   .openapi("WorkspaceAppAccountLends");
 
@@ -97,6 +102,10 @@ const Account = z
         away: z.boolean().openapi({ description: "I lend it also when I'm away" }),
         newHosts: z.array(z.string()).openapi({
           description: "Addresses the app would send it to that I haven't agreed to: until then it goes to the others",
+        }),
+        newFields: z.array(z.string()).openapi({
+          description:
+            "Fields the app's code would read that I haven't agreed to: until I do, the app uses none of the account",
         }),
         takenBackAt: z
           .string()

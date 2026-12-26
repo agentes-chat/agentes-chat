@@ -720,7 +720,7 @@ describe("a password the platform types", () => {
     const does = [["open", { account: "portal", person }], signIn[2] as unknown[]];
     const notLent = { code: "not_lent", what: "portal", reason: "account", retryable: false };
     expect(await app.visit({ do: does })).toEqual([[notLent, expect.anything()]]);
-    await connect({ lends: { away: true, hosts: [SHOP] } });
+    await connect({ lends: { away: true, hosts: [SHOP], fields: ["user"] } });
     expect(await app.visit({ do: does })).toEqual([[null, null]]);
     expect(computer.typed).toEqual([{ value: VALUE, hosts: [SHOP], target: "#pass" }]);
     await takeBackOwnAccount(app.deps, app.asking, "portal");
@@ -845,7 +845,7 @@ describe("a password the platform types", () => {
     test("a person's own that they took back shuts the browser it was typed in", async () => {
       await open({ files: visiting({ portal: "person" }) });
       const person = app.f.owner.id;
-      await connect({ lends: { away: true, hosts: [SHOP] } });
+      await connect({ lends: { away: true, hosts: [SHOP], fields: ["user"] } });
       await app.visit({ do: [["open", { profile: "ana", account: "portal", person }]] });
       expect(await app.visit({ do: [["open", { profile: "ana" }]] })).toEqual([[null]]);
       await takeBackOwnAccount(app.deps, app.asking, "portal");

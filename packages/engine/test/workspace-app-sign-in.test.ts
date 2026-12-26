@@ -1070,8 +1070,8 @@ test("a person's own: each signs in to theirs and lends it as they said before t
   given.lasts = 1;
   const hosts = ["api.example.com"];
   await expect(leave()).rejects.toMatchObject({ code: "workspace_app.account_not_served" });
-  expect(await signIn(f.owner.id, { away: false, hosts })).toMatchObject({ ended: "connected" });
-  expect(await signIn(other, { away: true, hosts })).toMatchObject({ ended: "connected" });
+  expect(await signIn(f.owner.id, { away: false, hosts, fields: [] })).toMatchObject({ ended: "connected" });
+  expect(await signIn(other, { away: true, hosts, fields: [] })).toMatchObject({ ended: "connected" });
   expect((await drive()).own).toMatchObject({ away: false });
   expect((await drive(other)).own).toMatchObject({ away: true });
   const files = (userId: string) =>

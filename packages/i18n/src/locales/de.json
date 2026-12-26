@@ -21024,6 +21024,7 @@
         "inUse": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} nur noch zu nutzen, während die Person die App nutzt",
         "away": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} auch in Abwesenheit zu nutzen",
         "hostAgreed": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} an einer neuen Adresse zu nutzen",
+        "fieldAgreed": "Hat der Workspace-App {{app}} erlaubt, mehr vom eigenen Konto {{account}} zu lesen",
         "takenBack": "Hat das eigene Konto {{account}} von der Workspace-App {{app}} zurückgenommen",
         "left": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil sie den Workspace verlassen hat",
         "closed": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil die App ihr nicht mehr offensteht",
@@ -29022,14 +29023,17 @@
       "inUseLine": "Nur bei dem, was du mit der App machst, auf ihrer Seite oder über einen Agenten.",
       "awayLine": "Auch bei Arbeit, die die App erledigt, während du nicht da bist, etwa bei etwas, das Tage dauert.",
       "newHost": "Sie möchte es auch an einer neuen Adresse nutzen: {{hosts}}.",
+      "newField": "Sie möchte auch {{fields}} lesen. Bis du es erlaubst, nutzt sie dein Konto nicht.",
       "allow": "Erlauben",
       "strip": {
         "notLent": "{{app}} nutzt dein Konto {{account}} nicht. Ein Teil dieser Seite bleibt leer.",
         "needsReconnect": "Dein Konto {{account}} muss neu verbunden werden.",
-        "newHost": "{{app}} möchte dein Konto {{account}} an einer neuen Adresse nutzen."
+        "newHost": "{{app}} möchte dein Konto {{account}} an einer neuen Adresse nutzen.",
+        "newField": "{{app}} möchte mehr von deinem Konto {{account}} lesen. Bis du es erlaubst, wird es nicht genutzt."
       },
       "notice": "Dein Konto in {{name}} muss neu verbunden werden",
       "noticeHost": "{{name}} möchte dein Konto an einer neuen Adresse nutzen",
+      "noticeField": "{{name}} möchte mehr von deinem Konto lesen",
       "noticeNew": "{{name}} möchte noch ein Konto von dir nutzen",
       "open": "Was sie von dir hat",
       "holds_one": "Nutzt dein Konto {{accounts}}",

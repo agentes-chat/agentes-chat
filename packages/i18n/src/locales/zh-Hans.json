@@ -20368,6 +20368,7 @@
         "inUse": "改为仅在本人使用该应用时，允许工作区应用 {{app}} 使用其个人账号 {{account}}",
         "away": "改为本人不在时，也允许工作区应用 {{app}} 使用其个人账号 {{account}}",
         "hostAgreed": "允许工作区应用 {{app}} 在新地址使用其个人账号 {{account}}",
+        "fieldAgreed": "允许工作区应用 {{app}} 读取其个人账号 {{account}} 的更多内容",
         "takenBack": "从工作区应用 {{app}} 收回了个人账号 {{account}}",
         "left": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为此人已离开工作区",
         "closed": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为该应用不再对此人开放",
@@ -28332,14 +28333,17 @@
       "inUseLine": "仅用于你通过应用做的事，无论是在它的页面上还是通过智能体。",
       "awayLine": "也用于你不在时应用所做的工作，例如需要几天才能完成的事。",
       "newHost": "它还请求在新地址使用此账号：{{hosts}}。",
+      "newField": "它还请求读取 {{fields}}。在你允许之前，它不会使用你的账号。",
       "allow": "允许",
       "strip": {
         "notLent": "{{app}} 没有使用你的账号 {{account}}。此页面的部分内容会是空的。",
         "needsReconnect": "你的账号 {{account}} 需要重新连接。",
-        "newHost": "{{app}} 请求在新地址使用你的账号 {{account}}。"
+        "newHost": "{{app}} 请求在新地址使用你的账号 {{account}}。",
+        "newField": "{{app}} 请求读取你的账号 {{account}} 的更多内容。在你允许之前，它不会使用该账号。"
       },
       "notice": "你在 {{name}} 中的账号需要重新连接",
       "noticeHost": "{{name}} 请求在新地址使用你的账号",
+      "noticeField": "{{name}} 请求读取你的账号的更多内容",
       "noticeNew": "{{name}} 请求使用你的另一个账号",
       "open": "它持有你的哪些内容",
       "holds_other": "使用你的账号 {{accounts}}",

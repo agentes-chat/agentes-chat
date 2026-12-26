@@ -21610,6 +21610,7 @@
         "inUse": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}} solo mientras usa la app",
         "away": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}} también cuando no está",
         "hostAgreed": "Permitió que la app del espacio de trabajo {{app}} use su propia cuenta {{account}} en una dirección nueva",
+        "fieldAgreed": "Permitió que la app del espacio de trabajo {{app}} lea más de su propia cuenta {{account}}",
         "takenBack": "Retiró su propia cuenta {{account}} de la app del espacio de trabajo {{app}}",
         "left": "Quitó la cuenta {{account}} de una persona de la app del espacio de trabajo {{app}}, porque dejó el espacio de trabajo",
         "closed": "Quitó la cuenta {{account}} de una persona de la app del espacio de trabajo {{app}}, que ya no está abierta para ella",
@@ -29788,14 +29789,17 @@
       "inUseLine": "Solo en lo que haces con la app, en su página o a través de un agente.",
       "awayLine": "También en el trabajo que la app hace cuando no estás, como algo que tarda días.",
       "newHost": "Pide usarla también en una dirección nueva: {{hosts}}.",
+      "newField": "Pide leer también {{fields}}. Hasta que lo permitas, no usa tu cuenta.",
       "allow": "Permitir",
       "strip": {
         "notLent": "{{app}} no usa tu cuenta {{account}}. Parte de esta página queda vacía.",
         "needsReconnect": "Hay que volver a conectar tu cuenta {{account}}.",
-        "newHost": "{{app}} pide usar tu cuenta {{account}} en una dirección nueva."
+        "newHost": "{{app}} pide usar tu cuenta {{account}} en una dirección nueva.",
+        "newField": "{{app}} pide leer más de tu cuenta {{account}}. Hasta que lo permitas, no la usa."
       },
       "notice": "Hay que volver a conectar tu cuenta en {{name}}",
       "noticeHost": "{{name}} pide usar tu cuenta en una dirección nueva",
+      "noticeField": "{{name}} pide leer más de tu cuenta",
       "noticeNew": "{{name}} pide usar otra cuenta tuya",
       "open": "Lo que tiene de ti",
       "holds_one": "Usa tu cuenta {{accounts}}",

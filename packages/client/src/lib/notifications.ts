@@ -284,13 +284,15 @@ export function workspaceHeadline(
   if (n.kind === "workspace_app_account")
     return n.latest.reason === "new_host"
       ? ("workspaceApps.lending.noticeHost" as const)
-      : n.latest.reason === "new_account"
-        ? ("workspaceApps.lending.noticeNew" as const)
-        : n.latest.reason === "new_view"
-          ? ("workspaceApps.lending.view.notice" as const)
-          : n.source?.own
-            ? ("workspaceApps.lending.notice" as const)
-            : ("workspaceApps.accounts.notice" as const);
+      : n.latest.reason === "new_field"
+        ? ("workspaceApps.lending.noticeField" as const)
+        : n.latest.reason === "new_account"
+          ? ("workspaceApps.lending.noticeNew" as const)
+          : n.latest.reason === "new_view"
+            ? ("workspaceApps.lending.view.notice" as const)
+            : n.source?.own
+              ? ("workspaceApps.lending.notice" as const)
+              : ("workspaceApps.accounts.notice" as const);
   if (n.kind === "workspace_app_paused")
     return `workspaceApps.pausedNotice.${APP_PAUSED[n.latest.reason ?? ""] ?? "other"}` as const;
   if (n.kind !== "org_standing") return null;

@@ -115,6 +115,7 @@ export const ptBR: PushStrings = {
   appHandOffTitle: (app) => `${app} precisa de uma pessoa no navegador`,
   appAccountsTitle: (app, n) => `${n} contas de ${app} precisam reconectar`,
   appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
+  appAccountFieldTitle: (account, app) => `${app} pede para ler mais da sua conta ${account}`,
   appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,
   appViewTitle: (app) => `${app} pede para ler em seu nome`,
   appNoticesWait: (n) => `${n} coisas esperam você`,

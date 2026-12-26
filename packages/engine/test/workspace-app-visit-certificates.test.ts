@@ -225,7 +225,7 @@ describe.skipIf(!hasOpenssl)("who lets a browser show one", () => {
     const mine = ["open", { account: "portal", person: app.f.owner.id }];
     const notLent = no("not_lent", { what: "portal", reason: "account" });
     expect(await app.visit({ do: [mine] })).toEqual([[notLent]]);
-    await connect({ lends: { away: true, hosts: ["api.example.com"] } });
+    await connect({ lends: { away: true, hosts: ["api.example.com"], fields: ["user"] } });
     await app.start("work", { steps: [{ do: [mine, ["keep"]] }, "5 minutes"] });
     await app.settle();
     expect(shown().hosts).toEqual(["api.example.com"]);

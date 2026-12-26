@@ -59,7 +59,9 @@
   The Building guide's topic is `packages/app/skills/connector.md`. Tests: engine `workspace-app-connector.test.ts`, the whole
   way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
 - Code of a person's own account (§1, §7): the same rows of `workspace_app_accounts`, with whose it is
-  (`person_user_id`), the level (`away`) and the hosts they agreed to (`agreed_hosts`). Whose a call may use is
+  (`person_user_id`), the level (`away`), the hosts they agreed to (`agreed_hosts`) and the fields they agreed that the code
+  reads (`agreed_fields`). What of a Version is beyond that is `newHosts` and `newFields`, the latter asked by `open` in
+  `service.ts` for the Version that runs, which `get` and `outbound.ts` go by. Whose a call may use is
   `packages/engine/src/workspace-apps/accounts/own.ts`: `presentIn` says who is behind a call, `whoseOwn` whose account
   `get` means, `isLentNowSql` whether the app may be lent it now, asked again as each secret goes out and every second of a
   call that runs. Lending it otherwise and taking it back are `lendOwnAccount` and `takeBackOwnAccount` in `connect.ts`,
@@ -497,6 +499,12 @@ account also has `list()` and `remove(key)`.
 - **A new host on a `person` account.** Besides `manage_apps`, each person agrees again before their credential goes
   to the new host. Until then it is used only for the hosts they agreed to. A person who lent it at "also when I'm
   away" also gets an inbox item, since only then does something wait while they are not there.
+- **More of a `person` account for the code to read.** Each person agrees again to that too, as to a new host. A yes
+  covers the fields the code reads as well as the hosts. Until the new one, the app reads none of the account and sends it
+  nowhere, for the Version was written to read what it can't yet have. What still runs of the Version before it, such as an
+  execution, goes on with what was agreed to. The question names the new fields, and beside the yes it can be left as it
+  is or answered by taking the account back. A Version that reads the same or less asks nobody. An account that needs
+  reconnecting is asked for as a whole.
 - **Replacing and disconnecting.** A workspace's account is replaced or disconnected by whoever connected it and by
   anyone with `manage_apps`. An account in a `many` collection is removed by the app's code when its record goes, or
   by a person on the manage page.

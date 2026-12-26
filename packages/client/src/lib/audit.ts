@@ -591,6 +591,8 @@ function ownAccountChange({ action, details }: AuditRow) {
       return away ? "away" : "inUse";
     case "workspace_app.own_account_host_agreed":
       return "hostAgreed";
+    case "workspace_app.own_account_field_agreed":
+      return "fieldAgreed";
     case "workspace_app.own_account_taken_back":
       return OWN_ENDED.find((why) => why === details.why) ?? "takenBack";
     default:

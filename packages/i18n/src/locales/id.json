@@ -20356,6 +20356,7 @@
         "inUse": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} hanya selama aplikasi itu dipakainya",
         "away": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} juga saat tidak ada",
         "hostAgreed": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} di alamat baru",
+        "fieldAgreed": "Mengizinkan aplikasi ruang kerja {{app}} membaca lebih banyak dari akunnya sendiri {{account}}",
         "takenBack": "Mencabut akunnya sendiri {{account}} dari aplikasi ruang kerja {{app}}",
         "left": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, karena orang itu keluar dari ruang kerja",
         "closed": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak terbuka lagi untuknya",
@@ -28251,14 +28252,17 @@
       "inUseLine": "Hanya dalam yang kamu lakukan dengan aplikasi ini, di halamannya atau lewat agen.",
       "awayLine": "Juga dalam pekerjaan yang dilakukan aplikasi saat kamu tidak ada, seperti yang makan waktu berhari-hari.",
       "newHost": "Aplikasi ini juga minta memakainya di alamat baru: {{hosts}}.",
+      "newField": "Aplikasi ini juga minta membaca {{fields}}. Sebelum kamu mengizinkannya, akunmu tidak dipakai.",
       "allow": "Izinkan",
       "strip": {
         "notLent": "{{app}} tidak memakai akunmu {{account}}. Sebagian halaman ini tetap kosong.",
         "needsReconnect": "Akunmu {{account}} perlu dihubungkan ulang.",
-        "newHost": "{{app}} minta memakai akunmu {{account}} di alamat baru."
+        "newHost": "{{app}} minta memakai akunmu {{account}} di alamat baru.",
+        "newField": "{{app}} minta membaca lebih banyak dari akunmu {{account}}. Sebelum kamu mengizinkannya, akun itu tidak dipakai."
       },
       "notice": "Akunmu di {{name}} perlu dihubungkan ulang",
       "noticeHost": "{{name}} minta memakai akunmu di alamat baru",
+      "noticeField": "{{name}} minta membaca lebih banyak dari akunmu",
       "noticeNew": "{{name}} minta memakai akunmu yang lain",
       "open": "Yang disimpannya darimu",
       "holds_other": "Memakai akunmu {{accounts}}",

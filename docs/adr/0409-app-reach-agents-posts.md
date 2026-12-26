@@ -37,7 +37,7 @@
   for a Lent view. What an app asks of whoever opens it, and whether by a card or a strip, is `lendingAsked` in
   `packages/engine/src/workspace-apps/accounts/own.ts`, told with the page (`lending`, `holds` in `page.ts`), and what they
   answered table `workspace_app_lending`, by the piece's name. The inbox item of what comes up later is `accounts/tell.ts`, of the
-  kind `workspace_app_account`: `new_host` opens the person's settings, and `new_account` the app, whose card asks. What each app holds of a person is `listLentApps`
+  kind `workspace_app_account`: `new_host` and `new_field` open the person's settings, and `new_account` the app, whose card asks. What each app holds of a person is `listLentApps`
   (`accounts/lent.ts`, `GET …/me/workspace-apps`), read by that person alone. Its rules for both apps are
   `packages/client/src/lib/workspace-app-lending.ts`, its queries `src/api/lending.ts`. The card and the strip are drawn by the
   web's `components/workspace-app/Lending.tsx` and `WorkspaceAppPage.tsx`, the tab and an app's own page there, with the
@@ -379,7 +379,8 @@ directly. The promise has to be made when the Reach is approved.
   itself, and the parts of the page that need what is missing stay empty.
 - **What comes up later** is a card or a strip on the app's page, when a new Version asks for something new. A
   person who lent "also when I'm away" also gets an inbox item, since only then does something wait while they are
-  not there. A new host on an account the person lent, and an account that needs reconnecting, are ADR 0408's.
+  not there. A new host on an account the person lent, more of it for the code to read, and an account that needs reconnecting,
+  are ADR 0408's.
 - **Where a person finds what they lent.** Settings, their own account, a tab named "Workspace apps": a list of
   apps with a line on what each holds, a search, and filters for the apps that hold something and the muted ones.
   Each app opens a page with the view, the accounts, the mute switch and what it read. The app leads there itself

@@ -355,7 +355,7 @@ export async function processApp(
           { clientId: "documents", secret: "a secret of the client", of: { app: a.app.id, account: "mail" } },
         );
       const over = (await read())?.form?.over ?? null;
-      const lends = { away, hosts: ["gmail.googleapis.com"] };
+      const lends = { away, hosts: ["gmail.googleapis.com"], fields: [] };
       const { url } = await startAppSignIn(signIn, as(userId), "mail", { over, returnTo: "/", lends });
       const asks = new URL(url).searchParams;
       const back = { state: String(asks.get("state")), code: userId };

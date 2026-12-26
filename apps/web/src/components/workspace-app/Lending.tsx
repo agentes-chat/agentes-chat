@@ -7,6 +7,7 @@ import {
   type LendingHand,
   type LendRow,
   lendingTitle,
+  type OwnAccount,
   THE_VIEW,
   useLendingAsked,
   useLendingHand,
@@ -32,6 +33,7 @@ import { useOrg } from "@/components/org-context";
 import { useOpenAppPage } from "@/hooks/useOpenAppPage";
 import { softBreaks } from "@/lib/soft-breaks";
 import { ConnectAccount } from "./ConnectAccount";
+import { TakeBackAccount } from "./TakeBackAccount";
 import "./reach-request.css";
 
 type App = { id: string; name: string };
@@ -73,6 +75,7 @@ function Card({ app, asked, onDone }: { app: App; asked: Asked; onDone: (at?: st
   const { t } = useTranslation();
   const { org } = useOrg();
   const hand = useLendingHand(t, org.id, app, asked, onDone);
+  const [taking, setTaking] = useState<OwnAccount | null>(null);
   // Given meanwhile, as they came back from signing in or on another device: there is nothing left to ask.
   useOnceSo(hand.settled && !hand.connecting && !hand.busy, () => onDone(hand.signsAt));
   return (
@@ -83,10 +86,11 @@ function Card({ app, asked, onDone }: { app: App; asked: Asked; onDone: (at?: st
         avatar={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />}
         who={t("workspaceApps.oneOf")}
         title={softBreaks(lendingTitle(t, app.name, asked), "._")}
-        action={<Rows app={app} hand={hand} />}
+        action={<Rows app={app} hand={hand} onTakeBack={setTaking} />}
         actions={<Buttons hand={hand} size="sm" />}
       />
       <Connecting app={app} hand={hand} />
+      {taking && <TakeBackAccount app={app} account={taking} onClose={() => setTaking(null)} />}
     </div>
   );
 }
@@ -119,12 +123,14 @@ function Over({ app, asked, onClose }: { app: App; asked: Asked; onClose: () => 
     onClose();
     if (at) openPage(at);
   });
+  const [taking, setTaking] = useState<OwnAccount | null>(null);
   // One dialog at a time: an account's own takes its place.
   if (hand.connecting) return <Connecting app={app} hand={hand} />;
+  if (taking) return <TakeBackAccount app={app} account={taking} onClose={() => setTaking(null)} onDone={onClose} />;
   return (
     <Asking title={lendingTitle(t, app.name, asked)} onClose={onClose}>
       <DialogBody>
-        <Rows app={app} hand={hand} />
+        <Rows app={app} hand={hand} onTakeBack={setTaking} />
       </DialogBody>
       <DialogFooter>
         <Buttons hand={hand} last />
@@ -194,13 +200,14 @@ function Buttons({ hand, size, last }: { hand: LendingHand; size?: "sm"; last?: 
   return last ? [no, allow] : [allow, no];
 }
 
-function Rows({ app, hand }: { app: App; hand: LendingHand }) {
+type RowsProps = { app: App; hand: LendingHand; onTakeBack: (account: OwnAccount) => void };
+function Rows({ app, hand, onTakeBack }: RowsProps) {
   return (
     <Locked when={hand.busy}>
       <div className="wa-reach">
         <ul className="wa-reach__list">
           {hand.rows.map((row) => (
-            <Row key={row.id} app={app} row={row} hand={hand} />
+            <Row key={row.id} app={app} row={row} hand={hand} onTakeBack={onTakeBack} />
           ))}
         </ul>
         {hand.failed && (
@@ -213,10 +220,10 @@ function Rows({ app, hand }: { app: App; hand: LendingHand }) {
   );
 }
 
-function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) {
+function Row({ app, row, hand, onTakeBack }: RowsProps & { row: LendRow }) {
   const { t } = useTranslation();
   const box = useId();
-  const { id, title, lines, boxed, on, away, history } = row;
+  const { id, title, lines, boxed, on, away, history, takesBack } = row;
   return (
     <li className="wa-reach__piece" data-off={!on || undefined} data-choice="">
       <span className="wa-reach__box">
@@ -263,6 +270,17 @@ function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) 
             {softBreaks(line, "._")}
           </p>
         ))}
+        {takesBack && (
+          <div className="wa-reach__picks">
+            <Button
+              size="sm"
+              aria-label={`${t("workspaceApps.lending.takeBack")}: ${title}`}
+              onClick={() => onTakeBack(takesBack)}
+            >
+              {t("workspaceApps.lending.takeBack")}
+            </Button>
+          </div>
+        )}
       </div>
     </li>
   );

@@ -64,6 +64,7 @@ import {
   isOwn,
   isServed,
   readsField,
+  readsOf,
 } from "./approved";
 import {
   type CertificateFacts,
@@ -80,6 +81,7 @@ import {
   auditOwn,
   dropOwn,
   levelWord,
+  newFields,
   newHosts,
   noteAnswered,
   noteLent,
@@ -156,10 +158,11 @@ export interface AccountSignIn extends SignInView {
   manager: { id: string; name: string } | null;
 }
 
-/** How a person lends their own account: also while they are away, and the hosts they saw it goes to. */
+/** How a person lends their own account: also while they are away, and the hosts and the fields the code reads as they saw them. */
 export interface AccountLends {
   away: boolean;
   hosts: string[];
+  fields: string[];
 }
 /** One account of an app, as whoever looks at the app reads it. */
 export interface AppAccountView {
@@ -170,6 +173,8 @@ export interface AppAccountView {
     away: boolean;
     /** The hosts it would go to that they have yet to agree to. */
     newHosts: string[];
+    /** The fields its code would read that they have yet to agree to. Until then the app uses none of it. */
+    newFields: string[];
     /** When they last took it back, where they did and haven't lent it since. */
     takenBackAt: Date | null;
   } | null;
@@ -345,6 +350,7 @@ export async function listAppAccounts(
         ? {
             away: row?.away ?? false,
             newHosts: row && one ? newHosts(one, row) : [],
+            newFields: row && one ? newFields(one, row) : [],
             takenBackAt: (!row && answered.get(ownAccount(name))?.takenBackAt) || null,
           }
         : null,
@@ -778,7 +784,7 @@ export async function keepAccount(
     const own = lends && {
       personUserId: userId,
       away: lends.away,
-      agreedHosts: agreed(now.declared, lends, now.row),
+      ...agreed(now.declared, lends, now.row),
     };
     const set = {
       ...own,
@@ -810,6 +816,7 @@ export async function keepAccount(
           auditOwn(tx, now.reader.app, userId, now.row ? "renewed" : "lent", account, {
             level: levelWord(own.away),
             hosts: own.agreedHosts,
+            reads: own.agreedFields,
             ...more,
           })
       : (more: Record<string, unknown>) =>
@@ -848,7 +855,7 @@ async function letHold(
       throw new ConflictError("The app signs in to this account on its own page", "workspace_app.account_on_page");
     if (!isHeld(declared) || !lends || row) throw changedMeanwhile();
     await checkRoom(tx, app, account);
-    const agreedHosts = agreed(declared, lends, undefined);
+    const { agreedHosts, agreedFields } = agreed(declared, lends, undefined);
     await tx.insert(accounts).values({
       orgId,
       appId: app.id,
@@ -856,6 +863,7 @@ async function letHold(
       personUserId: userId,
       away: lends.away,
       agreedHosts,
+      agreedFields,
       revision: crypto.randomUUID(),
       connectedByUserId: userId,
       broken: "unpaired",
@@ -960,10 +968,13 @@ async function rowOf(db: Executor, appId: string, account: string, person: strin
   return row;
 }
 
-/** What they agreed to before, for a Version may be gone back to, and of the hosts they saw those it goes to. */
-const agreed = ({ hosts }: DeclaredAccount, lends: AccountLends, row: AccountRow | undefined) => [
-  ...new Set([...(row?.agreedHosts ?? []), ...hosts.filter((host) => agreesTo(lends.hosts, host))]),
-];
+/** What they agreed to before, for a Version may be gone back to, and of what they saw the hosts and the fields it has. */
+const agreed = (one: DeclaredAccount, lends: AccountLends, row: AccountRow | undefined) => ({
+  agreedHosts: [...new Set([...(row?.agreedHosts ?? []), ...one.hosts.filter((host) => agreesTo(lends.hosts, host))])],
+  agreedFields: [
+    ...new Set([...(row?.agreedFields ?? []), ...readsOf(one).filter((field) => lends.fields.includes(field))]),
+  ],
+});
 
 /** The app's row is held: two people who connect at once wait for each other. */
 async function checkRoom(tx: Transaction, app: AppRef, account: string) {
@@ -973,8 +984,8 @@ async function checkRoom(tx: Transaction, app: AppRef, account: string) {
 }
 
 /**
- * A person lends their own account otherwise: at another level, or to the hosts they see it goes to by now. `over`: the
- * connection they saw.
+ * A person lends their own account otherwise: at another level, or for the hosts and the fields they see it wants by now.
+ * `over`: the connection they saw.
  */
 export async function lendOwnAccount(
   deps: ReachDeps,
@@ -991,13 +1002,15 @@ export async function lendOwnAccount(
     // Under a hold it may be lent for less, and nothing else of it changes.
     const hold = await appRefusal(tx, app);
     if (hold && !(row.away && !lends.away)) throw hold;
-    const agreedHosts = hold ? row.agreedHosts : agreed(declared, lends, row);
-    await tx.update(accounts).set({ away: lends.away, agreedHosts }).where(eq(accounts.id, row.id));
+    const { agreedHosts, agreedFields } = hold ? row : agreed(declared, lends, row);
+    await tx.update(accounts).set({ away: lends.away, agreedHosts, agreedFields }).where(eq(accounts.id, row.id));
     const level = levelWord(lends.away);
     const hosts = agreedHosts.filter((host) => !row.agreedHosts.includes(host));
+    const reads = agreedFields.filter((field) => !row.agreedFields.includes(field));
     if (row.away !== lends.away)
       await auditOwn(tx, app, userId, "level_changed", account, { level, from: levelWord(row.away) });
     if (hosts.length > 0) await auditOwn(tx, app, userId, "host_agreed", account, { level, hosts });
+    if (reads.length > 0) await auditOwn(tx, app, userId, "field_agreed", account, { level, reads });
     await enqueueAppChanged(tx, app, { state: true });
     return app.id;
   });

@@ -110,6 +110,8 @@ export const strings: Partial<PushStrings> = {
   appAccountsTitle: (app, n) => `${app} のアカウント ${n} 件は再接続が必要です`,
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
+  appAccountFieldTitle: (account, app) =>
+    `${app} があなたのアカウント ${account} のさらに多くの内容を読み取る許可を求めています`,
   appAccountNewTitle: (account, app) => `${app} があなたのアカウント ${account} も使うことを求めています`,
   appViewTitle: (app) => `${app}があなたの名義での読み取りを求めています`,
   appNoticesWait: (n) => `${n}件があなたを待っています`,

@@ -107,6 +107,7 @@ export const strings: Partial<PushStrings> = {
   appHandOffTitle: (app) => `${app} butuh seseorang di browsernya`,
   appAccountsTitle: (app, n) => `${n} akun di ${app} perlu dihubungkan ulang`,
   appAccountHostTitle: (account, app) => `${app} meminta memakai akun ${account} kamu di alamat baru`,
+  appAccountFieldTitle: (account, app) => `${app} meminta membaca lebih banyak dari akun ${account} kamu`,
   appAccountNewTitle: (account, app) => `${app} meminta memakai akun ${account} kamu juga`,
   appViewTitle: (app) => `${app} minta membaca atas namamu`,
   appNoticesWait: (n) => `${n} hal menunggumu`,

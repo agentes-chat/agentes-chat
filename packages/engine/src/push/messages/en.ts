@@ -110,6 +110,8 @@ export interface PushStrings {
   appAccountsTitle: (app: string, count: number) => string;
   /** It would go to an address its person has not agreed to. */
   appAccountHostTitle: (account: string, app: string) => string;
+  /** Its code would read more of one. */
+  appAccountFieldTitle: (account: string, app: string) => string;
   /** It asks for one it was never lent. */
   appAccountNewTitle: (account: string, app: string) => string;
   appViewTitle: (app: string) => string;
@@ -319,6 +321,7 @@ export const en: PushStrings = {
   appHandOffTitle: (app) => `${app} needs a person in its browser`,
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
+  appAccountFieldTitle: (account, app) => `${app} asks to read more of your account ${account}`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,
   appViewTitle: (app) => `${app} asks to read in your name`,
   appNoticesWait: (n) => `${n} things wait for you`,
