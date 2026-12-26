@@ -54,7 +54,6 @@ export const SIGHTS: Sight[] = ["visible", "hidden"];
 export interface Page {
   open(url: string): Promise<void>;
   run<T>(expression: string): Promise<T>;
-  pressEnter(): Promise<unknown>;
   hide(): Promise<unknown>;
   show(): Promise<unknown>;
   /** Until nothing loads and nothing changes. */
@@ -237,8 +236,10 @@ export async function reconnects(page: Page, w: ReconnectWorkspace, origin: stri
       try {
         const more = `[data-message-id="${fresh.refused.id}"] button[aria-label="Mais ações da mensagem"]`;
         assert(await has(more), "the message to delete is not on the page");
-        await page.run(`document.querySelector(${q(more)}).focus()`);
-        await page.pressEnter();
+        // Straight to the button: the open thread makes the conversation behind it inert, and must stay open.
+        await page.run(
+          `document.querySelector(${q(more)}).dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`,
+        );
         const item = `[...document.querySelectorAll('[role="menuitem"]')].find((i) => i.innerText.includes("Apagar mensagem"))`;
         await wait("no way to delete the message", () => page.run<boolean>(`Boolean(${item})`));
         await page.run(`${item}.click()`);
@@ -397,7 +398,6 @@ if (import.meta.main) {
               await tab.settle();
               await tab.latency();
             },
-            pressEnter: () => tab.press("Enter"),
             // Another tab in front of it: the browser itself says hidden, and slows its timers.
             async hide() {
               front = (await browser.send<{ targetId: string }>("Target.createTarget", { url: "about:blank" }))
