@@ -44,6 +44,8 @@ const realSize = ["clientWidth", "clientHeight"].map(
 let canvasProto: HTMLCanvasElement | null = null;
 let realGetContext: HTMLCanvasElement["getContext"] | null = null;
 let menu: OpenMenu | null = null;
+/** The menu open now, whoever opened it since the test last read it. */
+const opened = () => menu;
 beforeEach(() => {
   setMenuHost((open) => {
     menu = open;
@@ -478,7 +480,7 @@ describe("the spreadsheet editor", () => {
         fireEvent.contextMenu(scroller(), at);
       });
       await waitFor(() => expect(menu).not.toBeNull());
-      const entry = menu?.entries.find((e) => e.kind === "item" && e.label === label);
+      const entry = opened()?.entries.find((e) => e.kind === "item" && e.label === label);
       if (entry?.kind !== "item") throw new Error(`no ${label}`);
       await act(() => entry.run());
     };

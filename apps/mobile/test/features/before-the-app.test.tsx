@@ -18,7 +18,7 @@ import {
   words,
 } from "../render";
 
-const { useNavigation } = await import("expo-router");
+const { navigation } = await import("../native");
 const { SignInScreen } = await import("../../src/features/auth/SignInScreen");
 const { NoPasswordStep, SocialStep, EmailCodeStep } = await import("../../src/features/auth/SignInSteps");
 const { ResetPasswordScreen } = await import("../../src/features/auth/ResetPasswordScreen");
@@ -328,8 +328,6 @@ describe("an invitation's link that leads nowhere, opened signed in with nothing
   const TOKEN = "00000000-0000-4000-8000-0000000000ab";
   const EMAIL: InvitationPreview = { orgName: "Acme", email: ADDRESS, role: "member" };
   const at = "2026-01-05T12:00:00.000Z";
-  // The stand-in's one navigation, whichever screen asks for it.
-  const navigation = useNavigation();
   const { canGoBack } = navigation;
   beforeAll(() => void Object.assign(navigation, { canGoBack: () => false }));
   afterAll(() => void Object.assign(navigation, { canGoBack }));

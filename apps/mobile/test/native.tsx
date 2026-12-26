@@ -1181,7 +1181,8 @@ export function ScreenFoot() {
   const { footer } = useSaid();
   return typeof footer === "object" && !now.peeking ? footer : null;
 }
-const navigation = only("navigation", {
+/** The one navigation every screen asks for, for a test that opens a screen with nothing under it. */
+export const navigation = only("navigation", {
   setOptions: (options: Props) => queueMicrotask(() => setBar(options)),
   addListener: (event: string, run: () => void) => hear(event, run).remove,
   dispatch: ({ type }: { type: string }) => {

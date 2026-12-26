@@ -90,11 +90,11 @@ test("the glass says what a cell shows with how it is worked out, or why it isn'
 });
 
 test("the sum's key finds the numbers over a cell, or else before it", () => {
-  const source = sheet({ ...SALES, D7: "10", E7: "20" });
+  const source = sheet({ ...SALES, E7: "10", F7: "20" });
   const by = (address: string) => toSum(source, place(address).row, place(address).col);
   expect(by("B5")).toBe("B2:B4");
   expect(by("B3")).toBe("B2");
-  expect(by("F7")).toBe("D7:E7");
+  expect(by("G7")).toBe("E7:F7");
   expect(by("B2")).toBeNull();
 });
 
