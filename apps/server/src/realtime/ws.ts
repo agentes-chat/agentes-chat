@@ -1206,6 +1206,16 @@ export function createRealtime(deps: RealtimeDeps) {
       }
     };
   const { open, message, close } = realtime.websocket;
+  const asked = new WeakSet<object>();
+  /** An app leaves this stopping process: asked to move once, and closed after `grace` if still here; or closed now. */
+  const leave = (ws: BrowserSocket, grace = APP_MOVE_MS) => {
+    const end = () => ws.close(1001, "server restarting");
+    if (!ws.data.moves) return end();
+    if (ws.readyState !== 1 || asked.has(ws)) return;
+    asked.add(ws);
+    send(ws, { type: "move" });
+    setTimeout(end, grace);
+  };
   return {
     ...realtime,
     /** The apps' open sockets in this process (`LOAD_SHED_MAX_SOCKETS`). */
@@ -1221,6 +1231,10 @@ export function createRealtime(deps: RealtimeDeps) {
       for (const ws of closing) ws.close(1001, retryAfterReason(1 + Math.floor(random() * 3), "server restarting"));
       return closing.length;
     },
+    /** Shutdown: an app that shows an agent's browser follows its computer at once (`handOverLinks` moves those last). */
+    closeWatching() {
+      for (const ws of [...browsers]) if (ws.data.browsers.size > 0) leave(ws);
+    },
     /**
      * Shutdown with another process ready: the apps go one by one over `ms` at most, each to dial the next process at
      * once. Until its turn an app hears everything here. One that can move (`moves`) is asked to and has a few seconds
@@ -1234,12 +1248,7 @@ export function createRealtime(deps: RealtimeDeps) {
       for (const [i, ws] of leaving.entries()) {
         const wait = from + i * apart - Date.now();
         if (wait > 0) await Bun.sleep(wait);
-        const leave = () => ws.close(1001, "server restarting");
-        if (!ws.data.moves) leave();
-        else if (ws.readyState === 1) {
-          send(ws, { type: "move" });
-          setTimeout(leave, grace);
-        }
+        leave(ws, grace);
       }
       for (const until = Date.now() + grace; Date.now() < until && leaving.some((ws) => ws.readyState === 1); )
         await Bun.sleep(50);
