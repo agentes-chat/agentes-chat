@@ -301,7 +301,7 @@ jobs:
   screens:
     if: ${{ inputs.screens }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 100
     permissions:
       contents: read
       actions: read
@@ -309,6 +309,8 @@ jobs:
       APP_VARIANT: preview
       APP_PLATFORM: android
       EXPO_PUBLIC_PERF_LOG: "1"
+      EXPO_PUBLIC_PICTURES: "1"
+      EXPO_NO_TELEMETRY: "1"
     steps:
       - name: KVM for the emulator
         run: |
@@ -336,33 +338,47 @@ jobs:
           apk=$(find "$RUNNER_TEMP/app" -name '*.apk' | head -1)
           test -f "$apk"
           echo "BUILT_APK=$apk" >> "$GITHUB_ENV"
-      # As the Gradle build does it: the bundle compiled for Hermes, in the APK's assets.
       - name: This commit's JavaScript
-        working-directory: apps/mobile
+        run: bash .github/walk-android/bundle.sh after --reset-cache
+      - name: The app before
         env:
-          EXPO_PUBLIC_PICTURES: ${{ inputs.pictures && '1' || '' }}
+          GH_TOKEN: ${{ github.token }}
+          PARTS: ${{ inputs.tours }}
         run: |
-          entry=$(node -e "require('expo/scripts/resolveAppEntry')" "$PWD" android absolute | tail -n 1)
-          bunx expo export:embed --platform android --dev false --reset-cache \
-            --entry-file "$entry" --bundle-output "$RUNNER_TEMP/index.android.bundle" --assets-dest "$RUNNER_TEMP/res"
-          hermesc=$(ls ../../node_modules/.bun/hermes-compiler@*/node_modules/hermes-compiler/hermesc/linux64-bin/hermesc | head -1)
-          mkdir -p "$RUNNER_TEMP/swap/assets"
-          "$hermesc" -emit-binary -max-diagnostic-width=80 -O -out "$RUNNER_TEMP/swap/assets/index.android.bundle" \
-            "$RUNNER_TEMP/index.android.bundle"
-          tools="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
-          cp "$BUILT_APK" "$RUNNER_TEMP/work.apk"
-          zip -q -d "$RUNNER_TEMP/work.apk" assets/index.android.bundle
-          (cd "$RUNNER_TEMP/swap" && zip -q -0 "$RUNNER_TEMP/work.apk" assets/index.android.bundle)
-          "$tools/zipalign" -f -p 4 "$RUNNER_TEMP/work.apk" "$RUNNER_TEMP/aligned.apk"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -keypass android \
-            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android Debug,O=Android,C=US"
-          "$tools/apksigner" sign --ks "$RUNNER_TEMP/debug.keystore" --ks-pass pass:android --key-pass pass:android \
-            --ks-key-alias androiddebugkey --out "$RUNNER_TEMP/app.apk" "$RUNNER_TEMP/aligned.apk"
-          echo "APK=$RUNNER_TEMP/app.apk" >> "$GITHUB_ENV"
+          case " $PARTS " in *" before"*) ;; *) exit 0 ;; esac
+          # The app before is whole: its own native build and its own JavaScript.
+          gh run download 51192519793 --repo "$GITHUB_REPOSITORY" --pattern 'android-emulator-*' --dir "$RUNNER_TEMP/app-before"
+          apk=$(find "$RUNNER_TEMP/app-before" -name '*.apk' | head -1)
+          test -f "$apk"
+          bash .github/walk-android/before.sh a2bb4bf6f6579044bbbe25a0473df02b2e561acf
+          BUILT_APK="$apk" bash .github/walk-android/bundle.sh before --reset-cache
+          # Its files go first: one that only that commit has (tab-root.ts beside tab-root.tsx) would answer for ours.
+          rm -rf apps/mobile/app apps/mobile/src
+          git checkout --quiet HEAD -- .
+          git status --short | head
+          bun install --frozen-lockfile
+      - name: The measuring build
+        env:
+          PARTS: ${{ inputs.tours }}
+        run: |
+          case " $PARTS " in *" probe"*) ;; *) exit 0 ;; esac
+          python3 .github/walk-android/probe.py "$PWD"
+          NOMIN=1 bash .github/walk-android/bundle.sh probe --reset-cache
+          git checkout --quiet HEAD -- apps/mobile
+      - name: The list's own trace
+        env:
+          PARTS: ${{ inputs.tours }}
+        run: |
+          case " $PARTS " in *" trace"*) ;; *) exit 0 ;; esac
+          case " $PARTS " in
+            *" trace_cost"* | *" trace_threads"* | *" trace_freeze"* | *" trace_gpu"*) python3 .github/walk-android/flags.py "$PWD"; bash .github/walk-android/bundle.sh trace --reset-cache ;;
+            *) python3 .github/walk-android/trace.py "$PWD"; NOMIN=1 bash .github/walk-android/bundle.sh trace --reset-cache ;;
+          esac
+          git checkout --quiet HEAD -- apps/mobile
       - name: Pictures
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         env:
-          TOURS: ${{ inputs.tours }}
+          PARTS: ${{ inputs.tours }}
         with:
           api-level: ${{ inputs.api }}
           target: google_apis
@@ -370,13 +386,17 @@ jobs:
           profile: pixel_7
           cores: 4
           ram-size: 4096M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash .github/scripts/android-screens.sh "$APK" "$RUNNER_TEMP/screens" "${APP_ID:-chat.agentes.app}.preview"
+          disable-animations: false
+          emulator-boot-timeout: 900
+          pre-emulator-launch-script: bash .github/walk-android/avd.sh
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 -u .github/walk-android/walk.py "$RUNNER_TEMP/screens" "$RUNNER_TEMP/after.apk" "$RUNNER_TEMP/before.apk" "$RUNNER_TEMP/probe.apk" "$RUNNER_TEMP/trace.apk" 2>&1 | tee "$RUNNER_TEMP/walk.log"
+      - run: cp "$RUNNER_TEMP/walk.log" "$RUNNER_TEMP/screens/walk.log" || true
+        if: always()
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-screens-${{ github.run_number }}
           path: ${{ runner.temp }}/screens
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 3
