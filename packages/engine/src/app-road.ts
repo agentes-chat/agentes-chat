@@ -162,7 +162,7 @@ interface Door {
 }
 
 /**
- * The way to an agent's app from this process (ADR 0343): each open app has a Unix socket of its own here, and another
+ * The way to an agent's app from this process (ADR 0344): each open app has a Unix socket of its own here, and another
  * for its WebSockets, in a folder only this process's user reads. Each connection to one is one `app.dial` on the app's
  * computer, joined to the data socket the computer opens for it. `fetch` and `WebSocket` use it as if the app listened
  * there.

@@ -52,7 +52,7 @@ import { connectedComputer, type FakeRunnerOptions, fakeRunner, pairMachine, RUN
 import { until } from "./stream-fixtures";
 
 /**
- * Apps agents show to people (`show_app`, ADR 0343): which are live, what starts and what wakes, and how each ends. The
+ * Apps agents show to people (`show_app`, ADR 0344): which are live, what starts and what wakes, and how each ends. The
  * computer is a fake runner; the way to the app itself is `app-road.test.ts`'s.
  */
 

@@ -912,7 +912,7 @@ async function boot(
     artifacts: engine.artifacts,
     log,
   });
-  // Agents' apps (ADR 0344): the computers' sockets are in this process, and an app is reached through them alone.
+  // Agents' apps (ADR 0345): the computers' sockets are in this process, and an app is reached through them alone.
   const appNames = createAppNames({
     db: database.db,
     config,

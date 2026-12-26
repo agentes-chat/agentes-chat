@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/engine";
 
 /**
- * How a person gets into an agent's app (ADR 0344): a ticket from the door, on the address they are signed in at, and
+ * How a person gets into an agent's app (ADR 0345): a ticket from the door, on the address they are signed in at, and
  * then a cookie for that one app. Both are signed and end with the session they came from. The ticket, and what our own
  * page asks, also need a secret only this browser has. The app's own requests need the cookie alone, which no page can
  * read or plant (`__Host-`, `HttpOnly`).

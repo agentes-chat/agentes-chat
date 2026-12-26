@@ -1,7 +1,7 @@
 import { APP_COOKIE } from "@agenteschat/engine";
 
 /**
- * What passes between a visitor's browser and an agent's app (ADR 0344): the app's cookies both ways, and the headers of
+ * What passes between a visitor's browser and an agent's app (ADR 0345): the app's cookies both ways, and the headers of
  * its answers. What its request loses besides is the road's (`headersToApp`).
  */
 

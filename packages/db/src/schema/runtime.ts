@@ -1490,7 +1490,7 @@ export type ShownAppEnd =
   | "operator";
 
 /**
- * A web app an agent runs on its computer and shows to a conversation's people (`show_app`, ADR 0343). Which rows are
+ * A web app an agent runs on its computer and shows to a conversation's people (`show_app`, ADR 0344). Which rows are
  * live is one function's to say (`endOf`, `shown-apps.ts`): not every one with no `ended_at` is.
  */
 export const shownApps = pgTable(

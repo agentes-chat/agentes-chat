@@ -1,11 +1,11 @@
-# 0344. Opening an agent's app: the door, the page that holds it and the app's own name
+# 0345. Opening an agent's app: the door, the page that holds it and the app's own name
 
 - Status: Accepted (built; off by default, `SHOW_APPS`)
 - Date: 2026-12-26
-- Builds on [0343](0343-apps-shown-to-people.md) (which apps are live, the way to one, what wakes a computer),
+- Builds on [0344](0344-apps-shown-to-people.md) (which apps are live, the way to one, what wakes a computer),
   [0302](0302-public-drive-access.md) (the content domain, its notice and its report form) and
   [0006](0006-auth-and-tenancy.md) (the session)
-- Amends: [0302](0302-public-drive-access.md) (names under the content domain), [0343](0343-apps-shown-to-people.md)
+- Amends: [0302](0302-public-drive-access.md) (names under the content domain), [0344](0344-apps-shown-to-people.md)
   (what was left to this record)
 - Code: `apps/server/src/realtime/shown-apps.ts` (the names, their rules and limits), `http/app-headers.ts` (cookies and
   headers), `http/app-pass.ts` (ticket, cookie, who may open), `http/app-page.ts` (our page), `routes/app/shown-apps.ts`
@@ -113,7 +113,7 @@ of that by name: two names under one domain are one site to them unless the doma
    quiet for as long as it likes: the server's idle timeout is lifted for these requests alone, once the visitor is let
    in, and is back on the connection when the answer ends.
 10. **Report** takes an app's address on the form public links have. The email names the workspace, the agent and the
-    app, never its title. It stops nothing by itself: the operator ends an app (ADR 0343 §13), and from then on a report
+    app, never its title. It stops nothing by itself: the operator ends an app (ADR 0344 §13), and from then on a report
     of it goes to nobody. The visitor is thanked all the same, as for an app that never was, so the form doesn't say
     which apps there are or whether a report was acted on.
 

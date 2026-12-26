@@ -32,7 +32,7 @@ stay exact and be written once.
    `GET /hosts`, `PUT /hosts/{host}` (creates or replaces; `accent`, `logo` and `poweredBy` left out are left as they
    are, null clears `accent` and `logo`; the logo takes a workspace logo's checks) and `DELETE /hosts/{host}` (also deletes its logo).
    Refusals: `host.invalid` (not a hostname), `host.own` (`PUBLIC_URL`'s host or one of `EXTRA_TRUSTED_ORIGINS`'),
-   `host.near_apps` (on the content domain's site while agents' apps answer there, ADR 0343),
+   `host.near_apps` (on the content domain's site while agents' apps answer there, ADR 0344),
    `host.too_many` (past 1,000), `host.needs_https` (409: `PUBLIC_URL` isn't https; see 4). Every write of the table holds one transaction lock, so a replace and a delete never
    interleave (a deleted host never comes back pointing at a logo the delete removed) and two creates never both pass
    1,000. A new logo is stored under a name of its own before its row is written, and a logo no row holds any more is

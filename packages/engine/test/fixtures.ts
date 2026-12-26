@@ -254,7 +254,7 @@ export async function setup(
     wikiTools?: boolean;
     /** Add the sandbox tools with connected machines (a machine hub on this db). */
     machines?: boolean;
-    /** With `machines`: what `show_app` works with (ADR 0343). */
+    /** With `machines`: what `show_app` works with (ADR 0344). */
     apps?: (deps: { db: Database; hub: MachineHub; pubsub: PubSub }) => ShownApps;
     /** With `machines`: the mission tools (propose_mission and, in a mission thread, its tools). The hub's mission hooks are always set. */
     missionTools?: boolean;

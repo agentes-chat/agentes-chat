@@ -24,7 +24,7 @@ async function openerOf({ auth, db }: AppDeps, headers: Headers, app: ShownApp) 
 }
 
 /**
- * The door to an agent's app (ADR 0344), on the address people are signed in at: it checks who may open the app and
+ * The door to an agent's app (ADR 0345), on the address people are signed in at: it checks who may open the app and
  * sends them back to the page that holds it, with a ticket after the "#", which no server or log in between sees. Every
  * refusal is the same answer.
  */

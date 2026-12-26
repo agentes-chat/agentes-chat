@@ -8,7 +8,7 @@ import { unverifiedNotice } from "../routes/drive-links";
 import { escapeHtml } from "./error-page";
 
 /**
- * The page that holds an agent's app (ADR 0344): the notice public links have, in the first HTML, and one frame the app
+ * The page that holds an agent's app (ADR 0345): the notice public links have, in the first HTML, and one frame the app
  * is let into. It reads nothing of the app but how it stands, reads no cookie, and says no name of a person, an agent or
  * a workspace. Its words stand in the frame's own place, so nothing moves.
  */

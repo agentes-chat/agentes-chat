@@ -1,7 +1,7 @@
-# 0343. An agent's app, shown to the people of a conversation: the server's side
+# 0344. An agent's app, shown to the people of a conversation: the server's side
 
 - Status: Accepted (built: the table, `show_app`, the road, how apps start and end; off by default). The page that opens
-  an app, the address it answers at and who is let in are [0344](0344-opening-an-agents-app.md)
+  an app, the address it answers at and who is let in are [0345](0345-opening-an-agents-app.md)
 - Date: 2026-12-26
 - Builds on [0342](0342-apps-an-agent-runs-on-its-computer.md) (the computer's side),
   [0302](0302-public-drive-access.md) (the content domain), [0237](0237-agents-use-a-persons-internet.md)
@@ -120,5 +120,5 @@ it and carry connections to it since protocol 128 (ADR 0342), but no server aske
 - A run may work in another process than the one that holds the computers' sockets, where the road doesn't reach. So the
   look at a new app's first page, which warns its agent of the word `localhost`, is a command on the computer.
 - What an app sends is passed on as it is. The headers a browser must not get from it, its cookies and the limits per
-  person are ADR 0344's.
+  person are ADR 0345's.
 - The sweep reads every app that hasn't ended, each minute. Fine for thousands.
