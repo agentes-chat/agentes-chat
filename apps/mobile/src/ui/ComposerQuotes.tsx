@@ -37,8 +37,14 @@ export function projectComposerQuotes(draft: string, remembered: readonly DraftQ
 function removeComposerQuote(slices: readonly DraftQuoteSlice[], index: number): DraftQuoteSlice[] {
   const next = removeDraftQuote(slices, index);
   const after = slices[index + 1];
-  if (after && (index + 2 !== slices.length || after.kind !== "comment" || !/^\r?\n$/.test(after.text))) return next;
-  if (after) next.pop();
+  // Undo insertQuote's separators without trimming a comment or joining two quote lines.
+  if (after) {
+    const followed = slices[index + 2]?.kind === "quote";
+    const separator = followed ? /^(?:\r?\n){2}$/ : /^\r?\n$/;
+    if (after.kind !== "comment" || !separator.test(after.text)) return next;
+    next.splice(index, 1);
+    if (followed) return next;
+  }
 
   const before = slices[index - 1];
   if (before?.kind === "comment") {

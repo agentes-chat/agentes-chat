@@ -98,6 +98,18 @@ test.each([
   expect(projectComposerQuotes(changes[0] ?? "", quotes).field).toBe(expectedField);
 });
 
+test("removing an uncommented middle quote keeps the next quote separate without adding lines to the note", async () => {
+  const quotes = ["across", "Connect", "work."].map((text) => ({ ...quote, text }));
+  const initial = "> across\nFirst note\n\n> Connect\n\n> work.\n";
+  const changes: string[] = [];
+  await show(
+    <ComposerQuotes projection={projectComposerQuotes(initial, quotes)} onChange={(next) => changes.push(next)} />,
+  );
+  await press("Quote 2, Connect");
+  await press("Remove quote");
+  expect(changes).toEqual(["> across\nFirst note\n\n> work.\n"]);
+});
+
 test("opens the full passage and rechecks whether source navigation is available", async () => {
   const passage = `${"Long text ".repeat(95)}Final words`;
   const projection = projectComposerQuotes(`> ${passage}\n`, [{ ...quote, text: passage }]);
