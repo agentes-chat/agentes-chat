@@ -889,13 +889,26 @@ async function exercise(f: Fixture, tab: Tab, size: string, delay: ReturnType<ty
       const by = list.scrollBy.bind(list); list.scrollBy = (...a) => { say("scrollBy " + JSON.stringify(a)); by(...a); };
       const to = list.scrollTo.bind(list); list.scrollTo = (...a) => { say("scrollTo " + JSON.stringify(a)); to(...a); };
       new MutationObserver((l) => say("rows +" + l.reduce((n, r) => n + r.addedNodes.length, 0) + " -" + l.reduce((n, r) => n + r.removedNodes.length, 0))).observe(list, { childList: true });
-      const frame = () => { say("frame"); if (performance.now() - at < 1500) requestAnimationFrame(frame); };
+      const path = [];
+      for (let el = card(); el && el !== document.body; el = el.parentElement) path.push(el);
+      const props = ["position", "top", "bottom", "height", "width", "min-height", "max-height", "margin", "padding", "transform", "translate", "overflow-anchor", "overflow-y", "content-visibility", "display", "contain"];
+      let was = path.map((el) => props.map((k) => getComputedStyle(el).getPropertyValue(k)));
+      const styles = () => {
+        const now = path.map((el) => props.map((k) => getComputedStyle(el).getPropertyValue(k)));
+        now.forEach((v, i) => v.forEach((x, j) => { if (x !== was[i][j]) say("style " + (path[i].className || path[i].tagName).slice(0, 40) + " " + props[j] + ": " + was[i][j] + " > " + x); }));
+        was = now;
+        const view = list.getBoundingClientRect();
+        say("on screen " + [...list.children].map((r, i) => [i, r]).filter(([, r]) => { const b = r.getBoundingClientRect(); return b.bottom > view.top && b.top < view.bottom; }).map(([i, r]) => i + (r.dataset.sized !== undefined ? "s" : "-") + getComputedStyle(r).overflowAnchor[0] + Math.round(r.getBoundingClientRect().height)).join(","));
+      };
+      new MutationObserver((l) => { for (const r of l) if (path.includes(r.target)) say("attr " + (r.target.className || r.target.tagName).slice(0, 40) + " " + r.attributeName + ": " + String(r.oldValue).slice(0, 90) + " > " + String(r.target.getAttribute(r.attributeName)).slice(0, 90)); }).observe(document.body, { subtree: true, attributes: true, attributeOldValue: true });
+      say("list " + list.className + " " + JSON.stringify({ ...list.dataset }) + " anchor " + getComputedStyle(list).overflowAnchor);
+      const frame = () => { say("frame"); setTimeout(styles, 0); if (performance.now() - at < 1500) requestAnimationFrame(frame); };
       requestAnimationFrame(frame);
       say("start");
     })()`);
     await click(".ac-typing[data-ask] button", "Ver pergunta");
     await Bun.sleep(1600);
-    console.log(((await tab.run("window.__jump")) as string[]).slice(0, 60).join("\n"));
+    console.log(((await tab.run("window.__jump")) as string[]).slice(0, 160).join("\n"));
     // A DOM match alone can be offscreen or covered by another card. Check the hit target before
     // click() has a chance to scroll the choice into view itself.
     await wait("the shortcut did not reveal the remaining question", () =>
