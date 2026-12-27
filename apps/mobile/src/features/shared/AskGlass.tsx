@@ -3,7 +3,16 @@ import { looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { tooLongToSend } from "@agenteschat/client/lib/message-length";
 import { can } from "@agenteschat/client/lib/permissions";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, type ColorValue, StyleSheet, type TextInputInstance, View } from "react-native";
 import { drafts } from "@/lib/drafts";
@@ -26,8 +35,9 @@ import {
 import { FIELD_COLUMNS } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
-import { CHROME_MAX_SCALE } from "@/ui/type-scale";
+import { CHROME_MAX_SCALE, weights } from "@/ui/type-scale";
 import { FitText } from "@/ui/WordCutText";
+import { ComposerQuote } from "../chat/QuoteLine";
 import { useKeyGuard } from "../chat/useKeyGuard";
 import { AgentFace } from "./Face";
 import { FIELD_LEAST, GlassField } from "./GlassField";
@@ -212,6 +222,30 @@ export function AskField({
   );
 }
 
+/** The same about something the page has (`about`), said over the words, which the × there takes off. */
+function AskAbout({
+  about,
+  onSend,
+  ...field
+}: Omit<ComponentProps<typeof AskField>, "over" | "onSend"> & {
+  about: string | null;
+  onSend: (words: string, about: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const [on, setOn] = useState(about);
+  return (
+    <AskField
+      {...field}
+      onSend={(words) => onSend(words, on)}
+      over={
+        on ? (
+          <ComposerQuote title={on} cancelLabel={t("common.removeName", { name: on })} onCancel={() => setOn(null)} />
+        ) : null
+      }
+    />
+  );
+}
+
 /** What is said of words that didn't go. */
 export const ASK_MISSED = { waits: "voice.waiting", refused: "mobile.live.dock.notSent" } as const;
 const MARKS: Record<AskEnd, IconName> = { sent: "check", waits: "clock", refused: "info" };
@@ -272,6 +306,7 @@ export function useAskGlass({
   alone = false,
   hint,
   short = hint,
+  about = null,
   keep: key,
   send,
   long,
@@ -281,9 +316,11 @@ export function useAskGlass({
   alone?: boolean;
   hint: string;
   short?: string;
+  /** What the page shows now that the words are about (a day of the calendar), unless they are of all of it. */
+  about?: string | null;
   /** Where the words not sent yet are kept (`drafts`): a key of the page's own, or that of the conversation they go to. */
   keep: string;
-  send: (words: string) => Promise<AskSent>;
+  send: (words: string, about: string | null) => Promise<AskSent>;
   /** Words too long for one message, left where they are kept: opens the field that says so and takes them as a file. */
   long?: () => void;
 }): AskGlass | null {
@@ -306,7 +343,7 @@ export function useAskGlass({
     drafts.left();
     setNow((n) => (n?.at === "write" ? null : n));
   }, []);
-  const sends = useLatest((typed: string, sure: boolean) => {
+  const sends = useLatest((typed: string, of: string | null, sure: boolean) => {
     const words = typed.trim();
     if (!words) return;
     if (long && tooLongToSend(words)) {
@@ -324,12 +361,12 @@ export function useAskGlass({
           drafts.set(key, kept);
           write();
         },
-        send: () => sends(words, true),
+        send: () => sends(words, of, true),
       });
       return;
     }
     setTall(FIELD_LEAST);
-    const went = send(words).then(
+    const went = send(words, of).then(
       (sent) => {
         if (sent.how !== "sent") {
           // Unless they are already writing others: then it is said over the page.
@@ -381,19 +418,20 @@ export function useAskGlass({
       height: Math.max(FIELD_LEAST, tall),
       side: DOCK.keys.side,
       content: (
-        <AskField
+        <AskAbout
           key={now.opened}
           agentId={agentId}
           hint={hint}
+          about={about}
           words={now.words}
           onWords={(words) => drafts.set(key, words)}
           onHeight={setTall}
-          onSend={(words) => sends(words, false)}
+          onSend={(words, of) => sends(words, of, false)}
           onClose={close}
         />
       ),
     };
-  }, [now, tall, agentId, to, hint, key, sends, close]);
+  }, [now, tall, agentId, to, hint, about, key, sends, close]);
   const mine = left.replace(/\s+/g, " ").trim();
   const rest = useCallback(
     (end?: ReactNode): DockShape => ({
@@ -422,7 +460,7 @@ const styles = StyleSheet.create({
   rest: { flex: 1, flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingEnd: SPACE[2] },
   fill: { flex: 1, minWidth: 0 },
   ask: { flexDirection: "row", alignItems: "center", gap: SPACE[3], paddingStart: SPACE[2], height: DOCK.height },
-  strong: { fontWeight: "500" },
+  strong: { fontWeight: weights.medium },
   mark: { width: ASK_FACE, height: ASK_FACE, alignItems: "center", justifyContent: "center" },
   talk: { height: SOFT_BUTTON, borderRadius: SOFT_BUTTON / 2 },
   talkIn: {
@@ -443,5 +481,5 @@ const styles = StyleSheet.create({
     paddingEnd: SPACE[2],
   },
   done: { width: 26, height: 26, ...corners(13, 13, 13, 4), alignItems: "center", justifyContent: "center" },
-  saidWords: { flex: 1, minWidth: 0, fontWeight: "500" },
+  saidWords: { flex: 1, minWidth: 0, fontWeight: weights.medium },
 });
