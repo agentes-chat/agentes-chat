@@ -104,6 +104,7 @@ import {
   systemLauncher,
   trustedNetworkLauncher,
 } from "./agent-users";
+import { AgySandbox, agySandboxFile } from "./agy-sandbox";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
@@ -825,6 +826,7 @@ export class RunnerDaemon implements RequestObserver {
     // Grok Build's, Antigravity's, Cursor's and Devin's models as the accounts signed in here list them: the
     // computer's own `grok models`, `agy models` and `agent models` are signed out, and the computer's own Devin
     // thinks for no agent.
+    const agySandbox = new AgySandbox(agySandboxFile(opts.home));
     this.localTools = new LocalToolsSeen(path.join(opts.home, "local-mcp-tools.json"));
     this.executors = () => {
       const found: NonNullable<RunnerInfo["executors"]> = { ...exec() };
@@ -838,6 +840,13 @@ export class RunnerDaemon implements RequestObserver {
       // Each family's variants stay here: the turns pick one (`devinTurnModel`).
       const devin = this.accounts?.listedModels("devin")?.map(({ variants: _v, ...m }) => m);
       if (found.devin && devin) found.devin = { ...found.devin, models: devin };
+      const agy = agySandbox.state;
+      if (found.antigravity && agy?.starts === false)
+        found.antigravity = {
+          ...found.antigravity,
+          sandbox: "none",
+          ...(agy.profile ? { path: agy.profile } : {}),
+        };
       if (found.codex && codexSandbox) found.codex = codexSandbox(found.codex, this.access().tools.codex);
       return found;
     };
@@ -909,6 +918,10 @@ export class RunnerDaemon implements RequestObserver {
         : {}),
       orgId: () => this.config?.orgId,
       log: opts.log,
+      agySandbox: (state) => {
+        agySandbox.keep(state);
+        this.executorsChanged();
+      },
       ...(opts.accountCommands ? { commands: opts.accountCommands } : {}),
       onChange: () => {
         this.queueStatus();
@@ -1976,6 +1989,7 @@ export class RunnerDaemon implements RequestObserver {
             : this.accounts.noteRateLimit(accountId, info),
         codexAuth: (accountId, auth) => this.accounts.keepCodexAuth(accountId, auth),
         grokAuth: (accountId, auth) => this.accounts.keepGrokAuth(accountId, auth),
+        agySandbox: (state) => this.accounts.agySandbox(state),
         desktop: (agent, use) => this.workerDesktop(agent, use),
         desktopViewers: (agentId) => this.desktops.status({ id: agentId }).streams,
         desktopInCall: (agentId) => this.desktops.inCall(agentId),
