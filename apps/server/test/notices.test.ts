@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { listenResumedTopic } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { createOrganization, type NotifyInput, notify, publishPersonEvent, setNoticePref } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
@@ -74,7 +75,14 @@ async function listen(b: Browser, more: Record<string, string> = {}) {
 /** Ana with one workspace, and Bia in it, each signed in on a browser of her own, neither with a device. */
 async function setup() {
   t = await createTestServer();
-  realtime = createRealtime({ ...t, ...t.adapters, log: createLogger("error"), noticesBeatMs: 40, noticesCheckMs: 60 });
+  realtime = createRealtime({
+    ...t,
+    ...t.adapters,
+    log: createLogger("error"),
+    noticesBeatMs: 40,
+    noticesCheckMs: 60,
+    noticesCatchUpMs: 1,
+  });
   server = Bun.serve<SocketData>({
     port: 0,
     hostname: "127.0.0.1",
@@ -224,6 +232,28 @@ describe("the desktop app's line to a server it isn't on", () => {
     await t.db.delete(schema.sessions).where(eq(schema.sessions.userId, biaId));
     await line.end();
     expect(realtime.sockets()).toBe(0);
+  });
+
+  test("what the server's own events lost is told once they are back, and nothing twice", async () => {
+    const { bia, biaId, orgId, tell } = await setup();
+    const line = await listen(bia);
+    await line.next("ready");
+    await tell(biaId, { latest: { text: "heard" } });
+    await line.next("notice");
+    // Another process wrote this one while this one's LISTEN was deaf.
+    const lost = {
+      orgId,
+      userIds: [biaId],
+      kind: "dm",
+      groupKey: "dm:lost",
+      source: {},
+      latest: { text: "lost" },
+    } as const;
+    await notify({ db: t.db }, lost);
+    await t.adapters.pubsub.publish(listenResumedTopic, { type: listenResumedTopic });
+    await line.next("notice", 2);
+    await Bun.sleep(100);
+    expect(line.notices().map((n) => n.body)).toEqual(["heard", "lost"]);
   });
 
   test("a beat keeps it alive and moves on what it goes on from", async () => {

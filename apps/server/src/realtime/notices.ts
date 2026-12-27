@@ -33,6 +33,12 @@ const BEAT_MS = 25_000;
 const CHECK_MS = 60_000;
 /** A beat's `id` stays this far behind: what was written just before it may still be on its way here. */
 const SETTLED_MS = 5_000;
+/**
+ * Longer than this process may go without hearing the others' events before it notices (its LISTEN's heartbeat): what
+ * came since is read again, each stream within `CATCH_UP_MS`.
+ */
+const DEAF_MS = 2 * 60_000;
+const CATCH_UP_MS = 10_000;
 const MISSED_TOLD = 3;
 /** Streams of one person in one process: a computer has one per server. */
 const PER_PERSON = 20;
@@ -60,6 +66,7 @@ export interface NoticeStreamsDeps {
   log: Pick<Logger, "warn">;
   noticesBeatMs?: number;
   noticesCheckMs?: number;
+  noticesCatchUpMs?: number;
 }
 
 export function createNoticeStreams(deps: NoticeStreamsDeps) {
@@ -76,6 +83,7 @@ export function createNoticeStreams(deps: NoticeStreamsDeps) {
     /** One at a time, in the order they came. */
     private line: Promise<unknown> = Promise.resolve();
     private ended = false;
+    private opened = Date.now();
     constructor(
       readonly owner: string,
       private out: ReadableStreamDefaultController<Uint8Array>,
@@ -136,6 +144,19 @@ export function createNoticeStreams(deps: NoticeStreamsDeps) {
         });
         person.orgs.set(orgId, off);
       }
+    }
+
+    /** Says what this process never heard of; what was told already isn't again. */
+    catchUp() {
+      this.next(async () => {
+        const since = new Date(Math.max(this.opened, Date.now() - DEAF_MS));
+        for (const userId of [...this.people.keys()]) {
+          for (const { id } of (await noticesSince(db, userId, since)).filter(toldElsewhere)) {
+            const notice = await this.notice(userId, id);
+            if (notice) this.send("notice", notice.at, notice);
+          }
+        }
+      });
     }
 
     leave(userId: string) {
@@ -217,9 +238,8 @@ export function createNoticeStreams(deps: NoticeStreamsDeps) {
     }
   }
 
-  // This process heard nothing for a while: the apps ask again from what they heard.
   pubsub.subscribe(listenResumedTopic, () => {
-    for (const s of [...streams]) s.end();
+    for (const s of streams) setTimeout(() => s.catchUp(), Math.random() * (deps.noticesCatchUpMs ?? CATCH_UP_MS));
   });
 
   /** The first event: whose these are, and what they missed since `since`. */

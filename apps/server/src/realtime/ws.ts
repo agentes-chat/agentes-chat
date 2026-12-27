@@ -135,6 +135,7 @@ export interface RealtimeDeps {
   /** How often the desktop apps' streams (`/api/notices`) beat and are checked again (tests go faster). */
   noticesBeatMs?: number;
   noticesCheckMs?: number;
+  noticesCatchUpMs?: number;
   /**
    * A person's typing frame got through, or they opened a DM or a thread (`open`): the agent that will answer gets
    * ready (`warmWhileTyping`). Never awaited, its failure is nobody's.
