@@ -10,6 +10,7 @@ import {
   changeState,
   proposalSections,
   proposalTarget,
+  proposalWhy,
   proposerOf,
   removalOf,
   reviewWords,
@@ -89,6 +90,8 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
   const deleting = asking && removalOf(rows) === "delete";
   const texts = proposalSections(rows).flatMap((g) => (g.kind === "text" ? [g] : []));
   const words = addedWords(texts[0]?.lines);
+  const outsideRow = rows.find((p) => p.whyCode === "outside");
+  const outside = outsideRow ? proposalWhy(t, outsideRow) : null;
   const settings = rows.filter((p) => !hasText(p));
   const stands = rows.map((p, i) => stateWords(t, i18n.language, p, states[i] as ChangeState, me.user.id));
   // A line per row when they ended apart, or when each changes a setting of its own.
@@ -124,6 +127,7 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
   const changes = (
     <>
       {words && <p className={cx("ag-chg__words", words.gone && "is-gone")}>{inlineWords(words.text)}</p>}
+      {outside && <p className="ag-chg__words">{outside}</p>}
       {deleting && <p className="ag-chg__words">{t("rightHand.remove.deleteHelp")}</p>}
       {!each && !deleting && settings.length > 0 && (
         <div className="ag-chg__set">

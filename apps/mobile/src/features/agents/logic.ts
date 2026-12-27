@@ -24,7 +24,7 @@ import { planLabel, planOfAccount } from "@agenteschat/client/lib/no-ai";
 import { can } from "@agenteschat/client/lib/permissions";
 import { planMeterText, usageShown } from "@agenteschat/client/lib/plan-usage";
 import { isOutOfOffice } from "@agenteschat/client/lib/presence";
-import { type ChangeState, changeState, removalOf, reviewWords } from "@agenteschat/client/lib/proposals";
+import { type ChangeState, changeState, proposalWhy, removalOf, reviewWords } from "@agenteschat/client/lib/proposals";
 import { isAuto, makerName } from "@agenteschat/client/lib/providers";
 import { splitPinned } from "@agenteschat/client/lib/sidebar-view";
 import { breaksAfterAt } from "@agenteschat/client/lib/text";
@@ -719,6 +719,7 @@ export interface ChangeBubbleWords {
   each: boolean;
   /** How the whole change stands, in the foot line ("Reviewing…", "Left out: why"), when the rows agree. */
   state: string | null;
+  outside: string | null;
   /** Each row's words on its own line; a made row says who made it. */
   rows: (string | null)[];
 }
@@ -744,6 +745,7 @@ export function changeBubbleWords(
   });
   const settings = rows.some((p) => !changesText(p));
   const each = rows.length > 1 && (said.some((w) => w !== said[0]) || (settings && !deleting));
+  const outsideRow = rows.find((p) => p.whyCode === "outside");
   return {
     states,
     asking,
@@ -752,6 +754,7 @@ export function changeBubbleWords(
     deleting,
     each,
     state: each ? null : (said[0] ?? null),
+    outside: outsideRow ? proposalWhy(t, outsideRow) : null,
     rows: rows.map((p, i) => said[i] ?? (states[i] === "made" ? proposalOutcome(t, p, meId).words : null)),
   };
 }

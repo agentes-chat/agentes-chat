@@ -111,4 +111,23 @@ describe("how a change's bubble reads its rows", () => {
     );
     expect(undone).toMatchObject({ made: true, undone: true, state: t("mobile.proposals.undoneByYou") });
   });
+
+  test("outside content: the card carries its localized warning line, and none otherwise", async () => {
+    const en = await translator("en");
+    const pt = await translator("pt-BR");
+    const skill = { type: "skill" as const, agentId: "atlas", skillId: "sk-1", name: "email-tone" };
+    const outside = row({
+      status: "pending",
+      applicable: true,
+      target: skill,
+      whyCode: "outside",
+      why: "Proposed after reading outside content.",
+    });
+    expect(changeBubbleWords(en, "en", [outside], "me").outside).toBe("Proposed after reading outside content.");
+    expect(changeBubbleWords(pt, "pt-BR", [outside], "me").outside).toBe("Proposto depois de ler conteúdo de fora.");
+    expect(
+      changeBubbleWords(en, "en", [row({ status: "pending", applicable: true, target: skill, whyCode: "skill" })], "me")
+        .outside,
+    ).toBeNull();
+  });
 });

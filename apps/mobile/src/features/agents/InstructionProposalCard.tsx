@@ -112,6 +112,7 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
     deleting,
     each,
     state,
+    outside,
     rows: rowSaid,
   } = changeBubbleWords(t, i18n.language, rows, meId);
   const runs = boldRuns(changeSentence(t, i18n.language, rows, agentName, asking ? "ask" : made ? "made" : "proposed"));
@@ -168,6 +169,11 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
       {words ? (
         <Text variant="footnote" tone="muted" numberOfLines={2} style={words.gone ? styles.struck : undefined}>
           <Spans inline={parseInline(words.text)} />
+        </Text>
+      ) : null}
+      {outside ? (
+        <Text variant="footnote" tone="muted">
+          {outside}
         </Text>
       ) : null}
       {deleting ? (

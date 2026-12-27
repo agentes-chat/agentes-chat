@@ -188,6 +188,7 @@ describe("a skill proposed in the chat", () => {
     const state = await openCard([skill("p-skill", { ...leftOut(), applicable: true })]);
     const b = bubble("Corrijo a skill relatorios?");
     expect(b.textContent).not.toContain("Não aplicado");
+    expect(b.textContent).not.toContain("Proposto depois de ler conteúdo de fora.");
     expect(
       within(b)
         .getAllByRole("button")
@@ -197,6 +198,23 @@ describe("a skill proposed in the chat", () => {
     await settle(4);
     expect(state.calls.filter((c) => c.method === "proposals.accept").map((c) => c.args[1])).toEqual(["p-skill"]);
     expect(said()).toEqual(["Corrigi a skill relatorios"]);
+  });
+
+  test("proposed after reading outside content: the card warns the owner in one line, inline and docked", async () => {
+    const outside = skill("p-skill", {
+      askedAt: new Date().toISOString(),
+      applicable: true,
+      whyCode: "outside",
+      why: "Proposed after reading outside content.",
+    });
+    await openCard([outside]);
+    const b = bubble("Corrijo a skill relatorios?");
+    expect(b.textContent).toContain("Proposto depois de ler conteúdo de fora.");
+    cleanup();
+    await openCard([outside], undefined, { prefs: { dockRequests: true }, seed: noApprovals });
+    const card = screen().getByRole("group", { name: "Corrijo a skill relatorios?" });
+    expect(card.closest(".rq-dock")).not.toBeNull();
+    expect(card.textContent).toContain("Proposto depois de ler conteúdo de fora.");
   });
 
   test("not made, and the viewer doesn't want it: Agora não refuses it, so it stops waiting on them", async () => {

@@ -9,6 +9,7 @@ import {
   insertMessage,
   listNotifications,
   listProposals,
+  SERVER_REASONS,
   SETTLE_JOB,
   saveSkill,
   type ToolContext,
@@ -109,6 +110,7 @@ describe("personal skill proposals after outside content", () => {
     if (!p) throw new Error("missing proposal");
     expect(p.status).toBe("pending");
     expect(p.askedAt).not.toBeNull();
+    expect(SERVER_REASONS[p.rationale]).toBe("outside");
 
     const settleJobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, SETTLE_JOB));
     expect(settleJobs).toEqual([]);
