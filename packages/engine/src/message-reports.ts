@@ -1,10 +1,12 @@
 import { type Database, eq, schema } from "@agenteschat/db";
 import { requireAccessTo } from "./channels";
+import { isConfidential } from "./confidential";
 import { inertText } from "./email/inert";
 import { NotFoundError } from "./errors";
 import { FEEDBACK_ABOUT_MAX, queueFeedback } from "./feedback";
 import { forwardedOf } from "./forwarded";
-import { readableBody } from "./message-preview";
+import { mediaOf } from "./media";
+import { readableBody, voiceOf } from "./message-preview";
 import { fileIdsOf, getMessage } from "./messages";
 
 /**
@@ -54,9 +56,14 @@ export async function reportMessage(
         .select({ name: agents.name })
         .from(agents)
         .where(eq(agents.id, authorAgentId as string));
-  // One forwarded with no words of its own already reads as the ones it passes on.
-  const passed = message.body.trim() ? forwardedOf(message.meta)?.body : null;
-  const said = [readableBody(message.body, message.meta), passed ?? ""];
+  // A sealed message's body is its notice (ADR 0190), and nothing else of it is read: what it forwards is sealed too.
+  // A recording's are all its words, typed and spoken: `readableBody` keeps only the typed ones.
+  const sealed = isConfidential(message.meta);
+  const own = sealed || voiceOf(message.meta) ? message.body : readableBody(message.body, message.meta);
+  // What it forwards, a recording's words included, unless it has none of its own and already reads as them.
+  const passed = sealed ? "" : (forwardedOf(message.meta)?.body ?? "");
+  const media = mediaOf(message.meta);
+  const said = [own, passed === own ? "" : passed, media ? `(${media.kind})` : ""];
   const files = fileIdsOf(message.meta);
   await queueFeedback(db, {
     orgId: null,

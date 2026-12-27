@@ -315,11 +315,13 @@ async function notifyOf(
   }
 
   const named = message.mentionedUserIds.filter((u) => !done.has(u));
-  // An agent naming someone for a person they blocked would carry it around the block (ADR 0347).
+  // An agent naming someone for a person they blocked would carry it around the block (ADR 0347), a routine's too.
+  const speaksFor =
+    behind ?? (meta.viaRoutine && named.length > 0 ? await requesterOfRun(deps, orgId, message.agentRunId) : null);
   const mentioned = await inChannel(
     deps,
     message.channelId,
-    behind ? await withoutBlockers(db, orgId, behind, named) : named,
+    speaksFor ? await withoutBlockers(db, orgId, speaksFor, named) : named,
   );
   const thread = message.threadId && !file ? { label: await threadLabel(db, orgId, message.threadId) } : undefined;
   if (mentioned.length > 0) {

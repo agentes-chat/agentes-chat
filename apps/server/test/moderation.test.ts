@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { createFakeVoiceService } from "@agenteschat/adapters";
-import { forgetVoiceConfig } from "@agenteschat/engine";
+import { eq, schema } from "@agenteschat/db";
+import { countUnreadThreads, countWaitingThreads, forgetVoiceConfig } from "@agenteschat/engine";
 import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 /** Reporting a message and blocking a person (ADR 0347). */
@@ -74,6 +75,33 @@ test("a report is one email with the words kept here, inert, and nobody in the w
   expect([await inbox(bruno), await inbox(ana)]).toEqual([before, anaBefore]);
 });
 
+test("a voice message is reported with what it says, and a sealed one without what it forwards", async () => {
+  const { server, ana, bruno, dm, said, report } = await start();
+  const set = (id: string, body: string, meta: Record<string, unknown>) =>
+    server.db.update(schema.messages).set({ body, meta }).where(eq(schema.messages.id, id));
+  const sent = async (id: string) => {
+    await server.drain();
+    server.email.sent.length = 0;
+    expect((await report(ana, id)).status).toBe(204);
+    await server.drain();
+    return server.email.sent[0]?.text ?? "";
+  };
+  const voice = await said(bruno, dm, "x");
+  await set(voice, "I know where you live", {
+    voice: { clipId: crypto.randomUUID(), durationMs: 1000, peaks: [] },
+  });
+  expect(await sent(voice)).toContain("I know where you live");
+
+  const from = { kind: "person", userId: "someone", name: "Bruno Lima" };
+  const forwarded = { body: "the payroll figures", author: from, messageId: voice, channelId: dm };
+  const open = await said(bruno, dm, "x");
+  await set(open, "look", { forwarded });
+  expect(await sent(open)).toContain("the payroll figures");
+  const sealed = await said(bruno, dm, "x");
+  await set(sealed, "[sealed]", { forwarded, confidential: true, sealedBody: "look" });
+  expect(await sent(sealed)).not.toContain("payroll");
+});
+
 test("only someone else's message, one the person can read, may be reported", async () => {
   const { server, ana, bruno, orgId, base, dm, said, report } = await start();
   const carla = await joinByInvitation(server, ana, orgId, "carla@example.com");
@@ -136,7 +164,7 @@ test("the blocked person can't find out: not in their list, nor in anything the 
 });
 
 test("what a blocked person writes and reacts notifies nobody who blocked them, and work still arrives", async () => {
-  const { server, ana, bruno, anaId, brunoId, base, channelId, said, inbox } = await start();
+  const { server, ana, bruno, orgId, anaId, brunoId, base, channelId, said, inbox } = await start();
   const { members } = (await (await ana(`${base}/members`)).json()) as {
     members: { userId: string; handle: string }[];
   };
@@ -144,7 +172,7 @@ test("what a blocked person writes and reacts notifies nobody who blocked them, 
   const root = await said(ana, channelId, "Our plan");
   const pester = async (reaction: string) => {
     await said(bruno, channelId, `@${handle} look`);
-    await said(bruno, channelId, "a reply", { threadId: root });
+    await said(bruno, channelId, `@${handle} a reply`, { threadId: root });
     await bruno(`${base}/messages/${root}/reactions`, { json: { reaction } });
     await server.drain();
   };
@@ -153,10 +181,14 @@ test("what a blocked person writes and reacts notifies nobody who blocked them, 
       (await (await ana(`${base}/channels`)).json()) as { channels: { id: string; mentionCount: number }[] }
     ).channels.find((c) => c.id === channelId)?.mentionCount;
 
+  const threads = () =>
+    Promise.all([countUnreadThreads(server.db, anaId, orgId), countWaitingThreads(server.db, anaId, orgId)]);
+
   await ana(`${base}/me/blocks/${brunoId}`, { method: "PUT", json: {} });
   await pester("+1");
   expect(await inbox(ana)).toEqual([]);
   expect(await mentions()).toBe(0);
+  expect(await threads()).toEqual([0, 0]);
   // A task given to Ana is work, not talk.
   const task = await bruno(`${base}/issues`, {
     json: { title: "Ship it", assignees: [{ type: "person", id: anaId }] },
@@ -166,8 +198,9 @@ test("what a blocked person writes and reacts notifies nobody who blocked them, 
   expect(await inbox(ana)).toEqual(["issue_assigned"]);
 
   await ana(`${base}/me/blocks/${brunoId}`, { method: "DELETE" });
+  expect(await threads()).toEqual([1, 1]);
   await pester("-1");
-  expect((await inbox(ana)).sort()).toEqual(["issue_assigned", "mention", "reaction", "thread_reply"]);
+  expect((await inbox(ana)).sort()).toEqual(["issue_assigned", "mention", "mention", "reaction"]);
 });
 
 test("a block goes with whoever leaves the workspace", async () => {
