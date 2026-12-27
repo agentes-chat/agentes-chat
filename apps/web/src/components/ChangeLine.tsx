@@ -93,6 +93,9 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
   const words = addedWords(texts[0]?.lines);
   const outsideRow = rows.find((p) => p.whyCode === "outside");
   const outside = outsideRow ? proposalWhy(t, outsideRow) : null;
+  const outsideWaiting = rows.some(
+    (p, i) => p.whyCode === "outside" && (states[i] === "ask" || states[i] === "waiting"),
+  );
   const settings = rows.filter((p) => !hasText(p));
   const stands = rows.map((p, i) => stateWords(t, i18n.language, p, states[i] as ChangeState, me.user.id));
   // A line per row when they ended apart, or when each changes a setting of its own.
@@ -130,7 +133,7 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
       {words && <p className={cx("ag-chg__words", words.gone && "is-gone")}>{inlineWords(words.text)}</p>}
       {outside && (
         <div className="ag-chg__note">
-          <MemoryState icon="alert" waiting>
+          <MemoryState icon="alert" waiting={outsideWaiting}>
             {outside}
           </MemoryState>
         </div>

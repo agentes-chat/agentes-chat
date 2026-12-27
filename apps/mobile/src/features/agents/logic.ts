@@ -720,6 +720,7 @@ export interface ChangeBubbleWords {
   /** How the whole change stands, in the foot line ("Reviewing…", "Left out: why"), when the rows agree. */
   state: string | null;
   outside: string | null;
+  outsideWaiting: boolean;
   /** Each row's words on its own line; a made row says who made it. */
   rows: (string | null)[];
 }
@@ -755,6 +756,7 @@ export function changeBubbleWords(
     each,
     state: each ? null : (said[0] ?? null),
     outside: outsideRow ? proposalWhy(t, outsideRow) : null,
+    outsideWaiting: rows.some((p, i) => p.whyCode === "outside" && (states[i] === "ask" || states[i] === "waiting")),
     rows: rows.map((p, i) => said[i] ?? (states[i] === "made" ? proposalOutcome(t, p, meId).words : null)),
   };
 }

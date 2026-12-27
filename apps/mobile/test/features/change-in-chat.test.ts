@@ -123,11 +123,38 @@ describe("how a change's bubble reads its rows", () => {
       whyCode: "outside",
       why: "Proposed after reading outside content.",
     });
-    expect(changeBubbleWords(en, "en", [outside], "me").outside).toBe("Proposed after reading outside content.");
-    expect(changeBubbleWords(pt, "pt-BR", [outside], "me").outside).toBe("Proposto depois de ler conteúdo de fora.");
+    expect(changeBubbleWords(en, "en", [outside], "me")).toMatchObject({
+      outside: "Proposed after reading outside content.",
+      outsideWaiting: true,
+    });
+    expect(changeBubbleWords(pt, "pt-BR", [outside], "me")).toMatchObject({
+      outside: "Proposto depois de ler conteúdo de fora.",
+      outsideWaiting: true,
+    });
     expect(
-      changeBubbleWords(en, "en", [row({ status: "pending", applicable: true, target: skill, whyCode: "skill" })], "me")
-        .outside,
-    ).toBeNull();
+      changeBubbleWords(en, "en", [row({ status: "pending", target: skill, whyCode: "outside" })], "me"),
+    ).toMatchObject({
+      outside: "Proposed after reading outside content.",
+      outsideWaiting: true,
+    });
+    for (const patch of [
+      { status: "accepted" as const },
+      { status: "refused" as const },
+      { status: "undone" as const },
+      { status: "pending" as const, stale: true },
+    ]) {
+      expect(changeBubbleWords(en, "en", [row({ target: skill, whyCode: "outside", ...patch })], "me")).toMatchObject({
+        outside: "Proposed after reading outside content.",
+        outsideWaiting: false,
+      });
+    }
+    expect(
+      changeBubbleWords(
+        en,
+        "en",
+        [row({ status: "pending", applicable: true, target: skill, whyCode: "skill" })],
+        "me",
+      ),
+    ).toMatchObject({ outside: null, outsideWaiting: false });
   });
 });

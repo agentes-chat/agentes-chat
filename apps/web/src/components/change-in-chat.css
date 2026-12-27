@@ -58,6 +58,17 @@
   font-size: var(--text-sm);
   line-height: 20px;
 }
+.ag-chg__note .agp-mem__state {
+  align-items: flex-start;
+}
+.ag-chg__note .agp-mem__state > :first-child {
+  translate: 0 calc(10px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .ag-chg__note .agp-mem__state > :first-child {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
+}
 .ag-chg__set {
   margin-top: var(--space-1);
 }

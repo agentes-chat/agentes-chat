@@ -222,6 +222,31 @@ describe("a skill proposed in the chat", () => {
     expect(within(card).getByText("Proposto depois de ler conteúdo de fora.").getAttribute("data-tone")).toBe(
       "waiting",
     );
+    cleanup();
+    await openCard([skill("p-skill", { whyCode: "outside", why: "Proposed after reading outside content." })]);
+    expect(
+      within(bubble("Propus corrigir a skill relatorios"))
+        .getByText("Proposto depois de ler conteúdo de fora.")
+        .getAttribute("data-tone"),
+    ).toBe("waiting");
+    cleanup();
+    for (const decidedPatch of [
+      reviewed({ whyCode: "outside", why: "Proposed after reading outside content." }),
+      { ...leftOut(), whyCode: "outside" as const, why: "Proposed after reading outside content." },
+      {
+        ...reviewed(),
+        status: "undone" as const,
+        undoable: false,
+        undoneBy: { userId: "u-walter", name: "Walter" },
+        undoneAt: new Date().toISOString(),
+        whyCode: "outside" as const,
+        why: "Proposed after reading outside content.",
+      },
+    ]) {
+      await openCard([skill("p-skill", decidedPatch)]);
+      expect(screen().getByText("Proposto depois de ler conteúdo de fora.").getAttribute("data-tone")).toBeNull();
+      cleanup();
+    }
   });
 
   test("not made, and the viewer doesn't want it: Agora não refuses it, so it stops waiting on them", async () => {

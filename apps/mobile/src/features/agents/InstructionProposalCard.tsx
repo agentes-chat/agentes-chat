@@ -114,6 +114,7 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
     each,
     state,
     outside,
+    outsideWaiting,
     rows: rowSaid,
   } = changeBubbleWords(t, i18n.language, rows, meId);
   const runs = boldRuns(changeSentence(t, i18n.language, rows, agentName, asking ? "ask" : made ? "made" : "proposed"));
@@ -174,8 +175,17 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
       ) : null}
       {outside ? (
         <View style={styles.note}>
-          <LineIcon name="alert" variant="footnote" size={14} color={colors.attention} />
-          <Text variant="footnote" style={[styles.noteText, { color: colors.attention }]}>
+          <LineIcon
+            name="alert"
+            variant="footnote"
+            size={14}
+            color={outsideWaiting ? colors.attention : colors.muted}
+          />
+          <Text
+            variant="footnote"
+            tone={outsideWaiting ? undefined : "muted"}
+            style={[styles.noteText, outsideWaiting ? { color: colors.attention } : null]}
+          >
             {outside}
           </Text>
         </View>
