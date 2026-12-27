@@ -184,6 +184,8 @@ export interface Aimed {
 export interface ArrowStyle {
   route: ArrowRoute;
   heads?: ArrowHeads;
+  /** The pen's. */
+  ink: string;
 }
 
 /** The pen's line and the arrow under the finger, and the arrows that bend after what it carries. */
@@ -255,7 +257,7 @@ export const Ink = memo(function Ink({
           color={lineInk(pen.color, c)}
           opacity={pen.tool === "marker" ? 0.4 : 1}
         />
-        <ArrowGoing now={drawn} camera={camera} color={c.ink} width={2} />
+        <ArrowGoing now={drawn} camera={camera} color={lineInk(arrow.ink, c)} width={2} />
       </Group>
     </Canvas>
   );

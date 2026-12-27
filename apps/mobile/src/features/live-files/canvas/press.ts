@@ -1,10 +1,11 @@
 import {
   type ArrowEnd,
+  type Box,
+  boundsOf,
   type CanvasView,
   hitShape,
   type Point,
   type ShapeView,
-  topLevelOf,
   wholeOf,
 } from "@agenteschat/live/canvas";
 import type { TalkPin } from "../talk/logic";
@@ -113,11 +114,11 @@ export function tapOn(
 export const heldBy = (id: string, { chosen, view }: Chosen): string[] =>
   chosen.includes(id) ? [...chosen] : wholeOf(id, view);
 
-/** Everything on the canvas that one may choose, a section with all that is in it. */
-export const everything = ({ list }: Pick<CanvasView, "list">): string[] =>
-  topLevelOf(
+/** The box around all there is to see on the canvas, null while there is nothing. */
+export const boxOfAll = ({ list, byId }: Pick<CanvasView, "list" | "byId">): Box | null =>
+  boundsOf(
     list.filter(({ hidden }) => !hidden).map(({ id }) => id),
-    list,
+    byId,
   );
 
 /** The shortest arrow a finger draws, in points: a shorter one was never meant. */

@@ -3,7 +3,7 @@ import { type ComponentProps, memo, useMemo } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 import { useTheme } from "@/ui";
-import { lineInk } from "./board";
+import { LABEL_SIZE, lineInk } from "./board";
 import { overlaps, type Pt, type WBox } from "./camera";
 import { arrowDrawn, DASH, type Drawn, strokeLine } from "./lines";
 import { LaidOut, type Lift, Placed } from "./Placed";
@@ -149,7 +149,7 @@ export const Arrow = memo(
     );
     const color = lineInk(arrow.stroke, c);
     const near = nearTo(seen, x, y, k);
-    const size = 14 * k;
+    const size = LABEL_SIZE * k;
     return (
       <Placed at={{ x, y, w: 0, h: 0 }} k={k} lift={lift} veil={veil} fresh={fresh}>
         <LaidOut w={0} h={0} k={k}>

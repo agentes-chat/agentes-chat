@@ -1,5 +1,6 @@
 import { contrastRatio, hexRgb, readableOn } from "@agenteschat/live";
 import {
+  arrowLine,
   type CanvasTextStyle,
   type CanvasView,
   center,
@@ -10,6 +11,7 @@ import {
 } from "@agenteschat/live/canvas";
 import type { RichDoc } from "@agenteschat/live/rich";
 import type { TextLook } from "@agenteschat/live/slides";
+import type { Writes } from "./acts";
 import {
   boxAround,
   type Cam,
@@ -22,6 +24,7 @@ import {
   viewBox,
   type WBox,
 } from "./camera";
+import { routeOf } from "./lines";
 import { isInk } from "./logic";
 
 /*
@@ -227,6 +230,8 @@ export function cornersOf(shape: Pick<ShapeView, "type" | "w" | "h" | "radius" |
 export const NOTE_WORDS = { size: 16, line: 21 / 16, pad: 14 } as const;
 export const TEXT_WORDS = { size: 24, line: 1.35, pad: 0 } as const;
 export const FORM_WORDS = { size: 18, line: 1.35, pad: 12 } as const;
+/** The size of an arrow's words. */
+export const LABEL_SIZE = 14;
 
 /** The size a thing's words are drawn at, in world units. */
 export const wordsSize = ({ type, style }: Pick<ShapeView, "type" | "style">): number =>
@@ -268,6 +273,17 @@ export function wordsLook(shape: ShapeView, color: string): TextLook {
 
 export const padOf = ({ type, style }: Pick<ShapeView, "type" | "style">): number =>
   style?.padding ?? (type === "note" ? NOTE_WORDS : type === "text" ? TEXT_WORDS : FORM_WORDS).pad;
+
+/**
+ * What of a thing is in sight as one writes of it, and the size its words have there: all of it for its own words, the
+ * corner a section's name begins at (which is as large at any zoom), the middle of an arrow. Null where it isn't drawn.
+ */
+export function wordsPlace(shape: ShapeView, as: Writes, byId: CanvasView["byId"]): { box: WBox; size: number } | null {
+  if (as === "write") return { box: shapeBounds(shape, byId), size: wordsSize(shape) };
+  if (as === "name") return { box: { x: shape.x, y: shape.y, w: 0, h: 0 }, size: Number.POSITIVE_INFINITY };
+  const line = arrowLine(shape, byId);
+  return line && { box: { ...routeOf(line, shape).mid, w: 0, h: 0 }, size: LABEL_SIZE };
+}
 
 /** Words smaller than this on the screen (points) say nothing: a faint bar stands for each paragraph. */
 export const LEAST_WORDS = 3;

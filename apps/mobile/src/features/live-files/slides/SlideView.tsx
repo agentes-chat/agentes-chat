@@ -176,12 +176,15 @@ export function RichBlock({
   k,
   placeholder,
   placeholderColor,
+  natural = false,
 }: {
   rich: RichDoc;
   look: ReturnType<typeof textLook>;
   k: number;
   placeholder?: string | null;
   placeholderColor?: string;
+  /** As tall as its words, for what measures them, and not as its box. */
+  natural?: boolean;
 }) {
   const size = Math.max(0.5, look.size * k);
   // Each face the text draws with (ADR 0220 §8): the box's own, and any a run names.
@@ -237,7 +240,7 @@ export function RichBlock({
   return (
     <View
       style={[
-        styles.fill,
+        natural ? null : styles.fill,
         { justifyContent: look.valign === "middle" ? "center" : look.valign === "bottom" ? "flex-end" : "flex-start" },
       ]}
     >

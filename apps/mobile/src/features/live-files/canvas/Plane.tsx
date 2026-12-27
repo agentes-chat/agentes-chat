@@ -1,6 +1,5 @@
-import { type LiveRoom, useLiveSelector } from "@agenteschat/client";
+import type { LiveRoom } from "@agenteschat/client";
 import type { PeerUser } from "@agenteschat/live/awareness";
-import { canvasBackground } from "@agenteschat/live/canvas";
 import type { ImageSource } from "expo-image";
 import { type ComponentProps, startTransition, useMemo, useRef, useState } from "react";
 import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
@@ -15,7 +14,7 @@ import { BoardThings } from "./BoardThings";
 import { type Laid, laidFor } from "./board";
 import { type Cam, type Frame, overlaps, type Pt, toWorld, type WBox } from "./camera";
 import { NOTHING, ringsOf } from "./hand";
-import { type ArrowStyle, Ground, Ink, useBending } from "./Ink";
+import { type ArrowStyle, Ink, useBending } from "./Ink";
 import type { PenStyle } from "./logic";
 import { PinMark, RingMark, SectionName } from "./Marks";
 import { OthersPicks, OthersPointers } from "./Others";
@@ -61,8 +60,8 @@ const TWICE_MS = 300;
 const TWICE_NEAR = 32;
 
 /**
- * A canvas on the phone (ADR 0196 §2, ADR 0339): the ground, everything on it, and what a finger does there. One finger
- * moves the plane, or what is chosen when it lands on it; two always move and zoom it; with the pen or an arrow one
+ * A canvas on the phone (ADR 0196 §2, ADR 0339): everything on it, over the page's `Ground`, and what a finger does
+ * there. One finger moves the plane, or what is chosen when it lands on it; two always move and zoom it; with the pen or an arrow one
  * draws. All of that is the UI thread's: React draws a thing when the thing changes, and what comes into sight.
  */
 export function Plane({
@@ -86,7 +85,6 @@ export function Plane({
   onStroke,
   onArrow,
 }: PlaneProps) {
-  const ground = useLiveSelector(room, canvasBackground) ?? "dots";
   const laid = useLaid(camera);
   const world = useWorld(camera);
   const { touch, travel } = usePlaneTouch(camera, tool);
@@ -144,7 +142,6 @@ export function Plane({
     <View {...told} style={styles.fill} onLayout={measured} onTouchStart={touchLanded}>
       <GestureDetector gesture={gestures}>
         <View collapsable={false} style={styles.fill}>
-          <Ground camera={camera} kind={ground} />
           <Animated.View pointerEvents="none" style={[styles.world, world]}>
             <BoardThings view={view} laid={laid} carried={carried} lift={lift} veil={veil} picture={picture} me={me} />
           </Animated.View>

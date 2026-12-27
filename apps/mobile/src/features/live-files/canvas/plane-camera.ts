@@ -34,8 +34,8 @@ import {
 /** A value of the UI thread that is only read here. */
 type Read<T> = Pick<SharedValue<T>, "get">;
 
-/** What is being written in: its box and the size of its words, in world units. */
-export interface Written {
+/** What one writes in or cuts: its box and the size of its words, in world units. */
+export interface Watched {
   box: WBox;
   size: number;
 }
@@ -58,9 +58,9 @@ export interface PlaneCamera {
   moved: SharedValue<number>;
   /** What it opened on, all of it in sight, for as long as nothing took it elsewhere. */
   opened: SharedValue<WBox | null>;
-  /** What one writes in stays in sight, whatever comes over the plane. */
-  written: SharedValue<Written | null>;
-  /** Where it was before the writing, and goes back to after it, unless a finger took it elsewhere meanwhile. */
+  /** What one writes in or cuts stays in sight, whatever comes over the plane. */
+  watched: SharedValue<Watched | null>;
+  /** Where it was before that, and goes back to after it, unless a finger took it elsewhere meanwhile. */
   before: SharedValue<Cam | null>;
   /** The person asked their phone for less motion: it goes everywhere at once. */
   still: boolean;
@@ -251,6 +251,13 @@ export function fits(camera: PlaneCamera, box: WBox) {
   camera.opened.set(box);
 }
 
+/** What it opened on is all of `box` by now, as others go on drawing: that is what it goes on showing. */
+export function grows(camera: PlaneCamera, box: WBox) {
+  "worklet";
+  const was = camera.opened.get();
+  if (was && (was.x !== box.x || was.y !== box.y || was.w !== box.w || was.h !== box.h)) fits(camera, box);
+}
+
 /** Moves as little as it takes to have all of `box` in sight. */
 export function brings(camera: PlaneCamera, box: WBox) {
   "worklet";
@@ -278,24 +285,24 @@ export function turns(camera: PlaneCamera, all: WBox | null, at: Pt) {
   else goes(camera, zoomAt(now, 1, toScreen(at, now)));
 }
 
-/** One writes in that from now on, or, with null, no more: the plane goes back to where it was. */
-export function writes(camera: PlaneCamera, next: Written | null) {
+/** One writes in that from now on, or cuts it, or, with null, is done: the plane goes back to where it was. */
+export function watches(camera: PlaneCamera, next: Watched | null) {
   "worklet";
-  const { cam, rest, written, before } = camera;
-  if (next && !written.get()) before.set(rest.get() ?? cam.get());
-  written.set(next);
+  const { cam, rest, watched, before } = camera;
+  if (next && !watched.get()) before.set(rest.get() ?? cam.get());
+  watched.set(next);
   const back = before.get();
   if (next || !back) return;
   before.set(null);
   goes(camera, back);
 }
 
-/** Its box or what floats over it changed: what is written in stays in sight. */
-export function keepsWritten(camera: PlaneCamera) {
+/** Its box or what floats over it changed: what one writes in or cuts stays in sight. */
+export function keepsWatched(camera: PlaneCamera) {
   "worklet";
-  const written = camera.written.get();
-  if (!written) return;
-  const to = writesCam(written.box, written.size, camera.rest.get() ?? camera.cam.get(), frameOf(camera));
+  const watched = camera.watched.get();
+  if (!watched) return;
+  const to = writesCam(watched.box, watched.size, camera.rest.get() ?? camera.cam.get(), frameOf(camera));
   if (!sameCam(to, camera.rest.get() ?? camera.cam.get())) goes(camera, to);
 }
 
@@ -319,9 +326,9 @@ export function usePlaneCamera({
 }): PlaneCamera {
   const { width, height } = useWindowDimensions();
   const makes = () => {
-    const box = opens();
-    const at = fitCam(box ?? EMPTY, { width, height, over, under: under.get() });
-    return { of, cam: makeMutable(at), rest: makeMutable<Cam | null>(at), opened: makeMutable(box) };
+    const box = opens() ?? EMPTY;
+    const at = fitCam(box, { width, height, over, under: under.get() });
+    return { of, cam: makeMutable(at), rest: makeMutable<Cam | null>(at), opened: makeMutable<WBox | null>(box) };
   };
   const [made, setMade] = useState(makes);
   if (made.of !== of) setMade(makes());
@@ -329,18 +336,18 @@ export function usePlaneCamera({
   useEffect(() => () => cancelAnimation(cam), [cam]);
   const size = useSharedValue({ width, height });
   const moved = useSharedValue(0);
-  const written = useSharedValue<Written | null>(null);
+  const watched = useSharedValue<Watched | null>(null);
   const before = useSharedValue<Cam | null>(null);
   const still = useReducedMotion();
   const zoom = useDerivedValue(() => cam.get().s, [cam]);
   const camera = useMemo<PlaneCamera>(
-    () => ({ cam, zoom, size, over, under, rest, moved, opened, written, before, still }),
-    [cam, zoom, size, over, under, rest, moved, opened, written, before, still],
+    () => ({ cam, zoom, size, over, under, rest, moved, opened, watched, before, still }),
+    [cam, zoom, size, over, under, rest, moved, opened, watched, before, still],
   );
   useAnimatedReaction(
-    () => ({ size: size.get(), under: under.get(), written: written.get() }),
-    () => keepsWritten(camera),
-    [size, under, written, camera],
+    () => ({ size: size.get(), under: under.get(), watched: watched.get() }),
+    () => keepsWatched(camera),
+    [size, under, watched, camera],
   );
   return camera;
 }
