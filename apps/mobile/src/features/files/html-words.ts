@@ -136,7 +136,7 @@ export function htmlLines(page: string, most: number): PageLine[] {
     line += kind === "code" ? words : words.replace(/\s+/g, " ");
   };
   const end = () => {
-    const text = (kind === "code" ? line : line.replace(/ *\n */g, "\n").replace(/ {2,}/g, " ")).trim();
+    const text = (kind === "code" ? line : line.replace(/ {2,}/g, " ").replace(/ ?\n ?/g, "\n")).trim();
     line = "";
     if (!text) return;
     if (kind === "item") {

@@ -155,6 +155,13 @@ export function joinBlock(doc: Y.Doc, id: string): Place | "ends" | null {
 
 const BREAKS = /[\r\n]+/;
 
+/** Where the last letters of a text that are all of this kind begin: its end when the last one isn't. */
+function endsIn(kind: RegExp, text: string): number {
+  let at = text.length;
+  while (at > 0 && kind.test(text.charAt(at - 1))) at -= 1;
+  return at;
+}
+
 /**
  * A change of a block's words as its field tells it. Says where writing goes on when that isn't where the field left
  * it: several lines become blocks, a sign at a paragraph's start its style, and a third empty line leaves code.
@@ -168,7 +175,7 @@ export function typeInto(doc: Y.Doc, id: string, diff: TextDiff, marks: Marks): 
     return signed(doc, id, words, diff);
   }
   // A line copied whole brings the break that ends it, which is no line of its own.
-  const said = diff.insert.replace(/[\r\n]+$/, "");
+  const said = diff.insert.slice(0, endsIn(BREAKS, diff.insert));
   return doc.transact(() => {
     if (BREAKS.test(said)) return paste(doc, id, words, diff, said);
     applyDiff(words, { ...diff, insert: said }, marks);
@@ -198,8 +205,9 @@ const isWords = (block: DocBlock): block is DocParagraph => block.type === "para
 /** One of the lines pasted, with the marks written in its words. The indent it had among the others isn't kept. */
 const lineRuns = (line: string): DocRun[] => read(line.trim()).flatMap((block) => ("runs" in block ? block.runs : []));
 
+const SPACES = /[^\S\r\n]+/;
 /** The spaces at one end of what was pasted, which stand between it and the words it joins. */
-const spaces = (text: string, end: RegExp): DocRun[] => (end.exec(text) ?? []).map((space) => ({ text: space }));
+const spaces = (text: string): DocRun[] => (text ? [{ text }] : []);
 
 /**
  * Several lines pasted at a place of a block's words. Lists, headings, quotes and tables written as Markdown come in as
@@ -215,11 +223,11 @@ function paste(doc: Y.Doc, id: string, words: Y.XmlElement, { at, remove }: Text
   const tail = runsSlice(runsOf(words), at + remove, length);
   if (lines) {
     const [first = [], ...rest] = lines;
-    const last = [...(rest.pop() ?? []), ...spaces(text, /[^\S\r\n]+$/)];
+    const last = [...(rest.pop() ?? []), ...spaces(text.slice(endsIn(SPACES, text)))];
     const next = [...rest, [...last, ...tail]].map((runs) => goesOn(block, runs));
     const made = insertBlocks(doc, next, { after: id }, LOCAL).at(-1);
     deleteRange(words, at, length);
-    appendRuns(words, [...spaces(text, /^[^\S\r\n]+/), ...first]);
+    appendRuns(words, [...spaces(/^[^\S\r\n]*/.exec(text)?.[0] ?? ""), ...first]);
     return made
       ? placeAt(
           made,
