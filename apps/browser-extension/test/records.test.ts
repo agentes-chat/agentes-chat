@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import type { BrowserAnswer } from "@agenteschat/adapters/browser-device";
-import { LISTED } from "../src/dom";
+import { LISTED, look } from "../src/dom";
+import { Whose } from "../src/whose";
 import { answers, DEV, el, live, MEL, pass, setupLive } from "./live";
 
 setupLive();
@@ -597,6 +598,40 @@ function clips(names: string[]) {
   draw();
   return light;
 }
+for (const [name, brings, is] of [
+  [
+    "a cut that only opens a menu",
+    () => document.body.insertAdjacentHTML("beforeend", "<div>Fade or wipe</div>"),
+    "its",
+  ],
+  ["another clip", () => selects("waves"), "other"],
+] as const)
+  test(`how a clip is set is ${is === "its" ? "still" : "no longer"} its agent's once a colleague clicked ${name}`, async () => {
+    const clip = (one: string) => `<button id="${one}" aria-pressed="false">Select ${one}</button>`;
+    document.body.innerHTML = `<main><div>${clip("dunes")}<button id="cut">Cut 1</button>${clip("waves")}</div><aside id="panel"></aside></main>`;
+    const [whose, changes] = [new Whose(), new MutationObserver(() => {})];
+    changes.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+    const clicks = (by: object, id: string, does: () => void) => {
+      const page = look();
+      const all = page.all().map((el) => [el, `${page.kind(el)} "${page.label(el)}"`] as const);
+      const controls = new Map(all.map(([el, name]) => [el, { name, holds: page.holds(el) }]));
+      whose.clicks(by, page, el(id), controls, new Set(all.map(([, name]) => name)));
+      does();
+      whose.changes(changes.takeRecords(), () => false);
+    };
+    clicks(DEV, "dunes", () => selects("dunes"));
+    await pass(160);
+    clicks(MEL, name === "another clip" ? "waves" : "cut", brings);
+    await pass(80);
+    const light = document.querySelector("input") as HTMLInputElement;
+    expect(whose.of(DEV, look(), light, { wrote: () => undefined, used: () => false })).toBe(is);
+  });
+/** One clip is marked as selected, and the panel is drawn for that. */
+function selects(name: string) {
+  for (const one of document.querySelectorAll("[aria-pressed]")) one.setAttribute("aria-pressed", `${one.id === name}`);
+  el("panel").innerHTML = `<label>Light <input value="100"></label>`;
+}
+
 test("an agent goes on to its next clip though a colleague selected one since, and the list is drawn anew each time", async () => {
   const page = await live(`<div id="clips"></div><aside id="panel"></aside>`, [DEV, MEL]);
   const light = clips(["beach", "waves", "dunes"]);

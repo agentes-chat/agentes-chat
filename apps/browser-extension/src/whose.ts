@@ -224,6 +224,7 @@ const AT_WORK = /(?:…|\.\.\.)\s*$/;
 const TURNS = ["aria-pressed", "aria-checked", "aria-selected"];
 const isTurn = ({ target, attributeName }: MutationRecord, { el }: Picked) =>
   target === el && TURNS.includes(attributeName ?? "");
+const isTurned = (el: HTMLElement) => TURNS.some((name) => el.getAttribute(name) === "true");
 const HOLDERS = `${FIELDS},${TURNS.map((name) => `[${name}]`)}`;
 /** What holds something and was drawn with this change, or went on or off with it. */
 function holderIn({ target, attributeName, addedNodes }: MutationRecord) {
@@ -579,6 +580,9 @@ export class Whose {
     // Without a word of whose it is, only a form is taken for one of the list: another button of the page may be new too.
     const isForm = whose || el.matches(FIELDS) || once(["form", part], () => fieldsIn(part).some(page.usable));
     if (whose === "its" || (!whose && !(isForm && fills(from, el)))) return "its";
+    // The page says that its own is the one that is on: what a colleague clicked there since only opened a menu.
+    const on = isTaken ? once(["on", last], () => this.isStillOn(page, last)) : undefined;
+    if (on) return on;
     if (isTaken) return "other";
     // Nothing was called so before the click: it is no form of the one before that the page drew once more.
     if (whose) return came && (late === "other" || !last.names.has(keyOf(page, el))) ? "its" : late;
@@ -587,6 +591,18 @@ export class Whose {
     if (!came) this.looks(page, last, el, wrote);
     if (came || !before || isSame(before, last) || this.isAnswered(last, part)) return "its";
     return waited < (this.shows(last) ? BRINGS_MS : UNSAID_MS) ? "later" : "its";
+  }
+
+  /** What was clicked is on, and nothing that others clicked on its list since then. `later`: one may still come on. */
+  private isStillOn(page: Look, pick: Picked): Verdict | undefined {
+    const now = ({ el, name }: Picked) => {
+      const [one, ...more] = el.isConnected ? [el] : page.namesakes(...controlOf(name));
+      return more.length ? undefined : one;
+    };
+    const since = this.picks.filter((one) => one.at > pick.at && goWith(one, pick) && !isSame(one, pick));
+    const [own, others] = [now(pick), since.map(now)];
+    if (!own || !isTurned(own) || others.some((one) => one && isTurned(one))) return;
+    return since.some((one) => this.isAwaited(one)) ? "later" : "its";
   }
 
   /** It came with this agent's last click. */
