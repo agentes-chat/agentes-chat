@@ -1,6 +1,7 @@
 import type { Agent } from "@agenteschat/client";
 import { looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { tooLongToSend } from "@agenteschat/client/lib/message-length";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
@@ -264,20 +265,27 @@ type Now = { at: "write"; words: string; opened: number } | { at: "said"; how: A
  * away. So one asks without leaving the page. Null where nobody may be asked: the page has no glass, or one of its own.
  *
  * `send` puts the words where the agent hears them, and answers what became of them. If it can't (it throws), they are
- * back in the glass and the reason is said. `keep`: what they are about, by which the ones not sent yet are kept.
+ * back in the glass and the reason is said.
  */
 export function useAskGlass({
   agent,
+  alone = false,
   hint,
   short = hint,
-  keep,
+  keep: key,
   send,
+  long,
 }: {
   agent: Pick<Agent, "id" | "name"> | null | undefined;
+  /** It stands with no agent to ask too: people read what is said there (a task's conversation). */
+  alone?: boolean;
   hint: string;
   short?: string;
+  /** Where the words not sent yet are kept (`drafts`): a key of the page's own, or that of the conversation they go to. */
   keep: string;
   send: (words: string) => Promise<AskSent>;
+  /** Words too long for one message, left where they are kept: opens the field that says so and takes them as a file. */
+  long?: () => void;
 }): AskGlass | null {
   const { org } = useOrg();
   const { colors } = useTheme();
@@ -287,7 +295,6 @@ export function useAskGlass({
   const askAboutKey = useKeyGuard(useSheet());
   const [now, setNow] = useState<Now | null>(null);
   const [tall, setTall] = useState<number>(FIELD_LEAST);
-  const key = `ask:${keep}`;
   const left = useSyncExternalStore(drafts.subscribe, () => drafts.get(key));
   const isWriting = useRef(false);
   isWriting.current = now?.at === "write";
@@ -302,6 +309,11 @@ export function useAskGlass({
   const sends = useLatest((typed: string, sure: boolean) => {
     const words = typed.trim();
     if (!words) return;
+    if (long && tooLongToSend(words)) {
+      setNow(null);
+      long();
+      return;
+    }
     drafts.set(key, "");
     const found = sure ? null : looksLikeApiKey(words);
     if (found) {
@@ -344,9 +356,9 @@ export function useAskGlass({
     return () => clearTimeout(id);
   }, [now]);
 
-  const asked = agent && can(org, "post") && !org?.deletion ? agent : null;
-  const agentId = asked?.id ?? "";
-  const to = asked?.name ?? "";
+  const writes = can(org, "post") && !org?.deletion;
+  const agentId = agent?.id ?? null;
+  const to = agent?.name ?? null;
   const shape = useMemo<DockShape | null>(() => {
     if (!now) return null;
     if (now.at === "said")
@@ -401,7 +413,7 @@ export function useAskGlass({
     }),
     [agentId, mine, hint, short, t, colors, write],
   );
-  return asked ? { shape, rest, write } : null;
+  return writes && (agent || alone) ? { shape, rest, write } : null;
 }
 
 /** What a soft button in the glass reaches past itself, up and down. */

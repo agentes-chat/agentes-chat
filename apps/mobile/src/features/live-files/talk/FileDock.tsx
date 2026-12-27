@@ -5,35 +5,31 @@ import {
   keys,
   type LiveSelection,
   type Message,
-  newClientId,
-  postMessageMutation,
   type TalkKind,
   useApi,
   useFileUnread,
 } from "@agenteschat/client";
-import { activityText } from "@agenteschat/client/lib/activity";
 import { looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { textOrMedia } from "@agenteschat/client/lib/media";
 import { joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
 import { can } from "@agenteschat/client/lib/permissions";
-import { MutationObserver, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { drafts } from "@/lib/drafts";
 import { useOrg } from "@/providers/org";
-import { DOCK, type DockShape, useTheme, useToast } from "@/ui";
-import { nameInk, workingEntries } from "../../chat/logic";
+import { DOCK, type DockShape, useToast } from "@/ui";
 import { ComposerQuote } from "../../chat/QuoteLine";
 import { useKeyGuard } from "../../chat/useKeyGuard";
-import { ASK_MISSED, type AskEnd, AskField, AskRests, AskSaid, MISSED_MS, SAID_MS } from "../../shared/AskGlass";
+import { ASK_MISSED, type AskEnd, AskField, AskSaid, MISSED_MS, SAID_MS } from "../../shared/AskGlass";
 import { FIELD_LEAST } from "../../shared/GlassField";
-import { useDirectory, useErrorToast, useMeId, useOrgId } from "../../shared/hooks";
-import { agentLook } from "../../shared/logic";
+import { useErrorToast, useOrgId } from "../../shared/hooks";
 import { useLatest } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
-import { dockLine, dockSend } from "./dock";
-import { type TalkFile, useFileAgent, useOpenFileTalk, useTalkMessages, useTalkRuns } from "./hooks";
+import { TalkRests } from "../../shared/TalkRests";
+import { useSayIn } from "../../shared/useSayIn";
+import { dockSend } from "./dock";
+import { type TalkFile, useFileAgent, useFileRuns, useOpenFileTalk, useTalkMessages } from "./hooks";
 import { aboutWords, talkKindOf } from "./logic";
 import { fileWords, keepFileWords, useFileWords, wordsToTalk } from "./store";
 
@@ -70,9 +66,9 @@ export function useFileDock(
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { org } = useOrg();
-  const meId = useMeId();
   const api = useApi();
   const qc = useQueryClient();
+  const sayIn = useSayIn();
   const toast = useToast();
   const failed = useErrorToast();
   const askAboutKey = useKeyGuard(useSheet());
@@ -113,7 +109,7 @@ export function useFileDock(
     else setNow({ at: "said", how, to });
   };
   const send = useLatest((typed: string, on: LiveSelection | null, sure: boolean) => {
-    if (!file || !kind || !meId || !typed.trim()) return;
+    if (!file || !kind || !typed.trim()) return;
     if (tooLongToSend(typed)) {
       // The conversation's own field says why they can't go, and offers to send them as a file.
       openTalk();
@@ -139,23 +135,16 @@ export function useFileDock(
     about.current = null;
     setTall(FIELD_LEAST);
     say("sent", to);
-    const post = (at: FileConversationRef) =>
-      new MutationObserver(
-        qc,
-        postMessageMutation(api, qc, orgId, at.channelId, {
-          me: { id: meId },
-          mentioned: () => (called && asked ? [asked.id] : []),
-          // The message is in the conversation either way, with its reason and its retry.
-          onFailed: (_error, { waits }) => say(waits ? "waits" : "refused", to),
-        }),
-      )
-        .mutate({
-          body,
-          clientId: newClientId(),
-          threadId: at.rootId,
-          ...(on ? { meta: { liveRef: { artifactId: file.id, kind, title: file.title, selection: on } } } : {}),
-        })
-        .catch(() => {});
+    const post = async (at: FileConversationRef) => {
+      const how = await sayIn({
+        channelId: at.channelId,
+        threadId: at.rootId,
+        body,
+        calls: called && asked ? [asked.id] : [],
+        ...(on ? { meta: { liveRef: { artifactId: file.id, kind, title: file.title, selection: on } } } : {}),
+      });
+      if (how !== "sent") say(how, to);
+    };
     if (talk) {
       void post(talk);
       return;
@@ -257,76 +246,36 @@ export function useFileDock(
   return { agent, label, shape, rest, write, messages };
 }
 
-/**
- * The glass with nothing in one's hands: the agent's face and what to do with it (`dockLine`), then the conversation,
- * once something was said there. It hears that conversation by itself, so its news never draws the file again.
- */
+/** The glass with nothing in one's hands. It hears the file's conversation by itself, so its news never draws the file. */
 const Rests = memo(function Rests({
   file,
-  agentId,
-  hint,
-  short,
-  writes,
-  end,
   onWrite,
-  onOpen,
+  ...glass
 }: {
   file: TalkFile;
-  /** Whom it asks; null: it only talks about the file. */
   agentId: string | null;
-  /** "Ask Flor for a change", "Talk about this document"; and in less room. */
   hint: string;
   short: string;
-  /** I may write there. */
   writes: boolean;
   end: ReactNode;
   onWrite: () => void;
   onOpen: () => void;
 }) {
-  const { t } = useTranslation();
-  const { colors, scheme } = useTheme();
-  const orgId = useOrgId();
-  const meId = useMeId();
-  const dir = useDirectory();
   const talk = file.conversation ?? null;
   const messages = useTalkMessages(talk);
-  const runs = useTalkRuns(file.id, talk);
-  const { unread, mentions } = useFileUnread(orgId, file.id);
+  const runs = useFileRuns(file.id, talk);
+  const { unread, mentions } = useFileUnread(useOrgId(), file.id);
   const draft = useFileWords(file.id, talk);
-  const line = useMemo(() => {
-    const entries = workingEntries(runs, [], (id) => dir.anyAgent(id)?.name ?? "");
-    const worker = entries.find((e) => e.type === "agent");
-    const said = unread > 0 ? messages.findLast((m) => m.author.id !== meId) : undefined;
-    return dockLine({
-      draft,
-      working: worker ? { agentId: worker.id, text: activityText(t, entries) } : null,
-      unread: said ? { name: dir.nameOf(said.author), text: textOrMedia(t, said.body, said.meta) } : null,
-    });
-  }, [draft, runs, unread, messages, meId, dir, t]);
-  // The file says how many as it was last read, and what was said since then stands in the conversation already.
-  const count = Math.max(talk?.count ?? 0, messages.length);
-  const face = line.kind === "working" ? line.agentId : agentId;
-  const words = line.kind === "hint" ? hint : line.text;
-  const color =
-    line.kind === "working"
-      ? nameInk(agentLook(dir.anyAgent(line.agentId)).color, scheme === "dark")
-      : line.kind === "hint"
-        ? colors.muted
-        : colors.ink;
-  const reads = line.kind === "unread" || !writes;
   return (
-    <AskRests
-      agentId={face}
-      works={line.kind === "working"}
-      words={words}
-      short={line.kind === "hint" ? short : words}
-      strong={line.kind === "unread" || line.kind === "working"}
-      color={color}
-      said={line.kind === "draft" ? `${t("mobile.chats.draft")} ${words}` : words}
-      reads={reads}
-      onPress={reads ? onOpen : () => onWrite()}
-      talk={{ count, mentions, onOpen }}
-      end={end}
+    <TalkRests
+      {...glass}
+      draft={draft}
+      runs={runs}
+      messages={messages}
+      count={talk?.count ?? 0}
+      unread={unread}
+      mentions={mentions}
+      onWrite={() => onWrite()}
     />
   );
 });
