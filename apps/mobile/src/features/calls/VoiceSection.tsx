@@ -301,6 +301,7 @@ export function CameraPickScreen({ agentId }: { agentId: string }) {
         />
       </GroupedList>
       <GroupedFooter>{t("agentPage.camera.sub", { name: agent?.name ?? "" })}</GroupedFooter>
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("agentPage.camera.shareOffice")}

@@ -409,7 +409,7 @@ function Apps() {
               under them as the group's footer, in the header's column. */}
           {personal && mailboxes.length > 0 ? (
             <View style={styles.group}>
-              <GroupedHeader>{`${t("connectors.personal.mailTitle")} · ${mailboxes.length}`}</GroupedHeader>
+              <GroupedHeader note={String(mailboxes.length)}>{t("connectors.personal.mailTitle")}</GroupedHeader>
               <GroupedList>{mailboxes.map(mailRow)}</GroupedList>
               <GroupedFooter>{t("connectors.personal.mailNote")}</GroupedFooter>
             </View>
@@ -424,6 +424,7 @@ function Apps() {
             <View style={styles.group}>
               {/* Personal's rule behind the header's ⓘ: the list itself is what the person came for. */}
               <GroupedHeader
+                note={failed ? undefined : String(connectedCount)}
                 {...(personal
                   ? {
                       hint: {
@@ -433,7 +434,7 @@ function Apps() {
                     }
                   : {})}
               >
-                {failed ? t("mobile.connectors.connected") : `${t("mobile.connectors.connected")} · ${connectedCount}`}
+                {t("mobile.connectors.connected")}
               </GroupedHeader>
               <GroupedList>
                 {/* Mailboxes first, as on the web, by their name ("Suporte"). */}
@@ -625,7 +626,7 @@ function OthersPersonal({
       .join(", ");
   return (
     <>
-      <GroupedHeader>{`${t("connectors.personal.others")} · ${items.length + mailboxes.length}`}</GroupedHeader>
+      <GroupedHeader note={String(items.length + mailboxes.length)}>{t("connectors.personal.others")}</GroupedHeader>
       <View style={styles.others}>
         <GroupedList>
           {mailboxes.map((m) => {

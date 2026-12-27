@@ -267,7 +267,7 @@ export function SkillsScreen() {
           {scope === "personal" && shown.length > 0 ? <GroupedFooter>{t("skills.personal.note")}</GroupedFooter> : null}
           {scope === "team" && others.length > 0 ? (
             <>
-              <GroupedHeader>{`${t("skills.personal.others")} · ${others.length}`}</GroupedHeader>
+              <GroupedHeader note={String(others.length)}>{t("skills.personal.others")}</GroupedHeader>
               <GroupedList>
                 {others.map((s) => (
                   <GroupedRow

@@ -282,7 +282,7 @@ test("agents pasted and imported: there is nothing left to discard", async () =>
 test("a skill installed from a link leaves without asking about one half written by hand", async () => {
   await open(InstallSkillScreen);
   await writeOnlyItsText();
-  await press("GitHub link");
+  await press("GitHub");
   await type(/./, "https://github.com/acme/skills/tree/main/report");
   await press("Install");
   expect(phone.opened).toEqual([expect.stringMatching(/^\/settings\/skills\//)]);

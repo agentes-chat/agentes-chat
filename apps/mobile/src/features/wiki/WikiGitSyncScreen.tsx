@@ -232,6 +232,7 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
         />
       </GroupedList>
       <GroupedFooter>{t("wiki.gitSync.directoryExample")}</GroupedFooter>
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("wiki.gitSync.interval")}

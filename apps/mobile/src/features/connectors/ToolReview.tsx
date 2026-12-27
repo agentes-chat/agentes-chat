@@ -460,7 +460,7 @@ function ToolGroups({
       ) : null}
       {groups.map((g) => (
         <View key={g.level}>
-          <GroupedHeader>{`${t(`connectorUse.group.${g.level}`)} · ${g.tools.length}`}</GroupedHeader>
+          <GroupedHeader note={String(g.tools.length)}>{t(`connectorUse.group.${g.level}`)}</GroupedHeader>
           <GroupedList>
             {g.tools.map(({ tool, match }) => (
               <GroupedRow

@@ -13,10 +13,11 @@ import {
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GROUPED_ROW, GroupedFooter, Locked, RoleMark, useToast } from "@/ui";
+import { GROUPED_ROW, GroupedFooter, Locked, RoleMark, SCREEN_X, useToast } from "@/ui";
 import { useFailed } from "../routines/hooks";
-import { Gap, useUnsavedGuard } from "../settings/parts";
+import { Gap, Lead, useUnsavedGuard } from "../settings/parts";
 import { AccessList, type AccessListRow } from "../shared/AccessList";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -138,19 +139,25 @@ function Form({ board }: { board: Dashboard }) {
       subtitle={board.title}
       action={{ label: t("dashboards.share.save"), disabled: !ready, onPress: save }}
     >
-      {board.kind === "home" ? (
-        <GroupedFooter>{t("dashboards.errors.homeFixed")}</GroupedFooter>
-      ) : (
-        <Locked when={share.isPending}>
-          <Gap />
-          <AccessList levelName={levelName} rows={baseRows} />
-          <GroupedFooter>{t("widgets.exposure")}</GroupedFooter>
-          <AccessList title={t("share.groupRoles")} levelName={levelName} rows={roleRows} />
-          {rolesQ.isError && !rolesQ.data ? (
-            <LoadFailed error={rolesQ.error} onRetry={() => void rolesQ.refetch()} />
-          ) : null}
-        </Locked>
-      )}
+      <View style={styles.sides}>
+        {board.kind === "home" ? (
+          <Lead>{t("dashboards.errors.homeFixed")}</Lead>
+        ) : (
+          <Locked when={share.isPending}>
+            <Gap />
+            <AccessList levelName={levelName} rows={baseRows} />
+            <GroupedFooter>{t("widgets.exposure")}</GroupedFooter>
+            <AccessList title={t("share.groupRoles")} levelName={levelName} rows={roleRows} />
+            {rolesQ.isError && !rolesQ.data ? (
+              <LoadFailed error={rolesQ.error} onRetry={() => void rolesQ.refetch()} />
+            ) : null}
+          </Locked>
+        )}
+      </View>
     </PaperScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  sides: { paddingHorizontal: SCREEN_X },
+});

@@ -322,7 +322,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
               {groups.map((g) =>
                 g.rows.length > 0 ? (
                   <Fragment key={g.key}>
-                    <GroupedHeader>{`${label[g.key]} · ${g.count}`}</GroupedHeader>
+                    <GroupedHeader note={String(g.count)}>{label[g.key]}</GroupedHeader>
                     <GroupedList>
                       {g.rows.map((w) => {
                         const mine = w.kind === "person" && w.id === meId;

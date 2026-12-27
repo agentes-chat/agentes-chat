@@ -20,7 +20,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { useUnsavedGuard } from "../settings/parts";
+import { Gap, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
@@ -149,6 +149,7 @@ export function NewCodingScreen() {
                 />
               </GroupedList>
               <GroupedFooter>{t("codeSessions.home.hint")}</GroupedFooter>
+              <Gap />
               <GroupedList>
                 <GroupedField label={t("codeSessions.home.agent")} onPress={pickAgent}>
                   {picked ? (

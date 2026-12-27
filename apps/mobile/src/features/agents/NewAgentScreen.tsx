@@ -1402,7 +1402,7 @@ const HERO_TILE = 48;
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   body: { paddingHorizontal: SCREEN_X },
-  stack: { gap: 8 },
+  stack: { gap: SPACE[4] },
   // Where the flow stands, on the headers' edge, as Connect an AI's steps say it.
   step: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
   // "Ou comece por um modelo", a group's room above it; the groups' own headers follow.

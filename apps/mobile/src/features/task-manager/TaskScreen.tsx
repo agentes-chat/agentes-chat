@@ -497,9 +497,7 @@ function TaskSteps({
   const last = lines ? lines.length - 1 : -1;
   return (
     <>
-      <GroupedHeader>
-        {count > 0 ? `${t("taskManager.panel.steps")} · ${count}` : t("taskManager.panel.steps")}
-      </GroupedHeader>
+      <GroupedHeader note={count > 0 ? String(count) : undefined}>{t("taskManager.panel.steps")}</GroupedHeader>
       <GroupedList>
         {!lines ? (
           <GroupedRow label={run.isError ? t("chat.work.failed") : t("mobile.common.loading")} faint />
