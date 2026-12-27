@@ -1217,6 +1217,13 @@ describe("runtime", () => {
       const offset = Number(/call this again with offset (\d+)\]/.exec(first)?.[1]);
       expect(await read(name, { ...input, offset })).toContain("Last step: sign it.");
     }
+    // Codex keeps 40,000 bytes of a result and drops the middle of a longer one: a page through the bridge fits whole.
+    const bridged = { ...ctx, bridge: { machineId: "m1" } } as unknown as ToolContext;
+    const load = tools.find((t) => t.name === "load_skill");
+    const page = (await load?.execute({ name: skill.name }, bridged))?.content ?? "";
+    expect(Buffer.byteLength(page)).toBeLessThan(40_000);
+    // Said before the text too, so half a skill is never followed as the whole.
+    expect(page.indexOf("Not the whole text")).toBeLessThan(page.indexOf("# Guide"));
   });
 
   test("read_skill_file shows an image to a model brain; a PDF is described; files too large say so", async () => {

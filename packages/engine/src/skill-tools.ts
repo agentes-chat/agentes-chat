@@ -197,13 +197,18 @@ async function skillToRead(ctx: ToolContext, name: string) {
 
 const OFFSET_INPUT = { type: "integer", minimum: 0, maximum: 2_147_483_647 };
 
-/** A skill's text from `input.offset` on, as much as one call shows; more left says the offset that goes on. */
-function pageOf(text: string, input: Record<string, unknown>): string {
+/**
+ * A skill's text from `input.offset` on, as much as one call shows; more left says the offset that goes on, before
+ * the text too: said only after a long page, a model follows the half it has as if it were the whole. Through the
+ * bridge a page is smaller (`bridgeReadChars`).
+ */
+function pageOf(text: string, input: Record<string, unknown>, ctx: ToolContext): string {
   const offset = typeof input.offset === "number" ? input.offset : 0;
-  const part = cutText(text.slice(offset), SKILL_LIMITS.fileReadChars);
+  const part = cutText(text.slice(offset), ctx.bridge ? SKILL_LIMITS.bridgeReadChars : SKILL_LIMITS.fileReadChars);
   const next = offset + part.length;
   const left = text.length - next;
-  return left > 0 && part ? `${part}\n[${left} more characters: call this again with offset ${next}]` : part;
+  if (left <= 0 || !part) return part;
+  return `[Not the whole text: ${left} more characters follow this part. Read them (offset ${next}) before you act on it.]\n${part}\n[${left} more characters: call this again with offset ${next}]`;
 }
 
 /** The files `load_skill` names one by one: the list goes into the conversation of every run that loads the skill. */
@@ -459,7 +464,7 @@ export function createSkillToolSource(
           if (!found) return notYours(ctx, str(input.name));
           const { skill } = found;
           const list = skillFileList(await skillFilesOf(ctx.db, skill));
-          const body = pageOf(skill.body, input);
+          const body = pageOf(skill.body, input, ctx);
           if (found.managed) {
             const holders = await skillHolders(ctx.db, ctx.orgId, skill.id);
             const on = holders.length ? holders.map((h) => `@${h}`).join(", ") : "no agent";
@@ -508,11 +513,11 @@ export function createSkillToolSource(
             const prefix = path === "./" ? "" : path;
             const inside = (await skillFilesOf(ctx.db, skill)).filter((f) => f.path.startsWith(prefix));
             const list = inside.map((f) => f.path).join("\n");
-            return { content: pageOf(list, input) || `No files in ${path}` };
+            return { content: pageOf(list, input, ctx) || `No files in ${path}` };
           }
           const file = await skillFile(deps, skill, path);
           if (file.text) {
-            return { content: `${skill.name}/${path}:\n${pageOf(new TextDecoder().decode(file.data), input)}` };
+            return { content: `${skill.name}/${path}:\n${pageOf(new TextDecoder().decode(file.data), input, ctx)}` };
           }
           const about = `${skill.name}/${path} (${file.mime}, ${formatBytes(file.size)})`;
           // By its bytes: a model's API refuses an image sent under another type (a .png that is a JPEG).
