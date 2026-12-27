@@ -3381,6 +3381,7 @@ export const featureKeysPtBR = {
       commentHint: "Toque onde quer comentar",
       pin: "Comentário {{n}} de {{name}}",
       addToSelection: "Escolher esta também",
+      several: "Escolher outras também",
       emptyText: "Adicione uma nota ou uma foto, ou peça a um agente na conversa.",
     },
     /** A live file's own conversation, from the file: the line under it, its quote, where the file came from. */

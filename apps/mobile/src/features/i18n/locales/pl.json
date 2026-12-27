@@ -3513,6 +3513,7 @@
       "commentHint": "Stuknij tam, gdzie chcesz dodać komentarz",
       "pin": "Komentarz {{n}}, autor: {{name}}",
       "addToSelection": "Wybierz też to",
+      "several": "Wybierz też inne",
       "emptyText": "Dodaj notatkę lub zdjęcie albo poproś agenta w rozmowie."
     },
     "talk": {

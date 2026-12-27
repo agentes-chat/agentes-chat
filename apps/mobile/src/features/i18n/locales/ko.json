@@ -3081,6 +3081,7 @@
       "commentHint": "댓글을 달 곳을 탭하세요",
       "pin": "{{name}}의 댓글 {{n}}",
       "addToSelection": "이것도 선택",
+      "several": "다른 것도 선택",
       "emptyText": "메모나 사진을 추가하거나 대화에서 에이전트에게 부탁하세요."
     },
     "talk": {

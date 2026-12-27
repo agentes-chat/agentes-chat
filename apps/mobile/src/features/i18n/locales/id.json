@@ -3081,6 +3081,7 @@
       "commentHint": "Ketuk tempat yang ingin kamu komentari",
       "pin": "Komentar {{n}} dari {{name}}",
       "addToSelection": "Pilih ini juga",
+      "several": "Pilih yang lain juga",
       "emptyText": "Tambahkan catatan atau foto, atau minta bantuan agen di percakapan."
     },
     "talk": {

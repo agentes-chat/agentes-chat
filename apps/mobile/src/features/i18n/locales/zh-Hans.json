@@ -3081,6 +3081,7 @@
       "commentHint": "点按要评论的位置",
       "pin": "{{name}} 的第 {{n}} 条评论",
       "addToSelection": "也选择这个",
+      "several": "也选择其他",
       "emptyText": "添加便签或照片，或在对话中请智能体帮忙。"
     },
     "talk": {

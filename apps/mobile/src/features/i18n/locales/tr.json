@@ -3225,6 +3225,7 @@
       "commentHint": "Yorum yapmak istediğiniz yere dokunun",
       "pin": "Yorum {{n}}, {{name}}",
       "addToSelection": "Bunu da seç",
+      "several": "Başkalarını da seç",
       "emptyText": "Bir not veya fotoğraf ekleyin ya da sohbette bir ajandan isteyin."
     },
     "talk": {

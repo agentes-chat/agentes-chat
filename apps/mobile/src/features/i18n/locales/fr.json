@@ -3359,6 +3359,7 @@
       "commentHint": "Touchez l'endroit à commenter",
       "pin": "Commentaire {{n}} de {{name}}",
       "addToSelection": "Choisir aussi celle-ci",
+      "several": "En choisir d'autres aussi",
       "emptyText": "Ajoutez une note ou une photo, ou demandez à un agent dans la conversation."
     },
     "talk": {

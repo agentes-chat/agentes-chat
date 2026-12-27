@@ -3225,6 +3225,7 @@
       "commentHint": "Tippe dort, wo du kommentieren willst",
       "pin": "Kommentar {{n}} von {{name}}",
       "addToSelection": "Das auch auswählen",
+      "several": "Weitere auswählen",
       "emptyText": "Füge eine Notiz oder ein Foto hinzu oder frag einen Agenten in der Unterhaltung."
     },
     "talk": {

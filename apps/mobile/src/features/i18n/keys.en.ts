@@ -3596,6 +3596,7 @@ export const featureKeysEn = {
       commentHint: "Tap where you want to comment",
       pin: "Comment {{n}} by {{name}}",
       addToSelection: "Choose this too",
+      several: "Choose others too",
       emptyText: "Add a note or a photo, or ask an agent in the conversation.",
     },
     /** A live file's own conversation, from the file: the line under it, its quote, where the file came from. */

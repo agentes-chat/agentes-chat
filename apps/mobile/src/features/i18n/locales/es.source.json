@@ -7785,6 +7785,9 @@
   "live.canvas.addToSelection": {
     "value": "Choose this too"
   },
+  "live.canvas.several": {
+    "value": "Choose others too"
+  },
   "live.canvas.emptyText": {
     "value": "Add a note or a photo, or ask an agent in the conversation."
   },

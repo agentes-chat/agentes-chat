@@ -3225,6 +3225,7 @@
       "commentHint": "Tik waar je een opmerking wilt plaatsen",
       "pin": "Opmerking {{n}} van {{name}}",
       "addToSelection": "Dit ook kiezen",
+      "several": "Ook andere kiezen",
       "emptyText": "Voeg een notitie of foto toe, of vraag een agent in het gesprek."
     },
     "talk": {

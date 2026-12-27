@@ -123,6 +123,7 @@ const PLAIN = [
   "features/devices/BrowserScreen.tsx: BROWSER_EXTENSION_STORE_URL",
   "features/files/DocumentViewer.tsx: text.data",
   "features/files/ShareSheet.tsx: address",
+  "features/live-files/canvas/useCanvasActs.ts: saysOf(t, first)",
   "features/live-files/document/DocumentScreen.tsx: blockText(on)",
   "features/live-files/slides/SlidePage.tsx: words",
   "features/live-files/spreadsheet/useCellActs.ts: tsv",
