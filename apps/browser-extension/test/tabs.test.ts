@@ -264,6 +264,31 @@ test("a click its agent was told is still being done is done once, though its ne
   expect(clicked).toEqual(["C1", "C2", "C3", "C1"]);
 });
 
+test("what a turn's opening couldn't do is done once its agent names it, and an opening still at work comes first", async () => {
+  const clicked: (string | undefined)[] = [];
+  let isThere = false;
+  const onPage = async (task: PageTask) => {
+    if (task.kind !== "do") return { text: "" };
+    await Bun.sleep(20);
+    if (task.on === "C2" && !isThere) return { ok: false, text: "“C2” isn't on the page now." };
+    clicked.push(task.on);
+    return { text: `Clicked “${task.on}”.` };
+  };
+  fakeChrome({ id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false }, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const click = (names: string[], opens?: true) => {
+    const steps = names.map((on) => ({ action: "click" as const, on }));
+    return run(tabs, { action: "plan", steps, opens }, new PlanFeed(steps));
+  };
+  const opening = click(["C1", "C2", "C3"], true);
+  const first = click(["C1", "C2", "C3"]);
+  expect((await opening).answer.ok).toBe(false);
+  isThere = true;
+  expect((await first).answer).toMatchObject({ ok: true, text: expect.stringContaining("“C1” was done already") });
+  expect(clicked).toEqual(["C1", "C2", "C3"]);
+});
+
 test("music an agent wrote plays by itself: nobody is waited for, its colleagues read the notes, and its Stop ends it", async () => {
   const tasks: PageTask[] = [];
   let working = true;

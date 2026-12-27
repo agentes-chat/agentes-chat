@@ -238,6 +238,7 @@ type Did = NonNullable<Injected["also"]>[number];
 /** A plan under way, or one whose turn comes after its agent's last. */
 interface Work {
   agentId: string;
+  turn: Turn;
   feed: PlanFeed;
   /** The step in hand. -1 before the first. */
   at: number;
@@ -282,8 +283,8 @@ function places(
 }
 /** An agent's turn, over all the plans of it. */
 interface Turn {
-  /** How the steps end that it was answered about before they were done. */
-  ends?: Promise<BrowserAnswer>;
+  /** The end of what is still being done, with how it ended when the agent was answered before that. */
+  ends?: Promise<BrowserAnswer | undefined>;
   /** The clicks among those (`clickOf`), and what was done as the turn opened. Not done twice if its next call names them. */
   owed?: Set<string>;
   /** How many of its waits for the colleagues its hands have come to, and since when they stand there. */
@@ -570,9 +571,11 @@ export class Tabs {
     const turn = this.turn(run);
     const { feed = new PlanFeed() } = context;
     const opens = command.action === "plan" && command.opens;
-    const work: Work = { agentId, feed, at: -1, nth: new Map(), passed: new Map() };
+    const work: Work = { agentId, turn, feed, at: -1, nth: new Map(), passed: new Map() };
     if (opens) turn.owed = new Set([...(turn.owed ?? []), ...feed.steps.map(clickOf)]);
     else [work.owed, turn.owed] = [turn.owed, undefined];
+    /** The clicks that did what they are for. */
+    const did = new Set<string>();
     /** Asked once for each: the agent may be answered at a wait its hands have yet to come to. */
     const waits = new Map<number, Promise<string>>();
     const wait = (at: number) => {
@@ -590,6 +593,7 @@ export class Tabs {
       [work.at, work.handle] = [place.index, tab ?? work.handle];
       try {
         const answer = await this.step(context, one, tab, place, { work, turn, wait });
+        if (answer.answer.ok && !answer.stuck) did.add(clickOf(one));
         const nth = work.nth.get(place.index);
         if (nth) [turn.nth, turn.since] = [nth, undefined];
         return answer;
@@ -625,9 +629,9 @@ export class Tabs {
       if (command.part) void this.begin(first.tabId, agentId, partName(command.part, first.agent));
     }
     const earlier = turn.ends;
-    turn.ends = undefined;
-    this.works.add(work);
     const ends = Promise.withResolvers<BrowserAnswer>();
+    turn.ends = opens ? ends.promise.then(() => undefined) : undefined;
+    this.works.add(work);
     let wrong = 0;
     /** The clicks the early answer says are still being done. Its hands go on while the page is read for it. */
     let owed: Set<string> | undefined;
@@ -682,6 +686,9 @@ export class Tabs {
       text: "The browser action could not be verified. Read the tab before trying again.",
     }));
     this.works.delete(work);
+    // One that did nothing is still to be done when the turn's next call names it.
+    const next = [turn, ...[...this.works].filter((w) => w.turn === turn)];
+    for (const click of feed.steps.map(clickOf)) if (!did.has(click)) for (const { owed } of next) owed?.delete(click);
     ends.resolve(answer);
     if (work.plays && !context.active()) await this.quiet(agentId);
     const ended = state === "done" && !answer.ok && !("hold" in answer) ? "failed" : state;
