@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { en as strings } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import type { WorkspaceAppAccess } from "../src/index";
-import { appTabOf, audienceRows, folded, managedAppNamed, tableLine } from "../src/lib/workspace-app-manage";
+import { appTabOf } from "../src/lib/workspace-app-address";
+import { audienceRows, folded, managedAppNamed, tableLine } from "../src/lib/workspace-app-manage";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });

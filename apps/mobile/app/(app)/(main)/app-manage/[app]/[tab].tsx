@@ -1,4 +1,4 @@
-import { appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
+import { appTabOf } from "@agenteschat/client/lib/workspace-app-address";
 import { useLocalSearchParams } from "expo-router";
 import { AppManageTabScreen } from "@/features/workspace-apps/AppManage";
 import { AppVersionsScreen } from "@/features/workspace-apps/AppVersions";

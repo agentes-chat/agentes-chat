@@ -9,7 +9,6 @@ import {
   failureSaid,
   groupActs,
   haltedNotice,
-  haltedOnOf,
   jsonText,
   needRow,
   pickedStep,
@@ -17,6 +16,7 @@ import {
   textHead,
   tryRows,
 } from "../src/lib/workspace-app-activity";
+import { haltedOnOf } from "../src/lib/workspace-app-address";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });

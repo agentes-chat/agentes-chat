@@ -90,6 +90,7 @@ import {
   pruneDeletionCodes,
   pruneDoneJobs,
   pruneEmailChanges,
+  pruneEndedRunTranscripts,
   pruneJoinRequests,
   pruneMessageClientIds,
   pruneMessageVersions,
@@ -142,6 +143,7 @@ import {
   type WikiGitSyncDeps,
   wakeParkedWithRoom,
   wakeSnoozedNotifications,
+  withSharingAsked,
   workerLive,
 } from "@agenteschat/engine";
 import { isExpectedError } from "./http/errors";
@@ -528,7 +530,8 @@ export function startWorkers(deps: WorkerDeps) {
       }
       running = true;
       try {
-        await job();
+        // Woken from a phone's request, a tick isn't part of it: its jobs are other people's too (ADR 0346).
+        await withSharingAsked(false, job);
       } catch (error) {
         log.error("background job failed", { job: name, error });
       } finally {
@@ -898,6 +901,8 @@ export function startWorkers(deps: WorkerDeps) {
     if (events > 0) log.info("pruned operator events", { pruned: events });
     const doneJobs = await pruneDoneJobs(db);
     if (doneJobs.jobs + doneJobs.keys > 0) log.info("pruned done jobs", doneJobs);
+    const clearedTranscripts = await pruneEndedRunTranscripts(db);
+    if (clearedTranscripts > 0) log.info("cleared old run transcripts", { cleared: clearedTranscripts });
     const cleared = await clearOldOutboxPayloads(db);
     if (cleared > 0) log.info("cleared old job contents", { cleared });
     const calls = await pruneRoutineHookCalls(db);

@@ -1,4 +1,4 @@
-import { executionStateOf, haltedOnOf } from "@agenteschat/client/lib/workspace-app-activity";
+import { executionStateOf, haltedOnOf } from "@agenteschat/client/lib/workspace-app-address";
 import { useLocalSearchParams } from "expo-router";
 import { AppExecutionsScreen, HaltedTogetherScreen } from "@/features/workspace-apps/AppExecutions";
 

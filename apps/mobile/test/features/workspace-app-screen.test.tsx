@@ -333,6 +333,17 @@ describe("a Workspace app on the phone", () => {
     expect(heard()).toMatchObject({ type: "reply", id: 2, value: { people: [{ id: "u1", name: "Bia Lima" }] } });
   });
 
+  test("a no to sending to AI is told to the page, which stays open", async () => {
+    const answer = () => {
+      throw new ApiError(403, "ai.sharing", "Allow sending to AI first");
+    };
+    await open(fakeWorkspaceApp({ answer }));
+    await say({ type: "call", id: 1, tool: "add_order", input: {} });
+    expect(heard()).toMatchObject({ type: "reply", id: 1, error: { code: "denied" } });
+    expect(JSON.stringify(heard())).toContain("Allow sending to AI first");
+    expect(page()).not.toBeNull();
+  });
+
   test("once open its document is all it shows: it goes nowhere, and is closed if it does", async () => {
     const state = await open(fakeWorkspaceApp());
     const { onShouldStartLoadWithRequest, onLoadStart } = given.get(page() as HTMLElement) as {

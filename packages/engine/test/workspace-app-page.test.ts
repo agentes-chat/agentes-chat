@@ -18,11 +18,14 @@ import {
   callFromPage,
   createAppDatabases,
   createAppWatchers,
+  createChannel,
   openAppPage,
   pruneAppPageErrors,
   reportPageError,
+  setAiSharing,
   setOrgStanding,
   submitAppVersion,
+  withSharingAsked,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -318,5 +321,75 @@ describe("a page that goes wrong", () => {
     expect(await pruneAppPageErrors(f.db)).toBe(0);
     expect(await pruneAppPageErrors(f.db, new Date(Date.now() + 31 * 86_400_000))).toBe(1);
     expect(await appPageErrors(f.db, { id, orgId: f.org.id }, 5)).toEqual([]);
+  });
+});
+
+/** ADR 0346: a phone asks its person before what they send can reach an agent, and an app's page is no way around it. */
+describe("a phone whose person hasn't said yes to sending to AI", () => {
+  const fromPhone = (tool: string, input: unknown = {}) =>
+    withSharingAsked(true, () => call(tool, input)).then(codeOf, (error) => (error as { code: string }).code);
+  const add = () => fromPhone("visitors.add", { name: "Bruno" });
+
+  test("an app that no agent has to do with never asks, and one that has waits for the yes", async () => {
+    const { id } = await app(APP);
+    expect(await add()).toBe("ok");
+    const { id: other } = await app(undefined, "stock");
+
+    const [org, agent] = [f.org.id, f.agent.id];
+    const [room, people] = await Promise.all(
+      ["desk", "people"].map((name) => createChannel(f.db, f.owner.id, org, { name, visibility: "public" })),
+    );
+    if (!room || !people) throw new Error("no channel");
+    await f.db.insert(schema.channelMembers).values({ orgId: org, channelId: room.id, agentId: agent });
+    const place = (need: string, channelId: string, postsFrom: Date | null) =>
+      f.db
+        .insert(schema.workspaceAppBoundPlaces)
+        .values({ orgId: org, appId: id, need, kind: "channel", channelId, postsFrom });
+    /** What reaches no agent: another app's agent, a channel it posts in where people are alone, one it only reads. */
+    await f.db
+      .insert(schema.workspaceAppAgents)
+      .values({ orgId: org, appId: other, need: "a", agentId: agent, level: "look" });
+    await place("people", people.id, new Date());
+    await place("reads", room.id, null);
+    expect(await add()).toBe("ok");
+
+    const ways: [string, () => PromiseLike<unknown>, () => PromiseLike<unknown>][] = [
+      [
+        "an agent works for it",
+        () =>
+          f.db
+            .insert(schema.workspaceAppAgents)
+            .values({ orgId: org, appId: id, need: "a", agentId: agent, level: "look" }),
+        () => f.db.delete(schema.workspaceAppAgents).where(eq(schema.workspaceAppAgents.appId, id)),
+      ],
+      [
+        "an agent has its tools",
+        () => f.db.insert(schema.agentScopes).values({ orgId: org, agentId: agent, connectionId: id, scope: "read" }),
+        () => f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, id)),
+      ],
+      [
+        "it makes tasks",
+        () => f.db.insert(schema.workspaceAppMakesReach).values({ orgId: org, appId: id, what: "tasks" }),
+        () => f.db.delete(schema.workspaceAppMakesReach).where(eq(schema.workspaceAppMakesReach.appId, id)),
+      ],
+      [
+        "it posts where an agent is",
+        () => place("desk", room.id, new Date()),
+        () => f.db.delete(schema.workspaceAppBoundPlaces).where(eq(schema.workspaceAppBoundPlaces.need, "desk")),
+      ],
+    ];
+    for (const [way, begins, ends] of ways) {
+      await begins();
+      expect([way, await add()]).toEqual([way, "ai.sharing"]);
+      // Looking hands nothing over, and nobody else is asked.
+      expect(await fromPhone("visitors.list")).toBe("ok");
+      expect(codeOf(await call("visitors.add", { name: "from the web" }))).toBe("ok");
+      await ends();
+      expect([way, await add()]).toEqual([way, "ok"]);
+    }
+
+    await ways[0]?.[1]();
+    await setAiSharing(f.db, f.owner.id, true);
+    expect(await add()).toBe("ok");
   });
 });

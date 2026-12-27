@@ -1,5 +1,6 @@
 /** Where the pages of a Workspace app are: a route inside the app, and its address in the product (ADR 0410 §1). */
 import { APP_PAGE_ROUTE_CHARS } from "@agenteschat/adapters/app-guards";
+import type { WorkspaceAppHaltedOn, WorkspaceAppHaltedWhy } from "../api/types";
 
 /**
  * Where a page may ask to move: a path inside its app, starting with one slash. Null for anything else, an outside address
@@ -36,6 +37,29 @@ export function appAddress(route: string): string | null {
 /** The sides of an app's own manage page (ADR 0401 §5), in their order. */
 export const APP_TABS = ["reach", "tools", "versions", "activity", "data", "usage"] as const;
 export type AppTab = (typeof APP_TABS)[number];
+export const appTabOf = (tab: unknown): AppTab => APP_TABS.find((one) => one === tab) ?? "reach";
+
+/** Of its executions, in the order their counts and their filter have them: what a person has to look at first. */
+export const EXECUTION_STATES = ["halted", "running", "sleeping", "waiting", "done", "cancelled"] as const;
+export const executionStateOf = (state: unknown) => EXECUTION_STATES.find((one) => one === state);
+
+/** What Halted together, asked for in an address (`?function=&why=&step=`). Null: the address names none. */
+export function haltedOnOf(search: { function?: unknown; why?: unknown; step?: unknown }): WorkspaceAppHaltedOn | null {
+  const { function: name, why, step } = search;
+  const known = HALTED_WHY.find((one) => one === why);
+  return typeof name === "string" && name && known
+    ? { function: name, why: known, step: typeof step === "string" && step ? step : null }
+    : null;
+}
+const HALTED_WHY: readonly WorkspaceAppHaltedWhy[] = [
+  "step_failed",
+  "another_path",
+  "body_failed",
+  "too_many_steps",
+  "too_old",
+  "restored",
+  "files_lost",
+];
 
 const enc = encodeURIComponent;
 export const appPath = (orgId: string, app: string, route = "/") =>

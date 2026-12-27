@@ -1,4 +1,4 @@
-import { useAuthConfig, useLinksShown, useWorkspaceApps } from "@agenteschat/client";
+import { useAuthConfig, useLinksShown, useTakesBlocks, useWorkspaceApps } from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { markTerms, searchTerms } from "@agenteschat/client/lib/search-filters";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -31,15 +31,17 @@ export function useFoundSettings(q: string): FoundSetting[] {
   const appIcon = icon.supported && icon.icon !== null;
   const links = useLinksShown() === true;
   const lent = useWorkspaceApps(orgId).data?.on === true;
+  const takesBlocks = useTakesBlocks();
   const active = Boolean(q.trim());
   const index = useMemo(
     () =>
       active
-        ? prepareSettings(settingsIndex({ org, others, appIcon, about, contact, feedback, links, lent }), (key) =>
-            t(key),
+        ? prepareSettings(
+            settingsIndex({ org, others, appIcon, about, contact, feedback, links, lent, takesBlocks }),
+            (key) => t(key),
           )
         : [],
-    [active, org, others, appIcon, about, contact, feedback, links, lent, t],
+    [active, org, others, appIcon, about, contact, feedback, links, lent, takesBlocks, t],
   );
   return useMemo(() => findSettings(q, index), [q, index]);
 }

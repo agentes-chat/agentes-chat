@@ -40,12 +40,10 @@ import {
   wasAt,
   whenAt,
 } from "./format";
+import { EXECUTION_STATES } from "./workspace-app-address";
 import { visitRows } from "./workspace-app-browsers";
 import { appRefusalText } from "./workspace-app-page";
 
-/** In the order their counts and their filter have them: what a person has to look at first. */
-export const EXECUTION_STATES = ["halted", "running", "sleeping", "waiting", "done", "cancelled"] as const;
-export const executionStateOf = (state: unknown) => EXECUTION_STATES.find((one) => one === state);
 export const executionStateText = (t: TFunction, state: WorkspaceAppExecutionState) => t(`appKit.execution.${state}`);
 
 /** The server counts no further. */
@@ -252,24 +250,6 @@ export function executionRow(
     at: formatFullDate(locale, startedAt),
   };
 }
-
-/** What Halted together, asked for in an address (`?function=&why=&step=`). Null: the address names none. */
-export function haltedOnOf(search: { function?: unknown; why?: unknown; step?: unknown }): WorkspaceAppHaltedOn | null {
-  const { function: name, why, step } = search;
-  const known = HALTED_WHY.find((one) => one === why);
-  return typeof name === "string" && name && known
-    ? { function: name, why: known, step: typeof step === "string" && step ? step : null }
-    : null;
-}
-const HALTED_WHY: readonly WorkspaceAppHaltedWhy[] = [
-  "step_failed",
-  "another_path",
-  "body_failed",
-  "too_many_steps",
-  "too_old",
-  "restored",
-  "files_lost",
-];
 
 /* Deciding. */
 

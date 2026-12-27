@@ -33,9 +33,11 @@ export const BUDGET = {
    * lines on code that already filled 238; 240: a message edited, deleted and brought back, with every version it had,
    * ADR 0336; 241: a notification of another workspace, ADR 0071, on what already filled 240. What only a Workspace app's
    * management, requests and accounts ask the server with is in `packages/client/src/api/workspace-app-*.ts`, which their
-   * screens load).
+   * screens load; 245: the chat's page, now the biggest: a message reported and a person blocked, ADR 0347, and a quote
+   * drawn in the message box as the card it is once sent, beside an app's posts, its cards and what a comment on its page
+   * is about, ADR 0409 §10 and 0412 §12).
    */
-  chunk: 241,
+  chunk: 245,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -100,9 +102,10 @@ export const BUDGET = {
    * brought in from one, what it declares and why a file was refused, ADR 0403 §11; 442: a public link of a file that was
    * ended and why, ADR 0302, beside what an agent may see of the app it builds, ADR 0412 §11;
    * 443: how wide a conversation gets on a large screen; 444: the list of the workspace's people that an app asks to
-   * read, ADR 0409 §6, and a database with no limit on what one query of an app writes, ADR 0404 §10.
+   * read, ADR 0409 §6, and a database with no limit on what one query of an app writes, ADR 0404 §10; 445: a message
+   * reported and a person blocked, ADR 0347, and a phone's question before it sends to AI, ADR 0346.
    */
-  locale: 444,
+  locale: 445,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

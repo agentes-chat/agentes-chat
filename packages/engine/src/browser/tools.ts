@@ -51,6 +51,7 @@ import {
   workspaceDevices,
 } from "../device-resolve";
 import { ConflictError, ToolOffError, ValidationError } from "../errors";
+import { JevOffError } from "../jev-off";
 import type { Judge } from "../judge";
 import type { ScreenRenderer } from "../live/screen-renderer";
 import { callWhenBack, type MachineCaller, MachineRequestError } from "../machine-hub";
@@ -995,7 +996,7 @@ export const stepOf = (v: unknown): ScreenStep | null => screenStepOf(v, VERBS);
 export const NO_JUDGE: Judge = {
   name: "none",
   ask() {
-    return Promise.reject(new Error("name it by its number from browser_read: this server can't match words"));
+    return Promise.reject(new JevOffError());
   },
 };
 

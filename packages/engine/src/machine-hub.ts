@@ -1085,6 +1085,14 @@ export function createMachineHub(deps: MachineHubDeps) {
   let rpcTroubledUntil = 0;
   // ponytail: per process; another replica's change to a computer shows here within STATUS_ROW_MS.
   const statusRows = new TtlCache<MachineRow | null>(STATUS_ROW_MS);
+  /** Who reads its status next, to wait for it (`callWhenBack`), never reads a row from before it was found away. */
+  const foundAway = (
+    machine: { id: string; name: string; kind?: string | null },
+    why?: ReturnType<typeof shownMaintenance>,
+  ) => {
+    statusRows.delete(machine.id);
+    return new MachineOfflineError(machine.name, machine.kind, why);
+  };
   const rpcWaiting = new Set<() => void>();
   pubsub.subscribe(listenResumedTopic, () => {
     rpcTroubledUntil = Date.now() + RPC_TROUBLED_MS;
@@ -2598,7 +2606,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           const reply = row.reply as RpcReply | null;
           if (reply?.ok) return reply.data as MachineReplies[Op];
           const error = reply && !reply.ok ? reply.error : { code: "internal", message: "no reply" };
-          if (error.code === "offline") throw new MachineOfflineError(machine.name, machine.kind);
+          if (error.code === "offline") throw foundAway(machine);
           if (error.code === "dropped" || error.code === "server_stop") {
             throw new MachineDroppedError(machine.name, {
               serverStop: error.code === "server_stop",
@@ -2625,9 +2633,7 @@ export function createMachineHub(deps: MachineHubDeps) {
               // (`callTurnThroughDrops`, `callCommandThroughDrops`): a cancel would end what it is about to take back.
               if (!outlivesLink(request, now?.protocol ?? 0)) onAbort();
               // Already being served there when that replica went: it may have run.
-              throw row?.status === "running"
-                ? new MachineDroppedError(machine.name)
-                : new MachineOfflineError(machine.name, machine.kind);
+              throw row?.status === "running" ? new MachineDroppedError(machine.name) : foundAway(machine);
             }
             continue;
           }
@@ -3292,7 +3298,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         // Asleep by design: whatever asks for it wakes it. Who waits for that does it once, outside: a run's tool
         // (`callWhenBack`), a person's request (`awakeForPerson`); a job fails now.
         if (inStandby(row)) void wantMachine(db, machineId, "call").catch(() => {});
-        throw new MachineOfflineError(row.name, row.kind, shownMaintenance(row));
+        throw foundAway(row, shownMaintenance(row));
       }
       if (phoneOp && row.protocol < phonesNeed) throw phonesTooOld(row.name);
       if (isNewWork(request)) {

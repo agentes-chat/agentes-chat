@@ -739,7 +739,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         heading: "One workspace per connection",
         blocks: [
           "Each connection covers the workspace picked when signing in. To use another workspace, connect the app again and pick the other one.",
-          "In **Settings\u00a0›\u00a0AI apps** you see the connected apps, when each was used, and disconnect any of them. People who manage members see the whole workspace's apps and can disconnect them too. Every message sent from an app shows in the Audit.",
+          "In **Settings\u00a0›\u00a0AI apps** you can see the connected apps and when each was used, and disconnect any of them. People who manage members see the whole workspace's apps and can disconnect them too. Every message sent from an app shows in the audit log.",
         ],
       },
       {
@@ -1121,7 +1121,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "**Settings\u00a0›\u00a0GIFs and stickers**: What can be sent in a conversation, and the agents' GIFs and stickers.",
               "**Settings\u00a0›\u00a0Voice**: Voice messages in conversations, and who turns voice into text.",
               "**Settings\u00a0›\u00a0Integrations**: Apps that post in channels as themselves, like a support bot.",
-              "**Settings\u00a0›\u00a0AI apps**: Ask the agents for tasks from Claude, Cursor and other apps.",
+              "**Settings\u00a0›\u00a0AI apps**: Give the agents tasks from Claude, Cursor and other apps.",
               "**Settings\u00a0›\u00a0Who approves for me**: Who decides for you when an agent asks for your approval.",
               "**Settings\u00a0›\u00a0About agentes.chat**: Who makes it, its license and where its source code is.",
             ],
@@ -1157,6 +1157,21 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "The same links are in **Settings\u00a0›\u00a0agentes.chat apps**.",
+        ],
+      },
+      {
+        id: "agents-email",
+        heading: "Your agents' email",
+        blocks: [
+          "On agentes.chat Cloud, and on a server whose operator set it up, each agent has an email address of their own. It's on the agent's page, under **Email**, with what came in, what the agent sent and their spam.",
+          {
+            list: [
+              "**Questions from outside**: the agent answers a simple one on their own. When an answer uses something from inside the workspace, a person reads the whole email first, and it leaves only with that person's approval. That holds for an agent set to **Never ask** too. With **Always ask**, every email waits for approval.",
+              "**A private agent** answers people outside only in conversations the agent started. Other email waits unanswered under **Email**, and a line in the inbox of whoever decides for the agent says so, with no alert on their phone.",
+              "**Turning it off**: **Email settings** on that page, or **Settings\u00a0›\u00a0Agents' email** for several agents at once. Whoever writes isn't told, and what arrives while it's off isn't kept. To go on reading it without the agent answering people outside, leave the email on and change **Who can write to it**.",
+              "**The address stays the same** when the agent or the workspace gets a new name. Only your own domain gives the agents new addresses (**Settings\u00a0›\u00a0Agents' email**, for admins), and the old ones go on receiving.",
+            ],
+          },
         ],
       },
       {

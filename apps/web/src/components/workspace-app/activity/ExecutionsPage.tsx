@@ -6,12 +6,8 @@ import {
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { upperFirst } from "@agenteschat/client/lib/format";
-import {
-  EXECUTION_STATES,
-  executionStateText,
-  groupActs,
-  haltedWhy,
-} from "@agenteschat/client/lib/workspace-app-activity";
+import { executionStateText, groupActs, haltedWhy } from "@agenteschat/client/lib/workspace-app-activity";
+import { EXECUTION_STATES } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import {

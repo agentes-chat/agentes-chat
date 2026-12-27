@@ -16,7 +16,6 @@ import { APP_TABS, type AppTab } from "./workspace-app-address";
 import { hostTitle, type ReachNames, subjectKey, subjectName } from "./workspace-app-reach";
 
 export { APP_TABS, type AppTab };
-export const appTabOf = (tab: unknown): AppTab => APP_TABS.find((one) => one === tab) ?? "reach";
 export const appTabLabel = (t: TFunction, tab: AppTab) =>
   tab === "versions" ? t("workspaceApps.versions.title") : t(`workspaceApps.manage.tabs.${tab}`);
 

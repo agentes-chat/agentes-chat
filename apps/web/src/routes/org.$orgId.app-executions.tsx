@@ -1,4 +1,4 @@
-import { executionStateOf } from "@agenteschat/client/lib/workspace-app-activity";
+import { executionStateOf } from "@agenteschat/client/lib/workspace-app-address";
 import { createFileRoute } from "@tanstack/react-router";
 import { Main } from "@/components/Main";
 import { EveryExecutionPage, type ExecutionsLook } from "@/components/workspace-app/activity/ExecutionsPage";

@@ -6,13 +6,8 @@ import {
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { upperFirst } from "@agenteschat/client/lib/format";
-import {
-  EXECUTION_STATES,
-  executionStateOf,
-  executionStateText,
-  groupActs,
-  haltedWhy,
-} from "@agenteschat/client/lib/workspace-app-activity";
+import { executionStateText, groupActs, haltedWhy } from "@agenteschat/client/lib/workspace-app-activity";
+import { EXECUTION_STATES, executionStateOf } from "@agenteschat/client/lib/workspace-app-address";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";

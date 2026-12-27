@@ -10,6 +10,7 @@ import {
   isNull,
   ne,
   or,
+  planOnce,
   rowsOf,
   type SQL,
   schema,
@@ -56,6 +57,7 @@ import {
   parseOverrides,
   resolvePermissions,
 } from "./permissions";
+import { didNotBlockSql } from "./person-blocks";
 import { refuseRightHand, rightHandReaches } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
 import { accountInUse, OrgPausedError, readRefusal, STANDING_COLUMNS } from "./standing";
@@ -469,7 +471,8 @@ export async function listChannels(db: Database, userId: string, orgId: string):
     -- Nor one more unread (ADR 0091): it is silent, as what my own AI app asked for and reads is for me (ADR 0071).
     and u.meta->>'mediaAfter' is null and not ${answersAppSql(sql`u.meta`, userId)}`;
   const rows = rowsOf<ChannelListRow>(
-    await db.execute(sql`select c.id, c.org_id, c.name, c.topic, c.visibility, c.audience_role_ids, c.created_by_user_id, c.created_at,
+    await db.execute(
+      planOnce(sql`select c.id, c.org_id, c.name, c.topic, c.visibility, c.audience_role_ids, c.created_by_user_id, c.created_at,
         c.group_id, c.position, c.reply_in_threads, c.voice, c.lead_agent_id,
         (cm.id is not null) as is_member,
         (cm.id is null and c.visibility <> 'public' and not ${channelAudienceSql("c", sql`${userId}`)}) as seen_as_admin,
@@ -504,11 +507,12 @@ export async function listChannels(db: Database, userId: string, orgId: string):
         select
           (select count(*)::int from (select 1 from ${schema.messages} u where ${unread} limit ${MAX_CHANNEL_UNREAD}) x) as n,
           -- What is for me (the red count) apart, capped on its own: a busy channel's first 100 unread may not hold
-          -- it. A mention of me, or a reply the unread let in (only from a thread I follow or one that names me), but not
-          -- a Workspace app's: what one posts calls nobody (ADR 0409 §10).
+          -- it. A mention of me, or a reply the unread let in (only from a thread I follow or one that names me), but
+          -- nothing of someone I blocked (ADR 0347), nor a Workspace app's: what one posts calls nobody (ADR 0409 §10).
           (select count(*)::int from (select 1 from ${schema.messages} u
             where ${unread} and (${userId} = any(u.mentioned_user_ids)
-              or (u.thread_id is not null and u.origin is distinct from 'workspace_app'))
+                or (u.thread_id is not null and u.origin is distinct from 'workspace_app'))
+              and ${didNotBlockSql(orgId, userId, sql`u.author_user_id`)}
             limit ${MAX_CHANNEL_UNREAD}) y) as m
       ) un on true
       left join lateral (
@@ -533,6 +537,7 @@ export async function listChannels(db: Database, userId: string, orgId: string):
         and (c.visibility = 'public' or cm.id is not null or ${channelAudienceSql("c", sql`${userId}`)}
           or ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")})
       order by c.position asc, c.name asc`),
+    ),
   );
   return rows.map((r) => {
     const stored = r.last_meta;
@@ -765,14 +770,16 @@ export async function readableChannelIds(
       ),
     )
     .where(
-      and(
-        eq(channels.orgId, orgId),
-        inArray(channels.id, ids),
-        isNull(channels.archivedAt),
-        or(
-          isNotNull(channelMembers.id),
-          readsWhatItStandsForSql(sql`${userId}::text`),
-          adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
+      planOnce(
+        and(
+          eq(channels.orgId, orgId),
+          sql`${channels.id} = any(${`{${ids.join(",")}}`}::uuid[])`,
+          isNull(channels.archivedAt),
+          or(
+            isNotNull(channelMembers.id),
+            readsWhatItStandsForSql(sql`${userId}::text`),
+            adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
+          ),
         ),
       ),
     );
@@ -820,7 +827,9 @@ export async function requireChannelAccess(db: Database, userId: string, orgId: 
             eq(channelMembers.userId, userId),
           ),
         )
-        .where(and(eq(organizationMembers.userId, userId), eq(organizationMembers.orgId, orgId), accountInUse));
+        .where(
+          planOnce(and(eq(organizationMembers.userId, userId), eq(organizationMembers.orgId, orgId), accountInUse)),
+        );
       if (!row) throw new ForbiddenError("You are not a member of this organization");
       const closed = readRefusal(row.standing);
       if (closed) throw closed;

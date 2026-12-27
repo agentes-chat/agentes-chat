@@ -24,6 +24,7 @@ import { type AppFileValue, fileNow, keepLength } from "./app-files/records";
 import type { RefOf } from "./app-files/refs";
 import { appItself } from "./database/records";
 import { type AppPageAsking, type AppPageDeps, appClosedTo, countOfPage, openAppTo, requireDrawn } from "./page";
+import { requireAppSharing } from "./page-sharing";
 import { declaredPlaces } from "./places/approved";
 import { readsItem } from "./places/read";
 import { placeFor } from "./places/readable";
@@ -189,6 +190,7 @@ export async function startPageUpload(
   if (!found || !("folder" in found.of))
     throw new NotFoundError("This page has nowhere to put a file", "workspace_app.no_folder");
   if (found.isOver) throw new ConflictError("This page was opened too long ago", "workspace_app.file_ref_over");
+  await requireAppSharing(deps.db, app, userId);
   return startPicked(deps, app, { userId, folder: found.of.folder, ...file }).catch(asPerson);
 }
 

@@ -32,8 +32,11 @@ export type { AppPages };
 /** How long until a server that didn't say how an open app stands is asked again. */
 const ASK_AGAIN_MS = 15_000;
 
+/** A phone's person hasn't said yes to sending to AI (ADR 0346): the app stays open to them all the same. */
+const asksSharing = (error: unknown) => error instanceof ApiError && error.code === "ai.sharing";
 /** The server's own no, and not a server out of reach or in trouble. */
-const isRefusal = (error: unknown) => error instanceof ApiError && [403, 404, 410].includes(error.status);
+const isRefusal = (error: unknown) =>
+  error instanceof ApiError && [403, 404, 410].includes(error.status) && !asksSharing(error);
 
 /** What the screen of an open page holds: what the server gave, and what became of it since. */
 type Opened = WorkspaceAppPage & {
@@ -399,6 +402,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
               const { orgId, language } = now.current;
               return await api.workspaceApps.call(orgId, app.id, { ...ask, language });
             } catch (error) {
+              if (asksSharing(error))
+                return { ok: false, error: { code: "denied", reason: "ai_sharing", retryable: true } };
               if (isRefusal(error)) now.current.refused();
               throw error;
             }

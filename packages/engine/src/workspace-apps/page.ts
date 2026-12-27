@@ -31,6 +31,7 @@ import type { AppDatabases } from "./database";
 import { type AppRef, appItself } from "./database/records";
 import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
+import { requireAppSharing } from "./page-sharing";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { type AppStanding, type AppState, appHeld, isAppHeld, stateColumns, stateOf } from "./standing";
@@ -441,6 +442,7 @@ async function runFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return not("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return not("invalid_input");
+  if (!isRead) await requireAppSharing(deps.db, opened.app, viewer.id);
   const language = await personLocale(deps.db, viewer.id, call.language);
   const called = await whileAllowed(
     () => appClosedTo(deps.db, asking),

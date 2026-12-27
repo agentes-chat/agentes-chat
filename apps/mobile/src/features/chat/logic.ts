@@ -16,7 +16,14 @@ import type {
 } from "@agenteschat/client";
 import { codingAcknowledged, codingTaskId, codingUpdateLabel } from "@agenteschat/client";
 import { actionCardOf, agentProposalOf, costlyProposalOf } from "@agenteschat/client/lib/action-cards";
-import { type ActivityEntry, barEntries, type barWords, markedPieces, markInk } from "@agenteschat/client/lib/activity";
+import {
+  type ActivityEntry,
+  barEntries,
+  type barWords,
+  markedPieces,
+  markInk,
+  turnAtWork,
+} from "@agenteschat/client/lib/activity";
 import { splitChannelRefs } from "@agenteschat/client/lib/channel-refs";
 import { type RunPosition, runPosition } from "@agenteschat/client/lib/chat";
 import { CHAT_RHYTHM, type ChatStyle, type ChatTextSize, type ChatTone } from "@agenteschat/client/lib/chat-look";
@@ -999,7 +1006,7 @@ export function lineStops(entries: ActivityEntry[], runs: LiveRun[], canStop: (r
 export function awayRun(entries: ActivityEntry[], runs: LiveRun[]): LiveRun | undefined {
   const agents = entries.filter((e) => e.type === "agent");
   const solo = agents.length === 1 ? agents[0] : undefined;
-  return solo ? runs.find((r) => r.agentId === solo.id) : undefined;
+  return solo ? turnAtWork(runs, solo.id) : undefined;
 }
 
 /**
@@ -1520,7 +1527,8 @@ export type Block =
   | { kind: "paragraph"; inline: Inline[] }
   | { kind: "heading"; inline: Inline[] }
   | { kind: "bullet"; inline: Inline[]; ordinal: string | null; depth?: number }
-  | { kind: "quote"; inline: Inline[] }
+  /** `text`: a quote's own lines, without their marks (`passageOf`). */
+  | { kind: "quote"; inline: Inline[]; text?: string }
   | { kind: "code"; lang: string; text: string }
   | { kind: "table"; header: Inline[][]; rows: Inline[][][]; align: TableAlign[] }
   /** Closed until tapped (the shared `detailsAt`, ADR 0147): `body` is Markdown of its own. */
@@ -2018,7 +2026,7 @@ function textBlocks(chunk: string, out: Block[]) {
   const flush = () => {
     if (quote.length) {
       const quoteText = quote.join("\n").trim();
-      if (quoteText) out.push({ kind: "quote", inline: parseInline(quoteText) });
+      if (quoteText) out.push({ kind: "quote", inline: parseInline(quoteText), text: quoteText });
       quote = [];
     }
     if (para.length) {

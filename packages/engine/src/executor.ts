@@ -82,6 +82,7 @@ import { judgeAskKind, recordAskKind } from "./asks";
 import {
   accountablePerson,
   actsForNobody,
+  askerHere,
   fedByRoutine,
   fromApp,
   mailFed,
@@ -295,6 +296,7 @@ import {
   teammatesNowAgain,
   thisTurnParts,
   type WorkspaceComputer,
+  withOwnImages,
   zoneOf,
 } from "./context";
 import { RunCompaction } from "./context/compaction";
@@ -602,6 +604,7 @@ import {
   capTools,
   EMAIL_RUN,
   EVERY_TOOL,
+  everydayGroups,
   groupsWithin,
   isCore,
   isStableTool,
@@ -1207,7 +1210,9 @@ export interface Transcript {
    * did something; `early`: cut before that, with nothing to redo (`MAX_EARLY_COMPUTER_DROPS`); `cause`: `restart`
    * when our server stopped in the middle of the turn, not the computer; `pause` when an admin paused every agent;
    * `plan_limit` when the plan refused the rest of the turn, `crash` when its CLI stopped halfway (none of them one of
-   * the computer's drops).
+   * the computer's drops). `held`: the computer whose runner may hold that turn still, until the run's next turn goes
+   * out: the turn's tokens stay good, and its calls are told to wait (`verifyRunToolToken`), since one made while the
+   * run is only looked at (for room, its plan) would be named to no turn sent later.
    */
   interruptedTurn?: {
     prompt: string;
@@ -1215,6 +1220,7 @@ export interface Transcript {
     drops: number;
     early?: number;
     cause?: "restart" | "pause" | "plan_limit" | "crash";
+    held?: string;
   };
   /**
    * The run's one try to go on by itself is spent: its computer turn stopped with an error after tools ran and was sent
@@ -2098,6 +2104,8 @@ async function executeRunInner(
   // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
   let bg: { background?: true } =
     run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
+  /** Who asked for it, said with its first step (`askerHere`). */
+  let asker: string | null = null;
   /** For the call to say, handed over by `finished`: its answer (`callAnswer`), or what it wrote as it stopped on a person. */
   let unsaid: string | null = null;
   if (!askingForRoom) {
@@ -2193,14 +2201,11 @@ async function executeRunInner(
     }
     // The turn's bridge tokens die with it (a resumed turn gets a new one). Not on a dropped computer: the runner
     // holds that turn and takes it over when the run is claimed again, still calling with the token it started with.
-    if (
-      brainPlan &&
-      brainPlan.kind !== "model" &&
-      computer !== "away" &&
-      transcript?.waitingForBrain?.code !== "machine_dropped"
-    ) {
-      await revokeRunToolTokens(db, { runId: run.id }).catch(() => {});
-    }
+    // Whatever the run waits for since then (room there, its plan).
+    const over = isTerminal(status);
+    const mayBeHeld = !over && (computer === "away" || transcript?.interruptedTurn?.held);
+    const brainKind = brainPlan?.kind ?? (over ? run.brain : null);
+    if (isComputerBrain(brainKind) && !mayBeHeld) await revokeRunToolTokens(db, { runId: run.id }).catch(() => {});
     if (status === "done" || status === "failed" || status === "canceled") {
       await deps.releaseRunPhones?.(run).catch(() => {});
     }
@@ -2336,6 +2341,7 @@ async function executeRunInner(
     agentId: run.agentId,
     status,
     ...bg,
+    ...(status === "running" && asker ? { askedById: asker } : {}),
     ...(outage ? { outage } : {}),
     ...(computer ? { computer } : {}),
     ...(usage ? { usage } : {}),
@@ -2388,7 +2394,7 @@ async function executeRunInner(
   const learnLater = (d: TurnEndDecision) => {
     const context = deps.context;
     const correction = learned === "correction";
-    if (!context || (d.verdict !== "done" && d.rule !== "no_judge" && !correction)) return;
+    if (!context || (d.verdict !== "done" && d.rule !== "no_judge" && d.rule !== "judge_error" && !correction)) return;
     const judged = d.verdict === "done" || correction;
     const signal = learned;
     later(() => afterTurnDone(context, run, { judged, signal }));
@@ -2962,15 +2968,25 @@ async function executeRunInner(
   ]);
   prof.part("tools_granted");
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
+  /** What a run on `kind` always lists: a run another agent started stays small, an email's has its own few tools. */
+  const alwaysListed = async (kind: string) => {
+    if (mailFed(await authority())) return [OWN_MAIL_GROUP];
+    return channelRow && isAgentOnlyDm(channelRow) ? [] : everydayGroups(kind, granted);
+  };
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
-   * `find_tools`.
+   * brain, a mission's Codex) lists the core tools and what that brain always lists instead, the rest behind
+   * `find_tools`. One whose groups were judged for the agent's own AI and thinks with another (a person's own AI, a
+   * routine's model, another account) gets that one's too.
    */
-  const onDemandForOtherBrain = async (t: Transcript) => {
-    if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
-    t.toolGroups = [...ctx.loadedGroups];
+  const onDemandForOtherBrain = async (t: Transcript, kind: BrainKind) => {
+    const judged = listsEveryTool(ctx) ? [] : ctx.loadedGroups;
+    // None chosen, a stranger's email (its few tools alone), or judged for this very brain.
+    if (!judged || judged.includes(EMAIL_RUN) || (!listsEveryTool(ctx) && kind === brainOf(agent?.brain))) return;
+    const groups = [...new Set([...judged, ...(await alwaysListed(kind))])];
+    if (!listsEveryTool(ctx) && groups.length === judged.length) return;
+    ctx.loadedGroups = groups;
+    t.toolGroups = [...groups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -3030,6 +3046,7 @@ async function executeRunInner(
     !run.background &&
     brainOf(agent.brain) === "claude_code" &&
     !runMessageMeta(run, trigger).viaRoutine;
+  asker = await askerHere(db, run, claimedTrigger ?? undefined).catch(() => null);
   if (!askingForRoom) await publishChannelEvent(deps.pubsub, event("running"));
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
   let toolChoice = null as ToolGroupChoice | null;
@@ -3163,22 +3180,23 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous, behindIt] = await Promise.all([
+          const [recent, live, previous, always] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
-            authority(),
+            alwaysListed(brainOf(agent.brain)),
           ]);
           const kept = keptToolGroups(previous, granted);
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
           const media = live && (await isMediaConversation(db, run.orgId, run.channelId).catch(() => false));
+          const lean = Boolean(channelRow && isAgentOnlyDm(channelRow));
           const keep = [
             ...kept.used,
             ...kept.listed,
+            ...always,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
-            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -3192,7 +3210,7 @@ async function executeRunInner(
             keep: Array.isArray(trigger?.meta.artifacts) ? [...keep, toolGroupKey({ scope: "drive:read" })] : keep,
             previous: previous?.toolGroups,
             group: startGroup,
-            lean: Boolean(channelRow && isAgentOnlyDm(channelRow)),
+            lean,
             ...(typeof routineCalled === "string"
               ? {
                   cacheKey: `${run.orgId}:${agent.id}:${routineCalled}:${sha256(JSON.stringify([agent.name, agent.role, agent.instructions, trigger?.body ?? ""]))}`,
@@ -4984,7 +5002,7 @@ async function executeRunInner(
   }
   /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
   const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
-  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript, brainPlan.kind);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -5099,10 +5117,11 @@ async function executeRunInner(
   /**
    * A computer's turn is over and the work may go on without it: its tokens die before its calls are read, so one still
    * on its way here is on record or refused (`addRunStep`). Not when the computer dropped: its runner may hold the turn
-   * still, and hands it over calling with the token it has.
+   * still, and hands it over calling with the token it has. Nor when it had no room (`busy`): no turn started, so none
+   * is over, one from before a drop included.
    */
   const endTurnCalls = async (error: unknown) => {
-    if (error instanceof BrainFailure && error.code === "machine_offline") return;
+    if (error instanceof BrainFailure && (error.code === "machine_offline" || error.code === "busy")) return;
     await revokeRunToolTokens(db, { runId: run.id });
   };
   /** The calls since `fromSeq` nobody recorded an end of, with the CLI's own (`own`), which no step names. */
@@ -5808,7 +5827,7 @@ async function executeRunInner(
       await recordRunBrain(db, run.id, next.plan.kind, next.plan.session.machineId);
       run = { ...run, brain: next.plan.kind };
       thinksAs(next.plan.kind);
-      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t);
+      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t, next.plan.kind);
     }
     plan = next.plan;
     triedThisClaim.add(toId);
@@ -6158,7 +6177,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      await onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t, "model");
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };
@@ -6744,7 +6763,7 @@ async function executeRunInner(
    * the next attempt finds it unavailable and says so ("I'll answer when it's back"). A drop caused by
    * our own server stopping (`serverStop`) isn't one of the computer's: it never counts toward the limit,
    * and the turn sent again reads that the server restarted. One before the turn said or did anything (`early`)
-   * counts toward its own, larger limit only.
+   * counts toward its own, larger limit only. `open`: its calls nobody recorded an end of.
    */
   const waitForDroppedComputer = async (
     from: BrainKind,
@@ -6754,18 +6773,21 @@ async function executeRunInner(
     serverStop: boolean,
     early: boolean,
     recoveringNow = false,
+    open: string[] = [],
   ) => {
     if (await endScriptAnswer("computer")) return;
     await deferred;
     const t = transcript as Transcript;
     const prev = t.interruptedTurn;
+    const asked = prev?.prompt ?? prompt;
     const earlyDrops = (prev?.early ?? 0) + (early && !serverStop ? 1 : 0);
     t.interruptedTurn = {
-      prompt: prev?.prompt ?? prompt,
+      prompt: open.length > 0 ? `${asked}\n\n${outcomeUnknown(open)}` : asked,
       executed: [...new Set([...(prev?.executed ?? []), ...executed])],
       drops: (prev?.drops ?? 0) + (serverStop || early ? 0 : 1),
       ...(earlyDrops > 0 ? { early: earlyDrops } : {}),
       ...(serverStop ? { cause: "restart" as const } : {}),
+      held: machineId,
     };
     const waitId = Bun.randomUUIDv7();
     t.waitingForBrain = {
@@ -7690,6 +7712,14 @@ async function executeRunInner(
         },
       };
       const prompt = plan.kind === "model" ? triggerText : (nextPrompt ?? triggerText);
+      // Sent to the computer that may hold the dropped turn, this one takes it over, and its calls count again. Sent
+      // anywhere else, that turn calls nothing beside it.
+      const heldOn = transcript.interruptedTurn?.held;
+      if (heldOn) {
+        if (plan.kind === "model" || plan.session?.machineId !== heldOn)
+          await revokeRunToolTokens(db, { runId: run.id });
+        delete transcript.interruptedTurn?.held;
+      }
       // A computer brain's turn: the transcript is saved (the bridge's pauses join it), and the turn's
       // tool token goes in `brain.turn.mcp.token` so the runner bridge maps its calls to this run.
       if (plan.kind !== "model") {
@@ -8206,6 +8236,7 @@ async function executeRunInner(
         }
         // Anything but "no room" means the computer took the turn: that wait for room is over.
         refused = error instanceof BrainFailure && error.code === "busy";
+        if (refused && heldOn && transcript.interruptedTurn) transcript.interruptedTurn.held = heldOn;
         // Dropped before the computer said or did anything (a deploy as the turn went out): still in line.
         const unsent =
           error instanceof BrainFailure &&
@@ -8246,8 +8277,12 @@ async function executeRunInner(
           if (!callsCounted) transcript.executedCalls = (transcript.executedCalls ?? 0) + ownExecutedNow();
           transcript.executedCalls = (transcript.executedCalls ?? 0) + bridged.calls;
           if (await pausedByBridge()) return;
-          if (taking && error instanceof BrainFailure && error.code === "turn_gone") return turnGone();
+          if (taking && error instanceof BrainFailure && error.code === "turn_gone" && !error.retryable)
+            return turnGone();
         }
+        // Its computer isn't back to say whether it has the turn still (`TurnGoneError.away`): waited for as after a
+        // drop, the turn's tokens good for when it is taken over.
+        const notBack = taking && error instanceof BrainFailure && error.code === "turn_gone";
         // Taken over, then it failed as any turn does: whatever comes next starts a turn of its own.
         delete transcript.reattach;
         taking = false;
@@ -8280,7 +8315,11 @@ async function executeRunInner(
             (sharedLoginStarting(error.code, error.message) ||
               (row !== null && reconnectedWithin(row, SHARED_LOGIN_SETTLE_MS)));
           const recoveringNow = platform || settling;
-          if (machineId && error instanceof BrainFailure && (error.code === "machine_offline" || recoveringNow)) {
+          if (
+            machineId &&
+            error instanceof BrainFailure &&
+            (error.code === "machine_offline" || notBack || recoveringNow)
+          ) {
             const early = executed.length === 0 && !deltas.text();
             const cut = transcript.interruptedTurn;
             if (
@@ -8288,6 +8327,8 @@ async function executeRunInner(
               (early ? (cut?.early ?? 0) < MAX_EARLY_COMPUTER_DROPS : (cut?.drops ?? 0) < MAX_COMPUTER_DROPS)
             ) {
               const labels = executed.map((c) => c.label);
+              // Only the worker that is gone was told of these.
+              const open = notBack ? await openSince(turnStepSeq, ownOpen.values()) : [];
               return waitForDroppedComputer(
                 turnPlan.kind,
                 machineId,
@@ -8296,6 +8337,7 @@ async function executeRunInner(
                 error.serverStop,
                 early,
                 recoveringNow,
+                open,
               );
             }
             if (platform) return fail(COMPUTER_RECOVERING);
@@ -10068,10 +10110,13 @@ export const COMPUTER_REACT_NOTE =
 
 /**
  * For Codex: a picture its own image tool makes goes with the reply, under the text (the runner's `file` event), not
- * above it as in Codex's own apps, and the people never see the prompt.
+ * above it as in Codex's own apps, and the people never see the prompt. Its own tool comes before the workspace's
+ * image AI (ADR 0197): whoever talks to a GPT agent expects GPT's pictures. Codex keeps them in its sign-in's folder,
+ * closed to every command, so it is told where the runner's copy is. A background run has no reply and shares none
+ * of them by itself (`onFile`): the agent picks which one goes with its `hand_off`, never every draft.
  */
 export const CODEX_IMAGE_NOTE =
-  "# Images\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.";
+  "# Images\nMake pictures with your own image tool. generate_image, when you have it, is the workspace's other image AI: use it only when a person asks for it or for one of its models, or when your own tool fails or reaches its limit. If both fail, say so and why.\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.\nIn a routine's run there is no reply, so your picture reaches nobody by itself: upload_file its copy before hand_off, and it goes with that message. Without upload_file, make that picture with generate_image, which goes with it too.\nTo use such a picture in something else (a slide, a PDF, a video, a live file), take its copy: each one is saved in `generated-images/` in your folder, the newest last by name. The `generated_images` folder your tool names is closed to you: never read or copy from it.";
 
 /**
  * For computer brains whose agent may send GIFs and stickers: one through the bridge is posted at once. Named by what
@@ -10141,16 +10186,14 @@ function brainTurnOf(
       const text = agentSystemText(t.system);
       // A computer brain has its own tools (read, search, shell, git) besides ours; the right hand's locked turn
       // (ADR 0137 §4) has only ours, so it is never told of a computer's.
-      const computer = isRightHand(agent) ? `${text}\n\n${COMPUTER_SECTIONS_LINE}` : forComputerBrain(text);
+      const own = plan.kind === "codex" && !isRightHand(agent);
+      const computer = isRightHand(agent)
+        ? `${text}\n\n${COMPUTER_SECTIONS_LINE}`
+        : forComputerBrain(own ? withOwnImages(text) : text);
       // It also sees `react` as an MCP tool and tends to echo the emoji as its final text; a GIF or a sticker, too.
       // By the agent, not by this run's tools: a conversation without them (a task's, another agent's DM) keeps the
       // text, so the CLI started with the agent's last text is the one this turn takes.
-      return [
-        computer,
-        COMPUTER_REACT_NOTE,
-        agent.mediaReplies ? COMPUTER_MEDIA_NOTE : "",
-        plan.kind === "codex" && !isRightHand(agent) ? CODEX_IMAGE_NOTE : "",
-      ]
+      return [computer, COMPUTER_REACT_NOTE, agent.mediaReplies ? COMPUTER_MEDIA_NOTE : "", own ? CODEX_IMAGE_NOTE : ""]
         .filter(Boolean)
         .join("\n\n");
     },

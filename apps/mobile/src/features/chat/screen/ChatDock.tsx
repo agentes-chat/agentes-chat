@@ -1,9 +1,16 @@
-import type { Message } from "@agenteschat/client";
+import { type Message, useBlockedDm } from "@agenteschat/client";
 import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audience";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import type { Wallpaper } from "@agenteschat/client/lib/wallpaper";
 import { LinearGradient } from "expo-linear-gradient";
-import { type ComponentProps, type ComponentRef, type ReactNode, type RefObject, useLayoutEffect } from "react";
+import {
+  type ComponentProps,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { KeyboardStickyView, type useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
@@ -11,6 +18,7 @@ import Animated, { type SharedValue } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import {
   Button,
+  type ComposerProps,
   liquidHere,
   motion,
   padPastFold,
@@ -23,10 +31,12 @@ import {
 import { ComposerFloat, type ComposerFloatSlot } from "@/ui/Composer";
 import { chatDockAnchor, EDGE_BLUR, EdgeBlur } from "@/ui/EdgeBlur";
 import { composerGlass } from "@/ui/field-surface";
+import { BlockedHere } from "../../moderation/BlockedHere";
 import { AskDock } from "../AskDock";
 import { type useAwayAsk, WaitingHereBar } from "../asks";
 import { ChatPeek } from "../ChatPeek";
 import { WallpaperUnder } from "../ChatWallpaper";
+import { ComposerQuotes } from "../ComposerQuotes";
 import type { useComposerRequest } from "../composer-request";
 import { DockPillRow } from "../DockPill";
 import { dockFade } from "../dock-height";
@@ -36,6 +46,7 @@ import { RowLookContext } from "../look";
 import { insertRef, refQuery } from "../mentions";
 import { NoAiBanner } from "../NoAiBanner";
 import type { noAiBanner } from "../no-ai-banner";
+import type { QuotedMessage } from "../OriginalCard";
 import { AgentPlanOwnerOnly } from "../PlanOwnerOnly";
 import { AgentLocked, AgentNoDm, UnavailableLines } from "../ReachLines";
 import { TeamStalledLine } from "../TeamStalledLine";
@@ -67,6 +78,7 @@ export function ChatDock({
   appClosed,
   peekAgentId,
   showList,
+  onQuote,
   placed,
   settled,
   pull,
@@ -120,6 +132,7 @@ export function ChatDock({
   capsuleRest,
   placeholder,
   sendFromField,
+  holdFromField,
   working,
   attachFromPanel,
   plusFromField,
@@ -190,6 +203,7 @@ export function ChatDock({
   Pick<
     ChatSend,
     | "sendFromField"
+    | "holdFromField"
     | "attachFromPanel"
     | "plusFromField"
     | "plusAnchor"
@@ -218,6 +232,8 @@ export function ChatDock({
     /** It is of an app that is archived (`useAppClosed`). */
     appClosed: boolean;
     showList: boolean;
+    /** Goes to the message a quote is from. */
+    onQuote: (from: QuotedMessage) => void;
     /** The list is where it opens (at its end, or at what is new): before that there is no way back to offer. */
     placed: boolean;
     settled: boolean;
@@ -253,6 +269,12 @@ export function ChatDock({
   // Measuring builds only: where the dock's part of the screen's first render starts (`perf-bench`).
   if (PERF_BENCH) markChatOpening("dock");
   const { t } = useTranslation();
+  // Somebody I blocked: their direct conversation stays readable, with the way back in the field's place (ADR 0347).
+  const blockedId = useBlockedDm(orgId, channelId);
+  const composerQuotes = useCallback<NonNullable<ComposerProps["quotes"]>>(
+    (draft) => <ComposerQuotes {...draft} onSource={onQuote} />,
+    [onQuote],
+  );
   const room = useFoldRoom();
   // A request waiting out of view, or one that waits elsewhere: a pill over the field, whose place the dock takes back
   // as it starts to fade.
@@ -302,6 +324,8 @@ export function ChatDock({
   ) : member && dmAgent && planKeepsOut(dmAgent) ? (
     // Its audience takes me, but its plan answers only its owner: why, and the way out, before I write.
     <AgentPlanOwnerOnly agent={dmAgent} />
+  ) : blockedId ? (
+    <BlockedHere userId={blockedId} />
   ) : member && channel?.can?.post === false ? (
     // The channel's exceptions keep me from sending here (ADR 0134): reading stays open.
     <Text variant="footnote" tone="muted" style={styles.readOnly}>
@@ -413,6 +437,7 @@ export function ChatDock({
               placeholder={placeholder}
               compactPlaceholder={t(threadId ? "mobile.chat.reply" : "messageRefs.message")}
               onSend={sendFromField}
+              hold={holdFromField}
               working={working}
               // GIFs and stickers in the "+", with the photos, and beside the mic in the empty field.
               onPlus={plusFromField}
@@ -426,6 +451,7 @@ export function ChatDock({
               insertMention={insertRef}
               prefill={prefill ?? captionBack}
               insert={quoteInsert}
+              quotes={composerQuotes}
               focusAt={replyAt}
               banner={composerBanner}
               quote={composerQuote}

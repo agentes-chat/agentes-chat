@@ -3,9 +3,7 @@ import { emailFolder } from "@agenteschat/client/lib/agent-email";
 import { pushedNotice } from "@agenteschat/client/lib/app-notices";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
-import { executionStateOf, haltedOnOf } from "@agenteschat/client/lib/workspace-app-activity";
-import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
-import { appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
+import { appRoute, appTabOf, executionStateOf, haltedOnOf } from "@agenteschat/client/lib/workspace-app-address";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
 import {

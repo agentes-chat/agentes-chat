@@ -1902,6 +1902,7 @@
   "desktopNotice": {
     "mention": "Je bent vermeld",
     "dm": "Nieuw direct bericht",
+    "thread_reply": "Nieuw antwoord in een thread",
     "agent_reply": "Een agent heeft geantwoord",
     "agent_question": "Een vraag voor jou",
     "approval": "Er wacht een goedkeuring op jou",
@@ -2198,7 +2199,6 @@
     "whatTitle": "Waarover je meldingen krijgt",
     "browser": "Deze browser",
     "phoneOn": "In de telefoonapp, ook als je telefoon vergrendeld is",
-    "mac": "Mac-app",
     "macHelp": "Zolang de app open is, ook op de achtergrond",
     "failed": "Kon dat niet opslaan. Probeer het opnieuw.",
     "loadFailed": "Kon je keuzes nu niet laden.",
@@ -3047,6 +3047,13 @@
     "original": "Origineel",
     "deleted": "Bericht verwijderd",
     "quoteFull": "Dit bericht heeft al {{max}} citaten. Verstuur het en ga verder in het volgende.",
+    "draftQuote": {
+      "title": "Citaat",
+      "opening": "Concepttekst",
+      "comment": "Opmerking",
+      "remove": "Citaat verwijderen",
+      "source": "Ga naar het oorspronkelijke bericht"
+    },
     "selectText": "Tekst selecteren",
     "selectDone": "Klaar",
     "cancelReply": "Antwoord annuleren",
@@ -5638,6 +5645,7 @@
       "login": "Login",
       "key": "Sleutel",
       "certificate": "Certificaat",
+      "server_key": "Serversleutel",
       "contact": "Contact",
       "loginText": "De gebruikersnaam en het wachtwoord van een website",
       "keyText": "Een sleutel die je agenten in een opdracht gebruiken",
@@ -5652,6 +5660,7 @@
       "loginTitle": "Logins",
       "keyTitle": "Sleutels",
       "certificateTitle": "Certificaten",
+      "server_keyTitle": "Serversleutels",
       "contactTitle": "Contacten"
     },
     "scope": {
@@ -5743,6 +5752,13 @@
       "deleteTitle": "{{title}} verwijderen?",
       "deleteText": "Je agenten kunnen het niet meer gebruiken. Dit kan niet ongedaan worden gemaakt.",
       "deleted": "{{title}} verwijderd uit de Vault"
+    },
+    "serverKey": {
+      "title": "Serversleutel van {{name}}",
+      "line": "Regel om te plakken",
+      "text": "Plak deze regel op elke server waarop {{name}} moet werken. Als je deze sleutel verwijdert, haal dan ook de regel van die servers.",
+      "removeLine": "Haal ook de regel die eindigt op “{{ending}}” van je servers.",
+      "gone": "{{name}} is verwijderd, en de serversleutel ook."
     },
     "use": {
       "title": "Recent gebruik",
@@ -6394,6 +6410,7 @@
       "restoreNamed": "{{target}} uit de prullenbak terugzetten",
       "postInstagram": "Op Instagram posten",
       "vault_make_password": "Een wachtwoord maken",
+      "vault_make_server_key": "Een serversleutel maken",
       "answer_with_plan": "{{person}} antwoorden met het abonnement van {{owner}}",
       "answer_with_plan_routine": "Routine “{{routine}}” voor {{person}} uitvoeren met het abonnement van {{owner}}",
       "pg_query": "{{target}} bevragen",
@@ -7306,9 +7323,7 @@
             "model": "Contextvenster",
             "modelFixed": "Inspanning en contextvenster",
             "auto": "Contextvenster en wie het antwoordt",
-            "fixed": "Inspanning, contextvenster en wie het antwoordt",
-            "autoSpeed": "Snelheid, contextvenster en wie het antwoordt",
-            "fixedSpeed": "Inspanning, snelheid, contextvenster en wie het antwoordt"
+            "fixed": "Inspanning, contextvenster en wie het antwoordt"
           },
           "allDefault": "Alles standaard",
           "effort": "Inspanning: {{level}}",
@@ -7998,6 +8013,7 @@
       "title_female": "{{name}} definitief verwijderen?",
       "goes": "Verdwijnt nu: instructies, geheugen, routines, toegang, budget, kanalen en de login op de computer.",
       "stays": "Blijft: de berichten en threads, met naam en gezicht, en het gebruik in de rapporten.",
+      "serverKeys": "De serversleutels van {{name}} worden ook verwijderd.",
       "typeName": "Typ {{name}} om te bevestigen",
       "done": "{{name}} is verwijderd.",
       "done_female": "{{name}} is verwijderd."
@@ -8128,6 +8144,7 @@
       "corrected": "Iemand heeft gecorrigeerd: {{text}}",
       "seen": "De agent zag dit meer dan eens.",
       "skill": "Dit komt uit het gebruik van deze skill.",
+      "outside": "Voorgesteld na het lezen van inhoud van buiten.",
       "asked": "Gevraagd in een gesprek.",
       "budget": "Is deze week gestopt bij het maandbudget.",
       "noChannel": "Zit in geen enkel kanaal."
@@ -9585,7 +9602,7 @@
     },
     "vault_write": {
       "label": "Contacten in de Vault bewerken",
-      "description": "Contactgegevens in de Vault opslaan en bijwerken, de gebruikersnaam van een opgeslagen login of een beschrijving wijzigen, wachtwoorden maken voor accounts die hij aanmaakt, en verwijderen wat hij heeft opgeslagen."
+      "description": "Contactgegevens in de Vault opslaan en bijwerken, de gebruikersnaam van een opgeslagen login of een beschrijving wijzigen, wachtwoorden maken voor accounts die hij aanmaakt en een eigen sleutel voor de server van een persoon, en verwijderen wat hij heeft opgeslagen."
     },
     "gitlab_git_read": {
       "label": "Repositories klonen (git)",
@@ -10749,6 +10766,9 @@
     "code": {
       "previous_running": "Overgeslagen: de vorige draaide nog",
       "previous_waiting": "Overgeslagen: de vorige wachtte nog op iemand",
+      "previous_in_line": "Overgeslagen: de vorige wachtte nog op ruimte op de computer",
+      "previous_paused": "Overgeslagen: de vorige was na de pauze van de agents nog niet verdergegaan",
+      "previous_outage": "Overgeslagen: de vorige wachtte nog tot de AI weer antwoordde",
       "waiting_computer": "Overgeslagen: wacht op de computer van de agent",
       "waiting_ai": "Overgeslagen: de AI van de agent kon niet op de computer draaien",
       "waiting_plan": "Overgeslagen: wacht op het abonnement",
@@ -12552,7 +12572,6 @@
     "accounts": "Accounts",
     "apiKey": "API-sleutel",
     "of": "van {{name}}",
-    "moreSpeed": "Snelheid en contextvenster",
     "whoThinks": "Wie denkt",
     "bulk": {
       "sub": "Kies de AI en daarna de agents die hem nemen."
@@ -14813,6 +14832,12 @@
       "no_computerCloud": "Klaar zodra {{computer}} klaar is."
     },
     "sandboxPartial": "Op deze Windows schrijven de opdrachten van Codex alleen in de mappen van de agents, maar internet is maar deels voor ze geblokkeerd. Windows 11 24H2 of nieuwer, met de nieuwste updates, blokkeert het helemaal.",
+    "geminiHeld": {
+      "hint": "De Linux van deze computer blokkeert de eigen opdrachten van Gemini, dus zijn agents doen er langer over als ze code uitvoeren.",
+      "onPage": "De pagina van de computer laat zien hoe je ze toestaat.",
+      "text": "De Linux van {{computer}} blokkeert de eigen opdrachten van Gemini, dus zijn agents doen er langer over als ze code uitvoeren.",
+      "run": "Voer daar deze opdracht uit om ze toe te staan. De opdracht vraagt om het beheerderswachtwoord."
+    },
     "notAvailableNow": "Gekozen, maar nu niet beschikbaar.",
     "offline": "{{computer}} is nu offline.",
     "modelLabel": "Model",
@@ -17541,6 +17566,7 @@
       "vault_list": "Wachtwoorden weergeven",
       "vault_delete": "Wachtwoord verwijderen",
       "vault_make_password": "Wachtwoord maken",
+      "vault_make_server_key": "Een serversleutel maken",
       "get_my_usage": "Mijn gebruik bekijken",
       "ignore_usage_limit": "Gebruikslimiet negeren",
       "send_feedback": "Feedback sturen",
@@ -18144,6 +18170,7 @@
     "connectedToast": "{{address}} gekoppeld.",
     "imapText": {
       "icloud": "Agents loggen in op je iCloud met een app-wachtwoord, nooit met je Apple-wachtwoord.",
+      "gmail": "Agents loggen in op je Gmail met een app-wachtwoord, nooit met je Google-wachtwoord.",
       "other": "Agents loggen in op je mail met een app-wachtwoord (of het wachtwoord van de mailbox als je provider geen app-wachtwoorden heeft)."
     },
     "provider": "Waar je mail staat",
@@ -18153,6 +18180,7 @@
     "addressInvalid": "Typ een geldig e-mailadres, zoals jij@bedrijf.nl.",
     "icloudHint": "Gebruik je iCloud Mail-adres, zoals naam@icloud.com, ook als je Apple-account {{name}} gebruikt.",
     "password": "App-wachtwoord",
+    "gmailAppPasswordNote": "Een app-wachtwoord vereist dat tweestapsverificatie is ingeschakeld voor je Google-account.",
     "passwordInvalid": "Plak het app-wachtwoord.",
     "whatIs": "Wat is een app-wachtwoord?",
     "whatIsText": "Een wachtwoord alleen voor de agents. Je maakt het aan op de site van je mail en kunt het altijd verwijderen, zonder je eigen wachtwoord te wijzigen.",
@@ -18552,6 +18580,8 @@
     }
   },
   "errors": {
+    "aiSharing": "Sta eerst het sturen naar AI toe, in je account in de app op je telefoon.",
+    "dmUnavailable": "Je kunt deze persoon hier nu niet bereiken.",
     "planMove": {
       "notPayer": "Alleen wie het abonnement betaalt, kan het verplaatsen.",
       "same": "Kies een andere werkruimte om het abonnement naartoe te verplaatsen.",
@@ -18564,6 +18594,7 @@
       "updateApp": "Werk de agentes.chat-app op deze telefoon bij om aan gesprekken deel te nemen.",
       "agentNotHere": "Alleen de eigen agent van dit gesprek komt in de call. Bel andere agents vanuit hun eigen gesprekken.",
       "agentNotMember": "{{agentName}} zit niet in dit kanaal, en alleen de eigenaar of een admin kan hem toevoegen. Vraag een van hen om hem eerst toe te voegen.",
+      "sharingHeld": "Iemand in het gesprek heeft het sturen naar AI nog niet toegestaan op de telefoon. Tot dan kan er geen agent bij.",
       "removeForbidden": "Alleen eigenaren en admins kunnen iemand uit een gesprek halen.",
       "removeSelf": "Wil je zelf het gesprek verlaten, tik dan op Verlaten.",
       "muteForbidden": "Alleen eigenaren en admins kunnen de microfoon van iemand anders uitzetten.",
@@ -21917,6 +21948,46 @@
     },
     "empty": "Geen AI-gebruik in deze periode."
   },
+  "moderation": {
+    "report": {
+      "action": "Melden",
+      "title": "Bericht van {{name}} melden",
+      "reasons": "Waarom je het meldt",
+      "reason": {
+        "harassment": "Intimidatie of bedreiging",
+        "hate": "Haat of discriminatie",
+        "sexual": "Seksuele inhoud",
+        "scam": "Oplichting of leugen",
+        "illegal": "Iets illegaals",
+        "other": "Iets anders"
+      },
+      "goesTeam": "Het bericht en je naam gaan naar het team van agentes.chat. {{name}} krijgt dit niet te horen.",
+      "goesServer": "Het bericht en je naam gaan naar wie deze server beheert. {{name}} krijgt dit niet te horen.",
+      "send": "Melding versturen",
+      "sent": "Melding verstuurd",
+      "teamReads": "Het team van agentes.chat bekijkt het. Als er nog iets nodig is, komt het antwoord op {{email}}.",
+      "serverReads": "Wie deze server beheert, bekijkt het. Als er nog iets nodig is, komt het antwoord op {{email}}."
+    },
+    "block": {
+      "action": "{{name}} blokkeren",
+      "title": "{{name}} blokkeren?",
+      "noContact": "Geen direct gesprek en geen oproepen",
+      "noContactNote": "In beide richtingen",
+      "noMentions": "Je krijgt geen melding van vermeldingen door {{name}}",
+      "folded": "In kanalen blijft ingeklapt wat {{name}} schrijft",
+      "foldedNote": "Je toont de berichten één voor één, als je wilt",
+      "stays": "Gedeelde kanalen, taken en bestanden gaan door. {{name}} krijgt geen bericht.",
+      "confirm": "Blokkeren",
+      "blocked": "Je hebt {{name}} geblokkeerd.",
+      "undo": "Deblokkeren",
+      "undoName": "{{name}} deblokkeren",
+      "foldedLine": "Bericht van iemand die je hebt geblokkeerd",
+      "show": "Tonen",
+      "list": "Geblokkeerde mensen",
+      "listNote": "Geldt alleen in {{workspace}}. Om iemand te blokkeren, open je jullie directe gesprek.",
+      "none": "Je hebt niemand geblokkeerd."
+    }
+  },
   "forward": {
     "action": "Doorsturen",
     "title": "Bericht doorsturen",
@@ -22853,6 +22924,11 @@
       "more": "nog {{count}}",
       "label": "Bekeken sites"
     },
+    "behind": {
+      "other": "aan een ander verzoek",
+      "next_one": "leest het bij de volgende pauze",
+      "next_other": "lezen het bij de volgende pauze"
+    },
     "activity": {
       "schedulingReminder": "een herinnering aan het plannen",
       "creatingRoutine": "een routine aan het maken",
@@ -23301,6 +23377,10 @@
     "vault_delete": {
       "label": "Verwijderen uit de Vault",
       "description": "Verwijdert een item dat hij heeft opgeslagen."
+    },
+    "vault_make_server_key": {
+      "label": "Een serversleutel maken",
+      "description": "Maakt zijn eigen sleutel voor de server van een persoon en bewaart die in de Vault, zonder de privéhelft te zien."
     },
     "react": {
       "label": "Reageren",

@@ -53,6 +53,7 @@
     "@agenteschat/app": "workspace:*",
     "@agenteschat/app-kit": "workspace:*",
     "@agenteschat/db": "workspace:*",
+    "@agenteschat/tokens": "workspace:*",
     "@cloudflare/unenv-preset": "2.16.2",
     "@noble/ciphers": "^2.4.0",
     "@noble/hashes": "^2.4.0",

@@ -4,7 +4,7 @@ import type { TFunction } from "i18next";
 import { userEvent, waitFor, within } from "storybook/test";
 import { fakeDevicesOf, fakeMachinesOf, NOW } from "../../test/fake-api";
 import { fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
-import { acmeDevices, acmeState, MAC, ORG_ID } from "../../test/fixtures/devices";
+import { acmeDevices, acmeState, LIA, MAC, ORG_ID, THEO } from "../../test/fixtures/devices";
 import { storyI18n } from "../app";
 import { dialogOpen } from "../plays";
 import { filesScreen as screen } from "./page";
@@ -48,6 +48,8 @@ const prepare = (
     ...more,
   });
 };
+
+const mac = (api: ApiClient, over: Partial<Machine> = {}) => prepare(api, {}, over);
 
 /** The folder's ⋯, brought into sight first: its card is below the window's fold, and the menu opens beside it. */
 async function folderMenu() {
@@ -178,4 +180,58 @@ export const TurnAppsOff = appsOnIt(true, async () => {
   const off = document.querySelector<HTMLElement>('[aria-labelledby="sec-machine-apps"] .ac-btn');
   if (off) await userEvent.click(off);
   await dialogOpen(/apps/);
+});
+
+/** A Linux that blocks the sandbox of Gemini's own commands: what it costs, and the command that allows them. */
+export const GeminiHeld: StoryObj = {
+  ...screen(MAC_PAGE, {
+    state: () => acmeState(),
+    prepare: (api) =>
+      mac(api, {
+        name: "build-01",
+        os: "linux",
+        geminiHeld: { program: "/home/sam/.agentes-runner/clis/antigravity-*/agy" },
+      }),
+    play: async () => {
+      const command = await within(document.body).findByText(/apparmor_parser/, {}, { timeout: 5000 });
+      // Its card, not the line: that would scroll the line itself past its own edge.
+      command.closest("section")?.scrollIntoView({ block: "end" });
+    },
+  }),
+  tags: ["long-text"],
+};
+
+export const OneAgent: StoryObj = screen(MAC_PAGE, {
+  state: () => acmeState(),
+  prepare: (api) => {
+    prepare(api);
+    fakeMachinesOf.get(api)?.patch(MAC, {
+      folderPick: true,
+      agents: [
+        { id: LIA, name: "Lia", handle: "lia" },
+        { id: THEO, name: "Theo", handle: "theo" },
+      ],
+      access: {
+        folders: [
+          { path: SITE, agents: [LIA, THEO] },
+          { path: "/Users/sam/Documents/Invoices", agents: [THEO] },
+        ],
+        tools: { claude: true, codex: true, commands: true, browser: false },
+      },
+    });
+  },
+  play: async () => {
+    const page = within(document.body);
+    const folders = await page.findByRole("region", { name: "Allowed folders" });
+    const select = within(folders).getByRole("combobox");
+    select.scrollIntoView({ block: "center" });
+    await userEvent.click(select);
+    await userEvent.click(await page.findByRole("option", { name: "Lia" }));
+    const ask = within(folders).getByRole("button", { name: "Allow a folder" });
+    ask.scrollIntoView({ block: "center" });
+    await userEvent.hover(ask);
+    await page.findByText(
+      "The agentes.chat app opens a folder picker on Sam's MacBook Pro, for whoever is there to choose.",
+    );
+  },
 });

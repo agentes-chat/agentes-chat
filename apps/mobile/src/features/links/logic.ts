@@ -17,8 +17,7 @@ import {
   ROUTINE_TROUBLE,
   targetPath,
 } from "@agenteschat/client/lib/notifications";
-import { haltedOnOf } from "@agenteschat/client/lib/workspace-app-activity";
-import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
+import { appRoute, haltedOnOf } from "@agenteschat/client/lib/workspace-app-address";
 import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
 import { STILL_HERE_KIND } from "../calls/logic";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";

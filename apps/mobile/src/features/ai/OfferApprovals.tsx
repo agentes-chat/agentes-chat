@@ -1,8 +1,8 @@
 import { useApprovals, useDecideApprovals } from "@agenteschat/client";
-import type { ApprovalsCard } from "@agenteschat/client/lib/action-cards";
 import { digestCounts, digestGroups, digestRows } from "@agenteschat/client/lib/approval-card";
 import { approvalDetail } from "@agenteschat/client/lib/approval-review";
 import { digestLine } from "@agenteschat/client/lib/approval-words";
+import type { ApprovalsCard } from "@agenteschat/client/lib/approvals-card";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +17,7 @@ import { parseInline } from "../chat/logic";
 import { Spans } from "../chat/MessageSpans";
 import { useDirectory } from "../shared/hooks";
 import { successHaptic } from "../shared/parts";
+import { onlyKept } from "../shared/queries";
 import { OfferShell } from "./OfferShell";
 
 /**
@@ -39,8 +40,10 @@ export function OfferApprovals({ card }: { card: ApprovalsCard }) {
   const listed = rows.flatMap((a) => a ?? []);
   const routine = card.digest ? digestGroups(listed).routine : [];
   const sourceOf = useApprovalSources(routine);
-  const next = rows.find((a) => a?.status === "pending");
-  const open = () => router.push(`/approval/${next?.id ?? ""}` as never);
+  // The next one still waiting, or else one the phone didn't keep: until the server answers, nothing says how it ended.
+  const unsure = onlyKept(orgId, approvals) ? card.approvalIds.find((_, i) => !rows[i]) : undefined;
+  const next = rows.find((a) => a?.status === "pending")?.id ?? unsure;
+  const open = () => router.push(`/approval/${next ?? ""}` as never);
   if (routine.length > 0) {
     const count = routine.length;
     // Under each row, where its requests act in words: a connector's place, else its service's name (the pill draws no

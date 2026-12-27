@@ -568,7 +568,15 @@ export async function searchVisible(
     queryEmbedding?: () => Promise<QueryEmbedding>;
   } & Pick<
     SearchQuery,
-    "after" | "before" | "messages" | "sort" | "visibleIssueScopes" | "visibleFileScopes" | "minTextRank" | "only"
+    | "after"
+    | "before"
+    | "messages"
+    | "sort"
+    | "visibleIssueScopes"
+    | "visibleFileScopes"
+    | "hiddenSourceIds"
+    | "minTextRank"
+    | "only"
   >,
 ): Promise<SearchHit[]> {
   // A list by date ranks by no vector: no embedding to pay for. A provider that fails or is slow leaves the words.
@@ -592,6 +600,7 @@ export async function searchVisible(
     visibleIssueScopes: input.visibleIssueScopes,
     visibleFileScopes: input.visibleFileScopes,
     only: input.only,
+    hiddenSourceIds: input.hiddenSourceIds,
     kinds: input.kinds,
     limit: input.limit,
     match: input.match,

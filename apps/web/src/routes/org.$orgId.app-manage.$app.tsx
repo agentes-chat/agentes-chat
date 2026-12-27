@@ -1,4 +1,4 @@
-import { type AppTab, appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
+import { type AppTab, appTabOf } from "@agenteschat/client/lib/workspace-app-address";
 import { createFileRoute } from "@tanstack/react-router";
 import { Main } from "@/components/Main";
 import { AppManagePage } from "@/components/workspace-app/manage/AppManagePage";

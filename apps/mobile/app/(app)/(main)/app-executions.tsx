@@ -1,4 +1,4 @@
-import { executionStateOf } from "@agenteschat/client/lib/workspace-app-activity";
+import { executionStateOf } from "@agenteschat/client/lib/workspace-app-address";
 import { useLocalSearchParams } from "expo-router";
 import { EveryExecutionScreen } from "@/features/workspace-apps/AppExecutions";
 
