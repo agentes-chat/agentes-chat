@@ -1079,7 +1079,7 @@ export function ChatPanel({
                 <MenuItem
                   icon="screenShare"
                   onSelect={() =>
-                    void capture(page.title.slice(0, 80)).then(
+                    void capture(cut(page.title, 80)).then(
                       ({ file }) => attach([file]),
                       () => fail("capture"),
                     )
