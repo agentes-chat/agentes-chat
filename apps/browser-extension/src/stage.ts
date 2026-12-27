@@ -520,8 +520,12 @@ export class Stage<E extends object> {
       ...(places.length < PLACES ? places : []),
       ...(item && item !== el ? [item] : []),
     ];
+    // One button in its stead and nothing to fill in, as “Remove” for “Add to cart”: that was all, and it is no place.
+    const fresh = did.shown.filter((e) => !before.controls.has(e));
+    const became =
+      !after.controls.has(el) && fresh.length === 1 && fresh.every((e) => /^button\b/.test(said(after, e) ?? ""));
     // What the page doesn't mark may be selected all the same, unless it is gone with its own click or added something.
-    const unsaid = !on.length && !things.length && !dragged && !piece.acts && this.page.now(el);
+    const unsaid = !on.length && !things.length && !dragged && !piece.acts && !became && this.page.now(el);
     const chosen = (unsaid ? [el] : on).map(pieceOf);
     const single = lost.filter((e) => onlyOne(before, e));
     // The button that added a thing takes nobody's place: the thing does.

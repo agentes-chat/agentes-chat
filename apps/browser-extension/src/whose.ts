@@ -109,7 +109,14 @@ export function mayTake(el: Element, box: Element, opener: Element) {
   // Its row went with it: that was all it did, and the box says so.
   if (!opener.isConnected && opener.parentElement) return false;
   let [item, own]: [Element | null, Element | null] = [opener, el];
-  while (item && own && !item.contains(box)) [item, own] = [item.parentElement, own.parentElement];
+  if (opener.isConnected || box.parentElement?.querySelector(FIELDS))
+    while (item && own && !item.contains(box)) [item, own] = [item.parentElement, own.parentElement];
+  else {
+    // A button came in the place of that one, and no form that may be the only one: their rows are where the two part.
+    item = box;
+    while (item?.parentElement && !item.parentElement.contains(el)) item = item.parentElement;
+    while (own && own.parentElement !== item?.parentElement) own = own.parentElement;
+  }
   if (!item || !own || own.contains(box) || !alike(own, item)) return true;
   // It has one of its own, open or not, just where the other one has that.
   const way: number[] = [];

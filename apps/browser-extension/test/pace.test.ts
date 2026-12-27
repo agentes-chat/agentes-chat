@@ -167,3 +167,22 @@ test("a form that never says whose it is is filled at once, if the page did some
   expect(await runs(page, says)).toBeLessThan(1_100);
   expect(wrote).toEqual(["Ana 1", "Bia 2", "Bia 3"]);
 });
+
+test("agents that each put a thing of one list in the cart wait for nobody", async () => {
+  const names = ["Backpack", "Lamp", "Shirt", "Jacket", "Mug"];
+  const by = names.map((name) => ({ id: `agent-${name}`, name: `For ${name}` }));
+  const item = (name: string) =>
+    `<div class="item"><a href="/${name}">${name}</a><p><button class="add" id="add-${name}">Add to cart</button></p></div>`;
+  const page = await live(`<a id="cart" role="button">Cart</a><div id="all">${names.map(item).join("")}</div>`, by);
+  const clicks: number[] = [];
+  for (const one of el("all").querySelectorAll<HTMLElement>("button"))
+    answers(one, () => {
+      clicks.push(performance.now());
+      one.outerHTML = one.outerHTML.replace("Add to cart", "Remove").replace("add-", "remove-");
+      el("cart").textContent = `Cart ${clicks.length}`;
+    });
+  // Each is still at its steps while the others click.
+  await Promise.all(names.map((name, i) => page.run(`click Add to cart @ ${name} / wait Thanks`, { by: by[i] })));
+  expect(clicks.length).toBe(names.length);
+  expect((clicks.at(-1) ?? 0) - (clicks[0] ?? 0)).toBeLessThan(500);
+});
