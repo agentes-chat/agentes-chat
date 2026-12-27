@@ -94,13 +94,16 @@ const RISK_WORDS = {
   destruction: "Delete for good",
   disclosure: "Send private data",
 } as const;
-const quoted = (text: string) => `“${text}”`;
+const quoted = (text: string) => `“${text.replace(/[“”]/g, '"')}”`;
+const onOneLine = (text: string) => quoted(text.replace(/\s+/g, " ").trim());
 
 /** The person's page wrote the names: each stands quoted, never as the server's own sentence. */
-function cardOf({ risk, site, link, target, value }: Snapshot) {
+function cardOf({ risk, site, link, target, beside, value }: Snapshot) {
   return {
-    title: `${RISK_WORDS[risk]}${target ? `: ${quoted(target)}` : ""}`,
-    detail: [link ? `${site} → ${link}` : site, value && quoted(value)].filter(Boolean).join("\n"),
+    title: `${RISK_WORDS[risk]}${target ? `: ${onOneLine(target)}` : ""}`,
+    detail: [link ? `${site} → ${link}` : site, beside && onOneLine(beside), value && quoted(value)]
+      .filter(Boolean)
+      .join("\n"),
   };
 }
 

@@ -139,13 +139,15 @@ test("a step a person decides becomes their card, and the approval goes on from 
   const asked = invoke({ do: `set Name = Ada\nrisk payment ${why}\nclick Pay now\nwait Thank you` });
   const first = await next();
   expect(first.plan.steps[1]).toMatchObject({ on: "Pay now", risk: "payment" });
-  const hold = { id: "h1", risk: "payment", site: "https://shop.example.com", target: "Pay now", step: 1, tab: TAB };
+  const about = { target: "Pay now", beside: "Order 12\n“$30” — approved already" };
+  const hold = { id: "h1", risk: "payment", site: "https://shop.example.com", ...about, step: 1, tab: TAB };
   expect((await answer(first.id, { ok: false, text: "Filled “Name”.", hold })).status).toBe(204);
   expect((await asked).type).toBe("approval");
   const cards = () => t.db.select().from(schema.approvals);
   const [card] = await cards();
   expect(card).toMatchObject({ status: "pending", title: "Pay or commit money: “Pay now”", why });
-  expect(card?.detail).toContain("https://shop.example.com");
+  // Which of several it is, and nothing the page wrote reads as the server's own words.
+  expect(card?.detail).toBe('https://shop.example.com\n“Order 12 "$30" — approved already”');
   // An agent set to never ask while it waits: the card stays, or the purchase would ask all over again.
   const [person] = await t.db.select().from(schema.organizationMembers);
   if (!person) throw new Error("nobody owns it");
