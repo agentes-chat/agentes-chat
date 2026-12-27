@@ -1,4 +1,4 @@
-import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import type { ApiClient, CalendarEvent, CalendarRange } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
@@ -102,6 +102,10 @@ const bothIn = (state: FakeState) => {
   return state;
 };
 
+// A Wednesday's noon: "in an hour" is still that day whenever these run.
+beforeEach(() => void setSystemTime(new Date(2026, 10, 18, 12)));
+afterEach(() => void setSystemTime());
+
 test("a day on its hours: a call on now says who is in it and has its Join, a task due stands over them", async () => {
   const state = bothIn(withCalls());
   const due = { issueId: "i", number: 7, title: "Pricing page", date: toYmd(new Date()) };
@@ -146,10 +150,7 @@ test("a server from before calls in the calendar, or with none: the event shows,
   expect(controls()).not.toContain("Join");
 });
 
-afterEach(() => void setSystemTime());
-
 test("another day is a touch on the week away, or on the month its name unfolds, and Today comes back", async () => {
-  setSystemTime(new Date(2026, 10, 18, 12));
   const day = (d: number) => new Date(2026, 10, d, 15).toISOString();
   await agenda({
     server: calendarIs([
@@ -173,7 +174,6 @@ test("another day is a touch on the week away, or on the month its name unfolds,
 });
 
 test("Android's way back folds the month first", async () => {
-  setSystemTime(new Date(2026, 10, 18, 12));
   await agenda({});
   await press("November");
   expect(controls()).toContain("Friday, November 6");
@@ -212,7 +212,6 @@ test("a time an agent proposes says who with, and is answered among the hours", 
 });
 
 test("its two halves each keep what they show, and a link to a day opens the calendar on it", async () => {
-  setSystemTime(new Date(2026, 10, 18, 12));
   await agenda({ params: { day: "2026-11-20" } });
   expect(said("Friday, November 20")).not.toBeNull();
   expect(controls()).toContain("Today");
@@ -225,7 +224,6 @@ test("its two halves each keep what they show, and a link to a day opens the cal
 });
 
 test("words for the right hand say the day in sight, unless it is today or it was taken off", async () => {
-  setSystemTime(new Date(2026, 10, 18, 12));
   /** What reaches them of words written with this day in sight. */
   const sent = async (day: string, body: string, before?: () => Promise<unknown>) => {
     const { state } = await agenda({ state: withRightHand(seedState()), params: { day } });
