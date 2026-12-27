@@ -186,7 +186,7 @@ export function MailConnectFlow({
           <OAuthStep provider={choice === "outlook" ? "outlook" : "gmail"} onClose={onClose} />
         ) : (
           <ImapStep
-            choice={choice === "gmail" ? "gmail" : choice}
+            choice={choice}
             onConnected={(account) => onChange({ step: 0, choice, connected: account })}
             onClose={onClose}
           />
