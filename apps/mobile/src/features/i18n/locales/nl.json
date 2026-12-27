@@ -1558,7 +1558,16 @@
       "day": "Dag",
       "monthDay": "Dag {{day}}",
       "lastDay": "Laatste dag"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}: {{agent}} post {{where}}, {{report}}",
+      "reminds": "{{when}}: {{agent}} stuurt een herinnering {{where}}",
+      "updates": "{{when}}: {{agent}} werkt de widget {{where}} bij",
+      "byDm": "via een DM",
+      "inDrive": "in een document in de Drive"
+    },
+    "lastTimes": "Laatste keren",
+    "askAbout": "Over de routine “{{name}}”: {{text}}"
   },
   "calendar": {
     "tomorrow": "Morgen",

@@ -1760,7 +1760,16 @@
       "day": "Dzień",
       "monthDay": "Dzień {{day}}",
       "lastDay": "Ostatni dzień"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}: {{agent}} publikuje {{where}}, {{report}}",
+      "reminds": "{{when}}: {{agent}} wysyła przypomnienie {{where}}",
+      "updates": "{{when}}: {{agent}} aktualizuje widżet {{where}}",
+      "byDm": "w wiadomości bezpośredniej",
+      "inDrive": "w dokumencie na Drive"
+    },
+    "lastTimes": "Ostatnie uruchomienia",
+    "askAbout": "O rutynie „{{name}}”: {{text}}"
   },
   "calendar": {
     "tomorrow": "Jutro",

@@ -1558,7 +1558,16 @@
       "day": "Gün",
       "monthDay": "Ayın {{day}}. günü",
       "lastDay": "Ayın son günü"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}, {{agent}} {{where}} paylaşır, {{report}}",
+      "reminds": "{{when}}, {{agent}} {{where}} anımsatıcı gönderir",
+      "updates": "{{when}}, {{agent}} {{where}} widget'ını günceller",
+      "byDm": "doğrudan mesajla",
+      "inDrive": "Drive'da bir belgede"
+    },
+    "lastTimes": "Son çalıştırmalar",
+    "askAbout": "“{{name}}” rutini hakkında: {{text}}"
   },
   "calendar": {
     "tomorrow": "Yarın",

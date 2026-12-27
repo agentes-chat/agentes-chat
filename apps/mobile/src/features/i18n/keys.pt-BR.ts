@@ -1637,6 +1637,15 @@ export const featureKeysPtBR = {
       monthDay: "Dia {{day}}",
       lastDay: "Último dia",
     },
+    sentence: {
+      posts: "{{when}}, {{agent}} conta {{where}}, {{report}}",
+      reminds: "{{when}}, {{agent}} manda um lembrete {{where}}",
+      updates: "{{when}}, {{agent}} atualiza o widget {{where}}",
+      byDm: "por DM",
+      inDrive: "num documento do Drive",
+    },
+    lastTimes: "Últimas vezes",
+    askAbout: "Sobre a rotina “{{name}}”: {{text}}",
   },
   // Calendário (the web's words are `calendar.*`; these are the phone's own).
   calendar: {

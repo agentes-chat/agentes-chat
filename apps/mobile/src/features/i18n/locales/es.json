@@ -1655,7 +1655,16 @@
       "day": "Día",
       "monthDay": "Día {{day}}",
       "lastDay": "Último día"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}, {{agent}} publica {{where}}, {{report}}",
+      "reminds": "{{when}}, {{agent}} envía un recordatorio {{where}}",
+      "updates": "{{when}}, {{agent}} actualiza el widget {{where}}",
+      "byDm": "por MD",
+      "inDrive": "en un documento del Drive"
+    },
+    "lastTimes": "Últimas veces",
+    "askAbout": "Sobre la rutina “{{name}}”: {{text}}"
   },
   "calendar": {
     "tomorrow": "Mañana",

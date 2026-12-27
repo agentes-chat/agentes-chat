@@ -1457,7 +1457,16 @@
       "day": "날짜",
       "monthDay": "{{day}}일",
       "lastDay": "마지막 날"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}, {{agent}}이(가) {{where}}에 게시, {{report}}",
+      "reminds": "{{when}}, {{agent}}이(가) {{where}}에 리마인더 전송",
+      "updates": "{{when}}, {{agent}}이(가) {{where}} 위젯 업데이트",
+      "byDm": "DM",
+      "inDrive": "Drive 문서"
+    },
+    "lastTimes": "최근 실행",
+    "askAbout": "루틴 “{{name}}”에 대해: {{text}}"
   },
   "calendar": {
     "tomorrow": "내일",

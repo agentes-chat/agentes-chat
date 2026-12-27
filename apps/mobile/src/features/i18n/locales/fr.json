@@ -1655,7 +1655,16 @@
       "day": "Jour",
       "monthDay": "Le {{day}}",
       "lastDay": "Dernier jour"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}, {{agent}} publie {{where}}, {{report}}",
+      "reminds": "{{when}}, {{agent}} envoie un rappel {{where}}",
+      "updates": "{{when}}, {{agent}} met à jour le widget {{where}}",
+      "byDm": "par message direct",
+      "inDrive": "dans un document du Drive"
+    },
+    "lastTimes": "Dernières exécutions",
+    "askAbout": "À propos de la routine « {{name}} » : {{text}}"
   },
   "calendar": {
     "tomorrow": "Demain",

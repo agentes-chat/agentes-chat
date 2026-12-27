@@ -1558,7 +1558,16 @@
       "day": "Tag",
       "monthDay": "Tag {{day}}",
       "lastDay": "Letzter Tag"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}: {{agent}} postet {{where}}, {{report}}",
+      "reminds": "{{when}}: {{agent}} schickt eine Erinnerung {{where}}",
+      "updates": "{{when}}: {{agent}} aktualisiert das Widget {{where}}",
+      "byDm": "per Direktnachricht",
+      "inDrive": "in ein Dokument im Drive"
+    },
+    "lastTimes": "Letzte Ausführungen",
+    "askAbout": "Zur Routine „{{name}}“: {{text}}"
   },
   "calendar": {
     "tomorrow": "Morgen",

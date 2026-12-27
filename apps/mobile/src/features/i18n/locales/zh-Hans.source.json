@@ -3814,6 +3814,27 @@
   "routines.when.lastDay": {
     "value": "Last day"
   },
+  "routines.sentence.posts": {
+    "value": "{{when}}, {{agent}} posts {{where}}, {{report}}"
+  },
+  "routines.sentence.reminds": {
+    "value": "{{when}}, {{agent}} sends a reminder {{where}}"
+  },
+  "routines.sentence.updates": {
+    "value": "{{when}}, {{agent}} updates the {{where}} widget"
+  },
+  "routines.sentence.byDm": {
+    "value": "by DM"
+  },
+  "routines.sentence.inDrive": {
+    "value": "in a Drive document"
+  },
+  "routines.lastTimes": {
+    "value": "Recent runs"
+  },
+  "routines.askAbout": {
+    "value": "About the routine “{{name}}”: {{text}}"
+  },
   "calendar.tomorrow": {
     "value": "Tomorrow"
   },

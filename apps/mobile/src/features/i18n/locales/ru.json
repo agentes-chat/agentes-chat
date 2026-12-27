@@ -1760,7 +1760,16 @@
       "day": "День",
       "monthDay": "{{day}}-е число",
       "lastDay": "Последний день"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}: {{agent}} пишет {{where}}, {{report}}",
+      "reminds": "{{when}}: {{agent}} отправляет напоминание {{where}}",
+      "updates": "{{when}}: {{agent}} обновляет виджет {{where}}",
+      "byDm": "в личных сообщениях",
+      "inDrive": "в документ в Drive"
+    },
+    "lastTimes": "Последние запуски",
+    "askAbout": "О регулярной задаче «{{name}}»: {{text}}"
   },
   "calendar": {
     "tomorrow": "Завтра",

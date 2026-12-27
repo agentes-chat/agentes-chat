@@ -1457,7 +1457,16 @@
       "day": "Tanggal",
       "monthDay": "Tanggal {{day}}",
       "lastDay": "Hari terakhir"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}, {{agent}} memposting {{where}}, {{report}}",
+      "reminds": "{{when}}, {{agent}} mengirim pengingat {{where}}",
+      "updates": "{{when}}, {{agent}} memperbarui widget {{where}}",
+      "byDm": "lewat DM",
+      "inDrive": "di dokumen Drive"
+    },
+    "lastTimes": "Terakhir dijalankan",
+    "askAbout": "Tentang rutinitas “{{name}}”: {{text}}"
   },
   "calendar": {
     "tomorrow": "Besok",

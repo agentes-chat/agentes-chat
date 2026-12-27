@@ -1747,6 +1747,26 @@ export const featureKeysEn = {
       monthDay: "Day {{day}}",
       lastDay: "Last day",
     },
+    /**
+     * A routine read as one sentence, each gap a part one presses to change it. {{when}} begins it: "Every Wednesday at
+     * 9:00 AM", "New Sentry issue". {{where}} brings its own preposition: "in #general".
+     */
+    sentence: {
+      /** {{report}}: "only when there's something new" or "every time". */
+      posts: "{{when}}, {{agent}} posts {{where}}, {{report}}",
+      /** A plain reminder from the chat: a message at a time, with no run. */
+      reminds: "{{when}}, {{agent}} sends a reminder {{where}}",
+      /** A widget's own routine, {{where}} being the widget's name. */
+      updates: "{{when}}, {{agent}} updates the {{where}} widget",
+      /** {{where}}, for a routine that posts in its owner's DM with the agent. */
+      byDm: "by DM",
+      /** {{where}}, for one that writes a document in the Drive. */
+      inDrive: "in a Drive document",
+    },
+    /** Over what a routine did the last times it ran. */
+    lastTimes: "Recent runs",
+    /** What the agent hears when a person asks for a change from the routine's page. */
+    askAbout: "About the routine “{{name}}”: {{text}}",
   },
   // Calendário (the web's words are `calendar.*`; these are the phone's own).
   calendar: {

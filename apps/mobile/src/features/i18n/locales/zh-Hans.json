@@ -1457,7 +1457,16 @@
       "day": "日",
       "monthDay": "{{day}} 日",
       "lastDay": "最后一天"
-    }
+    },
+    "sentence": {
+      "posts": "{{when}}，{{agent}} {{where}}发布，{{report}}",
+      "reminds": "{{when}}，{{agent}} {{where}}发送提醒",
+      "updates": "{{when}}，{{agent}} 更新小组件 {{where}}",
+      "byDm": "通过私信",
+      "inDrive": "在 Drive 文档中"
+    },
+    "lastTimes": "最近运行",
+    "askAbout": "关于例行工作“{{name}}”：{{text}}"
   },
   "calendar": {
     "tomorrow": "明天",
