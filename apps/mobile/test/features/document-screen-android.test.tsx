@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
-import { lag, now, tell } from "../native";
+import { lag, now } from "../native";
 
 // Before anything of the app loads: some of it asks once which phone it is on.
 const { Platform } = await import("react-native");
 Object.assign(Platform, { OS: "android" });
-const { caretsStay, open, p, saved, writes } = await import("../document");
+const { caretsStay, lit, open, p, saved, writes } = await import("../document");
 const { caughtUp, hand } = await import("../live");
 const { press } = await import("../render");
 
@@ -58,11 +58,14 @@ test("a finger may put the caret right where the system would have", async () =>
   expect(hand.shown).toBe("Buy f|lour?!");
 });
 
-test("a field opened from a menu has the keyboard up once the menu's own window is gone", async () => {
-  await open([p("a", "Buy flour")]);
-  await press("Buy flour", { hold: 500 });
-  await press("Edit the text");
-  expect([document.activeElement?.tagName, now.keyboard]).toEqual(["TEXTAREA", false]);
-  tell("app focus");
-  expect(now.keyboard).toBe(true);
+test("the words in one's hands go from the keyboard to being chosen", async () => {
+  const page = await open([p("a", "Buy flour"), p("b", "Call Ana")]);
+  await press("Buy flour");
+  await hand.choose(4, 9);
+  await press("Select text");
+  expect(now.keyboard).toBe(false);
+  expect(lit()).toEqual(["flour"]);
+  await press("Delete");
+  await caughtUp();
+  expect(saved(page)).toBe("Buy\n\nCall Ana");
 });

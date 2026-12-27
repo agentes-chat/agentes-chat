@@ -6,10 +6,9 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-na
 import { motion, Text, useReducedMotion } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
-import { Runs, type WordsStyle, wordsWidth } from "./DocWords";
+import { Runs, WordsBefore, type WordsStyle, wordsWidth } from "./DocWords";
 import { blockRuns } from "./logic";
 import { caretIn, type DrawnLine, TAG, type TagPlace, tagPlace, widthOf } from "./page";
-import { runsSlice } from "./text";
 
 /** Someone else's caret in a block (ADR 0200). */
 export interface PeerCaret {
@@ -93,22 +92,7 @@ export const PeerCarets = memo(function PeerCarets({
         });
         return (
           <View key={caret.key} style={[styles.at, { left: among ? line.x : x, top: line.y, height: line.height }]}>
-            {among ? (
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="clip"
-                maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-                style={[words.style, styles.unseen]}
-              >
-                <Runs
-                  // A space at its end takes its room only as one that doesn't break.
-                  runs={runsSlice(runs, from, to).map((run) => ({ ...run, text: run.text.replace(/\s/g, "\u00a0") }))}
-                  size={words.size}
-                  strong={words.strong}
-                  ground={words.ground}
-                />
-              </Text>
-            ) : null}
+            {among ? <WordsBefore runs={runs} to={{ start: from, end: to }} words={words} /> : null}
             <View style={[styles.bar, { height: tall, backgroundColor: caret.tint }]}>
               <NameTag key={`${index}:${tag.at}`} name={caret.name} tint={caret.tint} place={tag} tall={tall} />
             </View>
@@ -175,7 +159,6 @@ export function PeerTags({ carets }: { carets: readonly PeerCaret[] }) {
 
 const styles = StyleSheet.create({
   copy: { position: "absolute", left: 0, right: 0, top: 0, opacity: 0 },
-  unseen: { opacity: 0 },
   at: { position: "absolute", flexDirection: "row", alignItems: "center" },
   // In a row, so its tag is as wide as its name and not as the caret.
   bar: { flexDirection: "row", width: 2, left: -1 },

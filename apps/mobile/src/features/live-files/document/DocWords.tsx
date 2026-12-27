@@ -1,9 +1,19 @@
 import type { DocBlock, DocRun } from "@agenteschat/live/document";
-import { memo, type ReactNode, useMemo } from "react";
-import { Text as RNText, StyleSheet, type TextStyle, useWindowDimensions, View } from "react-native";
+import { memo, type ReactNode, type RefObject, useMemo } from "react";
+import {
+  type HostInstance,
+  Text as RNText,
+  type StyleProp,
+  StyleSheet,
+  type TextStyle,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from "react-native";
 import { serverUrl } from "@/lib/server";
 import { type AppColors, RADIUS, Text, useTextScale, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
+import { withAlpha } from "@/ui/palette";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { CONTENT_MAX_SCALE, scaleMetrics, type Weight, weightOn, weights } from "@/ui/type-scale";
@@ -11,8 +21,11 @@ import { LinkWords } from "../../chat/LinkWords";
 import { ownLinkHref } from "../../links/app-links";
 import { openLink } from "../../links/open-link";
 import { MONO } from "../../shared/parts";
+import { blend } from "../shared/blend";
+import type { Caret } from "../shared/words";
 import { itemOf } from "./logic";
 import { emptyDrop, fieldRise, wordInk, wordsLook } from "./page";
+import { runsSlice } from "./text";
 
 /**
  * A document's words on the phone (ADR 0200, ADR 0339): their size and colour, their marks, and the box around them (a
@@ -78,14 +91,40 @@ export function wordsStyle(block: DocBlock, c: AppColors, { app, system }: TextS
   };
 }
 
-/** A run as it is drawn. `held`: a link is being put on it. */
-export type DrawnRun = DocRun & { held?: boolean };
+/** A run as it is drawn. `held`: a link is being put on it. `chosen`: it is in what the person chose. */
+export type DrawnRun = DocRun & { held?: boolean; chosen?: boolean };
+
+/** The runs with the letters between two places drawn as held, or as chosen. */
+export const runsWith = (runs: readonly DocRun[], { start, end }: Caret, as: "held" | "chosen"): DrawnRun[] => [
+  ...runsSlice(runs, 0, start),
+  ...runsSlice(runs, start, end).map((run) => ({ ...run, [as]: true })),
+  ...runsSlice(runs, end, Infinity),
+];
+
+/** How much of the page's ink lies over what is chosen: neutral, as in the web's editor, never an agent's colour. */
+const CHOSEN = 0.18;
+
+/** The light over what is chosen whole: what isn't words, and the block one is still writing in. */
+export function Chosen({ style }: { style?: StyleProp<ViewStyle> }) {
+  const { colors: c } = useTheme();
+  return (
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: withAlpha(c.ink, CHOSEN) }, style]}
+    />
+  );
+}
 
 /** What a run's marks change of the words around it. */
 function markStyle(run: DrawnRun, size: number, strong: Weight, ground: string, written: boolean, c: AppColors) {
   const lines = [(run.underline || run.link) && "underline", run.strike && "line-through"].filter(Boolean).join(" ");
   const ink = wordInk(run, ground);
-  const behind = run.held ? c.tonal : (run.highlight ?? (run.code ? c.plate : null));
+  // One colour, not one over another: a text draws a single ground behind its letters.
+  const behind = run.chosen
+    ? blend(run.highlight ?? ground, c.ink, CHOSEN)
+    : run.held
+      ? c.tonal
+      : (run.highlight ?? (run.code ? c.plate : null));
   const style: TextStyle = {
     ...(run.weight ? { fontWeight: run.weight as TextStyle["fontWeight"] } : run.bold ? { fontWeight: strong } : null),
     ...(run.italic ? { fontStyle: "italic" } : null),
@@ -108,24 +147,19 @@ function follow(href: string) {
   else openLink(href);
 }
 
-/**
- * Words with their marks, inside a text or a field. Read, a link opens, and holding it is holding its block
- * (`onHold`). In a field (`written`) nothing answers a finger but the field.
- */
+/** Words with their marks, inside a text or a field. Read, a link opens; in a field nothing answers but the field. */
 export const Runs = memo(function Runs({
   runs,
   size = 17,
   strong = REGULAR_STRONG,
   ground,
   written = false,
-  onHold,
 }: {
   runs: readonly DrawnRun[];
   size?: number;
   strong?: Weight;
   ground?: string;
   written?: boolean;
-  onHold?: (() => void) | undefined;
 }) {
   const { colors: c } = useTheme();
   return (
@@ -139,7 +173,6 @@ export const Runs = memo(function Runs({
               // biome-ignore lint/suspicious/noArrayIndexKey: runs have no ids of their own; their place is their key
               key={i}
               onPress={() => follow(link)}
-              {...(onHold ? { onLongPress: onHold } : {})}
               style={style}
             >
               {run.text}
@@ -158,6 +191,26 @@ export const Runs = memo(function Runs({
   );
 });
 
+/** The same words drawn again and unseen, from a line's start up to a place in it: what comes after them is there. */
+export function WordsBefore({ runs, to, words }: { runs: readonly DocRun[]; to: Caret; words: WordsStyle }) {
+  return (
+    <Text
+      numberOfLines={1}
+      ellipsizeMode="clip"
+      maxFontSizeMultiplier={CONTENT_MAX_SCALE}
+      style={[words.style, styles.unseen]}
+    >
+      <Runs
+        // A space at its end takes its room only as one that doesn't break.
+        runs={runsSlice(runs, to.start, to.end).map((run) => ({ ...run, text: run.text.replace(/\s/g, "\u00a0") }))}
+        size={words.size}
+        strong={words.strong}
+        ground={words.ground}
+      />
+    </Text>
+  );
+}
+
 /** How far in each level of a list stands: an item's mark comes under its parent's words. */
 const LEVEL = 22;
 /** The room its mark takes: a dot or a number of one figure. */
@@ -172,24 +225,34 @@ export function WordsBox({
   block,
   number,
   line,
+  box,
+  chosen = false,
   children,
 }: {
   block: DocBlock;
   /** Its number in a numbered list. */
   number?: number | undefined;
   line: number;
+  box?: RefObject<HostInstance | null>;
+  /** All of it is, whatever stands in it. */
+  chosen?: boolean;
   children: ReactNode;
 }) {
   const { colors: c } = useTheme();
   const item = itemOf(block);
   const card = block.type === "blockquote" || block.type === "code_block";
   return (
-    <View collapsable={false} style={[styles.box, card ? [styles.card, { backgroundColor: c.raised }] : null]}>
+    <View
+      ref={box}
+      collapsable={false}
+      style={[styles.box, card ? [styles.card, { backgroundColor: c.raised }] : null]}
+    >
       {item?.level ? <View style={{ width: item.level * LEVEL }} /> : null}
       {item?.list ? <ItemMark number={item.list === "ordered" ? (number ?? 1) : null} line={line} /> : null}
       <View collapsable={false} style={styles.words}>
         {children}
       </View>
+      {chosen ? <Chosen style={card ? null : styles.bare} /> : null}
     </View>
   );
 }
@@ -233,6 +296,8 @@ const styles = StyleSheet.create({
     paddingVertical: SPACE[3],
   },
   words: { flex: 1, minWidth: 0 },
+  bare: { borderRadius: RADIUS.sm },
+  unseen: { opacity: 0 },
   mark: { flexDirection: "row", alignItems: "center", minWidth: MARK },
   dot: { width: DOT, height: DOT, borderRadius: DOT / 2, position: "absolute", left: 6 },
   number: { minWidth: 15, textAlign: "right", fontVariant: ["tabular-nums"] },

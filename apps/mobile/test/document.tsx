@@ -16,8 +16,8 @@ import {
 import type * as Y from "yjs";
 import { act, fireEvent } from "../../../packages/ui/node_modules/@testing-library/react";
 import { caughtUp, hand, openLive } from "./live";
-import { given, phone } from "./native";
-import { controls, field, press, words } from "./render";
+import { ended, gesturesOf, given, isOn, pans, phone, places, styleOf } from "./native";
+import { controls, field, on, press, words } from "./render";
 
 const { DocumentScreen } = await import("../src/features/live-files/document/DocumentScreen");
 const { wordsOf } = await import("../src/features/live-files/document/edits");
@@ -55,6 +55,157 @@ export async function drawnOn(row: HTMLElement, ...lines: string[]) {
   };
   await act(async () => {
     for (const el of row.querySelectorAll("*")) given.get(el)?.onTextLayout?.({ nativeEvent });
+  });
+}
+
+// ── A finger that chooses ─────────────────────────────────────────────────────────────────────────────────────────
+
+const LINE = 26;
+const LETTER = 10;
+/** A picture's, a table's or a line's height, whose size a test doesn't mind. */
+const OTHER = 100;
+/** Where the blocks start in the window: under the page's head. */
+const HEAD = 200;
+interface Place {
+  x: number;
+  y: number;
+}
+interface Laid {
+  row: Element;
+  lines: { text: string; y: number }[];
+  middle: number;
+}
+
+/** The words as a system breaks them on lines of so many letters, each with the space it ends in. */
+function broken(text: string, letters: number): string[] {
+  const lines = [""];
+  for (const word of text.match(/\S+\s*/g) ?? []) {
+    if (`${lines.at(-1)}${word}`.trimEnd().length > letters) lines.push(word);
+    else lines[lines.length - 1] += word;
+  }
+  return lines[0] ? lines : [" "];
+}
+const isRow = (el: Element) =>
+  given.get(el)?.accessibilityActions?.some(({ name }: { name: string }) => name === "select");
+/** The one written in, whose field says its words: the page asks where it stands. */
+const isWritten = (el: Element) =>
+  Boolean(el.querySelector("textarea") && given.get(el)?.onLayout && el.parentElement?.closest("[data-gesture]"));
+
+/**
+ * The system lays the blocks out one under another and says where their words' lines fell: 26 tall, 10 wide a letter, so
+ * many of them to a line. Again each time something of it changed.
+ */
+export async function laidOut(letters = 30): Promise<Laid[]> {
+  const written = [...document.querySelectorAll("div")].filter(isWritten).at(-1);
+  const rows = [...document.querySelectorAll("div")].filter((el) => isRow(el) || el === written);
+  const all: Laid[] = [];
+  await act(async () => {
+    let y = 24;
+    for (const row of rows) {
+      const room = Number(styleOf(row).paddingTop ?? 0);
+      const said = [...row.querySelectorAll("*")].find((el) => given.get(el)?.onTextLayout);
+      const field = row.querySelector("textarea");
+      const lines = said || field ? broken(field?.value ?? said?.textContent ?? "", letters) : [];
+      const [start, top, height] = [y, y + room, lines.length * LINE || OTHER];
+      places.set(row, () => [start, room + height]);
+      for (const part of [row.firstElementChild, said?.parentElement]) if (part) places.set(part, () => [top, height]);
+      all.push({ row, lines: lines.map((text, i) => ({ text, y: top + i * LINE })), middle: top + height / 2 });
+      const drawn = lines.map((text, i) => {
+        const width = text.trimEnd().length * LETTER;
+        return { text, x: 0, y: i * LINE, width, height: LINE };
+      });
+      given.get(said as Element)?.onTextLayout({ nativeEvent: { lines: drawn } });
+      if (row === written) given.get(row)?.onLayout({});
+      y = top + height;
+    }
+  });
+  return all;
+}
+
+/** The middle of these words where they were laid out, or of the block that has this name. */
+function placeOf(all: Laid[], what: string): Place {
+  for (const { lines } of all)
+    for (const { text, y } of lines) {
+      const at = text.indexOf(what);
+      if (at >= 0) return { x: (at + what.length / 2) * LETTER, y: y + LINE / 2 };
+    }
+  const row = on().getByLabelText(what, { exact: false }).closest("div");
+  const block = all.find((one) => one.row === row || one.row.contains(row));
+  if (!block) throw new Error(`nothing on the page is ${what}`);
+  return { x: 5, y: block.middle };
+}
+
+const TAG = 9000;
+const told = ({ x, y }: Place, from: Place = { x: 0, y: 0 }) => ({
+  x: x - from.x,
+  y: y - from.y,
+  absoluteX: x,
+  absoluteY: y + HEAD,
+  handlerTag: TAG,
+  numberOfPointers: 1,
+  canceled: false,
+});
+
+/** A finger one of the page's gestures has, on its way over the words. Null: that gesture let it be. */
+async function goesOn(pan: NonNullable<ReturnType<typeof pans.get>>[number], at: Place, letters: number) {
+  ended.clear();
+  await act(async () => pan.onBegin(told(at)));
+  if (ended.has(TAG)) {
+    await act(async () => pan.onFinalize(told(at)));
+    return null;
+  }
+  await act(async () => pan.onActivate(told(at)));
+  await caughtUp(20);
+  let now = at;
+  const goes = async (to: string | Place, from: Place = { x: 0, y: 0 }) => {
+    const place = typeof to === "string" ? placeOf(await laidOut(letters), to) : to;
+    now = { x: place.x + from.x, y: place.y + from.y };
+    await act(async () => pan.onUpdate(told(now)));
+    await caughtUp(20);
+  };
+  return {
+    /** Goes to these words, or to a place of the page. */
+    goes,
+    lifts: async () => {
+      await act(async () => {
+        pan.onDeactivate?.(told(now));
+        pan.onFinalize(told(now));
+      });
+      await caughtUp(40);
+    },
+  };
+}
+
+/** A finger rests on these words for as long as it takes to choose. Null: nothing of the page hears it. */
+export async function rests(what: string | Place, letters = 30) {
+  const all = await laidOut(letters);
+  const [row] = all;
+  const pan = row && gesturesOf(pans, row.row).find((one) => one.activateAfterLongPress && isOn(one));
+  return pan ? goesOn(pan, typeof what === "string" ? placeOf(all, what) : what, letters) : null;
+}
+
+/** A finger takes the round handle at one end of what is chosen, which is this word's, and goes along the words. */
+export async function takesEnd(side: "from" | "to", word: string, letters = 30) {
+  const all = await laidOut(letters);
+  await caughtUp(20);
+  const [pan] = gesturesOf(pans, on().getByTestId(`choice-${side}`)).filter(isOn);
+  const middle = placeOf(all, word);
+  const end = { x: middle.x + ((side === "to" ? 1 : -1) * word.length * LETTER) / 2, y: middle.y };
+  // Under the last line or over the first, as a finger has a handle: the end stays where the finger found it.
+  const off = { x: side === "to" ? 6 : -6, y: side === "to" ? 22 : -22 };
+  const finger = pan && (await goesOn(pan, { x: end.x + off.x, y: end.y + off.y }, letters));
+  if (!finger) throw new Error("the handle has no finger");
+  return { ...finger, goes: (to: string | Place) => finger.goes(to, off) };
+}
+
+const ground = (el: Element) => (styleOf(el) as { backgroundColor?: unknown }).backgroundColor;
+/** What is lit as chosen, block after block: the letters of its words, or in brackets what isn't words, whole. */
+export function lit(): string[] {
+  return [...document.querySelectorAll("div")].filter(isRow).flatMap((row) => {
+    const over = [...row.querySelectorAll("div")].some((el) => given.get(el)?.pointerEvents === "none" && ground(el));
+    if (over) return [`[${row.getAttribute("aria-label") ?? row.textContent}]`];
+    const letters = [...row.querySelectorAll("span")].filter((el) => el.children.length === 0 && ground(el));
+    return letters.length > 0 ? [letters.map((el) => el.textContent).join("")] : [];
   });
 }
 

@@ -1,6 +1,6 @@
 import type { LiveRoom, LiveSelection } from "@agenteschat/client";
 import { LOCAL } from "@agenteschat/live";
-import { type DocBlock, deleteBlocks, readBlock, replaceBlocks } from "@agenteschat/live/document";
+import { type DocBlock, readBlock, replaceBlocks } from "@agenteschat/live/document";
 import { normalizeHref } from "@agenteschat/live/rich";
 import { type Caret, type Typed, textDiffs, through, typedIn } from "../shared/words";
 import { caretOf, type Hold, heldAt, holdOf, stillHeld } from "./blocks";
@@ -271,10 +271,6 @@ export function createWriting({
       hold(on);
       pending = null;
       again({ over: "tools" });
-    },
-    /** Block `id` out of the document, unless someone already took it. */
-    takeOut: (id: string) => {
-      if (readBlock(doc, id)) attempt(() => deleteBlocks(doc, id, undefined, LOCAL));
     },
     styles: (open: boolean) => say({ over: open ? "styles" : "tools" }),
     /** A link comes off where one is. Else its address is asked, for what is chosen or the word the caret is in. */

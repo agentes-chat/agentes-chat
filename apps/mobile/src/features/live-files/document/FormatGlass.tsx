@@ -14,7 +14,7 @@ import { BLOCK_FORMS, type BlockForm, formOf, inForm, toggledList } from "./logi
 import type { Lit, Writing, WritingState } from "./writing";
 
 /**
- * The glass over the keyboard while one writes in a document (ADR 0200, ADR 0339): seven tools for the words in one's
+ * The glass over the keyboard while one writes in a document (ADR 0200, ADR 0339): the tools for the words in one's
  * hands. "Aa" turns it into everything their block can be, a link into the place for its address, and either back.
  */
 export function formatShape({
@@ -22,27 +22,62 @@ export function formatShape({
   state: { lit, over },
   block,
   ask,
+  onChoose,
 }: {
   writing: Writing;
   state: WritingState;
   /** The one written in. */
   block: DocBlock;
   ask: GlassAsk | null;
+  /** Goes on from the words in one's hands to choosing across the document. */
+  onChoose: () => void;
 }): DockShape {
   switch (over) {
     case "styles":
-      return toolsShape("styles", <Forms writing={writing} block={block} />);
+      return toolsShape(
+        "styles",
+        <Forms
+          now={formOf(block)}
+          onForm={(form) => writing.restyle((b) => inForm(b, form))}
+          onBack={() => writing.styles(false)}
+        />,
+      );
     case "address":
       return toolsShape("link", <Address writing={writing} />);
     case "tools":
-      return toolsShape("format", <Tools writing={writing} lit={lit} block={block} ask={ask} />);
+      return toolsShape("format", <Tools writing={writing} lit={lit} block={block} ask={ask} onChoose={onChoose} />);
   }
 }
 
-/** What the tool for the block's style is drawn as, in every language. */
+/** What the tool for the words' style is drawn as, in every language. */
 const LETTERS = "Aa";
 
-function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block: DocBlock; ask: GlassAsk | null }) {
+/** The tool for what the words are. `form`: what all of them are now. */
+export function FormTool({ form, onPress }: { form: BlockForm | null; onPress: () => void }) {
+  const { t } = useTranslation();
+  const style = t("mobile.live.doc.style");
+  return (
+    <GlassTool label={form ? `${style}, ${t(FORMS[form])}` : style} onPress={onPress}>
+      <Text variant="title" maxFontSizeMultiplier={1}>
+        {LETTERS}
+      </Text>
+    </GlassTool>
+  );
+}
+
+function Tools({
+  writing,
+  lit,
+  block,
+  ask,
+  onChoose,
+}: {
+  writing: Writing;
+  lit: Lit;
+  block: DocBlock;
+  ask: GlassAsk | null;
+  onChoose: () => void;
+}) {
   const { t } = useTranslation();
   const form = formOf(block) ?? "paragraph";
   const numbered = form === "numbers";
@@ -50,11 +85,7 @@ function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block
   const plain = form === "code";
   return (
     <GlassTools>
-      <GlassTool label={`${t("mobile.live.doc.style")}, ${t(FORMS[form])}`} onPress={() => writing.styles(true)}>
-        <Text variant="title" maxFontSizeMultiplier={1}>
-          {LETTERS}
-        </Text>
-      </GlassTool>
+      <FormTool form={form} onPress={() => writing.styles(true)} />
       <GlassTool
         icon="bold"
         label={t("mobile.live.doc.bold")}
@@ -76,6 +107,7 @@ function Tools({ writing, lit, block, ask }: { writing: Writing; lit: Lit; block
         onPress={() => writing.restyle((b) => toggledList(b, numbered ? "ordered" : "bullet"))}
       />
       <GlassTool icon="link" label={t("mobile.live.doc.link")} on={lit.link} disabled={plain} onPress={writing.link} />
+      <GlassTool icon="choose" label={t("channel.selectText")} onPress={onChoose} />
       {ask ? <GlassAsks {...ask} /> : null}
       <GlassDone label={t("mobile.common.done")} onPress={() => Keyboard.dismiss()} />
     </GlassTools>
@@ -97,15 +129,22 @@ const FORMS = {
 const SIZE = { app: 1, system: 1 };
 const BLANK: DocBlock = { type: "paragraph", runs: [] };
 
-/** Everything the block can be, each word in the look it gives, the one it is on a plate. */
-function Forms({ writing, block }: { writing: Writing; block: DocBlock }) {
+/** Everything words can be, each in the look it gives, the one they all are `now` on a plate. */
+export function Forms({
+  now,
+  onForm,
+  onBack,
+}: {
+  now: BlockForm | null;
+  onForm: (form: BlockForm) => void;
+  onBack: () => void;
+}) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
-  const now = formOf(block);
   const [at, setAt] = useState<{ x: number; width: number }>();
   return (
     <GlassTools>
-      <GlassTool icon="left" label={t("mobile.common.back")} onPress={() => writing.styles(false)} />
+      <GlassTool icon="left" label={t("mobile.common.back")} onPress={onBack} />
       <SideScroll
         fade={null}
         reveal={at}
@@ -124,7 +163,7 @@ function Forms({ writing, block }: { writing: Writing; block: DocBlock }) {
             >
               <PressScale
                 haptic={false}
-                onPress={() => writing.restyle((b) => inForm(b, form))}
+                onPress={() => onForm(form)}
                 accessibilityRole="button"
                 accessibilityLabel={t(FORMS[form])}
                 accessibilityState={{ selected: on }}

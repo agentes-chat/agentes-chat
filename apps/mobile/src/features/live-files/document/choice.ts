@@ -1,6 +1,6 @@
 import type { LiveSelection } from "@agenteschat/client";
 import { blockText, type DocBlock, runsText } from "@agenteschat/live/document";
-import { type BlockForm, blockRuns, editable, formOf, itemOf, quoteOf } from "./logic";
+import { type BlockForm, blockRuns, editable, formOf, itemOf, QUOTE_MAX, quoteOf } from "./logic";
 import { wordEnd, wordStart } from "./page";
 import { runsSlice } from "./text";
 
@@ -124,13 +124,23 @@ export function choiceText(parts: readonly Part[], numbers: ReadonlyMap<string, 
   return out;
 }
 
+/** Its first words, as a message about it quotes them. */
+export function quoteOfChoice(parts: readonly Part[]): ReturnType<typeof quoteOf> {
+  let said = "";
+  for (const part of parts) {
+    if (said.length > QUOTE_MAX * 2) break;
+    said += `${wordsOfPart(part)} `;
+  }
+  return quoteOf(said);
+}
+
 /** What a message about it says of it: from which block to which, and its first words. */
 export function askChoice(parts: readonly Part[]): LiveSelection | null {
   const [first] = parts;
   const last = parts.at(-1);
   if (!first?.block.id || !last?.block.id) return null;
   return {
-    ...quoteOf(parts.map(wordsOfPart).join(" ")),
+    ...quoteOfChoice(parts),
     block: first.block.id,
     ...(last === first ? {} : { toBlock: last.block.id }),
   };

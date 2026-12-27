@@ -10,7 +10,6 @@ import {
   ADA_ID,
   asked,
   controls,
-  field,
   on,
   phone,
   press,
@@ -221,38 +220,15 @@ describe("with others in it", () => {
   });
 });
 
-describe("a block held", () => {
-  test("offers what can be done with it, and does it", async () => {
-    const page = await open([p("a", "Buy flour"), p("b", "Call Ana")]);
-    const held = async (pick: string) => {
-      await press("Buy flour", { hold: 500 });
-      expect(controls()).toEqual(["Ask Ada for a change", "Edit the text", "Copy text", "Delete"]);
-      await press(pick);
-    };
-    await held("Copy text");
-    expect(phone.copied).toEqual(["Buy flour"]);
-    await held("Edit the text");
-    expect(hand.shown).toBe("Buy flour|");
-    await press("Done");
-    await held("Ask Ada for a change");
-    expect(document.activeElement).toBe(field("Ask Ada for a change"));
-    expect(words()).toContain("About the selected text");
-    await act(async () => (document.activeElement as HTMLElement).blur());
-    await held("Delete");
-    await caughtUp();
-    expect(saved(page)).toBe("Call Ana");
-  });
-
-  test("offers who only reads it no change, and a tap of theirs does nothing", async () => {
+describe("a tap", () => {
+  test("of who only reads does nothing", async () => {
     await open([p("a", "Buy flour")], { mode: "view" });
-    expect(controls()).toEqual(["Share", "More options", "Ask Ada"]);
     await press(on().getByText("Buy flour"));
     expect(document.activeElement).toBe(document.body);
-    await press(on().getByText("Buy flour"), { hold: 500 });
-    expect(controls()).toEqual(["Ask Ada", "Copy text"]);
+    expect(controls()).toEqual(["Share", "More options", "Ask Ada"]);
   });
 
-  test("a table opens whole on a tap, and is copied as one", async () => {
+  test("on a table opens it whole", async () => {
     const cell = (text: string) => ({ blocks: [p("", text) as never] });
     await open([
       p("a", "Prices"),
@@ -268,9 +244,6 @@ describe("a block held", () => {
     ]);
     await press("Table, 1 row");
     expect(phone.opened).toEqual(["/table"]);
-    await press("Table, 1 row", { hold: 500 });
-    await press("Copy the table");
-    expect(phone.copied).toEqual(["Item\tCost\nFlour\t4"]);
   });
 });
 

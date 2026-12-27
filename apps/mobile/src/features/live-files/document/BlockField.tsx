@@ -1,7 +1,7 @@
 import type { DocBlock } from "@agenteschat/live/document";
 import { type RefObject, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import { Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
 import type * as Y from "yjs";
 import { Text, useTheme } from "@/ui";
 import { os } from "@/ui/Text";
@@ -10,12 +10,18 @@ import { followField } from "../shared/field";
 import { HandsKeysOn, onceDrawn, TAKES_KEYS } from "../shared/KeepsKeys";
 import { useKeysGone } from "../shared/useKeysGone";
 import { type Caret, textDiff } from "../shared/words";
-import { type DrawnRun, Runs, type WordsStyle } from "./DocWords";
+import { Runs, runsWith, type WordsStyle } from "./DocWords";
 import { wordsOf } from "./edits";
-import { plainOf, runsOf, runsSlice } from "./text";
+import { allAtOnce } from "./page";
+import { plainOf, runsOf } from "./text";
 import type { Writing } from "./writing";
 
 const android = os === "android";
+
+/** What a finger chooses in a field is told by then (ms): two taps on a word that is all there is, say. */
+const FINGER_MS = 400;
+/** Lower than this, what stands at the foot isn't a keyboard but the bar of one of the person's own. */
+const LEAST_KEYS = 120;
 
 /**
  * The block one is writing in (ADR 0200, ADR 0339): a field that stands where its words did and draws them with their
@@ -31,6 +37,7 @@ export function BlockField({
   held,
   words,
   input,
+  onAll,
 }: {
   id: string;
   doc: Y.Doc;
@@ -42,6 +49,8 @@ export function BlockField({
   held: Caret | null;
   words: WordsStyle;
   input: RefObject<TextInputInstance | null>;
+  /** The system's own menu was asked for all there is, which is more than this block. Null: the block is all of it. */
+  onAll: (() => void) | null;
 }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
@@ -72,6 +81,13 @@ export function BlockField({
   const holds = useRef(asked);
   holds.current = asked;
   const [, letGo] = useReducer((n: number) => n + 1, 0);
+  /** When a finger last lifted from it: not yet, while one is on it. */
+  const lifted = useRef(0);
+  /** With keys of one's own, what is typed next goes over what is chosen: there it stays the field's. */
+  const asksAll = (at: Caret, letters: number) =>
+    Date.now() - lifted.current > FINGER_MS &&
+    allAtOnce(writing.here(), at, letters) &&
+    (Keyboard.metrics()?.height ?? 0) > LEAST_KEYS;
   const putBack = () => {
     const at = field.asks();
     if (at) input.current?.setSelection(at.start, at.end);
@@ -86,13 +102,7 @@ export function BlockField({
   });
 
   useKeysGone(() => input.current?.blur());
-  const shown: DrawnRun[] = held
-    ? [
-        ...runsSlice(runs, 0, held.start),
-        ...runsSlice(runs, held.start, held.end).map((run) => ({ ...run, held: true })),
-        ...runsSlice(runs, held.end, plain.length),
-      ]
-    : runs;
+  const shown = held ? runsWith(runs, held, "held") : runs;
   const typed = (
     <HandsKeysOn key={round} input={input}>
       <TextInput
@@ -112,7 +122,16 @@ export function BlockField({
           field.comes(kept, writing.within(kept));
           setRound((n) => n + 1);
         }}
-        onTouchEnd={() => field.taps()}
+        onTouchStart={() => {
+          lifted.current = Infinity;
+        }}
+        onTouchCancel={() => {
+          lifted.current = Date.now();
+        }}
+        onTouchEnd={() => {
+          lifted.current = Date.now();
+          field.taps();
+        }}
         onSelectionChange={(e) => {
           const { selection: at, text }: { selection: Caret; text?: string } = e.nativeEvent;
           const { whose, said } = field.tells(at, text);
@@ -120,6 +139,7 @@ export function BlockField({
           // React Native puts back what it was last given to choose for as long as it is given it.
           if (holds.current) letGo();
           if (whose === "app") return;
+          if (onAll && asksAll(at, said.length)) return onAll();
           writing.moved(id, at, said);
           field.belongs((words) => (words === said ? at : writing.within(words)));
           // The words it was told in may read otherwise by now: a sign typed for a heading is gone, someone else's words

@@ -49,23 +49,21 @@ export function blockRuns(block: DocBlock): DocRun[] {
   return p ? p.runs : [{ text: blockText(block) }];
 }
 
-/** What a block's menu does with it: asks the file's agent about it, writes in it, copies its words, takes it out. */
-export type BlockAct = "ask" | "edit" | "copy" | "delete";
+/** Whether nothing is written in the document yet: all it has is one empty paragraph. */
+export const isBlank = ([first, second]: readonly DocBlock[]): boolean =>
+  !first || (!second && editable(first) && !blockText(first).trim());
 
-/**
- * What can be done with a block, in its menu's order. Nothing: it doesn't answer a finger. A line across the page says
- * nothing to ask about or to copy, a picture is no words, and the page's `only` block isn't taken out.
- */
-export function blockActs(
-  block: DocBlock,
-  { asks, edits, only }: { asks: boolean; edits: boolean; only: boolean },
-): BlockAct[] {
+/** What a screen reader does with a block where it stands. A finger holds it, and the glass has the same for it. */
+export type BlockAct = "ask" | "copy" | "select" | "delete";
+
+/** Those of them a block has: a line across the page says nothing to ask about or to copy, a picture is no words. */
+export function blockActs(block: DocBlock, { asks, edits }: { asks: boolean; edits: boolean }): BlockAct[] {
   const acts: BlockAct[] = [];
   const line = block.type === "horizontal_rule";
   if (asks && !line) acts.push("ask");
-  if (edits && editable(block)) acts.push("edit");
   if (!line && block.type !== "image" && blockText(block).trim()) acts.push("copy");
-  if (edits && !only) acts.push("delete");
+  acts.push("select");
+  if (edits) acts.push("delete");
   return acts;
 }
 
@@ -135,8 +133,8 @@ export function listNumbers(blocks: readonly DocBlock[]): Map<string, number> {
   return out;
 }
 
-/** The most words a quote carries to the conversation (ADR 0199 §3), and the most its label shows. */
-const QUOTE_MAX = 200;
+/** The most letters a quote carries to the conversation (ADR 0199 §3), and the most its label shows. */
+export const QUOTE_MAX = 200;
 const LABEL_MAX = 60;
 
 /** Words of the document as a message about them quotes them, with a short label of them ("“Summer came early…”"). */

@@ -124,7 +124,7 @@ const PLAIN = [
   "features/files/DocumentViewer.tsx: text.data",
   "features/files/ShareSheet.tsx: address",
   "features/live-files/canvas/useCanvasActs.ts: saysOf(t, first)",
-  "features/live-files/document/DocumentScreen.tsx: blockText(on)",
+  "features/live-files/document/DocumentScreen.tsx: choiceText(of, numbers)",
   "features/live-files/slides/SlidePage.tsx: words",
   "features/live-files/spreadsheet/useCellActs.ts: tsv",
   "features/members/InviteLinkList.tsx: url",
