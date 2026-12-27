@@ -135,11 +135,17 @@ html:not([data-pointer]) .draft-quotes .fwd:focus-visible {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+/* A recording's player under a quoted passage: a card's end has none of the room a line of words leaves under it. */
+.md:has(> .md__original:last-child) ~ * {
+  --voice-under: var(--space-2);
+}
 /* What the message being written answers: the card of a passage it quotes, where those stand, its × beside the words. */
 .composer-quote--card {
   display: flex;
   align-items: flex-start;
   gap: 0;
+  /* As far from the box's sides as those stand: the header's own room is for a line of words. */
+  margin: calc(var(--space-1) / -2) calc(var(--space-2) - var(--composer-words)) 0;
   padding: 0;
   padding-inline-end: var(--space-2);
   border-radius: var(--composer-file-r);
@@ -153,9 +159,6 @@ html:not([data-pointer]) .draft-quotes .fwd:focus-visible {
 .composer-quote--card > .composer-reply__close {
   flex: none;
   margin-top: var(--space-2);
-}
-.ac-composer__header:has(> .composer-quote--card) {
-  padding: var(--space-2) var(--space-2) 0;
 }
 @media (pointer: coarse) {
   .composer-quote--card {
