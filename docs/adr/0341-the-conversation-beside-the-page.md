@@ -40,8 +40,10 @@ The panel shows and continues the same DM with the agent the app has. Nothing is
   agent's name, and under a message nothing answers why (its run failed, an admin paused the agents, its computer is
   away). The server words both with the apps' own code, so the extension carries no copy of it.
 - One stream (`/events`) brings every one of its agents' conversations to the open panel. It ends when the browser's
-  agents change, and the panel opens a new one with what it may read now.
+  agents change, when its person leaves the workspace and when the server missed some of what it had to tell. The panel
+  then opens a new one, with what it may read now. A browser holds 20 at most.
 - Only extension pages may post. A content script can offer a selection to the panel. It can't send.
+- A page's title, an element's words and a file's name are cut to a length. A long one never keeps a message out.
 
 ### 2. Sending is sharing
 
@@ -52,11 +54,18 @@ grant each. Stop, Take over and the end of sharing when the person leaves for an
 ### 3. What the team already knows about this page
 
 While the panel is open on a page, it lists up to three things of the workspace about it: messages, tasks and files
-that hold this address, then those whose title is the page's own. The server answers with the owner's own reach
-(`task-access.ts`, `search.ts`), and only with a title, who and when. Opening one goes to the app.
+with a link to this address, written in any way, then those whose title is the page's own. The server answers with the
+owner's own reach (`task-access.ts`, `search.ts`), and only with a title, who and when. Opening one goes to the app.
 
 The lookup sends the address without its query and fragment, and the title. It runs only with the panel open and never
 in a private window, is not stored or logged, and has a switch in the panel's settings. No model is called.
+
+On many sites the query says which page it is, as with two videos of one address. So each thing found comes with what
+its own links carry after the `?`, and the panel leaves out those of another page. The query of the page in front never
+leaves the browser.
+
+It is asked at each page a person opens, so it costs little: it looks links and words up in the index and never
+compares spellings, which reads thousands of documents. A server that is busy turns it away first.
 
 ### 4. From the page to the request
 
@@ -76,14 +85,23 @@ shows in the panel, in the app and on the phone, and is asked even for an agent 
 person's own account on somebody else's site. The browser holds the rest of the plan there. The agent's step waits as
 any approval does, and the command is made after the answer. The page is checked again then: a control, address or
 value that changed asks again.
+
+The card says all that a yes rests on: the site, the control, what it stands beside where that says which one it is
+("Delete" in the row "Invoice 3 $30"), and each value whole. What only the app can show whole, as a request that
+somebody outside led to, is approved there, and the panel takes the person to it.
+
 A site the browser itself keeps from the extension still needs the click in the panel, which the browser requires.
+
+The app's own pages say what they are (`<meta name="agentes-chat">`). The extension keeps agents out of them at any
+address, since an agent there could answer its own request.
 
 ### 6. Watching a page
 
 A person can have a value on a page watched. The extension looks, not an agent: at the chosen interval it opens the
 page in the background, reads the one marked element with packaged code and compares it on the computer. Nothing goes to
 the server and no model runs until the condition holds. Then the agent gets one notice in the DM, holding the old value
-and the new one as untrusted text, and may only read and answer. Acting on it takes the person's own reply.
+and the new one as untrusted text, and may only read and answer. One that thinks on a computer is held to that there
+too: its turn has no shell, no files and no servers of that computer's own. Acting on it takes the person's own reply.
 
 The interval is 15 minutes, 1 hour, 6 hours or 1 day, with 20 watches at most. A look that fails is tried again after 5
 and 30 minutes, and the third miss ends the watch and says so. A threshold ends once it was told. "Any change" goes on.
@@ -104,12 +122,17 @@ them moves a second or two after the request is sent, and they go on without lon
 a call. The browser runs it all by itself: a round trip per call, not per click.
 
 - **It runs while it is written.** The call is read as the model writes it. A line goes to the browser as soon as it is
-  whole, and those after it join the same plan.
+  whole, and those after it join the same plan. A call waits for those written before it in the same message, and is
+  made once: a message that breaks and is written again gets what its lines did, not the lines again.
 - **Several steps in one visit.** Steps that need nothing seen between them are done in one entry to the page. Each is
   still checked as a single action is. A script stops at the first line that can't run or needs a person, and answers
   with the page as it is then. A button that a row doesn't have is left out, and the ones beside it are done.
 - **`set` says the end.** `set NAME = on` leaves alone what is on already. A switch that stays as it was after its click
   is clicked once more, and told if it still does.
+- **Text goes in as it was written.** Between `"""` marks nothing of it stands for anything else, so code and quotes
+  arrive whole.
+- **A risk is said of one action.** A `risk` line holds for the next line that does something. With none after it, the
+  agent is told, so no risk is said and lost.
 - **What a hand does.** `drag NAME to NAME` moves what the page moves by hand, each of them a control, one of its edges
   or a point of the agent's last picture. `select text` marks the page's own words, for what works on marked words. A
   button that is drawn only under the pointer is used like any other, further down a list too.
@@ -122,6 +145,9 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
 - **The answer comes before the hands are done.** Once a script is whole and nothing can get in the way of its last
   clicks, the agent is answered with the page and with what is still being done, and writes on while they are made. It
   hears at the end if one of them came to nothing, and its run doesn't end before they are over.
+- **What isn't known is said.** When a call fails halfway, its time runs out or the browser goes silent, the agent hears
+  how far it got, or that nobody knows. A turn sent again after that counts the call as done in part, and looks at the
+  page before it does the rest.
 
 A page is read once it has answered the click before, not while it still draws. An early look costs a whole turn of the
 agent's model, far more than the tenth of a second it saves. A page of many controls stays readable: those that only
@@ -154,9 +180,10 @@ what it is in about a tenth of a second, while the message is stored. It never w
   doesn't say all that is asked, as a C5 where the page only has a row called Melody.
 
 It is done only when the judge says that the request asks for something to be done on the page (at 0.6), and never for
-an agent whose Approvals are set to ask before everything. A second to answer is all the judge has. The agent then reads
-the page as it became, told what was done for it, and a click it writes again isn't made twice. Its run holds its own
-other reads until this first call is on its way, 400 ms at most.
+an agent whose Approvals are set to ask before everything, nor for one that can't think now: a page isn't changed for a
+turn that won't come. A second to answer is all the judge has. The agent then reads the page as it became, told what was
+done for it or how far it got, and a click it writes again isn't made twice. A run that starts over doesn't do it again.
+Its run holds its own other reads until this first call is on its way, 400 ms at most.
 
 An agent asked beside a page has the browser tool listed from the start, and the page with the request. While the person
 writes in the panel, the agent's computer opens the program it thinks with, which otherwise costs the first seconds.
@@ -306,6 +333,8 @@ any page's are.
   is done, or when its whole piece is in. Two that wait for each other don't stand still: whoever waits for something
   that is there already goes on. After 45 seconds the plan stops, since what follows needed it. Everyone still writes
   all of its lines in one call, so the order costs no round with a model.
+- A colleague whose run failed, was stopped or waits for a person isn't waited for, nor taken for done: whoever needs
+  its work is told that it isn't in. The piece of one that failed or was stopped is anybody's again.
 - Agents that got one request don't ask each other about it in conversations of their own (`ask_agent`, `tell_agent`):
   they are sent back to the page, where the others are.
 

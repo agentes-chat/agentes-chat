@@ -47,8 +47,9 @@ browser also offers the same place there.
 2. Write what you want and send. Sending with the chip on shares that tab with the agent, with no separate step.
 3. Watch it in the page or go on with your work. The agent never brings a tab to the front. Write again to correct it,
    or select **Stop**.
-4. An action that looks critical, such as publishing or paying, waits as a card in the conversation. Approve or refuse
-   it in the panel, in the app or on your phone.
+4. An action that looks critical, such as paying, sharing with everyone or deleting for good, waits as a card in the
+   conversation. The card says what it is about, down to the row it stands in. Approve or refuse it in the panel, in the
+   app or on your phone.
 5. **Take over** on the page, or **Pause** in the panel, ends all sharing and cancels pending decisions.
 
 The agents can also open sites on their own, within the sites their settings allow, so you can ask with no page at all.
@@ -112,8 +113,8 @@ during installation or an update. Group names and colors follow the browser's ow
   results and images can reach the workspace server and its configured model provider.
   Private-field checks are best effort. Keep sensitive pages unshared and handle passwords, verification
   codes, payment details and captchas yourself.
-- The extension works on regular web pages in a normal profile. Browser settings, extension stores, the
-  connected app and private windows are excluded. Controls in embedded frames, closed shadow trees and
+- The extension works on regular web pages in a normal profile. Browser settings, extension stores, agentes.chat itself
+  at any of its addresses and private windows are excluded. Controls in embedded frames, closed shadow trees and
   sites that require a physical input event may need you to take over. See [ADR 0303](../../docs/adr/0303-personal-browser-devices.md),
   [ADR 0304](../../docs/adr/0304-browser-autonomy.md) and [ADR 0341](../../docs/adr/0341-the-conversation-beside-the-page.md).
 
