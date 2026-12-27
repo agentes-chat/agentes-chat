@@ -17,13 +17,15 @@ afterEach(async () => {
   await current?.close();
 });
 
-async function search(query: string) {
+/** `asked`: the request's own words, in the index before the agent searches; it names nobody, so no run of its own starts. */
+async function search(query: string, asked?: string) {
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: f.general.id,
     author: { type: "person", userId: f.owner.id },
-    body: "@dev o que ficou combinado?",
+    body: asked ?? "@dev o que ficou combinado?",
   });
+  if (asked) await drainOutbox(f.db, f.handlers);
   const [run] = await f.db
     .insert(schema.agentRuns)
     .values({
@@ -67,6 +69,20 @@ test("search_context: nothing has every word, so any of them over the floor; one
   expect(await search("listas enviadas conta anúncios")).toContain("pela conta de anúncios");
   // A single word in common is under the floor: still no results.
   expect(await search("conta bancária nova")).toBe("No results.");
+});
+
+test("search_context leaves out the request itself: asked again in the same words, it finds what was said before", async () => {
+  f = await setup();
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: f.general.id,
+    author: { type: "person", userId: f.owner.id },
+    body: "O orçamento da Horizonte é de R$ 18.400, com 40% na assinatura e o resto no fim.",
+  });
+  const asked = "No projeto da Horizonte, qual é a data de entrega e o valor da assinatura?";
+  const found = await search("Horizonte projeto entrega assinatura", asked);
+  expect(found).toContain("R$ 18.400");
+  expect(found).not.toContain("qual é a data de entrega");
 });
 
 test("search_context's retry by any word: a memory kind's name (in every such item's title) doesn't pass alone", async () => {
