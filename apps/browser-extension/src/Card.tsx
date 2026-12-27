@@ -158,7 +158,7 @@ export function Card({
               </Button>
             ) : (
               <Button variant="primary" loading={sending === "approve"} onClick={() => void press("approve")}>
-                {t(email ? "sendMail" : "approve")}
+                {t(!email ? "approve" : email.verb === "draft" ? "saveDraft" : "sendMail")}
               </Button>
             )}
           </BusyRow>

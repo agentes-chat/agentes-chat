@@ -53,6 +53,8 @@ export interface ChatApproval {
   /** Every other value it would run with, whole. */
   rows: { label: string; value: string }[];
   email: {
+    /** A yes to a `draft` keeps it in the mailbox. Any other leaves. */
+    verb?: string;
     to: string[];
     cc?: string[];
     bcc?: string[];

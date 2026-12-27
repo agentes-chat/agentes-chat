@@ -38,6 +38,16 @@ test("an email's card names everybody who gets it and its files, and holds its w
   expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve", files: true }]);
 });
 
+test("a yes to a draft never says that the email leaves", async () => {
+  const { panel, card, decisions } = await asked({
+    words: "Save a draft reply to bia@example.com",
+    email: { verb: "draft", to: ["bia@example.com"], subject: "Re: The proposal", body: "Hi Bia" },
+  });
+  expect(card.textContent).not.toContain("Send");
+  await panel.press("Save draft");
+  expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve" }]);
+});
+
 test("a command is on its card whole, and every other value it would run with by its name", async () => {
   const code = "cd ~/projects\nrm -rf old";
   const { card, panel, decisions } = await asked({

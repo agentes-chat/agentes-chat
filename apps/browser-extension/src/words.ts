@@ -88,6 +88,7 @@ const words = {
   readThere: ["Read it all in the app to approve.", "Para aprovar, leia tudo no app."],
   refuse: ["Refuse", "Recusar"],
   sendMail: ["Send", "Enviar"],
+  saveDraft: ["Save draft", "Salvar rascunho"],
   approved: ["approved", "aprovado"],
   refused: ["refused", "recusado"],
   canceled: ["canceled", "cancelado"],
