@@ -139,6 +139,14 @@ const NO_SPACES = new RegExp(`[${UNSPACED}]`, "u");
 /** What a finger takes as one: a word with the signs that touch it, or a letter where no space parts the words. */
 const TAKEN = new RegExp(`[${UNSPACED}]\\p{M}*|[^\\s${UNSPACED}]+`, "gu");
 
+/** About how far across the page the place after so many letters of a line is, by how wide they are drawn. */
+function acrossOf(line: DrawnLine): (at: number) => number {
+  const said = line.text.trimEnd();
+  const letters = widthOf(said);
+  const scale = letters > 0 ? line.width / letters : 0;
+  return (at) => line.x + widthOf(said.slice(0, at)) * scale;
+}
+
 /** The line a finger is on: what it says, where in the words it starts, and how far across the page a letter of it is. */
 function lineUnder(words: string, lines: readonly DrawnLine[], y: number) {
   const index = Math.max(
@@ -146,15 +154,7 @@ function lineUnder(words: string, lines: readonly DrawnLine[], y: number) {
     lines.findLastIndex((line) => line.y <= y),
   );
   const line = lines[index];
-  if (!line) return null;
-  const said = line.text.trimEnd();
-  const letters = widthOf(said);
-  const scale = letters > 0 ? line.width / letters : 0;
-  return {
-    said,
-    start: startsOf(words, lines)[index] ?? 0,
-    across: (at: number) => line.x + widthOf(said.slice(0, at)) * scale,
-  };
+  return line ? { said: line.text.trimEnd(), start: startsOf(words, lines)[index] ?? 0, across: acrossOf(line) } : null;
 }
 
 /**
@@ -242,6 +242,32 @@ export function caretIn(
 }
 
 // ── A finger that chooses ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Whether all of a field's words came to be chosen at once: from a caret, or from words that reached neither end. The
+ * system's own "Select all" does that, and a finger only where all there is to choose is one word.
+ */
+export const allAtOnce = (was: Caret, now: Caret, letters: number): boolean =>
+  letters > 0 &&
+  now.start === 0 &&
+  now.end === letters &&
+  (was.start === was.end || (was.start > 0 && was.end < letters));
+
+/**
+ * Where a finger is that has one end of what is chosen, by the measure `wordAt` finds a word with: in the middle of its
+ * line, whatever part of the round handle under it the finger took.
+ */
+export function gripAt(
+  words: string,
+  lines: readonly DrawnLine[],
+  at: number,
+  ends: boolean,
+): { x: number; y: number } | null {
+  const place = caretIn(words, lines, at, ends);
+  if (!place) return null;
+  const { line, from, to } = place;
+  return { x: acrossOf(line)(to - from), y: line.y + line.height / 2 };
+}
 
 /**
  * Which of `count` blocks one under another a finger is on: the last one that `begins` over it, or the first while it is

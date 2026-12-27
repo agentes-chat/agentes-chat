@@ -112,8 +112,8 @@ export const plainOf = (element: Y.XmlElement) =>
     .join("");
 
 /** The runs between two places of the text (a split's tail), their marks kept. */
-export function runsSlice(runs: readonly DocRun[], start: number, end: number): DocRun[] {
-  const out: DocRun[] = [];
+export function runsSlice<R extends DocRun>(runs: readonly R[], start: number, end: number): R[] {
+  const out: R[] = [];
   let at = 0;
   for (const run of runs) {
     const a = Math.max(start, at);

@@ -3,6 +3,7 @@ import { type DocBlock, documentBody, insertBlocks, readDocument, writeDocument 
 import * as Y from "yjs";
 import { blockReader, caretOf, placeOf } from "../../src/features/live-files/document/blocks";
 import {
+  allAtOnce,
   blockUnder,
   breaksCode,
   caretAt,
@@ -11,10 +12,12 @@ import {
   emptyDrop,
   fieldRise,
   goesBy,
+  gripAt,
   roomOver,
   tagPlace,
   tallParts,
   wordAround,
+  wordAt,
   wordInk,
 } from "../../src/features/live-files/document/page";
 import { applyDiff, editableElement } from "../../src/features/live-files/document/text";
@@ -82,7 +85,30 @@ describe("where a finger puts the caret, and where someone else's stands", () =>
   });
 });
 
+test("all of a field's words chosen at once isn't an end taken to theirs, nor what was chosen already", () => {
+  const all = (start: number, end: number) => allAtOnce({ start, end }, { start: 0, end: 9 }, 9);
+  expect([all(4, 4), all(0, 0), all(9, 9), all(2, 6)]).toEqual([true, true, true, true]);
+  expect([all(0, 4), all(4, 9), all(0, 9)]).toEqual([false, false, false]);
+  expect(allAtOnce({ start: 0, end: 0 }, { start: 0, end: 4 }, 9)).toBe(false);
+  expect(allAtOnce({ start: 0, end: 0 }, { start: 0, end: 0 }, 0)).toBe(false);
+});
+
 describe("a finger that chooses", () => {
+  test("begins on the very word whose handle it took, however wide its letters are", () => {
+    const words = "Will iii mm, Wax ill. Mimi";
+    // Drawn narrower than the letters say, as a font of its own is.
+    const lines = [
+      { text: "Will iii mm, ", x: 12, y: 0, width: 71, height: 26 },
+      { text: "Wax ill. Mimi", x: 12, y: 26, width: 83, height: 26 },
+    ];
+    for (const { 0: word, index: start } of words.matchAll(/\S+/g)) {
+      const end = start + word.length;
+      for (const grip of [gripAt(words, lines, start, false), gripAt(words, lines, end, true)])
+        expect(grip && wordAt(words, lines, grip.x, grip.y)).toEqual({ start, end });
+    }
+    expect(gripAt(words, [], 3, true)).toBeNull();
+  });
+
   test("is on the block it stands on, the first over them all and the last under them", () => {
     const tops = [0, 40, 100, 260];
     const under = (y: number) => blockUnder(y, tops.length, (i) => tops[i] ?? 0);
