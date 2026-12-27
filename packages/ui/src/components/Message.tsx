@@ -13,6 +13,7 @@ import {
 import { createPortal } from "react-dom";
 import { cx } from "../cx";
 import { movesByKeys } from "../device";
+import { SolidBubble } from "../hooks/useDarkTheme";
 import { Icon, type IconName } from "../icons/Icon";
 import { MenuAt } from "./Menu";
 import { HOLD_SLOP, TIP_HOLD_MS, Tip } from "./Tip";
@@ -34,12 +35,6 @@ export interface MessageLook {
   faces?: boolean;
 }
 export const MessageLookContext = createContext<MessageLook | null>(null);
-
-/**
- * My solid bubble around these words, whose surface isn't the page's: `strong` is deep in both themes, `ink` is the
- * page's other side. Null: the page's own surfaces.
- */
-export const SolidBubble = createContext<"ink" | "strong" | null>(null);
 
 /** In a bubble the quoted message sits directly above the words. */
 const BubbleQuote = createContext<ReactNode>(null);
