@@ -3,6 +3,7 @@ import { type ComponentProps, memo, useMemo } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 import { useTheme } from "@/ui";
+import { flat } from "@/ui/flat";
 import { faceStyle, useNativeFaces } from "../shared/fonts";
 import { LINES, wordsHere } from "../shared/LaidWords";
 import { LABEL_SIZE, lineInk, PLAIN_FACE } from "./board";
@@ -152,7 +153,7 @@ function Label({ words, at: { x, y }, k: drawn }: { words: string; at: Pt; k: nu
       style={[
         styles.words,
         { left: x - w / 2, top: y - h / 2, width: w, height: h },
-        k === drawn ? null : { transform: [{ scale: drawn / k }] },
+        k === drawn ? null : { transform: flat(drawn / k) },
       ]}
     >
       <RNText

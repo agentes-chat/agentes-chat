@@ -12,6 +12,7 @@ import { PixelOrbit } from "@/agent/PixelOrbit";
 import { Dither } from "@/sky/Dither";
 import { softTones } from "@/sky/math";
 import { Icon, useReducedMotion, useTheme } from "@/ui";
+import { flat } from "@/ui/flat";
 import { withAlpha } from "@/ui/palette";
 import { PageInside, useFilePage } from "../../files/FilePreview";
 import { FileThumb } from "../../files/FileThumb";
@@ -477,7 +478,7 @@ function FileThing({ shape, k: zoom }: { shape: ShapeView; k: number }) {
     >
       <View style={{ width: PAGE * k, height: PAGE * k, margin: 16 * k }}>
         {file ? (
-          <View style={[styles.corner, { transform: [{ scale: k / page }] }]}>
+          <View style={[styles.corner, { transform: flat(k / page) }]}>
             <FileThumb artifact={file} size={Math.round(PAGE * page)} radius={14 * page} />
           </View>
         ) : null}

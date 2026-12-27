@@ -2,6 +2,7 @@ import { type ComponentProps, type ReactNode, useLayoutEffect, useState } from "
 import { StyleSheet, View, type ViewProps } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_IN } from "@/ui/entrances";
+import { flat } from "@/ui/flat";
 import { crisp } from "../shared/crisp";
 import { HOLDER } from "../shared/holder";
 import type { Pt } from "./camera";
@@ -53,7 +54,7 @@ export const placed = (x: number, y: number, w: number, h: number, rot: number, 
 export function useWorld({ cam }: PlaneCamera) {
   return useAnimatedStyle(() => {
     const { x, y, s } = cam.get();
-    return { transform: [{ translateX: crisp(-x * s) }, { translateY: crisp(-y * s) }, { scale: s }] };
+    return { transform: [{ translateX: crisp(-x * s) }, { translateY: crisp(-y * s) }, ...flat(s)] };
   }, [cam]);
 }
 
@@ -153,7 +154,7 @@ export function LaidOut({
   // Never of no size at all, as what holds others outside its box (`HOLDER`).
   const width = Math.max(1, (w + 2 * out) * k);
   const height = Math.max(0, (h + 2 * out) * k);
-  const transform = [{ translateX: -out }, { translateY: -out }, { scale: 1 / k }];
+  const transform = [{ translateX: -out }, { translateY: -out }, ...flat(1 / k)];
   return <View collapsable={false} {...props} style={[styles.laid, { width, height, transform }, style]} />;
 }
 

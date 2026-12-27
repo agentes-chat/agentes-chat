@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { Text as RNText, StyleSheet, type TextStyle, View } from "react-native";
 import Svg, { Ellipse, G, Line, Polygon, Rect } from "react-native-svg";
 import { Icon, useTheme } from "@/ui";
+import { flat } from "@/ui/flat";
 import { ThemeColorsOverride } from "@/ui/theme";
 import { ChartView } from "../../chat/ChartCard";
 import { faceStyle, useNativeFaces } from "../shared/fonts";
@@ -551,7 +552,7 @@ function ChartBody({ el, k, theme }: { el: DrawElement; k: number; theme: SlideT
         </RNText>
       ) : null}
       <View style={[styles.plot, { marginTop: head ? 16 * k : 0 }]}>
-        <View style={[styles.zoom, { width: plotW, height: plotH, transform: [{ scale: k * CHART_ZOOM }] }]}>
+        <View style={[styles.zoom, { width: plotW, height: plotH, transform: flat(k * CHART_ZOOM) }]}>
           <ThemeColorsOverride colors={colors}>
             <ChartView spec={chart as ChartSpec} accent={theme.colors.accent as HexColor} big still />
           </ThemeColorsOverride>

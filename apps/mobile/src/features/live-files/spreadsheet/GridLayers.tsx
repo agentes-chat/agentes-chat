@@ -4,6 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { useAnimatedReaction, useAnimatedStyle } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { useTheme } from "@/ui";
+import { flat } from "@/ui/flat";
 import { crisp, HAIR } from "../shared/crisp";
 import { HOLDER } from "../shared/holder";
 import { linedBox, Part } from "./GridCells";
@@ -182,7 +183,7 @@ function Quarter({
       transform: [
         { translateX: crisp(a.headerW + (still.x ? 0 : (start.w - x.get()) * zoom)) },
         { translateY: crisp(HEADER_H + (still.y ? 0 : Math.min(0, start.h - y.get()) * zoom)) },
-        { scale: zoom / k },
+        ...flat(zoom / k),
         { translateX: still.x ? 0 : crisp(by.x * k) },
         { translateY: still.y ? 0 : crisp(by.y * k) },
       ],

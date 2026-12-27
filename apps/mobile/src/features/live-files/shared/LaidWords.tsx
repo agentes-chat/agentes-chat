@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { PixelRatio, StyleSheet, View } from "react-native";
+import { flat } from "@/ui/flat";
 import { os } from "@/ui/Text";
 import { wordsAt } from "./laid-words";
 
@@ -18,9 +19,7 @@ export function LaidWords({ size, k, children }: { size: number; k: number; chil
       {at === k ? (
         children(k)
       ) : (
-        <View style={[styles.laid, { width: share, height: share, transform: [{ scale: k / at }] }]}>
-          {children(at)}
-        </View>
+        <View style={[styles.laid, { width: share, height: share, transform: flat(k / at) }]}>{children(at)}</View>
       )}
     </View>
   );

@@ -115,6 +115,14 @@ test("a view that holds others outside its box has a size, or an iPhone cuts the
   expect(sizeless).toEqual(["src/ui/Composer.tsx", "src/ui/EdgeBlur.tsx"]);
 });
 
+test("what is scaled within a file's zoom is scaled flat, or an iPhone draws its words at one dot a point", () => {
+  const deep = where(
+    (code, path) =>
+      /\/features\/(?:live-files|files)\//.test(path) && /\btransform\s*[:=]\s*\[[^\]]*\{ scale(?::| \})/.test(code),
+  );
+  expect(deep).toEqual([]);
+});
+
 test("the iPhone's widgets are loaded by the iPhone's files alone: Android has nothing behind them", () => {
   const imports = (path: string, name: string) =>
     new RegExp(`(?:from |import |import\\(|require\\()"[^"]*${name}"`).test(sources.get(path) ?? "");

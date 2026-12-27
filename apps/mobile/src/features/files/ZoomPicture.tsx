@@ -34,6 +34,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { Button, Icon, type IconName, Text, useReducedMotion } from "@/ui";
+import { flat } from "@/ui/flat";
 import { landOn } from "@/ui/navigation";
 import { pictureDrawn, pictureFade } from "./source";
 import {
@@ -619,7 +620,7 @@ export function OwnZoom({
   const rest = useExclusiveGestures(pull, pinchAndPan, doubleTap, tap);
   const gesture = useCompetingGestures(hold, rest);
   const moved = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }, { translateY: y.value }, { scale: scale.value }],
+    transform: [{ translateX: x.value }, { translateY: y.value }, ...flat(scale.value)],
   }));
   return (
     <GestureDetector gesture={gesture}>

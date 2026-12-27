@@ -5,6 +5,7 @@ import { createContext, memo, type ReactNode, useContext, useMemo, useState } fr
 import { Platform, Text as RNText, StyleSheet, View } from "react-native";
 import { useTheme } from "@/ui";
 import { cropLine } from "@/ui/crop";
+import { flat } from "@/ui/flat";
 import { RADIUS } from "@/ui/radius";
 import { SPACE } from "@/ui/rhythm";
 import { cardShape } from "../drive/logic";
@@ -112,7 +113,7 @@ export function PageInside({ artifact: a, page, detail, width, height, scale = 1
   const rule = scale < 1 ? 1 : StyleSheet.hairlineWidth;
   const drawn = (
     <TooFar value={far}>
-      <View style={[at, scale < 1 && { transformOrigin: "left top", transform: [{ scale }] }]}>
+      <View style={[at, scale < 1 && { transformOrigin: "left top", transform: flat(scale) }]}>
         {page.kind === "words" ? (
           <Words lines={page.lines} height={at.height} rule={rule} caret={page.whole ? caret : undefined} />
         ) : page.kind === "grid" ? (

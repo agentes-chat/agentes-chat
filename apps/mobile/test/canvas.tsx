@@ -73,7 +73,7 @@ export function camera(): { x: number; y: number; s: number } {
   for (const part of plane().querySelectorAll("*")) {
     const { transform = [] } = styleOf(part);
     const [across, down, size] = transform;
-    if (transform.length === 3 && "scale" in size) return { x: across.translateX, y: down.translateY, s: size.scale };
+    if (transform.length === 4 && "scaleX" in size) return { x: across.translateX, y: down.translateY, s: size.scaleX };
   }
   throw new Error("no world is drawn");
 }

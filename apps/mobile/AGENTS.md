@@ -37,6 +37,9 @@ check. [advisory]: nothing fails yet.
 - A view that holds others at places outside its own box takes `HOLDER` (`features/live-files/shared/holder.ts`), never
   a size of 0 by 0: an iPhone hands it the native view of one that left, which keeps the shape that one was cut to.
   [`test/source-rules.test.ts`]
+- A view that is scaled within a scaled one, or holds one, takes `flat` (`src/ui/flat.ts`), never a `scale`: that one
+  stretches the depth too, and an iPhone draws the words in two of them at one dot a point. [`test/source-rules.test.ts`
+  for `features/live-files` and `features/files`]
 - What runs on the UI thread is written after what it uses, calls only worklets and never a function that came by a prop
   or a hook: the app closes at the first touch, and no other test sees it. [`test/ui-thread.test.ts`,
   `test/worklet-defaults.test.ts`]

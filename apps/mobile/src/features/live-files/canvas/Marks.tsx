@@ -3,6 +3,7 @@ import { type ComponentProps, memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { CHROME_MAX_SCALE, corners as cut, EdgeGrip, Text, useTheme } from "@/ui";
+import { flat } from "@/ui/flat";
 import { Face } from "../../shared/Face";
 import { HOLDER } from "../shared/holder";
 import { HANDLE_REACH, type Ring } from "./hand";
@@ -21,7 +22,7 @@ type Who = ComponentProps<typeof Face>["who"];
 
 /** What it holds is laid out in points, and stays that large whatever the zoom is. */
 function OwnSize({ zoom, k = 1, from, children }: { zoom: Zoom; k?: number; from?: string; children: ReactNode }) {
-  const size = useAnimatedStyle(() => ({ transform: [{ scale: k / zoom.get() }] }), [zoom, k]);
+  const size = useAnimatedStyle(() => ({ transform: flat(k / zoom.get()) }), [zoom, k]);
   return <Animated.View style={[styles.row, from ? { transformOrigin: from } : null, size]}>{children}</Animated.View>;
 }
 

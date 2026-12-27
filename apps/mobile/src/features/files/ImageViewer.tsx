@@ -41,6 +41,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import { useScreenReaderOn } from "@/lib/screen-reader";
 import { haptics, Icon, SCREEN_X, sidesPastFold, Text, TOUCH, useFoldRoom, useTheme } from "@/ui";
+import { flat } from "@/ui/flat";
 import { ThemeSchemeOverride } from "@/ui/theme";
 import { useSettled } from "../chat/screen/opening";
 import type { LightboxItem } from "../lightbox/store";
@@ -500,11 +501,11 @@ function Page({
     },
   });
   const placed = useAnimatedStyle(() => {
-    if (!active) return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scale: 1 }] };
+    if (!active) return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, ...flat(1)] };
     const at = pulledPlacement(pullX.value, pullY.value, screen, grab.value);
     return {
       opacity: shown.value,
-      transform: [{ translateX: at.x }, { translateY: at.y + away.value }, { scale: at.scale }],
+      transform: [{ translateX: at.x }, { translateY: at.y + away.value }, ...flat(at.scale)],
     };
   });
   // Taps toggle the controls even while waiting for a link or recovering from a load error.
