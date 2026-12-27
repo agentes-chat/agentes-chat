@@ -14,6 +14,7 @@ import { TextArea } from "./TextArea";
 export function DeleteByName({
   title,
   help,
+  also,
   typeName,
   name,
   action,
@@ -22,6 +23,8 @@ export function DeleteByName({
 }: {
   title: string;
   help: string;
+  /** A second line of what goes with it. */
+  also?: string;
   /** What to type, over the field. */
   typeName: string;
   name: string;
@@ -40,6 +43,7 @@ export function DeleteByName({
   return (
     <SettingsPage title={title} locked={remove.isPending}>
       <GroupedFooter>{help}</GroupedFooter>
+      {also ? <GroupedFooter>{also}</GroupedFooter> : null}
       {/* What to type stays in sight over the field (a placeholder went as the first letter came), the name in it. */}
       <GroupedHeader>{typeName}</GroupedHeader>
       {/* A field row of the page, the list its surface, as every field of the agent's pages. */}

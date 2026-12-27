@@ -67,6 +67,12 @@ describe("a domain's records", () => {
     expect(asked).not.toContain(`${MACHINE} TXT _agentes.agents.example.org`);
   });
 
+  test("a zone's name servers are read the one way, and a name that is no zone has none", async () => {
+    const { dns } = world({ "NS example.com": ["NS1.Host.Example.", "ns2.host.example"] });
+    expect(await dns.ns("example.com")).toEqual(["ns1.host.example", "ns2.host.example"]);
+    expect(await dns.ns("mail.example.com")).toEqual([]);
+  });
+
   test("those servers don't have are missing only once the machine's resolver says so too", async () => {
     // The answer of a server that hands the name on to a zone below, which names no name servers of its own.
     const servers = { [NS1]: { "SOA example.org": SOA } };
@@ -196,6 +202,13 @@ describe("name servers", () => {
     const { dns, sentTo } = world({ "A ns1.example.net": many, "MX example.org": mx("mx.example.net") });
     expect(await dns.mx("example.org")).toHaveLength(1);
     expect(sentTo().size).toBe(1 + 4);
+  });
+
+  test("have four of their names looked up at most, however many a domain lists", async () => {
+    const hosts = Array.from({ length: 30 }, (_, n) => `ns${n}.example.net`);
+    const { dns, asked } = world({ "NS example.org": hosts, "MX example.org": mx("mx.example.net") });
+    expect(await dns.mx("example.org")).toHaveLength(1);
+    expect(asked.filter((line) => / A ns/.test(line))).toHaveLength(4);
   });
 });
 

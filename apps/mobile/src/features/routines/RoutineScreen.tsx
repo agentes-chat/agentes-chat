@@ -33,6 +33,7 @@ import {
   routineStateTime,
   routineStateWords,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runsPerDay,
@@ -46,7 +47,7 @@ import { runCallText } from "@agenteschat/client/lib/routine-webhooks";
 import { hookAccessKey } from "@agenteschat/client/lib/routines";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
@@ -60,6 +61,7 @@ import {
   Icon,
   type IconName,
   LineIcon,
+  Pressable,
   RefreshControl,
   SCREEN_X,
   SkeletonList,
@@ -719,7 +721,7 @@ function useNode(run: RoutineRun): { bg: string; ink: string; icon: IconName | n
   // Each fill's own ink: white stood on dark's light red, amber and blue with too little contrast.
   if (pixel === "failed") return { bg: c.danger, ink: c.bg, icon: "x" };
   if (pixel === "skipped") return { bg: c.warn, ink: c.onWarn, icon: "pause" };
-  if (pixel === null && isRunAtWork(run.status)) return { bg: c.agent, ink: c.onAgent, icon: "play" };
+  if (pixel === null && isRunAtWork(run.status, run.code)) return { bg: c.agent, ink: c.onAgent, icon: "play" };
   return { bg: c.sunken, ink: c.ink2, icon: null };
 }
 
@@ -734,6 +736,8 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
   const dir = useDirectory();
   const say = useSay();
   const node = useNode(x);
+  const [open, setOpen] = useState(false);
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => dir.memberById.get(id)?.name ?? null));
   const link = runMessageLink(x);
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
@@ -766,6 +770,11 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
             {outcome}
           </Text>
         </Pressable>
+        {open && models ? (
+          <Text variant="footnote" tone="muted">
+            {models}
+          </Text>
+        ) : null}
         <RunScriptLine mark={x.script} />
         {words ? <FoldedBody body={words} muted /> : null}
         {link && !approval ? (
@@ -783,9 +792,25 @@ function RunItem({ run: x, routine: r, last }: { run: RoutineRun; routine: Routi
         ) : null}
         {r.canManage && x.calls ? <RunCalls routine={r} run={x} count={x.calls} /> : null}
       </View>
-      <Text variant="caption" tone="faint" style={styles.when}>
-        {when}
-      </Text>
+      {models ? (
+        <Pressable
+          onPress={() => setOpen(!open)}
+          accessibilityRole="button"
+          accessibilityLabel={`${t("common.details")}, ${when}`}
+          accessibilityState={{ expanded: open }}
+          hitSlop={12}
+          style={({ pressed }) => [styles.when, styles.runTime, pressed ? styles.pressed : null]}
+        >
+          <Icon name={open ? "chev" : "right"} size={12} color={c.faint} />
+          <Text variant="caption" tone="faint">
+            {when}
+          </Text>
+        </Pressable>
+      ) : (
+        <Text variant="caption" tone="faint" style={styles.when}>
+          {when}
+        </Text>
+      )}
     </View>
   );
 }
@@ -875,4 +900,5 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   open: { marginTop: 2 },
   when: { paddingTop: 2 },
+  runTime: { flexDirection: "row", alignItems: "center", gap: 4 },
 });

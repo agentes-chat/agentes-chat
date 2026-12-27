@@ -37,6 +37,7 @@ import { connectionToken } from "./git/branches";
 import { appTokenForRepo, boundInstallations, type GitHubAppConfig, type GitHubHttp } from "./git/github-app";
 import { assertStorageRoom } from "./limits";
 import { assertPublicHttpsUrl, type ResolveHost } from "./net-guard";
+import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
 import { deliverNoticeToRun } from "./run-resume";
@@ -44,7 +45,7 @@ import { agentSkillUses, describedHashOf, queueSkillDescribe, weekUsesBySkill } 
 import { vaultPersonOfRun } from "./vault/access";
 import { inflateZipEntry, listZip, type ZipListing } from "./zip";
 
-const { skills, skillFiles, agentSkills, agentRuns, messages, users } = schema;
+const { skills, skillFiles, agentSkills, agentRuns, messages, notifications, users } = schema;
 
 export type SkillRow = typeof skills.$inferSelect;
 
@@ -53,7 +54,9 @@ export type SkillRow = typeof skills.$inferSelect;
  * other binary files it keeps, in folder order (past it the rest are only listed). `imageBytes`: the largest image
  * shown to a model (5 MB of base64, what the Claude API takes). The first two sized for the largest skills published
  * for other agents (design kits of about 1,600 files, 8 MB of text and scripts, 28 MB of images), with room to grow;
- * a version is held in memory whole while it installs, so they bound that too.
+ * a version is held in memory whole while it installs, so they bound that too. `bridgeReadBytes`: a page for a
+ * computer brain; Codex keeps 10,000 tokens of a tool's result, counted as 4 bytes each, and drops the middle of a
+ * longer one, so the page leaves room for the file list.
  */
 export const SKILL_LIMITS = {
   maxFiles: 3000,
@@ -62,6 +65,7 @@ export const SKILL_LIMITS = {
   imageBytes: 3_750_000,
   bodyChars: 200_000,
   fileReadChars: 40_000,
+  bridgeReadBytes: 30_000,
 };
 export const SKILL_NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -826,7 +830,7 @@ export async function importSkillsZip(
   const skills = zipSkills(zip);
   if (skills.found.size > 1 || (options.list && skills.found.size > 0)) return pickFrom(deps, orgId, owner, skills);
   const skill = await saveSkill(deps, actorId, orgId, { ...(await skills.single()), owner });
-  await turnOnFor(deps, actorId, orgId, options.forAgentId, [skill], options.fileId);
+  await turnOnFor(deps, actorId, orgId, options, [skill], options.fileId);
   return skill;
 }
 
@@ -854,7 +858,7 @@ export async function importPickedZipSkills(
 ) {
   await requirePermission(deps.db, actorId, orgId, options.personal ? "read" : "manage_agents");
   const installed = await installPicked(deps, actorId, orgId, zipSkills(zip), paths, options.personal ? actorId : null);
-  await turnOnFor(deps, actorId, orgId, options.forAgentId, installed, options.fileId);
+  await turnOnFor(deps, actorId, orgId, options, installed, options.fileId);
   return installed;
 }
 
@@ -1705,7 +1709,7 @@ export async function importSkillFromUrl(
       owner,
       expected: options.expected,
     });
-    await turnOnFor(deps, actorId, orgId, options.forAgentId, [skill], url);
+    await turnOnFor(deps, actorId, orgId, options, [skill], url);
     return skill;
   }
   return pickFrom(deps, orgId, owner, link);
@@ -1784,12 +1788,14 @@ async function turnOnFor(
   deps: SkillDeps,
   actorId: string,
   orgId: string,
-  agentId: string | undefined,
+  { forAgentId: agentId, personal }: { forAgentId?: string; personal?: boolean },
   installed: { id: string; name: string }[],
   /** The link, or the .zip's file id, the card names. */
   from?: string,
 ) {
-  if (!agentId || installed.length === 0) return;
+  if (installed.length === 0) return;
+  if (from) await settleInstallCards(deps, orgId, from, personal ? actorId : null).catch(() => {});
+  if (!agentId) return;
   const agent = await getAgent(deps.db, orgId, agentId);
   if (!agent || agent.archivedAt) return;
   let on = true;
@@ -1808,6 +1814,32 @@ async function turnOnFor(
   // An open agent page saves its whole list: it reads the new one first.
   if (on) await publishAgentsChanged(deps.pubsub, orgId);
   if (from) await tellOfferer(deps, actorId, orgId, agentId, installed, on, from).catch(() => {});
+}
+
+/**
+ * The install cards that name `from` are answered: their inbox rows leave, wherever it was installed from. Installed as
+ * someone's own skill (`personOnly`), it answers the cards they asked for and their own rows, nobody else's.
+ */
+async function settleInstallCards(deps: SkillDeps, orgId: string, from: string, personOnly: string | null) {
+  const card = sql`${messages.meta}->'actionCard'`;
+  const open = await deps.db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .innerJoin(
+      messages,
+      and(eq(messages.orgId, notifications.orgId), sql`${messages.id} = (${notifications.source}->>'messageId')::uuid`),
+    )
+    .where(
+      and(
+        eq(notifications.orgId, orgId),
+        eq(notifications.kind, "change_request"),
+        isNull(notifications.doneAt),
+        sql`${notifications.source}->>'action' = 'install_skill'`,
+        sql`coalesce(${card}->'params'->>'file', ${card}->'params'->>'url') = ${from}`,
+        personOnly ? or(eq(notifications.userId, personOnly), sql`${card}->>'forUserId' = ${personOnly}`) : undefined,
+      ),
+    );
+  await resolveNotifications(deps, orgId, { ids: open.map((n) => n.id) });
 }
 
 /** The agent whose install card named `from` hears it was installed, in the run that posted the card. */
@@ -1862,7 +1894,7 @@ export async function importPickedSkills(
   const membership = await requirePermission(deps.db, actorId, orgId, options.personal ? "read" : "manage_agents");
   const link = await readGithubLink(githubFor(deps, membership), orgId, url);
   const installed = await installPicked(deps, actorId, orgId, link, paths, options.personal ? actorId : null);
-  await turnOnFor(deps, actorId, orgId, options.forAgentId, installed, url);
+  await turnOnFor(deps, actorId, orgId, options, installed, url);
   return installed;
 }
 

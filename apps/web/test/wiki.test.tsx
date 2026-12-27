@@ -36,9 +36,9 @@ import {
   vaultBatches,
   vaultInputs,
 } from "@/lib/obsidian";
-import { ADA_ID, ADMIN_ROLE_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
+import { ADA_ID, ADMIN_ROLE_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { hintOf } from "./hint";
-import { renderApp, screen, settle } from "./render";
+import { onScreen, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
 
@@ -550,6 +550,70 @@ describe("the wiki", () => {
     ]);
   });
 
+  test("Acesso of a folder: its writer stays with Editar when all agents are lowered, until taken out", async () => {
+    const { state } = await go("wiki/deploy");
+    const title = "Acesso à pasta Processos";
+    await click(screen().getByRole("button", { name: title }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: title });
+    const row = () => within(dialog).queryByRole("combobox", { name: "O que Ada pode fazer" });
+    const agents = "O que Todos os agentes pode fazer";
+    expect(row()).toBeNull();
+    await pickLevel(dialog, agents, "Ver");
+    expect(row()?.textContent).toContain("Editar");
+    expect(dialog.textContent).toContain("Escreveu a maioria destas páginas");
+    await click(within(dialog).getByRole("button", { name: "Remover Ada" }));
+    await pickLevel(dialog, agents, "Editar");
+    await pickLevel(dialog, agents, "Ver");
+    expect(row()).toBeNull();
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(6);
+    const call = state.calls.find((c) => c.method === "wiki.setFolderAudience");
+    expect(call?.args.slice(1)).toEqual([
+      "Processos",
+      { audience: null, agentIds: null, editors: null, agentEditorIds: [] },
+    ]);
+  });
+
+  test("Acesso of a folder: adding another agent keeps its writer too", async () => {
+    const { state } = await go("wiki/deploy");
+    const title = "Acesso à pasta Processos";
+    await click(screen().getByRole("button", { name: title }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: title });
+    await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Atlas");
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(6);
+    const call = state.calls.find((c) => c.method === "wiki.setFolderAudience");
+    expect(call?.args[2]).toEqual({
+      audience: null,
+      agentIds: [ATLAS_ID, ADA_ID],
+      editors: null,
+      agentEditorIds: null,
+    });
+  });
+
+  test("Acesso of a folder: a writer you don't see listed is not added", async () => {
+    const state = seedState();
+    const api = createFakeApi(state, { seed: true });
+    api.wiki.folderAudience = async () => ({
+      own: null,
+      above: null,
+      writerAgentId: "00000000-0000-4000-8000-00000000dead",
+    });
+    await renderApp(`/org/${ORG_ID}/wiki/deploy`, { api });
+    await settle(8);
+    const title = "Acesso à pasta Processos";
+    await click(screen().getByRole("button", { name: title }));
+    await settle(6);
+    const dialog = screen().getByRole("dialog", { name: title });
+    await pickLevel(dialog, "O que Todos os agentes pode fazer", "Ver");
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(6);
+    const call = state.calls.find((c) => c.method === "wiki.setFolderAudience");
+    expect(call?.args[2]).toEqual({ audience: null, agentIds: null, editors: null, agentEditorIds: [] });
+  });
+
   test("a page outside your audience: a plain no access", async () => {
     const api = createFakeApi(seedState(), { seed: true });
     api.wiki.get = async () => {
@@ -620,6 +684,54 @@ describe("the wiki", () => {
     expect(within(graph).getByRole("button", { name: "Nova página" })).toBeTruthy();
     expect(within(graph).getByRole("button", { name: "Importar" })).toBeTruthy();
     expect(graph.textContent).not.toContain("Quem edita a wiki");
+  });
+
+  test("a full wiki page opens with rendered Mermaid and keeps its source available", async () => {
+    const valid = "flowchart LR\n  PR --> Review";
+    const invalid = "sequenceDiagram\n  Ana-->>";
+    const manual = 'pie\n  "Review" : 1';
+    const below = "flowchart TB\n  Merge --> Deploy";
+    const asked: string[] = [];
+    const restore = onScreen(".wiki-page__body .code-card:not(:last-child)");
+    setMermaidRenderer(async (_id, source) => {
+      asked.push(source);
+      if (source === invalid) throw new Error("Invalid Mermaid");
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"></svg>';
+    }, false);
+    try {
+      const api = createFakeApi(seedState());
+      const glossary = await api.wiki.get(ORG_ID, "glossario");
+      await api.wiki.update(ORG_ID, "glossario", {
+        body: [valid, invalid, manual, below].map((source) => `\`\`\`mermaid\n${source}\n\`\`\``).join("\n\n"),
+        baseVersion: glossary.version,
+      });
+      await renderApp(`/org/${ORG_ID}/wiki/glossario`, { api });
+      await settle(8);
+      const body = document.querySelector(".wiki-page__body") as HTMLElement;
+      const [diagram, fallback, held, offscreen] = body.querySelectorAll<HTMLElement>(".code-card");
+      if (!diagram || !fallback || !held || !offscreen) throw new Error("Expected four diagram cards");
+      expect(asked).toEqual([valid, invalid]);
+      expect(within(diagram).getByRole("img", { name: "Diagrama" })).toBeTruthy();
+      expect(within(diagram).getByRole("button", { name: "Copiar" })).toBeTruthy();
+      const code = within(diagram).getByRole("button", { name: "Código" });
+      await click(code);
+      expect(diagram.querySelector(".code-card__code")?.textContent).toBe(valid);
+      await click(code);
+      expect(diagram.querySelector(".code-card__preview img")).toBeTruthy();
+      await click(within(diagram).getByRole("button", { name: "Tela cheia" }));
+      const viewer = within(document.querySelector(".code-viewer") as HTMLElement);
+      expect(viewer.getByRole("img", { name: "Diagrama" })).toBeTruthy();
+      await click(viewer.getByRole("button", { name: "Fechar" }));
+      expect(fallback.querySelector(".code-card__code")?.textContent).toBe(invalid);
+      expect(fallback.querySelector("img")).toBeNull();
+      expect(offscreen.querySelector("img")).toBeNull();
+      await click(within(held).getByRole("button", { name: "Ver diagrama" }));
+      await settle();
+      expect(asked).toEqual([valid, invalid, manual]);
+    } finally {
+      restore();
+      setMermaidRenderer(null);
+    }
   });
 
   test("a link's hover card shows a page's ```mermaid as code: it has only the page's first lines", async () => {

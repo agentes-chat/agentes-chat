@@ -3,6 +3,20 @@
     "failed": "Olmadı. Tekrar deneyin.",
     "send": "Gönder"
   },
+  "aiSharing": {
+    "title": "Yapay zekaya göndermeye izin verilsin mi?",
+    "text": "Ajanların yanıt verebilmesi için onların bulunduğu yerde gönderdikleriniz, adınız ve çevresindeki konuşma yapay zeka şirketlerine gider.",
+    "who": "Kimin aldığını ve nasıl kullandığını görün",
+    "allowSend": "İzin ver ve gönder",
+    "allow": "İzin ver",
+    "notNow": "Şimdi değil",
+    "held": "Gönderilmedi. Yapay zekaya henüz izin verilmedi.",
+    "review": "İncele",
+    "viewOnly": "Ajanlar bu dosyayı okur. Burada düzenlemek için yapay zekaya göndermeye izin verin.",
+    "allowed": "Yapay zekaya göndermeye izin ver",
+    "allowedNote": "İzin vermezseniz ajanların olduğu yerlere mesaj gönderemezsiniz. Önceden gönderilenler geri gelmez.",
+    "whoGets": "Kim alır"
+  },
   "categories": {
     "up": "Yukarı taşı",
     "down": "Aşağı taşı",
@@ -1005,6 +1019,7 @@
       "plan_serves_other": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "plan_model_dropped_one": "{{model}}, {{plan}} listesinden çıktı. {{names}} şimdilik {{runs}} kullanıyor",
       "plan_model_dropped_other": "{{model}}, {{plan}} listesinden çıktı. {{names}} şimdilik {{runs}} kullanıyor",
+      "plan_near_limit": "{{plan}} limitinin %{{percent}} kadarını kullandı",
       "audience_narrowed_one": "Artık {{names}} ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı",
       "audience_narrowed_other": "Artık {{names}} ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı",
       "computer_disk_full_one": "Bir bilgisayarın diski neredeyse dolu",
@@ -1345,6 +1360,7 @@
       "todo": "Yapılacak",
       "doneToday": "Bugün tamamlananlar"
     },
+    "unreadElsewhere": "Okunmamış, aşağıda görünmeyenler",
     "filters": "Görevleri filtrele",
     "section": {
       "todo": "Yapılacak",
@@ -3365,9 +3381,11 @@
     "openChat": "Sohbeti aç",
     "mute": "Sessize al",
     "unmute": "Sesi aç",
-    "cameraOn": "Kamera",
-    "cameraOff": "Kamerayı kapat",
+    "microphone": "Mikrofon",
+    "camera": "Kamera",
     "speaker": "Hoparlör",
+    "earpiece": "Telefon",
+    "headphones": "Kulaklık",
     "more": "Diğer",
     "leave": "Ayrıl",
     "captionsOn": "Altyazıları göster",
@@ -3376,6 +3394,8 @@
     "inviteTitle": "Aramaya davet et",
     "you": "Sen",
     "speaking": "{{name}} konuşuyor",
+    "thinking": "{{name}} düşünüyor",
+    "otherCall": "Başka bir aramadasın",
     "chip": {
       "thinking": "Düşünüyor",
       "working": "Çalışıyor",
@@ -3404,7 +3424,6 @@
     "endedIdle": "Arama bir süre sessiz kaldıktan sonra bitti.",
     "endedLength": "{{time}} sürdü.",
     "endedOther": "Herkes aramadan ayrıldı.",
-    "movedTitle": "Başka bir cihazda",
     "movedText": "Bu aramaya başka bir cihazdan katıldınız.",
     "joinHere": "Buradan katıl",
     "failedTitle": "Arama bağlanamadı",
@@ -3414,6 +3433,8 @@
     "voiceNoteWaits": "Sesli mesajlar arama bitene kadar bekler",
     "channel": "Aramalar",
     "channelDescription": "Biri seni arıyor",
+    "fullScreen": "Tam ekran aramalar",
+    "fullScreenHint": "Telefonunuz aramaları banner olarak gösteriyor. Kilit ekranında görmek için tam ekrana izin verin.",
     "recap": {
       "title": "Arama özeti",
       "outside": "Dış toplantı",

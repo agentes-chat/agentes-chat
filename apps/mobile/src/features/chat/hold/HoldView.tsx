@@ -1,4 +1,4 @@
-import { usePinMessage, useResolveComment } from "@agenteschat/client";
+import { usePinMessage, useResolveComment, useTakesReports } from "@agenteschat/client";
 import { messageUsage, usageLine } from "@agenteschat/client/lib/chat";
 import {
   BlendMode,
@@ -350,6 +350,7 @@ export function HoldView({ held }: { held: Held }) {
   });
   useEffect(() => () => settling.current.forEach(clearTimeout), []);
 
+  const reports = useTakesReports();
   // The model, the tokens and who paid for a reply, as the web says behind its time.
   const usage = m.author.type === "agent" ? messageUsage(m) : null;
   const actions = messageActionsOf(held.context, close, {
@@ -362,6 +363,7 @@ export function HoldView({ held }: { held: Held }) {
     toggle,
     pin,
     resolve,
+    reports,
   });
   // The album's own, first under Reply: see them all (its screen, or the lightbox for two or three), save them all.
   const album = held.album;

@@ -11,6 +11,7 @@ import {
   isNotNull,
   isNull,
   or,
+  planOnce,
   rowsOf,
   type SQL,
   schema,
@@ -824,7 +825,7 @@ export async function wakeFollowUp(deps: { db: Database; pubsub?: PubSub }, orgI
  * the run that set it, who can still post there: neither changed since (a removal doesn't cancel the line, its time
  * does).
  */
-async function stillHere(tx: Executor, run: AgentRun, channelId: string) {
+export async function stillHere(tx: Executor, run: AgentRun, channelId: string) {
   // An agents' DM no person reads (`returnPlaceOf`'s last place): its agent is all it needs.
   const channel = await getChannelCached(tx, run.orgId, channelId);
   if (channel && isAgentOnlyDm(channel)) {
@@ -1110,7 +1111,8 @@ export async function canceledReturns(
   limit = 50,
 ): Promise<CanceledReturn[]> {
   const rows = rowsOf<ReturnRow>(
-    await db.execute(sql`select m.id, m.author_agent_id as agent_id, m.channel_id, c.kind as channel_kind,
+    await db.execute(
+      planOnce(sql`select m.id, m.author_agent_id as agent_id, m.channel_id, c.kind as channel_kind,
         c.name as channel_name, m.thread_id, m.meta->'notice'->'refs' as refs,
         null as reply_message_id, u.name as canceler_name
       from ${channels} c
@@ -1125,6 +1127,7 @@ export async function canceledReturns(
         and (m.meta->'notice'->'refs'->>'canceledAt')::timestamptz >= ${since.toISOString()}::timestamptz
       order by (m.meta->'notice'->'refs'->>'canceledAt')::timestamptz desc
       limit ${limit}`),
+    ),
   );
   return rows.map((r) => {
     const refs = refsOfRow(r);

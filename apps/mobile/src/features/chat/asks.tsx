@@ -15,9 +15,10 @@ import {
 } from "@agenteschat/client";
 import { agentProposalOf, proposalStatus } from "@agenteschat/client/lib/action-cards";
 import { questionWaitsOn } from "@agenteschat/client/lib/agent-questions";
-import { approveAllScope, asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
+import { asOfNow, cardDeadline } from "@agenteschat/client/lib/approval-card";
 import { askKindWords } from "@agenteschat/client/lib/approval-words";
 import { useWaitOrigin, useWaitSelection } from "@agenteschat/client/lib/conversation-waits";
+import { plainLine } from "@agenteschat/client/lib/markdown";
 import { can } from "@agenteschat/client/lib/permissions";
 import { changeAskWhat, proposerOf } from "@agenteschat/client/lib/proposals";
 import { secretLabel } from "@agenteschat/client/lib/secret-requests";
@@ -70,6 +71,7 @@ import {
   type IconName,
   InfoHint,
   LineIcon,
+  LONE_LINE,
   MESSAGE_CARD_X,
   motion,
   PRESS_DELAY,
@@ -85,6 +87,7 @@ import { rippleOf } from "@/ui/ripple";
 import { SparkCheck } from "@/ui/SparkCheck";
 import { os } from "@/ui/Text";
 import { weightOn, weights } from "@/ui/type-scale";
+import { waitingApprovals } from "../approvals/logic";
 import { approvalTitleText } from "../approvals/parts";
 import { requestCorners } from "../shared/bubble-part";
 import { AgentFace } from "../shared/Face";
@@ -272,7 +275,7 @@ const AskProbe = memo(function AskProbe({
           id: question.id,
           kind: question.kind === "location" ? "location" : "question",
           agentId: question.agentId,
-          what: question.text,
+          what: plainLine(question.text),
           messageId: m.id,
           order,
         }
@@ -322,13 +325,13 @@ function ApprovalProbe({ id, messageId, order }: { id: string; messageId: string
   const { t } = useTranslation();
   const { items } = useChatApprovalCard(useOrgId(), id, messageId);
   useExpired(cardDeadline(items.map((a) => asOfNow(a))));
-  const { ids } = approveAllScope(items);
+  const mine = new Set(waitingApprovals(items).map((a) => a.id));
   return items.map((a) => (
     <Report
       key={a.id}
       id={a.id}
       ask={
-        ids.includes(a.id)
+        mine.has(a.id)
           ? { id: a.id, kind: "approval", agentId: a.agentId, what: approvalTitleText(t, a), messageId, order }
           : null
       }
@@ -375,7 +378,7 @@ function HandoffProbe({
           id,
           kind: handoffScreen(h) === "desktop" ? ("desktop" as const) : ("browser" as const),
           agentId: h.agentId,
-          what: h.instructions,
+          what: plainLine(h.instructions),
           messageId,
           order,
         }
@@ -1400,14 +1403,15 @@ export function AskResult({
 /**
  * A card that says one thing and offers its way out, with no request behind it (the web's `RequestNote`): the request
  * card's surface, a title with its detail behind the ⓘ beside it or the agent's own words leading
- * it (`lead`), one sentence, and its buttons (`AskFoot`).
+ * it (`lead`), one sentence, and its one button (`Button wide`). With one of the three alone the button ends its line
+ * while it fits beside it (`LONE_LINE`), else it goes under, as wide as the card. With none the button fills the card.
  */
 export function AskNote({
   title,
   lead,
   hint,
   text,
-  foot,
+  action,
 }: {
   agentId: string;
   /** In the app's words. */
@@ -1418,7 +1422,7 @@ export function AskNote({
   hint?: string;
   /** The one sentence. */
   text?: string;
-  foot?: ReactNode;
+  action?: ReactNode;
 }) {
   const ownTop = useCardTop(12);
   const { t } = useTranslation();
@@ -1428,34 +1432,49 @@ export function AskNote({
   // In a conversation, the person's text size for the agent's words, as its bubbles; elsewhere the body's.
   const said = useRowLook().text;
   const heading = title ? <Text variant="cardTitle">{title}</Text> : null;
+  const words = (
+    <>
+      {heading && hint ? (
+        <InfoHint name={t("common.about", { label: title })} text={hint} variant="body">
+          {heading}
+        </InfoHint>
+      ) : (
+        heading
+      )}
+      {lead ? (
+        <Text
+          variant="body"
+          tone="ink"
+          style={said ?? styles.said}
+          {...(said ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {})}
+        >
+          <Spans inline={parseInline(lead)} />
+        </Text>
+      ) : null}
+      {text ? (
+        <Text variant="subhead" tone="ink2">
+          {text}
+        </Text>
+      ) : null}
+    </>
+  );
+  const parts = [title, lead, text].filter(Boolean).length;
   return (
     <View style={ownTop}>
       {frame.face}
       <Animated.View entering={entering} style={[styles.card, frame.style]}>
         <View style={[styles.clip, cardCorners]}>
-          {heading && hint ? (
-            <InfoHint name={t("common.about", { label: title })} text={hint} variant="body">
-              {heading}
-            </InfoHint>
+          {action && parts === 1 ? (
+            <View style={[LONE_LINE.row, styles.noteLine]}>
+              <View style={LONE_LINE.text}>{words}</View>
+              <View style={LONE_LINE.action}>{action}</View>
+            </View>
           ) : (
-            heading
+            <>
+              {words}
+              {action && (parts ? <AskFoot>{action}</AskFoot> : action)}
+            </>
           )}
-          {lead ? (
-            <Text
-              variant="body"
-              tone="ink"
-              style={said ?? styles.said}
-              {...(said ? { maxFontSizeMultiplier: CHAT_TEXT_MAX_SCALE } : {})}
-            >
-              <Spans inline={parseInline(lead)} />
-            </Text>
-          ) : null}
-          {text ? (
-            <Text variant="subhead" tone="ink2">
-              {text}
-            </Text>
-          ) : null}
-          {foot}
         </View>
       </Animated.View>
     </View>
@@ -1878,6 +1897,8 @@ const styles = StyleSheet.create({
   exact: { gap: 10, paddingVertical: 12 },
   body: { gap: 8 },
   foot: { marginTop: 4, gap: 10 },
+  // A note's one line and its button.
+  noteLine: { alignItems: "center", columnGap: SPACE[4], rowGap: SPACE[3] },
   // The foot, one part that fades out as the card is decided.
   footSlot: { gap: 8 },
   // How it ended: its mark on the words' first line, the note and what can still be done under the words.

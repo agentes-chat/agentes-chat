@@ -1,9 +1,9 @@
-import { type Database, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
+import { type Database, planOnce, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { answersAppOf, answersAppSql } from "./app-answers";
 import { readableChannelIds } from "./channels";
 import { wordsOf } from "./confidential";
 import { type PreviewMeta, previewMediaKind, previewMeta, readableBody } from "./message-preview";
-import { replyExcerpt } from "./messages";
+import { hasRepliesSql, replyExcerpt } from "./messages";
 import { quietNoticeSql, threadActivitySql } from "./notices";
 import { requirePermission } from "./organizations";
 import { workThreadTitleSql } from "./threads";
@@ -166,7 +166,9 @@ export async function listRecents(
       ? []
       : db.execute(sql`select r.id, r.body, r.meta, coalesce(t.title, ${workThreadTitleSql(sql`r`)}) as title from ${messages} r
           left join ${threads} t on t.org_id = r.org_id and t.root_message_id = r.id
-          where r.org_id = ${orgId}::uuid and r.id = any(${`{${roots.join(",")}}`}::uuid[]) and r.deleted_at is null`),
+          where r.org_id = ${orgId}::uuid and r.id = any(${`{${roots.join(",")}}`}::uuid[])
+            -- A thread that goes on without its first message is still a place, by its own title.
+            and (r.deleted_at is null or (t.title is not null and ${hasRepliesSql(orgId, sql`r.id`)}))`),
     db.execute(sql`select conversation_channel_id as channel_id, number, title from ${issues}
       where org_id = ${orgId}::uuid and conversation_channel_id = any(${idList}::uuid[])`),
     db.execute(sql`select conversation_channel_id as channel_id, id, title from ${artifacts}
@@ -174,7 +176,8 @@ export async function listRecents(
     db.execute(sql`select channel_id, id, title from ${codeSessions}
       where org_id = ${orgId}::uuid and channel_id = any(${idList}::uuid[]) and archived_at is null`),
     // An answer to my own AI app is no news for me (`answersAppOf`): the one before it, since my visit, may be.
-    db.execute(sql`select p.channel_id, p.root_id, lm.*, nm.created_at as news_at, nm.author_user_id as news_user_id
+    db.execute(
+      planOnce(sql`select p.channel_id, p.root_id, lm.*, nm.created_at as news_at, nm.author_user_id as news_user_id
       from unnest(
         ${`{${places.map((p) => p.channel_id).join(",")}}`}::uuid[],
         ${`{${places.map((p) => p.root_id ?? "NULL").join(",")}}`}::uuid[],
@@ -184,6 +187,7 @@ export async function listRecents(
       cross join lateral (${newest(sql`true`)}) lm
       left join lateral (${newest(sql`${answersAppSql(sql`lm.meta`, userId)} and m.created_at > p.at
         and not ${answersAppSql(sql`m.meta`, userId)}`)}) nm on true`),
+    ),
   ]);
 
   const nameOf = new Map(rowsOf<{ id: string; name: string }>(named).map((r) => [r.id, r.name]));

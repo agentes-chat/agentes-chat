@@ -3,15 +3,17 @@ import {
   catchUpLatestTo,
   type Message,
   type MessagePin,
-  type ReplyRef,
   readThreadBackTo,
   type SearchHit,
   type useApi,
+  useSetWorkThread,
 } from "@agenteschat/client";
 import { canTalk } from "@agenteschat/client/lib/audience";
 import { DEFAULT_TEXT_SIZE } from "@agenteschat/client/lib/chat-look";
-import { isGone } from "@agenteschat/client/lib/errors";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
+import type { WorkMove } from "@agenteschat/client/lib/long-work";
 import { useQueryClient } from "@tanstack/react-query";
+import { useNavigation } from "expo-router";
 import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
 import type { useToast } from "@/ui";
@@ -29,10 +31,12 @@ import { ConversationSwitcher } from "../ConversationSwitcher";
 import { ReactionPicker } from "../hold/ReactionPicker";
 import { mayBeCut, pinTarget, textOf } from "../logic";
 import { channelMembersHrefs } from "../members";
+import type { QuotedMessage } from "../OriginalCard";
 import { PinsSheet } from "../PinsSheet";
 import { ReturnsSheet } from "../Returns";
 import { SelectTextSheet } from "../SelectTextSheet";
 import { ChannelOptions, type ChannelOptionsOf, ThreadOptions, type ThreadOptionsOf } from "../sheets";
+import { workHref } from "../WorkLine";
 import { useLatest } from "./hooks";
 import type { Row } from "./rows";
 import type { ChatData } from "./useChatData";
@@ -91,7 +95,7 @@ export function useConversationActions({
   personDm: string | null;
   leavePlace: () => void;
   /** A passage into the field as a quote of the message it comes from (`useChatSend`'s `quoteText`). */
-  quoteText: (passage: string, messageId: string) => void;
+  quoteText: (passage: string, message: Message) => void;
   openNewMission: (goal?: string, homeThreadId?: string | null) => void;
   openRemind: (input?: { text?: string; message?: Message }) => void;
   follow: Pick<FollowEnd, "aimAt" | "letGo" | "listRef" | "movement" | "openedMessages" | "shownRows" | "toEnd">;
@@ -146,6 +150,20 @@ export function useConversationActions({
   // identity, reading the screen as it is when called.
   const onMission = useLatest((goal: string, rootId: string) => openNewMission(goal, rootId));
   const onRemind = useLatest((message: Message) => openRemind({ message }));
+  const navigation = useNavigation();
+  const moveWork = useSetWorkThread(orgId, channelId);
+  // The work goes on in the other place, and the screen follows it there unless the person left meanwhile.
+  const onMoveWork = useLatest(async (change: WorkMove) => {
+    if (moveWork.isPending) return;
+    try {
+      const { work } = await moveWork.mutateAsync(change);
+      if (!navigation.isFocused()) return;
+      if (work.threadId) router.push(workHref(work));
+      else router.dismissTo(workHref(work));
+    } catch (error) {
+      toast({ title: errorText(t, error), icon: "x" });
+    }
+  });
   // "Select text": its words in a sheet, to select as anywhere else; the system's menu over the passage quotes it,
   // where I can write, once the sheet is gone (the field takes the focus).
   const onSelectText = useLatest((m: Message) =>
@@ -154,7 +172,7 @@ export function useConversationActions({
         message={m}
         look={{ style, text: text ?? textOf(style, DEFAULT_TEXT_SIZE) }}
         onClose={() => sheet.close()}
-        onQuote={canReply ? (passage) => sheet.close(() => quoteText(passage, m.id)) : undefined}
+        onQuote={canReply ? (passage) => sheet.close(() => quoteText(passage, m)) : undefined}
       />,
     ),
   );
@@ -283,7 +301,7 @@ export function useConversationActions({
     return () => clearTimeout(timer);
   }, [flashId]);
   const onQuote = useCallback(
-    (reply: ReplyRef) => {
+    (reply: QuotedMessage) => {
       // A thread's reply isn't a row of the conversation: it is on the thread's screen.
       if (!isThread && reply.threadId) {
         router.push(chatHref(channelId, reply.threadId, reply.messageId));
@@ -388,6 +406,7 @@ export function useConversationActions({
           kind: "conversation",
           channelId,
           agentId: dmAgentId,
+          personId: personDm,
           onPins: openPins,
           onMembers:
             channel && !dm
@@ -426,6 +445,7 @@ export function useConversationActions({
               )
             }
             agentId={dmAgentId}
+            personId={personDm}
             about={personDm ? <PersonStatusCard userId={personDm} /> : undefined}
             onPins={openPins}
             onMembers={options.onMembers}
@@ -460,6 +480,7 @@ export function useConversationActions({
     onHoldPill,
     onMission,
     onMoreReactions,
+    onMoveWork,
     onQuote,
     onRemind,
     onSelectText,

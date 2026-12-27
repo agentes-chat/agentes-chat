@@ -47,8 +47,10 @@ import {
   computerState,
   desktopsInstalling,
   egressOfflineText,
+  egressOnlyEndedText,
   egressViaText,
   folderName,
+  geminiHeldWayOut,
   hostDescKey,
   isPaused,
   MACHINE_TOOLS,
@@ -587,6 +589,7 @@ export function MachineDetailsScreen({ machineId }: { machineId: string }) {
           m.mode === "system" && !managed && m.kind !== "host" ? t("machines.agentUsers") : null,
           managed && m.online && m.egressWaiting ? t("machines.egress.waiting") : null,
           egressOfflineText(t, m),
+          egressOnlyEndedText(t, m),
           // Ours reconnecting says the same as the egress wait above: once.
           managed && m.online && m.egressWaiting ? null : noInternetText(t, m),
           egressViaText(t, m),
@@ -808,6 +811,7 @@ function ToolsSection({ machine: m, onReduce }: { machine: Machine; onReduce: (r
   const access = m.access;
   if (!access) return null;
   const reduces = canReduceAccess(m);
+  const held = access.tools.antigravity ? geminiHeldWayOut(t, m) : null;
   const turnOn = (tool: (typeof MACHINE_TOOLS)[number]) =>
     allow.mutate(
       { machineId: m.id, tool },
@@ -859,6 +863,17 @@ function ToolsSection({ machine: m, onReduce }: { machine: Machine; onReduce: (r
         })}
       </GroupedList>
       {access.tools.commands ? <GroupedFooter>{t("machines.access.commandsWarn")}</GroupedFooter> : null}
+      {held ? (
+        <>
+          <GroupedFooter>{held.text}</GroupedFooter>
+          {held.command ? (
+            <>
+              <Gap />
+              <CommandBlock command={held.command} />
+            </>
+          ) : null}
+        </>
+      ) : null}
     </>
   );
 }

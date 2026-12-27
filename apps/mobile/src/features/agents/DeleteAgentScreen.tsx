@@ -1,5 +1,6 @@
-import { keys, useApi } from "@agenteschat/client";
+import { keys, useApi, useVault } from "@agenteschat/client";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { deleteWords, serverKeysOf } from "@agenteschat/client/lib/vault";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/ui";
@@ -25,6 +26,7 @@ export function DeleteAgentScreen({ id }: { id: string }) {
   const orgId = useOrgId();
   const found = useDirectory().anyAgent(id);
   const agent = found?.former === "deleted" ? undefined : found;
+  const serverKeys = serverKeysOf(useVault(orgId).data?.items, id);
   const purge = useMutation({ mutationFn: () => api.agents.purge(orgId, id) });
 
   if (!agent) {
@@ -39,6 +41,8 @@ export function DeleteAgentScreen({ id }: { id: string }) {
     <DeleteByName
       title={t("agentPage.delete.title", g)}
       help={t("agentPage.delete.help")}
+      // The keys it made for this person's servers go too, and leave a line there only they can remove.
+      {...(serverKeys.length > 0 ? { also: deleteWords(t, t("agentPage.delete.serverKeys", g), serverKeys) } : {})}
       typeName={t("agentPage.delete.typeName", g)}
       name={agent.name}
       action={t("agentPage.delete.button")}

@@ -128,6 +128,9 @@ describe("schedule tools: routines", () => {
       params: { trigger: "event", event: "sentry.issue_created", access: "act", report: "always" },
     });
 
+    const lisbon = { prompt: "Bom dia.", schedule: "0 9 * * 1", timezone: "Europe/Lisbon" };
+    expect(await routineOf(idOf(await call("create_routine", lisbon)))).toMatchObject({ timezone: "Europe/Lisbon" });
+
     // A schedule's receipt carries its rule: the app words it in the person's language.
     const weekly = await call("create_routine", { prompt: "Resumo da semana.", schedule: "toda segunda às 9h" });
     const weeklyId = (weekly.data?.routine as { id: string } | undefined)?.id ?? "";
@@ -496,6 +499,7 @@ describe("schedule tools: routines", () => {
     const ran = await call("run_routine_now", { id });
     expect(ran.isError).toBeFalsy();
     expect(ran.content).toContain("works in the background");
+    expect(ran.content).toContain("even when nothing is new");
     const queued = await f.db.select().from(schema.routineRuns).where(eq(schema.routineRuns.routineId, id));
     expect(queued).toMatchObject([{ trigger: "manual", status: "queued" }]);
     // The run it queued rides on the reply (`meta.routineRuns`): its card there follows it while it works elsewhere.

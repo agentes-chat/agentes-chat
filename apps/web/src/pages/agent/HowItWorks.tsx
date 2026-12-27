@@ -1,7 +1,15 @@
 import type { ApprovalsLevel } from "@agenteschat/client";
-import { useAgentDetail, useAiChoice, useChangeWhenAsks, useUndoWhenAsks, useUsage } from "@agenteschat/client";
-import { APPROVALS_LEVELS, approvalsLevelOf } from "@agenteschat/client/lib/approvals-level";
+import {
+  useAgentDetail,
+  useAiChoice,
+  useAskedMeansApproved,
+  useChangeWhenAsks,
+  useUndoWhenAsks,
+  useUsage,
+} from "@agenteschat/client";
+import { APPROVALS_LEVELS, approvalsLevelOf, approvalsLevelText } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent, readsAgentEmail } from "@agenteschat/client/lib/audience";
+import { SPEEDS } from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatMonth, formatPercent, formatUsd } from "@agenteschat/client/lib/format";
 import {
@@ -82,6 +90,7 @@ function AsksRow() {
   const change = useChangeWhenAsks(org.id);
   const undo = useUndoWhenAsks(org.id);
   const level = (change.isPending ? change.variables?.level : undefined) ?? approvalsLevelOf(agent);
+  const asked = useAskedMeansApproved();
   const title = t("approvalsLevel.whenAsks");
   const choose = (next: ApprovalsLevel) => {
     if (next === level || change.isPending || undo.isPending) return;
@@ -98,7 +107,7 @@ function AsksRow() {
     );
   };
   // "Nunca" in its first sentence, its one exception behind the title's ⓘ.
-  const text = level === "never" ? t("approvalsLevel.never.short") : t(`approvalsLevel.${level}.text`);
+  const text = level === "never" ? t("approvalsLevel.never.short") : approvalsLevelText(t, level, asked);
   const hint =
     level === "never"
       ? { name: t("common.about", { label: title }), text: t("approvalsLevel.never.exception") }
@@ -161,7 +170,7 @@ function BrainRows() {
   );
 }
 
-/** Its model and effort as two selects that save at once, and its account, which opens "Quem pensa". */
+/** Its model, effort and speed (where it has a faster way, ADR 0149), each saved at once, and its account, which opens "Quem pensa". */
 function BrainChoiceRows() {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -173,8 +182,7 @@ function BrainChoiceRows() {
   const effortLabel = t("agentPage.work.brain.effort");
   // A model of its own on a plan without a list, or the list still on its way: its name and effort, as the line says.
   const listed = pick.models.length > 0 && !state.loading;
-  // Rápida spends the plan faster (ADR 0149): said where it applies, as the line did.
-  const speed = agent.brain?.speed ? t("agentPage.work.brain.speeds.fast") : undefined;
+  const speedLabel = t("agentPage.work.brain.speed");
   const account = pick.row ? rowName(t, pick.row) : line.account;
   return (
     <>
@@ -182,7 +190,6 @@ function BrainChoiceRows() {
         id="agent-brain"
         title={line.label}
         lead={line.mark ? <ProviderLogo id={line.mark} size="sm" /> : undefined}
-        status={listed ? speed : undefined}
         value={listed ? undefined : [line.model, line.more].filter(Boolean).join(" · ")}
       >
         {listed && (
@@ -210,6 +217,24 @@ function BrainChoiceRows() {
             onValueChange={pick.pickEffort}
             options={pick.effortOptions}
             placeholder={pick.effortPlaceholder}
+            disabled={pick.locked}
+          />
+        </SettingRow>
+      )}
+      {listed && pick.speed && (
+        <SettingRow
+          id="agent-speed"
+          title={speedLabel}
+          hint={{ name: t("common.about", { label: speedLabel }), text: t("agentPage.work.brain.speedText") }}
+          nested
+          fit
+        >
+          <Segmented
+            size="sm"
+            label={speedLabel}
+            value={pick.speed}
+            onValueChange={pick.pickSpeed}
+            options={SPEEDS.map((s) => ({ value: s, label: t(`agentPage.work.brain.speeds.${s}`) }))}
             disabled={pick.locked}
           />
         </SettingRow>

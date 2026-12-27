@@ -3,6 +3,20 @@
     "failed": "Ça n'a pas marché. Réessayez.",
     "send": "Envoyer"
   },
+  "aiSharing": {
+    "title": "Autoriser l'envoi à l'IA ?",
+    "text": "Pour que les agents répondent, ce que vous envoyez là où ils sont, votre nom et la conversation autour sont transmis à des entreprises d'IA.",
+    "who": "Voir qui le reçoit et comment",
+    "allowSend": "Autoriser et envoyer",
+    "allow": "Autoriser",
+    "notNow": "Pas maintenant",
+    "held": "Non envoyé. L'IA n'est pas encore autorisée.",
+    "review": "Revoir",
+    "viewOnly": "Les agents lisent ce fichier. Pour le modifier ici, autorisez l'envoi à l'IA.",
+    "allowed": "Autoriser l'envoi à l'IA",
+    "allowedNote": "Sans cela, vous n'envoyez pas de messages là où il y a des agents. Ce qui a déjà été envoyé ne revient pas.",
+    "whoGets": "Qui le reçoit"
+  },
   "categories": {
     "up": "Monter",
     "down": "Descendre",
@@ -1082,6 +1096,7 @@
       "plan_model_dropped_one": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_many": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_other": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
+      "plan_near_limit": "{{plan}} a utilisé {{percent}} % de sa limite",
       "audience_narrowed_one": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
       "audience_narrowed_many": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
       "audience_narrowed_other": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
@@ -1433,6 +1448,7 @@
       "todo": "À faire",
       "doneToday": "Terminées aujourd'hui"
     },
+    "unreadElsewhere": "Non lues, absentes de la liste ci-dessous",
     "filters": "Filtrer les tâches",
     "section": {
       "todo": "À faire",
@@ -2629,7 +2645,7 @@
       "everyone": "Tout le monde le voit",
       "private": "Privé",
       "general": "Tout le monde reste dans #general.",
-      "locked": "Seules les personnes qui ont créé #{{channel}} ou organisent les canaux changent qui le voit.",
+      "locked": "Seul qui a créé #{{channel}} ou organise les canaux change qui le voit.",
       "leaveTitle": "Retirer #{{channel}} de {{name}} ?",
       "leave_one": "{{names}} quitte le canal.",
       "leave_many": "{{names}} quittent le canal.",
@@ -2673,7 +2689,7 @@
       "title_other": "Des agents perdent {{count}} boîtes mail",
       "loses": "{{agent}} perd {{address}}, la boîte mail de {{owner}}.",
       "losesAddress": "{{agent}} perd la boîte mail {{address}}.",
-      "only": "Seule la personne qui a donné une boîte mail peut la redonner.",
+      "only": "Seul qui a donné une boîte mail peut la redonner.",
       "addAnyway": "Ajouter quand même",
       "giveAnyway": "Donner quand même"
     }
@@ -3500,9 +3516,11 @@
     "openChat": "Ouvrir le chat",
     "mute": "Couper le micro",
     "unmute": "Réactiver le micro",
-    "cameraOn": "Caméra",
-    "cameraOff": "Couper la caméra",
+    "microphone": "Micro",
+    "camera": "Caméra",
     "speaker": "Haut-parleur",
+    "earpiece": "Téléphone",
+    "headphones": "Casque",
     "more": "Plus",
     "leave": "Quitter",
     "captionsOn": "Afficher les sous-titres",
@@ -3511,6 +3529,8 @@
     "inviteTitle": "Inviter à l'appel",
     "you": "Vous",
     "speaking": "{{name}} parle",
+    "thinking": "{{name}} réfléchit",
+    "otherCall": "Vous êtes sur un autre appel",
     "chip": {
       "thinking": "Réfléchit",
       "working": "Travaille",
@@ -3539,7 +3559,6 @@
     "endedIdle": "L'appel s'est terminé après un moment de silence.",
     "endedLength": "Il a duré {{time}}.",
     "endedOther": "Tout le monde a quitté l'appel.",
-    "movedTitle": "Sur un autre appareil",
     "movedText": "Vous avez rejoint cet appel sur un autre appareil.",
     "joinHere": "Rejoindre ici",
     "failedTitle": "L'appel n'a pas abouti",
@@ -3549,6 +3568,8 @@
     "voiceNoteWaits": "Les messages vocaux attendent la fin de l'appel",
     "channel": "Appels",
     "channelDescription": "Quelqu'un vous appelle",
+    "fullScreen": "Appels en plein écran",
+    "fullScreenHint": "Votre téléphone affiche les appels dans une bannière. Autorisez le plein écran pour les voir sur l'écran de verrouillage.",
     "recap": {
       "title": "Compte rendu de l'appel",
       "outside": "Réunion externe",

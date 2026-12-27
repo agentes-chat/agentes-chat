@@ -1,6 +1,7 @@
 import {
   type AgentQuestion,
   ApiError,
+  agentCallUpdateOf,
   applyBrowserHandoff,
   applyChannelEvent,
   applyConsultEvent,
@@ -33,6 +34,7 @@ import {
   callMeetingUpdateOf,
   callRecapUpdateOf,
   catchUpChannel,
+  changeMessage,
   consultSeeds,
   consultsIn,
   dismissRun,
@@ -61,6 +63,7 @@ import {
   reconcileConsults,
   reconcileRuns,
   refreshRepliedThread,
+  removeMessage,
   repliedThread,
   retargetProvisional,
   runsInChannel,
@@ -324,6 +327,9 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
     cacheMessageMeta(qc, orgId, recording.channelId, recording.messageId, () => ({
       callRecording: recording.recording,
     }));
+  // What an agent's call left: no more calls about that, or taken back, as the person said on another device.
+  const asked = agentCallUpdateOf(event);
+  if (asked) cacheMessageMeta(qc, orgId, asked.channelId, asked.messageId, () => ({ agentCall: asked.agentCall }));
   // Lodi's outside meeting moved on: let in, showing something, or over.
   const met = callMeetingUpdateOf(event);
   if (met) cacheCallMeeting(qc, orgId, met);
@@ -338,7 +344,15 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
       void qc.invalidateQueries({ queryKey: keys.consultations(orgId, channelId) });
       void qc.invalidateQueries({ queryKey: keys.channelThreads(orgId, channelId, "all") });
       break;
+    // Its writer changed it, brought it back or deleted it: so do the replies to it and the passages of it.
+    case "message.deleted":
+      removeMessage(qc, orgId, event);
+      break;
     case "message.created": {
+      if (event.changedMessage) {
+        changeMessage(qc, orgId, event.changedMessage);
+        break;
+      }
       if (event.message) cacheMessage(qc, orgId, event.message);
       // Too big for its event: the list it lands in reads again (its thread's, or the conversation's), not the
       // channel's members, roster, pins and the rest under its key.

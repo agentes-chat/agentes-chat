@@ -3,6 +3,20 @@
     "failed": "Das hat nicht geklappt. Versuch es noch einmal.",
     "send": "Senden"
   },
+  "aiSharing": {
+    "title": "Senden an KI erlauben?",
+    "text": "Damit Agenten antworten können, gehen deine Nachrichten dort, wo sie sind, dein Name und die Unterhaltung drumherum an KI-Unternehmen.",
+    "who": "Ansehen, wer es bekommt und wie es genutzt wird",
+    "allowSend": "Erlauben und senden",
+    "allow": "Erlauben",
+    "notNow": "Nicht jetzt",
+    "held": "Nicht gesendet. KI ist noch nicht erlaubt.",
+    "review": "Prüfen",
+    "viewOnly": "Agenten lesen diese Datei. Um sie hier zu bearbeiten, erlaube das Senden an KI.",
+    "allowed": "Senden an KI erlauben",
+    "allowedNote": "Ohne Erlaubnis sendest du keine Nachrichten, wo Agenten sind. Was schon gesendet wurde, kommt nicht zurück.",
+    "whoGets": "Wer es bekommt"
+  },
   "categories": {
     "up": "Nach oben",
     "down": "Nach unten",
@@ -1005,6 +1019,7 @@
       "plan_serves_other": "Dein {{plan}} dient jetzt dem ganzen Workspace",
       "plan_model_dropped_one": "{{model}} ist nicht mehr bei {{plan}}. {{names}} nutzt vorerst {{runs}}",
       "plan_model_dropped_other": "{{model}} ist nicht mehr bei {{plan}}. {{names}} nutzt vorerst {{runs}}",
+      "plan_near_limit": "{{plan}} hat {{percent}} % des Limits verbraucht",
       "audience_narrowed_one": "Nur du kannst jetzt mit {{names}} sprechen: Der Tarif einer anderen Person ist weg",
       "audience_narrowed_other": "Nur du kannst jetzt mit {{names}} sprechen: Der Tarif einer anderen Person ist weg",
       "computer_disk_full_one": "Die Festplatte eines Computers ist fast voll",
@@ -1345,6 +1360,7 @@
       "todo": "Zu erledigen",
       "doneToday": "Heute erledigt"
     },
+    "unreadElsewhere": "Ungelesen, unten nicht angezeigt",
     "filters": "Aufgaben filtern",
     "section": {
       "todo": "Zu erledigen",
@@ -3365,9 +3381,11 @@
     "openChat": "Chat öffnen",
     "mute": "Stummschalten",
     "unmute": "Ton an",
-    "cameraOn": "Kamera",
-    "cameraOff": "Kamera aus",
+    "microphone": "Mikrofon",
+    "camera": "Kamera",
     "speaker": "Lautsprecher",
+    "earpiece": "Telefon",
+    "headphones": "Kopfhörer",
     "more": "Mehr",
     "leave": "Verlassen",
     "captionsOn": "Untertitel zeigen",
@@ -3376,6 +3394,8 @@
     "inviteTitle": "Zum Anruf einladen",
     "you": "Du",
     "speaking": "{{name}} spricht",
+    "thinking": "{{name}} denkt nach",
+    "otherCall": "Du bist in einem anderen Anruf",
     "chip": {
       "thinking": "Denkt nach",
       "working": "Arbeitet",
@@ -3404,7 +3424,6 @@
     "endedIdle": "Der Anruf endete nach einer stillen Weile.",
     "endedLength": "Er dauerte {{time}}.",
     "endedOther": "Alle haben den Anruf verlassen.",
-    "movedTitle": "Auf einem anderen Gerät",
     "movedText": "Du bist diesem Anruf auf einem anderen Gerät beigetreten.",
     "joinHere": "Hier beitreten",
     "failedTitle": "Der Anruf kam nicht zustande",
@@ -3414,6 +3433,8 @@
     "voiceNoteWaits": "Sprachnachrichten warten, bis der Anruf endet",
     "channel": "Anrufe",
     "channelDescription": "Jemand ruft dich an",
+    "fullScreen": "Anrufe im Vollbild",
+    "fullScreenHint": "Dein Handy zeigt Anrufe als Banner. Erlaube den Vollbildmodus, um sie auf dem Sperrbildschirm zu sehen.",
     "recap": {
       "title": "Zusammenfassung des Anrufs",
       "outside": "Externes Meeting",

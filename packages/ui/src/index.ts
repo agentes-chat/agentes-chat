@@ -201,7 +201,15 @@ export {
   type DialogSize,
   useUnsavedInDialog,
 } from "./components/Dialog";
-export { Diff, type DiffBlock, type DiffKind, type DiffLine, diffBlocks, diffLines } from "./components/Diff";
+export {
+  Diff,
+  type DiffBlock,
+  type DiffKind,
+  type DiffLine,
+  diffBlocks,
+  diffLines,
+  diffWords,
+} from "./components/Diff";
 export { Disclosure } from "./components/Disclosure";
 export {
   EMOJI_COLUMNS,
@@ -537,7 +545,7 @@ export {
   wrapSelection,
 } from "./format";
 export { useCentreCurrent } from "./hooks/useCentreCurrent";
-export { DarkSurface, useDarkTheme } from "./hooks/useDarkTheme";
+export { DarkSurface, SolidBubble, useDarkTheme } from "./hooks/useDarkTheme";
 export { DAWN_MS, useDawn } from "./hooks/useDawn";
 export { useDragScroll } from "./hooks/useDragScroll";
 export {

@@ -3,6 +3,20 @@
     "failed": "잘 안 됐어요. 다시 시도해 주세요.",
     "send": "보내기"
   },
+  "aiSharing": {
+    "title": "AI로 보내기를 허용할까요?",
+    "text": "에이전트가 답할 수 있도록, 에이전트가 있는 곳에서 보내는 내용과 내 이름, 주변 대화가 AI 회사로 전달돼요.",
+    "who": "누가 받고 어떻게 쓰는지 보기",
+    "allowSend": "허용하고 보내기",
+    "allow": "허용",
+    "notNow": "나중에",
+    "held": "보내지 않았어요. 아직 AI를 허용하지 않았어요.",
+    "review": "검토",
+    "viewOnly": "에이전트가 이 파일을 읽어요. 여기서 편집하려면 AI로 보내기를 허용해 주세요.",
+    "allowed": "AI로 보내기 허용",
+    "allowedNote": "허용하지 않으면 에이전트가 있는 곳에 메시지를 보낼 수 없어요. 이미 보낸 것은 되돌릴 수 없어요.",
+    "whoGets": "누가 받나요"
+  },
   "categories": {
     "up": "위로 이동",
     "down": "아래로 이동",
@@ -928,6 +942,7 @@
       "plan_lent_female_other": "{{names}} 님이 내 {{plan}} 플랜을 {{agent}}에 연결했어요",
       "plan_serves_other": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
       "plan_model_dropped_other": "{{model}} 모델이 {{plan}}에서 빠졌어요. {{names}}은(는) 당분간 {{runs}}을(를) 써요",
+      "plan_near_limit": "{{plan}}이(가) 한도의 {{percent}}%를 사용했어요",
       "audience_narrowed_other": "이제 {{names}}와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌어요",
       "computer_disk_full_other": "컴퓨터 디스크가 거의 찼어요",
       "computer_no_chrome_other": "컴퓨터에 Google Chrome이 필요해요. google.com/chrome에서 받으세요",
@@ -1254,6 +1269,7 @@
       "todo": "할 일",
       "doneToday": "오늘 완료"
     },
+    "unreadElsewhere": "읽지 않음, 아래에 없는 작업",
     "filters": "작업 필터",
     "section": {
       "todo": "할 일",
@@ -3220,9 +3236,11 @@
     "openChat": "채팅 열기",
     "mute": "음소거",
     "unmute": "음소거 해제",
-    "cameraOn": "카메라",
-    "cameraOff": "카메라 끄기",
+    "microphone": "마이크",
+    "camera": "카메라",
     "speaker": "스피커",
+    "earpiece": "휴대전화",
+    "headphones": "헤드폰",
     "more": "더 보기",
     "leave": "나가기",
     "captionsOn": "자막 표시",
@@ -3231,6 +3249,8 @@
     "inviteTitle": "통화에 초대",
     "you": "나",
     "speaking": "{{name}} 님이 말하는 중",
+    "thinking": "{{name}} 님이 생각하는 중",
+    "otherCall": "다른 전화를 받고 있어요",
     "chip": {
       "thinking": "생각하는 중",
       "working": "작업 중",
@@ -3259,7 +3279,6 @@
     "endedIdle": "한동안 조용해서 통화가 끝났습니다.",
     "endedLength": "통화 시간은 {{time}}였습니다.",
     "endedOther": "모두 통화에서 나갔습니다.",
-    "movedTitle": "다른 기기에서 참여 중",
     "movedText": "다른 기기에서 이 통화에 참여했어요.",
     "joinHere": "여기서 참여",
     "failedTitle": "통화가 연결되지 않았습니다",
@@ -3269,6 +3288,8 @@
     "voiceNoteWaits": "음성 메시지는 통화가 끝날 때까지 기다립니다",
     "channel": "통화",
     "channelDescription": "나에게 걸려 온 전화",
+    "fullScreen": "통화 전체 화면 표시",
+    "fullScreenHint": "지금은 전화가 배너로 표시됩니다. 전체 화면을 허용하면 잠금 화면에서도 볼 수 있습니다.",
     "recap": {
       "title": "통화 요약",
       "outside": "외부 회의",

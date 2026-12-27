@@ -255,7 +255,7 @@ describe("notices, waits and facts", async () => {
     expect(lent).toMatchObject({ kind: "device.internet_shared", machineId: "k1", device: "Sam's MacBook" });
     if (lent) {
       expect(deviceNoticeTitle(en, lent, "", "", "")).toBe(
-        "Agents now open websites through the internet of Sam's MacBook",
+        "Agents now open websites through Sam's MacBook's internet connection",
       );
       expect(deviceNoticeTitle(pt, lent, "", "", "")).toBe(
         "Agora os agentes abrem sites pela internet de Sam's MacBook",
@@ -299,6 +299,7 @@ describe("notices, waits and facts", async () => {
   });
   test("facts read in the app's language, Android's own prompt included", () => {
     expect(phoneFacts(en, phone({ id: "p" }), "Sam's MacBook Pro")).toBe("Android 16 · on Sam's MacBook Pro");
+    expect(phoneFacts(en, phone({ id: "p", osVersion: "" }), "Sam's Mac")).toBe("Android · on Sam's Mac");
     expect(joinFacts(en, { os: "linux", ip: "203.0.113.7", location: "Lisbon" })).toBe("Linux · 203.0.113.7 · Lisbon");
     expect(pt("mobile.devices.android.prompt.title")).toBe("Permitir a depuração USB?");
     expect(pt("mobile.devices.android.prompt.always")).toBe("Sempre permitir neste computador");

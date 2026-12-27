@@ -3,6 +3,20 @@
     "failed": "Itu tidak berhasil. Coba lagi.",
     "send": "Kirim"
   },
+  "aiSharing": {
+    "title": "Izinkan pengiriman ke AI?",
+    "text": "Agar agen bisa menjawab, yang kamu kirim di tempat mereka berada, namamu, dan percakapan di sekitarnya dikirim ke perusahaan AI.",
+    "who": "Lihat siapa yang menerima dan cara memakainya",
+    "allowSend": "Izinkan dan kirim",
+    "allow": "Izinkan",
+    "notNow": "Jangan sekarang",
+    "held": "Belum terkirim. AI belum diizinkan.",
+    "review": "Tinjau",
+    "viewOnly": "Agen membaca file ini. Untuk mengeditnya di sini, izinkan pengiriman ke AI.",
+    "allowed": "Izinkan pengiriman ke AI",
+    "allowedNote": "Tanpa izin ini, kamu tidak bisa mengirim pesan di tempat yang ada agennya. Yang sudah terkirim tidak bisa ditarik.",
+    "whoGets": "Siapa yang menerima"
+  },
   "categories": {
     "up": "Naikkan",
     "down": "Turunkan",
@@ -928,6 +942,7 @@
       "plan_lent_female_other": "{{names}} menghubungkan paket {{plan}} kamu ke {{agent}}",
       "plan_serves_other": "{{plan}} kamu sekarang melayani seluruh workspace",
       "plan_model_dropped_other": "{{model}} keluar dari {{plan}}. {{names}} memakai {{runs}} untuk sementara",
+      "plan_near_limit": "{{plan}} sudah memakai {{percent}}% dari batasnya",
       "audience_narrowed_other": "Sekarang hanya kamu yang bisa bicara dengan {{names}}: paket milik orang lain sudah dilepas",
       "computer_disk_full_other": "Disk komputer hampir penuh",
       "computer_no_chrome_other": "Komputer memerlukan Google Chrome. Unduh di google.com/chrome",
@@ -1254,6 +1269,7 @@
       "todo": "Akan dikerjakan",
       "doneToday": "Selesai hari ini"
     },
+    "unreadElsewhere": "Belum dibaca, tidak tampil di bawah",
     "filters": "Saring tugas",
     "section": {
       "todo": "Akan dikerjakan",
@@ -3220,9 +3236,11 @@
     "openChat": "Buka chat",
     "mute": "Bisukan",
     "unmute": "Bunyikan",
-    "cameraOn": "Kamera",
-    "cameraOff": "Matikan kamera",
-    "speaker": "Pengeras suara",
+    "microphone": "Mikrofon",
+    "camera": "Kamera",
+    "speaker": "Speaker",
+    "earpiece": "Telepon",
+    "headphones": "Headphone",
     "more": "Lainnya",
     "leave": "Keluar",
     "captionsOn": "Tampilkan teks",
@@ -3231,6 +3249,8 @@
     "inviteTitle": "Undang ke panggilan",
     "you": "Anda",
     "speaking": "{{name}} sedang berbicara",
+    "thinking": "{{name}} sedang berpikir",
+    "otherCall": "Anda sedang di panggilan lain",
     "chip": {
       "thinking": "Berpikir",
       "working": "Bekerja",
@@ -3259,7 +3279,6 @@
     "endedIdle": "Panggilan berakhir setelah lama hening.",
     "endedLength": "Berlangsung {{time}}.",
     "endedOther": "Semua orang keluar dari panggilan.",
-    "movedTitle": "Di perangkat lain",
     "movedText": "Kamu bergabung ke panggilan ini di perangkat lain.",
     "joinHere": "Gabung di sini",
     "failedTitle": "Panggilan tidak tersambung",
@@ -3269,6 +3288,8 @@
     "voiceNoteWaits": "Pesan suara menunggu sampai panggilan berakhir",
     "channel": "Panggilan",
     "channelDescription": "Seseorang memanggil Anda",
+    "fullScreen": "Panggilan layar penuh",
+    "fullScreenHint": "Ponselmu menampilkan panggilan sebagai banner. Izinkan layar penuh agar terlihat di layar kunci.",
     "recap": {
       "title": "Ringkasan panggilan",
       "outside": "Rapat luar",

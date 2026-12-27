@@ -1,5 +1,6 @@
 import type { ThreadActor, ThreadInfo } from "@agenteschat/client";
 import {
+  useBlockedPeople,
   useChannels,
   useMarkAllThreadsRead,
   useMissionList,
@@ -422,7 +423,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
       </div>
       {openId && (
         // The thread itself, as a channel opens one beside its conversation: no details to go through first.
-        <SidePanel label={t("threads.side.label")} onClose={() => setOpenId(null)}>
+        <SidePanel resizable label={t("threads.side.label")} onClose={() => setOpenId(null)}>
           <ThreadPage
             key={openId}
             threadId={openId}
@@ -477,7 +478,8 @@ function ThreadRow({
 }) {
   const { t, i18n } = useTranslation();
   const actors = useActors();
-  const title = threadTitle(thread, actors.dir.mentionName);
+  const blocked = useBlockedPeople(useOrg().org.id);
+  const title = threadTitle(thread, actors.dir.mentionName, t("channel.deleted"));
   const people = actorsOf(thread);
   const last = thread.lastMessage;
   const more = t("threads.more", { title });
@@ -549,10 +551,12 @@ function ThreadRow({
         ) : (
           last && (
             <span className="thread-row__last">
-              {t("threads.lastLine", {
-                name: actors.name(lastActor(last.author)),
-                text: previewBody(t, last.excerpt, last.meta ?? null, last.mediaKind),
-              })}
+              {last.author.type === "person" && blocked.has(last.author.id ?? "")
+                ? t("moderation.block.foldedLine")
+                : t("threads.lastLine", {
+                    name: actors.name(lastActor(last.author)),
+                    text: previewBody(t, last.excerpt, last.meta ?? null, last.mediaKind),
+                  })}
             </span>
           )
         )}
