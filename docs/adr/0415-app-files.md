@@ -8,7 +8,7 @@
   `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
   file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
   `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
-  moves them between stores (called by `runMigration` in `packages/engine/src/storage.ts`). `ctx.files` itself is
+  moves them between stores (on the list `KEPT_KINDS` in `packages/engine/src/storage-kinds.ts`). `ctx.files` itself is
   `packages/app/src/files.ts`, the tables are `packages/db/src/schema/workspace-app-stored-files.ts`, and the limits are
   beside every other Guard (ADR 0413). What a page shows and takes is `refs.ts` there (what stands for a file or a folder)
   and `picked.ts` (a person's upload), behind `packages/engine/src/workspace-apps/page-files.ts`, with the routes in
