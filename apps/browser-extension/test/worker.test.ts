@@ -1,5 +1,5 @@
 /** The extension's worker, over a browser and a server that are both made up. A test's hours take no time. */
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import {
   BROWSER_DEVICE_PATH,
   type BrowserAnswer,
@@ -78,6 +78,7 @@ async function answer(path: string, body: { answer: BrowserAnswer }, signal?: Ab
   if (path === "pair") return Response.json({ token: `acbd_${"T".repeat(43)}`, browser: profile });
   if (path === "status") return Response.json(profile);
   if (path === "answer") answers.push({ ...body.answer, at: Date.now() });
+  if (path.endsWith("/watch")) return new Response(null, { status: 400 });
   if (path !== "poll") return new Response(null, { status: 204 });
   // Kept open until there is something to say.
   const isOpen = () => !isDown() && !signal?.aborted;
@@ -129,6 +130,7 @@ async function working(...steps: PlanStep[]) {
   offers.push({ id: "call", run: "turn", agentId: "nina", agentName: "Nina", expiresAt, command, domains: null });
 }
 const goOn = (ms: number) => clock.until(pause(ms));
+afterEach(() => ask({ type: "disconnect" }));
 
 test("a server that restarts takes no tab from the agents, nor what they were in the middle of", async () => {
   const done: (string | undefined)[] = [];
@@ -148,7 +150,20 @@ test("a server that restarts takes no tab from the agents, nor what they were in
   expect(await ask({ type: "view" })).toMatchObject({ online: true, tabs: [{ agentId: "nina" }] });
   await goOn(10_000);
   expect(answers).toMatchObject([{ ok: true, text: expect.stringContaining("Clicked “Next”, “Finish”.") }]);
-  await ask({ type: "disconnect" });
+});
+
+test("news of a watched value that the server will never take ends the watch", async () => {
+  onPage = async () => ({});
+  await working();
+  const { url, title } = tab;
+  const watch = { url, title, label: "Total", was: "R$ 10", when: { kind: "change" as const }, every: 15 };
+  await ask({ type: "keepWatch", watch: { ...watch, agentId: "nina", locator: { tries: ["#total"] } } });
+  const watches = async () => ((await chrome.storage.local.get("watches")).watches ?? []) as { news?: object }[];
+  const [one] = await watches();
+  await chrome.storage.local.set({ watches: [{ ...one, news: { id: "news", now: "R$ 12" } }] });
+  listeners.alarm?.({ name: "reconnect" });
+  await goOn(1_000);
+  expect(await watches()).toEqual([]);
 });
 
 test("a page that takes no agent is what the panel hears of, and not a browser that is offline", async () => {
@@ -157,7 +172,6 @@ test("a page that takes no agent is what the panel hears of, and not a browser t
   onPage = async ({ kind }) => (kind === "show" ? { ok: false, text: "No agent gets in here." } : {});
   const share = { type: "share" as const, tabId: 2, origin: "https://shop.example.com", agentIds: ["nina"] };
   await expect(ask(share)).rejects.toThrow("tab");
-  await ask({ type: "disconnect" });
 });
 
 test("a connection that stays away ends what they were doing, and once it is back the agent hears why", async () => {
@@ -173,5 +187,4 @@ test("a connection that stays away ends what they were doing, and once it is bac
   await goOn(20_000);
   expect(answers).toMatchObject([{ ok: false, text: expect.stringContaining("The browser was offline for too long") }]);
   expect(await ask({ type: "view" })).toMatchObject({ online: true, tabs: [] });
-  await ask({ type: "disconnect" });
 });

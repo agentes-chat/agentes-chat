@@ -50,7 +50,7 @@ const watcher = new Watcher({
       return "told";
     } catch (error) {
       if (issue(error) === "revoked") await session.forget("revoked");
-      return issue(error) === "older" ? "gone" : "later";
+      return ["older", "invalid"].includes(issue(error)) ? "gone" : "later";
     }
   },
 });
