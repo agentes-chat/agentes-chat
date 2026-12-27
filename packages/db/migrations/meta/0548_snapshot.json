@@ -1,5 +1,5 @@
 {
-  "id": "2b8eeea7-8802-4c18-883a-79dfd1f2b735",
+  "id": "c28f6ea4-cf18-41ba-b5c5-0e1f4aa6f0f6",
   "prevId": "4a678f0b-483e-4924-a7b6-fbe6be6f72c7",
   "version": "7",
   "dialect": "postgresql",
@@ -8750,28 +8750,6 @@
           "method": "btree",
           "with": {}
         },
-        "messages_thread_writer_idx": {
-          "name": "messages_thread_writer_idx",
-          "columns": [
-            {
-              "expression": "thread_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "author_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"messages\".\"thread_id\" is not null and \"messages\".\"author_user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "messages_author_agent_id_index": {
           "name": "messages_author_agent_id_index",
           "columns": [
@@ -14509,6 +14487,18 @@
         },
         "alert_user_id": {
           "name": "alert_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alert_by": {
+          "name": "alert_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false
