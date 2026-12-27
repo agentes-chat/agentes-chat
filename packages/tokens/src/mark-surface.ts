@@ -36,10 +36,14 @@ const GRAY = 0.05;
 const ACCENT = 0.07;
 /** Two neighbors this close in color are one part, so a gradient is never cut where it starts to sink. */
 const STEP = 0.08;
+/** Under this lightness two colors are one black to the eye, however far apart OKLab has them. */
+const BLACK = 0.2;
 /** A part this small, of all that is painted, is a speck: it isn't moved, and doesn't make a ground of what is under it. */
 const SPECK = 0.02;
 /** A part is loose with this much of its outline on see-through ground; the shadow along a shape's edge has half. */
 const LOOSE = 0.6;
+/** A fringe is this much less solid than what it runs around: a pixel all but solid is a part's own edge. */
+const FAINTER = 0.05;
 /** A part stays as its maker drew it when its new shade would hide this much of its outline from a part it touches. */
 const HIDDEN = 0.1;
 /** What a one-color mark needs to read as a graphic (WCAG 1.4.11). */
@@ -115,8 +119,9 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
   const least = areaOf(painted) * SEEN;
   // A light surface sinks no part with a color: a pale one is plain there.
   const sinks = (i: number) => !stands[i] && (on === "dark" || chromaOf(labs[i] as Lab) < GRAY);
-  // What is around a part: no paint, or a fringe too faint to be seen.
-  const clear = (i: number) => !(weight(i) >= 0.5) || (stands[i] === true && !shows[i]);
+  // What is around a part: no paint, or a fringe too faint to be seen, fainter than the part's own pixel beside it.
+  const clear = (i: number, beside: number) =>
+    !(weight(i) >= 0.5) || (!shows[i] && weight(i) < weight(beside) - FAINTER);
   const parts =
     areaOf(painted.filter((i) => shows[i])) < least ? [painted] : looseParts(painted, labs, sinks, clear, alpha, width);
   const moved = areaOf(parts.flat());
@@ -145,8 +150,11 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
   };
   let turned = false;
   for (const part of parts) {
-    const area = areaOf(part);
-    const shades = part.map((i) => [labs[i]?.[0] as number, weight(i)] as const).sort((x, y) => x[0] - y[0]);
+    // A faint halo is lighter than the ink it runs around, and says nothing of how far that must move.
+    const solid = part.filter((i) => shows[i] || !stands[i]);
+    const ink = solid.length ? solid : part;
+    const area = areaOf(ink);
+    const shades = ink.map((i) => [labs[i]?.[0] as number, weight(i)] as const).sort((x, y) => x[0] - y[0]);
     const shadeAt = (share: number) => {
       let left = share * area;
       for (const [L, w] of shades) {
@@ -156,7 +164,7 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
       return 0;
     };
     const [low, middle, high] = [shadeAt(0.03), shadeAt(0.5), shadeAt(0.97)];
-    const gray = part.reduce((sum, i) => sum + weight(i) * chromaOf(labs[i] as Lab), 0) / area < GRAY;
+    const gray = ink.reduce((sum, i) => sum + weight(i) * chromaOf(labs[i] as Lab), 0) / area < GRAY;
     // An accent is at least two pixels wide and high: smoothing alone leaves a thinner edge of color.
     const vivid = new Set(part.filter((i) => chromaOf(labs[i] as Lab) >= ACCENT));
     const accent = part.some((i) => (i + 1) % width && [i, i + 1, i + width, i + width + 1].every((j) => vivid.has(j)));
@@ -180,6 +188,7 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
 const at = (rgb: Uint8Array, i: number) => [rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2]] as [number, number, number];
 const chromaOf = ([, a, b]: Lab) => Math.hypot(a, b);
 const apart = (p: Lab, q: Lab) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+const alike = (p: Lab, q: Lab) => Math.max(p[0], q[0]) < BLACK || apart(p, q) < STEP;
 /** The pixels left, right, above and below; none is -1 or past the picture's ends. */
 const near = (i: number, width: number) => [i % width ? i - 1 : -1, (i + 1) % width ? i + 1 : -1, i - width, i + width];
 
@@ -192,45 +201,47 @@ function looseParts(
   painted: number[],
   labs: Lab[],
   sinks: (i: number) => boolean,
-  clear: (i: number) => boolean,
+  clear: (i: number, beside: number) => boolean,
   alpha: Uint8Array,
   width: number,
 ) {
   const areaOf = (pixels: Iterable<number>) => [...pixels].reduce((sum, i) => sum + (alpha[i] as number) / 255, 0);
   const speck = areaOf(painted) * SPECK;
   const paint = new Set(painted);
-  const inks: { ink: Lab; pixels: number[]; outline: number[] }[] = [];
+  const inks: { ink: Lab; pixels: number[]; outline: boolean[] }[] = [];
   const met = new Set<number>();
   for (const start of painted) {
     if (met.has(start)) continue;
     const piece = new Set([start]);
     for (const i of piece)
-      for (const j of near(i, width)) if (paint.has(j) && apart(labs[i] as Lab, labs[j] as Lab) < STEP) piece.add(j);
+      for (const j of near(i, width)) if (paint.has(j) && alike(labs[i] as Lab, labs[j] as Lab)) piece.add(j);
     for (const i of piece) met.add(i);
     const area = areaOf(piece);
     // Under half as solid as it is wide: a shadow.
     if (area < piece.size / 2 || areaOf([...piece].filter(sinks)) < area * 0.9) continue;
-    const outline = [...piece].flatMap((i) => near(i, width).filter((j) => !piece.has(j)));
+    const outline = [...piece].flatMap((i) => near(i, width).flatMap((j) => (piece.has(j) ? [] : clear(j, i))));
     // With none of the surface around it, it lies on another part.
-    if (!outline.some(clear)) continue;
+    if (!outline.includes(true)) continue;
     // A ground for what lies on it.
     const carried = areaOf(liesOn(piece, clear, width).filter((i) => !sinks(i)));
     if (carried >= Math.min(speck, area * 0.1)) continue;
     const ink = [0, 1, 2].map(
       (c) => [...piece].reduce((sum, i) => sum + (labs[i]?.[c] as number), 0) / piece.size,
     ) as Lab;
-    const same = inks.find((one) => apart(one.ink, ink) < STEP);
+    const same = inks.find((one) => alike(one.ink, ink));
     same?.pixels.push(...piece);
     same?.outline.push(...outline);
     if (!same) inks.push({ ink, pixels: [...piece], outline });
   }
   return inks
-    .filter(({ pixels, outline }) => areaOf(pixels) >= speck && outline.filter(clear).length >= outline.length * LOOSE)
+    .filter(
+      ({ pixels, outline }) => areaOf(pixels) >= speck && outline.filter(Boolean).length >= outline.length * LOOSE,
+    )
     .map(({ pixels }) => pixels);
 }
 
 /** What lies on a piece: the pixels it has on both sides in their row or column with no see-through ground between. */
-function liesOn(piece: Set<number>, clear: (i: number) => boolean, width: number) {
+function liesOn(piece: Set<number>, clear: (i: number, beside: number) => boolean, width: number) {
   const on = new Set<number>();
   let [right, last] = [0, 0];
   for (const i of piece) [right, last] = [Math.max(right, i % width), Math.max(last, i)];
@@ -238,7 +249,7 @@ function liesOn(piece: Set<number>, clear: (i: number) => boolean, width: number
     for (const side of [1, 3]) {
       const across: number[] = [];
       let j = near(i, width)[side] as number;
-      while (j <= last && j % width <= right && !piece.has(j) && !clear(j)) {
+      while (j <= last && j % width <= right && !piece.has(j) && !clear(j, i)) {
         across.push(j);
         j = near(j, width)[side] as number;
       }

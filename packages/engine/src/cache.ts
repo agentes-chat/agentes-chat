@@ -225,7 +225,8 @@ export const caches = {
   orgReads: new TtlCache<unknown>(3_000, 20_000),
   /**
    * A connected server's icon as `iconOn` draws it (`orgId:connectionId:file:surface`), null when it is served as it
-   * came. The file is named by its content, so an answer never goes stale; a few KB each.
+   * came. The file is named by its content, so an answer never goes stale; a few KB each,
+   * about 35 KB for a picture of pure noise.
    */
   serverIcons: new TtlCache<Uint8Array | null>(3600_000, 1000),
 };
