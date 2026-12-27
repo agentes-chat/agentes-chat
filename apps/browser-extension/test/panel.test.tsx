@@ -229,6 +229,32 @@ test("a message is about the page in front from the moment it is there, though t
   expect(browser.sent("POST chat/nina")).toMatchObject([{ pages: [{ url: prices.url, title: "Prices" }] }]);
 });
 
+test("beside a page of the app itself, at whichever address, a message is about no page", async () => {
+  const panel = await start({ tabs: [orders, { id: 2, url: "https://chat.example.org/", title: "Ana" }] });
+  const about = () => panel.el.querySelector(".ac-composer")?.textContent ?? "";
+  const own = { selection: "", fields: 0, isOwn: true };
+  browser.glance(2, own);
+  await browser.front(2);
+  expect(about()).not.toContain("Ana");
+  // Nor does it come and go there each time that page is looked at again.
+  let isThere = false;
+  const looks = new MutationObserver(() => {
+    isThere ||= about().includes("Ana");
+  });
+  looks.observe(panel.el, { subtree: true, childList: true, characterData: true });
+  const from = Date.now();
+  browser.glance(
+    2,
+    Bun.sleep(30).then(() => own),
+  );
+  window.dispatchEvent(new Event("focus"));
+  await until(() => Date.now() - from > 60, "another look");
+  looks.disconnect();
+  expect(isThere).toBe(false);
+  await browser.front(1);
+  expect(about()).toContain("Orders");
+});
+
 test("a message leaves in about two seconds when its page never lets the agent in, without the tab", async () => {
   const panel = await start();
   browser.shares(() => new Promise(() => {}));

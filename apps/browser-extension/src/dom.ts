@@ -21,6 +21,8 @@ export const NAMES =
 const PRIVATE =
   /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token|recovery.?code|codigo de recuperacao|secret.?key|chave privada|seed.?phrase/i;
 
+/** The app's own pages say what they are, at any address: an agent there could answer its own request (ADR 0341 §5). */
+export const OWN_PAGE = 'meta[name="agentes-chat"]';
 /** An address without the hash a page keeps its state in: `#data=…` is the same page, `#/orders/2` another one. */
 export const samePage = (href: string) => href.replace(/#(?![/!]).*$/, "");
 export const clean = (s: string | null | undefined) => s?.replace(/\s+/g, " ").trim().slice(0, 120) ?? "";

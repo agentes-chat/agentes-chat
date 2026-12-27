@@ -1,7 +1,7 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { useEffect, useState } from "react";
 import { cut } from "./cut";
-import { samePage } from "./dom";
+import { OWN_PAGE, samePage } from "./dom";
 import { allowedSite, currentTab } from "./protocol";
 
 /** The page in front of the person: what a message from the panel is about. */
@@ -24,8 +24,9 @@ const inTab = (tabId: number, { origin, href, host }: URL, tab: chrome.tabs.Tab)
   title: cut(tab.title || host, PAGE_LIMITS.title),
 });
 
-/** Runs in the page: the selected words, and how much there is to fill. */
-const glance = () => ({
+/** Runs in the page: whether it is one of the app's own, the selected words, and how much there is to fill. */
+const glance = (own: string) => ({
+  isOwn: !!document.querySelector(own),
   selection: String(getSelection() ?? "").trim(),
   fields: [
     ...document.querySelectorAll<HTMLElement>(
@@ -39,6 +40,8 @@ export function usePage(server: string) {
   const [page, setPage] = useState<OpenPage | null>();
   useEffect(() => {
     let turn = 0;
+    /** Where a page of the app's own was found: looked at again, it doesn't show up first. */
+    let own = "";
     const read = async () => {
       const now = ++turn;
       const tab = await currentTab().catch(() => undefined);
@@ -47,6 +50,7 @@ export function usePage(server: string) {
         if (now === turn) setPage(null);
         return;
       }
+      const site = `${tab.id} ${url.origin}`;
       const found = { ...inTab(tab.id, url, tab), key: `${tab.id} ${samePage(url.href)}` };
       const show = (seen?: Pick<OpenPage, "selection" | "fields">) => {
         if (now !== turn) return;
@@ -57,11 +61,14 @@ export function usePage(server: string) {
         });
       };
       // The tab says at once which page it is. One that is loading, or has an alert open, answers much later.
-      show();
+      if (own !== site) show();
       const top = await chrome.scripting
-        .executeScript({ target: { tabId: tab.id }, func: glance })
+        .executeScript({ target: { tabId: tab.id }, func: glance, args: [OWN_PAGE] })
         .then(([result]) => result?.result)
         .catch(() => undefined);
+      if (now !== turn) return;
+      if (top) own = top.isOwn ? site : "";
+      if (own === site) return setPage(null);
       show({ selection: cut(top?.selection ?? "", PAGE_LIMITS.selection) || undefined, fields: top?.fields ?? 0 });
     };
     const again = () => void read();

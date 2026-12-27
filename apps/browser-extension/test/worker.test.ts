@@ -151,6 +151,15 @@ test("a server that restarts takes no tab from the agents, nor what they were in
   await ask({ type: "disconnect" });
 });
 
+test("a page that takes no agent is what the panel hears of, and not a browser that is offline", async () => {
+  onPage = async () => ({});
+  await working();
+  onPage = async ({ kind }) => (kind === "show" ? { ok: false, text: "No agent gets in here." } : {});
+  const share = { type: "share" as const, tabId: 2, origin: "https://shop.example.com", agentIds: ["nina"] };
+  await expect(ask(share)).rejects.toThrow("tab");
+  await ask({ type: "disconnect" });
+});
+
 test("a connection that stays away ends what they were doing, and once it is back the agent hears why", async () => {
   onPage = async (task) => {
     if (task.kind === "do") await pause(5_000);

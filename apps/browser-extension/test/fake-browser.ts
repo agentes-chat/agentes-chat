@@ -21,7 +21,7 @@ export const dev: BrowserAgent = { id: "dev", name: "Dev", role: "Engineering" }
 
 type Tab = { id: number; url: string; title: string };
 /** The words selected on a page and its fields, or `null` while it doesn't answer. */
-type Glance = { selection: string; fields: number } | null;
+type Glance = { selection: string; fields: number; isOwn?: boolean } | null;
 export type Call = { route: string; body: Record<string, unknown> };
 type Said = { clientId: string; pages: []; draft?: boolean; team?: string[]; attachments?: string[] };
 type Answers = (body: Record<string, unknown>) => Response | undefined | Promise<Response | undefined>;
@@ -94,7 +94,7 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
   const asked: Message[] = [];
   const toPage: ToPage[] = [];
   const opened: string[] = [];
-  const glances = new Map<number, Glance>();
+  const glances = new Map<number, Glance | Promise<Glance>>();
   const answers = new Map<string, Answers>();
   const [changed, activated, focused] = [heard<[object, string]>(), heard(), heard()];
   const updated = heard<[number, object, object]>();
@@ -150,7 +150,7 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
     scripting: {
       executeScript: async ({ target, func }: { target: { tabId: number }; func?: unknown }) => {
         if (!func) return [];
-        const seen = glances.get(target.tabId);
+        const seen = await glances.get(target.tabId);
         return seen === null ? new Promise(() => {}) : [{ result: seen ?? { selection: "", fields: 0 } }];
       },
     },
@@ -298,7 +298,7 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
       ahead = ms;
     },
     /** What a page answers when the panel looks at it: `null`, nothing yet. */
-    glance: (tabId: number, seen: Glance) => void glances.set(tabId, seen),
+    glance: (tabId: number, seen: Glance | Promise<Glance>) => void glances.set(tabId, seen),
     front: (tabId: number) =>
       act(async () => {
         front = tabId;

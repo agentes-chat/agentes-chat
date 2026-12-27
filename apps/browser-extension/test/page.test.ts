@@ -6,6 +6,11 @@ setupLive();
 const radio = (name: string, id: string, label: string) =>
   `<label><input type="radio" name="${name}" id="${id}"> ${label}</label>`;
 
+test("no agent gets into a page of the app itself, at whichever address it is", async () => {
+  const app = await Bun.file(new URL("../../web/index.html", import.meta.url)).text();
+  await expect(live(app)).rejects.toThrow("agentes.chat itself");
+});
+
 test("a choice among buttons that opens access waits for the person as the same choice in a list does", async () => {
   const page = await live(`
     <label>Visibility <select id="list"><option>Private</option><option>Public</option></select></label>

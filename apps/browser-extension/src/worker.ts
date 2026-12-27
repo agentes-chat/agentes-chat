@@ -439,7 +439,10 @@ class Session {
         const agents = message.agentIds.flatMap((id) => may(id) || []);
         if (agents.length < message.agentIds.length) throw new Problem("unavailable");
         const end = Date.now() + SHARE_MS;
-        const on = await this.tabs.share(message.tabId, message.origin, agents, (id) => !!may(id), SHARE_MS);
+        const on = await this.tabs
+          .share(message.tabId, message.origin, agents, (id) => !!may(id), SHARE_MS)
+          // Nothing is wrong with the connection: the browser or the page itself takes no agent.
+          .catch((error) => Promise.reject(error instanceof Problem ? error : new Problem("tab")));
         const looking = on.filter((g) => message.look?.includes(g.agentId));
         // Without it they read the page for themselves.
         const seen = await inTime(end - Date.now(), this.tabs.look(looking)).catch(() => undefined);

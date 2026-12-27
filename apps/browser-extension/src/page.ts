@@ -32,6 +32,7 @@ import {
   loose,
   NAMES,
   named,
+  OWN_PAGE,
   type Place,
   present,
   rendered,
@@ -671,6 +672,7 @@ async function answer(task: PageTask): Promise<PageResult> {
 }
 
 function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
+  if (document.querySelector(OWN_PAGE)) return reject("This is agentes.chat itself, where only people act.");
   const old = world.agentesTab;
   if (old && !old.chip.isConnected) old.dispose();
   const state = world.agentesTab ?? sharedPage(task.takeOver);
