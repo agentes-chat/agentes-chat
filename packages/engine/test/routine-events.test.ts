@@ -13,6 +13,7 @@ import {
   fireRoutineEvent,
   ingestMail,
   insertMessage,
+  moveToBackground,
   type RoutineDeps,
   stopRoutineRun,
   updateIssue,
@@ -177,6 +178,30 @@ describe("issue.created", () => {
       events: [{ issueId: mine.id }, { issueId: theirs.id }],
       dedupeKeys: [`issue:${mine.id}`, `issue:${theirs.id}`],
     });
+  });
+
+  test("never fires for the card of work an agent took to the background for a person", async () => {
+    f = await setup();
+    const watcher = await channelRoutine(f, { trigger: { type: "event", event: "issue.created" } });
+    const ask = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId: f.owner.id },
+      body: "@dev refaz o carrossel",
+    });
+    const [run] = await createAgentRuns(f.db, ask, [f.agent.id], "mention");
+    await f.db
+      .update(schema.agentRuns)
+      .set({ status: "running" })
+      .where(eq(schema.agentRuns.id, run?.id ?? ""));
+    const moved = await moveToBackground({ db: f.db, pubsub: f.pubsub }, run?.id ?? "", {
+      how: "agent",
+      title: "Refazer o carrossel",
+      say: "Vou refazer.",
+      card: true,
+    });
+    expect(moved?.work.issueId).toBeTruthy();
+    expect(await runsOf(watcher.id)).toHaveLength(0);
   });
 
   test("only routines whose creator can see the issue fire", async () => {
