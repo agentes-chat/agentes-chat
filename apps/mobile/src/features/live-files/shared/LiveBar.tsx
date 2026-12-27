@@ -1,20 +1,17 @@
-import { type ArtifactDetail, type LiveRoom, useLivePeers } from "@agenteschat/client";
+import type { ArtifactDetail, LiveRoom } from "@agenteschat/client";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X, useTheme } from "@/ui";
+import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X } from "@/ui";
 import { landOn } from "@/ui/navigation";
 import { useFileActions } from "../../files/actions";
 import { moreAction } from "../../settings/parts";
 import { useDirectory } from "../../shared/hooks";
 import { PaperBar, usePaper } from "../../shared/PaperPage";
-import { PushedHeader } from "../../shared/parts";
-import { hereFaces, type LiveClosed } from "../logic";
+import type { LiveClosed } from "../logic";
 import { useOpenFileTalk } from "../talk/hooks";
 import { talkKindOf } from "../talk/logic";
-import { HereFaces } from "./HereFaces";
 import type { LiveDoc } from "./useLiveDoc";
-import { useLiveStatus } from "./useLiveStatus";
 
 /** Desfazer and Refazer: only this person's changes, never an agent's. */
 export const undoItems = (t: TFunction, room: LiveRoom): HeaderMenuItem[] => [
@@ -36,7 +33,7 @@ export const undoItems = (t: TFunction, room: LiveRoom): HeaderMenuItem[] => [
 export const inSections = (groups: Readonly<Record<string, HeaderMenuItem[]>>): HeaderMenuItem[] =>
   Object.entries(groups).flatMap(([section, items]) => items.map((item) => ({ ...item, section })));
 
-interface LiveBarProps {
+interface LiveActions {
   live: LiveDoc;
   title: string;
   /** The file as the Drive knows it (sharing, the copy to send); its buttons wait for it. */
@@ -51,7 +48,7 @@ interface LiveBarProps {
  * conversation, then Desfazer and Refazer, then Baixar, Enviar cópia (as the Office file other apps open) and Ver no
  * Drive.
  */
-export function useLiveActions({ live, title, detail, menu = [] }: LiveBarProps): HeaderAction[] {
+export function useLiveActions({ live, title, detail, menu = [] }: LiveActions): HeaderAction[] {
   const { t } = useTranslation();
   const actions = useFileActions(detail);
   const dir = useDirectory();
@@ -118,29 +115,6 @@ export function useLiveActions({ live, title, detail, menu = [] }: LiveBarProps)
       : []),
     ...(more ? [{ ...more, disabled: actions.busy !== null }] : []),
   ];
-}
-
-/**
- * A live file's bar over a screen of its own (ADR 0196): the system's back, the file's name as the system's own title,
- * then the faces of who else is in it and its buttons (`useLiveActions`). Saving goes without saying; what the person
- * must know (read only, no connection) is the line under the title (`useLiveStatus`).
- */
-export function LiveBar({ fileId, ...props }: LiveBarProps & { fileId: string }) {
-  const { t } = useTranslation();
-  const { colors: c } = useTheme();
-  const { room } = props.live;
-  const others = hereFaces(useLivePeers(room)).shown.length > 0;
-  const status = useLiveStatus(props.live);
-  return (
-    <PushedHeader
-      title={props.title}
-      subtitle={status ? t(`mobile.live.status.${status}`) : undefined}
-      subtitleColor={status === "readOnly" ? c.faint : c.warn}
-      actions={useLiveActions(props)}
-      // Who else is in it, first in the buttons' capsule (none there while it's only this person).
-      {...(others ? { lead: <HereFaces room={room} fileId={fileId} /> } : {})}
-    />
-  );
 }
 
 /**

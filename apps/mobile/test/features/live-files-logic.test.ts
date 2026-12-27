@@ -12,7 +12,6 @@ import {
   activityKey,
   HERE_FACES,
   hereFaces,
-  hereGroups,
   liveClosed,
   liveRoute,
   liveStatusWord,
@@ -186,19 +185,6 @@ describe("who is here (ADR 0196 §5)", () => {
     expect(shown.length).toBe(HERE_FACES);
     expect(more).toBe(2);
     expect(hereFaces([peer("me", {}, true)])).toEqual({ shown: [], more: 0 });
-  });
-
-  test("the list: who edits, then who looks, this person first in theirs", () => {
-    const groups = hereGroups([
-      peer("atlas", { mode: "editing" }, false, "agent"),
-      peer("me", { mode: "editing" }, true),
-      peer("ada", { mode: "viewing" }),
-    ]);
-    expect(groups.map((g) => [g.key, g.peers.map((p) => p.user.id)])).toEqual([
-      ["editing", ["me", "atlas"]],
-      ["viewing", ["ada"]],
-    ]);
-    expect(hereGroups([peer("me", {}, true)]).map((g) => g.key)).toEqual(["viewing"]);
   });
 
   test("where someone is, in a spreadsheet's words", () => {

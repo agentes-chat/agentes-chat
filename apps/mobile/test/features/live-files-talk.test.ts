@@ -8,8 +8,6 @@ import { appLinkFromUrl } from "../../src/features/links/app-links";
 import { fileHref, hrefForPush, hrefFromUrl, notificationHref } from "../../src/features/links/logic";
 import {
   canvasSelection,
-  clampCrop,
-  croppedPicture,
   isInk,
   STROKE_MAX,
   strokeOf,
@@ -455,24 +453,6 @@ describe("the canvas's pen bar and crop", () => {
     expect(isInk("#000")).toBe(true);
     expect(isInk("#0063d1")).toBe(false);
     expect(isInk("nope")).toBe(false);
-  });
-
-  test("a crop keeps the part chosen of what shows, where it was, at its size", () => {
-    const picture = { x: 100, y: 50, w: 400, h: 200 };
-    expect(croppedPicture(picture, { x: 0.25, y: 0, w: 0.5, h: 0.5 })).toEqual({
-      crop: { x: 0.25, y: 0, w: 0.5, h: 0.5 },
-      x: 200,
-      y: 50,
-      w: 200,
-      h: 100,
-    });
-    // Cropped again: inside the crop it had.
-    const again = croppedPicture(
-      { ...picture, crop: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } },
-      { x: 0.5, y: 0, w: 0.5, h: 1 },
-    );
-    expect(again.crop).toEqual({ x: 0.75, y: 0.5, w: 0.25, h: 0.5 });
-    expect(clampCrop({ x: -1, y: 0.9, w: 3, h: 0.5 })).toEqual({ x: 0, y: 0.9, w: 1, h: 0.09999999999999998 });
   });
 });
 

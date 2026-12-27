@@ -24,12 +24,10 @@ import {
 } from "@agenteschat/client";
 import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { mayAsk } from "@agenteschat/client/lib/audience";
-import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused, useNavigation } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { router } from "@/ui/navigation";
 import { requestComposerText } from "../../chat/composer-request";
@@ -38,7 +36,6 @@ import { chatHref } from "../../links/logic";
 import { useConnection, useDirectory, useErrorToast, useOrgId } from "../../shared/hooks";
 import { liveRoute } from "../routes";
 import {
-  askText,
   fileAgentId,
   fileUnder,
   type MediaPin,
@@ -232,29 +229,6 @@ export function useFileAgent(file: TalkFile | undefined, messages: readonly Mess
     });
     return id ? (dir.agentById.get(id) ?? null) : null;
   }, [file, messages, dir.agents, dir.agentById, org]);
-}
-
-/**
- * "Ask Atlas" from a file (ADR 0199): the file's agent, its button's words ("Ask Atlas", "Ask Iris"),
- * and the ask itself: the conversation opens with "@atlas " (and `words`) in its composer and the selection over it.
- * No agent this person may ask: no button (`label` null), and `ask` opens the conversation with the selection alone.
- */
-export function useAskAgent(file: TalkFile | undefined) {
-  const { t } = useTranslation();
-  const messages = useTalkMessages(file?.conversation);
-  const agent = useFileAgent(file, messages);
-  const open = useOpenFileTalk(file);
-  const label = agent ? t("live.conversation.ask", agentGrammar(agent.name)) : null;
-  const handle = agent?.handle ?? null;
-  const ask = useCallback(
-    (selection: LiveSelection | null, words?: string) =>
-      open({
-        selection,
-        ...(handle ? { text: askText(handle, words) } : words ? { text: words } : {}),
-      }),
-    [open, handle],
-  );
-  return { agent, label, ask, messages };
 }
 
 /** The canvas's comment pins: its conversation's messages with a point (ADR 0199 §3). */

@@ -266,28 +266,6 @@ export const overlaps = (a: WBox, b: WBox) => {
 
 // ── Touch ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Points the selection's corner handle answers to around it. */
-export const HANDLE_REACH = 28;
-
-/** Whether a finger at `p` (points) is on the corner handle of `box` (world). */
-export const onHandle = (p: Pt, box: WBox | null, cam: Cam, reach?: number) => {
-  "worklet";
-  if (!box) return false;
-  const r = boxOnScreen(box, cam);
-  // The default in the body (see `fitCam`).
-  return Math.hypot(p.x - (r.x + r.w), p.y - (r.y + r.h)) <= (reach ?? HANDLE_REACH);
-};
-
-/** Whether a finger at `p` (points) is inside any of the boxes (world), each grown to a finger's reach on screen. */
-export const onAnyBox = (p: Pt, boxes: readonly WBox[], cam: Cam, reach = 8) => {
-  "worklet";
-  for (const b of boxes) {
-    const r = boxOnScreen(b, cam);
-    if (p.x >= r.x - reach && p.x <= r.x + r.w + reach && p.y >= r.y - reach && p.y <= r.y + r.h + reach) return true;
-  }
-  return false;
-};
-
 /** The smallest a shape gets from the handle, in points on screen (and never under 8 world units). */
 export const MIN_SIDE = 24;
 
@@ -337,35 +315,4 @@ export const stretchBox = (box: WBox, dx: number, dy: number, keepRatio: boolean
     }
   }
   return { x: box.x, y: box.y, w, h };
-};
-
-// ── Arrows on the UI thread ───────────────────────────────────────────────────────────────────────────────────────
-
-/** An arrow's end as the UI thread draws it: a shape's box (the arrow leaves from its border) or a free point. */
-export interface ArrowEndW {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  box: boolean;
-}
-
-/** An arrow from border to border along the line between its ends' middles (`arrowPath` of `@agenteschat/live`). */
-export const arrowLineW = (from: ArrowEndW, to: ArrowEndW) => {
-  "worklet";
-  const ca = from.box ? { x: from.x + from.w / 2, y: from.y + from.h / 2 } : { x: from.x, y: from.y };
-  const cb = to.box ? { x: to.x + to.w / 2, y: to.y + to.h / 2 } : { x: to.x, y: to.y };
-  const anchor = (end: ArrowEndW, c: Pt, toward: Pt): Pt => {
-    if (!end.box) return { x: end.x, y: end.y };
-    const dx = toward.x - c.x;
-    const dy = toward.y - c.y;
-    if (dx === 0 && dy === 0) return c;
-    const tx = dx === 0 ? Number.POSITIVE_INFINITY : Math.abs(end.w / 2 / dx);
-    const ty = dy === 0 ? Number.POSITIVE_INFINITY : Math.abs(end.h / 2 / dy);
-    const t = Math.min(tx, ty, 1);
-    return { x: c.x + dx * t, y: c.y + dy * t };
-  };
-  const a = anchor(from, ca, cb);
-  const b = anchor(to, cb, ca);
-  return { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
 };
