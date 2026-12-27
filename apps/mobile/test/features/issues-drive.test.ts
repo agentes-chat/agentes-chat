@@ -9,13 +9,11 @@ import {
   criteriaProgress,
   currentStep,
   dueDateOf,
-  isLate,
   issueBoard,
   issueNumberOf,
   issueSections,
   issueState,
   latestPr,
-  listState,
   minutesSince,
   passesFilter,
   taskConversationHref,
@@ -60,22 +58,6 @@ const work = (state: NonNullable<Issue["work"]>["state"], steps: { tool: string;
   state,
   since: at(6, NOW),
   steps,
-});
-
-describe("a row's state in the list", () => {
-  test("says only what its section doesn't", () => {
-    // The section already says these.
-    expect(listState(issue({ number: 1 }))).toBeNull();
-    expect(listState(issue({ number: 2, status: "in_progress" }))).toBeNull();
-    expect(listState(issue({ number: 3, status: "in_review" }))).toBeNull();
-    expect(listState(issue({ number: 4, status: "done" }))).toBeNull();
-    // What happens inside a section shows.
-    expect(listState(issue({ number: 5, status: "in_progress", work: work("running") }))).toBe("running");
-    expect(listState(issue({ number: 6, work: work("waiting_input") }))).toBe("waiting");
-    expect(listState(issue({ number: 7, status: "in_progress", work: work("stalled") }))).toBe("stalled");
-    const pr = [{ number: 212, url: "https://x", openedBy: null }];
-    expect(listState(issue({ number: 8, status: "in_review", pullRequests: pr }))).toBe("review");
-  });
 });
 
 describe("issue state", () => {
@@ -131,11 +113,10 @@ describe("issue filters and sections", () => {
       list.filter((i) => passesFilter(i, f, "me")).map((i) => i.number);
     expect(nums("open")).toEqual([134, 131, 129, 127, 126]);
     expect(nums("mine")).toEqual([129, 126]);
-    expect(nums("agents")).toEqual([134, 131, 129, 127]);
     expect(nums("done")).toEqual([120, 119]);
   });
 
-  test("a task several have is mine when I am one of them, and an agent's when one of them is an agent", () => {
+  test("a task several have is mine when I am one of them", () => {
     const shared = issue({
       number: 140,
       assignees: [
@@ -152,7 +133,6 @@ describe("issue filters and sections", () => {
       ],
     });
     expect([shared, people].map((i) => passesFilter(i, "mine", "me"))).toEqual([true, false]);
-    expect([shared, people].map((i) => passesFilter(i, "agents", "me"))).toEqual([true, false]);
   });
 
   test("the board: always four columns in the web's order, what waits first, canceled under Feito", () => {
@@ -348,13 +328,6 @@ describe("issue row details", () => {
       ).at(-1)?.text;
     expect(on(129)).toBe("Updated a task");
     expect(on(130)).toBe("Updated a task · #129");
-    expect(await read("issues/IssueScreen.tsx")).toContain("taskSteps(w.steps, i.number)");
-  });
-
-  test("late only while open", () => {
-    expect(isLate(issue({ number: 1, dueDate: "2026-10-16" }), NOW)).toBe(true);
-    expect(isLate(issue({ number: 2, dueDate: "2026-10-17" }), NOW)).toBe(false);
-    expect(isLate(issue({ number: 3, dueDate: "2026-10-16", status: "done" }), NOW)).toBe(false);
   });
 
   test("due choices (Saturday 17 Oct 2026)", () => {
@@ -469,8 +442,6 @@ describe("drive", () => {
     expect(cardColumns(660, 8, 2)).toBe(2);
   });
 });
-
-const read = (file: string) => Bun.file(new URL(`../../src/features/${file}`, import.meta.url).pathname).text();
 
 describe("a task's GitHub link", () => {
   test("its chip says the repository and the number; only an issue or a PR is a link", () => {

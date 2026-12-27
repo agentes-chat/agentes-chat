@@ -450,7 +450,7 @@ describe("viewer", () => {
       "features/files/MessageFiles.tsx",
       "features/search/SearchResults.tsx",
       "features/chat/FileRefText.tsx",
-      "features/issues/IssueScreen.tsx",
+      "features/issues/TaskLinks.tsx",
       "features/agents/open-did.ts",
     ]) {
       const source = src(file);

@@ -69,6 +69,9 @@ cell's words, a drawing's tools. The agent's face is in every shape, so a change
 from there without leaving the file. Words left unsent are the conversation's own draft. Where there is no room for all
 it says, it leaves out the agent's name, whose face is beside it.
 
+A page with a conversation of its own (a file, a task) is written to there. One without (the tasks, the calendar, a
+routine) names its agent and is written to in one's own conversation with them.
+
 What one is doing stays under the thumb and the page never jumps. On an iPhone a field asks for the keyboard two frames
 after it is drawn. On both systems it lets go of the keyboard first and the page changes after it. The glass goes up
 and down with the keyboard, in the keyboard's own animation.
@@ -130,8 +133,8 @@ Each of these goes when its library does the same:
 - The kit's rules, and the ones the platforms force on whoever writes a screen, are in `apps/mobile/AGENTS.md`, each
   with the check that holds it.
 - The web keeps its look. What the two share is their words, their rules and the agents.
-- What isn't on its mould yet (the viewer of photos, videos and uploads, the calendar, a task, a routine) already
-  wears the sheets, menus, rows and colors.
+- What isn't on its mould yet (the viewer of photos, videos and uploads, the calendar, a routine) already wears the
+  sheets, menus, rows and colors.
 
 ## Rejected
 

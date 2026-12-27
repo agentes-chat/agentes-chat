@@ -3422,18 +3422,6 @@
   "issues.until": {
     "value": "due {{date}}"
   },
-  "issues.createdBy": {
-    "value": "created by {{name}}"
-  },
-  "issues.fromMessage": {
-    "value": "from a message"
-  },
-  "issues.fromAgent": {
-    "value": "from a request to an agent"
-  },
-  "issues.fromWebhook": {
-    "value": "from {{provider}}"
-  },
   "issues.workingFor": {
     "value": {
       "one": "working for {{count}} min",
@@ -3467,6 +3455,9 @@
   "issues.talk": {
     "value": "Chat"
   },
+  "issues.addDescription": {
+    "value": "Write a description"
+  },
   "issues.finish": {
     "value": "Mark done"
   },
@@ -3482,20 +3473,8 @@
   "issues.changed": {
     "value": "Task updated"
   },
-  "issues.moved": {
-    "value": "#{{number}} moved to {{column}}"
-  },
   "issues.more": {
     "value": "More options"
-  },
-  "issues.actions.status": {
-    "value": "Column"
-  },
-  "issues.actions.priority": {
-    "value": "Priority"
-  },
-  "issues.actions.assignee": {
-    "value": "Who does it"
   },
   "issues.actions.cancel": {
     "value": "Cancel task"

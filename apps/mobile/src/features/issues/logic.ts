@@ -48,22 +48,10 @@ export function issueState(i: Pick<Issue, "status" | "work">): IssueState {
   return "todo";
 }
 
-/**
- * The state a row in the list still says. The list is grouped by status, so "A fazer", "Em andamento",
- * "Em revisão", "Feita" and "Cancelada" are already its section; only what happens inside one shows
- * (working, waiting on you, stalled, a PR in review).
- */
-export function listState(i: Pick<Issue, "status" | "work" | "pullRequests">): IssueState | null {
-  const state = issueState(i);
-  if (state === "running" || state === "waiting" || state === "stalled") return state;
-  if (state === "review" && latestPr(i)) return state;
-  return null;
-}
-
 /** The agent on it waits on a person (an approval, an answer): the dark strip on top and "Com você". */
 export const waitsOnYou = (i: Pick<Issue, "status" | "work">) => issueState(i) === "waiting";
 
-export type IssueFilter = "open" | "mine" | "agents" | "done";
+export type IssueFilter = "open" | "mine" | "done";
 
 export function passesFilter(
   i: Pick<Issue, "status" | "work" | "assignees">,
@@ -75,8 +63,6 @@ export function passesFilter(
       return isOpen(i);
     case "mine":
       return isOpen(i) && ((meId !== null && isAssignee(i, "person", meId)) || waitsOnYou(i));
-    case "agents":
-      return isOpen(i) && i.assignees.some((a) => a.type === "agent");
     case "done":
       return !isOpen(i);
   }
@@ -311,10 +297,6 @@ export function workLines(t: TFunction, steps: IssueWork["steps"], running: bool
 /** Whole minutes since the run started ("trabalhando há 6 min"), at least 0. */
 export const minutesSince = (iso: string, now = Date.now()) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
-
-/** Late: the due date passed while the issue is open. */
-export const isLate = (i: Pick<Issue, "dueDate" | "status">, now = new Date()) =>
-  Boolean(i.dueDate && isOpen(i) && i.dueDate < toYmd(now));
 
 /** "Prazo" in the new issue sheet: simple choices (no date picker in the app). */
 export type DueChoice = "none" | "today" | "tomorrow" | "friday" | "nextWeek";
