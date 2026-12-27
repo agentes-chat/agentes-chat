@@ -1363,10 +1363,12 @@ html:not([data-pointer]) .issues-dest:focus-visible {
   line-height: 28px;
   letter-spacing: -0.01em;
 }
-/* "Saved" on the title's last line, hung from its top, so the empty slot never moves the line. */
+/* "Saved" on the title's last line, hung from its top, so the empty slot never moves the line; the title's capitals, in
+   type about twice its own, stand that much higher over the line's middle. */
 .issue-bartitle__saved {
   height: 28px;
   vertical-align: top;
+  translate: 0 calc(-1 * var(--cap-mid));
 }
 /* "✓ Salvo" (SavedNote) at the end of the source line. */
 .issue-details__saved {

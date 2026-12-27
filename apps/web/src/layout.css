@@ -7241,12 +7241,11 @@ p.run-canceled {
   padding: 0 20px 12px;
   margin-top: -8px;
 }
-/* "✓ Salvo" (SavedNote) beside the dialog's title: no taller than its own words, so the title's line keeps its height
-   (and a page's way back its place beside it) when it shows. */
+/* "✓ Salvo" (SavedNote) beside the dialog's title: as tall as the title's line and hung from its top, so the line keeps
+   its height (and a page's way back its place beside it) when it shows. */
 .channel-topic__saved {
   margin-left: 10px;
-  vertical-align: 2px;
-  line-height: 1;
+  vertical-align: top;
 }
 @media (max-width: 640px) {
   .channel-topic {

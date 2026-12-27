@@ -513,6 +513,8 @@
     el.after(probe);
     return capsOf(probe);
   };
+  /** How a pill flows with the words: as words do, or whole (a button is a box, whatever its style says). */
+  const IN_LINE = ["inline", "inline-block"];
   /**
    * The marks out of the flow in a pill that flows with the words (a link's logo, in the pill's padding), each with how
    * far under the capitals' middle of the pill's first line its own is: no line holds them, so nothing that looks at
@@ -521,7 +523,7 @@
   const hungMarks = () =>
     [...document.body.querySelectorAll("*")].flatMap((mark) => {
       const pill = mark.parentElement;
-      if (style(mark).position !== "absolute" || style(pill).display !== "inline" || !seen(mark)) return [];
+      if (style(mark).position !== "absolute" || !IN_LINE.includes(style(pill).display) || !seen(mark)) return [];
       const { width, height } = mark.getBoundingClientRect();
       const text = Math.min(width, height) < 8 || visibleText(mark) ? null : firstWords(pill);
       const caps = text && probeAt(text, () => mark.getBoundingClientRect(), false, CAPS);
