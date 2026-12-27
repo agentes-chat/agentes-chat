@@ -35,11 +35,14 @@ export function canvasOf(things: Things, groups: Record<string, string[]> = {}) 
     ids.set(name, addShape(doc, made, SYSTEM));
   }
   for (const [name, members] of Object.entries(groups)) groupShapes(doc, members.map(idOf), { name }, SYSTEM);
-  const view: CanvasView = canvasReader(doc).read();
+  const reader = canvasReader(doc);
+  const view: CanvasView = reader.read();
   const names = new Map([...ids].map(([name, id]) => [id, name]));
   return {
     doc,
     view,
+    /** What is on it by now. */
+    now: (): CanvasView => reader.read(),
     idOf,
     /** The names of those ids, in alphabetical order. */
     names: (of: Iterable<string>) => [...of].map((id) => names.get(id) ?? id).sort(),

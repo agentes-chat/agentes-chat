@@ -1,16 +1,20 @@
 import type { Peer } from "@agenteschat/live/awareness";
 import {
   type ArrowRoute,
+  ancestorsOf,
   arrowPath,
   type Box,
   containsPoint,
   descendantsOf,
+  frameAt,
   placeBoxes,
   pointsBounds,
+  readShapes,
   resolveEnd,
   type ShapeType,
   type ShapeView,
   shapeBounds,
+  shapeIndex,
   union,
 } from "@agenteschat/live/canvas";
 import type * as Y from "yjs";
@@ -207,7 +211,10 @@ export function pictureSize(width: number | null, height: number | null): { w: n
   return { w: w * k, h: h * k };
 }
 
-/** Where new things go: free room nearest the middle of what the person looks at, one box each, never overlapping. */
+/**
+ * Where new things go: free room nearest the middle of what the person looks at, one box each, never overlapping. In a
+ * section they look at, that is room inside it.
+ */
 export function placeNear(
   doc: Y.Doc,
   near: { x: number; y: number },
@@ -217,7 +224,9 @@ export function placeNear(
   // Each one placed before the next looks for room, so several land side by side.
   const w = Math.max(...sizes.map((b) => b.w));
   const h = Math.max(...sizes.map((b) => b.h));
-  const placed = placeBoxes(doc, { count: sizes.length, w, h, near, gap: 32 });
+  const section = frameAt(doc, near.x, near.y);
+  const over = section ? [section, ...ancestorsOf(section, shapeIndex(readShapes(doc, { text: false })))] : [];
+  const placed = placeBoxes(doc, { count: sizes.length, w, h, near, gap: 32, over });
   return sizes.map((size, i) => {
     const slot = placed.boxes[i] ?? { x: near.x - size.w / 2, y: near.y - size.h / 2, w, h };
     return { x: slot.x + (w - size.w) / 2, y: slot.y + (h - size.h) / 2, w: size.w, h: size.h };
