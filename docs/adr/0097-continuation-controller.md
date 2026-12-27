@@ -177,3 +177,5 @@ Tests: `asked-to-call.test.ts`. Eval: 7 `call-*` cases in `bun run eval:turn-end
 ## Addendum (2026-12-27): what a run of code did, as the check reads it
 
 A call's line for the turn-end judge is its argument and the head of its result. `run_code`'s `code` was not among the arguments it shows, and the envelope's own tag took the place of the output, so an answer that came from code read as `unbacked` and the agent ran the whole turn again (6 s became 15 s). The line now shows the code and what it printed (`callLine`).
+
+The line about rereading a reply also names a date the person gave that has already passed: the work is done as asked, with one line saying so. Asked for a post with "order by 20/12" on 27/12, ChatGPT and Gemini never said it (0 of 22 answers) and Claude always did; with the line ChatGPT did in 3 of 3.
