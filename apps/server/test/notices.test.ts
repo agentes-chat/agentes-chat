@@ -296,6 +296,17 @@ describe("the desktop app's line to a server it isn't on", () => {
     expect((await line.next("ring_over")).data).toEqual({ user: biaId, id: ring?.id ?? "" });
   });
 
+  test("a call over at once is still told after its own ring", async () => {
+    const { bia, biaId, orgId, tell } = await setup();
+    const line = await listen(bia);
+    await line.next("ready");
+    const [ring] = await tell(biaId, { kind: "call_incoming", waiting: true, groupKey: "call:1", latest: {} });
+    const over = { type: "call.ring_over", ringId: ring?.id ?? "", callId: "c", orgId, reason: "answered" } as const;
+    await publishPersonEvent(t.adapters.pubsub, biaId, over);
+    await line.next("ring_over");
+    expect(line.heard.map((e) => e.event).filter((e) => e !== "beat")).toEqual(["ready", "notice", "ring_over"]);
+  });
+
   test("ends with its last session, and hears a workspace joined meanwhile", async () => {
     const { bia, biaId, anaId, tell } = await setup();
     const line = await listen(bia);

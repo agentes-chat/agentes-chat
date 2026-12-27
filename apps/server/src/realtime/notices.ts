@@ -121,7 +121,9 @@ export function createNoticeStreams(deps: NoticeStreamsDeps) {
         token,
         orgs: new Map(),
         off: pubsub.subscribe(personTopic(userId), (e) => {
-          if (e.type === "call.ring_over") this.send("ring_over", ago(SETTLED_MS), { user: userId, id: e.ringId });
+          if (e.type !== "call.ring_over") return;
+          // In its turn: before its own ring it would end nothing, and the ring would go on.
+          this.next(async () => this.send("ring_over", ago(SETTLED_MS), { user: userId, id: e.ringId }));
         }),
       };
       this.people.set(userId, person);
@@ -291,24 +293,27 @@ export function createNoticeStreams(deps: NoticeStreamsDeps) {
       const since = Number.isNaN(said) ? null : new Date(Math.min(said, Date.now()));
       const orgs = await workspacesOf(accounts.map((a) => a.user.id));
       let stream: Stream | undefined;
-      const body = new ReadableStream<Uint8Array>({
-        start(out) {
-          const s = new Stream(owner, out);
-          stream = s;
-          streams.add(s);
-          tick(true);
-          // Listening before what was missed is read, so nothing falls between the two; what comes waits its turn.
-          s.next(() =>
-            ready(
-              s,
-              accounts.map((a) => ({ userId: a.user.id, current: a.current })),
-              since,
-            ),
-          );
-          for (const a of accounts) s.follow(a.user.id, a.token, orgs.get(a.user.id) ?? new Set());
+      const body = new ReadableStream<Uint8Array>(
+        {
+          start(out) {
+            const s = new Stream(owner, out);
+            stream = s;
+            streams.add(s);
+            tick(true);
+            // Listening before what was missed is read, so nothing falls between the two; what comes waits its turn.
+            s.next(() =>
+              ready(
+                s,
+                accounts.map((a) => ({ userId: a.user.id, current: a.current })),
+                since,
+              ),
+            );
+            for (const a of accounts) s.follow(a.user.id, a.token, orgs.get(a.user.id) ?? new Set());
+          },
+          cancel: () => stream?.end(),
         },
-        cancel: () => stream?.end(),
-      });
+        new ByteLengthQueuingStrategy({ highWaterMark: 0 }),
+      );
       req.signal.addEventListener("abort", () => stream?.end());
       return new Response(body, {
         headers: { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no" },
@@ -319,9 +324,12 @@ export function createNoticeStreams(deps: NoticeStreamsDeps) {
     async leave(ms: number) {
       stopping = true;
       const leaving = [...streams];
-      for (const s of leaving) {
+      const began = Date.now();
+      for (const [i, s] of leaving.entries()) {
         s.end();
-        if (ms > 0) await Bun.sleep(ms / leaving.length);
+        // By the clock: a sleep runs a little long, and one under 1 ms doesn't wait.
+        const wait = began + (ms * (i + 1)) / leaving.length - Date.now();
+        if (wait >= 1) await Bun.sleep(wait);
       }
     },
   };
