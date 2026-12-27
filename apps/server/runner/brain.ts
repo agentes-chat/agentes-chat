@@ -562,7 +562,9 @@ export class ClaudeStreamParser {
   onWriting?: (call: WrittenCall) => void;
   /** Told of each call of the main conversation as it opens, by its whole name, its input still to come. */
   onCall?: (name: string) => void;
-  private written: WrittenCall | null = null;
+  private written: Omit<WrittenCall, "after"> | null = null;
+  /** The calls of the message being written, from their first word to their result. */
+  private readonly unanswered = new Set<string>();
 
   private tools = new Map<string, InFlightTool>();
   /**
@@ -613,6 +615,7 @@ export class ClaudeStreamParser {
     this.subCalls.clear();
     this.compacting = false;
     this.openBlocks = 0;
+    this.unanswered.clear();
     this.sawDelta = false;
     this.streamedMessage = null;
     this.turnModel = undefined;
@@ -724,6 +727,8 @@ export class ClaudeStreamParser {
           this.stats.firstAssistantAt ??= this.now();
         }
         const messageId = isObj(ev.message) ? str(ev.message.id) : "";
+        // Another answer, said whole: the one that streamed broke, and Claude Code asked again without streaming.
+        if (messageId !== this.streamedMessage) this.cutWriting();
         if (messageId && isObj(ev.message) && isObj(ev.message.usage)) {
           const u = ev.message.usage;
           this.uncached.set(messageId, num(u.input_tokens));
@@ -772,6 +777,7 @@ export class ClaudeStreamParser {
           if (!isObj(block) || block.type !== "tool_result") continue;
           boundary = true;
           const id = str(block.tool_use_id);
+          this.unanswered.delete(id);
           const call = this.tools.get(id);
           if (!call) continue;
           this.tools.delete(id);
@@ -819,26 +825,34 @@ export class ClaudeStreamParser {
       if (!written || !piece) return;
       written.json += piece;
       // A line's end is two characters in JSON, and they can come apart.
-      if (written.json.slice(-piece.length - 1).includes("\\n")) this.onWriting?.({ ...written });
+      if (written.json.slice(-piece.length - 1).includes("\\n")) this.tell(written);
       return;
     }
     if (e.type === "content_block_stop") {
       this.written = null;
-      if (written) this.onWriting?.({ ...written, end: "whole" });
+      if (written) this.tell(written, "whole");
       return;
     }
     if (e.type === "message_start" || e.type === "content_block_start") this.cutWriting();
+    if (e.type === "message_start") this.unanswered.clear();
     const block = isObj(e.content_block) ? e.content_block : {};
     const [id, name] = [str(block.id), str(block.name)];
+    if (block.type !== "tool_use" || !id) return;
     const tool = name.startsWith(OUR_TOOL_PREFIX) ? name.slice(OUR_TOOL_PREFIX.length) : "";
-    if (block.type === "tool_use" && id && LIVE_TOOLS.has(tool)) this.written = { id, tool, json: "" };
+    if (LIVE_TOOLS.has(tool)) this.written = { id, tool, json: "" };
+    this.unanswered.add(id);
+  }
+
+  private tell(written: Omit<WrittenCall, "after">, end?: WrittenCall["end"]) {
+    const after = [...this.unanswered].filter((id) => id !== written.id);
+    this.onWriting?.({ ...written, after, ...(end ? { end } : {}) });
   }
 
   /** Nothing more comes of the call it was in the middle of: the model began again, or its process went. */
   cutWriting() {
     const { written } = this;
     this.written = null;
-    if (written) this.onWriting?.({ ...written, end: "cut" });
+    if (written) this.tell(written, "cut");
   }
 
   /**

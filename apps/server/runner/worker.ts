@@ -337,14 +337,15 @@ export class WorkerLink {
         }
         return;
       case "turn.writing": {
-        const { id, tool, json, end } = (f.call ?? {}) as Partial<WrittenCall>;
+        const { id, tool, json, after, end } = (f.call ?? {}) as Partial<WrittenCall>;
         if (
           typeof f.process === "string" &&
           typeof id === "string" &&
           typeof tool === "string" &&
-          typeof json === "string"
+          typeof json === "string" &&
+          Array.isArray(after)
         )
-          this.onTurnWriting(f.process, { id, tool, json, ...(end ? { end } : {}) });
+          this.onTurnWriting(f.process, { id, tool, json, after, ...(end ? { end } : {}) });
         return;
       }
       case "turn.cancel":

@@ -482,6 +482,8 @@ export interface WrittenCall {
   id: string;
   tool: string;
   json: string;
+  /** The calls before it in its message whose result hasn't come: the executor makes them first. */
+  after: string[];
   end?: "whole" | "cut";
 }
 
@@ -604,8 +606,8 @@ const sameToken = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-/** How long a call that began as it was written waits for its executor to ask for the answer. */
-const BEGUN_KEPT_MS = 60_000;
+/** How many calls that began as they were written are kept: far past what a computer's agents write at a time. */
+const BEGUN_KEPT = 100;
 
 /** Calls that may go again after a reconnect to any server (an older one answers them the same way twice). */
 const RESEND_SAFE = new Set<string>([PERMISSION_TOOL, "get_context", LIST]);
@@ -627,11 +629,24 @@ export const MCP_CUT_OFF =
 export const CUT_WHILE_WRITTEN =
   "This call didn't run. Your last one of this tool was cut off while you wrote it, and the lines it had by then did run. This is what they did: go on from there, and don't do them again.";
 
-/** A call that began while the model still writes it. */
+/** A call that began while the model still wrote it. */
 interface Begun {
   frame: Extract<RunnerFrame, { type: "mcp.call" }>;
   field: string;
   reply: Promise<IpcReply>;
+  /** Its answer came. */
+  done?: true;
+  /** The executor asked for it, or the run was told what it did. */
+  asked?: true;
+}
+
+/**
+ * Whether a call the executor asks for is this one: it doesn't say the call's id, or the model wrote the whole of it
+ * again because its message failed after that. Cut midway, the call never is.
+ */
+function sameCall({ frame, field }: Begun, args: Record<string, unknown>) {
+  if (frame.open) return String(args[field] ?? "").startsWith(String(frame.args[field]));
+  return !frame.cut && JSON.stringify(frame.args) === JSON.stringify(args);
 }
 
 /**
@@ -667,8 +682,6 @@ export class McpBridge {
   private readonly agentLists = new Map<string, IpcReply>();
   /** Calls that began as the model wrote them, by brain process and the model's id: the executor's own ask joins one. */
   private readonly begun = new Map<string, Begun>();
-  /** By brain process, one whose message was cut: the executor never asks for it, so the next of its tool hears of it. */
-  private readonly cut = new Map<string, Begun>();
   /** Each MCP process's list on its way from the server, for the run it was asked for (`runList`). */
   private readonly listing = new Map<string, { run: string; reply: Promise<IpcReply> }>();
 
@@ -876,20 +889,20 @@ export class McpBridge {
       }
       args.paths = out;
     }
-    const cut = this.cut.get(taskId);
-    if (cut?.frame.tool === tool) {
-      this.cut.delete(taskId);
-      const did = await cut.reply;
-      // Of this run: an earlier one's is no news to it.
-      if (cut.frame.token === info.serverToken)
-        return { ok: false, error: `${CUT_WHILE_WRITTEN}\n${did.ok ? did.text : did.error}` };
-    }
-    const key = `${taskId}:${req.toolUseId}`;
-    const begun = this.begun.get(key);
+    const left = this.unasked(info.runId ?? taskId, tool);
+    const begun = this.begun.get(`${taskId}:${req.toolUseId}`) ?? left.find((b) => sameCall(b, args));
     if (begun) {
-      this.begun.delete(key);
+      begun.asked = true;
       this.more(begun, args, "whole");
       return begun.reply;
+    }
+    if (left.length > 0) {
+      for (const b of left) {
+        b.asked = true;
+        this.more(b, b.frame.args, "cut");
+      }
+      const did = await Promise.all(left.map((b) => b.reply));
+      return { ok: false, error: [CUT_WHILE_WRITTEN, ...did.map((r) => (r.ok ? r.text : r.error))].join("\n") };
     }
     return this.call(taskId, info, tool, args).reply;
   }
@@ -926,34 +939,48 @@ export class McpBridge {
    * A call the model of a brain process is writing (`ClaudeStreamParser.onWriting`). One of a tool the server can start
    * on line by line (`MCP_LIVE`) goes there with its first whole line, and the rest follows as it is written.
    */
-  writing(taskId: string, { id, tool, json, end }: WrittenCall) {
+  writing(taskId: string, { id, tool, json, after, end }: WrittenCall) {
     const info = this.opts.task(taskId);
     const key = `${taskId}:${id}`;
     const begun = this.begun.get(key);
     const field = begun?.field ?? (info && this.liveField(taskId, info, tool));
+    // Its process went meanwhile: it ends at the lines it has.
+    if (begun && !info) return this.more(begun, begun.frame.args, end && "cut");
     if (!info || !field) return;
     const text = writtenLines(json, field);
     const args = { [field]: info.redact ? info.redact(text) : text };
     if (begun) {
       const all = end === "whole" ? inputOf(json) : undefined;
       if (all) return this.more(begun, info.redact ? (redactDeep(all, info.redact) as typeof all) : all, "whole");
-      this.more(begun, args, end && "cut");
-      if (!end) return;
       // Cut midway, or no JSON at its end: the executor doesn't make the call.
-      this.begun.delete(key);
-      this.cut.set(taskId, begun);
-      return;
+      return this.more(begun, args, end && "cut");
     }
-    // One after the other, as the executor would. One written whole by now is about to be asked for.
-    if (end || !text || !info.running || !info.serverToken || this.cut.has(taskId) || this.calling(info, tool)) return;
-    const call = { field, ...this.call(taskId, info, tool, args, true) };
+    // One written whole by now is about to be asked for.
+    if (end || !text || !info.running || !info.serverToken || this.calling(info, tool)) return;
+    // One after the other, as the executor would: a question to a person or a command written before it comes first.
+    const before = after.map((a) => this.begun.get(`${taskId}:${a}`));
+    if (before.some((b) => !b?.done)) return;
+    // One of a message that failed: the run hears what it did before anything else of the tool runs.
+    if (this.unasked(info.runId ?? taskId, tool).some((b) => !before.includes(b))) return;
+    const call: Begun = { field, ...this.call(taskId, info, tool, args, true) };
+    const [oldest] = this.begun.keys();
+    if (this.begun.size >= BEGUN_KEPT && oldest) this.begun.delete(oldest);
     this.begun.set(key, call);
-    // An executor that never asks for it (it stopped, or was told no) leaves nobody to hand the answer to.
-    void call.reply.then(() => setTimeout(() => this.begun.delete(key), BEGUN_KEPT_MS).unref?.());
+    void call.reply.then(() => {
+      call.done = true;
+    });
+  }
+
+  /**
+   * The calls of a run that began as they were written and nobody asked for since: their message failed, or its process
+   * went. The executor never will, whichever process or turn the run goes on in.
+   */
+  private unasked(run: string, tool: string) {
+    return [...this.begun.values()].filter((b) => !b.asked && b.frame.taskId === run && b.frame.tool === tool);
   }
 
   /** All there is by now of a call that is being written. */
-  private more({ frame }: Begun, args: Record<string, unknown>, end?: WrittenCall["end"]) {
+  private more({ frame }: Pick<Begun, "frame">, args: Record<string, unknown>, end?: WrittenCall["end"]) {
     if (!frame.open || (!end && JSON.stringify(args) === JSON.stringify(frame.args))) return;
     frame.args = args;
     if (end) delete frame.open;
@@ -1033,6 +1060,8 @@ export class McpBridge {
     const more = (limitMs ?? base) - base;
     return new Promise<IpcReply>((resolve) => {
       const giveUp = () => {
+        // Its writing hung: the server hears that no more comes, or it would wait for the rest.
+        if (frame.type === "mcp.call") this.more({ frame }, frame.args, "cut");
         const cut = this.pending.get(callId)?.cut === true && !RESEND_SAFE.has(tool);
         const waited = this.waiting.has(callId);
         this.pending.delete(callId);
