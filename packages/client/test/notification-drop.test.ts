@@ -69,6 +69,38 @@ test("what an event says stays when a read that left before it lands, and one th
   stop();
 });
 
+test("read, finished or put off elsewhere while the inbox is being read, a notice stays so when that answer lands", async () => {
+  const at = "2026-10-16T05:00:00.000Z";
+  const waits = {
+    ...item,
+    doneAt: null,
+    readAt: null,
+    snoozedUntil: null,
+    updatedAt: at,
+    source: {},
+  } as AppNotification;
+  const later = new Date(Date.now() + 3_600_000).toISOString();
+  const shown = async (mark: Partial<AppNotification>) => {
+    const qc = new QueryClient();
+    const all = keys.notificationList("o1", "all");
+    let answer = (_: NotificationPages) => {};
+    qc.setQueryData(all, pages([waits]));
+    const stop = new QueryObserver(qc, {
+      queryKey: all,
+      queryFn: () => new Promise<NotificationPages>((resolve) => (answer = resolve)),
+    }).subscribe(() => {});
+    // None of the three moves a notice in time: what the server says of it is as new as before.
+    applyNotificationEvent(qc, "o1", { type: "notification.upserted", notification: { ...waits, ...mark } });
+    answer(pages([waits]));
+    await new Promise((r) => setTimeout(r));
+    stop();
+    return qc.getQueryData<NotificationPages>(all)?.pages[0]?.items;
+  };
+  expect(await shown({ readAt: at })).toEqual([{ ...waits, readAt: at }]);
+  expect(await shown({ doneAt: at })).toEqual([]);
+  expect(await shown({ snoozedUntil: later })).toEqual([]);
+});
+
 test("a list whose read gave up still says so after an event, so it is asked for again once there is a network", async () => {
   const qc = new QueryClient();
   const all = keys.notificationList("o1", "all");

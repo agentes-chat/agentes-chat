@@ -10137,13 +10137,18 @@ function inInbox(
   }
 }
 
+/** What a person did to a notice, which leaves its `updatedAt` as it was: read it, finished it, put it off. */
+const sameMarks = (a: AppNotification, b: AppNotification) =>
+  !a.readAt === !b.readAt && !a.doneAt === !b.doneAt && a.snoozedUntil === b.snoozedUntil;
+
 /** A fresh notification (event, server answer or my optimistic change) in every loaded list and the badge. */
 export function cacheNotification(qc: QC, orgId: string, item: AppNotification) {
   const before = knownNotification(qc, orgId, item.id);
   inInbox(qc, orgId, (data, filter, late) => {
     if (!late) return upsertInPages(data, filter, item, before);
     const answered = findIn(data, item.id);
-    const holds = answered ? answered.updatedAt >= item.updatedAt : !matchesFilter(item, filter);
+    const known = answered?.updatedAt === item.updatedAt && sameMarks(answered, item);
+    const holds = answered ? known || answered.updatedAt > item.updatedAt : !matchesFilter(item, filter);
     return holds ? data : upsertInPages(data, filter, item);
   });
   moveCount(qc, orgId, before, item);
