@@ -5,6 +5,7 @@ import {
   useSimultaneousGestures,
   useTapGesture,
 } from "react-native-gesture-handler";
+import { useAnimatedReaction } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import { AT_ITS_EDGE, ON_THE_PAGE } from "../shared/page-pan";
 import type { Cam, Frame, Pt } from "./camera";
@@ -20,6 +21,7 @@ import {
   type PlaneTouch,
   parts,
   pinches,
+  pulling,
   rests,
   safely,
   starts,
@@ -38,7 +40,17 @@ export function usePlaneGestures(
   tells: PlaneTells,
   { draws, tapped, held }: { draws: boolean; tapped: Hears; held: Hears },
 ) {
-  const { by, camera } = touch;
+  const { by, camera, became, took, finger } = touch;
+  const { cam } = camera;
+  const { pulled } = tells;
+  // Told as the finger moves, and as the plane goes on under one that rests at the screen's side.
+  useAnimatedReaction(
+    () => pulling({ became, took, finger, camera: { cam } }),
+    (by) => {
+      if (by) scheduleOnRN(pulled, by, cam.get().s);
+    },
+    [became, took, finger, cam, pulled],
+  );
   const takes = (pan: "page" | "edge") =>
     ({
       ...(pan === "page" ? ON_THE_PAGE : AT_ITS_EDGE),

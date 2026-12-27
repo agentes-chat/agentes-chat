@@ -6,8 +6,8 @@ import { richText } from "@agenteschat/live/rich";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { boxOf, type Canvas, camera, change, hold, JOAO, me, onScreen, openCanvas, pinch, slide, tap } from "../canvas";
 import { caughtUp, hand } from "../live";
-import { given, keys, styleOf } from "../native";
-import { controls, phone, press, pressable, words } from "../render";
+import { animate, given, keys, styleOf } from "../native";
+import { controls, on, phone, press, pressable, words } from "../render";
 
 const NOTE = { type: "note", x: 0, y: 0, w: 200, h: 200, text: "Buy flour" } as const;
 const TEXT = { type: "text", x: 0, y: 300, w: 320, h: 40, text: "December" } as const;
@@ -26,6 +26,13 @@ const inHand = () => controls().filter((name) => /^(Note|Text|Star|Frame|Arrow),
 /** The kinds of what is there now, in the order they are drawn. */
 const kinds = (page: Canvas) => page.now().list.map(({ type }) => type);
 const isWriting = () => document.activeElement instanceof HTMLTextAreaElement;
+/** How large the thing that says this is drawn, in the world's units. */
+function drawnAs(said: string) {
+  let el: Element | null | undefined = on().getAllByText(said)[0];
+  while (el && typeof styleOf(el).height !== "number") el = el.parentElement;
+  const { width, height } = styleOf(el as Element);
+  return [width, height].map((side) => Math.round(Number(side) / camera().s));
+}
 /** The phone says how tall it draws the words one writes, with the room around them. */
 async function drawsWords(height: number) {
   const unseen = [...document.querySelectorAll("*")].find(
@@ -230,7 +237,13 @@ describe("a finger with something in it", () => {
   test("pulls the handle at its corner, and a locked one goes nowhere", async () => {
     const page = await openCanvas({ note: NOTE, star: { ...STAR, locked: true } });
     await tap(page, "note");
-    await slide(page, { x: 200, y: 200 }, { x: 50, y: 30 });
+    // It grows with the finger, and the file hears of it once.
+    const meanwhile = async () => {
+      await act(async () => animate());
+      await caughtUp();
+      expect([drawnAs("Buy flour"), boxOf(page, "note").w]).toEqual([[250, 230], 200]);
+    };
+    await slide(page, { x: 200, y: 200 }, { x: 50, y: 30 }, { meanwhile });
     await caughtUp();
     const { x, y, w, h } = boxOf(page, "note");
     expect([x, y, Math.round(w), Math.round(h)]).toEqual([0, 0, 250, 230]);

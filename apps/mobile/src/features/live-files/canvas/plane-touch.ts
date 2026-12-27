@@ -67,7 +67,7 @@ export interface PlaneTells {
   lifted: () => void;
   /** They let go of it, that far from where it was when it was chosen, at that zoom. */
   dropped: (travel: Travel, zoom: number) => void;
-  /** Its handle, pulled that far (world units) at that zoom, and let go of. */
+  /** Its handle is that far now (world units) from where the finger took it, at that zoom; it was let go of. */
   pulled: (by: Pt, zoom: number) => void;
   stretched: () => void;
   /** A line was drawn, at that zoom. */
@@ -101,6 +101,12 @@ export const travelOf = (touch: Holding & Pick<PlaneTouch, "gone" | "became">): 
   if (touch.took.get() === null || touch.became.get() !== "move") return gone;
   const by = pullOf(touch);
   return { of: gone.of, x: gone.x + by.x, y: gone.y + by.y };
+};
+
+/** How far a handle is pulled now. Null: no finger has it. */
+export const pulling = (touch: Holding & Pick<PlaneTouch, "became">): Pt | null => {
+  "worklet";
+  return touch.became.get() === "stretch" && touch.took.get() !== null ? pullOf(touch) : null;
 };
 
 /** The app says what is in the person's hands now. Another choice has a way of its own, that begins there. */

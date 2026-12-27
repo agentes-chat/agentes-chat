@@ -78,12 +78,23 @@ interface Finger {
   x: number;
   y: number;
 }
+interface Drags {
+  rests?: number;
+  speed?: Finger;
+  /** What a test looks at while the finger is still down. */
+  meanwhile?: () => unknown;
+}
 /**
  * A finger that lands `from` there on what a page moves by its own gestures, goes `by` in a straight line once one of
  * them takes it, rests this long (ms) and lifts, still at that `speed` as an iPhone tells it. Whether the page took it:
  * else it is the system's.
  */
-export async function drag(on: Element, from: Finger, by: Finger, { rests = 0, speed = { x: 0, y: 0 } } = {}) {
+export async function drag(
+  on: Element,
+  from: Finger,
+  by: Finger,
+  { rests = 0, speed = { x: 0, y: 0 }, meanwhile }: Drags = {},
+) {
   const [taken, another] = (pans.get(on) ?? []).flatMap((pan) => {
     const starts = takes(pan, from, by);
     return starts === null ? [] : [{ pan, starts }];
@@ -98,6 +109,9 @@ export async function drag(on: Element, from: Finger, by: Finger, { rests = 0, s
     pan.onActivate?.(held);
     pan.onUpdate({ ...at, changeX: by.x, changeY: by.y });
     await new Promise((r) => setTimeout(r, rests));
+  });
+  await meanwhile?.();
+  await act(async () => {
     pan.onDeactivate?.({ ...at, velocityX: speed.x, velocityY: speed.y });
     pan.onFinalize(at);
   });
