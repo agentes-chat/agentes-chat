@@ -80,6 +80,7 @@ const words = {
   again: ["Send again", "Enviar de novo"],
   passedFrom: ["Forwarded from", "Encaminhada de"],
   passedGone: ["Original message deleted", "Mensagem original apagada"],
+  from: ["From", "De"],
   to: ["To", "Para"],
   cc: ["Cc", "Cc"],
   bcc: ["Bcc", "Cco"],

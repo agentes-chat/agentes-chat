@@ -17,10 +17,11 @@ const asked = async (request: Parameters<typeof waiting>[0]) => {
   return { panel, card, decisions: () => browser.sent("POST chat/nina/decide") };
 };
 
-test("an email's card names everybody who gets it and its files, and holds its words as they leave", async () => {
+test("an email's card names who it is from, who gets it and its files, and holds its words as they leave", async () => {
   const { panel, card, decisions } = await asked({
     words: "Send an email to bia@example.com and 2 more",
     email: {
+      from: "sales@example.com",
       to: ["bia@example.com"],
       cc: ["rui@example.com"],
       bcc: ["ana@example.com"],
@@ -30,7 +31,10 @@ test("an email's card names everybody who gets it and its files, and holds its w
     },
   });
   const values = [...card.querySelectorAll("dl > div")].map((row) => row.textContent);
-  expect(values).toEqual(["Tobia@example.com", "Ccrui@example.com", "Bccana@example.com", "SubjectThe proposal"]);
+  expect(values).toEqual([
+    ...["Fromsales@example.com", "Tobia@example.com", "Ccrui@example.com", "Bccana@example.com"],
+    "SubjectThe proposal",
+  ]);
   expect(card.textContent).toContain("Hi Bia,\nit is [here](https://files.example.com/a).");
   expect(card.textContent).toContain("proposal.pdf");
   await panel.press("Send");

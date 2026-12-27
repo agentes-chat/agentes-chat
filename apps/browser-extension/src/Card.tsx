@@ -30,10 +30,11 @@ const CUT = "\n[…]";
 
 /** The email as it leaves. It leaves as plain text: drawn as Markdown, a link would hide where it goes. */
 function Letter({ email, whole }: { email: NonNullable<ChatApproval["email"]>; whole?: string }) {
-  const { to, cc = [], bcc = [], subject, files = [] } = email;
+  const { from, to, cc = [], bcc = [], subject, files = [] } = email;
   const cut = email.body.endsWith(CUT) && whole?.startsWith(email.body.slice(0, -CUT.length));
   const body = cut ? whole : email.body;
   const people = [
+    { label: t("from"), value: from ? [from] : [] },
     { label: t("to"), value: to },
     { label: t("cc"), value: cc },
     { label: t("bcc"), value: bcc },
