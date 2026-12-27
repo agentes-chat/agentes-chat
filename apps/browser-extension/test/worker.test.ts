@@ -195,3 +195,17 @@ test("a connection that stays away ends what they were doing, and once it is bac
   expect(answers).toMatchObject([{ ok: false, text: expect.stringContaining("The browser was offline for too long") }]);
   expect(await ask({ type: "view" })).toMatchObject({ online: true, tabs: [] });
 });
+
+test("a moment without connection soon after a long one takes no page away again", async () => {
+  onPage = async () => ({});
+  await working();
+  await goOn(1_000);
+  down = [Date.now(), Date.now() + 70_000];
+  await goOn(71_000);
+  while (!(await ask({ type: "view" })).online) await goOn(1_000);
+  // Its person writes beside the page again.
+  await ask({ type: "share", tabId: 1, origin: "https://shop.example.com", agentIds: ["nina"] });
+  down = [Date.now(), Date.now() + 2_000];
+  await goOn(5_000);
+  expect(await ask({ type: "view" })).toMatchObject({ online: true, tabs: [{ agentId: "nina" }] });
+});

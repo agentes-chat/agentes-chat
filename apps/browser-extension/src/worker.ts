@@ -173,6 +173,8 @@ class Session {
     this.cancel((job) => !ids.includes(job.agentId));
     this.recent = this.recent.filter((step) => ids.includes(step.agentId));
     this.profile = profile;
+    // What ended everything is over: the next failure is one of its own.
+    if (!this.online) this.lost = undefined;
     this.online = true;
     notice = undefined;
     await this.tabs.clear(ids);
