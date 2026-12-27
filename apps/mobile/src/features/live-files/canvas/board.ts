@@ -1,4 +1,4 @@
-import { contrastRatio, hexRgb, readableOn } from "@agenteschat/live";
+import { contrastRatio, readableOn } from "@agenteschat/live";
 import {
   arrowLine,
   type CanvasTextStyle,
@@ -11,6 +11,7 @@ import {
 } from "@agenteschat/live/canvas";
 import type { RichDoc } from "@agenteschat/live/rich";
 import type { TextLook } from "@agenteschat/live/slides";
+import { blend } from "../shared/blend";
 import type { Writes } from "./acts";
 import {
   boxAround,
@@ -132,15 +133,6 @@ export const paperOf = (color: string | undefined) => NOTE_PAPER[(color ?? "yell
 /** The words on a thing with a colour of its own. */
 const ON_FILL = ["#1a1a1d", "#ffffff"] as const;
 export const inkOn = (fill: string) => readableOn(fill, ON_FILL);
-
-/** `part` of a colour laid over another, as the one colour it reads as. */
-export function blend(ground: string, over: string, part: number): string {
-  const under = hexRgb(ground);
-  const top = hexRgb(over);
-  if (!under || !top) return ground;
-  const mixed = under.map((v, i) => Math.round(v + ((top[i] ?? v) - v) * part));
-  return `#${mixed.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-}
 
 /** A form's own colour, or none: what is behind it shows. */
 export const fillOf = ({ type, fill, color }: ShapeView): string | undefined =>
