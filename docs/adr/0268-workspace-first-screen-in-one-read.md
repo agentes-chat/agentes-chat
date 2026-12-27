@@ -98,23 +98,26 @@ after what the page opening in the same turn asks for, so a conversation's messa
   previews of its eight newest files (`SnapshotStorage.tabs`). Each has a key of its own, as each conversation has, read
   as its tab is drawn and never with the lists a launch draws first (`hydrateTab`). The home reads the inbox's right
   after its first frame, still under the opening, for the rows that ask for something.
-- Of the requests, the phone keeps those that wait and, of the decided ones, those a kept conversation shows, so its
-  cards open as they ended. A tool's answer is never kept, nor a request or a preview over 12,000 characters. The list
-  of decided requests therefore waits for the server's. What agents are doing now isn't kept: it would be told after it
-  ended.
+- Of the requests, the phone keeps those that wait and, of the decided ones, those a kept conversation shows or names
+  in a card (the right hand's), so its cards open as they ended. A tool's answer is never kept, nor a request or a
+  preview over 12,000 characters. The list of decided requests therefore waits for the server's, and a card never says
+  that one was decided because the phone has no copy of it. What agents are doing now isn't kept: it would be told
+  after it ended.
 - A list whose last read failed is kept as it was before, so one launch after another with no network shows the same.
   Everything is as old as when the server gave it, however often it is written, and goes after a week. It goes at once
   when the server refuses it (signed out, not allowed, gone), when the person leaves the workspace, and when they sign
   out of that account, open or not at that moment.
 - The web keeps none of it.
 
-## Amendment (2026-12-24): what an event or a tap writes isn't a read
+## Amendment (2026-12-24): what an event writes isn't a read
 
-- An event and a tap change a list where it is kept, and the library takes any write for a good read. The list then
-  passed for just read, and one whose read had given up no longer said so: nothing asked for it again once there was a
-  network. Such a write now leaves the list as old as it was, still failed and still to be read again (`writeInto`), and
-  so does putting a list back when the server refuses a change.
-- A notice heard while the inbox is being read is written once more over the answer, unless the answer has it as new:
-  that read may have left before it, and its answer took the notice off the screen until the next one.
+- An event changes a list where it is kept, and the library takes any write for a good read. The list then passed for
+  just read, and one whose read had given up no longer said so: nothing asked for it again once there was a network.
+  Such a write now leaves the list as old as it was, still failed and still to be read again (`writeInto`), and so does
+  putting a list back when the server refuses a change. What a tap changes passes for read only until the server answers
+  it, so a screen opened meanwhile doesn't ask for a list still without it.
+- A notice heard while the inbox is being read is written once more over the answer, unless the answer has it newer:
+  that read may have left before it, and its answer took the notice off the screen until the next one. Reading,
+  finishing or putting off a notice leaves its time as it was, so those three are compared as well.
 - A socket that opens at last after dials that failed catches up as on a return. With the server down at launch, the
   screens' own reads gave up with it, and nothing else asked for them again.

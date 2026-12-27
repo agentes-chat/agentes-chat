@@ -955,6 +955,38 @@ test("of the requests, those that wait are kept and those a kept conversation sh
   expect(requests()).toHaveLength(2);
 });
 
+test("a decided request that a kept conversation's card names is kept too, wherever it was asked", async () => {
+  const { store } = phoneStorage();
+  const qc = withTabs();
+  const ended = (id: string) => ({ id, channelId: "c9", messageId: `m-${id}`, status: "approved" });
+  const card = (kind: string, more: object) => ({ actionCard: { kind, forUserId: "u1", ...more } });
+  const digest = card("approvals", { params: { approvalIds: ["a3"], why: "" } });
+  const week = card("team_week", {
+    stats: {},
+    rows: [{ id: "r1", kind: "approvals", agentId: "ada", approvalIds: ["a4"], since: "" }],
+  });
+  qc.setQueryData(keys.approvals("o1"), [ended("a3"), ended("a4"), ended("a5")]);
+  qc.setQueryData(keys.messages("o1", "c1"), [msg("m1", { meta: digest }), msg("m2", { meta: week })]);
+  await createSnapshot(qc, store).flush();
+  const requests = () => {
+    const next = launched(store, store.value());
+    next.snapshot.hydrateTab("o1", "inbox");
+    return { ...next, ids: next.qc.getQueryData<{ id: string }[]>(keys.approvals("o1"))?.map((a) => a.id) };
+  };
+  expect(requests().ids).toEqual(["a3", "a4"]);
+
+  // A launch that never opens that conversation can't tell what its cards name: what was kept for them stays.
+  const next = requests();
+  next.qc.setQueryData(keys.approvals("o1"), [ended("a3"), ended("a4"), ended("a5")]);
+  await next.snapshot.flush();
+  expect(requests().ids).toEqual(["a3", "a4"]);
+
+  // Opened again, it says which of them it still names.
+  next.qc.setQueryData(keys.messages("o1", "c1"), [msg("m1", { meta: digest })]);
+  await next.snapshot.flush();
+  expect(requests().ids).toEqual(["a3"]);
+});
+
 test("a tab kept is there for as long as its list is good for, opened or not at each launch, and goes at the sign-out", async () => {
   const { kept, store } = phoneStorage();
   await createSnapshot(withTabs(Date.now() - SNAPSHOT_MAX_AGE_MS + 60_000), store).flush();

@@ -1,9 +1,8 @@
-import { type Approval, keys, type useApprovals } from "@agenteschat/client";
+import type { Approval, useApprovals } from "@agenteschat/client";
 import { approvalLines } from "@agenteschat/client/lib/approval-card";
 import { approvalTitle } from "@agenteschat/client/lib/approval-words";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { isSavedOnly } from "@/lib/snapshot";
 import { ListRow, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useRowSize } from "@/ui/RoomyPage";
@@ -12,6 +11,7 @@ import { useWarm } from "../links/warm";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed, NoneHere } from "../shared/FirstUse";
 import { useDirectory, useOrgId, useWhen } from "../shared/hooks";
+import { onlyKept } from "../shared/queries";
 
 /**
  * "Pedidos decididos": the requests already approved, refused or expired, newest first, each opening the request
@@ -43,7 +43,7 @@ export function DecidedRequests({
     lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
   const orgId = useOrgId();
   // The phone keeps only some of the decided ones: the list is the server's or none.
-  const partial = approvals.dataUpdatedAt > 0 && isSavedOnly(keys.approvals(orgId));
+  const partial = onlyKept(orgId, approvals);
   const failed = approvals.isError && !approvals.isFetching;
   if (approvals.isPending || (partial && !failed)) return <SkeletonList rows={3} />;
   if (failed && (partial || !approvals.data))
