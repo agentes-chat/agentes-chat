@@ -1,6 +1,6 @@
 import { GlassView } from "expo-glass-effect";
 import { useIsFocused } from "expo-router";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
@@ -18,13 +18,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DOCK, dockCorner, dockLift, footGround, footOver } from "./dock-shape";
 import { FADE_OUT } from "./entrances";
 import { composerGlass, dockSurface, dockVeil } from "./field-surface";
-import { liquidHere } from "./Glass";
+import { comingGlass, liquidHere, useShown } from "./Glass";
 import { useContentWidth, usePane, useReadableSide } from "./pane";
 import { FootGround } from "./TabFoot";
 import { os } from "./Text";
 import { ToastAnchorInView } from "./Toast";
 import { useFoldRoom } from "./TwoPane";
 import { motion, useTheme } from "./theme";
+import { LEAVES, OnGlass, Rises } from "./useFieldSurface";
+import { useLeaving } from "./useLeaving";
 
 const AnimatedGlass = Animated.createAnimatedComponent(GlassView);
 
@@ -51,15 +53,36 @@ export interface DockShape {
  * The one glass that floats at the foot of a page (ADR 0339), in place of a bar over a bar: the page says its shape and
  * it turns from one into the next where it stands, what it says changing as it goes. It rides the keyboard of any field
  * of the page, its own or the page's. On iOS 26 it is the system's Liquid Glass; elsewhere the lifted fill of the
- * search's field at the tabs' foot, whose place it takes, so from a place into a page the glass never moves.
+ * search's field at the tabs' foot, whose place it takes, so from a place into a page the glass never moves. A page with
+ * nothing to do there says no shape: the glass leaves, and rises again once there is something.
  *
  * `ground`: what scrolls under it dissolves into the page's color before it. `null` over a drawing that runs to the
  * screen's edges, whatever it holds: its words then have a ground of their own in the glass (`dockVeil`). Place it last
  * in the page, which keeps `dockRoom` at its own end.
  */
-export function Dock({ shape, ground }: { shape: DockShape; ground?: null }) {
+export function Dock({ shape, ground }: { shape: DockShape | null; ground?: null }) {
+  const { reducedMotion } = useTheme();
+  const { shown, leaving } = useLeaving(shape, reducedMotion ? 0 : motion.fast);
+  // The one a page opens with just stands there.
+  const [there, setThere] = useState(true);
+  if (there && !shape) setThere(false);
+  return shown ? <Floating shape={shown} on={!leaving} there={there} ground={ground} /> : null;
+}
+
+/** The glass itself, for as long as it is on screen: `on` until it leaves, `there` if its page opened with it. */
+function Floating({
+  shape,
+  on,
+  there,
+  ground,
+}: {
+  shape: DockShape;
+  on: boolean;
+  there: boolean;
+  ground: null | undefined;
+}) {
   const theme = useTheme();
-  const { colors, fieldEdges, scheme } = theme;
+  const { colors, fieldEdges, scheme, reducedMotion } = theme;
   const insets = useSafeAreaInsets();
   const below = usePane()?.below ?? 0;
   const width = useContentWidth();
@@ -82,48 +105,79 @@ export function Dock({ shape, ground }: { shape: DockShape; ground?: null }) {
   const top = rest + DOCK.height;
   const bar = useMemo(() => ({ lift, ground: footGround(top, glass) }), [lift, top, glass]);
   const veil = glass && ground === null ? { backgroundColor: dockVeil(colors, fieldEdges) } : null;
+  const shown = useShown(on, there);
+  // A glass that came with its page has no way in, only a way out.
+  const [goes, setGoes] = useState(!there);
+  if (!on && !goes) setGoes(true);
   return (
     <>
-      {ground === null ? null : <FootGround bar={bar} color={colors.bg} />}
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, rides]}>
-        <Animated.View style={[styles.box, { bottom: rest }, glass ? null : dockSurface(colors, fieldEdges), placed]}>
-          {glass ? (
-            <AnimatedGlass
-              glassEffectStyle="regular"
-              // What stands on it draws its own presses.
-              isInteractive={false}
-              colorScheme={scheme}
-              pointerEvents="none"
-              style={[StyleSheet.absoluteFill, styles.glass, corners]}
-            />
-          ) : null}
-          <Animated.View style={[StyleSheet.absoluteFill, styles.clip, veil, corners]}>
-            <LayoutAnimationConfig skipEntering>
-              <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-                <Animated.View
-                  key={shape.key}
-                  entering={theme.reducedMotion ? undefined : SAYS}
-                  exiting={theme.reducedMotion ? undefined : FADE_OUT}
-                  pointerEvents="box-none"
-                  style={styles.layer}
-                >
-                  <View style={{ width: width - left - right, height: shape.height }}>{shape.content}</View>
+      {ground === null ? null : (
+        <Fades on={shown}>
+          <FootGround bar={bar} color={colors.bg} />
+        </Fades>
+      )}
+      <Animated.View pointerEvents={on ? "box-none" : "none"} style={[StyleSheet.absoluteFill, rides]}>
+        {/* No glass is drawn under an opacity: one that has it comes and goes by itself, and what it says over it. */}
+        <Fades on={on || glass}>
+          <Rises glass={glass} there={there} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+            <Animated.View
+              style={[styles.box, { bottom: rest }, glass ? null : dockSurface(colors, fieldEdges), placed]}
+            >
+              {glass ? (
+                <AnimatedGlass
+                  glassEffectStyle={goes ? comingGlass(shown, reducedMotion) : "regular"}
+                  // What stands on it draws its own presses.
+                  isInteractive={false}
+                  colorScheme={scheme}
+                  pointerEvents="none"
+                  style={[StyleSheet.absoluteFill, styles.glass, corners]}
+                />
+              ) : null}
+              <OnGlass on={on || !glass} there={there || !glass} style={StyleSheet.absoluteFill}>
+                <Animated.View style={[StyleSheet.absoluteFill, styles.clip, veil, corners]}>
+                  <LayoutAnimationConfig skipEntering>
+                    <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+                      <Animated.View
+                        key={shape.key}
+                        entering={reducedMotion ? undefined : SAYS}
+                        exiting={reducedMotion ? undefined : FADE_OUT}
+                        pointerEvents="box-none"
+                        style={styles.layer}
+                      >
+                        <View style={{ width: width - left - right, height: shape.height }}>{shape.content}</View>
+                      </Animated.View>
+                    </View>
+                  </LayoutAnimationConfig>
                 </Animated.View>
-              </View>
-            </LayoutAnimationConfig>
-          </Animated.View>
-        </Animated.View>
+              </OnGlass>
+            </Animated.View>
+          </Rises>
+        </Fades>
       </Animated.View>
-      {Platform.OS === "android" ? (
+      {Platform.OS === "android" && on ? (
         <ToastAnchorInView height={rest + shape.height} ridesKeyboard keyboardLift={rest - DOCK.keys.gap + below} />
       ) : null}
     </>
   );
 }
 
+/** A layer as large as the page, whole while `on` and faded out of sight after it. */
+function Fades({ on, children }: { on: boolean; children: ReactNode }) {
+  const { reducedMotion } = useTheme();
+  return (
+    <Animated.View
+      pointerEvents="box-none"
+      style={[StyleSheet.absoluteFill, reducedMotion ? null : LEAVES, { opacity: on ? 1 : 0 }]}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
 /**
- * How much of its page's foot the glass takes while it is `height` tall, the keyboard under it too: what a page that
- * moves by a camera of its own (a sheet, a drawing) keeps clear of. One that scrolls keeps `dockRoom` at its end.
+ * How much of its page's foot the glass takes while it is `height` tall (0: there is none), the keyboard under it too:
+ * what a page that moves by a camera of its own (a sheet, a drawing) keeps clear of. One that scrolls keeps `dockRoom`
+ * at its end.
  */
 export function useDockRoom(height: number): SharedValue<number> {
   const rest = footOver(os, useSafeAreaInsets().bottom);
