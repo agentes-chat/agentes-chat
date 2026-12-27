@@ -1,4 +1,4 @@
-import { BROWSER_RISKS, type BrowserRisk, DEVICE_ACTIONS, DEVICE_KEYS, type PlanStep } from "./browser-device";
+import { BROWSER_RISKS, type BrowserRisk, DEVICE_ACTIONS, DEVICE_KEYS, LOOKS, type PlanStep } from "./browser-device";
 import { isMusic, readBars, readTempo, type Tempo } from "./browser-music";
 
 /**
@@ -78,6 +78,15 @@ const VERBS: Record<string, Verb> = {
 
 const DEVICES = /^(devices|browsers|\{"action":"devices"\})$/i;
 const REF = /^(e\d+)(?:\s+\S+\s+".*)?$/;
+/**
+ * Marks of our own in a line that was written over several, by characters no text has: where what stood between `"""`
+ * begins and ends, and where a line of it ended.
+ */
+const [BLOCK, LINE, ENDS] = ["\uFDD0", "\uFDD1", "\uFDD2"];
+/** Its line breaks as they were written: its own where it stands over several lines, `\n` where it stands on one. */
+const broken = (text: string) => (text.includes(LINE) ? text.replaceAll(LINE, "\n") : text.replaceAll("\\n", "\n"));
+/** With none of our marks, where it holds words and no text to be typed. */
+const unmarked = (line: string) => line.replace(/[\uFDD0\uFDD2]/g, '"').replaceAll(LINE, " ");
 /** Quotes that are part of words in quotes have a \ before them, as code writes them. */
 const plainQuotes = (words: string) => words.replaceAll('\\"', '"');
 const unquoted = (text: string) => {
@@ -86,7 +95,8 @@ const unquoted = (text: string) => {
 };
 
 /** `Mute @ Bass`: the control, and the words it stands by when several share the name. A handle stands alone. */
-export function control(text: string): Pick<PlanStep, "on" | "in"> & { ref?: string } {
+export function control(words: string): Pick<PlanStep, "on" | "in"> & { ref?: string } {
+  const text = unmarked(words);
   const ref = REF.exec(text)?.[1];
   if (ref) return { ref };
   const at = text.lastIndexOf(" @ ");
@@ -117,8 +127,12 @@ function passageIn(line: string): PlanStep | undefined {
   return first && last ? { action: "mark", on: first, to: last } : undefined;
 }
 
-/** A value as it is written. It holds line breaks as `\n`. */
-const valueIn = (text: string) => unquoted(text.trim()).replaceAll("\\n", "\n");
+/** A value as it is written. Between `"""` nothing of it stands for anything else. */
+function valueIn(text: string): string {
+  const said = text.trim();
+  const block = /^\uFDD0([^\uFDD2]*)\uFDD2$/.exec(said)?.[1];
+  return block === undefined ? broken(unquoted(said.replace(/[\uFDD0\uFDD2]/g, '"'))) : block.replaceAll(LINE, "\n");
+}
 /** The name and the value of `Name = value`. */
 function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, value: string] | undefined {
   const [sign] = signs.filter((s) => text.includes(s));
@@ -129,7 +143,7 @@ function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, 
 }
 
 /** The quotes words may stand in, and what closes each. */
-const CLOSES: Record<string, string> = { '"': '"', "“": "”", "`": "`" };
+const CLOSES: Record<string, string> = { '"': '"', "“": "”", "`": "`", [BLOCK]: ENDS };
 /** What follows the words to replace: `@` the text they are in, and `=` with the new ones. */
 const PUT = /^(?:\s+@\s+([^=\s](?:[^=]*?[^=\s])?))?\s*(?:=|\bwith\b)(.*)$/is;
 interface Put {
@@ -143,7 +157,7 @@ interface Put {
  * own: they end at the first one after which the line goes on as it should.
  */
 function putIn(line: string): Put | undefined {
-  const start = /^replace\s+(?:text\s+)?(?=["“`])/i.exec(line)?.[0].length;
+  const start = /^replace\s+(?:text\s+)?(?=["“`\uFDD0])/i.exec(line)?.[0].length;
   const last = [...line.matchAll(/=|\bwith\b/gi)].at(-1)?.index ?? 0;
   /** Those no last words end with. From further on there is no such end either, so each is looked for once. */
   const never = new Set<string>();
@@ -155,11 +169,11 @@ function putIn(line: string): Put | undefined {
       if (mark === '"' && line[at - 1] === "\\") continue;
       const rest = line.slice(at + 1);
       const [, where, value] = PUT.exec(rest) ?? [];
-      const to = first && value === undefined && /^\s+to\s+(?=["“`])/i.exec(rest)?.[0].length;
+      const to = first && value === undefined && /^\s+to\s+(?=["“`\uFDD0])/i.exec(rest)?.[0].length;
       const found = to ? quoted(at + 1 + to, false) : value === undefined ? undefined : { from: "", where, value };
       if (!found) continue;
       const words = line.slice(begins + 1, at);
-      const from = (mark === '"' ? plainQuotes(words) : words).replaceAll("\\n", "\n");
+      const from = mark === BLOCK ? words.replaceAll(LINE, "\n") : broken(mark === '"' ? plainQuotes(words) : words);
       return { ...found, from, ...(to ? { to: found.from } : {}) };
     }
     if (!first) never.add(mark);
@@ -172,13 +186,10 @@ function replaceIn(line: string): PlanStep | undefined {
   const { from, to, where, value } = putIn(line) ?? {};
   if (!from || value === undefined) return;
   const [on, end] = from.length > LONG ? [from.slice(0, LONG), to ?? from.slice(-LONG)] : [from, to];
-  const text = /^replace\s+(?:text\s+)?`/i.test(line)
-    ? value
-        .trim()
-        .replace(/^`(.*)`$/s, "$1")
-        .replaceAll("\\n", "\n")
-    : valueIn(value);
-  return { action: "replace", on, ...(end ? { to: end } : {}), ...(where ? { in: unquoted(where) } : {}), text };
+  const inTicks = /^replace\s+(?:text\s+)?`/i.test(line) && !value.trim().startsWith(BLOCK);
+  const text = inTicks ? broken(value.trim().replace(/^`(.*)`$/s, "$1")) : valueIn(value);
+  const place = where && unquoted(unmarked(where));
+  return { action: "replace", on, ...(end ? { to: end } : {}), ...(place ? { in: place } : {}), text };
 }
 
 /** What only moves the caret: what is added goes at the end of a text, and what is replaced has its place, by itself. */
@@ -190,11 +201,13 @@ const WHOLE =
 const PIXELS: Record<string, number> = { "": 700, down: 700, up: -700 };
 const KEYS = `A key is one of ${DEVICE_KEYS.join(", ")}.`;
 
+/** Their lines hold a text to be typed, as it was written. */
+const WRITES = new Set<Verb | undefined>(["set", "add", "replace"]);
 /** The step a line stands for, or what is wrong with it. None: a pause, which the browser makes by itself. */
 function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | string | undefined {
   switch (verb) {
     case "set": {
-      const passage = passageIn(line);
+      const passage = passageIn(unmarked(line));
       if (passage) return passage;
       const [name, value] = pair(rest) ?? [];
       // "Select clip beach.mp4" is a button's own name.
@@ -211,7 +224,7 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
     }
     case "replace":
       // "Replace media" is one too.
-      if (!/["“`]|\\n/.test(rest)) return { action: "click", ...control(line) };
+      if (!/["“`\uFDD0]/.test(rest)) return { action: "click", ...control(line) };
       return (
         replaceIn(line) ?? 'Write it as replace "OLD WORDS" = new words, or replace "FIRST WORDS" to "LAST WORDS" = ….'
       );
@@ -298,6 +311,8 @@ export function scriptOf({ part, deviceId, tab, why, steps, ...one }: Record<str
 
 /** Whether it has an odd number of quotes, or of backticks, none counted that is part of the words: one is open then. */
 const isOpen = (text: string) => [/(?<!\\)"/g, /`/g].some((mark) => (text.match(mark)?.length ?? 0) % 2);
+/** What opens a text that goes on below: quotes the value begins with, or a template in its code. Else it is a mark. */
+const OPENS = /^["`]|[([{=,:+?>]\s*`[^`]*$/;
 /** What a line writes. None: it writes nothing. */
 const writes = (line: string) =>
   (putIn(line)?.value ?? /^(?:set|fill|type|add|append)\s[^=]*=(.*)$/i.exec(line)?.[1])?.trimStart();
@@ -310,11 +325,11 @@ const JOINED = 1_000;
 function goesOn(lines: string[], from: number, left: { lines: number }): { line: string; end: number } | undefined {
   let line = (lines[from] ?? "").trim();
   const value = writes(line);
-  if (!isOpen(value ?? line) || !(value === undefined ? /^replace\s+(?:text\s+)?["`]/i : /^"|`/).test(value ?? line))
+  if (!isOpen(value ?? line) || !(value === undefined ? /^replace\s+(?:text\s+)?["`]/i : OPENS).test(value ?? line))
     return;
   for (let end = from + 1; end < lines.length; end++) {
     if (left.lines-- <= 0) return;
-    line += `\\n${(lines[end] ?? "").trimEnd()}`;
+    line += `${LINE}${(lines[end] ?? "").trimEnd()}`;
     if (isOpen(line)) continue;
     const all = writes(line);
     if (all === undefined || isOpen(all)) continue;
@@ -323,6 +338,25 @@ function goesOn(lines: string[], from: number, left: { lines: number }): { line:
     return { line: own === undefined ? line : `${line.slice(0, line.length - all.length)}"${own}"`, end };
   }
   return { line, end: -1 };
+}
+
+const TRIPLE = '"""';
+/** What stands between two of them. A quote right before the last ones is the text's own. */
+const BETWEEN = /"""([\s\S]*?)"""(?!")/g;
+/** The line with those after it, up to where the text it opened between `"""` ends: `end` -1 when it never does. */
+function blockIn(lines: string[], from: number): { line: string; end: number } {
+  const opens = (line = "") => line.replace(BETWEEN, "").includes(TRIPLE);
+  let end = from;
+  for (let open = opens(lines[end]); open && end < lines.length; ) open = opens(`${TRIPLE}\n${lines[++end] ?? ""}`);
+  const whole = end < lines.length;
+  // The marks stand on lines of their own, or right beside the text.
+  const block = (_: string, text: string) =>
+    `${BLOCK}${text
+      .replace(/^[ \t]*\n/, "")
+      .replace(/\n[ \t]*$/, "")
+      .replaceAll("\n", LINE)}${ENDS}`;
+  const line = `${lines.slice(from, end + 1).join("\n")}${whole ? "" : `\n${TRIPLE}`}`.replace(BETWEEN, block);
+  return { line: line.trim(), end: whole ? end : -1 };
 }
 
 /**
@@ -335,25 +369,14 @@ function* written(text: string, open: boolean): Generator<{ line: string; next: 
   const left = { lines: JOINED };
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").trim();
-    const more = line.includes('"""') ? undefined : goesOn(lines, i, left);
+    const block = line.includes(TRIPLE) && !line.startsWith("#") ? blockIn(lines, i) : undefined;
+    const more = block ?? goesOn(lines, i, left);
     if (more && more.end < 0 && open) return;
-    if (more && more.end > 0) {
-      i = more.end;
+    // Never closed: a block is all the rest, and any other quote is a mark in its line.
+    if (more && (block || more.end > 0)) {
+      i = more.end < 0 ? lines.length : more.end;
       yield { line: more.line, next: i + 1 };
-      continue;
-    }
-    const block = /^(.*?)"""(.*)$/s.exec(line);
-    if (!block || block[2]?.includes('"""')) {
-      yield { line: line.replaceAll('"""', '"'), next: i + 1 };
-      continue;
-    }
-    const end = lines.findIndex((l, at) => at > i && l.includes('"""'));
-    if (end < 0 && open) return;
-    const body = lines.slice(i + 1, end < 0 ? undefined : end);
-    const last = end < 0 ? "" : (lines[end] ?? "").replace(/"""[\s\S]*$/, "");
-    const all = [block[2], ...body, last].filter((l, at, { length }) => l || (at > 0 && at < length - 1));
-    i = end < 0 ? lines.length : end;
-    yield { line: `${block[1]}${all.join("\\n")}`, next: i + 1 };
+    } else yield { line, next: i + 1 };
   }
 }
 
@@ -374,13 +397,19 @@ export function wholeLines(text: string): string {
 export function readScript(text: string, open = false): BrowserScript {
   const script: BrowserScript = { steps: [] };
   let tab: string | undefined;
-  /** What the lines before one say of it. */
+  /** What a line before them says of the next step that does something, and that line. */
   let flag: { risk?: BrowserRisk; why?: string } = {};
+  let flagged = "";
   let caret: string | undefined;
   /** How fast the lines after it are played. With none after it, it is for what is being played (`paced`). */
   let tempo: Tempo | undefined;
   let paced = true;
   let first = true;
+  const add = (step: PlanStep) => {
+    const does = !LOOKS.has(step.action) && step.action !== "mark";
+    script.steps.push({ ...(tab ? { tab } : {}), ...(does && !step.risk ? flag : {}), ...step });
+    if (does) flag = {};
+  };
   for (const { line } of written(text, open)) {
     if (!line || line.startsWith("```") || line.startsWith("//")) continue;
     if (line.startsWith("#")) {
@@ -395,13 +424,14 @@ export function readScript(text: string, open = false): BrowserScript {
     }
     const said = jsonStep(line);
     if (said) {
-      script.steps.push({ ...(tab ? { tab } : {}), ...said });
+      add(said);
       continue;
     }
     // A list's own mark, as models put before lines.
-    const plain = line.replace(/^(?:[-*•]|\d+[.)])\s+/, "");
-    const [, word = "", rest = ""] = /^([a-z_]+)\s*(.*)$/is.exec(plain) ?? [];
-    const verb = VERBS[word.toLowerCase()];
+    const marked = line.replace(/^(?:[-*•]|\d+[.)])\s+/, "");
+    const verb = VERBS[/^[a-z_]+/i.exec(marked)?.[0].toLowerCase() ?? ""];
+    const plain = WRITES.has(verb) ? marked : unmarked(marked);
+    const rest = plain.replace(/^[a-z_]+\s*/i, "");
     if (verb === "tab" && rest) {
       // Handles look like `e0dd3371`. `tab Audio` names a control by its kind.
       if (/^[0-9a-f]{8}$/.test(rest)) {
@@ -418,6 +448,7 @@ export function readScript(text: string, open = false): BrowserScript {
       const risk = BROWSER_RISKS.find((r) => r === kind.toLowerCase());
       if (!risk) return { ...script, bad: { line: plain, why: `A risk is one of ${BROWSER_RISKS.join(", ")}.` } };
       flag = { risk, ...(why ? { why } : {}) };
+      flagged = plain;
       continue;
     }
     if (CARET.test(plain)) {
@@ -430,16 +461,17 @@ export function readScript(text: string, open = false): BrowserScript {
       continue;
     }
     const step = stepOf(verb, rest.trim(), plain);
-    if (typeof step === "string") return { ...script, bad: { line: plain, why: step } };
+    if (typeof step === "string") return { ...script, bad: { line: unmarked(plain), why: step } };
     // A key after it is for where the caret would be.
     if (caret && step?.action === "press") return { ...script, bad: { line: caret, why: KEYS } };
     caret = undefined;
     const plays = step?.action === "play" && !step.stop;
     paced ||= plays;
-    if (step) script.steps.push({ ...step, ...(plays ? tempo : {}), ...(tab ? { tab } : {}), ...flag });
-    flag = {};
+    if (step) add({ ...step, ...(plays ? tempo : {}) });
   }
-  if (!paced && !open) script.steps.push({ action: "play", ...tempo, ...(tab ? { tab } : {}) });
+  if (!paced && !open) add({ action: "play", ...tempo });
+  // Nothing after it does anything: what it is about was left out, or done before it.
+  if (flag.risk && !open) script.bad = { line: flagged, why: "Write the action it is for after it, in the same call." };
   return script;
 }
 
@@ -451,7 +483,9 @@ const COMMAND =
  * does them, with no words for a person.
  */
 export function isScript(text: string): boolean {
-  const lines = [...written(text, false)].map(({ line }) => line).filter((line) => line && !/^(?:```|\/\/)/.test(line));
+  const lines = [...written(text, false)]
+    .map(({ line }) => unmarked(line))
+    .filter((line) => line && !/^(?:```|\/\/)/.test(line));
   const commands = lines[0]?.startsWith("#") ? lines.slice(1) : lines;
   const [only] = commands;
   return !!only && commands.every((line) => COMMAND.test(line)) && (lines.length > 1 || / = | @ /.test(only));

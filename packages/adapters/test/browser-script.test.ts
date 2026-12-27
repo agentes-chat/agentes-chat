@@ -133,6 +133,51 @@ click Save`),
   expect(steps(names.join("\n"))).toEqual(names.map((on) => ({ action: "click", on })));
 });
 
+test("a text is typed as it was written, and a quote or a backtick in it takes no line after it", () => {
+  const code = String.raw`print("a\n")
+  path = "C:\new\table"`;
+  expect(
+    steps(`set Code = """
+${code}
+  """
+set Path = """C:\\new\\table"""
+set Note = """He said "hi"."""
+set Reply = """He said "hi""""
+set Title = """"Opening hours""""
+set Empty = """"""
+set Lines = One\\nTwo
+set Quoted = "print('a\\n')
+print('b')"
+replace """a "b""" @ Code = """c\\d"""
+set Width = 15.6" and the \` key
+click Save
+set Height = "12
+click Publish`),
+  ).toEqual([
+    { action: "set", on: "Code", text: code },
+    { action: "set", on: "Path", text: String.raw`C:\new\table` },
+    { action: "set", on: "Note", text: 'He said "hi".' },
+    { action: "set", on: "Reply", text: 'He said "hi"' },
+    { action: "set", on: "Title", text: '"Opening hours"' },
+    { action: "set", on: "Empty", text: "" },
+    { action: "set", on: "Lines", text: "One\nTwo" },
+    { action: "set", on: "Quoted", text: "print('a\\n')\nprint('b')" },
+    { action: "replace", on: 'a "b', in: "Code", text: String.raw`c\d` },
+    { action: "set", on: "Width", text: '15.6" and the ` key' },
+    { action: "click", on: "Save" },
+    { action: "set", on: "Height", text: '"12' },
+    { action: "click", on: "Publish" },
+  ]);
+  // Where a line holds no text to be typed, the marks are as good as quotes.
+  expect(
+    steps('click """Save""" @ """Opening\nhours"""\nsay """Done""" @ Notes\n# Between """ marks\nwait """Saved"""'),
+  ).toEqual([
+    { action: "click", on: "Save", in: "Opening hours" },
+    { action: "say", text: "Done", on: "Notes" },
+    { action: "wait", text: "Saved" },
+  ]);
+});
+
 test("a thing is dragged from one place to another, each a name, an edge or a point", () => {
   expect(
     steps(`drag Card 12 @ To do to Done
@@ -188,6 +233,32 @@ click Done`);
   });
 });
 
+test("a risk is of the action it is written for, whatever comes between them, and is never lost", () => {
+  const asked = (between: string) =>
+    readScript(`click Members\nrisk access Ana will read it all\n${between}\nclick Send invite\nclick Done`);
+  for (const between of ["say Inviting Ana", "wait Members", "wait 2s", "read Members", "scroll 600", "focus", "# Now"])
+    expect(asked(between).steps.filter((step) => step.risk)).toEqual([
+      { action: "click", on: "Send invite", risk: "access", why: "Ana will read it all" },
+    ]);
+  expect(asked('select text "Ana" to "Costa"').steps.at(-2)?.risk).toBe("access");
+  // One written as the tool's older form has it too, but for its own.
+  const pay = '{"action":"click","on":"Pay"}';
+  expect(steps(`risk payment You asked\n${pay}`)).toEqual([
+    { action: "click", on: "Pay", risk: "payment", why: "You asked" },
+  ]);
+  expect(steps('risk payment You asked\n{"action":"click","on":"Pay","risk":"access"}')).toEqual([
+    { action: "click", on: "Pay", risk: "access" },
+  ]);
+  // With no action after it, its agent hears so: the one it meant may have been done with nobody asked.
+  const alone = readScript("click Pay\nrisk payment The order is ready\nwait Paid");
+  expect(alone.steps.map(({ action }) => action)).toEqual(["click", "wait"]);
+  expect(alone.bad).toEqual({
+    line: "risk payment The order is ready",
+    why: "Write the action it is for after it, in the same call.",
+  });
+  expect(readScript("risk payment The order is ready\nwait Paid\n", true).bad).toBeUndefined();
+});
+
 test("a line nobody can run ends the script there, with what was before it", () => {
   const { steps: before, bad } = readScript("click Save\npress F13\nclick Done");
   expect(before).toEqual([{ action: "click", on: "Save" }]);
@@ -226,13 +297,17 @@ set Notes = """one
 two"""
 set Lyrics = "three
 four"
+set Code = """
+print("a\\n") # \` and "
+"""
 risk destruction It empties the old take
+say Emptying it
 click Delete take
 wait 2s
 say The chorus starts in pattern B
 `;
   const all = readScript(whole);
-  expect(all.steps.length).toBe(9);
+  expect(all.steps.length).toBe(11);
   expect(badStep(spelledOut(all.steps))).toBe(-1);
   for (let at = 0; at < whole.length; at++) {
     const now = readScript(whole.slice(0, at), true);
