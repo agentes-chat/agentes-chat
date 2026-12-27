@@ -528,6 +528,8 @@
   width: 24px;
   height: 24px;
   margin-right: 6px;
+  /* Its foot is its baseline, whatever it holds. */
+  contain: layout;
   vertical-align: calc(var(--cap-top) - var(--cap-mid) - 12px);
   border-radius: var(--radius-sm);
 }
