@@ -20,7 +20,8 @@ import { allowedOrigins, requestOriginAllowed } from "../routes/app/context";
  *   `Last-Event-ID`, told once: up to `MISSED_TOLD` as they are (`notices`), more only as how many in each workspace
  *   (`missed`), so nobody back after a night reads thirty. Nothing without a `Last-Event-ID`.
  * - `notice`: one of them, in the words of its push and named after its workspace, the moment it is written. What the
- *   person turned off, muted, read or snoozed there never comes (`alert`), nor what a workspace they left has.
+ *   person turned off, muted, read or snoozed there never comes (`alert`), nor what only waits in the inbox (after a gap,
+ *   the row's `alerted_at` says so), nor what a workspace they left has.
  * - `ring_over`: a call that rang them stopped.
  * - `beat`, every `BEAT_MS`: proxies end a quiet answer after a minute, and the app takes silence for a dead line.
  *

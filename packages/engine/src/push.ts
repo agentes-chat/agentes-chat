@@ -1144,7 +1144,8 @@ export async function noticeInWords(
   const workspace = await workspaceOf(db, row.orgId, row.userId);
   if (!workspace) return null;
   const { text } = await pushWords(db, row, stalled);
-  const notice = elsewhereEvent(row, workspace, text, [], row.updatedAt.toISOString());
+  // Not `updatedAt`: what merged into it meanwhile would make it another one.
+  const notice = elsewhereEvent(row, workspace, text, [], (row.alertedAt ?? row.updatedAt).toISOString());
   if (row.kind !== "call_incoming") return { notice };
   return { notice, ring: { locale: pushLocale(workspace.locale), from: text.actorName ?? "", why: text.text ?? "" } };
 }
@@ -1153,14 +1154,20 @@ export async function noticeInWords(
 const NOTICES_SINCE_MAX = 200;
 
 /**
- * What came to this person after `since` and is still to be told (as `noticeInWords` has it), oldest first: what a
- * desktop app missed while its connection was down.
+ * What was news to this person's devices after `since` and is still to be told (as `noticeInWords` has it), oldest
+ * first: what a desktop app missed while its connection was down.
  */
 export async function noticesSince(db: Database, userId: string, since: Date, now = new Date()) {
   const rows = await db
-    .select({ row: notifications, orgName: organizations.name, prefs: organizationMembers.noticePrefs })
+    .select({
+      row: notifications,
+      orgName: organizations.name,
+      standing: STANDING_COLUMNS,
+      prefs: organizationMembers.noticePrefs,
+    })
     .from(organizationMembers)
     .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
+    .innerJoin(users, eq(users.id, organizationMembers.userId))
     .innerJoin(
       notifications,
       and(eq(notifications.orgId, organizationMembers.orgId), eq(notifications.userId, organizationMembers.userId)),
@@ -1168,20 +1175,22 @@ export async function noticesSince(db: Database, userId: string, since: Date, no
     .where(
       and(
         eq(organizationMembers.userId, userId),
+        accountInUse,
         isNull(notifications.doneAt),
         isNull(notifications.readAt),
-        // The index's own column: a row is never older than its last change.
+        // The index's own column: a row changed last when it was news, or later.
         gte(notifications.updatedAt, since),
-        gte(notifications.createdAt, since),
+        gte(notifications.alertedAt, since),
       ),
     )
-    .orderBy(desc(notifications.updatedAt))
+    .orderBy(desc(notifications.alertedAt))
     .limit(NOTICES_SINCE_MAX);
   return rows
     .filter(
-      ({ row, prefs }) =>
+      ({ row, prefs, standing }) =>
+        !readRefusal(standing) &&
         // As the app names a moment, to the millisecond: the last one it heard isn't new.
-        row.createdAt.getTime() > since.getTime() &&
+        (row.alertedAt?.getTime() ?? 0) > since.getTime() &&
         pushWorthy(row, now, noticePrefsOf(prefs)) &&
         !planResetAhead(row, now) &&
         !rangOut(row, now),

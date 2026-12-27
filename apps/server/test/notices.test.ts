@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { listenResumedTopic } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { createOrganization, type NotifyInput, notify, publishPersonEvent, setNoticePref } from "@agenteschat/engine";
+import {
+  createOrganization,
+  type NotifyInput,
+  notify,
+  publishPersonEvent,
+  remindNotifications,
+  setNoticePref,
+  wakeSnoozedNotifications,
+} from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { NOTICES_PATH } from "../src/realtime/notices";
 import { createRealtime, type SocketData } from "../src/realtime/ws";
@@ -197,6 +205,74 @@ describe("the desktop app's line to a server it isn't on", () => {
     expect(said.map((n) => n.body)).toEqual(["missed"]);
   });
 
+  test("what stayed in the inbox only is never told after a gap either", async () => {
+    const { bia, biaId, orgId, tell } = await setup();
+    const line = await listen(bia);
+    await line.next("ready");
+    const since = new Date(Date.now() - 1).toISOString();
+    await tell(biaId, { quiet: true, latest: { text: "inbox only" } });
+    // In a live call, what isn't about it only waits in Activity.
+    const [channel] = await t.db.select().from(schema.channels).where(eq(schema.channels.orgId, orgId));
+    const [call] = await t.db
+      .insert(schema.calls)
+      .values({ orgId, channelId: channel?.id ?? "" })
+      .returning();
+    await t.db.insert(schema.callParticipants).values({
+      orgId,
+      callId: call?.id ?? "",
+      kind: "person",
+      userId: biaId,
+      state: "in",
+    });
+    await tell(biaId, { latest: { text: "during the call" } });
+    await t.db.update(schema.calls).set({ state: "ended" });
+    await tell(biaId, { latest: { text: "after it" } });
+    await line.next("notice");
+    await t.adapters.pubsub.publish(listenResumedTopic, { type: listenResumedTopic });
+    await Bun.sleep(150);
+    expect(line.notices().map((n) => n.body)).toEqual(["after it"]);
+    const again = await listen(bia, { "last-event-id": since });
+    const said = (await again.next("ready")).data.notices as { body: string }[];
+    expect(said.map((n) => n.body)).toEqual(["after it"]);
+    // Nor in the number of a longer gap.
+    for (let i = 0; i < 4; i++) await tell(biaId, { quiet: true });
+    for (let i = 0; i < 3; i++) await tell(biaId);
+    const night = await listen(bia, { "last-event-id": since });
+    expect((await night.next("ready")).data.missed).toEqual([{ user: biaId, orgId, orgName: "Northwind", count: 4 }]);
+  });
+
+  test("what was told before a gap is told after it only if it was news again", async () => {
+    const { bia, biaId, orgId, tell } = await setup();
+    await tell(biaId, { kind: "agent_question", waiting: true, groupKey: "question:1", latest: { text: "asked" } });
+    const [later] = await tell(biaId, { latest: { text: "later" } });
+    const reply = () => tell(biaId, { kind: "agent_reply", groupKey: "reply:1", latest: { text: "merged" } });
+    await reply();
+    await Bun.sleep(5);
+    const since = new Date().toISOString();
+    await Bun.sleep(5);
+    await reply();
+    await remindNotifications({ db: t.db }, orgId, "question:1", { reminder: true }, "day");
+    const past = new Date(Date.now() - 1);
+    await t.db
+      .update(schema.notifications)
+      .set({ snoozedUntil: past })
+      .where(eq(schema.notifications.id, later?.id ?? ""));
+    await Bun.sleep(2);
+    await wakeSnoozedNotifications({ db: t.db });
+    const line = await listen(bia, { "last-event-id": since });
+    const said = (await line.next("ready")).data.notices as { body: string }[];
+    expect(said.map((n) => n.body)).toEqual(["asked", "later"]);
+  });
+
+  test("of a workspace its people can't read now, not even how many", async () => {
+    const { bia, biaId, orgId, tell } = await setup();
+    const since = new Date(Date.now() - 1000).toISOString();
+    for (let i = 0; i < 5; i++) await tell(biaId);
+    await t.db.update(schema.organizations).set({ standing: "suspended" }).where(eq(schema.organizations.id, orgId));
+    const line = await listen(bia, { "last-event-id": since });
+    expect((await line.next("ready")).data).toMatchObject({ notices: [], missed: [] });
+  });
+
   test("back after a night, says how many in each workspace, never one by one, and the call that rings now", async () => {
     const { bia, biaId, orgId, tell } = await setup();
     const since = new Date(Date.now() - 1000).toISOString();
@@ -239,7 +315,11 @@ describe("the desktop app's line to a server it isn't on", () => {
     const line = await listen(bia);
     await line.next("ready");
     await tell(biaId, { latest: { text: "heard" } });
-    await line.next("notice");
+    const reply = (text: string) => tell(biaId, { kind: "agent_reply", groupKey: "reply:1", latest: { text } });
+    await reply("one");
+    await line.next("notice", 2);
+    // It merges into the one told.
+    await reply("two");
     // Another process wrote this one while this one's LISTEN was deaf.
     const lost = {
       orgId,
@@ -251,9 +331,11 @@ describe("the desktop app's line to a server it isn't on", () => {
     } as const;
     await notify({ db: t.db }, lost);
     await t.adapters.pubsub.publish(listenResumedTopic, { type: listenResumedTopic });
-    await line.next("notice", 2);
+    await line.next("notice", 3);
+    await reply("three");
+    await t.adapters.pubsub.publish(listenResumedTopic, { type: listenResumedTopic });
     await Bun.sleep(100);
-    expect(line.notices().map((n) => n.body)).toEqual(["heard", "lost"]);
+    expect(line.notices().map((n) => n.body)).toEqual(["heard", "one", "lost"]);
   });
 
   test("a beat keeps it alive and moves on what it goes on from", async () => {
