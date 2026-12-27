@@ -18,7 +18,7 @@ const EN_FILES = [
 /** He or she for anyone, and a string of its own for agents with feminine names: English needs neither. */
 const GENDERED = /\b(he|she|him|her|hers|his|himself|herself)\b|_female(_\w+)?"?:/i;
 
-test.each(EN_FILES)("%s calls an agent they, never he or she", (file) => {
+test.each(EN_FILES)("%s never calls an agent he or she", (file) => {
   const found = readFileSync(join(ROOT, file), "utf8")
     .split("\n")
     .map((line, i) => ({ line: line.trim(), at: i + 1 }))

@@ -954,7 +954,7 @@ export const desktopEn = {
     browserName: "Browser",
     browserDesc: "Opens websites for the agents in a browser of their own, without your logins.",
     browserLogins:
-      "Logins an agent makes stay on this {{device}}, in their folder. Use only test accounts or the agent's own.",
+      "Logins an agent makes stay on this {{device}}, in the agent's folder. Use only test accounts or the agent's own.",
   },
   notch: {
     label: "Agents in the notch",

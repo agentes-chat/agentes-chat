@@ -582,10 +582,10 @@ export const en = {
     you: "You",
     button: "See who can talk",
     why: (org: string) =>
-      `You got this email because an agent of yours in ${org} thinks with your plan and someone else changed who can talk to them.`,
+      `You got this email because an agent of yours in ${org} thinks with your plan and someone else changed who can talk to that agent.`,
     personal: {
       why: () =>
-        "You got this email because an agent of yours thinks with your plan and someone else changed who can talk to them.",
+        "You got this email because an agent of yours thinks with your plan and someone else changed who can talk to that agent.",
     },
   },
   planWaiting: {

@@ -236,7 +236,7 @@ describe("the right hand's memory", () => {
   test("Forget all asks before it forgets anything", async () => {
     const { state } = await show(memory, { state: team([]) });
     await press("Forget all");
-    expect(on().getByRole("alertdialog", { name: "Forget what they learned from you?" }).textContent).toContain(
+    expect(on().getByRole("alertdialog", { name: "Forget what the agent learned from you?" }).textContent).toContain(
       "What you asked them to remember stays",
     );
     await press("Cancel");

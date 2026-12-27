@@ -702,7 +702,7 @@ export async function setAgentOwnMcp(
   if (next === null || widens(current, resolved)) {
     if (machine.pairedByUserId !== actorId) {
       throw new ForbiddenError(
-        "Only the person whose computer this agent uses can let the agent use more of the MCP servers or keys there. Ask them.",
+        "Only the person whose computer this agent uses can let the agent use more of the MCP servers or keys there. Ask that person.",
         "machine.not_owner",
       );
     }

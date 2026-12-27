@@ -52,7 +52,7 @@ const openMore = async () => {
   return page().findByRole("menu", {}, { timeout: 5000 });
 };
 
-/** Approve always and Change when they ask, under a waiting request's ⋯. */
+/** Approve always and Change when the agent asks, under a waiting request's ⋯. */
 export const RequestMenu: StoryObj = screen(APPROVAL, {
   state,
   play: async () => {
@@ -60,12 +60,12 @@ export const RequestMenu: StoryObj = screen(APPROVAL, {
   },
 });
 
-/** Change when they ask, from the request: the agent's three levels. */
+/** Change when the agent asks, from the request: the agent's three levels. */
 export const ChangeWhenItAsks: StoryObj = screen(APPROVAL, {
   state,
   play: async () => {
     const menu = await openMore();
-    await userEvent.click(within(menu).getByRole("menuitem", { name: /^Change when they ask/ }));
+    await userEvent.click(within(menu).getByRole("menuitem", { name: /^Change when the agent asks/ }));
     await dialogOpen();
   },
 });

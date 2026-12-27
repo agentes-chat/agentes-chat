@@ -553,13 +553,13 @@ test("an answer that hasn't arrived says it is on its way after five minutes, un
     );
     await settle(6);
   };
-  expect(answered()).toContain("Answered on their own");
+  expect(answered()).toContain("Answered without asking");
   expect(answered()).not.toContain("Still on its way.");
   setSystemTime(start + 2 * 60_000);
   try {
     // The same answer as before from the server, only later.
     await readAgain();
-    expect(answered()).toContain("Answered on their own");
+    expect(answered()).toContain("Answered without asking");
     expect(answered()).toContain("Still on its way.");
     const answer = fake.conversations.get("quote")?.items.at(-1);
     Object.assign(answer ?? {}, { state: "delivered" });
@@ -723,7 +723,7 @@ test("a conversation longer than what is read says so, and its first answer is s
     },
   });
   expect(shown()).toContain("Earlier emails aren't shown.");
-  expect(shown()).toContain("Answered on their own");
+  expect(shown()).toContain("Answered without asking");
   cleanup();
   await open(`${TAB}&mail=quote`);
   expect(shown()).not.toContain("Earlier emails");

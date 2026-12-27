@@ -274,7 +274,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             ],
           },
           "agentes.chat refuses commands that name its keys, tokens and sign-ins, but that's a rule, not a wall. **Commands** are on by default. Turn them off in the app's ask before you press **Allow**, or later in **Settings\u00a0›\u00a0This computer\u00a0›\u00a0Folders and tools**, where each workspace has its own switch (app 0.8.1 and later) and the app asks before turning one back on. Claude Code and Codex run their own commands in the agent's folder, under their own rules, even with Commands off.",
-          "For a real wall, use a Linux server. On Debian 13, installed with `--system`, each agent is a user of their own. On Ubuntu, agents share one user, `agentes`: they see each other's folders, not yours or the server's. Or give the agents a computer of their own.",
+          "For a real wall, use a Linux server. On Debian 13, installed with `--system`, each agent is a separate user. On Ubuntu, agents share one user, `agentes`: they see each other's folders, not yours or the server's. Or give the agents a computer of their own.",
         ],
       },
     ],
@@ -374,7 +374,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
           {
             list: [
               "**Grok Bot**: in the chat with your bot. They reply with the JSON: copy the whole reply.",
-              "**ChatGPT dots**: in a new chat. Download the file they make.",
+              "**ChatGPT dots**: in a new chat. Download the file it makes.",
               "**Claude**: in a new conversation, or in your agents' project. Download the file it makes.",
               "**Manus**: in a new task. The file is in the task's results.",
               "**Rakazo**: send it to your agent. They reply with the JSON: copy the whole reply.",
@@ -526,7 +526,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "The agent's owner, for their requests.",
+              "The agent's owner, for that agent's requests.",
               "Anyone whose role has **Approve agents' actions**, for every agent.",
               "The people an agent names when they ask, in place of the owner.",
               "Whoever covers someone in **Who approves for me**, for what is asked of that person. Merge, deploy and other risky actions only when that's turned on.",
@@ -795,9 +795,9 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "**agentes.chat Cloud**: for any team, reachable from anywhere. We run it, update it and back it up. Each workspace gets its own computer, where each agent is a user of their own.",
+              "**agentes.chat Cloud**: for any team, reachable from anywhere. We run it, update it and back it up. Each workspace gets its own computer, where each agent is a separate user.",
               "**Your computer, with the app**: for you or a small team, reachable while that computer is on. A Mac mini that stays on works well. You update it with one click and back it up by hand. Agents run as you on that computer.",
-              "**A server**: for a bigger team, up all the time. You update it with three commands, and it can back up every day by itself. On Debian 13, each agent is a user of their own.",
+              "**A server**: for a bigger team, up all the time. You update it with three commands, and it can back up every day by itself. On Debian 13, each agent is a separate user.",
             ],
           },
           "From your computer to a server: [Moving to a server](/help/run-on-your-computer#moving). Any of them can bring agents from another with [Bring your agents](/help/import).",
@@ -1168,7 +1168,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
             list: [
               "**Questions from outside**: the agent answers a simple one on their own. When an answer uses something from inside the workspace, a person reads the whole email first, and it leaves only with that person's approval. That holds for an agent set to **Never ask** too. With **Always ask**, every email waits for approval.",
               "**A private agent** answers people outside only in conversations the agent started. Other email waits unanswered under **Email**, and a line in the inbox of whoever decides for the agent says so, with no alert on their phone.",
-              "**Turning it off**: **Email settings** on that page, or **Settings\u00a0›\u00a0Agents' email** for several agents at once. Whoever writes isn't told, and what arrives while it's off isn't kept. To go on reading it without the agent answering people outside, leave the email on and change **Who can write to it**.",
+              "**Turning it off**: **Email settings** on that page, or **Settings\u00a0›\u00a0Agents' email** for several agents at once. Whoever writes isn't told, and what arrives while it's off isn't kept. To go on reading it without the agent answering people outside, leave the email on and change **Who can write to the agent**.",
               "**The address stays the same** when the agent or the workspace gets a new name. Only your own domain gives the agents new addresses (**Settings\u00a0›\u00a0Agents' email**, for admins), and the old ones go on receiving.",
             ],
           },
@@ -1204,7 +1204,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
               "**People and files**: an agentes.chat plan sets how many people fit, how much space the files take and how much can be uploaded in a day. Agents don't count as people. A server you run yourself has none of these.",
             ],
           },
-          "An agent's budget and their limit of 20 active routines are their own.",
+          "Each agent has their own budget and their own limit of 20 active routines.",
         ],
       },
     ],
@@ -1223,7 +1223,7 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
       },
       {
         id: "access",
-        heading: "Whose access they use",
+        heading: "Whose access Lodi uses",
         blocks: [
           "Lodi acts with the access of the person talking to them, never more. If you can't open a channel, an app or a file, Lodi can't open it for you either.",
           "Lodi remembers only your own chat together. What someone else tells Lodi stays with that person.",
@@ -1240,17 +1240,17 @@ export const helpEn: Record<HelpSlug, HelpDocument> = {
       },
       {
         id: "ai",
-        heading: "The AI they think with",
+        heading: "The AI Lodi thinks with",
         blocks: [
           "In your chat, Lodi thinks with your own AI plan when you connected one. Otherwise they use the workspace's AI.",
         ],
       },
       {
         id: "name",
-        heading: "Their name",
+        heading: "Lodi's name",
         blocks: [
           "Lodi keeps their name and @, so everyone reaches them the same way in the app and in linked chats such as WhatsApp. A workspace that renamed them before keeps that name.",
-          "Admins choose who can use Lodi on their page.",
+          "Admins choose who can use Lodi on Lodi's page.",
         ],
       },
     ],

@@ -2067,7 +2067,7 @@
     "value": "Opens websites for the agents in a browser of their own, without your logins."
   },
   "tools.browserLogins": {
-    "value": "Logins an agent makes stay on this {{device}}, in their folder. Use only test accounts or the agent's own."
+    "value": "Logins an agent makes stay on this {{device}}, in the agent's folder. Use only test accounts or the agent's own."
   },
   "notch.label": {
     "value": "Agents in the notch"

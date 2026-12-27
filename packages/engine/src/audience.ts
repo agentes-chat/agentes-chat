@@ -461,7 +461,7 @@ export async function requireAgentDetails(db: Database, userId: string, orgId: s
   const agent = await getAgent(db, orgId, agentId);
   if (!agent) throw new NotFoundError("Agent not found");
   if (!seesAgentDetails(agent, userId, membership)) {
-    throw new ForbiddenError(`Only who talks to ${agent.name} sees how they work`, "agent.details_hidden", {
+    throw new ForbiddenError(`Only who talks to ${agent.name} sees how ${agent.name} works`, "agent.details_hidden", {
       agentName: agent.name,
     });
   }
@@ -726,8 +726,8 @@ export async function audienceDetail(db: Database, a: Agent, ask?: { userId: str
       code: "audience.plan_owner_only",
       params: { agentId: a.id, agentName: a.name, ...(owner ? { ownerUserId: owner.id, ownerName: owner.name } : {}) },
       english: owner
-        ? `${a.name} answers only ${owner.name}: they use ${owner.name}'s plan.`
-        : `${a.name} thinks with a plan that answers only its owner. Whoever looks after ${a.name} can turn on “Answers other people” on their page.`,
+        ? `${a.name} uses ${owner.name}'s plan, so ${a.name} answers only ${owner.name}.`
+        : `${a.name} thinks with a plan that answers only its owner. Whoever looks after ${a.name} can turn on “Answers other people” on the agent's page.`,
     };
   }
   const { roles, people } = await answered(db, a);
@@ -964,7 +964,7 @@ export async function setAgentAudience(
       if (mailLossSeen && widensReach(audienceOf(agent), audienceOf(updated), agent.ownerUserId)) {
         const lost = await foreignMailboxes(tx, orgId, agentId, actorId);
         if (lost.some((m) => !mailLossSeen.includes(m.accountId))) {
-          throw new ConflictError("It holds a mailbox you weren't asked about", "agent.mail_loss_changed");
+          throw new ConflictError("The agent holds a mailbox you weren't asked about", "agent.mail_loss_changed");
         }
       }
       await dropMailIfWidened(tx, orgId, agentId, agent.ownerUserId, audienceOf(agent), audienceOf(updated), actorId);

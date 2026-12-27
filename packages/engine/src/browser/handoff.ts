@@ -651,7 +651,7 @@ export async function requireBrowserControl(
   const access = await requireBrowserAccess(db, userId, orgId, agentId, open, screen, shared);
   // A seat's browser has no view of its own: its window is on the seat's desktop, driven there.
   if (access.seat && screen === "browser") {
-    throw new ForbiddenError("Its browser shows on its desktop: take control of the desktop instead");
+    throw new ForbiddenError("The agent's browser shows on their desktop: take control of the desktop instead");
   }
   if (access.admin || access.owns) return access;
   if (open && OPEN.includes(open.status) && open.requestedForUserId === userId) return access;
@@ -661,7 +661,7 @@ export async function requireBrowserControl(
     if (machine && drivesComputer(machine, { userId, admin: false, own: true, owner: false })) return access;
   }
   throw new ForbiddenError(
-    `Only an admin, the agent's owner or the person they asked can control the agent's ${SCREENS[screen].what}`,
+    `Only an admin, the agent's owner or the person the agent asked can control this ${SCREENS[screen].what}`,
   );
 }
 
