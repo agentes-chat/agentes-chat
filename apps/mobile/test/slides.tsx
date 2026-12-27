@@ -2,7 +2,7 @@
  * A presentation on the phone (ADR 0196 §9, ADR 0339), drawn on a live server with the other people and agents in it,
  * for the tests that go through its slides and write on them. A file that imports it follows `render.tsx`'s rules.
  */
-import { expect, mock, test } from "bun:test";
+import { expect, test } from "bun:test";
 import { initLiveDoc, type PeerState } from "@agenteschat/live";
 import {
   addSlide,
@@ -16,25 +16,10 @@ import {
 } from "@agenteschat/live/slides";
 import * as Y from "yjs";
 import { act } from "../../../packages/ui/node_modules/@testing-library/react";
-import { disk } from "./disk";
+import "./library";
 import { caughtUp, hand, openLive } from "./live";
 import { animate, given, lag, phone, Stacked } from "./native";
 import { field, press } from "./render";
-
-/** The phone's photo library: the person picks these when the app asks for one, or leaves it. */
-export const library: { picks: string[] } = { picks: [] };
-const picker = await import("expo-image-picker");
-mock.module("expo-image-picker", () => ({
-  ...picker,
-  launchImageLibraryAsync: async () => ({
-    canceled: library.picks.length === 0,
-    assets: library.picks.map((name) => {
-      const uri = `file:///library/${name}`;
-      disk.set(uri, new Uint8Array(8));
-      return { uri, fileName: name, mimeType: "image/jpeg" };
-    }),
-  }),
-}));
 
 const { SlidesScreen } = await import("../src/features/live-files/slides/SlidesScreen");
 const { default: SlidesRoute } = await import("../app/(app)/(main)/slides/[id]");

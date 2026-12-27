@@ -1469,7 +1469,9 @@ const shared = (start: unknown) => {
     set: (next: unknown) => {
       box.value = typeof next === "function" ? next(box.value) : next;
     },
-    modify: noop,
+    modify: (change: (now: unknown) => unknown) => {
+      box.value = change(box.value);
+    },
     addListener: noop,
     removeListener: noop,
   };

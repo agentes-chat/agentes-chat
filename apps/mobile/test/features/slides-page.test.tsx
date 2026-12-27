@@ -4,10 +4,11 @@ import { LIVE_LIMITS } from "@agenteschat/live";
 import { deleteElements, deleteSlides, moveSlide, setHidden } from "@agenteschat/live/slides";
 import type * as Y from "yjs";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
+import { library } from "../library";
 import { asKeysGo, caughtUp, hand } from "../live";
 import { styleOf } from "../native";
 import { asked, controls, field, phone, press, pressable, seedState, type, words } from "../render";
-import { box, joaoAt, library, me, notes, openDeck, parts, says, swipeTo, wordsStay } from "../slides";
+import { box, joaoAt, me, notes, openDeck, parts, says, swipeTo, wordsStay } from "../slides";
 
 const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
 const { setFollowing } = await import("../../src/features/live-files/shared/follow");

@@ -64,32 +64,41 @@ type Pan = NonNullable<ReturnType<typeof pans.get>>[number];
 /** How far along its way by `by` points a finger passes one of these limits: past 1, never. */
 const passes = ([low, high] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY], by: number) =>
   by === 0 ? Number.POSITIVE_INFINITY : (by < 0 ? low : high) / by;
-/** Whether a finger that lands `from` there and goes `by` is this pan's, as each system decides it. */
-function takes(pan: Pan, from: Finger, by: Finger) {
+/**
+ * How far along its way a finger that lands `from` there and goes `by` becomes this pan's, as each system decides it.
+ * Null: it never does.
+ */
+function takes(pan: Pan, from: Finger, by: Finger): number | null {
   const { hitSlop: { left = 0, width = Number.POSITIVE_INFINITY } = {}, minDistance = Number.POSITIVE_INFINITY } = pan;
-  if (!isOn(pan) || from.x < -left || from.x > width - left) return false;
+  if (!isOn(pan) || from.x < -left || from.x > width - left) return null;
   const starts = Math.min(minDistance / Math.hypot(by.x, by.y), passes(pan.activeOffsetY, by.y));
-  return starts <= 1 && starts < passes(pan.failOffsetX, by.x);
+  return starts <= 1 && starts < passes(pan.failOffsetX, by.x) ? starts : null;
 }
 interface Finger {
   x: number;
   y: number;
 }
 /**
- * A finger that lands `from` there on what a page moves by its own gestures, goes `by` in a straight line, rests this
- * long (ms) and lifts, still at that `speed` as an iPhone tells it. Whether the page took it: else it is the system's.
+ * A finger that lands `from` there on what a page moves by its own gestures, goes `by` in a straight line once one of
+ * them takes it, rests this long (ms) and lifts, still at that `speed` as an iPhone tells it. Whether the page took it:
+ * else it is the system's.
  */
 export async function drag(on: Element, from: Finger, by: Finger, { rests = 0, speed = { x: 0, y: 0 } } = {}) {
-  const [pan, another] = (pans.get(on) ?? []).filter((one) => takes(one, from, by));
-  if (!pan) return false;
+  const [taken, another] = (pans.get(on) ?? []).flatMap((pan) => {
+    const starts = takes(pan, from, by);
+    return starts === null ? [] : [{ pan, starts }];
+  });
+  if (!taken) return false;
   if (another) throw new Error("two of its pans take one finger, and it moves twice as far");
-  const at = { x: from.x + by.x, y: from.y + by.y, numberOfPointers: 1, canceled: false };
+  const { pan, starts } = taken;
+  const held = { x: from.x + by.x * starts, y: from.y + by.y * starts, numberOfPointers: 1, canceled: false };
+  const at = { ...held, x: held.x + by.x, y: held.y + by.y };
   await act(async () => {
-    pan.onBegin({ ...at, ...from });
-    pan.onActivate(at);
+    pan.onBegin({ ...held, ...from });
+    pan.onActivate?.(held);
     pan.onUpdate({ ...at, changeX: by.x, changeY: by.y });
     await new Promise((r) => setTimeout(r, rests));
-    pan.onDeactivate({ ...at, velocityX: speed.x, velocityY: speed.y });
+    pan.onDeactivate?.({ ...at, velocityX: speed.x, velocityY: speed.y });
     pan.onFinalize(at);
   });
   await settle();
@@ -212,7 +221,7 @@ export async function openLive(
     mode?: LiveMode;
     file?: Partial<ArtifactDetail>;
     state?: FakeState;
-    server?: (api: ApiClient) => void;
+    server?: (api: ApiClient, id: string) => void;
     params?: Record<string, string>;
     width?: number;
     height?: number;
@@ -247,7 +256,7 @@ export async function openLive(
             conversation: null,
             ...file,
           }) as never;
-        answers?.(api);
+        answers?.(api, id);
       },
     },
   );
