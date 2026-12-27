@@ -42,7 +42,7 @@ final class RingBookCheck {
           said.add("" + RingBook.overLock(Integer.parseInt(s[1]), s[2].equals("asked")));
           break;
         case "look":
-          said.add("" + RingBook.look(s[1].equals("locked"), at(s[2])));
+          said.add("" + RingBook.look(s[1].equals("locked") ? -1 : at(s[1]), at(s[2])));
           break;
         default:
           throw new IllegalArgumentException(step);

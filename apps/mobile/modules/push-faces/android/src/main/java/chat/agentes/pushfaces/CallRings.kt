@@ -396,7 +396,7 @@ internal object CallRings {
   /**
    * Opens the app on this ring's call, answered, once the phone is unlocked; `activity` goes with it. Android's own word
    * on that isn't enough: it says "error" both with no lock screen left and, for a page out of sight, with the phone
-   * still locked, and from Android 16 nothing at all where the lock screen is going already. So the phone is looked at.
+   * still locked, and from Android 16 nothing at all where the lock screen is going already. The phone is looked at too.
    */
   fun openUnlocked(activity: Activity, data: Map<String, String>) {
     fun open() {
@@ -417,8 +417,11 @@ internal object CallRings {
     )
     val handler = Handler(Looper.getMainLooper())
     val asked = SystemClock.elapsedRealtime()
+    var unlocked: Long? = null
     fun look() {
-      when (RingBook.look(keyguard.isKeyguardLocked, SystemClock.elapsedRealtime() - asked)) {
+      val now = SystemClock.elapsedRealtime()
+      unlocked = if (keyguard.isKeyguardLocked) null else unlocked ?: now
+      when (RingBook.look(unlocked?.let { now - it } ?: -1L, now - asked)) {
         RingBook.Look.OPEN -> open()
         RingBook.Look.AGAIN -> handler.postDelayed({ look() }, LOOK_MS)
         RingBook.Look.LEAVE -> Unit

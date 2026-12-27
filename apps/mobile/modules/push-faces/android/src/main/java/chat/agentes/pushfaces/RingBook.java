@@ -181,10 +181,18 @@ public final class RingBook {
   /** A lock screen that was going already as Answer was pressed is gone within this long. */
   static final long GOES_MS = 5_000;
 
-  /** The app never opens on a locked phone. One locked still after `GOES_MS` waits for Android to say it is unlocked. */
-  static Look look(boolean locked, long waited) {
-    if (!locked) return Look.OPEN;
-    return waited < GOES_MS ? Look.AGAIN : Look.LEAVE;
+  /** Android says that the lock screen is gone, if it does, within this long of the phone being unlocked. */
+  static final long SAYS_MS = 1_000;
+
+  /**
+   * The app opens as Android says the lock screen is gone, or without its word on a phone unlocked for `SAYS_MS`: never
+   * on a locked one. One locked still after `GOES_MS` is looked at no more, and Android's word alone opens the app.
+   *
+   * @param unlockedFor since when it is seen unlocked (ms), negative while locked
+   */
+  static Look look(long unlockedFor, long waited) {
+    if (unlockedFor >= SAYS_MS) return Look.OPEN;
+    return unlockedFor >= 0 || waited < GOES_MS ? Look.AGAIN : Look.LEAVE;
   }
 
   private static boolean up(Ring ring, long now) {
