@@ -215,7 +215,15 @@ import {
   workPlaceOf,
   workStepsOf,
 } from "./logic";
-import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook, WordsSurfaceContext } from "./look";
+import {
+  liftedEdge,
+  lookRows,
+  MyTintContext,
+  RowPartContext,
+  useRhythm,
+  useRowLook,
+  WordsSurfaceContext,
+} from "./look";
 import { MessageText } from "./MessageText";
 import { type QuotedMessage, ReplyCard } from "./OriginalCard";
 import { PageHead } from "./PageHead";
@@ -975,31 +983,33 @@ function RowBody({
         ]}
       >
         <ThreadBubbleVeil corners={shape} />
-        {quoted}
-        {body ? (
-          <ClippedMessage
-            id={m.id}
-            part={quotesPart}
-            behind={[myFill]}
-            ink={solidInk}
-            stamp={stampOf(true, solidInk)}
-            lift={stampLift}
-          >
-            <MentionedSessions meta={m.meta} readOnly={readOnly}>
-              <MessageText
-                body={body}
-                selectable={false}
-                accent={accent}
-                channelRefs={channelRefsOf(m.meta)}
-                everyone={m.meta?.mentionsEveryone === true}
-                quotes={m.meta?.quotes}
-                onQuote={onQuote}
-                {...(solidInk ? { ink: solidInk } : {})}
-                {...(stampWords ? { stamp: stampWords } : {})}
-              />
-            </MentionedSessions>
-          </ClippedMessage>
-        ) : null}
+        <MyTintContext.Provider value={!solidInk}>
+          {quoted}
+          {body ? (
+            <ClippedMessage
+              id={m.id}
+              part={quotesPart}
+              behind={[myFill]}
+              ink={solidInk}
+              stamp={stampOf(true, solidInk)}
+              lift={stampLift}
+            >
+              <MentionedSessions meta={m.meta} readOnly={readOnly}>
+                <MessageText
+                  body={body}
+                  selectable={false}
+                  accent={accent}
+                  channelRefs={channelRefsOf(m.meta)}
+                  everyone={m.meta?.mentionsEveryone === true}
+                  quotes={m.meta?.quotes}
+                  onQuote={onQuote}
+                  {...(solidInk ? { ink: solidInk } : {})}
+                  {...(stampWords ? { stamp: stampWords } : {})}
+                />
+              </MentionedSessions>
+            </ClippedMessage>
+          ) : null}
+        </MyTintContext.Provider>
         {player}
         {passed(myFill, Boolean(body || player || quote), solidInk)}
       </View>

@@ -3,6 +3,7 @@ import { clockAt } from "@agenteschat/client/lib/format";
 import { quoteText } from "@agenteschat/client/lib/media";
 import type { DraftQuote } from "@agenteschat/client/lib/quotes";
 import { postedIso } from "@agenteschat/client/lib/timeline";
+import { useContext } from "react";
 import { type AccessibilityActionEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { Icon, PersonAvatar, Pressable, Text } from "@/ui";
 import { RADIUS } from "@/ui/radius";
@@ -10,8 +11,10 @@ import { SPACE, TOUCH } from "@/ui/rhythm";
 import { openLink } from "../links/open-link";
 import { Face } from "../shared/Face";
 import { useColors } from "../shared/hooks";
+import { MyTintContext } from "./look";
 import { useRowDirectory, useRowFolds } from "./row-data";
 import { useRowEnv } from "./row-env";
+import { withOpacity } from "./turn";
 
 /** Where a quoted message is: what going to it needs. */
 export type QuotedMessage = Pick<ReplyRef, "messageId" | "threadId">;
@@ -64,6 +67,13 @@ function Gone({ icon, ink }: { icon: "quote" | "reply"; ink?: string | undefined
   );
 }
 
+/** The card's ground: a step off what is around it, on my bubble of a light tint the page's color over it. */
+function usePlate(ink: string | undefined) {
+  const c = useColors();
+  const onTint = useContext(MyTintContext);
+  return { backgroundColor: ink ? `${ink}26` : onTint ? withOpacity(c.bg, 0.72) : c.plate };
+}
+
 /** Enough of a text to tell it from another by ear. */
 const brief = (text: string) => {
   const line = text.trim().replace(/\s+/g, " ");
@@ -98,7 +108,6 @@ export function PassageCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const { t, language } = useRowEnv();
-  const c = useColors();
   const dir = useRowDirectory();
   const color = ink ? { color: ink } : undefined;
   const from = source?.kind === "message" ? source : null;
@@ -108,7 +117,7 @@ export function PassageCard({
   const at = from && author ? postedIso(from.messageId) : "";
   const facts = [at && clockAt(language, at), author && from?.editedSince && t("channel.edited")].filter(Boolean);
   const said = gone ? t("channel.quoteGone") : brief(text);
-  const plate = [original.block, { backgroundColor: ink ? `${ink}26` : c.plate }, style];
+  const plate = [original.block, usePlate(ink), style];
   const inside = (
     <>
       {gone ? (
@@ -179,13 +188,12 @@ export function ReplyCard({
   style?: StyleProp<ViewStyle>;
 }) {
   const { t, language } = useRowEnv();
-  const c = useColors();
   const dir = useRowDirectory();
   const answered = typeof reply === "string" ? null : reply;
   // Of somebody I blocked, the card says only that, as their message does (`FoldedMessage`).
   const folds = useRowFolds(answered?.author);
   const color = ink ? { color: ink } : undefined;
-  const plate = [original.block, styles.reply, { backgroundColor: ink ? `${ink}26` : c.plate }, style];
+  const plate = [original.block, styles.reply, usePlate(ink), style];
   const words = (text: string, lines?: number) => (
     <Text variant="footnote" tone="muted" numberOfLines={lines} style={color}>
       {text}
