@@ -288,11 +288,13 @@ function proposalWhy(r: ProposalRow, items: ContextItem[]) {
   const words = items.map(itemWords);
   if (words.length > 0)
     return { why: words.map((w) => w.text).join(" "), whyCode: words.find((w) => w.how)?.how ?? null };
-  const whyCode = SERVER_REASONS[r.rationale] ?? null;
-  if (whyCode) return { why: LATER_REASONS.has(whyCode) ? r.rationale : "", whyCode };
-  if (r.target === "skill") return { why: "", whyCode: "skill" as const };
+  if (r.target === "skill") {
+    if (SERVER_REASONS[r.rationale] === "outside") return { why: r.rationale, whyCode: "outside" as const };
+    return { why: "", whyCode: "skill" as const };
+  }
   if (r.itemIds.length > 0) return { why: "", whyCode: "seen" as const };
-  return { why: r.rationale, whyCode: null };
+  const whyCode = SERVER_REASONS[r.rationale] ?? null;
+  return { why: whyCode && !LATER_REASONS.has(whyCode) ? "" : r.rationale, whyCode };
 }
 
 const shortDate = (d: Date) => d.toLocaleDateString("en-US", { day: "numeric", month: "short", timeZone: "UTC" });

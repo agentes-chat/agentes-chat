@@ -417,7 +417,7 @@ test("the team week's reasons reach people as codes, and the list ends an inbox 
   expect(await open()).toEqual([]);
 });
 
-test("a personal skill proposal after outside content carries the outside reason code, while ordinary skill proposals keep skill", async () => {
+test("a personal skill proposal after outside content carries the outside reason code, while team skill proposals keep skill", async () => {
   t = await createTestServer();
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
@@ -462,7 +462,7 @@ test("a personal skill proposal after outside content carries the outside reason
       origin: "outside",
     },
   );
-  const ordinary = await proposeSkillChange(
+  const teamOutside = await proposeSkillChange(
     { db: t.db },
     {
       orgId,
@@ -470,7 +470,7 @@ test("a personal skill proposal after outside content carries the outside reason
       skill: team,
       body: "# Steps\n1. Draft.\n2. Add date.",
       requesterId: me.userId,
-      origin: "agent",
+      origin: "outside",
     },
   );
   const res = (await (await api("/proposals")).json()) as {
@@ -481,7 +481,7 @@ test("a personal skill proposal after outside content carries the outside reason
     whyCode: "outside",
     why: "Proposed after reading outside content.",
   });
-  expect(byId.get(ordinary?.id ?? "")).toMatchObject({
+  expect(byId.get(teamOutside?.id ?? "")).toMatchObject({
     whyCode: "skill",
     why: "",
   });
