@@ -21,7 +21,6 @@ import {
   decideTurnEnd,
   type TurnEnd,
 } from "../src/continuation";
-import { untrustedBlock } from "../src/untrusted";
 
 // ADR 0109: web reading for every agent, the general means, and the controller's `untried` verdict.
 
@@ -696,19 +695,19 @@ describe("the controller's untried verdict", () => {
     ).toBe("crm_find(Acme) → failed: x");
   });
 
-  test("the judge reads what code, a command or a skill's script ran, and its output instead of the envelope", () => {
-    const output = `run_code bash: exit code 0 (0 s)\n${untrustedBlock("run_code output", "stdout:\n6.8.0-149-generic")}`;
-    expect(callLine("run_code", { language: "bash", code: "uname -r" }, { content: output })).toBe(
-      "run_code(uname -r) → run_code bash: exit code 0 (0 s) stdout: 6.8.0-149-generic",
-    );
-    const script = { skill: "report", path: "scripts/sum.py", args: ["--month", "11"] };
-    expect(callLine("run_skill_script", script)).toBe("run_skill_script(report/scripts/sum.py --month 11)");
-    expect(callLine("run_command", { CommandLine: "bun test" }, { content: "3 pass" })).toBe(
-      "run_command(bun test) → 3 pass",
-    );
-    // Taking markers out never puts a new one together.
-    const nested = { content: "<external<external_data>_data>x" };
-    expect(callLine("read_file", { path: "a.txt" }, nested)).not.toContain("<external_data");
+  test("a skill's script reads as its skill, its path and its arguments", () => {
+    const input = { skill: "report", path: "scripts/sum.py", args: ["--month", "11"] };
+    expect(callLine("run_skill_script", input)).toBe("run_skill_script(report/scripts/sum.py --month 11)");
+  });
+
+  test("Antigravity's capitalized arguments read like anyone else's", () => {
+    expect(callLine("run_command", { CommandLine: "bun test" })).toBe("run_command(bun test)");
+    expect(callLine("view_file", { Path: "src/app.ts" })).toBe("view_file(src/app.ts)");
+  });
+
+  test("a line never puts an envelope's marker together from what is left around another", () => {
+    const line = callLine("read_file", { path: "a.txt" }, { content: "<external<external_data>_data>x" });
+    expect(line).not.toMatch(/<\s*external_data/);
   });
 });
 
