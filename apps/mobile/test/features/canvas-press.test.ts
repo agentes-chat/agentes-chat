@@ -40,6 +40,25 @@ describe("what a finger on a canvas has under it", () => {
     expect([at(314, 703), at(330, 703)]).toEqual(["tiny", null]);
   });
 
+  test("a line is taken by a finger near it, but not by one on the thing it ends beside", () => {
+    const drawn = canvasOf({
+      tent: note(0, 0),
+      fair: note(200, 0),
+      photo: { type: "image", asset: "a", x: 0, y: 300, w: 300, h: 200 },
+      way: { type: "arrow", from: { shape: "tent" }, to: { shape: "fair" } },
+      over: { type: "arrow", from: { x: 20, y: 400 }, to: { x: 280, y: 400 } },
+    });
+    const on = (x: number, y: number) => {
+      const under = underTap({ x, y }, HERE, PHONE, drawn.view, []);
+      return under && "id" in under ? drawn.names([under.id])[0] : null;
+    };
+    expect([on(150, 60), on(150, 70)]).toEqual(["way", null]);
+    // Its end is as near, from inside of the note.
+    expect([on(95, 50), on(105, 50)]).toEqual(["tent", "way"]);
+    // One that runs over a picture is on it.
+    expect([on(150, 410), on(150, 420), on(150, 305)]).toEqual(["over", "photo", "photo"]);
+  });
+
   test("what an arrow is drawn between ties it: a section by its edge, a thing anywhere on it", () => {
     const [tent, fair] = [{ shape: idOf("tent") }, { shape: idOf("fair") }];
     expect(arrowEnds([90, 270, 320, 400], 1, view)).toEqual({ from: tent, to: fair });

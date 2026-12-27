@@ -3,9 +3,11 @@ import {
   type Box,
   boundsOf,
   type CanvasView,
+  center,
   hitShape,
   type Point,
   type ShapeView,
+  turnPoint,
   wholeOf,
 } from "@agenteschat/live/canvas";
 import type { TalkPin } from "../talk/logic";
@@ -27,10 +29,36 @@ const LEAST_NAMED = 44;
 /** Whether a section's name is drawn at that zoom. */
 export const isNamed = ({ name, w }: Pick<ShapeView, "name" | "w">, s: number) => !!name && w * s >= LEAST_NAMED;
 
-/** How far off a line or an edge a finger still takes it, and the least side of what it takes, in points. */
+/** How far off a line or an edge a finger is as good as on it, and still near enough to take it, in points. */
+const ON = 4;
 const NEAR = 12;
+/** The least side of what a finger takes, in points. */
 const LEAST = 28;
-const reach = (s: number) => ({ slop: NEAR / s, least: LEAST / s });
+
+const isLine = ({ type }: ShapeView) => type === "arrow" || type === "draw";
+
+/** How far inside a thing `p` is, from the side it is nearest to. */
+function within(thing: ShapeView, p: Point): number {
+  const { x, y, w, h, rot = 0 } = thing;
+  const at = turnPoint(p, center(thing), -rot);
+  return Math.max(0, Math.min(at.x - x, x + w - at.x, at.y - y, y + h - at.y));
+}
+
+/**
+ * What of `things` a finger at `p` takes. On a thing and near a line too, it means the line only where it is nearer to
+ * it than to the thing's own edge: a line that runs over the thing, not the arrow that ends beside it.
+ */
+function taken(things: readonly ShapeView[], byId: CanvasView["byId"], p: Point, s: number) {
+  const least = LEAST / s;
+  const near = hitShape(things, byId, p, { slop: NEAR / s, least });
+  const line = near && byId.get(near.id);
+  if (!line || !isLine(line)) return near;
+  const on = hitShape(things, byId, p, { slop: ON / s, least });
+  const thing = on?.part === "body" ? byId.get(on.id) : undefined;
+  if (!thing) return near;
+  const meant = !isLine(thing) && hitShape([line], byId, p, { slop: Math.min(NEAR / s, within(thing, p)) });
+  return meant ? near : on;
+}
 
 /** About how wide a letter of a section's name is, in points. */
 const LETTER = 8;
@@ -71,7 +99,7 @@ export function underTap(
   const shown = view.list.filter(({ hidden }) => !hidden);
   const named = shown.findLast((one) => one.type === "frame" && onName(one, at, s));
   if (named) return { id: named.id };
-  const hit = hitShape(shown, view.byId, at, reach(s));
+  const hit = taken(shown, view.byId, at, s);
   const section = hit?.part === "frameInside" ? view.byId.get(hit.id) : undefined;
   return !hit || (section && !inside(section, viewBox(cam, frame))) ? null : { id: hit.id };
 }
@@ -127,7 +155,7 @@ const LEAST_ARROW = 12;
 /** What one end of an arrow is tied to: the thing there, a section only by its edge; or it stays where it is. */
 function endAt(p: Point, s: number, { list, byId }: Pick<CanvasView, "list" | "byId">): ArrowEnd {
   const things = list.filter(({ hidden, type }) => !hidden && type !== "arrow");
-  const hit = hitShape(things, byId, p, reach(s));
+  const hit = taken(things, byId, p, s);
   return hit && hit.part !== "frameInside" ? { shape: hit.id } : p;
 }
 
