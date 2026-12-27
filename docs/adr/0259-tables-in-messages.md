@@ -148,7 +148,9 @@ bubble's rules), phone `features/chat/logic.ts` (`pillLook`, `refLook`), `LinkPi
 
 On the phone the look whose others' words stand on the page ("comfortable") has my bubble too, and since 2026-12-26 an
 address in it is drawn as on any bubble (`useInBubble`): its plate, a rectangle behind words that wrap, was darker than
-the bubble in the dark theme.
+the bubble in the dark theme. A file's and a task's name wrap the same way, so in my bubble they are drawn as an address too, in
+every tone (`useNamedLook`). A message's and a session's chip, one line with round corners, keep a plate: in code's tone
+on a tinted bubble (`useRefLook`), as on the web's tray.
 
 ## Addendum (2026-12-17) on my bubbles' default color
 
