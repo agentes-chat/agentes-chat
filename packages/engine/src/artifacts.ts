@@ -1264,7 +1264,7 @@ const placesRead = (db: Database, userId: string, orgId: string, channelIds: str
     })
     .from(channels)
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId)))
-    .where(and(isAnyOf(channels.id, channelIds), eq(channels.orgId, orgId)));
+    .where(isAnyOf(channels.id, channelIds, { check: eq(channels.orgId, orgId) }));
 
 /** Whether they read the files of the conversation, by the rule of `readsWhereItLives`. */
 function readsPlace(row: Awaited<ReturnType<typeof placesRead>>[number]) {
@@ -1296,8 +1296,7 @@ function readableChannelsRead(db: Database, userId: string, orgId: string, among
     .leftJoin(channelMembers, member)
     .where(
       and(
-        eq(channels.orgId, orgId),
-        among ? isAnyOf(channels.id, among) : undefined,
+        among ? isAnyOf(channels.id, among, { check: eq(channels.orgId, orgId) }) : eq(channels.orgId, orgId),
         or(
           sql`${channelMembers.id} is not null`,
           open,
@@ -2928,7 +2927,10 @@ export const artifactRows = (db: Database, orgId: string, ids: string[], kinds?:
     .select()
     .from(artifacts)
     .where(
-      and(eq(artifacts.orgId, orgId), isAnyOf(artifacts.id, ids), kinds ? inArray(artifacts.kind, kinds) : undefined),
+      and(
+        isAnyOf(artifacts.id, ids, { check: eq(artifacts.orgId, orgId) }),
+        kinds ? inArray(artifacts.kind, kinds) : undefined,
+      ),
     );
 
 /**
@@ -2980,7 +2982,7 @@ export async function getArtifactsBatch(
         .where(
           and(
             isAnyOf(artifactVersions.artifactId, [...byId.keys()]),
-            isAnyOf(artifactVersions.version, [...wanted], "integer"),
+            isAnyOf(artifactVersions.version, [...wanted], { type: "integer" }),
           ),
         ),
     },
@@ -3781,9 +3783,10 @@ function deletableReads(db: Database, membership: Membership, userId: string, li
       .from(schema.agents)
       .where(
         and(
-          eq(schema.agents.orgId, orgId),
           ownsAgentSql("agents", sql`${userId}::text`),
-          isAnyOf(schema.agents.id, [...new Set(byAgent.map((a) => a.createdById))]),
+          isAnyOf(schema.agents.id, [...new Set(byAgent.map((a) => a.createdById))], {
+            check: eq(schema.agents.orgId, orgId),
+          }),
         ),
       ),
     // The person behind the run that made the first version.
@@ -3935,7 +3938,7 @@ export async function withPersonFacts<
       chans: db
         .select({ id: channels.id, kind: channels.kind, name: channels.name, visibility: channels.visibility })
         .from(channels)
-        .where(and(eq(channels.orgId, orgId), isAnyOf(channels.id, channelIds))),
+        .where(isAnyOf(channels.id, channelIds, { check: eq(channels.orgId, orgId) })),
       readable: readableChannelsRead(db, userId, orgId, channelIds),
       // `live`: what `openDm` takes, not an archived agent, nor a person no longer (or blocked) in the workspace.
       dmMembers: db
@@ -4646,7 +4649,12 @@ export function deletedArtifactsRead(db: Database, orgId: string, list: { meta: 
   return db
     .select({ id: artifacts.id, title: artifacts.title })
     .from(artifacts)
-    .where(and(eq(artifacts.orgId, orgId), isAnyOf(artifacts.id, [...ids]), sql`${artifacts.deletedAt} is not null`));
+    .where(
+      and(
+        isAnyOf(artifacts.id, [...ids], { check: eq(artifacts.orgId, orgId) }),
+        sql`${artifacts.deletedAt} is not null`,
+      ),
+    );
 }
 
 /** Message attachments (`meta.artifacts`) of deleted files, as `{ id, deleted: true, title }`. */

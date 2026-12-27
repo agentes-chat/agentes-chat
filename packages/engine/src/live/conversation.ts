@@ -3,6 +3,7 @@ import {
   type Database,
   type Executor,
   eq,
+  isAnyOf,
   isNull,
   readTogether,
   rowsOf,
@@ -579,7 +580,7 @@ export function fileConversationsRead(orgId: string, artifactIds: readonly strin
       from ${artifacts} f
       cross join lateral (select count(*)::int as count, max(m.created_at) as last_at from ${messages} m
         where ${shown}) s
-      where f.org_id = ${orgId}::uuid and f.id = any(${`{${ids.join(",")}}`}::uuid[])
+      where ${isAnyOf(sql`f.id`, ids, { check: sql`f.org_id = ${orgId}::uuid` })}
         and f.conversation_channel_id is not null and f.conversation_root_id is not null`;
 }
 

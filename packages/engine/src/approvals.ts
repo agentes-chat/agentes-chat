@@ -441,8 +441,7 @@ async function contextRows(db: Database, rows: Approval[], trail: boolean) {
         .innerJoin(organizations, eq(organizations.id, agentRuns.orgId))
         .where(
           and(
-            eq(agentRuns.orgId, orgId),
-            isAnyOf(agentRuns.id, toRun),
+            isAnyOf(agentRuns.id, toRun, { check: eq(agentRuns.orgId, orgId) }),
             inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
             not(agentsOn),
           ),
@@ -2430,7 +2429,9 @@ export async function listApprovals(
         .leftJoin(agents, and(eq(agents.id, approvals.agentId), eq(agents.orgId, approvals.orgId)))
         .where(
           and(
-            eq(approvals.orgId, orgId),
+            options.ids
+              ? isAnyOf(approvals.id, options.ids, { check: eq(approvals.orgId, orgId) })
+              : eq(approvals.orgId, orgId),
             options.status === "pending"
               ? eq(approvals.status, "pending")
               : options.status === "decided"
@@ -2438,7 +2439,6 @@ export async function listApprovals(
                 : undefined,
             options.agentId ? eq(approvals.agentId, options.agentId) : undefined,
             options.messageId ? eq(approvals.messageId, options.messageId) : undefined,
-            options.ids ? isAnyOf(approvals.id, options.ids) : undefined,
             admin ? undefined : seenBy(db, orgId, actorId),
             personalSeenBy(db, orgId, actorId),
           ),

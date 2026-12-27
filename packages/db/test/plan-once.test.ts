@@ -38,9 +38,16 @@ test("a list of any length is one parameter, and an empty one finds nothing", as
   try {
     expect(await found(ids.slice(1))).toEqual(ids.slice(1).sort());
     expect(await found([])).toEqual([]);
+    // The rows come from the list alone: the workspace's index stays out of it.
+    const { agentRuns } = schema;
+    const listed = isAnyOf(agentRuns.id, ids, { check: eq(agentRuns.orgId, ids[0] as string) });
+    await db.execute(sql`set enable_seqscan = off`);
+    const plan = JSON.stringify(await db.execute(sql`explain (costs off) select 1 from ${agentRuns} where ${listed}`));
+    expect(plan).toMatch(/Index Cond: \(id = ANY/);
+    expect(plan).toMatch(/Filter: CASE WHEN \(org_id = /);
   } finally {
     await close();
   }
-  expect(text(isAnyOf(sql`n`, [1, 2], "integer"))).toBe("n = any($1::integer[])");
-  expect(text(isAnyOf(sql`n`, [], "integer"))).toBe("n = any($1::integer[])");
+  expect(text(isAnyOf(sql`n`, [1, 2], { type: "integer" }))).toBe("n = any($1::integer[])");
+  expect(text(isAnyOf(sql`n`, [], { type: "integer" }))).toBe("n = any($1::integer[])");
 });

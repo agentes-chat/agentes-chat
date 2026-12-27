@@ -176,7 +176,7 @@ const pollReads = (db: Database, orgId: string, cards: PollCard[]) => {
     polls: db
       .select()
       .from(polls)
-      .where(and(isAnyOf(polls.artifactId, ids), eq(polls.orgId, orgId))),
+      .where(isAnyOf(polls.artifactId, ids, { check: eq(polls.orgId, orgId) })),
     votes: db
       .select({ artifactId: pollVotes.artifactId, userId: pollVotes.userId, option: pollVotes.option })
       .from(pollVotes)
@@ -435,7 +435,7 @@ const answersRead = (db: Database, orgId: string, ids: string[]) =>
     .select({ answer: choiceAnswers, others: sql<unknown>`${messages.meta}->'choiceReply'->'others'` })
     .from(choiceAnswers)
     .leftJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, choiceAnswers.messageId)))
-    .where(and(isAnyOf(choiceAnswers.artifactId, ids), eq(choiceAnswers.orgId, orgId)));
+    .where(isAnyOf(choiceAnswers.artifactId, ids, { check: eq(choiceAnswers.orgId, orgId) }));
 
 function choicesViewOf(artifactId: string, answers: Awaited<ReturnType<typeof answersRead>>): ChoicesView {
   const found = answers.find((a) => a.answer.artifactId === artifactId);

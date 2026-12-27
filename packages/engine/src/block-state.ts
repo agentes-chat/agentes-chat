@@ -126,13 +126,13 @@ export const blockStateReads = (db: Database, orgId: string, ids: string[]) => (
   states: db
     .select()
     .from(blockStates)
-    .where(and(eq(blockStates.orgId, orgId), isAnyOf(blockStates.artifactId, ids))),
+    .where(isAnyOf(blockStates.artifactId, ids, { check: eq(blockStates.orgId, orgId) })),
   setters: db
     .select({ id: users.id, name: users.name })
     .from(users)
     .where(
       sql`${users.id} in (select c.value->>'by' from ${blockStates}, jsonb_each(${blockStates.changes}) c
-        where ${and(eq(blockStates.orgId, orgId), isAnyOf(blockStates.artifactId, ids))})`,
+        where ${isAnyOf(blockStates.artifactId, ids, { check: eq(blockStates.orgId, orgId) })})`,
     ),
 });
 

@@ -471,7 +471,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
           createdAt: agentRuns.createdAt,
         })
         .from(agentRuns)
-        .where(and(eq(agentRuns.orgId, orgId), isAnyOf(agentRuns.workId, unique)))
+        .where(isAnyOf(agentRuns.workId, unique, { check: eq(agentRuns.orgId, orgId) }))
         .orderBy(desc(agentRuns.createdAt)),
     },
     { planOnce: true },
@@ -504,9 +504,9 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
               )
               .where(
                 and(
-                  eq(approvals.orgId, orgId),
-                  isAnyOf(approvals.runId, approving),
-                  eq(approvals.status, "pending"),
+                  isAnyOf(approvals.runId, approving, {
+                    check: and(eq(approvals.orgId, orgId), eq(approvals.status, "pending")),
+                  }),
                   sql`${approvals.expiresAt} > now()`,
                 ),
               )
@@ -524,8 +524,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
               .leftJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentQuestions.messageId)))
               .where(
                 and(
-                  eq(agentQuestions.orgId, orgId),
-                  isAnyOf(agentQuestions.runId, asking),
+                  isAnyOf(agentQuestions.runId, asking, { check: eq(agentQuestions.orgId, orgId) }),
                   eq(agentQuestions.status, "open"),
                   sql`${agentQuestions.expiresAt} > now()`,
                   // A card still being posted has no id yet. Never link to a removed or relocated one.
@@ -555,7 +554,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
             issues: db
               .select({ id: schema.issues.id, number: schema.issues.number })
               .from(schema.issues)
-              .where(and(eq(schema.issues.orgId, orgId), isAnyOf(schema.issues.id, issueIds))),
+              .where(isAnyOf(schema.issues.id, issueIds, { check: eq(schema.issues.orgId, orgId) })),
             // A sealed reply may have been delivered under the original request. Follow the actual visible report
             // in this channel, including after a move or continuation. A deleted result must not leave a dead link.
             reported: db
@@ -575,7 +574,7 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
                 runId: agentConsultations.askerRunId,
               })
               .from(agentConsultations)
-              .where(and(eq(agentConsultations.orgId, orgId), isAnyOf(agentConsultations.id, handedIds))),
+              .where(isAnyOf(agentConsultations.id, handedIds, { check: eq(agentConsultations.orgId, orgId) })),
           },
           { planOnce: true },
         );

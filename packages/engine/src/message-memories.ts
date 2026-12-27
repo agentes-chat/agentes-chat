@@ -51,8 +51,6 @@ export function memoriesRead(db: Database, orgId: string, list: readonly Source[
     .from(contextItems)
     .where(
       and(
-        eq(contextItems.orgId, orgId),
-        eq(contextItems.status, "active"),
         isNotNull(contextItems.agentId),
         isNull(contextItems.supersededBy),
         // What the agent learned on its own stays quiet: a receipt with Undo, no mark (ADR 0120).
@@ -60,9 +58,9 @@ export function memoriesRead(db: Database, orgId: string, list: readonly Source[
         inArray(contextItems.kind, [...SHOWN]),
         // A refusal's lesson is about the change, whatever message that came from.
         not(like(contextItems.content, `${REFUSED_CHANGE}%`)),
-        // Found by their sources first, in a read of its own: with the workspace's conditions beside it, a plan for any
-        // values reads every memory the workspace has.
-        sql`${contextItems.id} = any(array(select i.id from ${contextItems} i where i.source_ids && ${`{${ids.join(",")}}`}::uuid[]))`,
+        sql`${contextItems.sourceIds} && ${`{${ids.join(",")}}`}::uuid[]`,
+        // Found by their sources alone, as `isAnyOf`'s `check`.
+        sql`case when ${and(eq(contextItems.orgId, orgId), eq(contextItems.status, "active"))} then true end`,
       ),
     );
 }

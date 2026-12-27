@@ -16,9 +16,20 @@ const MARK = "/* plan once */";
  */
 export const planOnce = (read: SQL | undefined): SQL => sql`${sql.raw(MARK)} ${read}`;
 
-/** `inArray` with the list as one parameter, so the text is the same for any number of them. No values: no rows. */
-export const isAnyOf = (column: SQLWrapper, values: readonly (string | number)[], type: "uuid" | "integer" = "uuid") =>
-  sql`${column} = any(${`{${values.join(",")}}`}::${sql.raw(type)}[])`;
+/**
+ * `inArray` with the list as one parameter, so the text is the same for any number of them. No values: no rows.
+ *
+ * `check`: what else a row must meet (its workspace), which Postgres then never finds rows by. A plan for any values takes
+ * each workspace for an average one: it would read a large one's whole index to cross it with the list.
+ */
+export const isAnyOf = (
+  column: SQLWrapper,
+  values: readonly (string | number)[],
+  { check, type = "uuid" }: { check?: SQL; type?: "uuid" | "integer" } = {},
+) => {
+  const listed = sql`${column} = any(${`{${values.join(",")}}`}::${sql.raw(type)}[])`;
+  return check ? sql`(${listed} and case when ${check} then true end)` : listed;
+};
 
 /**
  * Sends the reads `planOnce` marks as named statements, which postgres.js keeps for each connection. `?prepare=false` in

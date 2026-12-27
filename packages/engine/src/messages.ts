@@ -417,20 +417,20 @@ function receiptReads(db: Database, orgId: string, list: Message[]) {
         selected: schema.routingDecisions.selectedAgentIds,
       })
       .from(schema.routingDecisions)
-      .where(and(eq(schema.routingDecisions.orgId, orgId), isAnyOf(schema.routingDecisions.messageId, ids))),
+      .where(isAnyOf(schema.routingDecisions.messageId, ids, { check: eq(schema.routingDecisions.orgId, orgId) })),
     runs: db
       .select(runFields)
       .from(schema.agentRuns)
-      .where(and(eq(schema.agentRuns.orgId, orgId), isAnyOf(schema.agentRuns.triggerMessageId, ids))),
+      .where(isAnyOf(schema.agentRuns.triggerMessageId, ids, { check: eq(schema.agentRuns.orgId, orgId) })),
     steeredRuns: db
       .select(runFields)
       .from(schema.agentRuns)
-      .where(and(eq(schema.agentRuns.orgId, orgId), isAnyOf(schema.agentRuns.id, steeredIds))),
+      .where(isAnyOf(schema.agentRuns.id, steeredIds, { check: eq(schema.agentRuns.orgId, orgId) })),
     answeredRuns: db
       .select({ questionId: agentQuestions.id, ...runFields })
       .from(agentQuestions)
       .innerJoin(schema.agentRuns, eq(schema.agentRuns.id, agentQuestions.runId))
-      .where(and(eq(agentQuestions.orgId, orgId), isAnyOf(agentQuestions.id, questionIds))),
+      .where(isAnyOf(agentQuestions.id, questionIds, { check: eq(agentQuestions.orgId, orgId) })),
   };
 }
 
@@ -2873,25 +2873,29 @@ export async function readMessages(
     const {
       roots: [root],
       replies,
-    } = await readTogether(db, {
-      roots: db
-        .select()
-        .from(messages)
-        .where(and(eq(messages.id, options.threadId), eq(messages.orgId, orgId))),
-      // The latest ones, as the channel's list: past the limit, a reply just said must not be the one left out.
-      replies: db
-        .select()
-        .from(messages)
-        .where(
-          and(
-            scope,
-            eq(messages.threadId, options.threadId),
-            options.before ? lt(messages.createdAt, options.before) : undefined,
-          ),
-        )
-        .orderBy(desc(messages.createdAt), desc(messages.id))
-        .limit(limit),
-    });
+    } = await readTogether(
+      db,
+      {
+        roots: db
+          .select()
+          .from(messages)
+          .where(and(eq(messages.id, options.threadId), eq(messages.orgId, orgId))),
+        // The latest ones, as the channel's list: past the limit, a reply just said must not be the one left out.
+        replies: db
+          .select()
+          .from(messages)
+          .where(
+            and(
+              scope,
+              eq(messages.threadId, options.threadId),
+              options.before ? lt(messages.createdAt, options.before) : undefined,
+            ),
+          )
+          .orderBy(desc(messages.createdAt), desc(messages.id))
+          .limit(limit),
+      },
+      { planOnce: !options.before },
+    );
     if (!root || root.channelId !== channelId) throw new NotFoundError("Thread not found");
     return withReceipts(db, orgId, [root, ...replies.reverse()], root);
   }
@@ -3032,8 +3036,7 @@ function usageRead(db: Database, orgId: string, list: Message[]) {
     .from(u)
     .where(
       and(
-        eq(u.orgId, orgId),
-        isAnyOf(u.runId, runIds),
+        isAnyOf(u.runId, runIds, { check: eq(u.orgId, orgId) }),
         eq(u.kind, "agent"),
         sql`${u.provider} <> ${WEB_USAGE_PROVIDER}`,
       ),
@@ -3124,8 +3127,7 @@ function handedReads(db: Database, orgId: string, runIds: string[], root?: Messa
       .where(
         and(
           eq(w.orgId, orgId),
-          eq(schema.agentConsultations.orgId, orgId),
-          isAnyOf(schema.agentConsultations.askerRunId, runIds),
+          isAnyOf(schema.agentConsultations.askerRunId, runIds, { check: eq(schema.agentConsultations.orgId, orgId) }),
         ),
       ),
     handedInThread: db
