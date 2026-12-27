@@ -54,18 +54,6 @@ export async function tellPageWatch(
   const { orgId, ownerUserId: personId } = device;
   const spoke = await findDm(db, device, agentId);
   const dm = await openDm(db, personId, orgId, { agentId }, { pubsub });
-  const [told] = await db
-    .select({ id: messages.id })
-    .from(messages)
-    .where(
-      and(
-        eq(messages.orgId, orgId),
-        eq(messages.channelId, dm.id),
-        sql`${messages.meta}->'notice'->'refs'->>'watchId' = ${news.id}`,
-      ),
-    )
-    .limit(1);
-  if (told) return;
   const lost = news.now === null;
   const notice: Notice = {
     kind: "page_watch",
@@ -86,8 +74,22 @@ export async function tellPageWatch(
       ...(news.now === null ? { lost: "1" } : { now: line(news.now, VALUE_MAX) }),
     },
   };
-  const delivered = await db.transaction((tx) =>
-    deliverNotice(tx, {
+  const delivered = await db.transaction(async (tx) => {
+    // Sent again while the first is still being written, it waits here and finds that one.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`page-watch:${news.id}`}))`);
+    const [told] = await tx
+      .select({ id: messages.id })
+      .from(messages)
+      .where(
+        and(
+          eq(messages.orgId, orgId),
+          eq(messages.channelId, dm.id),
+          sql`${messages.meta}->'notice'->'refs'->>'watchId' = ${news.id}`,
+        ),
+      )
+      .limit(1);
+    if (told) return null;
+    return deliverNotice(tx, {
       orgId,
       agentId,
       channelId: dm.id,
@@ -98,8 +100,9 @@ export async function tellPageWatch(
       trigger: "dm",
       // The page wrote it: what its words are answered with, or come to be remembered as, is never the person's own.
       readOutside: true,
-    }),
-  );
+    });
+  });
+  if (!delivered) return;
   await publishDelivery(pubsub, delivered).catch(() => {});
   // Their first conversation: an open panel follows the ones there were (`followPanelChats`), so it asks again.
   if (!spoke) await Promise.resolve(pubsub.publish(browserDeviceTopic(device.id), { type: "changed" })).catch(() => {});

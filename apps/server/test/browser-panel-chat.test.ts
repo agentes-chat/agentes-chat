@@ -335,9 +335,9 @@ test("a watched value wakes the agent once, to tell and never to act", async () 
     now: "R$ 2,90",
     when: { kind: "below", value: 2.9 },
   };
-  expect((await extension(`chat/${agentId}/watch`, news)).status).toBe(204);
-  // Sent again: its first answer was lost on the way.
-  expect((await extension(`chat/${agentId}/watch`, news)).status).toBe(204);
+  // Sent again: its first answer was slow to come, then lost on the way.
+  const twice = await Promise.all([news, news].map((n) => extension(`chat/${agentId}/watch`, n)));
+  expect([...twice, await extension(`chat/${agentId}/watch`, news)].map((r) => r.status)).toEqual([204, 204, 204]);
   // It never joins the turn that works on what the person asked: that one may act.
   const { runs, channelId } = await chat();
   expect(runs).toHaveLength(2);
