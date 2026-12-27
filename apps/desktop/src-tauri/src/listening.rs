@@ -25,7 +25,7 @@ const CONNECT: Duration = Duration::from_secs(10);
 const SILENCE: Duration = Duration::from_secs(40);
 /// Between tries: the first, the longest while the server can't be reached, and after it refused.
 const FIRST: Duration = Duration::from_secs(2);
-const LONGEST: Duration = Duration::from_secs(30);
+const LONGEST: Duration = Duration::from_secs(15);
 const REFUSED: Duration = Duration::from_secs(5 * 60);
 /// A line down for less than this is on its way back, and says itself what came meanwhile.
 const BACK_WITHIN: Duration = Duration::from_secs(60);
@@ -125,9 +125,9 @@ fn sign_ins(cookies: &[(&str, &str)]) -> Vec<String> {
     found
 }
 
-/// The servers that need a line, with their sign-ins and cookies. None while the window's own server and account are
-/// all there is: its page hears them.
-fn wanted(servers: Vec<(String, Vec<(&str, &str)>)>) -> Vec<(String, String, String)> {
+/// The servers that need a line, with their sign-ins and cookies. None while one account is all there is and the window
+/// is on its server (`open`): its page hears everything.
+fn wanted(servers: Vec<(String, Vec<(&str, &str)>)>, open: Option<&str>) -> Vec<(String, String, String)> {
     let mut accounts = 0;
     let found: Vec<_> = servers
         .into_iter()
@@ -140,7 +140,7 @@ fn wanted(servers: Vec<(String, Vec<(&str, &str)>)>) -> Vec<(String, String, Str
             Some((server, session.join("; "), workspaces::cookie_header(cookies.into_iter())))
         })
         .collect();
-    if accounts > 1 {
+    if accounts > 1 || found.iter().any(|(server, ..)| Some(server.as_str()) != open) {
         found
     } else {
         Vec::new()
@@ -153,9 +153,9 @@ fn cookies_of<'a>(server: &str, window: &'a [Cookie<'static>]) -> Vec<(&'a str, 
 }
 
 /// Opens, keeps and closes the lines, as the window's cookies say now.
-pub fn follow(app: &AppHandle, servers: &[String], window: &[Cookie<'static>]) {
+pub fn follow(app: &AppHandle, servers: &[String], window: &[Cookie<'static>], open: Option<&str>) {
     static RUNS: AtomicU64 = AtomicU64::new(1);
-    let wanted = wanted(servers.iter().map(|s| (s.clone(), cookies_of(s, window))).collect());
+    let wanted = wanted(servers.iter().map(|s| (s.clone(), cookies_of(s, window))).collect(), open);
     let mut opened = Vec::new();
     {
         let mut lines = lines(app);
@@ -472,9 +472,13 @@ mod tests {
         let at = |server: &str, cookies: &[(&'static str, &'static str)]| (server.to_string(), cookies.to_vec());
         let cloud = at("https://app.agentes.chat", &[("better-auth.session_token", "a.1"), ("theme", "dark")]);
         let own = at("https://agentes.example.com", &[("better-auth.session_token", "b.1"), ("better-auth.session_token_multi-b", "b.1")]);
-        assert!(wanted(vec![cloud.clone()]).is_empty(), "one server and account: its page hears them");
-        assert!(wanted(vec![cloud.clone(), at("https://x.example.com", &[("theme", "dark")])]).is_empty());
-        let both = wanted(vec![cloud, own]);
+        let open = Some("https://app.agentes.chat");
+        assert!(wanted(vec![cloud.clone()], open).is_empty(), "one server and account: its page hears them");
+        let signed_out = at("https://x.example.com", &[("theme", "dark")]);
+        assert!(wanted(vec![cloud.clone(), signed_out.clone()], open).is_empty());
+        // The window is on that other server's sign-in: no page hears the first one's.
+        assert_eq!(wanted(vec![cloud.clone(), signed_out], Some("https://x.example.com")).len(), 1);
+        let both = wanted(vec![cloud, own], open);
         assert_eq!(both.len(), 2, "the window may be on either at any time");
         assert_eq!(both[0].1, "better-auth.session_token=a.1");
         assert_eq!(both[0].2, "better-auth.session_token=a.1; theme=dark");
@@ -484,7 +488,7 @@ mod tests {
             ("better-auth.session_token_multi-a", "a.1"),
             ("better-auth.session_token_multi-c", "c.1"),
         ]);
-        assert_eq!(wanted(vec![two]).len(), 1);
+        assert_eq!(wanted(vec![two], open).len(), 1);
     }
 
     #[test]
@@ -537,7 +541,7 @@ mod tests {
     fn tries_come_apart_and_an_older_server_is_left_alone() {
         assert_eq!(wait_after(End::Cut, LONGEST), FIRST);
         assert_eq!(wait_after(End::Unreachable, Duration::ZERO), FIRST);
-        assert_eq!(wait_after(End::Unreachable, Duration::from_secs(8)), Duration::from_secs(16));
+        assert_eq!(wait_after(End::Unreachable, Duration::from_secs(4)), Duration::from_secs(8));
         assert_eq!(wait_after(End::Unreachable, LONGEST), LONGEST, "back within half a minute of the network");
         assert_eq!(wait_after(End::Refused, FIRST), REFUSED);
     }

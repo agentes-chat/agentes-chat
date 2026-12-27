@@ -208,14 +208,14 @@ const MAX_CACHED_LOGOS: usize = 64;
 /// are told.
 fn refresh(app: &AppHandle, all: bool) {
     // The cookies are the main window's: with no window (no server chosen yet) there is nothing to read.
-    let Some(page) = app.get_webview(main_window::LABEL) else { return listening::follow(app, &[], &[]) };
+    let Some(page) = app.get_webview(main_window::LABEL) else { return listening::follow(app, &[], &[], None) };
     let open = page.url().ok().map(|u| u.origin().ascii_serialization());
     let file = servers::get(app);
     // Read once for every server, and never with Tauri's own read (cookies.rs: it stops the app on macOS).
     let window_cookies = crate::cookies::read(&page);
     // None at all: the web view didn't answer, and the lines stay as they are.
     if !window_cookies.is_empty() {
-        listening::follow(app, &file.servers, &window_cookies);
+        listening::follow(app, &file.servers, &window_cookies, open.as_deref());
     }
     let shown = app
         .get_window(main_window::LABEL)
