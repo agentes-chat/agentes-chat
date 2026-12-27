@@ -52,7 +52,7 @@ export async function appSkillNamed(
     if (!skill) continue;
     const folder = `skills/${skill.name}/`;
     const stored = await storedAppFiles(ctx.db, version, "source", folder);
-    const read = (file: StoredAppFile) => readAppFile(deps, version.orgId, file);
+    const read = (file: StoredAppFile) => readAppFile({ ...deps, db: ctx.db }, version.orgId, file);
     const main = stored.find(({ path }) => path === `${folder}SKILL.md`);
     if (!main) return null;
     const { body } = parseSkillMarkdown(new TextDecoder().decode(await read(main)));

@@ -1,6 +1,6 @@
 /**
  * How a place of the workspace is given to an app and taken back (ADR 0409 §6, ADR 0401 §5): whoever manages the
- * workspace's apps binds a Need to a channel, a folder or the wiki. A private channel takes a member of it, each time: as it
+ * workspace's apps binds a Need to a channel, a folder, the wiki or the list of its people. A private channel takes a member of it, each time: as it
  * is given, as the app is opened to more people, and as it lets the app read again after it turned private.
  */
 import { APP_PLACES } from "@agenteschat/adapters";

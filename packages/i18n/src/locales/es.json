@@ -21563,6 +21563,7 @@
           "channel": "un canal",
           "folder": "archivos del Drive",
           "wiki": "la wiki",
+          "directory": "la lista de personas",
           "view": "lo que las personas pueden ver, en su nombre",
           "pages": "páginas de la wiki",
           "tasks": "tareas"
@@ -22095,7 +22096,8 @@
         "pooler": "Las apps del espacio de trabajo están desactivadas: el pooler delante de la base de datos no mantiene la sesión. Pon en `APPS_DATABASE_URL` una dirección que sí la mantenga (consulta `SELF_HOSTING.md`).",
         "pooler_small": "Las apps del espacio de trabajo están desactivadas: el pooler delante de la base de datos no tenía ninguna conexión libre para ellas. Amplía su número de conexiones.",
         "unreachable": "Las apps del espacio de trabajo están desactivadas: la base de datos no acepta su conexión. Este servidor vuelve a intentarlo cada minuto.",
-        "unsafe": "Las apps del espacio de trabajo están desactivadas: sus datos no pasaron una comprobación de seguridad, y el registro de este servidor dice por qué. Vuelven solas cuando la pasen."
+        "unsafe": "Las apps del espacio de trabajo están desactivadas: sus datos no pasaron una comprobación de seguridad, y el registro de este servidor dice por qué. Vuelven solas cuando la pasen.",
+        "unbounded": "Una sola consulta de una app puede llenar el disco de la base de datos: no hay ningún límite definido (consulta `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
@@ -30643,10 +30645,12 @@
       "readMore": "Puede también leer el canal, para {{label}}",
       "folder": "Puede leer archivos del Drive para {{label}}",
       "wiki": "Puede leer la wiki para {{label}}",
+      "directory": "Puede leer la lista de personas para {{label}}",
       "channelLine": "Sus mensajes, los archivos de estos y sus tareas.",
       "postLine": "Sus publicaciones llevan su propio nombre y no notifican a nadie. Lee las respuestas a ellas.",
       "folderLine": "Los archivos que puede abrir todo el espacio de trabajo, también en sus subcarpetas.",
       "wikiLine": "Las páginas que puede abrir todo el espacio de trabajo.",
+      "directoryLine": "El nombre, el @, los roles y la zona horaria de cada persona. Nunca una dirección de correo.",
       "view": "Puede pedir a las personas que le dejen leer en su nombre",
       "viewLine": "Lo que cada una puede ver, menos sus mensajes directos. Cada persona decide por sí misma.",
       "agent": "Puede pasar trabajo a un agente para {{label}}",
@@ -30893,6 +30897,7 @@
         "channel": "Canal",
         "folder": "Carpeta",
         "wiki": "Wiki",
+        "directory": "Lista de personas",
         "view": "Lee en nombre de las personas",
         "agent": "Agente",
         "name": "Nombre",

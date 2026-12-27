@@ -1,6 +1,6 @@
 /**
  * The people an app may ask to come to a page of its browser (ADR 0411 §10): the Needs its source declares, and whom a person
- * chose for each as they approved it. The app learns nothing of who that is.
+ * chose for each as they approved it. The app is told who that is only where it may know them (`chosen` of `places/ask.ts`).
  */
 import { and, asc, type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { ValidationError } from "../../errors";

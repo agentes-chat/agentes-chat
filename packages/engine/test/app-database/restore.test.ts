@@ -59,7 +59,7 @@ async function install(own: Cluster, as = own.user) {
   const [org] = await handle.db.insert(schema.organizations).values({ name: "Acme" }).returning();
   await handle.close();
   const server = await serve(url);
-  expect(await server.databases.start()).toEqual({ state: "on" });
+  expect((await server.databases.start()).state).toBe("on");
   const app = async () => {
     const made = await appOf(server.db, org?.id as string);
     await server.databases.changeTables(made, TABLES);
@@ -213,9 +213,11 @@ describe.skipIf(!SERVER)("the guide's restore on a database someone else runs", 
     await run(["sh", "-ec", MANAGED], { env: { DUMP: dump, DATABASE_URL: to.inside("agentes", "agentes") } });
     for (const secret of [undefined, "another-secret-than-the-one-it-had-0123456789"]) {
       const { databases, log } = await serving(to.url("agentes", "agentes"), { secret });
-      expect(await databases.start()).toEqual({ state: "on" });
+      expect(await databases.start()).toEqual({ state: "on", unbounded: true });
       await works(databases, app);
-      expect(log.filter(({ level }) => level !== "info")).toEqual([]);
+      expect(log.filter(({ level }) => level !== "info")).toEqual([
+        expect.objectContaining({ level: "warn", message: expect.stringContaining("temp_file_limit") }),
+      ]);
     }
   }, 60_000);
 });

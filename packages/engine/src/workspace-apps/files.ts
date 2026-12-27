@@ -3,7 +3,7 @@
  * that went since, or whose bucket this server can't open without the key it had (ADR 0404 §13).
  */
 import { createHash } from "node:crypto";
-import type { AppSandbox, BlobStoreResolver, RateLimiter } from "@agenteschat/adapters";
+import type { AppSandbox, BlobLocation, BlobStoreResolver, RateLimiter } from "@agenteschat/adapters";
 import {
   and,
   type Database,
@@ -18,10 +18,11 @@ import {
   sql,
 } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
+import { notKeptAt } from "../blob-copy";
 import { SealedValueError } from "../crypto";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { BusyJobError, enqueue, enqueueBatch } from "../outbox";
-import { ensureBuilt } from "./builds";
+import { ensureBuilt, versionFileKey } from "./builds";
 import type { AppRef } from "./database/records";
 import { isAppSql } from "./seen";
 import { notePauses } from "./standing";
@@ -57,20 +58,90 @@ const isIt = (data: Uint8Array, { sha256 }: Place) => createHash("sha256").updat
  * What the server kept, byte for byte: whoever may write to the storage writes no app's code. Throws `AppFilesLostError`,
  * which whatever runs the app writes down (`appVersionFiles`, `noteLostFile`) and a person who only looks at a file doesn't.
  */
-export async function readAppFile(
-  { blobs }: { blobs: BlobStoreResolver },
-  orgId: string,
-  file: Place,
-): Promise<Uint8Array> {
+export async function readAppFile(deps: ReadDeps, orgId: string, file: Place): Promise<Uint8Array> {
+  const data = await readAt(deps, orgId, file);
+  if (data) return data;
+  // It may have moved with the workspace's files since its row was read (`relocateVersionFile`).
+  const [now] = await deps.db.select().from(workspaceAppFiles).where(eq(workspaceAppFiles.id, file.id));
+  const moved = now && !isSamePlace(now, file) && (await readAt(deps, orgId, now));
+  if (moved) return moved;
+  throw new AppFilesLostError(file.id);
+}
+interface ReadDeps {
+  db: Database;
+  blobs: BlobStoreResolver;
+}
+const isSamePlace = (one: Place, other: Place) =>
+  one.blobKey === other.blobKey && one.storageConfigId === other.storageConfigId;
+
+/** Null: it isn't there, or something else is. */
+async function readAt({ blobs }: ReadDeps, orgId: string, file: Place): Promise<Uint8Array | null> {
   const store = await blobs.forConfig(orgId, file.storageConfigId).catch((error) => {
     // The bucket's key was sealed by another server secret, or nobody has it any more.
-    if (error instanceof SealedValueError || error instanceof NotFoundError) throw new AppFilesLostError(file.id);
+    if (error instanceof SealedValueError || error instanceof NotFoundError) return null;
     throw error;
   });
-  const found = await store.get(file.blobKey);
-  if (!found || !isIt(found.body, file)) throw new AppFilesLostError(file.id);
-  return found.body;
+  const found = await store?.get(file.blobKey);
+  return found && isIt(found.body, file) ? found.body : null;
 }
+
+/**
+ * The files of its apps' Versions, live, older and built, that aren't where new ones go. `target`: null is this server's.
+ * The ones the storage lost are among them, for they may be back since and only a live Version's are looked at again.
+ */
+export const versionFilesNotAt = (orgId: string, target: string | null) =>
+  and(eq(workspaceAppFiles.orgId, orgId), notKeptAt(workspaceAppFiles.storageConfigId, target));
+
+/**
+ * Has one kept elsewhere from now on, under its own name there, so that a move that was cut writes over what it left. One
+ * that is lost is written down as such and stays named where it was, for nothing else may have it: what builds it again puts
+ * it where new ones go. The old copy goes where it is this server's; a workspace's own bucket is theirs.
+ */
+export async function relocateVersionFile(
+  deps: ReadDeps,
+  file: typeof workspaceAppFiles.$inferSelect,
+  to: BlobLocation,
+): Promise<void> {
+  const { db, blobs } = deps;
+  const { id, orgId, appId } = file;
+  let data: Uint8Array;
+  // A bucket whose key can't be read any more has lost nothing: whoever moves their files is to know.
+  if (!file.lostAt) await blobs.forConfig(orgId, file.storageConfigId);
+  try {
+    data = await readAppFile(deps, orgId, file);
+  } catch (error) {
+    if (!(error instanceof AppFilesLostError)) throw error;
+    return noteLostFile(db, id);
+  }
+  const { storageConfigId } = to;
+  const blobKey = versionFileKey(to.prefix, appId, id);
+  await to.store.put(blobKey, data, { contentType: "application/octet-stream" });
+  const moved = await db.transaction(async (tx) => {
+    const [now] = await tx
+      .update(workspaceAppFiles)
+      .set({ storageConfigId, blobKey, lostAt: null })
+      .where(and(eq(workspaceAppFiles.id, id), stillAt(file)))
+      .returning({ id: workspaceAppFiles.id });
+    if (now && file.lostAt) await notePauses(tx, eq(workspaceApps.id, appId));
+    return now;
+  });
+  if (moved) {
+    if (file.storageConfigId === null && file.blobKey !== blobKey)
+      await (await blobs.forConfig(orgId, null)).delete(file.blobKey).catch(() => {});
+    return;
+  }
+  // Its build was cleaned up meanwhile, or its app deleted.
+  const [there] = await db
+    .select({ id: workspaceAppFiles.id })
+    .from(workspaceAppFiles)
+    .where(eq(workspaceAppFiles.id, id));
+  if (!there) await to.store.delete(blobKey).catch(() => {});
+}
+const stillAt = ({ blobKey, storageConfigId }: Place) =>
+  and(
+    eq(workspaceAppFiles.blobKey, blobKey),
+    sql`${workspaceAppFiles.storageConfigId} is not distinct from ${storageConfigId}::uuid`,
+  );
 
 /** Looks at an app's files again: builds what is lost and can be built, and has the app Paused or going on. */
 export const APP_FILES_JOB = "workspace_app.files";
@@ -194,8 +265,8 @@ export async function checkAppFiles(deps: AppFilesDeps, app: AppRef): Promise<vo
         await tx
           .update(workspaceAppFiles)
           .set(at ? { lostAt: null, storageConfigId: at.storageConfigId } : { lostAt: new Date() })
-          // Not one that was stored again meanwhile.
-          .where(and(eq(workspaceAppFiles.id, file.id), eq(workspaceAppFiles.blobKey, file.blobKey)));
+          // Not one that was stored again meanwhile, or moved.
+          .where(and(eq(workspaceAppFiles.id, file.id), stillAt(file)));
       await notePauses(tx, eq(workspaceApps.id, app.id));
     });
   if (lost.size === 0) return;
@@ -236,12 +307,12 @@ const retryMs = ({ params }: TooManyError) => (Number(params?.retryAfter) || BUI
  * been connected again. Null: it is lost.
  */
 async function placeOf(
-  { blobs }: AppFilesDeps,
+  { db, blobs }: AppFilesDeps,
   orgId: string,
   file: Place,
 ): Promise<Pick<StoredAppFile, "storageConfigId"> | null> {
   try {
-    await readAppFile({ blobs }, orgId, file);
+    await readAppFile({ db, blobs }, orgId, file);
     return { storageConfigId: file.storageConfigId };
   } catch (error) {
     if (!(error instanceof AppFilesLostError)) throw error;

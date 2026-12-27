@@ -20977,6 +20977,7 @@
           "channel": "ein Kanal",
           "folder": "Dateien im Drive",
           "wiki": "das Wiki",
+          "directory": "die Personenliste",
           "view": "was Personen sehen können, in ihrem Namen",
           "pages": "Wiki-Seiten",
           "tasks": "Aufgaben"
@@ -21505,7 +21506,8 @@
         "pooler": "Workspace-Apps sind aus: Der Pooler vor der Datenbank behält keine Sitzung bei. Trage in `APPS_DATABASE_URL` eine Adresse ein, die das tut (siehe `SELF_HOSTING.md`).",
         "pooler_small": "Workspace-Apps sind aus: Der Pooler vor der Datenbank hatte keine freie Verbindung für sie. Gib ihm einen größeren Pool.",
         "unreachable": "Workspace-Apps sind aus: Die Datenbank nimmt ihre Verbindung nicht an. Dieser Server versucht es jede Minute erneut.",
-        "unsafe": "Workspace-Apps sind aus: Eine Sicherheitsprüfung ihrer Daten ist fehlgeschlagen, den Grund nennt das Protokoll dieses Servers. Sie kommen von selbst zurück, sobald die Prüfung besteht."
+        "unsafe": "Workspace-Apps sind aus: Eine Sicherheitsprüfung ihrer Daten ist fehlgeschlagen, den Grund nennt das Protokoll dieses Servers. Sie kommen von selbst zurück, sobald die Prüfung besteht.",
+        "unbounded": "Eine einzige Abfrage einer App kann die Festplatte der Datenbank füllen: Es ist kein Limit gesetzt (siehe `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
@@ -29830,10 +29832,12 @@
       "readMore": "Sie kann den Kanal auch lesen, für {{label}}",
       "folder": "Sie kann Dateien im Drive lesen für {{label}}",
       "wiki": "Sie kann das Wiki lesen für {{label}}",
+      "directory": "Sie kann die Personenliste lesen für {{label}}",
       "channelLine": "Seine Nachrichten, deren Dateien und seine Aufgaben.",
       "postLine": "Ihre Posts tragen ihren Namen und benachrichtigen niemanden. Sie liest die Antworten darauf.",
       "folderLine": "Die Dateien, die alle im Workspace öffnen können, auch in Unterordnern.",
       "wikiLine": "Die Seiten, die alle im Workspace öffnen können.",
+      "directoryLine": "Name, @, Rollen und Zeitzone aller Personen. Nie eine E-Mail-Adresse.",
       "view": "Sie kann Personen bitten, sie in ihrem Namen lesen zu lassen",
       "viewLine": "Was jede von ihnen sehen kann, außer ihren Direktnachrichten. Jede Person entscheidet selbst.",
       "agent": "Sie kann einem Agenten Arbeit geben für {{label}}",
@@ -30072,6 +30076,7 @@
         "channel": "Kanal",
         "folder": "Ordner",
         "wiki": "Wiki",
+        "directory": "Personenliste",
         "view": "Liest im Namen von Personen",
         "agent": "Agent",
         "name": "Name",

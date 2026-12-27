@@ -79,6 +79,13 @@ describe("a place an app asks to read, on the phone (ADR 0409 §6)", () => {
     ]);
   });
 
+  test("the list of people has nothing to pick: one press gives it, with what it holds said before", async () => {
+    const state = await open([fakePlacePiece("team", { is: "directory", label: "Who is on duty" })]);
+    expect(words()).toContain("Never an email address");
+    await press("Approve");
+    expect(sent(state, "decideRequest")).toEqual([["ask-1", [{ id: "place:team" }]]]);
+  });
+
   test("opening it to everyone is not for somebody outside its private channels to allow", async () => {
     const privately = { places: [null], more: 0, member: false };
     const everyone = { id: "audience:everyone", kind: "audience", who: { type: "everyone" }, level: "use" } as const;

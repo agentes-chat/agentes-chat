@@ -14,6 +14,7 @@ import { ownNamed } from "./made/named";
 import { type AppPageAsking, type AppPageDeps, countOfPage, openAppTo, requireDrawn } from "./page";
 import { declaredPlaces } from "./places/approved";
 import { countRead, IN_A_NAME } from "./places/counts";
+import { listedPeople } from "./places/directory";
 import { NAMED_KINDS, type NamedKind, namedIn } from "./places/named";
 import { type PersonInAudience, peopleOf } from "./places/people";
 import { placesNow } from "./places/readable";
@@ -50,7 +51,7 @@ async function asked(deps: AppPageDeps, asking: AppPageAsking) {
   return opened;
 }
 
-/** The names of these, in their order. Null for each that the app may not read, and for a person outside its audience. */
+/** The names of these, in their order. Null for each that the app may not read, and for a person it may not know. */
 export async function pageNames(
   deps: AppPageDeps,
   asking: AppPageAsking,
@@ -69,18 +70,25 @@ export async function pageNames(
       names.set(keyOf({ kind: "person", id }), one);
   // A Paused app reads nothing of the workspace (ADR 0414 §4). Who its people are is no reading of it.
   if (its.standing.state !== "paused")
-    for (const { kind, id, name } of await thingsNamed(deps, its, things)) names.set(keyOf({ kind, id }), { name });
+    for (const { kind, id, name } of await thingsNamed(
+      deps,
+      its,
+      things,
+      people.filter((id) => !names.has(keyOf({ kind: "person", id }))),
+    ))
+      names.set(keyOf({ kind, id }), { name });
   return things.map((thing) => names.get(keyOf(thing)) ?? null);
 }
 
 /**
  * Of these, what the app made itself, what it reads in its own places, and then through the view of whoever looks, if they
- * lend it theirs.
+ * lend it theirs. `strangers`: people beyond its audience, whom the list of the workspace's people names if it was given that.
  */
 async function thingsNamed(
   deps: AppPageDeps,
   { app: asks, version, viewer }: Awaited<ReturnType<typeof openAppTo>>,
   things: readonly PageThing[],
+  strangers: readonly string[],
 ) {
   const { db } = deps;
   const app = appItself(asks);
@@ -89,13 +97,13 @@ async function thingsNamed(
       kind !== "person" && isId(id) ? [[keyOf({ kind, id }), { kind, id: id.toLowerCase() }] as const] : [],
     ),
   );
-  const found: { kind: NamedKind; id: string; name: string }[] = [];
-  if (left.size === 0) return found;
+  const found: { kind: PageThing["kind"]; id: string; name: string }[] = [];
+  if (left.size + strangers.length === 0) return found;
   const ids = [...left.values()].map(({ id }) => id);
   // What the app itself made is nothing of a test's, which knows what it made there.
   for (const one of await (asks.test ? namedInTest(db, asks, ids) : ownNamed(db, app, ids)))
     if (left.delete(keyOf(one))) found.push(one);
-  if (left.size === 0 || !version) return found;
+  if (left.size + strangers.length === 0 || !version) return found;
   const take = async (places: Parameters<typeof namedIn>[2], need: string) => {
     await countRead({ ...deps, now: deps.places?.now }, app, need);
     const ids: Partial<Record<NamedKind, string[]>> = {};
@@ -107,7 +115,12 @@ async function thingsNamed(
   };
   try {
     const places = await placesNow(db, app, declaredPlaces(version.declaration));
-    if (places.length > 0) await take(places, "");
+    const list = strangers.length > 0 && places.find(({ kind }) => kind === "directory");
+    if (list) {
+      await countRead({ ...deps, now: deps.places?.now }, app, list.need);
+      for (const { id, name } of await listedPeople(db, app, list, strangers)) found.push({ kind: "person", id, name });
+    }
+    if (left.size > 0 && places.length > 0) await take(places, "");
     if (left.size === 0 || !version.declaration.lentView) return found;
     const view = await viewOf(db, app, { via: "page", person: viewer }, viewer.id);
     if (!view) return found;

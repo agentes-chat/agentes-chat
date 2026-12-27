@@ -43,7 +43,7 @@ export const standsSql = sql`p.stopped is null and (p.kind <> 'channel' or exist
   select 1 from ${channels} pc where pc.id = p.channel_id and pc.kind = 'channel' and pc.dm_key is null
     and pc.archived_at is null and pc.deleted_at is null and (pc.visibility = 'public' or p.as_private)))
   and (p.kind <> 'folder' or p.everywhere or p.folder_id is not null)`;
-const standing = (place: BoundPlace) =>
+export const standing = (place: BoundPlace) =>
   sql`exists (select 1 from ${places} p where p.id = ${place.id}::uuid and ${standsSql})`;
 /** Whether something made at `at` is within what was approved: from then on, or whenever. */
 const inTime = (
@@ -138,6 +138,8 @@ export const HOLDS: Record<AppPlace["kind"], readonly ItemKind[]> = {
   channel: ["message", "file", "task"],
   folder: ["file"],
   wiki: ["page"],
+  // Its people are no thing of the workspace that a list, a search or a view holds: `directory.ts` reads them.
+  directory: [],
   view: ["message", "file", "task", "page"],
 };
 

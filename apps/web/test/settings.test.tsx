@@ -176,18 +176,24 @@ describe("Configurações do workspace", () => {
 
   test("Workspace apps: the installation's owner reads whether they run here, and why not; others get no card", async () => {
     const card = () => screen().queryByRole("region", { name: "Apps do workspace" });
-    await go(seedState({ workspaceApps: { state: "off", database: null, kernel: null } }));
+    await go(seedState({ workspaceApps: { state: "off", database: null, unbounded: false, kernel: null } }));
     expect(card()?.textContent).toContain("até quem cuida deste servidor iniciar o App sandbox");
     cleanup();
-    await go(seedState({ workspaceApps: { state: "unsupported", database: null, kernel: "6.1.0" } }));
+    await go(seedState({ workspaceApps: { state: "unsupported", database: null, unbounded: false, kernel: "6.1.0" } }));
     expect(card()?.textContent).toContain("está no Linux 6.1.0");
     cleanup();
-    await go(seedState({ workspaceApps: { state: "unreachable", database: null, kernel: null } }));
+    await go(seedState({ workspaceApps: { state: "unreachable", database: null, unbounded: false, kernel: null } }));
     expect(card()?.textContent).toContain("Sem resposta");
     cleanup();
-    await go(seedState({ workspaceApps: { state: "database", database: "pooler", kernel: "6.18.0" } }));
+    await go(
+      seedState({ workspaceApps: { state: "database", database: "pooler", unbounded: false, kernel: "6.18.0" } }),
+    );
     expect(card()?.textContent).toContain("DesligadosBanco de dados");
     expect(card()?.textContent).toContain("Ponha em APPS_DATABASE_URL um endereço que mantenha");
+    cleanup();
+    await go(seedState({ workspaceApps: { state: "on", database: null, unbounded: true, kernel: "6.18.0" } }));
+    expect(card()?.textContent).toContain("LigadosBanco de dados");
+    expect(card()?.textContent).toContain("pode encher o disco do banco de dados");
     cleanup();
     await go();
     expect(card()).toBeNull();

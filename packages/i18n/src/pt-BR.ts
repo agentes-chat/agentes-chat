@@ -21989,6 +21989,7 @@ export const ptBR = {
           channel: "um canal",
           folder: "arquivos do Drive",
           wiki: "a wiki",
+          directory: "a lista de pessoas",
           view: "o que as pessoas podem ver, em nome delas",
           pages: "páginas da wiki",
           tasks: "tarefas",
@@ -22536,6 +22537,8 @@ export const ptBR = {
           "Os apps do workspace estão desligados: o banco de dados não está aceitando a conexão deles. Este servidor tenta de novo a cada minuto.",
         unsafe:
           "Os apps do workspace estão desligados: os dados deles não passaram numa verificação de segurança, e o log deste servidor diz por quê. Eles voltam sozinhos quando passarem.",
+        unbounded:
+          "Uma consulta de um app pode encher o disco do banco de dados: não há limite definido (veja o `SELF_HOSTING.md`).",
       },
     },
     telemetry: {
@@ -31376,10 +31379,12 @@ export const ptBR = {
       readMore: "Ele pode também ler o canal, para {{label}}",
       folder: "Ele pode ler arquivos do Drive para {{label}}",
       wiki: "Ele pode ler a wiki para {{label}}",
+      directory: "Ele pode ler a lista de pessoas para {{label}}",
       channelLine: "As mensagens, os arquivos delas e as tarefas do canal.",
       postLine: "Os posts levam o nome dele e não notificam ninguém. Ele lê as respostas a eles.",
       folderLine: "Os arquivos que todos no workspace podem abrir, nas subpastas também.",
       wikiLine: "As páginas que todos no workspace podem abrir.",
+      directoryLine: "O nome, o @, os cargos e o fuso horário de cada pessoa. Nunca um endereço de e-mail.",
       view: "Ele pode pedir às pessoas para ler em nome delas",
       viewLine: "O que cada uma pode ver, menos as conversas diretas dela. Cada pessoa decide por si.",
       agent: "Ele pode passar trabalho a um agente para {{label}}",
@@ -31620,6 +31625,7 @@ export const ptBR = {
         channel: "Canal",
         folder: "Pasta",
         wiki: "Wiki",
+        directory: "Lista de pessoas",
         view: "Lê em nome das pessoas",
         agent: "Agente",
         name: "Nome",

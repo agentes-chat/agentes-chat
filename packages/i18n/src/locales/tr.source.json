@@ -51281,6 +51281,9 @@
   "audit.change.workspaceAppReach.places.wiki": {
     "value": "the wiki"
   },
+  "audit.change.workspaceAppReach.places.directory": {
+    "value": "the list of people"
+  },
   "audit.change.workspaceAppReach.places.view": {
     "value": "what people can see, in their name"
   },
@@ -52621,6 +52624,9 @@
   },
   "settings.workspaceApps.databaseLine.unsafe": {
     "value": "Workspace apps are off: a safety check of their data didn't pass, and this server's log says why. They come back by themselves when it does."
+  },
+  "settings.workspaceApps.databaseLine.unbounded": {
+    "value": "One query of an app may fill the database's disk: no limit is set (see `SELF_HOSTING.md`)."
   },
   "settings.telemetry.title": {
     "value": "Usage statistics"
@@ -72714,6 +72720,9 @@
   "workspaceApps.reach.wiki": {
     "value": "It can read the wiki for {{label}}"
   },
+  "workspaceApps.reach.directory": {
+    "value": "It can read the list of people for {{label}}"
+  },
   "workspaceApps.reach.channelLine": {
     "value": "Its messages, their files and its tasks."
   },
@@ -72725,6 +72734,9 @@
   },
   "workspaceApps.reach.wikiLine": {
     "value": "The pages everyone in the workspace can open."
+  },
+  "workspaceApps.reach.directoryLine": {
+    "value": "Everyone's name, @, roles and time zone. Never an email address."
   },
   "workspaceApps.reach.view": {
     "value": "It can ask people to let it read in their name"
@@ -73334,6 +73346,9 @@
   },
   "workspaceApps.versions.kind.wiki": {
     "value": "Wiki"
+  },
+  "workspaceApps.versions.kind.directory": {
+    "value": "List of people"
   },
   "workspaceApps.versions.kind.view": {
     "value": "Reads in people's names"

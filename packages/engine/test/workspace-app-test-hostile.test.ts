@@ -96,6 +96,8 @@ const ASKS: [string, unknown][] = [
   [`return (await ctx.needs.desk.history()).messages.map((one: Any) => one.text)`, { gave: ["Live"] }],
   [`return (await ctx.workspace.search("Live")).length > 0`, {}],
   [`return (await ctx.workspace.people()).length`, { gave: 1 }],
+  [`return (await ctx.needs.team.list()).people.map((one: Any) => one.owner)`, { gave: [true] }],
+  [`return (await ctx.needs.team.get(await ctx.needs.keeper.id())).owner`, { gave: true }],
 ];
 /** What only a Step may ask, of the browser that the live app has open and of its own. */
 const IN_A_STEP: [string, unknown][] = [

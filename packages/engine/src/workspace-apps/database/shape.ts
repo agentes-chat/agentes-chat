@@ -6,6 +6,7 @@
  * Every name here is the server's own, made of an id, so it stands in a statement's text.
  */
 import { createHash } from "node:crypto";
+import { APP_SQL_TEMP_BYTES } from "@agenteschat/adapters";
 import { type Executor, rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
 import { BusyJobError } from "../../outbox";
 import { openOrgText } from "../../standing-open";
@@ -467,9 +468,31 @@ export interface AppsLogin {
   secret: string;
 }
 
+/** The one setting the apps' login role may have: a role can't change it for itself, unlike most. */
+export const FILE_LIMIT = "temp_file_limit";
+
+/**
+ * Bounds the temporary files of the apps' statements, by their login role alone: the server's own have no such limit.
+ * PostgreSQL lets a superuser set it, and whoever was granted it. Anyone else goes on without: what the role had from
+ * them, `reset all` left as it was. A lower limit of the whole server's stays.
+ */
+async function limitFiles(tx: Transaction, login: string) {
+  const [all] = rowsOf<{ kb: number }>(
+    await tx.execute(sql`select reset_val::int as kb from pg_settings where name = ${FILE_LIMIT}`),
+  );
+  const kb = APP_SQL_TEMP_BYTES / 1024;
+  const least = all && all.kb >= 0 ? Math.min(all.kb, kb) : kb;
+  try {
+    await tx.transaction((inner) => run(inner, `alter role ${quoted(login)} set ${FILE_LIMIT} = ${least}`));
+  } catch (error) {
+    if (((error as Error).cause as { code?: string } | undefined)?.code !== "42501") throw error;
+  }
+}
+
 /**
  * What a server does once as it starts: the functions' schema, the apps' login role with its password and no setting of
- * its own (PostgreSQL lets any role change its own), and `public` with the right to temporary tables taken from everyone.
+ * its own but `FILE_LIMIT` (PostgreSQL lets any role change its own), and `public` with the right to temporary tables
+ * taken from everyone.
  */
 export async function prepareServer(tx: Transaction, login: AppsLogin) {
   const role = quoted(login.name);
@@ -484,6 +507,7 @@ export async function prepareServer(tx: Transaction, login: AppsLogin) {
       where r.rolname = ${login.name}`),
   );
   for (const { name } of databases) await run(tx, `alter role ${role} in database ${quoted(name)} reset all`);
+  await limitFiles(tx, login.name);
   await createFunctionsSchema(tx, login.name);
   const [here] = rowsOf<{ name: string }>(await tx.execute(sql`select current_database() as name`));
   await run(tx, `revoke temporary on database ${quoted(here?.name ?? "")} from public`);

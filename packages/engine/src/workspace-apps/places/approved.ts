@@ -32,14 +32,14 @@ export interface ApprovedPlace {
 
 /**
  * The Needs of a Declaration that are places. Null for an agent, which is given work (`assignments/`), for a browser
- * (`visits/`), for a person, who is asked to come to a page of one (`hand-offs/`), and for one this server can't serve yet,
- * which keeps its Version from going live: the directory.
+ * (`visits/`), for a person, who is asked to come to a page of one (`hand-offs/`), and for what this server can't serve yet,
+ * which keeps its Version from going live: people's email addresses.
  */
 export function placeOf({ needs }: Declaration, name: string): PlaceNeed | null {
   const one = Object.hasOwn(needs, name) ? needs[name] : undefined;
   if (!one) return null;
   const { need: is, label } = one;
-  if (is === "folder" || is === "wiki") return { need: name, is, label };
+  if (is === "folder" || is === "wiki" || (is === "directory" && !one.emails)) return { need: name, is, label };
   if (is !== "channel" || !(one.read || one.post)) return null;
   return {
     ...{ need: name, is, label },

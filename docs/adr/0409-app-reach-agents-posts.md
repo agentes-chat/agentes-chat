@@ -75,8 +75,19 @@
   approvals, of secrets and the like are left out too. Web
   `components/workspace-app/{PlacePick,ReadPlaces,AppsHere}.tsx`, phone `features/workspace-apps/{AppRequest,ReadPlaces,AppsHere}.tsx`,
   shared rules `packages/client/src/lib/workspace-app-places.ts`. The Building guide's topic is
-  `packages/app/skills/places.md`. Not written of §6: the directory. The
+  `packages/app/skills/places.md`. The
   handler of every new message of a channel it reads, and `on.takenBack` (§13), are `workspace-apps/messages/` (ADR 0406).
+- Code of the directory (§6): it is a place too, of the kind `directory`, with nothing to choose, so what is said above of a
+  place's request, its row on the Reach tab, its count and its end holds for it. `places/directory.ts` reads it: names,
+  handles, roles by name, time zones, who owns the workspace and, for somebody from outside it, whom they work for (ADR
+  0191), as every member sees them. It comes in pages of 100 at most, by an id that no change of theirs moves, and one person
+  is asked for by that id. Whoever left, was blocked or is leaving is not in it, and agents never are. Whether it is still
+  given is asked in the statement of each read, and a call that runs hears `not_bound` from then on. The id of whom a person
+  chose for a `need.person` is told (`ctx.needs.<name>.id()`) only of somebody the app may know: who is behind the call,
+  who is in its audience, or who is in a directory it was given. A page names the directory's people as it does the
+  audience's (`page-lookup.ts`). Not written: email addresses. A Version that asks for them (`emails: true`) waits and nobody
+  is asked, since that yes has no words and no piece yet. The Building guide's topic is `packages/app/skills/people.md`,
+  whose example a test builds. Tests: `packages/engine/test/workspace-app-directory.test.ts`.
 - Code of posts (§10): `packages/engine/src/workspace-apps/posts/`. `ask.ts` answers `ctx.needs.<channel>.post`, `reply`,
   `edit` and `delete` (`packages/app/src/places.ts`), `post.ts` writes them, whole or not at all, `copies.ts` copies the files
   (ADR 0415 §7) and `author.ts` says whose a post is now, for every list of messages. The tables are
@@ -347,7 +358,8 @@ directly. The promise has to be made when the Reach is approved.
 - **People and agents with no approval.** The people in its own audience (id, name, handle, picture) and the agents
   it may give work to.
 - **The whole directory is one piece of Reach**: names, handles, roles and time zones. Email addresses are a
-  separate piece. Presence and status are never given.
+  separate piece. Presence and status are never given. Somebody from outside the workspace is in it as what they are,
+  with whom they work for, for every member sees them so. Whoever leaves the workspace is in it no more.
 - **Search covers exactly what the app may read**: as itself its named places, and for a person who lent their view
   that person's view. It returns messages, files, wiki pages and tasks, never agents' memory. There is no search of
   the whole workspace.

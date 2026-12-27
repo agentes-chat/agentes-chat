@@ -22,12 +22,14 @@ import type { RefOf } from "../app-files/refs";
 import { refusal } from "../database/answers";
 import { type AppRef, appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
+import { approvedPeople } from "../hand-offs/people";
 import type { HandlerRef } from "../handlers";
 import { noteViewRead, startedBy, type ViewReadOf } from "../views/reads";
 import { piecesWhile } from "../while-allowed";
 import type { PlaceNeed } from "./approved";
 import { changesOf, sinceNow } from "./changes";
 import { countRead, IN_A_NAME } from "./counts";
+import { listedPeople, listPeople } from "./directory";
 import { canSee, peopleOf } from "./people";
 import { listItems, packed, readPage, readsItem, shownIn, unpacked } from "./read";
 import { type AppPlace, type BoundPlace, HOLDS, type ItemKind, placeFor, placesNow } from "./readable";
@@ -44,6 +46,8 @@ export interface AppPlacesDeps extends SearchDeps {
 export interface PlacesAsking {
   /** The places that the Version whose code asks declares. */
   places: readonly PlaceNeed[];
+  /** The Needs of it that are a person. */
+  toCome?: readonly string[];
   /** Whether it asks people for a Lent view. */
   asksViews: boolean;
   /** Who is behind the call, and what of the app's code asks. */
@@ -104,6 +108,13 @@ const ASKS = {
   }),
   lent: z.object({ person: z.string().max(200) }),
   people: z.object({}),
+  directory: z.object({
+    need: needName,
+    after: cursor.optional(),
+    limit: z.number().int().min(1).max(APP_READ_ITEMS).optional(),
+  }),
+  listed: z.object({ need: needName, person: z.string().max(200) }),
+  chosen: z.object({ need: needName }),
   "can-see": z.object({
     person: z.string().max(200),
     thing: z.union([
@@ -126,14 +137,32 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, asks: AppR
   // What a test reads is what the app may: only where it keeps a copy is its own (ADR 0412 §6).
   const app = appItself(asks);
   const now = () => deps.now?.() ?? new Date();
-  /** The place, once this read of it was counted. A Need the running Version doesn't have is bound to nothing. */
-  const placed = async (name: string): Promise<BoundPlace> => {
+  const declaredAs = (name: string): PlaceNeed => {
     const declared = asking.places.find((one) => one.need === name);
     if (!declared) throw refusal("not_bound", { what: name });
-    const place = await placeFor(db, app, declared);
+    return declared;
+  };
+  /** The place, once this read of it was counted. A Need the running Version doesn't have is bound to nothing. */
+  const placed = async (name: string): Promise<BoundPlace> => {
+    const place = await placeFor(db, app, declaredAs(name));
     if (!place.reads) throw new NotTaken(`the app only posts in ${name}: read: "from_now" in its Need asks to read it`);
     await countRead(deps, app, name);
     return place;
+  };
+  const directoryOf = async (need: string) => {
+    const place = await placed(need);
+    if (place.kind !== "directory") throw new NotTaken(`${need} is no directory`);
+    return place;
+  };
+  /**
+   * Whether the app may know who this is: whoever is behind the call, who is in its audience, or in a list of the
+   * workspace's people it was given.
+   */
+  const knows = async (id: string) => {
+    if (asking.caller.person?.id === id || (await peopleOf(db, app, [id])).length > 0) return true;
+    for (const place of await placesNow(db, app, asking.places))
+      if (place.kind === "directory") return (await listedPeople(db, app, place, [id])).length > 0;
+    return false;
   };
   const lentBy = (person: string): Promise<LentView | null> =>
     asking.asksViews ? viewOf(db, app, asking.caller, person) : Promise.resolve(null);
@@ -305,6 +334,34 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, asks: AppR
     async people(_, whole) {
       await countRead(deps, app, "");
       return whole(async () => JSON.stringify(await peopleOf(db, app)));
+    },
+    async directory({ need, after, limit = APP_READ_ITEMS }, whole) {
+      const place = await directoryOf(need);
+      const from = after === undefined ? undefined : unpacked(after, z.tuple([z.string().max(200)]), "after")[0];
+      return whole(async () => {
+        const found = await listPeople(
+          db,
+          app,
+          { place, declared: declaredAs(need) },
+          { after: from, limit: limit + 1 },
+        );
+        const people = found.slice(0, limit);
+        const last = found.length > limit ? people.at(-1) : undefined;
+        return JSON.stringify({ people, next: last ? packed([last.id]) : null });
+      });
+    },
+    async listed({ need, person }) {
+      const [found] = await listedPeople(db, app, await directoryOf(need), [person]);
+      // As of an empty page: that nobody is there isn't said of a list taken back in between.
+      if (!found) await placeFor(db, app, declaredAs(need));
+      return Response.json(found ?? null);
+    },
+    async chosen({ need }) {
+      if (!asking.toCome?.includes(need)) throw refusal("not_bound", { what: need });
+      const chosen = (await approvedPeople(db, app.id)).find((one) => one.need === need);
+      if (!chosen) throw refusal("not_bound", { what: need });
+      await countRead(deps, app, "");
+      return Response.json((await knows(chosen.userId)) ? chosen.userId : null);
     },
     async "can-see"({ person, thing }) {
       if ("need" in thing) {

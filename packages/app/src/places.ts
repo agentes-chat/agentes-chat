@@ -26,10 +26,6 @@ const send = async (path: string, body: unknown): Promise<Response> =>
 const post = (what: string, body: unknown) => send(`/places/${what}`, body);
 const ask = async <T>(what: string, body: unknown): Promise<T> => (await post(what, body)).json() as Promise<T>;
 
-const notServed = (what: string) => () => {
-  throw new Error(`${what} is not served by this server yet`);
-};
-
 /** Where a read is made: in a place the app was given, or in the name of a person who lends what they see. */
 type Where = { need: string } | { as: string };
 type Counted = ((what: string) => number) | undefined;
@@ -99,8 +95,11 @@ const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = 
   wiki: (need) => ({ ...listed(need, "pages"), read: (page: string) => ask("page", { need, page }) }),
   agent: assigning,
   browser: (need, nthOf) => browserOf(need, nthOf),
-  directory: (need) => ({ list: notServed(`ctx.needs.${need}.list`) }),
-  person: (need) => Object.defineProperty({}, "id", { get: notServed(`ctx.needs.${need}.id`), enumerable: false }),
+  directory: (need) => ({
+    list: pages("directory", { need }),
+    get: (person: string) => ask("listed", { need, person }),
+  }),
+  person: (need) => ({ id: () => ask("chosen", { need }) }),
 };
 
 /** `nthOf`: counts what a Step writes, so that asking again on a retry copies and posts nothing twice. */

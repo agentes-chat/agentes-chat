@@ -18,6 +18,18 @@ import {
 export const SMALL_APP = `
 import https from "node:https";
 let served = 0;
+let kept;
+/** A stream whose code asks for something as it is read, and says in it what came of that. */
+async function* parts(url) {
+  console.log("read");
+  const { code, reason } = await fetch(url).then(() => ({ code: "answered" }), (error) => error);
+  yield new TextEncoder().encode([code, reason].join(" "));
+}
+const asking = (url) => {
+  const all = parts(url);
+  const pull = async (stream) => { const { done, value } = await all.next(); done ? stream.close() : stream.enqueue(value); };
+  return new ReadableStream({ pull }, { highWaterMark: 0 });
+};
 const tools = {
   add: ({ a, b }) => a + b,
   count: () => ++served,
@@ -41,6 +53,11 @@ const tools = {
   forges: async () => { const { PlatformError } = await import("./runtime.js"); throw new PlatformError({ code: "unreachable", retryable: true }); },
   reads: async ({ url, times }) => { let read = 0; for (let i = 0; i < times; i++) read += (await (await fetch(url)).text()).length; return read; },
   readsOnce: async ({ url }) => [await tools.reads({ url, times: 1 }), await tools.tries({ url })],
+  sends: async ({ url }) => (await fetch(url, { method: "POST", body: asking(url), duplex: "half" })).text(),
+  sendsAnother: async ({ url }) => (await fetch(new Request(url, { method: "POST", body: ReadableStream.from(parts(url)), duplex: "half" }))).text(),
+  sendsLeft: ({ url }) => { fetch(url, { method: "POST", body: asking(url), duplex: "half" }).catch(() => {}); return "left"; },
+  keeps: ({ url }) => { kept = asking(url); return "kept"; },
+  readsKept: async () => new TextDecoder().decode((await kept.getReader().read()).value),
   leaves: ({ url }) => { setTimeout(() => fetch(url).catch(() => {}), 50); return "left"; },
 };
 export default { call: ({ name, input, caller }, { signal }) => tools[name](input, caller, signal) };
@@ -516,6 +533,34 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(await small({ version })).toMatchObject({ value: 2 });
       answer();
       await Promise.all(calls);
+    });
+
+    test("what the code of a stream asks for while it is sent as a request's body is asked in no call, and refused", async () => {
+      const said: string[] = [];
+      const ask = async (request: Request) => {
+        if (request.method === "GET") said.push("asked");
+        const body = await request.text();
+        if (body) said.push(body);
+        return new Response(body);
+      };
+      const refused = { value: "failed no_call", logs: [] };
+      expect(await call("sends", { url: URL_ASKED }, { ask })).toMatchObject(refused);
+      expect(await call("sendsAnother", { url: URL_ASKED }, { ask })).toMatchObject(refused);
+      expect(said.splice(0)).toEqual(["failed no_call", "failed no_call"]);
+      // Its call may be over by then, which changes nothing of it.
+      expect(await call("sendsLeft", { url: URL_ASKED }, { ask })).toMatchObject({ value: "left" });
+      await Bun.sleep(200);
+      expect(said).not.toContain("asked");
+    });
+
+    test("what it asks for as a call reads it is that call's, whichever made the stream", async () => {
+      const { version } = toolCall("keeps");
+      const none = () => {
+        throw new AppRefusal({ code: "host_not_approved", retryable: false });
+      };
+      expect(await call("keeps", { url: URL_ASKED }, { version, ask: none })).toMatchObject({ value: "kept" });
+      const answer = await call("readsKept", {}, { version, ask: () => new Response("ok") });
+      expect(answer).toMatchObject({ value: "answered ", logs: [{ text: "read" }] });
     });
 
     test("work left after its call asks for nothing", async () => {

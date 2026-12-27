@@ -386,13 +386,15 @@ ways, is `{agentes: 1, type, …}`.
 - **Navigation,** driven by the route, since the product draws none inside an app: `NavTabs`, tabs across the top of
   a page; `ListAndPage`, a list beside the page that on a narrow screen is the list alone, then the page with a back
   row; and `BackRow` itself.
-- **Workspace things by id:** `Person` and `PersonPicker`, for the people in the app's audience; and `Thing`, one chip
+- **Workspace things by id:** `Person`, for the people in the app's audience and in a directory it was given (ADR 0409
+  §6); `PersonPicker`, for its audience alone; and `Thing`, one chip
   for a channel, a file, a wiki page or a task. A page's code can read anything drawn in its frame, so the kit draws
-  only what the app could read anyway. A person outside the audience reads "Someone". A thing the app's Reach does not
+  only what the app could read anyway. A person the app may not know reads "Someone". A thing the app's Reach does not
   cover reads "A channel", "A file", "A wiki page" or "A task". Still pressed, it opens for whoever may see it. What
   counts as covered is what the app could read as this page is drawn: its own places as they are now, and then the view
   that the person looking lent it, noted among what was read in their name (ADR 0409 §7). A channel it only posts in is
-  not one it reads. While the app is Paused it reads nothing, so things lose their names and people keep theirs.
+  not one it reads. While the app is Paused it reads nothing, so things lose their names and the people of its audience
+  keep theirs.
 - **Durable executions:** `ExecutionChip`, with six states in the product's words and colors (running, sleeping,
   waiting, halted, done, cancelled), and `StepTrack` for the Step it is on. There is no "failed": a failed Step shows
   as Halted. They only draw. A page reads its executions through its app's own tools, and retry and cancel are the

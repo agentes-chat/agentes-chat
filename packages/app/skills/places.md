@@ -85,7 +85,7 @@ create table read_until (one boolean primary key, since text not null);
 | `need.folder` | the files of a folder and its subfolders that everyone in the workspace sees, or every file shared with everyone |
 | `need.wiki` | the pages that everyone in the workspace reads |
 
-`post: true` on a channel asks to post there (`posts.md`), with or without reading it.
+The list of the workspace's people is a Need of its own (`people.md`). `post: true` on a channel asks to post there (`posts.md`), with or without reading it.
 
 - `label` is what the person reads to choose, in the app's language. Say what the app does with it: "The orders people
   write there", not "Channel".
@@ -154,6 +154,3 @@ A `PlatformError` is thrown. `what` is the Need.
 A file that isn't there any more is an `Error` with the code `ENOENT`. Let the others through as they are: people read a
 sentence for each in their language.
 
-## What can't be done yet
-
-- `need.directory` keeps a Version from going live too.

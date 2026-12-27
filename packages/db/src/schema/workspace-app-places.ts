@@ -22,7 +22,7 @@ import { workspaceApps } from "./workspace-apps";
 /** Postgres's 64-bit transaction id, read back as its decimal text. */
 const xid8 = customType<{ data: string }>({ dataType: () => "xid8" });
 
-export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki";
+export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki" | "directory";
 /** `private`: its channel turned private since. `gone`: its channel was archived or deleted, or its folder deleted. */
 export type WorkspaceAppPlaceStop = "private" | "gone";
 

@@ -84,6 +84,14 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
     ]);
   });
 
+  test("the list of people has nothing to pick: one press gives it, with what it holds said before", async () => {
+    const { calls } = await inbox({ pieces: [fakePlacePiece("team", { is: "directory", label: "Escalar plantão" })] });
+    expect(screen().queryByRole("combobox")).toBeNull();
+    expect(screen().getByText(/Nunca um endereço de e-mail/)).toBeTruthy();
+    await press("Aprovar");
+    expect(calls("decideRequest")).toEqual([["ask-1", [{ id: "place:team" }]]]);
+  });
+
   test("a private channel says who may come to see it before it is given, and its history is asked for by itself", async () => {
     const { calls } = await inbox({ pieces: [room] });
     const approve = () => screen().getByRole("button", { name: "Aprovar" }) as HTMLButtonElement;

@@ -3,17 +3,24 @@
  * 0404 §12), or its files, all of them or one folder's (ADR 0415 §11). For the app's owner and for whoever manages the
  * workspace's apps, also while the workspace is on hold or waits to be deleted (ADR 0414), and never for a suspended one.
  */
-import type { BlobStore, BlobStoreResolver, PartedUpload } from "@agenteschat/adapters";
+import {
+  type BlobLocation,
+  type BlobStore,
+  type BlobStoreResolver,
+  type PartedUpload,
+  StorageError,
+} from "@agenteschat/adapters";
 import {
   APP_DOWNLOAD_KEPT_MS,
   APP_DOWNLOAD_WRITING_MS,
   APP_FILE_PATH_BYTES,
   APP_FILES_DOWNLOAD_WRITING_MS,
 } from "@agenteschat/adapters/app-guards";
-import { and, type Database, eq, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { UPLOAD_PART_BYTES, uploadPartBytes } from "@agenteschat/tokens/files";
 import type { StoredDownload } from "../artifacts";
 import { recordAudit } from "../audit";
+import { copyObject, notKeptAt } from "../blob-copy";
 import { NotFoundError, ValidationError } from "../errors";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { enqueue, PermanentJobError } from "../outbox";
@@ -176,7 +183,7 @@ export async function askAppDownload(
       await enqueue(tx, dropOf(last));
     }
     const id = Bun.randomUUIDv7();
-    const blobKey = `${prefix}workspace-apps/${appId}/downloads/${id}.zip`;
+    const blobKey = keyOf(prefix, appId, id);
     const [row] = await tx
       .insert(workspaceAppDownloads)
       .values({ id, orgId, appId, userId, what, folder, storageConfigId, blobKey })
@@ -195,6 +202,8 @@ export async function askAppDownload(
     return viewOf(made);
   });
 }
+
+const keyOf = (prefix: string, appId: string, id: string) => `${prefix}workspace-apps/${appId}/downloads/${id}.zip`;
 
 /** The zip's file goes whether or not its row is still there: the row goes with its app, and with its person. */
 const dropOf = ({ id, orgId, storageConfigId, blobKey }: Row) => ({
@@ -247,6 +256,60 @@ export async function appDownloadFile(
   };
 }
 
+/** The finished zips that aren't where new files go. `target`: null is this server's storage. */
+export const downloadsNotAt = (orgId: string, target: string | null) =>
+  and(
+    eq(workspaceAppDownloads.orgId, orgId),
+    isNotNull(workspaceAppDownloads.readyAt),
+    notKeptAt(workspaceAppDownloads.storageConfigId, target),
+  );
+
+/** Has a finished zip kept elsewhere from now on, for what is left of its day (`relocateVersionFile` for the rules). */
+export async function relocateDownload(
+  { db, blobs }: AppDownloadDeps,
+  row: Row,
+  to: BlobLocation,
+  beat: () => PromiseLike<unknown>,
+): Promise<void> {
+  const { id, orgId, appId, storageConfigId } = row;
+  const source = await blobs.forConfig(orgId, storageConfigId);
+  const blobKey = keyOf(to.prefix, appId, id);
+  const object = { size: row.size ?? 0, contentType: "application/zip" };
+  // Whoever wrote it may move it too, as the workspace's files move: the first of the two to say so has moved it.
+  const isStillThere = and(
+    eq(workspaceAppDownloads.id, id),
+    sql`${workspaceAppDownloads.storageConfigId} is not distinct from ${storageConfigId}::uuid`,
+  );
+  try {
+    await copyObject(source, row.blobKey, to.store, blobKey, object, beat);
+  } catch (error) {
+    if (!(error instanceof StorageError && error.code === "not_found")) throw error;
+    // The storage lost it: whoever asked is told so, and asks again.
+    await db.update(workspaceAppDownloads).set({ readyAt: null, failedAt: new Date() }).where(isStillThere);
+    return;
+  }
+  const moved = await db.transaction(async (tx) => {
+    const [now] = await tx
+      .update(workspaceAppDownloads)
+      .set({ storageConfigId: to.storageConfigId, blobKey })
+      .where(isStillThere)
+      .returning();
+    // The one that was asked for with it drops what is at the old place.
+    if (now) await enqueue(tx, { ...dropOf(now), runAt: expiryOf(now) });
+    return now;
+  });
+  if (!moved) {
+    // Another was asked for in its place meanwhile, or its app went.
+    const [there] = await db
+      .select({ id: workspaceAppDownloads.id })
+      .from(workspaceAppDownloads)
+      .where(and(eq(workspaceAppDownloads.id, id), eq(workspaceAppDownloads.blobKey, blobKey)));
+    if (!there) await to.store.delete(blobKey);
+    return;
+  }
+  if (storageConfigId === null) await source.delete(row.blobKey).catch(() => {});
+}
+
 /** Job `workspace_app.download`: writes the zip, never whole in memory nor on the disk. */
 export async function writeAppDownload(
   { db, blobs }: AppDownloadDeps,
@@ -286,9 +349,13 @@ export async function writeAppDownload(
       .update(workspaceAppDownloads)
       .set({ readyAt: new Date(), size, leftOut, storeUploadId: null })
       .where(and(eq(workspaceAppDownloads.id, row.id), isNull(workspaceAppDownloads.failedAt)))
-      .returning({ id: workspaceAppDownloads.id });
+      .returning();
     // Its app went meanwhile, or its person.
-    if (!kept) await store.delete(row.blobKey);
+    if (!kept) return void (await store.delete(row.blobKey));
+    // The workspace's files may have moved while it was written, and left it. Where it is it can be read too.
+    const now = await blobs.forOrg(row.orgId);
+    if (now.storageConfigId !== row.storageConfigId)
+      await relocateDownload({ db, blobs }, kept, now, async () => {}).catch(() => {});
   } catch (error) {
     await store.parts.abort(upload).catch(() => {});
     if (finalAttempt || error instanceof PermanentJobError) await fail();

@@ -94,8 +94,8 @@ export interface WebhookPiece extends Omit<WebhookToApprove, "unsigned"> {
   unsigned?: true;
 }
 /**
- * The app may read a channel, a folder or the wiki of the workspace, as itself (ADR 0409 §6), or post in a channel (§10):
- * which one, whoever approves it chooses. `adds`: it was given one already, and asks for these too since.
+ * The app may read a channel, a folder, the wiki or the list of people of the workspace, as itself (ADR 0409 §6), or post
+ * in a channel (§10): which one, whoever approves it chooses. `adds`: it was given one already, and asks for these too since.
  */
 export interface PlacePiece extends PlaceToApprove {
   id: string;

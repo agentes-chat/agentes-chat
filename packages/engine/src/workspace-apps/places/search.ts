@@ -46,11 +46,11 @@ export async function searchPlaces(
   places: readonly AppPlace[],
   { text, limit = APP_SEARCH_FOUND }: { text: string; limit?: number },
 ): Promise<FoundInPlace[]> {
-  if (places.length === 0 || !text.trim()) return [];
+  const kinds = [...new Set(places.flatMap(({ kind }) => HOLDS[kind]))];
+  if (kinds.length === 0 || !text.trim()) return [];
   // An index kept elsewhere knows channels alone, and an app's places are more than that.
   const index = await deps.search.forOrg(app.orgId);
   if (index.backend !== "postgres") throw refusal("unreachable", { reason: "search" });
-  const kinds = [...new Set(places.flatMap(({ kind }) => HOLDS[kind]))];
   const hits = await searchVisible(
     { ...deps, search: { forOrg: async () => index } },
     {

@@ -21040,6 +21040,7 @@
           "channel": "een kanaal",
           "folder": "bestanden in de Drive",
           "wiki": "de wiki",
+          "directory": "de lijst met mensen",
           "view": "wat mensen kunnen zien, namens hen",
           "pages": "wikipagina's",
           "tasks": "taken"
@@ -21568,7 +21569,8 @@
         "pooler": "Werkruimte-apps staan uit: de pooler voor de database houdt geen sessie vast. Zet in `APPS_DATABASE_URL` een adres dat dat wel doet (zie `SELF_HOSTING.md`).",
         "pooler_small": "Werkruimte-apps staan uit: de pooler voor de database had geen vrije verbinding voor ze. Geef hem een grotere pool.",
         "unreachable": "Werkruimte-apps staan uit: de database accepteert hun verbinding niet. Deze server probeert het elke minuut opnieuw.",
-        "unsafe": "Werkruimte-apps staan uit: hun gegevens kwamen niet door een veiligheidscontrole, en het logboek van deze server zegt waarom. Ze komen vanzelf terug zodra dat wel lukt."
+        "unsafe": "Werkruimte-apps staan uit: hun gegevens kwamen niet door een veiligheidscontrole, en het logboek van deze server zegt waarom. Ze komen vanzelf terug zodra dat wel lukt.",
+        "unbounded": "Eén query van een app kan de schijf van de database vullen: er is geen limiet ingesteld (zie `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
@@ -30008,10 +30010,12 @@
       "readMore": "Hij kan het kanaal ook lezen, voor {{label}}",
       "folder": "Hij kan bestanden in de Drive lezen voor {{label}}",
       "wiki": "Hij kan de wiki lezen voor {{label}}",
+      "directory": "Hij kan de lijst met mensen lezen voor {{label}}",
       "channelLine": "De berichten, de bestanden daarvan en de taken.",
       "postLine": "Zijn posts dragen zijn eigen naam en sturen niemand een melding. Hij leest de antwoorden erop.",
       "folderLine": "De bestanden die iedereen in de werkruimte kan openen, ook in submappen.",
       "wikiLine": "De pagina's die iedereen in de werkruimte kan openen.",
+      "directoryLine": "De naam, @, rollen en tijdzone van iedereen. Nooit een e-mailadres.",
       "view": "De app kan mensen vragen namens hen te mogen lezen",
       "viewLine": "Wat ieder van hen kan zien, behalve hun directe berichten. Iedereen beslist zelf.",
       "agent": "Hij kan een agent werk geven voor {{label}}",
@@ -30250,6 +30254,7 @@
         "channel": "Kanaal",
         "folder": "Map",
         "wiki": "Wiki",
+        "directory": "Lijst met mensen",
         "view": "Leest namens mensen",
         "agent": "Agent",
         "name": "Naam",

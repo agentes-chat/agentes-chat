@@ -20309,6 +20309,7 @@
           "channel": "sebuah kanal",
           "folder": "file di Drive",
           "wiki": "wiki",
+          "directory": "daftar orang",
           "view": "yang bisa dilihat orang, atas nama mereka",
           "pages": "halaman wiki",
           "tasks": "tugas"
@@ -20833,7 +20834,8 @@
         "pooler": "Aplikasi ruang kerja mati: pooler di depan basis data tidak mempertahankan sesi. Isi `APPS_DATABASE_URL` dengan alamat yang mempertahankannya (lihat `SELF_HOSTING.md`).",
         "pooler_small": "Aplikasi ruang kerja mati: pooler di depan basis data tidak punya koneksi kosong untuknya. Tambah jumlah koneksinya.",
         "unreachable": "Aplikasi ruang kerja mati: basis data tidak menerima koneksinya. Server ini mencoba lagi setiap menit.",
-        "unsafe": "Aplikasi ruang kerja mati: datanya tidak lolos pemeriksaan keamanan, dan log server ini menyebutkan alasannya. Aplikasi kembali sendiri begitu lolos."
+        "unsafe": "Aplikasi ruang kerja mati: datanya tidak lolos pemeriksaan keamanan, dan log server ini menyebutkan alasannya. Aplikasi kembali sendiri begitu lolos.",
+        "unbounded": "Satu kueri aplikasi bisa memenuhi disk basis data: belum ada batas yang diatur (lihat `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
@@ -29012,10 +29014,12 @@
       "readMore": "Bisa juga membaca kanal itu, untuk {{label}}",
       "folder": "Bisa membaca file di Drive untuk {{label}}",
       "wiki": "Bisa membaca wiki untuk {{label}}",
+      "directory": "Bisa membaca daftar orang untuk {{label}}",
       "channelLine": "Pesannya, file di pesan itu, dan tugasnya.",
       "postLine": "Postingannya memakai namanya sendiri dan tidak memberi tahu siapa pun. Aplikasi ini membaca balasannya.",
       "folderLine": "File yang bisa dibuka semua orang di ruang kerja, termasuk di subfoldernya.",
       "wikiLine": "Halaman yang bisa dibuka semua orang di ruang kerja.",
+      "directoryLine": "Nama, @, peran, dan zona waktu setiap orang. Tidak pernah alamat email.",
       "view": "Bisa meminta orang mengizinkannya membaca atas nama mereka",
       "viewLine": "Yang bisa dilihat masing-masing, kecuali pesan langsungnya. Setiap orang memutuskan sendiri.",
       "agent": "Bisa memberi pekerjaan kepada agen untuk {{label}}",
@@ -29246,6 +29250,7 @@
         "channel": "Kanal",
         "folder": "Folder",
         "wiki": "Wiki",
+        "directory": "Daftar orang",
         "view": "Membaca atas nama orang",
         "agent": "Agen",
         "name": "Nama",

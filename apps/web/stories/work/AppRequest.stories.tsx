@@ -208,13 +208,14 @@ export const ItsWebhooks: StoryObj = inbox(
 );
 
 const ROOM = fakePlacePiece("room", { history: true });
-/** A channel, a folder and the wiki: the first two are given nothing until whoever decides picks which. */
+/** A channel, a folder, the wiki and the list of people: the first two are given nothing until whoever decides picks which. */
 export const ItsPlaces: StoryObj = inbox(
   {
     pieces: [
       ROOM,
       fakePlacePiece("notes", { is: "folder", label: "Delivery notes" }),
       fakePlacePiece("rules", { is: "wiki", label: "The shop's rules" }),
+      fakePlacePiece("team", { is: "directory", label: "Choose who is on duty" }),
     ],
   },
   shows('.wa-reach__picks [role="combobox"]'),

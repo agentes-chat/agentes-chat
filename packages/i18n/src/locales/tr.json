@@ -20902,6 +20902,7 @@
           "channel": "bir kanal",
           "folder": "Drive dosyaları",
           "wiki": "wiki",
+          "directory": "kişi listesi",
           "view": "kişilerin görebildikleri, onların adına",
           "pages": "wiki sayfaları",
           "tasks": "görevler"
@@ -21430,7 +21431,8 @@
         "pooler": "Çalışma alanı uygulamaları kapalı: veritabanının önündeki havuzlayıcı oturumu korumuyor. `APPS_DATABASE_URL` için oturumu koruyan bir adres girin (bkz. `SELF_HOSTING.md`).",
         "pooler_small": "Çalışma alanı uygulamaları kapalı: veritabanının önündeki havuzlayıcıda onlar için boş bağlantı yoktu. Havuzunu büyütün.",
         "unreachable": "Çalışma alanı uygulamaları kapalı: veritabanı bağlantılarını kabul etmiyor. Bu sunucu her dakika yeniden dener.",
-        "unsafe": "Çalışma alanı uygulamaları kapalı: verileri bir güvenlik denetiminden geçemedi, nedeni bu sunucunun günlüğünde yazıyor. Geçtiğinde kendiliğinden geri gelirler."
+        "unsafe": "Çalışma alanı uygulamaları kapalı: verileri bir güvenlik denetiminden geçemedi, nedeni bu sunucunun günlüğünde yazıyor. Geçtiğinde kendiliğinden geri gelirler.",
+        "unbounded": "Bir uygulamanın tek bir sorgusu veritabanının diskini doldurabilir: bir sınır ayarlanmamış (bkz. `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
@@ -29747,10 +29749,12 @@
       "readMore": "Kanalı da okuyabilir, amaç: {{label}}",
       "folder": "Drive dosyalarını okuyabilir, amaç: {{label}}",
       "wiki": "Wiki'yi okuyabilir, amaç: {{label}}",
+      "directory": "Kişi listesini okuyabilir, amaç: {{label}}",
       "channelLine": "Mesajları, mesajlardaki dosyalar ve kanalın görevleri.",
       "postLine": "Paylaşımları kendi adını taşır ve kimseye bildirim göndermez. Onlara gelen yanıtları okur.",
       "folderLine": "Çalışma alanındaki herkesin açabildiği dosyalar, alt klasörler dahil.",
       "wikiLine": "Çalışma alanındaki herkesin açabildiği sayfalar.",
+      "directoryLine": "Herkesin adı, @ adı, rolleri ve saat dilimi. Asla e-posta adresi değil.",
       "view": "Kişilerden, onların adına okumak için izin isteyebilir",
       "viewLine": "Her birinin, doğrudan mesajları dışında görebildikleri. Herkes kendisi için karar verir.",
       "agent": "Bir ajana iş verebilir, amaç: {{label}}",
@@ -29989,6 +29993,7 @@
         "channel": "Kanal",
         "folder": "Klasör",
         "wiki": "Wiki",
+        "directory": "Kişi listesi",
         "view": "Kişilerin adına okuyor",
         "agent": "Ajan",
         "name": "Ad",

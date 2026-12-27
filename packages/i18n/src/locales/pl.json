@@ -22339,6 +22339,7 @@
           "channel": "kanał",
           "folder": "pliki z Drive",
           "wiki": "wiki",
+          "directory": "lista osób",
           "view": "to, co widzą poszczególne osoby, w ich imieniu",
           "pages": "strony wiki",
           "tasks": "zadania"
@@ -22875,7 +22876,8 @@
         "pooler": "Aplikacje przestrzeni roboczej są wyłączone: pooler przed bazą danych nie utrzymuje sesji. Ustaw w `APPS_DATABASE_URL` adres, który ją utrzymuje (zobacz `SELF_HOSTING.md`).",
         "pooler_small": "Aplikacje przestrzeni roboczej są wyłączone: pooler przed bazą danych nie miał dla nich wolnego połączenia. Zwiększ jego pulę połączeń.",
         "unreachable": "Aplikacje przestrzeni roboczej są wyłączone: baza danych nie przyjmuje ich połączenia. Ten serwer próbuje ponownie co minutę.",
-        "unsafe": "Aplikacje przestrzeni roboczej są wyłączone: ich dane nie przeszły kontroli bezpieczeństwa, a powód podaje dziennik tego serwera. Wrócą same, gdy ją przejdą."
+        "unsafe": "Aplikacje przestrzeni roboczej są wyłączone: ich dane nie przeszły kontroli bezpieczeństwa, a powód podaje dziennik tego serwera. Wrócą same, gdy ją przejdą.",
+        "unbounded": "Jedno zapytanie aplikacji może zapełnić dysk bazy danych: nie ustawiono limitu (zobacz `SELF_HOSTING.md`)."
       }
     },
     "telemetry": {
@@ -31667,10 +31669,12 @@
       "readMore": "Może też czytać kanał, do czego: {{label}}",
       "folder": "Może czytać pliki z Drive, do czego: {{label}}",
       "wiki": "Może czytać wiki, do czego: {{label}}",
+      "directory": "Może czytać listę osób, do czego: {{label}}",
       "channelLine": "Wiadomości, ich pliki i zadania kanału.",
       "postLine": "Jej posty mają jej nazwę i nikogo nie powiadamiają. Aplikacja czyta odpowiedzi na nie.",
       "folderLine": "Pliki, które może otworzyć każdy w przestrzeni roboczej, także w podfolderach.",
       "wikiLine": "Strony, które może otworzyć każdy w przestrzeni roboczej.",
+      "directoryLine": "Imię i nazwisko, @, role i strefa czasowa każdej osoby. Nigdy adres e-mail.",
       "view": "Może prosić ludzi o zgodę na czytanie w ich imieniu",
       "viewLine": "To, co widzi każda z tych osób, oprócz jej wiadomości bezpośrednich. Każda osoba decyduje sama.",
       "agent": "Może zlecać pracę agentowi, do czego: {{label}}",
@@ -31925,6 +31929,7 @@
         "channel": "Kanał",
         "folder": "Folder",
         "wiki": "Wiki",
+        "directory": "Lista osób",
         "view": "Czyta w imieniu ludzi",
         "agent": "Agent",
         "name": "Nazwa",

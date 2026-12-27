@@ -477,6 +477,12 @@ export const APP_SQL_PARAMETERS = 1000;
 /** A batch's statements, and their bytes together. */
 export const APP_SQL_BATCH = 50;
 export const APP_SQL_BATCH_BYTES = 4 * MiB;
+/**
+ * What one process of PostgreSQL's keeps in temporary files for a statement or a migration of an app's
+ * (`temp_file_limit`), where the server may set it. The largest sort tried wrote 384 MB in a call's time, and an index
+ * over a full App database takes less than this. Chosen, not yet measured.
+ */
+export const APP_SQL_TEMP_BYTES = 1024 * MiB;
 /** An answer to code, a batch's together. 16 MB of rows took 584 ms, and 100 MB held 374 MB of the server's memory. */
 export const APP_SQL_ANSWER_ROWS = 10_000;
 export const APP_SQL_ANSWER_BYTES = 4 * MiB;

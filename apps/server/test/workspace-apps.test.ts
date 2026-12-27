@@ -54,7 +54,7 @@ describe("whether this server runs Workspace apps", () => {
     await signUp(owner, "owner@example.com");
     const other = browser(t);
     await signUp(other, "other@example.com");
-    expect(await (await owner(PATH)).json()).toEqual({ state: "off", database: null, kernel: null });
+    expect(await (await owner(PATH)).json()).toEqual({ state: "off", database: null, unbounded: false, kernel: null });
     expect((await other(PATH)).status).toBe(404);
     expect((await browser(t)(PATH)).status).toBe(401);
   });
@@ -68,11 +68,11 @@ describe("whether this server runs Workspace apps", () => {
     const read = async () => (await owner(PATH)).json();
     expect(await read()).toMatchObject({ state: "on" });
     sandbox.down();
-    expect(await read()).toEqual({ state: "unreachable", database: null, kernel: null });
+    expect(await read()).toEqual({ state: "unreachable", database: null, unbounded: false, kernel: null });
     sandbox.up();
     expect(await read()).toMatchObject({ state: "on" });
     status = async () => OLD;
-    expect(await read()).toEqual({ state: "unsupported", database: null, kernel: "6.1.0" });
+    expect(await read()).toEqual({ state: "unsupported", database: null, unbounded: false, kernel: "6.1.0" });
     await sandbox.close();
   });
 
@@ -92,11 +92,16 @@ describe("whether this server runs Workspace apps", () => {
       const { areas } = (await (await owner(`/api/app/organizations/${orgId}/roles`)).json()) as { areas: object[] };
       return JSON.stringify(areas).includes("build_apps");
     };
-    expect(await (await owner(PATH)).json()).toEqual({ state: "database", database: "pooler", kernel });
+    expect(await (await owner(PATH)).json()).toEqual({
+      state: "database",
+      database: "pooler",
+      unbounded: false,
+      kernel,
+    });
     expect([areAppsOn(), await offered()]).toEqual([false, false]);
     // As a server that is only starting does, whose apps are there in a moment.
     status = { state: "starting" };
-    expect(await (await owner(PATH)).json()).toEqual({ state: "on", database: null, kernel });
+    expect(await (await owner(PATH)).json()).toEqual({ state: "on", database: null, unbounded: false, kernel });
     expect([areAppsOn(), await offered()]).toEqual([true, true]);
     await sandbox.close();
   });
@@ -214,9 +219,15 @@ test("the operator reads which case of the kernel floor it runs under", async ()
   const { killed: _, ...told } = OLD;
   expect(await health({ latest: () => ({ status: OLD, at }) })).toEqual({ ...told, at: at.toISOString() });
   const small = { state: "off", reason: "pooler_small" } as const;
-  expect((await read({ appDatabases: { status: () => small } })).appDatabase).toEqual(small);
+  expect((await read({ appDatabases: { status: () => small } })).appDatabase).toEqual({ ...small, unbounded: false });
   expect((await read({ appDatabases: { status: () => ({ state: "on" }) } })).appDatabase).toEqual({
     state: "on",
+    reason: null,
+    unbounded: false,
+  });
+  const unbounded = { state: "on", unbounded: true } as const;
+  expect((await read({ appDatabases: { status: () => unbounded } })).appDatabase).toEqual({
+    ...unbounded,
     reason: null,
   });
 });

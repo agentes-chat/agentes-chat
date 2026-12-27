@@ -26,9 +26,9 @@ type Pieces = readonly WorkspaceAppReachPiece[];
 type Ticks = ReadonlySet<string>;
 
 export type PlacePiece = Extract<WorkspaceAppReachPiece, { kind: "place" }>;
-/** A place a person picks: which channel, or which folder. The wiki is one. */
+/** A place a person picks: which channel, or which folder. There is one wiki, and one list of people. */
 export const isPicked = (piece: WorkspaceAppReachPiece): piece is PlacePiece =>
-  piece.kind === "place" && piece.is !== "wiki";
+  piece.kind === "place" && (piece.is === "channel" || piece.is === "folder");
 /** An agent it gives work to: a person picks which, and how far that may go (ADR 0409 §12). */
 export type AgentPiece = Extract<WorkspaceAppReachPiece, { kind: "agent" }>;
 /** A browser it drives on a connected computer: a person picks which (ADR 0411 §2). */

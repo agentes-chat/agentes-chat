@@ -274,8 +274,3 @@ describe("a place is taken back", () => {
     });
   });
 });
-
-test("what this server can't give yet isn't asked for, and its Version waits", async () => {
-  await open(`${ROOM} helper: need.directory({ label: "Who works here" }),`);
-  expect((await access()).request).toBeNull();
-});

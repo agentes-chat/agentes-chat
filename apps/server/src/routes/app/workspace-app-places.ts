@@ -2,9 +2,9 @@ import { appsInChannel, appsOfFile, NotFoundError, shareFileWithApps } from "@ag
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
-export const AppPlaceKind = z.enum(["channel", "folder", "wiki"]).openapi({
+export const AppPlaceKind = z.enum(["channel", "folder", "wiki", "directory"]).openapi({
   description:
-    "`channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the open pages.",
+    "`channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the open pages. `directory`: the list of the workspace's people.",
 });
 /** What an app may make in the workspace, each kind approved by itself. */
 export const AppMakes = z.enum(["files", "pages", "tasks"]).openapi({

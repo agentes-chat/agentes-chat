@@ -62,6 +62,7 @@ type Given = Pick<
 
 function placeTitle(t: TFunction, { is, place, everywhere, stopped }: WorkspaceAppReadPlace): string {
   if (is === "wiki") return t("workspaceApps.reads.wiki");
+  if (is === "directory") return t("workspaceApps.versions.kind.directory");
   if (everywhere) return t("workspaceApps.reach.everyoneFiles");
   if (place) return is === "channel" ? `#${place.name}` : place.name;
   return t(`workspaceApps.reads.${stopped === "gone" ? "gone" : "hidden"}`);

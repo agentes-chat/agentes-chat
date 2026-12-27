@@ -52,7 +52,7 @@
   reads, with `placesAgain`, whose section says how often it read each (ADR 0409 §6 and §14). A private one takes a yes of a
   member of the channel, as does opening the app to more people while it reads one. What
   keeps running is a piece of its own there (ADR 0407). The Version the platform builds by itself (§6) is
-  `packages/engine/src/workspace-apps/upgrades/` (ADR 0403 §10). Not written: the directory as a kind of Reach (ADR 0409 §6), and the
+  `packages/engine/src/workspace-apps/upgrades/` (ADR 0403 §10). Not written: the
   builder's calls with no grant (§2), but for those of a Test run (ADR 0412). The limit on how many apps a
   workspace has is `requireAppRoom` in `apps.ts`, asked by a new app and by one that is restored. ADRs 0402 to 0416
   name the rest.

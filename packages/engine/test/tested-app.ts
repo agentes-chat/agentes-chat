@@ -95,7 +95,8 @@ export const everything = ({
     helper: need.agent({ label: "Helps" }),
     site: need.browser({ label: "A site", sites: ["shop.example.com"] }),
     keeper: need.person({ label: "Who is asked" }),
-    ${fresh ? 'other: need.channel({ label: "Another", post: true, read: "history" }), stranger: need.person({ label: "Another person" }), alone: need.browser({ label: "Another site", sites: ["alone.example.com"] }),' : ""}
+    team: need.directory({ label: "Who works here" }),
+    ${fresh ? 'other: need.channel({ label: "Another", post: true, read: "history" }), stranger: need.person({ label: "Another person" }), alone: need.browser({ label: "Another site", sites: ["alone.example.com"] }), staff: need.directory({ label: "Everyone" }),' : ""}
   },
   makes: { files: { label: "Files" }, pages: { label: "Pages" }${fresh ? ', tasks: { label: "Tasks" }' : ""} },
   schedules: { nightly: schedule({ every: "1 day" }, (ctx: Any, firing: Any) => note(ctx, "fired " + JSON.stringify(firing))) },
