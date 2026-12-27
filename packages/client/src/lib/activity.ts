@@ -1045,6 +1045,10 @@ export function consultLines(t: TFunction, locale: string, entries: ActivityEntr
 const doingPhrase = (t: TFunction, names: string[], activity: Activity, mark: MarkName) =>
   t("chat.doing", { count: names.length, names: listNames(t, names, mark), doing: activityVerb(t, activity) });
 
+/** Where work that isn't at the newest message stands with it (`runsOnLine`), after the names of the `count` agents. */
+export const behindText = (t: TFunction, behind: NonNullable<LiveRun["behind"]>, count: number) =>
+  t(`chat.behind.${behind}`, { count });
+
 /** The agents' part: one says what it does (or whom it asks); several just work, their blocks say the rest. */
 function agentsPhrase(t: TFunction, entries: ActivityEntry[], mark: MarkName, face?: MarkFace) {
   const agents = entries.filter((e) => e.type === "agent");
@@ -1053,8 +1057,9 @@ function agentsPhrase(t: TFunction, entries: ActivityEntry[], mark: MarkName, fa
   if (agents.length === 0) return "";
   const names = agents.map((e) => e.name);
   // None of them is at the newest message here: said as one agent's step is, after the names.
-  if (agents.every((e) => e.behind))
-    return `${listNames(t, names, mark)} ${t(`chat.behind.${only?.behind ?? "other"}`)}`;
+  const behind = agents[0]?.behind;
+  if (behind && agents.every((e) => e.behind === behind))
+    return `${listNames(t, names, mark)} ${behindText(t, behind, names.length)}`;
   return doingPhrase(t, names, only?.activity ?? { kind: "thinking" }, mark);
 }
 

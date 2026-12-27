@@ -22284,7 +22284,8 @@
     },
     "behind": {
       "other": "başka bir istekte",
-      "next": "bir sonraki arada okuyacak"
+      "next_one": "bir sonraki arada okuyacak",
+      "next_other": "bir sonraki arada okuyacak"
     },
     "activity": {
       "schedulingReminder": "hatırlatıcı planlıyor",

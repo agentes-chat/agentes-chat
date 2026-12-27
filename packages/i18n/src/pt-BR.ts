@@ -23518,7 +23518,8 @@ export const ptBR = {
     },
     behind: {
       other: "em outro pedido",
-      next: "lê na próxima pausa",
+      next_one: "lê na próxima pausa",
+      next_other: "leem na próxima pausa",
     },
     activity: {
       schedulingReminder: "agendando um lembrete",

@@ -22365,7 +22365,8 @@
     },
     "behind": {
       "other": "an anderer Anfrage",
-      "next": "liest es bei der nächsten Pause"
+      "next_one": "liest es bei der nächsten Pause",
+      "next_other": "lesen es bei der nächsten Pause"
     },
     "activity": {
       "schedulingReminder": "Planen einer Erinnerung",

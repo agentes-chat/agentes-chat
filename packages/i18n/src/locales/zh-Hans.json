@@ -21690,7 +21690,7 @@
     },
     "behind": {
       "other": "正在处理其他请求",
-      "next": "会在下次暂停时阅读"
+      "next_other": "会在下次暂停时阅读"
     },
     "activity": {
       "schedulingReminder": "设置提醒",

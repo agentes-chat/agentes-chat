@@ -2,7 +2,15 @@ import { codingToolBaseName } from "@agenteschat/providers/coding";
 import type { TFunction } from "i18next";
 import type { ConnectorDef, Message, OrgSummary, Run, RunStep } from "../api/types";
 import type { LiveCode, LiveOutput, LivePhase, LiveRun, LiveStep, LiveWork } from "../realtime/streams";
-import { type Activity, type ActivityKind, activityVerb, appLabel, PERMISSION_TOOL, toolActivity } from "./activity";
+import {
+  type Activity,
+  type ActivityKind,
+  activityVerb,
+  appLabel,
+  behindText,
+  PERMISSION_TOOL,
+  toolActivity,
+} from "./activity";
 import {
   type CliLine,
   cliLineOf,
@@ -1012,7 +1020,7 @@ export function barStep(
   locale?: string,
   now = Date.now(),
 ): string {
-  if (run.behind) return t(`chat.behind.${run.behind}`);
+  if (run.behind) return behindText(t, run.behind, 1);
   // The sites it reads stand under the line: it says how many.
   const reading = readingSites(t, run);
   if (reading) return reading;

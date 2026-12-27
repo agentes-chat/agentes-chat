@@ -21670,7 +21670,7 @@
     },
     "behind": {
       "other": "di permintaan lain",
-      "next": "membacanya di jeda berikutnya"
+      "next_other": "membacanya di jeda berikutnya"
     },
     "activity": {
       "schedulingReminder": "menjadwalkan pengingat",
