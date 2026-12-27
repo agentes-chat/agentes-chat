@@ -8,7 +8,7 @@ const { useArtifact } = await import("@agenteschat/client");
 const { FileChips } = await import("../../src/features/live-files/shared/FileChips");
 const { followingIn, setFollowing } = await import("../../src/features/live-files/shared/follow");
 const { useLiveDoc } = await import("../../src/features/live-files/shared/useLiveDoc");
-const { PageChips } = await import("../../src/ui");
+const { FloatingChips, PageChips } = await import("../../src/ui");
 
 const ADA = { kind: "agent", id: ADA_ID } as const;
 const RITA = { kind: "person", id: "u-rita" } as const;
@@ -20,11 +20,8 @@ const open = (kind: LiveKind = "document", more: Partial<Parameters<typeof openL
     const live = useLiveDoc(id, { kind });
     const file = useArtifact(ORG_ID, id).data as ArtifactDetail | undefined;
     const from = { name: "Menu.docx", said: "Imported from Menu.docx by João" };
-    return (
-      <PageChips>
-        <FileChips live={live} kind={kind} detail={file} from={kind === "document" ? from : undefined} />
-      </PageChips>
-    );
+    const chips = <FileChips live={live} kind={kind} detail={file} from={kind === "document" ? from : undefined} />;
+    return kind === "canvas" ? <FloatingChips top={100}>{chips}</FloatingChips> : <PageChips>{chips}</PageChips>;
   }
   return openLive(kind, (id) => <Under id={id} />, more);
 };
@@ -85,6 +82,16 @@ test("what I must know of a file comes first: that I may only read it, or that t
   expect(words()).not.toContain("No connection");
   await caughtUp(1300);
   expect(words()).toMatch(/^No connection/);
+});
+
+test("over a drawing they say only who is in it now", async () => {
+  const { here } = await open("canvas");
+  expect(words()).toBe("");
+  await here(ADA, { mode: "editing" });
+  expect(controls()).toEqual(["Ada is drawing, Follow"]);
+  await here(ADA, null);
+  await caughtUp(200);
+  expect(words()).toBe("");
 });
 
 test("a file made from an Office one says its name, and how it came whole to who hears it", async () => {

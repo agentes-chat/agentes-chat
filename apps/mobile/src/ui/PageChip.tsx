@@ -1,16 +1,18 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactElement, type ReactNode, useContext } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
-import { AMONG_OTHERS } from "./entrances";
+import { AMONG_OTHERS, MOVES_WITH } from "./entrances";
 import { PressScale } from "./PressScale";
 import { PAGE_X } from "./page";
 import { solidOver } from "./palette";
 import { useReadableSide } from "./pane";
-import { SPACE, TOUCH } from "./rhythm";
+import { SCREEN_X, SPACE, TOUCH } from "./rhythm";
 import { SideScroll } from "./SideScroll";
 import { Text } from "./Text";
-import { useTheme } from "./theme";
+import { motion, useTheme } from "./theme";
 import { CHROME_MAX_SCALE } from "./type-scale";
+import { LEAVES, OnGlass, Rises, useDockSurface } from "./useFieldSurface";
+import { useLeaving } from "./useLeaving";
 
 /** A chip's height, and that of the one thing to do among them, a step taller. */
 const CHIP = 36;
@@ -28,20 +30,36 @@ export interface PageChipProps {
   said?: string | undefined;
 }
 
+/** Chips that stand over what the page shows (`FloatingChips`), and whether this one stays or is on its way out. */
+const Over = createContext<{ stays: boolean } | null>(null);
+const STAYS = { stays: true };
+const GOES = { stays: false };
+
+/** Whether the chips here float over a drawing: there they say only what one must know of it now. */
+export const useChipsFloat = () => useContext(Over) !== null;
+
 /**
  * A fact under a page's title, or the one thing to do with what the page shows (ADR 0339): who is writing it now, when
- * it is for, "Present". They stand in a strip of one line (`PageChips`).
+ * it is for, "Present". They stand in a strip of one line (`PageChips`), or over a drawing (`FloatingChips`).
  */
-export function PageChip({ label, leading, strong = false, onPress, said }: PageChipProps) {
-  const { colors, reducedMotion } = useTheme();
-  const color = strong ? colors.bg : colors.ink;
-  const height = strong ? STRONG : CHIP;
-  const look = [
-    styles.chip,
-    strong ? styles.strong : null,
-    { height, borderRadius: height / 2, backgroundColor: strong ? colors.ink : colors.tonal },
-  ];
-  const inside = (
+export function PageChip(props: PageChipProps) {
+  const over = useContext(Over);
+  return over ? <GlassChip {...props} stays={over.stays} /> : <FlatChip {...props} />;
+}
+
+/** A chip that comes and goes, null while there is none: over a drawing it stays until its glass is gone. */
+export function ChipSlot({ children }: { children: ReactElement | null }) {
+  return useChipsFloat() ? <Leaves>{children}</Leaves> : children;
+}
+
+function Leaves({ children }: { children: ReactElement | null }) {
+  const { reducedMotion } = useTheme();
+  const { shown, leaving } = useLeaving(children, reducedMotion ? 0 : motion.fast);
+  return shown ? <Over.Provider value={leaving ? GOES : STAYS}>{shown}</Over.Provider> : null;
+}
+
+function Inside({ label, leading, color }: Pick<PageChipProps, "label" | "leading"> & { color: string }) {
+  return (
     <>
       {typeof leading === "function" ? leading(color) : leading}
       <Text
@@ -54,6 +72,17 @@ export function PageChip({ label, leading, strong = false, onPress, said }: Page
       </Text>
     </>
   );
+}
+
+function FlatChip({ label, leading, strong = false, onPress, said }: PageChipProps) {
+  const { colors, reducedMotion } = useTheme();
+  const height = strong ? STRONG : CHIP;
+  const look = [
+    styles.chip,
+    strong ? styles.strong : null,
+    { height, borderRadius: height / 2, backgroundColor: strong ? colors.ink : colors.tonal },
+  ];
+  const inside = <Inside label={label} leading={leading} color={strong ? colors.bg : colors.ink} />;
   return (
     <Animated.View {...(reducedMotion ? null : AMONG_OTHERS)}>
       {onPress ? (
@@ -61,7 +90,7 @@ export function PageChip({ label, leading, strong = false, onPress, said }: Page
           onPress={onPress}
           accessibilityRole="button"
           accessibilityLabel={said ?? label}
-          hitSlop={{ top: (TOUCH - height) / 2, bottom: (TOUCH - height) / 2 }}
+          hitSlop={slop(height)}
           {...(strong ? { ripple: { color: colors.bg } } : {})}
           style={{ borderRadius: height / 2 }}
           contentStyle={look}
@@ -77,10 +106,61 @@ export function PageChip({ label, leading, strong = false, onPress, said }: Page
   );
 }
 
+const slop = (height: number) => ({ top: (TOUCH - height) / 2, bottom: (TOUCH - height) / 2 });
+
+/** How far over its place a chip over a drawing starts, toward the bar it stands under. */
+const FROM = 6;
+
+function GlassChip({ label, leading, onPress, said, stays }: PageChipProps & { stays: boolean }) {
+  const { colors, reducedMotion } = useTheme();
+  const { glass, surface, back } = useDockSurface(CHIP / 2, stays);
+  const inside = <Inside label={label} leading={leading} color={colors.ink} />;
+  const box = [styles.over, surface];
+  const holds = (
+    <>
+      {back}
+      {glass ? (
+        <OnGlass on={stays} style={styles.chip}>
+          {inside}
+        </OnGlass>
+      ) : (
+        <View style={styles.chip}>{inside}</View>
+      )}
+    </>
+  );
+  return (
+    <Animated.View
+      pointerEvents={stays ? "auto" : "none"}
+      layout={reducedMotion ? undefined : MOVES_WITH}
+      style={glass ? null : [LEAVES, { opacity: stays ? 1 : 0 }]}
+    >
+      <Rises glass={glass} from={-FROM}>
+        {onPress ? (
+          <PressScale
+            onPress={onPress}
+            accessibilityRole="button"
+            accessibilityLabel={said ?? label}
+            hitSlop={slop(CHIP)}
+            style={styles.round}
+            contentStyle={box}
+          >
+            {holds}
+          </PressScale>
+        ) : (
+          <View accessible accessibilityRole="text" accessibilityLabel={said ?? label} style={box}>
+            {holds}
+          </View>
+        )}
+      </Rises>
+    </Animated.View>
+  );
+}
+
 /** What a chip's fill reads as on its page, as one solid color: what parts faces that stand one over the other on it. */
 export function useChipGround(): string {
   const { colors } = useTheme();
-  return solidOver(colors.tonal, colors.bg);
+  const floats = useChipsFloat();
+  return floats ? colors.glassSolid : solidOver(colors.tonal, colors.bg);
 }
 
 /**
@@ -94,7 +174,7 @@ export function PageChips({ children, wide = false }: { children: ReactNode; wid
   return (
     <SideScroll keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: side }}>
       <LayoutAnimationConfig skipEntering>
-        <View collapsable={false} style={styles.strip}>
+        <View collapsable={false} style={[styles.strip, styles.tallest]}>
           {children}
         </View>
       </LayoutAnimationConfig>
@@ -102,8 +182,35 @@ export function PageChips({ children, wide = false }: { children: ReactNode; wid
   );
 }
 
+/**
+ * The same over a drawing that runs to the screen's edges, `top` from its own: each chip on a glass of its own, and the
+ * drawing under a finger everywhere but on them. More of them than fit go sideways.
+ */
+export function FloatingChips({ children, top }: { children: ReactNode; top: number }) {
+  return (
+    <View pointerEvents="box-none" style={[styles.floats, { top: top - SHADOW }]}>
+      <SideScroll
+        fade={null}
+        alwaysBounceHorizontal={false}
+        keyboardShouldPersistTaps="always"
+        contentContainerStyle={styles.floating}
+      >
+        <LayoutAnimationConfig skipEntering>
+          <View collapsable={false} style={styles.strip}>
+            <Over.Provider value={STAYS}>{children}</Over.Provider>
+          </View>
+        </LayoutAnimationConfig>
+      </SideScroll>
+    </View>
+  );
+}
+
+/** What the strip keeps over and under chips that float, which it would cut their shadow at. */
+const SHADOW = SPACE[3];
+
 const styles = StyleSheet.create({
   chip: {
+    height: CHIP,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
@@ -114,5 +221,11 @@ const styles = StyleSheet.create({
   },
   strong: { paddingHorizontal: SPACE[4] },
   words: { fontWeight: "500" },
-  strip: { flexDirection: "row", minHeight: STRONG, alignItems: "center", gap: SPACE[2] },
+  round: { borderRadius: CHIP / 2 },
+  over: { height: CHIP, borderRadius: CHIP / 2, borderCurve: "continuous" },
+  strip: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
+  tallest: { minHeight: STRONG },
+  // As wide as what it holds, up to the screen: what is beside it is the drawing's.
+  floats: { position: "absolute", left: 0, right: 0, flexDirection: "row" },
+  floating: { paddingHorizontal: SCREEN_X, paddingVertical: SHADOW },
 });

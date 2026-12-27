@@ -3,7 +3,7 @@ import { namesText } from "@agenteschat/client/lib/format";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Keyboard } from "react-native";
-import { Icon, type IconName, PageChip, useChipGround } from "@/ui";
+import { ChipSlot, Icon, type IconName, PageChip, useChipGround, useChipsFloat } from "@/ui";
 import { useLastChange } from "../../drive/file-says";
 import { Face } from "../../shared/Face";
 import { PeerFaces } from "./HereFaces";
@@ -38,7 +38,8 @@ const letsGoOfKeys = (then: () => void) => {
 /**
  * What stands under a live file's title (ADR 0339, ADR 0196 §5): what the person must know of it (read only, no
  * connection), who is changing it now and who else has it open, by face and name, each leading to where they are in it;
- * while nobody changes it, who did last and when. `children`: the page's own one thing to do, first among them.
+ * while nobody changes it, who did last and when, unless they float over the file itself. `children`: the page's own
+ * one thing to do, first among them.
  */
 export function FileChips({
   live,
@@ -63,6 +64,7 @@ export function FileChips({
   const lastChange = useLastChange();
   const status = useLiveStatus(live);
   const ground = useChipGround();
+  const floats = useChipsFloat();
   const goTo = useGoToThem(live, kind);
   const others = useLivePeers(live.room).filter((p) => !p.self);
   const groups = [
@@ -70,45 +72,41 @@ export function FileChips({
     { key: "looking", says: "mobile.live.now.here", who: others.filter((p) => p.state.mode !== "editing") },
   ] as const;
   const [changing] = groups;
-  const last = detail && changing.who.length === 0 ? detail : null;
+  const last = detail && !floats && changing.who.length === 0 ? detail : null;
   return (
     <>
       {children}
-      {status ? (
-        <PageChip
-          key="status"
-          label={t(`mobile.live.status.${status}`)}
-          leading={(color) => <Icon name={STATUS_ICON[status]} size={18} color={color} />}
-        />
-      ) : null}
-      {last ? (
-        <PageChip
-          key="last"
-          label={lastChange(last)}
-          leading={<Face who={last.updatedBy} size={FACE} live={false} />}
-        />
-      ) : null}
+      <ChipSlot>
+        {status ? (
+          <PageChip
+            label={t(`mobile.live.status.${status}`)}
+            leading={(color) => <Icon name={STATUS_ICON[status]} size={18} color={color} />}
+          />
+        ) : null}
+      </ChipSlot>
+      <ChipSlot>
+        {last ? (
+          <PageChip label={lastChange(last)} leading={<Face who={last.updatedBy} size={FACE} live={false} />} />
+        ) : null}
+      </ChipSlot>
       {groups.map(({ key, says, who }) => {
-        if (who.length === 0) return null;
         const names = who.map((p) => look(p.user).name);
         const label = t(says, { count: who.length, names: namesText(t, names, NAMES, who.length) });
         return (
-          <PageChip
-            key={key}
-            label={label}
-            said={who.length === 1 ? `${label}, ${t("live.shell.presence.follow")}` : undefined}
-            leading={<PeerFaces who={who} size={FACE} ground={ground} />}
-            onPress={() => leaves(() => goTo(who))}
-          />
+          <ChipSlot key={key}>
+            {who.length > 0 ? (
+              <PageChip
+                label={label}
+                said={who.length === 1 ? `${label}, ${t("live.shell.presence.follow")}` : undefined}
+                leading={<PeerFaces who={who} size={FACE} ground={ground} />}
+                onPress={() => leaves(() => goTo(who))}
+              />
+            ) : null}
+          </ChipSlot>
         );
       })}
       {from ? (
-        <PageChip
-          key="from"
-          label={from.name}
-          said={from.said}
-          leading={(color) => <Icon name="doc" size={18} color={color} />}
-        />
+        <PageChip label={from.name} said={from.said} leading={(color) => <Icon name="doc" size={18} color={color} />} />
       ) : null}
     </>
   );

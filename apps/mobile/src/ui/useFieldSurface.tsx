@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
 import { RISE_IN } from "./entrances";
-import { composerGlass, composerSurface } from "./field-surface";
+import { composerGlass, composerSurface, dockSurface } from "./field-surface";
 import { Glass, liquidHere, useShown } from "./Glass";
 import { os } from "./Text";
 import { motion, useTheme } from "./theme";
@@ -39,6 +39,13 @@ export function useFieldSurface(
       />
     ),
   };
+}
+
+/** The same for what floats over a page of its own, beside the one glass at its foot (`Dock`) and in its color. */
+export function useDockSurface(radius: number, on?: boolean): ReturnType<typeof useFieldSurface> {
+  const { colors, fieldEdges } = useTheme();
+  const field = useFieldSurface(radius, on);
+  return field.glass ? field : { ...field, surface: dockSurface(colors, fieldEdges) };
 }
 
 /**

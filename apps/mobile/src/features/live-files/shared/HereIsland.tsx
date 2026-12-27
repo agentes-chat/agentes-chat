@@ -14,7 +14,7 @@ import {
   useReducedMotion,
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { LEAVES, OnGlass, Rises, useFieldGlass, useFieldSurface } from "@/ui/useFieldSurface";
+import { LEAVES, OnGlass, Rises, useDockSurface } from "@/ui/useFieldSurface";
 import { Face } from "../../shared/Face";
 
 /** What it says of someone: what they do ("Ada is presenting") or that one follows them, and the one thing to do. */
@@ -58,8 +58,7 @@ export function HereIsland({
 }
 
 function Pill({ here: { who, words, action, onAction }, stays, from }: { here: Here; stays: boolean; from: number }) {
-  const glass = useFieldGlass();
-  const { surface, back } = useFieldSurface(TOUCH / 2, stays);
+  const { glass, surface, back } = useDockSurface(TOUCH / 2, stays);
   const inside = (
     <>
       <Face who={{ type: who.kind === "agent" ? "agent" : "person", id: who.id }} size={FACE} live={false} />
