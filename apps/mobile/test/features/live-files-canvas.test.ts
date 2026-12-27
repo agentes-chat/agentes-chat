@@ -75,7 +75,7 @@ describe("the canvas's camera (ADR 0196 §2)", () => {
     expect(viewBox(cam, frame)).toEqual({ x: -120, y: 40, w: 520, h: 700 / 0.75 });
   });
 
-  test("a pinch keeps the world point under the fingers, between 10% and 400%", () => {
+  test("a pinch keeps the world point under the fingers, and stops at the farthest and at the closest", () => {
     const cam: Cam = { x: 10, y: 20, s: 1 };
     const focal = { x: 200, y: 300 };
     const under = toWorld(focal, cam);

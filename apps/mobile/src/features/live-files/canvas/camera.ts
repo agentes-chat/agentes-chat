@@ -31,8 +31,11 @@ export interface Pt {
   y: number;
 }
 
-/** The farthest out and in a canvas zooms (the web's first and last step past which nothing reads). */
-export const MIN_ZOOM = 0.1;
+/**
+ * The farthest out and in a canvas zooms. Five times farther out than on a computer: a few of an agent's screens side by
+ * side are all in sight on a phone only from there.
+ */
+export const MIN_ZOOM = 0.02;
 export const MAX_ZOOM = 4;
 /** Room kept around what a fit shows, in points. */
 export const FIT_PAD = 40;
