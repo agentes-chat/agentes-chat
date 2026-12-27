@@ -257,6 +257,12 @@ and what it shows, is learned from what each click did. Most clicks take nothing
 control the page drew again is the same one if it is alike in everything but its id. A field that holds other words than
 the agent saw is not written over: it is told, once.
 
+After a click on one of a list, an agent writes only in that one's fields. It waits for them, and is told if they don't
+come, with nothing written. Where nothing says whose the fields are, it goes on after 1 to 2 seconds. Where the page
+shows one at a time, a colleague opens another only once the first agent has used its own. Unsaved text is typed again
+once its place is back, or the agent is told that it is gone. Text that its key sent off, as Enter does a comment, is
+used, and never typed again.
+
 In an editor of pictures, videos or slides, where an agent is means more than a tab:
 
 - What it selected, and the panel that says how that is set, are its own. A thing its click added is where it is from
