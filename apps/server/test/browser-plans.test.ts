@@ -850,6 +850,51 @@ test("a colleague the page was only opened for hasn't begun, so its piece is wai
   await drums;
 }, 30_000);
 
+test("a colleague that stopped before the end, or waits for the person, is no piece that is in", async () => {
+  const { agentIds, working, answer, next, extension } = await setup(["Nina", "Theo"], {
+    judge: (kind) => (kind === "browser_part" ? 0.9 : undefined),
+  });
+  const [dev, nina, theo] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));
+  if (!dev || !nina || !theo) throw new Error("no agents");
+  const does = async ({ invoke }: typeof dev, script: string) => {
+    const asked = invoke({ do: script });
+    await answer((await next()).id, { ok: true, text: "Clicked" });
+    return asked;
+  };
+  await does(nina, "# Drums\nclick Kick");
+  const nowIs = (status: "failed" | "waiting_approval" | "done", { ctx } = nina) =>
+    t.db.update(schema.agentRuns).set({ status }).where(eq(schema.agentRuns.id, ctx.runId));
+  /** What the browser hears at that line, and what its agent reads then. */
+  const waits = async (line: string, told: string[] = []) => {
+    const asked = dev.invoke({ do: `${line}\nclick Export` });
+    const { id } = await next();
+    const { said, over, most } = await read<Waiting>(await extension("wait", { id, step: 0, told }));
+    await answer(id, { ok: over, text: said });
+    return { over, most, said: JSON.stringify(await asked) };
+  };
+  await nowIs("waiting_approval");
+  const asking = await waits("wait Nina");
+  expect([asking.over, asking.most]).toEqual([false, 0]);
+  expect(asking.said).toContain("Waiting for the person: Nina.");
+  expect(asking.said).not.toContain("will take a while yet");
+  expect(JSON.stringify(await theo.invoke({ do: "# Drums\nclick Kick" }))).toContain("Nina is already on that piece");
+  await nowIs("failed");
+  const ended = await waits("wait Nina");
+  expect([ended.over, ended.most]).toEqual([false, 0]);
+  expect(ended.said).toContain("Stopped before the end: Nina.");
+  // It had said that this was done.
+  expect((await waits("wait Nina", [nina.ctx.runId])).over).toBe(true);
+  expect(await does(theo, "# Drums\nclick Kick")).toMatchObject({ output: { isError: false } });
+  await nowIs("done", theo);
+  const all = await waits("wait team");
+  expect(all.over).toBe(true);
+  expect(all.said).toContain("In by now: Theo. Stopped before the end: Nina.");
+  await nowIs("done");
+  const done = await waits("wait Nina");
+  expect(done.over).toBe(true);
+  expect(done.said).toContain("In by now: Nina.");
+}, 30_000);
+
 test("an agent hears what a colleague told it before it ends, and whoever speaks too late is told so", async () => {
   const { agentIds, working, answer, next } = await setup(["Nina", "Bia"]);
   const [, nina, bia] = await Promise.all(agentIds.map((id) => working(id, { team: agentIds })));

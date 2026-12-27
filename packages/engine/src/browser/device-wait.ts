@@ -2,7 +2,7 @@ import { LOOKS, type PlanStep } from "@agenteschat/adapters/browser-device";
 import { readScript } from "@agenteschat/adapters/browser-script";
 import { and, desc, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { ToolContext } from "../tools/types";
-import { sharedRequest } from "./device-parts";
+import { runsOf, sharedRequest, stopped } from "./device-parts";
 import { isOpeningSql } from "./open-page";
 import { PERSONAL_BROWSER } from "./types";
 
@@ -17,6 +17,9 @@ import { PERSONAL_BROWSER } from "./types";
  * soon as it told this agent so by name. When they wait for each other, one of them goes on (`goesFirst`). The first
  * such wait is a short one: most often a part of what was to come after it needn't, and only the agent can tell which.
  * While that one itself waits for another, the time doesn't count: nobody can do much yet.
+ *
+ * Nobody is waited for whose run failed, was stopped or waits for a person. That one's piece isn't in, and whoever
+ * waits is told so.
  */
 const { agentRuns, agentRunSteps: steps, messages } = schema;
 
@@ -175,7 +178,7 @@ export async function lookForColleagues(
   };
   if (some && !stood) await keep(sql`${steps.data} || jsonb_build_object('stands', ${JSON.stringify(mine)}::jsonb)`);
   if (now && !some && now.waits < waits) await keep(sql`jsonb_set(${steps.data}, '{waits}', ${`${waits}`}::jsonb)`);
-  const runs = await open(run, request);
+  const [runs, lasts] = await Promise.all([open(run, request), runsOf(run, request)]);
   /** Whom this one waits for now, by name. */
   const standing = (id: string) => runs.find((one) => one.agentId === id && one.silent === null)?.stands;
   /** It waits for this agent itself, or for one that does. */
@@ -195,7 +198,27 @@ export async function lookForColleagues(
       : theirs >= waits || (silent ?? 0) > THINKS_MS.all;
   const busy = new Set(runs.flatMap((one) => (there(one) ? [] : [one.agentId])));
   const left = who.filter(({ id }) => busy.has(id));
-  const names = (left.length ? left : who).map(({ name }) => name).join(", ");
+  /** Those of them that aren't at work and have nothing in. One that said by name that it does has. */
+  const without = (is: (status?: string) => boolean) =>
+    who.filter(({ id }) => {
+      const last = lasts.get(id);
+      return !!last && !told.includes(last.id) && is(last.status);
+    });
+  const [ended, asking] = [
+    without(stopped),
+    without((status) => status === "waiting_approval" || status === "waiting_input"),
+  ];
+  const names = (these: Colleague[]) => these.map(({ name }) => name).join(", ");
+  const missing = [
+    ended.length &&
+      `Stopped before the end: ${names(ended)}. What is missing of that piece is free: to take it, begin your next call with # and what you make of it.`,
+    asking.length &&
+      `Waiting for the person: ${names(asking)}. Make what can be made without that piece, and say in your reply what comes after it.`,
+  ].filter(Boolean);
+  if (some && missing.length) {
+    await keep(sql`${steps.data} - 'stands'`);
+    return { said: missing.join(" "), over: false, most: 0 };
+  }
   // An earlier call that ended without whoever it waited for still says so.
   const again = before.some(({ stands }) => stands?.for.some((id) => some?.includes(id)));
   /** Since when all it waits for are at work themselves. */
@@ -205,7 +228,10 @@ export async function lookForColleagues(
   const soon = Math.max(0, ...from.map((at) => at - mine.since)) + MOST_MS.oneFirst;
   const most = some ? (again ? MOST_MS.one : Math.min(soon, MOST_MS.one)) : waits > 1 ? MOST_MS.fit : MOST_MS.pieces;
   const nth = some ? {} : { nth: waits };
-  if (left.length) return { said: `Still at their pieces: ${names}.`, over: false, most, ...nth };
+  if (left.length)
+    return { said: [`Still at their pieces: ${names(left)}.`, ...missing].join(" "), over: false, most, ...nth };
   if (some) await keep(sql`(${steps.data} - 'stands') || jsonb_build_object('stood', ${Date.now()}::float8)`);
-  return { said: some ? `In by now: ${names}.` : "Everyone's piece is in.", over: true, most, ...nth };
+  const done = who.filter((one) => ![...ended, ...asking].includes(one));
+  const here = !some && !missing.length ? "Everyone's piece is in." : done.length && `In by now: ${names(done)}.`;
+  return { said: [here, ...missing].filter(Boolean).join(" "), over: true, most, ...nth };
 }

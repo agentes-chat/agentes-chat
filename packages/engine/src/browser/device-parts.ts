@@ -56,6 +56,29 @@ export async function sharedRequest({ db, orgId, runId }: Pick<ToolContext, "db"
   return { body: own.body, team, same, given: typeof given === "string" ? given : undefined };
 }
 
+type Shared = NonNullable<Awaited<ReturnType<typeof sharedRequest>>>;
+/** Each colleague's own run on the request, the last one of those that have several, and how it stands. */
+export async function runsOf({ db, orgId }: Pick<ToolContext, "db" | "orgId">, { team, same }: Shared) {
+  const all = await db
+    .select({ agentId: agentRuns.agentId, id: agentRuns.id, status: agentRuns.status })
+    .from(agentRuns)
+    .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
+    .where(
+      and(
+        eq(agentRuns.orgId, orgId),
+        inArray(
+          agentRuns.agentId,
+          team.map(({ id }) => id),
+        ),
+        same,
+      ),
+    )
+    .orderBy(agentRuns.createdAt);
+  return new Map(all.map((run) => [run.agentId, run]));
+}
+/** Whether a run ended before its work was done: what was its agent's is anybody's again. */
+export const stopped = (status?: string) => status === "failed" || status === "canceled";
+
 /**
  * Which request the lines of a call are played for, and who plays on it: the page has all of them begin together. What
  * an agent is asked while it is still at work, once it has read that, is another piece than the one its run began with.
@@ -117,29 +140,33 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   const ids = request.team.map(({ id }) => id);
   // Its first line, in what that call asked for.
   const script = sql<string>`left(${steps.data} -> 'input' ->> 'do', 600)`;
-  const calls = await db
-    .select({
-      id: steps.id,
-      runId: steps.runId,
-      name: agents.name,
-      script,
-      toolUseId: sql<string | null>`${steps.data} ->> 'toolUseId'`,
-    })
-    .from(steps)
-    .innerJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, steps.runId)))
-    .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentRuns.agentId)))
-    .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
-    .where(
-      and(
-        eq(steps.orgId, orgId),
-        eq(steps.kind, "tool_call"),
-        sql`${steps.data} ->> 'name' = ${PERSONAL_BROWSER}`,
-        isNotNull(script),
-        or(eq(steps.runId, runId), inArray(agentRuns.agentId, ids)),
-        request.same,
-      ),
-    )
-    .orderBy(steps.id);
+  const [runs, calls] = await Promise.all([
+    runsOf(call, request),
+    db
+      .select({
+        id: steps.id,
+        runId: steps.runId,
+        status: agentRuns.status,
+        name: agents.name,
+        script,
+        toolUseId: sql<string | null>`${steps.data} ->> 'toolUseId'`,
+      })
+      .from(steps)
+      .innerJoin(agentRuns, and(eq(agentRuns.orgId, orgId), eq(agentRuns.id, steps.runId)))
+      .innerJoin(agents, and(eq(agents.orgId, orgId), eq(agents.id, agentRuns.agentId)))
+      .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
+      .where(
+        and(
+          eq(steps.orgId, orgId),
+          eq(steps.kind, "tool_call"),
+          sql`${steps.data} ->> 'name' = ${PERSONAL_BROWSER}`,
+          isNotNull(script),
+          or(eq(steps.runId, runId), inArray(agentRuns.agentId, ids)),
+          request.same,
+        ),
+      )
+      .orderBy(steps.id),
+  ]);
   const rows = calls.flatMap(({ script, ...row }) => {
     const { part } = readScript(script);
     return part ? [{ ...row, part }] : [];
@@ -148,9 +175,10 @@ async function partsOf(call: Pick<ToolContext, "db" | "orgId" | "runId">) {
   /** Said again in a later call, a part is still from when it was first said. */
   const since = (r: { runId: string; part: string }) => rows.findIndex((o) => o.runId === r.runId && o.part === r.part);
   const mine = last.get(runId);
-  const said = [...last.values()].filter((r) => r !== mine);
+  const said = [...last.values()].filter((r) => r !== mine && !stopped(r.status));
+  const given = request.team.filter(({ id }) => !stopped(runs.get(id)?.status));
   const others = [
-    ...request.team.flatMap(({ name, part }) => (part ? [{ name, part, first: true }] : [])),
+    ...given.flatMap(({ name, part }) => (part ? [{ name, part, first: true }] : [])),
     ...said.map((r) => ({ name: r.name, part: r.part, first: !mine || since(r) < since(mine) })),
   ];
   // Its calls before this one, without those its run opened with.

@@ -2,7 +2,7 @@ import type { PlanStep } from "@agenteschat/adapters/browser-device";
 import { readScript, saidTo, saidToAll } from "@agenteschat/adapters/browser-script";
 import { and, desc, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { ToolContext } from "../tools/types";
-import { sharedRequest } from "./device-parts";
+import { runsOf, sharedRequest } from "./device-parts";
 import { PERSONAL_BROWSER } from "./types";
 
 /**
@@ -79,25 +79,11 @@ export async function toldMeanwhile(run: Run): Promise<string> {
 
 /** The colleagues these steps tell something whose work on this request is over. */
 export async function pastHearing(run: Run, all: PlanStep[]): Promise<string[]> {
-  const { db, orgId } = run;
   const said = saidIn(all);
   const request = said.length ? await sharedRequest(run) : undefined;
   const told = request?.team.filter(({ name }) => said.some((words) => saidTo(name, words))) ?? [];
   if (!request || !told.length) return [];
-  const working = await db
-    .select({ agentId: agentRuns.agentId })
-    .from(agentRuns)
-    .innerJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentRuns.triggerMessageId)))
-    .where(
-      and(
-        eq(agentRuns.orgId, orgId),
-        inArray(
-          agentRuns.agentId,
-          told.map(({ id }) => id),
-        ),
-        inArray(agentRuns.status, ["queued", "running", "waiting_approval", "waiting_input"]),
-        request.same,
-      ),
-    );
-  return told.filter(({ id }) => !working.some(({ agentId }) => agentId === id)).map(({ name }) => name);
+  const runs = await runsOf(run, request);
+  const over = ({ id }: { id: string }) => ["done", "failed", "canceled"].includes(runs.get(id)?.status ?? "done");
+  return told.filter(over).map(({ name }) => name);
 }
