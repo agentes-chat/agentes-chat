@@ -162,3 +162,26 @@ test("a connected browser the app refuses isn't told that its code expired", asy
   expect(panel.text()).toContain("The app refused it.");
   expect(panel.text()).not.toContain("code");
 });
+
+test("ten files go with a message, and the ones past them wait in the composer for the next", async () => {
+  const panel = await start();
+  await panel.attach(...Array.from({ length: 12 }, (_, n) => new File(["1"], `page-${n + 1}.txt`)));
+  expect(panel.text()).toContain("Up to 10 files per message. The other 2 go in the next one.");
+  await panel.say("The first ones");
+  await until(() => browser.sent("POST chat/nina").length === 1, "the first message");
+  expect(panel.text()).not.toContain("Up to 10 files");
+  await panel.say("And these");
+  await until(() => browser.sent("POST chat/nina").length === 2, "the second message");
+  expect(browser.sent("POST chat/nina").map(({ attachments }) => (attachments as string[]).length)).toEqual([10, 2]);
+  expect(browser.sent("POST chat/nina/files").at(-1)).toMatchObject({ name: "page-12.txt" });
+});
+
+test("a page's endless title and a file's long name are cut to what the app takes, never in the middle of an emoji", async () => {
+  const title = `${"t".repeat(159)}😀 and on and on`;
+  const panel = await start({ tabs: [{ id: 1, url: "https://shop.example.com/orders", title }] });
+  await panel.attach(new File(["1"], `${"n".repeat(250)}.pdf`));
+  await panel.say("Read this");
+  await until(() => browser.sent("POST chat/nina").length, "the message");
+  expect(browser.sent("POST chat/nina/files")).toMatchObject([{ name: `${"n".repeat(196)}.pdf` }]);
+  expect(browser.sent("POST chat/nina")).toMatchObject([{ pages: [{ title: "t".repeat(159) }] }]);
+});

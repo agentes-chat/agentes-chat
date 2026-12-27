@@ -367,6 +367,11 @@ export const watchSaid = (when: string) =>
     ? `Vigiando. Aviso quando ${when.charAt(0).toLowerCase()}${when.slice(1)}.`
     : `Watching. I’ll tell you when ${when.charAt(0).toLowerCase()}${when.slice(1)}.`;
 export const tabsSaid = (n: number) => `${n} ${pt ? "abas" : "tabs"}`;
+/** `left`: the files past the ones a message takes. */
+export const filesSaid = (max: number, left: number) =>
+  pt
+    ? `Até ${max} arquivos por mensagem. ${left > 1 ? `Os outros ${left} vão` : "O outro vai"} na próxima.`
+    : `Up to ${max} files per message. ${left > 1 ? `The other ${left} go` : "The other one goes"} in the next one.`;
 export const together = (n: number) =>
   n ? `${n} ${pt ? "trabalhando juntos" : "working together"}` : pt ? "Cada um faz a sua parte" : "Each takes a part";
 

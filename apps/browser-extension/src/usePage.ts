@@ -1,5 +1,6 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { useEffect, useState } from "react";
+import { cut } from "./cut";
 import { samePage } from "./dom";
 import { allowedSite, currentTab } from "./protocol";
 
@@ -17,6 +18,11 @@ export interface OpenPage {
   /** How many fields it has to fill in. */
   fields: number;
 }
+
+const inTab = (tabId: number, { origin, href, host }: URL, tab: chrome.tabs.Tab): OpenTab => ({
+  ...{ tabId, origin, url: href, icon: tab.favIconUrl },
+  title: cut(tab.title || host, PAGE_LIMITS.title),
+});
 
 /** Runs in the page: the selected words, and how much there is to fill. */
 const glance = () => ({
@@ -40,19 +46,13 @@ export function usePage(server: string) {
         if (now === turn) setPage(undefined);
         return;
       }
-      const found = {
-        tabId: tab.id,
-        origin: url.origin,
-        url: url.href,
-        title: tab.title || url.host,
-        icon: tab.favIconUrl,
-      };
+      const found = inTab(tab.id, url, tab);
       const top = await chrome.scripting
         .executeScript({ target: { tabId: tab.id }, func: glance })
         .then(([result]) => result?.result)
         .catch(() => undefined);
       if (now !== turn) return;
-      const selection = top?.selection.slice(0, PAGE_LIMITS.selection) || undefined;
+      const selection = cut(top?.selection ?? "", PAGE_LIMITS.selection) || undefined;
       const next = { ...found, key: `${tab.id} ${samePage(url.href)}`, selection, fields: top?.fields ?? 0 };
       setPage((last) => (last && JSON.stringify(last) === JSON.stringify(next) ? last : next));
     };
@@ -93,9 +93,7 @@ export function useOpenTabs(server: string, page: OpenPage | undefined) {
       const found = all.flatMap((tab) => {
         const url = allowedSite(tab.url, server);
         if (tab.id === undefined || tab.id === front?.id || !url || tab.discarded) return [];
-        return [
-          { tabId: tab.id, origin: url.origin, url: url.href, title: tab.title || url.host, icon: tab.favIconUrl },
-        ];
+        return [inTab(tab.id, url, tab)];
       });
       if (live) setTabs(found);
     })().catch(() => {});

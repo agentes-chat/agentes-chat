@@ -1,5 +1,6 @@
 import { BROWSER_DEVICE_PATH, type PageRef } from "@agenteschat/adapters/browser-device";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cutName } from "./cut";
 import { deviceApi } from "./link";
 import { ask, type Credential, type Issue, Problem } from "./protocol";
 
@@ -128,12 +129,14 @@ const merge = (chat: Chat, message: ChatMessage): Chat => {
   return { ...chat, messages };
 };
 
+/** The longest name the server gives a file. */
+const nameOf = (file: File) => cutName(file.name, 200);
 /** One file, as the server takes it. */
 async function encoded(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   let text = "";
   for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return { name: file.name, contentType: file.type || "application/octet-stream", data: btoa(text) };
+  return { name: nameOf(file), contentType: file.type || "application/octet-stream", data: btoa(text) };
 }
 
 /**
@@ -257,7 +260,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     ) => {
       const request = crypto.randomUUID();
       const team = to.length > 1 ? to : undefined;
-      const names = files.map((file, n) => ({ id: `${request}-${n}`, title: file.name }));
+      const names = files.map((file, n) => ({ id: `${request}-${n}`, title: nameOf(file) }));
       const all = there(to);
       const done = Promise.all(
         to.map(async (id, i) => {

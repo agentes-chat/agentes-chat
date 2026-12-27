@@ -1,5 +1,6 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { actionTone } from "@agenteschat/ui/agent/engine";
+import { cut } from "./cut";
 import { CONTROLS, clean, editor, fill, focused, look, SECRET, typed } from "./dom";
 import { drawFace } from "./face";
 import { besideValue, type Locator, locate, readValue, saidBy, valueAt } from "./locate";
@@ -64,7 +65,7 @@ function markup(el: HTMLElement) {
               .map((c) => `.${c}`)
               .join("")),
     );
-  return `<!-- ${path.join(" > ")} -->\n${copy.outerHTML.replace(/\n\s*\n+/g, "\n")}`.slice(0, PAGE_LIMITS.html);
+  return cut(`<!-- ${path.join(" > ")} -->\n${copy.outerHTML.replace(/\n\s*\n+/g, "\n")}`, PAGE_LIMITS.html);
 }
 
 /** What a person means by a spot: the control on it, or the line of the page it is in rather than one word of it. */
@@ -85,7 +86,7 @@ function meant(at: Element | null): HTMLElement | null {
 function nameOf(el: HTMLElement) {
   const page = look();
   const text = el.matches(CONTROLS) ? page.label(el) : page.plainText(el, 200).split("\n")[0];
-  return clean(text).slice(0, 60) || page.label(el);
+  return cut(clean(text), 60) || page.label(el);
 }
 
 /** A piece of what is in sight around the element, for a small picture that shows it. */
@@ -191,7 +192,7 @@ function serve(port: chrome.runtime.Port) {
     const at = range.commonAncestorContainer;
     const el = at instanceof HTMLElement ? at : at.parentElement;
     if (text.length < 2 || !el || el.isContentEditable || el.closest(`input,textarea,${SECRET}`)) return;
-    return { text: text.slice(0, PAGE_LIMITS.selection), range };
+    return { text: cut(text, PAGE_LIMITS.selection), range };
   }
   function offer() {
     const found = barOn && shield.hidden ? selected() : undefined;

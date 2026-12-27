@@ -43,7 +43,7 @@ import { Text } from "./Text";
 import { type OpenTab, useOpenTabs, usePage } from "./usePage";
 import { type Found, usePageTools } from "./usePageTools";
 import { newsOf, PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
-import { doing, t, tabsSaid, together, watchSaid, whyNot } from "./words";
+import { doing, filesSaid, t, tabsSaid, together, watchSaid, whyNot } from "./words";
 
 const look = (agent: BrowserAgent) => normalizeAppearance(agent.appearance);
 const colorOf = (agent: BrowserAgent) => look(agent).color ?? "sky";
@@ -407,8 +407,10 @@ type Shot = { file: File; url: string; view?: string };
 type Aim = { key: string; selection?: string; element?: { label: string; html: string }; shot?: Shot };
 type Attached = { id: string; file: File; preview?: string };
 export type Offer = { act: PageAct; selection?: string; tabId: number; at: number };
-/** The server's limit for one file from here. */
+/** The server's limits for what goes from here: the size of a file, and how many a message takes. */
 const FILE_MAX = 5 * 1024 * 1024;
+const FILES_MAX = 10;
+const tooBig = ({ file }: Attached) => file.size > FILE_MAX;
 
 /** What is in sight on the tab in front, as a file to send. */
 async function capture(name: string): Promise<Shot> {
@@ -591,6 +593,8 @@ export function ChatPanel({
   const front = page && away !== page.key ? page : undefined;
   const pointed = aim && aim.key === front?.key ? aim : undefined;
   const watchable = value && value.key === page?.key ? value : undefined;
+  // The picture of what they pointed at is one of them. The others wait in the composer for the next message.
+  const going = files.slice(0, FILES_MAX - (pointed?.shot ? 1 : 0));
   const beside = others.filter((tab) => tab.tabId !== page?.tabId);
   const about = [...(front ? [front] : []), ...beside].slice(0, PAGE_LIMITS.pages);
   const refOf = (p: OpenTab, selection?: string): PageRef => ({
@@ -667,8 +671,8 @@ export function ChatPanel({
       if (one) void ask({ type: "begin", agentId, tabId: one.tabId, words: part, at }).catch(() => {});
     };
     const pages = pagesHere.map((p) => refOf(p, p === page ? extra.selection : undefined));
-    const sent = [...files.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
-    setFiles([]);
+    const sent = [...going.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
+    setFiles((now) => now.filter((f) => !going.includes(f)));
     clear();
     const request = send(ids, body.trim() || t("seeThis"), pages, onIt, begins, {
       ...(extra.interrupt ? { steer: "now" } : {}),
@@ -951,14 +955,14 @@ export function ChatPanel({
           onFiles={attach}
           attachLabel={t("file")}
           attachments={
-            files.length
-              ? files.map((f) => (
+            going.length
+              ? going.map((f) => (
                   <ComposerFile
                     key={f.id}
                     name={f.file.name}
                     preview={f.preview}
-                    status={f.file.size > FILE_MAX ? "failed" : "done"}
-                    statusLabel={f.file.size > FILE_MAX ? t("tooBig") : undefined}
+                    status={tooBig(f) ? "failed" : "done"}
+                    statusLabel={tooBig(f) ? t("tooBig") : undefined}
                     removeLabel={`${t("remove")} ${f.file.name}`}
                     onRemove={() => setFiles((now) => now.filter((x) => x !== f))}
                   />
@@ -966,8 +970,14 @@ export function ChatPanel({
               : undefined
           }
           canSendEmpty={files.length > 0 || !!pointed?.element}
-          sendBlocked={files.some((f) => f.file.size > FILE_MAX)}
-          notice={tools.picking ? t(tools.picking === "value" ? "pickValue" : "pointing") : undefined}
+          sendBlocked={going.some(tooBig)}
+          notice={
+            tools.picking
+              ? t(tools.picking === "value" ? "pickValue" : "pointing")
+              : files.length > going.length
+                ? filesSaid(FILES_MAX, files.length - going.length)
+                : undefined
+          }
           add={{
             button: t("include"),
             mention: agents.length > 1 ? t("callAgent") : undefined,
