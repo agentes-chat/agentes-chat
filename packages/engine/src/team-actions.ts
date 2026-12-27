@@ -470,9 +470,9 @@ export function teamNoticeText(
     return `- ${who} already acted on ${on} ${ago(m.at, now)}${where}${what}`;
   });
   return [
-    personal ? "Not done: this was already done." : "Not done: the team already did this.",
+    "Not done yet: this target was already acted on.",
     ...lines,
-    "Don't repeat it. If it's still needed (a follow-up, a correction, an answer to a reply), call it again with a `why` saying why. Say in your reply what you didn't do and why.",
+    "If it's the same thing, don't repeat it, and say in your reply what you didn't do and why. If it's about something else (another subject) or still needed (a follow-up, a correction, an answer to a reply), call it again now with a `why` saying so.",
   ].join("\n");
 }
 
@@ -539,17 +539,19 @@ export async function linkRunChecks(db: Executor, orgId: string, ids: string[], 
 // ── Search ────────────────────────────────────────────────────────────────
 
 registerDocumentBuilder("action", async (db, orgId, id) => {
-  const [a] = await db
-    .select()
+  const [row] = await db
+    .select({ a: teamActions, channel: { id: channels.id, deletedAt: channels.deletedAt } })
     .from(teamActions)
+    .innerJoin(channels, eq(channels.id, teamActions.channelId))
     .where(and(eq(teamActions.orgId, orgId), eq(teamActions.id, id)));
-  // No channel = nobody's to read (an empty list would mean the whole org).
-  if (!a?.channelId) return null;
+  // No channel, or a deleted one = nobody's to read (an empty list would mean the whole org).
+  if (!row || row.channel.deletedAt) return null;
+  const { a, channel } = row;
   return {
     orgId,
     kind: "action",
     sourceId: a.id,
-    channelIds: [a.channelId],
+    channelIds: [channel.id],
     title: a.tool,
     body: [a.summary, ...a.targets.map(shownTarget)].join("\n"),
     createdAt: a.createdAt,

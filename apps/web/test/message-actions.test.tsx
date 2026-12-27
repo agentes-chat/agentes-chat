@@ -95,10 +95,13 @@ describe("message action bars", () => {
       "❤️",
       "Adicionar reação",
       "Responder",
+      "Encaminhar",
       "Copiar texto",
       "Copiar link da mensagem",
       "Fixar mensagem",
       "Salvar na wiki",
+      // The viewer is an administrator.
+      "Apagar mensagem",
     ]);
   });
 
@@ -296,6 +299,7 @@ describe("message action bars", () => {
         body: "",
         mentionedAgentIds: [],
         agentRunId: null,
+        meta: { artifacts: [{ id: "a-file", version: 1, name: "brief.pdf", contentType: "application/pdf", size: 1 }] },
         createdAt: new Date(NOW.getTime() - 30 * 60_000).toISOString(),
       });
       await renderApp(`/org/${ORG_ID}/c/${ENG_ID}`, { api: createFakeApi(state) });
@@ -303,7 +307,9 @@ describe("message action bars", () => {
       const tap = (id: string) =>
         click(document.querySelector(`article[data-message-id="${id}"] .ac-msg__text`) as HTMLElement);
       const press = (id: string) =>
-        hold(document.querySelector(`article[data-message-id="${id}"] .ac-msg__text`) as HTMLElement);
+        hold(
+          document.querySelector(`article[data-message-id="${id}"] :is(.ac-msg__text, .artifact-cards)`) as HTMLElement,
+        );
       // A plain tap does what a tap does anywhere: no menu.
       await tap("m-1");
       expect(screen().queryByRole("menu")).toBeNull();
@@ -324,10 +330,12 @@ describe("message action bars", () => {
       // What the bar and its "…" have, as the desktop app's right click lists it.
       expect(items(menu)).toEqual([
         "Responder",
+        "Encaminhar",
         "Copiar texto",
         "Copiar link da mensagem",
         "Fixar mensagem",
         "Salvar na wiki",
+        "Apagar mensagem",
       ]);
       expect(document.querySelector('article[data-message-id="m-1"]')?.getAttribute("data-menu-open")).toBe("true");
       await click(within(reactions).getByRole("menuitem", { name: "Adicionar reação" }));
@@ -342,8 +350,10 @@ describe("message action bars", () => {
       // No words: nothing to copy or to save, as on the phone app.
       expect(items(screen().getByRole("menu", { name: "Ações da mensagem de João" }))).toEqual([
         "Responder",
+        "Encaminhar",
         "Copiar link da mensagem",
         "Fixar mensagem",
+        "Apagar mensagem",
       ]);
       await act(async () => fireEvent.keyDown(screen().getByRole("menu"), { key: "Escape" }));
       expect(screen().queryByRole("menu")).toBeNull();
@@ -351,12 +361,14 @@ describe("message action bars", () => {
       const agent = screen().getByRole("menu", { name: "Ações da mensagem de Ada" });
       expect(items(agent)).toEqual([
         "Responder",
+        "Encaminhar",
         "Não ajudou",
         "Corrigir resposta",
         "Copiar texto",
         "Copiar link da mensagem",
         "Fixar mensagem",
         "Salvar na wiki",
+        "Apagar mensagem",
       ]);
       await click(within(agent).getByRole("menuitem", { name: "Corrigir resposta" }));
       await settle(2);

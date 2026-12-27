@@ -25,7 +25,7 @@ import {
 } from "../src/brains/codex";
 import { computerPrompt } from "../src/brains/prompt";
 import type { BrainEvent, BrainTurn } from "../src/brains/types";
-import { MachineRequestError } from "../src/machine-hub";
+import { MachineRequestError, TurnLeftError } from "../src/machine-hub";
 import { MachineDroppedError } from "../src/machines";
 
 const SESSION = "0193aaaa-0000-7000-8000-00000000c0de";
@@ -307,6 +307,28 @@ test("a resumed turn also sends the whole conversation (promptFresh) to a runner
   expect(older.sent[0]?.promptFresh).toBeUndefined();
 });
 
+test("a Windows runner whose sandbox check says only that it couldn't tell: its program needs the update, and how", async () => {
+  const bare = "Couldn't check whether Windows can isolate Codex's commands on this computer.";
+  const run = (message: string, protocol: number) => {
+    const events: BrainEvent[] = [{ type: "error", code: "codex_failed", message, retryable: true }];
+    const l = link({ os: "windows", protocol, events });
+    return collect(new CodexBrain({ link: l, mcp: async () => ({ token: "t" }) }).run(turn(), io()));
+  };
+  // The message tells it, not the protocol: a runner of the same number still answered it bare.
+  for (const protocol of [124, 125])
+    expect(await run(bare, protocol)).toEqual([
+      {
+        type: "error",
+        code: "runner_outdated",
+        message: expect.stringMatching(/Its new version fixes this\..*`agentes-runner update`/),
+        retryable: true,
+      },
+    ]);
+  // A runner that says why, and any other failure: as they came.
+  for (const message of [`${bare} (codex: command not found) Try again. If it keeps happening, restart it.`, "boom"])
+    expect(await run(message, 125)).toEqual([{ type: "error", code: "codex_failed", message, retryable: true }]);
+});
+
 test("a model the ChatGPT sign-in refused stays out of that sign-in's later turns; other brains and sign-ins keep it", async () => {
   const refusal = "The 'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account.";
   const l = link({});
@@ -560,6 +582,18 @@ test("Codex and the rest: a turn another worker started is taken over at the fir
   expect(calls.map((r) => (r as { reattach?: unknown }).reattach)).toEqual([true, true]);
 });
 
+test("Codex and the rest: this server stopping leaves the turn running; one to take over is asked of a computer dialing back", async () => {
+  const stopping = link({ online: false, protocol: HELD_TURN_PROTOCOL, fail: new TurnLeftError() });
+  const brain = new CodexBrain({ link: stopping, mcp: async () => ({ token: "t" }) });
+  expect(await collect(brain.run(turn({ reattach: true }), io()))).toEqual([
+    expect.objectContaining({ type: "error", code: "turn_left", retryable: true }),
+  ]);
+  expect(stopping.sent).toHaveLength(1);
+  // One to start there is refused at once, as before.
+  expect(await collect(brain.run(turn(), io()))).toMatchObject([{ type: "error", code: "machine_offline" }]);
+  expect(stopping.sent).toHaveLength(1);
+});
+
 test("Codex, Antigravity and the rest: a turn the link cut mid-way is taken over on the computer, not failed", async () => {
   const pubsub = createMemoryPubSub();
   const runId = turn().runId;
@@ -661,4 +695,59 @@ test.each(COMPUTER_CLIS)("%s: the end of the turn our restart stopped doesn't en
   expect((await run(own, person.signal)).events).toEqual([
     { type: "error", code: "canceled", message: "The turn was canceled." },
   ]);
+});
+
+test("instructions longer than Linux takes in one argument: Codex starts again with their end in the prompt, once", async () => {
+  // 200 KB with accents and quotes, which take more bytes than characters; every line its own, to tell a lost one.
+  const line = (i: number) => `${i}. Responda à "cliente" com atenção, sem suposições.`;
+  const lines = Array.from({ length: 4_000 }, (_, i) => line(i));
+  const system = lines.join("\n");
+  expect(Buffer.byteLength(system)).toBeGreaterThan(200_000);
+  const tooLong: BrainEvent = {
+    type: "error",
+    code: "codex_failed",
+    message: "E2BIG: argument list too long, posix_spawn 'sh'",
+  };
+  const answers = (first: BrainEvent[], then: BrainEvent[]) => {
+    const l = link({ protocol: FRESH_PROMPT_PROTOCOL });
+    l.turn = async (_machine, request, { onEvent }) => {
+      l.sent.push(request);
+      for (const e of l.sent.length === 1 ? first : then) onEvent(e);
+    };
+    return l;
+  };
+  const run = (l: ComputerBrainLink, over: Partial<BrainTurn> = {}) =>
+    collect(new CodexBrain({ link: l, mcp: async () => ({ token: "t" }) }).run(turn({ system, ...over }), io()));
+  const done: BrainEvent = { type: "done", text: "ok" };
+
+  const l = answers([tooLong], [done]);
+  expect(await run(l)).toEqual([{ type: "done", text: "ok", session: { id: SESSION } }]);
+  expect(l.sent).toHaveLength(2);
+  // As always first: a Codex that takes them another way (its app-server) gets them whole.
+  expect(l.sent[0]?.system).toBe(system);
+  const [whole, again] = l.sent as [BrainTurnRequest, BrainTurnRequest];
+  expect(Buffer.byteLength(`developer_instructions=${JSON.stringify(again.system)}`)).toBeLessThan(131_072);
+  const kept = [...again.system.split("\n"), ...again.prompt.split("\n")].filter((s) => /^\d+\. /.test(s));
+  expect(kept).toEqual(lines);
+  expect(again.prompt.endsWith(whole.prompt)).toBe(true);
+
+  // A resumed session whose thread the computer lost: the new thread's prompt has them, and the fresh start shows once.
+  const resumed = answers([{ type: "session_fresh" }, tooLong], [{ type: "session_fresh" }, done]);
+  const session = { id: SESSION, resume: true, machineId: "m1", cwd: "app" };
+  expect((await run(resumed, { session, reattach: true })).map((e) => e.type)).toEqual(["session_fresh", "done"]);
+  expect(resumed.sent[1]?.prompt).toBe(resumed.sent[0]?.prompt as string);
+  expect(resumed.sent[1]?.promptFresh).toContain(lines.at(-1) as string);
+
+  // Refused again: that failure is the turn's, with no third try.
+  const never = answers([tooLong], [tooLong]);
+  expect(await run(never)).toEqual([tooLong]);
+  expect(never.sent).toHaveLength(2);
+
+  // Another failure, one after it began, or another CLI's: as it came.
+  const other = answers([{ type: "error", code: "codex_failed", message: "boom" }], [done]);
+  await run(other);
+  expect(other.sent).toHaveLength(1);
+  const late = answers([{ type: "text_delta", text: "Let me see" }, tooLong], [done]);
+  await run(late);
+  expect(late.sent).toHaveLength(1);
 });

@@ -6,6 +6,7 @@ import { editsAgent, isPrivateAgent, REACH_COLUMNS } from "../audience";
 import { runCalls } from "../continuation";
 import { dmPeople } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
+import { publishAgentsChanged } from "../events";
 import type { Judge } from "../judge";
 import { notifySkillUpdate } from "../notification-producers";
 import { requirePermission } from "../organizations";
@@ -42,6 +43,8 @@ import {
   insertContextItem,
   looksLikeSecret,
   mergeEvidence,
+  requireAsRead,
+  skipChanged,
 } from "./items";
 import { overlap } from "./judgments";
 import { askedWords, proposeSkillChange } from "./proposals";
@@ -71,6 +74,7 @@ export interface SkillChange {
   proposalIds: string[];
   scripts: string[];
   why?: "outside" | "person" | "locked";
+  personal?: boolean;
 }
 
 /**
@@ -242,8 +246,7 @@ export async function changeSkillAsAgent(
       );
   }
   const why = trust === "low" ? "outside" : own || decides ? undefined : managed ? "person" : undefined;
-  // A proposal shows the skill's text to who reviews it: a personal skill's is its person's alone.
-  if (skill.ownerUserId && (why || scripts.length > 0))
+  if (skill.ownerUserId && scripts.length > 0)
     throw new ValidationError(
       "This is a personal skill, and this change would need someone else's review. Show the person the change to make in their Skills.",
     );
@@ -299,6 +302,8 @@ export async function changeSkillAsAgent(
         .returning();
       return marked ?? row;
     });
+    // Open screens read the skill again.
+    await publishAgentsChanged(deps.pubsub, ctx.orgId);
     if (!own && deps.pubsub)
       await notifySkillUpdate(
         { db: ctx.db, pubsub: deps.pubsub },
@@ -318,6 +323,7 @@ export async function changeSkillAsAgent(
     proposalIds,
     scripts: scripts.map((f) => f.path),
     ...(why ? { why } : {}),
+    ...(skill.ownerUserId ? { personal: true } : {}),
   };
 }
 
@@ -684,6 +690,7 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
     .orderBy(desc(contextUsage.createdAt))
     .limit(1);
   await db.transaction(async (tx) => {
+    await requireAsRead(tx, orgId, cluster);
     const [skill] = await tx
       .insert(skills)
       .values({
@@ -767,7 +774,8 @@ export async function shareAcrossAgents(deps: ContextDeps, orgId: string) {
   for (const group of groups.values()) {
     if (new Set(group.map((g) => g.agentId)).size < 2) continue;
     const newest = [...group].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0] as ContextItem;
-    await db.transaction(async (tx) => {
+    const done = db.transaction(async (tx) => {
+      await requireAsRead(tx, orgId, group);
       const item = await insertContextItem(tx, {
         orgId,
         kind: newest.kind,
@@ -795,8 +803,9 @@ export async function shareAcrossAgents(deps: ContextDeps, orgId: string) {
         );
       for (const g of group)
         await enqueue(tx, { orgId, kind: "search.index", payload: { kind: "context_item", sourceId: g.id } });
+      return true;
     });
-    shared++;
+    if (await done.catch(skipChanged)) shared++;
   }
   return shared;
 }

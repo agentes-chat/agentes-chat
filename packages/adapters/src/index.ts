@@ -20,6 +20,7 @@ import type { WebPushSender } from "./web-push";
 
 export * from "./agent-mail";
 export * from "./agent-mail-fake";
+export * from "./argument-limit";
 export * from "./blob";
 export * from "./blob-disk";
 export * from "./blob-postgres";
@@ -42,6 +43,7 @@ export * from "./google-token";
 export { cleanOutside, decodeEntities, hasInvisible, htmlToText, replaceDisguised } from "./html-text";
 export * from "./human-check";
 export * from "./imap";
+export { readEmailFile } from "./imap-parse";
 export * from "./keys";
 export * from "./machine-protocol";
 export * from "./mail";

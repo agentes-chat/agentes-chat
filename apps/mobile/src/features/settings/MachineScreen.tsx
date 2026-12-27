@@ -5,6 +5,7 @@ import {
   isOpenHandoff,
   keys,
   machineProfiles,
+  opensComputer,
   useAgentsBrowserHandoffs,
   useAllAgents,
   useAllowMachineTool,
@@ -48,6 +49,7 @@ import {
   computerState,
   desktopsInstalling,
   egressOfflineText,
+  egressOnlyEndedText,
   egressViaText,
   folderName,
   hostDescKey,
@@ -290,7 +292,7 @@ function MachinePage({ machineId }: { machineId: string }) {
       : s?.kind === "offline" && s.cause && s.lastSeenAt
         ? offlineCauseText(t, s.cause, clockAt(i18n.language, s.lastSeenAt), "line", terminalInstall(m))
         : device
-          ? taskLimitLine(t, device, mayChangeTasks(device, meId ?? "", can(org, "configure")))
+          ? taskLimitLine(t, device)
           : null;
   const notes = [
     causeLine,
@@ -376,7 +378,7 @@ function MachinePage({ machineId }: { machineId: string }) {
                 sub={`@${a.handle}`}
                 // View screen: the agent's computer, full screen, for whoever may watch it (its screen's state answers
                 // them; anyone else gets a refusal), as on the agent's page.
-                {...(desktops[i]?.isSuccess
+                {...(desktops[i] && opensComputer(desktops[i])
                   ? {
                       action: {
                         label: t("mobile.settings.machine.seeScreen"),
@@ -388,7 +390,7 @@ function MachinePage({ machineId }: { machineId: string }) {
                 onPress={() => router.push(`/agent/${a.id}`)}
               />
             ))}
-            {sharedOf && sharedDesktop.isSuccess ? (
+            {sharedOf && opensComputer(sharedDesktop) ? (
               <GroupedRow
                 leading={<AgentFace agentId={sharedOf.id} size={rowFace(30)} live={false} />}
                 label={t("rightHand.sharedName", { name: sharedOf.name })}
@@ -595,6 +597,7 @@ export function MachineDetailsScreen({ machineId }: { machineId: string }) {
           m.mode === "system" && !managed && m.kind !== "host" ? t("machines.agentUsers") : null,
           managed && m.online && m.egressWaiting ? t("machines.egress.waiting") : null,
           egressOfflineText(t, m),
+          egressOnlyEndedText(t, m),
           // Ours reconnecting says the same as the egress wait above: once.
           managed && m.online && m.egressWaiting ? null : noInternetText(t, m),
           egressViaText(t, m),
@@ -1140,7 +1143,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           ) : null}
         </>
       ) : null}
-      {ready ? (
+      {ready && (uses.length > 0 || handoffs.every((h) => h !== undefined)) ? (
         <>
           <GroupedHeader>{t("browser.machine.inUse")}</GroupedHeader>
           {uses.length === 0 ? (
@@ -1169,7 +1172,7 @@ function BrowserSection({ machine: m, onTurnOff }: { machine: Machine; onTurnOff
           )}
         </>
       ) : null}
-      {m.canManage ? (
+      {m.canManage && (allowed.length > 0 || scopes.every((q) => q.data)) ? (
         <>
           <GroupedHeader
             hint={{ name: t("common.about", { label: t("browser.machine.who") }), text: t("browser.machine.whoHelp") }}

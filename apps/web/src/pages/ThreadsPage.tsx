@@ -180,7 +180,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
       <div className="threads__main ac-bulkbar-room">
         <PageHeader
           title={missions ? t("missions.title") : t("threads.title")}
-          meta={missions ? t("missions.subtitle") : t("threads.subtitle")}
+          meta={missions ? t("missions.subtitle") : undefined}
           actions={
             (markAll || newMissionButton) && (
               <>
@@ -422,7 +422,7 @@ export function ThreadsPage({ initialTab, initialChannel }: { initialTab?: Threa
       </div>
       {openId && (
         // The thread itself, as a channel opens one beside its conversation: no details to go through first.
-        <SidePanel label={t("threads.side.label")} onClose={() => setOpenId(null)}>
+        <SidePanel resizable label={t("threads.side.label")} onClose={() => setOpenId(null)}>
           <ThreadPage
             key={openId}
             threadId={openId}
@@ -477,7 +477,7 @@ function ThreadRow({
 }) {
   const { t, i18n } = useTranslation();
   const actors = useActors();
-  const title = threadTitle(thread, actors.dir.mentionName);
+  const title = threadTitle(thread, actors.dir.mentionName, t("channel.deleted"));
   const people = actorsOf(thread);
   const last = thread.lastMessage;
   const more = t("threads.more", { title });

@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   ACCOUNTS_PROTOCOL,
   type AgentScope,
@@ -34,10 +35,14 @@ import type { CodeSetup } from "../git/machine";
 import type { OwnMcpFields, OwnMcpWithheld } from "../local-mcp";
 import {
   computerBackSoon,
+  HELD_TURN_DROPS,
+  HELD_TURN_WAIT_MS,
   type MachineCaller,
   type MachineCallOptions,
   MachineRequestError,
   type MachineStatus,
+  stopHeld,
+  TurnLeftError,
 } from "../machine-hub";
 import {
   MachineDroppedError,
@@ -98,7 +103,7 @@ import {
  */
 
 export interface ClaudeCodeBrainDeps {
-  hub: Pick<MachineCaller, "call" | "status" | "wake">;
+  hub: Pick<MachineCaller, "call" | "status" | "wake" | "savedTurn">;
   pubsub: PubSub;
   /** The agent as the runner names its folder (`agentScopeFromDb`). */
   agentScope: (turn: BrainTurn) => Promise<AgentScope>;
@@ -410,39 +415,53 @@ export function busyRefusal(error: unknown): BrainEvent | null {
   return null;
 }
 
-/**
- * How long a turn whose computer dropped waits for it, still running, before the drop stands. Under the runner's
- * `HELD_TURN_MS`, so the turn is still held there when the computer is back in time.
- */
-export const HELD_TURN_WAIT_MS = 90_000;
-/** Drops one turn rides through: a computer that keeps dropping is left to the engine's own wait. */
-const HELD_TURN_DROPS = 3;
+const NO_HAND_OVER = "The computer can't hand a running turn over";
 
-/** The computer no longer runs the turn it was asked to hand over (`BrainTurn.reattach`): it ended or stopped there. */
+/**
+ * The computer no longer runs the turn it was asked to hand over (`BrainTurn.reattach`): it ended or stopped there.
+ * `away`: it never got to say so, not being back in time, and may hold the turn still.
+ */
 export class TurnGoneError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly away = false,
+  ) {
     super(message);
     this.name = "TurnGoneError";
   }
 }
+
+/** How long a turn the computer no longer has may take to have its answer stored. */
+const SAVED_TURN_WAIT_MS = 3_000;
 
 /**
  * `brain.turn` through short drops (`HELD_TURN_PROTOCOL`): the runner keeps the turn running when the link drops, so
  * the turn waits for the computer (`computerBackSoon`; the run stays `running`) and takes the rest of the same turn
  * over (`reattach`) instead of failing it and starting it again. A runner that no longer has it (it restarted) answers
  * `not_found`, and the first drop stands: the engine's wait for the computer goes on from there.
- * `reattach`: the turn already runs there, started by a worker that is gone, so the first ask takes it over too; not
- * there any more, `TurnGoneError`.
+ * `reattach`: the turn already runs there, started by a worker that is gone, so the first ask takes it over too, once
+ * the computer is back when it is dialing again (the server restarted with its workers); not there any more, or not
+ * back in time, `TurnGoneError`.
+ * An ask that finds the computer away never left and is no drop: it is made again until `waitMs` from the last drop
+ * (the first such ask, when the turn already ran there).
+ * Ended there with nobody left to hear it, its answer is the one the process with the socket kept (`savedTurn`).
+ * This server stopping (`SHUTDOWN_REASON`) never ends the turn: `TurnLeftError`, for the next one to take it over.
  */
 export async function callTurnThroughDrops(
-  hub: Pick<MachineCaller, "call" | "status" | "wake">,
+  hub: Pick<MachineCaller, "call" | "status" | "wake" | "savedTurn">,
   machineId: string,
   request: BrainTurnRequest & { agent?: AgentScope },
   options: MachineCallOptions & { waitMs?: number; reattach?: boolean } = {},
 ): Promise<MachineReplies["brain.turn"]> {
   const { waitMs = HELD_TURN_WAIT_MS, reattach = false, ...call } = options;
   let dropped: unknown = null;
-  for (let drops = 0; ; drops++) {
+  let until = 0;
+  const stopping = () => call.signal?.aborted === true && isShutdown(call.signal.reason);
+  const saved = async (waitMs = 0) =>
+    (reattach && (await hub.savedTurn?.(machineId, request.runId, waitMs).catch(() => null))) || null;
+  const ended = await saved();
+  if (ended) return ended;
+  for (let drops = 0; ; ) {
     try {
       return await hub.call<"brain.turn">(
         machineId,
@@ -450,47 +469,43 @@ export async function callTurnThroughDrops(
         call,
       );
     } catch (error) {
-      if (reattach && !dropped && error instanceof MachineRequestError && error.code === "not_found")
+      if (reattach && !dropped && error instanceof MachineRequestError && error.code === "not_found") {
+        // It may have ended as it was asked for, its answer still on its way to the row.
+        const last = await saved(SAVED_TURN_WAIT_MS);
+        if (last) return last;
         throw new TurnGoneError(error.message);
-      if (!(error instanceof MachineDroppedError) || drops >= HELD_TURN_DROPS) throw dropped ?? error;
-      dropped ??= error;
+      }
+      if (error instanceof TurnLeftError) throw error;
+      // Given up on before this ask went out, with the turn on the computer already.
+      if ((reattach || dropped) && stopping() && error instanceof MachineRequestError && error.code === "canceled")
+        throw new TurnLeftError();
+      const cut = error instanceof MachineDroppedError;
+      if (cut) dropped ??= error;
+      if (cut && !error.serverStop) drops++;
+      if (!(error instanceof MachineOfflineError && (dropped || reattach)) || drops > HELD_TURN_DROPS)
+        throw dropped ?? error;
+      if (cut || until === 0) until = Date.now() + waitMs;
+      // The status that said the computer was back is up to `STATUS_ROW_MS` old.
+      if (!cut) await sleep(1_000, undefined, { signal: call.signal }).catch(() => {});
       const canceled = () => call.signal?.aborted === true;
+      const left = until - Date.now();
       const back = canceled()
         ? null
-        : await computerBackSoon(hub, machineId, { waitMs, signal: call.signal, canceled });
+        : left > 0 && (await computerBackSoon(hub, machineId, { waitMs: left, signal: call.signal, canceled }));
       if (back === null) {
         // The runner holds the turn still, running on, and no cancel can reach it. Not on our own restart: the next
         // server takes the turn over.
-        if (!isShutdown(call.signal?.reason)) void stopHeldTurn(hub, machineId, request, waitMs);
+        if (stopping()) {
+          const status = await hub.status(machineId).catch(() => null);
+          if (reattach || (status?.protocol ?? 0) >= HELD_TURN_PROTOCOL) throw new TurnLeftError();
+        } else void stopHeld(hub, machineId, { op: "brain.turn", ...request }, waitMs);
         throw new MachineRequestError("canceled", "canceled");
       }
-      if (!back) throw dropped;
+      if (!back)
+        throw dropped ?? new TurnGoneError("The computer didn't come back in time for the turn it was running", true);
       const status = await hub.status(machineId).catch(() => null);
-      if ((status?.protocol ?? 0) < HELD_TURN_PROTOCOL) throw dropped;
+      if ((status?.protocol ?? 0) < HELD_TURN_PROTOCOL) throw dropped ?? new TurnGoneError(NO_HAND_OVER);
     }
-  }
-}
-
-/**
- * Once the computer is back within `waitMs`, it ends the canceled run's turn it may still hold (`reattach: "stop"`).
- * Never wakes it: a computer that sleeps holds no turn.
- */
-async function stopHeldTurn(
-  hub: Pick<MachineCaller, "call" | "status">,
-  machineId: string,
-  request: BrainTurnRequest & { agent?: AgentScope },
-  waitMs: number,
-) {
-  for (const until = Date.now() + waitMs; ; await Bun.sleep(1_000)) {
-    const status = await hub.status(machineId).catch(() => null);
-    if (status?.online) {
-      if ((status.protocol ?? 0) < HELD_TURN_PROTOCOL) return;
-      await hub
-        .call<"brain.turn">(machineId, { op: "brain.turn", ...request, reattach: "stop" }, { timeoutMs: 30_000 })
-        .catch(() => {});
-      return;
-    }
-    if (Date.now() >= until) return;
   }
 }
 
@@ -501,7 +516,8 @@ export function claudeCodeCallError(error: unknown): BrainEvent {
   }
   if (error instanceof MachineOfflineError) return err("machine_offline", error.message, true);
   if (error instanceof MachinePausedError) return err("machine_paused", error.message, true);
-  if (error instanceof TurnGoneError) return err("turn_gone", error.message, false);
+  if (error instanceof TurnGoneError) return err("turn_gone", error.message, error.away);
+  if (error instanceof TurnLeftError) return err("turn_left", error.message, true);
   const busy = busyRefusal(error);
   if (busy) return busy;
   if (error instanceof MachineRequestError) {

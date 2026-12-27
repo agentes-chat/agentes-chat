@@ -100,6 +100,8 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     email: "rafa@estudio.design",
     url: `${APP}/?confirm=wl_8Hq2`,
   },
+  "partner_waitlist.en": { kind: "partner_waitlist", locale: "en", url: APP },
+  "partner_waitlist.pt-BR": { kind: "partner_waitlist", locale: "pt-BR", url: APP },
   "early_access.en": {
     kind: "early_access",
     locale: "en",
@@ -417,14 +419,14 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     locale: "en",
     surface: "Example Chat",
     display: "12025550123",
-    url: APP,
+    url: `${APP}/org/${ORG}/settings/links`,
   },
   "surface_unlinked.pt-BR": {
     kind: "surface_unlinked",
     locale: "pt-BR",
     surface: "Example Chat",
     display: "5511900000001",
-    url: APP,
+    url: `${APP}/org/${ORG}/settings/links`,
   },
   /** A sender asked, from the surface, to link the account: the button opens the app's settings on the confirm step. */
   "surface_request.en": {

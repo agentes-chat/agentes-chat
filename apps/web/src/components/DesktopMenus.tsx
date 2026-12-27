@@ -108,7 +108,7 @@ export function MenuEntries({ entries, onRun }: { entries: MenuEntry[] | (() => 
     if (e.kind === "separator") return <MenuSeparator key={key} />;
     if (e.kind === "header")
       return (
-        <MenuHeading key={key} plain={e.plain}>
+        <MenuHeading key={key} plain>
           {e.label}
         </MenuHeading>
       );
@@ -230,7 +230,7 @@ export function MenuBarActions({ orgId }: { orgId: string }) {
   useDesktopOrgs(me.organizations);
   useDesktopLocale();
 
-  // The Dock's badge: what waits on the person in this organization (a dot for unread only).
+  // The Dock's badge: what waits on the person in this organization (its unread count when nothing does).
   const counts = useNotificationCount(orgId).data;
   const waiting = counts?.waiting ?? 0;
   const unread = counts?.unread ?? 0;

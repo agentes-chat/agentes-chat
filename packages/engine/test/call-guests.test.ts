@@ -3,6 +3,7 @@ import {
   channelTopic,
   createFakeVoiceService,
   type FakeVoiceService,
+  personTopic,
   userTopic,
   VoiceServiceError,
 } from "@agenteschat/adapters";
@@ -16,6 +17,7 @@ import {
   callMedia,
   callMediaStep,
   callRecapOf,
+  callsRinging,
   callToken,
   createCallVoiceToolSource,
   createChannel,
@@ -25,6 +27,7 @@ import {
   endCall,
   forgetVoiceConfig,
   getCall,
+  IDLE_END_MS,
   insertMessage,
   inviteAgent,
   invitePerson,
@@ -200,6 +203,10 @@ test("a guest never sees who was asked and didn't come, nor who left, nor a file
   expect(await seen(guest.id)).toEqual([f.owner.id, guest.id].sort());
   expect(await seen(f.owner.id)).toEqual([f.owner.id, kim.id, guest.id].sort());
 
+  // With an agent there, the call goes on for the guest alone.
+  const seat = { orgId: f.org.id, callId: call.id, kind: "agent" as const, agentId: f.agent.id, state: "in" as const };
+  await f.db.insert(schema.callParticipants).values(seat);
+
   // Who placed it is one of those once they leave.
   const placedBy = async (id: string) => (await getCall(calls, id, f.org.id, call.id)).startedBy?.id;
   expect(await placedBy(guest.id)).toBe(f.owner.id);
@@ -207,8 +214,6 @@ test("a guest never sees who was asked and didn't come, nor who left, nor a file
   expect(await placedBy(guest.id)).toBeUndefined();
   expect(await placedBy(f.owner.id)).toBe(f.owner.id);
 
-  const seat = { orgId: f.org.id, callId: call.id, kind: "agent" as const, agentId: f.agent.id, state: "in" as const };
-  await f.db.insert(schema.callParticipants).values(seat);
   const file = async (share: "conversation" | "everyone") => {
     const [row] = await f.db
       .insert(schema.artifacts)
@@ -380,6 +385,33 @@ test("a call left with only a guest to answer ends as they don't, listing them l
   await removePerson(calls, f.owner.id, f.org.id, out, guest.id);
   expect((await seen(out)).state).toBe("live");
   expect((await seen(out)).participants.find((p) => p.id === guest.id)?.state).toBe("left");
+});
+
+test("one of a direct call hangs up: it goes on for two others, one of them only dropped too, and ends with one", async () => {
+  const kira = await addMember(f.db, f.org.id, "member", "kira-two");
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { userId: kira.id }, { pubsub: f.pubsub });
+  const guest = await addMember(f.db, f.org.id, "member", "ravi");
+  const { call } = await startOrJoinCall(calls, f.owner.id, f.org.id, dm.id);
+  const state = async () => (await f.db.select().from(schema.calls).where(eq(schema.calls.id, call.id)))[0]?.state;
+  await arrive(call.id, f.owner.id);
+  const comes = async (id: string) => {
+    await callToken(calls, id, f.org.id, call.id);
+    await arrive(call.id, id);
+    later(5_000);
+  };
+  await comes(kira.id);
+  await invite(call.id, guest.id);
+  await comes(guest.id);
+  await leaveCall(calls, kira.id, f.org.id, call.id);
+  expect(await state()).toBe("live");
+  await comes(kira.id);
+  await arrive(call.id, guest.id, false);
+  later(5_000);
+  await leaveCall(calls, kira.id, f.org.id, call.id);
+  expect(await state()).toBe("live");
+  await comes(guest.id);
+  await leaveCall(calls, f.owner.id, f.org.id, call.id);
+  expect(await state()).toBe("ended");
 });
 
 test("a guest who left by themselves and comes back at once: the agents forget what was said meanwhile", async () => {
@@ -615,6 +647,19 @@ test("someone taken out gets no seat from what the media server says late, and t
   expect(await seatOf(callId, guest.id)).toMatchObject({ state: "left", guest: false });
 });
 
+test("a guest's Leave after a long silence leaves the other one five minutes, as anyone's does", async () => {
+  const { callId, guest } = await guestInCall("quiet-guest");
+  later(IDLE_END_MS + 60_000);
+  await leaveCall(calls, guest.id, f.org.id, callId);
+  const ended = async () => (await f.db.select().from(schema.calls).where(eq(schema.calls.id, callId)))[0]?.endReason;
+  later(20_000);
+  await sweepCalls(calls);
+  expect(await ended()).toBeNull();
+  later(IDLE_END_MS);
+  await sweepCalls(calls);
+  expect(await ended()).toBe("idle");
+});
+
 test("a guest who pressed Leave, or still rings, gets no seat from what the media server says late", async () => {
   const { callId, guest } = await guestInCall("saul");
   // Only dropped, their session may be back as it was.
@@ -742,6 +787,70 @@ test("a person one owner took out stays out when another's try fails behind it",
   };
   await expect(removePerson(calls, f.owner.id, f.org.id, call.id, person.id)).rejects.toMatchObject({ status: 503 });
   expect((await seatOf(call.id, person.id))?.state).toBe("left");
+});
+
+test("a guest's ring names the call and never the conversation; taken out, it stops before the voice service answers", async () => {
+  const { dm, callId, guest } = await directCall("iris");
+  const heard: Record<string, unknown>[] = [];
+  const stop = f.pubsub.subscribe(personTopic(guest.id), (e) => void heard.push(e as Record<string, unknown>));
+  await invite(callId, guest.id);
+  expect(heard).toMatchObject([{ type: "call.ring", callId, kind: "dm", from: { id: f.owner.id } }]);
+  expect(JSON.stringify(heard)).not.toContain(dm.id);
+  let told: unknown[] = [];
+  voice.removePerson = async () => {
+    told = heard.slice(1);
+    throw down();
+  };
+  await removePerson(calls, f.owner.id, f.org.id, callId, guest.id);
+  stop();
+  const over = { type: "call.ring_over", ringId: heard[0]?.ringId, callId, orgId: f.org.id, reason: "removed" };
+  expect(told).toEqual([over]);
+  expect(heard.slice(1)).toEqual([over]);
+});
+
+/** A guest rung into a direct call who pressed Answer, while the voice service has yet to answer for the agent there. */
+async function answering(name: string) {
+  const { callId, guest } = await directCall(name);
+  const heard: Record<string, unknown>[] = [];
+  f.pubsub.subscribe(personTopic(guest.id), (e) => void heard.push(e as Record<string, unknown>));
+  await invite(callId, guest.id);
+  const ringId = heard[0]?.ringId as string;
+  const now = voice.agentNow;
+  const hold = Promise.withResolvers<void>();
+  const asked = Promise.withResolvers<void>();
+  voice.agentNow = async (...args) => {
+    if (!(args[3] as { fresh?: boolean }).fresh) return now(...args);
+    asked.resolve();
+    await hold.promise;
+    return now(...args);
+  };
+  const joining = callToken(calls, guest.id, f.org.id, callId);
+  joining.catch(() => {});
+  await asked.promise;
+  return { callId, guest, ringId, joining, hold, overs: () => heard.slice(1) };
+}
+
+test("answered on one device and declined on another at once, the ring ends as answered", async () => {
+  const { callId, guest, ringId, joining, hold, overs } = await answering("vito");
+  await declineCall(calls, guest.id, f.org.id, callId);
+  expect(overs()).toEqual([]);
+  hold.resolve();
+  await joining;
+  expect(overs()).toMatchObject([{ type: "call.ring_over", ringId, reason: "answered" }]);
+  expect((await callsRinging(calls, guest.id, ringId)).over).toBe("answered");
+});
+
+test("a caller who hangs up while a guest is answering ends the guest's ring, though they never got in", async () => {
+  const { callId, guest, ringId, joining, hold, overs } = await answering("wanda");
+  await endCall(calls, callId, "empty");
+  expect(overs()).toMatchObject([{ type: "call.ring_over", ringId, reason: "ended" }]);
+  later(1000);
+  hold.reject(down());
+  await expect(joining).rejects.toThrow();
+  const [row] = await f.db.select().from(schema.notifications).where(eq(schema.notifications.id, ringId));
+  expect(row?.doneAt).not.toBeNull();
+  expect(overs()).toHaveLength(1);
+  expect((await callsRinging(calls, guest.id, ringId)).over).toBe("ended");
 });
 
 test("a call that ended while a guest was being taken out isn't told as live again", async () => {

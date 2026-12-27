@@ -20,6 +20,7 @@ import {
 import {
   actionCardOf,
   connectAppItem,
+  connectAppToRenew,
   connectSignInLine,
   installSkillDone,
   installSkillSource,
@@ -44,7 +45,8 @@ import { Button, EventPillAction, EventPillText, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useCallPlaces } from "../calendar/hooks";
 import { whereText } from "../calendar/logic";
-import { AskButtons, AskDone, AskFoot, AskNote, AskWaiting } from "../chat/asks";
+import { AskDone, AskNote, AskWaiting } from "../chat/asks";
+import { useConnectNow } from "../connectors/connect";
 import { openWebPath } from "../links/open-web";
 import { openedFromCard } from "../settings/install-from-card";
 import { useDirectory, useMeId } from "../shared/hooks";
@@ -91,6 +93,8 @@ function ConnectApp({ card, messageId }: { card: Extract<Card, { kind: "connect_
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const dir = useDirectory();
+  const me = useMeId() ?? "";
+  const connect = useConnectNow();
   const toast = useToast();
   const ask = useAskAdmins(orgId);
   const catalog = useCatalog();
@@ -100,10 +104,13 @@ function ConnectApp({ card, messageId }: { card: Extract<Card, { kind: "connect_
   const def = defs.find((d) => d.id === card.connector);
   const name = def ? connectorName(t, def) : card.url ? hostOf(card.url) : "";
   const title = name ? t("actionCard.connect_app.title", { name }) : t("actionCard.connect_app.mcp");
-  const item = connectAppItem(card, connectedItems(connections.data ?? [], servers.data ?? [], defs));
+  const items = connectedItems(connections.data ?? [], servers.data ?? [], defs);
+  const item = connectAppItem(card, items);
   const query = def ? `connect=${encodeURIComponent(def.id)}` : `mcp=${encodeURIComponent(card.url ?? "")}`;
   // Every member connects it, as their own when they may not add the team's; GitHub only for the team.
-  const may = can(org, "manage_connectors") || personalServesAgents(card.connector);
+  const manages = can(org, "manage_connectors");
+  const may = manages || personalServesAgents(card.connector);
+  const renew = connectAppToRenew(card, items, { userId: me, managesConnectors: manages });
   const deciders = joinNames(
     (card.deciderIds ?? []).map((id) => dir.nameOf({ type: "person", id })).filter(Boolean),
     t,
@@ -117,8 +124,13 @@ function ConnectApp({ card, messageId }: { card: Extract<Card, { kind: "connect_
       detail={[card.url, signIn].filter(Boolean).join("\n") || undefined}
       done={item ? `${t("actionCard.connected")}: ${itemName(t, item)}` : null}
       doneNote={item ? (item.ownerUserId ? t("connectors.personal.done") : connectedSummary(t, item)) : undefined}
-      action={may ? t("actionCard.connect") : null}
-      onAction={() => router.push(`/connectors?${query}` as never)}
+      action={may ? t(renew ? "connectors.detail.reconnect" : "actionCard.connect") : null}
+      onAction={() =>
+        renew
+          ? void connect.run({ def: renew.def, item: renew, mode: "reconnect" })
+          : router.push(`/connectors?${query}` as never)
+      }
+      loading={connect.busy}
       blocked={
         deciders ? t("actionCard.connect_app.whoCan", { names: deciders }) : t("actionCard.connect_app.adminOnly")
       }
@@ -318,7 +330,7 @@ function VoiceSetupOffer({ card }: { card: Extract<Card, { kind: "voice_setup" }
 /**
  * The web's offer to open a screen, in the agent's turn as one of its messages: the step the person takes there in its
  * words (`openPageWords`), then a button that names where it goes (the page on the website where the phone has none).
- * Who can't reads it under the button, which stays off.
+ * Who can't reads whom to ask in the button's place.
  */
 function OpenScreen({ message, card }: { message: Message; card: Extract<Card, { kind: "open_page" }> }) {
   const { t, i18n } = useTranslation();
@@ -345,28 +357,19 @@ function OpenScreen({ message, card }: { message: Message; card: Extract<Card, {
     <AskNote
       agentId={agentId}
       lead={lead}
-      foot={
-        <AskFoot>
-          {/* Who may not open it reads why, with no dead button over the line that says it. */}
-          {allowed ? (
-            <AskButtons
-              primary={
-                <Button
-                  variant="primary"
-                  size="card"
-                  wide
-                  wrap
-                  label={button}
-                  onPress={() => (here ? router.push(here as never) : openWebPath(`/org/${orgId}${web ?? ""}`))}
-                />
-              }
-            />
-          ) : (
-            <Text variant="footnote" tone="muted">
-              {t("rightHand.open.notAllowed")}
-            </Text>
-          )}
-        </AskFoot>
+      // Who may not open it reads why, with no dead button over the line that says it.
+      text={allowed ? undefined : t("rightHand.open.notAllowed", { screen })}
+      action={
+        allowed ? (
+          <Button
+            variant="primary"
+            size="card"
+            wide
+            wrap
+            label={button}
+            onPress={() => (here ? router.push(here as never) : openWebPath(`/org/${orgId}${web ?? ""}`))}
+          />
+        ) : null
       }
     />
   );

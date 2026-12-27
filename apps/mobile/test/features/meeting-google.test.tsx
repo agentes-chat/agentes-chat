@@ -1,5 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
-import { type ApiClient, ApiError, type CallMeetingCard, type MeetingGoogle, type Message } from "@agenteschat/client";
+import {
+  type ApiClient,
+  ApiError,
+  type CallMeetingCard,
+  type CallRecapCard,
+  type MeetingGoogle,
+  type Message,
+  useMessages,
+} from "@agenteschat/client";
 import { focusManager } from "@tanstack/react-query";
 import { act } from "react";
 import { given } from "../native";
@@ -31,6 +39,7 @@ const NONE: MeetingGoogle = { available: true, signsIn: false, email: null, offe
 const LINKED: MeetingGoogle = { ...NONE, email: "ana@example.com", offer: false };
 const LONG = "ana.maria.with.a.very.long.address.without.any.space.to.break.at@meetings.northwind-holdings.example.com";
 const OFFER = "Connect Google once and Lodi knows you in every Meet.";
+const AFTER = "Lodi couldn't tell who asked. If it was you, connect Google.";
 const GOOGLE = "https://accounts.google.com/o/oauth2/v2/auth?state=s1";
 const BACK = "agenteschat://connectors/oauth?state=s1&code=c1";
 
@@ -183,11 +192,123 @@ test("× closes this meeting's at once; put off for good on another device, it i
   expect(words()).not.toContain(OFFER);
 });
 
+/** A meeting that ended `days` ago, and the recap it left. */
+const overOf = (patch: Partial<CallMeetingCard> = {}, days = 0) => {
+  const endedAt = new Date(Date.now() - days * 24 * 3600_000 - 60_000).toISOString();
+  return cardOf({ state: "ended", reason: "meeting_ended", endedAt, byUserId: "u-bia", ...patch });
+};
+const recapOf = (c: CallMeetingCard, patch: Partial<CallRecapCard> = {}): CallRecapCard => ({
+  v: 1,
+  callId: c.callId,
+  title: "Plan",
+  startedAt: c.startedAt,
+  endedAt: c.endedAt ?? "",
+  durationMs: 60_000,
+  participants: [],
+  actionItems: [],
+  decisions: [],
+  sections: [],
+  words: 60,
+  state: "posted",
+  outside: true,
+  ...patch,
+});
+/** Both cards the meeting left, or its own alone. */
+const drawLeft = (c: CallMeetingCard, recap: CallRecapCard | null, google?: MeetingGoogle, offered = true) => {
+  const state = withGoogle(google);
+  state.meetingGoogleOn = { [c.callId]: offered ? (recap ? "recap" : "meeting") : null };
+  const lines = [
+    { id: `msg-${c.meetingId}`, meta: { bodyCode: "call_meeting", bodyParams: { name: "Lodi" }, callMeeting: c } },
+    ...(recap ? [{ id: `msg-${c.callId}`, meta: { bodyCode: "call_recap", callRecap: recap } }] : []),
+  ].map(
+    (line) =>
+      ({
+        ...(state.messages[0] as Message),
+        ...line,
+        channelId: GENERAL_ID,
+        author: { type: "agent", id: ADA_ID },
+        body: "Lodi",
+      }) as Message,
+  );
+  state.messages.push(...lines);
+  const Cards = () => {
+    useMessages(ORG_ID, GENERAL_ID);
+    return lines.map((m) => <EventLine key={m.id} message={m} gap={0} canWrite />);
+  };
+  return show(<Cards />, { state, width: 320 });
+};
+const rows = () => on().queryAllByText(AFTER).length;
+
+test("the card a Google Meet left offers it once, on the recap or on its own, only to whom the server says", async () => {
+  for (const alone of [false, true]) {
+    const c = overOf();
+    const { state } = await drawLeft(c, alone ? null : recapOf(c), NONE);
+    await settle();
+    expect(rows()).toBe(1);
+    expect(controls()).toContain("Connect Google");
+    expect(new Set(calls(state, "meetingGoogle.offer").map(String))).toEqual(new Set([`${ORG_ID},${c.callId}`]));
+    await press("Dismiss");
+    expect(rows()).toBe(0);
+    expect(calls(state, "meetingGoogle.skip")).toEqual([[ORG_ID, c.callId]]);
+  }
+  for (const [google, c, recap, offered] of [
+    [NONE, overOf(), {}, false],
+    [LINKED, overOf(), {}, true],
+    [{ ...NONE, signsIn: true, offer: false }, overOf(), {}, true],
+    [undefined, overOf(), {}, true],
+    [NONE, overOf({}, 8), {}, true],
+    [NONE, overOf(), { outside: false }, true],
+    [NONE, overOf({ platform: "teams" }), null, true],
+  ] as [MeetingGoogle | undefined, CallMeetingCard, Partial<CallRecapCard> | null, boolean][]) {
+    await drawLeft(c, recap && recapOf(c, recap), google, offered);
+    await settle();
+    expect(words()).toContain("Lodi · ");
+    expect(rows()).toBe(0);
+  }
+});
+
+test("what the server says holds: closed on another device it stays closed, and a recap out of sight has the offer", async () => {
+  for (const [c, on] of [
+    [cardOf(), null],
+    [overOf(), "recap"],
+  ] as const) {
+    await draw(c, NONE, (_, state) => {
+      state.meetingGoogleOn = { [c.callId]: on };
+    });
+    await settle();
+    expect(words()).not.toContain(OFFER);
+    expect(rows()).toBe(0);
+  }
+});
+
+test("connected on another device, that row is gone as the app is opened", async () => {
+  const c = overOf();
+  const { state } = await drawLeft(c, recapOf(c), NONE);
+  await settle();
+  expect(rows()).toBe(1);
+  state.meetingGoogle = LINKED;
+  await comeBack();
+  expect(rows()).toBe(0);
+});
+
+test("on Teams the card says that nobody can be told apart there and to ask here, until it ends", async () => {
+  const line = "On Teams, Lodi can't tell who's who. Ask here instead.";
+  for (const state of ["starting", "waiting", "in"] as const) {
+    await draw(cardOf({ platform: "teams", state }), NONE);
+    expect(words()).toContain(line);
+    expect(controls()).not.toContain("Connect Google");
+    await draw(cardOf({ state }), NONE);
+    expect(words()).not.toContain(line);
+  }
+  await draw(overOf({ platform: "teams" }), NONE);
+  expect(words()).not.toContain(line);
+});
+
 test("Linked accounts holds Google Meet in its three states, a long address whole on a small phone", async () => {
   for (const [google, says, does] of [
     [NONE, "Lodi will know you in every Google Meet.", "Connect"],
     [{ ...NONE, signsIn: true, offer: false }, "Lodi knows you by the account you sign in with.", "Connect another"],
-    [{ ...LINKED, email: LONG }, `Lodi knows you as ${LONG}.`, "Unlink"],
+    [{ ...LINKED, email: LONG }, `Lodi knows you as ${LONG}.`, "Disconnect"],
   ] as const) {
     await show(<LinkedAccountsPage />, { state: withGoogle(google), width: 320 });
     expect(words()).toContain("Google Meet");
@@ -215,9 +336,9 @@ test("a button so long that the row's name would break inside a word goes under 
   expect(under()).toBe(true);
 });
 
-test("Unlink there says what is true now; a refusal says why and leaves it", async () => {
+test("Disconnect there says what is true now; a refusal says why and leaves it", async () => {
   const { state } = await show(<LinkedAccountsPage />, { state: withGoogle(LINKED) });
-  await pressAction("Google Meet", "Unlink");
+  await pressAction("Google Meet", "Disconnect");
   await settle();
   expect(calls(state, "meetingGoogle.unlink")).toHaveLength(1);
   expect(words()).toContain("Lodi will know you in every Google Meet.");
@@ -229,10 +350,10 @@ test("Unlink there says what is true now; a refusal says why and leaves it", asy
       };
     },
   });
-  await pressAction("Google Meet", "Unlink");
+  await pressAction("Google Meet", "Disconnect");
   await settle();
   expect(words()).toContain("Lodi knows you as ana@example.com.");
-  expect(actionsOf("Google Meet")).toEqual(["Unlink"]);
+  expect(actionsOf("Google Meet")).toEqual(["Disconnect"]);
 });
 
 test("the app closed meanwhile: its link lands on Linked accounts, connected or a colleague's", async () => {

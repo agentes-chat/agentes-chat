@@ -744,10 +744,10 @@ test("what people outside say is kept, as nobody of the workspace, and its recap
   let asked = "";
   const messageId = await postCallRecap(
     {
-      db: f.db,
-      pubsub: f.pubsub,
+      ...deps,
       resolveModel: async () => "m",
       gateway: {
+        ...deps.gateway,
         complete: async (request) => {
           asked = String(request.messages[0]?.content);
           const mine = { at: "0:01", text: "Send the price list", owner: "g0", due: null };
@@ -844,6 +844,8 @@ test("a link the person typed takes Lodi there at once; one from anywhere else a
   expect(await asks(LINK, { readOutside: true })).toBe("asks");
   expect(await asks(`> join ${LINK}\nwhat is this?`)).toBe("asks");
   expect(await asks("look at this post", { outsideContext: { posts: [{ text: LINK }] } })).toBe("asks");
+  const question = `Join ${LINK} now?`;
+  expect(await asks(`${question} no`, { choiceReply: { answers: [{ question, answer: "no" }] } })).toBe("asks");
   expect(await asks("join https://meet.google.com/zzz-defg-hij")).toBe("asks");
   expect(await asks(`join ${LINK}`, undefined, "agent")).toBe("asks");
   // An agent someone set to always ask still asks, whoever typed the link.

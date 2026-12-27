@@ -32,7 +32,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
         cancelled: "A conexão foi cancelada. Nada mudou.",
         expired: "Esse link expirou. Comece de novo em Aplicativos.",
         used: "Esse link já foi usado. Se não conectou, comece de novo em Aplicativos.",
-        other_account: "Termine com a conta que começou. Este navegador entrou com outra.",
+        other_account: "Comece de novo com a mesma conta do início. Este navegador entrou com outra.",
         not_allowed: "Você não tem permissão para isso.",
         not_visible: "Sua conta do GitHub não vê essa instalação. Instale com uma conta que tenha acesso a ela.",
         other_workspace:
@@ -50,7 +50,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
         cancelled: "The connection was cancelled. Nothing changed.",
         expired: "That link expired. Start again from Apps.",
         used: "That link was already used. If it didn't connect, start again from Apps.",
-        other_account: "Finish with the account that started it. This browser is signed in with another one.",
+        other_account: "Start again with the account that started it. This browser is signed in with another one.",
         not_allowed: "You don't have permission for this.",
         not_visible:
           "Your GitHub account can't see that installation. Install it with an account that has access to it.",
@@ -72,7 +72,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
           const query = new URLSearchParams({ tab: "apps", [param]: code });
           expect(open(`${CONNECTORS}?${query}#mail`, lng)).toEqual({
             // A cancel at the provider is news, not an error: nothing changed.
-            shown: [[text, code === "cancelled" ? "info" : "error"]],
+            shown: [[text, code === "cancelled" ? "neutral" : "error"]],
             left: `${CONNECTORS}?tab=apps#mail`,
           });
         }
@@ -83,7 +83,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
   test("a sign-in way cancelled at the provider while linking it says so as news, in the cancel's words", () => {
     const back = `/org/${ORG_ID}/settings/account?signin_link_error=social&error=access_denied`;
     expect(open(back)).toEqual({
-      shown: [["A conexão foi cancelada. Nada mudou.", "info"]],
+      shown: [["A conexão foi cancelada. Nada mudou.", "neutral"]],
       left: `/org/${ORG_ID}/settings/account`,
     });
     // Better Auth's other codes stay errors.
@@ -179,7 +179,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
 
   test("Gmail's or Outlook's that found no workspace says so on the start; Conectores reads its own", () => {
     expect(open("/?mail=failed&account=a1&x=1")).toEqual({
-      shown: [["Não deu para conectar o email. Tente de novo.", "error"]],
+      shown: [["Não deu para conectar o e-mail. Tente de novo.", "error"]],
       left: "/?x=1",
     });
     expect(open(`${CONNECTORS}?mail=failed&account=a1`)).toEqual({
@@ -194,7 +194,7 @@ describe("back from a provider's sign-in that didn't connect", () => {
     await settle(8);
     expect(document.querySelector(".ac-toast")?.textContent).toContain("A conexão foi cancelada. Nada mudou.");
     // The person's own cancel: news, never the error's red.
-    expect(document.querySelector(".ac-toast")?.classList.contains("ac-toast--info")).toBe(true);
+    expect(document.querySelector(".ac-toast")?.classList.contains("ac-toast--neutral")).toBe(true);
     cleanup();
     const api = createFakeApi(seedState());
     api.connectors.completeOAuth = async () => {

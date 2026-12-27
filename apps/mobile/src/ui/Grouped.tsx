@@ -15,7 +15,6 @@ import {
 import {
   type AccessibilityActionEvent,
   Platform,
-  Pressable,
   StyleSheet,
   TextInput,
   type TextInputProps,
@@ -33,6 +32,7 @@ import { InlineIcon } from "./InlineIcon";
 import { alignToLabel, buttonUnder, valueUnder } from "./list-row";
 import { MarkIcon } from "./MarkIcon";
 import { MEDIA_ROW } from "./media-row";
+import { Pressable } from "./Pressable";
 import { PRESS_DELAY } from "./PressScale";
 import { cardEdge, withAlpha } from "./palette";
 import { CheckboxMark, CheckMark, Disclosure, MenuMark, RadioMark, ROW_MARK } from "./RowMarks";
@@ -519,9 +519,9 @@ interface RowProps {
   /** Drawn just before the value (a picked agent's face, a format's glyph). */
   valueLeading?: ReactNode;
   /**
-   * The value is a name to read whole (the account an agent thinks with), never cut at half the row: under the label
-   * with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end, as the
-   * system's value cell does.
+   * The value is read whole (the account an agent thinks with, how much it asks), never cut at half the row: under
+   * the label with its picture (`valueLeading`), always on Android, and on iOS where it would wrap at the row's end,
+   * as the system's value cell does.
    */
   wholeValue?: boolean;
   /**
@@ -583,13 +583,16 @@ interface RowProps {
    * A word button at the row's end, before its marks (an agent's "View screen" on a computer's page): the kit's small
    * secondary button, on the label's line, or under the words it would squeeze past two lines (`buttonUnder`, for words
    * asked whole). `said` names it for VoiceOver, which has it as one of the row's actions.
-   * `disabled`: the button alone is off, the row stays whole (an app an agent will connect once it is named).
+   * `disabled`: the button alone is off, the row stays whole (an app an agent will connect once it is named). `main`:
+   * the screen's one next step, in the ink.
    */
-  action?: { label: string; said?: string; onPress: () => void; disabled?: boolean };
+  action?: { label: string; said?: string; onPress: () => void; disabled?: boolean; main?: boolean };
   disabled?: boolean;
   onPress?: () => void;
   /** An × at the row's end that takes it off the list; VoiceOver merges it into the row, so it is the row's action too. */
   remove?: { label: string; onPress: () => void };
+  /** What a swipe on the row does (`SwipeRow` around it): VoiceOver, which can't swipe it, has it as the row's action. */
+  swiped?: { label: string; onPress: () => void };
   /**
    * Buttons at the row's end in place of its value (a cargo's ▲ ▼ while the order changes), each a finger's target;
    * VoiceOver merges them into the row too, as its actions.
@@ -674,6 +677,7 @@ function Row({
   disabled = false,
   onPress,
   remove,
+  swiped,
   buttons,
   media = false,
   tree,
@@ -1052,7 +1056,7 @@ function Row({
       accessibilityElementsHidden
     >
       <Button
-        variant="secondary"
+        variant={action.main ? "primary" : "secondary"}
         size="sm"
         label={action.label}
         onPress={action.onPress}
@@ -1117,11 +1121,6 @@ function Row({
           <ToggleSwitch value={toggle} />
         </View>
       ) : null}
-      {chevron && !ANDROID ? (
-        <View style={[onLine(ROW_MARK.disclosure), dim]}>
-          <Disclosure />
-        </View>
-      ) : null}
       {remove ? (
         // A finger's target around the glyph, lit under the finger as the row's other buttons are (Android: Material's
         // ripple around it); it takes the glyph's place in the row (the circle reaches into the row's padding), so the
@@ -1181,6 +1180,11 @@ function Row({
         )
       ) : null}
       {/* After the row's own buttons: the mark says what a tap on the rest of the row opens. */}
+      {chevron && !ANDROID ? (
+        <View style={[onLine(ROW_MARK.disclosure), dim]}>
+          <Disclosure />
+        </View>
+      ) : null}
       {more ? (
         <View style={[onLine(MORE_GLYPH), dim]}>
           <Icon name="more" size={MORE_GLYPH} color={quiet} />
@@ -1196,6 +1200,7 @@ function Row({
     ? []
     : [
         ...(remove ? [{ name: "delete", label: remove.label, run: remove.onPress }] : []),
+        ...(swiped ? [{ name: "swiped", label: swiped.label, run: swiped.onPress }] : []),
         ...(action && !action.disabled
           ? [{ name: "action", label: action.said ?? action.label, run: action.onPress }]
           : []),
@@ -1622,13 +1627,13 @@ const m3 = StyleSheet.create({
   },
   // The "…" button's target around its 24 glyph, likewise into the row's padding.
   menu: { marginVertical: -(TOUCH - BUTTON_GLYPH) / 2 },
-  // Material's title small (14/20 medium, 0.1 apart), 24 over the group.
-  header: { paddingTop: 24, fontWeight: weights.medium, letterSpacing: 0.1 },
+  // Material's title small (14/20 medium), 24 over the group.
+  header: { paddingTop: 24, fontWeight: weights.medium },
   headerRoom: { paddingTop: 24 },
-  headerText: { fontWeight: weights.medium, letterSpacing: 0.1 },
+  headerText: { fontWeight: weights.medium },
   stack: { minHeight: M3_ROW.oneLine },
-  // A field's label over its value: Material's label medium (12/16 medium, 0.5 apart).
-  fieldLabel: { fontWeight: weights.medium, letterSpacing: 0.5 },
+  // A field's label over its value: Material's label medium (12/16 medium).
+  fieldLabel: { fontWeight: weights.medium },
 });
 
 /** A labeled editable value in a grouped form. Longer values have the full row below their label. */

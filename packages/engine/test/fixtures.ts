@@ -209,6 +209,7 @@ export async function setup(
      * tool lists other tests pin stay as they are.
      */
     sayNow?: boolean;
+    openingLineMs?: number;
     /**
      * Add the built-in `send_gif` and `send_sticker` tools (ADR 0091), with `gifs` as the server's GIF search (also
      * `post_message`'s `gif`).
@@ -229,7 +230,7 @@ export async function setup(
     chatTools?: boolean;
     /** Add the issue tools (create_issue, comment_issue…). */
     issueTools?: boolean;
-    /** Add the calendar tools (list_events, find_free_time, propose_event). */
+    /** Add the calendar tools (list_events, get_event, find_free_time, propose_event). */
     calendarTools?: boolean;
     /** Add the skill tools (load_skill, read_skill_file). */
     skillTools?: boolean;
@@ -311,6 +312,7 @@ export async function setup(
       instructions: "Answer briefly.",
       credentialId: credential.id,
       monthlyBudgetNanoUsd: options.budgetNanoUsd ?? null,
+      audienceMode: "everyone",
     },
     { model: "claude-sonnet-5-5" },
   );
@@ -406,6 +408,7 @@ export async function setup(
             judge: context.judge,
             tools: (): ToolGateway | undefined => tools,
             gif: createAgentGifPoster(options.gifs),
+            artifacts: artifactDeps,
           }),
         ]
       : []),
@@ -478,6 +481,7 @@ export async function setup(
     workAutoAfterMs: options.workAuto?.afterMs ?? 24 * 3600_000,
     workAutoAfterCalls: options.workAuto?.afterCalls ?? 100_000,
     workAutoMinMs: options.workAuto?.minMs,
+    openingLineMs: options.openingLineMs,
     workTickMs: options.workAuto?.tickMs ?? 60_000,
     ...(options.brains ? { brains: options.brains } : {}),
   };
@@ -571,6 +575,7 @@ export async function insertRuns(f: Pick<Fixture, "db" | "org" | "agent" | "gene
       costNanoUsd: 1,
     })),
   );
+  return runs;
 }
 
 /** The operator's deletion hold lands on the workspace right after the next statement that deletes from `table`. */
@@ -582,6 +587,29 @@ export async function holdAfterDelete(f: Pick<Fixture, "db" | "org">, table: "me
 }
 
 /** What the review of proposals (ADR 0219) answers for each change it is shown. */
+/**
+ * A database where the search index stores a memory's document again just before each transaction commits, as an
+ * indexing job at work beside a deletion does: in there the memory is gone, and for that job it still exists.
+ */
+export function indexedMeanwhile(f: Pick<Fixture, "db" | "org">, sourceId: string, channelIds: string[]): Database {
+  const doc = { orgId: f.org.id, kind: "context_item", sourceId, channelIds, body: "Stored meanwhile" };
+  return new Proxy(f.db, {
+    get(db, key) {
+      if (key !== "transaction") return Reflect.get(db, key);
+      return (work: Parameters<Database["transaction"]>[0]) =>
+        db.transaction(async (tx) => {
+          const [memory] = await tx.select().from(schema.contextItems).where(eq(schema.contextItems.id, sourceId));
+          const result = await work(tx);
+          const [left] = await tx.select().from(schema.contextItems).where(eq(schema.contextItems.id, sourceId));
+          if (memory && !left) {
+            await tx.insert(schema.searchDocuments).values({ ...doc, sourceCreatedAt: memory.createdAt });
+          }
+          return result;
+        });
+    },
+  });
+}
+
 export interface ReviewVerdict {
   apply: boolean;
   why: string;

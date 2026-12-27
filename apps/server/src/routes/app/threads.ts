@@ -48,6 +48,9 @@ const Thread = z
     channelKind: z.enum(["channel", "dm", "task", "file", "code"]),
     title: z.string().nullable().openapi({ description: "Null: show `rootText`." }),
     rootText: z.string(),
+    rootDeleted: z.literal(true).optional().openapi({
+      description: "Its first message was deleted and the thread goes on: `rootText` only says so, in English.",
+    }),
     rootAuthor: Actor,
     state: State,
     createdBy: z.string().nullable(),
@@ -107,7 +110,7 @@ const Thread = z
     }),
     unread: z.number().int().openapi({
       description:
-        "Replies you haven't read in a thread you follow (0 otherwise), at most 100: not yours, not moved in from the channel, after your read of the thread (`POST …/read`, or your joining its channel). Left out of `thread.updated` events.",
+        "Replies you haven't read in a thread you follow, else those that mention you, at most 100: not yours, not moved in from the channel, after your read of the thread (`POST …/read`, or your joining its channel). Left out of `thread.updated` events.",
     }),
     mission: z
       .object({
@@ -365,7 +368,13 @@ export function threadRoutes(deps: AppDeps) {
   );
 
   const UnreadTask = z
-    .object({ issueId: z.uuid(), unread: z.number().int(), mentions: z.number().int() })
+    .object({
+      issueId: z.uuid(),
+      number: z.number().int(),
+      title: z.string(),
+      unread: z.number().int(),
+      mentions: z.number().int(),
+    })
     .openapi("UnreadTask");
   app.openapi(
     createRoute({

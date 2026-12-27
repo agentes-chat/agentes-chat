@@ -6,6 +6,7 @@ import type {
   AgentToolEvent,
   AgentToolOutputEvent,
   AgentToolProgressEvent,
+  AgentWebEvent,
   ApiClient,
   BlockState,
   BudgetEvent,
@@ -23,6 +24,7 @@ import type {
 } from "@agenteschat/client";
 import {
   ApiError,
+  agentCallUpdateOf,
   applyBrowserHandoff,
   applyCallEvent,
   applyChannelEvent,
@@ -74,6 +76,7 @@ import {
   callRecapUpdateOf,
   callRecordingUpdateOf,
   catchUpChannel,
+  changeMessage,
   consultSeeds,
   createBrowserLiveConnection,
   desktopPointerOf,
@@ -104,6 +107,7 @@ import {
   refreshMission,
   refreshProposals,
   refreshRepliedThread,
+  removeMessage,
   repliedThread,
   retargetProvisional,
   runsInChannel,
@@ -120,6 +124,7 @@ import {
   useIssueLive,
   useSendWaiting,
 } from "@agenteschat/client";
+import { isQuestion } from "@agenteschat/client/lib/agent-questions";
 import { type AgentUnavailableEvent, isAgentUnavailable } from "@agenteschat/client/lib/audience";
 import { newerBlockState } from "@agenteschat/client/lib/blocks";
 import { deviceWaitEventOf } from "@agenteschat/client/lib/devices";
@@ -132,6 +137,7 @@ import { hearRelay } from "@agenteschat/client/lib/relay";
 import { useSeat } from "@agenteschat/client/lib/seat-context";
 import { playSound, soundForEvent } from "@agenteschat/client/lib/sounds";
 import { playAgentReaction } from "@agenteschat/ui";
+import { pageHidden } from "@agenteschat/ui/sight";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import {
@@ -154,6 +160,7 @@ import { notificationAudience } from "@/lib/sounds";
 import { useToast } from "@/lib/toast";
 import { countReconnect } from "@/lib/vitals";
 import { settleShownPushes } from "@/lib/web-push";
+import { createCatchUp } from "./catch-up";
 
 /** Live state shared by the channel and the sidebar: runs, receipts and who is typing. */
 export interface LiveState {
@@ -189,6 +196,8 @@ export interface LiveMemoryCard {
   agentId: string;
   threadId: string;
   update: MemoryUpdate;
+  /** When it was heard: a list of active runs read before that says nothing about its run. */
+  at: number;
 }
 
 /** A small external store; components subscribe to slices of it (`useLive`). */
@@ -212,16 +221,44 @@ function dropMemoryCards(
   return kept.length === list.length ? memory : { ...memory, [channelId]: kept };
 }
 
+/** The live cards `keep` leaves, in every channel; the same object when nothing was dropped. */
+function keepMemoryCards(
+  memory: LiveState["memory"],
+  keep: (card: LiveMemoryCard, channelId: string) => boolean,
+): LiveState["memory"] {
+  if (Object.entries(memory).every(([id, cards]) => cards.every((c) => keep(c, id)))) return memory;
+  return Object.fromEntries(Object.entries(memory).map(([id, cards]) => [id, cards.filter((c) => keep(c, id))]));
+}
+
+const cardRun = (card: LiveMemoryCard) => card.key.slice(0, card.key.indexOf(":"));
+
+/** The run this event says is over (not one that waits and resumes): its message, if any, holds its cards. */
+function endedRun(event: ChannelEvent): string | null {
+  const { type, runId, status = "" } = event as { type: string; runId?: string; status?: string };
+  const over =
+    type === "run.canceled" ||
+    ((type === "agent.run" || type === "run.finished") && ["done", "failed", "canceled"].includes(status));
+  return over ? (runId ?? null) : null;
+}
+
 // These can arrive in bursts. The store still records every event in order, and the next non-streaming
 // change (an answer, failure, question or approval) flushes the latest state immediately.
 const streamed = new Set<
-  (ChannelEvent | AgentStepEvent | AgentToolEvent | AgentToolOutputEvent | AgentToolProgressEvent)["type"]
+  (
+    | ChannelEvent
+    | AgentStepEvent
+    | AgentToolEvent
+    | AgentToolOutputEvent
+    | AgentToolProgressEvent
+    | AgentWebEvent
+  )["type"]
 >([
   "agent.delta",
   "agent.tool.output",
   "agent.step",
   "agent.tool",
   "agent.tool.progress",
+  "agent.web",
   "user.typing",
   "agent.typing",
 ]);
@@ -281,6 +318,7 @@ export function createStreamsStore(
     get: () => state,
     apply: (event: ChannelEvent) => {
       const typing = applyTypingEvent(state.typing, event, now());
+      const ended = endedRun(event);
       const memory =
         event.type === "memory.updated"
           ? {
@@ -294,16 +332,24 @@ export function createStreamsStore(
                   agentId: event.agentId,
                   threadId: event.threadId,
                   update: event.update,
+                  at: now(),
                 },
               ],
             }
           : event.type === "message.created" && event.message
             ? dropMemoryCards(state.memory, event.channelId, event.message)
-            : state.memory;
-      const questions =
+            : ended
+              ? keepMemoryCards(state.memory, (c) => cardRun(c) !== ended)
+              : state.memory;
+      // The answer on its card was edited or deleted: what this store heard last wins over the message, so it hears it.
+      const reworded = event.type === "message.created" ? event.changedMessage?.meta?.question : null;
+      const question =
         event.type === "question.asked" || event.type === "question.answered"
-          ? { ...state.questions, [event.question.id]: event.question }
-          : state.questions;
+          ? event.question
+          : isQuestion(reworded)
+            ? reworded
+            : null;
+      const questions = question ? { ...state.questions, [question.id]: question } : state.questions;
       const secrets =
         event.type === "secret.requested" || event.type === "secret.updated"
           ? { ...state.secrets, [event.secretRequest.id]: event.secretRequest }
@@ -415,8 +461,14 @@ export function createStreamsStore(
       set({ ...state, streams: markStopping(state.streams, runId, byUserId) }),
     unstopping: (runId: string) => set({ ...state, streams: unmarkStopping(state.streams, runId) }),
     /** The server's active runs for a channel (load, reconnect): stale rows go away. */
-    reconcile: (channelId: string, active: ActiveRun[], askedAt = now()) =>
-      set({ ...state, streams: reconcileRuns(state.streams, channelId, active, now(), askedAt) }),
+    reconcile: (channelId: string, active: ActiveRun[], askedAt = now()) => {
+      const running = new Set(active.map((a) => a.runId));
+      set({
+        ...state,
+        streams: reconcileRuns(state.streams, channelId, active, now(), askedAt),
+        memory: keepMemoryCards(state.memory, (c, id) => id !== channelId || c.at > askedAt || running.has(cardRun(c))),
+      });
+    },
     /** The server's questions still out in a channel (load, reconnect): the "asking…" line. */
     reconcileConsults: (channelId: string, open: OpenConsult[], askedAt = now()) =>
       set({ ...state, consults: reconcileConsults(state.consults, channelId, open, askedAt, now()) }),
@@ -464,6 +516,13 @@ export function budgetAlert(t: TFunction, locale: string, event: BudgetEvent, ag
     : t("budget.warning", { name: agentName, percent: formatPercent(locale, event.percent) });
 }
 
+/**
+ * A background tab's lost socket comes back slowly (`checkAlive` on showing times it again): the old tabs a restart
+ * dropped don't all dial at once, and they still get their notifications within a minute. Not the desktop app's one
+ * page: with its window closed it is what rings a call, and a ring is over in less than that minute.
+ */
+export const reconnectsSlowly = () => document.visibilityState === "hidden" && !inDesktopApp();
+
 export function RealtimeProvider({
   orgId,
   createSocket: explicit,
@@ -492,9 +551,7 @@ export function RealtimeProvider({
     const conn = new RealtimeConnection({
       url: realtimeUrl(window.location, orgId),
       createSocket,
-      // A background tab's lost socket comes back slowly (`checkAlive` on showing times it again): the old tabs a
-      // restart dropped don't all dial at once, and they still get their notifications within a minute.
-      hidden: () => document.visibilityState === "hidden",
+      hidden: reconnectsSlowly,
       // Spread out in a browser; in React's act() environment (tests), like the frames, at once: catch-ups, and
       // reconnects within half a second.
       ...(batchFrames() ? {} : { catchUpSpreadMs: 0, backoffMs: [500] }),
@@ -505,19 +562,8 @@ export function RealtimeProvider({
       countReconnect();
     });
     // Catch up over HTTP after a reconnect or a server's resync: events sent meanwhile are gone.
-    const offCatchUp = conn.onCatchUp((full) => {
-      if (!full) {
-        void qc.refetchQueries({ queryKey: keys.org(orgId), type: "active" });
-        void qc.refetchQueries({ queryKey: keys.me, type: "active" });
-        return;
-      }
-      // Reactions heard live may be stale now: the refetched message lists carry them again.
-      qc.removeQueries({ queryKey: ["org", orgId, "reactions"] });
-      // Nothing sent while the socket was down reached this tab, so everything the workspace holds may be old: what
-      // is on screen reads again now, the rest when it is shown.
-      void qc.invalidateQueries({ queryKey: keys.org(orgId) });
-      void qc.invalidateQueries({ queryKey: keys.me });
-    });
+    const catchUp = createCatchUp(qc, orgId, batchFrames() ? {} : { restAfterMs: [0, 0] });
+    const offCatchUp = conn.onCatchUp(catchUp.run);
     // The first open too, for what a return from the billing service changes: a new plan's limits, standing and
     // computer can land in core between this page's first reads and the socket's open, and that event reaches no one.
     let opened = false;
@@ -661,9 +707,11 @@ export function RealtimeProvider({
     conn.start();
     setConnection(conn);
     // Back from a sleep or a network change, the socket may be dead while it still says open: check it now (and a
-    // reconnect still waiting dials within the first step).
+    // reconnect still waiting dials within the first step). Then what the tab didn't read while hidden.
     const wake = () => {
-      if (document.visibilityState === "visible") conn.checkAlive();
+      if (document.visibilityState !== "visible") return;
+      conn.checkAlive();
+      catchUp.shown();
     };
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
@@ -674,6 +722,7 @@ export function RealtimeProvider({
       window.removeEventListener("online", wake);
       offReconnect();
       offCatchUp();
+      catchUp.stop();
       offOpen();
       offUser();
       offError();
@@ -895,9 +944,12 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
     void reconcileChannelRuns(api, streams, orgId, channelId).then((dropped) => {
       if (dropped) void qc.invalidateQueries({ queryKey: keys.messages(orgId, channelId) });
     });
+    // Confirmed again in a hidden tab: read once it shows, and what was heard since then proves nothing either.
+    let missed = false;
     const resync = (reconnect: boolean) => {
       void reconcileChannelRuns(api, streams, orgId, channelId);
-      heard.current = new Set();
+      if (!missed) heard.current = new Set();
+      missed = false;
       catchUpLists(api, qc, streams, orgId, channelId, { recent: CATCH_UP_RECENT, heard: heard.current });
       // On reconnect or return after being hidden, refresh computer queues too (a missed `computer.queue` event).
       if (reconnect) void qc.invalidateQueries({ queryKey: [...keys.machines(orgId), "queue"] });
@@ -906,7 +958,9 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       if (id !== channelId) return;
       const isReconnect = subscribedOnce;
       subscribedOnce = true;
-      resync(isReconnect);
+      if (!isReconnect || !pageHidden()) return resync(isReconnect);
+      if (!missed) heard.current = new Set();
+      missed = true;
     });
     // Back to the tab after a while: read it again at once. The socket may have died in the meantime (its check takes
     // seconds), or stayed up while events never reached it (a sleeping tab, the server's pub/sub reconnecting).
@@ -918,7 +972,7 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       }
       const away = hiddenAt === null ? 0 : Date.now() - hiddenAt;
       hiddenAt = null;
-      if (away < RESYNC_AFTER_HIDDEN_MS) return;
+      if (!missed && away < RESYNC_AFTER_HIDDEN_MS) return;
       resync(true);
       void qc.invalidateQueries({ queryKey: ["org", orgId, "threads", "channel", channelId] });
     };
@@ -947,6 +1001,8 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
       applyCallEvent(qc, orgId, event);
       const recap = callRecapUpdateOf(event);
       if (recap) cacheMessageMeta(qc, orgId, recap.channelId, recap.messageId, () => ({ callRecap: recap.recap }));
+      const asked = agentCallUpdateOf(event);
+      if (asked) cacheMessageMeta(qc, orgId, asked.channelId, asked.messageId, () => ({ agentCall: asked.agentCall }));
       const rec = callRecordingUpdateOf(event);
       if (rec) cacheMessageMeta(qc, orgId, rec.channelId, rec.messageId, () => ({ callRecording: rec.recording }));
       const met = callMeetingUpdateOf(event);
@@ -961,6 +1017,8 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         );
       }
       if (event.type === "choices.updated") qc.setQueryData(keys.choices(orgId, event.choices.id), event.choices);
+      if (event.type === "coding.session")
+        void qc.invalidateQueries({ queryKey: keys.codingTask(orgId, event.sessionId) });
       if (event.type === "thread.updated") applyThreadEvent(qc, orgId, event);
       // An agent's browser request changed (ADR 0040): its card, the live view, the agent's open request.
       if (event.type === "browser.handoff.updated")
@@ -1028,7 +1086,9 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         if (event.actions.some((a) => a.kind === "channel.created"))
           void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
       }
-      if (event.type === "message.created") {
+      if (event.type === "message.deleted") removeMessage(qc, orgId, event);
+      if (event.type === "message.created" && event.changedMessage) changeMessage(qc, orgId, event.changedMessage);
+      else if (event.type === "message.created") {
         if (event.message) {
           heard.current.add(event.message.id);
           cacheMessage(qc, orgId, event.message);

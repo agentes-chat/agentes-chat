@@ -14,6 +14,7 @@ import {
   ne,
   not,
   or,
+  planOnce,
   rowsOf,
   schema,
   sql,
@@ -21,7 +22,7 @@ import {
 } from "@agenteschat/db";
 import { type AppLocale, appLocale, isAppLocale, LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { enqueueAccountContact } from "./account-contacts";
-import { agentMailFor, ownDomainAllowed, renameInboxes } from "./agent-mail/addresses";
+import { agentMailFor, givesAddresses, ownDomainAllowed, renameInboxes } from "./agent-mail/addresses";
 import { type AgentStyle, isAgentStyle, saveAgentStyle } from "./agent-style";
 import { dropAgentRules } from "./approval-rules";
 import { revokeMemberApps } from "./apps/revoke";
@@ -207,7 +208,14 @@ function agentMailOf(
   const domain = agentMailFor(orgId)?.domain;
   if (!domain) return {};
   const suffix = agentEmailSuffix(domain, slug, own);
-  return { agentMail: { domain, suffix, newAgents: newAgents ?? true, ownDomain: ownDomainAllowed(orgId) } };
+  return {
+    agentMail: {
+      domain,
+      suffix,
+      newAgents: (newAgents ?? true) && givesAddresses(),
+      ownDomain: ownDomainAllowed(orgId),
+    },
+  };
 }
 
 export async function listMemberships(db: Database, userId: string): Promise<Membership[]> {
@@ -274,10 +282,12 @@ export async function getMembership(
       .innerJoin(organizations, eq(organizations.id, organizationMembers.orgId))
       .innerJoin(users, eq(users.id, organizationMembers.userId))
       .where(
-        and(
-          eq(organizationMembers.userId, userId),
-          eq(organizationMembers.orgId, orgId),
-          options.includeBlocked ? undefined : accountInUse,
+        planOnce(
+          and(
+            eq(organizationMembers.userId, userId),
+            eq(organizationMembers.orgId, orgId),
+            options.includeBlocked ? undefined : accountInUse,
+          ),
         ),
       );
     return row ? withPermissions(row) : null;
@@ -1176,7 +1186,7 @@ export async function announceProfile(db: Database, pubsub: PubSub | undefined, 
 const SYSTEM = { type: "system", id: null } as const;
 
 /** Who an outside collaborator works for (ADR 0191); null for an ordinary member, and for someone who isn't in. */
-async function outsideOfMember(db: Executor, orgId: string, userId: string) {
+export async function outsideOfMember(db: Executor, orgId: string, userId: string) {
   const [row] = await db
     .select({ outsideOf: organizationMembers.outsideOf })
     .from(organizationMembers)

@@ -46,6 +46,8 @@ import {
   DialogBody,
   DialogFooter,
   Icon,
+  MenuItem,
+  MoreMenu,
   PixelSpinner,
   QrCode,
   Select,
@@ -60,7 +62,7 @@ import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { Step } from "@/components/devices/Step";
-import { LoadingLine } from "@/components/Loading";
+import { ErrorState, LoadingLine } from "@/components/Loading";
 import { MeetingGoogleRow } from "@/components/MeetingGoogle";
 import { useOrg } from "@/components/org-context";
 import { useImageLoads } from "@/hooks/useImageLoads";
@@ -88,15 +90,15 @@ const MINT_FINAL = new Set(["surface.off", "surface.not_allowed", "surface.no_as
  * inside the kit's 20 grid where its strokes sit (3 clear on each side), so it weighs what the glyphs beside it do. A
  * plain chat glyph while the logo loads, or when the surface's id names no file.
  */
-export function SurfaceMark({ id, size = 16 }: { id: string; size?: 14 | 16 }) {
+export function SurfaceMark({ id, size = 16, muted = false }: { id: string; size?: 14 | 16; muted?: boolean }) {
   const url = surfaceMarkUrl(id);
   const loads = useImageLoads(url);
   const mask = `surface-mark-${useId().replace(/[^\w-]/g, "")}`;
-  if (!loads || !url) return <Icon name="message" size={size} />;
+  if (!loads || !url) return <Icon name="message" size={size} tone={muted ? "muted" : undefined} />;
   return (
     <svg
       viewBox="0 0 20 20"
-      className="ac-icon"
+      className={muted ? "ac-icon ac-icon--muted" : "ac-icon"}
       style={{ width: size, height: size }}
       aria-hidden="true"
       focusable="false"
@@ -133,7 +135,7 @@ export function LinkedAccountsSection() {
         <LoadingLine width={320} />
       ) : (
         <>
-          {links.isLoadingError && <p className="muted">{errorText(t, links.error)}</p>}
+          {links.isLoadingError && <ErrorState error={links.error} onRetry={() => void links.refetch()} />}
           <SettingRows>
             {surfacesOf(links.data).map((entry) => (
               <SurfacePrefRow key={entry.id} entry={entry} />
@@ -218,9 +220,11 @@ function SurfacePrefRow({ entry }: { entry: SurfaceEntry }) {
         onOpen={row.kind === "pending" ? () => setOpen(1) : undefined}
       >
         {row.kind === "active" ? (
-          <Button size="sm" icon="block" onClick={() => setUnlinking(row.link)}>
-            {t("surface.row.unlink")}
-          </Button>
+          <MoreMenu label={t("members.moreOf", { name: surface })}>
+            <MenuItem icon="block" danger onSelect={() => setUnlinking(row.link)}>
+              {t("surface.row.unlink")}
+            </MenuItem>
+          </MoreMenu>
         ) : (
           <Button size="sm" icon="link" onClick={() => setOpen(1)}>
             {t("surface.row.link")}
@@ -635,9 +639,7 @@ export function SurfaceLinkDialog({
                 />
                 <p className="small muted surface-link__text">{t("surface.link.digitsHint", { surface })}</p>
               </>
-            ) : (
-              steps
-            )}
+            ) : null}
             {assistant !== undefined && (
               <p className="small muted surface-link__text">
                 {rightHandSays(t, chat ? "surface.link.consent" : "surface.app.consent", assistant, { surface })}

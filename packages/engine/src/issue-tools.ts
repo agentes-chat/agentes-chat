@@ -6,7 +6,9 @@ import { type ArtifactDeps, fileRefOf, shareArtifact } from "./artifacts";
 import { canTalkTo, speakerFor } from "./audience";
 import { UUID } from "./authority";
 import { callableAgents, notCallableText } from "./brakes";
+import { isConfidential } from "./confidential";
 import { consultationOrigin } from "./consultations";
+import { NotFoundError } from "./errors";
 import { cutText } from "./format";
 import { boardColumns, type IssueColumnView } from "./issue-columns";
 import { projectByName } from "./issue-projects";
@@ -20,10 +22,12 @@ import {
   type IssuePriority,
   type IssueStatus,
   type IssueView,
+  listIssues,
   nameableIn,
   openTaskConversation,
   pageOfIssues,
   setCriterion,
+  tasksForEveryone,
   updateIssue,
   type WorkActor,
 } from "./issues";
@@ -65,7 +69,10 @@ const failed = (error: unknown): ToolOutput => ({
   content: `Failed: ${error instanceof Error ? error.message : String(error)}`,
   isError: true,
 });
-/** The right hand's tasks are its person's, in their DM (ADR 0137 §13): in a channel, others read the reply. */
+/**
+ * The right hand's tasks are its person's, in their DM (ADR 0137 §13): in a channel, others read the reply. Those every
+ * member sees (`ToolContext.everyMember`) are nobody's alone.
+ */
 const ONLY_IN_DM: ToolOutput = {
   content:
     "Tasks only where one person alone reads you: your private conversation with them, or a routine or widget of theirs that only they see (a widget on their Home or a private board of theirs). Others read this one.",
@@ -112,8 +119,11 @@ async function chosenColumn(deps: IssueDeps, ctx: ToolContext, input: Record<str
   return column.id;
 }
 
-const line = (i: IssueView, names: Map<string, string>, columns: IssueColumnView[]) =>
+/** `facets`: with its priority and labels, which a list filters by. */
+const line = (i: IssueView, names: Map<string, string>, columns: IssueColumnView[], facets = false) =>
   `#${i.number} [${i.status}] ${i.title}${i.project ? ` [project: ${i.project.name}]` : ""}${
+    facets ? ` [priority: ${i.priority}]${i.labels.length ? ` [labels: ${i.labels.join(", ")}]` : ""}` : ""
+  }${
     i.assignees.length
       ? ` (${i.assignees.length === 1 ? "assignee" : "assignees"}: ${i.assignees
           .map((a) => names.get(a.id) ?? `${a.type} ${a.id}`)
@@ -204,9 +214,10 @@ async function commentsOf(deps: IssueDeps, ctx: ToolContext, i: IssueView, offse
   let size = 0;
   for (const { id } of found) {
     const m = byId.get(id);
-    const text = m
-      ? `${m.who}, ${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC\n${cutText(m.body, 1_500)}`
-      : "";
+    const text =
+      m && !(ctx.everyMember && isConfidential(m.meta))
+        ? `${m.who}, ${m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC\n${cutText(m.body, 1_500)}`
+        : "";
     if (shown.length > 0 && size + text.length > COMMENTS_CHARS) break;
     shown.unshift(text);
     size += text.length + 2;
@@ -242,7 +253,8 @@ async function describeIssue(
     criteria ? `Acceptance criteria:\n${criteria}` : "",
     i.pullRequests.length ? `PRs: ${i.pullRequests.map((p) => p.url).join(", ")}` : "",
     i.githubUrl ? `GitHub: ${i.githubUrl}` : "",
-    i.after
+    // It names another task, which not everyone who sees this one may see.
+    i.after && !ctx.everyMember
       ? `Comes after #${i.after.number} (${i.after.status}): its agent starts on its own when that one is done.`
       : "",
     offset > 0 ? "" : await commentsOf(deps, ctx, i, 0),
@@ -271,7 +283,19 @@ const issueKey = (ref: string) => {
 };
 
 async function find(deps: IssueDeps, ctx: ToolContext, ref: string) {
-  return getIssue(deps.db, actorOf(ctx), ctx.orgId, issueKey(ref));
+  const key = issueKey(ref);
+  try {
+    if (key.id !== undefined && !UUID.test(key.id)) throw new NotFoundError();
+    const task = await getIssue(deps.db, actorOf(ctx), ctx.orgId, key);
+    if (ctx.everyMember && !(await tasksForEveryone(deps.db, ctx.orgId, [task.id])).has(task.id))
+      throw new NotFoundError();
+    return task;
+  } catch (error) {
+    if (!(error instanceof NotFoundError)) throw error;
+    throw new NotFoundError(
+      `no task "${cutText(ref, 60)}" that you can see here. Find it by its words (list_issues with query), and use the number it shows.`,
+    );
+  }
 }
 
 /** `assignees` as given: the whole list in its order, or undefined when left out. An empty list is nobody. */
@@ -562,6 +586,15 @@ function whoSees(i: IssueView, nameable: boolean) {
   return nameable ? told : `${told} Others read this conversation: don't repeat what the task says here.`;
 }
 
+/** The open task with this title that the agent may see and name here, if any. */
+async function openTwin(deps: IssueDeps, ctx: ToolContext, reader: string | null, title: string) {
+  const same = await listIssues(deps.db, reader ? { type: "person", userId: reader } : actorOf(ctx), ctx.orgId, {
+    openTitle: title,
+  });
+  for (const task of same) if (await nameableIn(deps.db, ctx.channelId, task)) return task;
+  return null;
+}
+
 /**
  * Issue tools through the Tool Gateway: `list_issues` (`issues:read`),
  * `create_issue`, `update_issue`, `comment_issue` (`issues:write`). Agents
@@ -577,9 +610,10 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       description:
         "List the board's actual columns in order, including empty and custom columns. Use the id as column in list_issues, create_issue or update_issue.",
       scope: "issues:read",
+      everyMember: true,
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       async execute(_input, ctx) {
-        if (await rightHandAway(ctx)) return ONLY_IN_DM;
+        if (!ctx.everyMember && (await rightHandAway(ctx))) return ONLY_IN_DM;
         const columns = await boardColumns(deps.db, ctx.orgId);
         return { content: columns.map((c) => `- ${c.name ?? c.stage} [${c.stage}] id=${c.id}`).join("\n") };
       },
@@ -587,8 +621,9 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
     {
       name: "list_issues",
       description:
-        "Find tasks by words, number, status or exact board column (list_issue_columns). Pass issue for its details, link and comments.",
+        "Find tasks by words, number, status, priority, labels, due date or exact board column (list_issue_columns). Pass issue for its details, link and comments.",
       scope: "issues:read",
+      everyMember: true,
       inputSchema: {
         type: "object",
         properties: {
@@ -600,6 +635,19 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
             minimum: 0,
             maximum: 50_000,
             description: "Continue a long description with issue and the returned offset.",
+          },
+          priority: { enum: PRIORITIES },
+          labels: {
+            type: "array",
+            items: { type: "string", maxLength: 40 },
+            maxItems: 10,
+            description: "Only tasks with any of these labels",
+          },
+          due: {
+            type: "string",
+            maxLength: 10,
+            description:
+              '"overdue" for tasks past their due date and not done; or a day (YYYY-MM-DD) for tasks due on or before it',
           },
           project: {
             type: "string",
@@ -618,7 +666,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
       },
       async execute(input, ctx) {
         try {
-          if (await rightHandAway(ctx)) return ONLY_IN_DM;
+          if (!ctx.everyMember && (await rightHandAway(ctx))) return ONLY_IN_DM;
           const offset = Number(input.offset ?? 0);
           if (str(input.issue))
             return {
@@ -628,7 +676,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               }),
             };
           const reader = await rightHandReader(ctx);
-          const { list, total, more } = await pageOfIssues(
+          const { list, total } = await pageOfIssues(
             deps.db,
             reader ? { type: "person", userId: reader } : actorOf(ctx),
             ctx.orgId,
@@ -636,12 +684,16 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               q: str(input.query) || undefined,
               columnId: await chosenColumn(deps, ctx, input),
               status: (input.status as IssueStatus | undefined) ?? undefined,
+              priority: (input.priority as IssuePriority | undefined) ?? undefined,
+              labels: Array.isArray(input.labels) ? input.labels.map(String) : undefined,
+              due: str(input.due) || undefined,
               projectId:
                 projectOf(input).toLowerCase() === "none"
                   ? "none"
                   : projectOf(input)
                     ? (await projectByName(deps, ctx.orgId, projectOf(input), "list")).id
                     : undefined,
+              everyMember: ctx.everyMember,
             },
             { offset, size: ISSUES_PAGE },
           );
@@ -649,12 +701,11 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           const columns = await boardColumns(deps.db, ctx.orgId);
           if (list.length === 0) return { content: total ? `No more issues: ${total} in all.` : "No issues." };
           const next = offset + list.length;
-          const all = `${more ? "at least " : ""}${total}`;
           return {
             content: [
-              ...list.map((i) => line(i, names, columns)),
-              next < total || more
-                ? `Shown: ${offset + 1} to ${next} of ${all}. ${next < total ? `The rest: offset ${next}, or narrow down` : "Narrow down"} with status, column, project or query.`
+              ...list.map((i) => line(i, names, columns, true)),
+              next < total
+                ? `Shown: ${offset + 1} to ${next} of ${total}. The rest: offset ${next}, or narrow down with status, column, project, priority, labels, due or query.`
                 : "",
               `A task's link: ${appPageLink(ctx.orgId, "/issues/<number>")}`,
             ]
@@ -691,6 +742,7 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
               "The task this one comes after (#130): its agents start on it by themselves when that one is done or its PR merges. Set it when you split work into steps that go in order.",
           },
           visible_to: visibleToField,
+          duplicate: { type: "boolean", description: "Create it even if an open task has the same title." },
           files: filesField(
             "File ids to attach; in text, name files, never ids. Left out: the files on the message you answer go too; [] for none.",
           ),
@@ -707,6 +759,14 @@ export function createIssueToolSource(deps: ArtifactDeps): ToolSource {
           if (reader) {
             const refused = await rightHandTaskRefusal(deps, ctx, reader, assignees ?? [], input.visible_to);
             if (refused) return { content: refused, isError: true };
+          }
+          if (input.duplicate !== true) {
+            const twin = await openTwin(deps, ctx, reader, str(input.title));
+            if (twin)
+              return {
+                content: `Not created: an open task already has this title.\n${await lineOf(deps, ctx, twin)}\nUpdate it with update_issue or comment_issue; if this is separate work, create it with duplicate: true.`,
+                isError: true,
+              };
           }
           const audience = await chosenAudience(ctx, input.visible_to);
           const columnId = await chosenColumn(deps, ctx, input);
