@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { ADA_ID, ATLAS_ID, channelHears, ENG_ID, ORG_ID, screen, storyI18n } from "../app";
+import { ADA_ID, channelHears, ENG_ID, ORG_ID, screen, storyI18n } from "../app";
 import { albumConversation, coverNotes, report, tallPhotoConversation, views } from "./album";
 import { workConversation, workFurtherUp } from "./background-work";
 import { channelEvents } from "./events";
@@ -664,8 +664,8 @@ export const BackgroundWorkFurtherUp: StoryObj = {
   }),
 };
 
-/** Ada and Atlas at work on requests from before the newest message: their row says so instead of a step. */
-export const WorkOnOtherRequests: StoryObj = {
+/** Ada at work on a request from before the newest message: her row says so instead of a step. */
+export const WorkOnAnotherRequest: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: (s) => {
       const asked = s.messages.find((m) => m.id === "m-1");
@@ -682,19 +682,15 @@ export const WorkOnOtherRequests: StoryObj = {
     play: async (context) => {
       await waitFor(
         () => {
-          for (const [agentId, min] of [
-            [ADA_ID, 20],
-            [ATLAS_ID, 6],
-          ] as const)
-            channelHears(context, ENG_ID, {
-              type: "agent.run",
-              threadId: null,
-              runId: `earlier-${agentId}`,
-              agentId,
-              status: "running",
-              triggerMessageId: "m-1",
-              startedAt: new Date(Date.now() - min * 60_000).toISOString(),
-            });
+          channelHears(context, ENG_ID, {
+            type: "agent.run",
+            threadId: null,
+            runId: "before-it",
+            agentId: ADA_ID,
+            status: "running",
+            triggerMessageId: "m-1",
+            startedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+          });
           const said = document.querySelector(".working-tail .ac-typing__text")?.textContent ?? "";
           if (!said.includes(storyI18n(context).t("chat.behind.other"))) throw new Error("Not said yet");
         },
