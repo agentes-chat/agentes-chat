@@ -505,6 +505,7 @@ fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String>
         .get_webview_window("popover")
         .and_then(|w| w.theme().ok())
         .unwrap_or(Theme::Light);
+    // `additional_browser_args` on any web view drops wry's autoplay default, and sounds wait for a click (ADR 0070).
     let builder = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::External(start))
         .title("agentes.chat")
         .visible(opens == Opens::Front || (opens != Opens::Hidden && !cfg!(target_os = "linux")))
@@ -1871,23 +1872,39 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
     // What the app itself answers (the popover isn't needed).
     match request["kind"].as_str() {
         Some("cacheGet") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            let value = crate::cache::get(&app, &origin, key);
+            let key = request["key"].as_str().unwrap_or_default().to_string();
+            let reader = app.clone();
+            let origin = origin.clone();
+            let value = tauri::async_runtime::spawn_blocking(move || crate::cache::get(&reader, &origin, &key))
+                .await
+                .map_err(|e| e.to_string())?;
             return Ok(json!({ "value": value }));
         }
         Some("cacheSet") => {
-            let key = request["key"].as_str().unwrap_or_default();
+            let key = request["key"].as_str().unwrap_or_default().to_string();
             let Value::String(value) = original["value"].take() else { return Err("bad cache value".into()) };
-            crate::cache::set(&app, &origin, key, value)?;
+            let writer = app.clone();
+            let origin = origin.clone();
+            tauri::async_runtime::spawn_blocking(move || crate::cache::set(&writer, &origin, &key, value))
+                .await
+                .map_err(|e| e.to_string())??;
             return Ok(json!({}));
         }
         Some("cacheRemove") => {
-            let key = request["key"].as_str().unwrap_or_default();
-            crate::cache::remove(&app, &origin, key)?;
+            let key = request["key"].as_str().unwrap_or_default().to_string();
+            let remover = app.clone();
+            let origin = origin.clone();
+            tauri::async_runtime::spawn_blocking(move || crate::cache::remove(&remover, &origin, &key))
+                .await
+                .map_err(|e| e.to_string())??;
             return Ok(json!({}));
         }
         Some("cacheClear") => {
-            crate::cache::clear(&app, &origin);
+            let clearer = app.clone();
+            let origin = origin.clone();
+            tauri::async_runtime::spawn_blocking(move || crate::cache::clear(&clearer, &origin))
+                .await
+                .map_err(|e| e.to_string())?;
             return Ok(json!({}));
         }
         // Its opening (once) and its web view's memory, for the site's speed report.
