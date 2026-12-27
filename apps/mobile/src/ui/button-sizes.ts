@@ -45,8 +45,8 @@ const ANDROID_SMALL: ButtonMetrics = {
 
 /**
  * A request's decision (ADR 0273, addendum of 2026-12-22): a finger's 44, its ends round, its words a message's size.
- * It is the conversation's one decision, so it is the one key that is a capsule: 8 from the card's edges, whose corner
- * is this one's and those 8 (`REQUEST_RADIUS`), the card and its keys read as one shape.
+ * It is the conversation's one decision, so it is the one key there that is a capsule: 8 from the card's edges, whose
+ * corner is this one's and those 8 (`REQUEST_RADIUS`), the card and its keys read as one shape.
  */
 const ASK: ButtonMetrics = {
   height: 44,
