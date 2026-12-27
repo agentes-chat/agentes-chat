@@ -1946,6 +1946,7 @@
   "desktopNotice": {
     "mention": "Ti hanno menzionato",
     "dm": "Nuovo messaggio diretto",
+    "thread_reply": "Nuova risposta in un thread",
     "agent_reply": "Un agente ha risposto",
     "agent_question": "Una domanda per te",
     "approval": "Un'approvazione ti aspetta",
@@ -2242,7 +2243,6 @@
     "whatTitle": "Cosa ti notifica",
     "browser": "Questo browser",
     "phoneOn": "Nell'app per telefono, anche con il telefono bloccato",
-    "mac": "App per Mac",
     "macHelp": "Mentre l'app è aperta, anche in background",
     "failed": "Impossibile salvare. Riprova.",
     "loadFailed": "Impossibile caricare le tue scelte adesso.",
