@@ -87,3 +87,92 @@ index 037e850..2695d22 100644
  
    struct PendingLayoutAnimation {
      LayoutAnimationType type;
+diff --git a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
+index 7993d4e..8b800c3 100644
+--- a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
++++ b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
+@@ -79,8 +79,13 @@ constexpr bool shouldUseSynchronousUpdatesInPerformOperations() {
+ #endif
+ 
+ std::shared_ptr<SynchronousWritesTracker> makeSynchronousWritesTracker() {
+-  if constexpr (
+-      shouldUseSynchronousUpdatesInPerformOperations() && !StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
++#ifdef __APPLE__
++  // agentes: the iPhone writes to views with the flag off too, while a commit of React's is on its way to the screen.
++  constexpr bool writesToViews = true;
++#else
++  constexpr bool writesToViews = shouldUseSynchronousUpdatesInPerformOperations();
++#endif // __APPLE__
++  if constexpr (writesToViews && !StaticFeatureFlags::getFlag("USE_ANIMATION_BACKEND")) {
+     return std::make_shared<SynchronousWritesTracker>();
+   }
+   return nullptr;
+@@ -798,6 +803,9 @@ void ReanimatedModuleProxy::performOperations() {
+ 
+   UpdatesBatch synchronousUpdatesBatch;
+   std::unordered_map<SurfaceId, PropsMap> propsMapBySurface;
++#ifdef __APPLE__
++  std::vector<ShadowNodeFamily::Shared> committedFamilies;
++#endif // __APPLE__
+   bool flushRegistry = false;
+   bool hasCommitUpdates = false;
+   {
+@@ -828,6 +836,11 @@ void ReanimatedModuleProxy::performOperations() {
+ #ifdef ANDROID
+     updatesRegistryManager_->collectPropsToRevertBySurface(propsMapBySurface);
+ #endif
++#ifdef __APPLE__
++    for (const auto &[family, _] : commitUpdatesBatch) {
++      committedFamilies.push_back(family);
++    }
++#endif // __APPLE__
+     flushRegistry = shouldFlushRegistry_.exchange(false);
+     hasCommitUpdates = !commitUpdatesBatch.empty();
+     if (flushRegistry) {
+@@ -875,7 +888,32 @@ void ReanimatedModuleProxy::performOperations() {
+     applySynchronousUpdates(synchronousUpdatesBatch);
+   }
+ 
++#ifdef __APPLE__
++  // agentes: from a commit of React's until it is on the screen nothing is committed here. What moves would stand still
++  // and then jump: told of the keyboard in between, a view that rides it got to its place at once, after it. What needs
++  // no layout goes straight to its view meanwhile, within the system's own animation. The registry holds the same
++  // values: the next commit brings them to the tree, and the tracker writes them again over a mount that has older
++  // ones. Drop this when the library does it.
++  const auto writeCommittedToViews = [&] {
++    UpdatesBatch updatesBatch;
++    {
++      auto lock = updatesRegistryManager_->lock();
++      for (const auto &family : committedFamilies) {
++        folly::dynamic props = folly::dynamic::object;
++        updatesRegistryManager_->mergeRegistryProps(family->getTag(), props);
++        if (!props.empty()) {
++          updatesBatch.emplace_back(family, std::move(props));
++        }
++      }
++    }
++    applySynchronousUpdates(partitionUpdates(std::move(updatesBatch), false).first);
++  };
++#endif // __APPLE__
++
+   if (updatesRegistryManager_->shouldReanimatedSkipCommit()) {
++#ifdef __APPLE__
++    writeCommittedToViews();
++#endif // __APPLE__
+     // It may happen that `performOperations` is called on the UI thread
+     // while React Native tries to commit a new tree on the JS thread.
+     // In this case, we should skip the commit here and let React Native do
+@@ -891,6 +929,13 @@ void ReanimatedModuleProxy::performOperations() {
+   }
+ 
+   commitUpdates(propsMapBySurface);
++
++#ifdef __APPLE__
++  // agentes: a commit of React's came in meanwhile, and the one here gave way to it.
++  if (updatesRegistryManager_->shouldReanimatedSkipCommit()) {
++    writeCommittedToViews();
++  }
++#endif // __APPLE__
+ }
+ 
+ void ReanimatedModuleProxy::performNonLayoutOperations() {
