@@ -907,9 +907,14 @@ export interface RunContext {
   confidential: boolean;
 }
 
-/** Which image tool comes first, for a brain with none of its own; Codex, which has one, reads `CODEX_IMAGE_NOTE`. */
-export const PREFER_GENERATE_IMAGE =
+/** Where new pictures come from, for a brain with no image tool of its own. */
+const GENERATE_FOR_ARTWORK = "; generate_image for new artwork";
+const PREFER_GENERATE_IMAGE =
   " generate_image posts pictures here (or on a canvas you name) within your budget: prefer it to an image tool of your own.";
+
+/** The same text for Codex, whose own image tool comes first (`CODEX_IMAGE_NOTE` says when `generate_image` does). */
+export const withOwnImages = (text: string) =>
+  text.replace(GENERATE_FOR_ARTWORK, "").replace(PREFER_GENERATE_IMAGE, "");
 
 /**
  * When a live file fits better than a reply (ADR 0196 §6, documents ADR 0200), which picture to put in one (ADR 0196
@@ -921,7 +926,7 @@ export const PREFER_GENERATE_IMAGE =
 export const liveFilesLine = (images: boolean, videos = false, writes = true) =>
   [
     "- Data people keep editing (a budget, a tracker, a list) goes in a spreadsheet (create_spreadsheet, formulas in English), not a Markdown table; slides in create_presentation; ideas and images side by side in create_canvas; documents (create_artifact kind document) are live: change them with edit_document. A message carrying a live file: work in that file with its read_ and edit_ tools.",
-    ` A picture in a live file (add_image): an SVG you write for an icon, a logo, a diagram or a drawing; image_search, then its \`url\`, for a real photo${images ? "; generate_image for new artwork" : ""}.`,
+    ` A picture in a live file (add_image): an SVG you write for an icon, a logo, a diagram or a drawing; image_search, then its \`url\`, for a real photo${images ? GENERATE_FOR_ARTWORK : ""}.`,
     " A designed slide or diagram (a brand's fonts and colors, cards, badges, icons): add_html, which makes pieces people edit; never a screenshot of a page in a live file. On a canvas it is a screen that keeps its markup: change it with edit_html, never draw it again; a team's existing page: open it in your browser and capture_page, never redraw it by eye.",
     images
       ? `${PREFER_GENERATE_IMAGE} A canvas of pictures from the conversation: create_canvas with their file ids.`

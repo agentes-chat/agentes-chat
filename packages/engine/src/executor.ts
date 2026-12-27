@@ -289,13 +289,13 @@ import {
   getChannelCached,
   isComputerTurnBlock,
   lastRoutineRun,
-  PREFER_GENERATE_IMAGE,
   restatesReaction,
   sessionPartsKey,
   stableFirst,
   teammatesNowAgain,
   thisTurnParts,
   type WorkspaceComputer,
+  withOwnImages,
   zoneOf,
 } from "./context";
 import { RunCompaction } from "./context/compaction";
@@ -10061,10 +10061,11 @@ export const COMPUTER_REACT_NOTE =
  * For Codex: a picture its own image tool makes goes with the reply, under the text (the runner's `file` event), not
  * above it as in Codex's own apps, and the people never see the prompt. Its own tool comes before the workspace's
  * image AI (ADR 0197): whoever talks to a GPT agent expects GPT's pictures. Codex keeps them in its sign-in's folder,
- * closed to every command, so it is told where the runner's copy is.
+ * closed to every command, so it is told where the runner's copy is. A background run has no reply and shares none
+ * of them by itself (`onFile`): the agent picks which one goes with its `hand_off`, never every draft.
  */
 export const CODEX_IMAGE_NOTE =
-  "# Images\nMake pictures with your own image tool. generate_image, when you have it, is the workspace's other image AI: use it only when a person asks for it or for one of its models, or when your own tool fails or reaches its limit. If both fail, say so and why.\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.\nTo use such a picture in something else (a slide, a PDF, a video, a live file), take its copy: each one is saved in `generated-images/` in your folder, the newest last by name. The `generated_images` folder your tool names is closed to you: never read or copy from it.";
+  "# Images\nMake pictures with your own image tool. generate_image, when you have it, is the workspace's other image AI: use it only when a person asks for it or for one of its models, or when your own tool fails or reaches its limit. If both fail, say so and why.\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.\nIn a routine's run there is no reply, so your picture reaches nobody by itself: upload_file its copy before hand_off, and it goes with that message. Without upload_file, make that picture with generate_image, which goes with it too.\nTo use such a picture in something else (a slide, a PDF, a video, a live file), take its copy: each one is saved in `generated-images/` in your folder, the newest last by name. The `generated_images` folder your tool names is closed to you: never read or copy from it.";
 
 /**
  * For computer brains whose agent may send GIFs and stickers: one through the bridge is posted at once. Named by what
@@ -10137,7 +10138,7 @@ function brainTurnOf(
       const own = plan.kind === "codex" && !isRightHand(agent);
       const computer = isRightHand(agent)
         ? `${text}\n\n${COMPUTER_SECTIONS_LINE}`
-        : forComputerBrain(own ? text.replace(PREFER_GENERATE_IMAGE, "") : text);
+        : forComputerBrain(own ? withOwnImages(text) : text);
       // It also sees `react` as an MCP tool and tends to echo the emoji as its final text; a GIF or a sticker, too.
       // By the agent, not by this run's tools: a conversation without them (a task's, another agent's DM) keeps the
       // text, so the CLI started with the agent's last text is the one this turn takes.

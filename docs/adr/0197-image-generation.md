@@ -92,4 +92,5 @@ date and its direct replacement.
 `generate_image` only when a person asks for it or for one of its models, or when its own tool fails or reaches its
 limit. The rule above ("prefer ours") made a GPT agent try the workspace's image AI on every picture, and with a dead
 key there each picture began with a failure. Those pictures are paid by the ChatGPT plan and stay out of the
-workspace's budget. A brain with no image tool of its own (Claude Code, a model by key) keeps `generate_image`.
+workspace's budget. A routine's run has no reply to carry them: the agent uploads the one it picks before `hand_off`
+(or uses `generate_image`, without Run code). A brain with no image tool of its own (Claude Code, a model by key) keeps `generate_image`.
