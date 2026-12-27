@@ -1,4 +1,4 @@
-import { channelTopic, type PubSub, userTopic } from "@agenteschat/adapters";
+import { channelTopic, listenResumedTopic, orgTopic, type PubSub, userTopic } from "@agenteschat/adapters";
 import type { PageRef } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
 import type { AppLocale } from "@agenteschat/i18n/locale";
@@ -9,10 +9,11 @@ import { UUID } from "../authority";
 import { cancelRun } from "../cancel";
 import { markChannelRead, openDm, personAgentDmKey } from "../dms";
 import { ConflictError, NotFoundError } from "../errors";
-import type { ChannelEvent } from "../events";
+import type { ChannelEvent, OrgEvent } from "../events";
 import { listMessages, type MessageView, postPersonMessage, type Receipts } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
+import { closesWorkspace } from "../standing";
 import type { TypingWhere } from "../typing-warm";
 import { keepReading } from "./device-link";
 import { openingFor } from "./device-opening";
@@ -309,10 +310,14 @@ const PANEL_EVENTS = new Set<ChannelEvent["type"]>([
   "approval.decided",
 ]);
 
+/** Panels that may have missed something read again over this long, never all in the same second. */
+const RESYNC_MS = 2_000;
+
 /**
  * What happens in the conversations of this browser's agents while the panel is open, over one connection: a browser
  * keeps few to one server, and several agents can be at work at once. `ended` fires when the browser's grants or its
- * connection changed: the panel asks again, and that request is checked from the start.
+ * connection changed, when its owner may no longer read here, and when this server missed events: the panel asks again,
+ * and that request is checked from the start.
  */
 export async function followPanelChats(
   { db, pubsub }: { db: Database; pubsub: PubSub },
@@ -343,10 +348,20 @@ export async function followPanelChats(
         listener.event(agentId, event);
     }),
   );
+  let again: ReturnType<typeof setTimeout> | undefined;
   offs.push(
     pubsub.subscribe(browserDeviceTopic(id), ({ type }) => {
       if (type === "changed") listener.ended();
     }),
+    pubsub.subscribe(orgTopic(orgId), (raw) => {
+      const event = raw as unknown as OrgEvent;
+      const gone = event.type === "membership.revoked" && event.userId === ownerUserId && !event.channelId;
+      if (gone || (event.type === "org.broadcast" && closesWorkspace(event.event))) listener.ended();
+    }),
+    pubsub.subscribe(listenResumedTopic, () => {
+      again ??= setTimeout(listener.ended, Math.random() * RESYNC_MS);
+    }),
+    () => clearTimeout(again),
   );
   // A first conversation with one of them, opened in the app: the panel asks again and follows that one too.
   if (rows.length < agentOf.size)

@@ -1,6 +1,14 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
+import { listenResumedTopic } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
-import { attachedLine, type MessageView, runAuthorityById, toolPolicy } from "@agenteschat/engine";
+import {
+  attachedLine,
+  type MessageView,
+  publishOrgEvent,
+  runAuthorityById,
+  setOrgStanding,
+  toolPolicy,
+} from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
 import type { TestServer } from "./harness";
 
@@ -229,6 +237,42 @@ test("a first conversation opened in the app reaches the panel already open", as
   await owner(`${api}/dms`, { json: { agentId } });
   // The panel asks again and follows this one too.
   while (!(await reader.read()).done);
+}, 15_000);
+
+test("the open panel's stream ends once its person may read no more, and where the server missed what happened", async () => {
+  const { orgId, extension, say } = await setup();
+  await say("Hello");
+  const { pubsub } = t.adapters;
+  const [me] = await t.db.select().from(schema.users);
+  const open = async () => {
+    const reader = (await extension("events")).body?.getReader();
+    if (!reader) throw new Error("no stream");
+    await reader.read();
+    return async () => {
+      while (!(await reader.read()).done);
+    };
+  };
+  const left = await open();
+  let over = false;
+  const ended = left().then(() => {
+    over = true;
+  });
+  // Somebody else's leaving, or theirs from one channel, is nothing to them here.
+  await publishOrgEvent(pubsub, { type: "membership.revoked", orgId, userId: "somebody" });
+  await publishOrgEvent(pubsub, { type: "membership.revoked", orgId, userId: me?.id ?? "", channelId: orgId });
+  await Bun.sleep(50);
+  expect(over).toBe(false);
+  await publishOrgEvent(pubsub, { type: "membership.revoked", orgId, userId: me?.id ?? "" });
+  await ended;
+
+  const missed = await open();
+  await pubsub.publish(listenResumedTopic, { type: "pubsub.resumed", full: false });
+  await missed();
+
+  const closed = await open();
+  await setOrgStanding({ db: t.db, pubsub }, orgId, { state: "suspended", reason: "abuse", notice: "shown" });
+  await closed();
+  expect((await extension("events")).status).toBe(403);
 }, 15_000);
 
 test("a picture of the page goes with the message, and a draft is asked for apart from the person's words", async () => {

@@ -755,7 +755,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       security,
       summary: "My conversations with this browser's agents as they happen",
       description:
-        "Server-sent events: `ready`, then `{ agentId, event }` for each of a conversation's own (`message.created`, `agent.run`, `agent.tool`, `approval.created`…). It ends when the browser's agents change, and after ten minutes: ask again.",
+        "Server-sent events: `ready`, then `{ agentId, event }` for each of a conversation's own (`message.created`, `agent.run`, `agent.tool`, `approval.created`…). It ends when what I may read changes, when the server missed something, and after ten minutes: ask again.",
       responses: {
         200: { description: "A stream", content: { "text/event-stream": { schema: z.string() } } },
         ...refused,
