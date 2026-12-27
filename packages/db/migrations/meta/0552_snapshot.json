@@ -1,6 +1,6 @@
 {
-  "id": "f8bff989-0a02-4db2-aa2a-27f2da0c4bdc",
-  "prevId": "ed4992d0-b284-4726-83fa-7435d16bb49f",
+  "id": "ed4992d0-b284-4726-83fa-7435d16bb49f",
+  "prevId": "f9d63287-c0a6-412e-a447-9751be4f87f0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14586,6 +14586,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alert_by": {
+          "name": "alert_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -20091,32 +20103,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.revoked_machine_tokens": {
-      "name": "revoked_machine_tokens",
-      "schema": "",
-      "columns": {
-        "token_hash": {
-          "name": "token_hash",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "revoked_at": {
-          "name": "revoked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -50267,173 +50253,6 @@
           "columns": [
             "app_id",
             "need"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.workspace_app_folders": {
-      "name": "workspace_app_folders",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "app_id": {
-          "name": "app_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "agent_id": {
-          "name": "agent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "machine_id": {
-          "name": "machine_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "handle": {
-          "name": "handle",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "files": {
-          "name": "files",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "owed_at": {
-          "name": "owed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "asked_at": {
-          "name": "asked_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "done_at": {
-          "name": "done_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "workspace_app_folders_machine": {
-          "name": "workspace_app_folders_machine",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "machine_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_folders_agent": {
-          "name": "workspace_app_folders_agent",
-          "columns": [
-            {
-              "expression": "agent_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_folders_owed": {
-          "name": "workspace_app_folders_owed",
-          "columns": [
-            {
-              "expression": "owed_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_folders\".\"owed_at\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "workspace_app_folders_agent_fk": {
-          "name": "workspace_app_folders_agent_fk",
-          "tableFrom": "workspace_app_folders",
-          "tableTo": "agents",
-          "columnsFrom": [
-            "org_id",
-            "agent_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "workspace_app_folders_machine_fk": {
-          "name": "workspace_app_folders_machine_fk",
-          "tableFrom": "workspace_app_folders",
-          "tableTo": "machines",
-          "columnsFrom": [
-            "org_id",
-            "machine_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "workspace_app_folders_whose": {
-          "name": "workspace_app_folders_whose",
-          "nullsNotDistinct": false,
-          "columns": [
-            "app_id",
-            "agent_id",
-            "machine_id"
           ]
         }
       },

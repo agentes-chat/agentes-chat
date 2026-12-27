@@ -1,6 +1,6 @@
 {
-  "id": "29964193-2b05-487d-936a-0b4c91b73222",
-  "prevId": "2ff6bfad-2f91-4eec-8de1-09974293512c",
+  "id": "2ff6bfad-2f91-4eec-8de1-09974293512c",
+  "prevId": "f8bff989-0a02-4db2-aa2a-27f2da0c4bdc",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14586,6 +14586,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alert_by": {
+          "name": "alert_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -52314,6 +52326,13 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
+        "agreed_fields": {
+          "name": "agreed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "revision": {
           "name": "revision",
           "type": "uuid",
@@ -52356,13 +52375,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "agreed_fields": {
-          "name": "agreed_fields",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
         }
       },
       "indexes": {
@@ -53082,191 +53094,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.workspace_app_go_lives": {
-      "name": "workspace_app_go_lives",
-      "schema": "",
-      "columns": {
-        "version_id": {
-          "name": "version_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "app_id": {
-          "name": "app_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "runs_until": {
-          "name": "runs_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "failed_at": {
-          "name": "failed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "why": {
-          "name": "why",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "text": {
-          "name": "text",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file": {
-          "name": "file",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "told_at": {
-          "name": "told_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "workspace_app_go_lives_org_id_index": {
-          "name": "workspace_app_go_lives_org_id_index",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_go_lives_app_id_index": {
-          "name": "workspace_app_go_lives_app_id_index",
-          "columns": [
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_go_lives_untold": {
-          "name": "workspace_app_go_lives_untold",
-          "columns": [
-            {
-              "expression": "runs_until",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_go_lives\".\"read_at\" is null and \"workspace_app_go_lives\".\"told_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "workspace_app_go_lives_version_id_workspace_app_versions_id_fk": {
-          "name": "workspace_app_go_lives_version_id_workspace_app_versions_id_fk",
-          "tableFrom": "workspace_app_go_lives",
-          "tableTo": "workspace_app_versions",
-          "columnsFrom": [
-            "version_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "workspace_app_go_lives_org_id_organizations_id_fk": {
-          "name": "workspace_app_go_lives_org_id_organizations_id_fk",
-          "tableFrom": "workspace_app_go_lives",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "workspace_app_go_lives_app_id_workspace_apps_id_fk": {
-          "name": "workspace_app_go_lives_app_id_workspace_apps_id_fk",
-          "tableFrom": "workspace_app_go_lives",
-          "tableTo": "workspace_apps",
-          "columnsFrom": [
-            "app_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "workspace_app_go_lives_user_id_users_id_fk": {
-          "name": "workspace_app_go_lives_user_id_users_id_fk",
-          "tableFrom": "workspace_app_go_lives",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

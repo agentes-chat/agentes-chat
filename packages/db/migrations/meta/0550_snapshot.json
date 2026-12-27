@@ -1,6 +1,6 @@
 {
-  "id": "f9d63287-c0a6-412e-a447-9751be4f87f0",
-  "prevId": "a911af50-89a6-4d8e-b3d2-1e96d175fff1",
+  "id": "a911af50-89a6-4d8e-b3d2-1e96d175fff1",
+  "prevId": "8e0e2c41-f71c-4f39-9b4e-b7e23715ad01",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14586,6 +14586,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alert_by": {
+          "name": "alert_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -31664,34 +31676,6 @@
           ],
           "isUnique": false,
           "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
           "concurrently": true,
           "method": "btree",
           "with": {}

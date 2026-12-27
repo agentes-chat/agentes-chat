@@ -1,6 +1,6 @@
 {
-  "id": "a911af50-89a6-4d8e-b3d2-1e96d175fff1",
-  "prevId": "8e0e2c41-f71c-4f39-9b4e-b7e23715ad01",
+  "id": "8e0e2c41-f71c-4f39-9b4e-b7e23715ad01",
+  "prevId": "c28f6ea4-cf18-41ba-b5c5-0e1f4aa6f0f6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14586,6 +14586,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alert_by": {
+          "name": "alert_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -22862,23 +22874,6 @@
           ],
           "isUnique": false,
           "where": "\"notifications\".\"done_at\" is null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
           "concurrently": true,
           "method": "btree",
           "with": {}
