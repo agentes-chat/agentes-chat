@@ -11,7 +11,7 @@ import {
   aiChoiceRows,
   aiChoiceSetup,
 } from "../lib/ai-choice";
-import type { EffortLevel } from "../lib/brain-advanced";
+import { choiceSpeedFits, type EffortLevel } from "../lib/brain-advanced";
 import type { ModelRow } from "../lib/brain-picker";
 import { useApi } from "./context";
 import { aiLists, keys } from "./keys";
@@ -27,7 +27,7 @@ import {
   useSettings,
   useUpdateSettings,
 } from "./queries";
-import type { AccountPermissions, AgentSetupResult, AiAccounts, BrainOption } from "./types";
+import type { AccountPermissions, AgentSetupResult, AiAccounts, BrainOption, BrainSpeed } from "./types";
 
 /**
  * "Contas de IA" as one view (`GET …/ai-accounts`'s `hub`): every plan account on the workspace's computers with the
@@ -139,6 +139,10 @@ export interface AiChoiceState {
   naming: (row: AiChoiceRow) => boolean;
   /** The "Esforço" select for a row on `model` (as the choice stores it). */
   efforts: (row: AiChoiceRow, model: string | null | undefined) => readonly EffortLevel[];
+  /** One agent's Velocidade as saved (ADR 0149), whatever it thinks with; null for any other target. */
+  speed: BrainSpeed | null;
+  /** That speed means something for a row on `model`: a brain, a sign-in and a model with a faster way. */
+  speedFits: (row: AiChoiceRow, model: string | null | undefined) => boolean;
   /** The choice a row makes (its model and effort kept while the brain stays). */
   choose: (row: AiChoiceRow) => AiChoice;
   /**
@@ -197,6 +201,8 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
     ...(target.kind === "agent" ? { apiModel: listed?.find((a) => a.id === target.agentId)?.model } : {}),
   });
   const view = brain.data;
+  // The right hand has none of its own (its view's `scope`).
+  const speed = target.kind === "agent" && view && !view.scope ? view.speed : null;
   const rows = aiChoiceRows(hub, {
     target,
     viewerId,
@@ -284,6 +290,8 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
         ? models.isLoading
         : (target.kind === "agents" || target.kind === "newAgent") && machines.isLoading,
     efforts: (row, model) => aiChoiceEfforts(row, model, optionsFor(row), catalog),
+    speed,
+    speedFits: (row, model) => speed !== null && choiceSpeedFits(row, model, optionsFor(row)),
     choose: (row) => aiChoiceOf(row, current),
     save: (choice, options) => mutation.mutateAsync({ choice, ...(options?.preview ? { preview: true } : {}) }),
     saving: mutation.isPending,

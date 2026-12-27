@@ -7847,8 +7847,6 @@ export const ptBR = {
             modelFixed: "Esforço e janela de contexto",
             auto: "Janela de contexto e quem atende",
             fixed: "Esforço, janela de contexto e quem atende",
-            autoSpeed: "Velocidade, janela de contexto e quem atende",
-            fixedSpeed: "Esforço, velocidade, janela de contexto e quem atende",
           },
           /** After a save: nothing changed from the defaults, else only what did. */
           allDefault: "Tudo no padrão",
@@ -13245,7 +13243,6 @@ export const ptBR = {
     accounts: "Contas",
     apiKey: "Chave de API",
     of: "de {{name}}",
-    moreSpeed: "Velocidade e janela de contexto",
     whoThinks: "Quem pensa",
     bulk: {
       sub: "Escolha a IA e depois os agentes que passam a usar.",
