@@ -1617,8 +1617,8 @@ const unlike = (name: string, was?: Entry["review"], is?: Entry["review"]) =>
 
 /** What a click on one of several buttons sets, by what the page calls them. None: it chooses nothing among others. */
 const settingOf = (page: Look, el: HTMLElement) =>
-  takes(el) === "switch" && !isSet(el)
-    ? (page.group(el)?.name ?? (el.matches('input[type="radio"],[role="radio"]') ? "" : undefined))
+  (takes(el) === "switch" || el.matches(ONE_OF)) && !isSet(el)
+    ? (page.group(el)?.name ?? (el.matches(ONE_OF) ? "" : undefined))
     : undefined;
 
 function riskFor(page: Look, command: OnControl, el: HTMLElement, setting = settingOf(page, el)) {
@@ -1639,6 +1639,7 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement, setting = sett
   const identity = [
     control.id,
     control.getAttribute("name"),
+const ONE_OF = 'input[type="radio"],[role="radio"],[role="option"],[role="menuitemradio"]';
     control.title,
     control.getAttribute("aria-label"),
     control instanceof HTMLInputElement && ["button", "submit"].includes(control.type)
@@ -1649,7 +1650,8 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement, setting = sett
   const risk = controlRisk(command, label, identity, context);
   if (risk || setting === undefined || !clicks(command)) return risk;
   // “Everyone” gives as much away as a button as it does as a line of a list.
-  return controlRisk({ action: "select", tab: "", ref: "", text: label }, setting, identity, context);
+  const about = `${context} ${form ? page.plainText(form, 280) : ""}`;
+  return controlRisk({ action: "select", tab: "", ref: "", text: label }, setting, identity, about);
 }
 const leaves = (link: string | undefined) => !!link && !link.startsWith(`${location.origin}/`);
 const CLICK = { action: "click", tab: "", ref: "" } as const;

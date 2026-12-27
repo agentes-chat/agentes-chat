@@ -39,6 +39,25 @@ test("a choice among buttons that opens access waits for the person as the same 
   expect(pressed).toEqual(["kit"]);
 });
 
+test("a role chosen in a list or a menu with one click after another waits for the person too", async () => {
+  for (const [list, one] of [
+    ["listbox", "option"],
+    ["menu", "menuitemradio"],
+  ]) {
+    const page = await live(`<h1>Members</h1>
+      <button id="role" aria-label="Role" aria-haspopup="${list}" aria-expanded="false">Member</button> <div id="list"></div>`);
+    let chosen = 0;
+    answers(el("role"), () => {
+      el("role").setAttribute("aria-expanded", "true");
+      el("list").innerHTML =
+        `<div role="${list}"><div role="${one}" aria-checked="true">Member</div><div role="${one}" id="admin">Admin</div></div>`;
+      answers(el("admin"), () => chosen++);
+    });
+    expect((await page.run("click Role / click Admin")).hold).toMatchObject({ risk: "access", target: "Admin" });
+    expect(chosen).toBe(0);
+  }
+});
+
 test("a choice among buttons that a person approved is made", async () => {
   const page = await live(`
     <fieldset><legend>Who can access</legend>
