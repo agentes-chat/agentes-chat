@@ -230,6 +230,8 @@ const PANEL_FILE_CHARS = Math.ceil((5 * 1024 * 1024) / 3) * 4;
 const PING_MS = 15_000;
 /** The panel dials again: a longer stream would outlive the checks made when it opened. */
 const FOLLOW_MS = 10 * 60_000;
+/** Streams one browser keeps open in one process, one to a window's panel; past it a new one is refused. */
+const MAX_STREAMS_PER_BROWSER = 20;
 
 /**
  * A browser credential reports presence, takes commands, and holds one conversation per agent its owner gave it: their
@@ -747,6 +749,8 @@ export function browserDeviceRoutes(deps: AppDeps) {
     }),
     async (c) => c.json({ items: await teamKnows(search, c.get("device"), c.req.valid("json")) }, 200),
   );
+  /** How many streams each browser has open here. */
+  const streams = new Map<string, number>();
   app.openapi(
     createRoute({
       method: "get",
@@ -762,6 +766,15 @@ export function browserDeviceRoutes(deps: AppDeps) {
       },
     }),
     async (c) => {
+      const { id } = c.get("device");
+      const others = streams.get(id) ?? 0;
+      if (others >= MAX_STREAMS_PER_BROWSER) return apiError(c, 429, "rate_limited", "Too many panels are open");
+      streams.set(id, others + 1);
+      const leave = () => {
+        const left = (streams.get(id) ?? 1) - 1;
+        if (left > 0) streams.set(id, left);
+        else streams.delete(id);
+      };
       let send: (event: string, data: unknown) => void = () => {};
       let over = false;
       let close: () => void = () => {
@@ -770,6 +783,9 @@ export function browserDeviceRoutes(deps: AppDeps) {
       const off = await followPanelChats({ db, pubsub }, c.get("device"), {
         event: (agentId, event) => send(event.type, { agentId, event }),
         ended: () => close(),
+      }).catch((error) => {
+        leave();
+        throw error;
       });
       return streamSSE(c, async (stream) => {
         const ended = new Promise<void>((resolve) => {
@@ -789,6 +805,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
         clearInterval(ping);
         clearTimeout(last);
         off();
+        leave();
         await written;
       }) as never;
     },

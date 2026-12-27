@@ -275,6 +275,18 @@ test("the open panel's stream ends once its person may read no more, and where t
   expect((await extension("events")).status).toBe(403);
 }, 15_000);
 
+test("one browser holds only so many streams open, and a panel that closes gives its place", async () => {
+  const { extension } = await setup();
+  const open = await Promise.all(Array.from({ length: 20 }, () => extension("events")));
+  expect(open.map((r) => r.status)).toEqual(open.map(() => 200));
+  expect((await extension("events")).status).toBe(429);
+  await open[3]?.body?.cancel();
+  await Bun.sleep(20);
+  const next = await extension("events");
+  expect(next.status).toBe(200);
+  for (const r of [...open, next]) if (!r.body?.locked) await r.body?.cancel().catch(() => {});
+});
+
 test("a picture of the page goes with the message, and a draft is asked for apart from the person's words", async () => {
   const { agentId, chat, extension, say } = await setup();
   const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
