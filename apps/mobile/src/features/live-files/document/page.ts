@@ -219,18 +219,62 @@ export interface CaretPlace {
   ends: boolean;
 }
 
-/** The place of a caret after `at` letters of a block's words (null: after the last). Null while no line is drawn. */
-export function caretIn(words: string, lines: readonly DrawnLine[], at: number | null): CaretPlace | null {
+/**
+ * The place of a caret after `at` letters of a block's words (null: after the last). Null while no line is drawn.
+ * Between two lines it is on the one of the letter after it, or, when it `ends` something, of the one before it.
+ */
+export function caretIn(
+  words: string,
+  lines: readonly DrawnLine[],
+  at: number | null,
+  ends = false,
+): CaretPlace | null {
   const starts = startsOf(words, lines);
   const to = Math.min(words.length, at ?? words.length);
   const index = Math.max(
     0,
-    starts.findLastIndex((start) => start <= to),
+    starts.findLastIndex((start) => (ends ? start < to : start <= to)),
   );
   const line = lines[index];
   if (!line) return null;
   const from = starts[index] ?? 0;
   return { line, from, to, ends: !words.slice(to, starts[index + 1]).trim() };
+}
+
+// ── A finger that chooses ─────────────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Which of `count` blocks one under another a finger is on: the last one that `begins` over it, or the first while it is
+ * over them all.
+ */
+export function blockUnder(y: number, count: number, begins: (index: number) => number): number {
+  let low = 0;
+  let high = count - 1;
+  while (low < high) {
+    const middle = Math.ceil((low + high) / 2);
+    if (begins(middle) <= y) low = middle;
+    else high = middle - 1;
+  }
+  return low;
+}
+
+/** How near the end of what is in sight a finger takes the page along (points), and how fast at that very end. */
+const ZONE = 88;
+const FASTEST = 1100;
+/** How far from where it landed it goes first: one that rests near an end isn't asking for more. */
+const LEAVES = 10;
+
+/**
+ * How fast the page goes by itself (points a second, down it) under a finger that chooses: it was held at `from`, is
+ * `at` now, and what is in sight goes from `top` to `bottom`, all in the window. A worklet.
+ */
+export function goesBy(at: number, from: number, top: number, bottom: number): number {
+  "worklet";
+  const zone = Math.min(ZONE, (bottom - top) / 4);
+  const into = (depth: number) => Math.max(0, Math.min(1, depth / zone));
+  const up = at < from - LEAVES ? into(top + zone - at) : 0;
+  const down = at > from + LEAVES ? into(at - bottom + zone) : 0;
+  return FASTEST * (down * down - up * up);
 }
 
 /** The tallest a text is drawn in one piece: past some 5400 points, down or across, iOS draws nothing of it. */

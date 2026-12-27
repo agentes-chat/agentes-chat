@@ -3,12 +3,14 @@ import { type DocBlock, documentBody, insertBlocks, readDocument, writeDocument 
 import * as Y from "yjs";
 import { blockReader, caretOf, placeOf } from "../../src/features/live-files/document/blocks";
 import {
+  blockUnder,
   breaksCode,
   caretAt,
   caretIn,
   type DrawnLine,
   emptyDrop,
   fieldRise,
+  goesBy,
   roomOver,
   tagPlace,
   tallParts,
@@ -61,6 +63,55 @@ describe("where a finger puts the caret, and where someone else's stands", () =>
     expect(at(words.indexOf("\n"))).toEqual([1, "orange syrup", true]);
     expect(at(null)).toEqual([2, "and cinnamon", true]);
     expect(caretIn(words, [], null)).toBeNull();
+  });
+
+  test("the end of what is chosen stands after its last word, though the next letter opens another line", () => {
+    const at = (letters: number, ends: boolean) => {
+      const place = caretIn(words, lines, letters, ends);
+      return place && [lines.indexOf(place.line), words.slice(place.from, place.to), place.ends];
+    };
+    const wraps = words.indexOf("orange");
+    expect([at(wraps, false), at(wraps, true)]).toEqual([
+      [1, "", false],
+      [0, "Toast with ", true],
+    ]);
+    expect(at(words.indexOf("and"), true)).toEqual([1, "orange syrup\n", true]);
+    expect(at(words.indexOf(" syrup"), true)).toEqual([1, "orange", false]);
+    // Nothing comes before a block's first letter.
+    expect(at(0, true)).toEqual([0, "", false]);
+  });
+});
+
+describe("a finger that chooses", () => {
+  test("is on the block it stands on, the first over them all and the last under them", () => {
+    const tops = [0, 40, 100, 260];
+    const under = (y: number) => blockUnder(y, tops.length, (i) => tops[i] ?? 0);
+    expect([-50, 0, 39, 40, 99, 100, 259, 260, 9000].map(under)).toEqual([0, 0, 0, 1, 1, 2, 2, 3, 3]);
+    expect(blockUnder(10, 1, () => 30)).toBe(0);
+  });
+
+  test("takes the page along near an end of what is in sight, faster the nearer it is", () => {
+    // What is in sight goes from 100 to 700; the finger was held in the middle of it.
+    const at = (y: number) => goesBy(y, 400, 100, 700);
+    expect(at(400)).toBe(0);
+    expect(at(600)).toBe(0);
+    expect(at(650)).toBeGreaterThan(0);
+    expect(at(690)).toBeGreaterThan(at(650));
+    // Past the end no faster than at it.
+    expect(at(760)).toBe(at(700));
+    expect(at(150)).toBe(-at(650));
+  });
+
+  test("leaves it still while it rests where it was held, near an end as it may be", () => {
+    expect(goesBy(690, 688, 100, 700)).toBe(0);
+    expect(goesBy(699, 688, 100, 700)).toBeGreaterThan(0);
+    // Going back to the middle asks for nothing either.
+    expect(goesBy(660, 690, 100, 700)).toBe(0);
+  });
+
+  test("has room to rest in between the two ends of a short page", () => {
+    expect(goesBy(200, 260, 100, 300)).toBe(0);
+    expect(goesBy(200, 120, 100, 300)).toBe(0);
   });
 });
 

@@ -1,4 +1,4 @@
-import type { LiveRoom, LiveSelection } from "@agenteschat/client";
+import type { LiveRoom } from "@agenteschat/client";
 import type { DocBlock } from "@agenteschat/live/document";
 import { documentBody } from "@agenteschat/live/document";
 import * as Y from "yjs";
@@ -7,7 +7,6 @@ import { byLetter, letterStands, placeNow } from "./blocks";
 import {
   allOf,
   anchorOf,
-  askChoice,
   type Choice,
   choosable,
   joined,
@@ -46,11 +45,8 @@ interface Held {
 
 export interface ChoosingState {
   held: Held | null;
-  /**
-   * `finger`: one is choosing, and the rest of the page keeps still until it lifts. `hand`: it is in the person's
-   * hands. `asked`: a message about it is being written.
-   */
-  phase: "finger" | "hand" | "asked";
+  /** `finger`: one is choosing, and the rest of the page keeps still until it lifts. `hand`: it is in the person's hands. */
+  phase: "finger" | "hand";
   /** What the glass holds for it: the tools, or everything its words can be. */
   over: "tools" | "styles";
 }
@@ -224,12 +220,6 @@ export function createChoosing({
       const done = does((chosen) => deleteParts(doc, chosen));
       if (done) take(null);
       return done;
-    },
-    /** A message about it is to be written: what that says it is about. */
-    ask: (): LiveSelection | null => {
-      const about = askChoice(parts());
-      say({ phase: "asked", over: "tools" });
-      return about;
     },
   };
 }

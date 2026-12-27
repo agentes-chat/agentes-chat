@@ -208,12 +208,4 @@ describe("what is done with it", () => {
     page.choosing.takeOut();
     expect(page.saved).toBe("# Menu for *butter*");
   });
-
-  test("a message about it says from which block to which, and it stays while that is written", () => {
-    const page = on(ABC);
-    page.from("a", 4, "b", 4);
-    expect(page.choosing.ask()).toMatchObject({ block: "a", toBlock: "b", text: "flour now. Call" });
-    expect(page.choosing.state().phase).toBe("asked");
-    expect(page.says).toEqual(["flour now.", "Call"]);
-  });
 });
