@@ -159,6 +159,22 @@ public final class RingBook {
     return sdk >= 31 && asked;
   }
 
+  /**
+   * Whether a ring with no call style is a message of its caller's conversation: from Android 15, for 2 min after a
+   * restart, a change of user or the end of airplane mode, a notification that is neither has no banner and no sound.
+   */
+  static boolean asConversation(int sdk) {
+    return sdk >= 35;
+  }
+
+  /**
+   * Whether a call may ring over the lock screen, and one answered there go on over it: from Android 10 that needs the
+   * full-screen permission.
+   */
+  static boolean overLock(int sdk, boolean asked) {
+    return sdk < 29 || asked;
+  }
+
   private static boolean up(Ring ring, long now) {
     return !ring.over && now < ring.stopAt;
   }

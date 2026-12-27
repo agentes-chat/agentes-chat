@@ -126,3 +126,16 @@ rings("Android's call style only where it doesn't throw", () => {
     "false",
   ]);
 });
+
+rings("with no call style a ring is a conversation's message, which Android 15 doesn't hush", () => {
+  expect(story("asConversation 36", "asConversation 35", "asConversation 34")).toEqual(["true", "true", "false"]);
+});
+
+rings("a call goes over the lock screen only where the app may ring there", () => {
+  expect(story("overLock 36 asked", "overLock 36 not", "overLock 29 not", "overLock 28 not")).toEqual([
+    "true",
+    "false",
+    "false",
+    "true",
+  ]);
+});

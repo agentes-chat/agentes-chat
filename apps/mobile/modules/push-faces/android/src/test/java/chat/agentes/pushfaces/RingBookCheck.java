@@ -35,6 +35,12 @@ final class RingBookCheck {
         case "callStyle":
           said.add("" + RingBook.callStyle(Integer.parseInt(s[1]), s[2].equals("asked")));
           break;
+        case "asConversation":
+          said.add("" + RingBook.asConversation(Integer.parseInt(s[1])));
+          break;
+        case "overLock":
+          said.add("" + RingBook.overLock(Integer.parseInt(s[1]), s[2].equals("asked")));
+          break;
         default:
           throw new IllegalArgumentException(step);
       }
