@@ -183,7 +183,7 @@ export function RichBlock({
   k: number;
   placeholder?: string | null;
   placeholderColor?: string;
-  /** As tall as its words, for what measures them, and not as its box. */
+  /** As tall as its words, for what measures them or keeps them to a box itself. */
   natural?: boolean;
 }) {
   const size = Math.max(0.5, look.size * k);
@@ -237,13 +237,8 @@ export function RichBlock({
   };
   const paragraphs = useMemo(() => drawnParagraphs(rich), [rich]);
   const empty = !rich.some((p) => p.runs.some((r) => r.text));
-  return (
-    <View
-      style={[
-        natural ? null : styles.fill,
-        { justifyContent: look.valign === "middle" ? "center" : look.valign === "bottom" ? "flex-end" : "flex-start" },
-      ]}
-    >
+  const words = (
+    <>
       {empty ? (
         placeholder ? (
           <RNText
@@ -292,6 +287,12 @@ export function RichBlock({
           </View>
         ))
       )}
+    </>
+  );
+  if (natural) return <View>{words}</View>;
+  return (
+    <View style={styles.fill}>
+      <View style={[styles.words, WORDS_STAND[look.valign]]}>{words}</View>
     </View>
   );
 }
@@ -612,11 +613,24 @@ function TableBody({ el, k, theme }: { el: DrawElement; k: number; theme: SlideT
   );
 }
 
+/**
+ * Where words stand in their box, with all the height they take: more of them than it has room for go past its edges, as
+ * on the web. Kept to its height, the last line an iPhone had room for ran on to the box's side and was cut there, in the
+ * middle of a word, as nothing could go under it.
+ */
+const FAR = 10_000;
+const WORDS_STAND = {
+  top: { top: 0 },
+  middle: { top: -FAR, bottom: -FAR, justifyContent: "center" },
+  bottom: { bottom: 0 },
+} as const;
+
 const styles = StyleSheet.create({
   slide: { overflow: "hidden" },
   abs: { position: "absolute" },
   clip: { overflow: "hidden" },
   fill: { flex: 1 },
+  words: { position: "absolute", left: 0, right: 0 },
   center: { alignItems: "center", justifyContent: "center" },
   hint: { flexDirection: "row", alignItems: "center" },
   placeholder: { opacity: 0.42 },

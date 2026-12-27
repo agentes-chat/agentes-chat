@@ -108,10 +108,34 @@ const corners = ([tl, tr, br, bl]: Four, k: number): ViewStyle => ({
   borderBottomLeftRadius: bl * k,
 });
 
-/** A thing's words, or, from too far off to read, a faint bar for each paragraph. `room`: how wide they may be. */
-function Words({ rich, look, k, room }: { rich: RichDoc; look: TextLook; k: number; room: number }) {
-  if (look.size * k >= LEAST_WORDS) return <RichBlock rich={rich} look={look} k={k} />;
+/**
+ * A thing's words, or, from too far off to read, a faint bar for each paragraph. `room`: how wide they may be. `cut`: no
+ * more of them than its box holds, from the first, as a form shows them.
+ */
+function Words({
+  rich,
+  look,
+  k,
+  room,
+  cut = false,
+}: {
+  rich: RichDoc;
+  look: TextLook;
+  k: number;
+  room: number;
+  cut?: boolean;
+}) {
   const justifyContent = look.valign === "middle" ? "center" : look.valign === "bottom" ? "flex-end" : "flex-start";
+  if (look.size * k >= LEAST_WORDS) {
+    if (!cut) return <RichBlock rich={rich} look={look} k={k} />;
+    return (
+      <View style={[styles.fill, { justifyContent }]}>
+        <View style={styles.cut}>
+          <RichBlock natural rich={rich} look={look} k={k} />
+        </View>
+      </View>
+    );
+  }
   const alignItems = look.align === "center" ? "center" : look.align === "right" ? "flex-end" : "flex-start";
   return (
     <View style={[styles.fill, { justifyContent, alignItems }]}>
@@ -198,7 +222,7 @@ function Form({ shape, k: zoom }: { shape: ShapeView; k: number }) {
   const k = laidAt(w, h, zoom, { drawn: !plain, density: PixelRatio.get() });
   const line = border?.width ?? 0;
   const words = text?.length ? (
-    <Words rich={text} look={wordsLook(shape, formInk(shape, c))} k={k} room={w - 2 * pad} />
+    <Words cut rich={text} look={wordsLook(shape, formInk(shape, c))} k={k} room={w - 2 * pad} />
   ) : null;
   if (plain) {
     // Its outline runs a unit in from the edges of its box, the border half on each side of it.
@@ -454,6 +478,8 @@ function Page({ file, width, height, scale }: { file: Artifact; width: number; h
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
+  // No taller than its box, and what is in it as tall as it is: `scroll` is what gives it that, nothing moves here.
+  cut: { flexShrink: 1, overflow: "scroll" },
   clip: { overflow: "hidden" },
   smooth: { borderCurve: "continuous" },
   strong: { fontWeight: "600" },
