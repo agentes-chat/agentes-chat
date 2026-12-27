@@ -345,14 +345,15 @@ export function stepCommand(step: PlanStep, tab: string | undefined): { command:
 const LIST = /\{([^{}]*(?:,|\d\s*-\s*\d)[^{}]*|\s*\d{1,4}\s*)\}/;
 /** Cells of a drawing, as `{8-24},17`, without the marks of a list. No control is called that. */
 const CELLS = /^(\d{1,3}(?:-\d{1,3})?),(\d{1,3}(?:-\d{1,3})?)$/;
-/** `1,3,5-8` as each of its items, and `1-31/2` as every second one. A range is of whole numbers. */
+/** `1,3,5-8` as each of its items, `8-5` from the last to the first, and `1-31/2` as every second one. */
 const items = (list: string) =>
   list.split(",").flatMap((item) => {
     const [, from, to, every = 1] = /^\s*(\d{1,4})\s*-\s*(\d{1,4})\s*(?:\/\s*([1-9]\d{0,2})\s*)?$/.exec(item) ?? [];
     if (from === undefined || to === undefined) return [item.trim()];
-    const count = Math.floor((Number(to) - Number(from)) / Number(every)) + 1;
-    const of = (_: unknown, i: number) => `${Number(from) + i * Number(every)}`;
-    return count > 0 ? Array.from({ length: Math.min(count, PLAN_STEPS + 1) }, of) : [];
+    const [first, last] = [Number(from), Number(to)];
+    const count = Math.floor(Math.abs(last - first) / Number(every)) + 1;
+    const next = last < first ? -Number(every) : Number(every);
+    return Array.from({ length: Math.min(count, PLAN_STEPS + 1) }, (_, i) => `${first + i * next}`);
   });
 /** Every name a list in `on` stands for: `Kick, step {1,5-7}` is four. Stops soon after more than a plan holds. */
 function names(on: string): string[] {
@@ -508,6 +509,7 @@ export interface PlanDriver {
 }
 /** An agent writes a line in a fraction of this. */
 const NEXT_MS = 800;
+const OVERTIME = "Out of time. Send the steps that are left.";
 /** What does nothing to a page. */
 export const LOOKS = new Set<BrowserAction>([
   ...(["tabs", "read", "screenshot", "wait", "say", "focus", "scroll", "close"] as const),
@@ -723,7 +725,11 @@ export async function runSteps(
   // What a person approved comes before the first step.
   for (let index = plan.resume ? -1 : 0; ok; index++) {
     const step: PlanStep | undefined = index < 0 ? { action: "click" } : await feed.at(index, driver.left());
-    if (!step) break;
+    if (!step) {
+      // Its agent was still writing when the time was up: what comes after this runs no more.
+      if (feed.open) [ok, stopped] = [false, OVERTIME];
+      break;
+    }
     at = index;
     const behind = feed.steps.length - index - 1;
     const coming = async () => (await feed.at(index + 1, Math.min(NEXT_MS, driver.left())))?.on;
@@ -733,7 +739,7 @@ export async function runSteps(
     const result: StepResult =
       driver.left() > 0
         ? await driver.step(step, tab, index < 0 ? { ...place, resume: plan.resume } : place)
-        : { answer: { ok: false, text: "Out of time. Send the steps that are left." } };
+        : { answer: { ok: false, text: OVERTIME } };
     const { answer, tab: next } = result;
     const named = typeof step.on === "string" ? ` “${step.on}”` : "";
     const whole = step.action === "tabs" || (step.action === "read" && !named && !("ref" in step));

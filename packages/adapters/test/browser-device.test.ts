@@ -86,6 +86,7 @@ test("a step that lists names is one step for each, in order, and any other name
   expect(on("{C4,E4}, step {1,2}")).toEqual(["C4, step 1", "C4, step 2", "E4, step 1", "E4, step 2"]);
   expect(on("Kick, step {1-7/2,8}")).toEqual([1, 3, 5, 7, 8].map((n) => `Kick, step ${n}`));
   expect(on("Kick, step {15}")).toEqual(["Kick, step 15"]);
+  expect(on("Row {4-2,7-1/3}")).toEqual([4, 3, 2, 7, 4, 1].map((n) => `Row ${n}`));
   for (const name of ["Save", "{draft}", "Go to {a-b}"]) expect(on(name)).toEqual([name]);
   expect(on("{1-9999}, {1-9999}").length).toBeGreaterThan(PLAN_STEPS);
   const by = { action: "click", ref: "e1", on: "{1,2}" } as const;
@@ -204,6 +205,23 @@ test("a plan that failed says whether it did anything first: only looking is not
   expect((await run([name, gone], true)).text).toBe("Did Name.\nStopped at click “Gone”: Not there.");
   for (const plan of [[{ action: "read" as const }, gone], [name]])
     expect(await run(plan)).not.toHaveProperty("partly");
+});
+
+test("a plan whose time is over before its agent wrote all of it says so", async () => {
+  const end = Date.now() + 30;
+  const cut = await runSteps(
+    {
+      step: async ({ on }) => ({ answer: { ok: true, text: `Clicked “${on}”.` } }),
+      look: async () => ({ ok: true, text: "the page" }),
+      left: () => end - Date.now(),
+    },
+    { action: "plan", tab: "one", steps: [{ action: "click", on: "A" }], open: true },
+  );
+  expect(cut).toEqual({
+    ok: false,
+    partly: true,
+    text: "Clicked “A”.\nOut of time. Send the steps that are left.",
+  });
 });
 
 test("a step can wait for what the next one names, or for the end of the plan", async () => {
