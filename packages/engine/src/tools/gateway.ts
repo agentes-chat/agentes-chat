@@ -631,11 +631,18 @@ function renamed(input: Record<string, unknown>, from: string, to: string) {
   return typeof value !== "string" || !value.trim() || to in input ? input : { ...rest, [to]: value };
 }
 
+/** Where `create_artifact` keeps the text of each kind; a table and a diff are no text. */
+const ARTIFACT_TEXT: Record<string, string> = { document: "markdown", html: "html", diagram: "mermaid" };
+
 /**
  * The names models guess for a field of our tools when a computer brain's harness held the schema back. Only these:
- * a call that also has the real field stays as it is, and any other mistake is refused with what the tool takes.
+ * a call that also has the real field stays as it is, and any other mistake is refused with what the tool takes. A file's
+ * text is the dear one: refused, the model writes the whole document a second time.
  */
 const INPUT_ALIASES = new Map<string, (input: Record<string, unknown>) => Record<string, unknown>>([
+  ["create_artifact", (input) => renamed(input, "content", ARTIFACT_TEXT[String(input.kind)] ?? "content")],
+  ["read_artifact", (input) => renamed(input, "id", "artifact_id")],
+  ["create_routine", (input) => renamed(renamed(input, "name", "title"), "instructions", "prompt")],
   ["offer_connect_app", (input) => renamed(input, "reason", "why")],
   ["browser_ask_person", (input) => renamed(input, "message", "instructions")],
   [
