@@ -23,6 +23,7 @@ type Tab = { id: number; url: string; title: string };
 /** The words selected on a page and its fields, or `null` while it doesn't answer. */
 type Glance = { selection: string; fields: number } | null;
 export type Call = { route: string; body: Record<string, unknown> };
+type Said = { clientId: string; pages: []; draft?: boolean; team?: string[]; attachments?: string[] };
 type Answers = (body: Record<string, unknown>) => Response | undefined | Promise<Response | undefined>;
 
 function heard<A extends unknown[]>() {
@@ -173,9 +174,12 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
     }
     if (!agentId || what) return new Response(null, { status: 204 });
     if (method === "GET") return Response.json(chat);
-    const { clientId, pages, attachments = [] } = body as { clientId: string; pages: []; attachments?: string[] };
+    const { clientId, pages, draft, team = [], attachments = [] } = body as Said;
     const said = message("person", String(body.body), { clientId, createdAt: serverNow() });
-    said.meta = { pages, artifacts: attachments.map((id) => ({ id, title: titles.get(id) ?? id })) };
+    said.meta = {
+      ...{ pages, draft, artifacts: attachments.map((id) => ({ id, title: titles.get(id) ?? id })) },
+      team: team.filter((id) => id !== agentId).map((id) => ({ id })),
+    };
     chats[agentId] = { ...chat, channelId: "dm", messages: [...chat.messages, said] };
     return Response.json(said, { status: 201 });
   }

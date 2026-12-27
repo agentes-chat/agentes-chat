@@ -615,17 +615,9 @@ export function ChatPanel({
   const going = files.slice(0, FILES_MAX - (pointed?.shot ? 1 : 0));
   const beside = others.filter((tab) => tab.tabId !== page?.tabId);
   const about = [...(front ? [front] : []), ...beside].slice(0, PAGE_LIMITS.pages);
-  const refOf = (p: OpenTab, selection?: string): PageRef => ({
-    url: p.url,
-    title: p.title,
-    ...(selection
-      ? { selection }
-      : p === front && pointed?.element
-        ? { element: pointed.element }
-        : p === front && (pointed?.selection ?? front.selection)
-          ? { selection: pointed?.selection ?? front.selection }
-          : {}),
-  });
+  const words = pointed?.selection ?? front?.selection;
+  const mark = pointed?.element ? { element: pointed.element } : words ? { selection: words } : {};
+  const refs = about.map((p) => ({ url: p.url, title: p.title, icon: p.icon, ...(p === front ? mark : {}) }));
   const put = async (id: string, words: string, auto = false) => {
     const ok = await tools.put(words, auto);
     if (ok) setPlaced((all) => ({ ...all, [id]: "in" }));
@@ -652,20 +644,24 @@ export function ChatPanel({
       field: tools.field.here,
       put: (id, words) => void put(id, words),
       undo: (id) => void tools.undo().then(() => setPlaced((all) => ({ ...all, [id]: "out" }))),
-      shorter: () => void say(t("shorter"), { draft: true }),
+      shorter: () => void say(t("shorter"), { own: { draft: true } }),
     },
   };
 
-  /** `selection`: words of the page this one is about, in place of what is chosen in the composer. */
-  const say = async (body: string, extra: { interrupt?: boolean; draft?: boolean; selection?: string } = {}) => {
+  /**
+   * All that is in the composer goes. `own`: a button's words go instead, about the page in front alone or the words
+   * selected on it, and what is in the composer waits there.
+   */
+  const say = async (
+    body: string,
+    { interrupt, own }: { interrupt?: boolean; own?: { draft?: boolean; selection?: string } } = {},
+  ) => {
     if (!body.trim() && !files.length && !pointed) return;
-    setText("");
     pinned.current = true;
     setSince((now) => (said ? now : Date.now() - SKEW_MS));
     // One of them writes for the field: two answers would fight for it.
-    const ids = (extra.draft ? to.slice(0, 1) : to).map((a) => a.id);
-    // The page the words are from goes along even when its chip was taken off.
-    const pagesHere = extra.selection && page && !front ? [page, ...beside].slice(0, PAGE_LIMITS.pages) : about;
+    const ids = (own?.draft ? to.slice(0, 1) : to).map((a) => a.id);
+    const pagesHere = own ? (page ? [page] : []) : about;
     const [one, another] = pagesHere;
     const onIt = async (ids: string[]) => {
       // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
@@ -689,24 +685,34 @@ export function ChatPanel({
     const begins = (agentId: string, { part, at }: Piece) => {
       if (one) void ask({ type: "begin", agentId, tabId: one.tabId, words: part, at }).catch(() => {});
     };
-    const pages = pagesHere.map((p) => refOf(p, p === page ? extra.selection : undefined));
-    const sent = [...going.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
-    setFiles((now) => now.filter((f) => !going.includes(f)));
-    clear();
+    const selected = own?.selection ? { selection: own.selection } : {};
+    const pages: PageRef[] = own
+      ? pagesHere.map(({ url, title }) => ({ url, title, ...selected }))
+      : refs.map(({ icon: _, ...ref }) => ref);
+    const sent = own ? [] : [...going.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
+    if (!own) {
+      setText("");
+      setFiles((now) => now.filter((f) => !going.includes(f)));
+      clear();
+    }
     const request = send(ids, body.trim() || t("seeThis"), pages, onIt, begins, {
-      ...(extra.interrupt ? { steer: "now" } : {}),
-      ...(extra.draft ? { draft: true } : {}),
+      ...(interrupt ? { steer: "now" } : {}),
+      ...(own?.draft ? { draft: true } : {}),
       files: sent,
     });
-    if (extra.draft && page) wanted.current.set(request.id, { key: page.key });
+    if (own?.draft && page) wanted.current.set(request.id, { key: page.key });
     await request.done;
   };
   act.current = (what, selection) => {
-    if (what === "reply") void say(t("replyThis"), { draft: true, selection });
-    else if (what === "task") void say(t("taskThis"), { selection });
+    if (what === "reply") void say(t("replyThis"), { own: { draft: true, selection } });
+    else if (what === "task") void say(t("taskThis"), { own: { selection } });
     else {
       setAway(undefined);
-      if (page && selection) setAim({ key: page.key, selection });
+      if (page && selection) {
+        // The words take the place of what was pointed at.
+        if (aim?.element) tools.unmark();
+        setAim({ key: page.key, selection });
+      }
       window.focus();
       field.current?.focus();
     }
@@ -846,7 +852,12 @@ export function ChatPanel({
               {!focused && (
                 <div className="ideas">
                   {ideas.map((idea) => (
-                    <Button key={idea.text} icon={idea.icon} disabled={busy} onClick={() => void say(idea.text)}>
+                    <Button
+                      key={idea.text}
+                      icon={idea.icon}
+                      disabled={busy}
+                      onClick={() => void say(idea.text, { own: {} })}
+                    >
                       {idea.text}
                     </Button>
                   ))}
@@ -937,7 +948,7 @@ export function ChatPanel({
             about.length || rest.length ? (
               <>
                 <Pages
-                  pages={about.map((p) => ({ ...refOf(p), icon: p.icon }))}
+                  pages={refs}
                   onRemove={() => {
                     // What was pointed at goes first, and the page after it.
                     if (!pointed && front) setAway(front.key);

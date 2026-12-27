@@ -276,3 +276,56 @@ test("an open conversation stays in front whatever tab is looked at, and with no
   await browser.front(2);
   expect(who()).toBe("Dev");
 });
+
+const drafted = "```text\nYes, the 7th works.\n```";
+test("Reply, Make a task, Shorter and the ideas send only themselves, and leave the composer as it was", async () => {
+  const panel = await start();
+  await panel.type("Compare these two");
+  await panel.attach(new File(["1"], "salaries.csv"));
+  await browser.page({ type: "picked", element: { label: "Total", html: "<b>Total</b>" } });
+  browser.glance(1, { selection: "Selected for the draft", fields: 0 });
+  const last = async (count: number) => {
+    await until(() => browser.sent("POST chat/nina").length === count, `message ${count}`);
+    return browser.sent("POST chat/nina").at(-1);
+  };
+  const kept = () => {
+    expect(panel.field().value).toBe("Compare these two");
+    expect(panel.el.querySelector(".ac-composer")?.textContent).toContain("salaries.csv");
+    expect(panel.el.querySelector(".ac-composer")?.textContent).toContain("Total");
+  };
+  await browser.page({ type: "act", act: "reply", selection: "Are you free on the 7th?" });
+  const page = { url: orders.url, title: "Orders", tab: "nina-1" };
+  expect(await last(1)).toEqual({
+    ...{ body: "Write a reply to this", clientId: expect.any(String), draft: true },
+    pages: [{ ...page, selection: "Are you free on the 7th?" }],
+  });
+  kept();
+  browser.chats.nina?.messages.push(message("agent", drafted));
+  await browser.event("nina", "message.updated");
+  await panel.press("Shorter");
+  expect(await last(2)).toEqual({ body: "Shorter", clientId: expect.any(String), draft: true, pages: [page] });
+  await browser.page({ type: "act", act: "task", selection: "Book the photos" });
+  expect(await last(3)).toMatchObject({
+    body: "Make a task from this",
+    pages: [{ ...page, selection: "Book the photos" }],
+  });
+  kept();
+  expect(browser.sent("POST chat/nina/files")).toEqual([]);
+  await panel.press("Send");
+  expect(await last(4)).toMatchObject({
+    ...{ body: "Compare these two", attachments: [expect.any(String)] },
+    pages: [{ ...page, element: { label: "Total", html: "<b>Total</b>" } }],
+  });
+});
+
+test("an idea is about the page in front alone, though its chip was taken off and a draft waits", async () => {
+  const panel = await start({ tabs: [orders, prices] });
+  await panel.press("Without this page");
+  await panel.type("Not yet");
+  await panel.press("Summarize this page");
+  await until(() => browser.sent("POST chat/nina").length, "the message");
+  expect(browser.sent("POST chat/nina")).toMatchObject([
+    { body: "Summarize this page", pages: [{ url: orders.url, title: "Orders" }] },
+  ]);
+  expect(panel.field().value).toBe("Not yet");
+});
