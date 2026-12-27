@@ -103,7 +103,7 @@ export interface ServerWorkspaceApps {
   state: "off" | "on" | "unsupported" | "unreachable" | "database";
   /** Why it can't. */
   database: "built_in" | "version" | "roles" | "open" | "pooler" | "pooler_small" | "unreachable" | "unsafe" | null;
-  /** They run, and the server's database limits the disk that a statement of theirs may fill for nobody. */
+  /** They run, and nothing limits the disk that one statement of theirs may fill. */
   unbounded: boolean;
   /** The Linux it runs on, while it answers. */
   kernel: string | null;
@@ -568,7 +568,8 @@ export interface AppBrowserProfiles {
 }
 /** How far an agent may go in an app's work: it looks and tells, or it may act too. */
 export type AppAgentLevel = "look" | "act";
-/** `channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the pages open to everyone. */
+/** `channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the pages open to everyone.
+ * `directory`: the list of the workspace's people. */
 export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki" | "directory";
 
 /** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */

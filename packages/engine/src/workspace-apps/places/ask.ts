@@ -352,6 +352,8 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, asks: AppR
     },
     async listed({ need, person }) {
       const [found] = await listedPeople(db, app, await directoryOf(need), [person]);
+      // As of an empty page: that nobody is there isn't said of a list taken back in between.
+      if (!found) await placeFor(db, app, declaredAs(need));
       return Response.json(found ?? null);
     },
     async chosen({ need }) {

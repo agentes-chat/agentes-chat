@@ -187,7 +187,9 @@ describe("the list of the workspace's people", () => {
 test("a Version that asks for email addresses waits, and nobody is asked for it", async () => {
   a = await executionsApp(
     sandbox,
-    placesSource('team: need.directory({ label: "Write to everyone", emails: true }),'),
+    placesSource(
+      'team: need.directory({ label: "Write to everyone", emails: true }), room: need.channel({ label: "Requests", read: "from_now" }),',
+    ),
     undefined,
     undefined,
     null,

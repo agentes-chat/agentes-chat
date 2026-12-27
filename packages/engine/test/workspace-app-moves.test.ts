@@ -18,6 +18,7 @@ import {
   submitAppVersion,
   testStorage,
 } from "../src/index";
+import { relocateDownload } from "../src/workspace-apps/download";
 import { checkAppFiles, readAppFile } from "../src/workspace-apps/files";
 import { appVersionFiles } from "../src/workspace-apps/versions";
 import { type Fixture, setup } from "./fixtures";
@@ -199,6 +200,37 @@ describe("a workspace that changes where its files are", () => {
     expect(await everything()).toEqual(all);
   });
 
+  test("takes along what an older Version is made of though it was lost for a while, and is back", async () => {
+    await submit("one");
+    await submit("two", 1);
+    const all = await everything();
+    // Nothing looks again at what is neither live nor at work.
+    await f.db.update(workspaceAppFiles).set({ lostAt: new Date() });
+    await use("bucket");
+    const { length } = await rows();
+    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null });
+    expect((await rows()).every(({ lostAt, storageConfigId }) => lostAt === null && storageConfigId !== null)).toBe(
+      true,
+    );
+    before = () => Promise.reject(new Error("closed"));
+    expect(await everything()).toEqual(all);
+  });
+
+  test("says so where the bucket it leaves can't be opened any more, and has lost nothing by it", async () => {
+    await submit("one");
+    await use("bucket");
+    await move();
+    const { storageConfigs } = schema;
+    const [kept] = await f.db.select().from(storageConfigs);
+    await f.db.update(storageConfigs).set({ secretCiphertext: "c2VhbGVkIGJ5IGFub3RoZXI=" });
+    await use("platform");
+    expect(await move()).toMatchObject({ status: "failed" });
+    expect((await rows()).every(({ lostAt }) => lostAt === null)).toBe(true);
+    await f.db.update(storageConfigs).set({ secretCiphertext: kept?.secretCiphertext });
+    expect(await move()).toMatchObject({ status: "done", error: null });
+    expect(await everything()).not.toEqual([]);
+  });
+
   test("leaves nothing of a file that goes while it is copied", async () => {
     await submit("one");
     await use("bucket");
@@ -209,7 +241,8 @@ describe("a workspace that changes where its files are", () => {
     expect([...bucket().keys()].filter((key) => key.includes("workspace-apps"))).toEqual([]);
   });
 
-  test("takes along the zip of an app's files that somebody asked for, which goes with its day", async () => {
+  /** The zip of an app's files that somebody asked for: how it is read, from wherever it is by then. */
+  const zipped = async () => {
     await f.db.insert(schema.workspaceAppStoredTotals).values({ appId, orgId: f.org.id, files: 1, platformBytes: 3 });
     await f.db.insert(schema.workspaceAppStoredFiles).values({
       ...{ orgId: f.org.id, appId, path: "a.txt", state: "live", contentType: "text/plain", size: 3 },
@@ -225,6 +258,11 @@ describe("a workspace that changes where its files are", () => {
       expect(body?.byteLength).toBe(size);
       return Bun.hash(body as Uint8Array);
     };
+    return { mine, read };
+  };
+
+  test("takes along the zip of an app's files that somebody asked for, which goes with its day", async () => {
+    const { read } = await zipped();
     const zip = await read();
     await use("bucket");
     expect(await move()).toMatchObject({ status: "done" });
@@ -235,6 +273,28 @@ describe("a workspace that changes where its files are", () => {
     await drainOutbox(f.db, handlers(), { now: new Date(Date.now() + 25 * 3_600_000) });
     expect(await f.db.select().from(workspaceAppDownloads)).toEqual([]);
     expect([...bucket().keys()].filter((key) => key.includes("/downloads/"))).toEqual([]);
+  });
+
+  test("keeps that zip where two move it at once, as whoever wrote it may", async () => {
+    const { read } = await zipped();
+    const zip = await read();
+    await use("bucket");
+    const [row] = await f.db.select().from(workspaceAppDownloads);
+    const to = await deps.blobs.forOrg(f.org.id);
+    const relocate = () => relocateDownload(deps, row as NonNullable<typeof row>, to, async () => {});
+    // The other is done between this one's copy and its word, and then before this one's copy.
+    let others = 1;
+    const behind: BlobStore = {
+      ...to.store,
+      put: async (...given) => {
+        await to.store.put(...given);
+        if (others-- > 0) await relocate();
+      },
+    };
+    await relocateDownload(deps, row as NonNullable<typeof row>, { ...to, store: behind }, async () => {});
+    expect(await read()).toBe(zip);
+    await relocate();
+    expect(await read()).toBe(zip);
   });
 });
 const handlers = () =>

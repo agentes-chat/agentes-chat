@@ -19,15 +19,13 @@ import {
   gte,
   isNotNull,
   isNull,
-  ne,
-  or,
   rowsOf,
   schema,
   sql,
 } from "@agenteschat/db";
 import { uploadPartBytes } from "@agenteschat/tokens/files";
 import { recordAudit } from "./audit";
-import { copyObject } from "./blob-copy";
+import { copyObject, notKeptAt } from "./blob-copy";
 import { openSecret, randomToken, sealSecret, sha256 } from "./crypto";
 import { NotFoundError, ValidationError } from "./errors";
 import { transcriptKey } from "./file-reader";
@@ -661,8 +659,7 @@ const notAt = (orgId: string, target: string | null) =>
     // Only a live artifact's versions: a trashed one's copies aren't counted or moved (matching storedBytes),
     // so cycling storages doesn't drag dead files along.
     sql`exists (select 1 from ${artifacts} where ${artifacts.id} = ${artifactVersions.artifactId} and ${artifacts.deletedAt} is null)`,
-    target ? or(isNull(artifactVersions.storageConfigId), ne(artifactVersions.storageConfigId, target)) : undefined,
-    target ? undefined : sql`${artifactVersions.storageConfigId} is not null`,
+    notKeptAt(artifactVersions.storageConfigId, target),
   );
 
 /** Live files' pictures not yet where new files go, those of files out of the trash (ADR 0196 §8). */
@@ -670,18 +667,12 @@ const assetsNotAt = (orgId: string, target: string | null) =>
   and(
     eq(liveAssets.orgId, orgId),
     sql`exists (select 1 from ${artifacts} where ${artifacts.id} = ${liveAssets.artifactId} and ${artifacts.deletedAt} is null)`,
-    target ? or(isNull(liveAssets.storageConfigId), ne(liveAssets.storageConfigId, target)) : undefined,
-    target ? undefined : sql`${liveAssets.storageConfigId} is not null`,
+    notKeptAt(liveAssets.storageConfigId, target),
   );
 
 /** Voice recordings not yet where new files go; those already swept have nothing to copy (ADR 0100). */
 const clipsNotAt = (orgId: string, target: string | null) =>
-  and(
-    eq(voiceClips.orgId, orgId),
-    isNull(voiceClips.audioDeletedAt),
-    target ? or(isNull(voiceClips.storageConfigId), ne(voiceClips.storageConfigId, target)) : undefined,
-    target ? undefined : sql`${voiceClips.storageConfigId} is not null`,
-  );
+  and(eq(voiceClips.orgId, orgId), isNull(voiceClips.audioDeletedAt), notKeptAt(voiceClips.storageConfigId, target));
 
 /**
  * `POST …/storage/migrate` (admins): copies existing files to the current
@@ -1022,10 +1013,25 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
   // that was being kept is: one that began before the storage changed may have put its files where they went then.
   for (const last of [false, true]) {
     if (last) await waitForStores(db, m.orgId);
+    // One that is lost stays where it is named, so each is asked for once, and is no news the last time.
+    let after: string | undefined;
     const moved = await moveAll(
       VERSION_FILES_AT_A_TIME,
-      (limit) =>
-        db.select().from(workspaceAppFiles).where(versionFilesNotAt(m.orgId, m.toStorageConfigId)).limit(limit),
+      async (limit) => {
+        const left = and(
+          versionFilesNotAt(m.orgId, m.toStorageConfigId),
+          after ? gt(workspaceAppFiles.id, after) : undefined,
+          last ? isNull(workspaceAppFiles.lostAt) : undefined,
+        );
+        const next = await db
+          .select()
+          .from(workspaceAppFiles)
+          .where(left)
+          .orderBy(asc(workspaceAppFiles.id))
+          .limit(limit);
+        after = next.at(-1)?.id;
+        return next;
+      },
       (file) => relocateVersionFile({ db, blobs: resolver }, file, target),
     );
     if (!moved) return;

@@ -1,5 +1,10 @@
 import { type BlobStore, StorageError } from "@agenteschat/adapters";
+import { type SQLWrapper, sql } from "@agenteschat/db";
 import { UPLOAD_PART_BYTES, uploadPartBytes } from "@agenteschat/tokens/files";
+
+/** Over a row's `storage_config_id`: it isn't where new files go. `target`: null is this server's storage. */
+export const notKeptAt = (storageConfigId: SQLWrapper, target: string | null) =>
+  sql`${storageConfigId} is distinct from ${target}::uuid`;
 
 /**
  * One object from a store to another. Past one part it goes in parts as it is read (ADR 0328), so a big file is never

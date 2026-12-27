@@ -311,7 +311,8 @@ export default defineApp({
   Version, live, older or a Draft's, the source and what is kept of its build. They count in the move and its progress.
   Each is read from where it is, so a Version runs and is read meanwhile, and a move that is cut goes on with the ones left.
   Of each, the copy on the server's storage is deleted as it arrives. One that the storage had lost doesn't stop the move:
-  it is noted as lost and built again (§9).
+  it is noted as lost, and built again where its source is there (§9). One that was lost and is back goes along, an older
+  Version's too. A bucket that can't be opened any more stops the move, which says so, for nothing in it is lost.
 
 ### 6. Making a Version live, and going back
 

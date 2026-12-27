@@ -1,6 +1,7 @@
 /** An app's files on their way to where the workspace keeps new ones (`storage.migrate`, ADR 0019). */
 import { APP_FILE_OLD_BYTES_MS, APP_FILE_WRITING_MS } from "@agenteschat/adapters";
-import { and, type Database, eq, gt, isNotNull, isNull, ne, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, gt, isNotNull, schema, sql } from "@agenteschat/db";
+import { notKeptAt } from "../../blob-copy";
 import { count, keyOf, lockTotals, type StoredFile } from "./records";
 
 const { workspaceAppStoredFiles: files } = schema;
@@ -9,13 +10,7 @@ const { workspaceAppStoredFiles: files } = schema;
 export const appFilesNotAt = (orgId: string, target: string | null) =>
   and(notAt(orgId, target), sql`${files.state} = 'live'`);
 const notAt = (orgId: string, target: string | null) =>
-  and(
-    eq(files.orgId, orgId),
-    isNotNull(files.appId),
-    target
-      ? or(isNull(files.storageConfigId), ne(files.storageConfigId, target))
-      : sql`${files.storageConfigId} is not null`,
-  );
+  and(eq(files.orgId, orgId), isNotNull(files.appId), notKeptAt(files.storageConfigId, target));
 
 /** Whether one of its apps' files is being written where new ones went before: it is kept there once its last byte came. */
 export async function isWritingElsewhere(db: Database, orgId: string, target: string | null): Promise<boolean> {

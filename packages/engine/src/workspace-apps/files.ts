@@ -18,6 +18,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
+import { notKeptAt } from "../blob-copy";
 import { SealedValueError } from "../crypto";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { BusyJobError, enqueue, enqueueBatch } from "../outbox";
@@ -84,20 +85,17 @@ async function readAt({ blobs }: ReadDeps, orgId: string, file: Place): Promise<
   return found && isIt(found.body, file) ? found.body : null;
 }
 
-/** The files of its apps' Versions, live, older and built, that aren't where new ones go. `target`: null is this server's. */
+/**
+ * The files of its apps' Versions, live, older and built, that aren't where new ones go. `target`: null is this server's.
+ * The ones the storage lost are among them, for they may be back since and only a live Version's are looked at again.
+ */
 export const versionFilesNotAt = (orgId: string, target: string | null) =>
-  and(
-    eq(workspaceAppFiles.orgId, orgId),
-    // One the storage lost has no bytes to move: what brings it back puts it where new ones go (`storeVersionFiles`).
-    isNull(workspaceAppFiles.lostAt),
-    target
-      ? or(isNull(workspaceAppFiles.storageConfigId), ne(workspaceAppFiles.storageConfigId, target))
-      : isNotNull(workspaceAppFiles.storageConfigId),
-  );
+  and(eq(workspaceAppFiles.orgId, orgId), notKeptAt(workspaceAppFiles.storageConfigId, target));
 
 /**
  * Has one kept elsewhere from now on, under its own name there, so that a move that was cut writes over what it left. One
- * that is lost is written down as such. The old copy goes where it is this server's; a workspace's own bucket is theirs.
+ * that is lost is written down as such and stays named where it was, for nothing else may have it: what builds it again puts
+ * it where new ones go. The old copy goes where it is this server's; a workspace's own bucket is theirs.
  */
 export async function relocateVersionFile(
   deps: ReadDeps,
@@ -107,6 +105,8 @@ export async function relocateVersionFile(
   const { db, blobs } = deps;
   const { id, orgId, appId } = file;
   let data: Uint8Array;
+  // A bucket whose key can't be read any more has lost nothing: whoever moves their files is to know.
+  if (!file.lostAt) await blobs.forConfig(orgId, file.storageConfigId);
   try {
     data = await readAppFile(deps, orgId, file);
   } catch (error) {
@@ -116,11 +116,15 @@ export async function relocateVersionFile(
   const { storageConfigId } = to;
   const blobKey = versionFileKey(to.prefix, appId, id);
   await to.store.put(blobKey, data, { contentType: "application/octet-stream" });
-  const [moved] = await db
-    .update(workspaceAppFiles)
-    .set({ storageConfigId, blobKey })
-    .where(and(eq(workspaceAppFiles.id, id), stillAt(file)))
-    .returning({ id: workspaceAppFiles.id });
+  const moved = await db.transaction(async (tx) => {
+    const [now] = await tx
+      .update(workspaceAppFiles)
+      .set({ storageConfigId, blobKey, lostAt: null })
+      .where(and(eq(workspaceAppFiles.id, id), stillAt(file)))
+      .returning({ id: workspaceAppFiles.id });
+    if (now && file.lostAt) await notePauses(tx, eq(workspaceApps.id, appId));
+    return now;
+  });
   if (moved) {
     if (file.storageConfigId === null && file.blobKey !== blobKey)
       await (await blobs.forConfig(orgId, null)).delete(file.blobKey).catch(() => {});
