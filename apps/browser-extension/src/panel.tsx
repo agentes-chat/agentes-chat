@@ -25,7 +25,7 @@ import {
   switchTheme,
   trackInput,
 } from "@agenteschat/ui";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Activity, type ReactNode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserSky } from "./BrowserSky";
 import { ChatPanel } from "./Chat";
@@ -551,6 +551,10 @@ function Home({
   );
 }
 
+/** The worker starting again says who is here a moment later: until then the panel goes on with those it knew. */
+const next = (now: View) => (last?: View) =>
+  now.server && now.server === last?.server ? { ...now, profile: now.profile ?? last.profile } : now;
+
 export function Panel() {
   const [view, setView] = useState<View>();
   const [issue, setIssue] = useState<Issue>();
@@ -560,7 +564,7 @@ export function Panel() {
   useEffect(() => {
     const listener = (msg: { type: string; value: View }, sender: chrome.runtime.MessageSender) => {
       if (sender.id === chrome.runtime.id && msg.type === "state") {
-        setView(msg.value);
+        setView(next(msg.value));
         if (!msg.value.server || msg.value.prompt) {
           setSettings(false);
           setIssue(undefined);
@@ -568,7 +572,10 @@ export function Panel() {
       }
     };
     chrome.runtime.onMessage.addListener(listener);
-    void ask({ type: "view" }).then(setView, () => setIssue("offline"));
+    void ask({ type: "view" }).then(
+      (now) => setView(next(now)),
+      () => setIssue("offline"),
+    );
     return () => chrome.runtime.onMessage.removeListener(listener);
   }, []);
   const run: Controls["run"] = async (message, url) => {
@@ -580,10 +587,10 @@ export function Panel() {
         if (message.type === "decide") await ask({ ...message, allow: false });
         throw new Problem("refused");
       }
-      const { seen, ...next } = await ask(message);
-      setView(next);
-      if (!next.server) setSettings(false);
-      return { ...next, seen };
+      const { seen, ...now } = await ask(message);
+      setView(next(now));
+      if (!now.server) setSettings(false);
+      return { ...now, seen };
     } catch (error) {
       setIssue(error instanceof Problem ? error.issue : "offline");
     } finally {
@@ -656,21 +663,27 @@ export function Panel() {
         <Scene view={view} stage="pair">
           <Pair {...controls} />
         </Scene>
-      ) : settings || !view.profile ? (
-        <DeviceSettings {...controls} view={view} server={view.server} back={back} />
-      ) : view.profile.agents.length ? (
-        <ChatPanel
-          {...controls}
-          credential={credential}
-          view={view}
-          profile={view.profile}
-          settings={() => setSettings(true)}
-          openApp={(agentId) => void openApp(view.server ?? "", view.profile as Profile, agentId)}
-          fail={setIssue}
-          fallback={home}
-        />
       ) : (
-        home
+        <>
+          {(settings || !view.profile) && <DeviceSettings {...controls} view={view} server={view.server} back={back} />}
+          {/* Behind the settings the conversation keeps what is being written. */}
+          <Activity mode={settings ? "hidden" : "visible"}>
+            {view.profile?.agents.length ? (
+              <ChatPanel
+                {...controls}
+                credential={credential}
+                view={view}
+                profile={view.profile}
+                settings={() => setSettings(true)}
+                openApp={(agentId) => void openApp(view.server ?? "", view.profile as Profile, agentId)}
+                fail={setIssue}
+                fallback={home}
+              />
+            ) : (
+              home
+            )}
+          </Activity>
+        </>
       )}
     </main>
   );

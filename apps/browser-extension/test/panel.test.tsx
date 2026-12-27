@@ -197,3 +197,21 @@ test("while a file goes up the panel says it is sending, and not that the agent 
   up.resolve(undefined);
   await until(() => !panel.text().includes("Sending"), "the file sent");
 });
+
+test("the draft, its file and what didn't go are still there after the settings, and while the worker starts again", async () => {
+  const panel = await start();
+  browser.on("POST chat/nina", () => refusal(503));
+  await panel.say("The first one");
+  await until(() => panel.text().includes("Not sent."), "the failure");
+  await panel.attach(new File(["1"], "prices.csv"));
+  await panel.type("Compare with last month");
+  const kept = () => {
+    expect(panel.field().value).toBe("Compare with last month");
+    for (const said of ["prices.csv", "The first one", "Not sent."]) expect(panel.text()).toContain(said);
+  };
+  await panel.choose("More", "Browser settings");
+  await panel.press("Back");
+  kept();
+  await browser.state({ profile: undefined, online: false });
+  kept();
+});

@@ -242,13 +242,14 @@ main > .ac-pixel-spinner {
   }
 }
 
-/* The conversation (ADR 0341): header, what was said, the composer. It fills the panel edge to edge. */
-main:has(> .chat) {
+/* The conversation (ADR 0341): header, what was said, the composer. It fills the panel edge to edge. Behind the
+   settings it is there and takes no room. */
+main:has(> .chat):not(:has(> .settings)) {
   height: 100dvh;
   padding: 0;
   gap: 0;
 }
-main:has(> .chat) > .ac-notice {
+main:has(> .chat):not(:has(> .settings)) > .ac-notice {
   margin: var(--space-3) var(--space-3) 0;
 }
 .chat {
