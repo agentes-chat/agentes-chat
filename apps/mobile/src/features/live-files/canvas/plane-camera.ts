@@ -201,11 +201,14 @@ const EDGE_SPEED = 720;
 /** How far towards that edge it goes from where it landed until it means it: what is taken there stays there. */
 const MEANS_IT = 24;
 
-/** How much of its speed the plane has on one axis: `near`, how far past the edge's line; `towards`, how far it came. */
+/**
+ * How much of its speed the plane has on one axis: `near`, how far past the edge's line; `towards`, how far it came. It
+ * is slow at that line and quick only at the very side, so a finger there still puts a thing where it wants it.
+ */
 const push = (near: number, towards: number) => {
   "worklet";
   const share = (v: number) => Math.min(1, Math.max(0, v));
-  return share(near / EDGE) * share(towards / MEANS_IT);
+  return share(near / EDGE) ** 2 * share(towards / MEANS_IT);
 };
 
 /** A finger at `at` (points), which landed at `from`, carries something: near an edge the plane goes on under it. */
