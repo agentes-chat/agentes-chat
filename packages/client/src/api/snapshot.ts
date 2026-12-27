@@ -1,5 +1,6 @@
 import { type DehydratedState, dehydrate, hashKey, hydrate, type Query, type QueryClient } from "@tanstack/react-query";
 import type { DashboardList } from "../dashboards/types";
+import { actionCardOf } from "../lib/action-cards";
 import { artifactRefs, isCardKind } from "../lib/artifacts";
 import { markSaved } from "../lib/timeline";
 import { ApiError } from "./http";
@@ -415,8 +416,15 @@ export function pickSnapshotQueries(queries: Query[], chats = SNAPSHOT_CHATS): Q
 export const trimMessages = (list: Message[], max = SNAPSHOT_MESSAGES): Message[] =>
   list.filter((m) => !m.local).slice(-max);
 
-/** Whether a kept conversation shows this request, by its place in it. */
-type Shows = (orgId: unknown, a: Pick<Approval, "channelId" | "messageId">) => boolean;
+/** The requests a message's card names, asked anywhere: the right hand's card of approvals, or its summary's. */
+function requestsNamed(m: Message): string[] {
+  const card = actionCardOf(m.meta);
+  if (card?.kind === "approvals") return card.approvalIds;
+  return card?.kind === "team_week" ? card.rows.flatMap((r) => (r.kind === "approvals" ? r.approvalIds : [])) : [];
+}
+
+/** Whether a kept conversation shows this request, by its place in it or in a card that names it. */
+type Shows = (orgId: unknown, a: Pick<Approval, "id" | "channelId" | "messageId">) => boolean;
 /**
  * What is kept of the requests: the ones that wait and, of the decided ones, those a kept conversation shows, so its
  * cards open as they ended. What each would do goes with it, never what a tool answered.
@@ -467,6 +475,8 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
   let restored = new Set<string>();
   /** Put here from storage, with no answer from the server since (`isSaved`). */
   let unanswered = new Set<string>();
+  /** The requests this launch took from storage: one of them may be named in a conversation not opened since. */
+  let takenRequests = new Set<string>();
   /** Whether `revalidateRestored` has already run for this session (late tier-2 hydrations revalidate on mount). */
   let revalidated = false;
   /** Most-recently-used chat keys (`<orgId>/<channelId>`) currently persisted in tier-2 `storage.chats`. */
@@ -578,16 +588,20 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     for (const group of byChat.values()) group.push(...cardQueriesFromIndex(cardIndex, group));
     const tabStore = storage.tabs;
     const tabs = tabStore ? tabsIn(loaded) : new Map<string, [Query, ...Query[]]>();
-    // A chat on the device that wasn't opened since the launch keeps every request asked there: which of them its
-    // messages show isn't known here.
+    // A chat on the device that wasn't opened since the launch keeps every request asked there, and those kept before
+    // whatever chat they were asked in: which of them its messages show or name isn't known here.
     const unopened = new Set(keptChats.filter((c) => !byChat.has(c)));
     const said = new Set<string>();
+    const named = new Set(unopened.size > 0 ? takenRequests : []);
     for (const q of [...byChat.values()].flat())
       if (chatPart(q.queryKey)?.part === "messages")
-        for (const m of trimMessages(q.state.data as Message[])) said.add(m.id);
+        for (const m of trimMessages(q.state.data as Message[])) {
+          said.add(m.id);
+          for (const id of requestsNamed(m)) named.add(id);
+        }
     const { parts, dirty: changed } = serializeQueries(
       [shellQueries, ...byChat.values(), ...tabs.values()],
-      (orgId, a) => said.has(a.messageId ?? "") || unopened.has(`${orgId}/${a.channelId}`),
+      (orgId, a) => named.has(a.id) || said.has(a.messageId ?? "") || unopened.has(`${orgId}/${a.channelId}`),
     );
     const at = wipes;
     const writes: Promise<void>[] = [];
@@ -670,6 +684,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     writtenShellKey = "";
     restored = new Set();
     unanswered = new Set();
+    takenRequests = new Set();
     revalidated = false;
     chatIndex = [];
     savedTabs = new Map();
@@ -683,6 +698,7 @@ export function createSnapshot(qc: QueryClient, storage: SnapshotStorage, option
     const cache = qc.getQueryCache();
     for (const q of state.queries) {
       if (chatPart(q.queryKey)?.part === "messages" && Array.isArray(q.state.data)) markSaved(q.state.data);
+      if (isRequests(q.queryKey)) for (const a of q.state.data as Approval[]) takenRequests.add(a.id);
       const asked = cache.get(q.queryHash);
       // What the cache already has as new stays: the server's own answer, whole.
       if (!asked || asked.state.dataUpdatedAt < q.state.dataUpdatedAt) unanswered.add(q.queryHash);

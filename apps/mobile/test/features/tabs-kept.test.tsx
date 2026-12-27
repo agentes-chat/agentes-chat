@@ -1,12 +1,15 @@
 import { expect, setSystemTime, test } from "bun:test";
-import type { ApiClient } from "@agenteschat/client";
-import { ATLAS_ID, ENG_ID, ORG_ID, press, saved, seedState, settle, show, silent, words } from "../render";
+import { type ApiClient, keys, type Message } from "@agenteschat/client";
+import { ATLAS_ID, ENG_ID, ORG_ID, phone, press, saved, seedState, settle, show, silent, words } from "../render";
 import { approval, notification } from "./fixtures";
 
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
 const { AgentsScreen } = await import("../../src/features/agents/AgentsScreen");
 const { ChatsScreen } = await import("../../src/features/chats/ChatsScreen");
 const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
+const { OfferApprovals } = await import("../../src/features/ai/OfferApprovals");
+const { TeamWeek } = await import("../../src/features/right-hand/TeamWeekCard");
+const { useSavedTab } = await import("../../src/features/shared/hooks");
 const { signOutOf } = await import("../../src/features/account");
 const { savedSnapshotFor, snapshotStoreFor } = await import("../../src/lib/snapshot");
 
@@ -153,6 +156,51 @@ test("the decided requests come whole from the server, never as the few of them 
   } finally {
     setSystemTime();
   }
+});
+
+test("a card about requests says one was decided only when it was, never because the phone kept no copy of it", async () => {
+  const state = team();
+  const asks = { agentId: ATLAS_ID, channelId: ENG_ID };
+  state.approvals = [
+    approval({ ...asks, id: "ended", status: "approved", title: "Send the order" }),
+    // Too long to keep, and still waiting.
+    approval({ ...asks, id: "long", title: "Merge the menu", params: { body: "x".repeat(13_000) } }),
+  ];
+  const week = (id: string) => ({
+    kind: "team_week" as const,
+    forUserId: "u-walter",
+    from: "2026-10-07",
+    to: "2026-10-14",
+    timezone: "UTC",
+    stats: { done: 0, stuck: 0, waiting: 0, spentNanoUsd: 0, budgetNanoUsd: 0 },
+    worked: [],
+    rows: [{ id: "r1", kind: "approvals" as const, agentId: ATLAS_ID, approvalIds: [id], since: "2026-10-14T10:00Z" }],
+    proposalIds: [],
+    done: {},
+    dismissedAt: null,
+  });
+  const inChat = (id: string) =>
+    ({ id: `m-${id}`, author: { type: "agent", id: ATLAS_ID }, meta: { actionCard: week(id) } }) as unknown as Message;
+  function Cards({ id }: { id: string }) {
+    useSavedTab(ORG_ID, "inbox");
+    return (
+      <>
+        <OfferApprovals card={{ kind: "approvals", forUserId: "u-walter", approvalIds: [id], why: "" }} />
+        <TeamWeek message={inChat(id)} />
+      </>
+    );
+  }
+  const { client } = await show(<ActivityScreen />, { state });
+  client.setQueryData(keys.messages(ORG_ID, ENG_ID), [inChat("ended")]);
+  await saved(client);
+
+  await show(<Cards id="ended" />, { kept: true, server: silent });
+  expect(words()).toContain("Decided: Send the order");
+  expect(words()).toContain("Applied");
+  await show(<Cards id="long" />, { kept: true, server: silent });
+  expect(words()).not.toMatch(/Decided|Applied/);
+  await press("Open");
+  expect(phone.opened).toEqual(["/approval/long"]);
 });
 
 test("signing out of a place, open or not, leaves none of its pages on the phone", async () => {

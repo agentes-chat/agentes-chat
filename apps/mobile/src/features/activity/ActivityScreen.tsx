@@ -100,7 +100,7 @@ import {
   useWhen,
 } from "../shared/hooks";
 import { Tile } from "../shared/parts";
-import { useWaitingApprovals } from "../shared/queries";
+import { onlyKept, useWaitingApprovals } from "../shared/queries";
 import { RetryLine, TeamSkyEmpty } from "../shared/TeamSkyEmpty";
 import { useTabHeader } from "../shared/tabHeader";
 import { UsageLimitActions } from "../usage/people";
@@ -514,7 +514,7 @@ function DecidedRequests({ approvals, onClear }: { approvals: ReturnType<typeof 
     lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
   const orgId = useOrgId();
   // The phone keeps only some of the decided ones: the list is the server's or none.
-  const partial = approvals.dataUpdatedAt > 0 && isSavedOnly(keys.approvals(orgId));
+  const partial = onlyKept(orgId, approvals);
   const failed = approvals.isError && !approvals.isFetching;
   if (approvals.isPending || (partial && !failed)) return <SkeletonList rows={3} />;
   if (failed && (partial || !approvals.data))
