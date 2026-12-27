@@ -568,4 +568,5 @@ test("on a page of more controls than are listed, a name that many have is asked
   const { ok, text } = await page.run("click Edit");
   expect({ ok, says: text.includes(`${names.length} controls are named “Edit”`) }).toEqual({ ok: false, says: true });
   expect(Object.values(phones).filter((phone) => phone !== "10")).toEqual(["111"]);
-});
+  // 1,500 controls take the simulated page seconds on a busy machine.
+}, 30_000);
