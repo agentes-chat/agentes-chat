@@ -288,7 +288,7 @@ test("health, with the bot check: off without its keys, else its state, since wh
     botCheck: { state: "off", since: off.botCheck.since, blocked: 0, passed: 0, testing: false },
     eventLoopLag: null,
     appSandbox: expect.objectContaining({ state: "off" }),
-    appDatabase: { state: "off", reason: null },
+    appDatabase: { state: "off", reason: null, unbounded: false },
   });
   expect(off.botCheck.since).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/);
 
@@ -308,7 +308,7 @@ test("health, with the bot check: off without its keys, else its state, since wh
     botCheck: { state: "unreachable", since: "2026-10-27T12:00:00.000Z", blocked: 21, passed: 3, testing: false },
     eventLoopLag,
     appSandbox: expect.objectContaining({ state: "off" }),
-    appDatabase: { state: "off", reason: null },
+    appDatabase: { state: "off", reason: null, unbounded: false },
   });
 });
 

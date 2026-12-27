@@ -870,11 +870,8 @@ describe("the outside hosts", () => {
   test("a Version that also needs what nobody can be asked for yet asks for nothing", async () => {
     const files = appOf(LIST, {}, [API]);
     files["index.ts"] = files["index.ts"]
-      .replace(
-        "language:",
-        'accounts: { crm: account({ scope: "person", many: true, hosts: ["crm.example.com"], auth: { auth: "secrets", fields: { key: { field: "secret", readable: false } } } }) }, language:',
-      )
-      .replace("{ defineApp,", "{ account, defineApp,");
+      .replace("language:", 'needs: { team: need.directory({ label: "Write to them", emails: true }) }, language:')
+      .replace("{ defineApp,", "{ need, defineApp,");
     const change = { orgId: f.org.id, appId: app.id, base: 1, files: source(files), message: "", by: { userId: ana } };
     const kept = await submitAppVersion(deps, change);
     expect(kept).toMatchObject({ ok: true, live: false });

@@ -80,7 +80,10 @@ test.skipIf(!canVisit)(
     await p.client({ id: "birch", papers: ["city"] });
     const { month } = await p.call("months.start");
     await p.pass(HOUR);
-    expect(await p.papers("birch", month)).toEqual({ city: "got: agent" });
+    const papers = await p.papers("birch", month);
+    // The page is a real one: what each command in it came to is all that tells why, on a computer nobody can look at.
+    if (papers.city !== "got: agent") console.log(JSON.stringify(await p.went(), null, 1));
+    expect(papers).toEqual({ city: "got: agent" });
     expect(p.portals.sent).toEqual([wordsOf("city", "birch", month)]);
   },
 );

@@ -374,6 +374,17 @@ export async function processApp(
       const { path } = await upload.finish();
       await a.call("months.add", { client, month, paper, path });
     },
+    /** What the agent was asked and answered, and each command of each Visit, with what it came to. */
+    went: async () => ({
+      work: await f.db
+        .select({ state: schema.workspaceAppAssignments.state, answer: schema.workspaceAppAssignments.answer })
+        .from(schema.workspaceAppAssignments),
+      visits: await f.db
+        .select({ visits: schema.workspaceAppExecutionLogs.visits })
+        .from(schema.workspaceAppExecutionLogs)
+        .where(sql`${schema.workspaceAppExecutionLogs.visits} <> '[]'::jsonb`)
+        .orderBy(schema.workspaceAppExecutionLogs.at),
+    }),
     papers: async (client: string, month: string): Promise<Record<string, string>> => {
       const { papers } = await a.call("months.open", { client, month });
       return Object.fromEntries(
