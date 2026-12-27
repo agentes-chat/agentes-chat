@@ -2985,7 +2985,8 @@ async function executeRunInner(
   const alwaysListed = async (kind: string) => {
     if (mailFed(await authority())) return [OWN_MAIL_GROUP];
     if (channelRow && isAgentOnlyDm(channelRow)) return [];
-    return [...(besidePage ? [browser] : []), ...everydayGroups(kind, granted)];
+    const beside = besidePage && granted.some((t) => toolGroupKey(t) === browser) ? [browser] : [];
+    return [...beside, ...everydayGroups(kind, granted)];
   };
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
