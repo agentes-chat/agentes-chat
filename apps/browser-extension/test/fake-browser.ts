@@ -70,13 +70,14 @@ export const message = (from: "person" | "agent", body: string, more: Partial<Ch
 
 /** A request an agent waits on, and the conversation with its card. */
 export function waiting(more: Partial<ChatApproval>): ChatPage {
+  const asked = message("person", "Go on");
   const card = message("agent", "", { meta: { approvalId: "ask" } });
   const ask = {
     ...{ id: "ask", runId: "run", messageId: card.id, tool: "a_tool", words: "Do it", status: "pending" },
     ...{ params: {}, why: null, canDecide: true, email: null, inApp: false, code: null, rows: [] },
     ...more,
   } as ChatApproval;
-  return { ...empty(), channelId: "dm", messages: [message("person", "Go on"), card], approvals: [ask] };
+  return { ...empty(), channelId: "dm", messages: [asked, card], approvals: [ask] };
 }
 
 export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<string, ChatPage>; tabs?: Tab[] } = {}) {
