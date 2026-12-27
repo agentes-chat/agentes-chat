@@ -25,9 +25,14 @@ function Values({ rows }: { rows: { label: string; value: string }[] }) {
   );
 }
 
+/** Ends an email's text where the server cut it. The request it came from has all of it. */
+const CUT = "\n[…]";
+
 /** The email as it leaves. It leaves as plain text: drawn as Markdown, a link would hide where it goes. */
-function Letter({ email }: { email: NonNullable<ChatApproval["email"]> }) {
-  const { to, cc = [], bcc = [], subject, body, files = [] } = email;
+function Letter({ email, whole }: { email: NonNullable<ChatApproval["email"]>; whole?: string }) {
+  const { to, cc = [], bcc = [], subject, files = [] } = email;
+  const cut = email.body.endsWith(CUT) && whole?.startsWith(email.body.slice(0, -CUT.length));
+  const body = cut ? whole : email.body;
   const people = [
     { label: t("to"), value: to },
     { label: t("cc"), value: cc },
@@ -112,7 +117,7 @@ export function Card({
           <b>{beside}</b>
         </p>
       )}
-      {email && <Letter email={email} />}
+      {email && <Letter email={email} whole={ask.params.body} />}
       {code && (
         <div className="inset">
           <ScrollArea className="long">

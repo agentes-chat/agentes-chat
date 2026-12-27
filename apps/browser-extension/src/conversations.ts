@@ -42,8 +42,8 @@ export interface ChatApproval {
   tool: string;
   words: string;
   status: "pending" | "approved" | "refused" | "expired" | "canceled";
-  /** What the agent stopped at on a page. `beside`: the words of the row its control stands in. */
-  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string; beside?: string } };
+  /** What the agent stopped at on a page. `beside`: the words of the row its control stands in. `body`: an email's text. */
+  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string; beside?: string }; body?: string };
   why: string | null;
   canDecide: boolean;
   /** Only the app shows all that a yes rests on. */

@@ -38,6 +38,16 @@ test("an email's card names everybody who gets it and its files, and holds its w
   expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve", files: true }]);
 });
 
+test("a long email is on its card to the last word", async () => {
+  const body = `${"One more line of the proposal.\n".repeat(80)}The final price is $30.`;
+  const { card } = await asked({
+    words: "Send an email to bia@example.com",
+    email: { to: ["bia@example.com"], subject: "The proposal", body: `${body.slice(0, 1500)}\n[…]` },
+    params: { body },
+  });
+  expect(card.textContent).toContain(body);
+});
+
 test("a yes to a draft never says that the email leaves", async () => {
   const { panel, card, decisions } = await asked({
     words: "Save a draft reply to bia@example.com",
