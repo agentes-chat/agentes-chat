@@ -74,6 +74,10 @@ html:not([data-pointer]) :is(button.fwd, .fwd__away):focus-visible {
   border-radius: var(--composer-file-r);
   background: var(--tray, var(--sunken));
 }
+/* Inside the card: the row that scrolls would cut a ring around it. */
+html:not([data-pointer]) .draft-quotes .fwd:focus-visible {
+  box-shadow: var(--focus-ring-inset);
+}
 .draft-quotes .fwd__words {
   -webkit-line-clamp: 2;
   line-clamp: 2;
