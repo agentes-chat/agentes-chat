@@ -57,6 +57,8 @@ interface Grant extends SharedTab {
   heard: number;
   /** When it last acted on the page, and what already said it was loading then. */
   acted?: number;
+  /** When its person last wrote to it from beside this page. */
+  shared?: number;
   /** When its last plan came, whether it acted or only looked, and the turn of its agent's it is of. */
   called?: number;
   run?: string;
@@ -363,20 +365,21 @@ export class Tabs {
     fromPanel = false,
   ): Promise<Grant[]> {
     const tab = fromPanel ? await currentTab() : await chrome.tabs.get(tabId);
-    if (
-      !tab ||
-      tab.id !== tabId ||
-      tab.incognito ||
-      tab.pendingUrl ||
-      allowedSite(tab.url, this.server)?.origin !== origin
-    )
-      throw new Problem("tab");
     const has = (id: string) => this.on(tabId).find((g) => g.agentId === id);
     const added: Grant[] = [];
     const come = agents
       .filter(({ id }) => !has(id))
       .map((agent) => ({ agent, handle: crypto.randomUUID().slice(0, 8) }));
     const [first] = come;
+    if (
+      !tab ||
+      tab.id !== tabId ||
+      tab.incognito ||
+      // Whoever has it already goes along to its next page.
+      (first && tab.pendingUrl) ||
+      allowedSite(tab.url, this.server)?.origin !== origin
+    )
+      throw new Problem("tab");
     if (first) {
       const room = this.grants.size + come.length <= DEVICE_LIMITS.tabs * 2;
       if (!room || !come.every(({ agent }) => active(agent.id))) throw new Problem("unavailable");
@@ -401,6 +404,7 @@ export class Tabs {
       await Promise.all(added.map((g) => this.unshare(g.handle)));
       throw stopped();
     }
+    for (const grant of all) grant.shared = Date.now();
     if (added.length) this.changed();
     return all;
   }
@@ -718,10 +722,11 @@ export class Tabs {
     return (await inject(grant.tabId, wrongs, grant.documentId).catch(() => undefined))?.wrong ?? 0;
   }
 
-  /** The tab this agent used last, for a plan that names none. */
+  /** The tab of a plan that names none: the one its person wrote beside or this agent used, whichever came last. */
   private last(agentId: string) {
     const mine = [...this.grants.values()].filter((g) => g.agentId === agentId);
-    return mine.sort((a, b) => (b.acted ?? 0) - (a.acted ?? 0))[0];
+    const at = ({ acted = 0, shared = 0 }: Grant) => Math.max(acted, shared);
+    return mine.sort((a, b) => at(b) - at(a))[0];
   }
 
   /** Until the page answered what was done to it. */
@@ -1022,7 +1027,8 @@ export class Tabs {
             if (!found) return this.patiently(grant, most, active, () => send());
             meant = `“${on}” is ${found.line}.\n`;
             const { ref } = found;
-            return this.patiently(grant, most, active, () => send({ command: { ...command, ref }, on: undefined }));
+            const listed = { command: { ...command, ref }, on: undefined, listed: true };
+            return this.patiently(grant, most, active, () => send(listed));
           });
           if (!result) {
             const page = await this.read(grant, DEVICE_LIMITS.text - 200);
@@ -1030,13 +1036,14 @@ export class Tabs {
           }
           did = result;
           if (did.needs) {
-            const { risk, link, ref } = did.needs;
+            const { risk, link, ref, beside } = did.needs;
             if (link && !allowed(link)) throw new Refusal("That leads to a site you aren't allowed on.");
             // The grant follows a link or form to a site the extension reaches. Anywhere else it would end there.
             const away = link && new URL(link).origin !== grant.origin && !(await reaches(link)) ? link : undefined;
             const reason = reviewReason(command, risk, undefined, away);
             const about = {
               ...(did.text ? { target: did.text } : {}),
+              ...(beside ? { beside } : {}),
               ...("text" in command ? { value: command.text } : {}),
               ...(away ? { link: away } : {}),
             };

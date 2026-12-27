@@ -15,6 +15,7 @@ import {
   buttonsFor,
   CONTROLS,
   clean,
+  clicks,
   dialogFor,
   fill,
   fits,
@@ -29,6 +30,7 @@ import {
   linkFor,
   look,
   loose,
+  NAMES,
   named,
   type Place,
   present,
@@ -50,6 +52,7 @@ import { isLong, type Listed, listed } from "./listing";
 import { mark, passages, startOf } from "./passage";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
 import { controlRisk } from "./risk";
+import { allOf, headingOver, isOther, type Row, rowIn, rowOf, wordsAround, wordsBy, wordsIn } from "./rows";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
 import {
@@ -101,6 +104,8 @@ type Act = {
   dry?: boolean;
   /** One like it wasn't there a moment ago: not there either, it isn't waited for. */
   once?: boolean;
+  /** Its handle is of the list that was just made of what a name can mean (`controls`), and not one its agent was told. */
+  listed?: boolean;
   /** Its agent waited for the others, and one is still at its piece: what changes the page for them waits. */
   hold?: boolean;
   /** The call of its agent's it is of. */
@@ -165,7 +170,7 @@ export type PageResult =
       ok: true;
       text: string;
       /** Nothing was done yet: where it leads and what it risks. */
-      needs?: Reviewed & { ref: string };
+      needs?: Reviewed & { ref: string; beside?: string };
       /** Not there now. `text` says what to answer when it doesn't come. */
       missing?: boolean;
       /** The name is that of one in a closed part of the page: no other is meant by it. */
@@ -216,6 +221,8 @@ type Step = {
   found?: Found;
   /** The control of its name, as its visit found it for all its steps at once. */
   known?: HTMLElement;
+  /** The row that says which one of its name was found, as that was then. */
+  row?: Pick<Row, "box" | "text">;
   /** All it does is set what it is. */
   sets?: boolean;
   clicked?: Clicked;
@@ -241,6 +248,8 @@ type Seat = {
   refs: Map<string, Entry>;
   ids: WeakMap<HTMLElement, string>;
   next: number;
+  /** The rows of the controls that were listed for whoever tells what its last name means, by their handles. */
+  listed?: Map<string, Pick<Row, "box" | "text">>;
   seen?: Seen;
   /** What each field held as it was last shown, until this agent does something itself or has waited for others. */
   saw: Map<HTMLElement, { name: string; holds: string }>;
@@ -270,7 +279,7 @@ type Seat = {
   lines: Set<string>;
   /** What it put in a field for all and had yet to use when somebody else wrote there: it writes that again first. */
   over?: { entry: Entry; text: string; key?: string };
-  held?: Found & { id: string };
+  held?: Found & { id: string; picks?: string };
   step?: Step;
   /** The last thing it clicked that opens and folds, and what that said before the click. */
   folds?: { el: HTMLElement; was: string; at: number };
@@ -619,8 +628,20 @@ async function answer(task: PageTask): Promise<PageResult> {
         0,
         LISTED,
       );
-      const all = [...lines(seat, page, fitting)].map(([, line]) => line);
-      return success(all.join("\n").slice(0, 20_000), { next: seat.next });
+      const all = [...lines(seat, page, fitting)];
+      seat.listed = new Map(
+        all.flatMap(([ref]) => {
+          const box = rowIn(page, seat.refs.get(ref)?.element ?? document.body);
+          return box ? [[ref, { box, text: box.textContent }] as const] : [];
+        }),
+      );
+      return success(
+        all
+          .map(([, line]) => line)
+          .join("\n")
+          .slice(0, 20_000),
+        { next: seat.next },
+      );
     }
     case "read":
       await drawn(state);
@@ -892,7 +913,7 @@ const PLACES = `[role="tab"],[role="option"],[role="treeitem"],[role="row"],[rol
  * What only shows something, by the page's own word: it folds, opens or is where one is. Of any other button nobody can
  * tell: one click more on “Add title”, to get to the panel that came with a title, adds another title.
  */
-const SHOWS = `summary,a[href],[aria-expanded],[aria-haspopup],[aria-controls],[popovertarget],${PLACES}`;
+const SHOWS = `summary,a[href]:not([href=""],[href="#"],[href^="javascript:" i]),[aria-expanded],[aria-haspopup],[aria-controls],[popovertarget],${PLACES}`;
 const openerOf = (page: Look, el: HTMLElement): Entry => ({ ...placed(page, el), shows: el.matches(SHOWS) });
 /** A tab is one of its own list: two parts of a page may each have one that is called “Text”. */
 function listOf(page: Look, el: HTMLElement): string {
@@ -917,7 +938,9 @@ function describe(page: Look, el: HTMLElement): Control {
 }
 const pieceOf = (page: Look, el: HTMLElement) => ({ el, ...describe(page, el) });
 
-const LAYERS = `[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
+/** There to choose from. Any other layer may be what the page says to what was done, as that an invitation was sent. */
+const MENUS = '[role="menu"],[role="listbox"]';
+const LAYERS = `${MENUS},[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
 const allLayers = () => Array.from(document.querySelectorAll<HTMLElement>(LAYERS));
 const layers = () => allLayers().filter(rendered);
 const ASIDE = '[inert],[aria-hidden="true"]';
@@ -962,6 +985,16 @@ function boxOf([first, ...others]: HTMLElement[], opener: HTMLElement): HTMLElem
   let box: HTMLElement | null | undefined = first;
   while (box && !others.every((el) => box?.contains(el))) box = box.parentElement;
   return box && !box.contains(opener) ? box : undefined;
+}
+
+/** What came with a click says something itself. A menu has no words but those on what it holds. */
+function hasWords(page: Look, box: HTMLElement, was: Shown<HTMLElement>["controls"]) {
+  let all = box;
+  for (let up = box.parentElement; up && up !== document.body; up = up.parentElement) {
+    if (Array.from(up.querySelectorAll<HTMLElement>(CONTROLS)).some((el) => was.has(el))) break;
+    all = up;
+  }
+  return !!page.plainText(all, 1, `,${NAMES}`);
 }
 
 /** Once the page answered a click: where that leaves each agent, and what the click opens. */
@@ -1016,7 +1049,8 @@ function settle(state: PageState, page: Look) {
     state.entries.set(one, placed(page, one));
     // A tab's part makes way for another's, and never for a click elsewhere as a menu does.
     const sets = isOn(now) && !now.matches("summary,[aria-expanded]");
-    state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets }, false);
+    const answers = hasWords(page, box, did.before.controls);
+    state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets, answers }, false);
   }
   const brought = opened(state, clicked, others.map(nameOf));
   // What is there now came with this click, and not with one before it.
@@ -1058,15 +1092,17 @@ function clickFor({ inside }: PageState, page: Look, layer: HTMLElement, held: H
     if (click) return click;
   }
 }
-/** This menu is of that click: its agent goes on in there, and to get to what it holds it is clicked again. */
+/** This is of that click: its agent goes on in there. To get to what a menu holds it is clicked again. */
 function brings(state: PageState, page: Look, click: Click, layer: HTMLElement, held: HTMLElement[]) {
   const [one] = held;
   if (!one) return;
   const { by, opener } = click;
-  opener.shows = true;
+  const answers = !layer.matches(MENUS);
+  opener.shows ||= !answers;
   state.entries.set(one, placed(page, one));
   const covers = cover(state) && familyOf(opener.kind, opener.label);
-  state.stage.opens(by, { el: layer, one, from: opener.element, by: keyOf(opener), closed: true, covers }, true);
+  const box = { el: layer, one, from: opener.element, by: keyOf(opener), closed: true, covers, answers };
+  state.stage.opens(by, box, true);
   opened(
     state,
     click,
@@ -1142,8 +1178,30 @@ function refFor(seat: Seat, page: Look, el: HTMLElement, place?: Place) {
     seat.ids.set(el, ref);
   }
   const was = seat.refs.get(ref);
-  seat.refs.set(ref, { ...entryOf(page, el, place ?? was?.place), told: was?.told });
+  seat.refs.set(ref, { ...entryOf(page, el, place ?? was?.place), told: was?.told, row: was?.row });
   return ref;
+}
+/** Its agent is told of these handles: from here on each stands for the control in the row that it is in now. */
+function isTold(seat: Seat, page: Look, refs: Iterable<string>) {
+  for (const ref of refs) {
+    const entry = seat.refs.get(ref);
+    if (entry) entry.row = rowOf(page, entry.element);
+  }
+}
+/** Whether this one stands in another row than the one its agent was told of. */
+function isMoved(seat: Seat, page: Look, entry: Entry, el: HTMLElement) {
+  const like = () =>
+    [...seat.refs.values()].flatMap((one) =>
+      one !== entry && one.row && keyOf(one) === keyOf(entry) ? [[one.element, one.row] as const] : [],
+    );
+  return !!entry.row && isOther(page, el, entry.row, like);
+}
+/** Why a handle stands for nothing now: the control has another row than the one its agent was told of. */
+function elsewhere(seat: Seat, page: Look, ref = "", at?: HTMLElement): string | undefined {
+  const entry = HANDLE.test(ref) ? seat.refs.get(ref) : undefined;
+  const el = at ?? (entry && drawnAgain(page, entry));
+  if (!entry || !el || !isMoved(seat, page, entry, el)) return;
+  return `The list changed since you read it: ${ref} stands by ${say(wordsBy(page, el))} now. Nothing was done. Name the one you mean with @ and words of its row.`;
 }
 /** The handle, as it goes to the agent with these words by it. */
 function tell(seat: Seat, page: Look, el: HTMLElement, words = "", place?: Place) {
@@ -1207,6 +1265,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
   if (!others.length && isWriting(el)) {
     void seat.cursor.skim([el]);
     const [all, ref] = [textOf(el), refFor(seat, page, el)];
+    isTold(seat, page, [ref]);
     looksAgain(seat);
     seat.saw.set(el, { name: `${page.kind(el)} ${page.label(el)}`, holds: page.holds(el) });
     const more = all.length - WRITTEN;
@@ -1219,9 +1278,15 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
   for (let up = part.parentElement; up && up !== document.body && !isMuch(page, up); up = up.parentElement) part = up;
   const own = Array.from(part.querySelectorAll<HTMLElement>(CONTROLS)).filter(page.usable);
   if (el.matches(CONTROLS) && !own.includes(el) && page.usable(el)) own.unshift(el);
-  const list = [...lines(seat, page, own)].slice(0, PART.controls).map(([, line]) => line);
+  const list = [...lines(seat, page, own)].slice(0, PART.controls);
+  isTold(
+    seat,
+    page,
+    list.map(([ref]) => ref),
+  );
   void seat.cursor.skim([el]);
-  return success(`Around ${say(name)}:\nControls:\n${list.join("\n")}\nText:\n${page.plainText(part, PART.text)}`, {
+  const said = list.map(([, line]) => line).join("\n");
+  return success(`Around ${say(name)}:\nControls:\n${said}\nText:\n${page.plainText(part, PART.text)}`, {
     next: seat.next,
   });
 }
@@ -1469,9 +1534,16 @@ function read(
     ].filter(Boolean);
     if (!parts.length) return success(`${place}\nNone of its words or controls changed.${map}`, { next });
     const changed = `${place}\nOnly this changed on the page:\n${parts.join("\n")}`;
-    if (changed.length < (used + text.join("\n").length) * 0.6)
+    if (changed.length < (used + text.join("\n").length) * 0.6) {
+      isTold(
+        seat,
+        page,
+        drawn.map(([ref]) => ref),
+      );
       return success(`${changed.slice(0, room)}${map}`, { next });
+    }
   }
+  isTold(seat, page, controls.keys());
   // A look around, no two agents' the same.
   const [nth, refs] = [[...state.seats.values()].indexOf(seat), [...controls.keys()]];
   const around = () => elements([1, 4, 2, 5].map((i) => refs[(i * 11 + nth * 5) % refs.length] ?? ""));
@@ -1480,10 +1552,26 @@ function read(
   return success(listing.slice(0, whole), { next });
 }
 
-/** A one-time decision applies to the form the person saw. This snapshot stays in the isolated document. */
-function reviewSnapshot(page: Look, el: HTMLElement) {
+/**
+ * A one-time decision applies to the form and the row the person was told of. This snapshot stays in the isolated
+ * document, but for the few words that say which one it is.
+ */
+function reviewOf(
+  state: PageState,
+  { actor: { box } }: Seat,
+  page: Look,
+  el: HTMLElement,
+): NonNullable<Entry["review"]> {
   const form = formFor(el);
   const dialog = dialogFor(el);
+  // A menu or a question is about the row it was opened from, which many a page puts aside meanwhile.
+  const under = covered(state);
+  const all = under.length ? look(false, under) : page;
+  const from = box?.el.contains(el) && !box.el.contains(box.from) && box.from.isConnected ? box.from : undefined;
+  const [own, its] = [rowIn(all, el), from && rowIn(all, from)];
+  const of = from && its && its !== own ? wordsBy(all, from) : "";
+  const at = wordsBy(all, el) || (dialog ? wordsIn(all, dialog) : of ? "" : wordsAround(all, el));
+  const rows = [its, own].map((row) => row && allOf(all, row));
   const inputs =
     form &&
     Array.from(form.elements).flatMap((field) => {
@@ -1499,10 +1587,25 @@ function reviewSnapshot(page: Look, el: HTMLElement) {
         return [];
       return [[field.name, field.value, field instanceof HTMLInputElement && field.checked]];
     });
-  return JSON.stringify([dialog && page.plainText(dialog, 500), form && page.plainText(form, 500), inputs]);
+  const about = own || its ? rows : headingOver(all, el);
+  return {
+    all: JSON.stringify([dialog && page.plainText(dialog, 500), form && page.plainText(form, 500), inputs, about]),
+    beside: (of && at ? `${of} · ${at}` : of || at).slice(0, 200),
+  };
 }
+/** What its agent hears when what a person decided about isn't as they were told. */
+const unlike = (name: string, was?: Entry["review"], is?: Entry["review"]) =>
+  was?.beside && is?.beside && was.beside !== is.beside
+    ? `The person was asked about ${say(name)} by ${say(was.beside)}, and it stands by ${say(is.beside)} now. Nothing was done. Read the page, and ask again if that is still to be done.`
+    : "The page changed since the person's answer. Read it and go on.";
 
-function riskFor(page: Look, command: OnControl, el: HTMLElement) {
+/** What a click on one of several buttons sets, by what the page calls them. None: it chooses nothing among others. */
+const settingOf = (page: Look, el: HTMLElement) =>
+  takes(el) === "switch" && !isSet(el)
+    ? (page.group(el)?.name ?? (el.matches('input[type="radio"],[role="radio"]') ? "" : undefined))
+    : undefined;
+
+function riskFor(page: Look, command: OnControl, el: HTMLElement, setting = settingOf(page, el)) {
   const control = trigger(command, el);
   const form = formFor(control);
   const dialog = dialogFor(control);
@@ -1526,7 +1629,11 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement) {
       ? control.value
       : page.plainText(control, 160),
   ].join(" ");
-  return controlRisk(command, page.label(control), identity, context);
+  const label = page.label(control);
+  const risk = controlRisk(command, label, identity, context);
+  if (risk || setting === undefined || !clicks(command)) return risk;
+  // “Everyone” gives as much away as a button as it does as a line of a list.
+  return controlRisk({ action: "select", tab: "", ref: "", text: label }, setting, identity, context);
 }
 const leaves = (link: string | undefined) => !!link && !link.startsWith(`${location.origin}/`);
 const CLICK = { action: "click", tab: "", ref: "" } as const;
@@ -1554,6 +1661,8 @@ function endOf(
     const at = middleOf(cell.drawing, cell.cell);
     return at ? { at } : noCell(cell);
   }
+  const other = elsewhere(seat, page, ref ?? among);
+  if (other) return reject(other);
   if (ref !== undefined) {
     const entry = seat.refs.get(ref);
     const el = entry && drawnAgain(page, entry);
@@ -1564,6 +1673,12 @@ function endOf(
   const [el, ...others] = meant({ ...seat }, page, all, on, among);
   if (!el) return missing(`Nothing is named ${say(on)}, to let go of it there.`, { kept: true });
   return others.length ? several(seat, page, [el, ...others], on) : { el, side };
+}
+/** The control that something is let go on. At a point of the window that may be itself, or what it is in. */
+function landsOn({ chip }: PageState, end: End, el: HTMLElement): HTMLElement | undefined {
+  if ("el" in end) return end.el;
+  const on = elementAt(end.at, chip)?.closest<HTMLElement>(CONTROLS);
+  return on && !on.contains(el) && !el.contains(on) ? on : undefined;
 }
 /** What a drag made of its box, in pixels of its agent's own picture. */
 function became(was: DOMRect, now: DOMRect, scale: number) {
@@ -1847,7 +1962,7 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
     const [el, ...others] = on
       ? meant(copy, page, named(page, action, on), on, among)
       : [entry && drawnAgain(page, entry)];
-    if (!el || others.length || !page.usable(el)) return true;
+    if (!el || others.length || !page.usable(el) || elsewhere(seat, page, on ? among : ref)) return true;
     copy.last = { entry: entryOf(page, el), name: page.label(el), at: performance.now() };
     return !onlySets(state, page, { action, tab: "", ref, text } as OnControl, el);
   });
@@ -1983,14 +2098,15 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
   // What is dragged is only moved. What it is let go on may do more with it.
-  const risk = !end ? riskFor(page, does, el) : "el" in end ? riskFor(page, CLICK, end.el) : undefined;
+  const onto = end && landsOn(state, end, el);
+  const risk = !end ? riskFor(page, does, el, step.picks) : onto && riskFor(page, CLICK, onto);
   const link = linkFor(does, el);
   const gesture = ["fill", "press", "add"].includes(does.action) ? "type" : "click";
   if (reviewed) {
-    const same =
-      risk === reviewed.risk && link === reviewed.link && (!entry.review || reviewSnapshot(page, el) === entry.review);
+    const is = entry.review && reviewOf(state, seat, page, el);
+    const same = risk === reviewed.risk && link === reviewed.link && is?.all === entry.review?.all;
     // The option of a list it was let open is what was asked about.
-    if (!same && !step.list) return reject("The page changed since the person's answer. Read it and go on.");
+    if (!same && !step.list) return reject(unlike(name, entry.review, is));
     if (task.dry) return success(name);
     const so = nothing();
     if (so) return so;
@@ -1998,10 +2114,12 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     const critical = risk || command.risk || leaves(link);
     if (critical || task.dry) {
       reveal(state, seat, el);
-      if (critical) entry.review = reviewSnapshot(page, el);
-      seat.held = { id: task.step, ref, entry };
+      if (critical) entry.review = reviewOf(state, seat, page, el);
+      seat.held = { id: task.step, ref, entry, picks: step.picks };
       void seat.cursor.hold(el, gesture);
-      return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
+      const beside = critical && entry.review?.beside;
+      const needs = { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}), ...(beside ? { beside } : {}) };
+      return success(name, { needs });
     }
   }
   const changes = does.action === "add" || (text !== undefined && !(text && holdsJust(el, text)));
@@ -2146,9 +2264,11 @@ function onCell(
   const turns = "text" in command ? /^(on|off)$/i.exec(command.text.trim())?.[0].toLowerCase() : undefined;
   if (action === "set" ? !turns : !["click", "double_click", "drag"].includes(action))
     return reject(`${which} is a cell of a drawing: it is clicked, dragged, or set to on or off.`);
-  if (command.risk) return reject("Nobody can be asked about a cell of a drawing here. Ask the person in your reply.");
-  if (!middleOf(drawing, cell)) return noCell({ cell, drawing });
   const end = task.to && endOf(state, seat, page, { ...task.to, among: task.to.among ?? name });
+  const onto = end && !("ok" in end) && landsOn(state, end, el);
+  if (command.risk || (onto && riskFor(page, CLICK, onto)))
+    return reject("Nobody can be asked about a cell of a drawing here. Ask the person in your reply.");
+  if (!middleOf(drawing, cell)) return noCell({ cell, drawing });
   if (end && "ok" in end) return end;
   const piece = pieceOfDrawing(page, drawing);
   step.sets = !end && stage.isPlain(piece);
@@ -2285,6 +2405,8 @@ function rewrites(
   const { stage } = state;
   const { actor } = seat;
   if (!on) return replaced();
+  const other = elsewhere(seat, page, ref);
+  if (other) return reject(other);
   const own = seat.refs.get(ref)?.element;
   const fields = own
     ? [own].filter(page.usable)
@@ -2451,7 +2573,8 @@ function meant(seat: Seat, page: Look, found: HTMLElement[], on: string, among?:
   if (found.length < 2) return found;
   keepHandles(seat, page, found);
   const { last } = seat;
-  const at = last && performance.now() - last.at < RECENT_MS ? drawnAgain(page, last.entry) : undefined;
+  const used = last && performance.now() - last.at < RECENT_MS ? drawnAgain(page, last.entry) : undefined;
+  const at = last && used && !isMoved(seat, page, last.entry, used) ? used : undefined;
   const ways = [
     // In the panel it opened itself.
     () => found.filter((el) => seat.actor.box?.el.contains(el)),
@@ -2473,6 +2596,10 @@ function closedAgain({ from, opener, opens = 0 }: Step) {
   if (!opener || opens > 2) return false;
   return !opener.isConnected || (opener.ariaExpanded === "false" && performance.now() - from > DRAWS_MS);
 }
+/** Its row says what it did as the cursor set out for it. If not, another one may have been written there. */
+const stays = ({ row, found }: Step) =>
+  !row || (!!found && row.box.contains(found.entry.element) && row.box.textContent === row.text);
+const rowAt = (box: HTMLElement | undefined) => box && { box, text: box.textContent };
 /** The control a step is about. Else what to do first to get to it, or what to answer. */
 function locate(
   state: PageState,
@@ -2495,11 +2622,14 @@ function locate(
     if (!closedAgain(step)) return missing(`The list of ${say(step.list)} has no ${say(command.text)}.`);
     step.list = step.found = undefined;
   }
-  if (task.held)
-    return seat.held?.id === task.held
-      ? seat.held
-      : reject("The page changed since the person's answer. Read it and go on.");
-  if (again && !task.spot?.at && step.found && page.usable(step.found.entry.element)) return step.found;
+  if (task.held) {
+    if (seat.held?.id !== task.held) return reject("The page changed since the person's answer. Read it and go on.");
+    step.picks = seat.held.picks;
+    return seat.held;
+  }
+  if (again && !task.spot?.at && step.found && page.usable(step.found.entry.element) && stays(step)) return step.found;
+  step.row = undefined;
+  const looks = command.action === "read" || command.action === "scroll";
   if (on && step.known && page.usable(step.known) && isNamed(page, step.known, on)) return own(step.known);
   if (!on) {
     const entry = seat.refs.get(command.ref);
@@ -2507,12 +2637,19 @@ function locate(
     const el = task.reviewed ? entry.element : drawnAgain(page, entry);
     if (!el || !page.usable(el))
       return absent(state, seat, page, step, entry.label, el ? "That control can't be used now." : undefined);
+    const listed = task.listed ? seat.listed?.get(command.ref) : undefined;
+    if (listed && !(listed.box.contains(el) && listed.box.textContent === listed.text)) return stale();
+    const other = looks || task.listed || task.reviewed ? undefined : elsewhere(seat, page, command.ref, el);
+    if (other) return reject(other);
+    step.row = rowAt(listed?.box ?? entry.row?.box);
     if (el === entry.element) return { ref: command.ref, entry };
     const next = { ...entry, ...entryOf(page, el) };
     seat.ids.set(el, command.ref);
     seat.refs.set(command.ref, next);
     return { ref: command.ref, entry: next };
   }
+  const other = looks ? undefined : elsewhere(seat, page, among);
+  if (other) return reject(other);
   const all = command.action === "drag" ? things(page, on) : named(page, command.action, on);
   const menu = all.some((el) => isNamed(page, el, on)) ? undefined : menuAt(state, seat);
   const called = menu ? all.filter((el) => menu.contains(el)) : all;
@@ -2535,7 +2672,11 @@ function locate(
   const kept = !exact && holder(state, page, on) !== undefined;
   const those = meant(seat, page, kept ? [] : called, on, among);
   const [el, ...others] = those;
-  if (el && !others.length && command.action !== "read") return own(el, called.length > 1 ? page.place(el) : undefined);
+  if (el && !others.length && command.action !== "read") {
+    if (called.length < 2) return own(el);
+    step.row = rowAt(rowIn(page, el));
+    return own(el, page.place(el));
+  }
   // To read, all called just that, or the place that says just that, before what only holds the words.
   if (command.action === "read") {
     const place = those.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
@@ -2569,7 +2710,9 @@ function several(seat: Seat, page: Look, those: HTMLElement[], on: string): Page
   const list = those.slice(0, 8).map((o) => {
     const { inside, after } = page.around(o, those);
     const where = [inside && ` in ${JSON.stringify(inside)}`, after && ` after ${JSON.stringify(after)}`];
-    return `${tell(seat, page, o, inside || after)} ${page.kind(o)}${where.join("")}`;
+    const ref = tell(seat, page, o, inside || after);
+    isTold(seat, page, [ref]);
+    return `${ref} ${page.kind(o)}${where.join("")}`;
   });
   const text = `${those.length} controls are named ${say(on)}. Add @ and words that only the one you mean stands by, or @ 2nd, or use its handle:\n${list.join("\n")}`;
   return { ok: false, text, unnamed: true };
@@ -2598,17 +2741,22 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   if (off && !other) return whileOff(state, seat, page, step, off);
   const now = performance.now();
   const waited = now - step.from;
+  // A menu of its own that is open still has to draw it, and one click more on what opened that would close it.
+  const open = stage.menuOf(actor) && actor.box?.by;
+  const closes = (el: HTMLElement) => open === controlKey(page.kind(el), page.label(el));
   const may = (el: HTMLElement | undefined) =>
-    el && untried(state, seat, step, el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
+    el && untried(state, seat, step, el) && !isOn(el) && !closes(el) && page.usable(el) && harmless(page, el)
+      ? el
+      : undefined;
   const opener = holder(state, page, label);
   const shows = opener && (opener.entry.shows || stage.isMenu(keyOf(opener.entry)));
   // One of several alike showed it: this agent's own of those does too, and no other.
   const like = shows ? stage.held(actor, describe(page, opener.el))?.el : undefined;
   const opens = like ?? (shows && !alike(page, opener.el) ? opener.el : undefined);
-  // It has just clicked it, and what that opens is still to come.
-  const due = ({ silent, by, at, opener: { element } }: Click) =>
-    silent && by === actor && element === opens && now - at < DRAWS_MS;
-  if (recent.some(due)) return waiting();
+  // It has just clicked it, and what that brings is still to come: one click more would do it twice.
+  const due = (el: HTMLElement) =>
+    recent.some(({ silent, by, opener }) => silent && by === actor && drawnAgain(page, opener) === el);
+  if (opener && due(opens ?? opener.el)) return waiting();
   // Else what it chose last and somebody else turned off, and nothing before that: each click on the way there takes a
   // place from the others.
   const own = stage.held(actor)?.el;
@@ -2624,6 +2772,7 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
     const way = wayTo(state.known, new Set(names.keys()), label);
     const el = may(way ? names.get(way) : undefined);
+    if (el && due(el)) return waiting();
     if (el && !alike(page, el)) return first(state, seat, page, step, el);
   }
   const over = cover(state);
@@ -2638,7 +2787,7 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
       stage.stillWaits(actor, now);
       return waiting();
     }
-    if (over.matches('[role="menu"],[role="listbox"]')) {
+    if (over.matches(MENUS)) {
       step.uncovered = over;
       doing(state);
       keyed(over, "Escape", page);

@@ -1,4 +1,5 @@
 import { defaultSubmitter, formFor, type Look, type Place, samePage, standing } from "./dom";
+import type { Row } from "./rows";
 
 /**
  * A page often draws a control again: another element and, for whoever knew it, the same one. What an agent's handle
@@ -10,9 +11,12 @@ export type Entry = {
   label: string;
   fingerprint: string;
   submitter?: HTMLElement;
-  review?: string;
+  /** What a person was asked about, and the words of its row that they were told. */
+  review?: { all: string; beside: string };
   /** Which of those of its name it is, as the page had them when it was read. */
   place?: Place;
+  /** The row it stood in as its agent was last told of it. */
+  row?: Row;
   /** Of a tab, what the page calls the list it is in: two parts of a page may each have a tab called “Text”. */
   list?: string;
   /** The words it stood by each time the agent was told of it, the last first: they change with the page. */

@@ -1,0 +1,79 @@
+import { expect, test } from "bun:test";
+import { answers, el, live, setupLive } from "./live";
+
+setupLive();
+
+const radio = (name: string, id: string, label: string) =>
+  `<label><input type="radio" name="${name}" id="${id}"> ${label}</label>`;
+
+test("a choice among buttons that opens access waits for the person as the same choice in a list does", async () => {
+  const page = await live(`
+    <label>Visibility <select id="list"><option>Private</option><option>Public</option></select></label>
+    <fieldset><legend>Who can access</legend>
+      ${radio("who", "me", "Only me")} ${radio("who", "all", "Everyone")}</fieldset>
+    <div role="group" aria-label="Role">
+      <button aria-pressed="true">Viewer</button><button aria-pressed="false" id="admin">Admin</button></div>
+    <div><h3>Default role</h3><button>Member</button><button id="owner">Owner</button></div>
+    <div role="group" aria-label="Sound">
+      <button aria-pressed="false" id="kit">808</button><button aria-pressed="true">Rock</button></div>`);
+  const pressed: string[] = [];
+  for (const id of ["admin", "owner", "kit"]) answers(el(id), () => pressed.push(id));
+  const asks = async (script: string) => (await page.run(script)).hold?.risk;
+
+  expect(await asks("set Visibility = Public")).toBe("disclosure");
+  expect(await asks("set Who can access = Everyone")).toBe("disclosure");
+  expect(await asks("click Everyone")).toBe("disclosure");
+  expect(await asks("set Role = Admin")).toBe("access");
+  expect(await asks("set Admin @ Role = on")).toBe("access");
+  expect(await asks("set Default role = Owner")).toBe("access");
+  expect(el<HTMLInputElement>("all").checked).toBe(false);
+  expect(pressed).toEqual([]);
+
+  expect(await asks("set Who can access = Only me / set Sound = 808")).toBeUndefined();
+  expect(el<HTMLInputElement>("me").checked).toBe(true);
+  expect(pressed).toEqual(["kit"]);
+});
+
+test("a choice among buttons that a person approved is made", async () => {
+  const page = await live(`
+    <fieldset><legend>Who can access</legend>
+      ${radio("who", "me", "Only me")} ${radio("who", "all", "Everyone")}</fieldset>
+    <div><h3>Default role</h3><button>Member</button><button id="owner">Owner</button></div>`);
+  let owners = 0;
+  answers(el("owner"), () => owners++);
+  for (const [script, said] of [
+    ["set Who can access = Everyone", "Set “Who can access” to Everyone."],
+    ["set Default role = Owner", "Set “Default role” to Owner."],
+  ] as const) {
+    const { hold } = await page.run(script);
+    const done = await page.run("", { goesOn: hold?.id });
+    expect(done.text).toContain(said);
+  }
+  expect(el<HTMLInputElement>("all").checked).toBe(true);
+  expect(owners).toBe(1);
+});
+
+test("what is let go over a point of the page is weighed by the control there", async () => {
+  const page = await live(`<div id="card">Invoice 3</div><button id="bin">Delete permanently</button>`);
+  const heard: string[] = [];
+  for (const type of ["mouseup", "click"]) el("bin").addEventListener(type, () => heard.push(type));
+  const { top, height } = el("bin").getBoundingClientRect();
+  const { hold } = await page.run(`screenshot / drag Invoice 3 to 150,${top + height / 2}`);
+  expect(hold?.risk).toBe("destruction");
+  expect(heard).toEqual([]);
+});
+
+test("a cell of a drawing is let go on nothing that a person decides about", async () => {
+  const [wide, high] = [300, 80];
+  const page = await live(`
+    <canvas aria-label="Piano roll"><i></i><i></i><i></i></canvas><button id="bin">Delete permanently</button>`);
+  const data = new Uint8ClampedArray(4 * wide * high).fill(255);
+  for (let i = 0; i < wide * high; i++) if (!(i % 30) || !(Math.floor(i / wide) % 20)) data.set([200, 200, 200], 4 * i);
+  const pen = { fillRect() {}, drawImage() {}, getImageData: () => ({ data, width: wide, height: high }) };
+  HTMLCanvasElement.prototype.getContext = (() => pen) as never;
+  const heard: string[] = [];
+  el("bin").addEventListener("mouseup", () => heard.push("let go"));
+  const answer = await page.run("drag 3,2 @ Piano roll to Delete permanently");
+  expect(answer.text).toContain("Ask the person");
+  expect(heard).toEqual([]);
+});
