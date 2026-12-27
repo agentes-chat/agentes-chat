@@ -17671,8 +17671,7 @@ export const en = {
       },
       descript: { "1": "Find projects, edit and publish", ask: "Its AI editor and social clips ask for your approval" },
       runway: { "1": "Generate and edit videos and images", ask: "Each generation asks for your approval" },
-      kling: { "1": "Generate and edit videos, images and audio", ask: "Each generation asks for your approval" },
-      kling_china: { "1": "Generate and edit videos, images and audio", ask: "Each generation asks for your approval" },
+      kling: { "1": "Generate and edit videos and images", ask: "Each generation asks for your approval" },
       huggingface: { "1": "Search models, datasets and papers" },
       apollo: {
         "1": "Find and enrich people and companies",
@@ -17791,7 +17790,6 @@ export const en = {
       pylon_eu: "Pylon (EU)",
       customerio_eu: "Customer.io (EU)",
       cloudflare_browser: "Cloudflare (browser)",
-      kling_china: "Kling AI (China)",
     },
     descriptions: {
       github: "Code, PRs, issues and Actions.",
@@ -17888,8 +17886,7 @@ export const en = {
       tiktok: "Your TikTok profile and videos, and videos sent to your drafts.",
       descript: "Video and podcast projects, edited through their transcripts.",
       runway: "Video, image and audio generation.",
-      kling: "Video, image and audio generation.",
-      kling_china: "Video, image and audio generation, for accounts in China (klingai.com).",
+      kling: "Video and image generation.",
       huggingface: "Models, datasets, Spaces and papers.",
       apollo: "People and company search, enrichment, contacts and sequences.",
       mailchimp: "Audiences, campaigns and reports.",

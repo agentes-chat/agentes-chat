@@ -16866,11 +16866,7 @@
         "ask": "Chaque génération demande votre approbation"
       },
       "kling": {
-        "1": "Générer et modifier des vidéos, des images et de l’audio",
-        "ask": "Chaque génération demande votre approbation"
-      },
-      "kling_china": {
-        "1": "Générer et modifier des vidéos, des images et de l’audio",
+        "1": "Générer et modifier des vidéos et des images",
         "ask": "Chaque génération demande votre approbation"
       },
       "huggingface": {
@@ -17042,8 +17038,7 @@
       "lucid_readonly": "Lucid (lecture seule)",
       "pylon_eu": "Pylon (UE)",
       "customerio_eu": "Customer.io (UE)",
-      "cloudflare_browser": "Cloudflare (navigateur)",
-      "kling_china": "Kling AI (Chine)"
+      "cloudflare_browser": "Cloudflare (navigateur)"
     },
     "descriptions": {
       "github": "Code, PR, issues et Actions.",
@@ -17140,8 +17135,7 @@
       "tiktok": "Votre profil et vos vidéos TikTok, et des vidéos envoyées à vos brouillons.",
       "descript": "Projets vidéo et podcast, modifiés à partir de leur transcription.",
       "runway": "Génération de vidéos, d’images et d’audio.",
-      "kling": "Génération de vidéos, d’images et d’audio.",
-      "kling_china": "Génération de vidéos, d’images et d’audio, pour les comptes en Chine (klingai.com).",
+      "kling": "Génération de vidéos et d’images.",
       "huggingface": "Modèles, jeux de données, Spaces et articles.",
       "apollo": "Recherche et enrichissement de personnes et d’entreprises, contacts et séquences.",
       "mailchimp": "Audiences, campagnes et rapports.",

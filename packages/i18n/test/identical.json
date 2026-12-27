@@ -395,8 +395,7 @@
       "agentEmail.folder.spam",
       "agentPage.tabs.email",
       "settings.section.email",
-      "publicLink.reportLink",
-      "connectors.names.kling_china"
+      "publicLink.reportLink"
     ],
     "es": [
       "channel.original",
@@ -731,8 +730,7 @@
       "usagePoster.receipt.total",
       "agentPage.voice.paces.normal",
       "dashboards.edit.manyRoles",
-      "agentEmail.folder.spam",
-      "connectors.names.kling_china"
+      "agentEmail.folder.spam"
     ],
     "fr": [
       "channel.original",
@@ -1913,8 +1911,7 @@
       "agentEmail.domain.records.name",
       "agentEmail.domain.records.optional",
       "publicLink.reportLink",
-      "publicLink.reportDetails",
-      "connectors.names.kling_china"
+      "publicLink.reportDetails"
     ],
     "it": [
       "meetingInvite.answer.no",
@@ -3139,8 +3136,7 @@
       "agentEmail.folder.spam",
       "agentEmail.folder.inbox",
       "agentEmail.domain.records.type",
-      "publicLink.reportLink",
-      "connectors.names.kling_china"
+      "publicLink.reportLink"
     ],
     "ja": [
       "artifacts.versionShort",

@@ -281,8 +281,6 @@ test("a service's sites and other names find its connector", () => {
   expect(connectorsForUrl("https://acme.atlassian.net/jira")).toEqual(["atlassian"]);
   expect(connectorsForUrl("https://kling.ai/")).toEqual(["kling"]);
   expect(connectorsForUrl("https://klingai.com/")).toEqual([]);
-  expect(connectorsForUrl("https://klingai.com/app")).toEqual(["kling-china"]);
-  expect(connectorsForUrl("https://klingai.com/app/video")).toEqual(["kling-china"]);
   expect(connectorsForUrl("https://acme.github.io/")).toEqual([]);
   expect(connectorsForUrl("https://github.com.example.com/")).toEqual([]);
   expect(connectorsForUrl("not a url")).toEqual([]);

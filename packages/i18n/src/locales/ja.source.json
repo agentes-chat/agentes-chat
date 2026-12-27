@@ -39322,15 +39322,9 @@
     "value": "Each generation asks for your approval"
   },
   "connectors.can.kling.1": {
-    "value": "Generate and edit videos, images and audio"
+    "value": "Generate and edit videos and images"
   },
   "connectors.can.kling.ask": {
-    "value": "Each generation asks for your approval"
-  },
-  "connectors.can.kling_china.1": {
-    "value": "Generate and edit videos, images and audio"
-  },
-  "connectors.can.kling_china.ask": {
     "value": "Each generation asks for your approval"
   },
   "connectors.can.huggingface.1": {
@@ -39621,9 +39615,6 @@
   "connectors.names.cloudflare_browser": {
     "value": "Cloudflare (browser)"
   },
-  "connectors.names.kling_china": {
-    "value": "Kling AI (China)"
-  },
   "connectors.descriptions.github": {
     "value": "Code, PRs, issues and Actions."
   },
@@ -39907,10 +39898,7 @@
     "value": "Video, image and audio generation."
   },
   "connectors.descriptions.kling": {
-    "value": "Video, image and audio generation."
-  },
-  "connectors.descriptions.kling_china": {
-    "value": "Video, image and audio generation, for accounts in China (klingai.com)."
+    "value": "Video and image generation."
   },
   "connectors.descriptions.huggingface": {
     "value": "Models, datasets, Spaces and papers."

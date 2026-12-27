@@ -170,22 +170,6 @@ export function composioToolkitTyped(url: URL) {
   return composioToolkitOf(`${url.protocol}//${host}${path}`);
 }
 
-const KLING_READ_TOOLS = ["who_am_i", "skill_catalog"] as const;
-
-const KLING_ASK_TOOLS = [
-  "text_to_image",
-  "image_to_image",
-  "text_to_video",
-  "image_to_video",
-  "omni_ref_video",
-  "draft_to_final_video",
-  "motion_control",
-  "text_to_audio",
-  "audio_edit",
-  "feedback",
-  "logout",
-] as const;
-
 export const MCP_PRESETS: readonly McpPreset[] = [
   {
     id: "linear",
@@ -1580,21 +1564,25 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     id: "kling",
     category: "marketing",
     label: "Kling AI",
-    description: "Kling AI video, image and audio generation.",
+    description: "Kling AI video and image generation.",
     icon: "kling",
-    serverUrl: "https://kling.ai/mcp/plugin",
-    readTools: KLING_READ_TOOLS,
-    askTools: KLING_ASK_TOOLS,
-  },
-  {
-    id: "kling-china",
-    category: "marketing",
-    label: "Kling AI (China)",
-    description: "Kling AI video, image and audio generation, for accounts in China (klingai.com).",
-    icon: "kling",
-    serverUrl: "https://klingai.com/mcp/plugin",
-    readTools: KLING_READ_TOOLS,
-    askTools: KLING_ASK_TOOLS,
+    serverUrl: "https://kling.ai/mcp",
+    readTools: ["who_am_i", "skill_catalog"],
+    // Most spend the account's credits. Kling opens its audio tools to accounts little by little (its README,
+    // 2026-12-27), so the app's words name only video and images.
+    askTools: [
+      "text_to_image",
+      "image_to_image",
+      "text_to_video",
+      "image_to_video",
+      "omni_ref_video",
+      "draft_to_final_video",
+      "motion_control",
+      "text_to_audio",
+      "audio_edit",
+      "feedback",
+      "logout",
+    ],
   },
   {
     id: "huggingface",

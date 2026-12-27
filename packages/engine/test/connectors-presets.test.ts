@@ -260,57 +260,46 @@ describe("one-click MCP connectors", () => {
     expect(classifyByRules({ name: "text_to_speech", readOnlyHint: true })?.level).toBe("read");
   });
 
-  test("Kling AI: Global and China presets, credit-spending generations and audio_edit ask even with readOnlyHint, who_am_i reads, voice_create writes, deletes stay locked", () => {
-    const regions: [string, string, string][] = [
-      ["kling", "Kling AI", "https://kling.ai/mcp/plugin"],
-      ["kling-china", "Kling AI (China)", "https://klingai.com/mcp/plugin"],
-    ];
+  test("Kling AI: credit-spending generations ask even with readOnlyHint, lookups read, uploads write, deletes stay locked", () => {
+    const url = "https://kling.ai/mcp";
     for (const cloud of [true, false]) {
-      const listed = connectorListing({ oauthApps: {}, cloud });
-      for (const [id, label, url] of regions) {
-        expect(presetForServer(`${url}/`)).toMatchObject({ id, label, category: "marketing" });
-        expect(listed.find((e) => e.id === id)).toMatchObject({
-          kind: "remote_mcp",
-          label,
-          category: "marketing",
-          serverUrl: url,
-          available: true,
-          soon: false,
-          auth: ["oauth", "api_key"],
-          iconUrl: "/connectors/kling.svg",
+      expect(connectorListing({ oauthApps: {}, cloud }).find((e) => e.id === "kling")).toMatchObject({
+        kind: "remote_mcp",
+        label: "Kling AI",
+        category: "marketing",
+        serverUrl: url,
+        available: true,
+        soon: false,
+        auth: ["oauth", "api_key"],
+        iconUrl: "/connectors/kling.svg",
+      });
+    }
+    expect(presetForServer(`${url}/`)).toMatchObject({ id: "kling" });
+    const preset = mcpPreset("kling");
+    const classify = (name: string, readOnlyHint?: boolean) =>
+      classifyByRules({ name, readOnlyHint }, preset?.readTools, [], preset?.askTools);
+    for (const name of [
+      "text_to_image",
+      "text_to_video",
+      "draft_to_final_video",
+      "motion_control",
+      "audio_edit",
+      "logout",
+    ]) {
+      for (const hint of [undefined, true]) {
+        expect(classify(name, hint)).toEqual({
+          level: "approval",
+          source: "preset",
+          reason: "preset_ask",
+          sensitive: false,
         });
       }
     }
-    const unlocked: ToolClass = { level: "approval", source: "preset", reason: "preset_ask", sensitive: false };
-    const presetRead: ToolClass = { level: "read", source: "preset", reason: "preset_read", sensitive: false };
-    const locked: ToolClass = { level: "approval", source: "verb", reason: "verb_sensitive", sensitive: true };
-    for (const [id] of regions) {
-      const preset = mcpPreset(id);
-      const classify = (name: string, readOnlyHint?: boolean) =>
-        classifyByRules({ name, readOnlyHint }, preset?.readTools, [], preset?.askTools);
-      for (const name of [
-        "text_to_image",
-        "image_to_image",
-        "text_to_video",
-        "image_to_video",
-        "omni_ref_video",
-        "draft_to_final_video",
-        "motion_control",
-        "text_to_audio",
-        "audio_edit",
-        "feedback",
-        "logout",
-      ]) {
-        expect(classify(name)).toEqual(unlocked);
-        expect(classify(name, true)).toEqual(unlocked);
-      }
-      expect(classify("who_am_i")).toEqual(presetRead);
-      expect(classify("skill_catalog")).toEqual(presetRead);
-      expect(classify("query_tasks")).toMatchObject({ level: "read" });
-      expect(classify("voice_create")).toMatchObject({ level: "write", sensitive: false });
-      expect(classify("element_delete")).toEqual(locked);
-      expect(classify("voice_delete")).toEqual(locked);
+    for (const name of ["who_am_i", "skill_catalog", "query_tasks", "query_membership_and_credits", "element_list"]) {
+      expect(classify(name, true)).toMatchObject({ level: "read" });
     }
+    expect(classify("file_upload")).toMatchObject({ level: "write", sensitive: false });
+    expect(classify("element_delete")).toMatchObject({ level: "approval", sensitive: true });
   });
 
   test("Executor: one click at its hosted server, or the address of one's own; code-mode runs ask, lookups read", () => {
