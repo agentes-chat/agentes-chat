@@ -37,7 +37,7 @@ function knownIn(page: Look): Known {
 }
 
 /** Its words, piece by piece as the page wrote them. `but`: without those in such parts. */
-function pieces(box: HTMLElement, but = "script,style,select,textarea"): string[] {
+export function pieces(box: HTMLElement, but = "script,style,select,textarea"): string[] {
   const said = new Map<Element, string>();
   const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
