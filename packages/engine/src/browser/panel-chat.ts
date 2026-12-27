@@ -3,12 +3,12 @@ import type { PageRef } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { approvalTitleIn } from "../approval-wording";
-import { type ApprovalView, decideApproval, listApprovals } from "../approvals";
+import { type ApprovalView, decideApproval, listApprovals, takesCertificate } from "../approvals";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { UUID } from "../authority";
 import { cancelRun } from "../cancel";
 import { markChannelRead, openDm, personAgentDmKey } from "../dms";
-import { NotFoundError } from "../errors";
+import { ConflictError, NotFoundError } from "../errors";
 import type { ChannelEvent } from "../events";
 import { listMessages, type MessageView, postPersonMessage, type Receipts } from "../messages";
 import { isQuietNotice } from "../notices";
@@ -31,8 +31,11 @@ export interface PanelChatView {
   /** Null until the first message: the panel opens no conversation by looking. */
   channelId: string | null;
   messages: MessageView[];
-  /** What the cards on these messages ask, as this person may decide them. `words`: the title in their language. */
-  approvals: (ApprovalView & { words: string })[];
+  /**
+   * What the cards on these messages ask, as this person may decide them. `words`: the title in their language. `inApp`:
+   * only the app takes a yes to it (`onlyInApp`).
+   */
+  approvals: (ApprovalView & { words: string; inApp: boolean })[];
   /** Work this conversation shows, never a routine's in the background. */
   runs: { runId: string; status: string; startedAt: string | null; pendingMessageIds: string[] }[];
   /** Null: what they said last was answered, or is on its way to be, or the agent's own note says why it isn't. */
@@ -85,6 +88,12 @@ function unansweredBy({ id, name }: { id: string; name: string }, messages: Mess
   return since.some((m) => SAYS_WHY.test(String(m.meta?.bodyCode))) ? null : { agent: name, receipt };
 }
 
+/**
+ * A yes to these is given where the whole request is read: one that somebody outside led to, and a command that takes a
+ * certificate, which it could copy.
+ */
+const onlyInApp = (a: Pick<ApprovalView, "readFirst" | "tool" | "title">) => a.readFirst || takesCertificate(a);
+
 /** One page of the conversation's main timeline, newest last. */
 export async function readPanelChat(
   db: Database,
@@ -114,7 +123,8 @@ export async function readPanelChat(
   const runs = active
     .filter((r) => !r.background && r.agentId === agentId)
     .map(({ runId, status, startedAt, pendingMessageIds }) => ({ runId, status, startedAt, pendingMessageIds }));
-  const worded = asks.map((a) => ({ ...a, words: approvalTitleIn(options.locale ?? "en", a) }));
+  const { locale = "en" } = options;
+  const worded = asks.map((a) => ({ ...a, words: approvalTitleIn(locale, a), inApp: onlyInApp(a) }));
   // What comes before a page says nothing of the last message.
   const unanswered = agent && !options.before ? unansweredBy(agent, messages) : null;
   return { channelId, messages, approvals: worded, runs, unanswered };
@@ -262,20 +272,22 @@ export async function stopPanelRun(
   await cancelRun(deps, device.ownerUserId, device.orgId, runId, { chain: true });
 }
 
-/** A card of this conversation, decided as in the app: `decideApproval` says who may. */
+/** A card of this conversation, decided as in the app: `decideApproval` says who may. `files`: it named an email's. */
 export async function decidePanelApproval(
   deps: Parameters<typeof decideApproval>[0],
   device: BrowserDeviceRow,
   agentId: string,
   approvalId: string,
-  input: { decision: "approve" | "refuse"; reason?: string },
+  input: { decision: "approve" | "refuse"; reason?: string; files?: boolean },
 ) {
   const channelId = await requireDm(deps.db, device, agentId);
   const [asked] = await deps.db
-    .select({ id: approvals.id })
+    .select({ tool: approvals.tool, title: approvals.title })
     .from(approvals)
     .where(and(eq(approvals.orgId, device.orgId), eq(approvals.id, approvalId), eq(approvals.channelId, channelId)));
   if (!asked) throw new NotFoundError("Approval not found");
+  if (input.decision === "approve" && takesCertificate(asked))
+    throw new ConflictError("Open this request in agentes.chat to approve it", "approval.read_first");
   return decideApproval(deps, device.ownerUserId, device.orgId, approvalId, input);
 }
 

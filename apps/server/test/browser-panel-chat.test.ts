@@ -286,3 +286,84 @@ test("a watched value wakes the agent once, to tell and never to act", async () 
   await owner(`${api}/devices/browsers/${paired.id}`, { method: "PATCH", json: { agentIds: [] } });
   expect((await extension(`chat/${agentId}/watch`, { ...news, id: crypto.randomUUID() })).status).toBe(404);
 });
+
+test("a card in the panel shows all a yes rests on, and what only the app can show whole is approved there", async () => {
+  const { orgId, agentId, extension, say, chat } = await setup();
+  const sent = await say("Clean this up");
+  const { channelId } = await chat();
+  if (!channelId) throw new Error("no conversation");
+  const [me] = await t.db.select().from(schema.users);
+  const ask = async (input: Partial<typeof schema.approvals.$inferInsert>) => {
+    const [row] = await t.db
+      .insert(schema.approvals)
+      .values({
+        orgId,
+        agentId,
+        channelId,
+        threadRootId: sent.id,
+        messageId: sent.id,
+        toolUseId: crypto.randomUUID(),
+        tool: "run_code",
+        scope: "sandbox:run",
+        params: {},
+        actionHash: crypto.randomUUID(),
+        title: "Run code",
+        ownerUserId: me?.id ?? null,
+        expiresAt: new Date(Date.now() + 3_600_000),
+        ...input,
+      })
+      .returning({ id: schema.approvals.id });
+    return row?.id ?? "";
+  };
+  await t.db
+    .update(schema.messages)
+    .set({ authorType: "agent", authorAgentId: agentId, authorUserId: null, meta: { approvalId: crypto.randomUUID() } })
+    .where(eq(schema.messages.id, sent.id));
+  const long = `rm -rf ~/projects\n${"echo done\n".repeat(200)}echo last`;
+  const command = await ask({
+    params: { language: "bash", code: long, timeout_seconds: 60 },
+    why: "To free some space",
+  });
+  const posts = await ask({
+    tool: "slack_send_message",
+    scope: "custom:x:approval",
+    title: "Slack: Send message",
+    params: { channel: "#geral", text: "Everyone, the price goes up tomorrow" },
+  });
+  const files = await ask({
+    tool: "mail_send",
+    scope: "mail:send",
+    title: "Send an email",
+    params: { to: ["bia@example.com"], subject: "Invoice", body: "Here it is", file_ids: [crypto.randomUUID()] },
+  });
+  const certificate = await ask({ title: "Use the certificate Acme", params: { language: "bash", code: "sign" } });
+  const outside = await ask({ origin: { kind: "unattended", stranger: true, inside: true }, params: { code: "x" } });
+
+  const seen = new Map(
+    (await chat()).approvals.map((a) => [
+      a.id,
+      a as typeof a & { code: string | null; rows: { label: string; value: string }[] },
+    ]),
+  );
+  // The whole of it, where the request's own line stops at 500 characters.
+  expect(seen.get(command)).toMatchObject({ inApp: false, code: long, rows: [], why: "To free some space" });
+  const shown = seen.get(posts);
+  expect(shown).toMatchObject({ inApp: false, code: null });
+  expect(shown?.rows.map(({ label, value }) => `${label}: ${value}`).sort()).toEqual([
+    "Channel: #geral",
+    "Text: Everyone, the price goes up tomorrow",
+  ]);
+  expect(seen.get(certificate)?.inApp).toBe(true);
+  expect(seen.get(outside)?.inApp).toBe(true);
+
+  const decide = async (approvalId: string, decision: string, extra: object = {}) =>
+    (await extension(`chat/${agentId}/decide`, { approvalId, decision, ...extra })).status;
+  for (const id of [certificate, outside]) {
+    expect(await decide(id, "approve")).toBe(409);
+    expect(await decide(id, "refuse")).toBe(200);
+  }
+  // An email's files leave with it: the card says it named them.
+  expect(await decide(files, "approve")).toBe(409);
+  expect(await decide(files, "approve", { files: true })).toBe(200);
+  expect(await decide(command, "approve")).toBe(200);
+});

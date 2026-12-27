@@ -33,6 +33,7 @@ import {
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { streamSSE } from "hono/streaming";
 import { bodyWords, unansweredWords } from "../answer-words";
+import { approvalShown } from "../approval-words";
 import { requestLimitIp } from "../http/client-ip";
 import { apiError, errorResponse, validationHook } from "../http/errors";
 import { Approval } from "./app/approvals";
@@ -452,7 +453,18 @@ export function browserDeviceRoutes(deps: AppDeps) {
             channelId: z.uuid().nullable().openapi({ description: "Null: nothing was said yet." }),
             messages: z.array(Message),
             approvals: z.array(
-              Approval.extend({ words: z.string().openapi({ description: "Its title in the caller's language." }) }),
+              Approval.extend({
+                words: z.string().openapi({ description: "Its title in the caller's language." }),
+                inApp: z.boolean().openapi({
+                  description:
+                    "A yes to it is given only in the app, where the whole of it is read. A no is taken here.",
+                }),
+                code: z.string().nullable().openapi({ description: "The command it would run, whole." }),
+                rows: z.array(z.object({ label: z.string(), value: z.string() })).openapi({
+                  description:
+                    "Every other value it would run with, whole, while it waits. None for an email or a held action of this browser: `email` and `params.snapshot` have it all.",
+                }),
+              }),
             ),
             runs: z.array(
               z.object({
@@ -477,8 +489,9 @@ export function browserDeviceRoutes(deps: AppDeps) {
       const options = { limit, before: before ? new Date(before) : undefined, locale };
       const chat = await readPanelChat(db, c.get("device"), c.req.valid("param").agentId, options);
       const messages = chat.messages.map((m) => ({ ...m, body: bodyWords(locale, m) }));
+      const approvals = chat.approvals.map((a) => ({ ...a, ...approvalShown(locale, a) }));
       return c.json(
-        { ...chat, messages, unanswered: chat.unanswered && unansweredWords(locale, chat.unanswered) },
+        { ...chat, messages, approvals, unanswered: chat.unanswered && unansweredWords(locale, chat.unanswered) },
         200,
       );
     },
@@ -673,6 +686,9 @@ export function browserDeviceRoutes(deps: AppDeps) {
             approvalId: z.uuid(),
             decision: z.enum(["approve", "refuse"]),
             reason: z.string().max(APPROVAL_REASON_MAX).optional(),
+            files: z.boolean().optional().openapi({
+              description: "The card named each file the email carries: approving one with files takes it (else 409).",
+            }),
           }),
         ),
       },
