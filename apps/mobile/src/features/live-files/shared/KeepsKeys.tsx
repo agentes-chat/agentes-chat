@@ -43,10 +43,12 @@ export function onceDrawn(then: () => void) {
 
 /**
  * A button that ends the writing: the keyboard is let go of first, and `ends` comes by the field's own `onBlur`. At once
- * where no field holds one.
+ * where no field holds one. What React Native commits may get to Android's screen ahead of what was asked of a field in
+ * the same press, and one that goes away with the keyboard leaves it to the next there is: there it stayed up, on the
+ * page's unseen one.
  */
 export function letKeysGo(input: RefObject<TextInputInstance | null>, ends: () => void) {
-  if (os === "ios" && input.current?.isFocused()) return input.current.blur();
+  if (input.current?.isFocused()) return input.current.blur();
   ends();
   Keyboard.dismiss();
 }

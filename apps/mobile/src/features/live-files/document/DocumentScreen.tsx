@@ -164,12 +164,18 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
     next.current = { then, after: taken.id };
     letKeysGo(input, writing.end);
   });
-  useLayoutEffect(() => {
-    const waits = next.current;
-    if (!waits || taken?.id === waits.after) return;
-    next.current = null;
-    if (!taken) waits.then();
-  }, [taken]);
+  // In one change with the writing's end: drawn in between, the glass would show what it says at rest, and be gone.
+  useEffect(
+    () =>
+      writing.subscribe(() => {
+        const waits = next.current;
+        const now = writing.state().taken;
+        if (!waits || now?.id === waits.after) return;
+        next.current = null;
+        if (!now) waits.then();
+      }),
+    [writing],
+  );
 
   // ── Choosing in it ─────────────────────────────────────────────────────────────────────────────────────────────
   const choosing = useMemo(

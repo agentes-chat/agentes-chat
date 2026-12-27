@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { lag, now } from "../native";
+import { lag, now, phone } from "../native";
 
 // Before anything of the app loads: some of it asks once which phone it is on.
 const { Platform } = await import("react-native");
@@ -62,8 +62,10 @@ test("the words in one's hands go from the keyboard to being chosen", async () =
   const page = await open([p("a", "Buy flour"), p("b", "Call Ana")]);
   await press("Buy flour");
   await hand.choose(4, 9);
+  lag.ms = 30;
   await press("Select text");
-  expect(now.keyboard).toBe(false);
+  await caughtUp();
+  expect([now.keyboard, phone.letGo]).toEqual([false, 0]);
   expect(lit()).toEqual(["flour"]);
   await press("Delete");
   await caughtUp();

@@ -107,7 +107,10 @@ export const phone = {
   /** The system refuses to copy. */
   refusesCopy: false,
   said: [] as string[],
-  /** How often a field went away with the keyboard and left it to nobody, which puts it down. */
+  /**
+   * How often a field went away with the keyboard, which leaves it to nobody: React Native puts it down. Android's may
+   * have it still until it told that it let go of it (`lag`), and then the system gives it to the next field there is.
+   */
   letGo: 0,
   /** How often one of Android's was asked to take the keyboard before it was in the window: nobody hears of it then. */
   unheard: 0,
@@ -506,14 +509,23 @@ function Pressable({ ref, children, onPress, onPressIn, onPressOut, onLongPress,
   );
 }
 
-/** React Native lets go of the keyboard as the field that has it goes away, before anything comes in its place. */
+/** Counts a field that goes away with the keyboard (`phone.letGo`), and tells the app when one let go of it. */
 function useLetsGo(own: RefObject<Any>) {
+  const has = useRef(false);
   useLayoutEffect(
     () => () => {
-      if (own.current && own.current === document.activeElement) phone.letGo++;
+      if (own.current && (has.current || own.current === document.activeElement)) phone.letGo++;
     },
     [own],
   );
+  return (tell: () => void) => {
+    if (system.OS !== "android" || !lag.ms) return tell();
+    has.current = true;
+    setTimeout(() => {
+      has.current = false;
+      if (own.current?.isConnected) tell();
+    }, lag.ms);
+  };
 }
 
 /**
@@ -570,7 +582,7 @@ function MarkedInput({ ref, children, value, selection, ...p }: Props) {
   /** React Native looks at `selection` again at every place it is told, and asks for it anew while it is given it. */
   const [, again] = useReducer((n: number) => n + 1, 0);
   const ios = system.OS === "ios";
-  useLetsGo(own);
+  const letsGo = useLetsGo(own);
   const focus = useAsked(own, Boolean(p.autoFocus));
   const hears = (e: Any) => {
     p.onSelectionChange?.(e);
@@ -699,7 +711,7 @@ function MarkedInput({ ref, children, value, selection, ...p }: Props) {
           lastField = e.currentTarget;
           p.onFocus?.(press());
         }}
-        onBlur={() => p.onBlur?.(press())}
+        onBlur={() => letsGo(() => p.onBlur?.(press()))}
       />
     </>
   );
@@ -713,7 +725,7 @@ function TextInput(props: Props) {
 
 function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, editable = true, ...p }: Props) {
   const own = useRef<Any>(null);
-  useLetsGo(own);
+  const letsGo = useLetsGo(own);
   const focus = useAsked(own, Boolean(p.autoFocus));
   useImperativeHandle(ref, () =>
     Object.assign(native(own.current) as object, {
@@ -737,7 +749,7 @@ function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, e
       lastField = e.currentTarget;
       p.onFocus?.(press());
     },
-    onBlur: () => p.onBlur?.(press()),
+    onBlur: () => letsGo(() => p.onBlur?.(press())),
     onKeyDown: (e: Any) => {
       if (e.key === "Enter") onSubmitEditing?.({ nativeEvent: { text: e.target.value } });
     },

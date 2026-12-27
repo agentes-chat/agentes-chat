@@ -45,6 +45,21 @@ export async function caughtUp(ms = 160) {
   await settle();
 }
 
+/** Every word the page draws while this goes on, also what is gone again by its end: a person would see it pass. */
+export async function passing(run: () => Promise<unknown>): Promise<string> {
+  const drawn: string[] = [];
+  const hears = (changes: MutationRecord[]) => {
+    for (const { addedNodes } of changes) for (const node of addedNodes) drawn.push(node.textContent ?? "");
+  };
+  const watches = new MutationObserver(hears);
+  watches.observe(document.body, { childList: true, subtree: true });
+  await run();
+  await caughtUp();
+  hears(watches.takeRecords());
+  watches.disconnect();
+  return drawn.join("\n");
+}
+
 type Pan = NonNullable<ReturnType<typeof pans.get>>[number];
 /** How far along its way by `by` points a finger passes one of these limits: past 1, never. */
 const passes = ([low, high] = [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY], by: number) =>

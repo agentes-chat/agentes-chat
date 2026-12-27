@@ -4,7 +4,7 @@ import { type DocBlock, deleteBlocks, readDocument } from "@agenteschat/live/doc
 import type * as Y from "yjs";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { JOAO, laidOut, lit, me, open, p, rests, saved, takesEnd, writes } from "../document";
-import { caughtUp, hand } from "../live";
+import { caughtUp, hand, passing } from "../live";
 import { animate, frames, given, goesBack, goTo, scroll, scrolled, tell } from "../native";
 import {
   actionsOf,
@@ -305,12 +305,15 @@ describe("what is chosen", () => {
 });
 
 test("the words in one's hands go from the keyboard to being chosen, and all of a document from its menu", async () => {
-  await open(LIST);
+  const page = await open(LIST);
   await press("Buy flour");
   await hand.choose(4, 9);
-  await press("Select text");
-  expect(document.activeElement).toBe(document.body);
+  // One row of tools turns into the other: what the glass says at rest never shows in between.
+  expect(await passing(() => press("Select text"))).not.toContain("Ask Ada for a change");
+  expect(document.activeElement === document.body).toBe(true);
   expect(lit()).toEqual(["flour"]);
+  // What the others in the file last hear is what is chosen, not that the writing ended.
+  expect(me(page)?.sel?.document).toEqual(["a"]);
   await press("Done");
   await press("Call Ana");
   await hand.choose(2);

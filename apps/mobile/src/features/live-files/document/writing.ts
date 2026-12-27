@@ -98,25 +98,29 @@ export function createWriting({
     return { bold: has("bold"), italic: has("italic"), link: linkHere(at, { start, end }) !== null };
   };
 
-  /** Tells the screen where writing is, when that changed, and everyone else in the file where this person's caret is. */
+  /**
+   * Tells everyone else in the file where this person's caret is, and then the screen where writing is, when that
+   * changed: it may go on to something else at once (a choice), which is the last the others hear.
+   */
   const say = (next: Partial<Omit<WritingState, "lit">> = {}) => {
     const was = state;
     state = { ...was, ...next };
     const lit = litNow();
     if (lit.bold !== was.lit.bold || lit.italic !== was.lit.italic || lit.link !== was.lit.link) state.lit = lit;
     if (state.taken === was.taken && state.over === was.over && state.lit === was.lit) state = was;
-    else for (const tell of [...heard]) tell();
-    if (room.destroyed || !(state.taken || was.taken)) return;
-    const at = words();
-    room.setLocal(
-      state.taken
-        ? {
-            mode: "editing",
-            sel: { document: [state.taken.id] },
-            cursorPm: at ? caretOf(at, here()) : undefined,
-          }
-        : { mode: "viewing", sel: undefined, cursorPm: undefined },
-    );
+    if (!room.destroyed && (state.taken || was.taken)) {
+      const at = words();
+      room.setLocal(
+        state.taken
+          ? {
+              mode: "editing",
+              sel: { document: [state.taken.id] },
+              cursorPm: at ? caretOf(at, here()) : undefined,
+            }
+          : { mode: "viewing", sel: undefined, cursorPm: undefined },
+      );
+    }
+    if (state !== was) for (const tell of [...heard]) tell();
   };
 
   /** Runs an edit of the document: null when it was refused, which is told. */
