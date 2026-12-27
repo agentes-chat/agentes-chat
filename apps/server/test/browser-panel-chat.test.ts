@@ -444,7 +444,7 @@ test("a card in the panel shows all a yes rests on, and what only the app can sh
     "Channel: #geral",
     "Text: Everyone, the price goes up tomorrow",
   ]);
-  expect(seen.get(script)).toMatchObject({ inApp: false, rows: [{ value: lines }] });
+  expect(seen.get(script)).toMatchObject({ inApp: false, code: lines, rows: [] });
   expect(seen.get(certificate)?.inApp).toBe(true);
   expect(seen.get(outside)?.inApp).toBe(true);
 
