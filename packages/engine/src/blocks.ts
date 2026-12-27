@@ -954,9 +954,7 @@ export async function messageCards(
     a.kind === "poll" && a.channelId ? [{ id: a.id, channelId: a.channelId }] : [],
   );
   const choiceIds = loadedArtifacts.flatMap((a) => (a.kind === "choices" ? [a.id] : []));
-  const blocks = loadedArtifacts.flatMap((a) =>
-    a.kind === "block" && a.channelId ? [{ id: a.id, version: a.shownVersion }] : [],
-  );
+  const blocks = loadedArtifacts.flatMap((a) => (a.kind === "block" ? [{ id: a.id, version: a.shownVersion }] : []));
   const read = await readTogether(deps.db, {
     ...pollReads(deps.db, orgId, pollCards),
     answers: choiceIds.length ? answersRead(deps.db, orgId, choiceIds) : undefined,
