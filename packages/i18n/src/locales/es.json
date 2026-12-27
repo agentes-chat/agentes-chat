@@ -22975,7 +22975,7 @@
       "label": "Sitios que miró"
     },
     "behind": {
-      "earlier": "aún en un pedido anterior",
+      "other": "en otro pedido",
       "next": "lo lee en la próxima pausa"
     },
     "activity": {

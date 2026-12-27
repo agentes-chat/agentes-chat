@@ -665,7 +665,7 @@ export const BackgroundWorkFurtherUp: StoryObj = {
 };
 
 /** Ada and Atlas at work on requests from before the newest message: their row says so instead of a step. */
-export const WorkOnEarlierRequests: StoryObj = {
+export const WorkOnOtherRequests: StoryObj = {
   ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
     state: (s) => {
       const asked = s.messages.find((m) => m.id === "m-1");
@@ -696,7 +696,7 @@ export const WorkOnEarlierRequests: StoryObj = {
               startedAt: new Date(Date.now() - min * 60_000).toISOString(),
             });
           const said = document.querySelector(".working-tail .ac-typing__text")?.textContent ?? "";
-          if (!said.includes(storyI18n(context).t("chat.behind.earlier"))) throw new Error("Not said yet");
+          if (!said.includes(storyI18n(context).t("chat.behind.other"))) throw new Error("Not said yet");
         },
         { timeout: 5000 },
       );

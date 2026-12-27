@@ -23516,7 +23516,7 @@ export const ptBR = {
       label: "Sites que olhou",
     },
     behind: {
-      earlier: "ainda em um pedido anterior",
+      other: "em outro pedido",
       next: "lê na próxima pausa",
     },
     activity: {

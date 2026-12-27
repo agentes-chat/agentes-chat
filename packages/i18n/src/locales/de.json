@@ -22363,7 +22363,7 @@
       "label": "Angesehene Websites"
     },
     "behind": {
-      "earlier": "noch an einer früheren Anfrage",
+      "other": "an einer anderen Anfrage",
       "next": "liest es bei der nächsten Pause"
     },
     "activity": {

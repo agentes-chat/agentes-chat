@@ -22434,7 +22434,7 @@
       "label": "Bekeken sites"
     },
     "behind": {
-      "earlier": "nog bezig met een eerder verzoek",
+      "other": "aan een ander verzoek",
       "next": "leest het bij de volgende pauze"
     },
     "activity": {

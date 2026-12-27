@@ -21668,7 +21668,7 @@
       "label": "Situs yang dilihat"
     },
     "behind": {
-      "earlier": "masih mengerjakan permintaan sebelumnya",
+      "other": "mengerjakan permintaan lain",
       "next": "membacanya di jeda berikutnya"
     },
     "activity": {

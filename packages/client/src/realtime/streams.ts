@@ -108,7 +108,7 @@ export interface LiveRun {
    * For the working line only (`runsOnLine`): it hasn't taken in the newest message there. Set as the line is drawn,
    * never in the store.
    */
-  behind?: "earlier" | "next";
+  behind?: "other" | "next";
   /** The message that started it (its live row goes right after it). */
   triggerMessageId?: string | null;
   /** Last event seen for this run (a run silent for minutes may be orphaned on the server). */

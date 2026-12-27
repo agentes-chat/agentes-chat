@@ -24,12 +24,12 @@ const run: LiveRun = {
   workingSince: ago(20),
 };
 
-test("under a new message its work isn't on, the line says it is on an earlier request, never its step", async () => {
+test("under a new message its work isn't on, the line says it is on another request, never its step", async () => {
   const asked = said("ask", "u-joao", 21);
   await show(<WorkingLine runs={[run]} consults={[]} meId="u-walter" messages={[asked]} />);
   expect(words()).toContain("writing…");
   await show(<WorkingLine runs={[run]} consults={[]} meId="u-walter" messages={[asked, said("new", "u-walter", 1)]} />);
-  expect(words()).toContain("still on an earlier request");
+  expect(words()).toContain("on another request");
   expect(words()).toContain("20 min");
   expect(words()).not.toContain("writing…");
 });

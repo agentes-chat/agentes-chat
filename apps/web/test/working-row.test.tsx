@@ -189,7 +189,7 @@ test("under my new message, work on somebody else's request says so, then that i
   await settle(3);
   const words = () => line().querySelector(".ac-typing__text")?.textContent;
   const clock = () => line().querySelector(".run-tail__clock")?.textContent;
-  expect([words(), clock()]).toEqual(["Ada ainda em um pedido anterior", "20 min"]);
+  expect([words(), clock()]).toEqual(["Ada em outro pedido", "20 min"]);
   await ev({ type: "agent.run.steered", ...ids, messageId: "mine" });
   await settle(3);
   expect([words(), clock()]).toEqual(["Ada lê na próxima pausa", ""]);

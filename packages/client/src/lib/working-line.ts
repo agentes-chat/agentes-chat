@@ -5,12 +5,12 @@ import { type LiveRun, WORK_MISSED_MS, workingSinceOf } from "../realtime/stream
 /**
  * The runs at work in a conversation, for its working line: that line stands right under the newest message, so it
  * reads as the answer to it. Each run says where it stands with that message (`behind`): work that began before it was
- * written and hasn't taken it in is on something else (`earlier`), or reads it at its next pause (`next`). One that read
+ * written and hasn't taken it in is on something else (`other`), or reads it at its next pause (`next`). One that read
  * it is at it since it was written, so its clock never says more than the message's own age.
  *
  * Only people's messages wait for an answer. Whoever asked for the work compares it with their own latest message:
  * what others write after it doesn't make their request an earlier one. An answer to an agent's question goes back to
- * the work that asked, so it is no new message.
+ * the work that asked, so it is no new message. One still on its way isn't either: the server says with it whose it is.
  */
 export function runsOnLine<R extends LiveRun>(
   runs: readonly R[],
@@ -27,7 +27,7 @@ export function runsOnLine<R extends LiveRun>(
         m.author.type === "person" &&
         (!mine || m.author.id === meId) &&
         !m.deleted &&
-        m.local !== "failed" &&
+        !m.local &&
         !m.meta?.answersQuestionId,
     );
     if (!newest || newest.id === run.triggerMessageId) return run;
@@ -39,6 +39,6 @@ export function runsOnLine<R extends LiveRun>(
     if (phase === "waiting" || phase === "delivered") return { ...run, behind: "next" };
     if (phase || run.work?.some((w) => w.kind === "steer" && w.messageId === newest.id))
       return { ...run, workingSince: written };
-    return { ...run, behind: "earlier" };
+    return { ...run, behind: "other" };
   });
 }

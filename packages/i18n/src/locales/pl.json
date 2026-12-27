@@ -23788,7 +23788,7 @@
       "label": "Przejrzane strony"
     },
     "behind": {
-      "earlier": "wciąż przy wcześniejszej prośbie",
+      "other": "przy innej prośbie",
       "next": "przeczyta to przy następnej przerwie"
     },
     "activity": {

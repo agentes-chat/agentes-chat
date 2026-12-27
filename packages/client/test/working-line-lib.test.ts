@@ -41,9 +41,9 @@ const minutes = (r: LiveRun | undefined) => (NOW - (r?.workingSince ?? 0)) / MIN
 const steered = (messageId: string) =>
   steerStore.apply({ type: "agent.run.steered", channelId: "c1", runId: "old", agentId: "ada", messageId });
 
-test("a message it hasn't taken in: it is on an earlier request, for as long as it has been", () => {
+test("a message it hasn't taken in: it is on another request, for as long as it has been", () => {
   const [on] = line([said("new", "ana", 1)]);
-  expect(on?.behind).toBe("earlier");
+  expect(on?.behind).toBe("other");
   expect(minutes(on)).toBe(20);
 });
 
@@ -65,13 +65,14 @@ test("a message handed to it waits for its pause, then its time counts from that
 
 test("who asked keeps seeing its step while others talk, until they write something else themselves", () => {
   expect(line([said("chat", "caio", 1)], { me: "bia" })[0]?.behind).toBeUndefined();
-  expect(line([said("chat", "caio", 1)])[0]?.behind).toBe("earlier");
-  expect(line([said("more", "bia", 2), said("chat", "caio", 1)], { me: "bia" })[0]?.behind).toBe("earlier");
+  expect(line([said("chat", "caio", 1)])[0]?.behind).toBe("other");
+  expect(line([said("more", "bia", 2), said("chat", "caio", 1)], { me: "bia" })[0]?.behind).toBe("other");
 });
 
-test("an answer to the agent's own question and a message that failed to send are no new request", () => {
+test("an answer to the agent's own question and a message the server doesn't have are no new request", () => {
   expect(line([said("a", "ana", 1, { meta: { answersQuestionId: "q1" } })])[0]?.behind).toBeUndefined();
   expect(line([said("f", "ana", 1, { local: "failed" })])[0]?.behind).toBeUndefined();
+  expect(line([said("p", "ana", 1, { local: "pending" })])[0]?.behind).toBeUndefined();
 });
 
 test("two turns of one agent: the line speaks for the one the newest message started", () => {

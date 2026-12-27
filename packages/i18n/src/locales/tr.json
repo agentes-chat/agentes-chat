@@ -22282,7 +22282,7 @@
       "label": "Baktığı siteler"
     },
     "behind": {
-      "earlier": "hâlâ önceki bir istekte",
+      "other": "başka bir istekte",
       "next": "bir sonraki arada okuyacak"
     },
     "activity": {

@@ -24311,7 +24311,7 @@ export const en = {
     /** After an agent's name while it works, under a message that isn't what it is working on. */
     behind: {
       /** It works on somebody's request from before that message. Also after several agents' names. */
-      earlier: "still on an earlier request",
+      other: "on another request",
       /** It takes that message in at the next pause of its work. */
       next: "reads it at the next pause",
     },

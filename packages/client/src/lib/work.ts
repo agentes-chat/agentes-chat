@@ -1004,7 +1004,7 @@ export function waitStep(
  * …"), or "escrevendo…" while it writes (`running`: its words show whole once posted) and no call runs, both with
  * what it is about to do in their place when the server wrote it (`intent`). Its own words
  * only once the turn has gone on for `STEP_WORDS_AFTER_MS`. While it hasn't taken in the newest message here, that it is
- * on an earlier request or reads this one next (`runsOnLine`): under that message its step would read as an answer to it.
+ * on another request or reads this one next (`runsOnLine`): under that message its step would read as an answer to it.
  */
 export function barStep(
   t: TFunction,

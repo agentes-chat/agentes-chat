@@ -23080,7 +23080,7 @@
       "label": "Siti consultati"
     },
     "behind": {
-      "earlier": "ancora su una richiesta precedente",
+      "other": "su un'altra richiesta",
       "next": "lo legge alla prossima pausa"
     },
     "activity": {

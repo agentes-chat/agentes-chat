@@ -23063,7 +23063,7 @@
       "label": "Sites consultés"
     },
     "behind": {
-      "earlier": "encore sur une demande précédente",
+      "other": "sur une autre demande",
       "next": "le lira à la prochaine pause"
     },
     "activity": {

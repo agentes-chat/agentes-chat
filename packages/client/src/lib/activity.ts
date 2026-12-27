@@ -1054,7 +1054,7 @@ function agentsPhrase(t: TFunction, entries: ActivityEntry[], mark: MarkName, fa
   const names = agents.map((e) => e.name);
   // None of them is at the newest message here: said as one agent's step is, after the names.
   if (agents.every((e) => e.behind))
-    return `${listNames(t, names, mark)} ${t(`chat.behind.${only?.behind ?? "earlier"}`)}`;
+    return `${listNames(t, names, mark)} ${t(`chat.behind.${only?.behind ?? "other"}`)}`;
   return doingPhrase(t, names, only?.activity ?? { kind: "thinking" }, mark);
 }
 
