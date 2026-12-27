@@ -44,6 +44,8 @@ const SPECK = 0.02;
 const LOOSE = 0.6;
 /** A fringe is this much less solid than what it runs around: a pixel all but solid is a part's own edge. */
 const FAINTER = 0.05;
+/** From this alpha on a pixel is its part's ink, smoothed at its edge, and no halo around it. */
+const SOLID = 0.7;
 /** A part stays as its maker drew it when its new shade would hide this much of its outline from a part it touches. */
 const HIDDEN = 0.1;
 /** What a one-color mark needs to read as a graphic (WCAG 1.4.11). */
@@ -151,7 +153,7 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
   let turned = false;
   for (const part of parts) {
     // A faint halo says nothing of how far the ink in it must move, unless it is all there is.
-    const solid = part.filter((i) => shows[i] || !stands[i]);
+    const solid = part.filter((i) => shows[i] || !stands[i] || weight(i) >= SOLID);
     const ink = solid.length ? solid : part;
     const area = areaOf(ink);
     const shades = ink.map((i) => [labs[i]?.[0] as number, weight(i)] as const).sort((x, y) => x[0] - y[0]);

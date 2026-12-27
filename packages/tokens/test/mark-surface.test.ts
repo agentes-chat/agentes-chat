@@ -234,6 +234,18 @@ describe("a mark of several parts", () => {
     expect(inkOn(made, "dark", 56, 32)).toBe("#3c82ff");
   });
 
+  test("a letter's smoothed edge moves with it, also where its color only just stands", () => {
+    const frame: Shape = (x, y) => !disc(32, 32, 27)(x, y) && disc(32, 32, 30)(x, y);
+    const made = picture(
+      [frame, "#015664"],
+      [box(24, 16, 40, 48), "#01525fcc"],
+      [box(24, 30, 26, 34), "#015664cc"],
+      [box(26, 18, 38, 46), "#01525f"],
+    );
+    expect(reads(inkOn(made, "dark", 32, 32), "dark")).toBe(true);
+    expect(reads(inkOn(made, "dark", 24, 32), "dark")).toBe(true);
+  });
+
   test("two dark parts beside a dot each read, the black one in white, the blue one in its own hue", () => {
     const made = picture([box(4, 20, 24, 60), "#000000"], [box(28, 20, 48, 60), "#0c1a4b"], [disc(54, 10, 8), RED]);
     const [black, blue] = [inkOn(made, "dark", 14, 40), inkOn(made, "dark", 38, 40)];
