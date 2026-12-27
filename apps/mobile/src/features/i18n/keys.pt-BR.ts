@@ -1203,7 +1203,7 @@ export const featureKeysPtBR = {
       language: "língua, inglês, português, espanhol",
       about: "versão, licenças",
       aiAccounts: "chave, API, provedor, plano, modelo",
-      general: "nome, logo, fuso, contexto",
+      general: "nome, logo, cor, fuso, contexto",
       media: "GIFs, figurinhas",
       members: "membros, pessoas, equipe, time",
       invites: "convidar, convite, link",

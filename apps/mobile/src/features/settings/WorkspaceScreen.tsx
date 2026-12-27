@@ -17,18 +17,9 @@ import { Fragment, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { useOrg } from "@/providers/org";
-import {
-  confirmAction,
-  DOCK,
-  Dock,
-  GROUPED_ROW,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  haptics,
-} from "@/ui";
+import { confirmAction, DOCK, Dock, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, haptics } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { OrgAvatar } from "../shared/OrgAvatar";
 import { useSearchDock } from "../shared/SearchDock";
 import { useLitPage, useOpenPage } from "../shared/SplitPanes";
@@ -174,9 +165,9 @@ export function SectionGroups({
               {rows.map((s) => (
                 <GroupedRow
                   key={s.id}
-                  // The size of the other rows' tiles, so the workspace's mark lines up with them.
+                  // In the icons' own column, so its words start where every other card's do.
                   {...(s.id === "general"
-                    ? { leading: <OrgAvatar logo={org?.logo} size={GROUPED_ROW.lead} /> }
+                    ? { logo: <OrgAvatar logo={org?.logo} size={SPACE[6]} /> }
                     : { icon: s.icon })}
                   label={t(SECTION_SHORT[s.id] ?? `settings.section.${s.id}`)}
                   {...(values[s.id] ? { value: values[s.id], figure: FIGURE(s.id) } : {})}

@@ -8,6 +8,7 @@ import { appColors, type Scheme, withAlpha } from "@/ui/palette";
 import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
+import { weights } from "@/ui/type-scale";
 
 const CHOICES: readonly ThemePreference[] = ["light", "dark", "system"];
 /** A picture of the app: as tall as this, its corners, and how far down its sky goes. */
@@ -67,7 +68,13 @@ export function ThemeCards() {
                 )}
               </View>
             </View>
-            <Text variant={on ? "label" : "footnote"} tone={on ? "ink" : "muted"} numberOfLines={2} style={styles.name}>
+            {/* One size whether picked or not, so the three stand on one line. */}
+            <Text
+              variant="footnote"
+              tone={on ? "ink" : "muted"}
+              numberOfLines={2}
+              style={[styles.name, on ? styles.picked : null]}
+            >
               {label}
             </Text>
           </PressScale>
@@ -124,4 +131,5 @@ const styles = StyleSheet.create({
   cut: { position: "absolute", left: 0, top: TALL, overflow: "hidden", transformOrigin: "0% 0%" },
   under: { position: "absolute", left: 0, top: -TALL, height: TALL, transformOrigin: "0% 100%" },
   name: { textAlign: "center" },
+  picked: { fontWeight: weights.semibold },
 });

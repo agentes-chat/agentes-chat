@@ -1255,7 +1255,7 @@ export const featureKeysEn = {
       language: "English, Portuguese, Spanish",
       about: "version, licenses",
       aiAccounts: "key, API, provider, plan, model",
-      general: "name, logo, time zone, context",
+      general: "name, logo, color, time zone, context",
       media: "GIFs, stickers",
       members: "members, people, team",
       invites: "invite, link",

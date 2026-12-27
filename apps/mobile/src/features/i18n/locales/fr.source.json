@@ -2730,7 +2730,7 @@
     "value": "key, API, provider, plan, model"
   },
   "settingsSearch.words.general": {
-    "value": "name, logo, time zone, context"
+    "value": "name, logo, color, time zone, context"
   },
   "settingsSearch.words.media": {
     "value": "GIFs, stickers"
