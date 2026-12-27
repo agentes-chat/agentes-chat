@@ -27,12 +27,18 @@ const SETTLE_MS = 250;
 const NAMED_MS = 1_000;
 const SHOWN = 3;
 
-/** What tells one page from another at the same address. A campaign's marks only say where a visit came from. */
-const asks = ({ searchParams }: URL) =>
-  [...searchParams]
-    .filter(([name]) => !name.startsWith("utm_"))
-    .sort()
-    .join("&");
+/** What says where a visit came from, or at which part of the page it opens, and never which page that is. */
+const VIEW = /^(utm_\w+|[fg]clid|ref|si|pp|usp|hl|lang|t|tab|view|pvs)$/;
+/** `/deals/7`, `/d/1AbC9xYz/edit`: one thing by itself, whatever follows `?`. */
+const isOne = ({ pathname }: URL) =>
+  pathname.split("/").some((part) => /^([a-z]+-)?\d+$/i.test(part) || (part.length > 7 && /\d/.test(part)));
+/** Both say which page at this address they mean (`watch?v=…`), and not the same one. */
+function isOther({ searchParams }: URL, query: string) {
+  const its = new URLSearchParams(query);
+  return [...searchParams].some(
+    ([name, value]) => !VIEW.test(name) && its.has(name) && !its.getAll(name).includes(value),
+  );
+}
 
 /** What the lookup is told: a search, a code, a way in, all that follows `?` and `#` stays on this computer. */
 function told({ url, title }: OpenPage) {
@@ -72,12 +78,9 @@ export function useKnows(credential: Credential | undefined, page: OpenPage | un
     return () => clearTimeout(timer);
   }, [key, url, title, credential]);
   if (!key || !page) return undefined;
-  const own = asks(new URL(page.url));
+  const here = new URL(page.url);
   return seen[key]
-    ?.filter(({ links = [] }) => {
-      const its = links.map((query) => asks(new URL(`?${query}`, page.url)));
-      return !own || !its.length || its.includes("") || its.includes(own);
-    })
+    ?.filter(({ links = [] }) => !links.length || isOne(here) || links.some((query) => !isOther(here, query)))
     .slice(0, SHOWN);
 }
 

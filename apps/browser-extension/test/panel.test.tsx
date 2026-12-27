@@ -622,16 +622,23 @@ test("what the team said of another page at the same address stays out, three th
     ...[knows("Another video", "v=2"), knows("Both videos", "v=2", "utm_medium=chat&v=1"), knows("All of them", "")],
     ...[knows("Its name"), knows("Its name again")],
   ];
-  browser = fakeBrowser({ tabs: [video, { ...video, id: 2, url: address }] });
-  browser.on("POST page", () => Response.json({ items }));
+  const plan = { id: 3, url: "https://docs.example.com/d/1AbC9xYz/edit?tab=t.0", title: "The plan" };
+  const copied = [knows("Read the plan", "usp=sharing"), knows("Its second part", "tab=t.1")];
+  browser = fakeBrowser({ tabs: [video, { ...video, id: 2, url: address }, plan] });
+  browser.on("POST page", ({ url }) => Response.json({ items: url === address ? items : copied }));
   const panel = await browser.open();
-  const shown = () => items.map(({ title }) => title).filter((title) => panel.text().includes(`${title}Bia`));
+  const shown = () =>
+    [...items, ...copied].map(({ title }) => title).filter((title) => panel.text().includes(`${title}Bia`));
   await until(() => shown().length, "what the team knows");
   expect(shown()).toEqual(["Both videos", "All of them", "Its name"]);
   // The page of them all is about each one.
   await browser.front(2);
   await until(() => shown().length, "what the team knows of them all");
   expect(shown()).toEqual(["Another video", "Both videos", "All of them"]);
+  // Nobody's link to a document says all that its address does once it is open.
+  await browser.front(3);
+  await until(() => shown().length, "what the team knows of the document");
+  expect(shown()).toEqual(["Read the plan", "Its second part"]);
 });
 
 // An answer is under all that was said to one agent, and under the request it answers when there are several.
