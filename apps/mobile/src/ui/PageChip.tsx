@@ -142,8 +142,8 @@ function GlassChip({ label, leading, onPress, said, stays }: PageChipProps & { s
             accessibilityRole="button"
             accessibilityLabel={said ?? label}
             hitSlop={slop(CHIP)}
-            style={styles.round}
-            contentStyle={box}
+            // On the button itself: Android cuts what is in it to its round ends, a shadow of its own never.
+            style={box}
           >
             {holds}
           </PressScale>
@@ -223,7 +223,6 @@ const styles = StyleSheet.create({
   },
   strong: { paddingHorizontal: SPACE[4] },
   words: { fontWeight: "500" },
-  round: { borderRadius: CHIP / 2 },
   over: { height: CHIP, borderRadius: CHIP / 2, borderCurve: "continuous" },
   strip: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   tallest: { minHeight: STRONG },
