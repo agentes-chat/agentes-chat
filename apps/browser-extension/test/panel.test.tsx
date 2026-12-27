@@ -341,3 +341,32 @@ test("one right click sends once with the panel open in two windows, and no more
   expect(sent.pages[0]?.selection).toHaveLength(6_000);
   expect(panel.text()).toContain("Make a task from this");
 });
+
+test("each message says which tabs it is about, the one in front last, also where the agent is already", async () => {
+  const panel = await start({ tabs: [orders, prices] });
+  const shared = () => browser.asked.flatMap((message) => (message.type === "share" ? message.tabId : []));
+  const say = async (words: string, count: number) => {
+    await panel.say(words);
+    await until(() => browser.sent("POST chat/nina").length === count, words);
+  };
+  await say("What is late?", 1);
+  await say("And what is paid?", 2);
+  expect(shared()).toEqual([1, 1]);
+  await panel.choose("Add", "Other tabs");
+  await panel.press("Prices");
+  await say("Compare them", 3);
+  expect(shared()).toEqual([1, 1, 2, 1]);
+  expect(browser.sent("POST chat/nina").at(-1)).toMatchObject({ pages: [{ tab: "nina-1" }, { tab: "nina-2" }] });
+});
+
+test("a tab that can't be shared keeps no message back, and is no trouble with the connection", async () => {
+  const panel = await start();
+  browser.shares(() => {
+    throw new Error("offline");
+  });
+  await panel.say("What is this?");
+  const sent = await until(() => browser.sent("POST chat/nina")[0], "the message");
+  expect(sent.pages).toEqual([{ url: orders.url, title: "Orders" }]);
+  await settled();
+  expect(panel.text()).not.toContain("connection");
+});

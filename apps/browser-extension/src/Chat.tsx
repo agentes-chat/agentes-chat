@@ -447,7 +447,8 @@ export function ChatPanel({
   profile: Profile;
   settings: () => void;
   openApp: (agentId: string) => void;
-  fail: (issue: Issue) => void;
+  /** Says what didn't work here, or takes it away. */
+  fail: (issue?: Issue) => void;
   /** The server has no conversation for the panel yet. */
   fallback: ReactNode;
 }) {
@@ -473,6 +474,9 @@ export function ChatPanel({
     credential,
     to.map((a) => a.id),
   );
+  /** For what goes on after its render: a message on its way, or sent again later. */
+  const live = useRef({ view, chats });
+  live.current = { view, chats };
   const known = useKnows(credential, page);
   /** What they pointed at, or chose to ask about, on one page: it goes with the next message. */
   const [aim, setAim] = useState<Aim>();
@@ -661,6 +665,7 @@ export function ChatPanel({
     { interrupt, own }: { interrupt?: boolean; own?: { draft?: boolean; selection?: string } } = {},
   ) => {
     if (!body.trim() && !files.length && !pointed) return;
+    fail();
     pinned.current = true;
     setSince((now) => (said ? now : Date.now() - SKEW_MS));
     // One of them writes for the field: two answers would fight for it.
@@ -668,21 +673,24 @@ export function ChatPanel({
     const pagesHere = own ? (page ? [page] : []) : about;
     const [one, another] = pagesHere;
     const onIt = async (ids: string[]) => {
+      const { view, chats } = live.current;
       // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
       const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
       const late = new Promise<undefined>((resolve) => setTimeout(resolve, SHARE_MS));
       let { tabs } = view;
-      let seen: Record<string, string> = {};
-      for (const { tabId, origin } of pagesHere) {
-        const missing = ids.some((id) => !tabs.some((g) => g.tabId === tabId && g.agentId === id));
-        if (!missing && !look.length) continue;
-        const now = await Promise.race([run({ type: "share", agentIds: ids, tabId, origin, look }), late]);
+      const share = async ({ tabId, origin }: OpenTab) => {
+        // Without it they still have the page's address, and any other they are on.
+        const sharing = ask({ type: "share", agentIds: ids, tabId, origin, look }).catch(() => undefined);
+        const now = await Promise.race([sharing, late]);
         tabs = now?.tabs ?? tabs;
-        seen = now?.seen ?? seen;
-      }
+        return now?.seen;
+      };
+      // The last tab shared is the one the message is about, also where they are on it already.
+      await Promise.all(pagesHere.slice(1).map(share));
+      const seen = one && (await share(one));
       return (id: string) => ({
         tabs: pagesHere.map(({ tabId }) => tabs.find((g) => g.tabId === tabId && g.agentId === id)?.handle),
-        seen: seen[id],
+        seen: seen?.[id],
       });
     };
     /** Its cursor goes to where its piece begins, long before it writes its first line. */
