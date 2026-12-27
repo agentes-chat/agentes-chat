@@ -508,7 +508,7 @@ export const isStableTool = (tool: Pick<ToolDefinition, "name" | "scope" | "conn
 /** How a group is named for the model and the judge ("Browser", "GitHub", a connector's label). */
 const GROUP_LABELS: Record<string, string> = {
   [RARE_GROUP]:
-    "More of the conversation (reading a channel or a message by its link, stickers, your status, reply style, threads, a channel's agents and its lead, the agents' directory, creating a department, your usage, instruction changes, your own settings, the agents' line on commits, feedback on this app)",
+    "More of the conversation (stickers, your status, reply style, threads, a channel's agents and its lead, the agents' directory, creating a department, your usage, instruction changes, your own settings, the agents' line on commits, feedback on this app)",
   drive: "Files (Drive)",
   [OWN_MAIL_GROUP]:
     "Your own email address (search and read its emails, sign-up codes sent to it, reply, write an email, attachments)",

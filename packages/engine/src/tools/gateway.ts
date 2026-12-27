@@ -2102,7 +2102,8 @@ export function createToolGateway(deps: {
         ctx.runId ? addRunStep(db, run, kind, data, tokenId) : Promise.resolve(true);
       let tool = unknownInDirectory ? undefined : (all.get(call.name) ?? directoryTool);
       const alias = tool && !tool.connectionId ? INPUT_ALIASES.get(tool.name) : undefined;
-      const read = alias?.(call.input);
+      // Models' arguments can parse to something else than an object: the schema refuses those below.
+      const read = call.input && typeof call.input === "object" ? alias?.(call.input) : undefined;
       // Only into fields the tool has: a tool of the same name with fields of its own reads what was sent.
       if (read && Object.keys(read).every((k) => k in call.input || k in schemaFields(tool)))
         call = { ...call, input: read };
