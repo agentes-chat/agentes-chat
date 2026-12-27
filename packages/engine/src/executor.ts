@@ -163,7 +163,7 @@ import { splitLastQuestion } from "./brakes";
 import { hasPersonalBrowser } from "./browser/devices";
 import { browserElsewhere } from "./browser/handoff";
 import { isOpening, openPageNow } from "./browser/open-page";
-import { ownPartOf, pieceOf, sentBesidePage } from "./browser/page-ref";
+import { cleanPages, ownPartOf, pieceOf, sentBesidePage } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -606,6 +606,7 @@ import {
   capTools,
   EMAIL_RUN,
   EVERY_TOOL,
+  everydayGroups,
   groupsWithin,
   isCore,
   isStableTool,
@@ -2977,15 +2978,29 @@ async function executeRunInner(
   ]);
   prof.part("tools_granted");
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
+  /** Asked beside a page: the person's browser is where the work is (ADR 0341 §7). */
+  const besidePage = cleanPages(triggerRows[0]?.meta.pages).length > 0;
+  const browser = toolGroupKey({ scope: BROWSER_SCOPE });
+  /** What a run on `kind` always lists: a run another agent started stays small, an email's has its own few tools. */
+  const alwaysListed = async (kind: string) => {
+    if (mailFed(await authority())) return [OWN_MAIL_GROUP];
+    if (channelRow && isAgentOnlyDm(channelRow)) return [];
+    return [...(besidePage ? [browser] : []), ...everydayGroups(kind, granted)];
+  };
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
-   * `find_tools`.
+   * brain, a mission's Codex) lists the core tools and what that brain always lists instead, the rest behind
+   * `find_tools`. One whose groups were judged for the agent's own AI and thinks with another (a person's own AI, a
+   * routine's model, another account) gets that one's too.
    */
-  const onDemandForOtherBrain = async (t: Transcript) => {
-    if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
-    t.toolGroups = [...ctx.loadedGroups];
+  const onDemandForOtherBrain = async (t: Transcript, kind: BrainKind) => {
+    const judged = listsEveryTool(ctx) ? [] : ctx.loadedGroups;
+    // None chosen, a stranger's email (its few tools alone), or judged for this very brain.
+    if (!judged || judged.includes(EMAIL_RUN) || (!listsEveryTool(ctx) && kind === brainOf(agent?.brain))) return;
+    const groups = [...new Set([...judged, ...(await alwaysListed(kind))])];
+    if (!listsEveryTool(ctx) && groups.length === judged.length) return;
+    ctx.loadedGroups = groups;
+    t.toolGroups = [...groups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -3177,26 +3192,23 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous, behindIt] = await Promise.all([
+          const [recent, live, previous, always] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
-            authority(),
+            alwaysListed(brainOf(agent.brain)),
           ]);
           const kept = keptToolGroups(previous, granted);
-          const browser = toolGroupKey({ scope: BROWSER_SCOPE });
-          const besidePage = Array.isArray(trigger?.meta.pages) && trigger.meta.pages.length > 0;
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
           const media = live && (await isMediaConversation(db, run.orgId, run.channelId).catch(() => false));
+          const lean = Boolean(channelRow && isAgentOnlyDm(channelRow));
           const keep = [
             ...kept.used,
             ...kept.listed,
+            ...always,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
-            // Asked beside a page: the person's browser is where the work is (ADR 0341 §1).
-            ...(besidePage ? [browser] : []),
-            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -3210,7 +3222,7 @@ async function executeRunInner(
             keep: Array.isArray(trigger?.meta.artifacts) ? [...keep, toolGroupKey({ scope: "drive:read" })] : keep,
             previous: previous?.toolGroups,
             group: startGroup,
-            lean: Boolean(channelRow && isAgentOnlyDm(channelRow)),
+            lean,
             ...(typeof routineCalled === "string"
               ? {
                   cacheKey: `${run.orgId}:${agent.id}:${routineCalled}:${sha256(JSON.stringify([agent.name, agent.role, agent.instructions, trigger?.body ?? ""]))}`,
@@ -4992,7 +5004,7 @@ async function executeRunInner(
   }
   /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
   const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
-  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript, brainPlan.kind);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -5831,7 +5843,7 @@ async function executeRunInner(
       await recordRunBrain(db, run.id, next.plan.kind, next.plan.session.machineId);
       run = { ...run, brain: next.plan.kind };
       thinksAs(next.plan.kind);
-      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t);
+      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t, next.plan.kind);
     }
     plan = next.plan;
     triedThisClaim.add(toId);
@@ -6181,7 +6193,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      await onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t, "model");
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };

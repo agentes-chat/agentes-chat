@@ -1,5 +1,5 @@
 {
-  "id": "1da82f1a-d463-470e-b922-7cf302aaeec6",
+  "id": "36d0ffd7-0b99-4e66-bff7-c98b9fd25e86",
   "prevId": "8e04cf67-4a23-4cc7-b564-b7316c1decca",
   "version": "7",
   "dialect": "postgresql",
@@ -4017,6 +4017,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "ai_sharing": {
+          "name": "ai_sharing",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_sharing_at": {
+          "name": "ai_sharing_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "product_analytics": {
           "name": "product_analytics",
           "type": "boolean",
@@ -4935,21 +4947,6 @@
         }
       },
       "indexes": {
-        "browser_device_calls_device_id_index": {
-          "name": "browser_device_calls_device_id_index",
-          "columns": [
-            {
-              "expression": "device_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "browser_device_calls_expires_at_index": {
           "name": "browser_device_calls_expires_at_index",
           "columns": [
@@ -5014,7 +5011,15 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "browser_device_calls_deviceId_unique": {
+          "name": "browser_device_calls_deviceId_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "device_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5178,13 +5183,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
-        },
-        "protocol": {
-          "name": "protocol",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
         },
         "created_at": {
           "name": "created_at",
@@ -5687,6 +5685,13 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": false
+        },
+        "sharing_asked": {
+          "name": "sharing_asked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -35925,6 +35930,119 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.person_blocks": {
+      "name": "person_blocks",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocked_id": {
+          "name": "blocked_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "person_blocks_org_id_blocked_id_index": {
+          "name": "person_blocks_org_id_blocked_id_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "blocked_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "person_blocks_org_id_organizations_id_fk": {
+          "name": "person_blocks_org_id_organizations_id_fk",
+          "tableFrom": "person_blocks",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "person_blocks_blocker_fk": {
+          "name": "person_blocks_blocker_fk",
+          "tableFrom": "person_blocks",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "org_id",
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "person_blocks_blocked_fk": {
+          "name": "person_blocks_blocked_fk",
+          "tableFrom": "person_blocks",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "org_id",
+            "blocked_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "person_blocks_org_id_blocker_id_blocked_id_pk": {
+          "name": "person_blocks_org_id_blocker_id_blocked_id_pk",
+          "columns": [
+            "org_id",
+            "blocker_id",
+            "blocked_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.vault_connections": {
       "name": "vault_connections",
       "schema": "",
@@ -36787,6 +36905,13 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "sharing_asked": {
+          "name": "sharing_asked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "status": {
           "name": "status",

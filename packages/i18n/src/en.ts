@@ -8305,8 +8305,6 @@ export const en = {
             modelFixed: "Effort and context window",
             auto: "Context window and who it answers",
             fixed: "Effort, context window and who it answers",
-            autoSpeed: "Speed, context window and who it answers",
-            fixedSpeed: "Effort, speed, context window and who it answers",
           },
           allDefault: "All defaults",
           effort: "Effort: {{level}}",
@@ -9247,6 +9245,7 @@ export const en = {
       corrected: "A person corrected: {{text}}",
       seen: "The agent noticed this more than once.",
       skill: "It came from using this skill.",
+      outside: "Proposed after reading outside content.",
       asked: "Asked for in a conversation.",
       budget: "It stopped at its monthly budget this week.",
       noChannel: "It is in no channel.",
@@ -11929,6 +11928,9 @@ export const en = {
     code: {
       previous_running: "Skipped: the previous one was still running",
       previous_waiting: "Skipped: the previous one was still waiting for someone",
+      previous_in_line: "Skipped: the previous one was still waiting for room on the computer",
+      previous_paused: "Skipped: the previous one hadn't resumed yet after the agents' pause",
+      previous_outage: "Skipped: the previous one was still waiting for the AI to answer again",
       waiting_computer: "Skipped: waiting for the agent's computer",
       /** The computer was on, but the agent's AI couldn't work there (signed out, turned off or out of date). */
       waiting_ai: "Skipped: the agent's AI couldn't run on the computer",
@@ -13714,7 +13716,6 @@ export const en = {
     accounts: "Accounts",
     apiKey: "API key",
     of: "{{name}}'s",
-    moreSpeed: "Speed and context window",
     whoThinks: "Who thinks",
     bulk: {
       sub: "Pick the AI, then the agents that take it.",
@@ -16178,6 +16179,17 @@ export const en = {
      */
     sandboxPartial:
       "On this Windows, Codex's commands write only in the agents' folders, but the internet is only partly blocked for them. Windows\u00a011\u00a024H2 or newer, with its latest updates, blocks it fully.",
+    /** Gemini on a Linux computer that blocks the sandbox of its CLI, so the commands it runs by itself never do. */
+    geminiHeld: {
+      /** Behind an ⓘ beside the Gemini account an agent thinks with. */
+      hint: "This computer's Linux blocks Gemini's own commands, so its agents take longer when they run code.",
+      /** After the hint, where that page has the command (`run`). */
+      onPage: "The computer's page shows how to allow them.",
+      /** On that computer's page. */
+      text: "{{computer}}'s Linux blocks Gemini's own commands, so its agents take longer when they run code.",
+      /** After it, with the command to copy under it. */
+      run: "To allow them, run this command there. It asks for the administrator password.",
+    },
     notAvailableNow: "Chosen, but unavailable right now.",
     offline: "{{computer}} is offline right now.",
     modelLabel: "Model",
@@ -19450,6 +19462,7 @@ export const en = {
     connectedToast: "{{address}} connected.",
     imapText: {
       icloud: "Agents sign in to your iCloud with an app password, never your Apple password.",
+      gmail: "Agents sign in to your Gmail with an app password, never your Google password.",
       other: "Agents sign in to your email with an app password (or the mailbox password if your provider has none).",
     },
     provider: "Where your email is",
@@ -19459,6 +19472,7 @@ export const en = {
     addressInvalid: "Type a valid email, like you@company.com.",
     icloudHint: "Use your iCloud Mail address, like name@icloud.com, even if your Apple Account uses {{name}}.",
     password: "App password",
+    gmailAppPasswordNote: "An app password needs 2-Step Verification turned on in your Google Account.",
     passwordInvalid: "Paste the app password.",
     whatIs: "What is an app password?",
     whatIsText:
@@ -19823,6 +19837,10 @@ export const en = {
     },
   },
   errors: {
+    /** The phone app sends nothing to agents before the person's yes (ADR 0346). */
+    aiSharing: "Allow sending to AI first, in your account's settings on the phone app.",
+    /** A message or a call to someone it can't go to now. It never says why. */
+    dmUnavailable: "You can't reach this person here right now.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Only the person who pays for the plan can move it.",
@@ -19840,6 +19858,9 @@ export const en = {
         "Only this conversation's own agent joins its call. Call other agents from their own conversations.",
       agentNotMember:
         "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first.",
+      /** Someone came in from a phone and hasn't said yes to AI companies hearing them (ADR 0346). */
+      sharingHeld:
+        "Someone in the call hasn't allowed sending to AI on their phone yet. Until then, no agent can join.",
       removeForbidden: "Only owners and admins can take someone out of a call.",
       removeSelf: "To leave the call yourself, press Leave.",
       muteForbidden: "Only owners and admins can turn off someone else's microphone.",
@@ -23275,6 +23296,53 @@ export const en = {
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
   /** Passing a message on to other conversations. */
+  /** Reporting a message and blocking a person (ADR 0347). `{{name}}` is who wrote it, or the person blocked. */
+  moderation: {
+    report: {
+      /** In a message's menu, last and in red. */
+      action: "Report",
+      title: "Report {{name}}'s message",
+      reasons: "Why you are reporting it",
+      reason: {
+        harassment: "Harassment or threat",
+        hate: "Hate or discrimination",
+        sexual: "Sexual content",
+        scam: "Scam or lie",
+        illegal: "Something illegal",
+        other: "Something else",
+      },
+      goesTeam: "The message and your name go to the agentes.chat team. {{name}} isn't told.",
+      goesServer: "The message and your name go to whoever runs this server. {{name}} isn't told.",
+      send: "Send report",
+      sent: "Report sent",
+      teamReads: "The agentes.chat team will look into it. If they need anything else, the answer comes to {{email}}.",
+      serverReads:
+        "Whoever runs this server will look into it. If they need anything else, the answer comes to {{email}}.",
+    },
+    block: {
+      /** In a direct conversation's menu, and once a report is sent. */
+      action: "Block {{name}}",
+      title: "Block {{name}}?",
+      noContact: "No direct conversation and no calls",
+      /** Under it: neither of the two reaches the other. */
+      noContactNote: "Both ways",
+      noMentions: "Mentions by {{name}} don't notify you",
+      folded: "In channels, what {{name}} writes stays folded",
+      foldedNote: "You show them one by one, if you want",
+      stays: "Channels, tasks and files you share go on. {{name}} isn't told.",
+      confirm: "Block",
+      /** In place of the message field, before the button that undoes it. */
+      blocked: "You blocked {{name}}.",
+      undo: "Unblock",
+      undoName: "Unblock {{name}}",
+      /** One line in a channel, in place of each of their messages. */
+      foldedLine: "Message from someone you blocked",
+      show: "Show",
+      list: "Blocked people",
+      listNote: "Only in {{workspace}}. To block someone, open your direct conversation with them.",
+      none: "You haven't blocked anyone.",
+    },
+  },
   forward: {
     /** In a message's menu, and the dialog's button. */
     action: "Forward",
