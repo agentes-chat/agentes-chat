@@ -143,7 +143,7 @@ html:not([data-pointer]) .draft-quotes .fwd:focus-visible {
 .composer-quote--card {
   display: flex;
   align-items: flex-start;
-  gap: 0;
+  gap: var(--space-1);
   /* As far from the box's sides as those stand: the header's own room is for a line of words. */
   margin: calc(var(--space-1) / -2) calc(var(--space-2) - var(--composer-words)) 0;
   padding: 0;
