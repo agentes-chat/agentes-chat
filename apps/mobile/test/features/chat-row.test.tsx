@@ -227,6 +227,48 @@ test.each(["comfortable", "bubbles"] as const)(
   },
 );
 
+test.each(["comfortable", "bubbles"] as const)(
+  "in %s, a file's and a task's name in my bubble are underlined as an address, and a message's chip leaves the page's plate",
+  async (channelStyle) => {
+    const state = withChatPrefs(seedState(), { channelStyle, channelTone: "light" });
+    const id = (n: number) => `0193c2f0-0000-7000-8000-00000000000${n}`;
+    const theirs = message({ body: `Theirs: ${id(1)}` });
+    const chip = {
+      id: theirs.id,
+      channelId: ENG_ID,
+      threadId: null,
+      kind: "channel" as const,
+      name: "eng",
+      author: "Ada",
+    };
+    state.idRefs = {
+      [id(1)]: {
+        kind: "file",
+        id: id(1),
+        title: "Trip plan",
+        artifactKind: "document",
+        fileName: null,
+        contentType: null,
+      },
+      [id(2)]: { kind: "task", id: id(2), number: 42, title: "Book the train" },
+      [id(3)]: { kind: "message", message: chip },
+    };
+    state.messages = [theirs, message({ body: `Mine: ${id(1)}, ${id(2)} and ${id(3)}`, author: mine(state) })];
+    await openChat({ state });
+    await until(() => on().queryAllByText("Trip plan").length === 2 && on().queryAllByText(/^#eng\s›/).length === 1);
+    const look = (el: Element) => [
+      [...above(el)].map((at) => styleOf(at).backgroundColor).find(Boolean),
+      styleOf(el).textDecorationLine,
+    ];
+    const { plate, sunken } = appColors("light");
+    const files = on().getAllByText("Trip plan").map(look);
+    expect(files).toContainEqual([sunken, undefined]);
+    expect(files).toContainEqual(["transparent", "underline"]);
+    expect(look(said("#42 Book the train"))).toEqual(["transparent", "underline"]);
+    expect(look(on().getByText(/^#eng\s›/))).toEqual([plate, undefined]);
+  },
+);
+
 test("what a routine left in a DM's bubbles, which name nobody, is named over its words and opens the routine", async () => {
   const state = withChatPrefs(seedState(), { dmStyle: "bubbles" });
   const dm = seedDm(state, { type: "agent", id: ADA_ID });

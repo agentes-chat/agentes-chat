@@ -35,8 +35,10 @@ import {
   MSG_INSET,
   PAGE_MINE_LEFT,
   PAGE_X,
+  pillLook,
   quietInset,
   ROW_BODY_INSET,
+  refLook,
   rhythmOf,
   rowBodyInset,
   textOf,
@@ -82,6 +84,20 @@ export const MyBubbleContext = createContext(false);
 export function useInBubble(): boolean {
   const mine = useContext(MyBubbleContext);
   return useRowLook().style === "bubbles" || mine;
+}
+
+/** A message's or a session's chip, or an id's while it loads, where it stands (`refLook`). */
+export function useRefLook(ink: string | undefined) {
+  return refLook(useTheme().colors, ink, useContext(MyBubbleContext));
+}
+
+/**
+ * A file's or a task's pill where it stands. Its name wraps, and a plate behind wrapped words is a stepped rectangle:
+ * in my bubble it is drawn as an address there (`pillLook`), elsewhere on its plate (`refLook`).
+ */
+export function useNamedLook(ink: string | undefined) {
+  const { colors } = useTheme();
+  return useContext(MyBubbleContext) ? pillLook(true, colors, ink) : { pill: refLook(colors, ink), words: null };
 }
 
 /**
