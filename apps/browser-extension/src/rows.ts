@@ -12,17 +12,26 @@ export type Row = {
   tells: string[];
 };
 
-const ROWS = 'tr,li,article,[role="row"],[role="listitem"]';
+export const ROWS = 'tr,li,article,[role="row"],[role="listitem"]';
 const LETTER = /\p{L}/u;
 /** What one look learned of the rows, so a list of hundreds is read once. */
 type Known = {
   boxes: Map<HTMLElement, HTMLElement | undefined>;
   said: Map<HTMLElement, string[]>;
+  /** Without what its buttons are called, and as one text: one part may hold hundreds of controls. */
+  words: Map<HTMLElement, string[]>;
+  texts: Map<HTMLElement, string>;
   often: Map<HTMLElement[], Map<string, number>>;
 };
 const looks = new WeakMap<Look, Known>();
 function knownIn(page: Look): Known {
-  const known = looks.get(page) ?? { boxes: new Map(), said: new Map(), often: new Map() };
+  const known = looks.get(page) ?? {
+    boxes: new Map(),
+    said: new Map(),
+    words: new Map(),
+    texts: new Map(),
+    often: new Map(),
+  };
   looks.set(page, known);
   return known;
 }
@@ -42,6 +51,14 @@ const fields = (box: HTMLElement) =>
   Array.from(box.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input,select,textarea"))
     .map((el) => clean(el instanceof HTMLSelectElement ? el.selectedOptions[0]?.label : el.value))
     .filter(Boolean);
+const GIVEN = ["aria-label", "title", "alt"];
+/** All that a part says: its words, what is written in its fields, and what it calls itself and what is in it. */
+export const saidIn = (page: Look, box: HTMLElement) => [
+  ...[page.plainText(box, 100_000), fields(box).join(" ")],
+  ...[box, ...box.querySelectorAll(GIVEN.map((name) => `[${name}]`).join())].flatMap((el) =>
+    GIVEN.flatMap((name) => el.getAttribute(name) ?? []),
+  ),
+];
 const says = (box: HTMLElement, el: HTMLElement) => {
   const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) if ((texts.currentNode as Text).data.trim() && !el.contains(texts.currentNode)) return true;
@@ -78,12 +95,13 @@ function findBox(page: Look, el: HTMLElement) {
 export function rowOf(page: Look, el: HTMLElement): Row | undefined {
   const box = rowIn(page, el);
   if (!box) return;
-  const { said, often } = knownIn(page);
-  const says = (one: HTMLElement) => {
-    const all = said.get(one) ?? pieces(one);
-    said.set(one, all);
-    return all;
+  const { said, words: plain, texts, often } = knownIn(page);
+  const once = <T>(all: Map<HTMLElement, T>, one: HTMLElement, make: () => T): T => {
+    const had = all.get(one) ?? make();
+    all.set(one, had);
+    return had;
   };
+  const says = (one: HTMLElement) => once(said, one, () => pieces(one));
   const same = page.namesakes(page.kind(el), page.label(el));
   let own: string[];
   if (same.length > 1) {
@@ -97,12 +115,12 @@ export function rowOf(page: Look, el: HTMLElement): Row | undefined {
     own = says(box).filter((piece) => count.get(piece) === 1);
   } else {
     // With no other to tell it from, what its buttons are called says nothing of it.
-    const words = pieces(box, `script,style,select,textarea,${NAMES}`);
+    const words = once(plain, box, () => pieces(box, `script,style,select,textarea,${NAMES}`));
     own = words.length ? words : says(box).filter((piece) => piece !== page.label(el));
   }
   // A number alone is how many or how much, for as long as there is a name.
   const names = own.filter((piece) => LETTER.test(piece));
-  return { box, text: box.textContent, tells: names.length ? names : own };
+  return { box, text: once(texts, box, () => box.textContent), tells: names.length ? names : own };
 }
 
 /** How much of what told the row is still in the one its control stands in now. */
@@ -161,8 +179,15 @@ export function wordsAround(page: Look, el: HTMLElement): string {
   }
   return "";
 }
+const ABOUT = "(?:less than|about|over|almost|menos de|cerca de|mais de|más de|quase|casi)";
+const SPAN = String.raw`(?:${ABOUT}\s+)?(?:\d+|an?|one|uma?|una?)\s*(?:s|secs?|seconds?|segundos?|m|mins?|minutes?|minutos?|h|hrs?|hours?|horas?|d|days?|d[ií]as?)`;
+/** “2 min ago”, “há 3 dias”: how long ago, in words. */
+const AGO = new RegExp(
+  String.raw`(?<![\p{L}\p{N}])(?:${SPAN}\s+(?:ago|atrás)|(?:há|hace)\s+${SPAN}|just now|agora(?: mesmo)?|ahora(?: mismo)?)(?!\p{L})`,
+  "giu",
+);
 /** All a row says, for whom any change of it counts. A time that is told as how long ago is the same time. */
 export function allOf(page: Look, box: HTMLElement) {
   const times = Array.from(box.querySelectorAll("time[datetime]"), (time) => time.getAttribute("datetime"));
-  return [page.plainText(box, 1_000, ",time[datetime]"), ...times];
+  return [page.plainText(box, 1_000, ",time[datetime]").replace(AGO, "…"), ...times];
 }
