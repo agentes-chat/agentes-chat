@@ -215,3 +215,28 @@ test("the draft, its file and what didn't go are still there after the settings,
   await browser.state({ profile: undefined, online: false });
   kept();
 });
+
+const orders = { id: 1, url: "https://shop.example.com/orders", title: "Orders" };
+const prices = { id: 2, url: "https://shop.example.com/prices", title: "Prices" };
+
+test("a message is about the page in front from the moment it is there, though that page doesn't answer yet", async () => {
+  const panel = await start({ tabs: [orders, prices] });
+  browser.glance(2, null);
+  await browser.front(2);
+  expect(panel.el.querySelector(".ac-composer")?.textContent).toContain("Prices");
+  await panel.say("What is this?");
+  await until(() => browser.sent("POST chat/nina").length, "the message");
+  expect(browser.sent("POST chat/nina")).toMatchObject([{ pages: [{ url: prices.url, title: "Prices" }] }]);
+});
+
+test("a message leaves in about two seconds when its page never lets the agent in, without the tab", async () => {
+  const panel = await start();
+  browser.shares(() => new Promise(() => {}));
+  const from = Date.now();
+  await panel.say("What is this?");
+  const sent = await until(() => browser.sent("POST chat/nina")[0], "the message", 5_000);
+  expect(Date.now() - from).toBeLessThan(3_500);
+  expect(sent).toMatchObject({ body: "What is this?", pages: [{ url: orders.url, title: "Orders" }] });
+  expect(JSON.stringify(sent)).not.toContain('"tab"');
+  expect(panel.text()).not.toContain("Not sent");
+});

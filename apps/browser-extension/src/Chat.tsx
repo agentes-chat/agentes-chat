@@ -53,6 +53,8 @@ const RECENT_MS = 30 * 60_000;
 const SKEW_MS = 5_000;
 /** How long words written for a field wait for the person to open one: later, an empty field is for something else. */
 const DRAFT_WAITS_MS = 60_000;
+/** A message waits this long for its pages to let the agents in, and then goes without the tab of one that doesn't. */
+const SHARE_MS = 2_500;
 
 function Face({ agent, size = "md", state }: { agent: BrowserAgent; size?: "sm" | "md" | "xl"; state?: "thinking" }) {
   return <Avatar kind="agent" size={size} name={agent.name} appearance={look(agent)} state={state} />;
@@ -656,12 +658,13 @@ export function ChatPanel({
     const onIt = async (ids: string[]) => {
       // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
       const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
+      const late = new Promise<undefined>((resolve) => setTimeout(resolve, SHARE_MS));
       let { tabs } = view;
       let seen: Record<string, string> = {};
       for (const { tabId, origin } of pagesHere) {
         const missing = ids.some((id) => !tabs.some((g) => g.tabId === tabId && g.agentId === id));
         if (!missing && !look.length) continue;
-        const now = await run({ type: "share", agentIds: ids, tabId, origin, look });
+        const now = await Promise.race([run({ type: "share", agentIds: ids, tabId, origin, look }), late]);
         tabs = now?.tabs ?? tabs;
         seen = now?.seen ?? seen;
       }
@@ -723,14 +726,9 @@ export function ChatPanel({
     : rest.length > 1
       ? `${main.name} +${rest.length}`
       : [main, ...rest].map((a) => a.name).join(", ");
-  const ideas: { icon: IconName; text: string }[] = page
-    ? [
-        { icon: "document", text: t("summarize") },
-        ...(page.fields > 2
-          ? [{ icon: "edit" as const, text: t("fillForm") }]
-          : [{ icon: "issue" as const, text: t("findTasks") }]),
-      ]
-    : [];
+  const ideas: { icon: IconName; text: string }[] = [{ icon: "document", text: t("summarize") }];
+  if (page?.fields !== undefined)
+    ideas.push(page.fields > 2 ? { icon: "edit", text: t("fillForm") } : { icon: "issue", text: t("findTasks") });
   const hue = main ? colorOf(main) : "sky";
   /** One thing on the page has the panel. */
   const focused = !!pointed?.element || !!watchable;

@@ -15,8 +15,8 @@ export interface OpenPage {
   icon?: string;
   /** The words selected on it now. */
   selection?: string;
-  /** How many fields it has to fill in. */
-  fields: number;
+  /** How many fields it has to fill in. Not there until the page has answered. */
+  fields?: number;
 }
 
 const inTab = (tabId: number, { origin, href, host }: URL, tab: chrome.tabs.Tab): OpenTab => ({
@@ -46,15 +46,22 @@ export function usePage(server: string) {
         if (now === turn) setPage(undefined);
         return;
       }
-      const found = inTab(tab.id, url, tab);
+      const found = { ...inTab(tab.id, url, tab), key: `${tab.id} ${samePage(url.href)}` };
+      const show = (seen?: Pick<OpenPage, "selection" | "fields">) => {
+        if (now !== turn) return;
+        setPage((last) => {
+          const { selection, fields } = seen ?? (last?.key === found.key ? last : {});
+          const next = { ...found, selection, fields };
+          return last && JSON.stringify(last) === JSON.stringify(next) ? last : next;
+        });
+      };
+      // The tab says at once which page it is. One that is loading, or has an alert open, answers much later.
+      show();
       const top = await chrome.scripting
         .executeScript({ target: { tabId: tab.id }, func: glance })
         .then(([result]) => result?.result)
         .catch(() => undefined);
-      if (now !== turn) return;
-      const selection = cut(top?.selection ?? "", PAGE_LIMITS.selection) || undefined;
-      const next = { ...found, key: `${tab.id} ${samePage(url.href)}`, selection, fields: top?.fields ?? 0 };
-      setPage((last) => (last && JSON.stringify(last) === JSON.stringify(next) ? last : next));
+      show({ selection: cut(top?.selection ?? "", PAGE_LIMITS.selection) || undefined, fields: top?.fields ?? 0 });
     };
     const again = () => void read();
     const changed = (_: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
