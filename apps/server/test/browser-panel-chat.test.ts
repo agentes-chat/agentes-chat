@@ -305,7 +305,14 @@ test("a picture of the page goes with the message, and a draft is asked for apar
 });
 
 test("what a page or a file calls itself, however long, never keeps its person or its news from being heard", async () => {
-  const { agentId, extension, say, chat } = await setup();
+  const { agentId, extension, say, chat } = await setup([], {
+    // The request says what the setting on the page is to be.
+    judge: (kind, id, _state, question) => {
+      if (kind !== "browser_opening" || question.type !== "choice") return undefined;
+      if (id.startsWith("m")) return "says";
+      return id === "kind" ? "act" : Object.keys(question.criteria).find((key) => key !== "none");
+    },
+  });
   // An emoji where the title is cut, and a NUL: Postgres keeps neither half of one nor the other.
   const title = `\0${"x".repeat(159)}🎉${" and so on".repeat(200)}`;
   const url = "https://shop.example.com/p/9";
@@ -321,6 +328,9 @@ test("what a page or a file calls itself, however long, never keeps its person o
   const news = { id: crypto.randomUUID(), url, title, label: title, was: title, now: title, when: { kind: "change" } };
   expect((await extension(`chat/${agentId}/watch`, news)).status).toBe(204);
   expect((await extension("page", { url, title })).status).toBe(200);
+  const seen = `Controls:\ne1 select "Key" by "\udfa7 Bass" = "A" [C]\ne2 select "Key" by "Other" = "A" [C]`;
+  await say("A song in C major", { pages: [{ url, title: "Beats", tab: "a1b2c3d4" }], seen });
+  expect((await chat()).messages.at(-1)?.body).toBe("A song in C major");
 });
 
 test("a watched value wakes the agent once, to tell and never to act", async () => {

@@ -10,6 +10,7 @@ import { cancelRun } from "../cancel";
 import { markChannelRead, openDm, personAgentDmKey } from "../dms";
 import { ConflictError, NotFoundError } from "../errors";
 import type { ChannelEvent, OrgEvent } from "../events";
+import { pgSafeJson } from "../format";
 import { listMessages, type MessageView, postPersonMessage, type Receipts } from "../messages";
 import { isQuietNotice } from "../notices";
 import { activeRunsIn } from "../recovery";
@@ -198,7 +199,8 @@ export async function postPanelMessage(
     attachments: input.attachments,
     steer: input.steer,
     origin: "app",
-    meta: {
+    // What was read on the page is in it, words cut in the middle of an emoji too.
+    meta: pgSafeJson({
       // Which of their browsers has the page: another one's tabs are not what they mean.
       browser: device.id,
       ...(pages.length ? { pages } : {}),
@@ -206,7 +208,7 @@ export async function postPanelMessage(
       ...(own && Object.keys(own).length ? { own } : {}),
       ...(first.length ? { first } : {}),
       ...(input.draft ? { draft: true } : {}),
-    },
+    }),
   });
   const [page, another] = pages;
   if (input.seen && page?.tab && !another && !first.length)
