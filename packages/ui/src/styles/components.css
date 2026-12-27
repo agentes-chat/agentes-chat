@@ -3053,8 +3053,9 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A chosen value drawn with an icon (`renderValue`): icon and text on one center line. */
-.ac-select__value > span:has(> *) {
+/* A chosen value drawn with an icon (`renderValue`): icon and text on one center line. An icon line centres its own
+   lead, from its line's top. */
+.ac-select__value > span:not(.ac-iconline):has(> *) {
   display: flex;
   align-items: center;
   min-width: 0;
