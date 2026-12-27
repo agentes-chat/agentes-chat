@@ -57,9 +57,16 @@ export interface HoldMenu<T> {
   more: T[];
 }
 
-/** The most actions a held message's menu shows before "More": five where an album's two lead, else six. */
+function holdExtraOf(actions: readonly { key: string }[]): number {
+  const media = actions.some((a) => a.key === "album" || a.key === "save");
+  const select = actions.some((a) => a.key === "select") ? 1 : 0;
+  return media ? select + (actions.some((a) => a.key === "copy") ? 1 : 0) : select;
+}
+
+/** The most actions a held message's menu shows before "More": five for uncaptioned media, six without Select text, plus direct text rows. */
 export function holdMostOf(actions: readonly { key: string }[]): number {
-  return actions.some((a) => a.key === "album" || a.key === "save") ? HOLD_FIRST - 1 : HOLD_FIRST;
+  const base = actions.some((a) => a.key === "album" || a.key === "save") ? HOLD_FIRST - 1 : HOLD_FIRST;
+  return base + holdExtraOf(actions);
 }
 
 /**
@@ -105,15 +112,16 @@ export interface HoldRowsInput {
  */
 export function holdRowsFor(i: HoldRowsInput): number {
   const most = holdMostOf(i.actions);
+  const fewest = HOLD_FEWEST + holdExtraOf(i.actions);
   const above = i.reactions > 0 ? i.reactions + i.gap : 0;
   const free = i.room - above - i.message - i.gap;
-  for (let n = most; n > HOLD_FEWEST; n--) {
+  for (let n = most; n > fewest; n--) {
     const { groups, more } = holdMenuOf(i.actions, n);
     const rows = groups.reduce((sum, g) => sum + g.length, 0) + (more.length > 0 ? 1 : 0);
     const rules = groups.length - 1 + (more.length > 0 ? 1 : 0);
     if (2 * i.menu.pad + rows * i.menu.row + rules * i.menu.rule <= free) return n;
   }
-  return HOLD_FEWEST;
+  return fewest;
 }
 
 /** How "See all" names an album: its photos, its videos, or both. */
