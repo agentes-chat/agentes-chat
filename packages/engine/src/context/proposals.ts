@@ -1352,12 +1352,6 @@ export async function proposeSkillChange(
   };
   const waiting = await sameChange(deps.db, row, ["pending"]);
   if (waiting) return waiting;
-  const skillMeta =
-    input.skill.ownerUserId !== undefined
-      ? null
-      : (await skillMetaMap(deps.db, input.orgId, [row])).get(input.skill.id);
-  const ownerId = input.skill.ownerUserId !== undefined ? input.skill.ownerUserId : skillMeta?.ownerUserId;
-  const personal = input.skill.ownerUserId !== undefined ? !!input.skill.ownerUserId : !skillMeta || ownerId !== null;
   const [proposal] = await deps.db
     .insert(contextProposals)
     .values({
@@ -1365,7 +1359,7 @@ export async function proposeSkillChange(
       proposedByAgentId: input.agentId,
       requestedByUserId: input.requesterId ?? null,
       rationale:
-        ownerId && input.origin === "outside"
+        input.skill.ownerUserId && input.origin === "outside"
           ? OUTSIDE_CONTENT_REASON
           : input.file
             ? `A change to ${input.file.path} of the skill ${input.skill.name} from using it.`
@@ -1373,6 +1367,8 @@ export async function proposeSkillChange(
     })
     .returning();
   if (!proposal) return null;
+  const personal =
+    input.skill.ownerUserId !== undefined ? !!input.skill.ownerUserId : !!(await skillAudienceOf(deps.db, proposal));
   if (personal) return (await awaitPerson(deps, proposal)) ?? proposal;
   await queueSettle(deps.db, input.orgId, [proposal.id], input.origin ?? "agent", input.words);
   return proposal;
