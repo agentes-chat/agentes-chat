@@ -53,7 +53,7 @@ import {
 } from "./artifacts";
 import { recordAudit } from "./audit";
 import { fedByRoutine, runAuthorityById } from "./authority";
-import { sniffModelImage } from "./avatars";
+import { MODEL_IMAGE_BYTES, sniffModelImage } from "./avatars";
 import { browsersForRun } from "./browser/device-link";
 import { agentBrowserStatus, browserUnavailableText } from "./browser/status";
 import { codeSessionWriter, READ_ONLY, whoWrites } from "./code-session-write";
@@ -73,7 +73,7 @@ import {
 import { ToolOffError } from "./errors";
 import { publishChannelEvent } from "./events";
 import { copyToComputer } from "./file-pulls";
-import { openForModel } from "./file-reader";
+import { MODEL_IMAGE_SIDE, openForModel } from "./file-reader";
 import { syntaxError } from "./file-syntax";
 import { clockOf, cutMarked, cutText, formatBytes, textOfBytes } from "./format";
 import { mergeReposOfCall } from "./git/repos";
@@ -629,7 +629,7 @@ export function toolPath(raw: string, info: ComputerInfo, folder?: string | null
 }
 
 // A computer turn and its MCP calls can run on different workers. Only keep fingerprints on the trail.
-async function imageStep(ctx: ToolContext, field: "imageDraft" | "imageSeen", value: string) {
+async function imageStep(ctx: ToolContext, field: "imageDraft" | "imageSeen" | "imageNeedsPreview", value: string) {
   const steps = schema.agentRunSteps;
   const [match] = await ctx.db
     .select({ seq: steps.seq })
@@ -647,7 +647,7 @@ async function imageStep(ctx: ToolContext, field: "imageDraft" | "imageSeen", va
 }
 
 const REVIEW_IMAGE = /\.(?:png|jpe?g|gif|webp)$/i;
-const LARGE_IMAGE_REVIEW = `The original exceeds the ${formatBytes(MAX_INLINE_FILE_BYTES)} read limit. Make a smaller preview of this final image, inspect it with read_file, then upload_file the original with image_preview set to the preview path and image_review describing your checks.`;
+const LARGE_IMAGE_REVIEW = `This image cannot be shown for review. Make a preview of the final image up to ${MODEL_IMAGE_BYTES / 1_000_000} MB and ${MODEL_IMAGE_SIDE} pixels per side. Inspect it with read_file, then upload_file the original with image_preview set to the preview path and image_review describing your checks.`;
 
 const imageFingerprint = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
 
@@ -1441,16 +1441,20 @@ export function createSandboxToolSource(
           if (text === null) {
             // A picture, a PDF, an Office file or a zip: shown or read out the way read_artifact does.
             const opened = await openForModel({ name, contentType: "application/octet-stream", bytes: data });
-            if (!opened.images && opened.text === undefined) return { content: binaryFileNote(name, data) };
-            if (opened.images?.length && sniffModelImage(data) && (await imageStep(ctx, "imageDraft", "true"))) {
+            if (sniffModelImage(data) && (await imageStep(ctx, "imageDraft", "true"))) {
+              // openForModel also tries an automatic thumbnail. Only permit an external preview
+              // for the exact version it could not show, even after that attempt.
+              const fingerprint = imageFingerprint(data);
               await addRunStep(
                 ctx.db,
                 { id: ctx.runId, orgId: ctx.orgId },
                 "context",
-                { imageSeen: imageFingerprint(data) },
+                opened.images?.length ? { imageSeen: fingerprint } : { imageNeedsPreview: fingerprint },
                 ctx.bridge?.tokenId,
               );
+              if (!opened.images?.length) return { isError: true, content: LARGE_IMAGE_REVIEW };
             }
+            if (!opened.images && opened.text === undefined) return { content: binaryFileNote(name, data) };
             const body =
               opened.text === undefined
                 ? ""
@@ -1807,7 +1811,7 @@ export function createSandboxToolSource(
           image_preview: {
             ...pathProp,
             description:
-              "For an image over the inline read limit, the smaller copy you inspected with read_file. Keep path set to the original.",
+              "When read_file cannot show the original, the smaller copy you inspected with read_file. Keep path set to the original.",
           },
           image_review: {
             type: "string",
@@ -1884,26 +1888,32 @@ export function createSandboxToolSource(
                   throw new Error(
                     "This image is still private. Inspect the finished file with read_file, compare with the references and prior rejections, then provide image_review with the visible checks.",
                   );
-                // Only a runner size refusal may switch to a reviewed preview. A missing file, denied
+                // Only a runner size refusal may switch to streaming. A missing file, denied
                 // read or changed small image must never fall through to a streaming upload.
                 const original = await c.provider.readFile(c.id, path).catch((error: unknown) => {
                   if (runnerCode(error) !== "too_large") throw error;
                   return "oversize" as const;
                 });
-                if (original === "oversize") {
-                  if (!str(input.image_preview).trim()) throw new Error(LARGE_IMAGE_REVIEW);
-                  const preview = toolPath(str(input.image_preview), computerInfo, sessionFolder(ctx, c));
-                  await refuseSecretPath(ctx, c, preview);
-                  const small = await c.provider.readFile(c.id, preview);
-                  if (!small || !(await imageStep(ctx, "imageSeen", imageFingerprint(small))))
-                    throw new Error(LARGE_IMAGE_REVIEW);
-                } else {
-                  if (!original || !(await imageStep(ctx, "imageSeen", imageFingerprint(original)))) {
+                if (!original) throw new Error(`No file ${path}.`);
+                const digest = original === "oversize" ? null : imageFingerprint(original);
+                if (digest === null || !(await imageStep(ctx, "imageSeen", digest))) {
+                  if (digest !== null && !(await imageStep(ctx, "imageNeedsPreview", digest))) {
                     throw new Error(
                       "This version has not been reviewed. Use read_file on the final image, inspect it, then upload that same version with image_review.",
                     );
                   }
-                  // Save exactly the bytes reviewed, even if a concurrent edit replaces the file.
+                  if (!str(input.image_preview).trim()) throw new Error(LARGE_IMAGE_REVIEW);
+                  const preview = toolPath(str(input.image_preview), computerInfo, sessionFolder(ctx, c));
+                  await refuseSecretPath(ctx, c, preview);
+                  const small = await c.provider.readFile(c.id, preview).catch((error: unknown) => {
+                    if (runnerCode(error) === "too_large") throw new Error(LARGE_IMAGE_REVIEW);
+                    throw error;
+                  });
+                  if (!small || !(await imageStep(ctx, "imageSeen", imageFingerprint(small))))
+                    throw new Error(LARGE_IMAGE_REVIEW);
+                }
+                if (original !== "oversize") {
+                  // Save exactly the original we checked, even if a concurrent edit replaces the file.
                   const image = await saveBytes(
                     ctx,
                     path,

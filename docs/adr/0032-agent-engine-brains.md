@@ -482,10 +482,14 @@ both `read_file` and `upload_file` and its runner can return pictures through MC
 in the agent's folder. Other file events keep their existing delivery rules. A run with drafts and no reviewed image attached
 gets one reminder to finish delivery, even across turns or when other files are attached. A routine still chooses the files for its hand-off.
 
-The first draft marks the run. For the remainder of that run, uploading a PNG, JPEG, GIF or WebP requires a visual
-review through `read_file` and an `image_review` description. The run records the digest of the bytes shown so that
-another worker can check the same version, including after a finishing script. Up to the runner's 5 MB inline limit, the upload saves those verified bytes directly.
-Only a size refusal permits a smaller copy. The agent opens that copy and names it in `image_preview`.
-The engine checks the preview's digest and streams the original to the Drive. In that case it cannot verify
-that the preview came from the original. The agent compares the result with the brief, references and previous rejections. The engine can verify
-which file it opened and that it supplied a review. It cannot judge the quality of that comparison.
+The first draft marks the run. For the remainder of that run, uploading a PNG, JPEG, GIF or WebP requires
+visual review through `read_file` and an `image_review` description. Up to the runner's 5 MB inline limit the
+engine checks the original's digest and saves those same bytes. For a picture over 3.5 MB or 3000 pixels
+on either side, the reader tries to show an automatic thumbnail. If that fails, the engine records which
+original needs a separate preview. A changed file needs another read.
+
+When a thumbnail fails or the runner refuses an inline read because of size, the agent opens a smaller copy
+and names it in `image_preview`. The engine checks the preview's digest. Only originals over the runner's
+limit use streaming. The agent is responsible for making the preview from the original and comparing the
+result with the brief, references and previous rejections. The engine cannot verify that correspondence
+or judge the quality of the comparison.
