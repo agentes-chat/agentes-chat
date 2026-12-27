@@ -121,6 +121,8 @@ function Head({ points, color, k }: { points: readonly Pt[]; color: string; k: n
 /** An arrow's words are no wider than this, in world units, and smaller than this on the screen they aren't drawn. */
 const WORDS = 280;
 const LEAST = 4;
+/** More than the tallest of them take: they stand in the middle of this much room, about their line. */
+const TALLEST = 600;
 /** What their plate leaves around them, in world units. */
 const PLATE = { up: 2, side: 8 } as const;
 
@@ -159,7 +161,13 @@ export const Arrow = memo(
             <Head key={i} points={points} color={color} k={k} />
           ))}
           {arrow.label && size >= LEAST ? (
-            <View style={[styles.words, { left: drawn.mid.x - (WORDS * k) / 2, top: drawn.mid.y, width: WORDS * k }]}>
+            <View
+              style={[
+                styles.words,
+                { left: drawn.mid.x - (WORDS * k) / 2, top: drawn.mid.y - (TALLEST * k) / 2 },
+                { width: WORDS * k, height: TALLEST * k },
+              ]}
+            >
               <RNText
                 allowFontScaling={false}
                 style={[
@@ -199,7 +207,6 @@ const styles = StyleSheet.create({
   bar: { position: "absolute", left: 0, top: 0, transformOrigin: "left top" },
   piece: { position: "absolute" },
   marker: { opacity: 0.4 },
-  // No height of its own: what is in it stands half over and half under its line.
-  words: { position: "absolute", height: 0, alignItems: "center", justifyContent: "center" },
+  words: { position: "absolute", alignItems: "center", justifyContent: "center" },
   label: { overflow: "hidden", textAlign: "center" },
 });
