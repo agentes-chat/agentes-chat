@@ -4100,9 +4100,9 @@ export function useChatApprovalCard(orgId: string, id: string, messageId: string
   return { approval: items.find((a) => a.id === id), items };
 }
 
-/** Puts a fresh approval in the caches (decision responses, WebSocket events). */
+/** Puts a fresh approval in the caches (decision responses, WebSocket events): the rest of the list stays as old. */
 export function cacheApproval(qc: ReturnType<typeof useQueryClient>, orgId: string, approval: Approval) {
-  qc.setQueryData<Approval[]>(keys.approvals(orgId), (list) => {
+  writeInto<Approval[]>(qc, keys.approvals(orgId), (list) => {
     if (!list) return list;
     const previous = list.find((a) => a.id === approval.id);
     const merged = keepOwnRights(previous, approval);

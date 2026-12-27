@@ -62,8 +62,12 @@ export function editWhere<T>(prefix: QueryKey, where: (query: Query) => boolean,
 /** The filters that name an edit's queries. */
 const filtersOf = (e: CacheEdit) => ({ queryKey: e.key, exact: e.exact, predicate: e.where });
 
-/** Applies the edits now and returns what was there. */
-export function applyEdits(qc: QueryClient, edits: CacheEdit[]): Before {
+/**
+ * Applies the edits now and returns what was there. What an event changes leaves each query as old as it was
+ * (`writeInto`). A tap's own (`asRead`) passes for a read until the server answers it, so a screen opened meanwhile
+ * doesn't ask for what is there still without it: then it is read again, or put back as it stood.
+ */
+export function applyEdits(qc: QueryClient, edits: CacheEdit[], asRead = false): Before {
   const before: Before = [];
   for (const change of edits) {
     for (const [key, data] of qc.getQueriesData(filtersOf(change))) {
@@ -71,7 +75,8 @@ export function applyEdits(qc: QueryClient, edits: CacheEdit[]): Before {
       const next = change.update(data);
       if (next === data) continue;
       before.push([key, data, qc.getQueryState(key)]);
-      qc.setQueryData(key, next);
+      if (asRead) qc.setQueryData(key, next);
+      else writeInto(qc, key, next);
     }
   }
   return before;
@@ -109,9 +114,9 @@ export function optimistic<V>(qc: QueryClient, edits: (vars: V) => CacheEdit[]) 
     onMutate: (vars: V): OptimisticContext | Promise<OptimisticContext> => {
       const list = edits(vars);
       const stopped = list.flatMap((e) => readsToStop(qc, filtersOf(e)));
-      if (stopped.length === 0) return { before: applyEdits(qc, list), stopped };
+      if (stopped.length === 0) return { before: applyEdits(qc, list, true), stopped };
       return Promise.all(stopped.map((queryKey) => qc.cancelQueries({ queryKey, exact: true }))).then(() => ({
-        before: applyEdits(qc, list),
+        before: applyEdits(qc, list, true),
         stopped,
       }));
     },
