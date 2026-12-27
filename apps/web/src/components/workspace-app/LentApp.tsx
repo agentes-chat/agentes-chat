@@ -215,7 +215,8 @@ function Accounts({ app, rows }: { app: WorkspaceAppLent["app"]; rows: OwnAccoun
   const { t } = useTranslation();
   const [open, setOpen] = useState<{ account: OwnAccount; how: Act } | null>(null);
   const close = () => setOpen(null);
-  const row = ({ account, lines, held, act }: OwnAccountRow) => {
+  const { org } = useOrg();
+  const row = ({ account, lines, held, lists, act }: OwnAccountRow) => {
     const name = account.account;
     const button = (how: Act, label: string) => (
       <Button
@@ -229,6 +230,17 @@ function Accounts({ app, rows }: { app: WorkspaceAppLent["app"]; rows: OwnAccoun
     );
     return (
       <SettingRow key={name} fit title={softBreaks(name, "._")} status={lined(lines)}>
+        {lists && (
+          <Button asChild size="sm">
+            <Link
+              to="/org/$orgId/settings/lent/$app/$account"
+              params={{ orgId: org.id, app: app.handle, account: name }}
+              aria-label={`${t("workspaceApps.accounts.seeMany")}: ${name}`}
+            >
+              {t("workspaceApps.accounts.seeMany")}
+            </Link>
+          </Button>
+        )}
         {act &&
           button(act, t(act === "change" ? "workspaceApps.accounts.change" : `workspaceApps.accounts.act.${act}`))}
         {held && button("takeBack", t("workspaceApps.lending.takeBack"))}

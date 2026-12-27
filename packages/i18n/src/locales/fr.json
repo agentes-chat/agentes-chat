@@ -21687,7 +21687,8 @@
         "takenBack": "A retiré son propre compte {{account}} à l'app de l'espace de travail {{app}}",
         "left": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, car elle a quitté l'espace de travail",
         "closed": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne lui est plus ouverte",
-        "reach": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne peut plus l'utiliser"
+        "reach": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne peut plus l'utiliser",
+        "app": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, car l'app elle-même y a renoncé"
       },
       "workspaceAppOwnView": {
         "inUse": "A autorisé l'app de l'espace de travail {{app}} à lire en son nom pendant qu'il ou elle s'en sert",

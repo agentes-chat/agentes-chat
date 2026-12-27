@@ -423,10 +423,28 @@ export const fakeOwnAccount = (
   { own, ...over }: Omit<Partial<WorkspaceAppAccount>, "own"> & { own?: Partial<WorkspaceAppAccount["own"]> } = {},
 ): WorkspaceAppAccount =>
   fakeAppAccount(account, { ...over, own: { away: false, newHosts: [], newFields: [], takenBackAt: null, ...own } });
+/** Many of them, all mine: `keys` with the account that stands for them. None yet: I don't lend it. */
+export const fakeOwnAccounts = (
+  account: string,
+  keys: WorkspaceAppAccountOfKey[],
+  { own, ...over }: Parameters<typeof fakeOwnAccount>[1] = {},
+): Pick<FakeAppAccess, "accounts" | "held" | "keys"> => {
+  const { form, ...one } = fakeOwnAccount(account, {
+    ...manyNow(keys),
+    ...over,
+    own: { lent: keys.length > 0, ...own },
+  });
+  return { ...fakeAccounts({ ...one, form: form && { ...form, over: null } }), keys };
+};
+/** Whether I lend it: of many, also what stopped is lent still. */
+const isLent = ({ own, state }: WorkspaceAppAccount) => own?.lent ?? state !== "not_connected";
 /** What the server says of mine as I open the app: a card while something was never answered, else a strip. */
 function lendingOf({ held = [], answered = [], mine }: FakeAppAccess): WorkspaceAppLending | null {
   type Lack = Pick<WorkspaceAppLending, "account" | "why">;
-  const lacks = held.flatMap(({ account, own, state, why, approved, used }): Lack[] => {
+  const lacks = held.flatMap((one): Lack[] => {
+    const { account, own, why, approved, used, many } = one;
+    // Nobody signed in yet to one of many that its own code signs in to.
+    const state = many && one.held && isLent(one) && many.total === 0 ? "connected" : one.state;
     if (!own || !approved || !used) return [];
     if (why === "unpaired") return [];
     if (state === "connected" && own.newFields.length > 0) return [{ account, why: "new_field" }];
@@ -531,6 +549,8 @@ export const fakeAppAccess = (over: Partial<FakeAppAccess> = {}): FakeAppAccess 
 function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnect): WorkspaceAppAccount {
   const me = { id: "u-walter", name: "Walter Neto" };
   // The app may hold it from now on, and its own page is where someone signs in.
+  if (one.held && one.own && one.many)
+    return { ...one, own: { ...one.own, lent: true, away: given.lends?.away ?? false, takenBackAt: null } };
   if (one.held && one.own)
     return {
       ...one,
@@ -732,14 +752,21 @@ function createFakeReach(
         if (!check) {
           access.keys = [...others, fakeAccountOfKey(key, { connectedAs: `Client ${key}` })];
           manyChanged(access, account);
+          const { lends } = given;
+          if (lends)
+            access.held = access.held?.map((one) =>
+              one.account === account && one.own
+                ? { ...one, own: { ...one.own, lent: true, away: lends.away, takenBackAt: null } }
+                : one,
+            );
         }
         return structuredClone({ accounts: access.held ?? [], check });
       }
       if (!check) access.held = access.held?.map((one) => (one.account === account ? connectedNow(one, given) : one));
       return structuredClone({ accounts: access.held ?? [], check });
     },
-    accountKeys: async (orgId, app, account, { search, after }) => {
-      log("workspaceApps.accountKeys", orgId, app, account, { search, after });
+    accountKeys: async (orgId, app, account, { search, after, own }) => {
+      log("workspaceApps.accountKeys", orgId, app, account, { search, after, ...(own && { own }) });
       const found = (accessOf(app).keys ?? []).filter(({ key, connectedAs }) =>
         `${key} ${connectedAs}`.toLowerCase().includes(search?.toLowerCase() ?? ""),
       );
@@ -747,8 +774,8 @@ function createFakeReach(
       const to = from + 50;
       return structuredClone({ keys: found.slice(from, to), next: found.length > to ? String(to) : null });
     },
-    accountKey: async (orgId, app, account, key) => {
-      log("workspaceApps.accountKey", orgId, app, account, key);
+    accountKey: async (orgId, app, account, { key, own }) => {
+      log("workspaceApps.accountKey", orgId, app, account, key, ...(own ? ["own"] : []));
       const access = accessOf(app);
       const one = access.keys?.find((one) => one.key === key);
       if (!one) throw new ApiError(404, "workspace_app.no_account", "No such account");
@@ -795,11 +822,22 @@ function createFakeReach(
       );
       return structuredClone(access.held ?? []);
     },
-    takeBackAccount: async (orgId, app, account) => {
-      log("workspaceApps.takeBackAccount", orgId, app, account);
+    takeBackAccount: async (orgId, app, account, key) => {
+      log("workspaceApps.takeBackAccount", orgId, app, account, ...(key === undefined ? [] : [key]));
       const access = accessOf(app);
+      const its = access.held?.find((one) => one.account === account);
+      if (its?.many) {
+        access.keys = key === undefined ? [] : access.keys?.filter((one) => one.key !== key);
+        manyChanged(access, account);
+        if (access.keys?.length) return structuredClone(access.held ?? []);
+      }
+      const takenBackAt = new Date().toISOString();
       access.held = access.held?.map((one) =>
-        one.account === account ? fakeOwnAccount(account, { own: { takenBackAt: new Date().toISOString() } }) : one,
+        one.account !== account
+          ? one
+          : one.many && one.own
+            ? { ...one, own: { ...one.own, lent: false, takenBackAt } }
+            : fakeOwnAccount(account, { own: { takenBackAt } }),
       );
       access.answered = [...(access.answered ?? []), account];
       return structuredClone(access.held ?? []);
@@ -999,9 +1037,14 @@ export function createFakeWorkspaceApps(
           closed: accesses().find(({ app }) => app.id === id)?.closed ?? false,
           muted,
           view: accesses().find(({ app }) => app.id === id)?.mine?.lent ?? null,
-          accounts: (accesses().find(({ app }) => app.id === id)?.held ?? []).flatMap(({ account, own, state }) =>
-            own && state !== "not_connected"
-              ? [{ account, away: own.away, needsReconnect: state === "needs_reconnect" }]
+          accounts: (accesses().find(({ app }) => app.id === id)?.held ?? []).flatMap((one) =>
+            one.own && isLent(one)
+              ? [
+                  {
+                    ...{ account: one.account, away: one.own.away, needsReconnect: one.state === "needs_reconnect" },
+                    many: one.many?.total ?? null,
+                  },
+                ]
               : [],
           ),
         })),

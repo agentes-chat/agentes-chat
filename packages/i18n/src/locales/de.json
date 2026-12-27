@@ -21027,7 +21027,8 @@
         "takenBack": "Hat das eigene Konto {{account}} von der Workspace-App {{app}} zurückgenommen",
         "left": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil sie den Workspace verlassen hat",
         "closed": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil die App ihr nicht mehr offensteht",
-        "reach": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil die App es nicht mehr nutzen darf"
+        "reach": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil die App es nicht mehr nutzen darf",
+        "app": "Hat das eigene Konto {{account}} einer Person aus der Workspace-App {{app}} entfernt, weil die App selbst es aufgegeben hat"
       },
       "workspaceAppOwnView": {
         "inUse": "Hat der Workspace-App {{app}} erlaubt, im eigenen Namen zu lesen, während die Person die App nutzt",

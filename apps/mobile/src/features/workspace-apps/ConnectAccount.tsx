@@ -16,7 +16,7 @@ import {
   useAccountForm,
   useAccountToFill,
 } from "@agenteschat/client/lib/workspace-app-accounts";
-import { isOwnAccount } from "@agenteschat/client/lib/workspace-app-lending";
+import { isLent, isOwnAccount } from "@agenteschat/client/lib/workspace-app-lending";
 import { signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
@@ -81,7 +81,7 @@ export function ConnectAccountScreen({
   // One of their own that they don't lend is asked for first (ADR 0409 §8). As it was opened: the answer changes that.
   const [asks, setAsks] = useState<boolean | null>(null);
   if (!waits && account && asks === null)
-    setAsks(isOwnAccount(account) && account.state === "not_connected" && !away && signedIn === undefined);
+    setAsks(isOwnAccount(account) && !isLent(account) && !away && signedIn === undefined);
   if (!waits && account && asks)
     return (
       <Lending

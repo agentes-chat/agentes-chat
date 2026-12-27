@@ -284,8 +284,11 @@ export function accountRows(
   return [...missing, ...rest];
 }
 
-/** One of many of a kind as a row: who it is, by which key of the app's and whom, and why it needs reconnecting. */
-export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAccountOfKey) {
+/**
+ * One of many of a kind as a row: who it is, by which key of the app's and whom, and why it needs reconnecting. `own`: whoever
+ * reads it connected it, for each person has their own.
+ */
+export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAccountOfKey, own = false) {
   const state = one.why === null ? ("connected" as const) : ("needs_reconnect" as const);
   const why = accountWhy(t, { ...one, state });
   return {
@@ -295,7 +298,7 @@ export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAcc
       ...endsLines(t, locale, { ends: one.endsAt ? { at: one.endsAt, count: 1 } : null }),
       [
         ...(one.connectedAs !== null && one.connectedAs !== one.key ? [one.key] : []),
-        ...(one.connectedBy ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),
+        ...(one.connectedBy && !own ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),
       ].join(" · "),
     ].filter(Boolean),
     /** It is filled in again, or signed in to again on the app's page. One that works needs nothing. */
@@ -395,21 +398,21 @@ const newOfKey = (many: WorkspaceAppAccount, key: string): AccountInHand => ({
  */
 export function useAccountToFill(orgId: string, app: string, account: string, key?: string, orNew = false) {
   const its = useAppAccount(orgId, app, account);
-  const one = useAppAccountKey(orgId, app, account, key);
+  const one = useAppAccountKey(orgId, app, its.account, key);
   if (key === undefined) return its;
   const isNew = orNew && one.error !== null && isGone(one.error);
   return {
     account: its.account && (isNew ? newOfKey(its.account, key) : one.data && accountOfKey(its.account, one.data)),
     error: its.error ?? (isNew ? null : one.error),
     isFetching: its.isFetching || one.isFetching,
-    refetch: () => Promise.all([its.refetch(), one.refetch()]),
+    refetch: () => Promise.all([its.refetch(), ...(its.account ? [one.refetch()] : [])]),
   };
 }
 
 /** Reads an account, or by its `key` one of many of a kind, as it is by now. Undefined: it is gone, or can't be read. */
 export function useReadAccount(orgId: string, app: string, account: AccountInHand) {
   const accounts = useWorkspaceAppAccounts(orgId, app);
-  const ofKey = useReadAppAccountKey(orgId, app, account.account);
+  const ofKey = useReadAppAccountKey(orgId, app, account);
   /** `list`: what the server just answered. */
   return async (key: string | undefined, list?: WorkspaceAppAccount[]): Promise<AccountInHand | undefined> => {
     if (key === undefined) {

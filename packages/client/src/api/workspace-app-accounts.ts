@@ -6,7 +6,12 @@ import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClie
 import type { ApiClient } from "./client";
 import { useApi } from "./context";
 import { keys } from "./keys";
-import type { WorkspaceAppAccountConnect, WorkspaceAppAccountLends, WorkspaceAppSignInClientGiven } from "./types";
+import type {
+  WorkspaceAppAccount,
+  WorkspaceAppAccountConnect,
+  WorkspaceAppAccountLends,
+  WorkspaceAppSignInClientGiven,
+} from "./types";
 import { reachChanged } from "./workspace-app-requests";
 
 /** The accounts of outside services an app uses, for whoever it is open to and whoever looks after it. */
@@ -121,13 +126,22 @@ export const useRemoveSignInClient = (orgId: string) => {
   });
 };
 
+/** Many of a kind: its name, and whether each person has their own, of which I read mine. */
+type ManyAccounts = Pick<WorkspaceAppAccount, "account" | "own">;
+/** What the server is told of it: nothing of the ones the workspace shares. */
+const ownOnes = ({ own }: ManyAccounts) => (own ? { own: true } : {});
+
 /** The accounts of one kind that an app keeps by keys of its own (ADR 0408 §8), those that need reconnecting first. */
-export const useAppAccountKeys = (orgId: string, app: string, account: string, search: string) => {
+export const useAppAccountKeys = (orgId: string, app: string, many: ManyAccounts, search: string) => {
   const api = useApi();
+  const { account } = many;
   return useInfiniteQuery({
-    queryKey: keys.workspaceAppAccountKeys(orgId, app, account, search),
+    queryKey: keys.workspaceAppAccountKeys(orgId, app, account, Boolean(many.own), search),
     queryFn: ({ pageParam }) =>
-      api.workspaceApps.accountKeys(orgId, app, account, { search: search || undefined, after: pageParam }),
+      api.workspaceApps.accountKeys(orgId, app, account, {
+        ...{ search: search || undefined, after: pageParam },
+        ...ownOnes(many),
+      }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
     // What was found stays until what is looked for now is there.
@@ -136,21 +150,29 @@ export const useAppAccountKeys = (orgId: string, app: string, account: string, s
   });
 };
 
-const accountKeyQuery = (api: ApiClient, orgId: string, app: string, account: string, key: string) => ({
-  queryKey: keys.workspaceAppAccountKey(orgId, app, account, key),
-  queryFn: () => api.workspaceApps.accountKey(orgId, app, account, key),
+const accountKeyQuery = (api: ApiClient, orgId: string, app: string, many: ManyAccounts, key: string) => ({
+  queryKey: keys.workspaceAppAccountKey(orgId, app, many.account, Boolean(many.own), key),
+  queryFn: () => api.workspaceApps.accountKey(orgId, app, many.account, { key, ...ownOnes(many) }),
   retry: false,
 });
-/** One of them, with what fills it in anew. No `key`: it is no collection's. */
-export const useAppAccountKey = (orgId: string, app: string, account: string, key: string | undefined) => {
+/** One of them, with what fills it in anew. No `key`: it is no collection's. No `many`: how it is owned isn't read yet. */
+export const useAppAccountKey = (
+  orgId: string,
+  app: string,
+  many: ManyAccounts | undefined,
+  key: string | undefined,
+) => {
   const api = useApi();
-  return useQuery({ ...accountKeyQuery(api, orgId, app, account, key ?? ""), enabled: key !== undefined });
+  return useQuery({
+    ...accountKeyQuery(api, orgId, app, many ?? { account: "" }, key ?? ""),
+    enabled: key !== undefined && many !== undefined,
+  });
 };
 /** Reads one as it is now. */
-export const useReadAppAccountKey = (orgId: string, app: string, account: string) => {
+export const useReadAppAccountKey = (orgId: string, app: string, many: ManyAccounts) => {
   const api = useApi();
   const qc = useQueryClient();
-  return (key: string) => qc.fetchQuery({ ...accountKeyQuery(api, orgId, app, account, key), staleTime: 0 });
+  return (key: string) => qc.fetchQuery({ ...accountKeyQuery(api, orgId, app, many, key), staleTime: 0 });
 };
 
 /** Has an app told again what became of an account and its code never took, or lets go of it. */

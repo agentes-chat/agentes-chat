@@ -3,6 +3,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   type Asked,
   asksNothing,
+  isLent,
   isOwnAccount,
   type LendingHand,
   type LendRow,
@@ -26,6 +27,7 @@ import {
   Notice,
   Select,
 } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
@@ -156,7 +158,7 @@ export function ConnectOrLend({ app, account, onClose }: { app: App; account: st
   const [asks, setAsks] = useState<boolean | null>(null);
   const its = data?.find((one) => one.account === account);
   // As it was when it was opened: the answer changes how it stands.
-  if (asks === null && (data || error)) setAsks(Boolean(its && isOwnAccount(its) && its.state === "not_connected"));
+  if (asks === null && (data || error)) setAsks(Boolean(its && isOwnAccount(its) && !isLent(its)));
   if (asks === null) return null;
   return asks ? (
     <LendingDialog app={app} only={account} onClose={onClose} />
@@ -222,8 +224,10 @@ function Rows({ app, hand, onTakeBack }: RowsProps) {
 
 function Row({ app, row, hand, onTakeBack }: RowsProps & { row: LendRow }) {
   const { t } = useTranslation();
+  const { org } = useOrg();
   const box = useId();
-  const { id, title, lines, boxed, on, away, history, takesBack } = row;
+  const { id, title, lines, boxed, on, away, history, takesBack, lists } = row;
+  const seeMany = t("workspaceApps.accounts.seeMany");
   return (
     <li className="wa-reach__piece" data-off={!on || undefined} data-choice="">
       <span className="wa-reach__box">
@@ -270,15 +274,28 @@ function Row({ app, row, hand, onTakeBack }: RowsProps & { row: LendRow }) {
             {softBreaks(line, "._")}
           </p>
         ))}
-        {takesBack && (
+        {(lists !== undefined || takesBack) && (
           <div className="wa-reach__picks">
-            <Button
-              size="sm"
-              aria-label={`${t("workspaceApps.lending.takeBack")}: ${title}`}
-              onClick={() => onTakeBack(takesBack)}
-            >
-              {t("workspaceApps.lending.takeBack")}
-            </Button>
+            {lists !== undefined && (
+              <Button asChild size="sm">
+                <Link
+                  to="/org/$orgId/settings/lent/$app/$account"
+                  params={{ orgId: org.id, app: app.id, account: lists }}
+                  aria-label={`${seeMany}: ${title}`}
+                >
+                  {seeMany}
+                </Link>
+              </Button>
+            )}
+            {takesBack && (
+              <Button
+                size="sm"
+                aria-label={`${t("workspaceApps.lending.takeBack")}: ${title}`}
+                onClick={() => onTakeBack(takesBack)}
+              >
+                {t("workspaceApps.lending.takeBack")}
+              </Button>
+            )}
           </div>
         )}
       </div>

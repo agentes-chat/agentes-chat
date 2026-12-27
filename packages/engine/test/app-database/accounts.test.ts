@@ -10,6 +10,7 @@ import { and, createDatabase, type DatabaseHandle, eq, schema, sql } from "@agen
 import { source } from "../../../adapters/test/app-build-contract";
 import {
   type AppAccountDeps,
+  type AppVersionDeps,
   appAccess,
   arriveAppSignIn,
   beginSeveral,
@@ -26,6 +27,7 @@ import {
   type SeveralLine,
   saveSignInClient,
   setAppsOn,
+  standingSandbox,
   startAppSignIn,
   submitAppVersion,
   takeBackOwnAccount,
@@ -65,7 +67,7 @@ export default defineApp({ name: "Shops", description: "Each person's", language
 };
 
 type Asking = { orgId: string; userId: string; app: string };
-type Deps = AppAccountDeps & Omit<Parameters<typeof decideReachRequest>[0], keyof AppAccountDeps>;
+type Deps = AppAccountDeps & AppVersionDeps;
 let admin: DatabaseHandle;
 let handle: DatabaseHandle;
 let other: DatabaseHandle;
@@ -115,7 +117,8 @@ beforeAll(async () => {
   await db.insert(schema.users).values({ id: userId, name: "Ana", email: "ana@example.com" });
   await db.insert(schema.organizationMembers).values({ orgId, userId, role: "owner" });
   server = await carry(handle, at.href);
-  const { blobs, databases: appDatabases, sandbox: appSandbox } = server;
+  const { blobs, databases: appDatabases } = server;
+  const appSandbox = standingSandbox(db, server.sandbox);
   const accounts = createAppAccounts({ db, keyWrappers: [keyWrapper], wire });
   const rateLimiter = createMemoryRateLimiter();
   deps = {

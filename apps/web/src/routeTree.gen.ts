@@ -100,6 +100,7 @@ import { Route as OrgOrgIdAppManageAppSchedulesScheduleRouteImport } from './rou
 import { Route as OrgOrgIdAppManageAppWebhooksWebhookRouteImport } from './routes/org.$orgId.app-manage.$app_.webhooks.$webhook'
 import { Route as OrgOrgIdAppTestsAppVersionSplatRouteImport } from './routes/org.$orgId.app-tests.$app.$version.$'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
+import { Route as OrgOrgIdSettingsLentAppAccountRouteImport } from './routes/org.$orgId.settings_.lent.$app_.$account'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -579,6 +580,12 @@ const OrgOrgIdSettingsDevicesPhonesPhoneIdRoute =
     path: '/settings/devices/phones/$phoneId',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdSettingsLentAppAccountRoute =
+  OrgOrgIdSettingsLentAppAccountRouteImport.update({
+    id: '/settings_/lent/$app_/$account',
+    path: '/settings/lent/$app/$account',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -671,6 +678,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/app-tests/$app/$version/$': typeof OrgOrgIdAppTestsAppVersionSplatRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  '/org/$orgId/settings/lent/$app/$account': typeof OrgOrgIdSettingsLentAppAccountRoute
   '/org/$orgId/app-manage/$app/executions/': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -763,6 +771,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/app-tests/$app/$version/$': typeof OrgOrgIdAppTestsAppVersionSplatRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  '/org/$orgId/settings/lent/$app/$account': typeof OrgOrgIdSettingsLentAppAccountRoute
   '/org/$orgId/app-manage/$app/executions': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 export interface FileRoutesById {
@@ -857,6 +866,7 @@ export interface FileRoutesById {
   '/org/$orgId/app-manage/$app_/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/app-tests/$app/$version/$': typeof OrgOrgIdAppTestsAppVersionSplatRoute
   '/org/$orgId/settings_/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  '/org/$orgId/settings_/lent/$app_/$account': typeof OrgOrgIdSettingsLentAppAccountRoute
   '/org/$orgId/app-manage/$app_/executions/': typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -952,6 +962,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/app-tests/$app/$version/$'
     | '/org/$orgId/settings/devices/phones/$phoneId'
+    | '/org/$orgId/settings/lent/$app/$account'
     | '/org/$orgId/app-manage/$app/executions/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1044,6 +1055,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/app-tests/$app/$version/$'
     | '/org/$orgId/settings/devices/phones/$phoneId'
+    | '/org/$orgId/settings/lent/$app/$account'
     | '/org/$orgId/app-manage/$app/executions'
   id:
     | '__root__'
@@ -1137,6 +1149,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/app-manage/$app_/webhooks/$webhook'
     | '/org/$orgId/app-tests/$app/$version/$'
     | '/org/$orgId/settings_/devices/phones/$phoneId'
+    | '/org/$orgId/settings_/lent/$app_/$account'
     | '/org/$orgId/app-manage/$app_/executions/'
   fileRoutesById: FileRoutesById
 }
@@ -1810,6 +1823,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/settings_/lent/$app_/$account': {
+      id: '/org/$orgId/settings_/lent/$app_/$account'
+      path: '/settings/lent/$app/$account'
+      fullPath: '/org/$orgId/settings/lent/$app/$account'
+      preLoaderRoute: typeof OrgOrgIdSettingsLentAppAccountRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
   }
 }
 
@@ -1876,6 +1896,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdAppManageAppWebhooksWebhookRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   OrgOrgIdAppTestsAppVersionSplatRoute: typeof OrgOrgIdAppTestsAppVersionSplatRoute
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
+  OrgOrgIdSettingsLentAppAccountRoute: typeof OrgOrgIdSettingsLentAppAccountRoute
   OrgOrgIdAppManageAppExecutionsIndexRoute: typeof OrgOrgIdAppManageAppExecutionsIndexRoute
 }
 
@@ -1952,6 +1973,7 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdAppTestsAppVersionSplatRoute: OrgOrgIdAppTestsAppVersionSplatRoute,
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute:
     OrgOrgIdSettingsDevicesPhonesPhoneIdRoute,
+  OrgOrgIdSettingsLentAppAccountRoute: OrgOrgIdSettingsLentAppAccountRoute,
   OrgOrgIdAppManageAppExecutionsIndexRoute:
     OrgOrgIdAppManageAppExecutionsIndexRoute,
 }

@@ -1,12 +1,9 @@
 /** The routes of an account an app signs in to by itself (ADR 0408 §8): what they say of it, and who ends one. */
 import { afterAll, expect, test } from "bun:test";
-import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
-import { submitAppVersion } from "@agenteschat/engine";
-import { source } from "../../../packages/adapters/test/app-build-contract";
-import { fakeAppDatabases } from "./fake-app-databases";
-import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp } from "./harness";
+import { openAccountsApp } from "./accounts-app";
+import { type Browser, joinByInvitation } from "./harness";
 
 const INDEX = `
 import { account, AppError, defineApp, held, mutation, z } from "@agenteschat/app";
@@ -24,44 +21,9 @@ const sandbox = createFakeAppSandbox();
 afterAll(() => sandbox.close());
 
 test("an app's own sign-ins are listed to who pairs them, ended by key, and what its code never took is let go of", async () => {
-  const { appDatabases, start } = fakeAppDatabases();
-  const t = await createTestServer({ appSandbox: sandbox, appDatabases, env: { ALLOW_SIGNUP: "true" } });
+  const { t, db, orgId, appId, owner, ask } = await openAccountsApp(sandbox, INDEX);
   try {
-    await start(t);
-    const owner = browser(t);
-    await signUp(owner, "owner@example.com");
-    const { orgId } = await seedOrg(owner);
-    const { db } = t;
-    const [user] = await db.select().from(schema.users);
-    const [app] = await db
-      .insert(schema.workspaceApps)
-      .values({ orgId, handle: "phones", name: "Phones", ownerUserId: user?.id })
-      .returning();
-    const deps = { db, blobs: singleStoreResolver(t.adapters.platformBlobs), appSandbox: sandbox };
-    const kept = await submitAppVersion(
-      { ...deps, rateLimiter: t.adapters.rateLimiter },
-      {
-        ...{ orgId, appId: app?.id ?? "", base: null, files: source({ "index.ts": INDEX }) },
-        ...{ message: "First", by: { userId: user?.id ?? null } },
-      },
-    );
-    if (!kept.ok) throw new Error(JSON.stringify(kept));
-    const org = `/api/app/organizations/${orgId}`;
-    const its = `${org}/workspace-apps/phones`;
-    const ask = async (by: Browser, path: string, init?: Parameters<Browser>[1]) => {
-      const res = await by(`${its}${path}`, init);
-      const said = (await res.json().catch(() => ({}))) as Record<string, never>;
-      return { status: res.status, ...(said as Record<string, unknown>) } as Record<string, unknown> & {
-        status: number;
-      };
-    };
-    const { request } = (await ask(owner, "/access")) as unknown as {
-      request: { id: string; pieces: { id: string }[] };
-    };
-    await owner(`${org}/workspace-app-requests/${request.id}/decide`, {
-      json: { approve: request.pieces.map(({ id }) => ({ id })) },
-    });
-    await db.insert(schema.workspaceAppAudience).values({ orgId, appId: app?.id ?? "", level: "use" });
+    await db.insert(schema.workspaceAppAudience).values({ orgId, appId, level: "use" });
     const member = await joinByInvitation(t, owner, orgId, "member@example.com");
 
     const calls = (by: Browser, tool: string, key: string) =>

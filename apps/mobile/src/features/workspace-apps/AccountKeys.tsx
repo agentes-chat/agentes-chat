@@ -1,4 +1,10 @@
-import { useAppAccountKeys, useDisconnectAppAccount, useSettled, type WorkspaceAppAccount } from "@agenteschat/client";
+import {
+  useAppAccountKeys,
+  useDisconnectAppAccount,
+  useSettled,
+  useTakeBackAppAccount,
+  type WorkspaceAppAccount,
+} from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import {
   ACCOUNT_KEYS_SEARCHED_FROM,
@@ -9,6 +15,7 @@ import {
   isFilledMany,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
+import { isLent, isOwnAccount } from "@agenteschat/client/lib/workspace-app-lending";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -30,23 +37,36 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { More } from "./AppFiles";
 import { useAppName, useAppPageHref } from "./account-parts";
+import { TakingBack } from "./TakingBack";
 
 /**
  * Many accounts of one kind that an app keeps by keys of its own (ADR 0408 §7, §8): those that need reconnecting
  * first, each filled in again here, or signed in to again on the app's page where its own code holds it, or
- * disconnected. Several at once, from a file, are added on the web. `app`: its id.
+ * disconnected. Several at once, from a file, are added on the web. `app`: its id. `own`: from the person's settings, of what
+ * is their own (ADR 0408 §7): theirs alone, each taken back here without the rest.
  */
-export function AccountKeysScreen({ app, account: name }: { app: string; account: string }) {
+export function AccountKeysScreen({
+  app,
+  account: name,
+  own = false,
+}: {
+  app: string;
+  account: string;
+  own?: boolean;
+}) {
   const { t } = useTranslation();
   const appName = useAppName(app);
   const { account, error, isPending, refetch } = useAppAccount(useOrgId(), app, name);
-  if (account && appName !== null) return <Keys app={{ id: app, name: appName }} account={account} />;
+  // Of what each person has of their own, whoever looks after the app has no list.
+  const isMine = own && account !== undefined && isOwnAccount(account);
+  const shows = account && (own ? isMine && isLent(account) : !account.own);
+  if (shows && appName !== null) return <Keys app={{ id: app, name: appName }} account={account} />;
   return (
     <SettingsPage title={name}>
       {error && !isGone(error) ? (
         <LoadFailed onRetry={() => void refetch()} />
       ) : error || !isPending ? (
-        <EmptyState size="inline" title={t("errors.said.gone")} />
+        <EmptyState size="inline" title={t(isMine ? "workspaceApps.accounts.not" : "errors.said.gone")} />
       ) : (
         <SkeletonList rows={3} />
       )}
@@ -62,14 +82,18 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
   const [typed, setTyped] = useState("");
   // The list is asked for once the typing pauses.
   const find = useSettled(typed, 300).trim();
-  const list = useAppAccountKeys(orgId, app.id, account.account, find);
+  const list = useAppAccountKeys(orgId, app.id, account, find);
   const { mutate, isPending } = useDisconnectAppAccount(orgId, app.id);
+  const own = isOwnAccount(account) ? account : null;
+  const takeBack = useTakeBackAppAccount(orgId, app.id);
+  /** The one that is taken back: kept while its sheet leaves. */
+  const [taking, setTaking] = useState<{ key: string; title: string; open: boolean } | null>(null);
   const keys = list.data?.pages.flatMap((page) => page.keys) ?? [];
   const searches = typed !== "" || find !== "";
   const search = t("workspaceApps.accounts.findMany");
   const isFilled = isFilledMany(account);
   const again = t("workspaceApps.accounts.act.reconnect");
-  const ends = t("workspaceApps.accounts.act.disconnect");
+  const ends = t(own ? "workspaceApps.lending.takeBack" : "workspaceApps.accounts.act.disconnect");
   const openPage = () => router.push(pageAt(account.held?.at ?? null));
   const fill = (key: string) => router.push(appAccountOfHref(app.id, account.account, key));
   const disconnect = (key: string, title: string) =>
@@ -121,7 +145,7 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
           ) : (
             <GroupedList>
               {keys.map((one) => {
-                const { title, lines, reconnects } = accountKeyRow(t, i18n.language, one);
+                const { title, lines, reconnects } = accountKeyRow(t, i18n.language, one, own !== null);
                 return (
                   <GroupedRow
                     key={one.key}
@@ -153,10 +177,11 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
                                   ]
                                 : []),
                               {
-                                icon: "link" as const,
+                                ...(own ? { icon: "trash" as const, destructive: true } : { icon: "link" as const }),
                                 label: ends,
                                 disabled: isPending,
-                                onPress: () => disconnect(one.key, title),
+                                onPress: () =>
+                                  own ? setTaking({ key: one.key, title, open: true }) : disconnect(one.key, title),
                               },
                             ],
                           },
@@ -171,6 +196,17 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
           {account.many?.columns ? <GroupedFooter>{t("workspaceApps.accounts.several.onWeb")}</GroupedFooter> : null}
         </Refreshing>
       )}
+      {own && taking ? (
+        <TakingBack
+          app={app}
+          what={own}
+          of={taking.title}
+          open={taking.open}
+          takes={() => takeBack.mutateAsync({ account: own.account, key: taking.key })}
+          pending={takeBack.isPending}
+          onClose={() => setTaking({ ...taking, open: false })}
+        />
+      ) : null}
     </SettingsPage>
   );
 }

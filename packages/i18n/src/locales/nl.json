@@ -21090,7 +21090,8 @@
         "takenBack": "Het eigen account {{account}} van de werkruimte-app {{app}} ingetrokken",
         "left": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat die persoon de werkruimte heeft verlaten",
         "closed": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app niet meer open is voor die persoon",
-        "reach": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app het niet meer mag gebruiken"
+        "reach": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app het niet meer mag gebruiken",
+        "app": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app het zelf heeft losgelaten"
       },
       "workspaceAppOwnView": {
         "inUse": "De werkruimte-app {{app}} namens zichzelf laten lezen tijdens het gebruik van de app",
