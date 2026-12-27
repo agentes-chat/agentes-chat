@@ -11,7 +11,7 @@ import { richText } from "@agenteschat/live/rich";
 import type { IconName } from "@/ui";
 import { actGroups } from "../logic";
 import type { ChosenWords } from "../shared/ChosenGlass";
-import { canvasSelection, holdsWords, isInk, PEN_INKS, pendingWords, retryable } from "./logic";
+import { canvasSelection, fileOf, holdsWords, isInk, PEN_INKS, pendingWords, retryable } from "./logic";
 
 /*
  * What may be done to what is on a canvas and to the canvas itself, on the phone (ADR 0196 §9, ADR 0339): in the groups
@@ -69,13 +69,12 @@ export function thingActs(
   const others = count > shapes.length;
   const locked = shapes.length > 0 && shapes.every((one) => one.locked);
   const picture = shapes.some(({ type, asset }) => type === "image" && asset);
-  const file = only && (only.type === "html" || only.type === "file") && only.artifact;
   return actGroups<ThingAct>([
     [asks && "ask", asks && edits && picture && "variations"],
     [
       (edits && only && writesOf(only)) || false,
       only !== undefined && wordsOf(only) !== "" && "copy",
-      !!file && "open",
+      only !== undefined && !!fileOf(only) && "open",
       edits && only !== undefined && crops(only) && "crop",
       edits && only !== undefined && retryable(only) && "retry",
       edits && !shapes.some(({ type }) => type === "pending") && "duplicate",
@@ -135,6 +134,13 @@ const HINTS: Record<Writes, string> = {
 export const hintOf = (shape: ShapeView): string => {
   const writes = writesOf(shape);
   return shape.type === "text" || !writes ? "live.canvas.placeholders.text" : HINTS[writes];
+};
+
+/** The place one writes in, for a screen reader: whose words they are. */
+export const fieldOf = ({ type }: Pick<ShapeView, "type">, as: Writes): string => {
+  if (as === "name") return "live.canvas.renameFrame";
+  if (as === "label") return "live.canvas.arrowLabel";
+  return `live.canvas.textBox.${type === "note" || type === "text" ? type : "label"}`;
 };
 
 /** What one thing says for itself. */

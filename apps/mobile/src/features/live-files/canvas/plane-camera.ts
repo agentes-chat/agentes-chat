@@ -268,10 +268,10 @@ export function brings(camera: PlaneCamera, box: WBox) {
 const CLOSE = 2;
 const AROUND = 24;
 
-/** Comes close to one thing. */
-export function nears(camera: PlaneCamera, box: WBox) {
+/** Comes close to one thing, or no closer than its own size (`most` 1). */
+export function nears(camera: PlaneCamera, box: WBox, most?: number) {
   "worklet";
-  goes(camera, fitCam(box, frameOf(camera), AROUND, CLOSE));
+  goes(camera, fitCam(box, frameOf(camera), AROUND, most ?? CLOSE));
 }
 
 /** Shows everything (`all`), or, where that is what it shows, comes to its own size about `at` (world). */

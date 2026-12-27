@@ -10,7 +10,7 @@ import {
 } from "@agenteschat/live/canvas";
 import type { TalkPin } from "../talk/logic";
 import { type Cam, type Frame, inside, type Pt, toWorld, viewBox } from "./camera";
-import { holdsWords } from "./logic";
+import { fileOf, holdsWords } from "./logic";
 
 /*
  * What a finger takes on a canvas (ADR 0196 §2, ADR 0339): the comment, the section's name or the thing it taps or rests
@@ -87,8 +87,8 @@ interface Chosen {
 
 /** What goes into a thing one taps once more: its words, the file it stands for, or else all of it from close. */
 function into(shape: ShapeView, edits: boolean): Tapped {
-  const { id, type, artifact } = shape;
-  if ((type === "html" || type === "file") && artifact) return { opens: id };
+  const { id } = shape;
+  if (fileOf(shape)) return { opens: id };
   return edits && holdsWords(shape) ? { writes: id } : { nears: id };
 }
 

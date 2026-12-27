@@ -42,6 +42,14 @@ export const begins = (held: Held, doing: Doing): Held =>
 /** That is over, unless something else is under way by now. */
 export const ends = (held: Held, doing: Doing): Held => (held.doing === doing ? { ...held, doing: null } : held);
 
+/** Whether there is anything in them. */
+export const holdsAny = ({ doing, chosen, tool }: Pick<Held, "doing" | "chosen" | "tool">) =>
+  doing !== null || chosen.length > 0 || tool !== null;
+
+/** A step back: what is under way is given up, then what is chosen let go of, then the tools put away. */
+export const backs = (held: Held): Held =>
+  held.doing ? { ...held, doing: null } : held.chosen.length > 0 ? chooses(held, []) : { ...held, tool: null };
+
 /** What of the chosen is still there to be seen: the very same list while all of it is. */
 export function stillThere(ids: readonly string[], byId: CanvasView["byId"]): readonly string[] {
   const there = ids.filter((id) => {

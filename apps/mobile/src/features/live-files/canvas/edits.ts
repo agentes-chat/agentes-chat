@@ -32,6 +32,7 @@ import { editorText, paragraphTexts } from "../slides/logic";
 import { painted, type Writes } from "./acts";
 import { TEXT_WORDS } from "./board";
 import type { Pt, WBox } from "./camera";
+import { WHOLE } from "./cropping";
 import { isInk, type PenStyle, pictureSize, placeNear, strokeOf, strokeShape, thinPoints } from "./logic";
 
 /*
@@ -166,10 +167,12 @@ export const unlockThings = (doc: Y.Doc, ids: readonly string[]): void =>
     for (const id of ids) updateShape(doc, id, { locked: null }, LOCAL);
   }, LOCAL);
 
-/** Shows that part of the whole picture (shares of it), each thing in it staying where it is. */
+/** Shows that part of the whole picture (shares of it), each thing in it staying where it is. The same part is no edit. */
 export function cropThing(doc: Y.Doc, id: string, part: ImageCrop): void {
   const picture = readShapeById(doc, id, { text: false });
   if (!picture) throw new LiveEditError("not_found", `No shape ${id}`);
+  const { x, y, w, h } = picture.crop ?? WHOLE;
+  if (part.x === x && part.y === y && part.w === w && part.h === h) return;
   const full = fullImageBox(picture);
   const { box, crop } = cropFrom(cropWindow(full, part), full);
   updateShape(doc, id, { ...box, crop }, LOCAL);

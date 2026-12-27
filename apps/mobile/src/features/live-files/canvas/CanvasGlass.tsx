@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { DOCK, type DockShape, IconButton, type IconName, PixelOrbit, Text, useTheme } from "@/ui";
+import { DOCK, type DockShape, IconButton, type IconName, PixelOrbit, SOFT_BUTTON, Text, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { CHOSEN_H, ChosenGlass, type ChosenWords } from "../shared/ChosenGlass";
@@ -147,13 +147,13 @@ export function ThingGlass({
   );
 }
 
-/** The glass while a touch on the canvas is waited for, and what for: `start` and `end` stand around the words. */
+/** The glass while a touch on the canvas is waited for, and what for: a button at its end, and maybe one before it. */
 export const waitsShape = (key: string, content: ReactNode): DockShape => ({ key, height: DOCK.height, content });
 
 export function WaitsGlass({ says, start, end }: { says: string; start?: ReactNode; end: ReactNode }) {
   return (
     <View style={styles.waits}>
-      {start}
+      {start ?? <View style={styles.none} />}
       <Text variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.says}>
         {says}
       </Text>
@@ -164,5 +164,7 @@ export function WaitsGlass({ says, start, end }: { says: string; start?: ReactNo
 
 const styles = StyleSheet.create({
   waits: { flex: 1, flexDirection: "row", alignItems: "center", gap: SPACE[3], paddingHorizontal: SPACE[2] },
+  // The words stand in the middle of the glass, not of what the button leaves of it.
+  none: { width: SOFT_BUTTON },
   says: { flex: 1, minWidth: 0, fontWeight: "500", textAlign: "center" },
 });

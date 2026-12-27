@@ -123,6 +123,10 @@ export const keepsRatio = (s: Pick<ShapeView, "type">) => s.type === "image" || 
 /** Shapes whose words the phone edits. */
 export const holdsWords = (s: Pick<ShapeView, "type">) => s.type === "note" || s.type === "text" || s.type === "shape";
 
+/** The file of the Drive that a thing stands for: a page or a file's card. */
+export const fileOf = ({ type, artifact }: Pick<ShapeView, "type" | "artifact">) =>
+  type === "html" || type === "file" ? artifact : undefined;
+
 // ── Arrows ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** An arrow's line now (bound ends follow their shapes), or null when an end's shape is gone. */

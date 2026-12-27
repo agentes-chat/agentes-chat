@@ -3,11 +3,13 @@ import { SYSTEM } from "@agenteschat/live";
 import { deleteShapes, updateShape } from "@agenteschat/live/canvas";
 import { wordsPlace } from "../../src/features/live-files/canvas/board";
 import {
+  backs,
   begins,
   chooses,
   type Doing,
   EMPTY_HANDS,
   ends,
+  holdsAny,
   stillThere,
   takes,
 } from "../../src/features/live-files/canvas/held";
@@ -43,6 +45,19 @@ describe("what a person has in their hands on a canvas", () => {
     const [first, second] = [words("a"), words("b")];
     const held = begins(begins(EMPTY_HANDS, first), second);
     expect(ends(held, first)).toBe(held);
+  });
+
+  test("a step back gives up what is under way, then lets go of what is chosen, then puts the tools away", () => {
+    const held = begins(takes(EMPTY_HANDS, "pointer"), words("a"));
+    const steps = [held, backs(held), backs(backs(held)), backs(backs(backs(held)))];
+    expect(steps.map(({ doing, chosen, tool }) => [doing !== null, chosen.length, tool])).toEqual([
+      [true, 1, "pointer"],
+      [false, 1, "pointer"],
+      [false, 0, "pointer"],
+      [false, 0, null],
+    ]);
+    // Only then is the next one the way out of the page.
+    expect(steps.map(holdsAny)).toEqual([true, true, true, false]);
   });
 
   test("what somebody took away or hid is no longer chosen", () => {

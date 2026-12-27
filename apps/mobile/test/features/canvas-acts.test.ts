@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { ShapeView } from "@agenteschat/live/canvas";
 import {
   chosenSays,
+  fieldOf,
   painted,
   paintOf,
   planeActs,
@@ -94,6 +95,16 @@ test("the glass says what is chosen and what it says, and what one may write whe
   // An agent's screen goes by its name.
   expect(says(["title", "button"])).toEqual(["2 items", "Kits page"]);
   expect(chosenSays(t, [], view, true)).toBeNull();
+});
+
+test("who hears the place one writes in is told whose words they are", () => {
+  const field = (name: string, as: "write" | "name" | "label") => t(fieldOf(thing(name), as));
+  expect([field("tents", "write"), field("title", "write"), field("star", "write")]).toEqual([
+    "Note text",
+    "Text",
+    "Shape label",
+  ]);
+  expect([field("fair", "name"), field("way", "label")]).toEqual(["Frame name", "Arrow label"]);
 });
 
 test("a note takes a paper, a form a fill, a line its ink, and a mix of them none", () => {

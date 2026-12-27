@@ -136,6 +136,13 @@ describe("what is on a canvas already", () => {
     expect(at(photo)).toMatchObject({ x: 100, y: 100, w: 400, h: 200 });
     expect(at(photo).crop).toBeUndefined();
   });
+
+  test("a crop left as it was is nothing to undo", () => {
+    const { doc, idOf, undo } = made({ photo: { type: "image", asset: "a", x: 100, y: 100, w: 400, h: 200 } });
+    const half = { x: 0.5, y: 0, w: 0.5, h: 0.5 };
+    for (const part of [{ x: 0, y: 0, w: 1, h: 1 }, half, { ...half }]) cropThing(doc, idOf("photo"), part);
+    expect(undo.undoStack).toHaveLength(1);
+  });
 });
 
 describe("words written on a canvas", () => {
