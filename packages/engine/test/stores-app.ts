@@ -34,7 +34,7 @@ export default defineApp({ name: "Stores", description: "Looks after stores", la
         const { token } = await ctx.accounts.store.get(key);
         const answer = await fetch("${API}/me", { headers: { authorization: "Bearer " + token } });
         if (!answer.ok) throw new Error(await answer.text());
-        return { as: await answer.text() };
+        return { as: (await answer.json()).name };
       },
       onChange: async (ctx: Any, { key, person, state }: Any) => {
         await ctx.sql.exec("insert into heard (what) values ($1)", [key, person, state].filter(Boolean).join(" "));
@@ -99,7 +99,9 @@ export function storesService() {
       shown.push(token);
       const store = token.split(".")[1];
       if (!store) return new Response("nobody", { status: 401 });
-      return new Response(pathname === "/me" ? `The ${store} store` : `orders of ${store}`);
+      return pathname === "/me"
+        ? Response.json({ name: `The ${store} store` })
+        : new Response(`${pathname.slice(1)} of ${store}`);
     },
   });
   return {
@@ -128,24 +130,25 @@ export function storesService() {
 }
 export type StoresService = ReturnType<typeof storesService>;
 
-/** The app, live, at a service that knows the workspace. */
+/** The app, live, at a service that knows the workspace. `account`: what the app calls the ones it has. */
 export async function openStores(
   sandbox: ReturnType<typeof executionsSandbox>,
   service: StoresService,
   index = storesApp(),
+  { account = "store", tables = STORES_TABLES }: { account?: string; tables?: Record<string, string> } = {},
 ) {
-  const h = await heldApp(sandbox, { index, ...STORES_TABLES }, service);
+  const h = await heldApp(sandbox, { index, ...tables }, service);
   const { db } = h.f;
   const deps = { ...h.deps, publicUrl: PUBLIC_URL, wire: h.wire, pubsub: h.f.pubsub };
   const as = (userId: string) => ({ ...h.asking, userId });
   const [its] = await listAppAccounts(db, h.asking, PUBLIC_URL);
   const client = its?.signIn?.paste?.workspace.id as string;
-  const pasted = { clientId: "client-1", secret: "a secret of the client's", of: { app: h.app.id, account: "store" } };
+  const pasted = { clientId: "client-1", secret: "a secret of the client's", of: { app: h.app.id, account } };
   await saveSignInClient(deps, { orgId: h.app.orgId, userId: h.f.owner.id, id: client }, pasted);
   /** Somebody goes to the service for one of them. What comes back: `state`, with a code that says which store it was. */
   async function leave(key: string, userId = h.f.owner.id, lends?: AccountLends, over?: string | null) {
     const seen = over === undefined ? null : over;
-    const { url } = await startAppSignIn(deps, as(userId), "store", { key, over: seen, returnTo: "/here", lends });
+    const { url } = await startAppSignIn(deps, as(userId), account, { key, over: seen, returnTo: "/here", lends });
     return new URL(url).searchParams.get("state") as string;
   }
   async function comeBack(state: string, store: string, userId = h.f.owner.id) {
@@ -157,7 +160,7 @@ export async function openStores(
     ...h,
     ...{ deps, as, client, leave, comeBack },
     signIn: async (key: string, userId = h.f.owner.id, lends?: AccountLends) => {
-      const over = await appAccountOfKey(db, as(userId), "store", key, lends !== undefined).then(
+      const over = await appAccountOfKey(db, as(userId), account, key, lends !== undefined).then(
         ({ form }) => form?.over ?? null,
         () => null,
       );

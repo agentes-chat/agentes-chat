@@ -55,9 +55,8 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
 - An app has at most 50 accounts and an account 30 fields of 16 KB.
 
-`many: true` is for as many accounts as the app has clients or stores ("One for each client", below). With `oauth2()`, or
-with `scope: "person"`, it passes the type check and this server doesn't serve it yet: a Version that declares one is kept
-and never goes live.
+`many: true` is for as many accounts as the app has clients or stores ("One for each client", below), whatever their `auth`
+("Many that sign in") and whosever they are ("Several of each person's own").
 
 ## A certificate
 
@@ -210,6 +209,98 @@ no place for it in `oauth2()`. When your answer says that the workspace has none
 service: the kind of application (a web one), the scopes, and that the dialog shows the return address to paste there.
 
 Where a service offers a key or a token next to its sign-in, `secrets()` is less for a person to set up.
+
+### Many that sign in
+
+With `many: true` each of the app's records has a sign-in of its own at the service, such as each store of a company:
+
+```ts
+store: account({
+  scope: "app",
+  many: true,
+  hosts: ["api.stores.example.com"],
+  auth: oauth2({
+    authorizationUrl: "https://login.stores.example.com/authorize",
+    tokenUrl: "https://login.stores.example.com/token",
+    scopes: ["orders.read", "offline_access"],
+  }),
+  check: async (ctx, key) => {
+    const { token } = await ctx.accounts.store.get(key);
+    const headers = { authorization: `Bearer ${token}` };
+    const answer = await fetch("https://api.stores.example.com/me", { headers, signal: ctx.signal });
+    if (!answer.ok) throw new Error(`The service answered ${answer.status}`);
+    return { as: (await answer.json()).name };
+  },
+}),
+```
+
+```ts
+// One store's own work, in a tool or a Step that got its key as `store`.
+const { token } = await ctx.accounts.store.get(store);
+const headers = { authorization: `Bearer ${token}` };
+const answer = await fetch("https://api.stores.example.com/orders", { headers, signal: ctx.signal });
+if (!answer.ok) throw new Error(`The orders of ${store} answered ${answer.status}`);
+const orders = await answer.text();
+```
+
+- All that "One for each client" says holds here, but for "Add several": somebody signs in to each, one at a time.
+- One Sign-in client serves them all. Each is renewed, stops working and is disconnected alone, so one store that ended its
+  own is no failure of the others: go by the `state` that `list()` gives.
+- At the service people pick whom they sign in as, and may pick the wrong one. So have `check` answer the name people know
+  it by: they read it beside the key.
+
+### Several of each person's own
+
+`scope: "person"` with `many: true` is as many as each person has, such as their mailboxes. It works with fields, a sign-in
+or `held()`:
+
+```ts
+mail: account({
+  scope: "person",
+  many: true,
+  hosts: ["api.mail.example.com"],
+  auth: oauth2({
+    authorizationUrl: "https://login.mail.example.com/authorize",
+    tokenUrl: "https://login.mail.example.com/token",
+    scopes: ["mail.read", "offline_access"],
+  }),
+  check: async (ctx, key) => {
+    const { token } = await ctx.accounts.mail.get(key);
+    const headers = { authorization: `Bearer ${token}` };
+    const answer = await fetch("https://api.mail.example.com/me", { headers, signal: ctx.signal });
+    if (!answer.ok) throw new Error(`The mail service answered ${answer.status}`);
+    return { as: (await answer.json()).name };
+  },
+}),
+```
+
+```ts
+// Called by a person: `list()` and `get(key)` are of theirs alone.
+const person = ctx.caller.person?.id;
+if (!person) throw new AppError("nobody_asked", "Only a person can ask for their mail");
+const today = new Date().toISOString().slice(0, 10);
+for (const { key, state } of await ctx.accounts.mail.list()) {
+  const input = { person, mailbox: key };
+  if (state === "connected") await ctx.durable.digest.start(input, { key: `${person} ${key} ${today}` });
+}
+```
+
+```ts
+// In a Step nobody is there, so it says whose mailbox it means.
+const { token } = await ctx.accounts.mail.get(mailbox, { person });
+const headers = { authorization: `Bearer ${token}` };
+const answer = await fetch("https://api.mail.example.com/unread", { headers, signal: ctx.signal });
+if (!answer.ok) throw new Error(`The mail service answered ${answer.status}`);
+await ctx.sql.exec("insert into digests (person, text) values ($1, $2)", person, await answer.text());
+```
+
+- `list`, `get`, `needsReconnect` and `remove` all take `{ person }` last. All that "Whose account it is" says holds: whose
+  may be named, and when they are refused with `not_lent`, `list` too.
+- The key is what the person calls it, such as "Work". Two people may use the same one, so in your tables an account goes by
+  the person and the key together.
+- They say once, for all of theirs, whether they lend them also when they are away. They take each back alone.
+- **The list is that person's and nobody else's**, whoever manages the app too. Show it to them alone, and never put a key of
+  theirs where others read: a table's page, a notice, a title, a log.
 
 ## An account the app signs in to by itself
 
@@ -380,18 +471,18 @@ export default function PhonesPage() {
 - `many: true` is for more than one, by keys of your own, which people read: a name, never a secret. `list()` gives them
   with how each stands, `remove(key)` lets one go. Without
   `many` there is one, and none of these takes a key. With `scope: "person"` each person has their own, once they said on
-  the card that the app may hold it, and can't have `many`.
+  the card that the app may hold it.
 - `get(key)` gives no field, as the code has them. It is refused as in "When there is none", so ask it before you use a
   sign-in, or see in `list()` whether it is still there, as the Listener above does before it uses a token it finds.
 
 **`onChange` is where the app signs out.** It hears `{ key, state }` of any account, whatever its `auth`, with nobody
 there: `connected`, `replaced` (connected again, as another or with other fields), `needs_reconnect`, and two that both say
 it is gone: `disconnected`, and `removed` for one of many, for a person who left and as the app is deleted. Of each person's
-own, `key` is their id.
+own it hears `person` too, their id. `key` is that same id, or with `many` what they call the account.
 
 - For one that is `disconnected` or `removed`, do these in this order: stop what uses it, sign out at the service, delete
   your rows. For people it is gone the moment they pressed, so nothing else will ever do it.
-- It is told at least once, and in order for each key. So make it safe to run twice: signed out already is no failure.
+- It is told at least once, and in order for each account. So make it safe to run twice: signed out already is no failure.
 - What failed is told no more once something else became of the same account, such as a person who paired it again. So keep
   the old sign-in until it is signed out, and see to that before you make a new one.
 - Throw when the service didn't do it. It is tried 5 times in all, each a while after the last, and then waits for a person

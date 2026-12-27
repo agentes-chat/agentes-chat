@@ -9,7 +9,7 @@
   ADR 0060 (native mode)
 - Code: §4, §5, §6, §9 and §10 are written, with the first four rows and the last two of §12, and of §1 to §3 and §7 the account the
   workspace shares (`scope: "app"`) and each person's own (`scope: "person"`), whose fields a person types
-  (`secrets(...)`) or that they sign in to (`oauth2(...)`), and §8, below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
+  (`secrets(...)`) or that they sign in to (`oauth2(...)`), one of a kind or many by key, and §8, below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
   of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
   and `publicHttpsFetch`. What was called is kept in `workspace_app_outside_calls`: the host, the method, the status, the
@@ -59,14 +59,15 @@
   The Building guide's topic is `packages/app/skills/connector.md`. Tests: engine `workspace-app-connector.test.ts`, the whole
   way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
 - Code of a person's own account (§1, §7): the same rows of `workspace_app_accounts`, with whose it is
-  (`person_user_id`), the level (`away`), the hosts they agreed to (`agreed_hosts`) and the fields they agreed that the code
-  reads (`agreed_fields`). What of a Version is beyond that is `newHosts` and `newFields`, by which a person is asked
+  (`person_user_id`). What they said yes to is one row for each person and account name in `workspace_app_lending`: the
+  level (`away`, null where they lend none), the hosts they agreed to (`agreed_hosts`) and the fields they agreed that the
+  code reads (`agreed_fields`). What of a Version is beyond that is `newHosts` and `newFields`, by which a person is asked
   again. `open` in `service.ts` decides it for the Version that runs, among the fields approved for it (one that isn't
   stays hidden), and `get` and `outbound.ts` go by that. Whose a call may use is
   `packages/engine/src/workspace-apps/accounts/own.ts`: `presentIn` says who is behind a call, `whoseOwn` whose account
   `get` means, `isLentNowSql` whether the app may be lent it now, asked again as each secret goes out and every second of a
   call that runs. Lending it otherwise and taking it back are `lendOwnAccount` and `takeBackOwnAccount` in `connect.ts`,
-  what was asked of a person and answered table `workspace_app_lending`, and what ends it `dropOwn` (a member who leaves,
+  what was asked of a person and answered the same row of `workspace_app_lending`, and what ends it `dropOwn` (a member who leaves,
   from `organizations.ts`; an app that closed to them, `settleOwn`; an approval taken back). The card, the strip and the
   person's own settings are ADR 0409 §8's. Tests: engine `workspace-app-own-accounts.test.ts`.
 - As built, of a person's own account: "while I use it" is a call from a page they look at or through an agent that works
@@ -205,8 +206,34 @@
   live has rows kept unchecked, as there is no code to ask, and the dialog counts those. One typed by hand on a Paused app is
   kept unchecked as before. A server's process goes through one file of a workspace at a time, and four in all. Each account
   is an audit entry of its own.
-- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with `oauth2()`
-  or of each person's own) is kept and can't go live. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
+- Code of many that sign in at a service, and of many of each person's own (§1, §6, §7): the same rows by key again, so what
+  is served of one account is served of each of many, a certificate and a Vault item's field too. A sign-in names its key
+  from its start to its return (`key` of `workspace_app_sign_in_states`, which `finishAppSignIn` connects and nothing else),
+  and the token's renewal is by account, under its own lease. When each is due is written as it is signed in (`renew_at` of
+  `workspace_app_account_sign_ins`, `lifeOf` and `isDue` in `renew.ts`), spread by `APP_RENEW_SPREAD_MS`, and
+  `APP_RENEWALS_AT_ONCE` go to a service at once from one server. Whoever changes a client or its accounts holds the apps
+  it serves first (`holdAppsWith` in `clients.ts`). One of a person's own goes by the person and the key (`dropOwn` in
+  `own.ts` with a `key`, `listAccountKeys` with `own`), and its list is asked for by that person alone: on the web
+  `OwnAccountKeysPage` (`/settings/lent/$app/$account`), on the phone `AccountKeys.tsx` with `own` (`lent-app/[app]/[account]`).
+  Tests: engine `workspace-app-sign-in-many.test.ts`, `workspace-app-sign-in-hundred.test.ts`,
+  `workspace-app-own-collection.test.ts`, `workspace-app-own-collection-kinds.test.ts` and, of what the guide shows,
+  `workspace-app-guide-accounts.test.ts` (their app: `stores-app.ts`), on a real PostgreSQL `app-database/accounts.test.ts`,
+  server `workspace-app-own-collection.test.ts`, web and phone `workspace-app-sign-in.test.tsx` and
+  `workspace-app-lending.test.tsx`.
+- As built, of those two: a file of "Add several" is offered for neither, since a sign-in is no value to put in one, and
+  what is a person's own is no list for whoever looks after the app. A sign-in begun again for the same key, by the same
+  person, ends the one before, and two people's for one key both go on until the first is kept. A hundred that a service
+  refuses together make one notice with their number (`telling.ts`). A yes is given once for all a person has of one name,
+  whatever their number: it covers the hosts, the fields and the level, so adding one more says the level for all of them,
+  and a new host or field is asked about once. Taking one back leaves the yes with the rest. Taking back the last ends it,
+  but where the app's own code signs in (`held()`): there the yes is what lets it, and it ends when the person takes all of
+  it back. Two people may use the same key. `list()` is refused with `not_lent` as `get` is, so no list says "none" of
+  somebody who said no. Of one of these `onChange` hears the app's `key` and `person`, and of a single one of a person's own
+  `key` stays that person's id, with `person` beside it. What an app's code removes of a person's own is in the audit log
+  as taken back, by the app. No audit entry, no notice to anybody else and no answer to whoever looks after the app holds a
+  key of theirs: what is Halted there is counted by the account's name.
+- Not written: a Version kept before sign-ins were built, whose Declaration has none (`isServed` in `approved.ts`), stays off
+  until it is built again. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's
   access and uses in `packages/engine/src/vault/` (`vault_uses`), and the credential masking (`redactCredentials`).
