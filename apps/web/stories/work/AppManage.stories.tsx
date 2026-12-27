@@ -334,7 +334,11 @@ const reads: Partial<FakeAppAccess> = {
 };
 export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
 export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
-export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
+/** The one row with two buttons: letting it back in is the first. */
+export const ReadingAPlaceAgain = at({
+  access: reads,
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn:has(+ .ac-btn)'),
+});
 
 /** The agents it may give work to: one that waits for its manager, one at work, a private one, and what nobody chose. */
 const LONG_WORK = `Reading each order of ${LONG} and saying what is missing from it`;

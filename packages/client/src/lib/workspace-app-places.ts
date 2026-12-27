@@ -186,8 +186,11 @@ export function placeRows(t: TFunction, locale: string, { places = [], view, mak
     .map((one) => ({
       need: one.need,
       title: placeTitle(t, one),
-      /** The title inside a sentence: a channel by its #name, anything else in quotation marks. */
-      said: one.is === "channel" && one.place ? placeTitle(t, one) : fieldsSaid(t, [placeTitle(t, one)]),
+      /** The title inside a sentence: a channel by its #name, anything else in quotation marks, with what goes with it. */
+      said:
+        one.is === "channel" && one.place
+          ? placeTitle(t, one)
+          : fieldsSaid(t, [placeTitle(t, one), ...(one.emails ? [t("workspaceApps.versions.kind.emails")] : [])]),
       lines: [
         ...(one.label ? [forLine(t, one.label)] : []),
         ...(one.stopped ? [t(`workspaceApps.reads.${one.stopped === "private" ? "private" : "goneLine"}`)] : []),

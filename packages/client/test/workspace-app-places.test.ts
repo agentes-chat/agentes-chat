@@ -208,6 +208,7 @@ describe("the places an app was given", () => {
     const team = { need: "team", is: "directory", label: "Choose who is on duty" } as const;
     const rows = placeRows(t, "en", { places: [held("team", { ...team, place: null, emails: true }), held("room")] });
     expect(rows.map(({ title }) => title)).toEqual(["List of people", "Email addresses", "#sales"]);
+    expect(rows[0]?.takesBack("Radar").title).toBe("Take “List of people” and “Email addresses” away from Radar?");
     expect(rows[1]?.takesBack("Radar")).toMatchObject({
       title: "Take “Email addresses” away from Radar?",
       change: { emailsOut: ["team"] },
