@@ -5,11 +5,12 @@ systems (ADR 0339), over each one's own switches, alerts, menus, icons, keyboard
 `packages/ui` it takes only logic and drawings (faces, sky, search, widgets), never a component. Each rule names its
 check. [advisory]: nothing fails yet.
 
-- A screen stands on one of the five moulds: a place (`features/shared/PlaceScreen.tsx`), a page (`PaperPage.tsx`:
-  `usePaper`, `PaperHead`, `PaperBar`), an agent's page (`SkyPage.tsx`), a sheet (`SheetScreen` with `SheetTitle` and
-  `SheetFoot`, or `useSheet` over a page), a menu at the finger (`pickOne`, `showActionSheet`). What floats at a page's
-  foot is one `Dock` that takes the shape of what is in one's hands, never a second bar. No soft card inside another,
-  no drawn window of another app around a page. [advisory]
+- A screen stands on one of the five moulds: a place (`features/shared/PlaceScreen.tsx`), a page (`PaperScreen.tsx`, or
+  `PaperList.tsx` when its rows are too many to be drawn whole; one that scrolls its own way takes their parts from
+  `PaperPage.tsx`: `usePaper`, `PaperHead`, `PaperBar`), an agent's page (`SkyPage.tsx`), a sheet (`SheetScreen` with
+  `SheetTitle` and `SheetFoot`, or `useSheet` over a page), a menu at the finger (`pickOne`, `showActionSheet`). What
+  floats at a page's foot is one `Dock` that takes the shape of what is in one's hands, or the page's one action
+  (`foot`), never a second bar. No soft card inside another, no drawn window of another app around a page. [advisory]
 - Build screens from `src/ui` (`Button`, `IconButton`, `Toggle`, `Segmented`, `SearchField`, `Grouped`, `ListRow`,
   `Sheet`, `Text`), never a raw `Pressable`, `TextInput` or `Switch` in a feature. [advisory]
 - What none of those draws is pressed through the kit's `Pressable`, not React Native's: where something scrolls, a

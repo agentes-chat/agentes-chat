@@ -6,7 +6,8 @@
   §3, 0128 §5, 0196 §5 and §9, 0199 §9, 0200 §5. On every app: 0199 §3 and 0276 §5
 - Code: under `apps/mobile/src`: the kit `ui/{palette,rhythm,radius,type-scale,entrances}.ts`, `ui/Dock.tsx` over
   `ui/dock-shape.ts`, `ui/PageChip.tsx`, `ui/Glass.tsx`, `ui/GlassTabs.tsx`, `ui/SheetHead.tsx`, `ui/tray.ts`,
-  `ui/finger-menu.ts`, `ui/scroll-physics.ts`; the moulds `features/shared/{PlaceScreen,PaperPage,SkyPage}.tsx`,
+  `ui/finger-menu.ts`, `ui/scroll-physics.ts`; the moulds
+  `features/shared/{PlaceScreen,PaperScreen,PaperList,PaperPage,SkyPage}.tsx`,
   `features/shared/{SheetHost,PickerSheet,WaitingCard}.tsx`; the agent's page `features/agents/page/*`; the live files
   `features/live-files/*`; native modules `modules/{finger-menu,edge-grip}`; `patches/react-native-reanimated@*.patch`
 
@@ -42,8 +43,9 @@ now only the small ones inside a conversation keep their corner of 30%.
   filters, a list on the paper. The four share it, so a finger finds the same thing in the same place. What arrives in
   the strip while someone looks stands after what is there, and the strip keeps its height: nothing takes the place of
   what a finger is about to press.
-- **A page** (`PaperPage`): the way back and at most two buttons; the title large in the content, small in the bar once
-  it went under it; what one must know as chips under the title; one glass at its foot. The bar stands on the page's
+- **A page** (`PaperScreen`): the way back and at most two buttons; the title large in the content, small in the bar once
+  it went under it; what one must know as chips under the title; one glass at its foot, or its one action. The title is
+  the name of what the page is about (a task's, a routine's, an event's), not of its kind. The bar stands on the page's
   own color, with the system's edge effect off. On Android it takes its tone as something scrolls under it, unless what
   stands under the bar stays there (a sheet's letters). Over a drawing that runs to the screen's edges the facts float,
   each on a glass of its own, and say only what one must know now.

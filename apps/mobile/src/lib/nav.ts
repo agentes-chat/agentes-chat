@@ -52,7 +52,6 @@ export function androidStackProps(
   tabsShown: boolean,
   routes: readonly NativeStackRoute[] | undefined,
   route: NativeStackRoute,
-  tone?: string,
 ) {
   const overTabs =
     tabsShown &&
@@ -63,10 +62,7 @@ export function androidStackProps(
     !isStill(route.params) &&
     // The descriptor for a new route can be read while the router still reports the previous stack.
     (routes.length === 1 || routes[1]?.key === route.key);
-  return {
-    ...(overTabs ? { stackPresentation: "transparentModal" as const } : {}),
-    ...(tone !== undefined ? { headerConfig: { backgroundColor: tone } } : {}),
-  };
+  return overTabs ? { stackPresentation: "transparentModal" as const } : {};
 }
 
 export { contrastRatio } from "@agenteschat/ui/sky/math";
