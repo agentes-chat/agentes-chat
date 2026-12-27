@@ -473,8 +473,10 @@ main:has(> .chat) > .ac-notice {
   justify-self: start;
   align-self: flex-start;
 }
-/* A request for the person: the agent's own bubble, with what it is about and two equal buttons. */
+/* A request for the person: the agent's own bubble, with what it is about and two equal buttons. What stands on it is
+   the page's own ground, as on the app's cards: in the dark, `--raised` melts into it. */
 .card {
+  --raised: var(--bg);
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -490,36 +492,53 @@ main:has(> .chat) > .ac-notice {
 .card p {
   margin: 0;
 }
-.card .where {
-  display: grid;
-  gap: 2px;
-  color: var(--muted);
-}
-.card .where b {
-  color: var(--ink);
+.card b {
   font-weight: 600;
+}
+.card .where {
+  color: var(--muted);
 }
 .card .inset {
   display: grid;
-  gap: 2px;
+  gap: var(--space-3);
   padding: var(--space-3);
   border-radius: 12px;
   background: var(--raised);
 }
-.card .to {
+/* Nothing a yes rests on is cut: past this it scrolls where it is, fading while there is more. */
+.card .long {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.card :is(.text, pre) {
+  white-space: pre-wrap;
+}
+.card pre {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.card :is(.values, .files) {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A value that doesn't fit beside its name takes the whole line under it. */
+.values > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+.values dt {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.card .to b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.card .mail {
-  display: grid;
-  gap: var(--space-2);
-  max-height: 40dvh;
-  margin-top: var(--space-2);
-  overflow-y: auto;
+.values dd {
+  min-width: 0;
+  margin: 0;
 }
 .card .head {
   display: flex;

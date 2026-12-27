@@ -551,7 +551,7 @@ function Home({
   );
 }
 
-function Panel() {
+export function Panel() {
   const [view, setView] = useState<View>();
   const [issue, setIssue] = useState<Issue>();
   const [settings, setSettings] = useState(false);

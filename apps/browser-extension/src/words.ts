@@ -1,3 +1,4 @@
+import { formatBytes } from "@agenteschat/client/lib/files";
 import type { Known } from "./Knows";
 import type { Activity, Issue } from "./protocol";
 
@@ -77,7 +78,11 @@ const words = {
   passedFrom: ["Forwarded from", "Encaminhada de"],
   passedGone: ["Original message deleted", "Mensagem original apagada"],
   to: ["To", "Para"],
+  cc: ["Cc", "Cc"],
+  bcc: ["Bcc", "Cco"],
   subject: ["Subject", "Assunto"],
+  noSubject: ["(no subject)", "(sem assunto)"],
+  readThere: ["Read it all in the app to approve.", "Para aprovar, leia tudo no app."],
   refuse: ["Refuse", "Recusar"],
   sendMail: ["Send", "Enviar"],
   approved: ["approved", "aprovado"],
@@ -238,6 +243,19 @@ const issues: Partial<Record<Issue, readonly [string, string]>> = {
   older: ["Update your server to talk here.", "Atualize o servidor para conversar aqui."],
 };
 export const issueWords = (issue: Issue) => issues[issue]?.[pt ? 1 : 0] ?? t(issue as keyof typeof words);
+
+/** Why something said or decided in a conversation didn't get there. */
+const refusals: Partial<Record<Issue, readonly [string, string]>> = {
+  unavailable: ["This agent isn’t allowed here anymore.", "Este agente não está mais liberado aqui."],
+  access: ["The app doesn’t allow it now.", "O app não permite isso agora."],
+  invalid: ["The app refused it.", "O app recusou."],
+  slow: ["Too much at once. Wait a moment.", "Foi muita coisa de uma vez. Espere um pouco."],
+  revoked: ["This browser was disconnected.", "Este navegador foi desconectado."],
+};
+export const whyNot = (issue: Issue) =>
+  (refusals[issue] ?? (["Check your connection.", "Confira a conexão."] as const))[pt ? 1 : 0];
+/** `240 kB`, `1,2 MB`. */
+export const sizeSaid = (bytes: number) => formatBytes(pt ? "pt-BR" : "en", bytes);
 
 /** What an agent is doing, or did, on what: `Preenchendo Preço`, then `Preenchi Preço`. */
 const acts: Record<string, readonly [string, string, string, string]> = {

@@ -132,8 +132,9 @@ export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
     read: (agent: string) => call<void>(`chat/${agent}/read`, {}),
     typing: (agent: string) => call<void>(`chat/${agent}/typing`, {}),
     stop: (agent: string, runId: string) => call<void>(`chat/${agent}/stop`, { runId }),
-    decide: (agent: string, approvalId: string, decision: "approve" | "refuse") =>
-      call<void>(`chat/${agent}/decide`, { approvalId, decision }),
+    /** `files`: the names of the email's files were in front of who decides. */
+    decide: (agent: string, approvalId: string, decision: "approve" | "refuse", files: boolean) =>
+      call<void>(`chat/${agent}/decide`, { approvalId, decision, ...(files ? { files } : {}) }),
     disconnect: () => request<void>(server, "disconnect", token),
   };
 }

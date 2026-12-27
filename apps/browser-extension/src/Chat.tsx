@@ -23,16 +23,8 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrowserSky } from "./BrowserSky";
-import {
-  type Chat,
-  type ChatApproval,
-  type ChatMessage,
-  type Piece,
-  requestOf,
-  useChats,
-  waitsFor,
-  workingRun,
-} from "./conversations";
+import { Card, type Decision } from "./Card";
+import { type Chat, type ChatMessage, type Piece, requestOf, useChats, waitsFor, workingRun } from "./conversations";
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";
@@ -159,67 +151,6 @@ function SeeTab({ agentId, talk: { view, front, watch } }: { agentId: string; ta
   );
 }
 
-/** What the agent stopped for, decided here as in the app. Decided, it is one line. */
-function Card({
-  ask,
-  decide,
-  see,
-}: {
-  ask: ChatApproval;
-  decide: (decision: "approve" | "refuse") => void;
-  see: ReactNode;
-}) {
-  const { email, status, why } = ask;
-  const { site, link, value } = ask.params.snapshot ?? {};
-  if (status !== "pending")
-    return (
-      <p className="decided">
-        <Icon
-          name={status === "approved" ? "check" : "close"}
-          size={16}
-          tone={status === "approved" ? "ok" : undefined}
-        />
-        <span>
-          {ask.words} · {t(status)}
-        </span>
-      </p>
-    );
-  return (
-    <section className="card" aria-label={ask.words}>
-      <h2>{ask.words}?</h2>
-      {email && (
-        <div className="inset">
-          <p className="to">
-            {t("to")} <b>{email.to.join(", ")}</b>
-          </p>
-          <p className="to">
-            {t("subject")} <b>{email.subject}</b>
-          </p>
-          <div className="mail">
-            <Text>{email.body}</Text>
-          </div>
-        </div>
-      )}
-      {(link || value || site) && (
-        <p className="where">
-          {value && <b dir="auto">{value}</b>}
-          <bdi>{(link ?? site ?? "").replace(/^https?:\/\//, "")}</bdi>
-        </p>
-      )}
-      {why && <p>{why}</p>}
-      {site && see}
-      {ask.canDecide && (
-        <div className="choices">
-          <Button onClick={() => decide("refuse")}>{t("refuse")}</Button>
-          <Button variant="primary" onClick={() => decide("approve")}>
-            {t(email ? "sendMail" : "approve")}
-          </Button>
-        </div>
-      )}
-    </section>
-  );
-}
-
 const pagesOf = (message: ChatMessage) => message.meta.pages ?? [];
 const isMine = (message: ChatMessage) => message.author.type === "person";
 /** What an answer answers: the person, or a page they had watched. */
@@ -267,7 +198,9 @@ type Talk = {
   agents: BrowserAgent[];
   chats: Record<string, Chat>;
   view: View;
-  decide: (id: string, approvalId: string, decision: "approve" | "refuse") => void;
+  decide: (id: string, approvalId: string, decision: Decision, files: boolean) => Promise<void>;
+  /** The conversation with one of them, in the app. */
+  open: (id: string) => void;
   drafts: DraftActs;
   /** The tab in front, and the way to another. */
   front?: number;
@@ -326,7 +259,8 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
             <Card
               key={ask.id}
               ask={ask}
-              decide={(decision) => talk.decide(agent.id, ask.id, decision)}
+              decide={(...said) => talk.decide(agent.id, ask.id, ...said)}
+              open={() => talk.open(agent.id)}
               see={<SeeTab agentId={agent.id} talk={talk} />}
             />
           ));
@@ -397,7 +331,8 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                         <Card
                           key={card.id}
                           ask={card}
-                          decide={(d) => talk.decide(agent.id, card.id, d)}
+                          decide={(...said) => talk.decide(agent.id, card.id, ...said)}
+                          open={() => talk.open(agent.id)}
                           see={<SeeTab agentId={agent.id} talk={talk} />}
                         />
                       ));
@@ -667,7 +602,8 @@ export function ChatPanel({
     view,
     front: page?.tabId,
     watch: (tab) => void run({ type: "watch", handle: tab.handle }),
-    decide: (...args) => void decide(...args),
+    decide,
+    open: openApp,
     drafts: {
       placed,
       field: tools.field.here,

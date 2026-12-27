@@ -37,10 +37,24 @@ export interface ChatApproval {
   tool: string;
   words: string;
   status: "pending" | "approved" | "refused" | "expired" | "canceled";
-  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string } };
+  /** What the agent stopped at on a page. `beside`: the words of the row its control stands in. */
+  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string; beside?: string } };
   why: string | null;
   canDecide: boolean;
-  email: { to: string[]; subject: string; body: string } | null;
+  /** Only the app shows all that a yes rests on. */
+  inApp: boolean;
+  /** The command it would run, whole. */
+  code: string | null;
+  /** Every other value it would run with, whole. */
+  rows: { label: string; value: string }[];
+  email: {
+    to: string[];
+    cc?: string[];
+    bcc?: string[];
+    subject: string;
+    body: string;
+    files?: { name: string; size: number }[];
+  } | null;
 }
 export interface ChatRun {
   runId: string;
@@ -290,18 +304,24 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     [api, change, chats, soon],
   );
   const decide = useCallback(
-    async (id: string, approvalId: string, decision: "approve" | "refuse") => {
+    async (id: string, approvalId: string, decision: "approve" | "refuse", files: boolean) => {
       if (!api) return;
+      try {
+        await api.decide(id, approvalId, decision, files);
+      } catch (error) {
+        // Decided somewhere else or over by now, its card says that. Else it still waits, and says why it does.
+        await load(id);
+        throw error;
+      }
       const status = decision === "approve" ? "approved" : "refused";
       change(id, (chat) => ({
         ...chat,
         approvals: chat.approvals.map((a) => (a.id === approvalId ? { ...a, status } : a)),
         since: Date.now(),
       }));
-      await api.decide(id, approvalId, decision).catch(() => {});
       soon(id);
     },
-    [api, change, soon],
+    [api, change, load, soon],
   );
   const read = useCallback((id: string) => void api?.read(id).catch(() => {}), [api]);
   const said = useRef(new Map<string, number>());
