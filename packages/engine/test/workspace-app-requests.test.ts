@@ -870,8 +870,18 @@ describe("the outside hosts", () => {
   test("a Version that also needs what nobody can be asked for yet asks for nothing", async () => {
     const files = appOf(LIST, {}, [API]);
     files["index.ts"] = files["index.ts"]
-      .replace("language:", 'needs: { team: need.directory({ label: "Write to them", emails: true }) }, language:')
-      .replace("{ defineApp,", "{ need, defineApp,");
+      .replace(
+        "language:",
+        'accounts: { mail: account({ scope: "app", hosts: ["mail.example.com"], auth: secrets({ token: secret({ label: "Token" }) }) }) }, language:',
+      )
+      .replace("{ defineApp,", "{ account, secret, secrets, defineApp,");
+    // An account that people sign in to at a service, of a Version from before one could say where.
+    const { build } = deps.appSandbox;
+    deps.appSandbox.build = async (asking) => {
+      const built = await build(asking);
+      if (built.ok) Object.assign(built.built.declaration.accounts.mail ?? {}, { auth: "oauth2" });
+      return built;
+    };
     const change = { orgId: f.org.id, appId: app.id, base: 1, files: source(files), message: "", by: { userId: ana } };
     const kept = await submitAppVersion(deps, change);
     expect(kept).toMatchObject({ ok: true, live: false });

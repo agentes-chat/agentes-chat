@@ -237,9 +237,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       what: t(`audit.change.workspaceAppReach.places.${what === "pages" || what === "tasks" ? what : "folder"}`),
       place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
       // Of a person it may ask to come, none is chosen as it is asked for.
-      who:
-        auditStr(name) ??
-        t(kind === "person" ? "agentActions.someone" : "audit.change.workspaceAppReach.everyone"),
+      who: auditStr(name) ?? t(kind === "person" ? "agentActions.someone" : "audit.change.workspaceAppReach.everyone"),
     });
   }
   const sharing = FILE_SHARING.find(([action]) => action === row.action);

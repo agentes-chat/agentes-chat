@@ -438,3 +438,24 @@ test("the Building guide's own example puts on duty whoever holds a role, and no
   expect(await a.call("onDuty", { day })).toBeNull();
   expect(await refused(a.call("put", { day, person: ana.id }))).toContain("work here any more");
 });
+
+test("the Building guide's app for reaching people works without their addresses, and gives one once it may", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/people.md", import.meta.url)).text();
+  const [, index = ""] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)].map(([, code]) => code);
+  a = await executionsApp(sandbox, { "index.ts": index }, undefined, undefined, null);
+  const { owner } = a.f;
+  const approve = async (...ids: string[]) => {
+    const { request } = await appAccess(a.f.db, a.asking);
+    await decideReachRequest(
+      a.deps,
+      { ...a.asking, request: request?.id ?? "" },
+      ids.map((id) => ({ id })),
+    );
+  };
+  const reach = () => a.call("reach", { person: owner.id });
+  await approve("place:team");
+  expect(await reach()).toMatchObject({ name: owner.name, email: null });
+  await change({ emailsAgain: ["team"] });
+  await approve("emails:team");
+  expect(await reach()).toMatchObject({ name: owner.name, email: owner.email });
+});

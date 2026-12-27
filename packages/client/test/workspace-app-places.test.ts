@@ -11,7 +11,15 @@ import {
   readsLine,
   searchesRow,
 } from "../src/lib/workspace-app-places";
-import { choosesHistory, pieceNotes, pieceTitle, reachGroups, sweep, ticksOf } from "../src/lib/workspace-app-reach";
+import {
+  choosesHistory,
+  pieceNotes,
+  pieceTitle,
+  reachGroups,
+  sweep,
+  tickOne,
+  ticksOf,
+} from "../src/lib/workspace-app-reach";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });
@@ -21,6 +29,10 @@ const names = { meId: "u1", person: (id: string) => id, agent: (id: string) => i
 type Piece = Extract<WorkspaceAppReachPiece, { kind: "place" }>;
 const place = (need: string, over: Partial<Piece> = {}): Piece => ({
   ...{ id: `place:${need}`, kind: "place", need, is: "channel", label: "Orders room", ...over },
+});
+type EmailsPiece = Extract<WorkspaceAppReachPiece, { kind: "emails" }>;
+const emails = (need: string, over: Partial<EmailsPiece> = {}): EmailsPiece => ({
+  ...{ id: `emails:${need}`, kind: "emails", need, label: "Orders room", hosts: [], ...over },
 });
 const opens = (privately: { places: (string | null)[]; more: number; member: boolean }): WorkspaceAppReachPiece => ({
   ...{ id: "audience:everyone", kind: "audience", who: { type: "everyone" }, level: "use", privately },
@@ -42,11 +54,35 @@ describe("a place an app asks to read", () => {
     expect(pieceNotes(t, place("docs", { is: "folder" })).join()).toContain("everyone in the workspace can open");
   });
 
-  test("the list of people is one yes, which says what of them it is and that no email address is", () => {
+  test("the list of people is one yes, which says what of them it is", () => {
     const list = place("team", { is: "directory", label: "Choose who is on duty" });
     expect([...ticksOf([list])]).toEqual([list.id]);
     expect(pieceTitle(t, list, names)).toBe("It can read the list of people for “Choose who is on duty”");
-    expect(pieceNotes(t, list)).toEqual(["Everyone's name, @, roles and time zone. Never an email address."]);
+    expect(pieceNotes(t, list)).toEqual(["Everyone's name, @, roles and time zone."]);
+  });
+
+  test("the email addresses of that list are ticked by a person alone, come with it and go with it", () => {
+    const pieces = [place("team", { is: "directory" }), place("wiki", { is: "wiki" }), emails("team")];
+    const [list = "", , addresses = ""] = pieces.map(({ id }) => id);
+    expect(ticksOf(pieces)).toEqual(new Set([list, "place:wiki"]));
+    expect(sweep(pieces, new Set())).toEqual(new Set([list, "place:wiki"]));
+    const both = tickOne(pieces, new Set(), addresses, true);
+    expect(both).toEqual(new Set([list, addresses]));
+    expect(tickOne(pieces, both, addresses, false)).toEqual(new Set([list]));
+    expect(tickOne(pieces, both, list, false)).toEqual(new Set());
+    // Of a list it reads already they are all that is asked, and still start unticked.
+    expect(ticksOf([emails("team")])).toEqual(new Set());
+    expect(tickOne([emails("team")], new Set(), addresses, true)).toEqual(new Set([addresses]));
+  });
+
+  test("the email addresses say what may become of them, and name the services the app could send them to", () => {
+    const notes = (...hosts: string[]) => pieceNotes(t, emails("team", { hosts })).slice(1);
+    expect(pieceTitle(t, emails("team"), names)).toBe("It can read everyone's email address for “Orders room”");
+    expect(notes()).toEqual([]);
+    expect(notes("api.example.com", "mail.example.com")).toEqual([
+      "It could send them to api.example.com and mail.example.com.",
+    ]);
+    expect(notes("*")).toEqual(["It could send them to any public site."]);
   });
 
   test("says whether the app reads the channel, posts in it or both, and of one it has what is new", () => {
@@ -168,6 +204,22 @@ describe("the places an app was given", () => {
     expect(missing?.title).toContain("List of people");
   });
 
+  test("its email addresses are a row under it, taken back alone, and missed by nothing the app needs", () => {
+    const team = { need: "team", is: "directory", label: "Choose who is on duty" } as const;
+    const rows = placeRows(t, "en", { places: [held("team", { ...team, place: null, emails: true }), held("room")] });
+    expect(rows.map(({ title }) => title)).toEqual(["List of people", "Email addresses", "#sales"]);
+    expect(rows[1]?.takesBack("Radar")).toMatchObject({
+      title: "Take “Email addresses” away from Radar?",
+      change: { emailsOut: ["team"] },
+    });
+    const [missing] = missingPlaces(t, { emailsMissing: [{ need: "team", label: team.label, asked: false }] });
+    expect(missing).toMatchObject({
+      title: "Email addresses: Choose who is on duty",
+      line: "The live Version asks for them and runs without them.",
+      change: { emailsAgain: ["team"] },
+    });
+  });
+
   test("a channel it only posts in says so, with no count of reads, and one it reads too says all it does there", () => {
     const [only, both] = placeRows(t, "en", {
       places: [
@@ -235,4 +287,7 @@ test("the audit log names the place, and says when it can't", () => {
   expect(said("declined", news)).toBe("Did not let the Workspace app Orders read #news and post in it");
   expect(said("requested", { is: "wiki" })).toBe("Asked to let the Workspace app Orders read the wiki");
   expect(said("approved", { is: "directory" })).toBe("Let the Workspace app Orders read the list of people");
+  expect(said("taken_back", { kind: "emails" })).toBe(
+    "Took people's email addresses away from the Workspace app Orders",
+  );
 });

@@ -7,7 +7,7 @@ import { fakeAgentPiece } from "../../test/fakes/workspace-app-agents";
 import { fakeAppComputer, fakeBrowserPiece } from "../../test/fakes/workspace-app-browsers";
 import { fakePersonPiece } from "../../test/fakes/workspace-app-hand-offs";
 import { fakeListenerPiece } from "../../test/fakes/workspace-app-listeners";
-import { fakePlacePiece } from "../../test/fakes/workspace-app-places";
+import { fakeEmailsPiece, fakePlacePiece } from "../../test/fakes/workspace-app-places";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
 import {
   type FakeAppAccess,
@@ -219,6 +219,21 @@ export const ItsPlaces: StoryObj = inbox(
     ],
   },
   shows('.wa-reach__picks [role="combobox"]'),
+);
+
+/** The email addresses of a list of people: unticked beside it, and with every service the app could send them to. */
+export const ItsEmailAddresses: StoryObj = inbox(
+  {
+    pieces: [
+      fakePlacePiece("team", { is: "directory", label: "Choose who is on duty" }),
+      fakeEmailsPiece("team", { label: "Choose who is on duty", hosts: ["mail.example.com"] }),
+      fakePlacePiece("buyers", { is: "directory", label: LONG }),
+      fakeEmailsPiece("buyers", { label: LONG, hosts: ["api.example.com", FAR, "*"] }),
+      fakePlacePiece("staff", { is: "directory", label: "Say who is away" }),
+      fakeEmailsPiece("staff", { label: "Say who is away" }),
+    ],
+  },
+  async () => press('.wa-reach__piece [role="checkbox"]', -1),
 );
 
 const WORK = { pieces: [fakeAgentPiece("reader"), fakeAgentPiece("writer", { label: LONG })] };

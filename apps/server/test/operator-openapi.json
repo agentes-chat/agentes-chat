@@ -1247,6 +1247,7 @@
                         "host",
                         "web",
                         "place",
+                        "emails",
                         "webhook",
                         "listener",
                         "view",

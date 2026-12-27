@@ -185,6 +185,10 @@ const FAR_PLACES: Partial<FakeAppAccess> = {
     { need: "rules", is: "wiki", label: "The shop's rules", asked: true },
     { need: "team", is: "directory", label: LONG, asked: false },
   ],
+  emailsMissing: [
+    { need: "buyers", label: LONG, asked: false },
+    { need: "staff", label: "Say who is away", asked: true },
+  ],
   otherReads: Array.from({ length: 14 }, (_, day) => day * 3571),
 };
 /** The longest names there are, one address taken back and one asked for again, dozens behind "See all", and a request. */
@@ -324,7 +328,7 @@ const reads: Partial<FakeAppAccess> = {
     fakeReadPlace("room", { history: true, hears: true }),
     fakeReadPlace("notes", { is: "folder", label: "Delivery notes", place: null, everywhere: true }),
     fakeReadPlace("rules", { is: "wiki", label: "The shop's rules", place: null, reads: Array(14).fill(0) }),
-    fakeReadPlace("team", { is: "directory", label: "Choose who is on duty", place: null }),
+    fakeReadPlace("team", { is: "directory", label: "Choose who is on duty", place: null, emails: true }),
     fakeReadPlace("eng", { ...stopped, place: { id: "ch-eng", name: "eng" }, again: true }),
   ],
 };

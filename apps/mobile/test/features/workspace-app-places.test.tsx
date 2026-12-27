@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import type { WorkspaceAppReachRequest } from "@agenteschat/client";
 import { ENG_ID, GENERAL_ID } from "../../../web/test/fake-api";
-import { fakeAppHere, fakeMakes, fakePlacePiece, fakeReadPlace } from "../../../web/test/fakes/workspace-app-places";
+import {
+  fakeAppHere,
+  fakeEmailsPiece,
+  fakeMakes,
+  fakePlacePiece,
+  fakeReadPlace,
+} from "../../../web/test/fakes/workspace-app-places";
 import {
   type FakeAppAccess,
   fakeAppAccess,
@@ -81,9 +87,24 @@ describe("a place an app asks to read, on the phone (ADR 0409 §6)", () => {
 
   test("the list of people has nothing to pick: one press gives it, with what it holds said before", async () => {
     const state = await open([fakePlacePiece("team", { is: "directory", label: "Who is on duty" })]);
-    expect(words()).toContain("Never an email address");
+    expect(words()).toContain("roles and time zone");
     await press("Approve");
     expect(sent(state, "decideRequest")).toEqual([["ask-1", [{ id: "place:team" }]]]);
+  });
+
+  test("the email addresses of that list wait for a tick of their own, name where they could go, and go with it", async () => {
+    const team = fakePlacePiece("team", { is: "directory", label: "Who is on duty" });
+    const addresses = fakeEmailsPiece("team", { label: "Who is on duty", hosts: ["mail.example.com"] });
+    const state = await open([team, addresses]);
+    expect(words()).toContain("It could send them to mail.example.com.");
+    expect(controls()).toContain("Approve 1");
+    await press(/^It can read everyone's email address/);
+    expect(controls()).toContain("Approve 2");
+    await press(/^It can read the list of people/);
+    expect(controls()).toContain("Approve 0 (off)");
+    await press(/^It can read everyone's email address/);
+    await press("Approve 2");
+    expect(sent(state, "decideRequest")).toEqual([["ask-1", [{ id: "place:team" }, { id: "emails:team" }]]]);
   });
 
   test("opening it to everyone is not for somebody outside its private channels to allow", async () => {
@@ -112,6 +133,19 @@ describe("the places an app was given, on the phone's Reach screen (ADR 0409 §1
     expect(sent(state, "changeAccess")).toEqual([
       ["app-orders", { placesOut: ["room"] }],
       ["app-orders", { placesAgain: ["room"] }],
+    ]);
+  });
+
+  test("the email addresses of a list of people are taken back alone, and asked for again", async () => {
+    const team = { is: "directory", place: null, emails: true, label: "Who is on duty" } as const;
+    const state = await open({ places: [fakeReadPlace("team", team)] });
+    await on("Email addresses", "Take back Email addresses");
+    await press("Take back");
+    expect(words()).toContain("runs without them");
+    await on("Email addresses: ", "Ask for approval: Email addresses: Who is on duty");
+    expect(sent(state, "changeAccess")).toEqual([
+      ["app-orders", { emailsOut: ["team"] }],
+      ["app-orders", { emailsAgain: ["team"] }],
     ]);
   });
 

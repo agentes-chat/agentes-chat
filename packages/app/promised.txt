@@ -914,11 +914,22 @@ Definition.webhooks is never null
 Definition.webhooks may be left out
 Definition.webhooks: Record
 Definition: an object
+DirectoryHandle.emails is always there
+DirectoryHandle.emails is never null
+DirectoryHandle.emails(): Promise<{ id: string; email: string; }[]>
+DirectoryHandle.emails(0): a list
+DirectoryHandle.emails(0): a list that may be read-only
+DirectoryHandle.emails(0)[]: string
+DirectoryHandle.emails: a function
 DirectoryHandle.get is always there
 DirectoryHandle.get is never null
 DirectoryHandle.get(): Promise<PersonListed | null>
 DirectoryHandle.get(0): string
 DirectoryHandle.get: a function
+DirectoryHandle.hasEmails is always there
+DirectoryHandle.hasEmails is never null
+DirectoryHandle.hasEmails(): Promise<boolean>
+DirectoryHandle.hasEmails: a function
 DirectoryHandle.list is always there
 DirectoryHandle.list is never null
 DirectoryHandle.list(): Promise<{ people: PersonListed[]; next: string | null; }>
@@ -1324,6 +1335,9 @@ Handlers.takenBack(0) is never null
 Handlers.takenBack(0): Ctx
 Handlers.takenBack(1) is always there
 Handlers.takenBack(1) is never null
+Handlers.takenBack(1)[0].emails is never null
+Handlers.takenBack(1)[0].emails may be left out
+Handlers.takenBack(1)[0].emails: true
 Handlers.takenBack(1)[0].need is always there
 Handlers.takenBack(1)[0].need is never null
 Handlers.takenBack(1)[0].need: string

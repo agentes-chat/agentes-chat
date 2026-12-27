@@ -199,7 +199,7 @@ export const GoingLiveWithHosts: StoryObj = at("/8", { versions: [calls, ...othe
 const places: FakeVersion["changes"] = [
   { what: "place", change: "added", name: "The orders people write there", is: "channel", history: true },
   { what: "place", change: "added", name: "Delivery notes", is: "folder" },
-  { what: "place", change: "added", name: "Choose who is on duty", is: "directory" },
+  { what: "place", change: "added", name: "Choose who is on duty", is: "directory", emails: true },
   { what: "place", change: "removed", name: "The shop's rules", is: "wiki" },
 ];
 export const GoingLiveWithPlaces: StoryObj = at(

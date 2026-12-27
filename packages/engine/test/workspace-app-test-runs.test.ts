@@ -52,6 +52,7 @@ const UNAPPROVED: [string, string, string][] = [
   [caught(`return ctx.needs.other.history()`), "other", "need"],
   [caught(`return ctx.needs.staff.list()`), "staff", "need"],
   [caught(`return ctx.needs.staff.get("somebody")`), "staff", "need"],
+  [caught(`return ctx.needs.crew.emails([])`), "crew", "emails"],
   [caught(`return ctx.needs.stranger.id()`), "stranger", "need"],
   [caught(`return ctx.makes.tasks.create({ title: "Look", for: "somebody" })`), "tasks", "makes"],
   [caught(`return ctx.listeners.spare.start()`), "spare", "listener"],
