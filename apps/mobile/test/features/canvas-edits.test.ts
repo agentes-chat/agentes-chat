@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { LIVE_LIMITS, LOCAL } from "@agenteschat/live";
-import { type Box, readShapeById, rectsIntersect, type ShapeView, shapesMapOf } from "@agenteschat/live/canvas";
+import {
+  type Box,
+  readShapeById,
+  rectsIntersect,
+  type ShapeView,
+  shapesMapOf,
+  turnPoint,
+  updateShape,
+} from "@agenteschat/live/canvas";
 import { richText } from "@agenteschat/live/rich";
 import * as Y from "yjs";
 import {
@@ -178,9 +186,22 @@ describe("words written on a canvas", () => {
     expect(at(title).h).toBe(65);
     undo.undo();
     expect(says(title)).toBe("Kits");
-    // A note keeps its size.
-    fitWords(doc, idOf("note"), 640);
-    expect(at(idOf("note")).h).toBe(200);
+  });
+
+  test("a note grows for words it has no room for, a turned one from its first corner, and never gets smaller", () => {
+    const { doc, idOf, at } = made({ note: { type: "note", x: 100, y: 100, w: 200, h: 200, text: "Buy flour" } });
+    const note = idOf("note");
+    fitWords(doc, note, 73);
+    expect(at(note)).toMatchObject({ x: 100, y: 100, w: 200, h: 200 });
+    fitWords(doc, note, 260);
+    expect(at(note)).toMatchObject({ x: 100, y: 100, w: 200, h: 260 });
+    // On its side its first corner is the upper right one: it goes on to the left of it.
+    updateShape(doc, note, { h: 200, rot: 90 }, LOCAL);
+    const corner = turnPoint({ x: 100, y: 100 }, middle(at(note)), 90);
+    fitWords(doc, note, 260);
+    const { x, y, h } = at(note);
+    const now = turnPoint({ x, y }, middle(at(note)), 90);
+    expect([h, now.x, now.y]).toEqual([260, expect.closeTo(corner.x, 6), expect.closeTo(corner.y, 6)]);
   });
 
   test("a piece of an agent's screen keeps the place it was given", () => {

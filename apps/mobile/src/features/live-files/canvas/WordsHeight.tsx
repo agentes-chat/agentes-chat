@@ -7,19 +7,19 @@ import { padOf, wordsLook } from "./board";
 const UNSEEN = "#000000";
 
 /**
- * How tall the words of a text are at the width it has, in the canvas's own units: laid out once more, unseen, at the
- * canvas's own size. Told again whenever they come out taller or shorter. For while one writes in it.
+ * How tall a text or a note must be for its words at the width it has, in the canvas's own units: they are laid out
+ * once more, unseen, at the canvas's own size. Told again whenever that changes. For while one writes in it.
  */
-export function WordsHeight({ text, onHeight }: { text: ShapeView; onHeight: (height: number) => void }) {
+export function WordsHeight({ of: thing, onHeight }: { of: ShapeView; onHeight: (height: number) => void }) {
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
       onLayout={({ nativeEvent: { layout } }) => onHeight(layout.height)}
-      style={[styles.unseen, { width: text.w, padding: padOf(text) }]}
+      style={[styles.unseen, { width: thing.w, padding: padOf(thing) }]}
     >
-      <RichBlock natural rich={text.text ?? []} look={wordsLook(text, UNSEEN)} k={1} />
+      <RichBlock natural rich={thing.text ?? []} look={wordsLook(thing, UNSEEN)} k={1} />
     </View>
   );
 }

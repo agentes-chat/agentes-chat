@@ -64,6 +64,7 @@ import {
   dropThings,
   type Form,
   fitWords,
+  holdsAll,
   paintThings,
   type Spot,
   stretchThing,
@@ -566,8 +567,8 @@ export function CanvasPage({ id, file }: { id: string; file: LiveFile }) {
           />
         </Animated.View>
       ) : null}
-      {written?.as === "write" && thing?.type === "text" ? (
-        <WordsHeight text={thing} onHeight={(height) => fitWords(doc, thing.id, height)} />
+      {written?.as === "write" && thing && holdsAll(thing) ? (
+        <WordsHeight of={thing} onHeight={(height) => fitWords(doc, thing.id, height)} />
       ) : null}
       <PaperBar paper={paper} title={title} actions={actions} always joined />
       <FloatingChips top={bar + SPACE[2]} on={!cut}>

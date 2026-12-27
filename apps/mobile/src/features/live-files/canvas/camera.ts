@@ -281,15 +281,17 @@ export function cornerOf({ x, y, w, h }: WBox, rot = 0): Pt {
   return { x: x + w / 2 + to.x, y: y + h / 2 + to.y };
 }
 
-/**
- * A box turned by `rot` degrees about its middle, stretched by the finger on its corner handle (`by`, world units): it
- * goes along its own sides, and the corner across from the handle stays where it is.
- */
+/** A box turned by `rot` degrees about its middle, at another size: its first corner stays where it is. */
+export function sizedAs(box: WBox, rot: number, w: number, h: number): WBox {
+  const grown = turned((w - box.w) / 2, (h - box.h) / 2, rot);
+  return { x: box.x + box.w / 2 + grown.x - w / 2, y: box.y + box.h / 2 + grown.y - h / 2, w, h };
+}
+
+/** Such a box stretched by the finger on its corner handle (`by`, world units): it goes along its own sides. */
 export function stretched(box: WBox, rot: number, by: Pt, keepRatio: boolean, s: number): WBox {
   const along = turned(by.x, by.y, -rot);
   const { w, h } = stretchBox(box, along.x, along.y, keepRatio, s);
-  const grown = turned((w - box.w) / 2, (h - box.h) / 2, rot);
-  return { x: box.x + box.w / 2 + grown.x - w / 2, y: box.y + box.h / 2 + grown.y - h / 2, w, h };
+  return sizedAs(box, rot, w, h);
 }
 
 /**

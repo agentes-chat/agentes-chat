@@ -26,6 +26,14 @@ const inHand = () => controls().filter((name) => /^(Note|Text|Star|Frame|Arrow),
 /** The kinds of what is there now, in the order they are drawn. */
 const kinds = (page: Canvas) => page.now().list.map(({ type }) => type);
 const isWriting = () => document.activeElement instanceof HTMLTextAreaElement;
+/** The phone says how tall it draws the words one writes, with the room around them. */
+async function drawsWords(height: number) {
+  const unseen = [...document.querySelectorAll("*")].find(
+    (el) => given.get(el)?.onLayout && styleOf(el).opacity === 0,
+  ) as Element;
+  await act(async () => given.get(unseen)?.onLayout({ nativeEvent: { layout: { width: 200, height } } }));
+  await caughtUp();
+}
 
 describe("a tap", () => {
   test("chooses a thing, and once more writes in it over the keyboard, each letter in the file as it is typed", async () => {
@@ -181,17 +189,22 @@ describe("a text", () => {
     await press("New text");
     await caughtUp();
     await hand.type("Christmas window");
-    // The phone says how tall it draws them.
-    const drawn = [...document.querySelectorAll("*")].find(
-      (el) => given.get(el)?.onLayout && styleOf(el).opacity === 0,
-    );
-    await act(async () =>
-      given.get(drawn as Element)?.onLayout({ nativeEvent: { layout: { width: 320, height: 97 } } }),
-    );
-    await caughtUp();
+    await drawsWords(97);
     const [, made] = page.now().list;
     expect(made).toMatchObject({ type: "text", h: 97 });
     expect((made?.x ?? 0) + (made?.w ?? 0) / 2).toBeCloseTo(100, 0);
+  });
+
+  test("in a note takes the room it has, and more once it needs it", async () => {
+    const page = await openCanvas({ note: NOTE });
+    await tap(page, "note");
+    await tap(page, "note");
+    await caughtUp();
+    await hand.type(", jam, honey and all the ribbons that were left from last year");
+    await drawsWords(97);
+    expect(boxOf(page, "note").h).toBe(200);
+    await drawsWords(231);
+    expect(boxOf(page, "note")).toMatchObject({ y: 0, h: 231 });
   });
 });
 

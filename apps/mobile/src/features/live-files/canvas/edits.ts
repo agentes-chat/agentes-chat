@@ -31,7 +31,7 @@ import type * as Y from "yjs";
 import { editorText, paragraphTexts } from "../slides/logic";
 import { painted, type Writes } from "./acts";
 import { TEXT_WORDS } from "./board";
-import type { Pt, WBox } from "./camera";
+import { type Pt, sizedAs, type WBox } from "./camera";
 import { WHOLE } from "./cropping";
 import { isInk, type PenStyle, pictureSize, placeNear, strokeOf, strokeShape, thinPoints } from "./logic";
 
@@ -212,15 +212,20 @@ const isBlank = ({ text }: ShapeView) => !richText(text ?? []).trim();
 /** The least a text is tall. */
 const LEAST_TEXT = 24;
 
+/** What has room for its words: a text is as tall as they are, a note at least as tall. */
+export const holdsAll = ({ type, src }: Pick<ShapeView, "type" | "src">): boolean =>
+  (type === "text" || type === "note") && !src;
+
 /**
- * A text is as tall as its words. It isn't something to undo: the words are. One an agent laid out on a screen of its
- * own keeps the place it has there.
+ * That room, once its words come out `height` tall. It isn't something to undo: the words are. What an agent laid out on
+ * a screen of its own keeps the place it has there.
  */
 export function fitWords(doc: Y.Doc, id: string, height: number): void {
   const shape = readShapeById(doc, id);
-  if (shape?.type !== "text" || shape.src || isBlank(shape)) return;
-  const h = Math.max(LEAST_TEXT, Math.ceil(height));
-  if (Math.abs(h - shape.h) > 1) updateShape(doc, id, { h }, TIDY);
+  if (!shape || !holdsAll(shape) || isBlank(shape)) return;
+  const { type, w, rot } = shape;
+  const h = Math.max(type === "note" ? shape.h : LEAST_TEXT, Math.ceil(height));
+  if (Math.abs(h - shape.h) > 1) updateShape(doc, id, rot ? sizedAs(shape, rot, w, h) : { h }, TIDY);
 }
 
 /**

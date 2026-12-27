@@ -137,6 +137,8 @@ const LAYERS_ROOM = 276;
  * line when thinned. */
 const PEN_STEP = 1.5;
 const PEN_TOLERANCE = 0.6;
+/** What a note leaves around its words (`.cnv-note`'s padding, `--space-4`). */
+const NOTE_PAD = 16;
 
 /**
  * The canvas ("Quadro", ADR 0196 §2, ADR 0197): an endless plane people and agents fill together with pictures,
@@ -1045,6 +1047,9 @@ function CanvasEditor({
           setSelected((s) => s.filter((x) => x !== id));
         } else if (shape.type === "text" && box && box.h > 0 && Math.abs(box.h - shape.h) > 1) {
           updateShape(doc, id, { h: Math.max(24, box.h) }, LOCAL);
+        } else if (shape.type === "note" && box && box.h + 2 * NOTE_PAD > shape.h + 1) {
+          // A note keeps its size, and grows for words that have no room in it.
+          updateShape(doc, id, { h: Math.ceil(box.h + 2 * NOTE_PAD) }, LOCAL);
         }
         room.undo.stopCapturing();
       },
