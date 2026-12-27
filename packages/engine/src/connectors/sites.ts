@@ -50,7 +50,7 @@ export const CONNECTOR_SITES: Record<string, readonly string[]> = {
   planetscale: ["app.planetscale.com"],
   elevenlabs: ["elevenlabs.io"],
   kling: ["kling.ai"],
-  "kling-china": ["klingai.com"],
+  "kling-china": ["klingai.com/app"],
   executor: ["app.executor.sh"],
   netlify: ["app.netlify.com"],
   vercel: ["vercel.com"],
