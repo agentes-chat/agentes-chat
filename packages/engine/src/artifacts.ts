@@ -15,6 +15,7 @@ import {
   gt,
   gte,
   inArray,
+  isAnyOf,
   isNull,
   not,
   or,
@@ -1172,13 +1173,17 @@ async function keepsDriveFile(
   return madeByPerson(a, userId) || sharedByRole(db, userId, orgId, []);
 }
 
-/** What `sharedByRole` decides by, for many files at once: whether they are an administrator, and the roles they hold. */
-const heldRolesRead = (userId: string, orgId: string) =>
+/**
+ * What `sharedByRole` decides by, for many files at once: whether they are an administrator, and the roles they hold.
+ * No row unless `asked`.
+ */
+const heldRolesRead = (userId: string, orgId: string, asked: boolean) =>
   sql<{
     admin: boolean;
     roles: string[];
   }>`select coalesce(${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}, false) as admin,
-    array(select hr.role_id from organization_member_roles hr where hr.org_id = ${orgId}::uuid and hr.user_id = ${userId}) as roles`;
+    array(select hr.role_id from organization_member_roles hr where hr.org_id = ${orgId}::uuid and hr.user_id = ${userId}) as roles
+    where ${asked}::boolean`;
 
 /** Whether a people list's roles reach this person: one they hold, or administrator, who always sees a list. */
 async function sharedByRole(db: Database, userId: string, orgId: string, roleIds: string[]) {
@@ -1259,7 +1264,7 @@ const placesRead = (db: Database, userId: string, orgId: string, channelIds: str
     })
     .from(channels)
     .leftJoin(channelMembers, and(eq(channelMembers.channelId, channels.id), eq(channelMembers.userId, userId)))
-    .where(and(inArray(channels.id, channelIds), eq(channels.orgId, orgId)));
+    .where(and(isAnyOf(channels.id, channelIds), eq(channels.orgId, orgId)));
 
 /** Whether they read the files of the conversation, by the rule of `readsWhereItLives`. */
 function readsPlace(row: Awaited<ReturnType<typeof placesRead>>[number]) {
@@ -1292,7 +1297,7 @@ function readableChannelsRead(db: Database, userId: string, orgId: string, among
     .where(
       and(
         eq(channels.orgId, orgId),
-        among ? inArray(channels.id, among) : undefined,
+        among ? isAnyOf(channels.id, among) : undefined,
         or(
           sql`${channelMembers.id} is not null`,
           open,
@@ -2923,7 +2928,7 @@ export const artifactRows = (db: Database, orgId: string, ids: string[], kinds?:
     .select()
     .from(artifacts)
     .where(
-      and(eq(artifacts.orgId, orgId), inArray(artifacts.id, ids), kinds ? inArray(artifacts.kind, kinds) : undefined),
+      and(eq(artifacts.orgId, orgId), isAnyOf(artifacts.id, ids), kinds ? inArray(artifacts.kind, kinds) : undefined),
     );
 
 /**
@@ -2960,18 +2965,27 @@ export async function getArtifactsBatch(
   const wanted = new Set(
     refs.flatMap((r) => wantedOf(r) ?? []).filter((v) => Number.isInteger(v) && Math.abs(v) < 2 ** 31),
   );
-  const read = await readTogether(deps.db, {
-    places: places.length ? placesRead(deps.db, userId, orgId, places) : undefined,
-    held: asked.some((a) => a.share === "people" || !a.channelId) ? heldRolesRead(userId, orgId) : undefined,
-    versions: wanted.size
-      ? deps.db
-          .select()
-          .from(artifactVersions)
-          .where(
-            and(inArray(artifactVersions.artifactId, [...byId.keys()]), inArray(artifactVersions.version, [...wanted])),
-          )
-      : undefined,
-  });
+  const read = await readTogether(
+    deps.db,
+    {
+      places: placesRead(deps.db, userId, orgId, places),
+      held: heldRolesRead(
+        userId,
+        orgId,
+        asked.some((a) => a.share === "people" || !a.channelId),
+      ),
+      versions: deps.db
+        .select()
+        .from(artifactVersions)
+        .where(
+          and(
+            isAnyOf(artifactVersions.artifactId, [...byId.keys()]),
+            isAnyOf(artifactVersions.version, [...wanted], "integer"),
+          ),
+        ),
+    },
+    { planOnce: true },
+  );
   const readPlaces = new Set(read.places.filter(readsPlace).map((p) => p.id));
   const [held] = read.held;
   const canReadOne = (a: ArtifactRow) => {
@@ -3746,14 +3760,21 @@ type Ownable = Pick<ArtifactRow, "id" | "createdByType" | "createdById">;
  */
 async function deletableIds(db: Database, userId: string, orgId: string, list: Ownable[]): Promise<Set<string>> {
   const membership = await requireActiveMembership(db, userId, orgId);
-  return deletableOf(membership, userId, list, await readTogether(db, deletableReads(db, membership, userId, list)));
+  const read =
+    madeByAgents(membership, list).length > 0
+      ? await readTogether(db, deletableReads(db, membership, userId, list))
+      : { owned: [], asked: [] };
+  return deletableOf(membership, userId, list, read);
 }
 
-/** What `deletableOf` reads: nothing for an administrator, nor of files no agent made. */
+/** The files whose deleting takes a read: an agent's, for whoever is no administrator. */
+const madeByAgents = (membership: Membership, list: Ownable[]) =>
+  can(membership, "configure") ? [] : list.filter((a) => a.createdByType === "agent");
+
+/** What `deletableOf` reads. */
 function deletableReads(db: Database, membership: Membership, userId: string, list: Ownable[]) {
   const { orgId } = membership;
-  const byAgent = can(membership, "configure") ? [] : list.filter((a) => a.createdByType === "agent");
-  if (byAgent.length === 0) return { owned: undefined, asked: undefined };
+  const byAgent = madeByAgents(membership, list);
   return {
     owned: db
       .select({ id: schema.agents.id })
@@ -3762,7 +3783,7 @@ function deletableReads(db: Database, membership: Membership, userId: string, li
         and(
           eq(schema.agents.orgId, orgId),
           ownsAgentSql("agents", sql`${userId}::text`),
-          inArray(schema.agents.id, [...new Set(byAgent.map((a) => a.createdById))]),
+          isAnyOf(schema.agents.id, [...new Set(byAgent.map((a) => a.createdById))]),
         ),
       ),
     // The person behind the run that made the first version.
@@ -3776,7 +3797,7 @@ function deletableReads(db: Database, membership: Membership, userId: string, li
       )
       .where(
         and(
-          inArray(
+          isAnyOf(
             artifactVersions.artifactId,
             byAgent.map((a) => a.id),
           ),
@@ -3907,51 +3928,51 @@ export async function withPersonFacts<
   const mine = (a: T) => a.createdBy.type === "person" && a.createdBy.id === userId;
   // Who edits (ADR 0202, `personEdits`): only files with limited editors ask more than who sees them.
   const asksRoles = list.some((a) => !mine(a) && (a.access.limited || (a.inDrive && !a.channelId)));
-  const read = await readTogether(db, {
-    ...deletableReads(db, membership, userId, ownable),
-    chans: channelIds.length
-      ? db
-          .select({ id: channels.id, kind: channels.kind, name: channels.name, visibility: channels.visibility })
-          .from(channels)
-          .where(and(eq(channels.orgId, orgId), inArray(channels.id, channelIds)))
-      : undefined,
-    readable: channelIds.length ? readableChannelsRead(db, userId, orgId, channelIds) : undefined,
-    // `live`: what `openDm` takes, not an archived agent, nor a person no longer (or blocked) in the workspace.
-    dmMembers: channelIds.length
-      ? db
-          .select({
-            channelId: channelMembers.channelId,
-            userId: channelMembers.userId,
-            agentId: channelMembers.agentId,
-            live: sql<boolean>`case when ${channelMembers.agentId} is not null then ${schema.agents.id} is not null
+  const read = await readTogether(
+    db,
+    {
+      ...deletableReads(db, membership, userId, ownable),
+      chans: db
+        .select({ id: channels.id, kind: channels.kind, name: channels.name, visibility: channels.visibility })
+        .from(channels)
+        .where(and(eq(channels.orgId, orgId), isAnyOf(channels.id, channelIds))),
+      readable: readableChannelsRead(db, userId, orgId, channelIds),
+      // `live`: what `openDm` takes, not an archived agent, nor a person no longer (or blocked) in the workspace.
+      dmMembers: db
+        .select({
+          channelId: channelMembers.channelId,
+          userId: channelMembers.userId,
+          agentId: channelMembers.agentId,
+          live: sql<boolean>`case when ${channelMembers.agentId} is not null then ${schema.agents.id} is not null
               else ${schema.organizationMembers.userId} is not null and ${schema.users.id} is not null end`,
-          })
-          .from(channelMembers)
-          .innerJoin(channels, and(eq(channels.id, channelMembers.channelId), eq(channels.orgId, orgId)))
-          .leftJoin(
-            schema.agents,
-            and(
-              eq(schema.agents.id, channelMembers.agentId),
-              eq(schema.agents.orgId, orgId),
-              isNull(schema.agents.archivedAt),
-            ),
-          )
-          .leftJoin(
-            schema.organizationMembers,
-            and(
-              eq(schema.organizationMembers.orgId, orgId),
-              eq(schema.organizationMembers.userId, channelMembers.userId),
-            ),
-          )
-          .leftJoin(schema.users, and(eq(schema.users.id, channelMembers.userId), accountInUse))
-          .where(and(inArray(channelMembers.channelId, channelIds), eq(channels.kind, "dm")))
-      : undefined,
-    talks: fileConversationsRead(
-      orgId,
-      list.map((a) => a.id),
-    ),
-    held: asksRoles ? heldRolesRead(userId, orgId) : undefined,
-  });
+        })
+        .from(channelMembers)
+        .innerJoin(channels, and(eq(channels.id, channelMembers.channelId), eq(channels.orgId, orgId)))
+        .leftJoin(
+          schema.agents,
+          and(
+            eq(schema.agents.id, channelMembers.agentId),
+            eq(schema.agents.orgId, orgId),
+            isNull(schema.agents.archivedAt),
+          ),
+        )
+        .leftJoin(
+          schema.organizationMembers,
+          and(
+            eq(schema.organizationMembers.orgId, orgId),
+            eq(schema.organizationMembers.userId, channelMembers.userId),
+          ),
+        )
+        .leftJoin(schema.users, and(eq(schema.users.id, channelMembers.userId), accountInUse))
+        .where(and(isAnyOf(channelMembers.channelId, channelIds), eq(channels.kind, "dm"))),
+      talks: fileConversationsRead(
+        orgId,
+        list.map((a) => a.id),
+      ),
+      held: heldRolesRead(userId, orgId, asksRoles),
+    },
+    { planOnce: true },
+  );
   const { chans, dmMembers } = read;
   const deletable = deletableOf(membership, userId, ownable, read);
   const conversations = fileConversationsOf(read.talks);
@@ -4622,11 +4643,10 @@ export function deletedArtifactsRead(db: Database, orgId: string, list: { meta: 
     const files = m.meta.artifacts;
     if (Array.isArray(files)) for (const f of files) if (f && typeof f.id === "string") ids.add(f.id);
   }
-  if (ids.size === 0) return undefined;
   return db
     .select({ id: artifacts.id, title: artifacts.title })
     .from(artifacts)
-    .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, [...ids]), sql`${artifacts.deletedAt} is not null`));
+    .where(and(eq(artifacts.orgId, orgId), isAnyOf(artifacts.id, [...ids]), sql`${artifacts.deletedAt} is not null`));
 }
 
 /** Message attachments (`meta.artifacts`) of deleted files, as `{ id, deleted: true, title }`. */

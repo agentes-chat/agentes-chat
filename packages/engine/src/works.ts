@@ -8,6 +8,7 @@ import {
   eq,
   gte,
   inArray,
+  isAnyOf,
   isNull,
   or,
   readTogether,
@@ -442,33 +443,39 @@ async function workHold(
   return null;
 }
 
+const NOTHING_ASKED = { pending: [], questions: [], lines: [], issues: [], reported: [], consultations: [] };
+
 /** Views of these works (by id), with their current runs' sub-states. */
 export async function workViews(db: Executor, orgId: string, ids: string[]): Promise<Map<string, WorkView>> {
   const out = new Map<string, WorkView>();
   const unique = [...new Set(ids)];
   if (unique.length === 0) return out;
-  const { rows, runs } = await readTogether(db, {
-    rows: db
-      .select()
-      .from(agentWorks)
-      .where(and(eq(agentWorks.orgId, orgId), inArray(agentWorks.id, unique))),
-    runs: db
-      .select({
-        id: agentRuns.id,
-        workId: agentRuns.workId,
-        status: agentRuns.status,
-        error: agentRuns.error,
-        waitingMachineId: agentRuns.waitingMachineId,
-        code: sql<string | null>`${runState}->'waitingForBrain'->>'code'`,
-        until: sql<
-          string | null
-        >`coalesce(${runState}->'waitingForBrain'->>'resetsAt', ${runState}->'waitingForBrain'->>'until')`,
-        createdAt: agentRuns.createdAt,
-      })
-      .from(agentRuns)
-      .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.workId, unique)))
-      .orderBy(desc(agentRuns.createdAt)),
-  });
+  const { rows, runs } = await readTogether(
+    db,
+    {
+      rows: db
+        .select()
+        .from(agentWorks)
+        .where(and(eq(agentWorks.orgId, orgId), isAnyOf(agentWorks.id, unique))),
+      runs: db
+        .select({
+          id: agentRuns.id,
+          workId: agentRuns.workId,
+          status: agentRuns.status,
+          error: agentRuns.error,
+          waitingMachineId: agentRuns.waitingMachineId,
+          code: sql<string | null>`${runState}->'waitingForBrain'->>'code'`,
+          until: sql<
+            string | null
+          >`coalesce(${runState}->'waitingForBrain'->>'resetsAt', ${runState}->'waitingForBrain'->>'until')`,
+          createdAt: agentRuns.createdAt,
+        })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.orgId, orgId), isAnyOf(agentRuns.workId, unique)))
+        .orderBy(desc(agentRuns.createdAt)),
+    },
+    { planOnce: true },
+  );
   if (rows.length === 0) return out;
   const asking = runs.filter((r) => r.status === "waiting_input" && !r.code && !r.waitingMachineId).map((r) => r.id);
   const approving = runs.filter((r) => r.status === "waiting_approval").map((r) => r.id);
@@ -476,105 +483,102 @@ export async function workViews(db: Executor, orgId: string, ids: string[]): Pro
   const issueIds = rows.flatMap((r) => (r.issueId ? [r.issueId] : []));
   const reportIds = rows.flatMap((r) => (r.resultMessageId ? [r.resultMessageId] : []));
   const handedIds = rows.flatMap((r) => (r.consultationId ? [r.consultationId] : []));
-  const { pending, questions, lines, issues, reported, consultations } = await readTogether(db, {
-    pending: approving.length
-      ? db
-          .select({
-            approval: approvals,
-            messageId: messages.id,
-            channelId: messages.channelId,
-            threadId: messages.threadId,
-          })
-          .from(approvals)
-          .leftJoin(
-            messages,
-            and(eq(messages.orgId, orgId), eq(messages.id, approvals.messageId), isNull(messages.deletedAt)),
-          )
-          .where(
-            and(
-              eq(approvals.orgId, orgId),
-              inArray(approvals.runId, approving),
-              eq(approvals.status, "pending"),
-              sql`${approvals.expiresAt} > now()`,
-            ),
-          )
-          .orderBy(asc(approvals.createdAt), asc(approvals.id))
-      : undefined,
-    questions: asking.length
-      ? db
-          .select({
-            runId: agentQuestions.runId,
-            channelId: agentQuestions.channelId,
-            threadId: agentQuestions.threadId,
-            text: agentQuestions.text,
-            messageId: agentQuestions.messageId,
-            requestedForUserId: agentQuestions.requestedForUserId,
-          })
-          .from(agentQuestions)
-          .leftJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentQuestions.messageId)))
-          .where(
-            and(
-              eq(agentQuestions.orgId, orgId),
-              inArray(agentQuestions.runId, asking),
-              eq(agentQuestions.status, "open"),
-              sql`${agentQuestions.expiresAt} > now()`,
-              // A card still being posted has no id yet. Never link to a removed or relocated one.
-              or(
-                isNull(agentQuestions.messageId),
+  const asks = approving.length + asking.length + queued.length + issueIds.length + reportIds.length + handedIds.length;
+  const { pending, questions, lines, issues, reported, consultations } =
+    asks === 0
+      ? NOTHING_ASKED
+      : await readTogether(
+          db,
+          {
+            pending: db
+              .select({
+                approval: approvals,
+                messageId: messages.id,
+                channelId: messages.channelId,
+                threadId: messages.threadId,
+              })
+              .from(approvals)
+              .leftJoin(
+                messages,
+                and(eq(messages.orgId, orgId), eq(messages.id, approvals.messageId), isNull(messages.deletedAt)),
+              )
+              .where(
                 and(
-                  eq(messages.channelId, agentQuestions.channelId),
-                  sql`${messages.threadId} is not distinct from ${agentQuestions.threadId}`,
-                  isNull(messages.deletedAt),
+                  eq(approvals.orgId, orgId),
+                  isAnyOf(approvals.runId, approving),
+                  eq(approvals.status, "pending"),
+                  sql`${approvals.expiresAt} > now()`,
                 ),
-              ),
-            ),
-          )
-          .orderBy(asc(agentQuestions.createdAt), asc(agentQuestions.id))
-      : undefined,
-    lines: queued.length
-      ? db
-          .select({ id: agentWorks.id, agentId: agentWorks.agentId })
-          .from(agentWorks)
-          .where(
-            and(
-              eq(agentWorks.orgId, orgId),
-              eq(agentWorks.status, "queued"),
-              inArray(agentWorks.agentId, [...new Set(queued.map((q) => q.agentId))]),
-            ),
-          )
-          .orderBy(asc(agentWorks.createdAt), asc(agentWorks.id))
-      : undefined,
-    issues: issueIds.length
-      ? db
-          .select({ id: schema.issues.id, number: schema.issues.number })
-          .from(schema.issues)
-          .where(and(eq(schema.issues.orgId, orgId), inArray(schema.issues.id, issueIds)))
-      : undefined,
-    // A sealed reply may have been delivered under the original request. Follow the actual visible report
-    // in this channel, including after a move or continuation. A deleted result must not leave a dead link.
-    reported: reportIds.length
-      ? db
-          .select({
-            id: messages.id,
-            channelId: messages.channelId,
-            threadId: messages.threadId,
-            body: sql<string>`case when ${messages.meta} ? 'confidential' then '' else ${messages.body} end`,
-            code: sql<string | null>`${messages.meta}->'workEnd'->>'errorCode'`,
-          })
-          .from(messages)
-          .where(and(eq(messages.orgId, orgId), inArray(messages.id, reportIds), isNull(messages.deletedAt)))
-      : undefined,
-    consultations: handedIds.length
-      ? db
-          .select({
-            id: agentConsultations.id,
-            agentId: agentConsultations.askerAgentId,
-            runId: agentConsultations.askerRunId,
-          })
-          .from(agentConsultations)
-          .where(and(eq(agentConsultations.orgId, orgId), inArray(agentConsultations.id, handedIds)))
-      : undefined,
-  });
+              )
+              .orderBy(asc(approvals.createdAt), asc(approvals.id)),
+            questions: db
+              .select({
+                runId: agentQuestions.runId,
+                channelId: agentQuestions.channelId,
+                threadId: agentQuestions.threadId,
+                text: agentQuestions.text,
+                messageId: agentQuestions.messageId,
+                requestedForUserId: agentQuestions.requestedForUserId,
+              })
+              .from(agentQuestions)
+              .leftJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, agentQuestions.messageId)))
+              .where(
+                and(
+                  eq(agentQuestions.orgId, orgId),
+                  isAnyOf(agentQuestions.runId, asking),
+                  eq(agentQuestions.status, "open"),
+                  sql`${agentQuestions.expiresAt} > now()`,
+                  // A card still being posted has no id yet. Never link to a removed or relocated one.
+                  or(
+                    isNull(agentQuestions.messageId),
+                    and(
+                      eq(messages.channelId, agentQuestions.channelId),
+                      sql`${messages.threadId} is not distinct from ${agentQuestions.threadId}`,
+                      isNull(messages.deletedAt),
+                    ),
+                  ),
+                ),
+              )
+              .orderBy(asc(agentQuestions.createdAt), asc(agentQuestions.id)),
+            lines: db
+              .select({ id: agentWorks.id, agentId: agentWorks.agentId })
+              .from(agentWorks)
+              .where(
+                and(
+                  eq(agentWorks.orgId, orgId),
+                  // Written out: as a parameter, a plan for any values can't use the index of the works not over.
+                  sql`${agentWorks.status} = 'queued'`,
+                  isAnyOf(agentWorks.agentId, [...new Set(queued.map((q) => q.agentId))]),
+                ),
+              )
+              .orderBy(asc(agentWorks.createdAt), asc(agentWorks.id)),
+            issues: db
+              .select({ id: schema.issues.id, number: schema.issues.number })
+              .from(schema.issues)
+              .where(and(eq(schema.issues.orgId, orgId), isAnyOf(schema.issues.id, issueIds))),
+            // A sealed reply may have been delivered under the original request. Follow the actual visible report
+            // in this channel, including after a move or continuation. A deleted result must not leave a dead link.
+            reported: db
+              .select({
+                id: messages.id,
+                channelId: messages.channelId,
+                threadId: messages.threadId,
+                body: sql<string>`case when ${messages.meta} ? 'confidential' then '' else ${messages.body} end`,
+                code: sql<string | null>`${messages.meta}->'workEnd'->>'errorCode'`,
+              })
+              .from(messages)
+              .where(and(eq(messages.orgId, orgId), isAnyOf(messages.id, reportIds), isNull(messages.deletedAt))),
+            consultations: db
+              .select({
+                id: agentConsultations.id,
+                agentId: agentConsultations.askerAgentId,
+                runId: agentConsultations.askerRunId,
+              })
+              .from(agentConsultations)
+              .where(and(eq(agentConsultations.orgId, orgId), isAnyOf(agentConsultations.id, handedIds))),
+          },
+          { planOnce: true },
+        );
   const askedOf = new Map<string, Set<string>>();
   const approvalCards = new Map<string, { channelId: string; messageId: string; threadId: string | null }>();
   for (const { approval: a, messageId, channelId, threadId } of pending) {

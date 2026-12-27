@@ -557,7 +557,6 @@ const LIVE_RUN = sql`('queued', 'running', 'waiting_approval', 'waiting_input')`
 /** The conversations of these files that have one, in one query (a page of the Drive), for `fileConversationsOf`. */
 export function fileConversationsRead(orgId: string, artifactIds: readonly string[]) {
   const ids = [...new Set(artifactIds.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))];
-  if (ids.length === 0) return undefined;
   const shown = sql`m.org_id = f.org_id and m.channel_id = f.conversation_channel_id
     and m.thread_id = f.conversation_root_id and m.deleted_at is null and not ${quietNoticeSql(sql`m.meta`)}`;
   return sql<{
@@ -584,7 +583,7 @@ export function fileConversationsRead(orgId: string, artifactIds: readonly strin
         and f.conversation_channel_id is not null and f.conversation_root_id is not null`;
 }
 
-type FileConversationRow = NonNullable<ReturnType<typeof fileConversationsRead>> extends SQL<infer T> ? T : never;
+type FileConversationRow = ReturnType<typeof fileConversationsRead> extends SQL<infer T> ? T : never;
 
 export async function fileConversationSummaries(db: Executor, orgId: string, artifactIds: readonly string[]) {
   return fileConversationsOf((await readTogether(db, { talks: fileConversationsRead(orgId, artifactIds) })).talks);

@@ -136,13 +136,12 @@ export function parseWikiLinks(text: string): WikiLinkRef[] {
 
 /** Live pages for these slugs (current slug or an earlier one), by requested slug. */
 export async function pagesBySlug(db: Executor, orgId: string, slugs: string[]) {
-  return pagesOf(slugs, (await pagesBySlugRead(db, orgId, slugs)) ?? []);
+  return pagesOf(slugs, slugs.some(Boolean) ? await pagesBySlugRead(db, orgId, slugs) : []);
 }
 
 /** The rows `pagesOf` reads, a query to await or to read with others (`readTogether`). */
 export function pagesBySlugRead(db: Executor, orgId: string, slugs: string[]) {
   const wanted = [...new Set(slugs)].filter(Boolean);
-  if (wanted.length === 0) return undefined;
   const literal = `{${wanted.map((s) => `"${s}"`).join(",")}}`; // slugs are [a-z0-9-]
   return db
     .select({
@@ -157,13 +156,15 @@ export function pagesBySlugRead(db: Executor, orgId: string, slugs: string[]) {
       and(
         eq(wikiPages.orgId, orgId),
         isNull(wikiPages.deletedAt),
-        or(inArray(wikiPages.slug, wanted), sql`${wikiPages.aliases} && ${literal}::text[]`),
+        // With no link to look up, none of the workspace's pages is read.
+        sql`cardinality(${literal}::text[]) > 0`,
+        or(sql`${wikiPages.slug} = any(${literal}::text[])`, sql`${wikiPages.aliases} && ${literal}::text[]`),
       ),
     );
 }
 
 /** `pagesBySlug` from its rows. */
-export function pagesOf(slugs: string[], rows: Awaited<NonNullable<ReturnType<typeof pagesBySlugRead>>>) {
+export function pagesOf(slugs: string[], rows: Awaited<ReturnType<typeof pagesBySlugRead>>) {
   const wanted = new Set(slugs);
   const out = new Map<string, { id: string; slug: string; title: string; restricted: boolean }>();
   // A current slug wins over another page's old one.

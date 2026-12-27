@@ -9,6 +9,7 @@ import {
   gt,
   gte,
   inArray,
+  isAnyOf,
   isNotNull,
   isNull,
   lt,
@@ -403,54 +404,52 @@ async function contextRows(db: Database, rows: Approval[], trail: boolean) {
   const runIds = [...new Set(rows.flatMap((r) => r.runId ?? []))];
   const connectionIds = [...new Set(rows.flatMap((r) => r.connectionId ?? []))];
   const toRun = [...new Set(rows.filter(waitsToRun).flatMap((r) => r.runId ?? []))];
-  return readTogether(db, {
-    ...routineReads(db, rows, connectionIds),
-    // A mail tool's connection is the mailbox (ADR 0038).
-    mailboxes: connectionIds.length
-      ? db
-          .select({
-            id: mailAccounts.id,
-            address: mailAccounts.address,
-            provider: mailAccounts.provider,
-            preset: mailAccounts.preset,
-          })
-          .from(mailAccounts)
-          .where(inArray(mailAccounts.id, connectionIds))
-      : undefined,
-    trails: trail && runIds.length ? trailsRead(rows.map((r) => r.id)) : undefined,
-    // A card reaches approvers outside its conversation, and its realtime event has no one viewer: a task tied to a DM
-    // or a private channel stays off every card.
-    runIssues: runIds.length
-      ? db
-          .select({ runId: agentRuns.id, issue: { id: issues.id, number: issues.number, title: issues.title } })
-          .from(agentRuns)
-          .innerJoin(issues, eq(issues.id, agentRuns.issueId))
-          .leftJoin(channels, eq(channels.id, issues.channelId))
-          .where(
-            and(
-              inArray(agentRuns.id, runIds),
-              eq(issues.restricted, false),
-              or(isNull(issues.channelId), and(eq(channels.kind, "channel"), eq(channels.visibility, "public"))),
-            ),
-          )
-      : undefined,
-    cards: cardThreadsRead(db, rows),
-    // One that ended does nothing after the pause.
-    held: toRun.length
-      ? db
-          .select({ id: agentRuns.id })
-          .from(agentRuns)
-          .innerJoin(organizations, eq(organizations.id, agentRuns.orgId))
-          .where(
-            and(
-              eq(agentRuns.orgId, orgId),
-              inArray(agentRuns.id, toRun),
-              inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
-              not(agentsOn),
-            ),
-          )
-      : undefined,
-  });
+  return readTogether(
+    db,
+    {
+      ...routineReads(db, rows, connectionIds),
+      // A mail tool's connection is the mailbox (ADR 0038).
+      mailboxes: db
+        .select({
+          id: mailAccounts.id,
+          address: mailAccounts.address,
+          provider: mailAccounts.provider,
+          preset: mailAccounts.preset,
+        })
+        .from(mailAccounts)
+        .where(isAnyOf(mailAccounts.id, connectionIds)),
+      trails: trailsRead(trail ? rows.map((r) => r.id) : []),
+      // A card reaches approvers outside its conversation, and its realtime event has no one viewer: a task tied to a DM
+      // or a private channel stays off every card.
+      runIssues: db
+        .select({ runId: agentRuns.id, issue: { id: issues.id, number: issues.number, title: issues.title } })
+        .from(agentRuns)
+        .innerJoin(issues, eq(issues.id, agentRuns.issueId))
+        .leftJoin(channels, eq(channels.id, issues.channelId))
+        .where(
+          and(
+            isAnyOf(agentRuns.id, runIds),
+            eq(issues.restricted, false),
+            or(isNull(issues.channelId), and(eq(channels.kind, "channel"), eq(channels.visibility, "public"))),
+          ),
+        ),
+      cards: cardThreadsRead(db, rows),
+      // One that ended does nothing after the pause.
+      held: db
+        .select({ id: agentRuns.id })
+        .from(agentRuns)
+        .innerJoin(organizations, eq(organizations.id, agentRuns.orgId))
+        .where(
+          and(
+            eq(agentRuns.orgId, orgId),
+            isAnyOf(agentRuns.id, toRun),
+            inArray(agentRuns.status, [...ACTIVE_RUN_STATUSES]),
+            not(agentsOn),
+          ),
+        ),
+    },
+    { planOnce: true },
+  );
 }
 
 function approvalContexts(
@@ -564,13 +563,12 @@ function previewFromParams(params: Record<string, unknown>, address: string, ver
  * timeline is its trigger, not a thread. No card yet: that conversation.
  */
 export async function approvalCardThreads(db: Executor, rows: Pick<Approval, "id" | "messageId" | "threadRootId">[]) {
-  return cardThreadsOf(rows, (await cardThreadsRead(db, rows)) ?? []);
+  return cardThreadsOf(rows, rows.some((r) => r.messageId) ? await cardThreadsRead(db, rows) : []);
 }
 
 function cardThreadsRead(db: Executor, rows: Pick<Approval, "messageId">[]) {
   const ids = [...new Set(rows.flatMap((r) => r.messageId ?? []))];
-  if (ids.length === 0) return undefined;
-  return db.select({ id: messages.id, threadId: messages.threadId }).from(messages).where(inArray(messages.id, ids));
+  return db.select({ id: messages.id, threadId: messages.threadId }).from(messages).where(isAnyOf(messages.id, ids));
 }
 
 function cardThreadsOf(
@@ -639,7 +637,8 @@ export async function openApprovalCard(
  * lists, each stay on their own card whatever their name. SQL proven read-only needs no such word.
  */
 export async function routineIds(db: Executor, rows: Approval[]): Promise<Set<string>> {
-  return routineIdsOf(rows, await readTogether(db, routineReads(db, rows)));
+  const asks = askedOfConnection(rows).length > 0;
+  return routineIdsOf(rows, asks ? await readTogether(db, routineReads(db, rows)) : NO_CONTEXT);
 }
 
 /** The waiting calls among `rows` whose connection has the last word. */
@@ -651,33 +650,29 @@ function routineReads(db: Executor, rows: Approval[], connectionIds: string[] = 
   const asked = [...new Set(askedOfConnection(rows).flatMap((r) => r.connectionId ?? []))];
   const ids = [...new Set([...asked, ...connectionIds])];
   return {
-    connections: ids.length
-      ? db
-          .select({
-            id: connectorConnections.id,
-            connector: connectorConnections.connector,
-            label: connectorConnections.label,
-            account: connectorConnections.accountLabel,
-            ownerUserId: connectorConnections.ownerUserId,
-            toolPrefix: connectorConnections.toolPrefix,
-            revokedAt: connectorConnections.revokedAt,
-          })
-          .from(connectorConnections)
-          .where(inArray(connectorConnections.id, ids))
-      : undefined,
-    tools: asked.length
-      ? db
-          .select({
-            connectionId: customTools.connectionId,
-            name: customTools.name,
-            access: customTools.access,
-            suggestedAccess: customTools.suggestedAccess,
-            sensitive: customTools.sensitive,
-            destructiveHint: customTools.destructiveHint,
-          })
-          .from(customTools)
-          .where(and(inArray(customTools.connectionId, asked), isNull(customTools.removedAt)))
-      : undefined,
+    connections: db
+      .select({
+        id: connectorConnections.id,
+        connector: connectorConnections.connector,
+        label: connectorConnections.label,
+        account: connectorConnections.accountLabel,
+        ownerUserId: connectorConnections.ownerUserId,
+        toolPrefix: connectorConnections.toolPrefix,
+        revokedAt: connectorConnections.revokedAt,
+      })
+      .from(connectorConnections)
+      .where(isAnyOf(connectorConnections.id, ids)),
+    tools: db
+      .select({
+        connectionId: customTools.connectionId,
+        name: customTools.name,
+        access: customTools.access,
+        suggestedAccess: customTools.suggestedAccess,
+        sensitive: customTools.sensitive,
+        destructiveHint: customTools.destructiveHint,
+      })
+      .from(customTools)
+      .where(and(isAnyOf(customTools.connectionId, asked), isNull(customTools.removedAt))),
   };
 }
 
@@ -2423,33 +2418,37 @@ export async function listApprovals(
   const membership = requireKey(options.membership ?? (await requireActiveMembership(db, actorId, orgId)), "read");
   const admin = can(membership, "approve_actions");
   const at = new Date();
-  const { found, theirCovers } = await readTogether(db, {
-    found: db
-      .select({
-        row: approvals,
-        agent: { id: agents.id, approvalsLevel: agents.approvalsLevel, ...REACH_COLUMNS },
-      })
-      .from(approvals)
-      .leftJoin(agents, and(eq(agents.id, approvals.agentId), eq(agents.orgId, approvals.orgId)))
-      .where(
-        and(
-          eq(approvals.orgId, orgId),
-          options.status === "pending"
-            ? eq(approvals.status, "pending")
-            : options.status === "decided"
-              ? ne(approvals.status, "pending")
-              : undefined,
-          options.agentId ? eq(approvals.agentId, options.agentId) : undefined,
-          options.messageId ? eq(approvals.messageId, options.messageId) : undefined,
-          options.ids ? inArray(approvals.id, options.ids) : undefined,
-          admin ? undefined : seenBy(db, orgId, actorId),
-          personalSeenBy(db, orgId, actorId),
-        ),
-      )
-      .orderBy(desc(approvals.createdAt))
-      .limit(Math.min(options.limit ?? 100, 500)),
-    theirCovers: liveCoversRead(db, orgId, eq(approvalCovers.toUserId, actorId), at),
-  });
+  const { found, theirCovers } = await readTogether(
+    db,
+    {
+      found: db
+        .select({
+          row: approvals,
+          agent: { id: agents.id, approvalsLevel: agents.approvalsLevel, ...REACH_COLUMNS },
+        })
+        .from(approvals)
+        .leftJoin(agents, and(eq(agents.id, approvals.agentId), eq(agents.orgId, approvals.orgId)))
+        .where(
+          and(
+            eq(approvals.orgId, orgId),
+            options.status === "pending"
+              ? eq(approvals.status, "pending")
+              : options.status === "decided"
+                ? ne(approvals.status, "pending")
+                : undefined,
+            options.agentId ? eq(approvals.agentId, options.agentId) : undefined,
+            options.messageId ? eq(approvals.messageId, options.messageId) : undefined,
+            options.ids ? isAnyOf(approvals.id, options.ids) : undefined,
+            admin ? undefined : seenBy(db, orgId, actorId),
+            personalSeenBy(db, orgId, actorId),
+          ),
+        )
+        .orderBy(desc(approvals.createdAt))
+        .limit(Math.min(options.limit ?? 100, 500)),
+      theirCovers: liveCoversRead(db, orgId, eq(approvalCovers.toUserId, actorId), at),
+    },
+    { planOnce: options.ids !== undefined },
+  );
   const rows = found.map((f) => f.row);
   const agentOf = new Map(found.map((f) => [f.row.id, f.agent]));
   const covers = theirCovers.flatMap((c) => activeOf(c, at) ?? []);

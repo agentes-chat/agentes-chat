@@ -1,5 +1,5 @@
 import { redactCommon } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isAnyOf, isNull, schema, sql } from "@agenteschat/db";
 import { type BlockSpec, compileBlock, type Value, viewBlock } from "@agenteschat/ui/blocks/spec";
 import { type ArtifactDeps, getArtifact } from "./artifacts";
 import { requireChannelAccess } from "./channels";
@@ -123,21 +123,17 @@ export async function getBlockState(
 
 /** The states of these blocks and the names of who set them, for `blockStatesOf`. */
 export const blockStateReads = (db: Database, orgId: string, ids: string[]) => ({
-  states: ids.length
-    ? db
-        .select()
-        .from(blockStates)
-        .where(and(eq(blockStates.orgId, orgId), inArray(blockStates.artifactId, ids)))
-    : undefined,
-  setters: ids.length
-    ? db
-        .select({ id: users.id, name: users.name })
-        .from(users)
-        .where(
-          sql`${users.id} in (select c.value->>'by' from ${blockStates}, jsonb_each(${blockStates.changes}) c
-            where ${and(eq(blockStates.orgId, orgId), inArray(blockStates.artifactId, ids))})`,
-        )
-    : undefined,
+  states: db
+    .select()
+    .from(blockStates)
+    .where(and(eq(blockStates.orgId, orgId), isAnyOf(blockStates.artifactId, ids))),
+  setters: db
+    .select({ id: users.id, name: users.name })
+    .from(users)
+    .where(
+      sql`${users.id} in (select c.value->>'by' from ${blockStates}, jsonb_each(${blockStates.changes}) c
+        where ${and(eq(blockStates.orgId, orgId), isAnyOf(blockStates.artifactId, ids))})`,
+    ),
 });
 
 /** `getBlockState` of blocks the reader was found to see, at these versions. */

@@ -1,17 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import {
-  and,
-  arrayOverlaps,
-  type Database,
-  eq,
-  inArray,
-  isNotNull,
-  isNull,
-  like,
-  ne,
-  not,
-  schema,
-} from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, like, ne, not, schema, sql } from "@agenteschat/db";
 import { REFUSED_CHANGE } from "./context/items";
 import { publishChannelEvent } from "./events";
 
@@ -42,13 +30,14 @@ export async function memoriesFor(
   orgId: string,
   list: readonly Source[],
 ): Promise<Map<string, MessageMemory[]>> {
-  return memoriesOf(list, (await memoriesRead(db, orgId, list)) ?? []);
+  return list.some((m) => m.authorType === "person")
+    ? memoriesOf(list, await memoriesRead(db, orgId, list))
+    : new Map();
 }
 
 /** The rows `memoriesOf` reads, a query to await or to read with others (`readTogether`). */
 export function memoriesRead(db: Database, orgId: string, list: readonly Source[]) {
   const ids = list.flatMap((m) => (m.authorType === "person" ? [m.id] : []));
-  if (ids.length === 0) return undefined;
   return db
     .select({
       id: contextItems.id,
@@ -71,7 +60,9 @@ export function memoriesRead(db: Database, orgId: string, list: readonly Source[
         inArray(contextItems.kind, [...SHOWN]),
         // A refusal's lesson is about the change, whatever message that came from.
         not(like(contextItems.content, `${REFUSED_CHANGE}%`)),
-        arrayOverlaps(contextItems.sourceIds, ids),
+        // Found by their sources first, in a read of its own: with the workspace's conditions beside it, a plan for any
+        // values reads every memory the workspace has.
+        sql`${contextItems.id} = any(array(select i.id from ${contextItems} i where i.source_ids && ${`{${ids.join(",")}}`}::uuid[]))`,
       ),
     );
 }
@@ -79,7 +70,7 @@ export function memoriesRead(db: Database, orgId: string, list: readonly Source[
 /** `memoriesFor` from its rows. */
 export function memoriesOf(
   list: readonly Source[],
-  rows: Awaited<NonNullable<ReturnType<typeof memoriesRead>>>,
+  rows: Awaited<ReturnType<typeof memoriesRead>>,
 ): Map<string, MessageMemory[]> {
   const out = new Map<string, MessageMemory[]>();
   const byId = new Map(list.flatMap((m) => (m.authorType === "person" ? [[m.id, m] as const] : [])));

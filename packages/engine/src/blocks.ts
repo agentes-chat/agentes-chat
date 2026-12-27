@@ -6,6 +6,7 @@ import {
   eq,
   gt,
   inArray,
+  isAnyOf,
   isNotNull,
   isNull,
   lt,
@@ -172,30 +173,24 @@ type PollCard = { id: string; channelId: string };
 const pollReads = (db: Database, orgId: string, cards: PollCard[]) => {
   const ids = cards.map((c) => c.id);
   return {
-    polls: ids.length
-      ? db
-          .select()
-          .from(polls)
-          .where(and(inArray(polls.artifactId, ids), eq(polls.orgId, orgId)))
-      : undefined,
-    votes: ids.length
-      ? db
-          .select({ artifactId: pollVotes.artifactId, userId: pollVotes.userId, option: pollVotes.option })
-          .from(pollVotes)
-          .where(inArray(pollVotes.artifactId, ids))
-      : undefined,
-    people: ids.length
-      ? db
-          .select({ channelId: channelMembers.channelId, n: count() })
-          .from(channelMembers)
-          .where(
-            and(
-              inArray(channelMembers.channelId, [...new Set(cards.map((c) => c.channelId))]),
-              isNotNull(channelMembers.userId),
-            ),
-          )
-          .groupBy(channelMembers.channelId)
-      : undefined,
+    polls: db
+      .select()
+      .from(polls)
+      .where(and(isAnyOf(polls.artifactId, ids), eq(polls.orgId, orgId))),
+    votes: db
+      .select({ artifactId: pollVotes.artifactId, userId: pollVotes.userId, option: pollVotes.option })
+      .from(pollVotes)
+      .where(isAnyOf(pollVotes.artifactId, ids)),
+    people: db
+      .select({ channelId: channelMembers.channelId, n: count() })
+      .from(channelMembers)
+      .where(
+        and(
+          isAnyOf(channelMembers.channelId, [...new Set(cards.map((c) => c.channelId))]),
+          isNotNull(channelMembers.userId),
+        ),
+      )
+      .groupBy(channelMembers.channelId),
   };
 };
 
@@ -440,7 +435,7 @@ const answersRead = (db: Database, orgId: string, ids: string[]) =>
     .select({ answer: choiceAnswers, others: sql<unknown>`${messages.meta}->'choiceReply'->'others'` })
     .from(choiceAnswers)
     .leftJoin(messages, and(eq(messages.orgId, orgId), eq(messages.id, choiceAnswers.messageId)))
-    .where(and(inArray(choiceAnswers.artifactId, ids), eq(choiceAnswers.orgId, orgId)));
+    .where(and(isAnyOf(choiceAnswers.artifactId, ids), eq(choiceAnswers.orgId, orgId)));
 
 function choicesViewOf(artifactId: string, answers: Awaited<ReturnType<typeof answersRead>>): ChoicesView {
   const found = answers.find((a) => a.answer.artifactId === artifactId);
@@ -955,15 +950,20 @@ export async function messageCards(
   );
   const choiceIds = loadedArtifacts.flatMap((a) => (a.kind === "choices" ? [a.id] : []));
   const blocks = loadedArtifacts.flatMap((a) => (a.kind === "block" ? [{ id: a.id, version: a.shownVersion }] : []));
-  const read = await readTogether(deps.db, {
-    ...pollReads(deps.db, orgId, pollCards),
-    answers: choiceIds.length ? answersRead(deps.db, orgId, choiceIds) : undefined,
-    ...blockStateReads(
-      deps.db,
-      orgId,
-      blocks.map((b) => b.id),
-    ),
-  });
+  if (pollCards.length + choiceIds.length + blocks.length === 0) return out;
+  const read = await readTogether(
+    deps.db,
+    {
+      ...pollReads(deps.db, orgId, pollCards),
+      answers: answersRead(deps.db, orgId, choiceIds),
+      ...blockStateReads(
+        deps.db,
+        orgId,
+        blocks.map((b) => b.id),
+      ),
+    },
+    { planOnce: true },
+  );
   out.polls = pollCards.flatMap((card) => pollViewOf(card, read) ?? []);
   out.choices = choiceIds.map((id) => choicesViewOf(id, read.answers));
   out.blocks = blockStatesOf(blocks, read);

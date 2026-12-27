@@ -8,6 +8,7 @@ import {
   eq,
   gt,
   inArray,
+  isAnyOf,
   isNull,
   lt,
   ne,
@@ -381,6 +382,7 @@ export const referencedOf = (meta: Record<string, unknown>) =>
  * resumed (`meta.answersQuestionId`). Router off or no candidates → empty receipts.
  */
 export async function receiptsFor(db: Database, orgId: string, list: Message[]): Promise<Map<string, Receipts>> {
+  if (list.length === 0) return new Map();
   return receiptsOf(list, await readTogether(db, receiptReads(db, orgId, list)));
 }
 
@@ -406,42 +408,34 @@ function receiptReads(db: Database, orgId: string, list: Message[]) {
     noAiWhy: noAiWhySql,
   };
   return {
-    decisions: ids.length
-      ? db
-          .select({
-            messageId: schema.routingDecisions.messageId,
-            candidates: schema.routingDecisions.candidates,
-            error: schema.routingDecisions.error,
-            strategy: schema.routingDecisions.strategy,
-            selected: schema.routingDecisions.selectedAgentIds,
-          })
-          .from(schema.routingDecisions)
-          .where(and(eq(schema.routingDecisions.orgId, orgId), inArray(schema.routingDecisions.messageId, ids)))
-      : undefined,
-    runs: ids.length
-      ? db
-          .select(runFields)
-          .from(schema.agentRuns)
-          .where(and(eq(schema.agentRuns.orgId, orgId), inArray(schema.agentRuns.triggerMessageId, ids)))
-      : undefined,
-    steeredRuns: steeredIds.length
-      ? db
-          .select(runFields)
-          .from(schema.agentRuns)
-          .where(and(eq(schema.agentRuns.orgId, orgId), inArray(schema.agentRuns.id, steeredIds)))
-      : undefined,
-    answeredRuns: questionIds.length
-      ? db
-          .select({ questionId: agentQuestions.id, ...runFields })
-          .from(agentQuestions)
-          .innerJoin(schema.agentRuns, eq(schema.agentRuns.id, agentQuestions.runId))
-          .where(and(eq(agentQuestions.orgId, orgId), inArray(agentQuestions.id, questionIds)))
-      : undefined,
+    decisions: db
+      .select({
+        messageId: schema.routingDecisions.messageId,
+        candidates: schema.routingDecisions.candidates,
+        error: schema.routingDecisions.error,
+        strategy: schema.routingDecisions.strategy,
+        selected: schema.routingDecisions.selectedAgentIds,
+      })
+      .from(schema.routingDecisions)
+      .where(and(eq(schema.routingDecisions.orgId, orgId), isAnyOf(schema.routingDecisions.messageId, ids))),
+    runs: db
+      .select(runFields)
+      .from(schema.agentRuns)
+      .where(and(eq(schema.agentRuns.orgId, orgId), isAnyOf(schema.agentRuns.triggerMessageId, ids))),
+    steeredRuns: db
+      .select(runFields)
+      .from(schema.agentRuns)
+      .where(and(eq(schema.agentRuns.orgId, orgId), isAnyOf(schema.agentRuns.id, steeredIds))),
+    answeredRuns: db
+      .select({ questionId: agentQuestions.id, ...runFields })
+      .from(agentQuestions)
+      .innerJoin(schema.agentRuns, eq(schema.agentRuns.id, agentQuestions.runId))
+      .where(and(eq(agentQuestions.orgId, orgId), isAnyOf(agentQuestions.id, questionIds))),
   };
 }
 
 type RowsRead<F extends (...args: never[]) => Record<string, unknown>> = {
-  [K in keyof ReturnType<F>]: Awaited<NonNullable<ReturnType<F>[K]>>;
+  [K in keyof ReturnType<F>]: Awaited<ReturnType<F>[K]>;
 };
 
 function receiptsOf(
@@ -2819,7 +2813,7 @@ function reactionsRead(db: Database, orgId: string, ids: string[]) {
   return db
     .select({ messageId: r.messageId, reaction: r.reaction, userId: r.userId, agentId: r.agentId })
     .from(r)
-    .where(and(eq(r.orgId, orgId), inArray(r.messageId, ids)))
+    .where(and(eq(r.orgId, orgId), isAnyOf(r.messageId, ids)))
     .orderBy(asc(r.createdAt));
 }
 
@@ -2963,39 +2957,43 @@ export async function readMessages(
 async function withReplies(db: Database, orgId: string, roots: Message[]): Promise<MessageView[]> {
   const ids = roots.map((r) => r.id);
   if (ids.length === 0) return [];
-  const { counts, recent } = await readTogether(db, {
-    counts: db
-      .select({
-        threadId: messages.threadId,
-        n: repliesCountSql(sql`${messages.meta}`),
-        last: sql<string>`max(${messages.createdAt})`,
-      })
-      .from(messages)
-      .where(
-        and(
-          eq(messages.orgId, orgId),
-          inArray(messages.threadId, ids),
-          isNull(messages.deletedAt),
-          // An agent's sticker or GIF after its own reply (ADR 0091) is part of that reply: not one more.
-          sql`${messages.meta}->>'mediaAfter' is null`,
-          sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
-        ),
-      )
-      .groupBy(messages.threadId),
-    recent: db
-      .select()
-      .from(messages)
-      .where(
-        and(
-          eq(messages.orgId, orgId),
-          inArray(messages.threadId, ids),
-          isNull(messages.deletedAt),
-          sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
-        ),
-      )
-      .orderBy(desc(messages.createdAt), desc(messages.id))
-      .limit(Math.min(600, ids.length * 20)),
-  });
+  const { counts, recent } = await readTogether(
+    db,
+    {
+      counts: db
+        .select({
+          threadId: messages.threadId,
+          n: repliesCountSql(sql`${messages.meta}`),
+          last: sql<string>`max(${messages.createdAt})`,
+        })
+        .from(messages)
+        .where(
+          and(
+            eq(messages.orgId, orgId),
+            isAnyOf(messages.threadId, ids),
+            isNull(messages.deletedAt),
+            // An agent's sticker or GIF after its own reply (ADR 0091) is part of that reply: not one more.
+            sql`${messages.meta}->>'mediaAfter' is null`,
+            sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+          ),
+        )
+        .groupBy(messages.threadId),
+      recent: db
+        .select()
+        .from(messages)
+        .where(
+          and(
+            eq(messages.orgId, orgId),
+            isAnyOf(messages.threadId, ids),
+            isNull(messages.deletedAt),
+            sql`not ${quietNoticeSql(sql`${messages.meta}`)}`,
+          ),
+        )
+        .orderBy(desc(messages.createdAt), desc(messages.id))
+        .limit(Math.min(600, ids.length * 20)),
+    },
+    { planOnce: true },
+  );
   const latestByThread = new Map<string, Message[]>();
   for (const m of recent) {
     const list = latestByThread.get(m.threadId ?? "") ?? [];
@@ -3019,7 +3017,6 @@ async function withReplies(db: Database, orgId: string, roots: Message[]): Promi
 
 function usageRead(db: Database, orgId: string, list: Message[]) {
   const runIds = [...new Set(list.flatMap((m) => (m.authorType === "agent" && m.agentRunId ? [m.agentRunId] : [])))];
-  if (runIds.length === 0) return undefined;
   const u = schema.usageRecords;
   const { machineAccounts, machines, users } = schema;
   const runs = db
@@ -3036,7 +3033,7 @@ function usageRead(db: Database, orgId: string, list: Message[]) {
     .where(
       and(
         eq(u.orgId, orgId),
-        inArray(u.runId, runIds),
+        isAnyOf(u.runId, runIds),
         eq(u.kind, "agent"),
         sql`${u.provider} <> ${WEB_USAGE_PROVIDER}`,
       ),
@@ -3066,7 +3063,7 @@ function usageRead(db: Database, orgId: string, list: Message[]) {
 }
 
 /** Tokens of the runs that wrote these agent messages, and who paid for each one's last call. */
-function usageOf(rows: Awaited<NonNullable<ReturnType<typeof usageRead>>>) {
+function usageOf(rows: Awaited<ReturnType<typeof usageRead>>) {
   const out = new Map<string, MessageUsage>();
   for (const r of rows) {
     if (!r.runId) continue;
@@ -3090,8 +3087,8 @@ function pinsRead(db: Database, orgId: string, list: Message[]) {
     .where(
       and(
         eq(p.orgId, orgId),
-        inArray(p.channelId, [...new Set(list.map((m) => m.channelId))]),
-        inArray(
+        isAnyOf(p.channelId, [...new Set(list.map((m) => m.channelId))]),
+        isAnyOf(
           p.messageId,
           list.map((m) => m.id),
         ),
@@ -3120,25 +3117,27 @@ function lastByRun(list: Message[]) {
 function handedReads(db: Database, orgId: string, runIds: string[], root?: Message) {
   const w = schema.agentWorks;
   return {
-    handedByRun: runIds.length
-      ? db
-          .select({ id: w.id })
-          .from(w)
-          .innerJoin(schema.agentConsultations, eq(schema.agentConsultations.id, w.consultationId))
-          .where(
-            and(
-              eq(w.orgId, orgId),
-              eq(schema.agentConsultations.orgId, orgId),
-              inArray(schema.agentConsultations.askerRunId, runIds),
-            ),
-          )
-      : undefined,
-    handedInThread: root
-      ? db
-          .select({ id: w.id })
-          .from(w)
-          .where(and(eq(w.handedThreadId, root.id), eq(w.channelId, root.channelId), eq(w.orgId, orgId)))
-      : undefined,
+    handedByRun: db
+      .select({ id: w.id })
+      .from(w)
+      .innerJoin(schema.agentConsultations, eq(schema.agentConsultations.id, w.consultationId))
+      .where(
+        and(
+          eq(w.orgId, orgId),
+          eq(schema.agentConsultations.orgId, orgId),
+          isAnyOf(schema.agentConsultations.askerRunId, runIds),
+        ),
+      ),
+    handedInThread: db
+      .select({ id: w.id })
+      .from(w)
+      .where(
+        and(
+          isAnyOf(w.handedThreadId, root ? [root.id] : []),
+          isAnyOf(w.channelId, root ? [root.channelId] : []),
+          eq(w.orgId, orgId),
+        ),
+      ),
   };
 }
 
@@ -3181,26 +3180,30 @@ async function withDetails(db: Database, orgId: string, lists: Message[][], root
   const lastOf = lists.map(lastByRun);
   const links = list.map((m) => parseWikiLinks(m.body));
   const slugs = links.flat().map((l) => l.slug);
-  const read = await readTogether(db, {
-    ...receiptReads(db, orgId, received),
-    usage: usageRead(db, orgId, list),
-    reactions: reactionsRead(
-      db,
-      orgId,
-      list.map((m) => m.id),
-    ),
-    memories: memoriesRead(db, orgId, list),
-    pins: pinsRead(db, orgId, list),
-    actions: actionsRead(
-      db,
-      orgId,
-      list.flatMap((m) => (m.authorType === "agent" ? [m.id] : [])),
-    ),
-    ...handedReads(db, orgId, [...new Set(lastOf.flatMap((last) => [...last.keys()]))], root),
-    linkedPages: pagesBySlugRead(db, orgId, slugs),
-    deletedFiles: deletedArtifactsRead(db, orgId, list),
-    aliveQuotes: aliveQuotesRead(db, orgId, list),
-  });
+  const read = await readTogether(
+    db,
+    {
+      ...receiptReads(db, orgId, received),
+      usage: usageRead(db, orgId, list),
+      reactions: reactionsRead(
+        db,
+        orgId,
+        list.map((m) => m.id),
+      ),
+      memories: memoriesRead(db, orgId, list),
+      pins: pinsRead(db, orgId, list),
+      actions: actionsRead(
+        db,
+        orgId,
+        list.flatMap((m) => (m.authorType === "agent" ? [m.id] : [])),
+      ),
+      ...handedReads(db, orgId, [...new Set(lastOf.flatMap((last) => [...last.keys()]))], root),
+      linkedPages: pagesBySlugRead(db, orgId, slugs),
+      deletedFiles: deletedArtifactsRead(db, orgId, list),
+      aliveQuotes: aliveQuotesRead(db, orgId, list),
+    },
+    { planOnce: true },
+  );
   const receipts = receiptsOf(received, read);
   const usage = usageOf(read.usage);
   const reactions = reactionsOf(read.reactions);
@@ -3255,9 +3258,8 @@ async function withDetails(db: Database, orgId: string, lists: Message[][], root
 /** Of the messages `list` quotes, the ones that still exist (not deleted). */
 function aliveQuotesRead(db: Database, orgId: string, list: Message[]) {
   const ids = [...new Set(list.flatMap((m) => (m.meta.replyTo as ReplyRef | undefined)?.messageId ?? []))];
-  if (ids.length === 0) return undefined;
   return db
     .select({ id: messages.id })
     .from(messages)
-    .where(and(eq(messages.orgId, orgId), inArray(messages.id, ids), isNull(messages.deletedAt)));
+    .where(and(eq(messages.orgId, orgId), isAnyOf(messages.id, ids), isNull(messages.deletedAt)));
 }

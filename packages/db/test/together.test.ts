@@ -31,7 +31,6 @@ test("reads sent together come back as each one awaited, in one statement", asyn
           .from(users)
           .where(inArray(users.id, ["nobody"])),
         raw: sql<{ n: number; list: string[] }>`select 2 as n, array['a', 'b'] as list`,
-        skipped: undefined,
       });
     });
     expect(issued).toHaveLength(1);
@@ -40,9 +39,7 @@ test("reads sent together come back as each one awaited, in one statement", asyn
       whole: await whole(),
       none: [],
       raw: [{ n: 2, list: ["a", "b"] }],
-      skipped: [],
     });
-    expect(await issuedBy(() => readTogether(db, { nothing: undefined }))).toEqual([]);
   } finally {
     await close();
   }

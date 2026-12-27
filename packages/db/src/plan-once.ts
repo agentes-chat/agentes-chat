@@ -1,4 +1,4 @@
-import { type SQL, sql } from "drizzle-orm";
+import { type SQL, type SQLWrapper, sql } from "drizzle-orm";
 import type postgres from "postgres";
 
 const MARK = "/* plan once */";
@@ -10,11 +10,15 @@ const MARK = "/* plan once */";
  *
  * Only for a read that
  * - has one text, or a handful: each is kept by every connection that ran it, some with a few MiB of plan. A list of ids
- *   goes in as one array, never as `in ($1, $2, …)`;
+ *   goes in as one array (`isAnyOf`), never as `in ($1, $2, …)`;
  * - runs as well on a plan for any values as on one for these, in the largest workspace too. A range on a value of the
  *   call's (`created_at > $3`) often doesn't: such a plan can't know how many rows it holds, and takes a few.
  */
 export const planOnce = (read: SQL | undefined): SQL => sql`${sql.raw(MARK)} ${read}`;
+
+/** `inArray` with the list as one parameter, so the text is the same for any number of them. No values: no rows. */
+export const isAnyOf = (column: SQLWrapper, values: readonly (string | number)[], type: "uuid" | "integer" = "uuid") =>
+  sql`${column} = any(${`{${values.join(",")}}`}::${sql.raw(type)}[])`;
 
 /**
  * Sends the reads `planOnce` marks as named statements, which postgres.js keeps for each connection. `?prepare=false` in
