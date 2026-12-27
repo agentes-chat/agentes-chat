@@ -56,7 +56,7 @@ function TeamSettingsList() {
   const { t } = useTranslation();
   const { org } = useOrg();
   return (
-    <SettingsPage title={t("settings.title")} largeTitle>
+    <SettingsPage title={t("settings.title")}>
       <SectionGroups areas={visibleSections(org)} />
       <DeleteWorkspaceRow />
     </SettingsPage>
@@ -78,7 +78,7 @@ function PersonalSettingsList({ others }: { others: number | undefined }) {
   const open = useOpenPage();
   const lit = useLitPage();
   return (
-    <SettingsPage title={t("settings.title")} largeTitle>
+    <SettingsPage title={t("settings.title")}>
       <Gap />
       <GroupedList>
         <GroupedRow

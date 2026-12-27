@@ -3,15 +3,14 @@ import { showsAbout } from "@agenteschat/client/lib/about";
 import { markTerms, searchTerms } from "@agenteschat/client/lib/search-filters";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedHeader, GroupedList, GroupedRow, SearchField, useTheme } from "@/ui";
+import { GroupedHeader, GroupedList, GroupedRow, SearchField } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useAppIcon } from "../me/app-icon";
 import { useMePickers } from "../me/pickers";
 import { NoMatch } from "../shared/FirstUse";
-import { PushedHeader } from "../shared/parts";
+import { PaperScreen } from "../shared/PaperScreen";
 import { usePersonalView } from "./hooks";
 import { type FoundSetting, findSettings, prepareSettings, type SettingEntry, settingsIndex } from "./settings-search";
 
@@ -65,8 +64,6 @@ export function useOpenSetting() {
  */
 export function SettingsSearchScreen() {
   const { t } = useTranslation();
-  const { colors: c } = useTheme();
-  const insets = useSafeAreaInsets();
   const [q, setQ] = useState("");
   const found = useFoundSettings(q);
   const openSetting = useOpenSetting();
@@ -80,15 +77,8 @@ export function SettingsSearchScreen() {
     },
   ];
   return (
-    <View style={[styles.screen, { backgroundColor: c.grouped }]}>
-      <PushedHeader title={t("mobile.settingsSearch.title")} solid={false} grouped />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        automaticallyAdjustKeyboardInsets
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        contentContainerStyle={[styles.in, { paddingBottom: 24 + insets.bottom }]}
-      >
+    <PaperScreen title={t("mobile.settingsSearch.title")}>
+      <View style={styles.in}>
         <View style={styles.search}>
           <SearchField
             value={q}
@@ -121,13 +111,12 @@ export function SettingsSearchScreen() {
           ) : null,
         )}
         {q.trim() && found.length === 0 ? <NoMatch q={q} onClear={() => setQ("")} /> : null}
-      </ScrollView>
-    </View>
+      </View>
+    </PaperScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  in: { paddingHorizontal: 16, paddingTop: 4 },
+  in: { paddingHorizontal: 16 },
   search: { paddingBottom: 12 },
 });

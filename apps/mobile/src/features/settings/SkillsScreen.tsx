@@ -172,9 +172,7 @@ export function SkillsScreen() {
   return (
     <SettingsPage
       title={t("skills.title")}
-      largeTitle
-      // The search's results make room for the keyboard; a pull reads the library again.
-      keyboard={searchable}
+      // A pull reads the library again.
       onRefresh={() => Promise.allSettled([skills.refetch(), settings.refetch()])}
       // Installing lives in the bar, as every list's "+"; an empty list's own button says it there.
       {...(mayInstall && !unavailable && skills.isSuccess && !none

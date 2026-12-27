@@ -18,8 +18,6 @@ import { typedCode } from "@agenteschat/client/lib/join-requests";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deleteAccount } from "@/features/account";
 import {
   Button,
@@ -35,13 +33,12 @@ import {
   useToast,
 } from "@/ui";
 import { AuthField } from "@/ui/auth/AuthField";
-import { DRAG_DISMISS } from "@/ui/auth/AuthScaffold";
 import { PasswordField } from "@/ui/auth/PasswordField";
 import { openWebPath } from "../links/open-web";
 import { ResendCode } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
-import { PushedHeader } from "../shared/parts";
+import { PaperScreen } from "../shared/PaperScreen";
 
 const LINE_ICON: Record<AccountDeletionLine["kind"], IconName> = {
   when: "clock",
@@ -68,7 +65,6 @@ export function DeleteAccountScreen() {
   const c = useColors();
   const toast = useToast();
   const api = useApi();
-  const insets = useSafeAreaInsets();
   const plan = useAccountDeletionPlan();
   const meQuery = useMe();
   const me = meQuery.data;
@@ -174,16 +170,8 @@ export function DeleteAccountScreen() {
   );
 
   return (
-    <View style={[styles.screen, { backgroundColor: c.bg }]}>
-      <PushedHeader title={t("mobile.me.deleteAccount")} solid={false} />
-      {/* The code or the password sits under the list of what goes: it scrolls clear of the keyboard on both systems. */}
-      <KeyboardAwareScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode={DRAG_DISMISS}
-        bottomOffset={24}
-        contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 24 }]}
-      >
+    <PaperScreen title={t("mobile.me.deleteAccount")}>
+      <View style={styles.in}>
         <Text variant="body" tone="muted">
           {t("deleteAccount.intro")} {t("mobile.delete.introGrace")}
         </Text>
@@ -339,14 +327,13 @@ export function DeleteAccountScreen() {
             )}
           </>
         )}
-      </KeyboardAwareScrollView>
-    </View>
+      </View>
+    </PaperScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  in: { paddingHorizontal: SCREEN_X, paddingTop: 8, gap: 16 },
+  in: { paddingHorizontal: SCREEN_X, gap: 16 },
   list: { padding: CARD_PAD, gap: 10 },
   line: { gap: 8 },
   // A line that wraps keeps its icon on the first.
