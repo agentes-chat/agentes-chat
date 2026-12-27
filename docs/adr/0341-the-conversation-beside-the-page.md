@@ -148,6 +148,9 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
 - **What isn't known is said.** When a call fails halfway, its time runs out or the browser goes silent, the agent hears
   how far it got, or that nobody knows. A turn sent again after that counts the call as done in part, and looks at the
   page before it does the rest.
+- **A short loss of connection takes nothing.** For a minute without the server, as while it restarts, the tabs stay
+  shared, what a call still has to do goes on, and its answer is sent again until the server has it. Past that the work
+  stops, and the sharing with it.
 
 A page is read once it has answered the click before, not while it still draws. An early look costs a whole turn of the
 agent's model, far more than the tenth of a second it saves. A page of many controls stays readable: those that only
