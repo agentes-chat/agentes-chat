@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { CHROME_MAX_SCALE, corners as cut, EdgeGrip, Text, useTheme } from "@/ui";
 import { Face } from "../../shared/Face";
+import { HOLDER } from "../shared/holder";
 import { HANDLE_REACH, type Ring } from "./hand";
 import { LaidOut, type Lift, Placed } from "./Placed";
 import { PIN } from "./press";
@@ -197,11 +198,11 @@ export const PinMark = memo(function PinMark({
 });
 
 const styles = StyleSheet.create({
-  // As wide as what is in it needs, and no place taken in what holds it.
-  row: { position: "absolute", flexDirection: "row" },
+  // As wide as what is in it needs, though never of no size (`HOLDER`), and no place taken in what holds it.
+  row: { position: "absolute", minWidth: 1, flexDirection: "row", transformOrigin: "left top" },
   ring: { position: "absolute" },
-  end: { position: "absolute", left: "100%", top: "100%", width: 0, height: 0 },
-  over: { position: "absolute", left: 0, top: 0, width: 0, height: 0, flexDirection: "row", alignItems: "flex-end" },
+  end: { ...HOLDER, left: "100%", top: "100%" },
+  over: { ...HOLDER, height: 0, flexDirection: "row", alignItems: "flex-end" },
   handle: {
     position: "absolute",
     left: -HANDLE_OUT,

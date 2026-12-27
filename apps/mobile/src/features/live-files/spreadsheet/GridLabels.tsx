@@ -4,6 +4,7 @@ import { StyleSheet, type TextStyle, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
 import { useTheme } from "@/ui";
 import { crisp, HAIR } from "../shared/crisp";
+import { HOLDER } from "../shared/holder";
 import { frozenSize, HEADER_H } from "./grid-view";
 import type { GridLayout } from "./model";
 import type { SheetCamera } from "./sheet-camera";
@@ -79,11 +80,11 @@ export const Letters = memo(function Letters({
   const kept = (layout.colStarts[layout.frozenCols] ?? 0) * k;
   return (
     <View style={[styles.letters, { backgroundColor: c.bg }]}>
-      <Animated.View style={[styles.world, goes]}>
-        <View style={[styles.world, { left: -crisp(shift.x * k) }]}>{listed({ from, to }).map(label)}</View>
+      <Animated.View style={[HOLDER, goes]}>
+        <View style={[HOLDER, { left: -crisp(shift.x * k) }]}>{listed({ from, to }).map(label)}</View>
       </Animated.View>
       {layout.frozenCols > 0 ? (
-        <Animated.View style={[styles.world, stays]}>
+        <Animated.View style={[HOLDER, stays]}>
           <Ground color={c.bg} width={kept} height={HEADER_H} />
           {listed({ from: 0, to: layout.frozenCols - 1 }).map(label)}
         </Animated.View>
@@ -162,14 +163,14 @@ export const Numbers = memo(function Numbers({
   return (
     <>
       <View style={[styles.numbers, { width: headerW, backgroundColor: c.bg }]} />
-      <Animated.View style={[styles.world, goes]}>
-        <View style={[styles.world, { top: -crisp(shift.y * k) }]}>
+      <Animated.View style={[HOLDER, goes]}>
+        <View style={[HOLDER, { top: -crisp(shift.y * k) }]}>
           {listed({ from, to }).map(row)}
           {side({ from, to })}
         </View>
       </Animated.View>
       {layout.frozenRows > 0 ? (
-        <Animated.View style={[styles.world, stays]}>
+        <Animated.View style={[HOLDER, stays]}>
           <Ground color={c.bg} width={headerW} height={(layout.rowStarts[layout.frozenRows] ?? 0) * k} />
           {listed(kept).map(row)}
           {side(kept)}
@@ -185,8 +186,6 @@ const Ground = ({ color, width, height }: { color: string; width: number; height
 );
 
 const styles = StyleSheet.create({
-  // The origin of what stands in it: its children are placed from there and none of them is cut.
-  world: { position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "left top" },
   ground: { position: "absolute", left: 0, top: 0 },
   letters: { position: "absolute", left: 0, right: 0, top: 0, height: HEADER_H },
   under: { position: "absolute", left: 0, right: 0, bottom: 0, height: HAIR },

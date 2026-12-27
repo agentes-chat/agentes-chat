@@ -9,6 +9,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { haptics } from "@/ui";
 import { touchHeld, touchLanded } from "@/ui/touched";
 import { useLatest } from "../../shared/parts";
+import { HOLDER } from "../shared/holder";
 import type { TalkPin } from "../talk/logic";
 import { BoardThings } from "./BoardThings";
 import { type Laid, laidFor } from "./board";
@@ -142,7 +143,7 @@ export function Plane({
     <View {...told} style={styles.fill} onLayout={measured} onTouchStart={touchLanded}>
       <GestureDetector gesture={gestures}>
         <View collapsable={false} style={styles.fill}>
-          <Animated.View pointerEvents="none" style={[styles.world, world]}>
+          <Animated.View pointerEvents="none" style={[HOLDER, world]}>
             <BoardThings view={view} laid={laid} carried={carried} lift={lift} veil={veil} picture={picture} me={me} />
           </Animated.View>
           {draws || carried.bent.length > 0 ? (
@@ -157,9 +158,9 @@ export function Plane({
               shows={shows}
             />
           ) : null}
-          <Animated.View pointerEvents="none" style={[styles.world, world]}>
+          <Animated.View pointerEvents="none" style={[HOLDER, world]}>
             <LayoutAnimationConfig key={k} skipEntering>
-              <View collapsable={false} style={styles.world}>
+              <View collapsable={false} style={HOLDER}>
                 {names.map((one) => (
                   <SectionName
                     key={one.id}
@@ -209,5 +210,4 @@ function useLaid(camera: PlaneCamera): Laid {
 
 const styles = StyleSheet.create({
   fill: { flex: 1, overflow: "hidden" },
-  world: { position: "absolute", left: 0, top: 0, width: 0, height: 0 },
 });

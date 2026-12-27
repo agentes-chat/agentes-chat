@@ -105,6 +105,16 @@ test("what one system's screen reader skips, the other's skips too", () => {
   ).toEqual([]);
 });
 
+test("a view that holds others outside its box has a size, or an iPhone cuts them all to an older box", () => {
+  const sizeless = where((code) =>
+    [...code.matchAll(/\{[^{}]*\}/g)].some(
+      ([style]) => /position: "absolute"/.test(style) && /\bwidth: 0\b/.test(style) && /\bheight: 0\b/.test(style),
+    ),
+  );
+  // These hold nothing: they tell the app's own native code where to look.
+  expect(sizeless).toEqual(["src/ui/Composer.tsx", "src/ui/EdgeBlur.tsx"]);
+});
+
 test("the iPhone's widgets are loaded by the iPhone's files alone: Android has nothing behind them", () => {
   const imports = (path: string, name: string) =>
     new RegExp(`(?:from |import |import\\(|require\\()"[^"]*${name}"`).test(sources.get(path) ?? "");

@@ -5,6 +5,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle } from "react-native-re
 import { scheduleOnRN } from "react-native-worklets";
 import { useTheme } from "@/ui";
 import { crisp, HAIR } from "../shared/crisp";
+import { HOLDER } from "../shared/holder";
 import { linedBox, Part } from "./GridCells";
 import { Letters, Numbers } from "./GridLabels";
 import { type GridPeer, Handle, Marks, PeerFace } from "./GridMarks";
@@ -201,8 +202,8 @@ function Quarter({
   );
   if (!still.x && !still.y)
     return (
-      <Animated.View style={[styles.world, goes]}>
-        <View style={[styles.world, back]}>{cells}</View>
+      <Animated.View style={[HOLDER, goes]}>
+        <View style={[HOLDER, back]}>{cells}</View>
       </Animated.View>
     );
   // What stays covers what passes under it, and nothing of it goes past its own edge.
@@ -211,11 +212,11 @@ function Quarter({
   const width = (layout.colStarts[lined.c2 + 1] ?? 0) * k - left;
   const height = (layout.rowStarts[lined.r2 + 1] ?? 0) * k - top;
   return (
-    <Animated.View style={[styles.world, goes]}>
+    <Animated.View style={[HOLDER, goes]}>
       <View
         style={[styles.still, { left: left + back.left, top: top + back.top, width, height, backgroundColor: c.bg }]}
       >
-        <View style={[styles.world, { left: -left, top: -top }]}>{cells}</View>
+        <View style={[HOLDER, { left: -left, top: -top }]}>{cells}</View>
         {still.x ? <View style={[styles.beside, { backgroundColor: c.line2 }]} /> : null}
         {still.y ? <View style={[styles.under, { backgroundColor: c.line2 }]} /> : null}
       </View>
@@ -224,8 +225,6 @@ function Quarter({
 }
 
 const styles = StyleSheet.create({
-  // The origin of what stands in it: its children are placed from there and none of them is cut.
-  world: { position: "absolute", left: 0, top: 0, width: 0, height: 0, transformOrigin: "left top" },
   still: { position: "absolute", overflow: "hidden" },
   beside: { position: "absolute", right: 0, top: 0, bottom: 0, width: 1 },
   under: { position: "absolute", left: 0, right: 0, bottom: 0, height: 1 },

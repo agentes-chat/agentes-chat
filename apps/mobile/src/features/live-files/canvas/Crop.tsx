@@ -8,6 +8,7 @@ import { EdgeGrip, useTheme } from "@/ui";
 import { FADE_IN, FADE_OUT } from "@/ui/entrances";
 import { withAlpha } from "@/ui/palette";
 import { crisp } from "../shared/crisp";
+import { HOLDER } from "../shared/holder";
 import { ON_THE_PAGE } from "../shared/page-pan";
 import { laidAt, pictureAt } from "./board";
 import { boxOnScreen, type Cam } from "./camera";
@@ -103,7 +104,7 @@ export function Crop({
     >
       <GestureDetector gesture={pan}>
         <View collapsable={false} style={styles.fill}>
-          <Animated.View pointerEvents="none" style={[styles.at, world]}>
+          <Animated.View pointerEvents="none" style={[HOLDER, world]}>
             <Placed at={full} k={k} lift={null}>
               <LaidOut w={full.w} h={full.h} k={k}>
                 {asset ? (
@@ -189,7 +190,6 @@ function Middle({ across, cut: { full, kept, camera } }: Pick<PieceProps, "cut">
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  at: { position: "absolute", left: 0, top: 0, width: 0, height: 0 },
   point: { position: "absolute", left: 0, top: 0, width: 1, height: 1, transformOrigin: "left top" },
   corner: { position: "absolute", left: 0, top: 0, width: CORNER.long, height: CORNER.long },
   middle: { position: "absolute", left: 0, top: 0, width: 2 * REACH, height: MIDDLE },

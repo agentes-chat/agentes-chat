@@ -3,6 +3,7 @@ import { StyleSheet, View, type ViewProps } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { FADE_IN } from "@/ui/entrances";
 import { crisp } from "../shared/crisp";
+import { HOLDER } from "../shared/holder";
 import type { Pt } from "./camera";
 import type { PlaneCamera } from "./plane-camera";
 
@@ -87,7 +88,7 @@ export function Placed({
     <Animated.View
       collapsable={false}
       {...(fresh ? { entering: FADE_IN } : {})}
-      style={[styles.place, { transform: placed(x, y, w, h, rot, k) }, follows, shows]}
+      style={[HOLDER, { transform: placed(x, y, w, h, rot, k) }, follows, shows]}
     >
       {had ? (
         <Follows x={x} y={y} w={w} h={h} rot={rot} k={k} lift={had} held={lift !== null} onStyle={setFollows} />
@@ -149,13 +150,13 @@ export function LaidOut({
   style,
   ...props
 }: { w: number; h: number; k: number; out?: number } & ViewProps) {
-  const width = Math.max(0, w + 2 * out) * k;
-  const height = Math.max(0, h + 2 * out) * k;
+  // Never of no size at all, as what holds others outside its box (`HOLDER`).
+  const width = Math.max(1, (w + 2 * out) * k);
+  const height = Math.max(0, (h + 2 * out) * k);
   const transform = [{ translateX: -out }, { translateY: -out }, { scale: 1 / k }];
   return <View collapsable={false} {...props} style={[styles.laid, { width, height, transform }, style]} />;
 }
 
 const styles = StyleSheet.create({
-  place: { position: "absolute", left: 0, top: 0, width: 0, height: 0 },
   laid: { position: "absolute", left: 0, top: 0, transformOrigin: "left top" },
 });

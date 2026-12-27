@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { usePulse } from "@/ui";
+import { HOLDER } from "../shared/holder";
 import { BoardThings } from "./BoardThings";
 import { laidFor } from "./board";
 import { bonesOf } from "./bones";
@@ -26,8 +27,8 @@ export function CanvasBones({
   const [laid] = useState(() => laidFor(null, camera.cam.get(), camera.rest.get(), frameOf(camera)));
   return (
     <Animated.View pointerEvents="none" style={[styles.fill, pulse]}>
-      <Animated.View style={[styles.world, world]}>
-        <View collapsable={false} style={styles.world}>
+      <Animated.View style={[HOLDER, world]}>
+        <View collapsable={false} style={HOLDER}>
           <BoardThings view={view} laid={laid} picture={picture} />
         </View>
       </Animated.View>
@@ -37,5 +38,4 @@ export function CanvasBones({
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill, overflow: "hidden" },
-  world: { position: "absolute", left: 0, top: 0, width: 0, height: 0 },
 });
