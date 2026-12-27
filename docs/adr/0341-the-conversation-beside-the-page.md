@@ -134,7 +134,8 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
   still checked as a single action is. A script stops at the first line that can't run or needs a person, and answers
   with the page as it is then. A button that a row doesn't have is left out, and the ones beside it are done.
 - **`set` says the end.** `set NAME = on` leaves alone what is on already. A switch that stays as it was after its click
-  is clicked once more, and told if it still does.
+  is clicked once more, and told if it still does. A word that is neither on nor off turns nothing, and a value that a
+  field refuses leaves what it held.
 - **Text goes in as it was written.** Between `"""` marks nothing of it stands for anything else, so code and quotes
   arrive whole. A text with `"""` of its own is typed not at all: its agent hears to write `'''` in their place.
 - **A risk is said of one action.** A `risk` line holds for the next line that does something. With none after it, the
@@ -145,6 +146,9 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
 - **A name is enough.** When no control has the name a line gives, or several do, the calibrated judge picks the one it
   means from the page's own list, as it does for `browser_do` (ADR 0054). It gets the names of controls, never what a
   field holds, and the address without its query. Not sure, the line fails as it would have.
+- **What isn't there has no stand-in.** Whole words count: "Unpublish" isn't "Publish", though it holds it. The words
+  after `@` have to be in the row, or over it, even for the last button of its name: with Ana's row gone, `click Remove
+  @ Ana` is refused and Bia stays. An agent that hears no tries again, and one that deleted another row can't.
 - **What isn't on the page yet can be named too.** The extension keeps, for each site and in that browser alone, which
   control opens what, as its agents' own clicks showed. Only words of the interface are kept: no link, address, long
   number or sentence. So a line names what is inside a closed panel, and the panel is opened first.
