@@ -24,7 +24,7 @@ import {
 const { BackHandler } = await import("react-native");
 const { HoldMenu } = await import("../../src/features/chat/hold/HoldMenu");
 const { SpecBlock } = await import("../../src/features/blocks/SpecBlock");
-const { UNDRAWN } = await import("../../src/ui/palette");
+const { appColors, UNDRAWN } = await import("../../src/ui/palette");
 
 const GIF = { media: { kind: "gif", provider: "giphy", id: "g1", title: "a cat waves", width: 200, height: 100 } };
 const VOICE = { voice: { clipId: "c1", durationMs: 3000, peaks: [0.1, 0.5] } };
@@ -202,6 +202,30 @@ describe("the mark of who read a message", () => {
     expect(styleOf(at.parentElement as Element).paddingRight).toBeGreaterThanOrEqual(16 + 4 + 12);
   });
 });
+
+test.each(["comfortable", "bubbles"] as const)(
+  "in %s, an address in my bubble is underlined with no plate behind its words, in a message I pass on too",
+  async (channelStyle) => {
+    const state = withChatPrefs(seedState(), { channelStyle });
+    state.messages = [
+      message({ body: "https://example.com/theirs" }),
+      message({ body: "https://example.com/mine https://github.com/acme/trips", author: mine(state) }),
+      message({ body: "", author: mine(state), meta: { forwarded: { body: "https://example.com/passed" } } }),
+    ];
+    await openChat({ state });
+    const pill = (text: string) => {
+      const words = said(text);
+      const plate = [...above(words)].map((at) => styleOf(at).backgroundColor).find(Boolean);
+      return [plate, styleOf(words).textDecorationLine];
+    };
+    for (const text of ["example.com/mine", "acme/trips", "example.com/passed"])
+      expect(pill(text)).toEqual(["transparent", "underline"]);
+    // Someone else's words stand on the page there, and an address in them on its plate.
+    expect(pill("example.com/theirs")).toEqual(
+      channelStyle === "bubbles" ? ["transparent", "underline"] : [appColors("light").sunken, undefined],
+    );
+  },
+);
 
 test("what a routine left in a DM's bubbles, which name nobody, is named over its words and opens the routine", async () => {
   const state = withChatPrefs(seedState(), { dmStyle: "bubbles" });

@@ -272,8 +272,17 @@ export function useWordsCard(): { fill: string; edge: string } {
  */
 export const WordsSurfaceContext = createContext<string | null>(null);
 
-/** Whether what is drawn stands on my bubble of a light tint, where a gray plate would leave its words too faint. */
+/**
+ * Whether what is drawn stands on my bubble of a light tint, where a gray plate would leave its words too faint. The
+ * looks whose other messages stand on the page have that bubble too.
+ */
 export const MyTintContext = createContext(false);
+
+/** Whether the words here stand in a bubble: anyone's where every message has one, mine alone in the other looks. */
+export function useInBubble(): boolean {
+  const mine = useContext(MyTintContext);
+  return useRowLook().style === "bubbles" || mine;
+}
 
 /**
  * What a block lying flat on a message's words paints where it must hide what is under it (a chart's open points, a
