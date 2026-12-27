@@ -140,6 +140,6 @@ question was open. A receipt links to the result in web and phone chat.
 - Anthropic's native skills (through their API) are left for later.
 
 *Amended 2026-12-27.* A skill longer than one page says so before its text as well as after it: an agent followed the
-first page of a long one as if it were the whole. Through the bridge a page is 30,000 characters
-(`SKILL_LIMITS.bridgeReadChars`), since Codex keeps 10,000 tokens of a tool's result and drops the middle of a longer
+first page of a long one as if it were the whole. Through the bridge a page is 30,000 bytes
+(`SKILL_LIMITS.bridgeReadBytes`), since Codex keeps 10,000 tokens of a tool's result and drops the middle of a longer
 one.

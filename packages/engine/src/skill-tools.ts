@@ -197,14 +197,21 @@ async function skillToRead(ctx: ToolContext, name: string) {
 
 const OFFSET_INPUT = { type: "integer", minimum: 0, maximum: 2_147_483_647 };
 
+/** The start of a text that fits in `max` bytes of UTF-8, never with half a character at its end. */
+const cutBytes = (text: string, max: number) =>
+  new TextDecoder("utf-8", { ignoreBOM: true }).decode(new TextEncoder().encode(text).subarray(0, max), {
+    stream: true,
+  });
+
 /**
  * A skill's text from `input.offset` on, as much as one call shows; more left says the offset that goes on, before
  * the text too: said only after a long page, a model follows the half it has as if it were the whole. Through the
- * bridge a page is smaller (`bridgeReadChars`).
+ * bridge a page is smaller, and measured in bytes (`bridgeReadBytes`).
  */
 function pageOf(text: string, input: Record<string, unknown>, ctx: ToolContext): string {
   const offset = typeof input.offset === "number" ? input.offset : 0;
-  const part = cutText(text.slice(offset), ctx.bridge ? SKILL_LIMITS.bridgeReadChars : SKILL_LIMITS.fileReadChars);
+  const page = cutText(text.slice(offset, offset + SKILL_LIMITS.fileReadChars + 1), SKILL_LIMITS.fileReadChars);
+  const part = ctx.bridge ? cutBytes(page, SKILL_LIMITS.bridgeReadBytes) : page;
   const next = offset + part.length;
   const left = text.length - next;
   if (left <= 0 || !part) return part;
