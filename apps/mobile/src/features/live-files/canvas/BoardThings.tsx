@@ -6,7 +6,7 @@ import type { SharedValue } from "react-native-reanimated";
 import { useTheme } from "@/ui";
 import { Arrow, LONG_LINE } from "./BoardLines";
 import { type Laid, textInk, thingsIn } from "./board";
-import type { Carried } from "./hand";
+import { type Carried, NOTHING } from "./hand";
 import type { Lift } from "./Placed";
 import { Thing } from "./Things";
 
@@ -36,21 +36,21 @@ function useFresh({ list }: CanvasView, me: PeerUser | null): ReadonlySet<string
 export const BoardThings = memo(function BoardThings({
   view,
   laid,
-  carried,
-  lift,
-  veil,
+  carried = NOTHING,
+  lift = null,
+  veil = null,
   picture,
-  me,
+  me = null,
 }: {
   view: CanvasView;
   laid: Laid;
   /** What a finger takes along, and how it goes (`lift`). */
-  carried: Carried;
-  lift: Lift;
+  carried?: Carried;
+  lift?: Lift | null;
   /** How much shows of the arrows that bend after it, which are drawn apart meanwhile. */
-  veil: Pick<SharedValue<number>, "get">;
+  veil?: Pick<SharedValue<number>, "get"> | null;
   picture: (asset: string) => ImageSource;
-  me: PeerUser | null;
+  me?: PeerUser | null;
 }) {
   const { colors } = useTheme();
   const { along, bent } = carried;

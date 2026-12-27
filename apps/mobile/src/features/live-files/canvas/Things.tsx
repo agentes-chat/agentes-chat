@@ -16,6 +16,7 @@ import { withAlpha } from "@/ui/palette";
 import { PageInside, useFilePage } from "../../files/FilePreview";
 import { FileThumb } from "../../files/FileThumb";
 import { fileInfo } from "../../files/logic";
+import { pictureDrawn, pictureFade } from "../../files/source";
 import { Face } from "../../shared/Face";
 import { useDirectory, useOrgId } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
@@ -307,9 +308,12 @@ function Picture({
           source={picture(asset)}
           recyclingKey={asset}
           contentFit={crop ? "fill" : "cover"}
-          // One that was just made comes in over the sky it was made of.
-          transition={reduced ? 0 : 200}
-          onLoad={() => setState("here")}
+          // One that was just made comes in over the sky it was made of, one already seen is just there.
+          transition={reduced ? 0 : pictureFade(asset)}
+          onLoad={() => {
+            pictureDrawn(asset);
+            setState("here");
+          }}
           onError={() => setState("lost")}
           style={whole}
           accessible={false}
