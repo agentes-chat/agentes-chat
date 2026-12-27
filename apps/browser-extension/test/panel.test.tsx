@@ -606,3 +606,42 @@ test("what the team said of another page at the same address stays out, three th
   await until(() => shown().length, "what the team knows of them all");
   expect(shown()).toEqual(["Another video", "This video", "All the videos"]);
 });
+
+test("messages in a row show and get there in the order they were sent, however long a file takes", async () => {
+  const panel = await start({ chats: { nina: talked("The invoice is in") } });
+  await until(() => panel.text().includes("The invoice is in"), "the conversation");
+  const up = Promise.withResolvers<undefined>();
+  const second = Promise.withResolvers<Response>();
+  browser.on("POST chat/nina/files", () => up.promise);
+  browser.on("POST chat/nina", ({ body }) => (body === "Only its first line" ? second.promise : undefined));
+  await panel.attach(new File(["1"], "invoice.pdf"));
+  await panel.say("Pay this");
+  await panel.say("Only its first line");
+  const inOrder = () => expect(panel.text()).toMatch(/The invoice is in.*Pay this.*Only its first line/);
+  await settled(200);
+  expect(browser.sent("POST chat/nina")).toEqual([]);
+  inOrder();
+  up.resolve(undefined);
+  await until(() => browser.sent("POST chat/nina").length > 1, "both messages");
+  // The one that is there isn't after the one still on its way.
+  await settled(100);
+  inOrder();
+  expect(browser.sent("POST chat/nina").map(({ body }) => body)).toEqual(["Pay this", "Only its first line"]);
+  second.resolve(refusal(503));
+  await until(() => panel.text().includes("Not sent."), "why the last one didn't go");
+  await browser.event("nina", "message.created", { message: message("agent", "Paid in full.") });
+  expect(panel.text()).toMatch(/The invoice is in.*Pay this.*Only its first line.*Not sent.*Paid in full/);
+});
+
+test("a message that doesn't get there doesn't hold the next one", async () => {
+  const panel = await start();
+  const up = Promise.withResolvers<Response>();
+  browser.on("POST chat/nina/files", () => up.promise);
+  await panel.attach(new File(["1"], "invoice.pdf"));
+  await panel.say("Pay this");
+  await panel.say("What is due today?");
+  up.resolve(refusal(503));
+  await until(() => browser.sent("POST chat/nina").length, "the next message");
+  expect(browser.sent("POST chat/nina").map(({ body }) => body)).toEqual(["What is due today?"]);
+  await until(() => /Pay this.*Not sent.*What is due today/.test(panel.text()), "the first one, not sent");
+});

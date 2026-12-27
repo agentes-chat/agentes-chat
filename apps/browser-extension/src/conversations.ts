@@ -168,12 +168,14 @@ async function follow({ server, token }: Credential, signal: AbortSignal, told: 
   }
 }
 
+/** In the order they were said. What is still on its way comes last: all the rest got there before it. */
+const inOrder = (a: ChatMessage, b: ChatMessage) =>
+  Number(a.sending === "now") - Number(b.sending === "now") || a.createdAt.localeCompare(b.createdAt);
 const merge = (chat: Chat, message: ChatMessage): Chat => {
   // An answer that got lost on its way back: the server has it all the same.
   if (message.sending && chat.messages.some((m) => !m.sending && m.clientId === message.clientId)) return chat;
   const rest = chat.messages.filter((m) => m.id !== message.id && !(m.sending && m.clientId === message.clientId));
-  const messages = [...rest, message].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return { ...chat, messages };
+  return { ...chat, messages: [...rest, message].sort(inOrder) };
 };
 
 /** The longest name the server gives a file. */
@@ -291,6 +293,13 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
 
   const line = useRef(api);
   line.current = api;
+  /** One message at a time to each agent: the next goes once the one before got there, or didn't. */
+  const turns = useRef(new Map<string, Promise<void>>());
+  const inTurn = useCallback((id: string, go: () => Promise<void>) => {
+    const turn = (turns.current.get(id) ?? Promise.resolve()).then(go, go);
+    turns.current.set(id, turn);
+    return turn;
+  }, []);
   /** The messages that didn't go, by their names: each keeps all it takes to go again. */
   const failed = useRef(new Map<string, () => Promise<void>>());
   const again = useCallback((clientId: string) => {
@@ -339,38 +348,40 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
               first = !chat.channelId;
               return { ...merge(chat, atEnd(draft, chat)), since: Date.now(), tools: [], unanswered: null };
             });
-            try {
-              const api = line.current;
-              if (!api) throw new Problem("offline");
-              const { tabs, seen } = (await on)(id);
-              const pages = about.map((page, n) => ({ ...page, tab: tabs[n] }));
-              // Each conversation has its own copy, as a file attached in the app does. What is up stays up.
-              for (const file of files.slice(attachments.length))
-                attachments.push((await api.file(id, await encoded(file))).id);
-              const more = attachments.length ? { attachments } : {};
-              const sent = await api.say(id, { body, clientId, pages, team, seen, ...more, ...extra });
-              if (sent.meta.own) begins(id, sent.meta.own);
-              change(id, (chat) => merge(chat, sent));
-              // A first message makes the conversation, which the open connection doesn't know.
-              if (first) redial.current();
-            } catch (error) {
-              const issue = error instanceof Problem ? error.issue : "offline";
-              failed.current.set(clientId, () => post(there([id])));
-              change(id, (chat) => ({
-                ...chat,
-                messages: chat.messages.map((m) =>
-                  m.sending && m.clientId === clientId ? { ...m, sending: "failed" as const, issue } : m,
-                ),
-              }));
-            }
-            soon(id);
+            await inTurn(id, async () => {
+              try {
+                const api = line.current;
+                if (!api) throw new Problem("offline");
+                const { tabs, seen } = (await on)(id);
+                const pages = about.map((page, n) => ({ ...page, tab: tabs[n] }));
+                // Each conversation has its own copy, as a file attached in the app does. What is up stays up.
+                for (const file of files.slice(attachments.length))
+                  attachments.push((await api.file(id, await encoded(file))).id);
+                const more = attachments.length ? { attachments } : {};
+                const sent = await api.say(id, { body, clientId, pages, team, seen, ...more, ...extra });
+                if (sent.meta.own) begins(id, sent.meta.own);
+                change(id, (chat) => merge(chat, sent));
+                // A first message makes the conversation, which the open connection doesn't know.
+                if (first) redial.current();
+              } catch (error) {
+                const issue = error instanceof Problem ? error.issue : "offline";
+                failed.current.set(clientId, () => post(there([id])));
+                change(id, (chat) => ({
+                  ...chat,
+                  messages: chat.messages.map((m) =>
+                    m.sending && m.clientId === clientId ? { ...atEnd(m, chat), sending: "failed" as const, issue } : m,
+                  ),
+                }));
+              }
+              soon(id);
+            });
           };
           await post(all);
         }),
       );
       return { id: request, done: done.then(() => {}) };
     },
-    [change, soon],
+    [change, inTurn, soon],
   );
   const stop = useCallback(
     async (id: string) => {
