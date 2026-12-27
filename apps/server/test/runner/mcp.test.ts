@@ -25,6 +25,7 @@ import {
   parseServerFrame,
   type RunnerFrame,
 } from "@agenteschat/adapters/machine-protocol";
+import { AGY_UP_FRONT_BYTES, agyUpFront } from "../../runner/agy-tools";
 import {
   ALWAYS_LOADED,
   CLAUDE_TOOL_TIMEOUT_ENV,
@@ -1222,6 +1223,15 @@ test("MCP JSON-RPC with the bridge's list: tools/list is the run's; a name it la
   expect(meta.map((m) => m?.["anthropic/alwaysLoad"])).toEqual([undefined, undefined, true]);
   // Antigravity hands the model every one of them whole: it reads a tool's file, a step each, when it doesn't.
   expect(meta.map((m) => m?.["antigravity/alwaysLoad"])).toEqual([true, true, true]);
+  // What the server marks for one kind of run stays marked.
+  const marked = [{ name: "call_person", description: "", inputSchema: {}, _meta: { "anthropic/alwaysLoad": true } }];
+  const again = await handleMcpMessage(
+    { jsonrpc: "2.0", id: 3, method: "tools/list" },
+    call,
+    undefined,
+    async () => marked,
+  );
+  expect(again).toMatchObject({ result: { tools: [{ _meta: { "anthropic/alwaysLoad": true } }] } });
   // What an API brain never loads on demand either (token-trim B3): learning, skills, the wiki, teammates.
   for (const name of [
     "react",
@@ -1552,4 +1562,30 @@ test("200 KB of rules: a task's command line keeps only the 4,000 characters it 
     expect(args.join(" ")).toContain("Rule 0: every order");
     expect(longestArgument(args)).toBeLessThan(5_000);
   }
+});
+
+test("Gemini's CLI is given up front only what fits: over its limit it drops the largest tools, silently", () => {
+  const tool = (name: string, size: number) => ({
+    name,
+    description: "d".repeat(size),
+    inputSchema: { type: "object", properties: {} },
+  });
+  const many = [
+    // An app this message brought, larger than its share.
+    ...Array.from({ length: 30 }, (_, i) => tool(`crm_${i}`, 1500)),
+    tool("create_issue", 2600),
+    tool("create_routine", 7000),
+    tool("run_code", 3700),
+    tool("update_routine", 6200),
+    tool("cancel_reminder", 200),
+    tool("find_tools", 1400),
+  ];
+  const upFront = agyUpFront(many);
+  const size = many.filter((t) => upFront.has(t.name)).reduce((n, t) => n + JSON.stringify(t).length, 0);
+  expect(size).toBeLessThanOrEqual(AGY_UP_FRONT_BYTES * 1.05);
+  for (const name of ["crm_0", "create_issue", "create_routine", "run_code", "find_tools"])
+    expect(upFront.has(name)).toBe(true);
+  // Named to the model, read when it wants them.
+  expect(upFront.has("crm_29")).toBe(false);
+  expect(upFront.has("update_routine")).toBe(false);
 });

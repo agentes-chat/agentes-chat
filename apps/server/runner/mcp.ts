@@ -38,6 +38,7 @@ import {
 } from "@agenteschat/adapters/command-policy";
 import {
   isSafeRule,
+  MCP_ALWAYS_LOAD,
   MCP_ARGS_MAX_CHARS,
   type McpToolInfo,
   MISSION_MCP_TOOLS,
@@ -49,6 +50,7 @@ import {
   type RunnerFrame,
   type ServerFrame,
 } from "@agenteschat/adapters/machine-protocol";
+import { AGY_ALWAYS_LOAD, agyUpFront } from "./agy-tools";
 import { commandApproval, lonePush, pushesOwnBranches, pushThroughProxy } from "./command-gate";
 import { RUNNER_VERSION } from "./errors";
 import { type LocalSpawn, serveLocal, toolPrefixOf } from "./local-mcp";
@@ -1085,14 +1087,6 @@ export const MCP_PROTOCOL_VERSION = "2025-06-18";
 const READ_ONLY_TOOLS = new Set(["get_context", "web_search", "web_fetch", "image_search"]);
 
 /**
- * Antigravity's word (`_meta`) for a tool the model has from its first step, on every one of ours. Without it the CLI
- * hands over names alone: the model reads each tool's file from disk, one step a tool, before it may call it. What an
- * agent there is listed was already cut to its core and the groups its message asks for (ADR 0043). No other CLI reads
- * the word.
- */
-export const AGY_ALWAYS_LOAD = "antigravity/alwaysLoad";
-
-/**
  * Our tools Claude Code always lists (`_meta` "anthropic/alwaysLoad"); the rest wait behind its ToolSearch, named in
  * its list of deferred tools (token-trim B6). What an agent reaches for on its own, unasked: replying in its forms,
  * memory and learning in the turn (ADR 0120), skills and the wiki, teammates, following through, long work, the web
@@ -1309,7 +1303,11 @@ export async function handleMcpMessage(
       };
     case "ping":
       return { jsonrpc: "2.0", id, result: {} };
-    case "tools/list":
+    case "tools/list": {
+      const own: McpToolInfo[] = (list ? await list() : MISSION_MCP_TOOLS).filter(
+        (tool) => !delegated?.tools.some((t) => t.name === tool.name),
+      );
+      const upFront = agyUpFront(own);
       return {
         jsonrpc: "2.0",
         id,
@@ -1317,20 +1315,20 @@ export async function handleMcpMessage(
           // Read-only tools say so (Codex runs them without an approval even when told to ask).
           tools: [
             ...(delegated?.tools ?? []),
-            ...(list ? await list() : MISSION_MCP_TOOLS)
-              .filter((tool) => !delegated?.tools.some((t) => t.name === tool.name))
-              .map((tool) => ({
-                ...tool,
-                ...(names ? { name: names.shown(tool.name) } : {}),
-                ...(READ_ONLY_TOOLS.has(tool.name) ? { annotations: { readOnlyHint: true } } : {}),
-                _meta: {
-                  ...(ALWAYS_LOADED.has(tool.name) ? { "anthropic/alwaysLoad": true } : {}),
-                  [AGY_ALWAYS_LOAD]: true,
-                },
-              })),
+            ...own.map((tool) => ({
+              ...tool,
+              ...(names ? { name: names.shown(tool.name) } : {}),
+              ...(READ_ONLY_TOOLS.has(tool.name) ? { annotations: { readOnlyHint: true } } : {}),
+              _meta: {
+                ...tool._meta,
+                ...(ALWAYS_LOADED.has(tool.name) ? { [MCP_ALWAYS_LOAD]: true } : {}),
+                ...(upFront.has(tool.name) ? { [AGY_ALWAYS_LOAD]: true } : {}),
+              },
+            })),
           ],
         },
       };
+    }
     case "tools/call": {
       const asked = typeof params.name === "string" ? params.name : "";
       const name = names?.called(asked) ?? asked;
