@@ -50,6 +50,8 @@ test("a message it hasn't taken in: it is on another request, for as long as it 
 test("nothing new from a person since it began: its step, as ever", () => {
   expect(line([])[0]?.behind).toBeUndefined();
   expect(line([said("note", "atlas", 1)])[0]?.behind).toBeUndefined();
+  // A line the workspace posts in a person's name.
+  expect(line([said("missed", "ana", 1, { meta: { bodyCode: "call_missed" } })])[0]?.behind).toBeUndefined();
   // Work a routine or another agent started after the newest message.
   expect(line([said("new", "ana", 21)])[0]?.behind).toBeUndefined();
 });
@@ -67,6 +69,18 @@ test("who asked keeps seeing its step while others talk, until they write someth
   expect(line([said("chat", "caio", 1)], { me: "bia" })[0]?.behind).toBeUndefined();
   expect(line([said("chat", "caio", 1)])[0]?.behind).toBe("other");
   expect(line([said("more", "bia", 2), said("chat", "caio", 1)], { me: "bia" })[0]?.behind).toBe("other");
+  // Long work whose run this app hasn't heard: its card says who asked.
+  const unheard = { ...run({ triggerMessageId: undefined }), askedById: "bia" };
+  expect(line([said("chat", "caio", 1)], { me: "bia", runs: [unheard] })[0]?.behind).toBeUndefined();
+  expect(line([said("chat", "caio", 1)], { runs: [unheard] })[0]?.behind).toBe("other");
+});
+
+test("whose message it took in keeps seeing its step too while others talk", () => {
+  steered("new");
+  steerStore.apply({ type: "agent.run.read", channelId: "c1", runId: "old", agentId: "ada", messageIds: ["new"] });
+  const [on] = line([said("new", "ana", 3), said("chat", "caio", 1)]);
+  expect(on?.behind).toBeUndefined();
+  expect(minutes(on)).toBe(3);
 });
 
 test("an answer to the agent's own question and a message the server doesn't have are no new request", () => {

@@ -1,6 +1,8 @@
 import type { Message } from "../api/types";
 import { type SteerStoreState, steerStateIn } from "../realtime/steer";
 import { type LiveRun, WORK_MISSED_MS, workingSinceOf } from "../realtime/streams";
+import type { WorkBelow } from "./long-work";
+import { isEventLine } from "./notices";
 
 /**
  * The runs at work in a conversation, for its working line: that line stands right under the newest message, so it
@@ -8,11 +10,12 @@ import { type LiveRun, WORK_MISSED_MS, workingSinceOf } from "../realtime/stream
  * written and hasn't taken it in is on something else (`other`), or reads it at its next pause (`next`). One that read
  * it is at it since it was written, so its clock never says more than the message's own age.
  *
- * Only people's messages wait for an answer. Whoever asked for the work compares it with their own latest message:
- * what others write after it doesn't make their request an earlier one. An answer to an agent's question goes back to
- * the work that asked, so it is no new message. One still on its way isn't either: the server says with it whose it is.
+ * Only what people write waits for an answer, never a line the workspace posts in their name (a missed call). Whoever
+ * asked for the work, or wrote a message it took in, compares it with their own latest message: what others write after
+ * it doesn't make their request an earlier one. An answer to an agent's question goes back to the work that asked, so
+ * it is no new message. One still on its way isn't either: the server says with it whose it is.
  */
-export function runsOnLine<R extends LiveRun>(
+export function runsOnLine<R extends LiveRun & Partial<Pick<WorkBelow, "askedById">>>(
   runs: readonly R[],
   messages: readonly Message[],
   meId: string | null,
@@ -21,13 +24,20 @@ export function runsOnLine<R extends LiveRun>(
   return runs.map((run) => {
     const since = workingSinceOf(run);
     if (run.provisional || since === undefined) return run;
-    const mine = meId !== null && messages.some((m) => m.id === run.triggerMessageId && m.author.id === meId);
+    const mine =
+      meId !== null &&
+      (run.askedById === meId ||
+        messages.some(
+          (m) =>
+            m.author.id === meId && (m.id === run.triggerMessageId || steerStateIn(steer, m.id)?.runId === run.runId),
+        ));
     const newest = messages.findLast(
       (m) =>
         m.author.type === "person" &&
         (!mine || m.author.id === meId) &&
         !m.deleted &&
         !m.local &&
+        !isEventLine(m.meta) &&
         !m.meta?.answersQuestionId,
     );
     if (!newest || newest.id === run.triggerMessageId) return run;

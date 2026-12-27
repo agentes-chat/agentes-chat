@@ -403,6 +403,8 @@ export const workIsOver = (w: Pick<WorkView, "status">) =>
 /** A long work the conversation's last row speaks for: its run as that row reads one, and the card its "Ver" opens. */
 export interface WorkBelow extends LiveRun {
   anchorId: string;
+  /** Whoever asked for it, as its card says: known before this app hears the run. */
+  askedById: string | null;
 }
 
 /**
@@ -446,6 +448,7 @@ export function worksBelow(
       startedAt: since,
       workingSince: since,
       anchorId: w.anchorMessageId,
+      askedById: w.requestedByUserId,
     });
   }
   return out;
