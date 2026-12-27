@@ -20,6 +20,8 @@ import { pictureDrawn, pictureFade } from "../../files/source";
 import { Face } from "../../shared/Face";
 import { useDirectory, useOrgId } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
+import { blend } from "../shared/blend";
+import { HAIR } from "../shared/crisp";
 import { LaidWords } from "../shared/LaidWords";
 import { RichBlock, RichWords } from "../slides/SlideView";
 import { Stroke } from "./BoardLines";
@@ -155,19 +157,28 @@ function Words({
   );
 }
 
+/** A note's edge is this much deeper than its paper: two of one colour, one over the other, stay two. */
+const EDGE = 0.12;
+
 function Note({ shape, k: zoom }: { shape: ShapeView; k: number }) {
   const { w, h, color, text, style } = shape;
   const k = laidAt(w, h, zoom);
   const paper = paperOf(color);
+  const ink = inkOn(paper);
   const pad = padOf(shape);
   return (
     <LaidOut
       w={w}
       h={h}
       k={k}
-      style={[styles.clip, corners(cornersOf(shape), k), { backgroundColor: paper, padding: pad * k }]}
+      style={[
+        styles.clip,
+        corners(cornersOf(shape), k),
+        { backgroundColor: paper, borderWidth: HAIR, borderColor: blend(paper, ink, EDGE) },
+        { padding: Math.max(0, pad * k - HAIR) },
+      ]}
     >
-      <Words rich={text ?? []} look={wordsLook(shape, style?.color ?? inkOn(paper))} k={k} room={w - 2 * pad} />
+      <Words rich={text ?? []} look={wordsLook(shape, style?.color ?? ink)} k={k} room={w - 2 * pad} />
     </LaidOut>
   );
 }
