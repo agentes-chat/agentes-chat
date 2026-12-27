@@ -571,6 +571,7 @@ main:has(> .chat):not(:has(> .settings)) > .ac-notice {
   font-size: var(--text-sm);
 }
 .values dd {
+  flex-grow: 1;
   min-width: 0;
   margin: 0;
 }
