@@ -1,5 +1,5 @@
 import type { EventEmitter } from "node:events";
-import { realpathSync } from "node:fs";
+import { realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { isAppArmorPath } from "@agenteschat/adapters/machine-protocol";
 import { killTree } from "./exec";
@@ -30,10 +30,18 @@ export interface AgySandboxState {
 /** How long an answer is believed: a computer that holds it is asked again soon, since its owner may have fixed it. */
 const TTL_MS = { starts: 24 * 60 * 60_000, held: 10 * 60_000 } as const;
 const LOOK_MS = 15_000;
+/** The profile the computer's page has its owner write (`geminiHeldWayOut`): an answer from before it says nothing. */
+const PROFILE_FILE = "/etc/apparmor.d/agy";
 
 const WARNING = /--mode auto is not available: ([^\n]*)/;
 /** The reasons that are the computer's; any other (a plan without Auto mode) says nothing about the sandbox. */
 const NO_NAMESPACES = /namespace|apparmor|sandbox probe|setup process/i;
+
+/** The held answer where AppArmor alone holds `program`; null: no program known, or none a profile can name. */
+export function heldByAppArmor(program: string | null): AgySandboxState {
+  const profile = program?.replace(/\/clis\/antigravity-[^/]+\//, "/clis/antigravity-*/");
+  return { starts: false, ...(isAppArmorPath(profile) ? { profile } : {}) };
+}
 
 /** What the CLI said of its sandbox (its exit code and `stderr`); null when that says nothing for sure. */
 export function agySandboxSaid(status: number | null, stderr: string, program: string): AgySandboxState | null {
@@ -41,8 +49,7 @@ export function agySandboxSaid(status: number | null, stderr: string, program: s
   const why = WARNING.exec(stderr)?.[1];
   if (!why) return { starts: true };
   if (!NO_NAMESPACES.test(why)) return null;
-  const profile = program.replace(/\/clis\/antigravity-[^/]+\//, "/clis/antigravity-*/");
-  return { starts: false, ...(/apparmor/i.test(why) && isAppArmorPath(profile) ? { profile } : {}) };
+  return heldByAppArmor(/apparmor/i.test(why) ? program : null);
 }
 
 /** One look at the CLI, started as the turns' own (`spawn`) and stopped after `LOOK_MS`. */
@@ -67,8 +74,8 @@ function look(spawn: Spawn, run: { file: string; args: string[] }, opts: { env: 
 /** Where the last answer is kept in a runner's home. */
 export const agySandboxFile = (home: string) => path.join(home, "agy-sandbox.json");
 
-/** An answer as an agent's worker sent it, checked; null when it isn't one. */
-export function parseAgySandbox(v: unknown): AgySandboxState | null {
+/** An answer as it was kept, checked; null when it isn't one. */
+function parseAgySandbox(v: unknown): AgySandboxState | null {
   const o = v as { starts?: unknown; profile?: unknown } | null;
   if (typeof o !== "object" || o === null || typeof o.starts !== "boolean") return null;
   return { starts: o.starts, ...(!o.starts && isAppArmorPath(o.profile) ? { profile: o.profile } : {}) };
@@ -82,15 +89,28 @@ export class AgySandbox {
   constructor(
     private readonly file: string,
     private readonly now: () => number = Date.now,
+    private readonly profileFile = PROFILE_FILE,
   ) {
     const v = readSmallJson(file, 4096) as { at?: unknown } | null;
     const state = parseAgySandbox(v);
     this.kept = state && typeof v?.at === "number" ? { ...state, at: v.at } : null;
   }
 
-  /** What it said last; null while nobody asked. */
+  /** What it said last; null while nobody asked, or since the owner wrote the profile that lets it through. */
   get state(): AgySandboxState | null {
-    return this.kept;
+    return this.believed;
+  }
+
+  private get believed() {
+    return this.kept?.starts === false && this.profiledSince(this.kept.at) ? null : this.kept;
+  }
+
+  private profiledSince(at: number) {
+    try {
+      return statSync(this.profileFile).mtimeMs > at;
+    } catch {
+      return false;
+    }
   }
 
   keep(state: AgySandboxState) {
@@ -103,8 +123,9 @@ export class AgySandbox {
   /** Asks the CLI when the last answer is old, one look at a time; null when it wasn't asked or didn't tell. */
   async ask(bin: string, spawn: Spawn, opts: { env: NodeJS.ProcessEnv; cwd: string }): Promise<AgySandboxState | null> {
     const now = this.now();
-    const ttl = this.kept?.starts ? TTL_MS.starts : TTL_MS.held;
-    if (now - this.askedAt < TTL_MS.held || (this.kept && now - this.kept.at < ttl)) return null;
+    const kept = this.believed;
+    if (kept && now - kept.at < (kept.starts ? TTL_MS.starts : TTL_MS.held)) return null;
+    if (now - this.askedAt < TTL_MS.held && !this.profiledSince(this.askedAt)) return null;
     this.askedAt = now;
     const run = cliSpawn([bin], ["--mode", "auto", "-p", "/config"], opts.env.PATH);
     let program = run.file;

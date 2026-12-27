@@ -469,7 +469,10 @@ export class WorkerLink {
 
   /** Whether the Antigravity CLI's terminal sandbox starts here for an agent's user, for root to tell the server. */
   agySandbox(state: AgySandboxState) {
-    this.write(JSON.stringify({ type: "agy.sandbox", ...state } satisfies WorkerLinkFrame));
+    const { starts, profile } = state;
+    this.write(
+      JSON.stringify({ type: "agy.sandbox", starts, appArmor: profile !== undefined } satisfies WorkerLinkFrame),
+    );
   }
 
   /** A Grok Build sign-in root keeps, refreshed by this agent's Grok: root takes it only for a turn it sent here. */

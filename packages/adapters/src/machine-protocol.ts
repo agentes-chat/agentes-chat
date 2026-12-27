@@ -5444,8 +5444,12 @@ export function parseCursorModels(v: unknown): CursorModelInfo[] {
   return out;
 }
 
-/** A program's path as an AppArmor profile names it: plain characters alone, since people paste it in a shell. */
-export const isAppArmorPath = (v: unknown): v is string => isString(v) && v.length <= 400 && /^\/[\w@.+\-/*]+$/.test(v);
+/**
+ * A program's path as an AppArmor profile names it: plain characters alone, since people paste it in a shell, and one
+ * program. Its only `*` is the version in the runner's own folder of copies: any other would let more programs through.
+ */
+export const isAppArmorPath = (v: unknown): v is string =>
+  isString(v) && v.length <= 400 && /^\/[\w@.+\-/]*\w$/.test(v.replace("/clis/antigravity-*/", "/clis/antigravity/"));
 
 /**
  * `hello.executors`: only `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` and `devin`, each with a short

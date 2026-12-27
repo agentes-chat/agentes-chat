@@ -47,8 +47,17 @@ test("Gemini's own commands held on a Linux computer, with the program to let th
   };
   const held = { version: "1.6.4", sandbox: "none", path: "/home/ana/.agentes-runner/clis/antigravity-*/agy" };
   expect(said(held)).toEqual(held as never);
-  // It ends in a command with sudo: nothing a shell would read, and nothing where the sandbox starts.
-  for (const path of ["/opt/agy'; reboot; '", '/opt/a"b', "/opt/$(id)", "agy", "/opt/a b"])
+  // It ends in a command with sudo: nothing a shell would read, one program alone, and nothing where the sandbox starts.
+  for (const path of [
+    "/opt/agy'; reboot; '",
+    '/opt/a"b',
+    "/opt/$(id)",
+    "agy",
+    "/opt/a b",
+    "/**",
+    "/home/*/agy",
+    "/opt/",
+  ])
     expect(said({ ...held, path })).toEqual({ version: "1.6.4", sandbox: "none" });
   expect(said({ version: "1.6.4", path: "/opt/agy/agy" })).toEqual({ version: "1.6.4" });
 });

@@ -84,7 +84,7 @@ import {
 } from "./account-check";
 import { AccountManager, grokSandboxFails, lchownTree, SYSTEM_ACCOUNTS_ROOT } from "./accounts";
 import { ActivityLog } from "./activity";
-import { agentsCopy, agentsReach, type RunAs } from "./agent-reach";
+import { agentsCopy, agentsProgram, agentsReach, type RunAs } from "./agent-reach";
 import {
   AccountUsers,
   type AgentUser,
@@ -104,7 +104,7 @@ import {
   systemLauncher,
   trustedNetworkLauncher,
 } from "./agent-users";
-import { AgySandbox, agySandboxFile } from "./agy-sandbox";
+import { AgySandbox, agySandboxFile, heldByAppArmor } from "./agy-sandbox";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
@@ -330,6 +330,8 @@ const STEP_GAP_MS = 2 * 60_000;
 
 /** How often the agents' browsers are looked at again for the app (one left idle stops counting as open). */
 const BROWSER_STATE_POLL_MS = 5000;
+/** How often a computer that held Gemini's commands is looked at for the profile its owner writes. */
+const AGY_ALLOWED_POLL_MS = 15_000;
 
 export function machineOs(): MachineOs {
   switch (process.platform) {
@@ -642,6 +644,7 @@ export class RunnerDaemon implements RequestObserver {
   private stopWatch: (() => void) | null = null;
   private stopStandbyWatch: (() => void) | null = null;
   private readonly timers: ReturnType<typeof setInterval>[] = [];
+  private readonly agySandbox: AgySandbox;
   /** The tasks' room last told to the server (`reportRoom`). */
   private roomSaid: { room: TaskRoomReport; at: number } | null = null;
   /** Protocol 22: how busy this computer got over the last day (rides on `pong`). */
@@ -827,6 +830,7 @@ export class RunnerDaemon implements RequestObserver {
     // computer's own `grok models`, `agy models` and `agent models` are signed out, and the computer's own Devin
     // thinks for no agent.
     const agySandbox = new AgySandbox(agySandboxFile(opts.home));
+    this.agySandbox = agySandbox;
     this.localTools = new LocalToolsSeen(path.join(opts.home, "local-mcp-tools.json"));
     this.executors = () => {
       const found: NonNullable<RunnerInfo["executors"]> = { ...exec() };
@@ -1226,6 +1230,15 @@ export class RunnerDaemon implements RequestObserver {
     }, EXECUTORS_TTL_MS);
     clis.unref?.();
     this.timers.push(clis);
+    // The owner ran the command that lets Gemini's CLI through: the computer's page stops asking for it.
+    let agyHeld = false;
+    const agy = setInterval(() => {
+      const held = this.agySandbox.state?.starts === false;
+      if (agyHeld && !held) this.executorsChanged();
+      agyHeld = held;
+    }, AGY_ALLOWED_POLL_MS);
+    agy.unref?.();
+    this.timers.push(agy);
     // Packages for the desktops installed (or removed) while the runner stays up: only `hello` carries them.
     const screens = setInterval(() => this.screensLook(), this.opts.screensLookMs ?? SCREENS_LOOK_MS);
     screens.unref?.();
@@ -1989,7 +2002,10 @@ export class RunnerDaemon implements RequestObserver {
             : this.accounts.noteRateLimit(accountId, info),
         codexAuth: (accountId, auth) => this.accounts.keepCodexAuth(accountId, auth),
         grokAuth: (accountId, auth) => this.accounts.keepGrokAuth(accountId, auth),
-        agySandbox: (state) => this.accounts.agySandbox(state),
+        agySandbox: (starts, appArmor) =>
+          this.accounts.agySandbox(
+            starts ? { starts } : heldByAppArmor(appArmor ? agentsProgram(CLI_COMMAND.antigravity) : null),
+          ),
         desktop: (agent, use) => this.workerDesktop(agent, use),
         desktopViewers: (agentId) => this.desktops.status({ id: agentId }).streams,
         desktopInCall: (agentId) => this.desktops.inCall(agentId),

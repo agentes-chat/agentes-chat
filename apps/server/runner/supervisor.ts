@@ -33,7 +33,6 @@ import {
 import { redactCommon, saysDiskFull } from "@agenteschat/adapters/redact";
 import type { AccountGrant } from "./accounts";
 import { type AgentUser, keepContainers, readAgentUsers, rootlessContainers, systemLauncher } from "./agent-users";
-import { type AgySandboxState, parseAgySandbox } from "./agy-sandbox";
 import type { IdleCli } from "./brain-route";
 import { type BindPolicyOptions, ensureBrowserBindPolicy, PREPARE_DEADLINE_MS } from "./browser-bind-policy";
 import type { BrowserViews } from "./browser-views";
@@ -313,8 +312,11 @@ export type WorkerLinkFrame =
   | { type: "codex.auth"; account: string; auth: string }
   /** From the worker: its Grok Build refreshed the sign-in root keeps for all agents (`watchGrokAuth`). */
   | { type: "grok.auth"; account: string; auth: string }
-  /** From the worker: whether the Antigravity CLI's terminal sandbox starts here, as its turn's CLI said. */
-  | ({ type: "agy.sandbox" } & AgySandboxState)
+  /**
+   * From the worker: whether the Antigravity CLI's terminal sandbox starts here, as its turn's CLI said, and whether
+   * AppArmor holds it. Never which program: the owner lets that one through with sudo, so root says it.
+   */
+  | { type: "agy.sandbox"; starts: boolean; appArmor: boolean }
   /** To the worker: a delegated CLI's bridge, again for each turn; a null `token` closes it (`delegated-tools.ts`). */
   | ({ type: "bridge.token" } & DelegatedBridge)
   /** From the worker: that bridge is open and the CLI's relay may dial, or why not. */
@@ -441,7 +443,7 @@ export interface SupervisorOptions {
   /** A refreshed Grok Build sign-in root keeps for all agents (`AccountManager.keepGrokAuth`). */
   grokAuth?: (accountId: string, auth: unknown) => void;
   /** Whether the Antigravity CLI's terminal sandbox starts here for an agent's user. */
-  agySandbox?: (state: AgySandboxState) => void;
+  agySandbox?: (starts: boolean, appArmor: boolean) => void;
   /** A background shell of a session root hosts (`AccountBrains.toolNotice`). */
   toolNotice?: (agentId: string, notice: ToolNotice) => void;
   /** The worker asked to stop the CLI of its task root hosts (`AccountBrains.stopTask`). */
@@ -1958,8 +1960,7 @@ export class Supervisor {
       return;
     }
     if (f?.type === "agy.sandbox") {
-      const state = parseAgySandbox(f);
-      if (state) this.opts.agySandbox?.(state);
+      if (typeof f.starts === "boolean") this.opts.agySandbox?.(f.starts, f.appArmor === true);
       return;
     }
     if (f?.type === "turn.context" || f?.type === "bridge.ready") {
