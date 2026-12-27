@@ -536,7 +536,7 @@ mod tests {
 
     fn cookie(server: &str, name: &'static str, value: &'static str) -> Cookie<'static> {
         let host = server.parse::<Url>().unwrap().host_str().unwrap().to_string();
-        Cookie::build((name, value)).domain(host).path("/").build()
+        Cookie::build((name, value)).domain(host).path("/").secure(true).build()
     }
 
     #[test]
