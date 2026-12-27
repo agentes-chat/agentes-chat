@@ -88,10 +88,23 @@ index 037e850..2695d22 100644
    struct PendingLayoutAnimation {
      LayoutAnimationType type;
 diff --git a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
-index 7993d4e..8b800c3 100644
+index 7993d4e..d9e1f26 100644
 --- a/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
 +++ b/Common/cpp/reanimated/NativeModules/ReanimatedModuleProxy.cpp
-@@ -79,8 +79,13 @@ constexpr bool shouldUseSynchronousUpdatesInPerformOperations() {
+@@ -40,6 +40,12 @@ namespace reanimated {
+ 
+ using namespace worklets;
+ 
++#ifdef __APPLE__
++// agentes: whether this runs within an animation of the system's, and a way out of it (`REANodesManager.mm`).
++bool isInSystemAnimation();
++void withoutSystemAnimation(const std::function<void()> &run);
++#endif // __APPLE__
++
+ static inline std::shared_ptr<const ShadowNode> shadowNodeFromValue(
+     jsi::Runtime &rt,
+     const jsi::Value &shadowNodeWrapper) {
+@@ -79,8 +85,13 @@ constexpr bool shouldUseSynchronousUpdatesInPerformOperations() {
  #endif
  
  std::shared_ptr<SynchronousWritesTracker> makeSynchronousWritesTracker() {
@@ -107,7 +120,45 @@ index 7993d4e..8b800c3 100644
      return std::make_shared<SynchronousWritesTracker>();
    }
    return nullptr;
-@@ -798,6 +803,9 @@ void ReanimatedModuleProxy::performOperations() {
+@@ -678,6 +689,18 @@ bool ReanimatedModuleProxy::handleEvent(
+     double currentTime) {
+   ReanimatedSystraceSection s("ReanimatedModuleProxy::handleEvent");
+ 
++#ifdef __APPLE__
++  // agentes: the keyboard is told of within its own animation, and what is mounted there goes along with it: so does
++  // what rides it. What React committed before that goes to the screen first and with no animation, or all it laid out
++  // anew would slide to its place with the keyboard. Drop this when the library does it.
++  if (isInSystemAnimation()) {
++    withoutSystemAnimation([this] {
++      uiManager_->getShadowTreeRegistry().enumerate(
++          [](const ShadowTree &shadowTree, bool &) { shadowTree.notifyDelegatesOfUpdates(); });
++    });
++  }
++#endif // __APPLE__
++
+   eventHandlerRegistry_->processEvent(uiRuntime_, currentTime, eventName, emitterReactTag, payload);
+ 
+   // TODO: return true if Reanimated successfully handled the event
+@@ -793,11 +816,26 @@ void ReanimatedModuleProxy::performOperations() {
+ 
+   ReanimatedSystraceSection s("ReanimatedModuleProxy::performOperations");
+ 
+-  flushLayoutAnimationOperations();
+-  executeLayoutAnimationsRequests();
++  const auto mountLayoutAnimations = [this] {
++    flushLayoutAnimationOperations();
++    executeLayoutAnimationsRequests();
++  };
++#ifdef __APPLE__
++  // agentes: their frames are the animation, and what React committed is mounted along with them.
++  if (isInSystemAnimation()) {
++    withoutSystemAnimation(mountLayoutAnimations);
++  } else {
++    mountLayoutAnimations();
++  }
++#else
++  mountLayoutAnimations();
++#endif // __APPLE__
  
    UpdatesBatch synchronousUpdatesBatch;
    std::unordered_map<SurfaceId, PropsMap> propsMapBySurface;
@@ -117,7 +168,7 @@ index 7993d4e..8b800c3 100644
    bool flushRegistry = false;
    bool hasCommitUpdates = false;
    {
-@@ -828,6 +836,11 @@ void ReanimatedModuleProxy::performOperations() {
+@@ -828,6 +866,11 @@ void ReanimatedModuleProxy::performOperations() {
  #ifdef ANDROID
      updatesRegistryManager_->collectPropsToRevertBySurface(propsMapBySurface);
  #endif
@@ -129,7 +180,7 @@ index 7993d4e..8b800c3 100644
      flushRegistry = shouldFlushRegistry_.exchange(false);
      hasCommitUpdates = !commitUpdatesBatch.empty();
      if (flushRegistry) {
-@@ -875,7 +888,32 @@ void ReanimatedModuleProxy::performOperations() {
+@@ -875,7 +918,32 @@ void ReanimatedModuleProxy::performOperations() {
      applySynchronousUpdates(synchronousUpdatesBatch);
    }
  
@@ -162,7 +213,7 @@ index 7993d4e..8b800c3 100644
      // It may happen that `performOperations` is called on the UI thread
      // while React Native tries to commit a new tree on the JS thread.
      // In this case, we should skip the commit here and let React Native do
-@@ -891,6 +929,13 @@ void ReanimatedModuleProxy::performOperations() {
+@@ -891,6 +959,13 @@ void ReanimatedModuleProxy::performOperations() {
    }
  
    commitUpdates(propsMapBySurface);
@@ -176,3 +227,42 @@ index 7993d4e..8b800c3 100644
  }
  
  void ReanimatedModuleProxy::performNonLayoutOperations() {
+diff --git a/apple/reanimated/apple/REANodesManager.mm b/apple/reanimated/apple/REANodesManager.mm
+index 99a5960..ab773b9 100644
+--- a/apple/reanimated/apple/REANodesManager.mm
++++ b/apple/reanimated/apple/REANodesManager.mm
+@@ -7,10 +7,34 @@
+ #import <React/RCTComponentViewProtocol.h>
+ #import <React/RCTComponentViewRegistry.h>
+ #import <React/RCTMountingManager.h>
++#import <QuartzCore/QuartzCore.h>
+ #import <React/RCTUtils.h>
+ 
++#import <functional>
++
+ using namespace facebook::react;
+ 
++namespace reanimated {
++
++// agentes: both are for `ReanimatedModuleProxy.cpp`.
++bool isInSystemAnimation()
++{
++  return UIView.inheritedAnimationDuration > 0;
++}
++
++void withoutSystemAnimation(const std::function<void()> &run)
++{
++  [UIView performWithoutAnimation:^{
++    // The layers that draw a view's uneven corners and borders are no view's own: the line above says nothing to them.
++    [CATransaction begin];
++    [CATransaction setDisableActions:YES];
++    run();
++    [CATransaction commit];
++  }];
++}
++
++} // namespace reanimated
++
+ @implementation REANodesManager {
+   READisplayLink *_displayLink;
+   NSMutableArray<REAOnAnimationCallback> *_onAnimationCallbacks;
