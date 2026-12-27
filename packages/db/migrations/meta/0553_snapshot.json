@@ -1,6 +1,6 @@
 {
-  "id": "4426fc3d-ba25-4cdf-a107-efb4ae493688",
-  "prevId": "4a678f0b-483e-4924-a7b6-fbe6be6f72c7",
+  "id": "10156c1d-1e9a-4dd8-bdb8-f9ad73076b99",
+  "prevId": "c28f6ea4-cf18-41ba-b5c5-0e1f4aa6f0f6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14494,6 +14494,18 @@
         },
         "alert_user_id": {
           "name": "alert_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alert_by": {
+          "name": "alert_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false
