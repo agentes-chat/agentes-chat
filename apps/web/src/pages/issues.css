@@ -2313,7 +2313,9 @@ html:not([data-pointer]) .issue-files__open:focus-visible {
 .issue-list__from > .ac-avatar {
   flex: none;
   margin-inline: 2px;
-  vertical-align: -3px;
+  /* The line's size, not the face's own 9px, for its capitals. */
+  font-size: inherit;
+  vertical-align: calc(var(--cap-top) - var(--cap-mid) - 9px);
 }
 .issue-list__title > .issue-list__from {
   margin-inline-start: var(--space-2);
