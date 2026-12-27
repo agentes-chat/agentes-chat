@@ -874,6 +874,8 @@ function RowBody({
   // A voice message keeps its player and its words together in one bubble, under the byline.
   const voiced = bubbled && Boolean(voiceOf(meta)) && !brainWait && !deviceWait && !choiceReply;
   const inBubble = (bubbled && Boolean(body || passedWords) && !brainWait && !deviceWait && !choiceReply) || voiced;
+  // Over a recording's player, its bubble's words end on a line of their own room, a quoted passage's card doesn't.
+  const overPlayer = endsInWords(body) ? SPACE[1] : SPACE[2];
   // On a page a quote opens the message that answers it, under its writer's name.
   const quoteAbove = Boolean(quote && !inBubble && !page);
   // In bubbles the time is the bubble's, after its words with the receipt beside it (where a phone's chat puts it),
@@ -951,7 +953,7 @@ function RowBody({
       <VoiceMessage
         message={m}
         bare
-        under={Boolean(body || quote)}
+        under={body || quote ? overPlayer : 0}
         own={solidInk ? { ink: solidInk, fill: myFill } : undefined}
         behind={[myFill]}
       />
@@ -1594,7 +1596,7 @@ function RowBody({
                               <VoiceMessage
                                 message={m}
                                 bare
-                                under={Boolean(quote || opener || words)}
+                                under={quote || opener || words ? overPlayer : 0}
                                 behind={[otherBubble]}
                                 {...(voiceColor ? { tone: voiceColor } : {})}
                               />
