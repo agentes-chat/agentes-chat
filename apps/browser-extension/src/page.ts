@@ -405,6 +405,8 @@ const OWN_MS = 1_500;
 const AT_ONCE_MS = 100;
 /** It moves by itself all the time in a way it did so this often. */
 const OFTEN = 3;
+/** What a field holds, a long text to its end: `holds` is cut to a line. */
+const heldIn = (page: Look, el: HTMLElement) => (isText(el) ? ` = ${JSON.stringify(textOf(el))}` : page.holds(el));
 /** A sort of change: what changes, and on what kind of element. */
 function sortOf({ type, attributeName, target }: MutationRecord) {
   const el = target instanceof Element ? target : target.parentElement;
@@ -1251,7 +1253,7 @@ function* lines(seat: Seat, page: Look, controls: HTMLElement[]) {
   function* each(): Generator<Listed> {
     for (const el of controls) {
       const [kind, label, holds, place] = [page.kind(el), page.label(el), page.holds(el), page.place(el)];
-      if (written(el)) seat.saw.set(el, { name: `${kind} ${label}`, holds });
+      if (written(el)) seat.saw.set(el, { name: `${kind} ${label}`, holds: heldIn(page, el) });
       const one = holds && page.choice(el);
       const of = one ? `, one of ${JSON.stringify(one.name)}: ${one.all.join(" | ")}` : "";
       const ref = () => tell(seat, page, el, place.by, place);
@@ -1283,7 +1285,7 @@ function readAround(seat: Seat, page: Look, el: HTMLElement, others: HTMLElement
     const [all, ref] = [textOf(el), refFor(seat, page, el)];
     isTold(seat, page, [ref]);
     looksAgain(seat);
-    seat.saw.set(el, { name: `${page.kind(el)} ${page.label(el)}`, holds: page.holds(el) });
+    seat.saw.set(el, { name: `${page.kind(el)} ${page.label(el)}`, holds: heldIn(page, el) });
     const more = all.length - WRITTEN;
     const cut = more > 0 ? `\n… and ${more} characters more` : "";
     return success(`${say(name)} (${ref}) holds:\n${all.slice(0, WRITTEN)}${cut}`, { next: seat.next });
@@ -2114,6 +2116,9 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       if (over) return over;
     }
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
+  if (command.action === "set" && does.action === "click" && !step.picks && !step.list)
+    if (!turnsOn(command.text) && !turnsOff(command.text))
+      return reject(`${which} takes on or off, and not ${say(command.text)}. Nothing was done.`);
   }
   // What is dragged is only moved. What it is let go on may do more with it.
   const onto = end && landsOn(state, end, el);
@@ -2394,7 +2399,7 @@ async function puts(
   text: string,
   writes: () => Promise<string | undefined>,
 ) {
-  const [saw, held] = [seat.saw.get(el), page.holds(el)];
+  const [saw, held] = [seat.saw.get(el), heldIn(page, el)];
   state.carries = seat;
   doing(state, true);
   try {
@@ -2407,7 +2412,7 @@ async function puts(
   // Nobody's words of before are written there again over these.
   for (const { puts } of state.seats.values()) puts.delete(el);
   // Its own are no news to it. A colleague's from before them still are.
-  if (saw?.holds === held) seat.saw.set(el, { ...saw, holds: page.holds(el) });
+  if (saw?.holds === held) seat.saw.set(el, { ...saw, holds: heldIn(page, el) });
   for (const line of text.split("\n")) seat.lines.add(clean(line));
   const caret = caretIn(el);
   if (caret) seat.cursor.carry(caret);
@@ -2861,12 +2866,17 @@ function whileOff(state: PageState, seat: Seat, page: Look, step: Step, el: HTML
   return again ?? missing(`${say(page.label(el))} is there and can't be used now: it is disabled.`, { kept: true });
 }
 
-/** What a switch is given to be on. */
-const turnsOn = (text: string) => /^(on|yes|true|sim|ligad[oa]|ativad[oa]|marcad[oa]|1)$/i.test(text.trim());
+/** What a switch is given to be on, and to be off. */
+const ON =
+  /^(1|on|yes|true|checked|selected|enabled|active|pressed|sim|s[ií]|(lig|ativ|activ|habilit|marc|selecion|seleccion)ad[oa]|ativ[oa]|activ[oa])$/i;
+const OFF =
+  /^(0|off|no|false|unchecked|unselected|deselected|disabled|inactive|unpressed|n[ãa]o|(deslig|desativ|desactiv|desabilit|deshabilit|desmarc|apag)ad[oa]|inativ[oa]|inactiv[oa])$/i;
+const turnsOn = (text: string) => ON.test(text.trim());
+const turnsOff = (text: string) => OFF.test(text.trim());
 /** What a step would write is there: a setting all of the page shares, which a colleague had just set the same. */
 function holdsJust(el: HTMLElement, text: string) {
-  const now = el instanceof HTMLSelectElement ? el.selectedOptions[0]?.label : "value" in el ? el.value : undefined;
-  return typeof now === "string" && plain(now) === plain(text);
+  if (el instanceof HTMLSelectElement) return plain(el.selectedOptions[0]?.label ?? "") === plain(text);
+  return "value" in el && typeof el.value === "string" && el.value.trim() === text.trim();
 }
 
 /**
@@ -2880,7 +2890,7 @@ function movedOn(state: PageState, seat: Seat, page: Look, piece: Piece<HTMLElem
   const name = `${page.kind(el)} ${page.label(el)}`;
   // Drawn again for what is selected now, it is another element. One called the same elsewhere is another field.
   const drawn = [...seat.saw].find(([old, was]) => was.name === name && !old.isConnected && mayBe(el, old));
-  const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, page.holds(el)];
+  const [saw, now] = [(seat.saw.get(el) ?? drawn?.[1])?.holds, heldIn(page, el)];
   if (saw === undefined || saw === now || state.seats.size < 2) return;
   const last = wrote.get(el);
   const theirs = last && last.seat !== seat && last.at > seat.looked;

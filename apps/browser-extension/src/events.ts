@@ -136,12 +136,21 @@ const MOVES = 300;
 /** Moves a slider to a value: the browser's own at once, one the page draws with the keys a person would use. */
 export async function slide(el: HTMLElement, text: string, page: Look): Promise<string | undefined> {
   if (el instanceof HTMLInputElement) {
-    const wanted = el.type === "color" ? text.trim().toLowerCase() : numberIn(text);
+    const isColor = el.type === "color";
+    const wanted = isColor ? text.trim().toLowerCase() : numberIn(text);
     if (wanted === undefined) return "A slider takes a number.";
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, String(wanted));
+    const put = (value: string) =>
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(el, value);
+    const [was, min, max] = [el.value, Number(el.min || 0), Number(el.max || 100)];
+    put(String(wanted));
+    // The browser takes another in place of one it can't: the last of its numbers, or black.
+    const isOut = typeof wanted === "number" ? wanted < min || wanted > max : el.value !== wanted;
+    if (isOut) {
+      put(was);
+      return isColor ? "A colour is written as #1a2b3c." : `It goes from ${min} to ${max}.`;
+    }
     changed(el);
-    if (el.type === "color") return el.value === wanted ? undefined : "A colour is written as #1a2b3c.";
-    return Number(el.value) === wanted ? undefined : `It goes from ${el.min || 0} to ${el.max || 100}.`;
+    return isColor || Number(el.value) === wanted ? undefined : `It stands at ${el.value}, as near as its steps get.`;
   }
   const wanted = numberIn(text);
   const now = () => Number(el.getAttribute("aria-valuenow"));

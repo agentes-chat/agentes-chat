@@ -519,6 +519,11 @@ export function linkFor(command: BrowserCommand, el: HTMLElement) {
   }
 }
 
+/** How the browser's own fields want what they hold to be written. */
+const FORMS: Partial<Record<string, string>> = {
+  ...{ date: "2026-12-31", time: "18:30", "datetime-local": "2026-12-31T18:30", month: "2026-12", week: "2026-W50" },
+  number: "1234.5",
+};
 /** Writes in a field as typing does, in place of what it holds. Says what went wrong, if anything did. */
 export function fill(el: HTMLElement, text: string): string | undefined {
   if (editor(el)) {
@@ -530,8 +535,14 @@ export function fill(el: HTMLElement, text: string): string | undefined {
   }
   if (!typed(el) || el.readOnly) return "Not an editable text field.";
   const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, text);
-  if (el.value !== text) return "The field rejected this value.";
+  const put = (value: string) => Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(el, value);
+  const was = el.value;
+  put(text);
+  if (el.value !== text) {
+    put(was);
+    const form = FORMS[el.type];
+    return `The field rejected this value${form ? `: it takes one written as ${form}` : ""}. It holds what it did before.`;
+  }
   el.dispatchEvent(new InputEvent("input", { bubbles: true, composed: true, inputType: "insertText", data: text }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }
