@@ -1181,15 +1181,11 @@ export const bubbleInk = (tone: ChatTone, colors: Pick<AppColors, "onAction">) =
  * color) its words and icons take that color, as a mention's and code's do, and its underline that color at half, as
  * the web's: the page's ink vanished there.
  */
-export function pillLook(
-  bubbles: boolean,
-  colors: Pick<AppColors, "ink" | "muted" | "faint" | "sunken">,
-  ink?: string,
-) {
+export function pillLook(bubble: boolean, colors: Pick<AppColors, "ink" | "muted" | "faint" | "sunken">, ink?: string) {
   const line = ink ? `${ink}80` : colors.faint;
   return {
-    pill: { backgroundColor: bubbles ? "transparent" : colors.sunken, color: ink ?? colors.ink },
-    words: bubbles ? { textDecorationLine: "underline" as const, textDecorationColor: line } : null,
+    pill: { backgroundColor: bubble ? "transparent" : colors.sunken, color: ink ?? colors.ink },
+    words: bubble ? { textDecorationLine: "underline" as const, textDecorationColor: line } : null,
     icon: ink ?? colors.muted,
   };
 }
@@ -1197,9 +1193,12 @@ export function pillLook(
 /**
  * A message's, a file's or an id's pill in a message's words: the page's ink on the sunken plate, and over a solid
  * bubble of mine (`ink`) the bubble's words' color on a plate of it, as a mention's (the web's `.channel-ref` there).
+ * In a tinted bubble of mine (`mine`) the plate is code's: the sunken one is the page's, near black in the dark theme.
  */
-export const refLook = (colors: Pick<AppColors, "ink" | "sunken">, ink?: string) =>
-  ink ? { backgroundColor: `${ink}26`, color: ink } : { backgroundColor: colors.sunken, color: colors.ink };
+export const refLook = (colors: Pick<AppColors, "ink" | "sunken" | "plate">, ink?: string, mine = false) =>
+  ink
+    ? { backgroundColor: `${ink}26`, color: ink }
+    : { backgroundColor: mine ? colors.plate : colors.sunken, color: colors.ink };
 
 /** A DM names the person or agent in the header. A second agent helping there needs its own byline. */
 export const showBubbleAuthor = (names: boolean, helping: boolean) => names || helping;

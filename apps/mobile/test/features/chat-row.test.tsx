@@ -24,7 +24,7 @@ import {
 const { BackHandler } = await import("react-native");
 const { HoldMenu } = await import("../../src/features/chat/hold/HoldMenu");
 const { SpecBlock } = await import("../../src/features/blocks/SpecBlock");
-const { UNDRAWN } = await import("../../src/ui/palette");
+const { appColors, UNDRAWN } = await import("../../src/ui/palette");
 
 const GIF = { media: { kind: "gif", provider: "giphy", id: "g1", title: "a cat waves", width: 200, height: 100 } };
 const VOICE = { voice: { clipId: "c1", durationMs: 3000, peaks: [0.1, 0.5] } };
@@ -202,6 +202,72 @@ describe("the mark of who read a message", () => {
     expect(styleOf(at.parentElement as Element).paddingRight).toBeGreaterThanOrEqual(16 + 4 + 12);
   });
 });
+
+test.each(["comfortable", "bubbles"] as const)(
+  "in %s, an address in my bubble is underlined with no plate behind its words, in a message I pass on too",
+  async (channelStyle) => {
+    const state = withChatPrefs(seedState(), { channelStyle });
+    state.messages = [
+      message({ body: "https://example.com/theirs" }),
+      message({ body: "https://example.com/mine https://github.com/acme/trips", author: mine(state) }),
+      message({ body: "", author: mine(state), meta: { forwarded: { body: "https://example.com/passed" } } }),
+    ];
+    await openChat({ state });
+    const pill = (text: string) => {
+      const words = said(text);
+      const plate = [...above(words)].map((at) => styleOf(at).backgroundColor).find(Boolean);
+      return [plate, styleOf(words).textDecorationLine];
+    };
+    for (const text of ["example.com/mine", "acme/trips", "example.com/passed"])
+      expect(pill(text)).toEqual(["transparent", "underline"]);
+    // Someone else's words stand on the page there, and an address in them on its plate.
+    expect(pill("example.com/theirs")).toEqual(
+      channelStyle === "bubbles" ? ["transparent", "underline"] : [appColors("light").sunken, undefined],
+    );
+  },
+);
+
+test.each(["comfortable", "bubbles"] as const)(
+  "in %s, a file's and a task's name in my bubble are underlined as an address, and a message's chip leaves the page's plate",
+  async (channelStyle) => {
+    const state = withChatPrefs(seedState(), { channelStyle, channelTone: "light" });
+    const id = (n: number) => `0193c2f0-0000-7000-8000-00000000000${n}`;
+    const theirs = message({ body: `Theirs: ${id(1)}` });
+    const chip = {
+      id: theirs.id,
+      channelId: ENG_ID,
+      threadId: null,
+      kind: "channel" as const,
+      name: "eng",
+      author: "Ada",
+    };
+    state.idRefs = {
+      [id(1)]: {
+        kind: "file",
+        id: id(1),
+        title: "Trip plan",
+        artifactKind: "document",
+        fileName: null,
+        contentType: null,
+      },
+      [id(2)]: { kind: "task", id: id(2), number: 42, title: "Book the train" },
+      [id(3)]: { kind: "message", message: chip },
+    };
+    state.messages = [theirs, message({ body: `Mine: ${id(1)}, ${id(2)} and ${id(3)}`, author: mine(state) })];
+    await openChat({ state });
+    await until(() => on().queryAllByText("Trip plan").length === 2 && on().queryAllByText(/^#eng\s›/).length === 1);
+    const look = (el: Element) => [
+      [...above(el)].map((at) => styleOf(at).backgroundColor).find(Boolean),
+      styleOf(el).textDecorationLine,
+    ];
+    const { plate, sunken } = appColors("light");
+    const files = on().getAllByText("Trip plan").map(look);
+    expect(files).toContainEqual([sunken, undefined]);
+    expect(files).toContainEqual(["transparent", "underline"]);
+    expect(look(said("#42 Book the train"))).toEqual(["transparent", "underline"]);
+    expect(look(on().getByText(/^#eng\s›/))).toEqual([plate, undefined]);
+  },
+);
 
 test("what a routine left in a DM's bubbles, which name nobody, is named over its words and opens the routine", async () => {
   const state = withChatPrefs(seedState(), { dmStyle: "bubbles" });
