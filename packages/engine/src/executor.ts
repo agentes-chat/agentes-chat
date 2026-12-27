@@ -3276,8 +3276,13 @@ async function executeRunInner(
   // What it is about to do, on the bar a second or two in, while its first turn still thinks (ADR 0207 addendum).
   const intents = deps.context?.intents;
   let openingLine: string | undefined;
+  // Beside a page they watch it begin there, and it writes nothing first (ADR 0341): no line in its place either.
   const directOpening =
-    fresh && needsContext && run.trigger === "dm" && tools.some((t) => t.name === SAY_NOW_TOOL && !t.connectionId);
+    fresh &&
+    needsContext &&
+    run.trigger === "dm" &&
+    !sentBesidePage(triggerMessage?.meta) &&
+    tools.some((t) => t.name === SAY_NOW_TOOL && !t.connectionId);
   if (
     intents &&
     fresh &&

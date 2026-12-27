@@ -171,6 +171,10 @@ thinks as usual, as does any agent whose piece has to be worked out before the p
 setting back as soon as the turn reaches for a tool that isn't ours: it goes on every request the CLI makes, and other
 models refuse it.
 
+An agent beside a page writes nothing before its first call, and the line the server posts for a slow first turn in a
+direct message (ADR 0207, addendum of 2026-12-26) isn't posted there either: the person watches it begin on the page,
+and several agents on one request would each announce what is already being done.
+
 Where no judge answers, one page says it by itself: an instrument. What is asked there is to play, and all that goes
 before the notes is heard as silence, so an agent beside it plays first, at effort `low`.
 
