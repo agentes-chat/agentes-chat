@@ -410,12 +410,20 @@ test("a message and its answer show with this computer's clock an hour ahead, an
     expect(panel.text()).toContain(said);
 });
 
-test("a request to several shows, with each answer, with this computer's clock an hour ahead", async () => {
-  browser = fakeBrowser({ agents: [nina, dev], chats: { nina: pastOf("Nina"), dev: pastOf("Dev") } });
-  browser.clockAhead(HOUR);
+/** Nina and Dev, both picked. */
+const both = async (chats: Record<string, ChatPage> = {}) => {
+  browser = fakeBrowser({ agents: [nina, dev], chats });
   browser.local.picked = ["nina", "dev"];
   const panel = await browser.open();
   await until(() => browser.sent("GET chat/dev").length, "the conversations");
+  await settled();
+  const row = (name: string) => [...panel.el.querySelectorAll("li")].find((li) => li.textContent?.startsWith(name));
+  return { panel, row: (name: string) => row(name)?.textContent };
+};
+
+test("a request to several shows, with each answer, with this computer's clock an hour ahead", async () => {
+  const { panel } = await both({ nina: pastOf("Nina"), dev: pastOf("Dev") });
+  browser.clockAhead(HOUR);
   await panel.say("What is late?");
   await until(() => browser.sent("POST chat/dev").length, "the message");
   await answers("nina", "Three orders.");
@@ -466,4 +474,38 @@ test("a new subject leaves behind what didn't go too, and the way back still has
   expect(panel.find("Summarize this page")).toBeDefined();
   await panel.press("Earlier messages");
   expect(panel.find("Send again")).toBeDefined();
+});
+
+test("of a request to several, the agent it didn't reach says so on its own row, and gets it again alone", async () => {
+  const { panel, row } = await both();
+  let refused = true;
+  browser.on("POST chat/nina", () => (refused ? refusal(403) : undefined));
+  await panel.say("What is late?");
+  await until(() => panel.text().includes("Not sent."), "the failure");
+  const { dev: chat } = browser.chats;
+  if (chat) chat.runs = [{ runId: "run", status: "running" }];
+  await browser.event("dev", "agent.run");
+  await until(() => row("Dev")?.includes("Thinking"), "the other at work");
+  expect(row("Nina")).toBe("NinaNot sent. The app doesn’t allow it now.Send again");
+  expect(panel.text().split("Not sent.")).toHaveLength(2);
+  refused = false;
+  await panel.press("Send again");
+  await until(() => !panel.text().includes("Not sent."), "the message sent");
+  const [first = {}, ...more] = browser.sent("POST chat/nina");
+  expect(more).toEqual([first]);
+  expect(browser.sent("POST chat/dev")).toHaveLength(1);
+  expect(panel.text().split("What is late?")).toHaveLength(2);
+});
+
+test("one of several still at work on a request says so on it, though the next one went to another alone", async () => {
+  const { panel, row } = await both();
+  await panel.say("Write to the client");
+  await until(() => browser.sent("POST chat/dev").length, "the request");
+  const { dev: chat } = browser.chats;
+  if (chat) chat.runs = [{ runId: "run", status: "running" }];
+  await browser.event("dev", "agent.run");
+  await browser.page({ type: "act", act: "reply", selection: "Are you free on the 7th?" });
+  await until(() => browser.sent("POST chat/nina").length === 2, "the reply for the field");
+  await settled(200);
+  expect(row("Dev")).toBe("DevThinking");
 });

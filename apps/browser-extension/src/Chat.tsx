@@ -183,9 +183,14 @@ function Unsent({ message, again }: { message: ChatMessage; again: (clientId: st
 }
 
 const pagesOf = (message: ChatMessage) => message.meta.pages ?? [];
+/** A request that got there, or is on its way: what an agent says next answers it. */
+const heard = (message: ChatMessage) => isMine(message) && message.sending !== "failed";
 
-/** `before`: what the person said last. The page it was about isn't named again while they stay on it. */
-function Mine({ message, before, again }: { message: ChatMessage; before?: ChatMessage; again: Talk["again"] }) {
+/**
+ * `before`: what the person said last. The page it was about isn't named again while they stay on it. `again`: how one
+ * that didn't go is sent again. None: each agent it was for says that.
+ */
+function Mine({ message, before, again }: { message: ChatMessage; before?: ChatMessage; again?: Talk["again"] }) {
   const pages = pagesOf(message);
   const [page] = pages;
   // The picture of what they pointed at is that chip already.
@@ -196,7 +201,7 @@ function Mine({ message, before, again }: { message: ChatMessage; before?: ChatM
   const passed = message.meta.forwarded;
   // A GIF sent in the app is nothing to show here.
   if (!message.body && !pages.length && !attached.length && !passed) return null;
-  const failed = message.sending === "failed";
+  const failed = !!again && message.sending === "failed";
   return (
     <Message own run="solo" author={t("you")} time="" className={failed ? "mine ac-msg--failed" : "mine"}>
       <MessageText>
@@ -218,7 +223,7 @@ function Mine({ message, before, again }: { message: ChatMessage; before?: ChatM
           </blockquote>
         )}
       </MessageText>
-      <Unsent message={message} again={again} />
+      {again && <Unsent message={message} again={again} />}
     </Message>
   );
 }
@@ -297,7 +302,7 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
             />
           ));
         if (!message.body.trim()) return null;
-        const asked = messages.slice(0, i).findLast(isMine);
+        const asked = messages.slice(0, i).findLast(heard);
         const said = <Said message={message} asked={asked} last={message === messages.at(-1)} talk={talk} />;
         if (asked?.meta.draft && draftIn(message.body)) return <div key={message.id}>{said}</div>;
         return (
@@ -333,16 +338,17 @@ function Team({ talk }: { talk: Talk }) {
     const last = i === turns.length - 1;
     return (
       <div key={key} className="turn">
-        <Mine message={ask} before={turns[i - 1]?.[1]} again={talk.again} />
+        <Mine message={ask} before={turns[i - 1]?.[1]} />
         <ul className="team">
           {agents.map((agent) => {
             const chat = chats[agent.id];
             const mine = chat?.messages ?? [];
             const at = mine.findIndex((m) => requestOf(m) === key);
-            if (at < 0) return null;
-            const next = mine.findIndex((m, n) => n > at && isMine(m));
-            const said = mine.slice(at + 1, next < 0 ? undefined : next);
-            const working = last && (!!workingRun(chat) || mine.at(-1)?.sending === "now");
+            const copy = mine[at];
+            if (!copy) return null;
+            const next = mine.findIndex((m, n) => n > at && heard(m));
+            const said = heard(copy) ? mine.slice(at + 1, next < 0 ? undefined : next).filter((m) => !isMine(m)) : [];
+            const working = heard(copy) && next < 0 && (!!workingRun(chat) || copy.sending === "now");
             const line = linesOf(agent.id, chat, view.recent).at(-1);
             // What it did last gives way to what it says of it.
             const doingNow = working && (!said.length || line?.state === "working");
@@ -353,9 +359,10 @@ function Team({ talk }: { talk: Talk }) {
                   <b>{agent.name}</b>
                   {doingNow && (
                     <p className="now" aria-live="polite">
-                      {line?.text ?? startsWith(mine[at])}
+                      {line?.text ?? startsWith(copy)}
                     </p>
                   )}
+                  <Unsent message={copy} again={talk.again} />
                   {said.map((message) => {
                     const news = newsOf(message);
                     if (news) return <PageNews key={message.id} refs={news} />;
