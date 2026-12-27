@@ -415,10 +415,10 @@ export function createPostgresSearchResolver(
           const allWords = [...new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [])];
           // `exact`: the words as typed (websearch syntax with `all`). `loose`, what a document must match: the same
           // with long words as prefixes too, except where a phrase or an excluded word is (a bag of words loses them).
-          const link = q.link ? linkQuery(q.link) : null;
-          const exact =
-            link ??
-            (useAny ? wordsQuery(anyWords, "|", false) : sql`websearch_to_tsquery('simple', search_fold(${text}))`);
+          const typed = sql`websearch_to_tsquery('simple', search_fold(${text}))`;
+          // On an IP, or a host of one word with a port, an address is kept in pieces: it is found as typed.
+          const link = q.link ? sql`(${linkQuery(q.link)} || ${typed})` : null;
+          const exact = link ?? (useAny ? wordsQuery(anyWords, "|", false) : typed);
           const loose =
             link ??
             (useAny

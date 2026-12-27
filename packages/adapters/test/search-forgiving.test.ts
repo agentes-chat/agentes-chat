@@ -98,6 +98,12 @@ test("a page is found in every text with a link to it, however the link ends, an
   const doc = (body: string) => ({ orgId: org.id, kind: "message" as const, body, createdAt: new Date() });
   await index.upsert([...links, ...others].map((b) => ({ ...doc(b), sourceId: crypto.randomUUID(), channelIds: [] })));
   expect((await find(`"${page}"`, { link: page, typos: false })).sort()).toEqual([...links].sort());
+  // A team's own tools are often on none of the internet's names.
+  const inside = ["192.168.0.10:3000/deals/12", "jira:8080/browse/ABC-12", "xn--e1afmkfd.xn--p1ai/deals/14"];
+  const told = inside.map((address) => ({ ...doc(`It is at http://${address} now`), channelIds: [] }));
+  await index.upsert(told.map((d) => ({ ...d, sourceId: crypto.randomUUID() })));
+  for (const link of inside)
+    expect(await find(`"${link}"`, { link, typos: false })).toEqual([`It is at http://${link} now`]);
 });
 
 test("the typo fallback reads the newest documents in date order, never the whole workspace's", async () => {
