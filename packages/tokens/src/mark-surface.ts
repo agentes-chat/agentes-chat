@@ -47,7 +47,9 @@ const FLAT = 3;
 
 type Lab = [L: number, a: number, b: number];
 
-const linear = (v: number) => (v <= 10.31475 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+const LINEAR = Array.from({ length: 256 }, (_, v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+/** Of a byte. */
+const linear = (v: number) => LINEAR[v] as number;
 const gamma = (v: number) => {
   const c = Math.min(1, Math.max(0, v));
   return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
@@ -91,8 +93,10 @@ const groundLuminance = (on: MarkSurface) => luminance(...bytes(GROUND[on]));
 export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on: MarkSurface): Uint8Array | null {
   const ground = groundLuminance(on);
   const under = bytes(GROUND[on]);
-  const standsOff = (color: Lab, lab = toLab(...color)) =>
-    contrast(luminance(...color), ground) >= STANDS || (on === "light" && chromaOf(lab) >= VIVID);
+  const standsOff = (color: Lab, lab?: Lab) =>
+    contrast(luminance(...color), ground) >= STANDS || (on === "light" && chromaOf(lab ?? toLab(...color)) >= VIVID);
+  const laid = (color: Lab, w: number) =>
+    color.map((v, c) => Math.round((under[c] as number) * (1 - w) + v * w)) as Lab;
   const weight = (i: number) => (alpha[i] as number) / 255;
   const labs: Lab[] = [];
   const stands: boolean[] = [];
@@ -104,8 +108,7 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
     const lab = toLab(...own);
     labs.push(lab);
     stands.push(standsOff(own, lab));
-    const laid = own.map((v, c) => (under[c] as number) * (1 - weight(i)) + v * weight(i)) as Lab;
-    shows.push(stands[i] === true && (weight(i) === 1 || standsOff(laid)));
+    shows.push(stands[i] === true && (weight(i) === 1 || standsOff(laid(own, weight(i)))));
     if (weight(i) >= 0.1) painted.push(i);
   }
   const areaOf = (pixels: number[]) => pixels.reduce((sum, i) => sum + weight(i), 0);
@@ -229,11 +232,13 @@ function looseParts(
 /** What lies on a piece: the pixels it has on both sides in their row or column with no see-through ground between. */
 function liesOn(piece: Set<number>, clear: (i: number) => boolean, width: number) {
   const on = new Set<number>();
+  let [right, last] = [0, 0];
+  for (const i of piece) [right, last] = [Math.max(right, i % width), Math.max(last, i)];
   for (const i of piece)
     for (const side of [1, 3]) {
       const across: number[] = [];
       let j = near(i, width)[side] as number;
-      while (!piece.has(j) && !clear(j)) {
+      while (j <= last && j % width <= right && !piece.has(j) && !clear(j)) {
         across.push(j);
         j = near(j, width)[side] as number;
       }
