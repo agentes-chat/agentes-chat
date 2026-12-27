@@ -15,7 +15,7 @@ struct Talk: Equatable {
     case working(String)
     case answered
     case failed
-    /// Not sent: the person allows sending to AI companies on the iPhone first (ADR 0344).
+    /// Not sent: the person allows sending to AI companies on the iPhone first (ADR 0346).
     case held
   }
 
@@ -31,7 +31,7 @@ struct Talk: Equatable {
 enum SendEnd: Equatable {
   case went
   case failed
-  /// Not sent: the person allows sending to AI companies on the iPhone first (ADR 0344).
+  /// Not sent: the person allows sending to AI companies on the iPhone first (ADR 0346).
   case held
 
   init(_ error: Error) { self = error as? WatchError == .sharing ? .held : .failed }

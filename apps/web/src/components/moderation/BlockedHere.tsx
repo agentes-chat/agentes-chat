@@ -6,7 +6,7 @@ import { useOrg } from "@/components/org-context";
 import { NO_QUOTE } from "@/components/QuoteSelection";
 import "@/components/agent-actions.css";
 
-/** In place of the composer, in the direct conversation with somebody I blocked: that, and the way back (ADR 0345). */
+/** In place of the composer, in the direct conversation with somebody I blocked: that, and the way back (ADR 0347). */
 export function BlockedNote({ userId, name }: { userId: string; name: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();

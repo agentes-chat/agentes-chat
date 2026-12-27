@@ -52,6 +52,8 @@ mod title_bar;
 mod tray;
 mod vitals;
 mod window_state;
+#[cfg(target_os = "windows")]
+mod windows_process;
 mod workspaces;
 
 use std::io::{self, Read};
@@ -546,7 +548,7 @@ fn bring_forward(app: &AppHandle) {
 fn bring_forward(_app: &AppHandle) {}
 
 #[tauri::command]
-fn set_tray_state(app: AppHandle, state: String) -> Result<(), String> {
+async fn set_tray_state(app: AppHandle, state: String) -> Result<(), String> {
     tray::set_state(&app, &state)
 }
 

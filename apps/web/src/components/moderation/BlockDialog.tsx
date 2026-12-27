@@ -6,7 +6,7 @@ import { useToast } from "@/lib/toast";
 import "./moderation.css";
 
 /**
- * What blocking a person does, said before it is done (ADR 0345): the phone's `BlockForm`. `told`: the place behind it
+ * What blocking a person does, said before it is done (ADR 0347): the phone's `BlockForm`. `told`: the place behind it
  * says it is done (our direct conversation, `BlockedNote`), so no toast does.
  */
 export function BlockDialog({

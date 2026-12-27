@@ -83,7 +83,7 @@ export interface HeaderOpeners {
 
 /**
  * A DM header's ⋯: the agent's or the person's own list, with "Conversation background" in it, after the header's own
- * buttons where a phone has no room for them (`header`, `side`). A person's ends in blocking them (ADR 0345).
+ * buttons where a phone has no room for them (`header`, `side`). A person's ends in blocking them (ADR 0347).
  */
 export function DmMoreMenu({
   channelId,

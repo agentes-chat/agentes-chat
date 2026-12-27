@@ -3,7 +3,7 @@ import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { getMembership } from "./organizations";
 
 /**
- * One person blocking another in a workspace (ADR 0345). While it stands neither writes to the other in their direct
+ * One person blocking another in a workspace (ADR 0347). While it stands neither writes to the other in their direct
  * conversation nor calls them, and nothing the blocked one writes notifies who blocked them. Only who blocked reads
  * the list: the refusal below is the same for both, and names nobody.
  */

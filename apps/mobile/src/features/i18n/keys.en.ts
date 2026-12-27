@@ -6,7 +6,7 @@ export const featureKeysEn = {
     failed: "That didn't work. Try again.",
     send: "Send",
   },
-  /** What the person sends where agents are goes to AI companies (ADR 0344): asked once, before the first thing sent. */
+  /** What the person sends where agents are goes to AI companies (ADR 0346): asked once, before the first thing sent. */
   aiSharing: {
     title: "Allow sending to AI?",
     text: "For agents to answer, what you send where they are, your name and the conversation around it go to AI companies.",

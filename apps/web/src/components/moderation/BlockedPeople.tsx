@@ -7,7 +7,7 @@ import { useActors } from "@/components/actors";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 
-/** Settings › Your account's way to the people I blocked here, with how many there are (ADR 0345). */
+/** Settings › Your account's way to the people I blocked here, with how many there are (ADR 0347). */
 export function BlockedPeopleRow() {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();

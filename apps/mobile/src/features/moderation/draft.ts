@@ -8,6 +8,6 @@ export const setReporting = (message: Message) => {
 };
 export const reportingNow = (): Message | null => reporting;
 
-/** Somebody else's, a person's or an agent's: what a report can be about (ADR 0345). */
+/** Somebody else's, a person's or an agent's: what a report can be about (ADR 0347). */
 export const reportable = (m: Pick<Message, "author">, meId: string | null): boolean =>
   (m.author.type === "person" || m.author.type === "agent") && m.author.id !== null && m.author.id !== meId;

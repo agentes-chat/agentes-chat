@@ -8,7 +8,7 @@ import type { OptionRow } from "../chat/sheets";
 import { useDirectory, useMeId } from "../shared/hooks";
 import { useBlocks } from "./hooks";
 
-/** In the field's place, in the direct conversation with somebody I blocked: that, and the way back (ADR 0345). */
+/** In the field's place, in the direct conversation with somebody I blocked: that, and the way back (ADR 0347). */
 export function BlockedHere({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const name = useDirectory().nameOf({ type: "person", id: userId });

@@ -144,7 +144,7 @@ async function upload(item: VoiceSend): Promise<ReturnType<typeof uploadVerdict>
   );
   if (res.ok) return "done" as const;
   const error = await parseResponse(res).catch((e: unknown) => e);
-  // Held for the person's yes to AI companies (ADR 0344): said yes, the same take goes again.
+  // Held for the person's yes to AI companies (ADR 0346): said yes, the same take goes again.
   if (error instanceof ApiError && (await settleSharing(place)(error))) return upload(item);
   const failure = sendFailureOf(error) ?? { status: res.status, code: `http_${res.status}`, message: "" };
   const verdict =

@@ -25,7 +25,7 @@ import {
   security,
 } from "./context";
 
-/** Reporting a message and blocking a person (ADR 0345). */
+/** Reporting a message and blocking a person (ADR 0347). */
 export function moderationRoutes(deps: AppDeps) {
   const { db, adapters } = deps;
   const app = createAppRouter(deps);

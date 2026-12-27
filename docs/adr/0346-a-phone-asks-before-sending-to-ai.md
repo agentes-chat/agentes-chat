@@ -1,4 +1,4 @@
-# 0344. A phone asks before sending to AI
+# 0346. A phone asks before sending to AI
 
 - Status: Accepted
 - Date: 2026-12-26

@@ -408,6 +408,11 @@ export const NOTIFICATION_KINDS = [
    * the kind, and none of it is the sender's. Inbox only.
    */
   "mail_unanswered",
+  /**
+   * An agent was deleted and the key it made for this person's servers with it (ADR 0144): the agent as actor,
+   * `latest.text` the whole of it in their language, with the line to take off those servers. Inbox only.
+   */
+  "server_key_gone",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -746,7 +751,7 @@ export interface NotifyInput {
   quiet?: boolean;
 }
 
-/** What a person's words or reactions tell someone else, held back from whoever blocked them (ADR 0345). */
+/** What a person's words or reactions tell someone else, held back from whoever blocked them (ADR 0347). */
 const HELD_BY_BLOCK = new Set<NotificationKind>(["dm", "mention", "thread_reply", "reaction", "issue_comment"]);
 
 /**
@@ -759,7 +764,7 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
   const wanted = [...new Set([...input.userIds].filter((u): u is string => !!u && u !== actorUser))];
   if (wanted.length === 0) return [];
   // People of this organization only (an agent's id never matches a member).
-  // What someone they blocked said or felt never reaches them (ADR 0345). Work that needs them still does.
+  // What someone they blocked said or felt never reaches them (ADR 0347). Work that needs them still does.
   const allowed =
     actorUser && HELD_BY_BLOCK.has(input.kind)
       ? didNotBlockSql(input.orgId, organizationMembers.userId, actorUser)

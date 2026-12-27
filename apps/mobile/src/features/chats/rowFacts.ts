@@ -49,7 +49,7 @@ export interface RowContext {
   callIn?: (channelId: string) => number;
   /** Whether I am in a channel: it has a row of its own in the list. */
   joined?: (channelId: string) => boolean;
-  /** The people I blocked: a channel's or a thread's row never says their words (ADR 0345). */
+  /** The people I blocked: a channel's or a thread's row never says their words (ADR 0347). */
   blocked?: ReadonlySet<string>;
 }
 
@@ -323,7 +323,8 @@ export function withOwnWords(
   const { line } = facts;
   if (!draft || line.kind === "wait" || (line.kind === "state" && line.tone === "you")) return facts;
   const lead = t("mobile.chats.draft");
-  const text = draft.replace(/\s+/g, " ").trim();
+  // Only what was written: a quoted message may be deleted, and this list isn't told.
+  const text = draft.replace(/^>.*$/gm, "").replace(/\s+/g, " ").trim() || t("channel.draftQuote.title");
   return { ...facts, line: { kind: "draft", lead, text }, label: `${lead} ${text}` };
 }
 

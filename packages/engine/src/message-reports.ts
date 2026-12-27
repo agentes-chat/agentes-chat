@@ -8,7 +8,7 @@ import { readableBody } from "./message-preview";
 import { fileIdsOf, getMessage } from "./messages";
 
 /**
- * A person's report of a message someone else, or an agent, wrote (ADR 0345): one email to whoever runs the server, or
+ * A person's report of a message someone else, or an agent, wrote (ADR 0347): one email to whoever runs the server, or
  * the agentes.chat team, as a feedback goes (`feedbackDestination`). The author isn't told, nor anyone in the workspace.
  */
 

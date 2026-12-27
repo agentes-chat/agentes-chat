@@ -4,7 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { type AppDeps, type AppEnv, requireSession } from "./context";
 
 /*
- * What a phone sends to agents waits for the person's yes (ADR 0344).
+ * What a phone sends to agents waits for the person's yes (ADR 0346).
  *
  * Only an app that asks for it is held: the phone's and the watch's builds that carry the question say so with
  * `X-Agentes-Sharing: 1` on every request. The web, the desktop app and the builds from before the question don't, and

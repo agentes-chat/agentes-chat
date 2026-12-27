@@ -40,6 +40,7 @@ import { planMoveTargets } from "../lib/billing";
 import { newerBlockState, stateChanges, stateForPage } from "../lib/blocks";
 import type { ChatPrefs } from "../lib/chat-look";
 import type { ChoiceAnswer } from "../lib/choices";
+import { draftKeyOf } from "../lib/composer-drafts";
 import { newerSetup } from "../lib/computer";
 import { CONSULT_CONVERSATION_POLL_MS, CONSULT_GROUP_POLL_MS } from "../lib/consult-group";
 import { forPeople } from "../lib/consultations";
@@ -72,7 +73,7 @@ import {
 import { applyEdits, type CacheEdit, edit, editAll, editWhere, optimistic, patchIn, without } from "../lib/optimistic";
 import { workspaceUsesApi } from "../lib/plan-usage";
 import { learnPlanModels } from "../lib/plans";
-import { postedQuotes, withQuotesOf } from "../lib/quotes";
+import { postedQuotes, quotedSources, requoteDrafts, withQuotesOf } from "../lib/quotes";
 import { setMyReaction } from "../lib/reactions";
 import { goneReply, quoteExcerpt, replyOf } from "../lib/reply";
 import { firstVisitOf, teamAnswered } from "../lib/right-hand";
@@ -710,7 +711,7 @@ export function useAnalyticsSwitch() {
 }
 
 /**
- * My choice about what I send from a phone where agents are going to AI companies (ADR 0344; the phone app asks, the
+ * My choice about what I send from a phone where agents are going to AI companies (ADR 0346; the phone app asks, the
  * web doesn't): `asks` while the server holds it back for my yes, `on` once I gave it. `allow` settles only when the
  * server has the yes, so nothing leaves on one that wasn't saved; taking it back shows at once, and a save that fails
  * puts it back.
@@ -749,10 +750,10 @@ const NOBODY: ReadonlySet<string> = new Set();
 const blockedSet = (blocks: { userIds: string[] }): ReadonlySet<string> =>
   blocks.userIds.length ? new Set(blocks.userIds) : NOBODY;
 
-/** Whether this server knows blocks (ADR 0345): one that asks about AI does, they came together. */
+/** Whether this server knows blocks (ADR 0347): one that asks about AI does, they came together. */
 export const useTakesBlocks = (): boolean => useMe().data?.user.aiSharing !== undefined;
 
-/** The people I blocked here (ADR 0345), the latest first; empty on a server from before blocks. */
+/** The people I blocked here (ADR 0347), the latest first; empty on a server from before blocks. */
 export function usePersonBlocks(orgId: string) {
   const api = useApi();
   const known = useTakesBlocks();
@@ -799,7 +800,7 @@ export function useFoldedPeople(orgId: string, channelId: string): ReadonlySet<s
   return useBlockedDm(orgId, channelId) ? NOBODY : blocked;
 }
 
-/** Whether this server takes a report of a message (ADR 0345): it knows them, and somebody reads what they bring. */
+/** Whether this server takes a report of a message (ADR 0347): it knows them, and somebody reads what they bring. */
 export function useTakesReports(): boolean {
   const known = useTakesBlocks();
   return Boolean(useAuthConfig().data?.feedback) && known;
@@ -824,7 +825,7 @@ export function useSetPersonBlock(orgId: string) {
   });
 }
 
-/** Reports a message to whoever runs the server (ADR 0345). */
+/** Reports a message to whoever runs the server (ADR 0347). */
 export function useReportMessage(orgId: string) {
   const api = useApi();
   return useMutation({
@@ -3123,6 +3124,7 @@ export function removeMessage(qc: QueryClient, orgId: string, event: Omit<Messag
   const held = cachedMessage(qc, orgId, event.channelId, event.messageId);
   if (held) rememberPlace(qc, held);
   applyEdits(qc, deletedEdits(orgId, event));
+  requoteDrafts(event.messageId, null);
   // Gone from here already, by who deleted it without knowing that it had replies.
   if (event.tombstone) placeMessage(qc, orgId, event.tombstone);
   rereadAround(qc, orgId, event);
@@ -3140,6 +3142,7 @@ export function changeMessage(qc: QueryClient, orgId: string, message: Message, 
     qc,
     editLists(orgId, channelId, (list) => withChanged(list, message, back)),
   );
+  requoteDrafts(id, wordsGone(message) ? null : message);
   if (back) placeMessage(qc, orgId, message);
   // A reply that said it was gone lost its author's name with it: only the server has it.
   const said = qc.getQueriesData<Message[]>({
@@ -3226,6 +3229,38 @@ const listedMessages = (qc: QueryClient, prefix: readonly unknown[]) =>
 const idsInLists = (qc: QueryClient, prefix: readonly unknown[]) =>
   new Set(listedMessages(qc, prefix).map((m) => m.id));
 
+/**
+ * What the unsent quotes of a conversation, and of its threads `rootIds`, say of their messages, as those are now: an
+ * edit or a delete while no screen had it open was told to nobody. One the lists don't hold is asked for alone.
+ */
+async function recheckQuotes(
+  api: ApiClient,
+  qc: QueryClient,
+  orgId: string,
+  channelId: string,
+  rootIds: readonly string[],
+) {
+  const drafts = [null, ...rootIds].map((id) => draftKeyOf(channelId, id));
+  for (const source of quotedSources(drafts)) {
+    const { messageId, threadId } = source;
+    let now: Message | null | undefined = cachedMessage(qc, orgId, channelId, messageId);
+    if (!now && threadId) {
+      const list = qc.getQueryData<Message[]>(keys.thread(orgId, channelId, threadId));
+      const oldest = list?.[1];
+      // Before a full page's replies it may be there still: nothing reads one reply alone.
+      if (list && (list.length <= THREAD_PAGE || (oldest && oldest.id < messageId))) now = null;
+    } else if (!now)
+      now = await api.chat.messages(orgId, channelId, { around: messageId, limit: 1 }).then(
+        (page) => page.find((m) => m.id === messageId),
+        // Not found is deleted, unless it may be a thread's reply, which this doesn't read.
+        (error) => (threadId === null && error instanceof ApiError && error.status === 404 ? null : undefined),
+      );
+    // One that changed meanwhile was told of it live.
+    if (now === undefined || !quotedSources(drafts).includes(source)) continue;
+    requoteDrafts(messageId, now && !wordsGone(now) ? now : null);
+  }
+}
+
 /** What tells one state of a message from another: its last edit, and whether it, or what it passed on, was deleted. */
 const saysOf = (m: Message) => `${m.editedAt ?? ""} ${Boolean(m.deleted)} ${lostForward(m.meta)}`;
 
@@ -3248,19 +3283,15 @@ export async function catchUpChannel(
   { recent, heard }: { recent?: number; heard?: ReadonlySet<string> } = {},
 ): Promise<Message[]> {
   const prefix = ["org", orgId, "channel", channelId];
-  // Remember message lists that already had a fresh network fetch in flight before we awaited them below:
-  // on initial subscribe (`recent`), awaiting that in-flight read already brings fresh messages, so firing a
-  // second `messages?after=...` call right after it finishes would be redundant.
-  const inFlightLists = recent
-    ? new Set(
-        qc
-          .getQueryCache()
-          .findAll({ queryKey: prefix, fetchStatus: "fetching" })
-          .filter((q) => isMessageList(q.queryKey))
-          .map((q) => q.queryHash),
-      )
-    : null;
-  await qc.refetchQueries({ queryKey: prefix, fetchStatus: "fetching" }, { cancelRefetch: false });
+  // What the lists held before any waiting: one that left them since was taken away, and an older answer still has it.
+  const started = idsInLists(qc, prefix);
+  // The lists whose read was on its way and landed: on the first subscribe (`recent`) it brought what is new, and asking
+  // again right after would be redundant. Not one that ended otherwise: a change of the person's cancels it.
+  const landed = new Set<string>();
+  const off = qc.getQueryCache().subscribe((e) => {
+    if (e.type === "updated" && e.action.type === "success" && !e.action.manual) landed.add(e.query.queryHash);
+  });
+  await qc.refetchQueries({ queryKey: prefix, fetchStatus: "fetching" }, { cancelRefetch: false }).finally(off);
   const held = recent ? idsInLists(qc, prefix) : null;
   // The first list that holds one speaks for it, as in `cachedMessage`.
   const before = new Map(
@@ -3288,7 +3319,7 @@ export async function catchUpChannel(
     .getQueryCache()
     .findAll({ queryKey: prefix, type: "active" })
     .flatMap((q) => {
-      if (inFlightLists?.has(q.queryHash) && q.state.status === "success") return [];
+      if (recent && landed.has(q.queryHash)) return [];
       const [, , , , list, rootId] = q.queryKey;
       return list === "messages"
         ? [read(null, MESSAGES_PAGE)]
@@ -3303,7 +3334,7 @@ export async function catchUpChannel(
     void qc.invalidateQueries({ queryKey: prefix, predicate: (q) => isMessageList(q.queryKey) });
   const got = settled.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
   const known = idsInLists(qc, prefix);
-  const added = got.filter((m) => !known.has(m.id));
+  const added = got.filter((m) => !known.has(m.id) && !started.has(m.id));
   for (const m of added) cacheMessage(qc, orgId, m);
   // Edited, deleted or brought back since this client heard of it (its event had no room for the words): what it says
   // now takes its place. Not over what came live while this read was on its way.
@@ -3313,6 +3344,14 @@ export async function catchUpChannel(
   }
   // Only what it added: this runs on every channel opened, and a reconnect reads the thread lists on its own.
   for (const threadId of new Set(added.flatMap((m) => m.threadId ?? []))) refreshRepliedThread(qc, orgId, threadId);
+  const threads = qc.getQueryCache().findAll({ queryKey: [...prefix, "thread"], type: "active" });
+  void recheckQuotes(
+    api,
+    qc,
+    orgId,
+    channelId,
+    threads.map((q) => String(q.queryKey[5])),
+  );
   return got;
 }
 
@@ -10726,7 +10765,7 @@ function patchConversationRow(
     );
   } else {
     const cap = (n: number) => Math.min(n, MAX_CHANNEL_UNREAD);
-    // What someone I blocked says is never for me (ADR 0345), as the server counts.
+    // What someone I blocked says is never for me (ADR 0347), as the server counts.
     const blocked = qc.getQueryData<{ userIds: string[] }>(keys.personBlocks(orgId))?.userIds;
     const forMe =
       (e.mentioned || e.threadId !== null) && !(line.last?.authorId && blocked?.includes(line.last.authorId));

@@ -215,7 +215,7 @@ export function ConversationRowData({ channelId, children }: { channelId: string
 /** The organization's agents and people (`useDirectory`). */
 export const useRowDirectory = (): Directory => useContext(RowDirectoryContext);
 
-/** Whether what `author` wrote shows here as one line: a person I blocked, outside our direct conversation (ADR 0345). */
+/** Whether what `author` wrote shows here as one line: a person I blocked, outside our direct conversation (ADR 0347). */
 export function useRowFolds(author: { type: string; id: string | null } | undefined): boolean {
   const folded = useContext(RowFoldedContext);
   return author?.type === "person" && author.id !== null && folded.has(author.id);

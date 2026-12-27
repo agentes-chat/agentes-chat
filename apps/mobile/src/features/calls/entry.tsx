@@ -6,6 +6,7 @@ import {
   holdMySeat,
   keys,
   type Me,
+  seatAsked,
   useBlockedDm,
   useChannels,
   useControlTakenOver,
@@ -61,6 +62,7 @@ import {
   startRing,
   useRing,
 } from "./rings";
+import type { CallsApi } from "./routes";
 import {
   type CallSession,
   callLeft,
@@ -179,11 +181,14 @@ export function useInCallText(kind: "person" | "agent", id: string): string | nu
 
 /**
  * This phone asks for my seat in that conversation's call: until it is in it, no list says the seat is another device's,
- * unless one of mine is in the call already. Returns its release.
+ * unless one of mine is in the call already. Returns what ends that, told what the asking `failed` with.
  */
-function askingForSeat(qc: QueryClient, orgId: string, channelId: string, meId: string): () => void {
+function askingForSeat(qc: QueryClient, calls: CallsApi, orgId: string, channelId: string, meId: string) {
   const live = liveCallIn(qc.getQueryData<CallView[]>(callKeys.live(orgId)), channelId);
-  return live && inElsewhere(live, meId, null) ? () => undefined : holdMySeat({ orgId, channelId, meId });
+  if (live && inElsewhere(live, meId, null)) return () => undefined;
+  const asked = { orgId, channelId, meId };
+  const release = holdMySeat(asked);
+  return (failed?: unknown) => seatAsked(release, asked, calls, failed);
 }
 
 /**
@@ -209,7 +214,8 @@ export function useStartCall() {
       }
       if (pending || !meId) return;
       setPending(true);
-      const seat = askingForSeat(qc, orgId, channelId, meId);
+      const seat = askingForSeat(qc, calls, orgId, channelId, meId);
+      let failed: unknown;
       try {
         await callLeft();
         const answer = await answerWithin(
@@ -235,9 +241,10 @@ export function useStartCall() {
           guest: answer.call.guest,
         });
       } catch (error) {
+        failed = error;
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
-        seat();
+        seat(failed);
         setPending(false);
       }
     },
@@ -260,7 +267,8 @@ export function useJoinCall() {
     async (callId: string, channelId?: string, from?: CallFrom) => {
       if (pending || !meId) return;
       setPending(true);
-      let seat: (() => void) | undefined;
+      let seat: ReturnType<typeof askingForSeat> | undefined;
+      let failed: unknown;
       try {
         await callLeft();
         const queryKey = callKeys.call(orgId, callId);
@@ -273,14 +281,15 @@ export function useJoinCall() {
             );
         const on = channelId ?? call?.channelId;
         if (!on) return;
-        seat = askingForSeat(qc, orgId, on, meId);
+        seat = askingForSeat(qc, calls, orgId, on, meId);
         const answer = await answerWithin(calls.token(orgId, callId), JOIN_LIMIT_MS);
         const guest = call?.guest;
         await joinCall({ place: here, calls, orgId, callId, channelId: on, meId, join: answer, guest, from });
       } catch (error) {
+        failed = error;
         toast({ title: errorText(t, error, i18n.language), icon: "x" });
       } finally {
-        seat?.();
+        seat?.(failed);
         setPending(false);
       }
     },
@@ -306,7 +315,7 @@ export function useCallEntry(o: {
   const { start } = useStartCall();
   // An agent that doesn't answer me takes no call of mine either.
   const answersMe = canTalk(useDirectory().agentById.get(o.agentId ?? ""));
-  // Nor does somebody I blocked (ADR 0345): there is no call between us, either way.
+  // Nor does somebody I blocked (ADR 0347): there is no call between us, either way.
   const blocked = useBlockedDm(useOrgId(), o.channelId) !== null;
   const shown = answersMe && !blocked && offersCall({ available, thread: o.thread, dm: o.dm, voice: o.voice });
   const live = liveCallIn(useLiveCalls(shown).data, o.channelId);

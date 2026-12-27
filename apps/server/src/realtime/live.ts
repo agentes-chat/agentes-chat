@@ -105,7 +105,7 @@ export interface LiveSocketData {
   sessionToken: string;
   /** A hidden view of the file: its secret, the call that shows it, and when it was last on show. */
   view: { token: string; callId: string; channelId: string; shownAt: number } | null;
-  /** Opened by an app that asks before anything goes to AI companies (ADR 0344): without the person's yes, it only reads. */
+  /** Opened by an app that asks before anything goes to AI companies (ADR 0346): without the person's yes, it only reads. */
   sharingAsked: boolean;
   /** Bytes go as base64 text frames (`text=1`, the phone). */
   text: boolean;
@@ -370,7 +370,7 @@ export function createLiveSockets(deps: LiveSocketDeps) {
     }, limits.eventRecheckMs);
   }
 
-  /** A person's access. Agents read the file, so an app that asks for it changes nothing before their yes (ADR 0344). */
+  /** A person's access. Agents read the file, so an app that asks for it changes nothing before their yes (ADR 0346). */
   async function personAccess(userId: string, orgId: string, fileId: string, asked: boolean) {
     const access = await liveFileAccess(deps.artifacts, { type: "person", userId }, orgId, fileId);
     if (!asked || access?.mode !== "edit" || (await sharesWithAi(deps.db, userId))) return access;

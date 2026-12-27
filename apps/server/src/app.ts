@@ -204,6 +204,9 @@ export interface AppOptions {
 const APP_CSP =
   "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; frame-src 'self' blob: data: https://challenges.cloudflare.com";
 
+/** A conversation's page, or a thread's. */
+const CONVERSATION_READ = /^\/api\/app\/organizations\/[^/]+\/channels\/[^/]+\/messages$/;
+
 export function createApp(options: AppOptions) {
   const log = options.log ?? createLogger("warn");
   const version = options.services?.config.APP_VERSION ?? options.version;
@@ -252,7 +255,7 @@ export function createApp(options: AppOptions) {
     registerFeedbackInbox(api, deps);
     api.use("/app/organizations/:orgId/agents/:agentId/:part", agentDetailsGate(deps));
     api.use("/app/organizations/:orgId/*", readOnlyWhileDeleting(deps));
-    // What a phone sends to agents waits for the person's yes (ADR 0344).
+    // What a phone sends to agents waits for the person's yes (ADR 0346).
     api.use("/app/*", aiSharingGate(deps));
     api.route("/app", accountRoutes(deps));
     // A workspace's first screen in one read, each part through its own route on this app (ADR 0268).
@@ -263,7 +266,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", accessRoutes(deps));
     api.route("/app", agentRoutes(deps));
     api.route("/app", chatRoutes(deps));
-    // Reporting a message, blocking a person (ADR 0345).
+    // Reporting a message, blocking a person (ADR 0347).
     api.route("/app", moderationRoutes(deps));
     api.route("/app", gifRoutes(deps));
     // Link previews (ADR 0278): the card under an address in a message, read by this server.
@@ -540,6 +543,7 @@ export function createApp(options: AppOptions) {
           return c.req.raw.signal.aborted ? new Response(null, { status: 499 }) : next();
         },
         () => trace?.count ?? 0,
+        CONVERSATION_READ.test(c.req.path),
       );
       return late ? busyResponse() : (answer ?? undefined);
     });

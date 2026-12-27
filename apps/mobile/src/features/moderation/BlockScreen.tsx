@@ -9,7 +9,7 @@ import { useDirectory, useOrgId } from "../shared/hooks";
 import { SheetTitle } from "../shared/PromptForm";
 import { goBack } from "../shared/parts";
 
-/** Blocking a person, from the menu of the direct conversation with them (ADR 0345). */
+/** Blocking a person, from the menu of the direct conversation with them (ADR 0347). */
 export function BlockScreen() {
   const { userId = "" } = useLocalSearchParams<{ userId?: string }>();
   return <BlockForm userId={userId} />;

@@ -315,7 +315,7 @@ async function notifyOf(
   }
 
   const named = message.mentionedUserIds.filter((u) => !done.has(u));
-  // An agent naming someone for a person they blocked would carry it around the block (ADR 0345).
+  // An agent naming someone for a person they blocked would carry it around the block (ADR 0347).
   const mentioned = await inChannel(
     deps,
     message.channelId,

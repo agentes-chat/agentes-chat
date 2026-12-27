@@ -303,7 +303,7 @@ function UsageRow() {
   );
 }
 
-/** What they send from a phone where agents are may go to AI companies (ADR 0344): the same choice as the sheet's. */
+/** What they send from a phone where agents are may go to AI companies (ADR 0346): the same choice as the sheet's. */
 function SharingRow() {
   const { t } = useTranslation();
   const sharing = useAiSharing();

@@ -1055,7 +1055,7 @@ export function accountRoutes(deps: AppDeps) {
       security,
       summary: "Allow, or stop allowing, what you send from a phone to go to AI companies",
       description:
-        "Kept on the account, for every phone (ADR 0344). An app that sends `X-Agentes-Sharing: 1` asks for it, and is refused (403 `ai.sharing`) what would reach an agent without it. What was already sent stays.",
+        "Kept on the account, for every phone (ADR 0346). An app that sends `X-Agentes-Sharing: 1` asks for it, and is refused (403 `ai.sharing`) what would reach an agent without it. What was already sent stays.",
       request: { body: body(z.object({ on: z.boolean() })) },
       responses: { 204: noContent[204], ...errors },
     }),

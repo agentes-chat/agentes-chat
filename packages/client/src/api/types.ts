@@ -596,8 +596,8 @@ export interface User {
   /** Their own area, asked once during the onboarding (`WORK_AREAS`), or `skipped`; null until asked. */
   workArea?: string | null;
   /**
-   * What they send from a phone where agents are may go to AI companies (ADR 0344): null until they choose. Absent: a
-   * server from before the question, which has neither blocks nor reports of messages (ADR 0345).
+   * What they send from a phone where agents are may go to AI companies (ADR 0346): null until they choose. Absent: a
+   * server from before the question, which has neither blocks nor reports of messages (ADR 0347).
    */
   aiSharing?: boolean | null;
   /**
@@ -609,7 +609,7 @@ export interface User {
   productAnalyticsAsk?: boolean;
 }
 
-/** What a report of a message says is wrong (ADR 0345). */
+/** What a report of a message says is wrong (ADR 0347). */
 export const MESSAGE_REPORT_REASONS = ["harassment", "hate", "sexual", "scam", "illegal", "other"] as const;
 export type MessageReportReason = (typeof MESSAGE_REPORT_REASONS)[number];
 
@@ -5988,6 +5988,8 @@ export interface RoutineRun {
   weight?: number;
   /** The brain that ran it (`claude_code`, `codex`, `model`). */
   brain: string | null;
+  /** Actual agent models recorded for this run, only with current model and record access. */
+  models?: string[];
   /** The agent's message people saw ("Abrir na conversa"). */
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** Waiting for this approval ("Esperando sua aprovação"). */
@@ -6668,6 +6670,11 @@ export interface Machine {
     /** Who connected it: they, and who configures the workspace, may go back to the usual connection. */
     userId?: string | null;
   } | null;
+  /**
+   * A computer that borrows: the person's computer its agents used only the internet of was removed lately, which ended
+   * that. Null, or absent from an older server: nothing to say.
+   */
+  egressOnlyEnded?: { name: string; at: string } | null;
   /**
    * Its agents wait for its internet now (`agentsReach`): `own` its own connection is down (a person's computer or a
    * server), `ours` our side reconnects the workspace's computer. Null or absent: nothing waits on it.
@@ -9044,6 +9051,8 @@ export type NotificationKind =
    * Done by itself once they are read, answered or in Spam.
    */
   | "mail_unanswered"
+  /** ADR 0144: a deleted agent's server key went with it. `latest.text` is all of it, in the person's language. */
+  | "server_key_gone"
   | "thread_reply"
   | "dm"
   | "agent_reply"

@@ -1,5 +1,5 @@
 {
-  "id": "80dbf895-6c66-4f34-b62f-eeaf3815511b",
+  "id": "c28f6ea4-cf18-41ba-b5c5-0e1f4aa6f0f6",
   "prevId": "4a678f0b-483e-4924-a7b6-fbe6be6f72c7",
   "version": "7",
   "dialect": "postgresql",
@@ -4017,18 +4017,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ai_sharing": {
-          "name": "ai_sharing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ai_sharing_at": {
-          "name": "ai_sharing_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "product_analytics": {
           "name": "product_analytics",
           "type": "boolean",
@@ -5685,13 +5673,6 @@
           "type": "text[]",
           "primaryKey": false,
           "notNull": false
-        },
-        "sharing_asked": {
-          "name": "sharing_asked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -14506,6 +14487,18 @@
         },
         "alert_user_id": {
           "name": "alert_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alert_by": {
+          "name": "alert_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -35896,119 +35889,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.person_blocks": {
-      "name": "person_blocks",
-      "schema": "",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocker_id": {
-          "name": "blocker_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked_id": {
-          "name": "blocked_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "person_blocks_org_id_blocked_id_index": {
-          "name": "person_blocks_org_id_blocked_id_index",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "blocked_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "person_blocks_org_id_organizations_id_fk": {
-          "name": "person_blocks_org_id_organizations_id_fk",
-          "tableFrom": "person_blocks",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "person_blocks_blocker_fk": {
-          "name": "person_blocks_blocker_fk",
-          "tableFrom": "person_blocks",
-          "tableTo": "organization_members",
-          "columnsFrom": [
-            "org_id",
-            "blocker_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "person_blocks_blocked_fk": {
-          "name": "person_blocks_blocked_fk",
-          "tableFrom": "person_blocks",
-          "tableTo": "organization_members",
-          "columnsFrom": [
-            "org_id",
-            "blocked_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "person_blocks_org_id_blocker_id_blocked_id_pk": {
-          "name": "person_blocks_org_id_blocker_id_blocked_id_pk",
-          "columns": [
-            "org_id",
-            "blocker_id",
-            "blocked_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.vault_connections": {
       "name": "vault_connections",
       "schema": "",
@@ -36871,13 +36751,6 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
-        },
-        "sharing_asked": {
-          "name": "sharing_asked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "status": {
           "name": "status",

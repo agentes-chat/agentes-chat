@@ -479,7 +479,7 @@ export async function startAgentCall(
   const reason = plainLine(input.reason, RING_REASON_CHARS);
   const ground = await groundOf(deps, run, agent, person, input.askedWords, now);
   if (typeof ground === "string") return refused(ground);
-  // Nor does it ring someone for who may not reach them (ADR 0345).
+  // Nor does it ring someone for who may not reach them (ADR 0347).
   if (ground.askedBy && (await blockedBetween(db, orgId, ground.askedBy, personId))) return refused("may_not");
 
   const channel = await openPersonAgentDm(db, orgId, personId, agent.id);

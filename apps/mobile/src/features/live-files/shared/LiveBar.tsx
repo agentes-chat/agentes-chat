@@ -49,7 +49,7 @@ export function LiveBar({
   const edit = live.mode === "edit";
   // Only viewing it (ADR 0202): Pedir para editar opens its conversation with the words for who made it, mine to send.
   const asksToEdit = live.mode === "view" && detail?.myAccess === "view";
-  // Agents read it, so it opens to read until I allow sending to AI companies (ADR 0344): said once as it opens, and in
+  // Agents read it, so it opens to read until I allow sending to AI companies (ADR 0346): said once as it opens, and in
   // the "…" from then on.
   const toast = useToast();
   const waitsForYes = useAiSharing().asks && live.mode === "view" && detail !== undefined && !asksToEdit;

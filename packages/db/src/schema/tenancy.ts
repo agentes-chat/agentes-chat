@@ -458,7 +458,7 @@ export const organizationJoinCodeEvents = pgTable(
 );
 
 /**
- * One person blocking another in a workspace (ADR 0345), read only by who blocked. Leaving the workspace, or deleting
+ * One person blocking another in a workspace (ADR 0347), read only by who blocked. Leaving the workspace, or deleting
  * either account, takes the row with the membership.
  */
 export const personBlocks = pgTable(

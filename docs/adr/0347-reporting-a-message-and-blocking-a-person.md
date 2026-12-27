@@ -1,4 +1,4 @@
-# 0345. Reporting a message and blocking a person
+# 0347. Reporting a message and blocking a person
 
 - Status: Accepted
 - Date: 2026-12-26
