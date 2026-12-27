@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import type { AiAccounts } from "@agenteschat/client";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
@@ -9,6 +9,7 @@ import { createFakeApi, ENG_ID, type FakeState, fakeMachinesOf, ORG_ID, seedStat
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
+  setSystemTime();
   cleanup();
   localStorage.clear();
 });
@@ -82,6 +83,16 @@ describe("the tool column's plans button", () => {
     await click(panel.getByRole("link", { name: /Trabalho/ }));
     expect(router.state.location.pathname).toBe(`${base}/usage`);
     expect(screen().queryByRole("dialog", { name: "Limites de IA e atalhos" })).toBeNull();
+  });
+
+  test("stops speaking for a reading that went stale while the sidebar sat open", async () => {
+    await app([account("Trabalho", { usage: used(40) })]);
+    expect(button().getAttribute("aria-label")).toContain("Trabalho: ");
+    setSystemTime(new Date(Date.now() + 7 * 3_600_000));
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(button().getAttribute("aria-label")).toBe("Limites de IA e atalhos");
   });
 
   test("with no plan to speak for it still opens the settings, shrunk to the column too", async () => {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useNow } from "@/hooks/useNow";
 import { fullestPlan, ownPlans, planMeterText, planRoom } from "@/lib/plan-usage";
 import "./sidebar-plans.css";
 
@@ -19,9 +20,11 @@ export function SidebarPlans() {
   const dir = useDirectory(org.id);
   const plans = ownPlans(t, useAiAccounts(org.id).data, dir.agents, me.user.id);
   const [open, setOpen] = useState(false);
-  const text = planMeterText(t, i18n.language);
-  const fullest = fullestPlan(plans);
-  const room = fullest?.plan.usage && planRoom(t, i18n.language, fullest.plan.usage);
+  // The sidebar stays mounted for hours: windows reset and readings go stale with no new data to redraw it.
+  const now = useNow(60_000);
+  const text = planMeterText(t, i18n.language, new Date(now));
+  const fullest = fullestPlan(plans, now);
+  const room = fullest?.plan.usage && planRoom(t, i18n.language, fullest.plan.usage, new Date(now));
   const label = [t("sidebarColumn.plans"), fullest && `${fullest.plan.name}: ${room}`].filter(Boolean).join(" · ");
   const close = () => setOpen(false);
   const place = (icon: IconName, name: string, section?: "account" | "usage" | "devices") => (
@@ -80,7 +83,7 @@ export function SidebarPlans() {
           {p.unread || !p.usage ? (
             <span className="sidebar-plans__unread">{p.unread}</span>
           ) : (
-            <PlanMeter compact usage={p.usage} text={text} />
+            <PlanMeter compact usage={p.usage} text={text} now={now} />
           )}
         </Link>
       ))}
