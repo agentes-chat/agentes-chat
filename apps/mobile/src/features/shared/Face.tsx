@@ -372,14 +372,12 @@ export function AgentWho({
   agentId,
   name,
   line,
-  size = 14,
   lead = false,
 }: {
   agentId: string | null | undefined;
   name: string;
   /** The line it stands in, as its `Text` sets it. */
   line: ChipLine;
-  size?: number;
   lead?: boolean;
 }) {
   // A view inside a line of text sits on the baseline and iOS drops its margins, so the face touched the name: the
@@ -389,8 +387,8 @@ export function AgentWho({
   return (
     <RNText style={whoStyles.who}>
       {lead ? "" : NARROW}
-      <InlineMark line={line} size={size}>
-        {(points) => <AgentFace agentId={agentId} size={points} live={false} framed />}
+      <InlineMark line={line} share={1}>
+        {(size) => <AgentFace agentId={agentId} size={size} live={false} framed />}
       </InlineMark>
       {NARROW}
       {name}
@@ -403,7 +401,6 @@ export function withAgentFaces(
   text: string,
   who: { name: string; agentId: string | null | undefined }[],
   line: ChipLine,
-  size?: number,
 ) {
   const parts = splitAtNames(
     text,
@@ -416,7 +413,7 @@ export function withAgentFaces(
       <Fragment key={i}>{p}</Fragment>
     ) : (
       // biome-ignore lint/suspicious/noArrayIndexKey: same
-      <AgentWho key={i} agentId={who[p]?.agentId} name={who[p]?.name ?? ""} line={line} size={size} lead={i === 0} />
+      <AgentWho key={i} agentId={who[p]?.agentId} name={who[p]?.name ?? ""} line={line} lead={i === 0} />
     ),
   );
 }

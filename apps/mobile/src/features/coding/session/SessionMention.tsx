@@ -51,7 +51,7 @@ export function useMentionedSession(name: string, channels: Record<string, strin
 }
 
 interface Drawn {
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   /** Over a solid bubble of mine. */
   ink?: string | undefined;
 }

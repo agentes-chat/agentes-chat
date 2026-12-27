@@ -15,7 +15,7 @@ export function UnreachableRef({
   ink,
 }: {
   label: string;
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink?: string | undefined;
 }) {
   const c = useColors();

@@ -713,7 +713,7 @@ export const BrowserCard = memo(function BrowserCard({
             >
               {spinning ? <InkOrbit size={12} color={FRAME_INK} /> : null}
               <Text variant="footnote" numberOfLines={1} style={[styles.shrink, { color: FRAME_NOW }]}>
-                {withAgentFaces(line, [{ name, agentId }], nowLine, 13)}
+                {withAgentFaces(line, [{ name, agentId }], nowLine)}
               </Text>
               {history ? (
                 <View style={hist ? styles.flip : undefined}>

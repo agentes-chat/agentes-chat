@@ -23,7 +23,7 @@ export function MessageRefText({
   ink,
 }: {
   link: MessageLink;
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink?: string | undefined;
 }) {
   const { t } = useRowEnv();

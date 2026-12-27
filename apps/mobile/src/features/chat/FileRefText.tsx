@@ -34,7 +34,7 @@ export function FilePillText({
   id: string;
   title: string;
   version?: number | null;
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink?: string | undefined;
 }) {
   const { t } = useRowEnv();
@@ -69,7 +69,7 @@ export function FileRefText({
   ink,
 }: {
   link: FileLink;
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink?: string | undefined;
 }) {
   const { t } = useRowEnv();

@@ -40,7 +40,7 @@ export function LinkPillText({
 }: {
   href: string;
   pill: LinkPill;
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink?: string | undefined;
 }) {
   const at = useChipLine(line);
@@ -96,7 +96,7 @@ export function SitePillText({
 }: {
   href: string;
   pill: SitePill;
-  line?: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink?: string | undefined;
 }) {
   const at = useChipLine(line);

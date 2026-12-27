@@ -73,8 +73,8 @@ export function Spans({
   everyone?: boolean;
   /** Over a solid bubble: a mention's and every pill's color and plate in place of their own. */
   ink?: string | undefined;
-  /** The line these words stand in, for a chip in them (`InlineChip`); a conversation's words when not given. */
-  line?: ChipLine | TextVariant | undefined;
+  /** The line their `Text` sets: a chip or a mark in them is placed by it. */
+  line: ChipLine | TextVariant;
 }) {
   const c = useColors();
   // In a conversation, the size of code in its card (`chatCodeOf`), so inline and fenced code agree at every step.
@@ -168,15 +168,7 @@ export function Spans({
 }
 
 /** A cited site's icon before its words. */
-function CitedIcon({
-  host,
-  line,
-  ink,
-}: {
-  host: string;
-  line: ChipLine | TextVariant | undefined;
-  ink: string | undefined;
-}) {
+function CitedIcon({ host, line, ink }: { host: string; line: ChipLine | TextVariant; ink: string | undefined }) {
   return (
     <InlineMark line={useChipLine(line)} room={SPACE[1]}>
       {(size) => <SiteIcon host={host} size={size} ink={ink} />}
@@ -192,7 +184,7 @@ function NamedText({
   name: string;
   text: string;
   refs: Record<string, string> | undefined;
-  line: ChipLine | TextVariant | undefined;
+  line: ChipLine | TextVariant;
   ink: string | undefined;
 }) {
   const session = useMentionedSession(ref.name, ref.refs);

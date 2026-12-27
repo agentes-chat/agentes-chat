@@ -93,15 +93,10 @@ export function chipLineOf(
   };
 }
 
-/**
- * The line a chip or a mark stands in: `line`, or a variant's own (a card's footnote); when its words don't say theirs, a
- * conversation's words, else the body's.
- */
-export function useChipLine(line: ChipLine | TextVariant | undefined): ChipLine {
-  const text = useRowLook().text;
+/** The line a chip or a mark stands in: `line`, or a variant's own (a card's footnote). */
+export function useChipLine(line: ChipLine | TextVariant): ChipLine {
   const textScale = useTextScale();
-  if (typeof line === "object") return line;
-  return chipLineOf(line ? null : text, line ?? "body", undefined, textScale);
+  return typeof line === "object" ? line : chipLineOf(null, line, undefined, textScale);
 }
 
 /**
