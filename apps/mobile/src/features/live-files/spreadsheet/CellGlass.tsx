@@ -1,19 +1,19 @@
 import type { SheetLocale } from "@agenteschat/live/spreadsheet";
 import { memo, type ReactNode, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AccessibilityInfo, StyleSheet, type TextInputInstance, View } from "react-native";
+import { AccessibilityInfo, StyleSheet, type TextInputInstance } from "react-native";
 import { DOCK, type DockShape, Icon, IconButton, PressScale, SideScroll, Text, useTheme } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { errorHaptic, useLatest } from "../../shared/parts";
+import { CHOSEN_H, ChosenGlass, type ChosenWords } from "../shared/ChosenGlass";
 import { FIELD_LEAST, GlassField } from "../shared/GlassField";
-import { AskFace, type GlassAsk, GlassDone, GlassInk } from "../shared/GlassTools";
+import { type GlassAsk, GlassDone, GlassInk } from "../shared/GlassTools";
 import { letKeysGo } from "../shared/KeepsKeys";
 import { caretAt, useFieldWords } from "../shared/useFieldWords";
 import type { Caret } from "../shared/words";
-import type { ChosenWords } from "./cell-acts";
 import type { CellProblem } from "./edit";
 import { addressInto, formulaKeys, keyInto, sumInto, sumName, type Typing } from "./typing";
 
@@ -22,18 +22,13 @@ import { addressInto, formulaKeys, keyInto, sumInto, sumName, type Typing } from
  * place to write what one of them holds.
  */
 
-/** With cells chosen: two lines beside the agent's face. */
-export const CELL_H = 54;
-const FACE = 34;
-/** The face stands as far from the glass's end as from its top. */
-const ROOM = (CELL_H - FACE) / 2;
-
-export const chosenShape = (content: ReactNode): DockShape => ({ key: "cell", height: CELL_H, content });
+/** With cells chosen. */
+export const chosenShape = (content: ReactNode): DockShape => ({ key: "cell", height: CHOSEN_H, content });
 
 /** What is chosen: which cells, what they show or come to, and what may be done to them. */
-export function ChosenGlass({
+export function CellsGlass({
   name,
-  words: { over, shown, empty },
+  words,
   ask,
   onWrite,
   onWhole,
@@ -50,49 +45,16 @@ export function ChosenGlass({
   onMore: () => void;
 }) {
   const { t } = useTranslation();
-  const says = (
-    <>
-      {over ? (
-        <Text variant="caption" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-          {over}
-        </Text>
-      ) : null}
-      <Text
-        variant="callout"
-        tone={empty ? "faint" : "ink"}
-        numberOfLines={1}
-        maxFontSizeMultiplier={CHROME_MAX_SCALE}
-        style={empty ? null : styles.shown}
-      >
-        {shown}
-      </Text>
-    </>
-  );
-  const label = over ? `${over}, ${shown}` : shown;
-  const press = onWrite ?? onWhole;
   return (
-    <View style={[styles.chosen, ask ? null : styles.alone]}>
-      {ask ? <AskFace {...ask} size={FACE} reach={ROOM} /> : null}
-      {press ? (
-        <PressScale
-          haptic={false}
-          onPress={press}
-          accessibilityRole="button"
-          accessibilityLabel={label}
-          {...(onWrite ? { accessibilityHint: t("mobile.live.sheet.editHint") } : {})}
-          style={styles.words}
-          contentStyle={styles.lines}
-        >
-          {says}
-        </PressScale>
-      ) : (
-        <View accessible accessibilityLabel={label} style={[styles.words, styles.lines]}>
-          {says}
-        </View>
-      )}
+    <ChosenGlass
+      words={words}
+      ask={ask}
+      onPress={onWrite ?? onWhole}
+      hint={onWrite ? t("mobile.live.sheet.editHint") : undefined}
+    >
       <IconButton soft icon="more" label={t("drive.folderMore", { name })} onPress={onMore} />
       {onWrite ? <GlassInk icon="pen" label={t("mobile.live.sheet.edit")} onPress={onWrite} /> : null}
-    </View>
+    </ChosenGlass>
   );
 }
 
@@ -331,18 +293,6 @@ const MINUS = "−";
 const ADDRESS_H = 30;
 const ADDRESS_SLOP = (FIELD_LEAST - ADDRESS_H) / 2;
 const styles = StyleSheet.create({
-  chosen: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: SPACE[2],
-    paddingStart: ROOM,
-    paddingEnd: SPACE[2],
-  },
-  alone: { paddingStart: SPACE[4] },
-  words: { flex: 1, minWidth: 0, height: CELL_H },
-  lines: { justifyContent: "center" },
-  shown: { fontWeight: "600", fontVariant: ["tabular-nums"] },
   address: { height: ADDRESS_H, borderRadius: ADDRESS_H / 2 },
   addressIn: { flexDirection: "row", alignItems: "center", gap: SPACE[1], paddingHorizontal: SPACE[3] },
   tabular: { fontVariant: ["tabular-nums"] },

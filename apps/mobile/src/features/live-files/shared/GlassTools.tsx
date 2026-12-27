@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
-import { DOCK, type DockShape, Icon, type IconName, PressScale, useTheme } from "@/ui";
+import Animated from "react-native-reanimated";
+import { DOCK, type DockShape, Icon, type IconName, PressScale, useReducedMotion, useTheme } from "@/ui";
+import { FADE_IN } from "@/ui/entrances";
 import { SPACE } from "@/ui/rhythm";
 import { AgentFace } from "../../shared/Face";
 
@@ -30,6 +32,24 @@ export const toolsShape = (key: string, content: ReactNode): DockShape => ({
   side: DOCK.keys.side,
   content,
 });
+
+/** The row over the glass's own while there is one. */
+export const ROW_H = 50;
+
+/** The glass's own row (`children`) with another over it for the tool in use or for what is chosen: inks, colours. */
+export function GlassRows({ over, children }: { over: ReactNode; children: ReactNode }) {
+  const reduced = useReducedMotion();
+  return (
+    <View style={styles.rows}>
+      {over ? (
+        <Animated.View entering={reduced ? undefined : FADE_IN} style={styles.over}>
+          {over}
+        </Animated.View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
 
 /** The tools, along the whole glass. */
 export function GlassTools({ children }: { children: ReactNode }) {
@@ -143,6 +163,9 @@ export function GlassInk({ icon, label, size = PLATE, onPress }: GlassInkProps &
 /** A tool reaches the glass's edges, up and down. */
 const SLOP = { top: (TOOLS_H - TOOL) / 2, bottom: (TOOLS_H - TOOL) / 2 };
 const styles = StyleSheet.create({
+  // Its own row stands at its foot, where it was before the other came over it.
+  rows: { flex: 1, justifyContent: "flex-end" },
+  over: { height: ROW_H },
   row: {
     flex: 1,
     flexDirection: "row",

@@ -28,6 +28,7 @@ import { PaperBar, PaperHead, usePaper } from "../../shared/PaperPage";
 import { useLatest } from "../../shared/parts";
 import { useSheet } from "../../shared/SheetHost";
 import { usePageBar } from "../../shared/usePageBar";
+import { CHOSEN_H } from "../shared/ChosenGlass";
 import { FileChips } from "../shared/FileChips";
 import { setFollowing } from "../shared/follow";
 import { Lead } from "../shared/Lead";
@@ -36,7 +37,7 @@ import { usePeerLook } from "../shared/peers";
 import type { LiveFile } from "../shared/useLiveFile";
 import { useFileDock } from "../talk/FileDock";
 import { useRevealHere } from "../talk/hooks";
-import { CELL_H, type CellWriter, ChosenGlass, chosenShape, WritingGlass, writingShape } from "./CellGlass";
+import { CellsGlass, type CellWriter, chosenShape, WritingGlass, writingShape } from "./CellGlass";
 import { aboutCells, chosenWords, placeName, takesNumber, toSum } from "./cell-acts";
 import { boxLabel, type CellProblem, cellLabel, commitCell } from "./edit";
 import { GoesWithSheet } from "./GoesWithSheet";
@@ -263,7 +264,7 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
     const one = isOneCell(sheet.layout, chosen);
     const called = placeName(t, sheet.layout, chosen);
     return chosenShape(
-      <ChosenGlass
+      <CellsGlass
         name={called}
         words={says}
         ask={
@@ -390,7 +391,7 @@ export function SheetPage({ id, file }: { id: string; file: LiveFile }) {
         live={live}
         fileId={id}
         quiet={written !== null || talk.shape !== null}
-        over={chosen ? CELL_H : DOCK.height}
+        over={chosen ? CHOSEN_H : DOCK.height}
         place={whereOf}
         onGo={goesTo}
       />

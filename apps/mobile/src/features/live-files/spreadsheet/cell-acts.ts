@@ -3,6 +3,7 @@ import { colName, errorKey, numbersBy } from "@agenteschat/live/spreadsheet";
 import type { TFunction } from "i18next";
 import type { IconName } from "@/ui";
 import { actGroups } from "../logic";
+import type { ChosenWords } from "../shared/ChosenGlass";
 import { boxLabel, cellLabel } from "./edit";
 import type { GridBox } from "./grid-view";
 import { type GridLayout, type GridSheetTab, type GridSource, selectionStats } from "./model";
@@ -102,15 +103,6 @@ export function placeName(t: TFunction, layout: Shape, chosen: GridSelection): s
 export function aboutCells({ id, name }: GridSheetTab, layout: Shape, box: GridBox): LiveSelection {
   const range = boxLabel(box, layout);
   return { label: `${name}!${range}`, sheet: id, range };
-}
-
-export interface ChosenWords {
-  /** Which cells, and what one must know of what they show: how it is worked out, why it isn't. */
-  over: string | null;
-  /** What a cell shows, or what several come to. */
-  shown: string;
-  /** Nothing is in it. */
-  empty: boolean;
 }
 
 /** What the glass says of what is chosen, its numbers written as the person's language does (`tag`). */

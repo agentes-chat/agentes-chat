@@ -3,6 +3,7 @@ import type { CanvasView, NoteColor, ShapePatch, ShapeView } from "@agenteschat/
 import { richText } from "@agenteschat/live/rich";
 import type { IconName } from "@/ui";
 import { actGroups } from "../logic";
+import type { ChosenWords } from "../shared/ChosenGlass";
 import { canvasSelection, holdsWords, pendingWords, retryable } from "./logic";
 
 /*
@@ -118,14 +119,6 @@ export function kindOf(t: T, { type, kind, heads }: ShapeView): string {
   return t(`live.canvas.kinds.${type}`);
 }
 
-/** Two lines of the glass: what is chosen, and what it says. */
-export interface Said {
-  over: string | null;
-  shown: string;
-  /** It says nothing yet: `shown` is what one may write there. */
-  empty: boolean;
-}
-
 const HINTS: Record<Writes, string> = {
   write: "live.canvas.placeholders.note",
   name: "live.canvas.renameFrame",
@@ -152,10 +145,10 @@ export function chosenSays(
   shapes: readonly ShapeView[],
   { groups }: Pick<CanvasView, "groups">,
   edits: boolean,
-): Said | null {
+): ChosenWords | null {
   const [first] = shapes;
   if (!first) return null;
-  const one = (shown: string): Said => ({ over: null, shown, empty: false });
+  const one = (shown: string): ChosenWords => ({ over: null, shown, empty: false });
   if (shapes.length > 1) {
     const many = canvasSelection(t, shapes)?.label ?? "";
     // What holds together goes by the name it was given: an agent's screen.
