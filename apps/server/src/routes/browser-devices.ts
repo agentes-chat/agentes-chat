@@ -189,6 +189,7 @@ const Hold = z.object({
   risk: z.enum(BROWSER_RISKS),
   site: z.string().max(DEVICE_LIMITS.url),
   target: z.string().max(200).optional(),
+  beside: z.string().max(200).optional(),
   value: z.string().max(DEVICE_LIMITS.input).optional(),
   link: z.string().max(DEVICE_LIMITS.url).optional(),
   step: Steps,

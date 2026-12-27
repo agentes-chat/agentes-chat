@@ -141,6 +141,8 @@ export interface BrowserHold {
   site: string;
   /** The control's own name. */
   target?: string;
+  /** What it stands beside, where that says which one it is: the words of its row ("Invoice 3 $30"). */
+  beside?: string;
   /** What would be typed or chosen. */
   value?: string;
   /** Where the control leads, when that is another site. */
