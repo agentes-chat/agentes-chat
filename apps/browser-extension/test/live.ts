@@ -101,8 +101,10 @@ function boxOfThis(this: Element) {
 function rectsOfThis(this: Element) {
   return isShown(this) ? [0] : [];
 }
-function shownThis(this: Element) {
-  return isShown(this);
+function shownThis(this: Element, { checkOpacity = false } = {}) {
+  const isClear = (el: Element | null): boolean =>
+    !!el && ((el as HTMLElement).style.opacity === "0" || isClear(el.parentElement));
+  return isShown(this) && !(checkOpacity && isClear(this));
 }
 
 /** Called at the top level of a test file that uses `live`. */

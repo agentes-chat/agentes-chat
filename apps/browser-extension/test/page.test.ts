@@ -120,3 +120,14 @@ test("the page says that it leaves for another as an agent clicks, and never whe
     Reflect.deleteProperty(navigator, "userActivation");
   }
 });
+
+test("a checkbox that a page draws itself, with the browser's own unseen over it, is there to use", async () => {
+  const task = (id: string, name: string, style = "") =>
+    `<li><span style="${style}"><input type="checkbox" id="${id}" style="opacity: 0"></span> <b>${name}</b></li>`;
+  const page = await live(`<ul>${task("rent", "Pay the rent")} ${task("bread", "Buy bread")}
+    ${task("trap", "Leave this alone", "display: none")}</ul>`);
+  const { text } = await page.run("set checkbox @ Buy bread = on");
+  expect(text).toContain('checkbox "checkbox" by "Buy bread" checked');
+  expect(text.match(/checkbox "checkbox"/g)).toHaveLength(2);
+  expect(["rent", "bread", "trap"].map((id) => el<HTMLInputElement>(id).checked)).toEqual([false, true, false]);
+});

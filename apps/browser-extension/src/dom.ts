@@ -35,6 +35,9 @@ const slides = (el: Element) => el.matches('input[type="range"],input[type="colo
 const switches = (el: Element) =>
   el.matches('input[type="checkbox"],input[type="radio"]') ||
   ["aria-checked", "aria-pressed"].some((a) => el.hasAttribute(a));
+/** What it is, for one that the page gives no name. */
+const what = (el: Element) =>
+  el.getAttribute("role") || (el instanceof HTMLInputElement && switches(el) ? el.type : el.localName);
 /** A choice drawn by the page itself: its options show up in a list once it is clicked. */
 const lists = (el: Element) =>
   !typed(el) && (el.getAttribute("role") === "combobox" || el.getAttribute("aria-haspopup") === "listbox");
@@ -142,8 +145,20 @@ function scrolledAway(el: HTMLElement, x: number, y: number) {
   }
   return outside(0, 0, innerWidth, innerHeight);
 }
+const LAID_OVER = 'input[type="checkbox"],input[type="radio"],input[type="range"],input[type="color"],select';
+/** Most kits draw a checkbox themselves and lay the browser's own over it, unseen: that one takes the click. */
+function isLaidOver(el: HTMLElement) {
+  if (!el.matches(LAID_OVER) || !el.checkVisibility?.({ checkVisibilityCSS: true })) return false;
+  const own = el.getBoundingClientRect();
+  const isUnder = (drawn: HTMLElement) => {
+    const { left, top, right, bottom } = drawn.getBoundingClientRect();
+    return own.left <= right && own.right >= left && own.top <= bottom && own.bottom >= top;
+  };
+  const labels = el instanceof HTMLInputElement || el instanceof HTMLSelectElement ? el.labels : null;
+  return [el.parentElement, ...(labels ?? [])].some((drawn) => !!drawn && rendered(drawn) && isUnder(drawn));
+}
 /** There for a person to use: seen, or seen by going there with the pointer. */
-export const present = (el: HTMLElement) => rendered(el) || underPointer(el);
+export const present = (el: HTMLElement) => rendered(el) || underPointer(el) || isLaidOver(el);
 
 export const formFor = (el: HTMLElement) =>
   "form" in el && el.form instanceof HTMLFormElement ? el.form : el.closest("form");
@@ -272,8 +287,7 @@ export function look(closed = false, under: Element[] = []) {
         el.title ||
         el.querySelector("img[alt]")?.getAttribute("alt") ||
         el.getAttribute("name") ||
-        el.getAttribute("role") ||
-        el.localName,
+        what(el),
     );
     names.set(el, name);
     return name;
@@ -334,8 +348,8 @@ export function look(closed = false, under: Element[] = []) {
       el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
     const words = [
       // One with no words of its own is called by what it is.
-      ...[...SAYS, "aria-placeholder", "data-placeholder", "role"].map((a) => el.getAttribute(a)),
-      el.localName,
+      ...[...SAYS, "aria-placeholder", "data-placeholder"].map((a) => el.getAttribute(a)),
+      ...[el.getAttribute("role"), what(el), el.localName],
       field ? el.labels?.[0]?.textContent : el.textContent,
       isButton(el) ? el.value : null,
       el.firstElementChild ? el.querySelector("img[alt]")?.getAttribute("alt") : null,
