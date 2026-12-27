@@ -26,7 +26,7 @@ test("letters go in where my caret is however busy the phone, while someone writ
   await caughtUp(300);
   expect(hand.shown).toBe(`876543210Buy some rye| flour${"?!".repeat(9)}`);
   // A finger says where it goes among the words it sees, while others are on their way.
-  const before = (word: string) => hand.choose(hand.shown.replace("|", "").indexOf(word));
+  const before = (word: string) => hand.choose(hand.shown.replaceAll("|", "").indexOf(word));
   writes(page, "a", 0, "Oi, ");
   await caughtUp(20);
   await before("Buy");

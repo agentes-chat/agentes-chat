@@ -77,8 +77,8 @@ describe("the field's text and the block's", () => {
     /** Where the caret goes when the words become these, "|" at it in both. */
     const goes = (was: string, is: string) => {
       const at = was.indexOf("|");
-      const to = mapCaret(at, textDiffs(was.replace("|", ""), is.replace("|", "")));
-      expect(`${is.replace("|", "").slice(0, to)}|${is.replace("|", "").slice(to)}`).toBe(is);
+      const to = mapCaret(at, textDiffs(was.replaceAll("|", ""), is.replaceAll("|", "")));
+      expect(`${is.replaceAll("|", "").slice(0, to)}|${is.replaceAll("|", "").slice(to)}`).toBe(is);
     };
     goes("Buy flour| and eggs", "On Friday, Buy flour| and fresh eggs");
     goes("Buy flour| and eggs", "Please buy the flour| and some eggs");
