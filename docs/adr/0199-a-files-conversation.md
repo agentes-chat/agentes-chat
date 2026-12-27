@@ -210,3 +210,16 @@ comments alone.
   page opens by its link, the channel's Details → Threads lists it on the web, and the message's menu opens it on the
   phone ("Abrir thread").
 - Messages with two or more files, or with a live file or any other kind, keep their thread.
+
+## Addendum (2026-12-26): an agent asked by such a message answers in its thread
+
+The bullet "No thread opens under it" of the addendum of 2026-12-14 is withdrawn. In a channel that replies in threads
+(ADR 0214) an agent asked by a message of one picture, video, PDF or page answers in the thread under it, with words or
+with the file alone, as it does for words alone. Answered in the channel instead, a channel kept to threads filled its
+main timeline with the answers to pictures.
+
+- **The thread shows once it is there.** Both apps show the message's thread line, and "is replying in the thread"
+  while an agent answers there, beside the file's comments line (web `ChannelPage.tsx`, phone `MessageRow.tsx`).
+- **Replies go on there.** A thread with a reply is an older thread for the rest of the addendum of 2026-12-14: a
+  person's reply to the message stays in it (`talkFileOfRoot`), and on the web "Responder" opens it rather than the
+  comments. A message with no thread under it still talks in its comments: a first reply goes there, as before.

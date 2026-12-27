@@ -3530,9 +3530,11 @@ function ChannelView({
       }
       if (profileKeeps()) return;
       setSearchOpen(false);
-      const file = message.threadId
-        ? null
-        : talkFileOf(artifactRefs(message.meta), (id) => qc.getQueryData(keys.artifact(org.id, id)));
+      // A picture whose thread has replies (its agent answered there, ADR 0199 addendum of 2026-12-26) goes on in it.
+      const file =
+        message.threadId || threadLines.has(message.id)
+          ? null
+          : talkFileOf(artifactRefs(message.meta), (id) => qc.getQueryData(keys.artifact(org.id, id)));
       if (file && viewer) viewer.open(file, undefined, undefined, {});
       else setPanel({ id: message.threadId ?? message.id, reply: true });
     },
@@ -5988,7 +5990,7 @@ export const TimelineMessage = memo(function TimelineMessage({
   // In a code session a phone's recording or screenshot is a line that opens its tab (ADR 0215 §18), not a card.
   const captures = screenPanel ? artifacts.filter(isPhoneCapture) : [];
   const fileCards = captures.length > 0 ? artifacts.filter((r) => !isPhoneCapture(r)) : artifacts;
-  // One picture, video, PDF or page: its comments are the message's talk, the only line under it.
+  // One picture, video, PDF or page: its comments are the message's talk, and its thread shows only once it has one.
   const one = fileCards.length === 1 && !fileCards[0]?.deleted ? fileCards[0] : undefined;
   const oneFile = useArtifact(org.id, one?.id ?? null).data;
   const talkFile = talkFileOf(fileCards, () => oneFile);
@@ -6708,11 +6710,11 @@ export const TimelineMessage = memo(function TimelineMessage({
                   {pushOffer}
                 </>
               )}
-              {threadLine && !talkFile && !coding && (!inWorkThread(m.longWork) || workOver) && (
+              {threadLine && !coding && (!inWorkThread(m.longWork) || workOver) && (
                 <ThreadReplyLine thread={threadLine.thread} count={threadLine.count} />
               )}
               {/* Its agents answer in its thread (ADR 0214) and no reply is there yet: who is replying. */}
-              {inChannel && !coding && !threadLine && !talkFile && !m.threadId && !m.local && !ownThread && (
+              {inChannel && !coding && !threadLine && !m.threadId && !m.local && !ownThread && (
                 <ThreadReplyingLine messageId={m.id} channelId={m.channelId} />
               )}
               {/* A comment on a picture, a video or a PDF that was resolved (ADR 0208): by whom, when. */}

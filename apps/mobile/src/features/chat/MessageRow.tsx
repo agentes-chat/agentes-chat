@@ -19,7 +19,6 @@ import {
   type SurfaceLinks,
   type ThreadInfo,
   useApi,
-  useArtifact,
   useContinuedRun,
   useWaiting,
   type WorkView,
@@ -27,7 +26,6 @@ import {
 import { actionCardOf, agentProposalOf, costlyProposalOf, teamProposalOf } from "@agenteschat/client/lib/action-cards";
 import { wentOnOf } from "@agenteschat/client/lib/ai-accounts";
 import { APP_BRANDS } from "@agenteschat/client/lib/apps";
-import { artifactRefs, talkFileOf } from "@agenteschat/client/lib/artifacts";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { agentMissedOf } from "@agenteschat/client/lib/call-card";
 import { channelRefsOf } from "@agenteschat/client/lib/channel-refs";
@@ -341,8 +339,8 @@ function RowBody({
   message: m,
   grouped: groupedIn,
   meId,
-  thread: threadIn,
-  replying: replyingIn,
+  thread,
+  replying,
   onLongPress,
   onRetry,
   onDiscard,
@@ -609,12 +607,6 @@ function RowBody({
   const suggestion = m.author.type === "agent" && !m.local ? codeSuggestionOf(meta) : null;
   const refs = artifactsOf(meta);
   const files = answeredChoiceId ? refs.filter((r) => r.id !== answeredChoiceId) : refs;
-  // One picture, video, PDF or page: its comments are the message's talk, the only line under it (ADR 0199).
-  const one = files.length === 1 && !files[0]?.deleted ? files[0] : undefined;
-  const oneFile = useArtifact(orgId, one?.id ?? null).data;
-  const talkFile = talkFileOf(artifactRefs(meta), () => oneFile);
-  const thread = talkFile ? undefined : threadIn;
-  const replying = talkFile ? undefined : replyingIn;
   // Mine, just sent: drawn from the phone while they upload.
   const localFiles = localFilesOf(meta);
   // The message above's reactions as the cache has them (never fetched here); with no message above, nothing to follow.

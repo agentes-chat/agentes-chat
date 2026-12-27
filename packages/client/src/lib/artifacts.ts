@@ -93,8 +93,9 @@ export function artifactRefs(meta: Record<string, unknown> | undefined): Artifac
 
 /**
  * The file whose comments are a message's talk (ADR 0199, addendum of 2026-12-14): the one picture, video, PDF or page
- * it carries, when it carries only that. Such a message shows the file's comments line and no thread line, and
- * "Responder" opens the comments. `artifactOf` reads a file as the app holds it: a page is told only by it.
+ * it carries, when it carries only that. Such a message shows the file's comments line, and its thread line only once
+ * a thread is under it (an agent answered there, addendum of 2026-12-26); with none, "Responder" opens the comments.
+ * `artifactOf` reads a file as the app holds it: a page is told only by it.
  */
 export function talkFileOf(
   refs: ArtifactRef[],
