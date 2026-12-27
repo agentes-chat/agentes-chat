@@ -194,6 +194,7 @@ export function createPersonalBrowserToolSource(options: {
             .join("\n");
         },
         async execute(input, call): Promise<ToolOutput> {
+          const since = Date.now();
           const available = (await browsers(call)).filter((r) => r.device.ownerUserId === ownerUserId);
           if (!available.length) return { isError: true, content: "No personal browser is available here." };
           const choices = async () => {
@@ -282,8 +283,11 @@ export function createPersonalBrowserToolSource(options: {
             ...(plans && judge && finds?.() ? { ask: true } : {}),
             ...(opens ? { opens } : {}),
           };
-          const send = (command: Parameters<typeof callPersonalBrowser>[3]) =>
-            callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, picked, feed);
+          const send = (command: Parameters<typeof callPersonalBrowser>[3]) => {
+            // Its agent may have written for a minute since, or be at the last of many commands.
+            const known = Date.now() - since < 2_000 ? picked : undefined;
+            return callPersonalBrowser({ db: call.db, ...options }, call, picked.device.id, command, known, feed);
+          };
           const single = !plans && plan.steps.length === 1 && asItStands(plan.steps[0]);
           const team = (at: number) =>
             untilOver(

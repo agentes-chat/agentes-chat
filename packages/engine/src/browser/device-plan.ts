@@ -105,7 +105,9 @@ export function steppedDriver(
       if (name && "ref" in command) {
         const point = spotIn(name).at;
         const found = await until(command.tab, ({ controls }) => {
-          const named = controls.filter((c) => plain(c.label) === plain(name));
+          // Its handles look like `r8f3a_2`, which a script takes for a name.
+          const by = controls.filter((c) => c.ref === name);
+          const named = by.length ? by : controls.filter((c) => plain(c.label) === plain(name));
           return named.length || point ? named : undefined;
         });
         if (!Array.isArray(found)) return { answer: found, tab };

@@ -309,6 +309,13 @@ test("an extension from before plans gets the same steps one command at a time",
     { action: "select", tab: TAB, ref: "r-Kind", text: "Home" },
     { action: "read", tab: TAB },
   ]);
+  // Of several with one name, its handle says which, as the page was read.
+  did.length = 0;
+  const controls = ["r8f3a_1", "r8f3a_2"].map((ref) => ({ ref, kind: "button", label: "Delete" }));
+  const second = dev?.invoke({ do: `tab ${TAB}\nclick r8f3a_2` });
+  for (const text of [JSON.stringify({ controls, text: "" }), "Clicked.", page("After")]) await serve(text);
+  expect(await second).toMatchObject({ output: { isError: false } });
+  expect(did[1]).toEqual({ action: "click", tab: TAB, ref: "r8f3a_2" });
   const both = [dev?.invoke({ do: "tabs" }), mel?.invoke({ do: "tabs" })];
   await serve("[]");
   await serve("[]");
@@ -332,6 +339,30 @@ test("an extension from before plans gets the same steps one command at a time",
   // Nor is it asked for what the server does by itself: to look for words, and to say some that nobody hears there.
   expect(await alone("wait Intro", 1)).toMatchObject({ isError: false });
   expect(await alone("say Nearly there", 0)).toMatchObject({ isError: false });
+}, 30_000);
+
+test("a browser that goes on asking for work is there however long its agent is at one call", async () => {
+  const { working, poll, answer, extension, paired } = await setup();
+  await poll({ protocol: 1 });
+  // It last asked almost as long ago as one that is gone.
+  const { browserDevices: devices } = schema;
+  const seen = new Date(Date.now() - 53_500);
+  await t.db.update(devices).set({ lastSeenAt: seen }).where(eq(devices.id, paired.id));
+  const { invoke } = await working();
+  const asked = invoke({ do: `tab ${TAB}\nclick Save` });
+  const texts = [
+    JSON.stringify({ controls: [{ ref: "r1", kind: "button", label: "Save" }], text: "" }),
+    "Clicked.",
+    "{}",
+  ];
+  for (const text of texts) {
+    const [offer] = (await poll({ wait: true, protocol: 1 })).offers;
+    if (!offer) throw new Error("no work");
+    await extension("begin", { id: offer.id });
+    await Bun.sleep(1_000);
+    await answer(offer.id, { ok: true, text });
+  }
+  expect(await asked).toMatchObject({ output: { isError: false } });
 }, 30_000);
 
 test("with two browsers paired, work goes to the one the request was sent from", async () => {
