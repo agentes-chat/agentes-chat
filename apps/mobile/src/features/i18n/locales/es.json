@@ -1658,6 +1658,9 @@
     },
     "sentence": {
       "posts": "{{when}}, {{agent}} publica {{where}}, {{report}}",
+      "whenNew": "solo cuando hay algo nuevo",
+      "always": "siempre",
+      "someAgent": "un agente",
       "reminds": "{{when}}, {{agent}} envía un recordatorio {{where}}",
       "updates": "{{when}}, {{agent}} actualiza el widget {{where}}",
       "byDm": "por MD",

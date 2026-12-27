@@ -1763,6 +1763,9 @@
     },
     "sentence": {
       "posts": "{{when}}: {{agent}} publikuje {{where}}, {{report}}",
+      "whenNew": "tylko gdy jest coś nowego",
+      "always": "za każdym razem",
+      "someAgent": "agent",
       "reminds": "{{when}}: {{agent}} wysyła przypomnienie {{where}}",
       "updates": "{{when}}: {{agent}} aktualizuje widżet {{where}}",
       "byDm": "w wiadomości bezpośredniej",

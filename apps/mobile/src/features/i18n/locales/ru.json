@@ -1763,6 +1763,9 @@
     },
     "sentence": {
       "posts": "{{when}}: {{agent}} пишет {{where}}, {{report}}",
+      "whenNew": "только когда есть что-то новое",
+      "always": "каждый раз",
+      "someAgent": "агент",
       "reminds": "{{when}}: {{agent}} отправляет напоминание {{where}}",
       "updates": "{{when}}: {{agent}} обновляет виджет {{where}}",
       "byDm": "в личных сообщениях",

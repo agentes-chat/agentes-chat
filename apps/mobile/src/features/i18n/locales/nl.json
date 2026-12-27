@@ -1561,6 +1561,9 @@
     },
     "sentence": {
       "posts": "{{when}}: {{agent}} post {{where}}, {{report}}",
+      "whenNew": "alleen als er iets nieuws is",
+      "always": "elke keer",
+      "someAgent": "een agent",
       "reminds": "{{when}}: {{agent}} stuurt een herinnering {{where}}",
       "updates": "{{when}}: {{agent}} werkt de widget {{where}} bij",
       "byDm": "via een DM",

@@ -1460,6 +1460,9 @@
     },
     "sentence": {
       "posts": "{{when}}、{{agent}}が{{where}}に投稿、{{report}}",
+      "whenNew": "新しい情報があるときだけ",
+      "always": "毎回",
+      "someAgent": "エージェント",
       "reminds": "{{when}}、{{agent}}が{{where}}にリマインダーを送信",
       "updates": "{{when}}、{{agent}}がウィジェット{{where}}を更新",
       "byDm": "DM",

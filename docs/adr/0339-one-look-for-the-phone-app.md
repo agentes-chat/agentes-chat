@@ -53,6 +53,10 @@ now only the small ones inside a conversation keep their corner of 30%.
   the title's place, and each half stays where one left it. The agenda is a day on its hours under a head that stays:
   its week, which unfolds into the month under the finger, and what the day has with no hour. The hours never move as
   the head changes. An event opens in a tray over its day, and a time an agent proposes is answered among the hours.
+- **A routine reads as one sentence** (`RoutineSentence`): when it runs, who does it, where it delivers and when it
+  posts. Each of those parts is pressed to change it, and its page saves it as it is picked. What a pick can't hold (an
+  event and its filters, words of one's own) goes on in the form, which is the same sentence over what isn't saved yet.
+  A when the app can't take apart is said whole and never replaced by a pick made on its hour.
 - **An agent's page** (`SkyPage`): the agent on its sky, what it does now and its computer, what waits, what it does by
   itself, what it uses, its month. Each thing is said once and changed where it is said. It has no message field.
 - **A sheet**: one head with its title and its ×, one foot. A foot has one button, or two side by side with the main
@@ -137,8 +141,8 @@ Each of these goes when its library does the same:
 - The kit's rules, and the ones the platforms force on whoever writes a screen, are in `apps/mobile/AGENTS.md`, each
   with the check that holds it.
 - The web keeps its look. What the two share is their words, their rules and the agents.
-- What isn't on its mould yet (the viewer of photos, videos and uploads, a routine) already wears the sheets, menus,
-  rows and colors.
+- What isn't on its mould yet (the viewer of photos, videos and uploads) already wears the sheets, menus, rows and
+  colors.
 
 ## Rejected
 

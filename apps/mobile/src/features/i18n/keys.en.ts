@@ -1752,8 +1752,12 @@ export const featureKeysEn = {
      * 9:00 AM", "New Sentry issue". {{where}} brings its own preposition: "in #general".
      */
     sentence: {
-      /** {{report}}: "only when there's something new" or "every time". */
       posts: "{{when}}, {{agent}} posts {{where}}, {{report}}",
+      /** {{report}}, in the middle of the sentence. */
+      whenNew: "only when there's something new",
+      always: "every time",
+      /** {{agent}}, while nobody is picked. */
+      someAgent: "an agent",
       /** A plain reminder from the chat: a message at a time, with no run. */
       reminds: "{{when}}, {{agent}} sends a reminder {{where}}",
       /** A widget's own routine, {{where}} being the widget's name. */

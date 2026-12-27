@@ -102,7 +102,10 @@ const CHANGES: [string, Change][] = [
             .slice(0, 1)
             .map((r) => ({ ...r, agentId: ADA_ID, name: "Digest", ownActions: ["vault:DEPLOY"], id: "rt" }));
       },
-      act: () => press("Ask again before using DEPLOY"),
+      act: async () => {
+        await press("Vault keys it uses");
+        await press("Ask again before using DEPLOY");
+      },
       method: "routines.update",
     },
   ],

@@ -3817,6 +3817,15 @@
   "routines.sentence.posts": {
     "value": "{{when}}, {{agent}} posts {{where}}, {{report}}"
   },
+  "routines.sentence.whenNew": {
+    "value": "only when there's something new"
+  },
+  "routines.sentence.always": {
+    "value": "every time"
+  },
+  "routines.sentence.someAgent": {
+    "value": "an agent"
+  },
   "routines.sentence.reminds": {
     "value": "{{when}}, {{agent}} sends a reminder {{where}}"
   },

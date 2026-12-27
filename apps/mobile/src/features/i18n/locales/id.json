@@ -1460,6 +1460,9 @@
     },
     "sentence": {
       "posts": "{{when}}, {{agent}} memposting {{where}}, {{report}}",
+      "whenNew": "hanya kalau ada yang baru",
+      "always": "setiap kali",
+      "someAgent": "seorang agen",
       "reminds": "{{when}}, {{agent}} mengirim pengingat {{where}}",
       "updates": "{{when}}, {{agent}} memperbarui widget {{where}}",
       "byDm": "lewat DM",

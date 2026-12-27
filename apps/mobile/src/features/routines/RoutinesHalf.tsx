@@ -7,7 +7,6 @@ import { StyleSheet } from "react-native";
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useRealtime } from "@/providers/realtime";
 import {
   CHROME_MAX_SCALE,
   CodeWords,
@@ -37,13 +36,9 @@ import { Face } from "../shared/Face";
 import { FirstUse, LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { usePageBar } from "../shared/usePageBar";
-import { useNextShort, useSay, useWhenText } from "./hooks";
+import { useNextShort, useSay, useWhenText, useWorkingPoll } from "./hooks";
 import { isAtWork, isDoneOnce, isRunning, type RoutinePart, routineList, routineTitle } from "./logic";
 
-/** While a run works (or waits), the list is asked again this often: its state and its next run move on. */
-const WORKING_POLL_MS = 15_000;
-/** The same with the socket open, which brings every run's queueing, start and end (`routine.runs`). */
-const WORKING_POLL_LIVE_MS = 60_000;
 /** From this many routines on, the list has its search. */
 const SEARCH_FROM = 8;
 /** Rows whose agent's face moves (a long list stays light). */
@@ -97,13 +92,7 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   const [showDone, setShowDone] = useState(false);
   const all = useMemo(() => routines.data ?? [], [routines.data]);
   const list = useMemo(() => routineList(all, query, whenText, new Date(now)), [all, query, whenText, now]);
-  const working = all.some(isAtWork);
-  const socketOpen = useRealtime().status === "open";
-  useEffect(() => {
-    if (!working || aside) return;
-    const timer = setInterval(() => void refetch(), socketOpen ? WORKING_POLL_LIVE_MS : WORKING_POLL_MS);
-    return () => clearInterval(timer);
-  }, [working, aside, socketOpen, refetch]);
+  useWorkingPoll(!aside && all.some(isAtWork), refetch);
   const many = all.length >= SEARCH_FROM;
   useEffect(() => onMany(many), [many, onMany]);
 

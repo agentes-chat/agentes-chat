@@ -1460,6 +1460,9 @@
     },
     "sentence": {
       "posts": "{{when}}, {{agent}}이(가) {{where}}에 게시, {{report}}",
+      "whenNew": "새로운 내용이 있을 때만",
+      "always": "매번",
+      "someAgent": "에이전트",
       "reminds": "{{when}}, {{agent}}이(가) {{where}}에 리마인더 전송",
       "updates": "{{when}}, {{agent}}이(가) {{where}} 위젯 업데이트",
       "byDm": "DM",

@@ -1460,6 +1460,9 @@
     },
     "sentence": {
       "posts": "{{when}}，{{agent}} {{where}}发布，{{report}}",
+      "whenNew": "仅在有新内容时",
+      "always": "每次",
+      "someAgent": "一个智能体",
       "reminds": "{{when}}，{{agent}} {{where}}发送提醒",
       "updates": "{{when}}，{{agent}} 更新小组件 {{where}}",
       "byDm": "通过私信",

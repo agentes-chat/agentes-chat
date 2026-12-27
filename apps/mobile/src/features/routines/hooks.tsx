@@ -1,7 +1,9 @@
 import {
   type Routine,
+  type RoutineInput,
   type RoutineTarget,
   useChannels,
+  useCustomServers,
   useDms,
   useMailAccounts,
   useRoutineAction,
@@ -9,21 +11,21 @@ import {
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
 import { knownErrorText } from "@agenteschat/client/lib/errors";
-import { formatTime, relativeTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
+import { formatTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   atWorkWords,
   type RoutineFix,
   routineChannelOf,
-  runPixels,
   stopWordsKey,
   WAITING_KEYS,
   type Words,
 } from "@agenteschat/client/lib/routine-view";
 import { browserTimezone, onceParts, routineHookUrl, routineZoneNote } from "@agenteschat/client/lib/routines";
 import type { TFunction } from "i18next";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useRealtime } from "@/providers/realtime";
 import { confirmAction, type HeaderAction, type HeaderMenuItem, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { shortDate } from "../calendar/logic";
@@ -31,13 +33,28 @@ import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
 import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, errorHaptic, successHaptic } from "../shared/parts";
-import { isInbox, isRunning, nextLine, RUN_SLOTS, routineTitle, runCaption, toastParts, zoneOf } from "./logic";
+import { isInbox, isRunning, nextLine, routineTitle, toastParts, zoneOf } from "./logic";
 import { nextLabel, scheduleSentence } from "./rule";
 
 /** Rotinas' words and actions, shared by the list, a routine's screen and the form. */
 
 /** A routine's form to edit it ("Nova rotina"'s screen, with the routine). */
 export const editRoutineHref = (id: string) => `/routines/new?edit=${id}`;
+
+/** While a run works (or waits), it is asked about again this often: its state and its next run move on. */
+const WORKING_POLL_MS = 15_000;
+/** The same with the socket open, which brings every run's queueing, start and end (`routine.runs`). */
+const WORKING_POLL_LIVE_MS = 60_000;
+
+/** Asks again now and then while a routine works, so what the page says of it goes on being true. */
+export function useWorkingPoll(working: boolean, refetch: () => unknown) {
+  const socketOpen = useRealtime().status === "open";
+  useEffect(() => {
+    if (!working) return;
+    const timer = setInterval(() => void refetch(), socketOpen ? WORKING_POLL_LIVE_MS : WORKING_POLL_MS);
+    return () => clearInterval(timer);
+  }, [working, socketOpen, refetch]);
+}
 
 /** Says the routine's words (`lib/routine-view`): its key and values, else its fallback key. */
 export function useSay() {
@@ -58,6 +75,16 @@ export function useMyZone(): string {
   return (meId ? dir.memberById.get(meId)?.timezone : null) || browserTimezone() || "UTC";
 }
 
+/** The connections that bring MillionSend's emails (ADR 0130), which a routine may wait for. */
+export const useMillionSends = () =>
+  (useCustomServers(useOrgId()).data ?? []).filter((s) => s.events?.includes("millionsend.email.received"));
+
+/** What starts a routine that isn't the clock, as the server says it and as a form does. */
+export type RoutineEventTrigger = Extract<
+  RoutineInput["trigger"],
+  { type: "event" | "email" | "webhook" | "connector" }
+>;
+
 /**
  * "Quando" in words, in the routine's zone (named when it isn't the phone's, the zone next runs are drawn in). A cron no
  * words fit comes between backticks: drawn with `CodeWords`.
@@ -67,7 +94,7 @@ export function useWhenText() {
   const orgId = useOrgId();
   const mailboxes = useMailAccounts(orgId);
   return useCallback(
-    (r: Routine) => {
+    (r: { trigger: Routine["trigger"] | RoutineEventTrigger }) => {
       if (r.trigger.type === "email") {
         const { accountId, folder } = r.trigger;
         const address = mailboxes.data?.find((a) => a.id === accountId)?.address ?? t("mail.routine.unknownMailbox");
@@ -78,7 +105,7 @@ export function useWhenText() {
       if (r.trigger.type === "event") return t(`routines.event.${r.trigger.event}`);
       if (r.trigger.type === "webhook") return t("routines.webhook.when");
       if (r.trigger.type === "connector") {
-        const to = r.trigger.filter.to;
+        const { to } = r.trigger.filter;
         return to ? t("mail.routine.when", { address: to }) : t("mail.routine.whenMillionSend");
       }
       const zone = r.trigger.timezone || "UTC";
@@ -151,41 +178,6 @@ export function useNextShort() {
         : upperFirst(shortDate(i18n.language, at), i18n.language);
     },
     [t, i18n.language],
-  );
-}
-
-/** The runs as words: the strip's caption ("Respondeu há 2 h") and what a screen reader hears for it. */
-export function useRunWords() {
-  const { t, i18n } = useTranslation();
-  const say = useSay();
-  return useMemo(
-    () => ({
-      caption: (r: Routine, now: Date) => {
-        const c = runCaption(r);
-        switch (c.kind) {
-          case "running":
-            return say(atWorkWords(r));
-          case "never":
-            return t("routines.neverRan");
-          case "silentOf":
-            return t("routines.silentOf", { count: c.count, total: c.total });
-          case "stopped":
-            return t("routines.lastRun.stopped", { when: relativeTime(t, i18n.language, c.at, now) });
-          case "last":
-            return t(`routines.lastRun.${c.status}`, { when: relativeTime(t, i18n.language, c.at, now) });
-        }
-      },
-      label: (r: Routine) => {
-        const runs = runPixels(r.recentRuns).slice(0, RUN_SLOTS);
-        if (runs.length === 0) return t("routines.stripNone");
-        return t("routines.stripLabel", {
-          list: runs
-            .map((x) => `${whenAt(t, i18n.language, x.at)}: ${t(`routines.statusWord.${x.status}`)}`)
-            .join("; "),
-        });
-      },
-    }),
-    [t, i18n.language, say],
   );
 }
 
@@ -272,7 +264,18 @@ export function useRoutineControls(r: Routine) {
           },
         },
       ),
-    run: () => action.mutate({ type: "run", id: r.id }, { onSuccess: successHaptic, onError: failed }),
+    /** `onError`: what says that it starts goes back to what it was. */
+    run: (onError?: () => void) =>
+      action.mutate(
+        { type: "run", id: r.id },
+        {
+          onSuccess: successHaptic,
+          onError: (error) => {
+            onError?.();
+            failed(error);
+          },
+        },
+      ),
     stop: () =>
       askToStopRun(t, r, () =>
         action.mutate(
@@ -296,9 +299,6 @@ export function useRoutineControls(r: Routine) {
     /** "Pode virar hábito" (ADR 0317), off by default: on, its agent may be asked for one; off, its habit stops at once. */
     allowHabits: (allowed: boolean) =>
       action.mutate({ type: "update", id: r.id, patch: { scriptsAllowed: allowed } }, { onError: failed }),
-    /** Its own model (ADR 0331); null: its agent's again. */
-    setModel: (model: string | null) =>
-      action.mutate({ type: "update", id: r.id, patch: { model } }, { onError: failed }),
     continueUsage: () =>
       action.mutate(
         { type: "continueUsage", id: r.id },

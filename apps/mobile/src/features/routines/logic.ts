@@ -19,13 +19,12 @@ import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
 import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
 import { doneByScript, habitShown } from "@agenteschat/client/lib/routine-script";
 import {
+  cronRule,
   hasFired,
   isEventDriven,
   isRunning,
   pausedFix,
   type RoutineFix,
-  type RunStatus,
-  runPixels,
 } from "@agenteschat/client/lib/routine-view";
 import { type RoutineTriggerKind, zoneOf } from "@agenteschat/client/lib/routines";
 import type { IconName } from "@/ui";
@@ -171,9 +170,6 @@ export const STATE_ICON: Record<"repeat" | "pause" | "alert" | "computer" | "wai
   spinner: "clock",
 };
 
-/** A one-tap fix's icon. */
-export const FIX_ICON: Record<RoutineFix, IconName> = { add_agent: "plus", take_over: "join", resume: "play" };
-
 /**
  * The one-tap fix a paused routine offers me (`pausedFix`), for who changes it (`canManage`). "Take over" makes it
  * mine, the server's create check (`takeOverRoutine`, ADR 0053 §6.2): only where I may make one for its agent
@@ -198,32 +194,6 @@ export const SCRIPT_ICON: Record<RoutineScript["status"], IconName> = {
 
 /** A run's script line's icon: done without AI, or tested or handed to the agent. */
 export const runScriptIcon = (mark: RoutineRunScript | undefined): IconName => (doneByScript(mark) ? "bolt" : "code");
-
-// ── What the row says under the "when" ──────────────────────────────────────
-
-/** The runs' caption beside the strip: working, never ran, silent in N of M, stopped, or the last one. */
-export type RunCaption =
-  | { kind: "running" }
-  | { kind: "never" }
-  | { kind: "silentOf"; count: number; total: number }
-  | { kind: "stopped"; at: string }
-  | { kind: "last"; status: RunStatus; at: string };
-
-export function runCaption(r: Pick<Routine, "state" | "recentRuns" | "lastRun">): RunCaption {
-  if (isRunning(r)) return { kind: "running" };
-  // The finished runs (one at work is the strip's own "running").
-  const runs = runPixels(r.recentRuns.length > 0 ? r.recentRuns : r.lastRun ? [r.lastRun] : []);
-  const last = runs[0];
-  if (!last) return { kind: "never" };
-  const silent = runs.filter((x) => x.status === "silent").length;
-  if (last.status === "silent" && silent > 1) return { kind: "silentOf", count: silent, total: runs.length };
-  // A person stopped it: that's no skipped slot (the strip draws both alike).
-  if (r.recentRuns[0]?.status === "canceled" && r.recentRuns[0].at === last.at) return { kind: "stopped", at: last.at };
-  return { kind: "last", status: last.status, at: last.at };
-}
-
-/** The strip's slots. */
-export const RUN_SLOTS = 14;
 
 // ── Where it delivers (the form) ────────────────────────────────────────────
 
@@ -307,12 +277,19 @@ export const isUtc = (z: string) => z === "UTC" || z === "Etc/UTC";
 /** A routine read in UTC (made before time zones): the form starts in my zone, with a hint to keep UTC. */
 export const wasUtc = (r: Routine | undefined) => Boolean(r && !isEventDriven(r) && isUtc(zoneOf(r)));
 
-/** The rule a routine runs on, in `zone` (new, or an old cron-only routine: today's weekday at 09:00). */
+/** The rule kept for a routine on the clock, or the one its plain cron is ("0 9 * * 1"): null for a cron no rule fits. */
+const keptRule = (r: Pick<Routine, "trigger">) =>
+  r.trigger.type === "schedule" ? (r.trigger.rule ?? cronRule(r.trigger.cron, r.trigger.timezone)) : null;
+
+/** Kept as a cron no rule fits (every 15 minutes): said in its own words, over a rule that only stands in for it. */
+export const isBareCron = (r: Pick<Routine, "trigger"> | undefined) => r?.trigger.type === "schedule" && !keptRule(r);
+
+/** The rule a routine runs on, in `zone` (new, or a cron no rule fits: today's weekday at 09:00). */
 export function ruleOf(r: Routine | undefined, zone: string, today = new Date()): RecurrenceRule {
   const base = defaultRule(zone, today);
   if (r?.trigger.type === "once") return onceRule(r.trigger.at, zone);
-  if (r?.trigger.type === "schedule" && r.trigger.rule)
-    return { ...fromApiRule(r.trigger.rule, base.start), timezone: zone };
+  const kept = r && keptRule(r);
+  if (kept) return { ...fromApiRule(kept, base.start), timezone: zone };
   if (!r || r.trigger.type === "schedule") return base;
   return { freq: "weekly", interval: 1, byWeekday: ["MO"], times: ["09:00"], timezone: zone, start: base.start };
 }
@@ -402,8 +379,8 @@ const minuteOf = (iso: string) => Math.floor(Date.parse(iso) / 60_000);
 /**
  * What changed against the routine (`PATCH` sends only this). `savedRule` is the routine's rule as the API
  * takes it, read when the form opened (`JSON.stringify(toApiRule(ruleOf(r, savedZone)))`): "when" counts as
- * changed only when it differs from it, a one-off's when its minute differs, and a cron's only when a phrase
- * was read into a rule (`ruleTyped`).
+ * changed only when it differs from it, a one-off's when its minute differs, and that of a cron no rule fits only when
+ * another was picked or read from a phrase (`ruleTyped`).
  */
 export function draftChanges(r: Routine, d: RoutineDraft, savedRule: string, ruleTyped = false): RoutinePatch {
   const patch: RoutinePatch = {};
@@ -437,9 +414,8 @@ export function draftChanges(r: Routine, d: RoutineDraft, savedRule: string, rul
                 // one-off that already ran would be sent again as a time in the past.
                 r.trigger.type !== "once" || minuteOf(onceAt(d.rule)) !== minuteOf(r.trigger.at)
               : r.trigger.type !== "schedule" ||
-                // A routine kept as a cron (every N minutes) changes only with a phrase read into a rule (`ruleTyped`):
-                // its form holds a placeholder rule, which must never replace it.
-                (r.trigger.rule ? JSON.stringify(toApiRule(d.rule)) !== savedRule : ruleTyped);
+                // The rule that stands in for a cron none fits must never replace it.
+                (isBareCron(r) ? ruleTyped : JSON.stringify(toApiRule(d.rule)) !== savedRule);
   if (triggerChanged) patch.trigger = draftTrigger(d);
   if (d.active !== r.active) patch.active = d.active;
   if (d.report !== r.report) patch.report = d.report;

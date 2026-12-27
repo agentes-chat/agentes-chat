@@ -1561,6 +1561,9 @@
     },
     "sentence": {
       "posts": "{{when}}: {{agent}} postet {{where}}, {{report}}",
+      "whenNew": "nur wenn es etwas Neues gibt",
+      "always": "jedes Mal",
+      "someAgent": "ein Agent",
       "reminds": "{{when}}: {{agent}} schickt eine Erinnerung {{where}}",
       "updates": "{{when}}: {{agent}} aktualisiert das Widget {{where}}",
       "byDm": "per Direktnachricht",

@@ -1561,6 +1561,9 @@
     },
     "sentence": {
       "posts": "{{when}}, {{agent}} {{where}} paylaşır, {{report}}",
+      "whenNew": "yalnızca yeni bir şey olduğunda",
+      "always": "her seferinde",
+      "someAgent": "bir ajan",
       "reminds": "{{when}}, {{agent}} {{where}} anımsatıcı gönderir",
       "updates": "{{when}}, {{agent}} {{where}} widget'ını günceller",
       "byDm": "doğrudan mesajla",

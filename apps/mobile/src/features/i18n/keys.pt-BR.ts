@@ -1639,6 +1639,9 @@ export const featureKeysPtBR = {
     },
     sentence: {
       posts: "{{when}}, {{agent}} conta {{where}}, {{report}}",
+      whenNew: "só quando tiver novidade",
+      always: "toda vez",
+      someAgent: "um agente",
       reminds: "{{when}}, {{agent}} manda um lembrete {{where}}",
       updates: "{{when}}, {{agent}} atualiza o widget {{where}}",
       byDm: "por DM",
