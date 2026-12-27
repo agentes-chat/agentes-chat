@@ -1306,7 +1306,7 @@ export const BrainOption = z
     kind: BrainKind,
     available: z.boolean(),
     reason: BrainUnavailable.optional().openapi({ description: "Why it can't be chosen now (computer brains)." }),
-    sandbox: z.enum(["partial"]).optional().openapi({
+    sandbox: z.enum(["partial", "held"]).optional().openapi({
       description:
         "`partial`: Codex on a Windows computer without MXC, in Codex's own `unelevated` sandbox (writes held to the agent's folders, the internet only partly blocked).",
     }),

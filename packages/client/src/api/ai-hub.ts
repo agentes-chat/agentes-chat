@@ -151,10 +151,10 @@ export interface AiChoiceState {
   /** The caller may change it (an agent's owner or who manages it; a mission before Start). */
   canEdit: boolean;
   /**
-   * Where the row thinks, its commands are held only in part (Codex on Windows without MXC, `BrainOption.sandbox`).
-   * Never for Lodi: its turns run no commands.
+   * What to know of its commands where the row thinks (`BrainOption.sandbox`, said by `sandboxHint`): Codex's held only
+   * in part on Windows without MXC, Gemini's own not running on that Linux. Never for Lodi: its turns run no commands.
    */
-  sandboxPartial: (row: AiChoiceRow) => boolean;
+  sandbox: (row: AiChoiceRow) => NonNullable<BrainOption["sandbox"]> | null;
 }
 
 const agentId = (t: AiChoiceTarget) => (t.kind === "agent" || t.kind === "lodi" ? t.agentId : "");
@@ -294,8 +294,8 @@ export function useAiChoice(orgId: string, target: AiChoiceTarget): AiChoiceStat
       (target.kind === "newAgent" && newSetup.isLoading),
     canEdit:
       target.kind === "mission" ? (mission.data?.canSetModel ?? false) : brainTarget ? (view?.canEdit ?? false) : true,
-    sandboxPartial: (row) =>
-      target.kind !== "lodi" && optionsFor(row).find((o) => o.kind === row.brain)?.sandbox === "partial",
+    sandbox: (row) =>
+      target.kind === "lodi" ? null : (optionsFor(row).find((o) => o.kind === row.brain)?.sandbox ?? null),
   };
 }
 

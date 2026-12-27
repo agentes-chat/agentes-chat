@@ -21,6 +21,7 @@ import {
   effortWithModel,
 } from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { sandboxHint } from "@agenteschat/client/lib/machines";
 import { planModelById } from "@agenteschat/client/lib/plans";
 import { AUTO, isAuto, keySource, providerLabel } from "@agenteschat/client/lib/providers";
 import { cx, Field, Icon, matchesWords, ProviderLogo, SearchSelect, Select, type SelectOption } from "@agenteschat/ui";
@@ -415,11 +416,11 @@ export function AiChoiceFields({
   const showEffort = parts.includes("effort") && (showModel || levels.length > 0);
   // Nothing to show (a model of its own on a plan without a list, no levels): no empty block in the dialog's rhythm.
   if (!showAccount && !showModel && !showEffort) return null;
-  // Codex on a Windows computer without MXC: what its own sandbox holds there, behind Conta's ⓘ.
-  const accountHint =
-    row && state.sandboxPartial(row)
-      ? { name: t("common.about", { label: t("agentPage.work.brain.account") }), text: t("brain.sandboxPartial") }
-      : undefined;
+  // What to know of its commands on that computer (Codex on Windows, Gemini on Linux), behind Conta's ⓘ.
+  const sandbox = row ? state.sandbox(row) : null;
+  const accountHint = sandbox
+    ? { name: t("common.about", { label: t("agentPage.work.brain.account") }), text: sandboxHint(t, sandbox) }
+    : undefined;
   const groupLabel = (g: string) =>
     g === "yours" || g === "others" || g === "keys" ? t(`aiHub.choice.groups.${g}`) : g;
   return (

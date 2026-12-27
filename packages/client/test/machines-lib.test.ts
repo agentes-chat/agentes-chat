@@ -34,6 +34,7 @@ import {
   foldersOfAgent,
   formatUserCode,
   freeDuplicate,
+  geminiHeldWayOut,
   geminiNotShared,
   installableCli,
   installCommand,
@@ -745,6 +746,16 @@ describe("one click where a tool is off (ADR 0036 §8)", () => {
     for (const codexSandbox of ["mxc", null, undefined] as const)
       expect(codexSandboxNote(t, { ...desk, codexSandbox })).toBeNull();
     expect(codexSandboxNote(t, { ...desk, codexSandbox: "unelevated" })).toBe(t("brain.sandboxPartial"));
+    // Gemini's own commands on a Linux that blocks them: what it means, with the line to run where AppArmor is why.
+    const vps = { name: "vps-1" };
+    expect(geminiHeldWayOut(t, vps)).toBeNull();
+    expect(geminiHeldWayOut(t, { ...vps, geminiHeld: { program: null } })).toEqual({
+      text: t("brain.geminiHeld.text", { computer: "vps-1" }),
+      command: null,
+    });
+    expect(geminiHeldWayOut(t, { ...vps, geminiHeld: { program: "/opt/agy/agy" } })?.command).toBe(
+      `printf 'abi <abi/4.0>,\\nprofile agy "/opt/agy/agy" flags=(unconfined) {\\n  userns,\\n}\\n' | sudo tee /etc/apparmor.d/agy && sudo apparmor_parser -r /etc/apparmor.d/agy`,
+    );
     const none = t("brain.reasons.windows_sandbox", { computer: "Estudio-PC", program: "Codex" });
     expect(codexSandboxNote(t, { ...desk, codexSandbox: "none" })).toBe(none);
     expect(none).toBe(

@@ -15721,6 +15721,15 @@ export const ptBR = {
      */
     sandboxPartial:
       "Neste Windows, os comandos do Codex só escrevem nas pastas dos agentes, mas a internet fica bloqueada só em parte para eles. O Windows\u00a011\u00a024H2 ou mais novo, com as atualizações em dia, bloqueia por completo.",
+    /** Gemini on a Linux computer that blocks the sandbox of its CLI, so the commands it runs by itself never do. */
+    geminiHeld: {
+      /** Behind an ⓘ beside the Gemini account an agent thinks with. */
+      hint: "O Linux deste computador bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código. A página do computador mostra como liberar.",
+      /** On that computer's page. */
+      text: "O Linux do {{computer}} bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código.",
+      /** After it, with the command to copy under it. */
+      run: "Para liberar, rode este comando lá.",
+    },
     notAvailableNow: "Escolhido, mas indisponível agora.",
     offline: "O {{computer}} está offline agora.",
     modelLabel: "Modelo",

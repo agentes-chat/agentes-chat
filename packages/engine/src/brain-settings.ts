@@ -635,8 +635,10 @@ export interface BrainOption {
   /**
    * `partial`: Codex on a Windows computer without MXC, in Codex's own `unelevated` sandbox: its commands write only in
    * the agent's folders, but the internet is kept from them only in part (ADR 0053's addendum of 2026-11-24).
+   * `held`: Gemini on a Linux computer where its CLI's terminal sandbox doesn't start, so its own commands never run
+   * (ADR 0143's addendum of 2026-12-27).
    */
-  sandbox?: "partial";
+  sandbox?: "partial" | "held";
   /**
    * Antigravity: the newest Gemini (`ANTIGRAVITY_NEON`) isn't among its models, and why: the computer's agentes.chat
    * is too old to bring a CLI that runs it (`app_old`), its CLI predates it where the computer's setup installs it
@@ -743,7 +745,7 @@ export function brainOptions(
     cliOption(machine, "cursor"),
     cliOption(machine, "opencode"),
     cliOption(machine, "grok"),
-    cliOption(machine, "antigravity"),
+    cliOption(machine, "antigravity", chat),
     cliOption(machine, "devin"),
   ];
 }
@@ -755,6 +757,7 @@ export function brainOptions(
 function cliOption(
   machine: MachineLike | null,
   kind: "cursor" | "opencode" | "grok" | "antigravity" | "devin",
+  chat = false,
 ): BrainOption {
   const tools = machine?.access?.tools;
   let reason: BrainUnavailable | undefined;
@@ -791,6 +794,9 @@ function cliOption(
     available: !reason,
     ...(reason ? { reason } : {}),
     ...(outdated ? { outdated } : {}),
+    ...(kind === "antigravity" && !chat && !reason && machine?.executors?.antigravity?.sandbox === "none"
+      ? { sandbox: "held" as const }
+      : {}),
     models,
     defaultModel: null,
     ...(missing ? { missing } : {}),

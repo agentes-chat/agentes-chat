@@ -10,6 +10,7 @@ import {
   loginHolders,
 } from "@agenteschat/client/lib/ai-choice";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { sandboxHint } from "@agenteschat/client/lib/machines";
 import { isAuto } from "@agenteschat/client/lib/providers";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -198,11 +199,11 @@ export function AiChoiceFields({
   const efforts = active && target.kind !== "mission" ? state.efforts(active, autoModel ? null : model.value) : [];
 
   const account = selected ? choiceText(t, selected, i18n.language) : null;
-  // Codex on a Windows computer without MXC: what its own sandbox holds there, behind Conta's ⓘ.
-  const partial =
-    active && state.sandboxPartial(active)
-      ? { name: t("common.about", { label: t("mobile.aiHub.choice.account") }), text: t("brain.sandboxPartial") }
-      : null;
+  // What to know of its commands on that computer (Codex on Windows, Gemini on Linux), behind Conta's ⓘ.
+  const sandbox = active ? state.sandbox(active) : null;
+  const accountHint = sandbox
+    ? { name: t("common.about", { label: t("mobile.aiHub.choice.account") }), text: sandboxHint(t, sandbox) }
+    : null;
   return (
     <>
       <GroupedList>
@@ -210,7 +211,7 @@ export function AiChoiceFields({
           <GroupedRow
             label={t("mobile.aiHub.choice.account")}
             value={extraOn?.option.label ?? account?.label ?? ""}
-            {...(partial ? { hint: partial } : {})}
+            {...(accountHint ? { hint: accountHint } : {})}
             {...(account?.mark ? { valueLeading: <ProviderLogo id={account.mark} size="xs" /> } : {})}
             wholeValue
             menu={!lockAccount}
