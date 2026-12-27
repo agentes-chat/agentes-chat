@@ -586,7 +586,7 @@ export const SCHEDULE_INPUT = {
   minLength: 1,
   maxLength: 300,
   description:
-    'When it runs, in the workspace\'s time zone. What repeats: a 5-field cron expression you write from what they said ("0 9 * * 1" is "toda segunda às 9h", "0 18 * * 1-5" is weekdays at 6pm). What cron can\'t say goes in words, in any language ("every 2 weeks on Monday at 9am"), and so does one date ("25/12 às 9h"), since a cron with a day and a month runs again every year.',
+    'When it runs, in the workspace\'s time zone: a 5-field cron expression, "0 9 * * 1" for Mondays at 9am, "0 18 * * 1-5" for weekdays at 6pm. Only what cron can\'t say goes in words, in any language: "every 2 weeks on Monday at 9am", or one date ("25/12 às 9h"), since a cron with a day and a month runs again every year.',
 };
 
 const TRIGGER_SCHEMA = {
@@ -880,6 +880,7 @@ export function createScheduleToolSource(
         type: "object",
         properties: {
           schedule: SCHEDULE_INPUT,
+          timezone: { type: "string", maxLength: 64, description: 'Another time zone than theirs ("Europe/Lisbon")' },
           trigger: TRIGGER_SCHEMA,
           prompt: { type: "string", minLength: 1, maxLength: ROUTINE_PROMPT_MAX },
           title: { type: "string", maxLength: 120 },
@@ -917,9 +918,10 @@ export function createScheduleToolSource(
               isError: true,
             };
           }
+          const timezone = str(input.timezone).trim();
           const trigger: RoutineTriggerInput = rawTrigger
             ? await triggerOf(ctx, rawTrigger)
-            : { type: "schedule", phrase: str(input.schedule) };
+            : { type: "schedule", phrase: str(input.schedule), ...(timezone ? { timezone } : {}) };
           const never = await neverFires(ctx, trigger, "Not created");
           if (never) return never;
           const performer = await performerOf(ctx, input.agent);
