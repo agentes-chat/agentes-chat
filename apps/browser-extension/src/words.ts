@@ -86,6 +86,8 @@ const words = {
   bcc: ["Bcc", "Cco"],
   subject: ["Subject", "Assunto"],
   noSubject: ["(no subject)", "(sem assunto)"],
+  answers: ["Answers", "Responde a"],
+  forwards: ["Forwards", "Encaminha"],
   readThere: ["Read it all in the app to approve.", "Para aprovar, leia tudo no app."],
   refuse: ["Refuse", "Recusar"],
   sendMail: ["Send", "Enviar"],
@@ -370,6 +372,8 @@ export const watchSaid = (when: string) =>
   pt
     ? `Vigiando. Aviso quando ${when.charAt(0).toLowerCase()}${when.slice(1)}.`
     : `Watching. I’ll tell you when ${when.charAt(0).toLowerCase()}${when.slice(1)}.`;
+export const letterSaid = (subject: string, from: string | null) =>
+  `${subject ? `“${subject}”` : t("noSubject")}${from ? `, ${pt ? "de" : "from"} ${from}` : ""}`;
 export const tabsSaid = (n: number) => `${n} ${pt ? "abas" : "tabs"}`;
 /** `left`: the files past the ones a message takes. */
 export const filesSaid = (max: number, left: number) =>

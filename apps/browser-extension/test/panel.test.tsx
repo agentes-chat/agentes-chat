@@ -42,6 +42,15 @@ test("an email's card names who it is from, who gets it and its files, and holds
   expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve", files: true }]);
 });
 
+test("an email's card names the message that goes along with it, or that it answers", async () => {
+  const original = { subject: "Budget", from: "rui@example.com" };
+  const email = { to: ["bia@example.com"], subject: "Fwd: Budget", body: "See below.", original };
+  const forward = await asked({ words: "Forward an email", email: { ...email, verb: "forward" } });
+  expect(forward.card.textContent).toContain("Forwards“Budget”, from rui@example.com");
+  const reply = await asked({ words: "Reply by email", email: { ...email, verb: "reply" } });
+  expect(reply.card.textContent).toContain("Answers“Budget”, from rui@example.com");
+});
+
 test("a long email is on its card to the last word", async () => {
   const body = `${"One more line of the proposal.\n".repeat(80)}The final price is $30.`;
   const { card } = await asked({

@@ -61,6 +61,8 @@ export interface ChatApproval {
     bcc?: string[];
     subject: string;
     body: string;
+    /** The message it answers, or the one a `forward` takes along. */
+    original?: { subject: string; from: string | null } | null;
     files?: { name: string; size: number }[];
   } | null;
 }
