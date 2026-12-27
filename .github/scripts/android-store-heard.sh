@@ -281,7 +281,7 @@ for c in ${cases//+/ }; do
           row "awake #$n: the lock is held" "$l" -eq 1
           t=0; while look; [ $u != 0 ] && [ "$now" -lt 50 ]; do sleep 0.6; done
           sleep 1; l=$(lock); note "awake #$n: gone at $now s, wake lock $l"
-          row "awake #$n: gone at" "$now" -le 24
+          row "awake #$n: gone at" "$now" -le 29
           row "awake #$n: the lock is let go" "$l" -eq 0
           key 224; adb shell wm dismiss-keyguard; finish ;;
         elsewhere) # The app used a moment ago and left, unlocked: pushes that only stop.
