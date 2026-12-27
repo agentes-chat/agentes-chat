@@ -37,6 +37,8 @@ export interface Prompt {
   requestHost?: boolean;
   link?: string;
   target?: string;
+  /** The words of the row it stands in, where its name alone doesn't say which one it is. */
+  beside?: string;
   value?: string;
   reason: BrowserRisk | "site";
 }

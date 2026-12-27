@@ -16,7 +16,7 @@ const GROUPS = '[role="group"],[role="radiogroup"],fieldset';
 const TYPED = "text,search,email,url,tel,number,date,time,month,week,datetime-local".split(",");
 const INPUTS = new Set([...TYPED, "button", "submit", "checkbox", "radio", "range", "color"]);
 /** Whose text the list of controls already gives. A link stays in the text: it is often part of a sentence. */
-const NAMES =
+export const NAMES =
   "button,label,summary,[role=button],[role=tab],[role=menuitem],[role=option],[role=combobox],[contenteditable]";
 const PRIVATE =
   /password|passcode|passwd|senha|captcha|one.?time|otp\b|\bpin\b|security.?code|verification.?code|codigo de (acesso|seguranca|verificacao)|card.?number|credit.?card|cartao|cvv|cvc|cc-number|cc-exp|cc-csc|authenticat|private.?key|api.?key|access.?token|recovery.?code|codigo de recuperacao|secret.?key|chave privada|seed.?phrase/i;

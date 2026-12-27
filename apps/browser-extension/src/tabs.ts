@@ -1027,7 +1027,8 @@ export class Tabs {
             if (!found) return this.patiently(grant, most, active, () => send());
             meant = `“${on}” is ${found.line}.\n`;
             const { ref } = found;
-            return this.patiently(grant, most, active, () => send({ command: { ...command, ref }, on: undefined }));
+            const listed = { command: { ...command, ref }, on: undefined, listed: true };
+            return this.patiently(grant, most, active, () => send(listed));
           });
           if (!result) {
             const page = await this.read(grant, DEVICE_LIMITS.text - 200);
@@ -1035,13 +1036,14 @@ export class Tabs {
           }
           did = result;
           if (did.needs) {
-            const { risk, link, ref } = did.needs;
+            const { risk, link, ref, beside } = did.needs;
             if (link && !allowed(link)) throw new Refusal("That leads to a site you aren't allowed on.");
             // The grant follows a link or form to a site the extension reaches. Anywhere else it would end there.
             const away = link && new URL(link).origin !== grant.origin && !(await reaches(link)) ? link : undefined;
             const reason = reviewReason(command, risk, undefined, away);
             const about = {
               ...(did.text ? { target: did.text } : {}),
+              ...(beside ? { beside } : {}),
               ...("text" in command ? { value: command.text } : {}),
               ...(away ? { link: away } : {}),
             };
