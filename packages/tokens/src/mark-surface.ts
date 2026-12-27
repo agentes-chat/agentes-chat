@@ -2,14 +2,21 @@ import { dark, light } from "./generated";
 
 /**
  * Other companies' marks on our surfaces. A mark with no ground of its own can be the color of what it stands on (a
- * black cat on a dark card), and it may take no plate, ring or shadow, which redraw it. So it is measured, and only one
- * that would vanish is drawn in the shade its maker would use there; every other mark stays exactly as drawn.
+ * black cat on a dark card), and it may take no plate, ring or shadow, which redraw it. So it is measured, and only what
+ * would vanish, the whole mark or a separate part of it, is drawn in the shade its maker would use there; everything
+ * else stays exactly as drawn.
  */
 export type MarkSurface = "dark" | "light";
 
 /** An address's `on`, or undefined when it names no surface. */
 export const markSurface = (on: string | undefined): MarkSurface | undefined =>
   on === "dark" || on === "light" ? on : undefined;
+
+/** Goes up whenever `turnedMark` draws a mark differently: phones and browsers keep a drawn mark by its address. */
+const DRAWN = 2;
+
+/** What an icon's address asks for: the picture for this surface. */
+export const markQuery = (on: MarkSurface) => `on=${on}&v=${DRAWN}`;
 
 /** Of the surfaces marks stand on in each theme (page, card, bubble, tile), the one nearest to a mark that vanishes. */
 const GROUND: Record<MarkSurface, string> = { dark: dark.raised2, light: light.sunken };
@@ -24,7 +31,15 @@ const VIVID = 0.1;
  */
 const SEEN = 0.05;
 /** Below this mean chroma a mark is one gray, which its maker also draws in white or in black. */
-const GRAY = 0.05;
+const GRAY = 0.035;
+/** From this chroma on, a spot in a gray mark is an accent in a color of its own. */
+const ACCENT = 0.07;
+/** Two neighbors this close in color are one part, so a gradient is never cut where it starts to sink. */
+const STEP = 0.08;
+/** A part this small, of all that is painted, is a speck: it isn't moved, and doesn't make a ground of what is under it. */
+const SPECK = 0.02;
+/** A part is loose with this much of its outline on see-through ground; the shadow along a shape's edge has half. */
+const LOOSE = 0.6;
 /** What a one-color mark needs to read as a graphic (WCAG 1.4.11). */
 const FLAT = 3;
 
@@ -67,49 +82,100 @@ const bytes = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i,
 const groundLuminance = (on: MarkSurface) => luminance(...bytes(GROUND[on]));
 
 /**
- * A picture's pixels (`rgb`, with `alpha` apart) for a surface it would vanish on, or null when it stands there as its
- * maker drew it. A gray mark is turned end for end, near white on dark and near black on light; a colored one keeps its
- * hue and only gets lighter or darker.
+ * A picture's pixels (`rgb`, with `alpha` apart, in rows of `width`) for a surface it would vanish on, whole or in a
+ * loose part, or null when it stands there as its maker drew it. What vanishes in gray is turned end for end, near white
+ * on dark and near black on light, its accents kept; in color it keeps its hue and only gets lighter or darker.
  */
-export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, on: MarkSurface): Uint8Array | null {
+export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on: MarkSurface): Uint8Array | null {
   const ground = groundLuminance(on);
-  const shades: [L: number, weight: number][] = [];
-  let painted = 0;
-  let seen = 0;
-  let chroma = 0;
+  const weight = (i: number) => (alpha[i] as number) / 255;
+  const labs: Lab[] = [];
+  const stands: boolean[] = [];
+  const painted: number[] = [];
   for (let i = 0; i < alpha.length; i++) {
-    const weight = (alpha[i] as number) / 255;
-    if (weight < 0.1) continue;
     const [r, g, b] = [rgb[i * 3] as number, rgb[i * 3 + 1] as number, rgb[i * 3 + 2] as number];
-    const [L, A, B] = toLab(r, g, b);
-    const vivid = Math.hypot(A, B);
-    painted += weight;
-    chroma += weight * vivid;
-    if (contrast(luminance(r, g, b), ground) >= STANDS || (on === "light" && vivid >= VIVID)) seen += weight;
-    shades.push([L, weight]);
+    const lab = toLab(r, g, b);
+    labs.push(lab);
+    stands.push(contrast(luminance(r, g, b), ground) >= STANDS || (on === "light" && chromaOf(lab) >= VIVID));
+    if (weight(i) >= 0.1) painted.push(i);
   }
-  if (painted === 0 || seen >= painted * SEEN) return null;
-  shades.sort((x, y) => x[0] - y[0]);
-  const shadeAt = (share: number) => {
-    let left = share * painted;
-    for (const [L, weight] of shades) {
-      left -= weight;
-      if (left <= 0) return L;
+  const areaOf = (pixels: number[]) => pixels.reduce((sum, i) => sum + weight(i), 0);
+  const least = areaOf(painted) * SEEN;
+  // A light surface sinks no part with a color: a pale one is plain there.
+  const sinks = (i: number) => !stands[i] && (on === "dark" || chromaOf(labs[i] as Lab) < GRAY);
+  const parts =
+    areaOf(painted.filter((i) => stands[i])) < least ? [painted] : looseParts(painted, labs, sinks, alpha, width);
+  const moved = areaOf(parts.flat());
+  if (moved === 0 || moved < least) return null;
+  const out = rgb.slice();
+  for (const part of parts) {
+    const area = areaOf(part);
+    const shades = part.map((i) => [labs[i]?.[0] as number, weight(i)] as const).sort((x, y) => x[0] - y[0]);
+    const shadeAt = (share: number) => {
+      let left = share * area;
+      for (const [L, w] of shades) {
+        left -= w;
+        if (left <= 0) return L;
+      }
+      return 0;
+    };
+    const [low, middle, high] = [shadeAt(0.03), shadeAt(0.5), shadeAt(0.97)];
+    const gray = part.reduce((sum, i) => sum + weight(i) * chromaOf(labs[i] as Lab), 0) / area < GRAY;
+    // An accent is at least two pixels wide and high: smoothing alone leaves a thinner edge of color.
+    const vivid = new Set(part.filter((i) => chromaOf(labs[i] as Lab) >= ACCENT));
+    const accent = part.some((i) => (i + 1) % width && [i, i + 1, i + width, i + width + 1].every((j) => vivid.has(j)));
+    const turn = (L: number) => (on === "dark" ? 0.97 - (L - low) : 0.2 + (high - L));
+    const shift = (L: number) =>
+      on === "dark" ? Math.max(0.5, L + Math.max(0, 0.66 - middle)) : Math.min(0.65, L + Math.min(0, 0.55 - middle));
+    for (const i of part) {
+      const [L, A, B] = labs[i] as Lab;
+      // Where an accent meets the gray, the smoothed pixels between them go from one to the other.
+      const color = !gray ? 1 : accent ? Math.min(1, Math.hypot(A, B) / ACCENT) : 0;
+      const kept = gray && stands[i] ? L : shift(L);
+      const drawn = Math.min(0.97, Math.max(0.15, turn(L) * (1 - color) + kept * color));
+      out.set(fromLab(drawn, color && A, color && B), i * 3);
     }
-    return 0;
-  };
-  const gray = chroma / painted < GRAY;
-  const [low, middle, high] = [shadeAt(0.03), shadeAt(0.5), shadeAt(0.97)];
-  const move = (L: number) => {
-    if (gray) return on === "dark" ? 0.97 - (L - low) : 0.2 + (high - L);
-    return L + (on === "dark" ? Math.max(0, 0.66 - middle) : Math.min(0, 0.55 - middle));
-  };
-  const out = new Uint8Array(rgb.length);
-  for (let i = 0; i < alpha.length; i++) {
-    const [L, A, B] = toLab(rgb[i * 3] as number, rgb[i * 3 + 1] as number, rgb[i * 3 + 2] as number);
-    out.set(fromLab(Math.min(0.97, Math.max(0.15, move(L))), gray ? 0 : A, gray ? 0 : B), i * 3);
   }
   return out;
+}
+
+const chromaOf = ([, a, b]: Lab) => Math.hypot(a, b);
+
+/**
+ * The parts, as their pixels, that sink into the surface and stand on it alone: most of their outline is see-through, and
+ * nothing lies on them. A dark letter on a light disc reads there already, and so does a light one on a dark tile.
+ */
+function looseParts(painted: number[], labs: Lab[], sinks: (i: number) => boolean, alpha: Uint8Array, width: number) {
+  const near = (i: number) => [i % width ? i - 1 : -1, (i + 1) % width ? i + 1 : -1, i - width, i + width];
+  const spread = (from: number[], enters: (i: number, j: number) => boolean) => {
+    const all = new Set(from);
+    for (const i of all) for (const j of near(i)) if (!all.has(j) && enters(i, j)) all.add(j);
+    return all;
+  };
+  const alike = (i: number, j: number) => {
+    const [p, q] = [labs[i] as Lab, labs[j] as Lab];
+    return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < STEP;
+  };
+  const areaOf = (pixels: Iterable<number>) => [...pixels].reduce((sum, i) => sum + (alpha[i] as number) / 255, 0);
+  const speck = areaOf(painted) * SPECK;
+  const paint = new Set(painted);
+  const clear = [...alpha.keys()].filter((i) => (alpha[i] as number) < 128);
+  const loose: number[][] = [];
+  const met = new Set<number>();
+  for (const start of painted) {
+    if (met.has(start)) continue;
+    const part = spread([start], (i, j) => paint.has(j) && alike(i, j));
+    for (const i of part) met.add(i);
+    const area = areaOf(part);
+    // Under half as solid as it is wide: a shadow.
+    if (area < speck || area < part.size / 2 || areaOf([...part].filter(sinks)) < area * 0.9) continue;
+    const outline = [...part].flatMap((i) => near(i).filter((j) => !part.has(j)));
+    if (outline.filter((j) => !((alpha[j] as number) >= 128)).length < outline.length * LOOSE) continue;
+    // What the see-through ground can't reach without crossing the part lies on it.
+    const around = spread(clear, (_, j) => j in alpha && !part.has(j));
+    if (areaOf(painted.filter((i) => !sinks(i) && !around.has(i) && !part.has(i))) < speck) loose.push([...part]);
+  }
+  return loose;
 }
 
 /**
