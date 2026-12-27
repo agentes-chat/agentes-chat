@@ -69,7 +69,7 @@ describe("who edits an agent", () => {
     expect(ada(state).ownerUserId).toBe("u-joao");
     await show(<AgentEditorsScreen agentId={ADA_ID} />, { state });
     await press(/Also some people or roles/);
-    expect(controls().slice(-2)).toEqual(["Admin", "Walter"]);
+    expect(controls().slice(-3)).toEqual(["Admin", "Walter", "Save (off)"]);
   });
 
   test("the screen itself, opened by its address, is only read by who may not change it", async () => {
@@ -85,7 +85,7 @@ describe("who edits an agent", () => {
     expect(pressable("Who can edit")).not.toBeNull();
     await show(<AgentEditorsScreen agentId={ADA_ID} />, { state });
     await press(/Also some people or roles/);
-    expect(controls().slice(-3)).toEqual(["Admin", "Walter", "João"]);
+    expect(controls().slice(-4)).toEqual(["Admin", "Walter", "João", "Save (off)"]);
   });
 
   test("nobody edits how the right hand works: no row, and its address goes back", async () => {

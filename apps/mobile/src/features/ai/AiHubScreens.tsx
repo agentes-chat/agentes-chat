@@ -53,7 +53,7 @@ import { ReorderList } from "@/ui/ReorderList";
 import { SCREEN_X, SPACE } from "@/ui/rhythm";
 import { useAiAccountsOnScreen } from "../island/island";
 import { CargoMark } from "../roles/parts";
-import { chooseAction, SettingsPage } from "../settings/parts";
+import { chooseAction, Gap, SettingsPage } from "../settings/parts";
 import { AgentFace, Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useEndOnce } from "../shared/hooks";
@@ -249,6 +249,7 @@ export function AiAccountScreen({ accountId }: { accountId: string }) {
         : {})}
       locked={set.isPending}
     >
+      <Gap />
       {a.hold ? <HeldRows account={a} /> : null}
       {signedOut && !a.hold ? (
         // Signed out, it thinks for nobody: the way back in leads, and its last limits stay out.
@@ -453,6 +454,7 @@ export function AccountAudienceScreen({
         <EmptyState size="inline" title={t("common.gone")} />
       ) : (
         <>
+          <Gap />
           <GroupedList>
             {options.map((o) => (
               <GroupedRow
