@@ -987,6 +987,8 @@ export interface Transcript {
   scriptAsked?: boolean;
   /** Already reminded once that locally generated drafts do not reach the conversation. */
   imageReviewNudged?: boolean;
+  imageDrafts?: string[];
+  reviewedImageUploaded?: boolean;
   /** The run's turn count where its answer about the script ends (`SCRIPT_ASK_TURNS` after the question). */
   scriptAnswerEnds?: number;
   /** Tool calls the run made so far, every brain and turn (the controller's progress check reads it). */
@@ -7727,7 +7729,7 @@ async function executeRunInner(
       const ownExecutedNow = () => executedNow.filter((c) => !turnTools.some((t) => t.name === c.name)).length;
       const reviewImages =
         turnPlan.kind === "codex" && canReviewImages && ((await runnerThen)?.protocol ?? 0) >= MCP_IMAGES_PROTOCOL;
-      const drafts: string[] = [];
+      const drafts = transcript.imageDrafts ?? [];
       /** Files the brain's own tools made this turn (`file` events), on their way to the Drive. */
       const sharing: Promise<void>[] = [];
       /** Its own calls whose step line went out as they started (`tool_started`), and when: not again as they end. */
@@ -8069,6 +8071,8 @@ async function executeRunInner(
               if (reviewImages && path.startsWith("generated-images/")) {
                 if (!drafts.length) await addRunStep(db, run, "context", { imageDraft: true });
                 drafts.push(path);
+                if (drafts.length > 10) drafts.shift();
+                transcript.imageDrafts = drafts;
                 return;
               }
               if (!machineId || !deps.shareFile || run.background) return;
@@ -9111,14 +9115,14 @@ async function executeRunInner(
       if (
         drafts.length > 0 &&
         !run.background &&
-        !transcript.artifacts?.length &&
+        !transcript.reviewedImageUploaded &&
         !transcript.imageReviewNudged &&
         run.turns + 1 < maxTurns &&
         !transcript.stuck?.endAt
       ) {
         transcript.imageReviewNudged = true;
         // Only runner-generated names belong in an instruction.
-        const copies = drafts.filter((path) => /^generated-images\/[\w.-]{1,100}$/.test(path)).slice(-10);
+        const copies = drafts.filter((path) => /^generated-images\/[\w.-]{1,100}$/.test(path));
         nextPrompt = `These generated files are still private: ${copies.join(", ") || "see generated-images/"}. If the image itself is the deliverable, finish it before replying. ${IMAGE_REVIEW}`;
         appendUserText(transcript, nextPrompt);
         await saveTranscript(db, transcript);
@@ -10107,7 +10111,7 @@ export const CODEX_IMAGE_NOTE = [
 ].join("\n");
 
 const IMAGE_REVIEW =
-  "Finish every required skill step first. Use read_file on the final image, even after finishing or resizing. Compare what you see with the brief, references, and earlier rejections in this conversation. Reopen rejected pictures when available. Reject repeated defects or compositions and retry with a different approach. If you cannot verify a required detail, say so and withhold that draft. For each accepted image call upload_file with image_review describing what you verified and what changed. Only an uploaded file reaches people.";
+  "Finish every required skill step first. Use read_file on the final image, even after finishing or resizing. If too large, inspect a smaller copy with read_file and give its path as image_preview when uploading the full original. Compare what you see with the brief, references, and earlier rejections in this conversation. Reopen rejected pictures when available. Reject repeated defects or compositions and retry with a different approach. If you cannot verify a required detail, say so and withhold that draft. For each accepted image call upload_file with image_review describing what you verified and what changed. Only an uploaded file reaches people.";
 const CODEX_DRAFT_NOTE = [
   CODEX_IMAGE_SOURCE,
   `Your own image tool makes private drafts. After generation, list generated-images/ with list_files when available. The saved filename differs from the original. Never guess it. Before generating, load any applicable skill and plan a different composition when redoing a rejected image. ${IMAGE_REVIEW} In a routine, upload the selection before hand_off.`,

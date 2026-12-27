@@ -42,5 +42,5 @@ if not ready(python):
                 if not env.exists():
                     raise
     python = str(env / exe)
-os.execv(python, [python, *sys.argv[1:]])
+sys.exit(subprocess.run([python, *sys.argv[1:]]).returncode)
 `;

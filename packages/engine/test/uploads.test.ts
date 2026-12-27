@@ -412,6 +412,37 @@ describe("upload_file", () => {
     expect(await f.db.select().from(schema.artifacts)).toHaveLength(1);
   });
 
+  test("a reviewed preview lets the runner stream the full-sized original above the inline limit", async () => {
+    f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
+    const { runner } = await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    const ctx = await runCtx();
+    await addRunStep(ctx.db, { orgId: ctx.orgId, id: ctx.runId }, "context", { imageDraft: true });
+    const original = new Uint8Array(6 * 1024 * 1024);
+    original.set(PNG);
+    const path = "finished.png";
+    const preview = "preview.png";
+    runner.files.set(path, original);
+    runner.files.set(preview, PNG);
+    const send = () =>
+      call(ctx, "upload_file", { path, image_preview: preview, image_review: "Checked the whole frame." });
+    expect((await call(ctx, "read_file", { path })).isError).toBe(true);
+    expect((await send()).isError).toBe(true);
+    expect((await call(ctx, "read_file", { path: preview })).images).toHaveLength(1);
+    expect((await call(ctx, "upload_file", { path, image_preview: preview })).isError).toBe(true);
+    // A preview can never stand in for a different original that fits in a read.
+    runner.files.set(path, new Uint8Array([...PNG, 1]));
+    expect((await send()).isError).toBe(true);
+    runner.files.set(path, original);
+    expect((await send()).data?.artifact).toBeDefined();
+    const [a] = await f.db.select().from(schema.artifacts);
+    const saved = await getArtifact(f.artifactDeps, person(), f.org.id, a?.id ?? "");
+    expect(saved.content).toMatchObject({
+      size: original.byteLength,
+      sha256: createHash("sha256").update(original).digest("hex"),
+    });
+  });
+
   test("a file as is, with its data for the reply; versions of uploaded files only", async () => {
     f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
     const { paired, runner } = await pushingComputer();

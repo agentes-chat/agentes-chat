@@ -1640,9 +1640,11 @@ test("Codex keeps intermediate pictures private and gets a chance to deliver a m
       ? [
           { type: "file", path: "generated-images/first.png" },
           { type: "file", path: "generated-images/second.png" },
-          { type: "done", text: "Aqui está." },
+          { type: "file", path: "notes.pdf" },
+          { type: "tool_call", id: "inspect", name: "read_file", input: {} },
+          { type: "done", text: "" },
         ]
-      : [{ type: "done", text: "As duas ficaram desfocadas." }],
+      : [{ type: "done", text: n === 1 ? "Aqui está." : "As duas ficaram desfocadas." }],
   );
   const shared: string[] = [];
   const handlers = createJobHandlers({
@@ -1657,13 +1659,13 @@ test("Codex keeps intermediate pictures private and gets a chance to deliver a m
     },
     shareFile: async (_ctx, _machine, path) => {
       shared.push(path);
-      return { content: "Shared." };
+      return { content: "Shared.", data: { artifact: { id: crypto.randomUUID(), version: 1, title: "notes" } } };
     },
   });
   await post(f, "@dev faça uma foto");
   await drainOutbox(f.db, handlers);
-  expect(shared).toEqual([]);
-  expect(seen).toHaveLength(2);
+  expect(shared).toEqual(["notes.pdf"]);
+  expect(seen).toHaveLength(3);
   expect((await timeline(f)).at(-1)?.body).toBe("As duas ficaram desfocadas.");
 });
 

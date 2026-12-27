@@ -479,11 +479,13 @@ A turn on a computer also outlives the worker that asked for it: the runner keep
 
 Showing every Codex image also publishes discarded attempts and unfinished source pictures. When the agent can use
 both `read_file` and `upload_file` and its runner can return pictures through MCP, the engine leaves native generations
-in the agent's folder. Other file events keep their existing delivery rules. A conversation that ends with only drafts
-gets one reminder to finish delivery. A routine still chooses the files for its hand-off.
+in the agent's folder. Other file events keep their existing delivery rules. A run with drafts and no reviewed image attached
+gets one reminder to finish delivery, even across turns or when other files are attached. A routine still chooses the files for its hand-off.
 
 The first draft marks the run. For the remainder of that run, uploading a PNG, JPEG, GIF or WebP requires a visual
 review through `read_file` and an `image_review` description. The run records the digest of the bytes shown so that
-another worker can check the same version, including after a finishing script. The upload saves those verified bytes
-directly. The agent compares the result with the brief, references and previous rejections. The engine can verify
+another worker can check the same version, including after a finishing script. Up to the runner's 5 MB inline limit, the upload saves those verified bytes directly.
+Only a size refusal permits a smaller copy. The agent opens that copy and names it in `image_preview`.
+The engine checks the preview's digest and streams the original to the Drive. In that case it cannot verify
+that the preview came from the original. The agent compares the result with the brief, references and previous rejections. The engine can verify
 which file it opened and that it supplied a review. It cannot judge the quality of that comparison.
