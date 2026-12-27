@@ -54,6 +54,7 @@ import {
   type ToolSource,
 } from "../src";
 import { computerPrompt } from "../src/brains/prompt";
+import { deliverNotice } from "../src/delivery";
 import type { StageTiming } from "../src/profile";
 import { computerAgent, post, RUNNER, scriptedComputerBrain, statusOf, timeline } from "./engine-brains-fixtures";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -1254,6 +1255,60 @@ test("a question asked through the bridge before the draft it asks about: the dr
   expect(fromAgent.map((m) => (m.meta.question ? "card" : m.body))).toEqual([`Este é o aviso:\n\n${draft}`, "card"]);
 });
 
+test("asked in a call for more while its first answer waits, an approval through the bridge: what it wrote before the call goes above the card", async () => {
+  f = await setup({ toolSources: [fakeGithub().source] });
+  await grantScopes(f.db, f.org.id, f.agent.id, ALL_GITHUB_SCOPES);
+  const machineId = await computerAgent(f);
+  const ask = (words: string) =>
+    f.db.transaction((tx) =>
+      deliverNotice(tx, {
+        orgId: f.org.id,
+        agentId: f.agent.id,
+        channelId: f.general.id,
+        threadId: null,
+        hop: 0,
+        stretchId: null,
+        notice: {
+          kind: "call_ask",
+          from: "Ana",
+          text: `Ana asked you this out loud just now: "${words}"`,
+          refs: { personId: f.owner.id, callId: crypto.randomUUID(), words },
+        },
+      }),
+    );
+  const march = "Março teve doze pedidos.";
+  const { brain } = scriptedComputerBrain(async function* (n, turn) {
+    if (n === 0) {
+      await ask("E faz o merge do 42.");
+      return yield { type: "done", text: march };
+    }
+    yield { type: "text_delta", text: march };
+    const merge = {
+      id: "merge",
+      name: "github_merge_pr",
+      input: { repo: "acme/app", pr: 42, why: "The tests passed and Ana asked for the merge in the call." },
+    };
+    const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
+    yield { type: "tool_call", ...merge, executed: await executeToolForRun(f.jobDeps, id, merge) };
+    await Bun.sleep(400);
+    yield { type: "text_delta", text: "Pedi o ok para o merge." };
+    yield { type: "done", text: "Pedi o ok para o merge." };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await ask("Quantos pedidos teve março?");
+  await drainOutbox(f.db, handlers);
+  expect((await f.db.select().from(schema.agentRuns)).map((r) => r.status)).toEqual(["waiting_approval"]);
+  const own = (await timeline(f)).filter((m) => m.author.type === "agent" && !m.meta.notice);
+  expect(own.map((m) => (m.meta.approvalId ? "card" : m.body))).toEqual([
+    `${march}\n\nPedi o ok para o merge.`,
+    "card",
+  ]);
+});
+
 test("a question for one person, through the bridge: it is theirs alone", async () => {
   f = await setup({ askUser: true });
   const machineId = await computerAgent(f);
@@ -1566,7 +1621,20 @@ test("a runner that started a new session though resume was asked: the run recor
 });
 
 test("a file a computer brain's own tool made goes to the Drive and is a card on the reply", async () => {
-  f = await setup({});
+  // The workspace has an image AI of its own too.
+  const imageAi: ToolSource = {
+    name: "live-files",
+    tools: async () => [
+      {
+        name: "generate_image",
+        description: "Make images.",
+        scope: "drive:write",
+        inputSchema: { type: "object", properties: {} },
+        execute: async () => ({ content: "" }),
+      },
+    ],
+  };
+  f = await setup({ toolSources: [imageAi] });
   const machineId = await computerAgent(f, { brain: "codex" });
   const systems: string[] = [];
   const { brain } = scriptedComputerBrain((_n, turn) => {
@@ -1605,8 +1673,13 @@ test("a file a computer brain's own tool made goes to the Drive and is a card on
     { machineId, path: "generated-images/image-1.png", channelId: f.general.id },
     { machineId, path: "generated-images/image-2.png", channelId: f.general.id },
   ]);
-  // Codex is told its pictures go with its reply, under its words.
+  // Codex is told its pictures go with its reply, under its words, and that its own tool comes first.
   expect(systems[0]).toContain(CODEX_IMAGE_NOTE);
+  expect(systems[0]).toContain("A canvas of pictures from the conversation");
+  expect(systems[0]).not.toContain("prefer it to an image tool of your own");
+  expect(systems[0]).not.toContain("generate_image for new artwork");
+  // A routine's run has no reply to carry a picture: it is told how one goes with its message.
+  expect(systems[0]).toContain("upload_file its copy before hand_off");
   const reply = (await timeline(f)).at(-1);
   expect(reply).toMatchObject({ body: "Aqui está." });
   expect(reply?.meta.artifacts).toEqual([{ id: artifactId, version: 1, title: "image-1.png" }]);

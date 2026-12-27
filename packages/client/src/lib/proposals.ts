@@ -201,6 +201,8 @@ export function proposalWhy(t: TFunction, p: Pick<Proposal, "why" | "whyCode">):
       return t("proposals.whyCode.seen");
     case "skill":
       return t("proposals.whyCode.skill");
+    case "outside":
+      return t("proposals.whyCode.outside");
     case "asked":
       return t("proposals.whyCode.asked");
     case "budget":
@@ -235,6 +237,7 @@ export const namesInternals = (text: string) => INTERNAL.some((re) => re.test(te
  * (packages/engine/src/context/proposal-review.ts, `reviewLine` now): said in the reader's language instead.
  */
 const OLD_SERVER_LINES: Record<string, string> = {
+  "It couldn't be reviewed now, so it wasn't applied.": "proposals.reviewLine.noReviewLegacy",
   "The review gave no answer.": "proposals.reviewLine.noAnswer",
   "Left out after review.": "proposals.reviewLine.leftOut",
   "The rule it made was refused by the content checks.": "proposals.reviewLine.ruleRefused",

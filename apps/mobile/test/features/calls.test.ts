@@ -10,6 +10,7 @@ import {
   activityDue,
   agentsBusy,
   answerHref,
+  CALL_END_WORDS,
   callClock,
   callDropOf,
   callDropWords,
@@ -20,6 +21,7 @@ import {
   callRecapOf,
   captionOf,
   chipText,
+  endedByFailure,
   endTellsServer,
   faceEventOf,
   faceGaze,
@@ -39,7 +41,7 @@ import {
   phoneCallsShape,
   previewLang,
   type RoomMember,
-  ringEventOf,
+  ringOfCall,
   ringsHere,
   rippleModeOf,
   roomSignalsOf,
@@ -57,6 +59,7 @@ import {
   voiceBackOn,
   voiceLabels,
 } from "../../src/features/calls/logic";
+import type { RingHeard } from "../../src/features/calls/rings";
 import type { CallMediaList, CallView } from "../../src/features/calls/types";
 import { hrefForPush } from "../../src/features/links/logic";
 import { readPushData } from "../../src/lib/push-payload";
@@ -103,6 +106,11 @@ describe("how a call ends here", () => {
     expect(endTellsServer("ended")).toBe(false);
     // A leave now would take the newer device's seat away.
     expect(endTellsServer("moved")).toBe(false);
+  });
+
+  test("only a call that failed or was lost gives the seat back with nobody hanging up", () => {
+    const ends = Object.keys(CALL_END_WORDS) as (keyof typeof CALL_END_WORDS)[];
+    expect(ends.filter(endedByFailure)).toEqual(["failed", "lost"]);
   });
 });
 
@@ -495,20 +503,15 @@ describe("ring", () => {
     expect(callerOf(fresh, "me")?.id).toBe("ana");
   });
 
-  test("ring events read from untrusted data", () => {
-    expect(ringEventOf({ type: "call.ringing", callId: "c1", channelId: "d1" })).toEqual({
-      type: "ringing",
-      callId: "c1",
-      channelId: "d1",
-    });
-    expect(ringEventOf({ type: "call.ring_ended", call: { id: "c1", channelId: "d1" } })).toEqual({
-      type: "ended",
-      callId: "c1",
-      channelId: "d1",
-    });
-    expect(ringEventOf({ type: "approval.created" })).toBeNull();
-    expect(ringEventOf({ type: "call.ringing" })).toBeNull();
-    expect(ringEventOf(null)).toBeNull();
+  test("the ring a call tells of: who calls, and no conversation for a guest", () => {
+    const view = call([
+      { kind: "person", id: "ana", state: "in", voice: null },
+      { kind: "person", id: "me", state: "ringing", voice: null },
+    ]);
+    const from = { kind: "person", id: "ana", name: "", image: null };
+    const ring = { callId: "call-1", orgId: "o1", orgName: "", kind: view.kind, from };
+    expect(ringOfCall(view, "o1", "me")).toEqual({ ...ring, channelId: view.channelId } as RingHeard);
+    expect(ringOfCall({ ...view, guest: true }, "o1", "me")).toEqual(ring as RingHeard);
   });
 
   test("a ringing call's push opens its screen; a missed one opens its conversation", () => {
@@ -838,10 +841,10 @@ describe("a dropped call", () => {
     expect(callDropOf("connecting")).toBeUndefined();
   });
 
-  test("the line over the tabs says Reconnecting or Couldn't reconnect in place of the clock", () => {
-    expect(callDropWords("reconnecting")).toBe("call.drop.title");
+  test("the bar says Reconnecting or Couldn't reconnect in place of the clock", () => {
+    expect(callDropWords("reconnecting")).toBe("mobile.phoneCall.reconnecting");
     expect(callDropWords("lost")).toBe("call.drop.lost");
-    expect(callDropWords("connecting")).toBe("call.voice.connecting");
+    expect(callDropWords("connecting")).toBe("mobile.phoneCall.connecting");
     expect(callDropWords("connected")).toBeNull();
   });
 });

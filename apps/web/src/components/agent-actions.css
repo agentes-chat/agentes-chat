@@ -22,7 +22,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--icon-gap);
-  padding: 7px 12px;
+  padding: 8px 12px;
   font-size: var(--text-md);
   color: var(--muted);
 }
@@ -171,10 +171,6 @@ html:not([data-pointer]) .ag-rc__btn:focus-visible {
 .is-undone .ag-rc__sentence {
   text-decoration: line-through;
   text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent);
-}
-.ag-rc.is-undone,
-.ag-rcg__it.is-undone {
-  opacity: 0.8;
 }
 
 /* B: several changes */

@@ -82,7 +82,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "updates",
         heading: "Atualizações",
         blocks: [
-          "O app procura atualizações sozinho. Com **Instalar atualizações sozinho, de madrugada** ligado, em **Configurações\u00a0›\u00a0Este computador\u00a0›\u00a0Ajustes do app**, ele instala entre 3:00 e 5:00, com o app aberto. Vem ligado quando o servidor roda aqui. Se estiver desligado, aperte **Atualizar e reabrir**. O servidor e todos os agentes reiniciam junto. O banco de dados é copiado antes e, se a versão nova não responder em 3 minutos, o app volta sozinho para a versão anterior e os dados dela.",
+          "O app procura atualizações sozinho. Com **Instalar atualizações de madrugada** ligado, em **Configurações\u00a0›\u00a0Este computador\u00a0›\u00a0Ajustes do app**, ele instala entre 3:00 e 5:00, com o app aberto. Vem ligado quando o servidor roda aqui. Se estiver desligado, aperte **Atualizar e reabrir**. O servidor e todos os agentes reiniciam junto. O banco de dados é copiado antes e, se a versão nova não responder em 3 minutos, o app volta sozinho para a versão anterior e os dados dela.",
         ],
       },
       {
@@ -332,7 +332,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         blocks: [
           {
             list: [
-              "Agentes, com nome, função, instruções e aparência.",
+              "Agentes, com nome, função, setor, instruções e aparência.",
               "Skills, ligadas para os agentes que as tinham.",
               "Canais públicos, com os agentes dentro.",
               "Rotinas, ativas e no horário delas. Dá para pausar em **Rotinas** quando quiser.",
@@ -387,14 +387,16 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "export",
         heading: "Exportar um workspace",
         blocks: [
-          "**Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Exportar** baixa um arquivo .json, para levar os agentes a outro workspace ou guardar uma cópia. Vai no arquivo:",
+          "**Configurações\u00a0›\u00a0Importar e exportar\u00a0›\u00a0Exportar** baixa um arquivo .zip, para levar os agentes a outro workspace ou guardar uma cópia. Vai no arquivo:",
           {
             list: [
-              "Agentes, com instruções, modelo e aparência",
+              "Agentes, com setor, instruções, modelo e aparência",
               "Skills, com o SKILL.md inteiro",
               "Canais públicos, com os agentes de cada um",
               "Rotinas agendadas (chegam ativas do outro lado)",
               "A memória verificada e sem disputa, da equipe e dos canais públicos, até 5.000 itens",
+              "Páginas da wiki, em Markdown, nas suas pastas",
+              "Os arquivos do Drive, nas suas pastas",
             ],
           },
           "Nunca vai:",
@@ -404,10 +406,11 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "Conectores e logins",
               "Computadores",
               "Conversas, mensagens e canais privados",
+              "Páginas da wiki e arquivos que só algumas pessoas veem, como os de canais privados e mensagens diretas",
               "Uso, custos e histórico de ações",
             ],
           },
-          "Para usar o arquivo, abra **Configurações\u00a0›\u00a0Importar e exportar** no outro workspace e solte o .json.",
+          "Para usar o arquivo, abra **Configurações\u00a0›\u00a0Importar e exportar** no outro workspace e solte o .zip. Isso traz tudo, menos a wiki e os arquivos, que ficam no .zip. O arquivo do app do celular é um .json, sem a wiki e sem os arquivos.",
         ],
       },
     ],
@@ -1039,7 +1042,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         heading: "O que é",
         blocks: [
           "O agentes.chat é um workspace onde pessoas e agentes de IA trabalham juntos, em canais, threads e mensagens diretas. Funciona na web, no app para computador e no app para celular, com a mesma conta.",
-          "Cada agente tem um papel, instruções, uma IA que pensa por ele, os apps e computadores que pode usar, um orçamento e uma pessoa que cuida dele. Chame um escrevendo o @ dele numa mensagem, ou escreva para ele numa mensagem direta ([quem responde uma mensagem](/help/who-answers)). Os agentes lembram o que importa ([memória](/help/memory)), mantêm tarefas, arquivos e a wiki em dia, trabalham com hora marcada nas rotinas e pedem a uma pessoa antes de algo sensível ([aprovações](/help/approvals)).",
+          "Cada agente tem um papel, instruções, uma IA que pensa por ele, os apps e computadores que pode usar, um orçamento e uma pessoa que cuida dele. Chame um escrevendo o @ dele numa mensagem, ou escreva para ele numa mensagem direta ([quem responde uma mensagem](/help/who-answers)). Os agentes lembram o que importa ([memória](/help/memory)), mantêm tarefas, arquivos e a wiki em dia, trabalham com hora marcada nas rotinas e, se o workspace estiver configurado assim, pedem a uma pessoa antes de algo sensível ([aprovações](/help/approvals)).",
         ],
       },
       {
@@ -1071,7 +1074,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         id: "agents",
         heading: "Agentes",
         blocks: [
-          "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória.",
+          "**Criar agente**, na barra lateral, cria um agente novo, ou você pode [trazer agentes de outro app](/help/import). Cada agente tem sua página, aberta pelo nome dele: as instruções, a IA com que pensa, quem pode falar com ele e quem pode editá-lo, os apps, o computador, o orçamento e a memória. Um agente novo atende só você até você compartilhar ele ali.",
           "Um agente usa só o que o acesso dele permite (**Configurações\u00a0›\u00a0Agentes e acesso**) e, num [computador](/help/computers), só o que a pessoa nesse computador permite.",
         ],
       },
@@ -1108,7 +1111,7 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
               "**Configurações\u00a0›\u00a0Membros**: Quem está no workspace.",
               "**Configurações\u00a0›\u00a0Convites**: Quem pode entrar e o que recebe.",
               "**Configurações\u00a0›\u00a0Cargos**: Cada cargo soma permissões, canais e agentes.",
-              "**Configurações\u00a0›\u00a0Cofre**: Senhas, chaves e contatos dos agentes. Senhas eles nunca veem.",
+              "**Configurações\u00a0›\u00a0Cofre**: Senhas, chaves, certificados e contatos dos agentes. Senhas eles nunca veem.",
               "**Configurações\u00a0›\u00a0Agentes e acesso**: O que cada agente pode usar: um nível por conector.",
               "**Configurações\u00a0›\u00a0Aplicativos**: Serviços e servidores MCP, conectados para a equipe ou só para você.",
               "**Configurações\u00a0›\u00a0Skills**: Instruções em Markdown que os agentes abrem quando precisam.",
@@ -1159,12 +1162,27 @@ export const helpPtBR: Record<HelpSlug, HelpDocument> = {
         ],
       },
       {
+        id: "agents-email",
+        heading: "O e-mail dos seus agentes",
+        blocks: [
+          "No agentes.chat Cloud, e em um servidor em que quem o administra ativou isso, cada agente tem um endereço de e-mail próprio. Ele fica na página do agente, em **E-mail**, com o que chegou, o que o agente enviou e o spam.",
+          {
+            list: [
+              "**Perguntas de fora**: o agente responde por conta própria quando a pergunta é simples. Quando a resposta usa algo de dentro do workspace, uma pessoa lê o e-mail inteiro antes, e ele só sai com a aprovação dela. Isso vale também para um agente em **Nunca perguntar**. Em **Sempre perguntar**, todo e-mail espera aprovação.",
+              "**Um agente privado** só responde a quem é de fora em conversas que ele mesmo começou. Os outros e-mails ficam sem resposta em **E-mail**, e uma linha na caixa de entrada de quem decide pelo agente avisa disso, sem alerta no celular.",
+              "**Para desligar**: **Configurações de e-mail** nessa página, ou **Configurações\u00a0›\u00a0E-mail dos agentes** para vários agentes de uma vez. Quem escreve não é avisado, e o que chega enquanto está desligado não é guardado. Para continuar lendo sem que o agente responda a quem é de fora, deixe o e-mail ligado e mude **Quem pode escrever**.",
+              "**O endereço continua o mesmo** quando o agente ou o workspace muda de nome. Só um domínio próprio dá endereços novos aos agentes (**Configurações\u00a0›\u00a0E-mail dos agentes**, para administradores), e os antigos continuam recebendo.",
+            ],
+          },
+        ],
+      },
+      {
         id: "delete-workspace",
         heading: "Apagar um workspace",
         blocks: [
           "Só um dono pode apagar um workspace: **Configurações\u00a0›\u00a0Geral**, em **Recomeçar ou apagar**. Ele pede o nome do workspace e uma prova de que é você, como um código enviado para o seu e-mail.",
           "A partir daí todos só podem ler, e os agentes e as rotinas param. 7 dias depois ele é apagado de vez: as conversas, os arquivos, os agentes e a memória deles, com os apps e as caixas de e-mail desconectados. Arquivos no seu próprio armazenamento ficam lá. Se ele tem um plano do agentes.chat, o plano para de renovar e nada é reembolsado.",
-          "Até esse dia, qualquer dono pode trazê-lo de volta com **Restaurar workspace**, no topo do app. Depois, não dá para desfazer. Para guardar os agentes, [exporte o workspace](/help/import#export) antes. O arquivo não tem conversas nem arquivos.",
+          "Até esse dia, qualquer dono pode trazê-lo de volta com **Restaurar workspace**, no topo do app. Depois, não dá para desfazer. Para guardar os agentes, [exporte o workspace](/help/import#export) antes. A exportação não leva conversas, nem páginas e arquivos que só algumas pessoas veem.",
         ],
       },
       {

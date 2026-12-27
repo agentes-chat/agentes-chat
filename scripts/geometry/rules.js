@@ -1502,22 +1502,34 @@
           });
       }
     },
-    /** The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words. */
+    /**
+     * The time in a bubble, and the clock in the opposite margin even when revealed on hover, clear the words and every
+     * card of its row (a card painted over it leaves the clock's last digits peeking past its edge).
+     */
     stampover(out) {
       for (const stamp of document.querySelectorAll(".ac-msg__stamp, .ac-msg__bubble-time, .ac-msg__in-time")) {
         if (style(stamp).position !== "absolute") continue;
         const s = stamp.getBoundingClientRect();
         if (!s.width || !s.height) continue;
-        const bubble = stamp.classList.contains("ac-msg__bubble-time")
-          ? stamp.parentElement.querySelector(":scope > .ac-msg__body > .ac-msg__text")
-          : stamp.parentElement;
+        const margin = stamp.classList.contains("ac-msg__bubble-time");
+        const bubble = margin ? stamp.parentElement.querySelector(":scope > .ac-msg__body") : stamp.parentElement;
         if (!bubble) continue;
         let px = 0;
+        if (margin)
+          for (const card of bubble.querySelectorAll(".ac-msgcard")) {
+            if (!seen(card)) continue;
+            const c = card.getBoundingClientRect();
+            if (Math.min(c.bottom, s.bottom) - Math.max(c.top, s.top) > 1)
+              px = Math.max(px, Math.min(c.right, s.right) - Math.max(c.left, s.left));
+          }
         const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
         for (let n = walker.nextNode(); n; n = walker.nextNode()) {
           if (!n.textContent.trim() || stamp.contains(n) || !seen(n.parentElement)) continue;
+          if (n.parentElement.closest(".ac-visually-hidden")) continue;
+          // A folded message still lays out the lines it cuts.
+          const fold = n.parentElement.closest(".msg-clip--cut")?.getBoundingClientRect().bottom ?? Infinity;
           for (const t of textRects(n))
-            if (Math.min(t.bottom, s.bottom) - Math.max(t.top, s.top) > 1)
+            if (Math.min(t.bottom, s.bottom, fold) - Math.max(t.top, s.top) > 1)
               px = Math.max(px, Math.min(t.right, s.right) - Math.max(t.left, s.left));
         }
         if (px > 0.5)
@@ -1639,6 +1651,18 @@
             bottom,
             offset,
           });
+      }
+    },
+    /** A card under my own bubble ends on the bubble's edge, whatever box holds it. */
+    ownedge(out) {
+      for (const bubble of document.querySelectorAll(".ac-msg--own > .ac-msg__body > .ac-msg__text")) {
+        if (!seen(bubble)) continue;
+        for (const card of bubble.parentElement.querySelectorAll(".ac-msgcard")) {
+          if (!seen(card) || bubble.contains(card) || card.parentElement.closest(".ac-msgcard")) continue;
+          const px = bubble.getBoundingClientRect().right - card.getBoundingClientRect().right;
+          if (Math.abs(px) > 0.5)
+            out.push({ rule: "ownedge", node: card, el: sig(card), box: sig(card.parentElement), px: +px.toFixed(1) });
+        }
       }
     },
     /**
@@ -2021,6 +2045,8 @@
         );
         const count = new Map();
         for (const [, c] of controls) {
+          // A field that grows with its words is as tall as they are (a test's page, laid out nowhere, leaves it none).
+          if (c.matches(".ac-input--grow")) continue;
           const h = Math.round(heightOf(c) * 2) / 2;
           count.set(h, (count.get(h) ?? 0) + 1);
         }
@@ -3579,7 +3605,9 @@
      * opacity counted, a field's value as well. The tokens' own pairs are `theme-contrast.test.ts`'s;
      * this reads the pairs a screen makes. A gradient counts by its kindest stop, and a picture, a canvas or a blur
      * behind the words has no one colour to measure: left out. So is what is off, waits for its next content
-     * (`aria-busy`, and a `Refreshing` list while its dimming outlasts it) or steps back while another is picked (`data-dim`), which may fade. Once per theme, on the desktop: a width changes no colour.
+     * (`aria-busy`, and a `Refreshing` list while its dimming outlasts it), is a message's words on their way to the
+     * server (what `.ac-msg--pending` fades, components.css) or steps back while another is picked (`data-dim`), which
+     * may fade. Once per theme, on the desktop: a width changes no colour.
      */
     contrast(out) {
       if (innerWidth < 640) return;
@@ -3597,7 +3625,7 @@
         if (
           !seen(el) ||
           el.closest(
-            "script,style,svg,[aria-hidden=true],[aria-busy=true],.ac-refreshing[data-busy],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false])",
+            "script,style,svg,[aria-hidden=true],[aria-busy=true],.ac-refreshing[data-busy],:disabled,[aria-disabled=true],[data-disabled],[data-dim]:not([data-dim=false]),.ac-msg--pending > .ac-msg__body > :not(.ac-msg__head, .ac-msg__own-foot, .ac-msg__foot, .ac-visually-hidden)",
           )
         )
           continue;
@@ -3975,6 +4003,20 @@
       }
     },
     /**
+     * The requests docked over the composer follow its field: the same room on both sides (ADR 0273, addendum of
+     * 2026-12-25). Capped at a message card's 440, the tray hung from the field's start with its other half empty.
+     */
+    dockwidth(out) {
+      for (const field of document.querySelectorAll("[data-docked-field]")) {
+        const dock = field.parentElement?.querySelector(":scope > .rq-dock");
+        if (!dock || !seen(dock) || !seen(field)) continue;
+        const d = dock.getBoundingClientRect();
+        const f = field.getBoundingClientRect();
+        const px = f.right - d.right - (d.left - f.left);
+        if (Math.abs(px) > 1) out.push({ rule: "dockwidth", node: dock, el: sig(dock), px: +px.toFixed(1) });
+      }
+    },
+    /**
      * A part made to reach a card's edges (`margin` or `inset` of `calc(-1 * var(--card-pad))`) only where a card or a
      * dialog's body sets `--card-pad`: anywhere else the reach is lost and the part sits off its box's padding.
      */
@@ -4124,6 +4166,29 @@
         const px = Math.max(...CORNERS.map((c) => parseFloat(s[`border${c}Radius`]) || 0));
         if (!el.matches(".ac-msgcard") && (!hasSurface(s) || !(px > 0))) continue;
         if (Math.abs(px - want) > 0.5) out.push({ rule: "msgcard", node: el, el: sig(el), px, want });
+      }
+    },
+    /**
+     * A card in a message that holds only buttons is as wide as they are and its padding, or they fill it: never a
+     * card's width of nothing beside them.
+     */
+    emptycard(out) {
+      const PRESS = "button,a,[role=button]";
+      for (const card of document.querySelectorAll(".ac-msgcard")) {
+        if (!seen(card) || card.matches(PRESS)) continue;
+        const presses = [...card.querySelectorAll(PRESS)].filter(seen);
+        if (!presses.length) continue;
+        const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+        let more = [...card.querySelectorAll("img,svg,canvas,video,input,textarea")].some(
+          (el) => seen(el) && !el.closest(PRESS),
+        );
+        for (let n = walker.nextNode(); n && !more; n = walker.nextNode())
+          more = Boolean(n.textContent.trim()) && seen(n.parentElement) && !n.parentElement.closest(PRESS);
+        if (more) continue;
+        const boxes = presses.map((el) => el.getBoundingClientRect());
+        const held = Math.max(...boxes.map((r) => r.right)) - Math.min(...boxes.map((r) => r.left));
+        const px = card.getBoundingClientRect().width - held;
+        if (px > 48) out.push({ rule: "emptycard", node: card, el: sig(card), px: +px.toFixed(1) });
       }
     },
     /**

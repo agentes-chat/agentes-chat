@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -6,8 +6,9 @@ setupDom();
 import { type AgentQuestion, ApiError, type AppNotification } from "@agenteschat/client";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { applyStyles, seen } from "@agenteschat/ui/testing";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { dispatchPushOpen, pushOpenPath } from "../src/lib/push-open";
+import { setSoundChoice } from "../src/lib/sounds";
 import { appCss } from "./app-css";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, type FakeState, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
@@ -228,6 +229,26 @@ describe("Notificações", () => {
     const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
     expect(line("Backup")).toBe("Atlas espera o computador para rodar uma rotina");
     expect(line("Resumo")).toBe("Esperando: a IA do agente não consegue rodar no computador");
+  });
+
+  test("routines waiting on a plan: how many and when it comes back, its day when that isn't today", async () => {
+    const waiting = (id: string, count: number, resetsAt?: string) =>
+      notification({
+        id,
+        kind: "routine_waiting_plan",
+        actors: [{ type: "agent", id: ATLAS_ID }],
+        count,
+        source: { routineId: id, label: id },
+        latest: { title: id, plan: "Claude", resetsAt },
+      });
+    const week = new Date(Date.now() + 3 * 86_400_000);
+    const day = new Intl.DateTimeFormat("pt-BR", { weekday: "long" }).format(week).replace(/-feira$/, "");
+    await go(seed([waiting("Backup", 3, week.toISOString()), waiting("Resumo", 1), waiting("Notas", 2, ago(5))]));
+    const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
+    expect(line("Backup")).toStartWith(`3 rotinas esperam o Claude voltar ${day} às `);
+    // No reset known, or one already past: only that it waits.
+    expect(line("Resumo")).toBe("Atlas espera o plano renovar para rodar uma rotina");
+    expect(line("Notas")).toBe("Atlas espera o plano renovar para rodar uma rotina");
   });
 
   test("a compact header: Marcar tudo como lido ends the title's row; the count and the filter share the next", async () => {
@@ -931,6 +952,60 @@ describe("Notificações", () => {
     setSoundPlayer(null);
   });
 
+  test("in the desktop app, what the page left silent plays the system's sound with its notification, never both", async () => {
+    const w = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
+    const notified: Record<string, unknown>[] = [];
+    w.__agentesDesktop = { version: "0.9.13" };
+    w.__TAURI_INTERNALS__ = {
+      invoke: async (cmd: string, args?: { request?: Record<string, unknown> }) => {
+        if (args?.request?.kind === "notify") notified.push(args.request);
+        return cmd === "this_mac" ? { orgs: [] } : {};
+      },
+    };
+    // The window behind others: a reply plays nothing (only in front), a mention plays its sound.
+    const away = spyOn(document, "hasFocus").mockReturnValue(false);
+    const heard: SoundName[] = [];
+    setSoundPlayer((name) => heard.push(name));
+    try {
+      const { sockets } = await go();
+      const socket = sockets.last();
+      await act(async () => socket.open());
+      const push = (id: string, kind: AppNotification["kind"]) =>
+        act(async () =>
+          socket.push({
+            type: "event",
+            scope: "user",
+            event: {
+              type: "notification.upserted",
+              notification: notification({
+                id,
+                kind,
+                actors: [{ type: "user", id: "u-joao" }],
+                source: { dmId: "dm-1" },
+              }),
+            },
+          }),
+        );
+      await push("n-dm", "dm");
+      await push("n-mention", "mention");
+      // The second waits its turn behind the first.
+      await waitFor(() => expect(notified).toHaveLength(2), { timeout: 8000 });
+      expect(heard).toEqual(["mention"]);
+      expect(notified.map((r) => r.sound ?? null)).toEqual([true, null]);
+      // Every sound off on this device: no sound from the notification either.
+      setSoundChoice("off");
+      await push("n-dm-2", "dm");
+      await waitFor(() => expect(notified).toHaveLength(3), { timeout: 8000 });
+      expect(notified.map((r) => r.sound ?? null)).toEqual([true, null, null]);
+    } finally {
+      setSoundChoice("tactile");
+      setSoundPlayer(null);
+      away.mockRestore();
+      delete w.__agentesDesktop;
+      delete w.__TAURI_INTERNALS__;
+    }
+  });
+
   test("Marcar tudo como lido, then Desfazer marks the same ones unread", async () => {
     const { state } = await go();
     // The header's button, not a second one in the filters' menu.
@@ -1084,6 +1159,122 @@ describe("someone gave an agent the person's plan (ADR 0059 §3)", () => {
       [ORG_ID, "acct_wes", undefined],
     ]);
     expect(document.body.textContent).toContain("Seu plano voltou");
+  });
+});
+
+describe("a plan almost at its weekly or monthly limit", () => {
+  test("which plan, how much of which limit and when it resets; Abrir goes to the person's AI accounts", async () => {
+    const near = (id: string, latest: object) =>
+      notification({ id, kind: "plan_near_limit", source: { accountId: "acct_ana" }, latest, updatedAt: ago(3) });
+    const soon = new Date(Date.now() + 3 * 86_400_000).toISOString();
+    const { router } = await go(
+      seed([
+        near("n-week", {
+          plan: "ana@example.com · Max",
+          provider: "claude_code",
+          percent: 90,
+          window: "seven_day",
+          resetsAt: soon,
+        }),
+        near("n-opus", { plan: "Claude", percent: 92, window: "seven_day_opus", resetsAt: soon }),
+        near("n-month", { plan: "Cursor", provider: "cursor", percent: 91, window: "monthly", resetsAt: ago(5) }),
+      ]),
+    );
+    const said = (id: string) => ["line", "sub"].map((p) => row(id).querySelector(`.ib-row__${p}`)?.textContent);
+    const day = new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(soon)).replace(".", "");
+    const [line, sub] = said("n-week");
+    expect(line).toBe("ana@example.com · Max usou 90% do limite semanal");
+    expect(sub).toStartWith(`Renova ${day} às `);
+    expect(said("n-opus")[1]).toStartWith(`Opus · Renova ${day} às `);
+    // Already renewed: nothing promises it again.
+    expect(said("n-month")).toEqual(["Cursor usou 91% do limite mensal", undefined]);
+    expect(row("n-month").querySelector(".ac-brand")?.getAttribute("data-mark")).toBe("cursor");
+    // Nobody is behind it: its own words name it to a screen reader, never an empty label, and say it is unread.
+    expect(row("n-week").getAttribute("aria-label")).toBeNull();
+    expect(row("n-week").querySelector(".ac-visually-hidden")?.textContent).toBe("Não lida");
+    await open("n-week");
+    await click(within(read()).getByRole("button", { name: "Abrir" }));
+    await settle(8);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/usage`);
+    expect(router.state.location.search).toMatchObject({ tab: "accounts" });
+  });
+});
+
+describe("a team, an app to connect and a skill to install", () => {
+  test("who asks for what, where and why; Abrir goes to the card in its conversation", async () => {
+    const card = (id: string, action: string, label: string | undefined, text: string, source: object) =>
+      notification({
+        id,
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "agent", id: ADA_ID }],
+        source: { ...source, messageId: `m-${id}`, agentId: ADA_ID, action, label },
+        latest: { text, ...(label ? {} : { agents: 4 }) },
+        updatedAt: ago(3),
+      });
+    const state = seed([
+      card("team", "team_proposal", undefined, "Um time para o suporte", { channelId: "dm-ada", dmId: "dm-ada" }),
+      card("app", "connect_app", "Notion", "Para ler as especificações", { channelId: ENG_ID }),
+      card("skill", "install_skill", "release-notes", "Escreve as notas da versão", { channelId: ENG_ID }),
+    ]);
+    const { router } = await go(state);
+    const said = (id: string) => ["line", "sub"].map((p) => row(id).querySelector(`.ib-row__${p}`)?.textContent);
+    expect(said("team")).toEqual([
+      "Ada propõe um time de 4 agentes",
+      expect.stringMatching(/^(?!#).+ · Um time para o suporte$/),
+    ]);
+    expect(said("app")).toEqual(["Ada pede para você conectar Notion", "#eng · Para ler as especificações"]);
+    expect(said("skill")).toEqual([
+      "Ada pede para instalar a skill release-notes",
+      "#eng · Escreve as notas da versão",
+    ]);
+    expect(row("app").querySelector(".ib-row__face .ac-avatar--agent")?.getAttribute("aria-label")).toBe("Ada");
+    await open("app");
+    expect(read().querySelector(".ib-read__say")?.textContent).toBe("Para ler as especificações");
+    // The card is the conversation's: the inbox neither asks for one nor draws it.
+    expect(state.calls.filter((c) => c.method.startsWith("actionCards."))).toEqual([]);
+    await click(within(read()).getByRole("button", { name: "Abrir" }));
+    await settle(8);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
+    expect(router.state.location.search).toMatchObject({ m: "m-app" });
+  });
+
+  test("an agent proposing a change on itself never repeats its own name on both sides", async () => {
+    const base = seedState();
+    const person = base.members[0];
+    if (!person) throw new Error("missing member");
+    const state = seed([
+      notification({
+        id: "self",
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "agent", id: ADA_ID }],
+        source: { proposalId: "p-self", agentId: ADA_ID, label: "Ada" },
+        latest: {},
+        updatedAt: ago(2),
+      }),
+      notification({
+        id: "other",
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "user", id: person.userId }],
+        source: { proposalId: "p-other", agentId: ADA_ID, label: "Ada" },
+        latest: {},
+        updatedAt: ago(1),
+      }),
+    ]);
+    const api = createFakeApi(state);
+    const { services } = await renderApp(`/org/${ORG_ID}/notifications`, { api });
+    await settle(6);
+    const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
+    expect(line("self")).toBe("Propostas de melhoria de Ada");
+    expect(line("other")).toBe(`${person.name} pede uma mudança em Ada`);
+    await act(async () => {
+      await services.i18n.changeLanguage("en");
+    });
+    await settle(2);
+    expect(line("self")).toBe("Improvement proposals from Ada");
+    expect(line("other")).toBe(`${person.name} asks for a change to Ada`);
   });
 });
 

@@ -187,8 +187,10 @@ one included, now has a notebook, kept by the server (`packages/engine/src/noteb
   first turn, so a write never changes its cached prefix). `notebook_read` (`context:read`) reads them as they are now;
   `notebook_write` (`memory:write`, so it follows the approvals level like any memory write) replaces the page or
   appends to it. Both act on the run's own agent: they take no agent id.
-- A page holds at most 8,000 characters. Past that, the write is refused with the length and how to fix it (shorten,
-  merge, write the whole page again), which the agent does by itself.
+- A page should hold at most 8,000 characters. An agent cannot count them, so refusing a page a little over only made it
+  rewrite the whole page blind: up to 10,000 the write is saved, saying by how much it is over and which sections are
+  the biggest, and the prompt says so until the page is shortened. Past 10,000 the write is refused with the same
+  figures. A person's edit in the app stays at 8,000.
 - A version written by a run that read outside content is marked and reaches the model inside the outside-data
   envelope, as data. An agent rewriting a marked page keeps the mark; only a person's edit in the app clears it.
 - A confidential thread's run never writes the shared page.
@@ -241,3 +243,12 @@ the first fails, and the first answer wins. Its vectors are compared with the fi
 Documents stay with the first server: one it fails on is found by its words until its job gets the vector. Failures
 are counted per server, so the second's answers never hide that the first is down, and usage rows keep the second's
 name for the model in `requested_model`. Voyage has no second server.
+
+## Addendum (2026-12-27): a search never answers with the request itself
+
+An agent takes the words it searches from the message it is answering, so that message matched every one of them: it
+came back as the only result, and the search by any of the words, which would have found what was said before, never
+ran. In the same request to three agents (a client's deadline, asked about in the client's channel weeks later), one
+answered that nothing was found. `search_context` now leaves out the message being answered, the ones that came while the run
+worked and what the run itself has said (`saidBeforeThis`), and an earlier tool call that shares one word no longer counts as a result that stops the
+search by any word.

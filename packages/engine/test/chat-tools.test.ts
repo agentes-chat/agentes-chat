@@ -3,9 +3,11 @@ import { and, eq, inArray, schema, sql } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import {
   addChannelMember,
+  blockPerson,
   canTalkTo,
   createAgent,
   createChannel,
+  deleteMessage,
   drainOutbox,
   getMembership,
   invokeToolForRun,
@@ -14,6 +16,7 @@ import {
   postPersonMessage,
   setChannelOverride,
   speakerOf,
+  unblockPerson,
 } from "../src";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -294,6 +297,41 @@ test("send_dm: the agent writes to a person in its DM with them, they're notifie
   expect(results.at(-1)?.content).toContain("Several people match");
 });
 
+test("a blocked person reaches who blocked them through no agent: not by its DM, nor by being named in a channel", async () => {
+  f = await setup({
+    chatTools: true,
+    reply: (req: ModelRequest) => {
+      const last = JSON.stringify(req.messages.at(-1)?.content);
+      if (last.includes("tool_result")) return { chunks: ["I couldn't send it."] };
+      if (last.includes("tell joao")) {
+        return { chunks: [], toolUses: [{ name: "send_dm", input: { person: "joao", text: "Answer me." } }] };
+      }
+      return { chunks: ["@joao answer them, please."] };
+    },
+  });
+  const joao = await addMember(f.db, f.org.id, "member", "Joao Lima");
+  await addChannelMember(f.db, f.owner.id, f.org.id, f.general.id, { userId: joao.id });
+  await f.db
+    .update(schema.organizationMembers)
+    .set({ handle: "joao" })
+    .where(eq(schema.organizationMembers.userId, joao.id));
+  const heard = async () => (await f.db.select().from(schema.notifications)).filter((n) => n.userId === joao.id);
+  const ask = async (body: string) => {
+    await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, { body });
+    await drainOutbox(f.db, f.handlers);
+  };
+  await blockPerson(f.db, f.org.id, joao.id, f.owner.id);
+  await ask("@dev tell joao to answer me");
+  expect((await toolResults()).find((r) => r.name === "send_dm")).toMatchObject({ isError: true });
+  expect((await f.db.select().from(schema.messages)).filter((m) => m.meta.agentDm)).toEqual([]);
+  await ask("@dev name him here");
+  expect(await heard()).toEqual([]);
+
+  await unblockPerson(f.db, f.org.id, joao.id, f.owner.id);
+  await ask("@dev name him here again");
+  expect((await heard()).map((n) => n.kind)).toEqual(["mention"]);
+});
+
 test("send_dm to the person who asked names no one: nobody else asked", async () => {
   f = await setup({
     chatTools: true,
@@ -568,4 +606,11 @@ test("post_message with reply_to: in that message's thread, only for a live mess
     content: expect.stringContaining("Posted here as your reply."),
   });
   expect(await inThread(root.id)).toEqual(["Gráfico pronto", "Pronto."]);
+
+  // Its first message deleted, the thread goes on and takes the post.
+  await deleteMessage(deps, f.owner.id, f.org.id, root.id);
+  expect(await use(dm.id, { channel: "general", text: "Mais um", reply_to: root.id })).toMatchObject({
+    isError: false,
+  });
+  expect(await inThread(root.id)).toEqual(["Gráfico pronto", "Pronto.", "Mais um"]);
 });

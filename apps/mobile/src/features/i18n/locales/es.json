@@ -3,6 +3,20 @@
     "failed": "Eso no funcionó. Inténtalo de nuevo.",
     "send": "Enviar"
   },
+  "aiSharing": {
+    "title": "¿Permitir el envío a la IA?",
+    "text": "Para que los agentes respondan, lo que envías donde están ellos, tu nombre y la conversación alrededor van a empresas de IA.",
+    "who": "Ver quién lo recibe y cómo lo usa",
+    "allowSend": "Permitir y enviar",
+    "allow": "Permitir",
+    "notNow": "Ahora no",
+    "held": "No enviado. Falta permitir la IA.",
+    "review": "Revisar",
+    "viewOnly": "Los agentes leen este archivo. Para editarlo aquí, permite el envío a la IA.",
+    "allowed": "Permitir el envío a la IA",
+    "allowedNote": "Sin permitirlo, no envías mensajes donde hay agentes. Lo que ya se envió no vuelve.",
+    "whoGets": "Quién lo recibe"
+  },
   "categories": {
     "up": "Subir",
     "down": "Bajar",
@@ -1082,6 +1096,7 @@
       "plan_model_dropped_one": "{{model}} salió de {{plan}}. {{names}} usa {{runs}} por ahora",
       "plan_model_dropped_many": "{{model}} salió de {{plan}}. {{names}} usa {{runs}} por ahora",
       "plan_model_dropped_other": "{{model}} salió de {{plan}}. {{names}} usa {{runs}} por ahora",
+      "plan_near_limit": "{{plan}} usó el {{percent}} % de su límite",
       "audience_narrowed_one": "Ahora solo tú puedes hablar con {{names}}: el plan de otra persona dejó de usarse",
       "audience_narrowed_many": "Ahora solo tú puedes hablar con {{names}}: el plan de otra persona dejó de usarse",
       "audience_narrowed_other": "Ahora solo tú puedes hablar con {{names}}: el plan de otra persona dejó de usarse",
@@ -1432,6 +1447,7 @@
       "todo": "Por hacer",
       "doneToday": "Completadas hoy"
     },
+    "unreadElsewhere": "Sin leer, fuera de la lista de abajo",
     "filters": "Filtrar tareas",
     "section": {
       "todo": "Por hacer",
@@ -3498,9 +3514,11 @@
     "openChat": "Abrir el chat",
     "mute": "Silenciar",
     "unmute": "Activar sonido",
-    "cameraOn": "Cámara",
-    "cameraOff": "Apagar cámara",
+    "microphone": "Micrófono",
+    "camera": "Cámara",
     "speaker": "Altavoz",
+    "earpiece": "Teléfono",
+    "headphones": "Auriculares",
     "more": "Más",
     "leave": "Salir",
     "captionsOn": "Mostrar subtítulos",
@@ -3509,6 +3527,8 @@
     "inviteTitle": "Invitar a la llamada",
     "you": "Tú",
     "speaking": "{{name}} está hablando",
+    "thinking": "{{name}} está pensando",
+    "otherCall": "Estás en otra llamada",
     "chip": {
       "thinking": "Pensando",
       "working": "Trabajando",
@@ -3537,7 +3557,6 @@
     "endedIdle": "La llamada terminó tras un rato en silencio.",
     "endedLength": "Duró {{time}}.",
     "endedOther": "Todos salieron de la llamada.",
-    "movedTitle": "En otro dispositivo",
     "movedText": "Te uniste a esta llamada en otro dispositivo.",
     "joinHere": "Unirse aquí",
     "failedTitle": "La llamada no se conectó",
@@ -3547,6 +3566,8 @@
     "voiceNoteWaits": "Los mensajes de voz esperan a que termine la llamada",
     "channel": "Llamadas",
     "channelDescription": "Alguien te está llamando",
+    "fullScreen": "Llamadas a pantalla completa",
+    "fullScreenHint": "Tu teléfono muestra las llamadas como un aviso arriba. Permite la pantalla completa para verlas sobre la pantalla de bloqueo.",
     "recap": {
       "title": "Resumen de la llamada",
       "outside": "Reunión externa",

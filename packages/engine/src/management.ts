@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, desc, eq, gte, inArray, isNull, lt, planOnce, schema, sql } from "@agenteschat/db";
 import { MODEL_TIERS, type ModelTier, nanoUsdToUsd } from "@agenteschat/providers";
 import { othersPersonalTools } from "./agent-audit";
 import { renameInboxes } from "./agent-mail/addresses";
@@ -40,6 +40,7 @@ import {
 import { snippetOf } from "./message-preview";
 import { can, lockOrgMembers, requireActiveMembership, requirePermission } from "./organizations";
 import { isRightHand, rightHandPermanent } from "./right-hand";
+import { pausedByAdminSql } from "./runs";
 import type { AccountSwitch } from "./spill";
 import { type ApprovalsLevel, NEW_WORKSPACE_APPROVALS_LEVEL } from "./tools/run-policy";
 import {
@@ -370,10 +371,12 @@ export async function orgOverview(db: Database, actorId: string, orgId: string, 
     // The agents the person's lists name (`listsAgentTo`, the ones they edit included), the right hand (ADR 0137)
     // included: the sidebar lists it under this count with the others.
     .where(
-      and(
-        eq(agents.orgId, orgId),
-        isNull(agents.archivedAt),
-        listsAgentSql("agents", sql`${actorId}::text`, membership),
+      planOnce(
+        and(
+          eq(agents.orgId, orgId),
+          isNull(agents.archivedAt),
+          listsAgentSql("agents", sql`${actorId}::text`, membership),
+        ),
       ),
     );
   const [pending] = await db
@@ -803,6 +806,8 @@ export interface RunSummary {
   threadId: string;
   trigger: string;
   status: string;
+  /** `waiting_input` because an admin paused every agent: it waits on nobody's answer. */
+  paused: boolean;
   error: string | null;
   /** First part of the message that started the run; empty when `private`. */
   what: string;
@@ -851,6 +856,7 @@ export async function listRuns(
       triggerMessageId: agentRuns.triggerMessageId,
       trigger: agentRuns.trigger,
       status: agentRuns.status,
+      paused: pausedByAdminSql,
       error: agentRuns.error,
       turns: agentRuns.turns,
       createdAt: agentRuns.createdAt,
@@ -923,6 +929,7 @@ export async function listRuns(
       threadId: r.threadRootId,
       trigger: r.trigger,
       status: r.status,
+      paused: r.paused,
       error: r.error,
       what: hidden ? "" : snippetOf(bodies.get(r.triggerMessageId), 200),
       private: hidden,

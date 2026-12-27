@@ -10,6 +10,7 @@ import {
   CardVia,
   useActionCard,
   useAgentProposal,
+  useAskedMeansApproved,
   useAuthConfig,
   useCardProposals,
   useChangeRole,
@@ -54,9 +55,9 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
 import { settingsSectionNameKey } from "@agenteschat/client/lib/personal-view";
 import { changeView, proposalWhy, removalOf, reviewWords, settingLineText } from "@agenteschat/client/lib/proposals";
-import { Button, Icon } from "@agenteschat/ui";
+import { Button, Icon, RoleMark } from "@agenteschat/ui";
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentProposalCardView } from "@/components/ActionCard";
 import { ActorWho, AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
@@ -350,7 +351,10 @@ function SettingsRow({
       icon="refresh"
       loading={redo.isPending}
       onClick={() =>
-        redo.mutate({ agentId: proposer.id, body: t("rightHand.card.redoMessage", g) }, { onError: failed })
+        redo.mutate(
+          { agentId: proposer.id, body: t("rightHand.card.redoMessage", g), untyped: true },
+          { onError: failed },
+        )
       }
     >
       {t("rightHand.card.redo")}
@@ -401,19 +405,20 @@ function SettingsRow({
 
 /**
  * "Ask an admin" in the inbox of whoever may decide it (`change_request`): the same card. A settings row says how its
- * review ended (ADR 0219); a new agent's is created as them from here.
+ * review ended (ADR 0219); a new agent's is created as them from here. `say`, the request's reason, shows only where no
+ * card leads with it: a card gone, or a change already made.
  */
-export function ChangeRequestCard({ n }: { n: AppNotification }) {
+export function ChangeRequestCard({ n, say }: { n: AppNotification; say: ReactNode }) {
   if (n.source.action && n.source.messageId)
-    return <InboxActionCard messageId={n.source.messageId} agentId={n.source.agentId ?? null} />;
-  return <ChangeRequestProposal n={n} />;
+    return <InboxActionCard messageId={n.source.messageId} agentId={n.source.agentId ?? null} say={say} />;
+  return <ChangeRequestProposal n={n} say={say} />;
 }
 
 /** A card of a workspace change sent to this person's inbox: read on its own, decided here as them. */
-function InboxActionCard({ messageId, agentId }: { messageId: string; agentId: string | null }) {
+function InboxActionCard({ messageId, agentId, say }: { messageId: string; agentId: string | null; say: ReactNode }) {
   const { org } = useOrg();
   const view = useActionCard(org.id, messageId).data;
-  if (!view) return null;
+  if (!view) return say;
   return (
     <WorkspaceActionCardView
       where={{ messageId: view.messageId, channelId: view.channelId }}
@@ -423,17 +428,23 @@ function InboxActionCard({ messageId, agentId }: { messageId: string; agentId: s
   );
 }
 
-function ChangeRequestProposal({ n }: { n: AppNotification }) {
+function ChangeRequestProposal({ n, say }: { n: AppNotification; say: ReactNode }) {
   const { org } = useOrg();
   const proposalId = n.source.proposalId;
   const rows = useCardProposals(org.id, proposalId ? [proposalId] : []);
   const agentCard = useAgentProposal(org.id, proposalId ? null : (n.source.messageId ?? null)).data;
   const [p] = rows;
-  if (p && changeView(rows) !== "card") return <ChangeInChat rows={rows} />;
+  if (p && changeView(rows) !== "card")
+    return (
+      <>
+        {say}
+        <ChangeInChat rows={rows} />
+      </>
+    );
   const removal = removalOf(rows);
   if (p && removal) return <RemovalCard rows={rows} removal={removal} />;
   if (p) return <SettingsRow p={p} />;
-  if (!agentCard) return null;
+  if (!agentCard) return say;
   return (
     <AgentProposalCardView messageId={agentCard.messageId} proposerId={agentCard.proposedByAgentId} card={agentCard} />
   );
@@ -632,8 +643,9 @@ export function WorkspaceActionCardView({
     />
   );
   // The answer to their own tap says more than the card everyone reads (an address that already held an invitation).
+  const asked = useAskedMeansApproved();
   const own = decide.data?.card;
-  const detail = actionCardDetail(own?.state === "applied" ? own : card, t, i18n.language);
+  const detail = actionCardDetail(own?.state === "applied" ? own : card, t, i18n.language, asked);
   const may = mayApplyCard(card, { userId: me.user.id, may: (key) => can(org, key) });
   const mine = card.forUserId === me.user.id;
   // Whoever applies it for someone else reads who asked, in the conversation and in their inbox.
@@ -705,7 +717,11 @@ export function WorkspaceActionCardView({
       answer={answer}
       lead={card.params.why || sentence}
       object={{
-        logo: <Icon name={actionCardMark(card)} size={20} />,
+        logo: card.params.words.icon ? (
+          <RoleMark color={card.params.words.color ?? "graphite"} icon={card.params.words.icon} size={20} />
+        ) : (
+          <Icon name={actionCardMark(card)} size={20} />
+        ),
         title: sentence,
         ...(detail ? { detail } : {}),
       }}

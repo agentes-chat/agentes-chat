@@ -87,6 +87,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   flag: { sf: "flag", fill: "flag.fill" },
   help: { sf: "questionmark.circle", fill: "questionmark.circle.fill" },
   info: { sf: "info.circle", fill: "info.circle.fill" },
+  alert: { sf: "exclamationmark.circle", fill: "exclamationmark.circle.fill" },
   compose: { sf: "square.and.pencil" },
   checkc: { sf: "checkmark.circle", fill: "checkmark.circle.fill" },
   share: { sf: "square.and.arrow.up", fill: "square.and.arrow.up.fill" },
@@ -114,6 +115,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   members: { sf: "person.2", fill: "person.2.fill" },
   person: { sf: "person", fill: "person.fill" },
   replyTo: { sf: "arrowshape.turn.up.left", fill: "arrowshape.turn.up.left.fill" },
+  forward: { sf: "arrowshape.turn.up.right", fill: "arrowshape.turn.up.right.fill" },
   swap: { sf: "arrow.left.arrow.right" },
   updown: { sf: "chevron.up.chevron.down" },
   grip: { sf: "line.3.horizontal" },
@@ -162,6 +164,9 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   video: { sf: "video", fill: "video.fill" },
   videoOff: { sf: "video.slash", fill: "video.slash.fill" },
   captions: { sf: "captions.bubble", fill: "captions.bubble.fill" },
+  // Three waves: the iPhone's own mark for a call's loudspeaker.
+  speakerphone: { sf: "speaker.wave.3", fill: "speaker.wave.3.fill" },
+  headphones: { sf: "headphones" },
   hand: { sf: "hand.raised", fill: "hand.raised.fill" },
 };
 
@@ -209,6 +214,7 @@ export const TILE_TINTS: Partial<Record<IconName, TileTint>> = {
   calendar: "red",
   // What asks for attention or moves things along.
   flag: "orange",
+  alert: "orange",
   bolt: "orange",
   bulb: "orange",
   target: "orange",
@@ -228,6 +234,7 @@ export const TILE_TINTS: Partial<Record<IconName, TileTint>> = {
   eyeoff: "teal",
   reply: "teal",
   replyTo: "teal",
+  forward: "teal",
   message: "teal",
   join: "teal",
   // Files and media.

@@ -1,11 +1,13 @@
-import type { Message, MessageReceipt, ReplyRef, ThreadInfo } from "@agenteschat/client";
+import type { Message, MessageReceipt, ThreadInfo } from "@agenteschat/client";
 import { runPosition } from "@agenteschat/client/lib/chat";
+import type { WorkMove } from "@agenteschat/client/lib/long-work";
 import { routineReplyOf } from "@agenteschat/client/lib/routines";
 import { memo, useCallback, useContext, useMemo, useState } from "react";
 import { View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
+import { FoldedMessage } from "../../moderation/BlockedHere";
 import { PushOfferLine } from "../../push/PushOfferLine";
 import { FanStrip } from "../../queue/parts";
 import { useColors } from "../../shared/hooks";
@@ -14,16 +16,19 @@ import { OpenedMessagesContext } from "../ClippedMessage";
 import type { HoldList } from "../hold/logic";
 import { HoldPartsContext } from "../hold/store";
 import { useMessageHold } from "../hold/useMessageHold";
-import { keepOpen } from "../kept-sizes";
+import { keepOpen, keptOpen } from "../kept-sizes";
 import { isPage } from "../logic";
 import { useRowLook } from "../look";
 import { MessageRow } from "../MessageRow";
+import type { QuotedMessage } from "../OriginalCard";
 import { ReportRow } from "../RoutineReport";
-import { useRowDirectory } from "../row-data";
+import { useRowDirectory, useRowFolds } from "../row-data";
 import { SwipeReply } from "../SwipeReply";
 import type { MessageActionsContext } from "../sheets";
 import { ENTER } from "./constants";
 import type { MessageItem } from "./rows";
+
+const foldedKey = (id: string) => `folded:${id}`;
 
 /** What every message row of the conversation is handed alike: callbacks that keep their identity. */
 export interface RowHands {
@@ -32,11 +37,12 @@ export interface RowHands {
   onSelectText: (m: Message) => void;
   onMission: (goal: string, threadId: string) => void;
   onRemind: (m: Message) => void;
+  onMoveWork: (change: WorkMove) => void;
   /** "+" beside a held message's quick reactions: every other emoji (`ReactionPicker`). */
   onMoreReactions: (m: Message) => void;
   onRetry: (m: Message) => void;
   onDiscard: (m: Message) => void;
-  onQuote: (reply: ReplyRef) => void;
+  onQuote: (reply: QuotedMessage) => void;
   onResend: (m: Message) => Promise<unknown> | undefined;
   onOfferDone: () => void;
 }
@@ -111,7 +117,7 @@ export const ChatMessage = memo(function ChatMessage({
   if (PERF_BENCH) markChatOpening("firstRow");
   const c = useColors();
   const dir = useRowDirectory();
-  const { onReply, onSelectText, onMission, onRemind, onMoreReactions } = hands;
+  const { onReply, onSelectText, onMission, onRemind, onMoveWork, onMoreReactions } = hands;
   const reply = useCallback(() => onReply(m), [onReply, m]);
   // A page keeps a routine's own report in the message's menu: picked, the message opens with it over its words.
   const opened = useContext(OpenedMessagesContext);
@@ -139,6 +145,7 @@ export const ChatMessage = memo(function ChatMessage({
       onMission,
       onRemind,
       onReply: canReply ? onReply : undefined,
+      onMoveWork: canReply ? onMoveWork : undefined,
       // Its words in a sheet to select: copied anywhere, quoted where I can write (`SelectTextSheet`).
       onSelectText,
       onMoreReactions: m.local ? undefined : onMoreReactions,
@@ -151,6 +158,7 @@ export const ChatMessage = memo(function ChatMessage({
       menuThread,
       onMission,
       onRemind,
+      onMoveWork,
       canReply,
       onReply,
       onSelectText,
@@ -158,6 +166,11 @@ export const ChatMessage = memo(function ChatMessage({
       onReport,
     ],
   );
+  // Of somebody I blocked: one line, until I ask for this one (kept while the app runs, as an opened part is). Shown,
+  // it says whose it is, though the one above is theirs too.
+  const folds = useRowFolds(m.author);
+  const [asked, setAsked] = useState(() => keptOpen(foldedKey(m.id)));
+  const grouped = item.grouped && !folds;
   // Held still, it lifts over the conversation (ADR 0310). A message still on its way is held too: its menu holds
   // what works before the server has it.
   const hold = useMessageHold({ context: menu, mine: m.author.id === meId, list });
@@ -168,8 +181,8 @@ export const ChatMessage = memo(function ChatMessage({
     ) : (
       <MessageRow
         message={m}
-        grouped={item.grouped}
-        run={runPosition(item.grouped, item.continued ?? false)}
+        grouped={grouped}
+        run={runPosition(grouped, item.continued ?? false)}
         above={item.above}
         aboveThread={aboveThread}
         works={item.works}
@@ -233,6 +246,17 @@ export const ChatMessage = memo(function ChatMessage({
   // fresh is an animated view, for its whole life (a view that changed kind would mount the row again): the rows a
   // scroll mounts, nearly all of them, are plain views.
   const [risesIn] = useState(() => fresh && m.author.id !== meId);
+  if (folds && !asked)
+    return (
+      <View style={litStyle}>
+        <FoldedMessage
+          onShow={() => {
+            keepOpen(foldedKey(m.id), true);
+            setAsked(true);
+          }}
+        />
+      </View>
+    );
   return risesIn ? (
     <Animated.View entering={ENTER} style={litStyle}>
       {parts}

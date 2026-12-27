@@ -283,6 +283,9 @@ describe("the server's reasons", () => {
     expect(proposalWhy(t, { why: "Remover", whyCode: "refused" })).toBe('proposals.whyCode.refused {"text":"Remover"}');
     expect(proposalWhy(t, { why: "", whyCode: "seen" })).toBe("proposals.whyCode.seen");
     expect(proposalWhy(t, { why: "", whyCode: "no_channel" })).toBe("proposals.whyCode.noChannel");
+    expect(proposalWhy(t, { why: "Proposed after reading outside content.", whyCode: "outside" })).toBe(
+      "proposals.whyCode.outside",
+    );
   });
   test("a lesson from a refusal says so", () => {
     expect(memoryLine(t, { text: "Remover", how: "refused" })).toBe('memory.fromRefusal {"text":"Remover"}');
@@ -355,6 +358,7 @@ describe("the review's line as people read it (ADR 0219)", () => {
 
   test("the server's own lines from before read in the reader's language, on any change", () => {
     const lines: [string, string][] = [
+      ["It couldn't be reviewed now, so it wasn't applied.", "proposals.reviewLine.noReviewLegacy"],
       ["The review gave no answer.", "proposals.reviewLine.noAnswer"],
       ["Left out after review.", "proposals.reviewLine.leftOut"],
       ["The rule it made was refused by the content checks.", "proposals.reviewLine.ruleRefused"],

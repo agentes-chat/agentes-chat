@@ -1,6 +1,7 @@
 import { type BlobStoreResolver, holdEvents, type PubSub } from "@agenteschat/adapters";
 import {
   and,
+  arrayOverlaps,
   asc,
   type Database,
   desc,
@@ -10,6 +11,7 @@ import {
   inArray,
   isNull,
   ne,
+  not,
   or,
   rowsOf,
   schema,
@@ -54,7 +56,7 @@ import { ConflictError, cardRefusal, ForbiddenError, NotFoundError, ValidationEr
 import { publishAgentsChanged, publishUserEvent } from "../events";
 import { cutText } from "../format";
 import type { Judge } from "../judge";
-import { ownTypedSql } from "../message-origin";
+import { cardReplyOf, ownTypedSql } from "../message-origin";
 import { notify, resolveNotifications } from "../notifications";
 import { openChangeSql } from "../open-requests";
 import { can, type Membership, requirePermission } from "../organizations";
@@ -88,7 +90,9 @@ import {
   isQuote,
   itemVisibleIn,
   itemWords,
+  notForgottenSql,
   REFUSED_CHANGE,
+  requireAsRead,
 } from "./items";
 
 const {
@@ -167,8 +171,13 @@ export async function askedWords(
         eq(messages.authorUserId, userId),
       ),
     );
-  return m ? saidText(m) : null;
+  if (!m) return null;
+  return cardReplyOf(m.meta)?.answers?.map(answerLine).join("\n") ?? saidText(m);
 }
+
+/** An answer to an agent's question as a model reads it: which words are the agent's, and which the person's. */
+export const answerLine = (a: { question: string; answer: string | null }) =>
+  `The agent asked "${a.question}", they answered "${a.answer}".`;
 
 /** A message as a request: what it attached is part of it ("install this skill" with its .zip), its files by name. */
 export function saidText(m: { body: string; meta: Record<string, unknown> | null }) {
@@ -199,16 +208,18 @@ export const idleAgentSql = (since: Date) => sql`(
     where ia.org_id = a.org_id and ia.assignee_type = 'agent' and ia.assignee_id = a.id::text
       and i.status not in ('done', 'canceled')))`;
 export const LIGHT_WORK_REASON = "Its work is light enough for a smaller model.";
+export const OUTSIDE_CONTENT_REASON = "Proposed after reading outside content.";
 /** The reasons the server writes itself: the agent reads them as they are, people through `whyCode`, in their language. */
-export const SERVER_REASONS: Record<string, "asked" | "budget" | "no_channel" | "idle" | "light_work"> = {
+export const SERVER_REASONS: Record<string, "asked" | "budget" | "no_channel" | "idle" | "light_work" | "outside"> = {
   [ASKED_IN_CONVERSATION]: "asked",
   [OVER_BUDGET_REASON]: "budget",
   [NO_CHANNEL_REASON]: "no_channel",
   [IDLE_REASON]: "idle",
   [LIGHT_WORK_REASON]: "light_work",
+  [OUTSIDE_CONTENT_REASON]: "outside",
 };
 /** Reasons added after the first app builds: those builds have no words for the code, so they get the sentence too. */
-export const LATER_REASONS: ReadonlySet<string> = new Set(["idle", "light_work"]);
+export const LATER_REASONS: ReadonlySet<string> = new Set(["idle", "light_work", "outside"]);
 
 /** When an item is strong enough to propose turning it into instructions or org context. */
 export const PROMOTION = { minRecurrence: 2, minConfidence: 0.8, minRelevance: 0.7 };
@@ -363,7 +374,8 @@ export async function offerTextChange(
     proposedText: string;
     proposedByAgentId: string;
     rationale: string;
-    itemIds?: string[];
+    /** The memory it was made from, as it was read. */
+    items?: ContextItem[];
   },
 ): Promise<Proposal | null> {
   const { current, proposedText } = input;
@@ -379,16 +391,84 @@ export async function offerTextChange(
   };
   const same = await sameChange(db, row, ["pending", "rejected"]);
   if (same) return same.status === "pending" ? same : null;
-  const [p] = await db
-    .insert(contextProposals)
-    .values({
-      ...row,
-      proposedByAgentId: input.proposedByAgentId,
-      rationale: input.rationale,
-      itemIds: input.itemIds ?? [],
-    })
-    .returning();
+  const [p] = await db.transaction(async (tx) => {
+    if (input.items?.length) await requireAsRead(tx, input.orgId, input.items);
+    return tx
+      .insert(contextProposals)
+      .values({
+        ...row,
+        proposedByAgentId: input.proposedByAgentId,
+        rationale: input.rationale,
+        itemIds: input.items?.map((i) => i.id) ?? [],
+      })
+      .returning();
+  });
   return p ?? null;
+}
+
+/** A proposal whose memory was forgotten holds no words: nobody is shown it, and it waits for the Undo of its message. */
+const forgottenSql = sql`(${contextProposals.status} = 'stale' and ${contextProposals.proposedText} = '' and cardinality(${contextProposals.itemIds}) > 0)`;
+
+/** What a proposal said and where it stood, for the Undo of the message its memory came from (ADR 0336). */
+export type ForgottenProposal = Pick<Proposal, "id" | "status" | "proposedText" | "diff" | "review">;
+
+/**
+ * Empties the proposals made only from memory that was just forgotten: a waiting one can't be applied anymore. An
+ * applied one stays, its words are the agent's instructions or the workspace's context now. Returns them as they were.
+ */
+export async function forgetProposals(tx: Executor, orgId: string, itemIds: string[]): Promise<Proposal[]> {
+  if (itemIds.length === 0) return [];
+  const rows = await tx
+    .select()
+    .from(contextProposals)
+    .where(
+      and(
+        eq(contextProposals.orgId, orgId),
+        arrayOverlaps(contextProposals.itemIds, itemIds),
+        ne(contextProposals.status, "accepted"),
+        sql`not exists (select 1 from ${contextItems} where ${contextItems.id} = any(${contextProposals.itemIds}) and ${notForgottenSql()})`,
+      ),
+    )
+    .for("update");
+  if (rows.length > 0)
+    await tx
+      .update(contextProposals)
+      .set({ status: "stale", proposedText: "", diff: "", review: null })
+      .where(
+        inArray(
+          contextProposals.id,
+          rows.map((p) => p.id),
+        ),
+      );
+  return rows;
+}
+
+/** Who may decide these hears that they are there again. */
+export async function proposalsBack(deps: { db: Database; pubsub?: PubSub }, proposals: Proposal[]) {
+  for (const p of proposals)
+    for (const userId of await deciders(deps.db, p))
+      await publishUserEvent(deps.pubsub, p.orgId, userId, { type: "proposal.created", proposalId: p.id });
+}
+
+/** Offered on the right hand's own card (`offerTextChange`): a person picks it there, no review reads it. */
+export const isOffered = (p: Pick<Proposal, "agentId" | "proposedByAgentId">) => p.proposedByAgentId !== p.agentId;
+
+/** Puts back what `forgetProposals` took. One that was waiting is reviewed again. */
+export async function restoreProposals(tx: Executor, orgId: string, kept: ForgottenProposal[]): Promise<Proposal[]> {
+  const back: Proposal[] = [];
+  for (const { id, ...said } of kept) {
+    const [p] = await tx
+      .update(contextProposals)
+      .set(said)
+      .where(and(eq(contextProposals.orgId, orgId), eq(contextProposals.id, id), forgottenSql))
+      .returning();
+    if (!p) continue;
+    back.push(p);
+    // With no dedupe key: the review it was queued for may have run and found nothing.
+    if (p.status === "pending" && !isOffered(p))
+      await enqueue(tx, { orgId, kind: SETTLE_JOB, payload: { ids: [id], origin: "memory" satisfies SettleOrigin } });
+  }
+  return back;
 }
 
 /** Each person's one inbox row for the proposals waiting on them: it stays until none does. */
@@ -463,8 +543,60 @@ export const editorDecides = (p: Pick<Proposal, "target" | "settings">) =>
  * agent for its instructions, and its owner when `ownerDecides`. An agent's instructions wait only on who looks after
  * it (`agentKeeperIds`) while someone does (ADR 0085, addendum of 2026-11-24).
  */
+const skillMetaMap = async (db: Executor, orgId: string, rows: Pick<Proposal, "target" | "access">[]) => {
+  const ids = [
+    ...new Set(
+      rows.flatMap((r) => {
+        if (r.target !== "skill") return [];
+        const id = proposalSkillId(r);
+        return id ? [id] : [];
+      }),
+    ),
+  ];
+  if (ids.length === 0) return new Map<string, { ownerUserId: string | null; scopeChangedAt: Date | null }>();
+  const found = await db
+    .select({
+      id: schema.skills.id,
+      ownerUserId: schema.skills.ownerUserId,
+      scopeChangedAt: schema.skills.scopeChangedAt,
+    })
+    .from(schema.skills)
+    .where(and(eq(schema.skills.orgId, orgId), inArray(schema.skills.id, ids)));
+  return new Map(found.map((s) => [s.id, { ownerUserId: s.ownerUserId, scopeChangedAt: s.scopeChangedAt }]));
+};
+
+async function skillAudienceOf(db: Executor, p: Proposal): Promise<string | null | "hidden"> {
+  if (p.target !== "skill") return null;
+  const id = proposalSkillId(p);
+  if (!id) return "hidden";
+  const found = (await skillMetaMap(db, p.orgId, [p])).get(id);
+  if (!found || (found.scopeChangedAt && p.createdAt <= found.scopeChangedAt)) return "hidden";
+  return found.ownerUserId;
+}
+
+export async function personalSkillProposalIds(
+  db: Executor,
+  orgId: string,
+  rows: Pick<Proposal, "id" | "target" | "access" | "createdAt">[],
+): Promise<Set<string>> {
+  const skillMeta = await skillMetaMap(db, orgId, rows);
+  const out = new Set<string>();
+  for (const r of rows) {
+    if (r.target !== "skill") continue;
+    const id = proposalSkillId(r);
+    const s = id ? skillMeta.get(id) : undefined;
+    if (!s || s.ownerUserId !== null || (s.scopeChangedAt && r.createdAt <= s.scopeChangedAt)) out.add(r.id);
+  }
+  return out;
+}
+
 async function deciders(db: Database, p: Proposal) {
   if (p.target === "agent_settings") return settingsDeciders(db, p);
+  if (p.target === "skill") {
+    const skill = await skillAudienceOf(db, p);
+    if (skill === "hidden") return [];
+    if (skill) return p.skillPath && runsCode(p.skillPath) ? [] : [skill];
+  }
   if (p.target === "agent_instructions" && p.agentId) {
     const keepers = await agentKeeperIds(db, p.orgId, p.agentId);
     if (keepers.length > 0) return keepers;
@@ -514,11 +646,21 @@ async function proposalsVisible<T extends Proposal>(db: Database, actorId: strin
  */
 async function proposalsShown<T extends Proposal>(db: Database, actorId: string, membership: Membership, rows: T[]) {
   const seen = new Map<string, boolean | null>();
+  const skillMeta = rows.length > 0 ? await skillMetaMap(db, (rows[0] as T).orgId, rows) : new Map();
   const out: T[] = [];
   for (const r of rows) {
     if (r.target === "org_context") {
       if (can(membership, "configure")) out.push(r);
       continue;
+    }
+    if (r.target === "skill") {
+      const id = proposalSkillId(r);
+      const s = id ? skillMeta.get(id) : undefined;
+      if (!s || (s.scopeChangedAt && r.createdAt <= s.scopeChangedAt)) continue;
+      if (s.ownerUserId) {
+        if (s.ownerUserId === actorId) out.push(r);
+        continue;
+      }
     }
     if (!r.agentId) {
       out.push(r);
@@ -558,6 +700,11 @@ async function mayDecide(db: Database, actorId: string, p: Proposal, known?: Mem
   // The review applies a row as someone who may make it, whether or not the person who asked sent it on (ADR 0219).
   if (p.target === "agent_settings")
     return (byReview || !(await unsentHidden(db, actorId, p))) && maySettle(db, actorId, p);
+  if (p.target === "skill") {
+    const skill = await skillAudienceOf(db, p);
+    if (skill === "hidden") return false;
+    if (skill) return !(p.skillPath && runsCode(p.skillPath)) && actorId === skill;
+  }
   if (isAgentSetting(p)) {
     // A team skill: who manages the team's skills. An agent's role: who edits it; its access: who manages it, its
     // owner only taking access away (ADR 0085 addendum of 2026-11-17). With the agent gone, the workspace's key.
@@ -607,6 +754,7 @@ export async function listProposals(
         options.status ? eq(contextProposals.status, options.status) : undefined,
         options.agentId ? eq(contextProposals.agentId, options.agentId) : undefined,
         options.ids ? inArray(contextProposals.id, options.ids) : undefined,
+        not(forgottenSql),
       ),
     )
     // Pending first: decided ones are what the cap leaves out.
@@ -625,6 +773,7 @@ export async function listProposals(
       : [
           r.target,
           r.agentId,
+          r.target === "skill" ? (proposalSkillId(r) ?? "") : "",
           r.requestedByUserId === actorId,
           ownerDecides(r),
           r.skillPath ? runsCode(r.skillPath) : "",
@@ -1063,6 +1212,8 @@ export async function withdrawProposal(deps: { db: Database; pubsub?: PubSub }, 
   return true;
 }
 
+export { cardOf as proposalCard, settled as proposalSettled };
+
 const askGroup = (proposalId: string) => `change_request:${proposalId}`;
 
 /**
@@ -1113,6 +1264,49 @@ export async function askProposal(
   return row;
 }
 
+export async function awaitPerson(deps: { db: Database; pubsub?: PubSub }, p: Proposal): Promise<Proposal | null> {
+  const { db } = deps;
+  const people = await deciders(db, p);
+  if (people.length === 0) return null;
+  const [row] = await db
+    .update(contextProposals)
+    .set({ askedAt: new Date() })
+    .where(and(eq(contextProposals.id, p.id), eq(contextProposals.status, "pending"), isNull(contextProposals.askedAt)))
+    .returning();
+  if (!row) return null;
+  await announce(deps, [row]);
+  const [card, target] = await Promise.all([
+    cardOf(db, row),
+    row.agentId ? getAgent(db, row.orgId, row.agentId) : null,
+  ]);
+  const proposer = row.proposedByAgentId ?? row.agentId;
+  const actor =
+    row.requestedByUserId && !people.includes(row.requestedByUserId)
+      ? { type: "user" as const, id: row.requestedByUserId }
+      : proposer
+        ? { type: "agent" as const, id: proposer }
+        : undefined;
+  const sameAgent = actor?.type === "agent" && target?.id === actor.id;
+  await notify(deps, {
+    orgId: row.orgId,
+    userIds: people,
+    kind: "change_request",
+    groupKey: askGroup(row.id),
+    waiting: true,
+    actor,
+    source: {
+      proposalId: row.id,
+      ...(card ? { messageId: card.messageId, channelId: card.channelId } : {}),
+      ...(target ? { agentId: target.id, ...(sameAgent ? {} : { label: target.name }) } : {}),
+    },
+    latest:
+      SERVER_REASONS[row.rationale] || row.target === "skill" || row.itemIds.length > 0
+        ? {}
+        : { text: cutText(row.rationale, 280) },
+  }).catch(() => {});
+  return row;
+}
+
 /** The skill a `skill` proposal changes: its id is the proposal's one access line (`proposeSkillChange`). */
 export const proposalSkillId = (p: Pick<Proposal, "access">) => p.access?.[0]?.id ?? null;
 
@@ -1126,7 +1320,7 @@ export async function proposeSkillChange(
   input: {
     orgId: string;
     agentId: string;
-    skill: { id: string; name: string; body: string };
+    skill: { id: string; name: string; body: string; ownerUserId?: string | null };
     body: string;
     file?: { path: string; text: string };
     /** The person behind the run: the card is in front of them, so their inbox row isn't needed. */
@@ -1164,12 +1358,18 @@ export async function proposeSkillChange(
       ...row,
       proposedByAgentId: input.agentId,
       requestedByUserId: input.requesterId ?? null,
-      rationale: input.file
-        ? `A change to ${input.file.path} of the skill ${input.skill.name} from using it.`
-        : `A fix to the skill ${input.skill.name} from using it.`,
+      rationale:
+        input.skill.ownerUserId && input.origin === "outside"
+          ? OUTSIDE_CONTENT_REASON
+          : input.file
+            ? `A change to ${input.file.path} of the skill ${input.skill.name} from using it.`
+            : `A fix to the skill ${input.skill.name} from using it.`,
     })
     .returning();
   if (!proposal) return null;
+  const personal =
+    input.skill.ownerUserId !== undefined ? !!input.skill.ownerUserId : !!(await skillAudienceOf(deps.db, proposal));
+  if (personal) return (await awaitPerson(deps, proposal)) ?? proposal;
   await queueSettle(deps.db, input.orgId, [proposal.id], input.origin ?? "agent", input.words);
   return proposal;
 }
@@ -1293,9 +1493,17 @@ async function sameChange(
  * can't be stored.
  */
 async function recordRefusal(db: Database, actorId: string, p: Proposal) {
+  if (p.target === "skill" && (await skillAudienceOf(db, p)) !== null) return;
   const added = changeLine(p).slice(0, 400);
   if (!added) return;
   const agentId = p.proposedByAgentId ?? p.agentId;
+  // It repeats the words of the memory the change was made from, so it goes with the same messages.
+  const from = p.itemIds.length
+    ? await db
+        .select({ sourceIds: contextItems.sourceIds })
+        .from(contextItems)
+        .where(and(eq(contextItems.orgId, p.orgId), inArray(contextItems.id, p.itemIds)))
+    : [];
   await consolidateItem(db, {
     orgId: p.orgId,
     kind: "lesson",
@@ -1303,6 +1511,7 @@ async function recordRefusal(db: Database, actorId: string, p: Proposal) {
     agentId,
     subject: `refused: ${added.slice(0, 100)}`,
     content: `${REFUSED_CHANGE}${added}`,
+    sourceIds: [...new Set(from.flatMap((i) => i.sourceIds))],
     trust: "high",
     evidence: [{ type: "human", ref: p.id, at: new Date().toISOString() }],
     confidence: 0.9,
@@ -1317,6 +1526,7 @@ const NOTICE_ROW_CHARS = 300;
 /** What the agent that proposed a card reads about its decided rows, by what became of them. */
 async function cardResult(db: Executor, proposerId: string, rows: Proposal[], via?: string) {
   const ids = (list: (string | null)[]) => [...new Set(list.flatMap((id) => (id ? [id] : [])))];
+  const skillMeta = rows.length > 0 ? await skillMetaMap(db, (rows[0] as Proposal).orgId, rows) : new Map();
   const team = await db
     .select({ id: agents.id, handle: agents.handle })
     .from(agents)
@@ -1337,7 +1547,11 @@ async function cardResult(db: Executor, proposerId: string, rows: Proposal[], vi
       p.diff.split("\n").some((l) => l.startsWith("+") && !p.proposedText.includes(l.slice(1)));
     const what =
       p.target === "org_context" ? "org context: " : p.target === "agent_instructions" ? "instructions: " : "";
-    return `${whose} ${what}${cutText(changeLine(p), NOTICE_ROW_CHARS)}${adjusted ? " (with the wording a person adjusted)" : ""}`;
+    const skillId = p.target === "skill" ? proposalSkillId(p) : null;
+    const skill = skillId ? skillMeta.get(skillId) : undefined;
+    const personal = p.target === "skill" && (!skill || skill.ownerUserId !== null);
+    const summary = personal ? `skill ${p.access?.[0]?.label ?? ""}`.trim() : changeLine(p);
+    return `${whose} ${what}${cutText(summary, NOTICE_ROW_CHARS)}${adjusted ? " (with the wording a person adjusted)" : ""}`;
   };
   // What the review decided (ADR 0219) reads apart from what people did.
   const reviewed = rows.filter((r) => !r.decidedByUserId && r.status !== "stale" && r.status !== "pending");
@@ -1942,7 +2156,12 @@ export async function undoProposal(
         .update(contextItems)
         .set({ status: "active", updatedAt: new Date() })
         .where(
-          and(eq(contextItems.orgId, orgId), inArray(contextItems.id, p.itemIds), eq(contextItems.status, "archived")),
+          and(
+            eq(contextItems.orgId, orgId),
+            inArray(contextItems.id, p.itemIds),
+            eq(contextItems.status, "archived"),
+            notForgottenSql(),
+          ),
         )
         .returning({ id: contextItems.id });
       for (const item of back)

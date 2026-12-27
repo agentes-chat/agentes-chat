@@ -56,7 +56,12 @@ export function useNoticeTitle(n: AppNotification) {
               ? `admin_ask_${n.latest.reason ?? "create_agents"}`
               : n.kind === "proposal_applied"
                 ? proposalAppliedKind(who)
-                : n.kind;
+                : n.kind === "change_request" &&
+                    n.source.proposalId &&
+                    n.actors[0]?.type === "agent" &&
+                    (!n.source.agentId || n.actors[0].id === n.source.agentId)
+                  ? "proposal_waiting"
+                  : n.kind;
   const device = deviceNoticeOf(n);
   const person = useNoticePerson(n);
   const orgName = useOrg().org?.name ?? "";
@@ -79,7 +84,11 @@ export function useNoticeTitle(n: AppNotification) {
               })
             : n.kind === "routine_stalled" && n.latest.reason === "waiting_ai"
               ? t("routines.outcome.waitingAi")
-              : null);
+              : n.kind === "mail_unanswered"
+                ? t("agentEmail.unansweredNotice", { name: NAMES, count: n.count })
+                : n.kind === "server_key_gone"
+                  ? (n.latest.text ?? null)
+                  : null);
   // A widget's alert or failure, an agent asking to publish a dashboard (ADR 0135): the dashboards' own words.
   const template = held
     ? t("standing.notification.agentHold", { name: NAMES })
@@ -100,9 +109,12 @@ export function useNoticeTitle(n: AppNotification) {
                   names: NAMES,
                   // `catch_up_closed`: the conversations it skipped; `proposal_applied`: the changes applied.
                   count: n.kind === "catch_up_closed" || n.kind === "proposal_applied" ? n.count : who.total,
-                  // `plan_reset_unknown`: the plan's name (`plan_lent`, `plan_model_dropped`: in `plan`).
+                  // `plan_reset_unknown`: the plan's name (`plan_lent`, `plan_model_dropped`, `plan_near_limit`: in `plan`).
                   plan:
-                    (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_model_dropped"
+                    (n.kind === "plan_lent" ||
+                    n.kind === "plan_serves" ||
+                    n.kind === "plan_model_dropped" ||
+                    n.kind === "plan_near_limit"
                       ? n.latest.plan
                       : n.latest.title) ?? "",
                   // `plan_model_dropped`: the model that left the plan's list and what runs now.

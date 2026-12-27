@@ -9,8 +9,8 @@ import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { setNavigateAway } from "@/lib/navigate";
 import { backToList, connectionLine, openConnection, openStore, pick, service } from "./catalog";
 import { ADA_ID, ATLAS_ID, createFakeApi, fakeMailOf, ORG_ID, seedState } from "./fake-api";
-import { MAIL_PROVIDERS } from "./fakes/mail";
-import { renderApp, routineRow, screen, settle } from "./render";
+import { GMAIL_PRESET, MAIL_PROVIDERS } from "./fakes/mail";
+import { addAgentApp, agentAppRow, openAgentApp, renderApp, routineRow, screen, settle } from "./render";
 
 afterEach(() => cleanup());
 
@@ -296,6 +296,77 @@ describe("Apps → Email", () => {
     );
   });
 
+  test("on a server without Composio, Gmail has its own entry, with its logo, and connects with an app password", async () => {
+    const { api, state, mail } = mailApi();
+    mail.providers = { ...MAIL_PROVIDERS, composio: false, presets: [...MAIL_PROVIDERS.presets, GMAIL_PRESET] };
+    const store = await openCatalog(api);
+    await click(within(tabs(store)).getByRole("button", { name: "E-mail" }));
+    expect(listed(store)).toEqual(["Gmail", "iCloud", "Outro e-mail"]);
+    const gmail = within(store).getByRole("button", { name: "Gmail" });
+    expect(gmail.querySelector(".connector-icon__mark")?.getAttribute("style")).toContain("/connectors/gmail.svg");
+    expect((await openLine(store, "Gmail")).textContent).toContain("Como conectaSenha de app");
+    await backToList();
+    await pick(document.querySelector(".app-store") as HTMLElement, "Gmail");
+    expect(flow().textContent).toContain("Conectar Gmail");
+    // The same app password form, fixed to Gmail: no provider to pick.
+    expect(within(flow()).queryByRole("combobox", { name: "Onde fica o seu e-mail" })).toBeNull();
+    expect(within(flow()).queryByRole("button", { name: "Conectar com Google" })).toBeNull();
+    // Gmail's own line: an app password, never the Google password (not the generic "or the mailbox password").
+    expect(flow().textContent).toContain(
+      "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
+    );
+    expect(flow().textContent).not.toContain("se o provedor não tiver");
+    // The 2-Step Verification note is in view before the help is opened, outside the fold and ahead of Google's link.
+    const note = within(flow()).getByText(
+      "A senha de app exige a verificação em duas etapas ligada na sua Conta Google.",
+    );
+    expect(note.closest("details")).toBeNull();
+    const help = within(flow()).getByText("O que é uma senha de app?").closest("details") as HTMLDetailsElement;
+    expect(help.open).toBe(false);
+    expect(note.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(flow()).getAllByText(/verificação em duas etapas/)).toHaveLength(1);
+    await click(within(flow()).getByText("O que é uma senha de app?"));
+    expect(within(flow()).getAllByText(/verificação em duas etapas/)).toHaveLength(1);
+    expect(within(flow()).getByRole("link", { name: "Abrir a página de Gmail" }).getAttribute("href")).toBe(
+      "https://myaccount.google.com/apppasswords",
+    );
+    await type(within(flow()).getByLabelText("Endereço de e-mail"), "ana@gmail.com");
+    await type(within(flow()).getByLabelText("Senha de app"), "abcd-efgh-ijkl-mnop");
+    await click(within(flow()).getByRole("button", { name: "Conectar" }));
+    await settle(4);
+    const connect = state.calls.filter((c) => c.method === "mail.connectImap").at(-1);
+    expect(connect?.args[1]).toEqual({ preset: "gmail", address: "ana@gmail.com", password: "[redacted]" });
+  });
+
+  test("on a server without Composio, Outro e-mail does not list Gmail among its providers", async () => {
+    const { api, mail } = mailApi();
+    mail.providers = { ...MAIL_PROVIDERS, composio: false, presets: [...MAIL_PROVIDERS.presets, GMAIL_PRESET] };
+    await pick(await openCatalog(api), "Outro e-mail");
+    const combobox = within(flow()).getByRole("combobox", { name: "Onde fica o seu e-mail" });
+    combobox.focus();
+    await act(async () => fireEvent.keyDown(combobox, { key: "Enter" }));
+    const options = screen()
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(options).toContain("Locaweb");
+    expect(options).not.toContain("Gmail");
+  });
+
+  test("with Composio, Gmail stays the one-click Google sign-in, and Outro e-mail has no Gmail", async () => {
+    const { api, state } = mailApi();
+    const store = await openCatalog(api);
+    await click(within(tabs(store)).getByRole("button", { name: "E-mail" }));
+    expect(listed(store)).toEqual(["Gmail", "Outlook", "iCloud", "Outro e-mail"]);
+    expect((await openLine(store, "Gmail")).textContent).toContain("Um clique");
+    await backToList();
+    await pick(document.querySelector(".app-store") as HTMLElement, "Gmail");
+    expect(within(flow()).getByRole("button", { name: "Conectar com Google" })).toBeTruthy();
+    expect(within(flow()).queryByLabelText("Senha de app")).toBeNull();
+    await click(within(flow()).getByRole("button", { name: "Conectar com Google" }));
+    await settle(4);
+    expect(state.calls.some((c) => c.method === "mail.connectComposio")).toBe(true);
+  });
+
   test("iCloud with its own domain: the sent folder's addresses come filled in, then the default From", async () => {
     const { api, state, mail } = mailApi();
     mail.suggested = ["suporte@acme.com.br"];
@@ -352,10 +423,8 @@ describe("Apps → Email", () => {
     const other = mailApi([{ address: "ana@icloud.com", aliases: ["suporte@acme.com.br"] }]);
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api: other.api });
     await settle(10);
-    const level = screen().getByRole("radiogroup", { name: "Nível em ana@icloud.com" });
-    await click(within(level).getByRole("radio", { name: "Ler e escrever" }));
-    const row = level.closest("li") as HTMLElement;
-    await click(within(row).getByLabelText("Regras de ana@icloud.com"));
+    const row = await addAgentApp("ana@icloud.com");
+    await click(within(row).getByRole("radio", { name: "Ler e escrever" }));
     await settle(4);
     const from = within(row).getByRole("combobox", { name: "Enviar como" });
     expect(from.textContent).toContain("Automático");
@@ -552,14 +621,11 @@ describe("the agent's email rules", () => {
     const { api, state } = mailApi([{ address: "ana@example.com" }]);
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(10);
-    const level = screen().getByRole("radiogroup", { name: "Nível em ana@example.com" });
-    await click(within(level).getByRole("radio", { name: "Ler e escrever" }));
-    const row = level.closest("li") as HTMLElement;
-    // Sends ask by default.
-    expect(row.querySelector(".level-row__facts")?.textContent).toStartWith("Pede aprovação: ");
+    const row = await addAgentApp("ana@example.com");
+    // Added, it starts at "Ler".
+    expect(within(row).getByRole("radio", { name: "Ler" }).getAttribute("aria-checked")).toBe("true");
+    await click(within(row).getByRole("radio", { name: "Ler e escrever" }));
     await click(within(row).getByRole("switch", { name: /Pode apagar e-mails/ }));
-    await click(within(row).getByLabelText("Regras de ana@example.com"));
-    await settle(4);
     const auto = within(row).getByRole("switch", { name: /Enviar sem pedir aprovação/ });
     expect(auto.hasAttribute("disabled")).toBe(true);
     expect(row.textContent).toContain("Preencha “Só enviar para” antes.");
@@ -595,6 +661,7 @@ describe("the agent's email rules", () => {
       },
     });
     expect(screen().getByText("E-mail de Ada salvo.")).toBeTruthy();
+    expect(agentAppRow("ana@example.com")?.textContent).toBe("ana@example.comLer e escrever");
   });
 
   test("someone else's mailbox: read-only, says who gives it, and an admin removes the agent's access", async () => {
@@ -612,16 +679,10 @@ describe("the agent's email rules", () => {
     );
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(10);
-    // The level is shown, not picked: the control, faded.
-    const shown = within(screen().getByRole("radiogroup", { name: "Nível em joao@example.com" })).getAllByRole("radio");
-    expect(
-      shown.map((r) => [r.textContent, r.getAttribute("aria-checked"), (r as HTMLButtonElement).disabled]),
-    ).toEqual([
-      ["Sem acesso", "false", true],
-      ["Ler", "true", true],
-      ["Ler e escrever", "false", true],
-    ]);
-    const [row] = within(screen().getByRole("list", { name: "E-mail" })).getAllByRole("listitem") as [HTMLElement];
+    // The level is said, not picked.
+    expect(agentAppRow("joao@example.com")?.textContent).toBe("joao@example.comPessoal de JoãoLer");
+    const row = await openAgentApp("joao@example.com");
+    expect(within(row).queryByRole("radiogroup")).toBeNull();
     expect(row.textContent).toContain("Só João dá acesso a esta caixa.");
     expect(within(row).queryByRole("button", { name: "Salvar" })).toBeNull();
     // It only reads: nothing to delete, so no switch for it.
@@ -634,6 +695,18 @@ describe("the agent's email rules", () => {
     expect(screen().getByText("Ada não tem mais acesso a joao@example.com.")).toBeTruthy();
   });
 
+  test("a member who may not change the agent still gives it their own mailbox, and nothing else", async () => {
+    const { api, state } = mailApi([{ address: "ana@example.com" }]);
+    if (state.me?.organizations[0]) state.me.organizations[0].role = "member";
+    await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
+    await settle(10);
+    const box = await addAgentApp("ana@example.com");
+    await click(within(box).getByRole("button", { name: "Salvar" }));
+    await settle(4);
+    expect(state.calls.find((c) => c.method === "mail.setAgent")?.args[3]).toMatchObject({ level: "read" });
+    expect(agentAppRow("ana@example.com")?.textContent).toBe("ana@example.comLer");
+  });
+
   describe("'Pode apagar e-mails' under a level that only reads", () => {
     const at = async (canDelete: boolean) => {
       const { api, mail } = mailApi([{ address: "ana@example.com" }]);
@@ -643,8 +716,7 @@ describe("the agent's email rules", () => {
       );
       await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
       await settle(10);
-      const [row] = within(screen().getByRole("list", { name: "E-mail" })).getAllByRole("listitem") as [HTMLElement];
-      return row;
+      return openAgentApp("ana@example.com");
     };
     test("off: no switch", async () => {
       expect(within(await at(false)).queryByRole("switch", { name: /Pode apagar e-mails/ })).toBeNull();
@@ -665,26 +737,55 @@ describe("the agent's email rules", () => {
     });
   });
 
-  test("a Gmail still connecting: its name, 'Conectando' and the way to Aplicativos, no level to pick", async () => {
-    const { api } = mailApi([
+  test("a Gmail still connecting waits in Adicionar app; one to reconnect says so on its row, with the way out", async () => {
+    const { api, mail } = mailApi([
       { provider: "gmail", via: "composio", preset: null, address: "", label: "", status: "pending" },
       { address: "ana@example.com", status: "needs_reconnect" },
     ]);
+    mail.agentMail.set(
+      ADA_ID,
+      new Map([["mail-2", { accountId: "mail-2", level: "read", canDelete: false, policy: defaultPolicy() }]]),
+    );
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(10);
-    const [connecting, reconnect] = within(screen().getByRole("list", { name: "E-mail" })).getAllByRole("listitem") as [
-      HTMLElement,
-      HTMLElement,
-    ];
-    expect(connecting.textContent).toContain("GmailConectando");
-    expect(connecting.textContent).toContain("Ainda não terminou de conectar.");
-    expect(within(connecting).queryByRole("radiogroup")).toBeNull();
-    const link = within(connecting).getByRole("link", { name: "Abrir Aplicativos" });
-    expect(link.getAttribute("href")).toBe(`/org/${ORG_ID}/settings/connectors`);
+    expect(agentAppRow("Gmail")).toBeNull();
+    const add = screen().getByRole("button", { name: "Adicionar app" });
+    add.focus();
+    await act(async () => fireEvent.keyDown(add, { key: "Enter" }));
+    await settle(4);
+    const connecting = screen().getByRole("menuitem", { name: /Gmail/ });
+    expect(connecting.textContent).toBe("GmailConectando");
+    expect(connecting.hasAttribute("data-disabled")).toBe(true);
+    await act(async () => fireEvent.keyDown(document.activeElement ?? document.body, { key: "Escape" }));
+    await settle(2);
     // Needing reconnection: still a level to pick, and what it means.
-    expect(reconnect.textContent).toContain("Precisa reconectar");
+    expect(agentAppRow("ana@example.com")?.textContent).toBe("ana@example.comPrecisa reconectarLer");
+    const reconnect = await openAgentApp("ana@example.com");
     expect(reconnect.textContent).toContain("Os agentes só usam depois de reconectar.");
+    expect(within(reconnect).getByRole("link", { name: "Abrir Aplicativos" }).getAttribute("href")).toBe(
+      `/org/${ORG_ID}/settings/connectors`,
+    );
     expect(within(reconnect).getByRole("radiogroup", { name: "Nível em ana@example.com" })).toBeTruthy();
+  });
+
+  test("a mailbox that sends says how many of its actions ask, unless its rules or the agent's level let them go", async () => {
+    const line = async (sendWithoutAsking: boolean, approvalsLevel: "risky" | "never") => {
+      cleanup();
+      const { api, state, mail } = mailApi([{ address: "ana@example.com" }]);
+      const ada = state.agents.find((a) => a.id === ADA_ID);
+      if (ada) ada.approvalsLevel = approvalsLevel;
+      const policy = { ...defaultPolicy(), allowedRecipients: ["@example.com"], sendWithoutAsking };
+      mail.agentMail.set(
+        ADA_ID,
+        new Map([["mail-1", { accountId: "mail-1", level: "read_write", canDelete: false, policy }]]),
+      );
+      await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
+      await settle(10);
+      return agentAppRow("ana@example.com")?.querySelector(".ac-setrow__status")?.textContent;
+    };
+    expect(await line(false, "risky")).toBe("Pergunta antes de 3 ações");
+    expect(await line(true, "risky")).toBeUndefined();
+    expect(await line(false, "never")).toBeUndefined();
   });
 
   test("a failed save says what happened; the generic line only for the unexpected", async () => {
@@ -700,9 +801,7 @@ describe("the agent's email rules", () => {
     };
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(10);
-    const level = screen().getByRole("radiogroup", { name: "Nível em ana@example.com" });
-    await click(within(level).getByRole("radio", { name: "Ler e escrever" }));
-    const row = level.closest("li") as HTMLElement;
+    const row = await addAgentApp("ana@example.com");
     const said: (string | null)[] = [];
     while (refusals.length > 0) {
       await click(within(row).getByRole("button", { name: "Salvar" }));
@@ -734,10 +833,9 @@ describe("the agent's email rules", () => {
     });
     await renderApp(`/org/${ORG_ID}/agents/${ADA_ID}?tab=access`, { api });
     await settle(10);
-    const row = screen().getByRole("radiogroup", { name: "Nível em ana@example.com" }).closest("li") as HTMLElement;
+    const row = await openAgentApp("ana@example.com");
     // 4 rules: senders, window, recipients, send without asking.
-    expect(within(row).getByLabelText("Regras de ana@example.com").parentElement?.textContent).toBe("Regras4");
-    await click(within(row).getByLabelText("Regras de ana@example.com"));
+    expect(row.querySelector("summary")?.textContent).toBe("Regras4");
     const auto = within(row).getByRole("switch", { name: /Enviar sem pedir aprovação/ });
     expect(auto.getAttribute("aria-checked")).toBe("true");
     const recipients = within(row).getByRole("list", { name: "Só enviar para" });

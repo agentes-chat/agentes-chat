@@ -27,6 +27,7 @@ import { closePoll, POLL_CLOSE_JOB } from "./blocks";
 import { type BrakeReport, brakeWakes, callableAgents, LATER_JOB, notCallableWhy } from "./brakes";
 import { HANDOFF_REMIND_JOB, remindBrowserHandoff } from "./browser/handoff";
 import { typingLogFor } from "./burst";
+import { sayAgentOpening } from "./calls/agent-rings";
 import { sayRunAnswer } from "./calls/bridge";
 import { runCalendarJoins } from "./calls/calendar-joins";
 import {
@@ -119,8 +120,10 @@ import { cutText } from "./format";
 import type { GitHubAppAccess } from "./git/github-call";
 import { GITHUB_EVENT_JOB, type GitHubAppEvent, handleGitHubAppEvent } from "./git/github-events";
 import { GITHUB_ROUTINE_JOB, type GitHubPrEvent, handleGitHubRoutineEvent } from "./git/github-routines";
+import { wakeForRestartedHolds } from "./holds-restarted";
 import { FILE_JOIN_REQUEST_JOB, fileJoinRequest } from "./invite-requests";
-import { announceTaskConversation, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
+import { TASK_WORK_ENDED_JOB } from "./issue-work";
+import { announceTaskConversation, closeHeldTask, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
 import type { JevKey, JevKeySource } from "./jev-key";
 import { DEEP_MENTION_THRESHOLD, DEEP_WAKE_HOP, MENTION_WAKE_THRESHOLD, mentionNeedsNothing } from "./judge";
 import { platformCapReached, platformCapRouter } from "./limits";
@@ -132,6 +135,7 @@ import { runLiveActivityJob } from "./live-activity";
 import { LIVE_ACTIVITY_JOB } from "./live-activity-queue";
 import { wakeForAccessDecision } from "./machine-access";
 import { AUDIENCE_NARROWED_JOB } from "./machine-accounts";
+import { HOLDS_RESTARTED_JOB } from "./machine-holds";
 import type { MachineCaller } from "./machine-hub";
 import {
   checkCutTaskStart,
@@ -142,6 +146,7 @@ import {
 } from "./machine-tasks";
 import { WAKE_OVERDUE_JOB, wakeOverdue } from "./machine-wake";
 import { isMediaAfterReply, isMediaOnly } from "./media";
+import { MESSAGE_COPIES_JOB, rewriteAllCopies } from "./message-changes";
 import { getMessage, type Message, referencedOf } from "./messages";
 import { checkMissionDone } from "./mission-delivery";
 import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
@@ -152,7 +157,7 @@ import { NO_INTERNET_NOTICE_JOB, noticeAgentsNoInternet } from "./no-internet-no
 import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers";
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
-import { enqueue, isHandback, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
+import { completeJob, enqueue, isHandback, type JobHandlers, type OutboxJob, PermanentJobError } from "./outbox";
 import { checkParkedRun, EARLY_CHECK_JOB, scheduleParkedChecks } from "./parked-asks";
 import { PARTNER_WAITLIST_CONTACT_JOB, savePartnerWaitlistContact } from "./partner-waitlist";
 import { notifyPersonLimit, PERSON_LIMIT_JOB } from "./person-usage";
@@ -164,7 +169,7 @@ import {
   sendProductDelete,
   sendProductEvents,
 } from "./product-events";
-import { deliverPush } from "./push";
+import { deliverPush, deliverRingOver } from "./push";
 import { reachOf, settleReach } from "./reach";
 import { routineCreatorOf } from "./requester";
 import { considerCard, RIGHT_HAND_DECIDE_JOB } from "./right-hand-approvals";
@@ -735,7 +740,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     "message.posted": async (job) => {
       const input = { orgId: orgOf(job), messageId: String(job.payload.messageId) };
       const message = await getMessage(deps.db, input.orgId, input.messageId);
-      if (!message) return;
+      if (!message || message.deletedAt) return;
       if (deps.context && message.threadId) await maybeEnqueueReflection(deps, message.orgId, message.threadId);
       // An issue's work card, its start (the run is already started) and the "took issue #N" line route to nobody.
       // A task conversation's root (ADR 0145) stands for the task, a file conversation's (ADR 0199) for the file:
@@ -1035,6 +1040,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.sandbox) throw new Error("Computer secret cleanup is unavailable");
       await discardClosedSecret(deps.sandbox, orgOf(job), String(job.payload.requestId));
     },
+    [MESSAGE_COPIES_JOB]: (job) =>
+      rewriteAllCopies(
+        deps.db,
+        orgOf(job),
+        String(job.payload.messageId),
+        job.payload.after as { at: string; id: string },
+      ),
     "search.index": async (job) => {
       if (!deps.search) return;
       await indexSource(
@@ -1108,10 +1120,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       });
     },
     "context.feedback": async (job) => {
-      await applyReactionFeedback(deps.db, {
-        orgId: orgOf(job),
-        messageId: String(job.payload.messageId),
-        reaction: String(job.payload.reaction),
+      // Feedback and completion commit together: a retry must not apply the same reaction twice.
+      // The fenced completion also locks the row and refuses a superseded worker's claim.
+      await deps.db.transaction(async (tx) => {
+        if (!(await completeJob(tx, job))) return;
+        await applyReactionFeedback(tx, {
+          orgId: orgOf(job),
+          messageId: String(job.payload.messageId),
+          reaction: String(job.payload.reaction),
+        });
       });
     },
     "routine.run": async (job) => {
@@ -1169,7 +1186,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [CALL_SAY_JOB]: async (job) => {
       if (!deps.calls) return;
-      const { callId, agentId, runId, status, personId, text, handBack } = job.payload;
+      const { callId, agentId, runId, status, personId, text, handBack, opening } = job.payload;
+      if (opening === true) return sayAgentOpening(deps.calls, String(callId));
       await sayRunAnswer(deps.calls, {
         callId: String(callId),
         agentId: String(agentId),
@@ -1412,6 +1430,14 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       // machine's queue per task end (also kicked for a resumed item queued with this job, its own id).
       await afterMachineTaskEnded(missions, String(job.payload.taskId)).catch(() => 0);
     },
+    // An agent's programs ended with a restart of its computer (ADR 0176): it starts them again.
+    [HOLDS_RESTARTED_JOB]: async (job) => {
+      const ids = Array.isArray(job.payload.holdIds) ? job.payload.holdIds : [];
+      await wakeForRestartedHolds(deps, orgOf(job), {
+        agentId: String(job.payload.agentId),
+        holdIds: ids.filter((id): id is string => typeof id === "string"),
+      });
+    },
     // The runner's connection had no room for a queued task's start (`TASK_BUSY_RETRY_MS`): its queue tries again.
     "machine.queue_retry": async (job) => {
       await startQueuedMissionTasks(missions, String(job.payload.machineId)).catch(() => 0);
@@ -1580,11 +1606,24 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     // A notification for a person's phones and browsers (ADR 0035, 0071): skipped if read, done or snoozed meanwhile.
     "push.send": async (job) => {
-      await deliverPush(
-        { db: deps.db, push: deps.push, webPush: deps.webPush, presence: deps.presence, server: deps.pushServer },
-        String(job.payload.notificationId),
-        { held: job.payload.held === true, ring: Number(job.payload.ring) || 0 },
-      );
+      const to = {
+        db: deps.db,
+        push: deps.push,
+        webPush: deps.webPush,
+        pubsub: deps.pubsub,
+        presence: deps.presence,
+        server: deps.pushServer,
+      };
+      const { notificationId, held, ring, only, line, over, at } = job.payload;
+      if (over === true) await deliverRingOver(to, String(notificationId));
+      else
+        await deliverPush(to, String(notificationId), {
+          held: held === true,
+          ring: Number(ring) || 0,
+          only: Array.isArray(only) ? only.map(String) : undefined,
+          line: line ? String(line) : undefined,
+          at: at ? String(at) : undefined,
+        });
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.
     [LIVE_ACTIVITY_JOB]: async (job) => {
@@ -1638,6 +1677,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // A task done or its pull request merged: the tasks waiting on it start ("Depois de").
     [TASK_AFTER_JOB]: async (job) => {
       await startWaitingTasks({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), String(job.payload.issueId));
+    },
+    // A run on a task in review ended: the task closes when a merge had left it open only for that.
+    [TASK_WORK_ENDED_JOB]: async (job) => {
+      const { issueId, agentId, runId } = job.payload as { issueId: string; agentId: string; runId: string };
+      await closeHeldTask({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), issueId, {
+        type: "agent",
+        id: agentId,
+        runId,
+      });
     },
     // What happened on GitHub to an item an agent worked on, or naming the app (ADR 0156).
     [GITHUB_EVENT_JOB]: async (job) => {

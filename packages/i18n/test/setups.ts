@@ -154,6 +154,9 @@ export const SHOWN_ONLY: Record<Condition, readonly string[]> = {
     "feedback.goesServer",
     "feedback.offer.goesServer",
     "feedback.offer.sentServer",
+    // A message's report, the same way (ADR 0347).
+    "moderation.report.goesServer",
+    "moderation.report.serverReads",
     // Only a server that set PROBLEM_REPORT_URL=off, which the Cloud never does.
     "problemReport.off",
     "machines.download.title",
@@ -352,8 +355,6 @@ export const ANYWHERE: readonly string[] = [
   // People connect their own computers and phones in every setup, the Cloud included.
   "devices.",
   "mobile.devices.",
-  // The right hand's plan that needs a computer: the workspace's way out is connecting one, in every setup.
-  "rightHand.brain.unusable.connect",
 ];
 
 /** A key's agent-gender variant (`_female`, ADR 0122) goes where its base key goes. */

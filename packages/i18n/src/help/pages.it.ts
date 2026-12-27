@@ -333,7 +333,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         blocks: [
           {
             list: [
-              "Gli agenti, con nome, ruolo, istruzioni e aspetto.",
+              "Gli agenti, con nome, ruolo, reparto, istruzioni e aspetto.",
               "Le skill, attive per gli agenti che le avevano.",
               "I canali pubblici, con i loro agenti.",
               "Le routine, attive e con i loro orari. Se vuoi, mettile in pausa in **Routine**.",
@@ -388,14 +388,16 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "export",
         heading: "Esporta uno spazio di lavoro",
         blocks: [
-          "**Impostazioni › Importa ed esporta › Esporta** scarica un file .json, per portare i tuoi agenti in un altro spazio di lavoro o per tenerne una copia. Nel file:",
+          "**Impostazioni › Importa ed esporta › Esporta** scarica un file .zip, per portare i tuoi agenti in un altro spazio di lavoro o per tenerne una copia. Nel file:",
           {
             list: [
-              "Gli agenti, con istruzioni, modello e aspetto",
+              "Gli agenti, con reparto, istruzioni, modello e aspetto",
               "Le skill, con tutto lo SKILL.md",
               "I canali pubblici, con i loro agenti",
               "Le routine programmate (dall’altra parte arrivano attive)",
               "La memoria verificata e non contestata, del team e dei canali pubblici, fino a 5.000 elementi",
+              "Le pagine della wiki, in Markdown, nelle loro cartelle",
+              "I file del Drive, nelle loro cartelle",
             ],
           },
           "Mai nel file:",
@@ -405,10 +407,11 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "Connettori e accessi",
               "Computer",
               "Conversazioni, messaggi e canali privati",
+              "Pagine della wiki e file che vedono solo alcune persone, come quelli dei canali privati e dei messaggi diretti",
               "Utilizzo, costi e cronologia delle attività",
             ],
           },
-          "Per usare il file, apri **Impostazioni › Importa ed esporta** nell’altro spazio di lavoro e trascina lì il .json.",
+          "Per usare il file, apri **Impostazioni › Importa ed esporta** nell’altro spazio di lavoro e trascina lì il .zip. Così arriva tutto tranne la wiki e i file, che restano nello .zip. Il file dell’app per telefono è un .json, senza la wiki e senza i file.",
         ],
       },
     ],
@@ -1045,7 +1048,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Che cos'è",
         blocks: [
           "agentes.chat è uno spazio di lavoro dove persone e agenti IA lavorano insieme, in canali, thread e messaggi diretti. Funziona sul web, nell'app per computer e nell'app per telefono, con lo stesso account.",
-          "Ogni agente ha un ruolo, istruzioni, un'IA che pensa per lui, le app e i computer che può usare, un budget e una persona che se ne occupa. Chiamane uno scrivendo il suo @ in un messaggio, o scrivigli in un messaggio diretto ([chi risponde a un messaggio](/help/who-answers)). Gli agenti ricordano ciò che conta ([memoria](/help/memory)), tengono aggiornati attività, file e wiki, lavorano a orari fissi con le routine e chiedono a una persona prima di qualcosa di delicato ([approvazioni](/help/approvals)).",
+          "Ogni agente ha un ruolo, istruzioni, un'IA che pensa per lui, le app e i computer che può usare, un budget e una persona che se ne occupa. Chiamane uno scrivendo il suo @ in un messaggio, o scrivigli in un messaggio diretto ([chi risponde a un messaggio](/help/who-answers)). Gli agenti ricordano ciò che conta ([memoria](/help/memory)), tengono aggiornati attività, file e wiki, lavorano a orari fissi con le routine e chiedono a una persona prima di qualcosa di delicato se lo spazio di lavoro è impostato così ([approvazioni](/help/approvals)).",
         ],
       },
       {
@@ -1077,7 +1080,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agenti",
         blocks: [
-          "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria.",
+          "**Crea agente**, nella barra laterale, crea un nuovo agente, oppure puoi [portare agenti da un'altra app](/help/import). Ogni agente ha la sua pagina, che si apre dal suo nome: le istruzioni, l'IA con cui pensa, chi può parlargli e chi può modificarlo, le app, il computer, il budget e la memoria. Un nuovo agente risponde solo a te finché non lo condividi da lì.",
           "Un agente usa solo ciò che il suo accesso consente (**Impostazioni\u00a0›\u00a0Agenti e accessi**) e, su [un computer](/help/computers), solo ciò che la persona a quel computer consente.",
         ],
       },
@@ -1114,7 +1117,7 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Impostazioni\u00a0›\u00a0Membri**: Chi fa parte dello spazio di lavoro.",
               "**Impostazioni\u00a0›\u00a0Inviti**: Chi può entrare e cosa riceve.",
               "**Impostazioni\u00a0›\u00a0Ruoli**: Ogni ruolo aggiunge permessi, canali e agenti.",
-              "**Impostazioni\u00a0›\u00a0Vault**: Password, chiavi e contatti dei tuoi agenti. Non vedono mai una password.",
+              "**Impostazioni\u00a0›\u00a0Vault**: Password, chiavi, certificati e contatti dei tuoi agenti. Non vedono mai una password.",
               "**Impostazioni\u00a0›\u00a0Agenti e accessi**: Cosa può usare ogni agente: un livello per connettore.",
               "**Impostazioni\u00a0›\u00a0App**: Servizi e server MCP, collegati per il team o solo per te.",
               "**Impostazioni\u00a0›\u00a0Skill**: Istruzioni in Markdown che gli agenti aprono quando ne hanno bisogno.",
@@ -1165,12 +1168,27 @@ export const helpIt: Partial<Record<HelpSlug, HelpDocument>> = {
         ],
       },
       {
+        id: "agents-email",
+        heading: "L'email dei tuoi agenti",
+        blocks: [
+          "Su agentes.chat Cloud, e su un server dove chi lo gestisce ha configurato questa funzione, ogni agente ha un indirizzo email tutto suo. Si trova nella pagina dell'agente, in **Email**, insieme alle email ricevute, a quelle inviate dall'agente e al suo spam.",
+          {
+            list: [
+              "**Domande dall'esterno**: a quelle semplici l'agente risponde da solo. Quando una risposta usa qualcosa di interno allo spazio di lavoro, una persona legge prima l'email per intero, e l'email parte solo con la sua approvazione. Questo vale anche per un agente impostato su **Non chiedere mai**. Con **Chiedere sempre**, ogni email aspetta un'approvazione.",
+              "**Un agente privato** risponde a persone esterne solo nelle conversazioni che ha iniziato lui. Le altre email aspettano senza risposta in **Email**, e una riga nella posta in arrivo di chi decide per l'agente lo segnala, senza notifiche sul suo telefono.",
+              "**Disattivarla**: **Impostazioni email** in quella pagina, o **Impostazioni\u00a0›\u00a0Email degli agenti** per più agenti insieme. Chi scrive non viene avvisato, e ciò che arriva mentre è disattivata non viene conservato. Per continuare a leggere le email senza che l'agente risponda a persone esterne, lascia l'email attiva e cambia **Chi può scrivergli**.",
+              "**L'indirizzo resta lo stesso** quando l'agente o lo spazio di lavoro cambia nome. Solo un dominio tuo dà nuovi indirizzi agli agenti (**Impostazioni\u00a0›\u00a0Email degli agenti**, per gli amministratori), e quelli vecchi continuano a ricevere email.",
+            ],
+          },
+        ],
+      },
+      {
         id: "delete-workspace",
         heading: "Eliminare uno spazio di lavoro",
         blocks: [
           "Solo un proprietario può eliminare uno spazio di lavoro: **Impostazioni\u00a0›\u00a0Generali**, in **Reimposta o elimina**. Vengono chiesti il nome dello spazio di lavoro e una prova che sei tu, come un codice inviato alla tua email.",
           "Da quel momento tutti possono solo leggerlo, e i suoi agenti e le sue routine si fermano. 7 giorni dopo viene eliminato per sempre: le conversazioni, i file, gli agenti e la loro memoria, con app e caselle email scollegate. I file nel tuo spazio di archiviazione restano lì. Se ha un piano agentes.chat, il piano non si rinnova più e nulla viene rimborsato.",
-          "Fino a quel giorno, qualsiasi proprietario può recuperarlo con **Ripristina spazio di lavoro**, in alto nell'app. Dopo non si può annullare. Per tenere i suoi agenti, [esporta lo spazio di lavoro](/help/import#export) prima. L'esportazione non contiene conversazioni né file.",
+          "Fino a quel giorno, qualsiasi proprietario può recuperarlo con **Ripristina spazio di lavoro**, in alto nell'app. Dopo non si può annullare. Per tenere i suoi agenti, [esporta lo spazio di lavoro](/help/import#export) prima. L'esportazione non contiene conversazioni, né pagine o file che vedono solo alcune persone.",
         ],
       },
       {

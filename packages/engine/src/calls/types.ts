@@ -139,6 +139,34 @@ export type CallRecapCard = {
   outsiders?: { name: string }[];
 };
 
+/**
+ * `meta.callMissed` on the line a direct call leaves in its conversation for someone it rang who never came in
+ * (`missed-line.ts`). Mirrors `CallMissedLine` in packages/client/src/calls/types.ts.
+ *
+ * `from` an agent: on an ordinary message of its own, whose text is what it called to say. Who asked for the call for
+ * someone else is in the message's `agentDm.byUserId`.
+ */
+export type CallMissedLine = {
+  v: 1;
+  callId: string;
+  from: CallOwner & { name: string };
+  to: CallOwner & { name: string };
+  /**
+   * An agent's call: how its ring ended, why it called (as the ring said it), and their own words that asked for it.
+   * `answered`: on a line of its own (`writeAnsweredLine`), nobody's words.
+   */
+  how?: "missed" | "declined" | "answered";
+  reason?: string;
+  words?: string;
+};
+
+/**
+ * `meta.agentCall` on what a call an agent placed left in its conversation (its message when nobody answered, else the
+ * call's recap, or a line where it has none): whom it called, why, and whether they asked not to be called for that
+ * again (`closeAgentCall`). Mirrors `AgentCallMark` in packages/client/src/calls/types.ts.
+ */
+export type AgentCallMark = { callId: string; personId: string; reason: string; closed?: true };
+
 export type CallRecordingState = "starting" | "recording" | "processing" | "ready" | "failed";
 
 export type CallRecordingView = {
@@ -303,8 +331,20 @@ export type VoiceRecordingEvent =
 export const RING_MS = 45_000;
 
 /** The phone app's first release that joins calls through the forwarding unit (`room-sfu.ts`): older ones can't join. */
-const PHONE_CALLS_SINCE = "0.1.30";
+export const PHONE_CALLS_SINCE = "0.1.30";
+
+const atLeast = (version: string | null, since: string) =>
+  version !== null && version.localeCompare(since, "en", { numeric: true }) >= 0;
 
 /** A phone app at `version` (its `X-Agentes-App-Version`; null: a build from before the header) can join calls. */
-export const phoneJoinsCalls = (version: string | null) =>
-  version !== null && version.localeCompare(PHONE_CALLS_SINCE, "en", { numeric: true }) >= 0;
+export const phoneJoinsCalls = (version: string | null) => atLeast(version, PHONE_CALLS_SINCE);
+
+/**
+ * The Android app's first release that rings by itself: one push with `endsAt` starts the ring, `call_ring_over` stops
+ * it. No release does yet, so this stands above any: the release that brings it puts its own version here.
+ */
+export const ANDROID_RINGS_ALONE_SINCE = "999.0.0";
+
+/** This phone keeps a call ringing by itself, so it is told once that it rings and once that it is over. */
+export const phoneRingsAlone = (phone: { platform: string; appVersion: string | null }) =>
+  phone.platform === "android" && atLeast(phone.appVersion, ANDROID_RINGS_ALONE_SINCE);

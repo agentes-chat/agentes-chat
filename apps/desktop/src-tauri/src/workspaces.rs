@@ -239,7 +239,8 @@ fn refresh(app: &AppHandle, all: bool) {
         let Ok(url) = server.parse::<Url>() else { continue };
         let cookie = cookie_header(window_cookies.iter().filter(|c| sent_to(*c, &url)).map(|c| (c.name(), c.value())));
         let here = crate::local_server::is_here(app, server);
-        let agents_here = main_window::agents_here(server, here)
+        let agents_here = !crate::processor::too_old()
+            && main_window::agents_here(server, here)
             && home.as_ref().is_some_and(|h| !crate::discover::served_here(h, server));
         match ask(agent, server, &cookie, &mut logos) {
             Some(answer) => next.push(ServerWorkspaces { here, agents_here, ..answer }),
@@ -698,7 +699,7 @@ fn tell(app: &AppHandle, server: &str, org: &Org, count: u64, account: Option<&s
 /// them when they changed, and asking again from there would read the server open in the window at every change of
 /// another's.
 #[tauri::command]
-pub fn workspaces_get(app: AppHandle, webview: tauri::Webview) -> Result<Vec<ServerWorkspaces>, String> {
+pub async fn workspaces_get(app: AppHandle, webview: tauri::Webview) -> Result<Vec<ServerWorkspaces>, String> {
     // The cover names the workspace it can't reach (ADR 0265): what is kept, never a read of its own.
     if !matches!(webview.label(), "main-app" | "popover" | "main-cover") {
         return Err("only the app's own windows ask this".into());

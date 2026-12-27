@@ -231,6 +231,9 @@ const RoutineRun = z
       .optional()
       .openapi({ description: "Recent runs only: cost (tokens on a plan) as a share of the priciest recent run." }),
     brain: z.string().nullable().openapi({ description: "The brain that ran it: `model`, `claude_code` or `codex`." }),
+    models: z.array(z.string()).optional().openapi({
+      description: "Actual agent models recorded for this run, only with current model and record access.",
+    }),
     link: z
       .object({ channelId: z.uuid(), threadId: z.uuid().nullable(), messageId: z.uuid() })
       .nullable()
@@ -349,7 +352,15 @@ const Routine = z
         description: z.string(),
         rule: ScheduleRuleSchema.nullable(),
       }),
-      z.object({ type: z.literal("event"), event: Event, github: GitHubFilterSchema.optional() }),
+      z.object({
+        type: z.literal("event"),
+        event: Event,
+        github: GitHubFilterSchema.optional(),
+        lacks: z.enum(["bot", "access"]).nullish().openapi({
+          description:
+            "`telegram.message`: what keeps it from starting. `bot`: its creator has no Telegram bot here. `access`: its agent can't read the bot's messages.",
+        }),
+      }),
       z.object({
         type: z.literal("once"),
         at: z.string(),
@@ -405,7 +416,7 @@ const Routine = z
     ownActions: OwnActions,
     pausedReason: z.string().nullable().openapi({
       description:
-        "Why it paused itself (`creator_left`, `creator_no_access`, `agent_archived`, `agent_not_in_channel`, `audience`, `failing`); null when a person paused it.",
+        "Why it paused itself (`creator_left`, `creator_no_access`, `agent_archived`, `agent_not_in_channel`, `audience`, `failing`, `done`: its agent ended it, what it waited for happened); null when a person paused it.",
     }),
     failuresInRow: z.number().int(),
     state: z
