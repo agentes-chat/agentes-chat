@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { proposalOutcome, SettingChange } from "@/components/ChatCards";
 import { useDirectory } from "@/hooks/useDirectory";
 import { inlineWords } from "@/lib/markdown";
+import { MemoryState } from "@/pages/MemoryPage";
 import { useOrg } from "./org-context";
 import { ProseDiff } from "./ProseDiff";
 import { RequestCard, RequestMore, useWaitsOnViewer } from "./RequestCard";
@@ -127,7 +128,13 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
   const changes = (
     <>
       {words && <p className={cx("ag-chg__words", words.gone && "is-gone")}>{inlineWords(words.text)}</p>}
-      {outside && <p className="ag-chg__words">{outside}</p>}
+      {outside && (
+        <div className="ag-chg__note">
+          <MemoryState icon="alert" waiting>
+            {outside}
+          </MemoryState>
+        </div>
+      )}
       {deleting && <p className="ag-chg__words">{t("rightHand.remove.deleteHelp")}</p>}
       {!each && !deleting && settings.length > 0 && (
         <div className="ag-chg__set">

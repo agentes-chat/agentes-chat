@@ -53,6 +53,11 @@
 .ag-chg__words.is-gone {
   text-decoration: line-through;
 }
+.ag-chg__note {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 20px;
+}
 .ag-chg__set {
   margin-top: var(--space-1);
 }

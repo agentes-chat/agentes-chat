@@ -209,12 +209,19 @@ describe("a skill proposed in the chat", () => {
     });
     await openCard([outside]);
     const b = bubble("Corrijo a skill relatorios?");
-    expect(b.textContent).toContain("Proposto depois de ler conteúdo de fora.");
+    expect(words(b)).toBe("Conferir os totais.");
+    const note = within(b).getByText("Proposto depois de ler conteúdo de fora.");
+    expect(note.getAttribute("data-tone")).toBe("waiting");
+    const icon = note.querySelector("svg");
+    expect(icon?.getAttribute("aria-hidden")).toBe("true");
+    expect(icon?.getAttribute("aria-label")).toBeNull();
     cleanup();
     await openCard([outside], undefined, { prefs: { dockRequests: true }, seed: noApprovals });
     const card = screen().getByRole("group", { name: "Corrijo a skill relatorios?" });
     expect(card.closest(".rq-dock")).not.toBeNull();
-    expect(card.textContent).toContain("Proposto depois de ler conteúdo de fora.");
+    expect(within(card).getByText("Proposto depois de ler conteúdo de fora.").getAttribute("data-tone")).toBe(
+      "waiting",
+    );
   });
 
   test("not made, and the viewer doesn't want it: Agora não refuses it, so it stops waiting on them", async () => {
