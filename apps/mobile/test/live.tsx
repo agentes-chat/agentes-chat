@@ -34,14 +34,57 @@ afterEach(() => {
   closeAllLiveRooms();
 });
 
+/**
+ * The phone's clock. Real time passes on it, and a test may put it forward (`caughtUp`), so what the app holds back for
+ * a while (the others' news, what a page does once it rests, a toast) comes in its order and at its moment without
+ * anyone waiting for it.
+ */
+const clock = {
+  sets: globalThis.setTimeout,
+  clears: globalThis.clearTimeout,
+  now: performance.now.bind(performance),
+  date: Date.now,
+  ahead: 0,
+  waits: new Map<unknown, { due: number; runs: () => void }>(),
+};
+performance.now = () => clock.now() + clock.ahead;
+Date.now = () => Math.floor(clock.date() + clock.ahead);
+globalThis.setTimeout = ((run: (...given: unknown[]) => void, ms = 0, ...given: unknown[]) => {
+  const runs = () => {
+    clock.waits.delete(timer);
+    run(...given);
+  };
+  const timer = clock.sets(runs, ms);
+  clock.waits.set(timer, { due: performance.now() + ms, runs });
+  return timer;
+}) as never;
+globalThis.clearTimeout = ((timer: never) => {
+  clock.waits.delete(timer);
+  clock.clears(timer);
+}) as never;
+
 /** The screen is drawn at the next turn, so nobody waits in real time for what comes after it. */
 globalThis.requestAnimationFrame = (draws) => setTimeout(() => draws(performance.now())) as never;
 globalThis.cancelAnimationFrame = (frame) => clearTimeout(frame);
 
 let made = 0;
-/** Waits past what the app holds back so a burst of changes draws once: the peers' news, a frame. */
+/** This long later: past what the app holds back so a burst of changes draws once (the peers' news, a frame). */
 export async function caughtUp(ms = 160) {
-  await act(() => new Promise((r) => setTimeout(r, ms)));
+  // What is on its way from the server is here first.
+  await settle();
+  const until = performance.now() + ms;
+  for (;;) {
+    const [timer, next] = [...clock.waits].reduce(
+      (first, wait) => (first[1] && first[1].due <= wait[1].due ? first : wait),
+      [null, null] as [unknown, { due: number; runs: () => void } | null],
+    );
+    if (!next || next.due > until) break;
+    clock.ahead += Math.max(0, next.due - performance.now());
+    clock.clears(timer as never);
+    await act(async () => next.runs());
+    await settle(1);
+  }
+  clock.ahead += Math.max(0, until - performance.now());
   await settle();
 }
 
