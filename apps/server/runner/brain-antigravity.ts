@@ -519,10 +519,10 @@ export async function runAntigravityTurn(input: AntigravityTurnInput, opts: Anti
       }
       const info = isRecord(step.tool_info) ? step.tool_info : null;
       if (step.step_type === "tool") refusedLast = step.state === "ERROR" && step.tool_name === "run_command";
-      // A refused command is a step of the turn too, which goes on past it.
-      if (step.step_type !== "tool" || !info || (step.state !== "DONE" && !refusedLast)) return;
+      // A refused command is told to nobody: it never ran, and the engine reads each call told here as work done.
+      if (step.step_type !== "tool" || step.state !== "DONE" || !info) return;
       const name = typeof step.tool_name === "string" ? step.tool_name : String(info.name ?? "tool");
-      if (step.state === "DONE") worked = true;
+      worked = true;
       // Our bridge's calls: the engine ran them.
       if (isOurAgyToolCall(name, info)) return;
       flush("", true);

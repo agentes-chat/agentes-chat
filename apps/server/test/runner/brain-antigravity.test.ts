@@ -32,7 +32,7 @@ import {
   prepareAgyHome,
   writeAgySettings,
 } from "../../runner/agy-home";
-import { type AgySandboxState, agySandboxSaid } from "../../runner/agy-sandbox";
+import { AgySandbox, type AgySandboxState, agySandboxSaid } from "../../runner/agy-sandbox";
 import {
   type AntigravityBrainContext,
   type AntigravityBrainTurnRequest,
@@ -849,11 +849,8 @@ test.skipIf(!posix)(
     process.env.FAKE_AGY_LOG = log;
     const events = await run(ctx, turn({ prompt: "REFUSED run the tests" }));
     expect(events.at(-1)).toMatchObject({ type: "done", text: "Let me check. All good." });
-    // The refused command shows as what it was, a step that failed.
-    expect(events.find((e) => e.type === "tool_call")).toMatchObject({
-      name: "run_command",
-      executed: { isError: true },
-    });
+    // Told as a call, the engine would take the command for work done: a turn cut off there would never run it.
+    expect(events.filter((e) => e.type === "tool_call" && e.executed?.isError)).toEqual([]);
     const [first, next, ...more] = logOf(log);
     expect(more).toEqual([]);
     expect(first?.args).not.toContain("--conversation");
@@ -903,6 +900,22 @@ test("what the CLI says of its sandbox: only the computer's own reasons count, a
   expect(said("user namespaces are disabled (user.max_user_namespaces = 0)")).toEqual({ starts: false });
   expect(said("admin controls did not finish loading")).toBeNull();
   expect(said(undefined, 1)).toBeNull();
+});
+
+test("once the owner writes the profile the page gave them, the computer no longer reads as held", () => {
+  const root = tempDir("brain-agy-");
+  dirs.push(root);
+  const file = path.join(root, "agy-sandbox.json");
+  const profile = path.join(root, "apparmor-agy");
+  const held = { starts: false, profile: "/opt/agy/agy" };
+  new AgySandbox(file, () => Date.now() - 60_000, profile).keep(held);
+  const later = new AgySandbox(file, Date.now, profile);
+  expect(later.state).toMatchObject(held);
+  writeFileSync(profile, "profile agy");
+  expect(later.state).toBeNull();
+  // The profile was not enough: the next answer counts again.
+  new AgySandbox(file, () => Date.now() + 60_000, profile).keep(held);
+  expect(new AgySandbox(file, Date.now, profile).state).toMatchObject(held);
 });
 
 test.skipIf(!posix)("the CLI turned off on the computer refuses the turn", async () => {
