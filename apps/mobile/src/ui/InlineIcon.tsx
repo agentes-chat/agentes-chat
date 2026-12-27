@@ -5,7 +5,7 @@ import type { ChipLine } from "./InlineChip";
 import { SPACE } from "./rhythm";
 import { os, type TextVariant, variantStyle } from "./Text";
 import { useFontScale, useLineCap, useTextCap } from "./text-scale";
-import { CHROME_MAX_SCALE, INLINE_MARK, inlineDrop } from "./type-scale";
+import { CHROME_MAX_SCALE, INLINE_JOINER, INLINE_MARK, inlineDrop } from "./type-scale";
 
 /**
  * A mark inside a line of words (a link's logo, a site's icon, a file's, a face): its middle on the capitals' middle, at
@@ -28,9 +28,12 @@ export function InlineMark({
   const drawn = { fontSize: line.fontSize * scale, lineHeight: line.lineHeight * scale };
   const box = size ?? Math.round(drawn.fontSize * INLINE_MARK);
   return (
-    <View style={{ width: box + room, height: box, transform: [{ translateY: inlineDrop(os, box, drawn) }] }}>
-      {children(box)}
-    </View>
+    <>
+      {INLINE_JOINER}
+      <View style={{ width: box + room, height: box, transform: [{ translateY: inlineDrop(os, box, drawn) }] }}>
+        {children(box)}
+      </View>
+    </>
   );
 }
 
@@ -66,7 +69,7 @@ export function InlineIcon({
   const lineHeight = (text?.lineHeight ?? own.lineHeight ?? 20) * scale;
   return (
     <>
-      {after ? "\u00a0" : null}
+      {after ? "\u00a0" : INLINE_JOINER}
       <View
         style={{
           width: after ? size : size + SPACE[1],

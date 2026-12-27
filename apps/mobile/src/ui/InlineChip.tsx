@@ -6,7 +6,7 @@ import { READABLE_MAX } from "./readable";
 import { SPACE } from "./rhythm";
 import { os } from "./Text";
 import { useLineCap } from "./text-scale";
-import { inlineChipBox, inlineDrop, weightOn, weights } from "./type-scale";
+import { INLINE_JOINER, inlineChipBox, inlineDrop, weightOn, weights } from "./type-scale";
 
 /**
  * The line of words a chip stands in, as its `Text` sets it after the person's text size (`useTextScale`) and before
@@ -55,11 +55,9 @@ export function InlineChip({
   const width = Math.min(useContentWidth(), READABLE_MAX);
   const box = inlineChipBox(line, scale, width);
   const drop = inlineDrop(os, box.room, { fontSize: line.fontSize * scale, lineHeight: line.lineHeight * scale });
-  // The joiner is text in the line: a line holding the chip alone keeps the font's height on Android, not the room's.
-  // The zero-width space before it is where the line may break, so the word before the chip doesn't wrap with it.
   return (
     <>
-      {WORD_JOINER}
+      {INLINE_JOINER}
       <View style={[styles.room, { height: box.room, transform: [{ translateY: drop }] }]}>
         <Pressable
           accessibilityRole={onPress ? "link" : undefined}
@@ -84,9 +82,6 @@ export function InlineChip({
     </>
   );
 }
-
-/** U+200B then U+2060: no width; a line may break before the joiner, never between it and the chip. */
-const WORD_JOINER = "\u200b\u2060";
 
 const styles = StyleSheet.create({
   // The plate, taller than the room, stands out of it evenly above and below.

@@ -24,18 +24,15 @@ test("a mark in a line of words has its middle on the capitals' middle at every 
     for (const k of [1, 1.3, 2]) {
       const line = { fontSize: fontSize * k, lineHeight: lineHeight * k };
       const size = Math.round(line.fontSize * INLINE_MARK);
-      // On the baseline its middle is half its size up, and it goes down by the drop.
-      const up = size / 2 - inlineDrop("android", size, line);
-      expect(up).toBeCloseTo(CAPS_MIDDLE * line.fontSize, 6);
-      // iOS raises the letters by half of what the line has over the font's own, and the view with them.
-      const raised = size / 2 - inlineDrop("ios", size, line) - up;
-      expect(raised).toBeCloseTo((line.lineHeight - 1.193 * line.fontSize) / 2, 6);
+      // Android: on the baseline, its middle is half its size up, and it goes down by the drop.
+      expect(size / 2 - inlineDrop("android", size, line)).toBeCloseTo(CAPS_MIDDLE * line.fontSize, 6);
+      // iOS: over the line's bottom, whose middle is the capitals'. Two sizes in one line share it.
+      expect(inlineDrop("ios", size, line) - inlineDrop("ios", 0, line)).toBe(size / 2);
       // Roboto's ascent, the lower of the two platforms' fonts.
       expect(size).toBeLessThan(0.927 * line.fontSize);
     }
   }
-  // A line no taller than the font's own raises nothing.
-  const tight = { fontSize: 17, lineHeight: 18 };
-  expect(inlineDrop("ios", 14, tight)).toBe(inlineDrop("android", 14, tight));
+  // As measured on a phone, in 17 on 26.
+  expect(inlineDrop("ios", 14, { fontSize: 17, lineHeight: 26 })).toBeCloseTo(-2.85, 2);
   expect(Math.round(CHAT_TEXT.md.fontSize * INLINE_MARK)).toBe(14);
 });

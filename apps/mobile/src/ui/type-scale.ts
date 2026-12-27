@@ -398,19 +398,25 @@ export const capsMiddle = (lineHeight: number) => lineHeight / 2;
 /** How far over the baseline the capitals' middle stands, of the font's size (SF Pro and Roboto: 0.70–0.71 caps). */
 export const CAPS_MIDDLE = 0.355;
 
-/** SF Pro's own line, of its size (`UIFont.lineHeight`). */
-const SF_LINE = 1.193;
+/**
+ * How far over the bottom of its line iOS stands a view in a `Text`, whatever the line's type (points, measured at 13 to
+ * 20 on lines of 18 to 27): React Native gives the view's place in the text no font of its own (0.88).
+ */
+const IOS_STAND = 3.15;
 
 /**
  * How far a view `size` tall goes down in a line of words, `line` as drawn (after every text size), for its middle to be
- * on the capitals' middle: both platforms stand it on the baseline. In a line taller than the font's own, React Native
- * on iOS raises the letters to centre them and leaves the view where the baseline was, so it goes up by as much
- * (`RCTApplyBaselineOffset`, 0.88).
+ * on the capitals' middle. Android stands it on the letters' baseline, iOS on the line's bottom (`IOS_STAND`).
  */
-export function inlineDrop(os: "ios" | "android", size: number, line: { fontSize: number; lineHeight: number }) {
-  const raised = os === "ios" ? Math.max(0, line.lineHeight - SF_LINE * line.fontSize) / 2 : 0;
-  return size / 2 - CAPS_MIDDLE * line.fontSize - raised;
-}
+export const inlineDrop = (os: "ios" | "android", size: number, line: { fontSize: number; lineHeight: number }) =>
+  os === "ios" ? size / 2 + IOS_STAND - capsMiddle(line.lineHeight) : size / 2 - CAPS_MIDDLE * line.fontSize;
+
+/**
+ * Before a view in a `Text`, U+200B then U+2060: no width, and a line may break before the joiner, never between it and
+ * the view. Text first in the line, so a line that starts with the view keeps the text's line height on iOS (which reads
+ * it from the first character, and a view has none), and one that holds the view alone the font's on Android.
+ */
+export const INLINE_JOINER = "\u200b\u2060";
 
 /**
  * A mark in a line of words, of its letters' size: 14 beside the default 16 and 17. Under the fonts' ascent, over which
