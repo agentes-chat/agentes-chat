@@ -60,6 +60,8 @@ export interface PlaneCamera {
   opened: SharedValue<WBox | null>;
   /** What one writes in stays in sight, whatever comes over the plane. */
   written: SharedValue<Written | null>;
+  /** Where it was before the writing, and goes back to after it, unless a finger took it elsewhere meanwhile. */
+  before: SharedValue<Cam | null>;
   /** The person asked their phone for less motion: it goes everywhere at once. */
   still: boolean;
 }
@@ -87,16 +89,18 @@ export function catches({ cam, rest, opened }: PlaneCamera): boolean {
 }
 
 /** The finger moved by `dx` and `dy` points, and the plane with it. */
-export function drags({ cam, moved }: PlaneCamera, dx: number, dy: number) {
+export function drags({ cam, moved, before }: PlaneCamera, dx: number, dy: number) {
   "worklet";
   moved.set(Date.now());
+  before.set(null);
   cam.set(panBy(cam.get(), dx, dy));
 }
 
 /** The zoom changed to `next` about a point of the plane. */
-export function zooms({ cam, moved }: PlaneCamera, next: number, focal: Pt) {
+export function zooms({ cam, moved, before }: PlaneCamera, next: number, focal: Pt) {
   "worklet";
   moved.set(Date.now());
+  before.set(null);
   cam.set(zoomAt(cam.get(), next, focal));
 }
 
@@ -263,7 +267,7 @@ export function nears(camera: PlaneCamera, box: WBox) {
   goes(camera, fitCam(box, frameOf(camera), AROUND, CLOSE));
 }
 
-/** Shows everything (`all`), or, where that is what it shows, comes to its own size about `at` (points). */
+/** Shows everything (`all`), or, where that is what it shows, comes to its own size about `at` (world). */
 export function turns(camera: PlaneCamera, all: WBox | null, at: Pt) {
   "worklet";
   const now = camera.rest.get() ?? camera.cam.get();
@@ -271,7 +275,19 @@ export function turns(camera: PlaneCamera, all: WBox | null, at: Pt) {
   const off = whole && toScreen(whole, now);
   const shows = !whole || !off || (Math.abs(whole.s / now.s - 1) < 0.02 && Math.hypot(off.x, off.y) < STILL);
   if (all && !shows) fits(camera, all);
-  else goes(camera, zoomAt(now, 1, at));
+  else goes(camera, zoomAt(now, 1, toScreen(at, now)));
+}
+
+/** One writes in that from now on, or, with null, no more: the plane goes back to where it was. */
+export function writes(camera: PlaneCamera, next: Written | null) {
+  "worklet";
+  const { cam, rest, written, before } = camera;
+  if (next && !written.get()) before.set(rest.get() ?? cam.get());
+  written.set(next);
+  const back = before.get();
+  if (next || !back) return;
+  before.set(null);
+  goes(camera, back);
 }
 
 /** Its box or what floats over it changed: what is written in stays in sight. */
@@ -314,11 +330,12 @@ export function usePlaneCamera({
   const size = useSharedValue({ width, height });
   const moved = useSharedValue(0);
   const written = useSharedValue<Written | null>(null);
+  const before = useSharedValue<Cam | null>(null);
   const still = useReducedMotion();
   const zoom = useDerivedValue(() => cam.get().s, [cam]);
   const camera = useMemo<PlaneCamera>(
-    () => ({ cam, zoom, size, over, under, rest, moved, opened, written, still }),
-    [cam, zoom, size, over, under, rest, moved, opened, written, still],
+    () => ({ cam, zoom, size, over, under, rest, moved, opened, written, before, still }),
+    [cam, zoom, size, over, under, rest, moved, opened, written, before, still],
   );
   useAnimatedReaction(
     () => ({ size: size.get(), under: under.get(), written: written.get() }),
