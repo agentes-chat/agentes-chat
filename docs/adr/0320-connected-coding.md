@@ -183,7 +183,7 @@ A link that says "Follow progress" makes people leave to see progress. The sessi
 
 Every T3 Code session an agent started ran as `approval-required`, so a person answered the app for each edit and
 command. People asked to choose. A coding app's connection now has a mode, `connector_connections.coding_mode`
-(migration 0553), one of `CODING_MODES` in the [app catalog](../../packages/providers/src/coding.ts):
+(migration 0556), one of `CODING_MODES` in the [app catalog](../../packages/providers/src/coding.ts):
 
 1. **`ask`** (what every session did before): T3 Code's `approval-required`. The app asks in its
    own window before each edit and command.
