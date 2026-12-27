@@ -1,10 +1,17 @@
 import { outermostGroup } from "@agenteschat/live";
-import type { CanvasView, NoteColor, ShapePatch, ShapeView } from "@agenteschat/live/canvas";
+import {
+  type CanvasView,
+  NOTE_COLORS,
+  type NoteColor,
+  type ShapePatch,
+  type ShapeView,
+  SOFT_FILLS,
+} from "@agenteschat/live/canvas";
 import { richText } from "@agenteschat/live/rich";
 import type { IconName } from "@/ui";
 import { actGroups } from "../logic";
 import type { ChosenWords } from "../shared/ChosenGlass";
-import { canvasSelection, holdsWords, pendingWords, retryable } from "./logic";
+import { canvasSelection, holdsWords, isInk, PEN_INKS, pendingWords, retryable } from "./logic";
 
 /*
  * What may be done to what is on a canvas and to the canvas itself, on the phone (ADR 0196 §9, ADR 0339): in the groups
@@ -182,9 +189,41 @@ export function paintOf(shapes: readonly ShapeView[]): Paints | null {
   return paint && shapes.every(({ type }) => PAINTED[type] === paint) ? paint : null;
 }
 
-/** The colour a thing has: null, the one it comes with. */
-export const toneOf = ({ type, color, fill, stroke }: ShapeView): string | null =>
-  (type === "note" ? (color ?? "yellow") : PAINTED[type] === "fill" ? fill : stroke) ?? null;
+/** The colour a thing has: null, the one it comes with, which is black for a line. */
+export function toneOf({ type, color, fill, stroke }: ShapeView): string | null {
+  if (type === "note") return color ?? "yellow";
+  if (PAINTED[type] === "fill") return fill?.toLowerCase() ?? null;
+  return stroke && !isInk(stroke) ? stroke.toLowerCase() : null;
+}
+
+/** A colour the glass offers. */
+export interface Tone {
+  tone: string | null;
+  /** The key of its name, and of those it is one of, where a soft and a strong one go by the same name. */
+  name: string;
+  among?: string;
+}
+
+const named = (color: NoteColor, tone: string): Tone => ({ tone, name: `live.canvas.colors.${color}` });
+const inkOf = ({ key, color }: (typeof PEN_INKS)[number]): Tone => ({ tone: color, name: `live.canvas.inks.${key}` });
+const NOTES = NOTE_COLORS.map((color) => named(color, color));
+const LINES = PEN_INKS.map((ink) => ({ ...inkOf(ink), tone: isInk(ink.color) ? null : ink.color }));
+const NONE: Tone = { tone: "none", name: "live.canvas.bar.noFill" };
+const FILLS: readonly Tone[] = [
+  { tone: null, name: "live.canvas.bar.auto" },
+  NONE,
+  ...NOTE_COLORS.map((color) => ({ ...named(color, SOFT_FILLS[color]), among: "live.canvas.bar.soft" })),
+  ...PEN_INKS.map((ink) => ({ ...inkOf(ink), among: "live.canvas.bar.strong" })),
+];
+
+/** The colours these things may take. A section always has a ground of its own. */
+export function tonesFor(shapes: readonly ShapeView[]): readonly Tone[] {
+  const paint = paintOf(shapes);
+  if (paint === "note") return NOTES;
+  if (paint === "line") return LINES;
+  if (paint !== "fill") return [];
+  return shapes.some(({ type }) => type === "frame") ? FILLS.filter((fill) => fill !== NONE) : FILLS;
+}
 
 /** What gives a thing that colour. */
 export const painted = ({ type }: Pick<ShapeView, "type">, tone: string | null): ShapePatch =>

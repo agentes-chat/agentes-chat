@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import type { ShapeView } from "@agenteschat/live/canvas";
-import { chosenSays, painted, paintOf, planeActs, thingActs, toneOf } from "../../src/features/live-files/canvas/acts";
+import {
+  chosenSays,
+  painted,
+  paintOf,
+  planeActs,
+  thingActs,
+  toneOf,
+  tonesFor,
+} from "../../src/features/live-files/canvas/acts";
 import { canvasOf } from "../canvas-made";
 import { translator } from "./fixtures";
 
@@ -15,7 +23,8 @@ const { view, thing } = canvasOf(
     unnamed: { type: "frame" },
     way: { type: "arrow", from: { x: 0, y: 0 }, to: { x: 90, y: 0 }, label: "then" },
     line: { type: "arrow", from: { x: 0, y: 0 }, to: { x: 90, y: 0 }, heads: { start: "none", end: "none" } },
-    star: { type: "shape", kind: "star", text: "New", fill: "#fdf0b0" },
+    black: { type: "arrow", from: { x: 0, y: 0 }, to: { x: 90, y: 0 }, stroke: "#151514" },
+    star: { type: "shape", kind: "star", text: "New", fill: "#FDF0B0" },
     photo: { type: "image", asset: "a", nw: 100, nh: 100 },
     turned: { type: "image", asset: "a", nw: 100, nh: 100, rot: 12 },
     fixed: { type: "note", text: "Rules", locked: true },
@@ -97,4 +106,18 @@ test("a note takes a paper, a form a fill, a line its ink, and a mix of them non
   expect(gets(["way"], "#e5484d")).toEqual(["line", null, { stroke: "#e5484d" }]);
   expect(paintOf(things("tents", "star"))).toBeNull();
   expect(paintOf(things("photo"))).toBeNull();
+});
+
+test("the colour a thing has is among those offered, black being the one a line comes with", () => {
+  const offers = (...names: string[]) => tonesFor(things(...names)).map(({ tone }) => tone);
+  for (const name of ["tents", "blank", "fair", "way", "black", "star", "button"])
+    expect(offers(name)).toContain(toneOf(thing(name)));
+  expect(toneOf(thing("black"))).toBeNull();
+  // A form may have nothing in it, a section always has a ground.
+  expect(offers("star")).toContain("none");
+  expect(offers("star", "fair")).not.toContain("none");
+  expect(offers("tents", "star")).toEqual([]);
+  // Each has a name of its own for who hears it.
+  const names = tonesFor(things("star")).map(({ name, among }) => [t(name), among && t(among)].join());
+  expect(new Set(names).size).toBe(names.length);
 });
