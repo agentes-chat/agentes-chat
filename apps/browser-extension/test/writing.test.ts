@@ -62,3 +62,28 @@ test("what a field can't take leaves in it what it held, and the page hears of n
   ]);
   expect(heard).toBe(0);
 });
+
+for (const ms of [0, 60])
+  test(`a comment sent with Enter is there once, though a colleague sends one from the same box (${ms})`, async () => {
+    const page = await live(
+      `<ul id="said"></ul><textarea id="box" aria-label="Comment"></textarea><button id="close">Close card</button>`,
+      [DEV, MEL],
+    );
+    const box = el<HTMLTextAreaElement>("box");
+    box.onkeydown = (event) => {
+      if (event.key !== "Enter") return;
+      const { value } = box;
+      const sends = () => {
+        el("said").insertAdjacentHTML("beforeend", `<li>${value}</li>`);
+        box.value = "";
+      };
+      if (ms) setTimeout(sends, ms);
+      else sends();
+    };
+    await Promise.all([
+      page.run("set Comment = Numbers checked. / press Enter / wait Copy is ready. / click Close card", { by: DEV }),
+      pass(300).then(() => page.run("set Comment = Copy is ready. / press Enter", { by: MEL })),
+    ]);
+    await pass(1_000);
+    expect(Array.from(el("said").children, (one) => one.textContent)).toEqual(["Numbers checked.", "Copy is ready."]);
+  });

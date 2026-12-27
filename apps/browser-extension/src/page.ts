@@ -2416,6 +2416,11 @@ function keeps(state: PageState, page: Look, el: HTMLElement, by?: Actor<HTMLEle
   for (const seat of state.seats.values()) {
     const { actor, puts } = seat;
     const own = puts.get(el);
+    // Its key sent it off, as Enter does a comment, and the field is ready for the next one.
+    if (own?.key && !textOf(el).trim()) {
+      puts.delete(el);
+      continue;
+    }
     if (!own || actor === by || own.text === now || !actor.wrote.has(el) || seat.over.get(el)?.of) continue;
     if (state.stage.isForAll(actor, pieceOf(page, el))) seat.over.set(el, { entry: placed(page, el), ...own });
   }
