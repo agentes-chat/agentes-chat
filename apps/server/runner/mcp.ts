@@ -1085,6 +1085,14 @@ export const MCP_PROTOCOL_VERSION = "2025-06-18";
 const READ_ONLY_TOOLS = new Set(["get_context", "web_search", "web_fetch", "image_search"]);
 
 /**
+ * Antigravity's word (`_meta`) for a tool the model has from its first step, on every one of ours. Without it the CLI
+ * hands over names alone: the model reads each tool's file from disk, one step a tool, before it may call it. What an
+ * agent there is listed was already cut to its core and the groups its message asks for (ADR 0043). No other CLI reads
+ * the word.
+ */
+export const AGY_ALWAYS_LOAD = "antigravity/alwaysLoad";
+
+/**
  * Our tools Claude Code always lists (`_meta` "anthropic/alwaysLoad"); the rest wait behind its ToolSearch, named in
  * its list of deferred tools (token-trim B6). What an agent reaches for on its own, unasked: replying in its forms,
  * memory and learning in the turn (ADR 0120), skills and the wiki, teammates, following through, long work, the web
@@ -1315,7 +1323,10 @@ export async function handleMcpMessage(
                 ...tool,
                 ...(names ? { name: names.shown(tool.name) } : {}),
                 ...(READ_ONLY_TOOLS.has(tool.name) ? { annotations: { readOnlyHint: true } } : {}),
-                ...(ALWAYS_LOADED.has(tool.name) ? { _meta: { "anthropic/alwaysLoad": true } } : {}),
+                _meta: {
+                  ...(ALWAYS_LOADED.has(tool.name) ? { "anthropic/alwaysLoad": true } : {}),
+                  [AGY_ALWAYS_LOAD]: true,
+                },
               })),
           ],
         },
