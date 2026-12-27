@@ -351,6 +351,23 @@ describe("agent settings keyboard shortcut", () => {
     expect(panel()).toBeNull();
   });
 
+  test("ignores a physical Period key that types a Latin letter (such as Ctrl+V on Dvorak)", async () => {
+    await go(seedState(), `dm/agent/${ADA_ID}`);
+    const paste = new KeyboardEvent("keydown", {
+      key: "v",
+      code: "Period",
+      ctrlKey: true,
+      bubbles: true,
+      cancelable: true,
+    });
+    await act(async () => {
+      window.dispatchEvent(paste);
+    });
+    await settle(4);
+    expect(paste.defaultPrevented).toBe(false);
+    expect(panel()).toBeNull();
+  });
+
   test("works for named editors with Cmd+. and stays silent for members without edit rights and in person DMs", async () => {
     const editorState = seedState();
     if (editorState.me?.organizations[0]) editorState.me.organizations[0].role = "member";

@@ -384,7 +384,7 @@ function AgentSettingsShortcut({ agentId }: { agentId: string }) {
         e.altKey ||
         e.shiftKey ||
         !(e.metaKey || e.ctrlKey) ||
-        (e.key !== "." && e.code !== "Period")
+        !(e.key === "." || (e.code === "Period" && !/^[a-z]$/i.test(e.key)))
       )
         return;
       if (document.querySelector(OPEN_LAYER)) return;
