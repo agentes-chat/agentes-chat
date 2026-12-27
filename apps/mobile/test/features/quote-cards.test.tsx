@@ -1,9 +1,12 @@
 import { afterEach, expect, test } from "bun:test";
+import type { ReplyRef } from "@agenteschat/client";
 import { forgetQuotes, messageSource, quotedDraft, quoteLines, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { live, message, openChat } from "../chat";
-import { ADA_ID, ENG_ID, field, press, pressable, seedState, show, type, words } from "../render";
+import { ADA_ID, controls, ENG_ID, field, phone, press, pressable, seedState, show, type, words } from "../render";
 
 const { ComposerQuotes } = await import("../../src/features/chat/ComposerQuotes");
+const { ReplyCard } = await import("../../src/features/chat/OriginalCard");
+const { ReplyQuote } = await import("../../src/features/chat/QuoteLine");
 
 const SAID = "019a0000-0000-7000-8000-000000000001";
 const PASSAGE = "Two halves, ten minutes apart.";
@@ -71,4 +74,57 @@ test("a passage of a message is its card where it was sent and where it is being
   expect(words().split("Original message deleted")).toHaveLength(3);
   expect(words()).toContain("Twenty.");
   expect(field(box).value).toBe("Is that enough?");
+});
+
+const REPLY: ReplyRef = {
+  messageId: SAID,
+  threadId: null,
+  author: { type: "agent", id: ADA_ID },
+  authorName: "Ada",
+  excerpt: PASSAGE,
+};
+
+test("what a reply answers says who wrote it, when and what, and goes to it", async () => {
+  const went: unknown[] = [];
+  const draw = (over: Partial<ReplyRef>) =>
+    show(<ReplyCard reply={{ ...REPLY, ...over }} onJump={(to) => went.push(to.messageId)} />);
+  await draw({});
+  expect(words()).toMatch(new RegExp(`^Ada.*\\d:\\d{2}.*${PASSAGE}$`));
+  await press(/^Reply to Ada: Two halves/);
+  expect(went).toEqual([SAID]);
+  await draw({ excerpt: "", media: "voice" });
+  expect(words()).toMatch(/Voice message$/);
+  await draw({ excerpt: "floor-plan.png" });
+  expect(words()).toMatch(/floor-plan\.png$/);
+  await draw({ author: { type: "person", id: null }, authorName: "Zoe Prado" });
+  expect(words()).toMatch(/^ZZoe Prado/);
+  // Deleted: none of its words, and nowhere to go.
+  await draw({ deleted: true });
+  expect(words()).toBe("Original message deleted");
+  expect(controls()).toEqual([]);
+});
+
+test("someone else's post opens where it is and its author's name their profile; words of our own only say themselves", async () => {
+  const url = "https://social.example.com/someone_else/status/900";
+  const authorUrl = "https://social.example.com/someone_else";
+  const post = { ...REPLY, messageId: "", author: { type: "app" as const, id: null }, authorName: "someone_else" };
+  await show(<ReplyCard reply={{ ...post, url, authorUrl }} />);
+  expect(words()).toBe(`S@someone_else${PASSAGE}`);
+  phone.links = [];
+  await press(/^Reply to @someone_else: Two halves/);
+  await press("@someone_else");
+  expect(phone.links).toEqual([url, authorUrl]);
+  await show(<ReplyCard reply="You asked: call me" />);
+  expect(words()).toBe("You asked: call me");
+  expect(controls()).toEqual([]);
+});
+
+test("the message being answered is its card in the field, and × lets it go", async () => {
+  let left = 0;
+  const went: unknown[] = [];
+  await show(<ReplyQuote reply={REPLY} onJump={(to) => went.push(to.messageId)} onCancel={() => left++} />);
+  expect(words()).toMatch(new RegExp(`^Ada.*\\d:\\d{2}.*${PASSAGE}$`));
+  await press(`Replying to Ada. ${PASSAGE}`);
+  await press("Cancel reply");
+  expect([went, left]).toEqual([[SAID], 1]);
 });

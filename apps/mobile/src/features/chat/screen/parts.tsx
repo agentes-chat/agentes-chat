@@ -34,6 +34,7 @@ import {
   useReducedMotion,
   useTheme,
 } from "@/ui";
+import type { ComposerWords } from "@/ui/Composer";
 import { composerGlass } from "@/ui/field-surface";
 import { usePane } from "@/ui/pane";
 import { LoadFailed } from "../../shared/FirstUse";
@@ -203,7 +204,9 @@ export const ChatComposer = memo(function ChatComposer({
   // Measuring builds only (`perf-bench`): the field's voice is timed apart from the rest of the dock.
   if (PERF_BENCH) markChatOpening("composer");
   const glass = composerGlass(liquidHere, useTheme());
+  const field = useRef<ComposerWords>(null);
   const voice = useVoiceComposer({
+    field,
     orgId,
     channelId,
     threadId,
@@ -218,7 +221,7 @@ export const ChatComposer = memo(function ChatComposer({
     onRecording,
   });
   if (PERF_BENCH) markChatOpening("voice");
-  return <Composer {...composer} voice={voice} liquid />;
+  return <Composer {...composer} words={field} voice={voice} liquid />;
 });
 
 const ANDROID = Platform.OS === "android";

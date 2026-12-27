@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { forgetQuotes, messageSource, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import {
@@ -16,7 +17,7 @@ import {
   withVoice,
 } from "../chat";
 import { audio, files, given, styleOf, tell } from "../native";
-import { controls, leave, phone, press, pressable, seedState, words } from "../render";
+import { ADA_ID, controls, ENG_ID, leave, phone, press, pressable, seedState, type, words } from "../render";
 
 const { noteLaunched } = await import("../../src/lib/after-launch");
 const { callAudio, endCallAudio } = await import("../../src/lib/audio-mode");
@@ -232,6 +233,39 @@ test("on a 320-point screen a paused recording's bar holds its longest time, eac
   await pass(200);
   expect(controls()).toContain("Listen to your recording");
   expect(controls()).not.toContain("Keep recording");
+});
+
+test("a take held over a quote goes with it and its source, and one let go puts the card back", async () => {
+  const said = "019a0000-0000-7000-8000-000000000001";
+  const ada = messageSource({ id: said, threadId: null, author: { type: "agent", id: ADA_ID } }, "Ada");
+  const key = `channel:${ENG_ID}`;
+  const card = /^Quote 1, Ada, /;
+  await withVoice();
+  rememberQuote(key, "Two halves.", ada);
+  await type(/^Message/, "> Two halves.");
+  expect(pressable(card)).not.toBeNull();
+  // Too short to go: the quote is where it was.
+  audio.ms = 100;
+  await record();
+  await letGo();
+  await pass(200);
+  expect(pressable(card)).not.toBeNull();
+  audio.ms = 3000;
+  const sent = voiceUploads(400, "voice.bad_type");
+  await record();
+  await letGo();
+  await pass(200);
+  expect(sent[0]).toMatchObject({
+    text: "> Two halves.",
+    quotes: JSON.stringify([{ text: "Two halves.", messageId: said }]),
+  });
+  expect(pressable(card)).toBeNull();
+  // Its bubble has the card at once.
+  expect(pressable(/^Ada, .*Two halves\.$/)).not.toBeNull();
+  await press("Delete recording");
+  await pass();
+  expect(pressable(card)).not.toBeNull();
+  forgetQuotes(key);
 });
 
 /** The phone takes its time to read a file: until the function given is called. */
