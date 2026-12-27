@@ -1,5 +1,5 @@
 import { type Issue, useChannels, useDms } from "@agenteschat/client";
-import { capitalize } from "@agenteschat/client/lib/format";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import { githubLinkLabel } from "@agenteschat/client/lib/github-link";
 import { webUrl } from "@agenteschat/client/lib/guards";
 import type { ReactNode } from "react";
@@ -117,7 +117,7 @@ export function TaskLinks({ issue: i }: { issue: Issue }) {
         {dm && source.type === "agent" ? (
           <GroupedRow
             icon="chat"
-            label={capitalize(t("issues.fromDmText", { name: dm.with.name }), i18n.language)}
+            label={upperFirst(t("issues.fromDmText", { name: dm.with.name }), i18n.language)}
             chevron
             onPress={() => router.push(chatHref(dm.channelId, null, source.messageId ?? null))}
           />
