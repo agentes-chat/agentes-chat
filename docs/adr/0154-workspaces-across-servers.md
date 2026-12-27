@@ -150,7 +150,7 @@ say the number.
 
 - **One light connection per server** (`listening.rs`), held by the app's native side with that server's own session:
   `GET /api/notices`, an answer that never ends (`text/event-stream`). One carries every account signed in there. The app
-  has them only when something isn't on its page: with one server and account, which is most people, there is none. A connection is one
+  has them only when something isn't on its page: with one server and account there is none. A connection is one
   idle socket, on which the server writes a line every 25 s. Chosen over asking sooner, which costs a server the lists and
   counts of every account each time and still says no words, and over the page's own socket (`/api/ws`), which is one per
   workspace, shows the person online there, holds their pushes back and wakes their agents' computers.
