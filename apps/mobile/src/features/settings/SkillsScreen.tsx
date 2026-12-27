@@ -1489,7 +1489,7 @@ function InstallSkill({
         <Segmented
           wide
           items={[
-            { key: "github", label: t("skills.tab.github") },
+            { key: "github", label: t("skills.source.github") },
             { key: "zip", label: t("skills.tab.zip") },
             { key: "write", label: t("skills.tab.write") },
           ]}

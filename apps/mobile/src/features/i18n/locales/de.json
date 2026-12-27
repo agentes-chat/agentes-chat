@@ -1092,8 +1092,6 @@
     "added": "{{name}} ist dem Kanal beigetreten"
   },
   "settingsSearch": {
-    "open": "Einstellungen durchsuchen",
-    "title": "Suchen",
     "placeholder": "Einstellungen durchsuchen",
     "workspace": "Workspace-Einstellungen",
     "words": {
@@ -2368,10 +2366,9 @@
   },
   "settings": {
     "onWebsite": "Öffnet die Website",
-    "edit": "Workspace bearbeiten",
     "group": {
-      "org": "Workspace",
-      "people": "Personen"
+      "agents": "KI und Agenten",
+      "connections": "Verbindungen"
     },
     "section": {
       "roles": "Rollen",

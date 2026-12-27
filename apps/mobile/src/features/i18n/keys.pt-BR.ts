@@ -1167,8 +1167,6 @@ export const featureKeysPtBR = {
     added: "{{name}} entrou no canal",
   },
   settingsSearch: {
-    open: "Buscar nas configurações",
-    title: "Buscar",
     placeholder: "Buscar nas configurações",
     workspace: "Configurações do workspace",
     words: {
@@ -2509,10 +2507,9 @@ export const featureKeysPtBR = {
   },
   settings: {
     onWebsite: "Abre o site",
-    edit: "Editar workspace",
     group: {
-      org: "Workspace",
-      people: "Pessoas",
+      agents: "IA e agentes",
+      connections: "Conexões",
     },
     section: {
       roles: "Cargos",

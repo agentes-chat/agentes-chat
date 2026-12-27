@@ -1092,8 +1092,6 @@
     "added": "{{name}} kanala katıldı"
   },
   "settingsSearch": {
-    "open": "Ayarlarda ara",
-    "title": "Ara",
     "placeholder": "Ayarlarda ara",
     "workspace": "Workspace ayarları",
     "words": {
@@ -2368,10 +2366,9 @@
   },
   "settings": {
     "onWebsite": "Web sitesini açar",
-    "edit": "Çalışma alanını düzenle",
     "group": {
-      "org": "Çalışma alanı",
-      "people": "Kişiler"
+      "agents": "Yapay zeka ve ajanlar",
+      "connections": "Bağlantılar"
     },
     "section": {
       "roles": "Roller",

@@ -1007,8 +1007,6 @@
     "added": "{{name}}이(가) 채널에 참여했어요"
   },
   "settingsSearch": {
-    "open": "설정 검색",
-    "title": "검색",
     "placeholder": "설정에서 검색",
     "workspace": "워크스페이스 설정",
     "words": {
@@ -2250,10 +2248,9 @@
   },
   "settings": {
     "onWebsite": "웹사이트가 열려요",
-    "edit": "워크스페이스 편집",
     "group": {
-      "org": "워크스페이스",
-      "people": "사람"
+      "agents": "AI와 에이전트",
+      "connections": "연결"
     },
     "section": {
       "roles": "역할",

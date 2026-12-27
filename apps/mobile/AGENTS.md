@@ -50,7 +50,7 @@ check. [advisory]: nothing fails yet.
   `Animated.View` stands outside, its `GestureDetector` inside. A handle near a side of the screen holds an `EdgeGrip`,
   or the way back takes the finger. [advisory]
 - A field lets go of the keyboard first and the page changes after it (`onceDrawn` in
-  `features/live-files/shared/KeepsKeys.tsx`), or what floats over the keyboard jumps. Glass comes and goes by its `on`,
+  `features/shared/KeepsKeys.tsx`), or what floats over the keyboard jumps. Glass comes and goes by its `on`,
   never by an opacity. [advisory]
 - Words in a box of a set height are given all the height they take (`RichBlock`), and the box cuts what passes it: an
   iPhone otherwise cuts the last line in the middle of a word. [advisory]

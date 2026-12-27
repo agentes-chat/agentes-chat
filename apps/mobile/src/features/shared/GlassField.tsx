@@ -25,7 +25,7 @@ type FieldProps =
   | "spellCheck";
 
 /**
- * The place to write in the glass at a file's foot (`Dock`, ADR 0339), over the keyboard, which it takes as it comes:
+ * The place to write in the glass at a page's foot (`Dock`, ADR 0339), over the keyboard, which it takes as it comes:
  * the conversation's own field, as tall as its words, from its foot up. `start` stands before the words and `end` after
  * them, by the line one writes in; `over` stands over them all and `under` between them and the keyboard. It closes with
  * the keyboard.

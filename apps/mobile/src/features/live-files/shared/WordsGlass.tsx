@@ -4,8 +4,8 @@ import { Keyboard, type TextInputInstance } from "react-native";
 import type * as Y from "yjs";
 import { DOCK, type DockShape } from "@/ui";
 import { FIELD_COLUMNS } from "@/ui/Composer";
+import { FIELD_LEAST, GlassField } from "../../shared/GlassField";
 import { DOCK_FACE } from "../talk/FileDock";
-import { FIELD_LEAST, GlassField } from "./GlassField";
 import { AskFace, type GlassAsk, GlassDone } from "./GlassTools";
 import { useSharedWords } from "./useSharedWords";
 

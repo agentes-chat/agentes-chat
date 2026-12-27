@@ -2630,12 +2630,6 @@
   "mention.added": {
     "value": "{{name}} joined the channel"
   },
-  "settingsSearch.open": {
-    "value": "Search settings"
-  },
-  "settingsSearch.title": {
-    "value": "Search"
-  },
   "settingsSearch.placeholder": {
     "value": "Search settings"
   },
@@ -5771,14 +5765,11 @@
   "settings.onWebsite": {
     "value": "Opens the website"
   },
-  "settings.edit": {
-    "value": "Edit workspace"
+  "settings.group.agents": {
+    "value": "AI and agents"
   },
-  "settings.group.org": {
-    "value": "Workspace"
-  },
-  "settings.group.people": {
-    "value": "People"
+  "settings.group.connections": {
+    "value": "Connections"
   },
   "settings.section.roles": {
     "value": "Roles"

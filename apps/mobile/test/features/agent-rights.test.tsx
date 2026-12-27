@@ -121,7 +121,7 @@ describe("when an agent asks before acting", () => {
     await show(<GeneralScreen />, { state: admin });
     expect(pressable("Approvals")).not.toBeNull();
     await show(<GeneralScreen />, { state: as("configure", "manage_agents") });
-    expect(words()).toContain("Edit workspace");
+    expect(words()).toContain("Workspace mode");
     expect(words()).not.toContain("Approvals");
   });
 

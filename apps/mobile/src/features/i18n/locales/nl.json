@@ -1092,8 +1092,6 @@
     "added": "{{name}} is lid geworden van het kanaal"
   },
   "settingsSearch": {
-    "open": "Instellingen zoeken",
-    "title": "Zoeken",
     "placeholder": "Zoeken in instellingen",
     "workspace": "Workspace-instellingen",
     "words": {
@@ -2368,10 +2366,9 @@
   },
   "settings": {
     "onWebsite": "Opent de website",
-    "edit": "Werkruimte bewerken",
     "group": {
-      "org": "Werkruimte",
-      "people": "Mensen"
+      "agents": "AI en agents",
+      "connections": "Koppelingen"
     },
     "section": {
       "roles": "Rollen",

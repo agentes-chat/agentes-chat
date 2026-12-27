@@ -130,8 +130,8 @@ Each of these goes when its library does the same:
 - The kit's rules, and the ones the platforms force on whoever writes a screen, are in `apps/mobile/AGENTS.md`, each
   with the check that holds it.
 - The web keeps its look. What the two share is their words, their rules and the agents.
-- What isn't on its mould yet (the viewer of photos, videos and uploads, the calendar, a task, a routine, the left
-  menu, Você, the settings) already wears the sheets, menus, rows and colors.
+- What isn't on its mould yet (the viewer of photos, videos and uploads, the calendar, a task, a routine) already
+  wears the sheets, menus, rows and colors.
 
 ## Rejected
 

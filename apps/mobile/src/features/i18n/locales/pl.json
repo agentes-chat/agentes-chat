@@ -1262,8 +1262,6 @@
     "added": "{{name}} dołącza do kanału"
   },
   "settingsSearch": {
-    "open": "Szukaj w ustawieniach",
-    "title": "Szukaj",
     "placeholder": "Szukaj w ustawieniach",
     "workspace": "Ustawienia workspace",
     "words": {
@@ -2604,10 +2602,9 @@
   },
   "settings": {
     "onWebsite": "Otwiera stronę internetową",
-    "edit": "Edytuj przestrzeń roboczą",
     "group": {
-      "org": "Przestrzeń robocza",
-      "people": "Osoby"
+      "agents": "AI i agenci",
+      "connections": "Połączenia"
     },
     "section": {
       "roles": "Role",

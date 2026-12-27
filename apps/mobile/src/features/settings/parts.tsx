@@ -1,5 +1,5 @@
 import { formatTimeLeft } from "@agenteschat/client/lib/actions";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, type Ref, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActionSheetIOS,
@@ -11,7 +11,7 @@ import {
   View,
   type ViewStyle,
 } from "react-native";
-import { KeyboardController } from "react-native-keyboard-controller";
+import { type KeyboardAwareScrollViewRef, KeyboardController } from "react-native-keyboard-controller";
 import { LayoutAnimationConfig } from "react-native-reanimated";
 import {
   Button,
@@ -84,6 +84,10 @@ interface SettingsPageProps {
   toolbar?: boolean;
   /** The page's one main action, at its foot ("Done" at the end of a guide); it rides over the keyboard. */
   bottom?: ReactNode;
+  /** Or the glass that floats there (`Dock`), the room the page keeps for it, and the page's own scroll. */
+  dock?: ReactNode;
+  dockHeight?: number;
+  scroll?: Ref<KeyboardAwareScrollViewRef>;
   /** A pull reads the page's lists again; the spinner shows only for the person's own pull (`usePullRefresh`). */
   onRefresh?: () => Promise<unknown>;
   children?: ReactNode;
@@ -113,6 +117,9 @@ function FormPage({
   frozen = false,
   toolbar = false,
   bottom,
+  dock,
+  dockHeight = 0,
+  scroll,
   onRefresh,
   children,
 }: Omit<SettingsPageProps, "readOnly">) {
@@ -137,6 +144,9 @@ function FormPage({
       chips={chips}
       {...end}
       foot={bottom}
+      dock={dock}
+      dockHeight={dockHeight}
+      {...(scroll ? { scroll } : {})}
       toolbar={toolbar}
       pull={onRefresh ? pull : undefined}
     >
@@ -243,6 +253,27 @@ export function ReadOnlyNote() {
 /** Space above a group that has no header. */
 export function Gap() {
   return <View style={styles.gap} />;
+}
+
+/**
+ * What a page says off its cards, in its own words, whole: what is about to happen, before the cards that say the rest.
+ * It starts where the groups' names do.
+ */
+export function Lead({ children }: { children: ReactNode }) {
+  return (
+    <Text variant="body" tone="ink2" style={styles.lead}>
+      {children}
+    </Text>
+  );
+}
+
+/** The name of a part of a long page that holds groups of its own, over the first one's. */
+export function PartHeader({ children }: { children: string }) {
+  return (
+    <Text variant="title3" accessibilityRole="header" style={styles.part}>
+      {children}
+    </Text>
+  );
 }
 
 export interface ActionChoice {
@@ -447,6 +478,9 @@ const styles = StyleSheet.create({
   // On a large screen the page's readable column adds its margins to them.
   body: { paddingHorizontal: SCREEN_X },
   gap: { height: SPACE[4] },
+  lead: { paddingHorizontal: SPACE[1] },
+  // The first group's name brings its own room over it: the two stand together.
+  part: { paddingHorizontal: SPACE[1], paddingTop: SPACE[8], marginBottom: -SPACE[3] },
   // The command's words where the rows' words start (16 in), as a grouped row's.
   command: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 16, paddingRight: 8, paddingVertical: 8 },
   commandText: { flex: 1, minWidth: 0 },

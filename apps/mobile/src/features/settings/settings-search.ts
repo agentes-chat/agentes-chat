@@ -14,7 +14,7 @@ import {
 } from "./logic";
 
 /*
- * Every setting the phone has, found by its name (Você's search and the Buscar tab's Configurações group): the
+ * Every setting the phone has, found by its name (the search of the workspace's settings and of the whole app): the
  * person's own, as Você lists them, and the workspace's, as its settings list them for this person (ADR 0085: what the
  * person may open, nothing more). Each with where it lives ("Você › Aparência"), the words it also answers to, and
  * where a tap goes: its screen, or the menu it changes in (the theme, which has none). Pure, so the tests run it; the
@@ -249,7 +249,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
 
 /**
  * The workspace's settings this person opens, named as its settings list them: a team's by group ("Configurações ›
- * Pessoas"), a personal workspace's short list straight under Configurações and the rest under Avançado (ADR 0159 §3);
+ * Avançado"), a personal workspace's short list straight under Configurações and the rest under Avançado (ADR 0159 §3);
  * and, under IA e uso, the AI accounts and how much was used, each on its tab.
  */
 function workspace(reach: SettingsReach): SettingEntry[] {
@@ -275,9 +275,8 @@ function workspace(reach: SettingsReach): SettingEntry[] {
         return entry(s, group ? [SETTINGS, group] : [SETTINGS]);
       });
   const usage = sections.find((s) => s.id === "usage");
-  // Under IA e uso, which a team's group already names ("Configurações › IA e uso", not twice).
-  const underUsage = usage && (usage.path.at(-1) === usage.label ? usage.path : [...usage.path, usage.label]);
-  if (!underUsage) return sections;
+  if (!usage) return sections;
+  const underUsage = [...usage.path, usage.label];
   return [
     ...sections,
     {

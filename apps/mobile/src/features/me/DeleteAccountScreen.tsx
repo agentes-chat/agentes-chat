@@ -35,7 +35,7 @@ import {
 import { AuthField } from "@/ui/auth/AuthField";
 import { PasswordField } from "@/ui/auth/PasswordField";
 import { openWebPath } from "../links/open-web";
-import { ResendCode } from "../settings/parts";
+import { Lead, ResendCode } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
@@ -55,7 +55,7 @@ const LINE_ICON: Record<AccountDeletionLine["kind"], IconName> = {
  * Apagar conta (App Store 5.1.1(v)), under the bar's title as every pushed screen (no heading drawn of its own). The
  * first line says it's the whole account, not one workspace, 7 days out with a way back until then. What goes and what stays, from the preflight (each workspace that closes with what it holds, what they leave, the computers
  * removed, what stays behind with where to disconnect it on the website, and where plans are billed that theirs stop
- * renewing), the way to delete just a workspace on the website, then a hold. A workspace that still needs this person
+ * renewing), the way to delete just a workspace on the website, then at the page's foot a hold. A workspace that still needs this person
  * as its only owner comes first, with its two ways out on the website (People, or deleting it; its onboarding, while
  * it's still being set up). Then the proof that it's them (ADR 0088 §2): a code emailed to them, or on a server that
  * sends no email their password, which the website adds first to an account without one.
@@ -169,12 +169,19 @@ export function DeleteAccountScreen() {
     </View>
   );
 
+  // One step at a time: the code goes first, the hold comes once there is a code to type.
+  const step =
+    !plan.data || blockers.length > 0 || proof === "addPassword" ? undefined : proof === "code" && !sent ? (
+      <Button variant="primary" wide label={t("proof.send")} loading={sending} onPress={() => void sendCode()} />
+    ) : (
+      <HoldButton label={t("mobile.delete.hold")} disabled={!ready || busy} onConfirm={() => void confirm()} />
+    );
   return (
-    <PaperScreen title={t("mobile.me.deleteAccount")}>
+    <PaperScreen title={t("mobile.me.deleteAccount")} foot={step}>
       <View style={styles.in}>
-        <Text variant="body" tone="muted">
+        <Lead>
           {t("deleteAccount.intro")} {t("mobile.delete.introGrace")}
-        </Text>
+        </Lead>
         {lines.length > 0 ? (
           <Card>
             <View style={styles.list}>
@@ -248,16 +255,6 @@ export function DeleteAccountScreen() {
           </Card>
         ) : (
           <>
-            {/* One step at a time: the code goes first, the hold comes once there is a code to type. */}
-            {proof === "code" && !sent ? (
-              <Button
-                variant="primary"
-                wide
-                label={t("proof.send")}
-                loading={sending}
-                onPress={() => void sendCode()}
-              />
-            ) : null}
             {proof === "code" && sent ? (
               <View style={styles.proof}>
                 <Locked when={busy || sending}>
@@ -322,9 +319,6 @@ export function DeleteAccountScreen() {
                 </View>
               )
             ) : null}
-            {proof === "code" && !sent ? null : (
-              <HoldButton label={t("mobile.delete.hold")} disabled={!ready || busy} onConfirm={() => void confirm()} />
-            )}
           </>
         )}
       </View>

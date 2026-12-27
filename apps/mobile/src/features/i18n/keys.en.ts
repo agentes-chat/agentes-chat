@@ -1213,8 +1213,6 @@ export const featureKeysEn = {
    * setting answers to (comma-separated, never shown).
    */
   settingsSearch: {
-    open: "Search settings",
-    title: "Search",
     placeholder: "Search settings",
     workspace: "Workspace settings",
     words: {
@@ -2666,11 +2664,10 @@ export const featureKeysEn = {
   },
   settings: {
     onWebsite: "Opens the website",
-    edit: "Edit workspace",
-    /** The page's four groups. */
+    /** The page's groups that have a name. */
     group: {
-      org: "Workspace",
-      people: "People",
+      agents: "AI and agents",
+      connections: "Connections",
     },
     /** Shorter names for the rows whose group already says the rest (the web's are `settings.section.*`). */
     section: {

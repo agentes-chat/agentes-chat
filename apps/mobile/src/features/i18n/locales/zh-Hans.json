@@ -1007,8 +1007,6 @@
     "added": "{{name}} 加入了频道"
   },
   "settingsSearch": {
-    "open": "搜索设置",
-    "title": "搜索",
     "placeholder": "搜索设置",
     "workspace": "工作区设置",
     "words": {
@@ -2250,10 +2248,9 @@
   },
   "settings": {
     "onWebsite": "会打开网站",
-    "edit": "编辑工作区",
     "group": {
-      "org": "工作区",
-      "people": "人员"
+      "agents": "AI 和智能体",
+      "connections": "连接"
     },
     "section": {
       "roles": "角色",

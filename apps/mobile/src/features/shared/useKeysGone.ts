@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Keyboard } from "react-native";
-import { useLatest } from "../../shared/parts";
+import { useLatest } from "./parts";
 
 /** By now a keyboard that was leaving as the field opened has left, and one that is up is the field's own. */
 const SETTLE_MS = 600;

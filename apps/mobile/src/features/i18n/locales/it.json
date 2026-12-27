@@ -1177,8 +1177,6 @@
     "added": "{{name}} è entrato nel canale"
   },
   "settingsSearch": {
-    "open": "Cerca nelle impostazioni",
-    "title": "Cerca",
     "placeholder": "Cerca nelle impostazioni",
     "workspace": "Impostazioni del workspace",
     "words": {
@@ -2482,10 +2480,9 @@
   },
   "settings": {
     "onWebsite": "Apre il sito",
-    "edit": "Modifica spazio di lavoro",
     "group": {
-      "org": "Spazio di lavoro",
-      "people": "Persone"
+      "agents": "IA e agenti",
+      "connections": "Collegamenti"
     },
     "section": {
       "roles": "Ruoli",
