@@ -22229,6 +22229,7 @@
         "why": {
           "app": "eine Nachricht einer Integration hat diesen Lauf gestartet",
           "webhook": "ein Webhook-Aufruf hat diesen Lauf gestartet",
+          "watch": "eine Seite, die der Browser beobachtet, hat diesen Lauf gestartet",
           "notLent": "die Routine leiht {{keys}} nicht aus",
           "computer": "der Computer konnte seine Vault-Schlüssel nicht annehmen",
           "vaultOff": "Vault sehen ist für diesen Agenten aus",

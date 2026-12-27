@@ -54286,6 +54286,9 @@
   "chat.work.leftOut.why.webhook": {
     "value": "a webhook's call started this run"
   },
+  "chat.work.leftOut.why.watch": {
+    "value": "a page the browser watches started this run"
+  },
   "chat.work.leftOut.why.notLent": {
     "value": "the routine doesn't lend {{keys}}"
   },

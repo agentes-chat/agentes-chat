@@ -22148,6 +22148,7 @@
         "why": {
           "app": "bu çalışmayı bir entegrasyonun mesajı başlattı",
           "webhook": "bu çalışmayı bir webhook çağrısı başlattı",
+          "watch": "bu çalışmayı tarayıcının izlediği bir sayfa başlattı",
           "notLent": "rutin {{keys}} anahtarını ödünç vermiyor",
           "computer": "bilgisayar Vault anahtarlarını alamadı",
           "vaultOff": "bu ajan için Vault'u görme kapalı",

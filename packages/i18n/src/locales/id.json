@@ -21535,6 +21535,7 @@
         "why": {
           "app": "pesan dari integrasi memulai proses ini",
           "webhook": "panggilan webhook memulai proses ini",
+          "watch": "halaman yang dipantau browser memulai proses ini",
           "notLent": "rutinitas tidak meminjamkan {{keys}}",
           "computer": "komputer tidak bisa menerima kunci Vault-nya",
           "vaultOff": "Melihat Vault mati untuk agen ini",

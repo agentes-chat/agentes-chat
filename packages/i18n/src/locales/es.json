@@ -22841,6 +22841,7 @@
         "why": {
           "app": "un mensaje de una integración inició esta ejecución",
           "webhook": "una llamada de webhook inició esta ejecución",
+          "watch": "una página que vigila el navegador inició esta ejecución",
           "notLent": "la rutina no presta {{keys}}",
           "computer": "la computadora no pudo recibir sus claves del Vault",
           "vaultOff": "Ver el Vault está desactivado para este agente",

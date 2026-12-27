@@ -23653,6 +23653,7 @@
         "why": {
           "app": "to uruchomienie rozpoczęła wiadomość z integracji",
           "webhook": "to uruchomienie rozpoczęło wywołanie webhooka",
+          "watch": "to uruchomienie rozpoczęła strona, którą obserwuje przeglądarka",
           "notLent": "rutyna nie użycza {{keys}}",
           "computer": "komputer nie mógł przyjąć kluczy z Vault",
           "vaultOff": "Wgląd w Vault jest wyłączony dla tego agenta",

@@ -22929,6 +22929,7 @@
         "why": {
           "app": "un message d'une intégration a lancé cette exécution",
           "webhook": "un appel de webhook a lancé cette exécution",
+          "watch": "une page que le navigateur surveille a lancé cette exécution",
           "notLent": "la routine ne prête pas {{keys}}",
           "computer": "l'ordinateur n'a pas pu recevoir ses clés du Vault",
           "vaultOff": "Voir le Vault est désactivé pour cet agent",
