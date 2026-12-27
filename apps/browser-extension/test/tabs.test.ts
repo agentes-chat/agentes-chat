@@ -365,6 +365,32 @@ test("steps that name no tab are done on the page their person last wrote beside
   expect(shown).toBe(2);
 });
 
+test("what its person writes beside another page is done there, though it was still at work on the first", async () => {
+  const done: string[] = [];
+  const onPage = async (task: PageTask) => {
+    if (task.kind === "do") {
+      await Bun.sleep(20);
+      done.push(task.handle);
+    }
+    return { text: "Orders" };
+  };
+  const shop = { id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false };
+  const { tabs: open } = fakeChrome(shop, onPage);
+  open.set(2, { ...shop, id: 2, url: "https://docs.example.org/guide" });
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const click = (names: string[]) => {
+    const steps: PlanStep[] = names.map((on) => ({ action: "click", on }));
+    return run(tabs, { action: "plan", steps }, new PlanFeed(steps));
+  };
+  const first = click(["Row 1", "Row 2", "Row 3", "Row 4"]);
+  await Bun.sleep(30);
+  const [guide] = await tabs.share(2, "https://docs.example.org", [agent], () => true);
+  await first;
+  await click(["Delete"]);
+  expect(done.at(-1)).toBe(guide?.handle ?? "none");
+});
+
 test("any tab its person picks is theirs, and one whose page doesn't answer shows them once it does", async () => {
   const shows = Promise.withResolvers<object>();
   const onPage = (task: PageTask) => (task.kind === "show" ? shows.promise : { text: "Orders" });
@@ -408,4 +434,26 @@ test("agents go along to the site one of them led the tab to, and never to where
   expect(await arrive("https://pay.example.net/1", "doc-3")).toEqual(Array(2).fill("https://pay.example.net"));
   // They are there. Right after, their person types another address.
   expect(await arrive("https://bank.example.org/account", "doc-4")).toEqual([]);
+});
+
+test("a file that an agent's click brings takes nobody along to where their person goes next", async () => {
+  const tab: FakeTab = { id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false };
+  const { tabs: open } = fakeChrome(tab, (task) => ({ text: task.kind === "do" ? "Clicked “Export”." : "Orders" }));
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent], () => true);
+  const steps: PlanStep[] = [{ action: "click", on: "Export" }];
+  await run(tabs, { action: "plan", steps }, new PlanFeed(steps));
+  tabs.goes(1, "doc-1");
+  const change = async (what: object, is: Partial<FakeTab> = {}) => {
+    open.set(1, { ...tab, ...is });
+    void tabs.changedTab(1, what, open.get(1) as unknown as chrome.tabs.Tab);
+    await Bun.sleep(5);
+  };
+  // The browser asks for it, and once it is a file the same page is there as before.
+  await change({ status: "loading" }, { status: "loading" });
+  await change({ status: "complete" });
+  expect(tabs.shared).toHaveLength(1);
+  const url = "https://bank.example.org/account";
+  await change({ status: "loading", url }, { url, doc: "doc-2" });
+  expect(tabs.shared).toEqual([]);
 });

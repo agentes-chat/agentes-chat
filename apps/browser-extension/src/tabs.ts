@@ -493,6 +493,8 @@ export class Tabs {
       const shown = await inject(grant.tabId, task);
       if (!live()) return hide({ ...grant, documentId: shown.documentId });
       if (grant.documentId !== shown.documentId) Object.assign(grant, { held: undefined, goes: undefined, busy: 0 });
+      // It ended loading and is the same page: what it went for was a file, or nothing.
+      else if (last) grant.goes = undefined;
       grant.documentId = shown.documentId;
       grant.title = shown.text;
       grant.loading = false;
@@ -751,7 +753,8 @@ export class Tabs {
   /** The tab of a plan that names none: the one its person wrote beside or this agent used, whichever came last. */
   private last(agentId: string) {
     const mine = [...this.grants.values()].filter((g) => g.agentId === agentId);
-    const at = ({ acted = 0, shared = 0 }: Grant) => Math.max(acted, shared);
+    // Work that began before its person wrote beside another page doesn't bring it back here.
+    const at = ({ acted = 0, called = acted, shared = 0 }: Grant) => Math.max(Math.min(acted, called), shared);
     return mine.sort((a, b) => at(b) - at(a))[0];
   }
 
