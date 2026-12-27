@@ -239,8 +239,12 @@ export function appSocketContract(name: string, sandbox: () => AppSandbox) {
 
     test("whoever answers hears that a copy was told to stop, and that it was cut off", async () => {
       const { ask, far } = answering();
-      const signal = AbortSignal.timeout(300);
-      const cut = sandbox().call(toolCall("holds", { url, ms: 20_000 }, { code: APP, ask, kind: "listener", signal }));
+      const stop = new AbortController();
+      const cut = sandbox().call(
+        toolCall("holds", { url, ms: 20_000 }, { code: APP, ask, kind: "listener", signal: stop.signal }),
+      );
+      while (!far[0]) await Bun.sleep(5);
+      stop.abort();
       await expect(cut).rejects.toThrow();
       expect(await far[0]?.over).toBe("generation_retired");
       await far[0]?.closed;
