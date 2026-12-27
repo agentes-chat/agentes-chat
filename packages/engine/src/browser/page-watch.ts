@@ -4,6 +4,7 @@ import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import { deliverNotice, publishDelivery } from "../delivery";
 import { openDm } from "../dms";
 import { ValidationError } from "../errors";
+import { cutText, pgSafeText } from "../format";
 import type { Notice } from "../notices";
 import { type BrowserDeviceRow, browserDeviceTopic } from "./devices";
 import { findDm, requireGranted } from "./panel-chat";
@@ -26,7 +27,7 @@ export interface PageWatchNews {
   when: WatchWhen;
 }
 
-const line = (text: string, max: number) => text.replace(/\s+/g, " ").trim().slice(0, max);
+const line = (text: string, max: number) => cutText(pgSafeText(text).replace(/\s+/g, " ").trim(), max);
 const VALUE_MAX = 200;
 
 const crossed = (when: WatchWhen) =>

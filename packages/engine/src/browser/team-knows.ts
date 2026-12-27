@@ -2,7 +2,7 @@ import { DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
 import { personAgentDmKey } from "../dms";
-import { cutText, escapeRegExp } from "../format";
+import { cutText, escapeRegExp, pgSafeText } from "../format";
 import { replyExcerpt } from "../messages";
 import { describeHits, type SearchDeps, searchForUser } from "../search";
 import { type BrowserDeviceRow, pairedBrowser } from "./devices";
@@ -51,7 +51,7 @@ export function pageAddress(url: string): string | null {
 /** The page's own name in its title, apart from the site's and from counters. Null when it says too little. */
 export function pageName(title: string): string | null {
   const words = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-  const [name = ""] = title
+  const [name = ""] = pgSafeText(title)
     .replace(/["“”]/g, " ")
     .replace(/^\s*\(\d+\+?\)\s*/, "")
     .split(/\s+[-–—|·•»]\s+/)

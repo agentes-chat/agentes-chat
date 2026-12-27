@@ -1,10 +1,12 @@
 import { browserSite, PAGE_LIMITS, type PageRef } from "@agenteschat/adapters/browser-device";
+import { cutText, pgSafeText } from "../format";
 import { untrustedBlock } from "../untrusted";
 
 const plain = (value: unknown, max: number) =>
-  typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  typeof value === "string" ? cutText(pgSafeText(value).replace(/\s+/g, " ").trim(), max) : "";
 /** Keeps line breaks: a selected paragraph or an element's markup reads as it was. */
-const block = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+const block = (value: unknown, max: number) =>
+  typeof value === "string" ? cutText(pgSafeText(value).trim(), max) : "";
 
 function pageRef(raw: unknown): PageRef | null {
   if (!raw || typeof raw !== "object") return null;

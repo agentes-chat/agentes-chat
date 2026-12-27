@@ -248,6 +248,25 @@ test("a picture of the page goes with the message, and a draft is asked for apar
   expect(other.status).toBe(404);
 });
 
+test("what a page or a file calls itself, however long, never keeps its person or its news from being heard", async () => {
+  const { agentId, extension, say, chat } = await setup();
+  // An emoji where the title is cut, and a NUL: Postgres keeps neither half of one nor the other.
+  const title = `\0${"x".repeat(159)}🎉${" and so on".repeat(200)}`;
+  const url = "https://shop.example.com/p/9";
+  const name = `${"report ".repeat(40)}.csv`;
+  const file = await read<{ id: string; title: string }>(
+    await extension(`chat/${agentId}/files`, { name, contentType: "text/csv", data: btoa("a,b") }),
+    201,
+  );
+  const element = { label: title, html: "<b>Price</b>" };
+  await say("What is this?", { pages: [{ url, title, element }], attachments: [file.id] });
+  const [message] = (await chat()).messages;
+  expect(message?.meta.pages).toMatchObject([{ title: "x".repeat(159), element: { label: "x".repeat(159) } }]);
+  const news = { id: crypto.randomUUID(), url, title, label: title, was: title, now: title, when: { kind: "change" } };
+  expect((await extension(`chat/${agentId}/watch`, news)).status).toBe(204);
+  expect((await extension("page", { url, title })).status).toBe(200);
+});
+
 test("a watched value wakes the agent once, to tell and never to act", async () => {
   const { orgId, agentId, chat, extension, owner, paired, api, say } = await setup();
   await say("Hello");

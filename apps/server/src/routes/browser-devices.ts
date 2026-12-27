@@ -216,12 +216,14 @@ const Answer = z
 type ExtensionEnv = { Variables: { device: BrowserDeviceRow } };
 
 const ChatParams = z.object({ agentId: z.uuid() });
+/** What a page calls itself, or a value on it: as long as the page likes, so it is cut and never a reason to refuse. */
+const PageWords = z.string().transform((words) => words.slice(0, 1000));
 const Page = z.object({
   url: z.string().max(DEVICE_LIMITS.url),
-  title: z.string().max(1000),
+  title: PageWords,
   tab: z.string().max(64).optional(),
   selection: z.string().max(PAGE_LIMITS.selection).optional(),
-  element: z.object({ label: z.string().max(1000), html: z.string().max(PAGE_LIMITS.html) }).optional(),
+  element: z.object({ label: PageWords, html: z.string().max(PAGE_LIMITS.html) }).optional(),
 });
 /** 5 MB of file: with the fields around it, inside the body every `/api` route takes. A larger one goes in the app. */
 const PANEL_FILE_CHARS = Math.ceil((5 * 1024 * 1024) / 3) * 4;
@@ -567,7 +569,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
         body: body(
           z
             .object({
-              name: z.string().trim().min(1).max(200),
+              name: z.string().trim().min(1),
               contentType: z.string().max(200),
               data: z.base64().max(PANEL_FILE_CHARS),
             })
@@ -600,10 +602,10 @@ export function browserDeviceRoutes(deps: AppDeps) {
             .object({
               id: z.uuid(),
               url: z.string().max(DEVICE_LIMITS.url),
-              title: z.string().max(500),
-              label: z.string().max(500),
-              was: z.string().max(500),
-              now: z.string().max(500).nullable().openapi({
+              title: PageWords,
+              label: PageWords,
+              was: PageWords,
+              now: PageWords.nullable().openapi({
                 description: "Null when the page no longer shows it: the browser stopped watching.",
               }),
               when: z.union([
@@ -716,7 +718,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       description:
         "Messages, tasks, files and wiki pages I can read with a link to the page, whatever the link carries after `?`, then those that only have its name. Send the address without `?` and `#`: what an item's own links carry is in `links`. No model is called, and nothing of it is stored.",
       request: {
-        body: body(z.object({ url: z.string().max(DEVICE_LIMITS.url), title: z.string().max(1000) }).strict()),
+        body: body(z.object({ url: z.string().max(DEVICE_LIMITS.url), title: PageWords }).strict()),
       },
       responses: {
         200: json(
