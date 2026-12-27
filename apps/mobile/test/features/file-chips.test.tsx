@@ -1,7 +1,9 @@
 import { expect, test } from "bun:test";
 import type { ArtifactDetail, LiveKind } from "@agenteschat/client";
 import type { PeerState } from "@agenteschat/live";
+import { act } from "react";
 import { caughtUp, openLive } from "../live";
+import { goTo } from "../native";
 import { ADA_ID, controls, ORG_ID, on, press, seedState, settle, words } from "../render";
 
 const { useArtifact } = await import("@agenteschat/client");
@@ -79,6 +81,19 @@ test("what I must know of a file comes first: that I may only read it, or that t
   server.offline = true;
   server.closeSockets();
   await caughtUp();
+  expect(words()).not.toContain("No connection");
+  await caughtUp(1300);
+  expect(words()).toMatch(/^No connection/);
+});
+
+test("back from its conversation a file takes up its connection again without saying it had none", async () => {
+  const { server, id } = await open();
+  const look = (focused: boolean) => act(async () => goTo({ focused }));
+  await look(false);
+  await caughtUp(6000);
+  expect(server.file(id).peers.size).toBe(0);
+  server.offline = true;
+  await look(true);
   expect(words()).not.toContain("No connection");
   await caughtUp(1300);
   expect(words()).toMatch(/^No connection/);

@@ -13,15 +13,18 @@ const OFFLINE_AFTER_MS = 1200;
 export function useLiveStatus(live: LiveDoc) {
   const word = liveStatusWord(live);
   const down = word === "offline" || word === "offlineKept";
-  // A short drop never flashes the warning.
+  // A short drop never flashes the warning, nor does the one a file makes by itself out of sight (`inSight`): what
+  // counts is how long someone has been looking at it without a connection.
   const [late, setLate] = useState(false);
+  const { inSight } = live;
   useEffect(() => {
     if (!down) {
       setLate(false);
       return;
     }
+    if (!inSight) return;
     const id = setTimeout(() => setLate(true), OFFLINE_AFTER_MS);
     return () => clearTimeout(id);
-  }, [down]);
+  }, [down, inSight]);
   return word === "readOnly" || (down && late) ? word : null;
 }
