@@ -1,6 +1,6 @@
 import { Button, CloseButton, Icon, Input, Menu, MenuRadioGroup } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
-import type { ChatMessage } from "./chat";
+import type { ChatMessage } from "./conversations";
 import type { Found } from "./usePageTools";
 import { amountIn, isPrice, nearby, type When, written } from "./value";
 import { EVERY, keptWatches, type Watch } from "./watches";

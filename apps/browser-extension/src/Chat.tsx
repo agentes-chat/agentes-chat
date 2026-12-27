@@ -32,7 +32,7 @@ import {
   useChats,
   waitsFor,
   workingRun,
-} from "./chat";
+} from "./conversations";
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";

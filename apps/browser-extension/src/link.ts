@@ -9,7 +9,7 @@ import {
   type PairedBrowser,
   type PlanFeed,
 } from "@agenteschat/adapters/browser-device";
-import type { ChatMessage, ChatPage } from "./chat";
+import type { ChatMessage, ChatPage } from "./conversations";
 import type { Known } from "./Knows";
 import { type Credential, Problem, type Profile } from "./protocol";
 import type { News, Watch } from "./watches";
