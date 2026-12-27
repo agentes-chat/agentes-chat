@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 import { useChannelActions } from "@/components/channel-actions";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { ResolveButton } from "@/components/live/media/ResolveBits";
-import { reportable } from "@/components/moderation/ReportDialog";
+import { reportable } from "@/components/moderation/reportable";
 import { useOrg } from "@/components/org-context";
 import { PinToDashboard } from "@/components/widgets/PinToDashboard";
 import {

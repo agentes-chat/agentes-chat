@@ -523,7 +523,6 @@ import {
 import { MissionCommandCard } from "@/components/missions/MissionCommandCard";
 import { NewMissionDialog } from "@/components/missions/MissionDialogs";
 import { FoldedMessage } from "@/components/moderation/BlockedHere";
-import { ReportDialog } from "@/components/moderation/ReportDialog";
 import { NavToggle, useSwipePanel } from "@/components/NavDrawer";
 import { ChannelAccessChoice, channelNameError, typedName } from "@/components/NewChannelDialog";
 import { FailedRunFix, KeyGuardDialog, NoAiBanner, NoAiCard, useNoAiAutoOpen } from "@/components/NoAi";
@@ -656,6 +655,7 @@ import { ThreadPage } from "./ThreadPage";
 
 /** A live file beside the conversation: its editors come when one first opens (or in the background before). */
 const FilePanel = lazyDialog(() => import("@/components/live/FilePanel").then((m) => m.FilePanel));
+const ReportDialog = lazyDialog(() => import("@/components/moderation/ReportDialog").then((m) => m.ReportDialog));
 const MessageHistoryDialog = lazyDialog(() =>
   import("@/chat/MessageHistoryDialog").then((m) => m.MessageHistoryDialog),
 );

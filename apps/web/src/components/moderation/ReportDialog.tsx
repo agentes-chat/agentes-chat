@@ -13,10 +13,6 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { BlockDialog } from "./BlockDialog";
 
-/** What a report can be about (ADR 0347): somebody else's message, a person's or an agent's. */
-export const reportable = ({ author }: Pick<Message, "author">, meId: string): boolean =>
-  (author.type === "person" || author.type === "agent") && author.id !== null && author.id !== meId;
-
 /**
  * Reports a message to whoever runs the server (ADR 0347): one reason, then where an answer would come, with a way to
  * block its author when it is a person. The phone's `ReportScreen`.

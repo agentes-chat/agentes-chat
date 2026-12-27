@@ -4,12 +4,14 @@ import { type ReactNode, type RefObject, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { useAgentMenu, usePersonMenu } from "@/components/entity-menus";
-import { BlockDialog } from "@/components/moderation/BlockDialog";
 import { useOrg } from "@/components/org-context";
 import { colorOf } from "@/components/Sky";
 import { type WallpaperConversation, WallpaperDialog } from "@/components/WallpaperDialog";
 import { useHeaderSearch } from "@/hooks/useWorkspaceSearch";
 import type { MenuEntry } from "@/lib/context-menu";
+import { lazyDialog } from "@/lib/lazy-dialog";
+
+const BlockDialog = lazyDialog(() => import("@/components/moderation/BlockDialog").then((m) => m.BlockDialog));
 
 /** In a DM's own header, what would only lead back to it: its DM, a mention of the one already here. */
 const SELF_IN_DM = new Set(["dm", "mention"]);
