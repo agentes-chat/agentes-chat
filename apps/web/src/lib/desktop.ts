@@ -1,7 +1,7 @@
 import type { AppNotification, SignInProvider } from "@agenteschat/client";
 import { deviceNoticeOf } from "@agenteschat/client/lib/devices";
 import { firstName, isUuid } from "@agenteschat/client/lib/format";
-import { noticeLine } from "@agenteschat/client/lib/island";
+import { type NoticeElsewhere, noticeLine, titleFrom } from "@agenteschat/client/lib/island";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { openTarget, targetPath } from "@agenteschat/client/lib/notifications";
 import { type SoundGroup, type SoundName, soundGroupOf } from "@agenteschat/client/lib/sounds";
@@ -9,6 +9,7 @@ import { setWindowSeen } from "@agenteschat/ui";
 import type { i18n as I18n, TFunction } from "i18next";
 import { useEffect } from "react";
 import { reloadWouldCut } from "./app-version";
+import { pushOpenPath } from "./push-open";
 import { titleUnderRing } from "./ring-title";
 import type { SoundChoice } from "./sounds";
 import type { DesktopServerWorkspaces } from "./workspaces";
@@ -126,11 +127,24 @@ const NOTICE_KINDS = [
   "browser_handoff",
   "secret_request",
   "call_incoming",
+  "call_missed",
 ] as const;
 type NoticeKind = (typeof NOTICE_KINDS)[number];
 const isNoticeKind = (kind: string): kind is NoticeKind => (NOTICE_KINDS as readonly string[]).includes(kind);
 const NOTICE_TITLE_MAX = 80;
 const NOTICE_BODY_MAX = 180;
+/** Who did it, in the inbox's words. The rest name a thing, or nobody. */
+const SAYS_WHO = {
+  mention: "mention",
+  agent_reply: "answered",
+  agent_question: "question",
+  approval: "approval",
+  run_failed: "runFailed",
+  browser_handoff: "browserHandoff",
+  secret_request: "secretRequest",
+} as const;
+/** Of the title: a long workspace name leaves room for what happened. */
+const NOTICE_WORKSPACE_MAX = 40;
 
 const oneLine = (text: string, max: number) => {
   const one = text.replace(/\s+/g, " ").trim();
@@ -144,10 +158,11 @@ const oneLine = (text: string, max: number) => {
  * into one already there, read, or done: none. So a thread's replies notify once until it is read, as a phone is
  * pushed once per group: the next ones merge into it (`count` > 1). Someone's agent using a phone of the person's:
  * "Lia is using Pixel 8", what it does for whom, the phone's page, and `phoneId` for the notification's Stop
- * (`agentName` names the agent).
- * A call ringing the person: "Ana is calling" (`personName` names them), and `ring`, which keeps the app's icon
- * calling for them until they come (ADR 0298). `heard` false (`pageHeard`): the page left it silent, and `sound` has
- * the notification play the system's, so it is heard once; never with a call, whose ring is the page's loop.
+ * (`agentName` names the agent). Its title says who, as another workspace's does ("Ana", "Ana mentioned you"), where
+ * this page knows their name. A call ringing the person: "Ana is calling" (`personName` names them), and `ring`,
+ * which keeps the app's icon calling for them until they come (ADR 0298). One they missed: "Missed call", and who
+ * called. `heard` false (`pageHeard`): the page left it silent, and `sound` has the notification play the system's,
+ * so it is heard once; never with a ringing call, whose ring is the page's loop.
  */
 export function desktopNotice(
   t: TFunction,
@@ -159,15 +174,23 @@ export function desktopNotice(
 ): { title: string; body: string; path: string; phoneId?: string; ring?: boolean; sound?: boolean } | null {
   if (n.readAt || n.doneAt || n.count > 1) return null;
   const sound = heard === false ? { sound: true } : {};
-  if (n.kind === "call_incoming") {
-    const from = n.actors[0];
-    const name = from ? (from.type === "agent" ? agentName?.(from.id) : personName?.(from.id)) : undefined;
+  const from = n.actors[0];
+  const who = from ? (from.type === "agent" ? agentName?.(from.id) : personName?.(from.id)) : undefined;
+  if (n.kind === "call_incoming" || n.kind === "call_missed") {
+    const rings = n.kind === "call_incoming";
     const target = openTarget(n);
     return {
-      title: oneLine(name ? t("call.ring.title", { name }) : t("desktopNotice.call_incoming"), NOTICE_TITLE_MAX),
-      body: oneLine(t("call.ring.dm"), NOTICE_BODY_MAX),
+      title: oneLine(
+        !rings
+          ? t("chat.body.call_missed")
+          : who
+            ? t("call.ring.title", { name: who })
+            : t("desktopNotice.call_incoming"),
+        NOTICE_TITLE_MAX,
+      ),
+      body: oneLine(rings ? t("call.ring.dm") : (who ?? ""), NOTICE_BODY_MAX),
       path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,
-      ring: true,
+      ...(rings ? { ring: true } : sound),
     };
   }
   const device = n.kind === "device.in_use" ? deviceNoticeOf(n) : null;
@@ -199,13 +222,26 @@ export function desktopNotice(
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
   if (!kind) return null;
   const target = openTarget(n);
+  const what =
+    kind === "browser_handoff" && n.source.screen === "desktop"
+      ? "desktopHandoff"
+      : kind in SAYS_WHO
+        ? SAYS_WHO[kind as keyof typeof SAYS_WHO]
+        : undefined;
+  // A message an agent wrote for somebody never reads as its own.
+  const by =
+    kind === "dm" && n.latest.onBehalfOf ? `${t("chat.notice.askedBy", { person: n.latest.onBehalfOf })}: ` : "";
+  const inWords =
+    who && kind === "thread_reply"
+      ? t("notifications.what.repliedThread", { names: who, count: 1 })
+      : who && what
+        ? t(`notifications.what.${what}`, { name: who })
+        : null;
+  const said = who && kind === "dm" ? who : (inWords?.replace(/<\/?b>/g, "") ?? t(`desktopNotice.${kind}`));
   return {
-    title: oneLine(t(`desktopNotice.${kind}`), NOTICE_TITLE_MAX),
+    title: oneLine(said, NOTICE_TITLE_MAX),
     // The snippet, an approval's action, or the word for a GIF, a sticker or a voice message (ADR 0091, 0100).
-    body: oneLine(
-      noticeLine(n, (media) => mediaWord(t, media)),
-      NOTICE_BODY_MAX,
-    ),
+    body: oneLine(by + noticeLine(n, (media) => mediaWord(t, media)), NOTICE_BODY_MAX),
     path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,
     ...sound,
   };
@@ -214,7 +250,7 @@ export function desktopNotice(
 /**
  * Whether the page saw to a notification's sound (ADR 0070): it played one (`played`), or the person turned that
  * sound off on this device, every sound (`choice`) or the kind of the one it plays in front (`own`, `off`). Otherwise
- * the desktop app's notification plays the system's (`desktopNotice`).
+ * the desktop app's notification plays the system's (`desktopNotice`, `elsewhereNotice`).
  */
 export function pageHeard(
   played: SoundName | null,
@@ -223,6 +259,23 @@ export function pageHeard(
   off: readonly SoundGroup[],
 ): boolean {
   return played !== null || choice === "off" || (own !== null && off.includes(soundGroupOf(own)));
+}
+
+/**
+ * The desktop app's notification of another workspace (ADR 0071), of what `desktopNotice` tells of the open one: named
+ * after it, and its click opens it there. `heard` as there.
+ */
+export function elsewhereNotice(n: Omit<NoticeElsewhere, "at">, heard?: boolean) {
+  if (!n.waiting && !isNoticeKind(n.kind) && !(n.kind === "device.in_use" && n.phoneId)) return null;
+  const workspace = oneLine(n.orgName, NOTICE_WORKSPACE_MAX);
+  const room = NOTICE_TITLE_MAX - titleFrom("", workspace).length;
+  return {
+    title: titleFrom(oneLine(n.title, room), workspace),
+    body: oneLine(n.body, NOTICE_BODY_MAX),
+    path: pushOpenPath(n.orgId, n.notificationId),
+    stop: n.kind === "device.in_use" && n.phoneId ? { orgId: n.orgId, phoneId: n.phoneId } : undefined,
+    ...(heard === false ? { sound: true } : {}),
+  };
 }
 
 /**
@@ -341,6 +394,51 @@ const invoke = <T>(request: Record<string, unknown>): Promise<T> => {
   if (!inDesktopApp() || typeof tauri?.invoke !== "function") return Promise.reject(new Error("not in the app"));
   return tauri.invoke("this_mac", { request }) as Promise<T>;
 };
+
+/** The app shows nothing that comes within 3 seconds of the notification before it (`NOTIFY_GAP`, main_window.rs). */
+export const NOTICE_GAP_MS = 3200;
+/** A longer burst loses its last ones, instead of telling of them long after. */
+const NOTICES_HELD_MAX = 10;
+/** The app shows 60 an hour (main_window.rs), whatever they are: news that yields leaves half of them to the others. */
+export const NEWS_AN_HOUR = 30;
+let shownAt: number[] = [];
+/** A notification went to the app now. */
+const shown = () => {
+  noticeSentAt = Date.now();
+  shownAt = [...shownAt.filter((at) => at > noticeSentAt - 3600_000), noticeSentAt];
+};
+let held: { request: Record<string, unknown>; yields: boolean }[] = [];
+let noticeSentAt = Number.NEGATIVE_INFINITY;
+let noticeTurn: ReturnType<typeof setTimeout> | undefined;
+
+/** One workspace's notification would silence another's: each waits its turn. A call's comes at once. */
+async function notifyInTurn(request: Record<string, unknown>, yields: boolean) {
+  const front = document.hasFocus();
+  if (front || request.ring) {
+    // In front the app shows none, and what waited is no news once they leave again.
+    if (front) held = [];
+    else shown();
+    return invoke<unknown>(request);
+  }
+  const recent = shownAt.filter((at) => at > Date.now() - 3600_000).length;
+  if (yields && recent + held.length >= NEWS_AN_HOUR) return;
+  const at = yields ? -1 : held.findIndex((one) => one.yields);
+  held.splice(at < 0 ? held.length : at, 0, { request, yields });
+  held.length = Math.min(held.length, NOTICES_HELD_MAX);
+  if (noticeTurn === undefined) nextNotice();
+}
+
+function nextNotice() {
+  noticeTurn = undefined;
+  if (document.hasFocus()) held = [];
+  if (held.length === 0) return;
+  const left = Math.min(noticeSentAt + NOTICE_GAP_MS - Date.now(), NOTICE_GAP_MS);
+  if (left <= 0) {
+    shown();
+    void invoke(held.shift()?.request ?? {}).catch(() => {});
+  }
+  noticeTurn = setTimeout(nextNotice, left > 0 ? left : NOTICE_GAP_MS);
+}
 
 export const hasDesktopCache = () =>
   inDesktopApp() && (window as { __agentesDesktop?: { cache?: unknown } }).__agentesDesktop?.cache === true;
@@ -544,10 +642,11 @@ export const thisMac = {
    */
   locale: (locale: string) => invoke<unknown>({ kind: "locale", locale }),
   /**
-   * A notification while the app is in the background (the app limits how many); `path` opens on a click. With
-   * `phoneId` (a phone of the person's that someone's agent uses), it has a Stop button, the same stop as the web's.
-   * `ring`: a call ringing the person, whose icon keeps calling until they come (an app from before shows it once).
-   * `sound`: the page left it silent, and it plays the system's sound (an app from before keeps it silent).
+   * A notification while the app is in the background, in its turn (`notifyInTurn`; the app shows at most 60 an hour);
+   * `path` opens on a click. With `phoneId` (a phone of the person's that someone's agent uses), it has a Stop button,
+   * the same stop as the web's. `ring`: a call ringing the person, whose icon keeps calling until they come (an app from
+   * before shows it once). `yields`: news that lets the others go first. `sound`: the page left it silent, and it plays
+   * the system's sound (an app from before keeps it silent).
    */
   notify: (
     title: string,
@@ -555,17 +654,21 @@ export const thisMac = {
     path: string,
     stop?: { orgId: string; phoneId: string },
     ring?: boolean,
+    yields = false,
     sound?: boolean,
   ) =>
-    invoke<unknown>({
-      kind: "notify",
-      title,
-      body,
-      path,
-      ...stop,
-      ...(ring ? { ring: true } : {}),
-      ...(sound ? { sound: true } : {}),
-    }),
+    notifyInTurn(
+      {
+        kind: "notify",
+        title,
+        body,
+        path,
+        ...stop,
+        ...(ring ? { ring: true } : {}),
+        ...(sound ? { sound: true } : {}),
+      },
+      yields,
+    ),
   /**
    * A call started or stopped ringing in this page: the app's window comes in front without taking the keyboard, and
    * goes back as it was when the ring ends without an answer here (ring.rs). An older app refuses.

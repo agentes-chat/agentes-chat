@@ -6,7 +6,7 @@ setupDom();
 import { type AgentQuestion, ApiError, type AppNotification } from "@agenteschat/client";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { applyStyles, seen } from "@agenteschat/ui/testing";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
 import { dispatchPushOpen, pushOpenPath } from "../src/lib/push-open";
 import { setSoundChoice } from "../src/lib/sounds";
 import { appCss } from "./app-css";
@@ -988,13 +988,14 @@ describe("Notificações", () => {
         );
       await push("n-dm", "dm");
       await push("n-mention", "mention");
-      await settle(2);
+      // The second waits its turn behind the first.
+      await waitFor(() => expect(notified).toHaveLength(2), { timeout: 8000 });
       expect(heard).toEqual(["mention"]);
       expect(notified.map((r) => r.sound ?? null)).toEqual([true, null]);
       // Every sound off on this device: no sound from the notification either.
       setSoundChoice("off");
       await push("n-dm-2", "dm");
-      await settle(2);
+      await waitFor(() => expect(notified).toHaveLength(3), { timeout: 8000 });
       expect(notified.map((r) => r.sound ?? null)).toEqual([true, null, null]);
     } finally {
       setSoundChoice("tactile");
@@ -1236,6 +1237,44 @@ describe("a team, an app to connect and a skill to install", () => {
     await settle(8);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/c/${ENG_ID}`);
     expect(router.state.location.search).toMatchObject({ m: "m-app" });
+  });
+
+  test("an agent proposing a change on itself never repeats its own name on both sides", async () => {
+    const base = seedState();
+    const person = base.members[0];
+    if (!person) throw new Error("missing member");
+    const state = seed([
+      notification({
+        id: "self",
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "agent", id: ADA_ID }],
+        source: { proposalId: "p-self", agentId: ADA_ID, label: "Ada" },
+        latest: {},
+        updatedAt: ago(2),
+      }),
+      notification({
+        id: "other",
+        kind: "change_request",
+        waiting: true,
+        actors: [{ type: "user", id: person.userId }],
+        source: { proposalId: "p-other", agentId: ADA_ID, label: "Ada" },
+        latest: {},
+        updatedAt: ago(1),
+      }),
+    ]);
+    const api = createFakeApi(state);
+    const { services } = await renderApp(`/org/${ORG_ID}/notifications`, { api });
+    await settle(6);
+    const line = (id: string) => row(id).querySelector(".ib-row__line")?.textContent;
+    expect(line("self")).toBe("Propostas de melhoria de Ada");
+    expect(line("other")).toBe(`${person.name} pede uma mudança em Ada`);
+    await act(async () => {
+      await services.i18n.changeLanguage("en");
+    });
+    await settle(2);
+    expect(line("self")).toBe("Improvement proposals from Ada");
+    expect(line("other")).toBe(`${person.name} asks for a change to Ada`);
   });
 });
 
