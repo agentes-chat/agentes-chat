@@ -162,7 +162,7 @@ import {
 import { splitLastQuestion } from "./brakes";
 import { hasPersonalBrowser } from "./browser/devices";
 import { browserElsewhere } from "./browser/handoff";
-import { openPageNow } from "./browser/open-page";
+import { isOpening, openPageNow } from "./browser/open-page";
 import { ownPartOf, pieceOf, sentBesidePage } from "./browser/page-ref";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
@@ -2951,11 +2951,18 @@ async function executeRunInner(
           .then(embedEarly);
   // The gateway checks this read as any call, so it needn't wait for the run's own list of tools.
   const { tools: gate } = deps;
-  const asks = agent?.approvalsLevel === "always";
+  /** Whether a new run's agent can think. Asked before the other reads: until it is known, the run changes nothing. */
+  const aiNow =
+    needsContext && agent && !agent.archivedAt
+      ? agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run)
+      : null;
+  // Read below: a failure meanwhile is that read's.
+  aiNow?.catch(() => {});
+  const acts = async () => agent?.approvalsLevel !== "always" && (await aiNow)?.state === "ready";
   const { promise: onItsWay, resolve } = Promise.withResolvers<void>();
   const openPage = gate
     ? triggerRead
-        .then(([row]) => openPageNow(gate, { ...ctx, onItsWay: resolve }, row?.meta, asks))
+        .then(([row]) => openPageNow(gate, { ...ctx, onItsWay: resolve }, row?.meta, acts))
         .catch(() => "")
         .finally(resolve)
     : "";
@@ -2966,9 +2973,7 @@ async function executeRunInner(
   const [triggerRows, granted, ai] = await Promise.all([
     triggerRead,
     deps.tools ? deps.tools.granted(ctx, heldBack, { run, authority: authority() }) : Promise.resolve([]),
-    needsContext && agent && !agent.archivedAt
-      ? agentAiState({ db, gateway: deps.gateway, machines: deps.machines }, agent, run)
-      : null,
+    aiNow,
   ]);
   prof.part("tools_granted");
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
@@ -10581,8 +10586,9 @@ async function executedSince(
       if (id) inputs.set(id, data.input);
       continue;
     }
-    // Its line on the way (`say_now`) is talk: a turn cut after it still has everything left to do.
-    if (typeof data.name !== "string" || isSayNow(data.name)) continue;
+    // Its line on the way (`say_now`) is talk: a turn cut after it still has everything left to do. What was done on
+    // the page as the run opened, its prompt says.
+    if (typeof data.name !== "string" || isSayNow(data.name) || isOpening(runId, id)) continue;
     const label = ranAs(data, executedLabel(data.name, id ? inputs.get(id) : undefined));
     if (label) calls.set(id ?? `step:${calls.size}`, { name: data.name, label });
   }
@@ -10600,7 +10606,7 @@ function executedLabel(name: string, input: unknown): string {
   const text = (v: unknown) => (typeof v === "string" ? v : "");
   const changes = Array.isArray(i.changes) ? i.changes.map((c) => text((c as { path?: unknown })?.path)) : [];
   const what =
-    (text(i.command) || text(i.code) || text(i.do)).trim().split("\n")[0] ||
+    (text(i.command) || text(i.code) || text(i.do).replace(/^tab \S+\n/, "")).trim().split("\n")[0] ||
     text(i.file_path) ||
     text(i.notebook_path) ||
     text(i.path) ||

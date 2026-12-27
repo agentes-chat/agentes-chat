@@ -683,11 +683,12 @@ test("a call that failed halfway did something: the turn cut after it is told so
   const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
     if (n > 0) return yield { type: "done", text: "Enviado." };
     const id = { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId };
-    await executeToolForRun(f.jobDeps, id, {
-      id: "c-1",
-      name: "fill_form",
-      input: { do: "set Name = Ada\nclick Send" },
-    });
+    // What the server did on the page as the run opened, its prompt says.
+    for (const [call, lines] of [
+      [`page-${turn.runId}`, "set Key = C"],
+      ["c-1", "tab a1b2c3d4\nset Name = Ada\nclick Send"],
+    ] as const)
+      await executeToolForRun(f.jobDeps, id, { id: call, name: "fill_form", input: { do: lines } });
     yield { type: "error", code: "machine_offline", message: "The computer MacBook is offline.", retryable: true };
   });
   const handlers = createJobHandlers({

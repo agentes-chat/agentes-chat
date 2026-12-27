@@ -55,6 +55,7 @@ test("a request sent beside an instrument opens with the page and who plays what
       { invoke: async () => ({ type: "result", output: { content } }) as never },
       { runId: "run", agentId: "a1" } as ToolContext,
       { pages: [{ url: "https://example.com/piano", title: "Piano", tab: "a1b2c3d4" }], team: [{ id: "b2" }] },
+      async () => true,
     );
   const beside = await opens(piano());
   expect(beside.indexOf("# When you play it")).toBeGreaterThan(beside.indexOf('e1 button "Save"'));

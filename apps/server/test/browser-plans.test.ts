@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { type BrowserMore, type BrowserOffer, type BrowserPlan, untilOver } from "@agenteschat/adapters/browser-device";
 import { eq, schema, sql } from "@agenteschat/db";
-import { cancelRun, liveInput, releaseUnasked, type ToolContext } from "@agenteschat/engine";
+import { addRunStep, cancelRun, liveInput, releaseUnasked, type ToolContext } from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
 import type { TestServer } from "./harness";
 
@@ -458,6 +458,70 @@ test("what the request itself says of the page is done as its agents open it, be
   const steps = ["set Kick, step 5 on", "set Kick, step 9 on"];
   expect((await opens(dev, page)).plans).toEqual([["set Key C", "set Scale Major", ...steps]]);
 }, 30_000);
+
+test("a run changes the page as it opens only once, with an AI to go on with, and tells its agent how far that got", async () => {
+  const {
+    t: server,
+    say,
+    answer,
+    next,
+    agentId,
+  } = await setup([], {
+    judge: (kind, id, _state, question) => {
+      if (kind !== "browser_opening" || question.type !== "choice") return undefined;
+      if (id.startsWith("m")) return "says";
+      return id === "kind" ? "act" : Object.keys(question.criteria).find((key) => key !== "none");
+    },
+  });
+  const seen = 'Controls:\ne1 select "Key" = "A" [C]\ne2 select "Scale" = "Minor" [Major]';
+  const extra = { team: [agentId], pages: [{ url: "https://beats.example.com/", title: "Beats", tab: TAB }], seen };
+  const read = () => JSON.stringify(server.provider.calls.at(-1));
+  const lines = ({ steps }: BrowserPlan) => steps.map(({ action, text }) => text ?? action);
+
+  await say("A song in C major", extra);
+  let thinking = server.drain();
+  let { id, plan } = await next();
+  expect(lines(plan)).toEqual(["C", "Major"]);
+  await answer(id, { ok: false, text: "Set “Key” to C.\nStopped at set “Scale”: it is gone.", partly: true });
+  ({ id, plan } = await next());
+  expect(lines(plan)).toEqual(["read"]);
+  await answer(id, { ok: true, text: "The page in C minor" });
+  await thinking;
+  expect(read()).toMatch(/begun there for you[\s\S]*it is gone[\s\S]*The page in C minor/);
+
+  // Called off for how long it took: the page is still read.
+  await say("Another song in C major", extra);
+  thinking = server.drain();
+  expect(lines((await next()).plan)).toEqual(["C", "Major"]);
+  ({ id, plan } = await next());
+  expect(lines(plan)).toEqual(["read"]);
+  await answer(id, { ok: true, text: "The page, half done" });
+  await thinking;
+  expect(read()).toMatch(/begun there for you[\s\S]*The page, half done/);
+
+  // Its first worker went before the run had thought of anything.
+  const said = await say("One more in C major", extra);
+  const [run] = await server.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, said.id));
+  if (!run) throw new Error("no run");
+  await addRunStep(server.db, run, "tool_call", { toolUseId: `page-${run.id}`, name: "personal_browser", input: {} });
+  thinking = server.drain();
+  ({ id, plan } = await next());
+  expect(lines(plan)).toEqual(["read"]);
+  await answer(id, { ok: true, text: "The page as it was left" });
+  await thinking;
+  expect(read()).toMatch(/nobody knows how far it got[\s\S]*The page as it was left/);
+
+  // Nothing to think with: the page stays as the person left it.
+  await server.db.update(schema.agents).set({ brain: "claude_code" }).where(eq(schema.agents.id, agentId));
+  await say("The last one in C major", extra);
+  await server.drain();
+  const calls = await server.db
+    .select({ input: sql<string>`${schema.agentRunSteps.data} #>> '{input,do}'` })
+    .from(schema.agentRunSteps)
+    .where(eq(schema.agentRunSteps.kind, "tool_call"))
+    .orderBy(schema.agentRunSteps.id);
+  expect(calls.at(-1)?.input).toBe(`tab ${TAB}\nread`);
+}, 60_000);
 
 test("the steps before a line nobody can run are done, and the agent hears which line it was", async () => {
   const { working, answer, next, agentId } = await setup();

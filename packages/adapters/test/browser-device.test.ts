@@ -186,23 +186,24 @@ test("one of a series that isn't on the page is left out, and nothing that may c
 });
 
 test("a plan that failed says whether it did anything first: only looking is nothing", async () => {
-  const partly = async (...steps: PlanStep[]) => {
-    const { ok, partly } = await runSteps(
+  const run = (plan: PlanStep[], opens?: true) =>
+    runSteps(
       {
         step: async ({ on }) => ({
-          answer: on === "Gone" ? { ok: false, text: "Not there." } : { ok: true, text: "" },
+          answer: on === "Gone" ? { ok: false, text: "Not there." } : { ok: true, text: `Did ${on}.` },
         }),
         look: async () => ({ ok: true, text: "the page" }),
         left: () => 5_000,
       },
-      { action: "plan", tab: "one", steps },
+      { action: "plan", tab: "one", steps: plan, opens },
     );
-    return [ok, partly === true];
-  };
+  const name: PlanStep = { action: "set", on: "Name", text: "Ada" };
   const gone: PlanStep = { action: "click", on: "Gone" };
-  expect(await partly({ action: "set", on: "Name", text: "Ada" }, gone)).toEqual([false, true]);
-  expect(await partly({ action: "read" }, gone)).toEqual([false, false]);
-  expect(await partly({ action: "click", on: "Save" })).toEqual([true, false]);
+  expect(await run([name, gone])).toMatchObject({ ok: false, partly: true, text: expect.stringContaining("the page") });
+  // Whoever opens a turn reads the page after it.
+  expect((await run([name, gone], true)).text).toBe("Did Name.\nStopped at click “Gone”: Not there.");
+  for (const plan of [[{ action: "read" as const }, gone], [name]])
+    expect(await run(plan)).not.toHaveProperty("partly");
 });
 
 test("a step can wait for what the next one names, or for the end of the plan", async () => {

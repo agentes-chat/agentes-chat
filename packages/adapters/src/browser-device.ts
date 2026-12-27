@@ -775,8 +775,8 @@ export async function runSteps(
   if (wrong) [ok, stopped] = [false, wrong];
   // Told before, its agent knows what was to be done, and hears only of what came to nothing.
   const lines = [...missed(), ...(told && ok ? [] : inFewWords(done)), ...(stopped ? [stopped] : [])];
-  // After a failure too: the page as it is is what the agent needs to go on.
-  const looks = tab && !hold && ((changed && !told) || !ok) && driver.left() > 0;
+  // After a failure too: the page as it is is what the agent needs to go on. Who opened its turn reads it anew.
+  const looks = tab && !hold && ((changed && !told) || !ok) && (ok || !plan.opens) && driver.left() > 0;
   return {
     ok,
     text: tab && looks ? await pageNow(tab, lines) : lines.join("\n").slice(0, DEVICE_LIMITS.text),
