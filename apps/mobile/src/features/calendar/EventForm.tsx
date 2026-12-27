@@ -20,7 +20,7 @@ import {
 } from "@agenteschat/client/lib/calendar-form";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
-import { formatWallTime, toYmd } from "@agenteschat/client/lib/format";
+import { formatWallTime } from "@agenteschat/client/lib/format";
 import { workDuration } from "@agenteschat/client/lib/long-work";
 import { can } from "@agenteschat/client/lib/permissions";
 import { rightHandOf } from "@agenteschat/client/lib/right-hand";
@@ -40,7 +40,6 @@ import {
   GroupedRow,
   type IconName,
   PressScale,
-  Sheet,
   SkeletonList,
   Text,
   useSystemText,
@@ -59,10 +58,20 @@ import { useDirectory, useMeId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
-import { DayPick } from "./DayPick";
+import { pickDay } from "./DayPick";
 import { useCallPlaces, useListedEvent } from "./hooks";
 import { KindIcon } from "./KindIcon";
-import { dayOfYmd, isSeries, minutesOf, offersLodi, repeatWord, seriesOf, shortDate, whereText } from "./logic";
+import {
+  dayOfYmd,
+  isSeries,
+  minutesOf,
+  newEventFields,
+  offersLodi,
+  repeatWord,
+  seriesOf,
+  shortDate,
+  whereText,
+} from "./logic";
 import { closePeoplePick, openPeoplePick, sameActor } from "./people-pick";
 
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.eventDescription };
@@ -119,15 +128,9 @@ export function EventForm({
   const meId = useMeId();
   const { orgId, org } = useOrg();
   const action = useCalendarAction(orgId);
-  // A new event starts on the next half hour of today, or at 09:00 on another day; 30 minutes long.
   const [fields, setFields] = useState(() => {
     const zone = browserTimezone() || (meId && dir.memberById.get(meId)?.timezone) || "UTC";
-    if (event) return eventFields(event, zone);
-    const now = new Date();
-    const next = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30;
-    const minutes = at ?? (toYmd(day) === toYmd(now) && next < 24 * 60 ? next : 9 * 60);
-    const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
-    return eventFields({ start, end: new Date(start.getTime() + 30 * 60_000) }, zone);
+    return event ? eventFields(event, zone) : newEventFields({ day, at, zone });
   });
   const set = (patch: Partial<EventFields>) => setFields((prev) => ({ ...prev, ...patch }));
   const { title, location, description, allDay, startDay, endDay, startTime, endTime, people, callIn } = fields;
@@ -207,10 +210,15 @@ export function EventForm({
     }).then((key) => {
       if (key !== null) options[Number(key)]?.onPress();
     });
-  // `n`: each opening starts on the month of the day it changes.
-  const [picking, setPicking] = useState({ day: "start" as "start" | "end", open: false, n: 0 });
-  const pickDay = (day: "start" | "end") => setPicking((p) => ({ day, open: true, n: p.n + 1 }));
-  const closeDays = () => setPicking((p) => ({ ...p, open: false }));
+  const pickStartDay = async () => {
+    const picked = await pickDay({ title: t("calendar.form.startDate"), value: dayOfYmd(startDay) ?? day });
+    if (picked) setFields((prev) => moveEventStart(prev, { startDay: picked }));
+  };
+  const pickEndDay = async () => {
+    const min = dayOfYmd(startDay) ?? day;
+    const picked = await pickDay({ title: t("calendar.form.endDate"), value: dayOfYmd(endDay) ?? min, min });
+    if (picked) set({ endDay: picked });
+  };
   const dayWord = (ymd: string) => shortDate(locale, dayOfYmd(ymd) ?? new Date());
   const hourWord = (hhmm: string) => formatWallTime(locale, hhmm);
   const timeList = (current: string) => (HALF_HOURS.includes(current) ? HALF_HOURS : [...HALF_HOURS, current].sort());
@@ -272,11 +280,11 @@ export function EventForm({
   const override = event?.seriesId && event.seriesId !== event.id;
 
   const startChips: WhenChip[] = [
-    { key: "day", label: dayWord(startDay), onPress: () => pickDay("start") },
+    { key: "day", label: dayWord(startDay), onPress: () => void pickStartDay() },
     ...(allDay ? [] : [{ key: "time", label: hourWord(startTime), onPress: pickStartTime }]),
   ];
   const endChips: WhenChip[] = [
-    { key: "day", label: dayWord(endDay), onPress: () => pickDay("end") },
+    { key: "day", label: dayWord(endDay), onPress: () => void pickEndDay() },
     ...(allDay ? [] : [{ key: "time", label: hourWord(endTime), onPress: pickEndTime }]),
   ];
 
@@ -446,20 +454,6 @@ export function EventForm({
           setShowZone(false);
         }}
       />
-      <Sheet open={picking.open} onClose={closeDays}>
-        <DayPick
-          key={picking.n}
-          title={t(picking.day === "start" ? "calendar.form.startDate" : "calendar.form.endDate")}
-          value={dayOfYmd(picking.day === "start" ? startDay : endDay) ?? day}
-          {...(picking.day === "end" ? { min: dayOfYmd(startDay) ?? undefined } : {})}
-          onPick={(picked) => {
-            const ymd = toYmd(picked);
-            if (picking.day === "start") setFields(moveEventStart(fields, { startDay: ymd }));
-            else set({ endDay: ymd });
-            closeDays();
-          }}
-        />
-      </Sheet>
     </SettingsPage>
   );
 }

@@ -1,9 +1,11 @@
+import { toYmd } from "@agenteschat/client/lib/format";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { IconButton, SHEET_X, SheetTitle, Text } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { pageWidth } from "../shared/Pager";
+import { pickOne } from "../shared/PickerSheet";
 import { WeekLetters } from "./DayCell";
 import { MONTH_ROWS, WEEK_ROW } from "./head-shape";
 import { addMonths, monthStartOf, monthTitle, pagerMonths } from "./logic";
@@ -78,6 +80,17 @@ export function DayPick({
     </>
   );
 }
+
+/** Any day, asked as the app's other choices are (`pickOne`): `YYYY-MM-DD`, or null when it is closed. */
+export const pickDay = (
+  { title, value, min, max }: { title: string; value: Date; min?: Date | undefined; max?: Date | undefined },
+  ask = pickOne,
+): Promise<string | null> =>
+  ask({
+    title,
+    options: [],
+    draw: (pick) => <DayPick title={title} value={value} min={min} max={max} onPick={(day) => pick(toYmd(day))} />,
+  });
 
 const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", marginBottom: SPACE[1] },

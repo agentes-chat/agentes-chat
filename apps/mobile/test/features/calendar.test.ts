@@ -19,6 +19,7 @@ import {
   minutesOf,
   monthTitle,
   monthWeeks,
+  newEventFields,
   offersLodi,
   opensAt,
   readRange,
@@ -246,6 +247,18 @@ describe("a day on its hours", () => {
     expect(comesNext(items, [asked], saturday)?.key).toBe("p-p1");
     expect(comesNext(items, [], new Date(2026, 11, 20))).toBeNull();
   });
+});
+
+test("a new event starts at the next half hour, at nine on another day, or at the hour that was held", () => {
+  const starts = (day: Date, now: Date, held: number | null = null) => {
+    const { startDay, startTime, endDay, endTime } = newEventFields({ day, at: held, zone: "UTC", now });
+    return [startDay, startTime, endDay, endTime];
+  };
+  expect(starts(FRIDAY, at(27, 14, 5))).toEqual(["2026-11-27", "14:30", "2026-11-27", "15:00"]);
+  expect(starts(FRIDAY, at(27, 14, 30))).toEqual(["2026-11-27", "15:00", "2026-11-27", "15:30"]);
+  expect(starts(FRIDAY, at(27, 23, 40))).toEqual(["2026-11-28", "00:00", "2026-11-28", "00:30"]);
+  expect(starts(SUNDAY, at(27, 14, 5))).toEqual(["2026-11-29", "09:00", "2026-11-29", "09:30"]);
+  expect(starts(FRIDAY, at(27, 14, 5), 9 * 60 + 30)).toEqual(["2026-11-27", "09:30", "2026-11-27", "10:00"]);
 });
 
 describe("what a thing of the calendar says", () => {

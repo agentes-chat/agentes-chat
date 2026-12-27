@@ -92,6 +92,8 @@ export interface PickAsk {
   question?: boolean | undefined;
   /** The options are things to do, which may open something of their own: a sheet's pick is told once that is gone. */
   acts?: boolean | undefined;
+  /** What one picks from isn't a list (a month's days): drawn by the caller, its head too, with no `options`. */
+  draw?: ((pick: (key: string) => void) => ReactNode) | undefined;
 }
 
 const ANDROID = Platform.OS === "android";
@@ -363,6 +365,11 @@ function PickList({
     [options, typed],
   );
   const live = options.length <= LIVE_UP_TO;
+  const picks = (key: string) => {
+    pickMade();
+    onPick(key);
+  };
+  if (ask.draw) return ask.draw(picks);
   const head = ask.title ? (
     <SheetTitle
       title={ask.title}
@@ -399,10 +406,7 @@ function PickList({
             ...(ask.value != null && o.key === ask.value
               ? { trailing: <Icon name="check" size={CHECK} color={c.ink} /> }
               : {}),
-            onPress: () => {
-              pickMade();
-              onPick(o.key);
-            },
+            onPress: () => picks(o.key),
           }))}
         />
       </>
@@ -445,10 +449,7 @@ function PickList({
                     {...(ask.lit ? { selected: picked } : { checked: picked })}
                     faint={Boolean(o.disabled)}
                     disabled={Boolean(o.disabled)}
-                    onPress={() => {
-                      pickMade();
-                      onPick(o.key);
-                    }}
+                    onPress={() => picks(o.key)}
                   />
                 );
               })}

@@ -12,6 +12,7 @@ import {
   sameDay,
   startOfDay,
 } from "@agenteschat/client/lib/calendar";
+import { type EventFields, eventFields } from "@agenteschat/client/lib/calendar-form";
 import { type CalKind, itemKind, proposalKind } from "@agenteschat/client/lib/calendar-kind";
 import { MEETING_PLATFORMS } from "@agenteschat/client/lib/call-card";
 import { clockHour, dateFormat, formatTime, toYmd, upperFirst } from "@agenteschat/client/lib/format";
@@ -126,6 +127,27 @@ export function minutesOf(clock: unknown): number | null {
   const [, h, m] = (typeof clock === "string" && /^(\d{2}):(\d{2})$/.exec(clock)) || [];
   const minutes = Number(h) * 60 + Number(m);
   return minutes >= 0 && Number(h) < 24 && Number(m) < 60 ? minutes : null;
+}
+
+/**
+ * A new event, half an hour long: on `day` at `at` (minutes of it), when those were chosen already; else on the next
+ * half hour of today, or at 09:00 on another day.
+ */
+export function newEventFields({
+  day,
+  at = null,
+  zone,
+  now = new Date(),
+}: {
+  day: Date;
+  at?: number | null;
+  zone: string;
+  now?: Date;
+}): EventFields {
+  // Late in the day the next half hour is the next day's first.
+  const minutes = at ?? (sameDay(day, now) ? Math.ceil((minutesOfDay(now) + 1) / 30) * 30 : 9 * 60);
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
+  return eventFields({ start, end: new Date(start.getTime() + 30 * 60_000) }, zone);
 }
 
 /** "sex, 27 de nov": a day with its weekday and month, short (an event's Dia, the form's day chips). */
