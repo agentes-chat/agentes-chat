@@ -139,3 +139,13 @@ rings("a call goes over the lock screen only where the app may ring there", () =
     "true",
   ]);
 });
+
+rings("Answer opens the app only once the phone is unlocked, and stops looking at one that stays locked", () => {
+  expect(story("look unlocked 0", "look locked 0", "look unlocked 4900", "look locked 4900", "look locked 5000")).toEqual([
+    "OPEN",
+    "AGAIN",
+    "OPEN",
+    "AGAIN",
+    "LEAVE",
+  ]);
+});

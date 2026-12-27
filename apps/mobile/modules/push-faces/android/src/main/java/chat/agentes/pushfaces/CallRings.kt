@@ -65,6 +65,7 @@ internal object CallRings {
   private const val ANSWER = "answer"
   /** Android says the process has left the screen this long after its last activity did, and a bit more. */
   private const val COVER_MS = 1_000L
+  private const val LOOK_MS = 200L
   /** From Android 16 an update of a ring that says it already alerted stops its vibration as well as its sound. */
   private const val UPDATE_STOPS_BOTH = 36
   private const val KEPT_IN = "chat.agentes.call_rings"
@@ -392,9 +393,14 @@ internal object CallRings {
     activity.finish()
   }
 
-  /** Opens the app on this ring's call, answered, once the phone is unlocked; `activity` goes with it. */
+  /**
+   * Opens the app on this ring's call, answered, once the phone is unlocked; `activity` goes with it. Android's own word
+   * on that isn't enough: it says "error" both with no lock screen left and, for a page out of sight, with the phone
+   * still locked, and from Android 16 nothing at all where the lock screen is going already. So the phone is looked at.
+   */
   fun openUnlocked(activity: Activity, data: Map<String, String>) {
-    val open = {
+    fun open() {
+      if (activity.isFinishing) return
       // Any other call that rings goes on without a sound: this phone is about to be in one.
       silence(activity)
       idOf(data)?.let { end(activity, it) }
@@ -407,11 +413,18 @@ internal object CallRings {
       activity,
       object : KeyguardManager.KeyguardDismissCallback() {
         override fun onDismissSucceeded() = open()
-
-        // The lock screen is on its way out already.
-        override fun onDismissError() = open()
       },
     )
+    val handler = Handler(Looper.getMainLooper())
+    val asked = SystemClock.elapsedRealtime()
+    fun look() {
+      when (RingBook.look(keyguard.isKeyguardLocked, SystemClock.elapsedRealtime() - asked)) {
+        RingBook.Look.OPEN -> open()
+        RingBook.Look.AGAIN -> handler.postDelayed({ look() }, LOOK_MS)
+        RingBook.Look.LEAVE -> Unit
+      }
+    }
+    look()
   }
 
   /** As expo-notifications' own forwarder does for a button that opens the app: the app hears "answer" on this push. */

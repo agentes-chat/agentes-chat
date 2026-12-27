@@ -175,6 +175,18 @@ public final class RingBook {
     return sdk < 29 || asked;
   }
 
+  /** What an Answer waiting for the lock screen to go does each time it looks at the phone. */
+  enum Look { OPEN, AGAIN, LEAVE }
+
+  /** A lock screen that was going already as Answer was pressed is gone within this long. */
+  static final long GOES_MS = 5_000;
+
+  /** The app never opens on a locked phone. One locked still after `GOES_MS` waits for Android to say it is unlocked. */
+  static Look look(boolean locked, long waited) {
+    if (!locked) return Look.OPEN;
+    return waited < GOES_MS ? Look.AGAIN : Look.LEAVE;
+  }
+
   private static boolean up(Ring ring, long now) {
     return !ring.over && now < ring.stopAt;
   }
