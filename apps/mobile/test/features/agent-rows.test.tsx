@@ -293,7 +293,7 @@ describe("the rest of what is set about an agent", () => {
     const state = seedState();
     withRightHand(state, {});
     await show(<AgentProfileScreen id={LODI_ID} />, { state });
-    expect(words()).toContain("How it works");
+    expect(words()).toContain("How they work");
     expect(row("Approvals")).toBeUndefined();
     expect(words()).not.toMatch(/jobs? done/);
     await press("Memory");

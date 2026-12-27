@@ -167,7 +167,7 @@ describe("what an agent does, on its page", () => {
     if (!may) meWithRole(state, ["post", "dm_agents"]);
     return state;
   };
-  const DOES = /^What it does, Checks the code/;
+  const DOES = /^What they do, Checks the code/;
   const saved = (state: FakeState) => asked(state, "agents.update").map(([, , patch]) => patch);
 
   test("who may change it writes it there; one that couldn't be saved stays as it was typed", async () => {
@@ -190,7 +190,7 @@ describe("what an agent does, on its page", () => {
     refuse = false;
     await press("Save");
     expect(saved(state)).toEqual([{ instructions: "Checks the bills." }]);
-    expect(controls().some((name) => name.startsWith("What it does, Checks the bills."))).toBe(true);
+    expect(controls().some((name) => name.startsWith("What they do, Checks the bills."))).toBe(true);
   });
 
   test("words flicked away unsaved are there the next time, and can be dropped", async () => {
