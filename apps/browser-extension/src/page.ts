@@ -30,6 +30,7 @@ import {
   linkFor,
   look,
   loose,
+  NAMES,
   named,
   type Place,
   present,
@@ -912,7 +913,7 @@ const PLACES = `[role="tab"],[role="option"],[role="treeitem"],[role="row"],[rol
  * What only shows something, by the page's own word: it folds, opens or is where one is. Of any other button nobody can
  * tell: one click more on “Add title”, to get to the panel that came with a title, adds another title.
  */
-const SHOWS = `summary,a[href],[aria-expanded],[aria-haspopup],[aria-controls],[popovertarget],${PLACES}`;
+const SHOWS = `summary,a[href]:not([href=""],[href="#"],[href^="javascript:" i]),[aria-expanded],[aria-haspopup],[aria-controls],[popovertarget],${PLACES}`;
 const openerOf = (page: Look, el: HTMLElement): Entry => ({ ...placed(page, el), shows: el.matches(SHOWS) });
 /** A tab is one of its own list: two parts of a page may each have one that is called “Text”. */
 function listOf(page: Look, el: HTMLElement): string {
@@ -937,7 +938,9 @@ function describe(page: Look, el: HTMLElement): Control {
 }
 const pieceOf = (page: Look, el: HTMLElement) => ({ el, ...describe(page, el) });
 
-const LAYERS = `[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
+/** There to choose from. Any other layer may be what the page says to what was done, as that an invitation was sent. */
+const MENUS = '[role="menu"],[role="listbox"]';
+const LAYERS = `${MENUS},[role="dialog"],[role="alertdialog"],dialog[open],[popover]`;
 const allLayers = () => Array.from(document.querySelectorAll<HTMLElement>(LAYERS));
 const layers = () => allLayers().filter(rendered);
 const ASIDE = '[inert],[aria-hidden="true"]';
@@ -982,6 +985,16 @@ function boxOf([first, ...others]: HTMLElement[], opener: HTMLElement): HTMLElem
   let box: HTMLElement | null | undefined = first;
   while (box && !others.every((el) => box?.contains(el))) box = box.parentElement;
   return box && !box.contains(opener) ? box : undefined;
+}
+
+/** What came with a click says something itself. A menu has no words but those on what it holds. */
+function hasWords(page: Look, box: HTMLElement, was: Shown<HTMLElement>["controls"]) {
+  let all = box;
+  for (let up = box.parentElement; up && up !== document.body; up = up.parentElement) {
+    if (Array.from(up.querySelectorAll<HTMLElement>(CONTROLS)).some((el) => was.has(el))) break;
+    all = up;
+  }
+  return !!page.plainText(all, 1, `,${NAMES}`);
 }
 
 /** Once the page answered a click: where that leaves each agent, and what the click opens. */
@@ -1036,7 +1049,8 @@ function settle(state: PageState, page: Look) {
     state.entries.set(one, placed(page, one));
     // A tab's part makes way for another's, and never for a click elsewhere as a menu does.
     const sets = isOn(now) && !now.matches("summary,[aria-expanded]");
-    state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets }, false);
+    const answers = hasWords(page, box, did.before.controls);
+    state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets, answers }, false);
   }
   const brought = opened(state, clicked, others.map(nameOf));
   // What is there now came with this click, and not with one before it.
@@ -1078,15 +1092,17 @@ function clickFor({ inside }: PageState, page: Look, layer: HTMLElement, held: H
     if (click) return click;
   }
 }
-/** This menu is of that click: its agent goes on in there, and to get to what it holds it is clicked again. */
+/** This is of that click: its agent goes on in there. To get to what a menu holds it is clicked again. */
 function brings(state: PageState, page: Look, click: Click, layer: HTMLElement, held: HTMLElement[]) {
   const [one] = held;
   if (!one) return;
   const { by, opener } = click;
-  opener.shows = true;
+  const answers = !layer.matches(MENUS);
+  opener.shows ||= !answers;
   state.entries.set(one, placed(page, one));
   const covers = cover(state) && familyOf(opener.kind, opener.label);
-  state.stage.opens(by, { el: layer, one, from: opener.element, by: keyOf(opener), closed: true, covers }, true);
+  const box = { el: layer, one, from: opener.element, by: keyOf(opener), closed: true, covers, answers };
+  state.stage.opens(by, box, true);
   opened(
     state,
     click,
@@ -2725,17 +2741,22 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   if (off && !other) return whileOff(state, seat, page, step, off);
   const now = performance.now();
   const waited = now - step.from;
+  // A menu of its own that is open still has to draw it, and one click more on what opened that would close it.
+  const open = stage.menuOf(actor) && actor.box?.by;
+  const closes = (el: HTMLElement) => open === controlKey(page.kind(el), page.label(el));
   const may = (el: HTMLElement | undefined) =>
-    el && untried(state, seat, step, el) && !isOn(el) && page.usable(el) && harmless(page, el) ? el : undefined;
+    el && untried(state, seat, step, el) && !isOn(el) && !closes(el) && page.usable(el) && harmless(page, el)
+      ? el
+      : undefined;
   const opener = holder(state, page, label);
   const shows = opener && (opener.entry.shows || stage.isMenu(keyOf(opener.entry)));
   // One of several alike showed it: this agent's own of those does too, and no other.
   const like = shows ? stage.held(actor, describe(page, opener.el))?.el : undefined;
   const opens = like ?? (shows && !alike(page, opener.el) ? opener.el : undefined);
-  // It has just clicked it, and what that opens is still to come.
-  const due = ({ silent, by, at, opener: { element } }: Click) =>
-    silent && by === actor && element === opens && now - at < DRAWS_MS;
-  if (recent.some(due)) return waiting();
+  // It has just clicked it, and what that brings is still to come: one click more would do it twice.
+  const due = (el: HTMLElement) =>
+    recent.some(({ silent, by, opener }) => silent && by === actor && drawnAgain(page, opener) === el);
+  if (opener && due(opens ?? opener.el)) return waiting();
   // Else what it chose last and somebody else turned off, and nothing before that: each click on the way there takes a
   // place from the others.
   const own = stage.held(actor)?.el;
@@ -2751,6 +2772,7 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
     const names = new Map(page.all().map((el) => [controlKey(page.kind(el), page.label(el)), el]));
     const way = wayTo(state.known, new Set(names.keys()), label);
     const el = may(way ? names.get(way) : undefined);
+    if (el && due(el)) return waiting();
     if (el && !alike(page, el)) return first(state, seat, page, step, el);
   }
   const over = cover(state);
@@ -2765,7 +2787,7 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
       stage.stillWaits(actor, now);
       return waiting();
     }
-    if (over.matches('[role="menu"],[role="listbox"]')) {
+    if (over.matches(MENUS)) {
       step.uncovered = over;
       doing(state);
       keyed(over, "Escape", page);

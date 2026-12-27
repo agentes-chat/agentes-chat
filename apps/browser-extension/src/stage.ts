@@ -72,6 +72,8 @@ type Box<E> = {
   sets?: boolean;
   /** Nothing outside it can be used until it closes: the series of what opens it. */
   covers?: string;
+  /** It may be what the page says to what the click did, and one click more would do that once more. */
+  answers?: boolean;
 };
 /** One agent on the page. */
 export interface Actor<E> {
@@ -214,6 +216,8 @@ export class Stage<E extends object> {
   private quiet?: Effect<E>;
   /** Whose box is a menu: a click anywhere outside it closes it. */
   private menus = new Set<string>();
+  /** What brought up a box that a click on it once more may not only show (`Box.answers`). */
+  private answers = new Set<string>();
   /** The series that open what covers the page, and those of which a choice was seen to leave all as it was selected. */
   private covers = new Set<string>();
   private calm = new Set<string>();
@@ -367,13 +371,14 @@ export class Stage<E extends object> {
   /** Its click brought that up. `menu`: the page calls it one. Of any other box it is learned (`clicked`). */
   opens(actor: Actor<E>, box: Box<E>, menu: boolean) {
     if (menu) this.menus.add(box.by);
+    if (box.answers) this.answers.add(box.by);
     if (box.covers) this.covers.add(box.covers);
     actor.box = { ...box };
     actor.covering = undefined;
   }
   /** What this opens closes by itself, so a click on it again only shows that. */
   isMenu(name: string) {
-    return this.menus.has(name);
+    return this.menus.has(name) && !this.answers.has(name);
   }
   /** The menu it opened, while that is there: what it goes on with is in it. */
   menuOf({ box }: Actor<E>): E | undefined {
