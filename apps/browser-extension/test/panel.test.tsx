@@ -329,3 +329,15 @@ test("an idea is about the page in front alone, though its chip was taken off an
   ]);
   expect(panel.field().value).toBe("Not yet");
 });
+
+test("one right click sends once with the panel open in two windows, and no more words than a message takes", async () => {
+  const panel = await start();
+  await browser.open();
+  await browser.offer({ act: "task", selection: "Buy ink. ".repeat(1_000), tabId: 1, at: Date.now() });
+  await until(() => browser.sent("POST chat/nina").length, "the task");
+  await settled(200);
+  const [sent, ...more] = browser.sent("POST chat/nina") as [{ pages: { selection: string }[] }];
+  expect(more).toEqual([]);
+  expect(sent.pages[0]?.selection).toHaveLength(6_000);
+  expect(panel.text()).toContain("Make a task from this");
+});

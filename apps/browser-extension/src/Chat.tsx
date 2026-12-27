@@ -25,6 +25,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState }
 import { BrowserSky } from "./BrowserSky";
 import { Card, type Decision } from "./Card";
 import { type Chat, type ChatMessage, type Piece, requestOf, useChats, waitsFor, workingRun } from "./conversations";
+import { cut } from "./cut";
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";
@@ -592,15 +593,18 @@ export function ChatPanel({
       }
     }
   }, [chats, ready, page?.key]);
-  // The browser's own right click opens the panel and leaves here what was chosen.
+  // The browser's own right click opens the panel and leaves here what was chosen. A panel in another window sees it
+  // too: one of them takes it.
   useEffect(() => {
     if (!page || !first) return;
-    const take = async () => {
-      const { offer } = await chrome.storage.session.get<{ offer?: Offer }>("offer");
-      if (!offer || offer.tabId !== page.tabId) return;
-      await chrome.storage.session.remove("offer");
-      if (Date.now() - offer.at < 60_000) act.current(offer.act, offer.selection);
-    };
+    const take = () =>
+      navigator.locks.request("offer", async () => {
+        const { offer } = await chrome.storage.session.get<{ offer?: Offer }>("offer");
+        if (!offer || offer.tabId !== page.tabId) return;
+        await chrome.storage.session.remove("offer");
+        if (Date.now() - offer.at < 60_000)
+          act.current(offer.act, offer.selection && cut(offer.selection, PAGE_LIMITS.selection));
+      });
     const changed = (changes: object) => "offer" in changes && void take();
     chrome.storage.session.onChanged.addListener(changed);
     void take();
