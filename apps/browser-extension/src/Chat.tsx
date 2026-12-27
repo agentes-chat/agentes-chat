@@ -23,16 +23,22 @@ import {
 } from "@agenteschat/ui";
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrowserSky } from "./BrowserSky";
+import { Card, type Decision } from "./Card";
 import {
   type Chat,
-  type ChatApproval,
   type ChatMessage,
+  inOrder,
+  isMine,
+  newsOf,
   type Piece,
   requestOf,
+  saidAt,
+  shown,
   useChats,
   waitsFor,
   workingRun,
-} from "./chat";
+} from "./conversations";
+import { cut } from "./cut";
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
 import type { Controls } from "./panel";
@@ -50,17 +56,15 @@ import { Approval } from "./Sharing";
 import { Text } from "./Text";
 import { type OpenTab, useOpenTabs, usePage } from "./usePage";
 import { type Found, usePageTools } from "./usePageTools";
-import { newsOf, PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
-import { doing, t, tabsSaid, together, watchSaid } from "./words";
+import { PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
+import { doing, filesSaid, t, tabsSaid, together, watchSaid, whyNot } from "./words";
 
 const look = (agent: BrowserAgent) => normalizeAppearance(agent.appearance);
 const colorOf = (agent: BrowserAgent) => look(agent).color ?? "sky";
-/** What was said this long ago is behind the person: the panel opens on the page in front, and the rest is one press away. */
-const RECENT_MS = 30 * 60_000;
-/** How far this computer's clock may run ahead of the server's: what they just said shows either way. */
-const SKEW_MS = 5_000;
 /** How long words written for a field wait for the person to open one: later, an empty field is for something else. */
 const DRAFT_WAITS_MS = 60_000;
+/** A message waits this long for its pages to let the agents in, and then goes without the tab of one that doesn't. */
+const SHARE_MS = 2_500;
 
 function Face({ agent, size = "md", state }: { agent: BrowserAgent; size?: "sm" | "md" | "xl"; state?: "thinking" }) {
   return <Avatar kind="agent" size={size} name={agent.name} appearance={look(agent)} state={state} />;
@@ -124,8 +128,12 @@ function StepMark({ state }: { state: Line["state"] }) {
   return <Icon name={state === "done" ? "check" : "alert"} size={18} tone={state === "done" ? "ok" : "danger"} />;
 }
 
+/** Before an agent's first step: the file of what goes to it first may still be on its way up. */
+const startsWith = (messages: ChatMessage[]) =>
+  t(messages.find((m) => m.sending === "now")?.meta.artifacts?.length ? "sending" : "thinking");
+
 /** One agent's work as it happens: the last things it did, then what it does now. */
-function Steps({ lines, working }: { lines: Line[]; working: boolean }) {
+function Steps({ lines, start }: { lines: Line[]; start: string }) {
   const shown = lines.slice(-6);
   const now = shown.at(-1)?.state === "working";
   return (
@@ -136,10 +144,10 @@ function Steps({ lines, working }: { lines: Line[]; working: boolean }) {
           <span>{line.text}</span>
         </li>
       ))}
-      {working && !now && (
+      {!now && (
         <li key="now" data-now>
           <StepMark state="working" />
-          <span>{t(shown.length ? "goingOn" : "thinking")}</span>
+          <span>{shown.length ? t("goingOn") : start}</span>
         </li>
       )}
     </ol>
@@ -159,74 +167,31 @@ function SeeTab({ agentId, talk: { view, front, watch } }: { agentId: string; ta
   );
 }
 
-/** What the agent stopped for, decided here as in the app. Decided, it is one line. */
-function Card({
-  ask,
-  decide,
-  see,
-}: {
-  ask: ChatApproval;
-  decide: (decision: "approve" | "refuse") => void;
-  see: ReactNode;
-}) {
-  const { email, status, why } = ask;
-  const { site, link, value } = ask.params.snapshot ?? {};
-  if (status !== "pending")
-    return (
-      <p className="decided">
-        <Icon
-          name={status === "approved" ? "check" : "close"}
-          size={16}
-          tone={status === "approved" ? "ok" : undefined}
-        />
-        <span>
-          {ask.words} · {t(status)}
-        </span>
-      </p>
-    );
+/** Why a message didn't go, and the way to send it again as it was. */
+function Unsent({ message, again }: { message: ChatMessage; again: (clientId: string) => void }) {
+  if (message.sending !== "failed") return null;
   return (
-    <section className="card" aria-label={ask.words}>
-      <h2>{ask.words}?</h2>
-      {email && (
-        <div className="inset">
-          <p className="to">
-            {t("to")} <b>{email.to.join(", ")}</b>
-          </p>
-          <p className="to">
-            {t("subject")} <b>{email.subject}</b>
-          </p>
-          <div className="mail">
-            <Text>{email.body}</Text>
-          </div>
-        </div>
-      )}
-      {(link || value || site) && (
-        <p className="where">
-          {value && <b dir="auto">{value}</b>}
-          <bdi>{(link ?? site ?? "").replace(/^https?:\/\//, "")}</bdi>
-        </p>
-      )}
-      {why && <p>{why}</p>}
-      {site && see}
-      {ask.canDecide && (
-        <div className="choices">
-          <Button onClick={() => decide("refuse")}>{t("refuse")}</Button>
-          <Button variant="primary" onClick={() => decide("approve")}>
-            {t(email ? "sendMail" : "approve")}
-          </Button>
-        </div>
-      )}
-    </section>
+    <div className="ac-msg__unsent" role="alert">
+      <p className="ac-msg__error ac-iconline">
+        <Icon name="alert" size={16} />
+        <span>{`${t("unsent")} ${whyNot(message.issue ?? "offline")}`}</span>
+      </p>
+      <button type="button" className="ac-link" onClick={() => again(message.clientId ?? "")}>
+        {t("again")}
+      </button>
+    </div>
   );
 }
 
 const pagesOf = (message: ChatMessage) => message.meta.pages ?? [];
-const isMine = (message: ChatMessage) => message.author.type === "person";
-/** What an answer answers: the person, or a page they had watched. */
-const begins = (message: ChatMessage) => isMine(message) || !!newsOf(message);
+/** A request that got there, or is on its way: what an agent says next answers it. */
+const heard = (message: ChatMessage) => isMine(message) && message.sending !== "failed";
 
-/** `before`: what the person said last. The page it was about isn't named again while they stay on it. */
-function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage }) {
+/**
+ * `before`: what the person said last. The page it was about isn't named again while they stay on it. `again`: how one
+ * that didn't go is sent again. None: each agent it was for says that.
+ */
+function Mine({ message, before, again }: { message: ChatMessage; before?: ChatMessage; again?: Talk["again"] }) {
   const pages = pagesOf(message);
   const [page] = pages;
   // The picture of what they pointed at is that chip already.
@@ -237,8 +202,9 @@ function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage 
   const passed = message.meta.forwarded;
   // A GIF sent in the app is nothing to show here.
   if (!message.body && !pages.length && !attached.length && !passed) return null;
+  const failed = !!again && message.sending === "failed";
   return (
-    <Message own run="solo" author={t("you")} time="" className="mine">
+    <Message own run="solo" author={t("you")} time="" className={failed ? "mine ac-msg--failed" : "mine"}>
       <MessageText>
         {!same && <Pages pages={pages} />}
         {attached.map((file) => (
@@ -258,7 +224,7 @@ function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage 
           </blockquote>
         )}
       </MessageText>
-      {message.sending === "failed" && <p className="unsent">{t("unsent")}</p>}
+      {again && <Unsent message={message} again={again} />}
     </Message>
   );
 }
@@ -267,28 +233,65 @@ type Talk = {
   agents: BrowserAgent[];
   chats: Record<string, Chat>;
   view: View;
-  decide: (id: string, approvalId: string, decision: "approve" | "refuse") => void;
+  decide: (id: string, approvalId: string, decision: Decision, files: boolean) => Promise<void>;
+  /** The conversation with one of them, in the app. */
+  open: (id: string) => void;
+  /** A message that didn't go, by its `clientId`. */
+  again: (clientId: string) => void;
   drafts: DraftActs;
   /** The tab in front, and the way to another. */
   front?: number;
   watch: (tab: SharedTab) => void;
 };
 
+/** What only the app opens of what an agent said: its files, and the answers its question takes. */
+function inApp({ meta: { artifacts = [], question } }: ChatMessage): { key: string; icon: IconName; text: string }[] {
+  const files = artifacts.flatMap(({ id, title, deleted }) =>
+    deleted ? [] : { key: id, icon: "document" as const, text: title || t("file") },
+  );
+  const choices = question?.status === "open" ? question.choices?.join(" / ") : undefined;
+  return choices ? [...files, { key: "choices", icon: "question", text: choices }] : files;
+}
+const saysSomething = (message: ChatMessage) => !!message.body.trim() || inApp(message).length > 0;
+
 /** What an agent said: words for a field on their own card, when that is what was asked. */
 function Said({
+  agent,
   message,
   asked,
   last,
   talk,
 }: {
+  agent: BrowserAgent;
   message: ChatMessage;
   asked?: ChatMessage;
   last: boolean;
   talk: Talk;
 }) {
   const draft = asked?.meta.draft ? draftIn(message.body) : null;
-  if (draft) return <DraftCard id={message.id} draft={draft} last={last} acts={talk.drafts} />;
-  return <Text>{message.body}</Text>;
+  const lines = inApp(message);
+  const { answer } = message.meta.question ?? {};
+  return (
+    <>
+      {draft ? <DraftCard id={message.id} draft={draft} last={last} acts={talk.drafts} /> : <Text>{message.body}</Text>}
+      {answer && (
+        <p className="decided">
+          <Icon name="check" size={16} />
+          <span>{answer}</span>
+        </p>
+      )}
+      {lines.length > 0 && (
+        <div className="opens">
+          {lines.map(({ key, icon, text }) => (
+            <Button key={key} variant="well" icon={icon} onClick={() => talk.open(agent.id)}>
+              <bdi>{text}</bdi>
+              <Icon name="external" size={16} label={t("chat")} />
+            </Button>
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Why nothing answers what they said last, as the app says it under that message. */
@@ -316,6 +319,7 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
               key={message.clientId ?? message.id}
               message={message}
               before={messages.slice(0, i).findLast(isMine)}
+              again={talk.again}
             />
           );
         const news = newsOf(message);
@@ -326,13 +330,15 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
             <Card
               key={ask.id}
               ask={ask}
-              decide={(decision) => talk.decide(agent.id, ask.id, decision)}
+              decide={(...said) => talk.decide(agent.id, ask.id, ...said)}
+              open={() => talk.open(agent.id)}
               see={<SeeTab agentId={agent.id} talk={talk} />}
             />
           ));
-        if (!message.body.trim()) return null;
-        const asked = messages.slice(0, i).findLast(isMine);
-        const said = <Said message={message} asked={asked} last={message === messages.at(-1)} talk={talk} />;
+        if (!saysSomething(message)) return null;
+        const asked = messages.slice(0, i).findLast(heard);
+        const last = message === messages.at(-1);
+        const said = <Said agent={agent} message={message} asked={asked} last={last} talk={talk} />;
         if (asked?.meta.draft && draftIn(message.body)) return <div key={message.id}>{said}</div>;
         return (
           <Message key={message.id} agent run="solo" author={agent.name} time="">
@@ -342,7 +348,7 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
       })}
       {working ? (
         <>
-          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} working />
+          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} start={startsWith(messages)} />
           <SeeTab agentId={agent.id} talk={talk} />
         </>
       ) : (
@@ -353,14 +359,16 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
 }
 
 /** Several agents on the same request: the request once, then each one's part, side by side as it happens. */
-function Team({ talk, since }: { talk: Talk; since: number }) {
+function Team({ talk }: { talk: Talk }) {
   const { agents, chats, view } = talk;
+  /** A request is as old as the first of its copies that got there. Until one does, it is the last thing said. */
+  const age = (copy: ChatMessage) => (copy.sending ? Number.MAX_SAFE_INTEGER - saidAt(copy) : saidAt(copy));
   const asks = new Map<string, ChatMessage>();
-  for (const agent of agents)
-    for (const message of chats[agent.id]?.messages ?? [])
-      if (isMine(message) && Date.parse(message.createdAt) >= since && !asks.has(requestOf(message)))
-        asks.set(requestOf(message), message);
-  const turns = [...asks].sort(([, a], [, b]) => a.createdAt.localeCompare(b.createdAt));
+  for (const message of agents.flatMap((agent) => shown(chats[agent.id]).filter(isMine))) {
+    const copy = asks.get(requestOf(message));
+    if (!copy || age(message) < age(copy)) asks.set(requestOf(message), message);
+  }
+  const turns = [...asks].sort(([, a], [, b]) => inOrder(a, b));
   return turns.map(([key, ask], i) => {
     const last = i === turns.length - 1;
     return (
@@ -371,10 +379,11 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
             const chat = chats[agent.id];
             const mine = chat?.messages ?? [];
             const at = mine.findIndex((m) => requestOf(m) === key);
-            if (at < 0) return null;
-            const next = mine.findIndex((m, n) => n > at && isMine(m));
-            const said = mine.slice(at + 1, next < 0 ? undefined : next);
-            const working = last && (!!workingRun(chat) || mine.at(-1)?.sending === "now");
+            const copy = mine[at];
+            if (!copy) return null;
+            const next = mine.findIndex((m, n) => n > at && heard(m));
+            const said = heard(copy) ? mine.slice(at + 1, next < 0 ? undefined : next).filter((m) => !isMine(m)) : [];
+            const working = heard(copy) && next < 0 && (!!workingRun(chat) || copy.sending === "now");
             const line = linesOf(agent.id, chat, view.recent).at(-1);
             // What it did last gives way to what it says of it.
             const doingNow = working && (!said.length || line?.state === "working");
@@ -385,9 +394,10 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                   <b>{agent.name}</b>
                   {doingNow && (
                     <p className="now" aria-live="polite">
-                      {line?.text ?? t("thinking")}
+                      {line?.text ?? startsWith(mine)}
                     </p>
                   )}
+                  <Unsent message={copy} again={talk.again} />
                   {said.map((message) => {
                     const news = newsOf(message);
                     if (news) return <PageNews key={message.id} refs={news} />;
@@ -397,14 +407,16 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                         <Card
                           key={card.id}
                           ask={card}
-                          decide={(d) => talk.decide(agent.id, card.id, d)}
+                          decide={(...said) => talk.decide(agent.id, card.id, ...said)}
+                          open={() => talk.open(agent.id)}
                           see={<SeeTab agentId={agent.id} talk={talk} />}
                         />
                       ));
+                    const latest = last && message === said.at(-1);
                     return (
-                      message.body.trim() && (
+                      saysSomething(message) && (
                         <div key={message.id} className="said">
-                          <Said message={message} asked={ask} last={last && message === said.at(-1)} talk={talk} />
+                          <Said agent={agent} message={message} asked={ask} last={latest} talk={talk} />
                         </div>
                       )
                     );
@@ -452,8 +464,10 @@ type Shot = { file: File; url: string; view?: string };
 type Aim = { key: string; selection?: string; element?: { label: string; html: string }; shot?: Shot };
 type Attached = { id: string; file: File; preview?: string };
 export type Offer = { act: PageAct; selection?: string; tabId: number; at: number };
-/** The server's limit for one file from here. */
+/** The server's limits for what goes from here: the size of a file, and how many a message takes. */
 const FILE_MAX = 5 * 1024 * 1024;
+const FILES_MAX = 10;
+const tooBig = ({ file }: Attached) => file.size > FILE_MAX;
 
 /** What is in sight on the tab in front, as a file to send. */
 async function capture(name: string): Promise<Shot> {
@@ -483,7 +497,8 @@ export function ChatPanel({
   profile: Profile;
   settings: () => void;
   openApp: (agentId: string) => void;
-  fail: (issue: Issue) => void;
+  /** Says what didn't work here, or takes it away. */
+  fail: (issue?: Issue) => void;
   /** The server has no conversation for the panel yet. */
   fallback: ReactNode;
 }) {
@@ -491,20 +506,24 @@ export function ChatPanel({
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [away, setAway] = useState<string>();
-  /** Shows what was said from here on. Null: from the last half hour. */
-  const [since, setSince] = useState<number | null>(null);
-  const opened = useRef(Date.now());
-  const page = usePage(view.server ?? "");
+  const inFront = usePage(view.server ?? "");
+  const page = inFront ?? undefined;
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const chosen = picked.flatMap((id) => agents.find((a) => a.id === id) ?? []);
   const onTab = view.tabs.filter((g) => g.tabId === page?.tabId);
-  const first = chosen[0] ?? agents.find((a) => a.id === onTab[0]?.agentId) ?? agents[0];
+  /** Nobody was picked: who was at work in the tab in front, the last time a tab could bring its own agent. */
+  const [held, setHeld] = useState<string>();
+  const [place, setPlace] = useState<string>();
+  const first = chosen[0] ?? agents.find((a) => a.id === held) ?? agents[0];
   const to = chosen.length ? chosen : first ? [first] : [];
-  const { chats, older, send, stop, decide, read, typing } = useChats(
+  const { chats, older, send, again, stop, decide, fresh, whole, read, typing } = useChats(
     credential,
     to.map((a) => a.id),
   );
+  /** For what goes on after its render: a message on its way, or sent again later. */
+  const live = useRef({ view, chats });
+  live.current = { view, chats };
   const known = useKnows(credential, page);
   /** What they pointed at, or chose to ask about, on one page: it goes with the next message. */
   const [aim, setAim] = useState<Aim>();
@@ -551,26 +570,19 @@ export function ChatPanel({
     void chrome.storage.local.set({ picked: ids });
     requestAnimationFrame(() => field.current?.focus());
   };
-  const from = since ?? opened.current - RECENT_MS;
   const only = to.length === 1 ? to[0] : undefined;
   const chat = only && chats[only.id];
-  const messages = useMemo(() => {
-    const all = (chat?.messages ?? []).filter((m) => !m.threadId);
-    const live = all.some((m) => m.sending) || !!workingRun(chat) || !!waitsFor(chat);
-    const start = all.findIndex((m) => Date.parse(m.createdAt) >= from + (since && !isMine(m) ? SKEW_MS : 0));
-    // Work still going shows with the request that began it, however long ago that was.
-    const ask = live && since === null ? all.findLastIndex(begins) : -1;
-    const at = start < 0 ? ask : ask < 0 ? start : Math.min(start, ask);
-    if (at < 0) return [];
-    // An answer never opens the list without what it answers.
-    const asked = since === null ? all.findLastIndex((m, i) => i <= at && begins(m)) : at;
-    return all.slice(asked < 0 ? at : asked);
-  }, [chat, from, since]);
-  const teamAt = Math.max(from, 0);
-  const said = only
-    ? messages.length > 0
-    : to.some((a) => chats[a.id]?.messages.some((m) => isMine(m) && Date.parse(m.createdAt) >= teamAt));
-  const before = (chat?.messages.length ?? 0) > messages.length;
+  const messages = useMemo(() => shown(chat), [chat]);
+  const said = only ? messages.length > 0 : to.some((a) => shown(chats[a.id]).some(isMine));
+  // The words being written, and the conversation being read, stay with the agent they are with.
+  const open = said || !!text || !!files.length || !!others.length || !!aim || !!value;
+  const [here] = onTab;
+  const now = `${page?.tabId} ${here?.agentId}`;
+  if (inFront !== undefined && now !== place) {
+    setPlace(now);
+    if (!place || !open) setHeld(here?.agentId);
+  }
+  const before = chat?.from !== 0 && (chat?.messages.length ?? 0) > messages.length;
   const working = to.filter((a) => workingRun(chats[a.id]));
   const waiting = to.find((a) => waitsFor(chats[a.id]));
 
@@ -582,9 +594,15 @@ export function ChatPanel({
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [chats, view.recent, view.prompt, picked]);
   const latest = chat?.messages.at(-1)?.id;
+  const reading = only?.id;
   useEffect(() => {
-    if (only && latest && document.hasFocus()) read(only.id);
-  }, [only, latest, read]);
+    if (!reading || !latest) return;
+    const seen = () => read(reading);
+    if (document.hasFocus()) return seen();
+    // Said while they are on the page, it is read once they come here.
+    window.addEventListener("focus", seen, { once: true });
+    return () => window.removeEventListener("focus", seen);
+  }, [reading, latest, read]);
   const over = to
     .flatMap((a) => chats[a.id]?.approvals ?? [])
     .flatMap(({ status, params }) => (status === "pending" || status === "approved" ? [] : (params.snapshot?.id ?? [])))
@@ -617,15 +635,18 @@ export function ChatPanel({
       }
     }
   }, [chats, ready, page?.key]);
-  // The browser's own right click opens the panel and leaves here what was chosen.
+  // The browser's own right click opens the panel and leaves here what was chosen. A panel in another window sees it
+  // too: one of them takes it.
   useEffect(() => {
     if (!page || !first) return;
-    const take = async () => {
-      const { offer } = await chrome.storage.session.get<{ offer?: Offer }>("offer");
-      if (!offer || offer.tabId !== page.tabId) return;
-      await chrome.storage.session.remove("offer");
-      if (Date.now() - offer.at < 60_000) act.current(offer.act, offer.selection);
-    };
+    const take = () =>
+      navigator.locks.request("offer", async () => {
+        const { offer } = await chrome.storage.session.get<{ offer?: Offer }>("offer");
+        if (!offer || offer.tabId !== page.tabId) return;
+        await chrome.storage.session.remove("offer");
+        if (Date.now() - offer.at < 60_000)
+          act.current(offer.act, offer.selection && cut(offer.selection, PAGE_LIMITS.selection));
+      });
     const changed = (changes: object) => "offer" in changes && void take();
     chrome.storage.session.onChanged.addListener(changed);
     void take();
@@ -636,19 +657,13 @@ export function ChatPanel({
   const front = page && away !== page.key ? page : undefined;
   const pointed = aim && aim.key === front?.key ? aim : undefined;
   const watchable = value && value.key === page?.key ? value : undefined;
+  // The picture of what they pointed at is one of them. The others wait in the composer for the next message.
+  const going = files.slice(0, FILES_MAX - (pointed?.shot ? 1 : 0));
   const beside = others.filter((tab) => tab.tabId !== page?.tabId);
   const about = [...(front ? [front] : []), ...beside].slice(0, PAGE_LIMITS.pages);
-  const refOf = (p: OpenTab, selection?: string): PageRef => ({
-    url: p.url,
-    title: p.title,
-    ...(selection
-      ? { selection }
-      : p === front && pointed?.element
-        ? { element: pointed.element }
-        : p === front && (pointed?.selection ?? front.selection)
-          ? { selection: pointed?.selection ?? front.selection }
-          : {}),
-  });
+  const words = pointed?.selection ?? front?.selection;
+  const mark = pointed?.element ? { element: pointed.element } : words ? { selection: words } : {};
+  const refs = about.map((p) => ({ url: p.url, title: p.title, icon: p.icon, ...(p === front ? mark : {}) }));
   const put = async (id: string, words: string, auto = false) => {
     const ok = await tools.put(words, auto);
     if (ok) setPlaced((all) => ({ ...all, [id]: "in" }));
@@ -667,66 +682,86 @@ export function ChatPanel({
     view,
     front: page?.tabId,
     watch: (tab) => void run({ type: "watch", handle: tab.handle }),
-    decide: (...args) => void decide(...args),
+    decide,
+    open: openApp,
+    again,
     drafts: {
       placed,
       field: tools.field.here,
       put: (id, words) => void put(id, words),
       undo: (id) => void tools.undo().then(() => setPlaced((all) => ({ ...all, [id]: "out" }))),
-      shorter: () => void say(t("shorter"), { draft: true }),
+      shorter: () => void say(t("shorter"), { own: { draft: true } }),
     },
   };
 
-  /** `selection`: words of the page this one is about, in place of what is chosen in the composer. */
-  const say = async (body: string, extra: { interrupt?: boolean; draft?: boolean; selection?: string } = {}) => {
+  /**
+   * All that is in the composer goes. `own`: a button's words go instead, about the page in front alone or the words
+   * selected on it, and what is in the composer waits there.
+   */
+  const say = async (
+    body: string,
+    { interrupt, own }: { interrupt?: boolean; own?: { draft?: boolean; selection?: string } } = {},
+  ) => {
     if (!body.trim() && !files.length && !pointed) return;
-    setText("");
+    fail();
     pinned.current = true;
-    setSince((now) => (said ? now : Date.now() - SKEW_MS));
     // One of them writes for the field: two answers would fight for it.
-    const ids = (extra.draft ? to.slice(0, 1) : to).map((a) => a.id);
-    // The page the words are from goes along even when its chip was taken off.
-    const pagesHere = extra.selection && page && !front ? [page, ...beside].slice(0, PAGE_LIMITS.pages) : about;
+    const ids = (own?.draft ? to.slice(0, 1) : to).map((a) => a.id);
+    const pagesHere = own ? (page ? [page] : []) : about;
     const [one, another] = pagesHere;
-    // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
-    const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
-    const onIt = async () => {
+    const onIt = async (ids: string[]) => {
+      const { view, chats } = live.current;
+      // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
+      const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
+      const late = new Promise<undefined>((resolve) => setTimeout(resolve, SHARE_MS));
       let { tabs } = view;
-      let seen: Record<string, string> = {};
-      for (const { tabId, origin } of pagesHere) {
-        const missing = ids.some((id) => !tabs.some((g) => g.tabId === tabId && g.agentId === id));
-        if (!missing && !look.length) continue;
-        const now = await run({ type: "share", agentIds: ids, tabId, origin, look });
+      const share = async ({ tabId, origin }: OpenTab) => {
+        // Without it they still have the page's address, and any other they are on.
+        const sharing = ask({ type: "share", agentIds: ids, tabId, origin, look }).catch(() => undefined);
+        const now = await Promise.race([sharing, late]);
         tabs = now?.tabs ?? tabs;
-        seen = now?.seen ?? seen;
-      }
+        return now?.seen;
+      };
+      // The last tab shared is the one the message is about, also where they are on it already.
+      await Promise.all(pagesHere.slice(1).map(share));
+      const seen = one && (await share(one));
       return (id: string) => ({
         tabs: pagesHere.map(({ tabId }) => tabs.find((g) => g.tabId === tabId && g.agentId === id)?.handle),
-        seen: seen[id],
+        seen: seen?.[id],
       });
     };
     /** Its cursor goes to where its piece begins, long before it writes its first line. */
     const begins = (agentId: string, { part, at }: Piece) => {
       if (one) void ask({ type: "begin", agentId, tabId: one.tabId, words: part, at }).catch(() => {});
     };
-    const pages = pagesHere.map((p) => refOf(p, p === page ? extra.selection : undefined));
-    const sent = [...files.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
-    setFiles([]);
-    clear();
-    const request = send(ids, body.trim() || t("seeThis"), pages, onIt(), begins, {
-      ...(extra.interrupt ? { steer: "now" } : {}),
-      ...(extra.draft ? { draft: true } : {}),
+    const selected = own?.selection ? { selection: own.selection } : {};
+    const pages: PageRef[] = own
+      ? pagesHere.map(({ url, title }) => ({ url, title, ...selected }))
+      : refs.map(({ icon: _, ...ref }) => ref);
+    const sent = own ? [] : [...going.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
+    if (!own) {
+      setText("");
+      setFiles((now) => now.filter((f) => !going.includes(f)));
+      clear();
+    }
+    const request = send(ids, body.trim() || t("seeThis"), pages, onIt, begins, {
+      ...(interrupt ? { steer: "now" } : {}),
+      ...(own?.draft ? { draft: true } : {}),
       files: sent,
     });
-    if (extra.draft && page) wanted.current.set(request.id, { key: page.key });
+    if (own?.draft && page) wanted.current.set(request.id, { key: page.key });
     await request.done;
   };
   act.current = (what, selection) => {
-    if (what === "reply") void say(t("replyThis"), { draft: true, selection });
-    else if (what === "task") void say(t("taskThis"), { selection });
+    if (what === "reply") void say(t("replyThis"), { own: { draft: true, selection } });
+    else if (what === "task") void say(t("taskThis"), { own: { selection } });
     else {
       setAway(undefined);
-      if (page && selection) setAim({ key: page.key, selection });
+      if (page && selection) {
+        // The words take the place of what was pointed at.
+        if (aim?.element) tools.unmark();
+        setAim({ key: page.key, selection });
+      }
       window.focus();
       field.current?.focus();
     }
@@ -758,14 +793,9 @@ export function ChatPanel({
     : rest.length > 1
       ? `${main.name} +${rest.length}`
       : [main, ...rest].map((a) => a.name).join(", ");
-  const ideas: { icon: IconName; text: string }[] = page
-    ? [
-        { icon: "document", text: t("summarize") },
-        ...(page.fields > 2
-          ? [{ icon: "edit" as const, text: t("fillForm") }]
-          : [{ icon: "issue" as const, text: t("findTasks") }]),
-      ]
-    : [];
+  const ideas: { icon: IconName; text: string }[] = [{ icon: "document", text: t("summarize") }];
+  if (page?.fields !== undefined)
+    ideas.push(page.fields > 2 ? { icon: "edit", text: t("fillForm") } : { icon: "issue", text: t("findTasks") });
   const hue = main ? colorOf(main) : "sky";
   /** One thing on the page has the panel. */
   const focused = !!pointed?.element || !!watchable;
@@ -817,7 +847,7 @@ export function ChatPanel({
           title={t("fresh")}
           disabled={!said}
           onClick={() => {
-            setSince(Date.now());
+            fresh();
             field.current?.focus();
           }}
         />
@@ -854,8 +884,8 @@ export function ChatPanel({
         <MessageLookContext.Provider
           value={{ style: "bubbles", tone: "light", mine: agentGradient(hue)[1], names: false, faces: false }}
         >
-          {before && only && since !== 0 && (
-            <Button variant="ghost" size="sm" className="before" onClick={() => setSince(0)}>
+          {before && only && (
+            <Button variant="ghost" size="sm" className="before" onClick={() => whole(only.id)}>
               {t("before")}
             </Button>
           )}
@@ -863,7 +893,7 @@ export function ChatPanel({
             only ? (
               <One agent={only} talk={talk} messages={messages} />
             ) : (
-              <Team talk={talk} since={teamAt} />
+              <Team talk={talk} />
             )
           ) : page ? (
             <>
@@ -871,7 +901,12 @@ export function ChatPanel({
               {!focused && (
                 <div className="ideas">
                   {ideas.map((idea) => (
-                    <Button key={idea.text} icon={idea.icon} disabled={busy} onClick={() => void say(idea.text)}>
+                    <Button
+                      key={idea.text}
+                      icon={idea.icon}
+                      disabled={busy}
+                      onClick={() => void say(idea.text, { own: {} })}
+                    >
                       {idea.text}
                     </Button>
                   ))}
@@ -962,7 +997,7 @@ export function ChatPanel({
             about.length || rest.length ? (
               <>
                 <Pages
-                  pages={about.map((p) => ({ ...refOf(p), icon: p.icon }))}
+                  pages={refs}
                   onRemove={() => {
                     // What was pointed at goes first, and the page after it.
                     if (!pointed && front) setAway(front.key);
@@ -994,14 +1029,14 @@ export function ChatPanel({
           onFiles={attach}
           attachLabel={t("file")}
           attachments={
-            files.length
-              ? files.map((f) => (
+            going.length
+              ? going.map((f) => (
                   <ComposerFile
                     key={f.id}
                     name={f.file.name}
                     preview={f.preview}
-                    status={f.file.size > FILE_MAX ? "failed" : "done"}
-                    statusLabel={f.file.size > FILE_MAX ? t("tooBig") : undefined}
+                    status={tooBig(f) ? "failed" : "done"}
+                    statusLabel={tooBig(f) ? t("tooBig") : undefined}
                     removeLabel={`${t("remove")} ${f.file.name}`}
                     onRemove={() => setFiles((now) => now.filter((x) => x !== f))}
                   />
@@ -1009,8 +1044,14 @@ export function ChatPanel({
               : undefined
           }
           canSendEmpty={files.length > 0 || !!pointed?.element}
-          sendBlocked={files.some((f) => f.file.size > FILE_MAX)}
-          notice={tools.picking ? t(tools.picking === "value" ? "pickValue" : "pointing") : undefined}
+          sendBlocked={going.some(tooBig)}
+          notice={
+            tools.picking
+              ? t(tools.picking === "value" ? "pickValue" : "pointing")
+              : files.length > going.length
+                ? filesSaid(FILES_MAX, files.length - going.length)
+                : undefined
+          }
           add={{
             button: t("include"),
             mention: agents.length > 1 ? t("callAgent") : undefined,
@@ -1069,7 +1110,7 @@ export function ChatPanel({
                       })),
                   onPick: (item) => {
                     // The agent goes on the request as a chip: the words stay the request alone.
-                    setText((now) => now.replace(new RegExp(`@${item.insert}\\s?`), ""));
+                    setText((now) => now.replace(`@${item.insert} `, ""));
                     pick([...to.map((a) => a.id), item.key]);
                   },
                 }

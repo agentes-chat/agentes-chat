@@ -242,13 +242,14 @@ main > .ac-pixel-spinner {
   }
 }
 
-/* The conversation (ADR 0341): header, what was said, the composer. It fills the panel edge to edge. */
-main:has(> .chat) {
+/* The conversation (ADR 0341): header, what was said, the composer. It fills the panel edge to edge. Behind the
+   settings it is there and takes no room. */
+main:has(> .chat):not(:has(> .settings)) {
   height: 100dvh;
   padding: 0;
   gap: 0;
 }
-main:has(> .chat) > .ac-notice {
+main:has(> .chat):not(:has(> .settings)) > .ac-notice {
   margin: var(--space-3) var(--space-3) 0;
 }
 .chat {
@@ -413,17 +414,14 @@ main:has(> .chat) > .ac-notice {
 .mine .from > .ac-icon {
   flex: none;
 }
-.unsent {
-  margin: 2px 0 0;
-  color: var(--danger);
-  font-size: var(--text-sm);
-  text-align: end;
-}
-.log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table) {
+.log :is(.ac-msg__text, .said, .ac-disclosure__body) > :is(p, ul, ol, pre, .table) {
   margin: 0;
 }
-.log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table) + * {
+.log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table, .ac-disclosure) + * {
   margin-top: var(--space-2);
+}
+.log .ac-disclosure__body {
+  gap: var(--space-2);
 }
 .log :is(.ac-msg__text, .said) :is(ul, ol) {
   padding-inline-start: 20px;
@@ -444,6 +442,42 @@ main:has(> .chat) > .ac-notice {
 .log tr + tr > td,
 .log thead + tbody > tr:first-child > td {
   box-shadow: 0 -1px 0 var(--line);
+}
+/* What only the app opens, a line each: an agent's files, and what its question may be answered with. */
+.opens {
+  display: grid;
+  gap: var(--space-1);
+}
+/* Out of a bubble it stands on the page itself. */
+.said > .opens {
+  --sunken: var(--plate);
+}
+.log * + .opens {
+  margin-top: var(--space-2);
+}
+.opens > .ac-btn {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-inline: var(--space-3);
+  text-align: start;
+}
+/* On the capitals of its first line, however many the name takes. */
+.opens .ac-icon {
+  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+}
+.opens .ac-icon:last-child {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.said > .opens:first-child {
+  margin-top: var(--space-1);
+}
+/* In a bubble it is as far from the ends as from the sides. */
+.ac-msg__text > .opens:first-child {
+  margin-top: 6px;
+}
+.ac-msg__text > .opens:last-child {
+  margin-bottom: 6px;
 }
 /* What it did, then what it does now. */
 .steps {
@@ -473,8 +507,10 @@ main:has(> .chat) > .ac-notice {
   justify-self: start;
   align-self: flex-start;
 }
-/* A request for the person: the agent's own bubble, with what it is about and two equal buttons. */
+/* A request for the person: the agent's own bubble, with what it is about and two equal buttons. What stands on it is
+   the page's own ground, as on the app's cards: in the dark, `--raised` melts into it. */
 .card {
+  --raised: var(--bg);
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -490,36 +526,53 @@ main:has(> .chat) > .ac-notice {
 .card p {
   margin: 0;
 }
-.card .where {
-  display: grid;
-  gap: 2px;
-  color: var(--muted);
-}
-.card .where b {
-  color: var(--ink);
+.card b {
   font-weight: 600;
+}
+.card .where {
+  color: var(--muted);
 }
 .card .inset {
   display: grid;
-  gap: 2px;
+  gap: var(--space-3);
   padding: var(--space-3);
   border-radius: 12px;
   background: var(--raised);
 }
-.card .to {
+/* Nothing a yes rests on is cut: past this it scrolls where it is, fading while there is more. */
+.card .long {
+  max-height: 40dvh;
+  overflow-y: auto;
+}
+.card :is(.text, pre) {
+  white-space: pre-wrap;
+}
+.card pre {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+.card :is(.values, .files) {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A value that doesn't fit beside its name takes the whole line under it. */
+.values > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+}
+.values dt {
   color: var(--muted);
   font-size: var(--text-sm);
 }
-.card .to b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.card .mail {
-  display: grid;
-  gap: var(--space-2);
-  max-height: 40dvh;
-  margin-top: var(--space-2);
-  overflow-y: auto;
+.values dd {
+  min-width: 0;
+  margin: 0;
 }
 .card .head {
   display: flex;

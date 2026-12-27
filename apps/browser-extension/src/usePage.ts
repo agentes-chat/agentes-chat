@@ -1,5 +1,6 @@
 import { PAGE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { useEffect, useState } from "react";
+import { cut } from "./cut";
 import { samePage } from "./dom";
 import { allowedSite, currentTab } from "./protocol";
 
@@ -14,9 +15,14 @@ export interface OpenPage {
   icon?: string;
   /** The words selected on it now. */
   selection?: string;
-  /** How many fields it has to fill in. */
-  fields: number;
+  /** How many fields it has to fill in. Not there until the page has answered. */
+  fields?: number;
 }
+
+const inTab = (tabId: number, { origin, href, host }: URL, tab: chrome.tabs.Tab): OpenTab => ({
+  ...{ tabId, origin, url: href, icon: tab.favIconUrl },
+  title: cut(tab.title || host, PAGE_LIMITS.title),
+});
 
 /** Runs in the page: the selected words, and how much there is to fill. */
 const glance = () => ({
@@ -28,8 +34,9 @@ const glance = () => ({
   ].filter((el) => el.checkVisibility()).length,
 });
 
+/** The page in front. `null`: there is none to talk about. Nothing until the browser has said. */
 export function usePage(server: string) {
-  const [page, setPage] = useState<OpenPage>();
+  const [page, setPage] = useState<OpenPage | null>();
   useEffect(() => {
     let turn = 0;
     const read = async () => {
@@ -37,24 +44,25 @@ export function usePage(server: string) {
       const tab = await currentTab().catch(() => undefined);
       const url = allowedSite(tab?.url, server);
       if (!tab || tab.id === undefined || tab.incognito || !url) {
-        if (now === turn) setPage(undefined);
+        if (now === turn) setPage(null);
         return;
       }
-      const found = {
-        tabId: tab.id,
-        origin: url.origin,
-        url: url.href,
-        title: tab.title || url.host,
-        icon: tab.favIconUrl,
+      const found = { ...inTab(tab.id, url, tab), key: `${tab.id} ${samePage(url.href)}` };
+      const show = (seen?: Pick<OpenPage, "selection" | "fields">) => {
+        if (now !== turn) return;
+        setPage((last) => {
+          const { selection, fields } = seen ?? (last?.key === found.key ? last : {});
+          const next = { ...found, selection, fields };
+          return last && JSON.stringify(last) === JSON.stringify(next) ? last : next;
+        });
       };
+      // The tab says at once which page it is. One that is loading, or has an alert open, answers much later.
+      show();
       const top = await chrome.scripting
         .executeScript({ target: { tabId: tab.id }, func: glance })
         .then(([result]) => result?.result)
         .catch(() => undefined);
-      if (now !== turn) return;
-      const selection = top?.selection.slice(0, PAGE_LIMITS.selection) || undefined;
-      const next = { ...found, key: `${tab.id} ${samePage(url.href)}`, selection, fields: top?.fields ?? 0 };
-      setPage((last) => (last && JSON.stringify(last) === JSON.stringify(next) ? last : next));
+      show({ selection: cut(top?.selection ?? "", PAGE_LIMITS.selection) || undefined, fields: top?.fields ?? 0 });
     };
     const again = () => void read();
     const changed = (_: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) => {
@@ -93,9 +101,7 @@ export function useOpenTabs(server: string, page: OpenPage | undefined) {
       const found = all.flatMap((tab) => {
         const url = allowedSite(tab.url, server);
         if (tab.id === undefined || tab.id === front?.id || !url || tab.discarded) return [];
-        return [
-          { tabId: tab.id, origin: url.origin, url: url.href, title: tab.title || url.host, icon: tab.favIconUrl },
-        ];
+        return [inTab(tab.id, url, tab)];
       });
       if (live) setTabs(found);
     })().catch(() => {});

@@ -1,6 +1,5 @@
 import { Button, CloseButton, Icon, Input, Menu, MenuRadioGroup } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
-import type { ChatMessage } from "./chat";
 import type { Found } from "./usePageTools";
 import { amountIn, isPrice, nearby, type When, written } from "./value";
 import { EVERY, keptWatches, type Watch } from "./watches";
@@ -164,9 +163,6 @@ export function Watching({ watches, end }: { watches: Watch[]; end: (id: string)
   );
 }
 
-/** What a watched page brought: it heads the agent's answer, as a request does. */
-export const newsOf = (message: ChatMessage) =>
-  message.meta.notice?.kind === "page_watch" ? message.meta.notice.refs : undefined;
 export function PageNews({ refs }: { refs: Record<string, string> }) {
   return (
     <p className="decided">

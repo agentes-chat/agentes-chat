@@ -17,38 +17,68 @@ export interface Known {
   at: string;
   due: string | null;
   path: string;
+  /** What follows `?` in each link to the page it holds. None: the page's name found it. An older server doesn't say. */
+  links?: string[];
 }
 const ICONS: Record<Known["kind"], IconName> = { message: "message", issue: "issue", file: "document", wiki: "book" };
 /** Going over tabs quickly asks for none of the ones passed by. */
 const SETTLE_MS = 250;
+/** A page may go through a few names before its own. */
+const NAMED_MS = 1_000;
+const SHOWN = 3;
 
-/** "The team already knows" (ADR 0341 §3): asked once for a page while the panel is open on it. */
+/** What tells one page from another at the same address. A campaign's marks only say where a visit came from. */
+const asks = ({ searchParams }: URL) =>
+  [...searchParams]
+    .filter(([name]) => !name.startsWith("utm_"))
+    .sort()
+    .join("&");
+
+/** What the lookup is told: a search, a code, a way in, all that follows `?` and `#` stays on this computer. */
+function told({ url, title }: OpenPage) {
+  const bare = (address: string) => address.replace(/[?#].*$/, "");
+  // "(3) Inbox" and "(4) Inbox" are one page.
+  const name = title.replace(/^\(\d+\+?\)\s*/, "");
+  // Of a page without a name the browser says the address.
+  const unnamed = name.replace(/^https?:\/\//, "").startsWith(new URL(url).host);
+  return { url: bare(url), title: unnamed ? bare(name) : name };
+}
+
+/** "The team already knows" (ADR 0341 §3): asked while the panel is open on a page. */
 export function useKnows(credential: Credential | undefined, page: OpenPage | undefined) {
   const [on] = usePref("knows");
   const [seen, setSeen] = useState<Record<string, Known[]>>({});
-  const asked = useRef(new Set<string>());
+  /** The names each page was asked about by. */
+  const asked = useRef(new Map<string, string[]>());
   const key = on && page ? page.key : undefined;
-  const url = page?.url;
-  // "(3) Inbox" and "(4) Inbox" are one page. A page that names itself late is asked about again, by that name.
-  const title = page?.title.replace(/^\(\d+\+?\)\s*/, "");
+  const { url = "", title = "" } = page ? told(page) : {};
   useEffect(() => {
-    const ask = `${key} ${title}`;
-    if (!key || !credential || !url || asked.current.has(ask)) return;
-    const life = new AbortController();
-    const timer = setTimeout(() => {
-      asked.current.add(ask);
-      void deviceApi(credential, life.signal)
-        .page({ url, title: title ?? "" })
-        .then(({ items }) => setSeen((all) => ({ ...all, [key]: items })))
+    if (!key || !credential) return;
+    const names = asked.current.get(key) ?? [];
+    // Once, and once more for a page that names itself late: a title may go on changing for as long as it is open.
+    if (names.length > 1 || names.includes(title)) return;
+    const ask = () => {
+      asked.current.set(key, [...names, title]);
+      void deviceApi(credential)
+        .page({ url, title })
+        // By its last name, whichever answer comes first.
+        .then(({ items }) =>
+          setSeen((all) => (all[key] && asked.current.get(key)?.at(-1) !== title ? all : { ...all, [key]: items })),
+        )
         // An older server, or no connection: the panel is the same without the list.
         .catch(() => {});
-    }, SETTLE_MS);
-    return () => {
-      clearTimeout(timer);
-      life.abort();
     };
+    const timer = setTimeout(ask, names.length ? NAMED_MS : SETTLE_MS);
+    return () => clearTimeout(timer);
   }, [key, url, title, credential]);
-  return key ? seen[key] : undefined;
+  if (!key || !page) return undefined;
+  const own = asks(new URL(page.url));
+  return seen[key]
+    ?.filter(({ links = [] }) => {
+      const its = links.map((query) => asks(new URL(`?${query}`, page.url)));
+      return !own || !its.length || its.includes("") || its.includes(own);
+    })
+    .slice(0, SHOWN);
 }
 
 export function Knows({ items, server }: { items: Known[]; server: string }) {

@@ -1,3 +1,4 @@
+import { formatBytes } from "@agenteschat/client/lib/files";
 import type { Known } from "./Knows";
 import type { Activity, Issue } from "./protocol";
 
@@ -54,6 +55,7 @@ const words = {
   send: ["Send", "Enviar"],
   steer: ["Correct it or ask for more", "Corrija ou peça mais"],
   askChange: ["Ask for a change", "Peça uma mudança"],
+  sending: ["Sending", "Enviando"],
   thinking: ["Thinking", "Pensando"],
   goingOn: ["Going on", "Continuando"],
   atWork: ["Working", "Trabalhando"],
@@ -68,16 +70,22 @@ const words = {
   withoutPage: ["Without this page", "Sem esta página"],
   fresh: ["New subject", "Novo assunto"],
   before: ["Earlier messages", "Mensagens anteriores"],
+  details: ["Details", "Detalhes"],
   more: ["More", "Mais"],
   leaveTab: ["Take agents off this tab", "Tirar os agentes desta aba"],
   pauseAll: ["Pause all agents", "Pausar todos os agentes"],
   stopOne: ["Stop", "Parar"],
   stopAll: ["Stop everyone", "Parar todos"],
-  unsent: ["Not sent. Check your connection.", "Não foi enviada. Confira a conexão."],
+  unsent: ["Not sent.", "Não foi enviada."],
+  again: ["Send again", "Enviar de novo"],
   passedFrom: ["Forwarded from", "Encaminhada de"],
   passedGone: ["Original message deleted", "Mensagem original apagada"],
   to: ["To", "Para"],
+  cc: ["Cc", "Cc"],
+  bcc: ["Bcc", "Cco"],
   subject: ["Subject", "Assunto"],
+  noSubject: ["(no subject)", "(sem assunto)"],
+  readThere: ["Read it all in the app to approve.", "Para aprovar, leia tudo no app."],
   refuse: ["Refuse", "Recusar"],
   sendMail: ["Send", "Enviar"],
   approved: ["approved", "aprovado"],
@@ -239,6 +247,20 @@ const issues: Partial<Record<Issue, readonly [string, string]>> = {
 };
 export const issueWords = (issue: Issue) => issues[issue]?.[pt ? 1 : 0] ?? t(issue as keyof typeof words);
 
+/** Why something said or decided in a conversation didn't get there. */
+const refusals: Partial<Record<Issue, readonly [string, string]>> = {
+  unavailable: ["This agent isn’t allowed here anymore.", "Este agente não está mais liberado aqui."],
+  access: ["The app doesn’t allow it now.", "O app não permite isso agora."],
+  invalid: ["The app refused it.", "O app recusou."],
+  expired: ["The app refused it.", "O app recusou."],
+  slow: ["Wait a moment, that was too many at once.", "Espere um pouco, foram muitas de uma vez."],
+  revoked: ["This browser was disconnected.", "Este navegador foi desconectado."],
+};
+export const whyNot = (issue: Issue) =>
+  (refusals[issue] ?? (["Check your connection.", "Confira a conexão."] as const))[pt ? 1 : 0];
+/** `240 kB`, `1,2 MB`. */
+export const sizeSaid = (bytes: number) => formatBytes(pt ? "pt-BR" : "en", bytes);
+
 /** What an agent is doing, or did, on what: `Preenchendo Preço`, then `Preenchi Preço`. */
 const acts: Record<string, readonly [string, string, string, string]> = {
   read: ["Reading the page", "Read the page", "Lendo a página", "Li a página"],
@@ -347,6 +369,11 @@ export const watchSaid = (when: string) =>
     ? `Vigiando. Aviso quando ${when.charAt(0).toLowerCase()}${when.slice(1)}.`
     : `Watching. I’ll tell you when ${when.charAt(0).toLowerCase()}${when.slice(1)}.`;
 export const tabsSaid = (n: number) => `${n} ${pt ? "abas" : "tabs"}`;
+/** `left`: the files past the ones a message takes. */
+export const filesSaid = (max: number, left: number) =>
+  pt
+    ? `Até ${max} arquivos por mensagem. ${left > 1 ? `Os outros ${left} vão` : "O outro vai"} na próxima.`
+    : `Up to ${max} files per message. ${left > 1 ? `The other ${left} go` : "The other one goes"} in the next one.`;
 export const together = (n: number) =>
   n ? `${n} ${pt ? "trabalhando juntos" : "working together"}` : pt ? "Cada um faz a sua parte" : "Each takes a part";
 
