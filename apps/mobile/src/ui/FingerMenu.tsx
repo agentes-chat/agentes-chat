@@ -24,15 +24,11 @@ let host: ((menu: Shown | null) => void) | null = null;
 
 /**
  * The system's own menu, grown from what a finger pressed: a control, the value at a row's end, the finger itself on
- * something held. UIKit's on iOS (`modules/finger-menu`), Material 3's on Android. Resolves with the pick's key, or null
- * when it goes with none; `choice`: as the row is picked, while the menu leaves, and otherwise once it is gone, since
- * the pick may present something. Rejects when no menu showed: the part pressed is gone, or the system showed none.
+ * something held. UIKit's on iOS (`modules/finger-menu`), Material 3's on Android. Resolves with the pick's key as its
+ * row is pressed, the menu still leaving: a sheet, a question, a page and the keyboard all come up meanwhile. With null
+ * when it goes with no pick. Rejects when no menu showed: the part pressed is gone, or the system showed none.
  */
-export async function openFingerMenu(
-  touch: Touch,
-  rows: readonly FingerMenuRow[],
-  { choice }: { choice: boolean },
-): Promise<string | null> {
+export async function openFingerMenu(touch: Touch, rows: readonly FingerMenuRow[]): Promise<string | null> {
   const pressed = await placeOf(touch);
   if (!pressed || !fingerMenu) throw new Error("nothing to open a menu from");
   const at = menuPlace(pressed, IOS ? undefined : Dimensions.get("window").width);
@@ -43,7 +39,6 @@ export async function openFingerMenu(
     });
   return fingerMenu.show({
     ...at,
-    choice,
     entries: rows.map((r) => ({
       id: r.key,
       title: r.label,

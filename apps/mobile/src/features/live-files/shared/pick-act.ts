@@ -3,8 +3,8 @@ import { pickOne } from "../../shared/PickerSheet";
 
 /**
  * What may be done to a part of a live file, as a menu at the finger (ADR 0339): to ask the file's agent about it, by
- * its face, then the rest by their marks. Answers once the menu is gone, with what was picked or null; with nothing
- * that may be done there is no menu.
+ * its face, then the rest by their marks. Answers with what was picked, or null; with nothing that may be done there is
+ * no menu.
  */
 export async function pickAct<A extends string>({
   title,

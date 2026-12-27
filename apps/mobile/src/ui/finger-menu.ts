@@ -16,7 +16,7 @@ interface FingerMenuModule {
   /** Where a view stands, in a sheet too. */
   place(tag: number): Promise<Place | null>;
   /** iOS: the system's menu from that place, answered with the pick's id, or null. Rejects when it showed none. */
-  show(ask: Place & { choice: boolean; entries: MenuEntry[] }): Promise<string | null>;
+  show(ask: Place & { entries: MenuEntry[] }): Promise<string | null>;
   /** iOS: the menu up goes, with no pick. */
   close(): Promise<void>;
 }

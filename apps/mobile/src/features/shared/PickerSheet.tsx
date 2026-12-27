@@ -90,7 +90,7 @@ export interface PickAsk {
   lit?: boolean | undefined;
   /** The title asks something of its own, more than the name of what was pressed: a sheet, never a menu, which has none. */
   question?: boolean | undefined;
-  /** The options are things to do, which may open something of their own: a pick is answered once the list is gone. */
+  /** The options are things to do, which may open something of their own: a sheet's pick is told once that is gone. */
   acts?: boolean | undefined;
 }
 
@@ -125,7 +125,10 @@ const facesDrawn = new Map<string, string | undefined>();
 
 type Pending = PickAsk & { mode: "pick" | "actions"; done: (key: string | null) => void };
 
-/** A pick changes its row now. What one does waits for the list to be gone: it may present something. */
+/**
+ * A pick in a sheet changes its row now. What one does waits for the sheet to be gone: it may present something, and
+ * nothing shows over a sheet that is leaving. A menu holds nothing back.
+ */
 const waits = (ask: Pending) => ask.mode === "actions" || ask.acts === true;
 
 let present: ((ask: Pending) => void) | null = null;
@@ -136,7 +139,7 @@ let present: ((ask: Pending) => void) | null = null;
  * long, then the options, where each shows who or what it is (a face, a photo, an icon), a quieter line, and the check
  * on the one in use. Asked from inside a sheet it is that sheet's next page, with a way back. Resolves with the chosen
  * key, or null when the person goes back or closes it. The row's value changes at once: the promise resolves on the
- * pick, while the list goes (`acts`: once it is gone).
+ * pick, while the list goes (`acts`: a sheet's, once it is gone).
  */
 export function pickOne(ask: PickAsk): Promise<string | null> {
   return new Promise((resolve) => {
@@ -152,8 +155,9 @@ export function pickOne(ask: PickAsk): Promise<string | null> {
  * A short menu of actions, each with its icon when the caller gives one, as a conversation's "…" is: the system's menu
  * from what the finger pressed, and the app's own sheet where that doesn't fit (`menuOf`) or where no finger pressed
  * (a screen reader, an ask of the app's own); never the system's action sheet or an alert's buttons. Asked from inside
- * a sheet that sheet is its next page. The action runs once the menu is gone, so what it presents next (an alert, the
- * photo library) never lands under it. False when no host is mounted, and the caller keeps its own fallback.
+ * a sheet that sheet is its next page. The action runs as its row is pressed in a menu, and once the app's sheet is
+ * gone, so what it presents next (an alert, the photo library) never lands under that one. False when no host is
+ * mounted, and the caller keeps its own fallback.
  */
 export function showActionSheet(
   title: string,
@@ -266,7 +270,7 @@ export function PickerHost() {
       let key: string | null = null;
       let shown = true;
       try {
-        key = await openFingerMenu(touch, rows, { choice: !waits(next) });
+        key = await openFingerMenu(touch, rows);
       } catch {
         shown = false;
       }

@@ -55,8 +55,8 @@ now only the small ones inside a conversation keep their corner of 30%.
 - **A menu at the finger**: a short choice opens as the system's own menu where the finger is, with no title. It takes
   at most 8 rows of at most 44 letters, with icons or agents' faces. What needs a question, a note, a search, a switch,
   a tree, people's faces or logos keeps the sheet, and so does a press no finger made (a screen reader's). On Android
-  the menu is white, with its check before the words, 8 from the screen's side. A pick is done as the menu begins to
-  leave, and what it opens comes once the menu is gone.
+  the menu is white, with its check before the words, 8 from the screen's side. A pick is done, and what it opens comes,
+  as the menu begins to leave: the end the system tells of comes over a second after the menu is out of sight.
 
 ### 3. One glass at a page's foot, which takes the shape of what is in one's hands
 

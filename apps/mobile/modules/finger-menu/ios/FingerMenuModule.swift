@@ -23,8 +23,6 @@ struct MenuAsk: Record {
   @Field var y: Double = 0
   @Field var width: Double = 1
   @Field var height: Double = 1
-  /// A pick answers as it is made; anything else waits for the menu to be gone, since it may present something.
-  @Field var choice: Bool = false
 }
 
 /// The button UIKit opens the menu from: nothing to see or to press, there while its menu is.
@@ -129,9 +127,11 @@ public final class FingerMenuModule: Module {
     button.frame = host.convert(CGRect(x: ask.x, y: ask.y, width: ask.width, height: ask.height), from: nil)
     button.isAccessibilityElement = false
     button.preferredMenuElementOrder = .fixed
+    // Answered as it is picked, while the menu leaves: UIKit tells its end only once its shape has settled, over a
+    // second after it is out of sight, and whatever was picked would stand still until then.
     button.menu = Self.menu(of: ask) { [weak button] id in
       button?.picked = id
-      if ask.choice { button?.answer() }
+      button?.answer()
     }
     button.showsMenuAsPrimaryAction = true
     host.addSubview(button)
