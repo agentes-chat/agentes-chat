@@ -17,8 +17,8 @@ export interface Known {
   at: string;
   due: string | null;
   path: string;
-  /** What follows `?` in the link it holds. `null`: the page's name found it. An older server says neither. */
-  query?: string | null;
+  /** What follows `?` in each link to the page it holds. None: the page's name found it. An older server doesn't say. */
+  links?: string[];
 }
 const ICONS: Record<Known["kind"], IconName> = { message: "message", issue: "issue", file: "document", wiki: "book" };
 /** Going over tabs quickly asks for none of the ones passed by. */
@@ -74,9 +74,9 @@ export function useKnows(credential: Credential | undefined, page: OpenPage | un
   if (!key || !page) return undefined;
   const own = asks(new URL(page.url));
   return seen[key]
-    ?.filter(({ query }) => {
-      const its = asks(new URL(`?${query ?? ""}`, page.url));
-      return !own || !its || own === its;
+    ?.filter(({ links = [] }) => {
+      const its = links.map((query) => asks(new URL(`?${query}`, page.url)));
+      return !own || !its.length || its.includes("") || its.includes(own);
     })
     .slice(0, SHOWN);
 }

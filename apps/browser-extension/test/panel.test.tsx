@@ -556,8 +556,9 @@ test("a question shows what it may be answered with, and the answer once the app
 const address = "https://videos.example.com/watch";
 const video = { id: 1, url: `${address}?v=1&utm_source=mail#t=30`, title: "Videos" };
 const lookups = () => browser.sent("POST page");
-const knows = (title: string, query: string | null = null) => ({
-  ...{ kind: "message", id: title, title, by: "Bia", mine: false, channel: "sales", due: null, path: "/m", query },
+/** `links`: what follows `?` in each link to the page it holds. None: only the page's name is in it. */
+const knows = (title: string, ...links: string[]) => ({
+  ...{ kind: "message", id: title, title, by: "Bia", mine: false, channel: "sales", due: null, path: "/m", links },
   at: new Date().toISOString(),
 });
 
@@ -592,7 +593,7 @@ test("what the team knows shows after another title and a look at another tab, h
 
 test("what the team said of another page at the same address stays out, three things at most", async () => {
   const items = [
-    ...[knows("Another video", "v=2"), knows("This video", "utm_medium=chat&v=1"), knows("All the videos", "")],
+    ...[knows("Another video", "v=2"), knows("Both videos", "v=2", "utm_medium=chat&v=1"), knows("All of them", "")],
     ...[knows("Its name"), knows("Its name again")],
   ];
   browser = fakeBrowser({ tabs: [video, { ...video, id: 2, url: address }] });
@@ -600,11 +601,11 @@ test("what the team said of another page at the same address stays out, three th
   const panel = await browser.open();
   const shown = () => items.map(({ title }) => title).filter((title) => panel.text().includes(`${title}Bia`));
   await until(() => shown().length, "what the team knows");
-  expect(shown()).toEqual(["This video", "All the videos", "Its name"]);
+  expect(shown()).toEqual(["Both videos", "All of them", "Its name"]);
   // The page of them all is about each one.
   await browser.front(2);
   await until(() => shown().length, "what the team knows of them all");
-  expect(shown()).toEqual(["Another video", "This video", "All the videos"]);
+  expect(shown()).toEqual(["Another video", "Both videos", "All of them"]);
 });
 
 // An answer is under all that was said to one agent, and under the request it answers when there are several.
