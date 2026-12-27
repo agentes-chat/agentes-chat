@@ -10,7 +10,6 @@ import {
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
-import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { formatTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
@@ -31,7 +30,7 @@ import { router } from "@/ui/navigation";
 import { shortDate } from "../calendar/logic";
 import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
-import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, errorHaptic, successHaptic } from "../shared/parts";
 import { isInbox, isRunning, nextLine, routineTitle, toastParts, zoneOf } from "./logic";
 import { nextLabel, scheduleSentence } from "./rule";
@@ -212,19 +211,17 @@ export function useTargetLabel() {
 }
 
 /**
- * A failed write: "Não deu certo", with the server's reason in the person's words when it is a known one, and the
- * error haptic, so a write that didn't take is felt as well as read.
+ * A failed write, felt as well as read: why, in the person's words. "Try again" is said only where it may work, never of
+ * a permission one hasn't got or of a server out of reach.
  */
 export function useFailed() {
-  const { t, i18n } = useTranslation();
-  const toast = useToast();
+  const say = useErrorToast();
   return useCallback(
     (error: unknown) => {
       errorHaptic();
-      const known = knownErrorText(t, error, i18n.language);
-      toast({ title: t("mobile.app.failed"), ...(known ? { subtitle: known } : {}), icon: "x" });
+      say(error);
     },
-    [t, i18n.language, toast],
+    [say],
   );
 }
 

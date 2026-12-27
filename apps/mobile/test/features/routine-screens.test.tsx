@@ -343,12 +343,13 @@ test("a part of a routine's sentence is pressed to change it, and only that is s
 });
 
 test("a pick the server refuses goes back to what the routine has, and says why", async () => {
-  const { sent, server } = keeps({}, () => new ApiError(403, "Not yours to change.", "forbidden"));
+  const { sent, server } = keeps({}, () => new ApiError(403, "forbidden", "Forbidden"));
   await show(page, { server });
   await press("When");
   await press("Every day");
   expect(sent).toHaveLength(1);
   expect(controls()).toContain("When, Every Monday");
+  expect(words()).toContain("You don't have permission for this");
 });
 
 test("the hour of a routine kept as a plain cron changes alone: its day stays", async () => {
