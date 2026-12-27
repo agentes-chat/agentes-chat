@@ -192,6 +192,21 @@ test("work an agent's message started is still its asker's, live and after a rel
   }
 });
 
+test("who asked isn't known here: never on another request, since the reader may be the one who asked elsewhere", () => {
+  const carried = [run({ triggerMessageId: "reply" })];
+  const later = [reply, said("chat", "caio", 1)];
+  expect(line(later, { me: "bia", runs: carried })[0]?.behind).toBeUndefined();
+  expect(line([reply, said("aside", "bia", 1)], { me: "bia", runs: carried })[0]?.behind).toBeUndefined();
+  // The request is further back than the messages here, and an older server doesn't say whose it is.
+  expect(runsOnLine([run()], later, "bia", steerStore.get())[0]?.behind).toBeUndefined();
+  // What someone adds to it waits as ever, and says nothing of who asked.
+  steered("chat");
+  expect(line(later, { me: "bia", runs: carried })[0]?.behind).toBe("next");
+  read("chat");
+  const after = [...later, said("more", "ana", 0.5)];
+  expect(line(after, { me: "bia", runs: carried })[0]?.behind).toBeUndefined();
+});
+
 test("an answer it goes on from keeps who asked", () => {
   const working = applyChannelEvent(emptyStreams, { ...goesOn, status: "running", askedById: "bia" });
   const answered = applyChannelEvent(working, {
