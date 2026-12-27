@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import { issuedBy } from "@agenteschat/db/testing";
 import {
   type ArtifactContent,
@@ -22,6 +22,7 @@ import {
   orgOverview,
   postPersonMessage,
   taskManager,
+  withMessageDetails,
   withPersonFacts,
 } from "../src";
 import { addMember, insertRuns, setup } from "./fixtures";
@@ -66,14 +67,40 @@ test("a read planned once a connection has the same text in a small workspace an
     await orgOverview(db, me, org);
     await taskManager(db, me, org, { doneToday: true });
   };
-  const markedBy = async (read: () => Promise<unknown>) =>
-    new Set((await issuedBy(read)).filter((text) => text.includes("/* plan once */")));
+  /** How many ids each list of a marked read went in with, over the whole test. */
+  const sizes = new Map<string, Set<number>>();
+  const isMarked = (text: string) => text.includes("/* plan once */");
+  const markedBy = async (read: () => Promise<unknown>) => {
+    const issued = await issuedBy(read, (text, params) => {
+      if (!isMarked(text)) return;
+      for (const [list, n] of text.matchAll(/\S+ = any\(\$(\d+)::\w+\[\]\)/g)) {
+        const ids = String(params[Number(n) - 1]).slice(1, -1);
+        const key = `${list}\n${text}`;
+        sizes.set(key, (sizes.get(key) ?? new Set()).add(ids === "" ? 0 : ids.split(",").length));
+      }
+    });
+    return new Set(issued.filter(isMarked));
+  };
   const marked = () => markedBy(pages);
 
-  /** A question, its reply, and an agent's message with all a message can carry. */
-  const exchange = async (channelId: string) => {
+  const newAgent = (name: string) =>
+    createAgent(
+      db,
+      me,
+      org,
+      { name, handle: name, role: "Helps", instructions: "Help.", credentialId: f.credential.id },
+      { model: "claude-sonnet-5-6" },
+    );
+
+  /**
+   * A question, its reply, and an agent's message with all a message can carry: each list the page's reads take grows
+   * by one with it. `n`: a number of its own.
+   */
+  const exchange = async (channelId: string, n: number) => {
     const { id: root } = await post(channelId, "A question");
     await post(channelId, "And more", root);
+    const helper = await newAgent(`helper-${n}`);
+    const room = await createChannel(db, me, org, { name: `files-${n}` });
     const by = { orgId: org, channelId, agentId: f.agent.id };
     const cards = [
       { kind: "poll", question: "Which day?", options: ["Mon", "Fri"], multiple: false },
@@ -86,8 +113,15 @@ test("a read planned once a connection has the same text in a small workspace an
     const artifacts = [];
     for (const content of cards) {
       const input = { title: content.kind, content } as never;
-      const a = await createConversationArtifact(f.artifactDeps, { type: "agent", ...by }, org, input);
+      const maker = {
+        type: "agent" as const,
+        agentId: helper.id,
+        channelId: content.kind === "poll" ? room.id : channelId,
+      };
+      const a = await createConversationArtifact(f.artifactDeps, maker, org, input);
       artifacts.push({ id: a.id, version: a.version, title: a.title });
+      // Another version of it, which a message may name without there being one.
+      if (content.kind === "poll") artifacts.push({ id: a.id, version: n + 1, title: a.title });
     }
     const vote = { artifactId: artifacts[0]?.id as string, orgId: org };
     await db.insert(schema.polls).values({ ...vote, runId: crypto.randomUUID(), closesAt: soon });
@@ -97,58 +131,98 @@ test("a read planned once a connection has the same text in a small workspace an
       .insert(schema.agentRuns)
       .values({ ...run, status: "done" })
       .returning();
-    const [approval] = await db
-      .insert(schema.approvals)
+    const [connection] = await db
+      .insert(schema.connectorConnections)
       .values({
-        ...by,
-        threadRootId: root,
-        runId,
-        toolUseId: crypto.randomUUID(),
-        tool: "github.merge",
-        scope: "github:write",
-        params: {},
-        actionHash: crypto.randomUUID(),
-        title: "Merge a pull request",
-        ownerUserId: me,
-        expiresAt: soon,
+        orgId: org,
+        connector: `desk-${n}`,
+        label: "Desk",
+        toolPrefix: `desk_${n}`,
+        serverUrl: "https://desk.example.com/mcp",
+        authType: "none",
       })
       .returning();
-    const [work] = await db
-      .insert(schema.agentWorks)
-      .values({
-        ...by,
-        anchorMessageId: root,
-        ownThread: true,
-        title: "A report",
-        status: "done",
-        how: "agent",
-        lastUpdateAt: new Date(),
-        resultMessageId: root,
-      })
+    const asks = { ...by, threadRootId: root, params: {}, ownerUserId: me, expiresAt: soon, title: "List the tickets" };
+    const approvalOf = async (ofRun: string, status: "pending" | "approved") => {
+      const call = { toolUseId: crypto.randomUUID(), actionHash: crypto.randomUUID(), highRisk: false };
+      const tool = { tool: "list_tickets", scope: "desk:read", connectionId: connection?.id };
+      const row = { ...asks, ...call, ...tool, runId: ofRun, messageId: root, status };
+      const [approval] = await db.insert(schema.approvals).values(row).returning();
+      return approval?.id;
+    };
+    const [approvalId, toRunId] = [await approvalOf(runId, "pending"), await approvalOf(runId, "approved")];
+    const [issue] = await db
+      .insert(schema.issues)
+      .values({ orgId: org, number: 100 + n, title: "A task", createdByType: "person", createdById: me })
       .returning();
+    // Works handed to another agent: one waits for a person's yes, one for an answer, one in line.
+    const workOf = async (status: string, waits?: "waiting_approval" | "waiting_input") => {
+      const between = { askerRunId: runId, askerAgentId: f.agent.id, targetAgentId: helper.id };
+      const [handed] = await db
+        .insert(schema.agentConsultations)
+        .values({
+          ...between,
+          orgId: org,
+          channelId,
+          messageId: crypto.randomUUID(),
+          waitId: crypto.randomUUID(),
+          question: "A report",
+          chain: [f.agent.id],
+          expiresAt: soon,
+        })
+        .returning();
+      const [work] = await db
+        .insert(schema.agentWorks)
+        .values({
+          orgId: org,
+          channelId,
+          agentId: helper.id,
+          anchorMessageId: crypto.randomUUID(),
+          ownThread: true,
+          title: "A report",
+          status,
+          how: "handed",
+          lastUpdateAt: new Date(),
+          consultationId: handed?.id,
+          issueId: issue?.id,
+          resultMessageId: status === "done" ? root : null,
+        })
+        .returning();
+      if (waits) {
+        const own = { ...run, agentId: helper.id, triggerMessageId: crypto.randomUUID() };
+        const [waiting] = await db
+          .insert(schema.agentRuns)
+          .values({ ...own, workId: work?.id, status: waits })
+          .returning();
+        if (waits === "waiting_approval") await approvalOf(waiting?.id as string, "pending");
+      }
+      return work?.id;
+    };
+    const workId = await workOf("done");
+    await workOf("queued");
+    await workOf("live", "waiting_approval");
+    await workOf("live", "waiting_input");
+    const asked = { ...by, runId, toolUseId: crypto.randomUUID(), text: "Which one?", expiresAt: soon };
+    const [question] = await db.insert(schema.agentQuestions).values(asked).returning();
+    await db
+      .update(schema.messages)
+      .set({ meta: { steeredRunIds: [runId], answersQuestionId: question?.id, approvalId: toRunId } })
+      .where(eq(schema.messages.id, root));
     const { id: messageId } = await insertMessage(db, {
       orgId: org,
       channelId,
       threadId: null,
       author: { type: "agent", agentId: f.agent.id, runId, hop: 1 },
       body: "Done, see [[A page]]",
-      meta: { artifacts, approvalId: approval?.id, longWork: { id: work?.id }, replyTo: { messageId: root } },
+      meta: { artifacts, approvalId, longWork: { id: workId }, replyTo: { messageId: root } },
     });
     await db.insert(schema.messageReactions).values({ orgId: org, messageId, userId: me, reaction: "👍" });
   };
 
-  await exchange(f.general.id);
+  await exchange(f.general.id, 0);
   const dm = await openPersonAgentDm(db, org, me, f.agent.id);
   await post(dm.id, "Hello");
   await insertRuns(f, 1);
-  const newAgent = (name: string) =>
-    createAgent(
-      db,
-      me,
-      org,
-      { name, handle: name, role: "Helps", instructions: "Help.", credentialId: f.credential.id },
-      { model: "claude-sonnet-5-6" },
-    );
   // Work one agent asked of another, in their own conversation.
   const ada = await newAgent("ada");
   const between = { orgId: org, channelId: (await openAgentDm(db, org, f.agent.id, ada.id)).id };
@@ -173,14 +247,18 @@ test("a read planned once a connection has the same text in a small workspace an
   await insertRuns(f, 4);
   await handOver();
   await handOver();
-  for (let i = 0; i < 4; i++) await exchange(busy.id);
+  for (const n of [1, 2, 3, 4]) await exchange(busy.id, n);
   const large = await marked();
   const busyTexts = await markedBy(async () => {
-    expect(await conversation(me, busy.id)).toEqual([8, 12, 4]);
-    expect(await conversation(member.id, busy.id)).toEqual([8, 12, 4]);
+    expect(await conversation(me, busy.id)).toEqual([8, 12, 8]);
+    expect(await conversation(member.id, busy.id)).toEqual([8, 12, 8]);
+    // Messages of several conversations at once.
+    await withMessageDetails(db, org, await db.select().from(schema.messages).where(eq(schema.messages.orgId, org)));
   });
   await f.close();
 
+  // The texts tell `in ($1, $2, …)` from one array only where a list had two sizes: a new read's list needs them too.
+  expect([...sizes].filter(([, seen]) => seen.size < 2).map(([key]) => key.split("\n")[0])).toEqual([]);
   expect([...large, ...bareTexts, ...busyTexts].filter((text) => !small.has(text))).toEqual([]);
   // Each place that marks one is read above, so a new one belongs there too. One has two texts: the approvals on a page,
   // for who sees them all and for who doesn't.
