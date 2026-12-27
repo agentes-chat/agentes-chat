@@ -35,6 +35,12 @@ export interface MessageLook {
 }
 export const MessageLookContext = createContext<MessageLook | null>(null);
 
+/**
+ * My solid bubble around these words, whose surface isn't the page's: `strong` is deep in both themes, `ink` is the
+ * page's other side. Null: the page's own surfaces.
+ */
+export const SolidBubble = createContext<"ink" | "strong" | null>(null);
+
 /** In a bubble the quoted message sits directly above the words. */
 const BubbleQuote = createContext<ReactNode>(null);
 /**
@@ -515,30 +521,32 @@ export function Message({
         {head}
         {/* My own name stays off screen, but the app that sent these words must still be visible. */}
         {mine && !grouped && tags}
-        <BubbleQuote.Provider value={quoteInBubble ? quote : null}>
-          <BubbleEdge.Provider
-            value={{
-              text:
-                faceLane && inBubble ? (
-                  <>
-                    {!bubbleTail && endFace}
-                    {!stamped && asideNode}
-                  </>
-                ) : (
-                  <>
-                    {editedInWords && editedNode}
-                    {(cornerAside || wordsAside) && asideNode}
-                  </>
-                ),
-              card: bubbleTail && endFace,
-              stamp: stampNode,
-            }}
-          >
-            <BarTime.Provider value={barTime}>
-              <WorkPlace.Provider value={workOnName ? workPlace : null}>{children}</WorkPlace.Provider>
-            </BarTime.Provider>
-          </BubbleEdge.Provider>
-        </BubbleQuote.Provider>
+        <SolidBubble.Provider value={mine && bubbles && look?.tone !== "light" ? (look?.tone ?? null) : null}>
+          <BubbleQuote.Provider value={quoteInBubble ? quote : null}>
+            <BubbleEdge.Provider
+              value={{
+                text:
+                  faceLane && inBubble ? (
+                    <>
+                      {!bubbleTail && endFace}
+                      {!stamped && asideNode}
+                    </>
+                  ) : (
+                    <>
+                      {editedInWords && editedNode}
+                      {(cornerAside || wordsAside) && asideNode}
+                    </>
+                  ),
+                card: bubbleTail && endFace,
+                stamp: stampNode,
+              }}
+            >
+              <BarTime.Provider value={barTime}>
+                <WorkPlace.Provider value={workOnName ? workPlace : null}>{children}</WorkPlace.Provider>
+              </BarTime.Provider>
+            </BubbleEdge.Provider>
+          </BubbleQuote.Provider>
+        </SolidBubble.Provider>
         {bodyAside && asideNode}
         {stamp}
         {footed && (
