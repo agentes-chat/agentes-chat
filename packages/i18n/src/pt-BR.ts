@@ -15743,7 +15743,7 @@ export const ptBR = {
       /** On that computer's page. */
       text: "O Linux do {{computer}} bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código.",
       /** After it, with the command to copy under it. */
-      run: "Para liberar, rode este comando lá.",
+      run: "Para liberar, rode este comando lá. Ele pede a senha de administrador.",
     },
     notAvailableNow: "Escolhido, mas indisponível agora.",
     offline: "O {{computer}} está offline agora.",
@@ -18910,6 +18910,7 @@ export const ptBR = {
     connectedToast: "{{address}} conectado.",
     imapText: {
       icloud: "Os agentes entram no seu iCloud com uma senha de app, nunca com a sua senha da Apple.",
+      gmail: "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
       other: "Os agentes entram no seu e-mail com uma senha de app (ou a senha da caixa, se o provedor não tiver).",
     },
     provider: "Onde fica o seu e-mail",
@@ -18919,6 +18920,7 @@ export const ptBR = {
     addressInvalid: "Digite um e-mail válido, como voce@empresa.com.br.",
     icloudHint: "Use o endereço do Mail do iCloud, como nome@icloud.com, mesmo que a sua Conta Apple use o {{name}}.",
     password: "Senha de app",
+    gmailAppPasswordNote: "A senha de app exige a verificação em duas etapas ligada na sua Conta Google.",
     passwordInvalid: "Cole a senha de app.",
     whatIs: "O que é uma senha de app?",
     whatIsText:
@@ -19276,6 +19278,8 @@ export const ptBR = {
     },
   },
   errors: {
+    aiSharing: "Permita o envio para a IA antes, na sua Conta, no app do celular.",
+    dmUnavailable: "Não é possível falar com esta pessoa aqui agora.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Só quem paga o plano pode mover.",
@@ -19307,6 +19311,7 @@ export const ptBR = {
       agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
       agentNotMember:
         "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
+      sharingHeld: "Alguém na chamada ainda não permitiu, no celular, o envio para a IA. Até lá, nenhum agente entra.",
       removeForbidden: "Só donos e admins podem tirar alguém de uma chamada.",
       removeSelf: "Para sair da chamada, toque em Sair.",
       muteForbidden: "Só donos e admins podem desligar o microfone de outra pessoa.",
@@ -22482,6 +22487,48 @@ export const ptBR = {
     empty: "Nenhum uso de IA nesse período.",
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  moderation: {
+    report: {
+      action: "Denunciar",
+      title: "Denunciar a mensagem de {{name}}",
+      reasons: "Por que você está denunciando",
+      reason: {
+        harassment: "Assédio ou ameaça",
+        hate: "Ódio ou discriminação",
+        sexual: "Conteúdo sexual",
+        scam: "Golpe ou mentira",
+        illegal: "Algo ilegal",
+        other: "Outra coisa",
+      },
+      goesTeam: "A mensagem e o seu nome vão para o time do agentes.chat. {{name}} não fica sabendo.",
+      goesServer: "A mensagem e o seu nome vão para quem administra este servidor. {{name}} não fica sabendo.",
+      send: "Enviar denúncia",
+      sent: "Denúncia enviada",
+      teamReads:
+        "O time do agentes.chat vai analisar. Se precisar de mais alguma coisa, a resposta chega em {{email}}.",
+      serverReads:
+        "Quem administra este servidor vai analisar. Se precisar de mais alguma coisa, a resposta chega em {{email}}.",
+    },
+    block: {
+      action: "Bloquear {{name}}",
+      title: "Bloquear {{name}}?",
+      noContact: "Sem conversa direta nem chamada",
+      noContactNote: "Nos dois sentidos",
+      noMentions: "Menções de {{name}} não notificam você",
+      folded: "Nos canais, o que {{name}} escreve fica recolhido",
+      foldedNote: "Você mostra uma por uma, se quiser",
+      stays: "Canais, tarefas e arquivos em comum continuam. {{name}} não recebe aviso.",
+      confirm: "Bloquear",
+      blocked: "Você bloqueou {{name}}.",
+      undo: "Desbloquear",
+      undoName: "Desbloquear {{name}}",
+      foldedLine: "Mensagem de alguém que você bloqueou",
+      show: "Mostrar",
+      list: "Pessoas bloqueadas",
+      listNote: "Só vale na {{workspace}}. Para bloquear alguém, abra a conversa direta com a pessoa.",
+      none: "Você não bloqueou ninguém.",
+    },
+  },
   forward: {
     action: "Encaminhar",
     title: "Encaminhar mensagem",

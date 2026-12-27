@@ -1,4 +1,4 @@
-import { usePinMessage, useResolveComment } from "@agenteschat/client";
+import { usePinMessage, useResolveComment, useTakesReports } from "@agenteschat/client";
 import {
   BlendMode,
   Canvas,
@@ -349,6 +349,7 @@ export function HoldView({ held }: { held: Held }) {
   });
   useEffect(() => () => settling.current.forEach(clearTimeout), []);
 
+  const reports = useTakesReports();
   const actions = messageActionsOf(held.context, close, {
     t,
     orgId,
@@ -359,6 +360,7 @@ export function HoldView({ held }: { held: Held }) {
     toggle,
     pin,
     resolve,
+    reports,
   });
   // The album's own, first under Reply: see them all (its screen, or the lightbox for two or three), save them all.
   const album = held.album;

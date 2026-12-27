@@ -405,6 +405,7 @@ export function useConversationActions({
           kind: "conversation",
           channelId,
           agentId: dmAgentId,
+          personId: personDm,
           onPins: openPins,
           onMembers:
             channel && !dm
@@ -443,6 +444,7 @@ export function useConversationActions({
               )
             }
             agentId={dmAgentId}
+            personId={personDm}
             about={personDm ? <PersonStatus userId={personDm} /> : undefined}
             onPins={openPins}
             onMembers={options.onMembers}

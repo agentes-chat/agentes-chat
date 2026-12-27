@@ -62,6 +62,7 @@ const { authClient } = await import("../src/lib/auth");
 const { savedSnapshotFor, setActiveSnapshot, snapshotStoreFor } = await import("../src/lib/snapshot");
 const { WorkspaceRowData } = await import("../src/features/chat/row-data");
 const { RowEnvProvider } = await import("../src/features/chat/row-env");
+const { AiSharingHost } = await import("../src/features/ai-sharing/AiSharingHost");
 const { PickerHost } = await import("../src/features/shared/PickerSheet");
 const { ToastHost } = await import("../src/ui/Toast");
 const { ThemeProvider } = await import("../src/ui/theme");
@@ -191,6 +192,7 @@ export async function show(
                         <ScreenFoot />
                       </InWorkspace>
                       <PickerHost />
+                      <AiSharingHost />
                     </ToastHost>
                   </RowEnvProvider>
                 </WorkspaceRowData>
