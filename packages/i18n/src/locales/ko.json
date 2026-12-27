@@ -15628,6 +15628,14 @@
         "1": "동영상과 이미지를 생성하고 편집",
         "ask": "생성할 때마다 승인을 요청해요"
       },
+      "kling": {
+        "1": "동영상, 이미지, 오디오를 생성하고 편집",
+        "ask": "생성할 때마다 승인을 요청해요"
+      },
+      "kling_china": {
+        "1": "동영상, 이미지, 오디오를 생성하고 편집",
+        "ask": "생성할 때마다 승인을 요청해요"
+      },
       "huggingface": {
         "1": "모델, 데이터셋, 논문 검색"
       },
@@ -15789,7 +15797,8 @@
       "lucid_readonly": "Lucid(읽기 전용)",
       "pylon_eu": "Pylon(EU)",
       "customerio_eu": "Customer.io(EU)",
-      "cloudflare_browser": "Cloudflare(브라우저)"
+      "cloudflare_browser": "Cloudflare(브라우저)",
+      "kling_china": "Kling AI(중국)"
     },
     "descriptions": {
       "github": "코드, PR, 이슈, Actions.",
@@ -15886,6 +15895,8 @@
       "tiktok": "내 TikTok 프로필과 동영상, 임시 보관함에 보낸 동영상.",
       "descript": "녹취록으로 편집하는 동영상과 팟캐스트 프로젝트.",
       "runway": "동영상, 이미지, 오디오 생성.",
+      "kling": "동영상, 이미지, 오디오 생성.",
+      "kling_china": "동영상, 이미지, 오디오 생성(중국 계정용, klingai.com).",
       "huggingface": "모델, 데이터셋, Spaces, 논문.",
       "apollo": "사람과 회사 검색 및 보강, 연락처, 시퀀스.",
       "mailchimp": "오디언스, 캠페인, 보고서.",

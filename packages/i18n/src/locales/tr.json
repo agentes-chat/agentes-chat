@@ -16204,6 +16204,14 @@
         "1": "Video ve görsel üretme ve düzenleme",
         "ask": "Her üretim onayınızı ister"
       },
+      "kling": {
+        "1": "Video, görsel ve ses üretme ve düzenleme",
+        "ask": "Her üretim onayınızı ister"
+      },
+      "kling_china": {
+        "1": "Video, görsel ve ses üretme ve düzenleme",
+        "ask": "Her üretim onayınızı ister"
+      },
       "huggingface": {
         "1": "Model, veri kümesi ve makale arama"
       },
@@ -16369,7 +16377,8 @@
       "lucid_readonly": "Lucid (salt okunur)",
       "pylon_eu": "Pylon (AB)",
       "customerio_eu": "Customer.io (AB)",
-      "cloudflare_browser": "Cloudflare (tarayıcı)"
+      "cloudflare_browser": "Cloudflare (tarayıcı)",
+      "kling_china": "Kling AI (Çin)"
     },
     "descriptions": {
       "github": "Kod, çekme istekleri, sorun kayıtları ve Actions.",
@@ -16466,6 +16475,8 @@
       "tiktok": "TikTok profiliniz ve videolarınız, taslaklarınıza gönderilen videolar.",
       "descript": "Dökümü üzerinden düzenlenen video ve podcast projeleri.",
       "runway": "Video, görsel ve ses üretimi.",
+      "kling": "Video, görsel ve ses üretimi.",
+      "kling_china": "Video, görsel ve ses üretimi, Çin'deki hesaplar için (klingai.com).",
       "huggingface": "Modeller, veri kümeleri, Spaces ve makaleler.",
       "apollo": "Kişi ve şirket arama, zenginleştirme, kişiler ve diziler.",
       "mailchimp": "Kitleler, kampanyalar ve raporlar.",

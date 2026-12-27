@@ -49,6 +49,8 @@ export const CONNECTOR_SITES: Record<string, readonly string[]> = {
   neon: ["console.neon.tech"],
   planetscale: ["app.planetscale.com"],
   elevenlabs: ["elevenlabs.io"],
+  kling: ["kling.ai"],
+  "kling-china": ["klingai.com"],
   executor: ["app.executor.sh"],
   netlify: ["app.netlify.com"],
   vercel: ["vercel.com"],

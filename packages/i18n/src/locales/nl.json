@@ -16342,6 +16342,14 @@
         "1": "Video's en afbeeldingen genereren en bewerken",
         "ask": "Elke generatie vraagt om jouw goedkeuring"
       },
+      "kling": {
+        "1": "Video's, afbeeldingen en audio genereren en bewerken",
+        "ask": "Elke generatie vraagt om jouw goedkeuring"
+      },
+      "kling_china": {
+        "1": "Video's, afbeeldingen en audio genereren en bewerken",
+        "ask": "Elke generatie vraagt om jouw goedkeuring"
+      },
       "huggingface": {
         "1": "Modellen, datasets en papers zoeken"
       },
@@ -16507,7 +16515,8 @@
       "lucid_readonly": "Lucid (alleen lezen)",
       "pylon_eu": "Pylon (EU)",
       "customerio_eu": "Customer.io (EU)",
-      "cloudflare_browser": "Cloudflare (browser)"
+      "cloudflare_browser": "Cloudflare (browser)",
+      "kling_china": "Kling AI (China)"
     },
     "descriptions": {
       "github": "Code, PR's, issues en Actions.",
@@ -16604,6 +16613,8 @@
       "tiktok": "Je TikTok-profiel en video's, en video's naar je concepten.",
       "descript": "Video- en podcastprojecten, bewerkt via hun transcriptie.",
       "runway": "Video-, beeld- en audiogeneratie.",
+      "kling": "Video-, beeld- en audiogeneratie.",
+      "kling_china": "Video-, beeld- en audiogeneratie, voor accounts in China (klingai.com).",
       "huggingface": "Modellen, datasets, Spaces en papers.",
       "apollo": "Personen en bedrijven zoeken en verrijken, contacten en sequenties.",
       "mailchimp": "Doelgroepen, campagnes en rapporten.",

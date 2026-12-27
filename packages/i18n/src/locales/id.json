@@ -15689,6 +15689,14 @@
         "1": "Buat dan edit video dan gambar",
         "ask": "Setiap pembuatan meminta persetujuanmu"
       },
+      "kling": {
+        "1": "Buat dan edit video, gambar, dan audio",
+        "ask": "Setiap pembuatan meminta persetujuanmu"
+      },
+      "kling_china": {
+        "1": "Buat dan edit video, gambar, dan audio",
+        "ask": "Setiap pembuatan meminta persetujuanmu"
+      },
       "huggingface": {
         "1": "Cari model, dataset, dan makalah"
       },
@@ -15850,7 +15858,8 @@
       "lucid_readonly": "Lucid (hanya baca)",
       "pylon_eu": "Pylon (UE)",
       "customerio_eu": "Customer.io (UE)",
-      "cloudflare_browser": "Cloudflare (peramban)"
+      "cloudflare_browser": "Cloudflare (peramban)",
+      "kling_china": "Kling AI (Tiongkok)"
     },
     "descriptions": {
       "github": "Kode, PR, issue, dan Actions.",
@@ -15947,6 +15956,8 @@
       "tiktok": "Profil dan video TikTok Anda, serta video yang dikirim ke draf Anda.",
       "descript": "Proyek video dan podcast, diedit lewat transkripnya.",
       "runway": "Pembuatan video, gambar, dan audio.",
+      "kling": "Pembuatan video, gambar, dan audio.",
+      "kling_china": "Pembuatan video, gambar, dan audio, untuk akun di Tiongkok (klingai.com).",
       "huggingface": "Model, dataset, Spaces, dan makalah.",
       "apollo": "Pencarian dan pengayaan data orang dan perusahaan, kontak, dan sequence.",
       "mailchimp": "Audiens, kampanye, dan laporan.",
