@@ -224,6 +224,11 @@ describe("consolidation", () => {
     const first = await save("blue port", port(8230, 8841));
     const second = await save("blue port", port(8286, 8230));
     expect([second.action, second.previous?.id]).toEqual(["superseded", first.item.id]);
+    // In a long memory too, whatever letters the number is written with.
+    const words = Array.from({ length: 45 }, (_, i) => `palavra${"abcdefghijklmnopqrstuvwxyz"[i % 26]}${"xyz"[i % 3]}`);
+    const long = (version: string) => `A API roda na ${version}: ${words.join(" ")}.`;
+    await save("api", long("v2"));
+    expect((await save("api", long("v3"))).action).toBe("superseded");
     await save("store 3", "A loja 3 abre de segunda a sábado das nove às dezoito, sem pausa.");
     await save("store 4", "A loja 4 abre de segunda a sábado das nove às dezoito, sem pausa.");
     expect((await consolidateOrg(f.context, f.org.id)).merged).toBe(0);

@@ -381,9 +381,9 @@ export function wordSetSimilarity(wa: Set<string>, wb: Set<string>) {
 
 export const SAME_ITEM_SIMILARITY = 0.8;
 
-/** The numbers among a text's words, as one key. */
-export const numbersIn = (words: Set<string>) =>
-  [...words]
+/** The numbers among a text's words, as one key: of all its words, where `wordSet` stops at a length. */
+export const numbersIn = (text: string) =>
+  [...new Set(wordList(text))]
     .filter((w) => /\p{N}/u.test(w))
     .sort()
     .join(" ");
@@ -392,10 +392,8 @@ export const numbersIn = (words: Set<string>) =>
  * Whether two memories are the same one: nearly the same words, and the same numbers. In a long sentence a new port, price
  * or date is one word of twenty, and merging would keep the old value and drop the new one.
  */
-export function sameItem(a: string, b: string) {
-  const [wa, wb] = [wordSet(a), wordSet(b)];
-  return wordSetSimilarity(wa, wb) >= SAME_ITEM_SIMILARITY && numbersIn(wa) === numbersIn(wb);
-}
+export const sameItem = (a: string, b: string) =>
+  similarity(a, b) >= SAME_ITEM_SIMILARITY && numbersIn(a) === numbersIn(b);
 
 /**
  * The same sentence give or take a few words: the shorter one's words, in order, inside the longer one. `similarity`

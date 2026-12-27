@@ -72,7 +72,7 @@ const PAIRS_PER_YIELD = 5_000;
 export async function duplicatePairs<T extends { id: string; content: string }>(items: T[]): Promise<[T, T][]> {
   const sets = items.map((item) => wordSet(item.content));
   // Two alike but for a number ("loja 3", "loja 4") are two facts (`sameItem`).
-  const numbers = sets.map(numbersIn);
+  const numbers = items.map((item) => numbersIn(item.content));
   const archived = new Set<number>();
   const pairs: [T, T][] = [];
   let compared = 0;
