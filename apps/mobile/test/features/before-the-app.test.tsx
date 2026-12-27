@@ -329,9 +329,17 @@ describe("an invitation's link that leads nowhere, opened signed in with nothing
   const EMAIL: InvitationPreview = { orgName: "Acme", email: ADDRESS, role: "member" };
   const at = "2026-01-05T12:00:00.000Z";
   // The stand-in's one navigation, whichever screen asks for it.
-  const navigation = useNavigation();
-  const { canGoBack } = navigation;
-  beforeAll(() => void Object.assign(navigation, { canGoBack: () => false }));
+  let navigation: ReturnType<typeof useNavigation>;
+  let canGoBack: () => boolean;
+  const Asks = () => {
+    navigation = useNavigation();
+    return null;
+  };
+  beforeAll(async () => {
+    await show(<Asks />);
+    canGoBack = navigation.canGoBack;
+    Object.assign(navigation, { canGoBack: () => false });
+  });
   afterAll(() => void Object.assign(navigation, { canGoBack }));
 
   type Answers = { preview?: InvitationPreview; dead?: InvitationState; down?: boolean };
