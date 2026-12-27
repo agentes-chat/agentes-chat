@@ -586,21 +586,24 @@ const EMAIL_RUN_TOOLS: ReadonlySet<string> = new Set([
   PASS_TOOL,
 ]);
 
+const EVERYDAY_GROUPS: readonly string[] = ["issues", "schedule", "drive", "wiki"];
 /**
  * Groups listed in every run of a brain whose CLI pays for a tool that comes later (ADR 0043, addendum of 2026-12-27).
  * Codex reads its tools once, as its process starts: a run that lists one more restarts it and the provider reads the
  * whole prompt again, and each search for a tool is one more model call. Gemini's CLI reads each tool's file before it
- * calls it. These four are what a chat asks for all day; the large ones (the browser, the computer, live files, setup)
- * stay the judge's or `find_tools`'s.
+ * calls it. These are what a chat asks for all day; the large ones (the browser, live files, setup) stay the judge's or
+ * `find_tools`'s. The computer's go to Gemini alone: Codex has commands of its own, and Gemini's are refused on many
+ * Linux computers, where `run_code` is the way (its bridge names what doesn't fit, `agyUpFront`).
  */
-const EVERYDAY_GROUPS: readonly string[] = ["issues", "schedule", "drive", "wiki"];
-const LISTS_EVERYDAY: ReadonlySet<string> = new Set(["codex", "antigravity"]);
+const LISTED_GROUPS: Readonly<Record<string, readonly string[]>> = {
+  codex: EVERYDAY_GROUPS,
+  antigravity: [...EVERYDAY_GROUPS, "sandbox"],
+};
 
-/** The everyday groups (`EVERYDAY_GROUPS`) a run on `brain` lists, among the tools it was granted. */
+/** The groups a run on `brain` always lists (`LISTED_GROUPS`), among the tools it was granted. */
 export function everydayGroups(brain: string, tools: ToolDefinition[]): string[] {
-  if (!LISTS_EVERYDAY.has(brain)) return [];
   const has = new Set(tools.map(toolGroupKey));
-  return EVERYDAY_GROUPS.filter((g) => has.has(g));
+  return (LISTED_GROUPS[brain] ?? []).filter((g) => has.has(g));
 }
 
 /** Whether the run lists every tool (`EVERY_TOOL`): tools that don't apply to it are listed anyway, and refuse. */
