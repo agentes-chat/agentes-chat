@@ -3648,6 +3648,13 @@
       "when": 1798376092733,
       "tag": "0565_workspace_app_lent_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 566,
+      "version": "7",
+      "when": 1798415008048,
+      "tag": "0566_workspace_app_directory_emails",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
 import { haltedSql, listeners } from "../listeners/state";
 import { failingTakenBack, pausedMessages } from "../messages/halted";
-import { whoseLost } from "../messages/state";
+import { lostOf } from "../messages/state";
 import { schedules } from "../schedules/state";
 import { calls, webhooks } from "../webhooks/state";
 import { type AppFailureShown, failureShown } from "./reader";
@@ -159,9 +159,12 @@ async function messagesPaused(db: Database, app: AppRef, readsAll: boolean): Pro
 async function lostPlaces(db: Database, app: AppRef, readsAll: boolean): Promise<Found> {
   const spent = (await failingTakenBack(db, app)).filter(({ isSpent }) => isSpent);
   const rows = spent
-    .map((one) => ({ ...one, need: whoseLost(one.need) === null ? one.need : null }))
-    // However many people's, it is one thing to have told again.
-    .filter(({ need }, at, all) => need !== null || all.findIndex((one) => one.need === null) === at);
+    .map((one) => {
+      const lost = lostOf(one.need);
+      return { ...one, need: "need" in lost ? lost.need : null };
+    })
+    // However many people's, and with a list its addresses, it is one thing to have told again.
+    .filter(({ need }, at, all) => all.findIndex((one) => one.need === need) === at);
   return {
     rows: rows.map(({ need, failedAt: since, error }) => ({
       ...{ kind: "taken_back", need, since },

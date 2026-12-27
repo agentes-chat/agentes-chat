@@ -101,10 +101,10 @@ export type AppVersionChange =
   | { what: "browser"; change: "added" | "removed" | "changed"; name: string }
   /** `name`: which kind of thing it makes in the workspace. */
   | { what: "makes"; change: "added" | "removed"; name: Makes }
-  /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
+  /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. Of the list of people, `emails`: it asks for their addresses too. */
   | ({ what: "place"; change: "added" | "removed" | "changed"; name: string } & Pick<
       PlaceNeed,
-      "is" | "history" | "posts" | "reads"
+      "is" | "history" | "posts" | "reads" | "emails"
     >);
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
@@ -277,7 +277,11 @@ function placeChanges(from: Declaration, to: Declaration): AppVersionChange[] {
     ...now.flatMap((place): AppVersionChange[] => {
       const was = same(before, place);
       if (!was) return [{ ...one(place), change: "added" }];
-      const isSame = was.history === place.history && was.posts === place.posts && was.reads === place.reads;
+      const isSame =
+        was.history === place.history &&
+        was.posts === place.posts &&
+        was.reads === place.reads &&
+        was.emails === place.emails;
       return isSame ? [] : [{ ...one(place), change: "changed" }];
     }),
     ...before.flatMap((place): AppVersionChange[] => (same(now, place) ? [] : [{ ...one(place), change: "removed" }])),

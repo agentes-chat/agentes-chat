@@ -98,6 +98,8 @@ const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = 
   directory: (need) => ({
     list: pages("directory", { need }),
     get: (person: string) => ask("listed", { need, person }),
+    hasEmails: () => ask("has-emails", { need }),
+    emails: (people: readonly string[]) => ask("emails", { need, people }),
   }),
   person: (need) => ({ id: () => ask("chosen", { need }) }),
 };

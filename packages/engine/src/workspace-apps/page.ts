@@ -32,6 +32,7 @@ import { type AppRef, appItself } from "./database/records";
 import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
 import { requireAppSharing } from "./page-sharing";
+import { asksForEmails, withoutEmails } from "./places/emails";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { type AppStanding, type AppState, appHeld, isAppHeld, stateColumns, stateOf } from "./standing";
@@ -489,13 +490,14 @@ export async function reportPageError(
   const rule = { limit: APP_PAGE_REPORTS_A_MINUTE, windowMs: 60_000 };
   if (!(await deps.rateLimiter.consume(`app-page-error:${app.id}:${asking.userId}`, rule)).allowed) return false;
   const [version] = await deps.db
-    .select({ id: workspaceAppVersions.id })
+    .select({ id: workspaceAppVersions.id, declaration: workspaceAppVersions.declaration })
     .from(workspaceAppVersions)
     .where(and(eq(workspaceAppVersions.appId, app.id), eq(workspaceAppVersions.number, error.version)));
   if (!version) return false;
-  const message = clean(error.message.trim() || "The page threw nothing it can name", APP_PAGE_ERROR_CHARS);
-  const stack = error.stack ? clean(error.stack, APP_PAGE_STACK_CHARS) : null;
-  const route = clean(error.route, APP_PAGE_ERROR_CHARS);
+  const said = asksForEmails(version.declaration as AppVersion["declaration"]) ? withoutEmails : (text: string) => text;
+  const message = clean(said(error.message.trim()) || "The page threw nothing it can name", APP_PAGE_ERROR_CHARS);
+  const stack = error.stack ? clean(said(error.stack), APP_PAGE_STACK_CHARS) : null;
+  const route = clean(said(error.route), APP_PAGE_ERROR_CHARS);
   const digest = createHash("sha256")
     .update(JSON.stringify([error.kind, message, stack]))
     .digest("hex");

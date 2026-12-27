@@ -20,6 +20,8 @@ export interface PlaceNeed {
   posts?: true;
   /** It posts there and reads nothing else of it. */
   reads?: false;
+  /** Of the list of people: their email addresses too, which are a yes of their own (`emailsToApprove`). */
+  emails?: true;
 }
 export interface ApprovedPlace {
   need: string;
@@ -27,19 +29,22 @@ export interface ApprovedPlace {
   reads: boolean;
   askedHistory: boolean;
   posts: boolean;
+  /** Of the list of people: their email addresses too. */
+  emails: boolean;
   stopped: schema.WorkspaceAppPlaceStop | null;
 }
 
 /**
  * The Needs of a Declaration that are places. Null for an agent, which is given work (`assignments/`), for a browser
- * (`visits/`), for a person, who is asked to come to a page of one (`hand-offs/`), and for what this server can't serve yet,
- * which keeps its Version from going live: people's email addresses.
+ * (`visits/`), for a person, who is asked to come to a page of one (`hand-offs/`), and for a channel it would neither read nor
+ * post in.
  */
 export function placeOf({ needs }: Declaration, name: string): PlaceNeed | null {
   const one = Object.hasOwn(needs, name) ? needs[name] : undefined;
   if (!one) return null;
   const { need: is, label } = one;
-  if (is === "folder" || is === "wiki" || (is === "directory" && !one.emails)) return { need: name, is, label };
+  if (is === "folder" || is === "wiki") return { need: name, is, label };
+  if (is === "directory") return { need: name, is, label, ...(one.emails ? { emails: true } : {}) };
   if (is !== "channel" || !(one.read || one.post)) return null;
   return {
     ...{ need: name, is, label },
@@ -59,6 +64,7 @@ export const approvedPlaces = (db: Executor, appId: string): Promise<ApprovedPla
       reads: readsThereSql,
       askedHistory: places.askedHistory,
       posts: postsThereSql,
+      emails: places.emails,
       stopped: places.stopped,
     })
     .from(places)
@@ -93,3 +99,17 @@ export const placesToApprove = (declared: readonly PlaceNeed[], approved: readon
     if (one.posts && !has.posts) adds.push("post");
     return adds.length > 0 ? [{ ...one, adds }] : [];
   });
+
+/** The email addresses of whoever is in a list of people, by the Need that is the list. */
+export interface EmailsAsk {
+  need: string;
+  label: string;
+}
+/**
+ * Those a Version asks for and nobody approved. It goes live without them: they are a piece beside the list, never without
+ * it, and its code asks whether it was given them (`ctx.needs.<name>.hasEmails()`).
+ */
+export const emailsToApprove = (declared: readonly PlaceNeed[], approved: readonly ApprovedPlace[]): EmailsAsk[] =>
+  declared.flatMap(({ need, is, label, emails }) =>
+    emails && !approved.some((one) => one.need === need && one.kind === is && one.emails) ? [{ need, label }] : [],
+  );

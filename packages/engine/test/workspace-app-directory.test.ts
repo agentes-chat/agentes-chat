@@ -15,6 +15,7 @@ import {
 import { type ExecutionsApp, executionsApp, executionsSandbox } from "./executions-app";
 import { addMember, addUser } from "./fixtures";
 import { placesSource } from "./places-app";
+import { hearing } from "./posts-app";
 
 setDefaultTimeout(60_000);
 const sandbox = executionsSandbox();
@@ -31,12 +32,17 @@ afterEach(() => a?.close());
 const { organizationMembers } = schema;
 const isHere = (userId: string) =>
   and(eq(organizationMembers.orgId, a.f.org.id), eq(organizationMembers.userId, userId));
-const open = async (needs: string, lead?: string) => {
+const sourceOf = (needs: string, more = "") => {
   const source = placesSource(needs);
-  const index = source["index.ts"].replace('language: "en",', `language: "en", ${TOLD}`);
-  a = await executionsApp(sandbox, { ...source, "index.ts": index }, undefined, undefined, (f, pieces) =>
-    pieces.map(({ id }) => ({ id, ...(id === "person:lead" ? { person: lead ?? f.owner.id } : {}) })),
-  );
+  const index = source["index.ts"]
+    .replace('language: "en",', `language: "en", ${TOLD} ${more}`)
+    .replace("{ AppError,", "{ AppError, account, secret, secrets,");
+  return { ...source, "index.ts": index };
+};
+/** `more`: of its definition. `decided`: all it asks for is approved. */
+const open = async (needs: string, more = "", decided = true) => {
+  const approve = (_: unknown, pieces: { id: string }[]) => pieces.map(({ id }) => ({ id }));
+  a = await executionsApp(sandbox, sourceOf(needs, more), undefined, undefined, decided ? approve : null);
 };
 const look = (code: string, who?: string) => a.call("look", { code }, who);
 const heard = (code: string) =>
@@ -184,18 +190,182 @@ describe("the list of the workspace's people", () => {
   });
 });
 
-test("a Version that asks for email addresses waits, and nobody is asked for it", async () => {
-  a = await executionsApp(
-    sandbox,
-    placesSource(
-      'team: need.directory({ label: "Write to everyone", emails: true }), room: need.channel({ label: "Requests", read: "from_now" }),',
-    ),
-    undefined,
-    undefined,
-    null,
-  );
-  expect((await appAccess(a.f.db, a.asking)).request).toBeNull();
-  expect(await refused(look("return ctx.needs.team.list()"))).not.toBe("answered");
+describe("the email addresses of the people in the list", () => {
+  const TEAM = 'team: need.directory({ label: "Write to them", emails: true }),';
+  const LIST = { id: "place:team", kind: "place", need: "team", is: "directory", label: "Write to them" };
+  const EMAILS = { id: "emails:team", kind: "emails", need: "team", label: "Write to them", hosts: [] };
+  const HAS = "return ctx.needs.team.hasEmails()";
+  const REFUSED = { refused: "not_bound", what: "team", reason: "emails" };
+  const said = (code: string) =>
+    look(
+      `try { return await (async () => { ${code} })(); } catch (error) { return { refused: error.code, what: error.what, reason: error.reason }; }`,
+    );
+  const emails = (...ids: string[]) => said(`return ctx.needs.team.emails(${JSON.stringify(ids)})`);
+  const access = () => appAccess(a.f.db, a.asking);
+  /** Its request, as it stands, with these pieces approved. */
+  const approve = async (...ids: string[]) =>
+    decideReachRequest(
+      a.deps,
+      { ...a.asking, request: (await access()).request?.id ?? "" },
+      ids.map((id) => ({ id })),
+    );
+  /** The app with its request undecided. */
+  const asked = async (needs = TEAM) => {
+    await open(needs, "", false);
+    return (await access()).request;
+  };
+
+  test("are asked beside the list, and without them the app is live and knows that it has none", async () => {
+    expect((await asked())?.pieces).toEqual([LIST, EMAILS] as never);
+    const decided = await approve("place:team");
+    expect(decided.approved).toEqual(["place:team"]);
+    expect(await names()).toEqual([a.f.owner.name]);
+    expect(await look(HAS)).toBe(false);
+    expect(await emails(a.f.owner.id)).toEqual(REFUSED);
+    // Nobody is asked again for what they left out, until somebody has it asked.
+    const now = await access();
+    expect(now.request).toBeNull();
+    expect(now.emailsMissing).toEqual([{ need: "team", label: "Write to them", asked: false }]);
+  });
+
+  test("go with the list where that is declined, whatever was ticked", async () => {
+    await asked();
+    expect(await approve("emails:team")).toMatchObject({ status: "declined", approved: [] });
+    expect((await access()).places).toEqual([]);
+    const declined = await a.f.db
+      .select()
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, "workspace_app.reach_declined"));
+    expect(declined.map(({ details }) => details.kind).sort()).toEqual(["emails", "place"]);
+  });
+
+  test("approved, are read only of the people in the list, as every member sees them", async () => {
+    await asked();
+    await approve("place:team", "emails:team");
+    const { db, org, owner } = a.f;
+    const [ana, rui, eva] = [
+      await addMember(db, org.id, "member", "Ana"),
+      await addMember(db, org.id, "member", "Rui"),
+      await addMember(db, org.id, "member", "Eva"),
+    ];
+    const stranger = await addUser(db, "Stranger");
+    expect(await look(HAS)).toBe(true);
+    await removeMember(db, owner.id, org.id, rui.id);
+    await setUserBlocked({ db }, eva.id, { blocked: true, reason: "abuse" });
+    expect(await emails(ana.id, rui.id, eva.id, stranger.id, a.f.agent.id, "", ana.email)).toEqual([
+      { id: ana.id, email: ana.email },
+    ]);
+    expect(await emails(stranger.id)).toEqual([]);
+    expect(await emails(...Array.from({ length: 101 }, (_, i) => `${i}`))).not.toBeArray();
+    // The list itself still says none.
+    expect(JSON.stringify(await look("return ctx.needs.team.list()"))).not.toContain(ana.email);
+  });
+
+  test("are taken back alone, in a call that runs too, and asked for again without a new Version", async () => {
+    await asked();
+    await approve("place:team", "emails:team");
+    const running =
+      look(`const read = async () => { try { return (await ctx.needs.team.emails(["${a.f.owner.id}"])).length; } catch (error) { return error.reason; } };
+      const first = await read();
+      for (let i = 0; i < 400; i++) {
+        const now = await read();
+        if (now !== first) return [first, now];
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      return "never";`);
+    await Bun.sleep(300);
+    const now = await change({ emailsOut: ["team"] });
+    expect(now.places).toMatchObject([{ need: "team", emails: false }]);
+    expect(now.emailsMissing).toEqual([{ need: "team", label: "Write to them", asked: false }]);
+    expect(await running).toEqual([1, "emails"]);
+    expect(await look(HAS)).toBe(false);
+    expect(await names()).toEqual([a.f.owner.name]);
+
+    const again = await change({ emailsAgain: ["team"] });
+    expect(again.request?.pieces).toEqual([EMAILS] as never);
+    expect(again.emailsMissing).toMatchObject([{ asked: true }]);
+    await approve("emails:team");
+    expect(await emails(a.f.owner.id)).toEqual([{ id: a.f.owner.id, email: a.f.owner.email }]);
+    expect(await a.f.db.$count(schema.workspaceAppVersions)).toBe(1);
+  });
+
+  test("go with the list as that is taken back, and are asked for again beside it", async () => {
+    await asked();
+    await approve("place:team", "emails:team");
+    const now = await change({ placesOut: ["team"] });
+    // One row says it: the list is asked for, and they come with it.
+    expect([now.placesMissing.length, now.emailsMissing]).toEqual([1, []]);
+    expect(await said(HAS)).toEqual({ refused: "not_bound", what: "team" });
+    expect((await change({ placesAgain: ["team"] })).request?.pieces).toEqual([LIST, EMAILS] as never);
+    await approve("place:team");
+    // Given again without them, it has none, whatever it had before.
+    expect(await look(HAS)).toBe(false);
+  });
+
+  test("that are asked for alone go from the request with the list", async () => {
+    await asked();
+    await approve("place:team");
+    expect((await change({ emailsAgain: ["team"] })).request?.pieces).toEqual([EMAILS] as never);
+    expect((await change({ placesOut: ["team"] })).request).toBeNull();
+  });
+
+  test("have the app's code told that they are gone, and not that the list is", async () => {
+    await asked();
+    await approve("place:team", "emails:team");
+    await change({ emailsOut: ["team"] });
+    await hearing(a).settle();
+    expect((await a.notes()).map((what) => JSON.parse(what))).toEqual([{ need: "team", emails: true }]);
+  });
+
+  test("that a later Version asks for are asked once it is live, and it waits for nobody", async () => {
+    await open(TEAM.replace(", emails: true", ""));
+    expect(await said("return ctx.needs.team.emails([])")).not.toBeArray();
+    expect(await look(HAS)).toBe(false);
+    const made = await a.submit(sourceOf(TEAM), 1);
+    expect(made).toMatchObject({ ok: true, live: true });
+    expect((await access()).request?.pieces).toEqual([EMAILS] as never);
+    expect(await look(HAS)).toBe(false);
+    await approve("emails:team");
+    expect(await look(HAS)).toBe(true);
+    // One that no longer asks for them can't read them, though they are given still.
+    await a.submit(sourceOf(TEAM.replace(", emails: true", "")), 2);
+    expect(await look(HAS)).toBe(false);
+  });
+
+  test("name in the request every outside service they could go to", async () => {
+    await open(
+      `${TEAM} site: need.browser({ label: "Fill in", sites: ["forms.example.com"] }),`,
+      `hosts: ["api.example.com"], accounts: { crm: account({ scope: "app", hosts: ["crm.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }) },`,
+      false,
+    );
+    const { request } = await access();
+    expect(request?.pieces.find(({ kind }) => kind === "emails")).toEqual({
+      ...EMAILS,
+      hosts: ["api.example.com", "crm.example.com", "forms.example.com"],
+    } as never);
+  });
+
+  test("are in nothing that is kept of the app: no log, record, audit entry or event", async () => {
+    await asked();
+    await approve("place:team", "emails:team");
+    const { email, id } = a.f.owner;
+    await look(`console.log("wrote to", (await ctx.needs.team.emails(["${id}"]))[0].email); return 1`);
+    await refused(look(`throw new Error("no answer from " + (await ctx.needs.team.emails(["${id}"]))[0].email)`));
+    await change({ emailsOut: ["team"] });
+    const { db } = a.f;
+    await a.appSandbox.records?.flush();
+    const kept = {
+      calls: await db.select().from(schema.workspaceAppCalls),
+      audit: await db.select().from(schema.auditLog),
+      jobs: await db.select().from(schema.outbox),
+      requests: await db.select().from(schema.workspaceAppRequests),
+      lost: await db.select().from(schema.workspaceAppTakenBack),
+    };
+    expect(JSON.stringify(kept.calls)).toContain("wrote to •••");
+    expect(kept.audit.filter(({ details }) => details.kind === "emails").map(({ action }) => action)).toHaveLength(3);
+    for (const [name, rows] of Object.entries(kept))
+      expect([name, JSON.stringify(rows).includes(email)]).toEqual([name, false]);
+  });
 });
 
 describe("whom a Need of a person stands for", () => {

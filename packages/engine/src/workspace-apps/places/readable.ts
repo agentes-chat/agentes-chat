@@ -28,6 +28,8 @@ export interface BoundPlace {
   reads: boolean;
   /** Of a channel: the app posts there (ADR 0409 §10). */
   posts: boolean;
+  /** Of the list of people: their email addresses too. */
+  emails: boolean;
 }
 /** Where an app reads: as itself in a place it was given, or in the name of a person who lent it their view. */
 export type AppPlace = BoundPlace | ViewPlace;
@@ -45,6 +47,9 @@ export const standsSql = sql`p.stopped is null and (p.kind <> 'channel' or exist
   and (p.kind <> 'folder' or p.everywhere or p.folder_id is not null)`;
 export const standing = (place: BoundPlace) =>
   sql`exists (select 1 from ${places} p where p.id = ${place.id}::uuid and ${standsSql})`;
+/** Whether it gives the email addresses of the people in it, asked as `standing` is. */
+export const givesEmails = (place: BoundPlace) =>
+  sql`exists (select 1 from ${places} p where p.id = ${place.id}::uuid and p.emails and ${standsSql})`;
 /** Whether something made at `at` is within what was approved: from then on, or whenever. */
 const inTime = (
   place: BoundPlace,
@@ -154,6 +159,7 @@ const boundRows = (db: Executor, app: AppRef, more?: SQL) =>
       everywhere: places.everywhere,
       reads: readsThereSql,
       posts: postsThereSql,
+      emails: places.emails,
       stopped: places.stopped,
       stands: sql<boolean>`exists (select 1 from ${places} p where p.id = ${places}.id and ${standsSql})`,
     })
