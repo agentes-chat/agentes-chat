@@ -103,6 +103,8 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
   const local: Record<string, unknown> = { credential: { server: SERVER, token: "token" } };
   const listeners = { onActivated: activated, onUpdated: updated };
   let events: ReadableStreamDefaultController<Uint8Array> | undefined;
+  /** The window of the panel opened last: each asks for its own as it opens. */
+  let home = { id: 1, type: "normal" };
   /** How far this computer's clock runs ahead of the server's. */
   let ahead = 0;
 
@@ -146,7 +148,10 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
       }),
       captureVisibleTab: async () => `data:image/jpeg;base64,${btoa("picture")}`,
     },
-    windows: { WINDOW_ID_CURRENT: -2, getLastFocused: async () => ({ id: 1 }), onFocusChanged: focused },
+    windows: {
+      ...{ WINDOW_ID_CURRENT: -2, getLastFocused: async () => ({ id: 1 }), onFocusChanged: focused },
+      getCurrent: async () => home,
+    },
     scripting: {
       executeScript: async ({ target, func }: { target: { tabId: number }; func?: unknown }) => {
         if (!func) return [];
@@ -227,8 +232,9 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
   document.hasFocus = () => true;
   const panels: { close: () => Promise<void> }[] = [];
 
-  /** A panel, in a window of its own when there is one already. */
-  async function open() {
+  /** A panel, beside the pages of this window. */
+  async function open(windowId = 1) {
+    home = { id: windowId, type: "normal" };
     const el = document.body.appendChild(document.createElement("div"));
     const root = createRoot(el);
     await act(async () => root.render(createElement(Panel)));

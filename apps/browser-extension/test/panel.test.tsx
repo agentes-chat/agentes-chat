@@ -392,13 +392,21 @@ test("an idea is about the page in front alone, though its chip was taken off an
 test("one right click sends once with the panel open in two windows, and no more words than a message takes", async () => {
   const panel = await start();
   await browser.open();
-  await browser.offer({ act: "task", selection: "Buy ink. ".repeat(1_000), tabId: 1, at: Date.now() });
+  await browser.offer({ act: "task", selection: "Buy ink. ".repeat(1_000), tabId: 1, windowId: 1, at: Date.now() });
   await until(() => browser.sent("POST chat/nina").length, "the task");
   await settled(200);
   const [sent, ...more] = browser.sent("POST chat/nina") as [{ pages: { selection: string }[] }];
   expect(more).toEqual([]);
   expect(sent.pages[0]?.selection).toHaveLength(6_000);
   expect(panel.text()).toContain("Make a task from this");
+});
+
+test("words asked about with a right click are in the panel of that window, and in no other's", async () => {
+  const other = await start();
+  const panel = await browser.open(2);
+  await browser.offer({ act: "ask", selection: "Due on the 7th", tabId: 1, windowId: 2, at: Date.now() });
+  await until(() => panel.text().includes("Due on the 7th"), "the words");
+  expect(other.text()).not.toContain("Due on the 7th");
 });
 
 test("each message says which tabs it is about, the one in front last, also where the agent is already", async () => {
@@ -496,7 +504,7 @@ test("a right click that opens the panel shows its own request, and not the morn
   browser = fakeBrowser({ chats: { nina: pastOf("Nina") } });
   const read = Promise.withResolvers<undefined>();
   browser.on("GET chat/nina", () => read.promise);
-  await browser.offer({ act: "task", selection: "Buy ink.", tabId: 1, at: Date.now() });
+  await browser.offer({ act: "task", selection: "Buy ink.", tabId: 1, windowId: 1, at: Date.now() });
   const posted = Promise.withResolvers<undefined>();
   browser.on("POST chat/nina", () => posted.promise);
   const panel = await browser.open();

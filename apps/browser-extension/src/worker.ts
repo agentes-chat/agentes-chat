@@ -600,7 +600,10 @@ chrome.contextMenus.onClicked.addListener(({ menuItemId, selectionText }, tab) =
   if (!item || tab?.id === undefined || tab.incognito) return;
   openPanel(tab.windowId);
   // The panel may not be there yet: it finds this when it opens, on that tab. A page's own words, never the page.
-  void chrome.storage.session.set({ offer: { act: item[0], selection: selectionText, tabId: tab.id, at: Date.now() } });
+  const { id: tabId, windowId } = tab;
+  void chrome.storage.session.set({
+    offer: { act: item[0], selection: selectionText, tabId, windowId, at: Date.now() },
+  });
 });
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
   if (change.url || change.status === "complete") greet(tab);

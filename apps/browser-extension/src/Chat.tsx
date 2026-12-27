@@ -465,7 +465,7 @@ function Now({ agents, view, watch }: { agents: BrowserAgent[]; view: View; watc
 type Shot = { file: File; url: string; view?: string };
 type Aim = { key: string; selection?: string; element?: { label: string; html: string }; shot?: Shot };
 type Attached = { id: string; file: File; preview?: string };
-export type Offer = { act: PageAct; selection?: string; tabId: number; at: number };
+export type Offer = { act: PageAct; selection?: string; tabId: number; windowId: number; at: number };
 /** The server's limits for what goes from here: the size of a file, and how many a message takes. */
 const FILE_MAX = 5 * 1024 * 1024;
 const FILES_MAX = 10;
@@ -540,6 +540,8 @@ export function ChatPanel({
   const wanted = useRef(new Map<string, { key: string; until?: number }>());
   const openTabs = useOpenTabs(view.server ?? "", page);
   const act = useRef<(what: PageAct, selection?: string) => void>(() => {});
+  /** The window it stands in: beside the pages of one, or by itself. */
+  const [home] = useState(() => chrome.windows.getCurrent());
   const tools = usePageTools(page, first, {
     act: (what, selection) => act.current(what, selection),
     value: (found) => {
@@ -637,14 +639,16 @@ export function ChatPanel({
       }
     }
   }, [chats, ready, page?.key]);
-  // The browser's own right click opens the panel and leaves here what was chosen. A panel in another window sees it
-  // too: one of them takes it.
+  // The browser's own right click opens the panel and leaves here what was chosen. Every panel sees it, and one takes
+  // it: the one beside that page, or one in a window of its own.
   useEffect(() => {
     if (!page || !first) return;
     const take = () =>
       navigator.locks.request("offer", async () => {
         const { offer } = await chrome.storage.session.get<{ offer?: Offer }>("offer");
         if (!offer || offer.tabId !== page.tabId) return;
+        const { id, type } = await home;
+        if (type === "normal" && id !== offer.windowId) return;
         await chrome.storage.session.remove("offer");
         if (Date.now() - offer.at < 60_000)
           act.current(offer.act, offer.selection && cut(offer.selection, PAGE_LIMITS.selection));
@@ -653,7 +657,7 @@ export function ChatPanel({
     chrome.storage.session.onChanged.addListener(changed);
     void take();
     return () => chrome.storage.session.onChanged.removeListener(changed);
-  }, [page, first]);
+  }, [page, first, home]);
 
   if (older || !first) return fallback;
   const front = page && away !== page.key ? page : undefined;
