@@ -3803,17 +3803,18 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   margin-right: 1px;
   color: var(--ink-muted);
 }
-/* The cards of a message's links (LinkPreviews, ADR 0278): a card's face and edge, narrower than a message's other cards
-   (a page's title and two lines read in 480px; wider, the picture drifts away from them), the page's site with its
-   icon, its title, two lines of what it is, and its picture at the end. The whole card is the link. */
+/* The cards of a message's links (LinkPreviews, ADR 0278): the page's site with its icon, its title, two lines of what
+   it is, and its picture at the end. The whole card is the link. */
 .link-previews {
   display: flex;
   flex-direction: column;
   gap: var(--msg-card-gap);
   max-width: 100%;
 }
-/* One width whatever its page says: under my own message its box is only as wide as what it holds. */
-.link-previews > .link-preview {
+/* One width whatever it says: under my own message its box is only as wide as what it holds, and a card as wide as its
+   box (a link, a vote) would shrink to its words. */
+.link-previews > .link-preview,
+.artifact-cards > .live-block {
   width: var(--msgcard-w);
 }
 .link-preview {
@@ -3824,8 +3825,9 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   color: var(--ink);
   text-decoration: none;
 }
+/* The card has no border to light: a wash over its face, whatever the look gives it, as a file's row has. */
 .link-preview:hover {
-  border-color: var(--line2);
+  background-image: linear-gradient(var(--plate-soft), var(--plate-soft));
 }
 html:not([data-pointer]) .link-preview:focus-visible {
   outline: none;
