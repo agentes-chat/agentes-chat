@@ -727,6 +727,10 @@ export const mailFed = (
 /** `mailFed`, by someone not proven to be a member: a person approves whatever it reads or changes, at every level. */
 export const strangerMail = (authority: RunAuthority | null): boolean => mailFed(authority) && !authority.memberId;
 
+/** A run a value their browser watched woke (`AnswerOnly.watch`): a page's words, and the person isn't there to see. */
+export const watchFed = (authority: RunAuthority | null): boolean =>
+  authority?.kind === "person" && authority.answerOnly?.watch === true;
+
 /** The one outside conversation a run an app's message started relays (`MessageRoot` `app`); null for any other run. */
 export async function appConversationOfRun(db: Executor, orgId: string, runId: string): Promise<string | null> {
   if (!UUID.test(runId)) return null;

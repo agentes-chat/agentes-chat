@@ -95,6 +95,8 @@ export async function tellPageWatch(
       stretchId: null,
       notice,
       trigger: "dm",
+      // The page wrote it: what its words are answered with, or come to be remembered as, is never the person's own.
+      readOutside: true,
     }),
   );
   await publishDelivery(pubsub, delivered).catch(() => {});
