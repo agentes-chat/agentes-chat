@@ -23,6 +23,7 @@ message() {
   ring_id=$keep
 }
 ring_id=none
+[ "$cases" != twolate ] || tries=8
 send() { # start | today, every 5 s as the server does
   adb logcat -b events -c
   if [ "$1" = start ]; then push_ring start; else
@@ -67,6 +68,10 @@ alerts() {
 }
 mode_of() { adb shell dumpsys audio | grep 'state:started' | grep -o 'usage=[A-Z_]*' | tr '\n' ' '; }
 say() { note "$1 | sounds $heard of $seen | vibrates $buzzed of $seen | silent at:${lost:- never} | first $first s | up till $upto s | end: sounds $s up $u | alerts $(alerts)"; }
+trail() { # everything Android wrote of the app's notifications and services since the last ring was sent
+  adb logcat -b events -d | grep -E "notification_(enqueue|alert|cancel|cancel_all|canceled)|am_(proc|kill|crash|fg|foreground|stop|destroy|create)[a-z_]*" | grep "$pkg" | cut -c1-330 | sed 's/^/        /' | tail -40 | tee -a "$said"
+  adb logcat -d -v time | grep -iE "NotificationService|RingService|ActivityManager|GroupHelper" | grep -iE "ring|notif|foreground|chat.agentes" | cut -c1-260 | tail -20 | tee -a "$said"
+}
 fresh() { stop_sending; anew; sleep "${1:-5}"; }
 finish() { stop_sending; adb logcat -b crash -d | grep -E "Process: $pkg|FATAL" | head -3 | tee -a "$said"; adb logcat -b crash -c; }
 sweep() {
@@ -260,8 +265,10 @@ for c in ${cases//+/ }; do
           [ $way = today ] && continue
           fresh; send start; a=$ring_id; na=$number; sleep 25; send start; b=$ring_id; nb=$number
           ring_id=$a; number=$na; look; row "twolate #$n: the first sounds" $s -eq 1
-          while look; [ "$now" -lt 24 ]; do sleep 0.5; done
-          ring_id=$b; number=$nb; plan=''; watch 50; say "twolate #$n, the second (its first one ends at 20 s)"
+          ring_id=$b; number=$nb; was=
+          while look; [ "$now" -lt 24 ]; do [ "$s$u" = "$was" ] || note "      at $now s: s $s u $u"; was=$s$u; sleep 0.5; done
+          plan=''; [ $u = 1 ] || trail "$b" "$nb"
+          watch 50; say "twolate #$n, the second (its first one ends at 20 s)"
           row "twolate #$n: the second heard to its end, looks without" $((seen - heard)) -le 5
           row "twolate #$n: gone" $((s + u)) -eq 0; finish ;;
         keytoday) # As keytwo, each pushed every 5 s: the second ends as its pushes stop.
