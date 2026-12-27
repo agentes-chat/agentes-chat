@@ -1794,7 +1794,7 @@ installs it where apt has it.
 
 `agentes-runner desktop-check --agent <handle>` starts that agent's desktop, logs in to it and opens a
 terminal, then stops what it started (stop the runner first). Agents use their desktop with the
-**Use its desktop** permission, which new agents have. A desktop takes about 0.2 GB of memory, 0.8 GB
+**Use their desktop** permission, which new agents have. A desktop takes about 0.2 GB of memory, 0.8 GB
 with the agent's browser on it. It starts the first time the agent, or someone watching, needs it, and
 then stays on, so what a person left open there is still there later. Only when the computer runs short
 of memory (under 1.5 GB free) or of displays (50) does it close the desktops nobody touched for an hour,
@@ -1859,7 +1859,7 @@ delete their account; one installed with `--system` is the team's and stays.
 | Simple mode (the setup's choice where systemd lacks `BPF_FRAMEWORK`, as on Ubuntu) | one user, `agentes`, for all of them | every other agent's folders, but not yours or the server's |
 | The command above without `--system`, a Mac, Windows | the user that runs the runner: on your own computer, you | every other agent's folders, and whatever that user can |
 
-To check one: its page in **Settings › Devices** says "Each agent works as its own user, in its own folder."
+To check one: its page in **Settings › Devices** says "Each agent works as their own user, in their own folder."
 under **Details** only with `--system`. On the computer, `getent passwd | grep '^ag-'` lists one user per agent
 that has worked there (each is made at that agent's first request); in simple mode there is only `agentes`.
 
@@ -2058,7 +2058,7 @@ runs anything as the agent, so it needs:
 
 - the desktop and commands turned on at that computer (`agentes-runner tools enable desktop`, then
   `agentes-runner tools enable commands`);
-- the agent's **Use its desktop** and **Run code** permissions, and the organization's code environment on.
+- the agent's **Use their desktop** and **Run code** permissions, and the organization's code environment on.
 
 The agents' desktops start with `ACCESSIBILITY_ENABLED=1` and `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`, so
 GTK, Chromium and Electron apps show their buttons and fields; Qt apps, games and canvases are found on

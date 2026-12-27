@@ -535,7 +535,7 @@ async function proposalViews(
     human: "A person",
     agent: "Another agent",
     app: "Sent through an AI app",
-    self: "The agent itself",
+    self: "The agent",
   };
   return rows.map((r) => {
     const agent = r.agentId ? agentById.get(r.agentId) : undefined;
