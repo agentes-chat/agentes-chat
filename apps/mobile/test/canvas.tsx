@@ -138,12 +138,16 @@ export async function draw(page: Canvas, ...places: At[]) {
 }
 /** Two fingers that part or meet about a place of the screen. */
 export async function pinch(by: number, about: Pt) {
+  const [pan] = pans.get(plane()) ?? [];
   const [fingers] = pinches.get(plane()) ?? [];
+  const at = { ...about, numberOfPointers: 1, canceled: false };
   const e = { scale: by, focalX: about.x, focalY: about.y };
   await act(async () => {
+    pan?.onBegin(at);
     fingers?.onActivate(e);
     fingers?.onUpdate(e);
     fingers?.onFinalize(e);
+    pan?.onFinalize(at);
     animate();
   });
   await settle();

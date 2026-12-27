@@ -4,7 +4,7 @@ import type { Message } from "@agenteschat/client";
 import { deleteShapes } from "@agenteschat/live/canvas";
 import { richText } from "@agenteschat/live/rich";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { boxOf, type Canvas, camera, change, draw, JOAO, onScreen, openCanvas, slide, tap } from "../canvas";
+import { boxOf, type Canvas, camera, change, draw, JOAO, onScreen, openCanvas, pinch, slide, tap } from "../canvas";
 import { library } from "../library";
 import { caughtUp, drag, hand } from "../live";
 import { animate, pans, spokenActions, tell } from "../native";
@@ -106,7 +106,7 @@ describe("the tools", () => {
   test("photos go side by side into one's hands, and out of the way of who writes by then", async () => {
     let lands = () => {};
     const page = await openCanvas(
-      { note: NOTE },
+      { note: { ...NOTE, w: 2000, h: 2000 } },
       {
         server: ({ live }) => {
           const { uploadAsset } = live;
@@ -118,20 +118,21 @@ describe("the tools", () => {
       },
     );
     library.picks = ["shop.jpg", "door.jpg"];
+    // From so close that there is no room for them in sight.
+    await pinch(8, { x: phone.width / 2, y: phone.height / 2 });
     await press("Tools");
     await press("Photo");
     await caughtUp();
     expect(page.now().list.map(({ type }) => type)).toEqual(["note", "image", "image"]);
     expect(words()).toContain("2 images");
-    // All of them in sight.
-    const { width, height } = phone;
-    for (const { x, y } of page.now().list.slice(1)) {
-      const at = onScreen(page, { x, y });
-      expect([at.x >= 0 && at.x < width, at.y >= 0 && at.y < height]).toEqual([true, true]);
+    // All of both comes in sight.
+    for (const { x, y, w, h } of page.now().list.slice(1)) {
+      const [from, to] = [onScreen(page, { x, y }), onScreen(page, { x: x + w, y: y + h })];
+      expect([from.x >= 0 && to.x <= phone.width, from.y >= 0 && to.y <= phone.height]).toEqual([true, true]);
     }
 
     library.picks = ["oven.jpg"];
-    await tap(page, BELOW);
+    await tap(page, { x: -100, y: -100 });
     await caughtUp(320);
     await press("Photo");
     expect(controls()).toContain("Sending… (off)");
@@ -141,6 +142,9 @@ describe("the tools", () => {
     await caughtUp();
     expect(hand.shown).toBe("Hot|");
     expect(page.now().list.filter(({ type }) => type === "image")).toHaveLength(3);
+    await press("Done");
+    await caughtUp();
+    expect(controls()).toContain("Note, Hot");
   });
 });
 
@@ -183,6 +187,22 @@ describe("what is chosen", () => {
     await caughtUp();
     expect(controls()).not.toContain("Note, Buy flour");
   });
+});
+
+test("asked while a new text says nothing yet, the agent hears of the canvas, for the text goes", async () => {
+  const state = seedState();
+  const page = await openCanvas({ note: NOTE }, { state, file: { conversation: TALK } });
+  await press("Tools");
+  await press("Text");
+  await caughtUp();
+  await press("Ask Ada for a change");
+  await caughtUp();
+  await type("Ask Ada for a change", "Add a title");
+  await press("Send");
+  const [post] = asked(state, "chat.post");
+  expect(post?.[2]).toMatchObject({ body: "@ada Add a title", threadId: "root" });
+  expect(post?.[2]).not.toHaveProperty("liveRef");
+  expect(page.now().list).toHaveLength(1);
 });
 
 describe("a picture", () => {

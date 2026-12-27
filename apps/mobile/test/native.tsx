@@ -1568,12 +1568,14 @@ standIn("react-native-reanimated", () => ({
   useAnimatedProps: () => ({}),
   // Its view is there from the start.
   useAnimatedRef: () => useState(() => ({ current: null, observe: (seen: (tag: number) => unknown) => seen(1) }))[0],
-  useAnimatedReaction: (read: () => unknown, react: (now: unknown, was: unknown) => void) =>
+  useAnimatedReaction: (read: () => unknown, react: (now: unknown, was: unknown) => void) => {
+    const [own] = useState(() => ({ read, react, was: null }));
+    useEffect(() => void Object.assign(own, { read, react }));
     useEffect(() => {
-      const reaction = { read, react, was: null };
-      reactions.add(reaction);
-      return () => void reactions.delete(reaction);
-    }, []),
+      reactions.add(own);
+      return () => void reactions.delete(own);
+    }, [own]);
+  },
   // What it moves is heard at the next frame a test `animate`s.
   useAnimatedScrollHandler: (hears: Any) => (e: Any) =>
     (typeof hears === "function" ? hears : (hears.onScroll ?? noop))(e.nativeEvent ?? e, {}),

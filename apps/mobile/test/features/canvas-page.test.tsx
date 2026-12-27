@@ -6,7 +6,7 @@ import { richText } from "@agenteschat/live/rich";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { boxOf, type Canvas, camera, change, hold, JOAO, me, onScreen, openCanvas, pinch, slide, tap } from "../canvas";
 import { caughtUp, hand } from "../live";
-import { given, styleOf } from "../native";
+import { given, keys, styleOf } from "../native";
 import { controls, phone, press, pressable, words } from "../render";
 
 const NOTE = { type: "note", x: 0, y: 0, w: 200, h: 200, text: "Buy flour" } as const;
@@ -116,6 +116,42 @@ describe("a tap", () => {
     await tap(page, "menu");
     await caughtUp();
     expect(phone.opened).toEqual([{ pathname: "/file/[id]", params: { id: "menu" } }]);
+  });
+});
+
+describe("what one writes in", () => {
+  test("comes close enough to read over the keyboard, and then the canvas is back where it was", async () => {
+    const page = await openCanvas({ note: NOTE, star: { ...STAR, y: -4000 } });
+    const before = camera();
+    await tap(page, "note");
+    await tap(page, "note");
+    await caughtUp();
+    await act(async () => keys("onEnd", 336, 1));
+    expect(camera().s).toBeGreaterThan(5 * before.s);
+    const { x, y } = onScreen(page, "note");
+    expect([x > 0 && x < phone.width, y > 0 && y < phone.height - 336]).toEqual([true, true]);
+    await press("Done");
+    await act(async () => keys("onEnd", 0, 0));
+    await caughtUp();
+    expect(camera()).toEqual(before);
+  });
+
+  test("is a step of undo by itself, however soon one does the next thing", async () => {
+    const page = await openCanvas({ note: NOTE });
+    await tap(page, "note");
+    await tap(page, "note");
+    await caughtUp();
+    await hand.type("!");
+    await press("Done");
+    await caughtUp();
+    await hold(page, "note");
+    await press("Duplicate");
+    await caughtUp();
+    expect(kinds(page)).toEqual(["note", "note"]);
+    await press("More options");
+    await press("Undo");
+    await caughtUp();
+    expect([kinds(page), says(page, "note")]).toEqual([["note"], "Buy flour!"]);
   });
 });
 
@@ -271,6 +307,16 @@ describe("a finger that rests", () => {
     expect(inHand()).toEqual(["Star, Write something"]);
   });
 
+  test("on another thing while one chooses several, that is one of them", async () => {
+    const page = await openCanvas({ note: NOTE, star: STAR, title: TEXT });
+    await hold(page, "note");
+    await press("Choose others too");
+    await hold(page, "star");
+    await press("Delete");
+    await caughtUp();
+    expect(kinds(page)).toEqual(["text"]);
+  });
+
   test("an arrow's label and a section's name are written the same way", async () => {
     const page = await openCanvas({
       note: NOTE,
@@ -305,6 +351,7 @@ describe("while someone else changes it", () => {
     await change(page, (doc) => deleteShapes(doc, [page.idOf("star")], null));
     await caughtUp();
     expect(controls()).toContain("Tools");
+    expect(me(page)?.sel).toBeUndefined();
     await tap(page, "note");
     await tap(page, "note");
     await caughtUp();
