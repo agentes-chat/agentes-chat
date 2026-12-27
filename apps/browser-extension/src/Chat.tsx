@@ -24,7 +24,19 @@ import {
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { BrowserSky } from "./BrowserSky";
 import { Card, type Decision } from "./Card";
-import { type Chat, type ChatMessage, type Piece, requestOf, useChats, waitsFor, workingRun } from "./conversations";
+import {
+  type Chat,
+  type ChatMessage,
+  isMine,
+  newsOf,
+  type Piece,
+  requestOf,
+  saidAt,
+  shown,
+  useChats,
+  waitsFor,
+  workingRun,
+} from "./conversations";
 import { cut } from "./cut";
 import { type DraftActs, DraftCard, draftIn, type Placed } from "./Draft";
 import { Knows, useKnows } from "./Knows";
@@ -43,15 +55,11 @@ import { Approval } from "./Sharing";
 import { Text } from "./Text";
 import { type OpenTab, useOpenTabs, usePage } from "./usePage";
 import { type Found, usePageTools } from "./usePageTools";
-import { newsOf, PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
+import { PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
 import { doing, filesSaid, t, tabsSaid, together, watchSaid, whyNot } from "./words";
 
 const look = (agent: BrowserAgent) => normalizeAppearance(agent.appearance);
 const colorOf = (agent: BrowserAgent) => look(agent).color ?? "sky";
-/** What was said this long ago is behind the person: the panel opens on the page in front, and the rest is one press away. */
-const RECENT_MS = 30 * 60_000;
-/** How far this computer's clock may run ahead of the server's: what they just said shows either way. */
-const SKEW_MS = 5_000;
 /** How long words written for a field wait for the person to open one: later, an empty field is for something else. */
 const DRAFT_WAITS_MS = 60_000;
 /** A message waits this long for its pages to let the agents in, and then goes without the tab of one that doesn't. */
@@ -175,9 +183,6 @@ function Unsent({ message, again }: { message: ChatMessage; again: (clientId: st
 }
 
 const pagesOf = (message: ChatMessage) => message.meta.pages ?? [];
-const isMine = (message: ChatMessage) => message.author.type === "person";
-/** What an answer answers: the person, or a page they had watched. */
-const begins = (message: ChatMessage) => isMine(message) || !!newsOf(message);
 
 /** `before`: what the person said last. The page it was about isn't named again while they stay on it. */
 function Mine({ message, before, again }: { message: ChatMessage; before?: ChatMessage; again: Talk["again"] }) {
@@ -314,13 +319,15 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
 }
 
 /** Several agents on the same request: the request once, then each one's part, side by side as it happens. */
-function Team({ talk, since }: { talk: Talk; since: number }) {
+function Team({ talk }: { talk: Talk }) {
   const { agents, chats, view } = talk;
+  /** A request is as old as the first of its copies that got there. Until one does, it is the last thing said. */
+  const age = (copy: ChatMessage) => (copy.sending ? Number.MAX_SAFE_INTEGER - saidAt(copy) : saidAt(copy));
   const asks = new Map<string, ChatMessage>();
-  for (const agent of agents)
-    for (const message of chats[agent.id]?.messages ?? [])
-      if (isMine(message) && Date.parse(message.createdAt) >= since && !asks.has(requestOf(message)))
-        asks.set(requestOf(message), message);
+  for (const message of agents.flatMap((agent) => shown(chats[agent.id]).filter(isMine))) {
+    const copy = asks.get(requestOf(message));
+    if (!copy || age(message) < age(copy)) asks.set(requestOf(message), message);
+  }
   const turns = [...asks].sort(([, a], [, b]) => a.createdAt.localeCompare(b.createdAt));
   return turns.map(([key, ask], i) => {
     const last = i === turns.length - 1;
@@ -456,9 +463,6 @@ export function ChatPanel({
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
   const [away, setAway] = useState<string>();
-  /** Shows what was said from here on. Null: from the last half hour. */
-  const [since, setSince] = useState<number | null>(null);
-  const opened = useRef(Date.now());
   const inFront = usePage(view.server ?? "");
   const page = inFront ?? undefined;
   const field = useRef<HTMLTextAreaElement>(null);
@@ -470,7 +474,7 @@ export function ChatPanel({
   const [place, setPlace] = useState<string>();
   const first = chosen[0] ?? agents.find((a) => a.id === held) ?? agents[0];
   const to = chosen.length ? chosen : first ? [first] : [];
-  const { chats, older, send, again, stop, decide, read, typing } = useChats(
+  const { chats, older, send, again, stop, decide, fresh, whole, read, typing } = useChats(
     credential,
     to.map((a) => a.id),
   );
@@ -523,25 +527,10 @@ export function ChatPanel({
     void chrome.storage.local.set({ picked: ids });
     requestAnimationFrame(() => field.current?.focus());
   };
-  const from = since ?? opened.current - RECENT_MS;
   const only = to.length === 1 ? to[0] : undefined;
   const chat = only && chats[only.id];
-  const messages = useMemo(() => {
-    const all = (chat?.messages ?? []).filter((m) => !m.threadId);
-    const live = all.some((m) => m.sending) || !!workingRun(chat) || !!waitsFor(chat);
-    const start = all.findIndex((m) => Date.parse(m.createdAt) >= from + (since && !isMine(m) ? SKEW_MS : 0));
-    // Work still going shows with the request that began it, however long ago that was.
-    const ask = live && since === null ? all.findLastIndex(begins) : -1;
-    const at = start < 0 ? ask : ask < 0 ? start : Math.min(start, ask);
-    if (at < 0) return [];
-    // An answer never opens the list without what it answers.
-    const asked = since === null ? all.findLastIndex((m, i) => i <= at && begins(m)) : at;
-    return all.slice(asked < 0 ? at : asked);
-  }, [chat, from, since]);
-  const teamAt = Math.max(from, 0);
-  const said = only
-    ? messages.length > 0
-    : to.some((a) => chats[a.id]?.messages.some((m) => isMine(m) && Date.parse(m.createdAt) >= teamAt));
+  const messages = useMemo(() => shown(chat), [chat]);
+  const said = only ? messages.length > 0 : to.some((a) => shown(chats[a.id]).some(isMine));
   // The words being written, and the conversation being read, stay with the agent they are with.
   const open = said || !!text || !!files.length || !!others.length || !!aim || !!value;
   const [here] = onTab;
@@ -550,7 +539,7 @@ export function ChatPanel({
     setPlace(now);
     if (!place || !open) setHeld(here?.agentId);
   }
-  const before = (chat?.messages.length ?? 0) > messages.length;
+  const before = chat?.from !== 0 && (chat?.messages.length ?? 0) > messages.length;
   const working = to.filter((a) => workingRun(chats[a.id]));
   const waiting = to.find((a) => waitsFor(chats[a.id]));
 
@@ -667,7 +656,6 @@ export function ChatPanel({
     if (!body.trim() && !files.length && !pointed) return;
     fail();
     pinned.current = true;
-    setSince((now) => (said ? now : Date.now() - SKEW_MS));
     // One of them writes for the field: two answers would fight for it.
     const ids = (own?.draft ? to.slice(0, 1) : to).map((a) => a.id);
     const pagesHere = own ? (page ? [page] : []) : about;
@@ -810,7 +798,7 @@ export function ChatPanel({
           title={t("fresh")}
           disabled={!said}
           onClick={() => {
-            setSince(Date.now());
+            fresh();
             field.current?.focus();
           }}
         />
@@ -847,8 +835,8 @@ export function ChatPanel({
         <MessageLookContext.Provider
           value={{ style: "bubbles", tone: "light", mine: agentGradient(hue)[1], names: false, faces: false }}
         >
-          {before && only && since !== 0 && (
-            <Button variant="ghost" size="sm" className="before" onClick={() => setSince(0)}>
+          {before && only && (
+            <Button variant="ghost" size="sm" className="before" onClick={() => whole(only.id)}>
               {t("before")}
             </Button>
           )}
@@ -856,7 +844,7 @@ export function ChatPanel({
             only ? (
               <One agent={only} talk={talk} messages={messages} />
             ) : (
-              <Team talk={talk} since={teamAt} />
+              <Team talk={talk} />
             )
           ) : page ? (
             <>

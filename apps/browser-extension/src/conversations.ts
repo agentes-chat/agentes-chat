@@ -77,6 +77,10 @@ export type Chat = ChatPage & {
   tools: ToolStep[];
   /** When the turn under way began, by this computer's clock. */
   since?: number;
+  /** What shows begins here, by the server's clock. None: it wasn't read yet. */
+  from?: number;
+  /** The person moved that: to a new subject, or to all there is. */
+  moved?: true;
 };
 
 /**
@@ -84,13 +88,54 @@ export type Chat = ChatPage & {
  * the whole workspace (a second one reads as a resend), so each agent's copy adds its place to it.
  */
 export const requestOf = (message: ChatMessage) => (message.clientId ?? message.id).split(":")[0] as string;
+export const isMine = (message: ChatMessage) => message.author.type === "person";
+/** What a watched page brought: it heads the agent's answer, as a request does. */
+export const newsOf = (message: ChatMessage) =>
+  message.meta.notice?.kind === "page_watch" ? message.meta.notice.refs : undefined;
+/** What an answer answers: the person, or a page they had watched. */
+const begins = (message: ChatMessage) => isMine(message) || !!newsOf(message);
 
 const empty: Chat = { channelId: null, messages: [], approvals: [], runs: [], tools: [] };
+/** What was said this long ago is behind the person: the panel opens on the page in front, and the rest is one press away. */
+const RECENT_MS = 30 * 60_000;
 /** The server hears that they are writing to an agent this often at most. */
 const TYPING_EVERY_MS = 60_000;
 const WORKING = new Set(["queued", "running"]);
-export const workingRun = (chat: Chat | undefined) => chat?.runs.find((r) => WORKING.has(r.status));
-export const waitsFor = (chat: Chat | undefined) => chat?.approvals.find((a) => a.status === "pending" && a.canDecide);
+export const workingRun = (chat: ChatPage | undefined) => chat?.runs.find((r) => WORKING.has(r.status));
+export const waitsFor = (chat: ChatPage | undefined) =>
+  chat?.approvals.find((a) => a.status === "pending" && a.canDecide);
+
+type Span = Pick<Chat, "from" | "moved">;
+/** When it was said, by the server's clock. */
+export const saidAt = (message: ChatMessage) => Date.parse(message.createdAt);
+/** Right after all that a conversation has: this computer's clock may run ahead of the server's, or behind it. */
+const after = ({ messages, from = 0 }: ChatPage & Span) => Math.max(from, ...messages.map((m) => saidAt(m) + 1));
+const atEnd = (message: Omit<ChatMessage, "createdAt">, chat: ChatPage & Span): ChatMessage => ({
+  ...message,
+  createdAt: new Date(after(chat)).toISOString(),
+});
+
+/** What shows of a conversation: all since where it begins for the person. */
+export function shown(chat: (ChatPage & Span) | undefined): ChatMessage[] {
+  const all = chat?.messages.filter((m) => !m.threadId) ?? [];
+  const first = all.findIndex((m) => saidAt(m) >= (chat?.from ?? 0));
+  if (chat?.moved) return first < 0 ? [] : all.slice(first);
+  // Work still going shows with the request that began it, however long ago that was.
+  const ask = workingRun(chat) || waitsFor(chat) ? all.findLastIndex(begins) : -1;
+  const start = first < 0 ? ask : ask < 0 ? first : Math.min(first, ask);
+  // An answer never opens the list without what it answers.
+  const asked = all.findLastIndex((m, i) => i <= start && begins(m));
+  return start < 0 ? [] : all.slice(asked < 0 ? start : asked);
+}
+
+/** Where a conversation begins as it is first read: with its last half hour, or with what was said here meanwhile. */
+function opening(page: ChatPage, here: ChatMessage[], moved?: true) {
+  const names = new Set(here.flatMap((m) => [m.id, m.clientId]));
+  const own = page.messages.find((m) => names.has(m.id) || (m.clientId && names.has(m.clientId)));
+  const recent = moved ? Number.POSITIVE_INFINITY : Date.now() - RECENT_MS;
+  const [first] = shown({ ...page, moved, from: own ? Math.min(recent, saidAt(own)) : recent });
+  return first ? saidAt(first) : after(page);
+}
 
 type Wire = { type: string; message?: ChatMessage; tool?: string | null; detail?: string; threadId?: string | null };
 type Told = { agentId: string; event: Wire };
@@ -158,6 +203,8 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     [],
   );
   const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  /** The person went on to a new subject: a conversation read from then on opens on nothing that was said before. */
+  const anew = useRef<true>(undefined);
   const load = useCallback(
     async (id: string) => {
       if (!api) return;
@@ -167,12 +214,17 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
           const busy = page.runs.some((r) => WORKING.has(r.status));
           const known = new Set(page.messages.map((m) => m.clientId));
           const unsent = chat.messages.filter((m) => m.sending && !known.has(m.clientId));
-          return {
+          const unread = chat.from === undefined;
+          const moved = unread ? anew.current : chat.moved;
+          const read: Chat = {
             ...page,
-            messages: [...page.messages, ...unsent],
             tools: busy ? chat.tools : [],
             since: busy || unsent.length ? (chat.since ?? Date.now()) : undefined,
+            from: chat.from ?? opening(page, chat.messages, moved),
+            moved,
           };
+          // What was said here before the first read comes after all it brings.
+          return unsent.reduce((all, m) => merge(all, unread ? atEnd(m, all) : m), read);
         });
       } catch (error) {
         if (error instanceof Problem && error.issue === "older") setOlder(true);
@@ -267,12 +319,11 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
           const clientId = team ? `${request}:${i}` : request;
           const attachments: string[] = [];
           const post = async (on: typeof all) => {
-            const draft: ChatMessage = {
+            const draft: Omit<ChatMessage, "createdAt"> = {
               id: clientId,
               author: { type: "person", id: null },
               body,
               clientId,
-              createdAt: new Date().toISOString(),
               meta: {
                 pages: about,
                 ...(team ? { team: team.map((other) => ({ id: other })) } : {}),
@@ -284,7 +335,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
             let first = false;
             change(id, (chat) => {
               first = !chat.channelId;
-              return { ...merge(chat, draft), since: Date.now(), tools: [], unanswered: null };
+              return { ...merge(chat, atEnd(draft, chat)), since: Date.now(), tools: [], unanswered: null };
             });
             try {
               const api = line.current;
@@ -303,7 +354,12 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
             } catch (error) {
               const issue = error instanceof Problem ? error.issue : "offline";
               failed.current.set(clientId, () => post(there([id])));
-              change(id, (chat) => merge(chat, { ...draft, sending: "failed", issue }));
+              change(id, (chat) => ({
+                ...chat,
+                messages: chat.messages.map((m) =>
+                  m.sending && m.clientId === clientId ? { ...m, sending: "failed" as const, issue } : m,
+                ),
+              }));
             }
             soon(id);
           };
@@ -345,6 +401,14 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     },
     [api, change, load, soon],
   );
+  /** A new subject: all that was said so far, to any of them, is behind the person. */
+  const fresh = useCallback(() => {
+    anew.current = true;
+    const leave = (chat: Chat): Chat => (chat.from === undefined ? chat : { ...chat, from: after(chat), moved: true });
+    setChats((all) => Object.fromEntries(Object.entries(all).map(([id, chat]) => [id, leave(chat)])));
+  }, []);
+  /** Back to all that the panel has of one conversation. */
+  const whole = useCallback((id: string) => change(id, (chat) => ({ ...chat, from: 0, moved: true })), [change]);
   const read = useCallback((id: string) => void api?.read(id).catch(() => {}), [api]);
   const said = useRef(new Map<string, number>());
   /** They are writing to these: their computers get ready to answer. Not a word of it leaves the panel before Send. */
@@ -358,5 +422,5 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     },
     [api],
   );
-  return { chats, older, send, again, stop, decide, read, typing };
+  return { chats, older, send, again, stop, decide, fresh, whole, read, typing };
 }

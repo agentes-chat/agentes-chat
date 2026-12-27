@@ -370,3 +370,100 @@ test("a tab that can't be shared keeps no message back, and is no trouble with t
   await settled();
   expect(panel.text()).not.toContain("connection");
 });
+
+const HOUR = 3_600_000;
+/** A moment by the server's clock, which this computer's is an hour ahead of. */
+const agoThere = (ms: number) => ({ createdAt: new Date(Date.now() - HOUR - ms).toISOString() });
+const pastOf = (name: string): ChatPage => ({
+  ...{ channelId: `dm-${name}`, approvals: [], runs: [] },
+  messages: [
+    message("person", `Asked of ${name} this morning`, agoThere(3 * HOUR)),
+    message("agent", `What ${name} said this morning`, agoThere(3 * HOUR - 1_000)),
+  ],
+});
+/** An agent answers what it was told last. */
+const answers = async (id: string, body: string) => {
+  browser.chats[id]?.messages.push(message("agent", body, agoThere(0)));
+  await browser.event(id, "message.updated");
+  await until(() => document.body.textContent?.includes(body), body);
+};
+
+test("a message and its answer show with this computer's clock an hour ahead, and the morning's stay behind", async () => {
+  const panel = await start({ chats: { nina: pastOf("Nina") } });
+  browser.clockAhead(HOUR);
+  await until(() => panel.find("Earlier messages"), "the conversation");
+  await panel.say("What is late?");
+  await until(() => browser.sent("POST chat/nina").length, "the message");
+  await answers("nina", "Three orders.");
+  expect(panel.text()).toContain("What is late?");
+  expect(panel.text()).not.toContain("this morning");
+  expect(panel.find("Summarize this page")).toBeUndefined();
+  await panel.press("New subject");
+  expect(panel.text()).not.toContain("What is late?");
+  await panel.say("And what is paid?");
+  await until(() => browser.sent("POST chat/nina").length === 2, "the next message");
+  await answers("nina", "All the others.");
+  expect(panel.text()).toContain("And what is paid?");
+  expect(panel.text()).not.toContain("Three orders.");
+  await panel.press("Earlier messages");
+  for (const said of ["Asked of Nina this morning", "Three orders.", "All the others."])
+    expect(panel.text()).toContain(said);
+});
+
+test("a request to several shows, with each answer, with this computer's clock an hour ahead", async () => {
+  browser = fakeBrowser({ agents: [nina, dev], chats: { nina: pastOf("Nina"), dev: pastOf("Dev") } });
+  browser.clockAhead(HOUR);
+  browser.local.picked = ["nina", "dev"];
+  const panel = await browser.open();
+  await until(() => browser.sent("GET chat/dev").length, "the conversations");
+  await panel.say("What is late?");
+  await until(() => browser.sent("POST chat/dev").length, "the message");
+  await answers("nina", "Three orders.");
+  await answers("dev", "Two deliveries.");
+  expect(panel.text().split("What is late?")).toHaveLength(2);
+  expect(panel.text()).not.toContain("this morning");
+  expect(panel.find("Summarize this page")).toBeUndefined();
+});
+
+test("a right click that opens the panel shows its own request, and not the morning's as they come in after it", async () => {
+  browser = fakeBrowser({ chats: { nina: pastOf("Nina") } });
+  const read = Promise.withResolvers<undefined>();
+  browser.on("GET chat/nina", () => read.promise);
+  await browser.offer({ act: "task", selection: "Buy ink.", tabId: 1, at: Date.now() });
+  const posted = Promise.withResolvers<undefined>();
+  browser.on("POST chat/nina", () => posted.promise);
+  const panel = await browser.open();
+  await until(() => panel.text().includes("Make a task from this"), "the request");
+  read.resolve(undefined);
+  await until(() => panel.find("Earlier messages"), "the conversation");
+  expect(panel.text()).toContain("Make a task from this");
+  expect(panel.text()).not.toContain("this morning");
+  posted.resolve(undefined);
+  await settled(200);
+  expect(panel.text().split("Make a task from this")).toHaveLength(2);
+  expect(panel.text()).not.toContain("this morning");
+});
+
+test("a request that waited for hours stays in view once it is decided", async () => {
+  const chat = waiting({ words: "Run a command" });
+  chat.messages = chat.messages.map((m) => ({ ...m, ...agoThere(3 * HOUR) }));
+  const panel = await start({ chats: { nina: chat } });
+  await panel.press("Approve");
+  await until(() => panel.text().includes("Run a command · approved"), "the decision");
+  await settled(200);
+  expect(panel.text()).toContain("Go on");
+  expect(panel.text()).toContain("Run a command · approved");
+});
+
+test("a new subject leaves behind what didn't go too, and the way back still has it", async () => {
+  const panel = await start();
+  browser.on("POST chat/nina", () => refusal(403));
+  await panel.say("The first one");
+  await until(() => panel.text().includes("Not sent."), "the failure");
+  await settled();
+  await panel.press("New subject");
+  expect(panel.text()).not.toContain("The first one");
+  expect(panel.find("Summarize this page")).toBeDefined();
+  await panel.press("Earlier messages");
+  expect(panel.find("Send again")).toBeDefined();
+});
