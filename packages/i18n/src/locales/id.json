@@ -17412,6 +17412,7 @@
     "connectedToast": "{{address}} terhubung.",
     "imapText": {
       "icloud": "Agen masuk ke iCloud-mu dengan kata sandi aplikasi, bukan kata sandi Apple-mu.",
+      "gmail": "Agen masuk ke Gmail-mu dengan kata sandi aplikasi, bukan kata sandi Google-mu.",
       "other": "Agen masuk ke email-mu dengan kata sandi aplikasi (atau kata sandi kotak surat jika penyediamu tidak punya)."
     },
     "provider": "Di mana email-mu berada",

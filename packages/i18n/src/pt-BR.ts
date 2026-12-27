@@ -18912,6 +18912,7 @@ export const ptBR = {
     connectedToast: "{{address}} conectado.",
     imapText: {
       icloud: "Os agentes entram no seu iCloud com uma senha de app, nunca com a sua senha da Apple.",
+      gmail: "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
       other: "Os agentes entram no seu e-mail com uma senha de app (ou a senha da caixa, se o provedor não tiver).",
     },
     provider: "Onde fica o seu e-mail",

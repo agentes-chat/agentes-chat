@@ -17959,6 +17959,7 @@
     "connectedToast": "{{address}} bağlandı.",
     "imapText": {
       "icloud": "Ajanlar iCloud'unuza Apple şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
+      "gmail": "Ajanlar Gmail'inize Google şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
       "other": "Ajanlar e-postanıza bir uygulama şifresiyle giriş yapar (sağlayıcınızda yoksa posta kutusu şifresiyle)."
     },
     "provider": "E-postanız nerede",

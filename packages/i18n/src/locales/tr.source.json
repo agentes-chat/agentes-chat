@@ -43938,6 +43938,9 @@
   "mail.imapText.icloud": {
     "value": "Agents sign in to your iCloud with an app password, never your Apple password."
   },
+  "mail.imapText.gmail": {
+    "value": "Agents sign in to your Gmail with an app password, never your Google password."
+  },
   "mail.imapText.other": {
     "value": "Agents sign in to your email with an app password (or the mailbox password if your provider has none)."
   },

@@ -18673,6 +18673,7 @@
     "connectedToast": "{{address}} collegato.",
     "imapText": {
       "icloud": "Gli agenti accedono al tuo iCloud con una password per app, mai con la tua password Apple.",
+      "gmail": "Gli agenti accedono al tuo Gmail con una password per app, mai con la tua password Google.",
       "other": "Gli agenti accedono alla tua email con una password per app (o la password della casella se il tuo provider non ne ha)."
     },
     "provider": "Dove si trova la tua email",

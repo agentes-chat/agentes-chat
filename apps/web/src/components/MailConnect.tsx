@@ -175,11 +175,13 @@ export function MailConnectFlow({
             onClose={onClose}
           />
         ) : choice === "gmail" && providers.data === undefined ? (
-          providers.isError ? (
-            <ErrorState error={providers.error} onRetry={() => void providers.refetch()} />
-          ) : (
-            <LoadingList />
-          )
+          <DialogBody className="cflow__body">
+            {providers.isError ? (
+              <ErrorState error={providers.error} onRetry={() => void providers.refetch()} />
+            ) : (
+              <LoadingList />
+            )}
+          </DialogBody>
         ) : (choice === "gmail" && !gmailPassword) || choice === "outlook" ? (
           <OAuthStep provider={choice === "outlook" ? "outlook" : "gmail"} onClose={onClose} />
         ) : (
@@ -264,27 +266,32 @@ function MailForWhom() {
   return <SettingNote icon="lock">{t("connectors.personal.mailLocked")}</SettingNote>;
 }
 
-/** "O que é uma senha de app?", folded: what it is, three steps and the provider's page. */
+/**
+ * "O que é uma senha de app?", folded: what it is, three steps and the provider's page.
+ * Gmail's 2-Step Verification note sits above the fold, so it is read before the link to Google's page.
+ */
 export function AppPasswordHelp({ url, name, presetId }: { url: string | null; name: string; presetId?: string }) {
   const { t } = useTranslation();
   return (
-    <Disclosure summary={t("mail.whatIs")} className="cflow__more">
-      <div className="mail-howto">
-        <span className="small muted">{t("mail.whatIsText")}</span>
-        <ol className="mail-howto__steps small">
-          {(["1", "2", "3"] as const).map((n) => (
-            <li key={n}>{t(`mail.step.${n}`)}</li>
-          ))}
-        </ol>
-        {url && /^https:\/\//.test(url) && (
-          <a className="ac-link small mail-howto__link" href={url} target="_blank" rel="noreferrer noopener">
-            <Icon name="external" size={14} />
-            {t("mail.openPage", { name })}
-          </a>
-        )}
-        {presetId === "gmail" && <span className="small muted">{t("mail.gmailAppPasswordNote")}</span>}
-      </div>
-    </Disclosure>
+    <>
+      {presetId === "gmail" && <span className="small muted">{t("mail.gmailAppPasswordNote")}</span>}
+      <Disclosure summary={t("mail.whatIs")} className="cflow__more">
+        <div className="mail-howto">
+          <span className="small muted">{t("mail.whatIsText")}</span>
+          <ol className="mail-howto__steps small">
+            {(["1", "2", "3"] as const).map((n) => (
+              <li key={n}>{t(`mail.step.${n}`)}</li>
+            ))}
+          </ol>
+          {url && /^https:\/\//.test(url) && (
+            <a className="ac-link small mail-howto__link" href={url} target="_blank" rel="noreferrer noopener">
+              <Icon name="external" size={14} />
+              {t("mail.openPage", { name })}
+            </a>
+          )}
+        </div>
+      </Disclosure>
+    </>
   );
 }
 
@@ -379,9 +386,7 @@ export function ImapStep({
     >
       <Locked when={connectImap.isPending}>
         <DialogBody className="cflow__body">
-          <p className="muted cflow__text">
-            {t(choice === "gmail" ? "mail.imapText.other" : `mail.imapText.${choice}`)}
-          </p>
+          <p className="muted cflow__text">{t(`mail.imapText.${choice}`)}</p>
           {choice === "other" && (
             <Field label={t("mail.provider")} id="mail-preset">
               <Select

@@ -19304,6 +19304,7 @@
     "connectedToast": "Połączono {{address}}.",
     "imapText": {
       "icloud": "Agenci logują się do twojego iCloud hasłem aplikacji, nigdy hasłem Apple.",
+      "gmail": "Agenci logują się do twojego Gmail hasłem aplikacji, nigdy hasłem Google.",
       "other": "Agenci logują się do twojej poczty hasłem aplikacji (albo hasłem skrzynki, jeśli twój dostawca nie ma haseł aplikacji)."
     },
     "provider": "Gdzie jest twoja poczta",

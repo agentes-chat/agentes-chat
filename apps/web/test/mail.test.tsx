@@ -311,10 +311,22 @@ describe("Apps → Email", () => {
     // The same app password form, fixed to Gmail: no provider to pick.
     expect(within(flow()).queryByRole("combobox", { name: "Onde fica o seu e-mail" })).toBeNull();
     expect(within(flow()).queryByRole("button", { name: "Conectar com Google" })).toBeNull();
-    await click(within(flow()).getByText("O que é uma senha de app?"));
+    // Gmail's own line: an app password, never the Google password (not the generic "or the mailbox password").
     expect(flow().textContent).toContain(
+      "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
+    );
+    expect(flow().textContent).not.toContain("se o provedor não tiver");
+    // The 2-Step Verification note is in view before the help is opened, outside the fold and ahead of Google's link.
+    const note = within(flow()).getByText(
       "A senha de app exige a verificação em duas etapas ligada na sua Conta Google.",
     );
+    expect(note.closest("details")).toBeNull();
+    const help = within(flow()).getByText("O que é uma senha de app?").closest("details") as HTMLDetailsElement;
+    expect(help.open).toBe(false);
+    expect(note.compareDocumentPosition(help) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(flow()).getAllByText(/verificação em duas etapas/)).toHaveLength(1);
+    await click(within(flow()).getByText("O que é uma senha de app?"));
+    expect(within(flow()).getAllByText(/verificação em duas etapas/)).toHaveLength(1);
     expect(within(flow()).getByRole("link", { name: "Abrir a página de Gmail" }).getAttribute("href")).toBe(
       "https://myaccount.google.com/apppasswords",
     );

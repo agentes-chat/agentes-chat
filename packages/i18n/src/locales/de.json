@@ -18034,6 +18034,7 @@
     "connectedToast": "{{address}} verbunden.",
     "imapText": {
       "icloud": "Agenten melden sich mit einem App-Passwort bei deiner iCloud an, nie mit deinem Apple-Passwort.",
+      "gmail": "Agenten melden sich mit einem App-Passwort bei deinem Gmail an, nie mit deinem Google-Passwort.",
       "other": "Agenten melden sich mit einem App-Passwort bei deiner E-Mail an (oder mit dem Postfach-Passwort, falls dein Anbieter keine App-Passwörter hat)."
     },
     "provider": "Wo deine E-Mail liegt",
