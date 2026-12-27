@@ -28,6 +28,11 @@ test("a quote in the field says who wrote it and when, as it will once sent", as
   expect(words()).toContain(PASSAGE);
 });
 
+test("an author who left has their initials for a face", async () => {
+  await inTheBox({ ...ada, author: { type: "person", id: null }, authorName: "Zoe Prado" });
+  expect(words()).toMatch(/^ZZoe Prado/);
+});
+
 test("a quote nothing is known of shows its words alone", async () => {
   await inTheBox(null);
   expect(words()).toBe(PASSAGE);

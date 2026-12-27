@@ -39,13 +39,20 @@ export function DraftQuotes({
     setOpen(null);
     onChange(joinDraftQuotes(next));
   };
-  const remove = (index: number) => {
+  /** `next` without the card at `index`: the focus goes to the one that takes its place. */
+  const take = (index: number, next: readonly DraftQuoteSlice[]) => {
     const at = shown.findIndex((s) => s.index === index);
-    change(removeDraftQuote(slices, index));
+    change(next);
     requestAnimationFrame(() => {
       const left = cards.current?.querySelectorAll<HTMLElement>("button.fwd") ?? [];
       (left[Math.min(at, left.length - 1)] ?? field.current)?.focus();
     });
+  };
+  const remove = (index: number) => take(index, removeDraftQuote(slices, index));
+  const save = (index: number, text: string) => {
+    const next = withDraftComment(slices, index, text);
+    if (slices[index]?.kind === "quote" || text.trim()) change(next);
+    else take(index, next);
   };
   const seen = new Map<string, number>();
   let number = 0;
@@ -82,7 +89,7 @@ export function DraftQuotes({
           slices={slices}
           index={open.index}
           onClose={() => setOpen(null)}
-          onSave={(text) => change(withDraftComment(slices, open.index, text))}
+          onSave={(text) => save(open.index, text)}
           onRemove={() => remove(open.index)}
         />
       )}
@@ -145,7 +152,8 @@ function DraftQuoteDialog({
         {source && !gone && (
           <Button
             onClick={() => {
-              onClose();
+              if (text === written) onClose();
+              else onSave(text);
               openOriginal();
             }}
           >

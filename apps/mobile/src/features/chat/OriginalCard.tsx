@@ -3,9 +3,9 @@ import { clockAt } from "@agenteschat/client/lib/format";
 import type { DraftQuote } from "@agenteschat/client/lib/quotes";
 import { postedIso } from "@agenteschat/client/lib/timeline";
 import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
-import { Icon, Pressable, Text } from "@/ui";
+import { Icon, PersonAvatar, Pressable, Text } from "@/ui";
 import { RADIUS } from "@/ui/radius";
-import { SPACE } from "@/ui/rhythm";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 import { Face } from "../shared/Face";
 import { useColors } from "../shared/hooks";
 import { useRowDirectory } from "./row-data";
@@ -28,7 +28,7 @@ export function OriginalAuthor({
 }) {
   return (
     <View style={original.who}>
-      {author.id ? <Face who={author} size={16} live={false} /> : null}
+      {author.id ? <Face who={author} size={16} live={false} /> : <PersonAvatar name={name} size={16} />}
       <Text variant="caption" tone="ink2" numberOfLines={lines} style={[original.name, ink ? { color: ink } : null]}>
         {name}
       </Text>
@@ -126,7 +126,7 @@ export function PassageCard({
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={[label, name, ...facts, said, brief(note)].filter(Boolean).join(", ")}
-      style={({ pressed }) => [plate, pressed && styles.pressed]}
+      style={({ pressed }) => [plate, styles.target, pressed && styles.pressed]}
     >
       {inside}
     </Pressable>
@@ -150,5 +150,6 @@ export const original = StyleSheet.create({
 const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   oneLine: { flexWrap: "nowrap" },
+  target: { minHeight: TOUCH, justifyContent: "center" },
   pressed: { opacity: 0.6 },
 });

@@ -22,6 +22,7 @@ import {
   requoteDrafts,
   splitDraftQuotes,
   withField,
+  writeInField,
 } from "../src/lib/quotes";
 
 const ID = "0193b6a4-7c1e-7d2a-9f3b-1a2b3c4d5e6f";
@@ -199,9 +200,11 @@ test("an unsent quote follows its message: edited, deleted and brought back", ()
 
 test("the words of a message that didn't go come back with what they quoted", () => {
   const key = "channel:back";
-  recallQuotes(key, { quotes: [{ text: "one", source: FROM }] });
+  const back = "> nobody's\n\n> one\nMine";
+  recallQuotes(key, { body: back, meta: { quotes: [{ text: "one", source: FROM }] } });
+  expect(quotedDraft(back, rememberedQuotes(key)).field).toBe("Mine");
   expect(draftQuotes(key, "> one\nMine")).toEqual([{ text: "one", source: FROM }]);
-  recallQuotes(key, {});
+  recallQuotes(key, { body: "Mine", meta: {} });
   forgetQuotes(key);
   expect(rememberedQuotes(key)).toEqual([]);
 });
@@ -211,4 +214,68 @@ test("words typed under a quote that ends the draft start a line of their own", 
   expect(withField("> one\n", "Mine")).toBe("> one\nMine");
   expect(withField("> one", "")).toBe("> one");
   expect(withField("", "Mine")).toBe("Mine");
+});
+
+const OTHER = "0193b6a4-7c1e-7d2a-9f3b-1a2b3c4d5e70";
+const JOAO = messageSource({ id: OTHER, threadId: null, author: { type: "person", id: "joao" } }, "João");
+const cardsOf = (key: string, draft: string) =>
+  splitDraftQuotes(draft, rememberedQuotes(key)).flatMap((s) => (s.kind === "quote" ? [s.quote] : []));
+
+test("the same words quoted from two messages are nobody's, in the box and as sent, until one is quoted alone", () => {
+  const key = "channel:same-words";
+  let draft = "";
+  const quote = (text: string, source: DraftQuote["source"]) => {
+    rememberQuote(key, text, source, draft);
+    draft = insertQuote(draft, draft.length, text).text;
+  };
+  quote("Done", FROM);
+  quote("Done", FROM);
+  expect(cardsOf(key, draft).map((q) => q.source)).toEqual([FROM, FROM]);
+  quote("Done", JOAO);
+  expect(cardsOf(key, draft).map((q) => q.source)).toEqual([null, null, null]);
+  expect(draftQuotes(key, draft)).toEqual([]);
+  // One card out: the lines left don't say whose they are.
+  expect(cardsOf(key, "> Done\n").map((q) => q.source)).toEqual([null]);
+  // All out, and what was quoted before counts no more.
+  draft = "";
+  quote("Done", JOAO);
+  expect(cardsOf(key, draft)).toEqual([{ text: "Done", source: JOAO }]);
+  forgetQuotes(key);
+});
+
+test("a passage that starts another goes with its own source, as its card says", () => {
+  const key = "channel:prefix";
+  rememberQuote(key, "Yes, tomorrow", FROM);
+  rememberQuote(key, "Yes", JOAO);
+  const draft = "> Yes, tomorrow\nGood.\n\n> Yes\nThanks.";
+  expect(draftQuotes(key, draft)).toEqual(cardsOf(key, draft));
+  expect(draftQuotes(key, draft).map((q) => q.source)).toEqual([FROM, JOAO]);
+  forgetQuotes(key);
+});
+
+test("the first quote taken out leaves its comment at the start of the draft", () => {
+  const quotes = [{ text: "one", source: FROM }];
+  for (const [draft, left] of [
+    ["> one\nMine", "Mine"],
+    ["> one\r\n\nMine", "\nMine"],
+    ["> one\nMine\n\n> one\nLast", "Mine\n\n> one\nLast"],
+    ["> one\n", ""],
+  ] as const)
+    expect(joinDraftQuotes(removeDraftQuote(splitDraftQuotes(draft, quotes), 0))).toBe(left);
+});
+
+test("words written in the field never land on a quote's line", () => {
+  const quotes = [{ text: "one", source: FROM }];
+  const mention = (words: string) => `${words}@ada `;
+  expect(writeInField("> one", quotes, mention)).toBe("> one\n@ada ");
+  expect(writeInField("> one\nMine ", quotes, mention)).toBe("> one\nMine @ada ");
+  expect(writeInField("Mine ", quotes, mention)).toBe("Mine @ada ");
+});
+
+test("quote marks inside a code block of a draft left from before are code", () => {
+  const key = "channel:code";
+  const draft = "look:\n```\n> build\n> done\n```\n\n> one\nwhat is it?";
+  openDraftQuotes(key, draft);
+  expect(rememberedQuotes(key).map((q) => q.text)).toEqual(["one"]);
+  forgetQuotes(key);
 });

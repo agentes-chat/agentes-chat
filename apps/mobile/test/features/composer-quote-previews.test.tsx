@@ -8,6 +8,7 @@ import {
   rememberQuote,
 } from "@agenteschat/client/lib/quotes";
 import { useState } from "react";
+import { flickDown } from "../chat";
 import { field, press, pressable, show, type, words } from "../render";
 
 const { ComposerQuotes } = await import("../../src/features/chat/ComposerQuotes");
@@ -146,4 +147,32 @@ test("adds a comment between consecutive quotes without treating a file as a mes
   await type("Comment", "A note");
   await press("Save");
   expect(changes).toEqual(["> From the file\r\nA note\r\n> **An excerpt**\n> Its second line\n"]);
+});
+
+test("a comment written in the sheet stays when it is flicked down or left for the source", async () => {
+  const changes: string[] = [];
+  const jumps: string[] = [];
+  await show(
+    <ComposerQuotes
+      slices={
+        quotedDraft("> across\nMine\n\n> Quartz\n", [
+          { ...quote, text: "across" },
+          { ...quote, text: "Quartz" },
+        ]).slices
+      }
+      onChange={(next) => changes.push(next)}
+      onSource={(from) => jumps.push(from.messageId)}
+    />,
+  );
+  await press(/^Quote 1/);
+  await flickDown();
+  expect(changes).toEqual([]);
+  await press(/^Quote 1/);
+  await type("Comment", "Changed");
+  await flickDown();
+  await press(/^Quote 1/);
+  await type("Comment", "Again");
+  await press("Go to source message");
+  expect(changes).toEqual(["> across\nChanged\n\n> Quartz\n", "> across\nAgain\n\n> Quartz\n"]);
+  expect(jumps).toEqual(["source"]);
 });

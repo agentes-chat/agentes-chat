@@ -244,6 +244,7 @@ import {
   rememberedQuotes,
   rememberQuote,
   withField,
+  writeInField,
 } from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
 import { localMeta, outsideQuotesOf, replyOf } from "@agenteschat/client/lib/reply";
@@ -820,6 +821,8 @@ function highlightMessage(scroller: HTMLElement | null, messageId: string) {
   return true;
 }
 
+const NO_QUOTES: readonly DraftQuote[] = [];
+
 /**
  * The composer with its text (`DraftStore`): a key typed draws this box and what depends on the text (the hint to
  * finish a handed task, the too-long notice, the send button's hold), never the conversation around it.
@@ -849,7 +852,7 @@ function DraftComposer({
   /** The draft its quotes are kept by (`rememberedQuotes`). */
   quoteKey: string;
   /** What a message being edited quotes. */
-  quotedBefore: readonly DraftQuote[] | undefined;
+  quotedBefore: readonly DraftQuote[];
   /** Text handed here to finish ("…para este cliente:"): `finishingHint` shows until the first key. */
   handed: string | undefined;
   uploading: boolean;
@@ -869,7 +872,7 @@ function DraftComposer({
   const kept = useSyncExternalStore(onDraftQuotes, () => rememberedQuotes(quoteKey));
   // The passages are cards over the field, which holds the words after the last one.
   const { slices, prefix, field } = useMemo(
-    () => quotedDraft(text, quotedBefore ? [...kept, ...quotedBefore] : kept),
+    () => quotedDraft(text, [...quotedBefore, ...kept]),
     [text, kept, quotedBefore],
   );
   const untold = nobodyAnswersSeen.useFresh(silent ?? "") && silent !== undefined;
@@ -1298,6 +1301,8 @@ function ChannelView({
   const cancelEdit = useRef(edit.cancel);
   cancelEdit.current = edit.cancel;
   const editing = edit.message !== null;
+  /** Whose passages the box keeps (`rememberedQuotes`): what I was writing never takes the ones of a message being edited. */
+  const boxKey = edit.message ? `edit:${edit.message.id}` : quoteKey;
   // Before the panel's Esc, whose close the bar holds back (`data-esc-layer`), and before the composer's, which stops
   // an agent: spent here, they see it taken.
   useEffect(() => {
@@ -1551,7 +1556,11 @@ function ChannelView({
     if (!prefill || !fileHere) return;
     const words = prefill.text;
     // What was typed stays after the agent's @; the same request twice doesn't write it twice.
-    setDraft((now) => (now.trim() ? (now.startsWith(words.trim()) ? now : `${words}${now}`) : words));
+    setDraft((now) =>
+      writeInField(now, rememberedQuotes(quoteKey), (typed) =>
+        typed.trim() ? (typed.startsWith(words.trim()) ? typed : `${words}${typed}`) : words,
+      ),
+    );
     fileHere.tookPrefill();
     requestAnimationFrame(() => {
       const box = composer.current;
@@ -1999,6 +2008,10 @@ function ChannelView({
   }, [thread, channelList, channelMessages.data, threadMessages.data, threadsView]);
   const loaded = (id: string) =>
     timeline.flatMap((i) => (i.kind === "message" && i.message.id === id ? [i.message] : []))[0];
+  const quotedBefore = ((edit.message && (loaded(edit.message.id) ?? edit.message))?.meta?.quotes ??
+    NO_QUOTES) as readonly DraftQuote[];
+  /** The passages known to the draft the box shows. */
+  const inBox = () => [...quotedBefore, ...rememberedQuotes(boxKey)];
   // The message being answered, with what it says now.
   const answered = quote && (loaded(quote.id) ?? quote);
   const answerMeta = (files: ArtifactRef[]) =>
@@ -3480,15 +3493,14 @@ function ChannelView({
     kind,
     canMoveWork: canAttach,
     insertMention: (handle) => {
-      // Under a quote it starts the line: on the quote's own it would be part of it.
-      box.set((d) => `${d.trim() ? (d.endsWith("\n") ? d : `${d.trim()} `) : ""}@${handle} `);
+      box.set((d) => writeInField(d, inBox(), (words) => `${words.trim() ? `${words.trim()} ` : ""}@${handle} `));
       composer.current?.focus();
     },
     quote: (passage, source) => {
       const field = composer.current;
       if (!field) return;
       const now = box.get();
-      if (draftQuotes(quoteKey, now).length >= MAX_QUOTES) {
+      if (draftQuotes(boxKey, now).length >= MAX_QUOTES) {
         toast.show(t("channel.quoteFull", { max: MAX_QUOTES }), "error");
         return;
       }
@@ -3496,7 +3508,8 @@ function ChannelView({
       const over = now.length - field.value.length;
       const caret = field.selectionEnd === 0 && now ? now.length : over + field.selectionEnd;
       const next = insertQuote(now, caret, passage);
-      rememberQuote(quoteKey, passage, withAuthor(source));
+      // A message being edited keeps only the sources it had: a passage added to it is saved as its words alone.
+      rememberQuote(boxKey, passage, editing ? null : withAuthor(source), now);
       box.set(next.text);
       requestAnimationFrame(() => {
         field.focus({ preventScroll: true });
@@ -3529,7 +3542,7 @@ function ChannelView({
         list?.filter((m) => m.id !== local.id),
       );
       edit.stop();
-      recallQuotes(quoteKey, local.meta);
+      recallQuotes(quoteKey, local);
       setDraft((now) => joinDrafts(local.body, now));
       composer.current?.focus();
     },
@@ -4188,8 +4201,8 @@ function ChannelView({
                                 <DraftComposer
                                   key={edit.message?.id ?? ""}
                                   draft={box}
-                                  quoteKey={quoteKey}
-                                  quotedBefore={edit.message?.meta?.quotes as DraftQuote[] | undefined}
+                                  quoteKey={boxKey}
+                                  quotedBefore={quotedBefore}
                                   edit={
                                     editing
                                       ? {

@@ -75,17 +75,27 @@ export function insertQuote(draft: string, caret: number, raw: string): { text: 
 
 export type DraftQuoteSlice = { kind: "comment"; text: string } | { kind: "quote"; text: string; quote: DraftQuote };
 
-/** Only remembered passages on whole lines become cards; all other Markdown stays verbatim. */
+const sourceId = ({ source }: Pick<DraftQuote, "source">) =>
+  source && (source.kind === "message" ? source.messageId : source.artifactId);
+
+/**
+ * Only remembered passages on whole lines become cards; all other Markdown stays verbatim. Lines don't say which of two
+ * messages with the same words they quote: such a passage has no source.
+ */
 export function splitDraftQuotes(body: string, quotes: readonly DraftQuote[]): DraftQuoteSlice[] {
-  const candidates = quotes
+  const passages = new Map<string, DraftQuote>();
+  for (const quote of quotes) {
+    const text = quotePassage(quote.text);
+    const known = passages.get(text);
+    const source = known && sourceId(known) !== sourceId(quote) ? null : quote.source;
+    if (text) passages.set(text, { text, source });
+  }
+  const candidates = [...passages.values()]
     .flatMap((quote) => {
-      const passage = quotePassage(quote.text);
-      if (!passage) return [];
-      const text = quoteLines(passage);
-      const normalized = { ...quote, text: passage };
+      const text = quoteLines(quote.text);
       return [
-        { text, quote: normalized },
-        { text: text.replace(/\n/g, "\r\n"), quote: normalized },
+        { text, quote },
+        { text: text.replace(/\n/g, "\r\n"), quote },
       ];
     })
     .sort((a, b) => b.text.length - a.text.length);
@@ -138,10 +148,19 @@ export function quotedDraft(draft: string, quotes: readonly DraftQuote[]): Quote
 export const withField = (prefix: string, words: string) =>
   prefix && words && !prefix.endsWith("\n") ? `${prefix}\n${words}` : prefix + words;
 
+/** `draft` with `write`'s words in its field, its quotes as they are. */
+export function writeInField(draft: string, quotes: readonly DraftQuote[], write: (field: string) => string) {
+  const { prefix, field } = quotedDraft(draft, quotes);
+  return withField(prefix, write(field));
+}
+
 /** The draft's slices without the quote at `index`, nor the line breaks `insertQuote` put around it. */
 export function removeDraftQuote(slices: readonly DraftQuoteSlice[], index: number): DraftQuoteSlice[] {
   const next = slices.filter((slice, at) => at !== index || slice.kind !== "quote");
   const after = slices[index + 1];
+  // Its comment starts the draft now.
+  if (index === 0 && after?.kind === "comment" && next[0] === after)
+    next[0] = { ...after, text: after.text.replace(START_BREAK, "") };
   if (after) {
     const followed = slices[index + 2]?.kind === "quote";
     const separator = followed ? /^(?:\r?\n){2}$/ : /^\r?\n$/;
@@ -190,19 +209,6 @@ export function withDraftComment(slices: readonly DraftQuoteSlice[], index: numb
   return next;
 }
 
-/** The remembered quotes whose lines are still in `body`, in the order they appear, at most `MAX_QUOTES`. */
-export function quotesIn(body: string, remembered: readonly DraftQuote[]): DraftQuote[] {
-  const found = new Map<number, DraftQuote>();
-  for (const q of remembered) {
-    const at = body.indexOf(quoteLines(q.text));
-    if (at >= 0 && !found.has(at)) found.set(at, q);
-  }
-  return [...found.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .slice(0, MAX_QUOTES)
-    .map(([, q]) => q);
-}
-
 const remembered = new Map<string, readonly DraftQuote[]>();
 const NONE: readonly DraftQuote[] = [];
 const listeners = new Set<() => void>();
@@ -216,50 +222,74 @@ function keep(key: string, list: readonly DraftQuote[]) {
 /** The passages kept for the draft `key`, the same array until they change (`onDraftQuotes`). */
 export const rememberedQuotes = (key: string): readonly DraftQuote[] => remembered.get(key) ?? NONE;
 
+/** Where the passages kept for the drafts `keys` came from, messages only; another object once what it says changes. */
+export const quotedSources = (keys: readonly string[]) =>
+  keys.flatMap((key) => rememberedQuotes(key).flatMap(({ source }) => (source?.kind === "message" ? [source] : [])));
+
 /** Hears every change of `rememberedQuotes`; answers how to stop. */
 export function onDraftQuotes(listener: () => void) {
   listeners.add(listener);
   return () => void listeners.delete(listener);
 }
 
-/** Keeps where a passage quoted into the draft `key` came from. */
-export function rememberQuote(key: string, text: string, source: DraftQuote["source"]) {
+/** The passages `body` still quotes, in the order they appear, one of each. */
+function passagesIn(body: string, quotes: readonly DraftQuote[]) {
+  const slices = splitDraftQuotes(body, quotes).flatMap((slice) => (slice.kind === "quote" ? [slice.quote] : []));
+  return [...new Map(slices.map((quote) => [quote.text, quote])).values()];
+}
+
+/**
+ * Keeps where a passage quoted into the draft `key` came from. `draft`: the words it goes into, when at hand; what they
+ * no longer quote is forgotten.
+ */
+export function rememberQuote(key: string, text: string, source: DraftQuote["source"], draft?: string) {
   const passage = quotePassage(text);
   if (!passage) return;
   const list = rememberedQuotes(key);
-  // ponytail: kept for the app's life per draft; a draft quoted and erased hundreds of times keeps only its last 100.
-  keep(key, [...list.filter((q) => q.text !== passage), { text: passage, source }].slice(-100));
+  const held = draft === undefined ? null : new Set(passagesIn(draft, list).map((q) => q.text));
+  keep(key, [
+    ...list.filter((q) => (!held || held.has(q.text)) && (q.text !== passage || sourceId(q) !== sourceId({ source }))),
+    { text: passage, source },
+  ]);
 }
 
-/** The quotes the draft `key`'s words still hold, with their sources. */
+/** The quotes the draft `key`'s words still hold, with their sources, at most `MAX_QUOTES`: its cards, as they are sent. */
 export const draftQuotes = (key: string, body: string) =>
-  quotesIn(
-    body,
-    rememberedQuotes(key).filter((q) => q.source),
-  );
+  passagesIn(body, rememberedQuotes(key))
+    .filter((q) => q.source)
+    .slice(0, MAX_QUOTES);
 
 /** The draft was sent or dropped. */
 export const forgetQuotes = (key: string) => keep(key, NONE);
 
+/** The quote blocks of `body` written as `insertQuote` writes them, and not yet known to the draft `key`, become its quotes. */
+function findQuotes(key: string, body: string) {
+  for (const { 0: found, index } of body.matchAll(/^>.*(?:\r?\n>.*)*/gm)) {
+    // Inside a code block they are code.
+    if ((body.slice(0, index).match(/^ {0,3}(?:```|~~~)/gm)?.length ?? 0) % 2) continue;
+    const block = found.replace(/\r/g, "");
+    const words = block.replace(/^> ?/gm, "");
+    const known = rememberedQuotes(key).some((q) => q.text === words);
+    if (!known && quoteLines(quotePassage(words)) === block) rememberQuote(key, words, null);
+  }
+}
+
 /** A message's words go back to the draft `key` to be changed: what it quoted is quoted there again. */
-export function recallQuotes(key: string, meta: Record<string, unknown> | undefined) {
+export function recallQuotes(key: string, { body, meta }: Pick<Message, "body" | "meta">) {
   if (Array.isArray(meta?.quotes)) for (const q of meta.quotes) rememberQuote(key, q.text, q.source ?? null);
+  findQuotes(key, body);
 }
 
 const opened = new Set<string>();
 
 /**
- * The draft `key` as it opens for the first time since the app started: its quote blocks written as `insertQuote`
- * writes them are its quotes, whose sources went with the app. Lines typed by hand from then on stay words.
+ * The draft `key` as it opens for the first time since the app started: its quote blocks are its quotes, whose sources
+ * went with the app. Lines typed by hand from then on stay words.
  */
 export function openDraftQuotes(key: string, body: string) {
   if (opened.has(key)) return;
   opened.add(key);
-  for (const [block] of body.matchAll(/^>.*(?:\r?\n>.*)*/gm)) {
-    const words = block.replace(/\r/g, "").replace(/^> ?/gm, "");
-    const known = rememberedQuotes(key).some((q) => q.text === words);
-    if (!known && quoteLines(quotePassage(words)) === block.replace(/\r/g, "")) rememberQuote(key, words, null);
-  }
+  findQuotes(key, body);
 }
 
 /** What unsent quotes of the message `sourceId` say of it, now `source` (null: deleted), as the lists do (`withQuotesOf`). */

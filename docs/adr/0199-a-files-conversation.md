@@ -223,7 +223,10 @@ comment to change, the way to its message, and Remove quote; on the web Delete o
 - **A card says only what is known.** The author and the date are the message's, read as it is quoted
   (`messageSource`). A passage from a file has none. A draft found when the app starts has its quote blocks as cards of
   their words alone (`openDraftQuotes`): the sources go with the app, as before. Lines typed by hand stay text until then.
+  The same words quoted from two messages in one draft are nobody's: the lines don't say whose, so neither card names
+  anyone and neither source is sent.
 - **It follows its message** (`requoteDrafts`): deleted, the card says only that; edited past the passage, it says
-  Edited. The phone now applies a message's edit and delete live, as the web does. The post still carries the words, and
+  Edited. What happened while its conversation was closed is read when it opens again (`catchUpChannel`). The phone now
+  applies a message's edit and delete live, as the web does. The post still carries the words, and
   the server still leaves out the source of a deleted message.
 - On the phone a passage in a sent message is that card too (`PassageCard`).

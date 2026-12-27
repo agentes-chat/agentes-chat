@@ -7,7 +7,7 @@ import type { Message } from "@agenteschat/client";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { forgetQuotes, messageSource, rememberQuote } from "@agenteschat/client/lib/quotes";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 const KEY = draftKeyOf(GENERAL_ID);
@@ -107,14 +107,14 @@ describe("the cards over the field", () => {
   /** #general with both passages quoted, and `draft` in its box. */
   const open = async (draft: string) => {
     const state = withPlan();
-    const { sockets } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(state) });
+    const { sockets, router } = await renderApp(`/org/${ORG_ID}/c/${GENERAL_ID}`, { api: createFakeApi(state) });
     await settle(8);
     await act(async () => {
       rememberQuote(KEY, A, from());
       rememberQuote(KEY, B, from());
     });
     await type(draft);
-    return { state, socket: sockets.last() };
+    return { state, router, socket: sockets.last() };
   };
   const BOTH = `> ${A}\nPrimeira.\n\n> ${B}\nSegunda.`;
   const sent = async (state: Awaited<ReturnType<typeof open>>["state"]) => {
@@ -181,6 +181,48 @@ describe("the cards over the field", () => {
     await settle(4);
     expect(screen().queryByRole("button", { name: "Ir para a mensagem original" })).toBeNull();
     expect(screen().getByRole("dialog").textContent).not.toContain(A);
+  });
+
+  test("a message deleted while its conversation was closed is not in the box when it opens again", async () => {
+    const { state, socket, router } = await open(`> ${A}\nMinha.`);
+    await act(async () => socket.open());
+    await act(async () => socket.push({ type: "subscribed", channelId: GENERAL_ID }));
+    const go = async (channelId: string) => {
+      await act(async () => router.navigate({ to: `/org/${ORG_ID}/c/${channelId}` }));
+      await settle(8);
+      await act(async () => socket.push({ type: "subscribed", channelId }));
+      await settle(8);
+    };
+    await go(ENG_ID);
+    state.messages = state.messages.filter((m) => m.id !== PLAN_ID);
+    await go(GENERAL_ID);
+    expect(cards()[0]?.textContent).toContain("Mensagem original apagada");
+    expect(composer().value).toBe("Minha.");
+  });
+
+  test("going to the source keeps the comment written on the way", async () => {
+    await open(BOTH);
+    await act(async () => fireEvent.click(cards()[0] as HTMLElement));
+    await settle(4);
+    const dialog = within(screen().getByRole("dialog", { name: "Citação" }));
+    await act(async () => void fireEvent.change(dialog.getByRole("textbox"), { target: { value: "Mudei." } }));
+    await act(async () => fireEvent.click(dialog.getByRole("button", { name: "Ir para a mensagem original" })));
+    await settle(4);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(cards()[0]?.textContent).toContain("Mudei.");
+  });
+
+  test("the opening words' card, emptied, hands the focus to the next one", async () => {
+    await open(`Olá.\n\n> ${A}\nMinha.`);
+    await act(async () => fireEvent.click(cards()[0] as HTMLElement));
+    await settle(4);
+    const dialog = within(screen().getByRole("dialog"));
+    await act(async () => void fireEvent.change(dialog.getByRole("textbox"), { target: { value: "" } }));
+    await act(async () => fireEvent.click(dialog.getByRole("button", { name: "Salvar" })));
+    await act(async () => new Promise((done) => requestAnimationFrame(() => done(undefined))));
+    await settle(4);
+    expect(cards()).toHaveLength(1);
+    expect(document.activeElement).toBe(cards()[0] as HTMLElement);
   });
 
   test("words before a quote have a card of their own, and a passage nothing is known of has no name", async () => {

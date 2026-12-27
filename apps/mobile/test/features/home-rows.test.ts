@@ -380,7 +380,8 @@ describe("a conversation's row says it from plain values, worked out once per sc
     expect(left.line).toEqual({ kind: "draft", lead: "Draft:", text: "About the prices: the new list" });
     expect(left.label).toBe("Draft: About the prices: the new list");
     const quoting = withOwnWords(quiet, { ...none, draft: "> the old list\n>\n> and its prices\nStill right?" }, ctx.t);
-    expect(quoting.label).toBe("Draft: the old list and its prices Still right?");
+    expect(quoting.label).toBe("Draft: Still right?");
+    expect(withOwnWords(quiet, { ...none, draft: "> the old list\n" }, ctx.t).label).toBe("Draft: Quote");
     // The count and the time stay the conversation's.
     expect([left.badge, left.time]).toEqual([quiet.badge, quiet.time]);
     const asked = rowFacts(

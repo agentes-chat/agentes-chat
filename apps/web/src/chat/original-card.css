@@ -82,8 +82,12 @@ html:not([data-pointer]) .draft-quotes .fwd:focus-visible {
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
-/* Where the files slide sideways, so do they, the next one's start in sight. */
+/* A finger's target, one line too. Where the files slide sideways, so do they, the next one's start in sight. */
 @media (pointer: coarse) {
+  .draft-quotes .fwd {
+    justify-content: center;
+    min-height: var(--touch-target);
+  }
   @container (max-width: 471px) {
     .draft-quotes .fwd {
       flex: none;

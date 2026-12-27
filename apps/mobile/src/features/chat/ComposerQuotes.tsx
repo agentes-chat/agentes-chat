@@ -7,12 +7,12 @@ import {
 } from "@agenteschat/client/lib/quotes";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, type ScrollViewInstance, StyleSheet, View } from "react-native";
+import { ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Button } from "@/ui/Button";
 import { COMPOSER_FILE_RADIUS } from "@/ui/Composer";
 import { GroupedList, GroupedTextField } from "@/ui/Grouped";
 import { RADIUS } from "@/ui/radius";
-import { SPACE } from "@/ui/rhythm";
+import { SPACE, TOUCH } from "@/ui/rhythm";
 import { Sheet } from "@/ui/Sheet";
 import { SheetBar } from "@/ui/SheetBar";
 import { PassageCard, type QuotedMessage } from "./OriginalCard";
@@ -31,6 +31,7 @@ export function ComposerQuotes({
   onSource?: ((from: QuotedMessage) => void) | undefined;
 }) {
   const { t } = useTranslation();
+  const { fontScale } = useWindowDimensions();
   const [selection, setEdit] = useState<{ index: number; draft: string; text: string } | null>(null);
   const draft = joinDraftQuotes(slices);
   if (selection && selection.draft !== draft) setEdit(null);
@@ -39,10 +40,15 @@ export function ComposerQuotes({
   const source = quote?.source?.kind === "message" && !quote.source.deleted ? quote.source : undefined;
   const quoteTitle = t("channel.draftQuote.title");
   const draftTitle = t("channel.draftQuote.opening");
-  const close = () => setEdit(null);
   const change = (next: readonly DraftQuoteSlice[]) => {
-    close();
+    setEdit(null);
     onChange(joinDraftQuotes(next));
+  };
+  const changed = !!selection && selection.text !== draftComment(slices, selection.index);
+  // However the sheet is left, what was written in it stays: a flick down closes it before anything could be asked.
+  const close = () => {
+    if (changed) change(withDraftComment(slices, selection.index, selection.text));
+    else setEdit(null);
   };
   const shown = slices.flatMap((slice, index) =>
     slice.kind === "quote" || (index === 0 && slice.text.trim()) ? [{ slice, index }] : [],
@@ -105,17 +111,10 @@ export function ComposerQuotes({
                 label={quote ? t("channel.draftQuote.comment") : draftTitle}
                 value={selection.text}
                 onChangeText={(text) => setEdit({ ...selection, text })}
-                style={styles.comment}
+                style={{ maxHeight: 200 * fontScale }}
               />
             </GroupedList>
-            <Button
-              variant="primary"
-              label={t("common.save")}
-              disabled={selection.text === draftComment(slices, selection.index)}
-              onPress={() => change(withDraftComment(slices, selection.index, selection.text))}
-              wide
-              wrap
-            />
+            <Button variant="primary" label={t("common.save")} disabled={!changed} onPress={close} wide wrap />
             {source && onSource ? (
               <Button
                 variant="secondary"
@@ -151,6 +150,5 @@ const styles = StyleSheet.create({
   card: { borderRadius: COMPOSER_FILE_RADIUS },
   oneOfMany: { width: 272 },
   details: { gap: SPACE[3] },
-  whole: { borderRadius: RADIUS.xl },
-  comment: { maxHeight: 200 },
+  whole: { borderRadius: RADIUS.xl, minHeight: TOUCH, justifyContent: "center" },
 });

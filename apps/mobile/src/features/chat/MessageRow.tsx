@@ -12,7 +12,6 @@ import {
   type Message,
   type MessageReceipt,
   messageLiveRef,
-  type ReplyRef,
   type RunConsultation,
   resolvedOf,
   type ScreenKind,
@@ -698,6 +697,8 @@ function RowBody({
   // ponytail: a message from an outside surface shows the first post it replied to or quoted (`outsideQuotesOf`) in
   // the reply's place, the web all of them. Several lines here once a surface sends more than one.
   const quote = asked ? t("call.missed.asked", { words: asked }) : (replyOf(meta) ?? outsideQuotesOf(meta)[0] ?? null);
+  // Apart from the height an app that drew a quoted passage whole saved for it: taller, it would keep the words folded.
+  const quotesPart = meta?.quotes ? "quotes" : undefined;
   // The picture and caption meet at the speaker's side. Replies still lead with what they answer.
   const captioned =
     bubbled &&
@@ -979,7 +980,14 @@ function RowBody({
         <ThreadBubbleVeil corners={shape} />
         {quoted}
         {body ? (
-          <ClippedMessage id={m.id} behind={[myFill]} ink={solidInk} stamp={stampOf(true, solidInk)} lift={stampLift}>
+          <ClippedMessage
+            id={m.id}
+            part={quotesPart}
+            behind={[myFill]}
+            ink={solidInk}
+            stamp={stampOf(true, solidInk)}
+            lift={stampLift}
+          >
             <MentionedSessions meta={m.meta} readOnly={readOnly}>
               <MessageText
                 body={body}
@@ -1293,6 +1301,7 @@ function RowBody({
   ) : body ? (
     <ClippedMessage
       id={m.id}
+      part={quotesPart}
       behind={behindWords}
       lead={talk ? saying(talk.lead) : undefined}
       // In a bubble, where its words end keeps the bubble no taller than them (`useBubbleCap`).

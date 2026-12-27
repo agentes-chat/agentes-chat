@@ -245,7 +245,7 @@ export function useChatSend({
             return null;
           }
           const name = appAuthor(message.meta)?.name ?? dir.nameOf(message.author);
-          rememberQuote(quoteKey, passage, messageSource(message, name));
+          rememberQuote(quoteKey, passage, messageSource(message, name), draft);
           return insertQuote(draft, caret, passage);
         },
       });
@@ -290,7 +290,7 @@ export function useChatSend({
       // Only a change to its text can make it go: it leaves the list and the text returns to the field.
       else if (sendNeedsEdit(m.sendFailure)) {
         qc.setQueryData<Message[]>(keys.messages(orgId, channelId), (list) => list?.filter((x) => x.id !== m.id));
-        recallQuotes(quoteKey, m.meta);
+        recallQuotes(quoteKey, m);
         setCaptionBack({ text: m.body, at: Date.now(), join: true });
       } else retryRef.current(m);
     },
@@ -734,7 +734,7 @@ export function useChatSend({
           return { ...file, id: `${Date.now()}-${i}-${f.uri}`, state: "waiting" };
         });
         setPending((now) => [...back, ...now].slice(0, MAX_PENDING));
-        recallQuotes(quoteKey, local.meta);
+        recallQuotes(quoteKey, local);
         if (local.body) setCaptionBack({ text: local.body, at: Date.now(), join: true });
         return;
       }
