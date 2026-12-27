@@ -27,3 +27,36 @@ test("a word of the bar that can't be pressed yet does nothing, though the syste
   await press("Create");
   expect(created).toBe(1);
 });
+
+/** A page's own menu: things to do, some in groups. None of them is a choice in effect. */
+function Page({ onAct, section }: { onAct: () => void; section?: string }) {
+  const act = { onPress: onAct, section };
+  const options = useHeaderActionOptions({
+    right: [
+      {
+        icon: "more",
+        sf: "ellipsis",
+        label: "More",
+        onPress: () => {},
+        menu: [
+          { icon: "undo", sf: "arrow.uturn.backward", label: "Undo", ...act },
+          { icon: "download", sf: "arrow.down.circle", label: "Download", ...act },
+        ],
+      },
+    ],
+  });
+  return <Stack.Screen options={options} />;
+}
+
+test("what was done last from a bar's menu isn't ticked the next time it opens", async () => {
+  for (const section of [undefined, "file"]) {
+    let done = 0;
+    await show(<Page onAct={() => done++} {...(section ? { section } : {})} />);
+    await press("More");
+    await press("Undo");
+    expect(done).toBe(1);
+    await press("More");
+    expect(on().getAllByRole("menuitem")).toHaveLength(2);
+    expect(on().queryByRole("menuitemradio")).toBeNull();
+  }
+});

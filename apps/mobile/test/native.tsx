@@ -1100,33 +1100,56 @@ interface BarItem {
   disabled?: boolean;
   onPress?: () => void;
   element?: ReactNode;
-  menu?: { items: BarItem[] };
+  menu?: { items: BarItem[]; multiselectable?: boolean };
   items?: BarItem[];
+  multiselectable?: boolean;
 }
-function BarItems({ items, role }: { items: BarItem[]; role?: string }) {
+/** A menu of the bar. The system ticks the last row picked of one that isn't said to hold several choices. */
+function BarMenu({ name, disabled, menu }: { name: string; disabled?: boolean | undefined; menu: Props }) {
+  const [last, setLast] = useState<Record<string, string>>({});
+  const rows = ({ items, multiselectable }: Props, group: string): ReactNode =>
+    items.map(({ title, label, subtitle, disabled: off, onPress, ...row }: BarItem, i: number) => {
+      const said = title || label || "";
+      const key = `${group} ${i} ${said}`;
+      if (row.items) return <React.Fragment key={key}>{rows(row, key)}</React.Fragment>;
+      const picks = () => {
+        setLast({ ...last, [group]: key });
+        onPress?.();
+      };
+      return (
+        <MenuRow
+          key={key}
+          on={!multiselectable && last[group] === key ? true : undefined}
+          disabled={off}
+          onPick={picks}
+        >
+          {said}
+          {subtitle}
+        </MenuRow>
+      );
+    });
+  return (
+    <Menu name={name} disabled={disabled}>
+      {rows(menu, "")}
+    </Menu>
+  );
+}
+function BarItems({ items }: { items: BarItem[] }) {
   return items.map((item, i) => {
     const name = item.accessibilityLabel || item.title || item.label || "";
     const key = `${i} ${name}`;
     if (item.type === "custom") return <React.Fragment key={key}>{item.element}</React.Fragment>;
-    if (item.items) return <BarItems key={key} items={item.items} {...(role ? { role } : {})} />;
-    if (item.menu)
-      return (
-        <Menu key={key} name={name} disabled={item.disabled}>
-          <BarItems items={item.menu.items} role="menuitem" />
-        </Menu>
-      );
+    if (item.menu) return <BarMenu key={key} name={name} disabled={item.disabled} menu={item.menu} />;
     return (
       // One whose words have a color of their own is off for whoever looks at it: the system isn't told, so it is pressed.
       <button
         key={key}
         type="button"
-        role={role}
         disabled={item.disabled}
         {...(item.labelStyle ? { "aria-disabled": true } : {})}
         onClick={() => item.onPress?.()}
       >
         {name}
-        {item.subtitle}
       </button>
     );
   });

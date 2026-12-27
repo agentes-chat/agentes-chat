@@ -308,6 +308,8 @@ export function useHeaderActionOptions({
                       ...itemExtras(a),
                       menu: {
                         ...(a.menuTitle ? { title: a.menuTitle } : {}),
+                        // Else the system takes the rows for one choice among several, and ticks the last one picked.
+                        multiselectable: true,
                         items: sectioned(
                           a.menu,
                           a.menu.map((m, j) => ({
