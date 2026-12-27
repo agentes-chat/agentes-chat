@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { answers, el, live, setupLive } from "./live";
+import { answers, el, live, pass, setupLive } from "./live";
 
 setupLive();
 
@@ -88,4 +88,35 @@ test("a cell of a drawing is let go on nothing that a person decides about", asy
   const answer = await page.run("drag 3,2 @ Piano roll to Delete permanently");
   expect(answer.text).toContain("Ask the person");
   expect(heard).toEqual([]);
+});
+
+test("the page says that it leaves for another as an agent clicks, and never where its person takes it", async () => {
+  const navigation = new EventTarget();
+  Object.defineProperty(window, "navigation", { configurable: true, value: navigation });
+  Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: true } });
+  const leaves = (userInitiated = false) =>
+    navigation.dispatchEvent(
+      Object.assign(new Event("navigate"), {
+        userInitiated,
+        destination: { sameDocument: false },
+        downloadRequest: null,
+      }),
+    );
+  try {
+    const page = await live(`<button id="docs">Docs</button> <button id="more">More</button>`);
+    const said: unknown[] = [];
+    chrome.runtime.sendMessage = (async (message: unknown) => void said.push(message)) as never;
+    // Its person's hand was on the page a moment ago.
+    answers(el("docs"), () => leaves());
+    await page.run("click Docs");
+    expect(said).toEqual([{ type: "goes" }]);
+    answers(el("more"), () => leaves(true));
+    await page.run("click More");
+    await pass(1_000);
+    leaves();
+    expect(said).toHaveLength(1);
+  } finally {
+    Reflect.deleteProperty(window, "navigation");
+    Reflect.deleteProperty(navigator, "userActivation");
+  }
 });

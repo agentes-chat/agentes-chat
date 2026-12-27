@@ -401,6 +401,8 @@ const TELLING = [
 
 /** What the page does this long after the last thing an agent did, it does by itself. */
 const OWN_MS = 1_500;
+/** So soon after an agent's act the page goes nowhere but because of that. */
+const AT_ONCE_MS = 100;
 /** It moves by itself all the time in a way it did so this often. */
 const OFTEN = 3;
 /** A sort of change: what changes, and on what kind of element. */
@@ -440,10 +442,13 @@ function sharedPage(takeOver: string): PageState {
   const leaves = () => {
     state.leaves = performance.now();
   };
-  /** To another page, as after an agent's click. It hears nothing of the address bar, and its person's click is no news. */
+  /**
+   * To another page, as after an agent's click. It hears nothing of the address bar, and its person's click is no news.
+   * What comes right as an agent clicks is of that click, though its person's hand was on the page just before.
+   */
   const goes = ({ userInitiated, destination, downloadRequest }: NavigateEvent) => {
-    const isTheirs = userInitiated || navigator.userActivation.isActive;
-    if (!isTheirs && !destination.sameDocument && downloadRequest === null)
+    const isTheirs = navigator.userActivation.isActive && performance.now() - state.did.at > AT_ONCE_MS;
+    if (!userInitiated && !isTheirs && !destination.sameDocument && downloadRequest === null)
       void chrome.runtime.sendMessage({ type: "goes" }).catch(() => {});
   };
   const telling = new MutationObserver((records) => {
