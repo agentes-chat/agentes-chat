@@ -59,11 +59,12 @@ export function placesOf(fields: HTMLElement[], first: string, last?: string): P
       [...text.matchAll(patternOf(first, flags))].flatMap(({ index: from, 0: words }) => {
         if (!last) return [{ el, from, words }];
         const ends = patternOf(last, flags);
-        for (ends.lastIndex = from; ; ends.lastIndex -= 1) {
-          const end = ends.exec(text);
-          if (!end) return [];
+        ends.lastIndex = from;
+        for (let end = ends.exec(text); end; end = ends.exec(text)) {
           if (ends.lastIndex >= from + words.length) return [{ el, from, words: text.slice(from, ends.lastIndex) }];
+          ends.lastIndex = end.index + 1;
         }
+        return [];
       }),
     );
     if (found.length) return found;
