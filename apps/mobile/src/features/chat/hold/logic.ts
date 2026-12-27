@@ -45,12 +45,10 @@ export function holdBlurAt(progress: number): { blur: number }[] {
   return progress > 0 ? [{ blur: HOLD_BLUR * Math.min(progress, 1) }] : [];
 }
 
-/** The actions first in the menu, in this order: answering, the album's pictures, then passing it on and keeping it. */
-const FIRST = ["reply", "album", "save", "thread", "copy", "forward", "pin", "resolve", "remind", "mission"];
-/** A message whose pictures are what it holds: its caption's copy and a mission from it wait behind "More". */
-const FIRST_ALBUM = ["reply", "album", "save", "thread", "forward", "pin", "resolve", "remind", "copy", "mission"];
+/** The actions first in the menu, in this order: answering and text, the album's pictures, then passing it on and keeping it. */
+const FIRST = ["reply", "copy", "select", "album", "save", "thread", "forward", "pin", "resolve", "remind", "mission"];
 /** What is rarely reached for: behind "More", whatever the room. */
-const LATER = ["select", "work", "report", "link", "dashboard", "agent", "denounce"];
+const LATER = ["work", "report", "link", "dashboard", "agent", "denounce"];
 
 export interface HoldMenu<T> {
   /** The menu's groups, a divider between them. */
@@ -69,10 +67,9 @@ export function holdMostOf(actions: readonly { key: string }[]): number {
  * a single action: it shows with the others instead.
  */
 export function holdMenuOf<T extends { key: string }>(actions: readonly T[], most = holdMostOf(actions)): HoldMenu<T> {
-  const order = actions.some((a) => a.key === "album" || a.key === "save") ? FIRST_ALBUM : FIRST;
   const rank = (key: string) => {
-    const at = order.indexOf(key);
-    return at >= 0 ? at : order.length;
+    const at = FIRST.indexOf(key);
+    return at >= 0 ? at : FIRST.length;
   };
   const first = actions
     .map((a, i) => ({ a, i }))
