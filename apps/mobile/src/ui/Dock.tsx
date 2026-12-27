@@ -92,7 +92,7 @@ function Floating({
   const right = edge + (fold?.right ?? 0);
   const glass = composerGlass(liquidHere, theme);
   const rest = footOver(os, insets.bottom);
-  const lift = useRide(rest, below);
+  const lift = useFootRide(rest, below);
   const box = useBox({ left, right, height: shape.height, corner: dockCorner(shape.height) }, shape.key);
   const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
   const placed = useAnimatedStyle(() => ({
@@ -181,17 +181,19 @@ function Fades({ on, children }: { on: boolean; children: ReactNode }) {
  */
 export function useDockRoom(height: number): SharedValue<number> {
   const rest = footOver(os, useSafeAreaInsets().bottom);
-  const lift = useRide(rest, usePane()?.below ?? 0);
+  const lift = useFootRide(rest, usePane()?.below ?? 0);
   return useDerivedValue(() => rest + lift.get() + height + DOCK.air, [rest, lift, height]);
 }
 
 /**
- * How far the glass stands over its place, as the keyboard goes. Whose keyboard it is is settled while it is down: the
- * page's in front. So a page that has another over it by the time one comes up keeps its glass at its foot, and one that
- * comes back while the other's keyboard still leaves doesn't jump to meet it.
+ * How far what floats at a page's foot (`rest` over the screen's edge) stands over its place, as the keyboard goes.
+ * Whose keyboard it is is settled while it is down: the page's in front. So a page that has another over it by the time
+ * one comes up keeps its glass at its foot, and one that comes back while the other's keyboard still leaves doesn't jump
+ * to meet it. `below`: how far the page's own edge is over the window's (a pane's). `bar`: what stands on the keyboard
+ * itself (a form's ‹ › on iOS), which comes and goes with it.
  */
-function useRide(rest: number, below: number): SharedValue<number> {
-  const { height } = useReanimatedKeyboardAnimation();
+export function useFootRide(rest: number, below: number, bar = 0): SharedValue<number> {
+  const { height, progress } = useReanimatedKeyboardAnimation();
   const focused = useIsFocused();
   const front = useSharedValue(focused);
   const mine = useSharedValue(focused);
@@ -203,7 +205,10 @@ function useRide(rest: number, below: number): SharedValue<number> {
     },
     [height, front, mine],
   );
-  return useDerivedValue(() => (mine.get() ? dockLift(-height.get() - below, rest) : 0), [height, mine, below, rest]);
+  return useDerivedValue(
+    () => (mine.get() ? dockLift(bar * progress.get() - height.get() - below, rest) : 0),
+    [height, progress, mine, below, rest, bar],
+  );
 }
 
 interface Box {
