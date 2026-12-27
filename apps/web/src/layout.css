@@ -3809,17 +3809,22 @@ html:not([data-pointer]) .channel-ref:focus-visible {
 }
 /* The cards of a message's links (LinkPreviews, ADR 0278): a card's face and edge, narrower than a message's other cards
    (a page's title and two lines read in 480px; wider, the picture drifts away from them), the page's site with its
-   icon, its title, two lines of what it is, and its picture square at the end. The whole card is the link. */
+   icon, its title, two lines of what it is, and its picture at the end. The whole card is the link. */
 .link-previews {
   display: flex;
   flex-direction: column;
   gap: var(--msg-card-gap);
+  max-width: 100%;
+}
+/* One width whatever its page says: under my own message its box is only as wide as what it holds. */
+.link-previews > .link-preview {
+  width: var(--msgcard-w);
 }
 .link-preview {
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
-  padding: var(--space-3);
+  padding: var(--msg-card-pad);
   color: var(--ink);
   text-decoration: none;
 }
@@ -3859,18 +3864,35 @@ html:not([data-pointer]) .link-preview:focus-visible {
   overflow-wrap: anywhere;
 }
 .link-preview__title {
+  -webkit-line-clamp: 3;
   font-weight: 600;
 }
 .link-preview__text {
   color: var(--ink-muted);
 }
+/* The shape pages draw their picture in (1200 by 630), kept from before it loads so the words never move. Most carry
+   words, which a square cut through. */
 .link-preview__thumb {
+  --thumb-shape: 1.91;
   flex: none;
-  width: 64px;
-  height: 64px;
+  display: flex;
+  justify-content: flex-end;
+  width: min(112px, 28%);
+  aspect-ratio: var(--thumb-shape);
+}
+/* As wide as it is drawn, from a square to the whole shape: a logo or a tall clip leaves no bands. Its line keeps a
+   white picture's edge on a white card. */
+.link-preview__thumb > img {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: calc(100% / var(--thumb-shape));
+  max-width: 100%;
+  aspect-ratio: auto var(--thumb-shape);
   border-radius: var(--radius-sm);
   object-fit: cover;
   background: var(--surface-sunken);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
 }
 /* A long text an agent wrote, folded on a page (FoldedBody): the air between its blocks follows its smaller type. */
 .folded-body .md--message > :where(:not(:first-child)) {
