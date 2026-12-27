@@ -16,7 +16,7 @@ const kinds = Object.values(LIVE_SCREENS).map((path) => path.slice(1));
 const route = async (name: string) =>
   (await import(join(import.meta.dir, "../../app/(app)/(main)", `${name}.tsx`))).default;
 
-test.each([...kinds, "slides-show/[id]", "slide-text/[id]", "here/[id]"])(
+test.each([...kinds, "slides-show/[id]"])(
   "%s opened by a link whose id isn't one lands on the Drive: the id names a file on the phone and an address",
   async (name) => {
     const Screen = await route(name);
@@ -51,12 +51,12 @@ test("a page starts where it stays, under its bar or below it, and a swipe at a 
     return headerShown ? (headerTransparent === false ? "above it" : "over the screen") : "none";
   };
   // These keep room for the bar by themselves.
-  for (const name of ["folder/[id]", "document/[id]", "slides/[id]", "spreadsheet/[id]"])
+  for (const name of ["folder/[id]", ...kinds])
     expect({ name, bar: bar(name) }).toEqual({ name, bar: "over the screen" });
-  for (const name of ["file/[id]", "canvas/[id]", "slide-text/[id]"])
-    expect({ name, bar: bar(name) }).toEqual({ name, bar: "above it" });
+  expect(bar("file/[id]")).toBe("above it");
   expect(bar("slides-show/[id]")).toBe("none");
   expect(optionsOf({ route: { name: "slides-show/[id]" } })).toMatchObject({ gestureEnabled: false });
-  // A finger that goes across a sheet's cells takes them along, wherever it began but at the screen's edge.
-  expect(optionsOf({ route: { name: "spreadsheet/[id]" } })).toMatchObject({ fullScreenGestureEnabled: false });
+  // A finger that goes across a sheet's cells or a canvas takes them along, wherever it began but at the screen's edge.
+  for (const name of ["spreadsheet/[id]", "canvas/[id]"])
+    expect(optionsOf({ route: { name } })).toMatchObject({ fullScreenGestureEnabled: false });
 });
