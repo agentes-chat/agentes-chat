@@ -6,6 +6,7 @@ import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import {
   acceptVoiceClip,
   createFileArtifact,
+  deleteArtifact,
   deleteSkill,
   drainOutbox,
   enqueueMoveLooks,
@@ -20,11 +21,13 @@ import {
   openFilePull,
   PASSING_KINDS,
   putFilePart,
+  restoreArtifact,
   saveSkill,
   saveStorage,
   setOrgLimits,
   startFileUpload,
   startMigration,
+  sweepExpiredVoice,
   testStorage,
   writeSkillVersion,
 } from "../src";
@@ -173,7 +176,6 @@ describe("a skill's files", () => {
     await use("acme-files");
     expect(await move()).toEqual({ status: "done", copied: 1, total: 1, error: null });
     f.s3.buckets.delete("acme-files");
-    await save({ "c.md": "new" }).catch(() => undefined);
     await use("acme-new");
     expect(await move()).toMatchObject({ status: "done", copied: 0 });
     expect(await read(id, "a.md", 1).catch(() => "lost")).toBe("lost");
@@ -303,6 +305,93 @@ describe("what was written down in the old storage as a move ended", () => {
     await work();
     expect(await status()).toMatchObject({ status: "done", copied: 0 });
     expect(await read(id, "a.md")).toBe("late");
+  });
+});
+
+test("a file that comes back from the trash after a move is taken along then", async () => {
+  const input = { title: "Report", name: "report.txt", bytes: bytes("the report") };
+  const { id } = await createFileArtifact(f.artifactDeps, me(), f.org.id, input);
+  await deleteArtifact(f.artifactDeps, me(), f.org.id, id);
+  await use("acme-files");
+  expect(await move()).toMatchObject({ status: "done", copied: 0 });
+  await restoreArtifact(f.artifactDeps, me(), f.org.id, id);
+  await work();
+  expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null });
+  before = closed;
+  expect((await fileForModel(f.artifactDeps, me(), f.org.id, id)).text).toBe("the report");
+});
+
+describe("a voice message whose recording is due to go", () => {
+  const recorded = async () => {
+    const blobKey = `orgs/${f.org.id}/voice/1`;
+    await f.platformBlobs.put(blobKey, bytes("voice"), { contentType: "audio/mp4" });
+    await f.db.insert(schema.voiceClips).values({
+      ...{
+        orgId: f.org.id,
+        channelId: f.general.id,
+        userId: f.owner.id,
+        clientId: "1",
+        blobKey,
+        status: "sent" as const,
+      },
+      ...{
+        contentType: "audio/mp4",
+        size: 5,
+        durationMs: 1000,
+        peaks: [],
+        createdAt: new Date(Date.now() - 100 * 24 * HOUR),
+      },
+    });
+  };
+  const sweep = () =>
+    sweepExpiredVoice({ ...{ db: f.db, blobs: f.artifactDeps.blobs, retentionDays: 90 } } as unknown as Parameters<
+      typeof sweepExpiredVoice
+    >[0]);
+  const kept = async () => [
+    ...(await here()),
+    ...[...(f.s3.buckets.get("acme-files")?.keys() ?? [])].filter((key) => key.includes("/voice/")),
+  ];
+
+  test("is in neither storage once the move ended, whenever it went", async () => {
+    await recorded();
+    const { platform } = f.storage;
+    const { get } = platform;
+    let met = 0;
+    const once = async (act: () => Promise<unknown>) => {
+      if (met++ === 0) await act();
+    };
+    // As the move is about to read it, and once it has.
+    await use("acme-files");
+    before = (doing) => (doing === "get" ? once(sweep) : undefined);
+    expect(await move()).toMatchObject({ status: "done", copied: 0 });
+    expect(met).toBeGreaterThan(0);
+    expect(await kept()).toEqual([]);
+
+    await f.db.delete(schema.voiceClips);
+    await use("platform");
+    await recorded();
+    await use("acme-files");
+    [met, before] = [0, () => {}];
+    platform.get = async (key) => {
+      const read = await get(key);
+      await once(sweep);
+      return read;
+    };
+    expect(await move()).toMatchObject({ status: "done", copied: 0 });
+    expect(met).toBeGreaterThan(0);
+    expect(await kept()).toEqual([]);
+
+    // The move ends between the sweep's look at where it is and its deletion.
+    await f.db.delete(schema.voiceClips);
+    await use("platform");
+    await recorded();
+    await use("acme-files");
+    [met, platform.get] = [0, get];
+    before = (doing) => (doing === "delete" ? once(move) : undefined);
+    expect(await sweep()).toEqual({ swept: 1, failed: 0 });
+    expect(await status()).toMatchObject({ status: "done", copied: 1 });
+    await work(2 * HOUR);
+    expect(await kept()).toEqual([]);
   });
 });
 

@@ -80,6 +80,7 @@ import { routineCreatorOf } from "./requester";
 import { isAssignmentRoomKey } from "./routine-brief";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { accountInUse, closedRefusal, readRefusal } from "./standing";
+import { lookForRestored } from "./storage-look";
 import {
   AUDIENCE_MAX,
   adminChannelSql,
@@ -95,7 +96,7 @@ import { hasScope } from "./tools/scopes";
 import type { ToolDefinition } from "./tools/types";
 import { fileAppNames } from "./workspace-apps/made/author";
 
-const { artifacts, artifactVersions, channels, channelMembers } = schema;
+const { artifacts, artifactVersions, channels, channelMembers, liveAssets } = schema;
 
 export type ArtifactKind =
   | "document"
@@ -4807,6 +4808,16 @@ export async function restoreArtifact(
       .returning();
     if (updated.length === 0) throw new NotFoundError("Artifact not found", "artifact.not_found");
     await enqueueIndex(tx, { orgId, kind: "file", sourceId: a.id });
+    const places = await tx
+      .select({ id: artifactVersions.storageConfigId })
+      .from(artifactVersions)
+      .where(eq(artifactVersions.artifactId, a.id))
+      .union(tx.select({ id: liveAssets.storageConfigId }).from(liveAssets).where(eq(liveAssets.artifactId, a.id)));
+    await lookForRestored(
+      tx,
+      orgId,
+      places.map(({ id }) => id),
+    );
     await recordAudit(tx, {
       orgId,
       actor: actor ? authorOf(actor) : { type: "system", id: null },

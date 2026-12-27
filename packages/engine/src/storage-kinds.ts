@@ -76,18 +76,18 @@ interface KeptKind {
   move(move: StorageMove): Promise<void>;
 }
 
-/** Asks for a batch at a time until none is left, and moves `at` of it side by side. A move that answers false isn't counted. */
+/** Asks for a batch at a time until none is left, and moves its files `sideBySide`. A move that answers false isn't counted. */
 async function moveEach<T>(
   m: StorageMove,
   next: (limit: number) => Promise<T[]>,
   move: (one: T) => Promise<unknown>,
-  at = 1,
+  sideBySide = 1,
 ) {
   for (;;) {
     const batch = await next(m.batch);
     if (batch.length === 0) return;
-    for (let i = 0; i < batch.length; i += at) {
-      const ended = await Promise.allSettled(batch.slice(i, i + at).map(move));
+    for (let i = 0; i < batch.length; i += sideBySide) {
+      const ended = await Promise.allSettled(batch.slice(i, i + sideBySide).map(move));
       await m.moved(ended.filter((one) => one.status === "fulfilled" && one.value !== false).length);
       const failed = ended.find((one) => one.status === "rejected");
       if (failed) throw failed.reason;
@@ -122,8 +122,8 @@ const isAt = (table: PlainTable, { storageConfigId, blobKey }: Pick<StoredObject
 
 /**
  * A kind that is a plain object in the store, named by one row or by several. Each is read from where its row says until its
- * copy is whole, and the rows then name the copy. One that goes meanwhile takes its copy with it. The old object stays for
- * a while where it is this server's, and for good in a workspace's own bucket, which is theirs.
+ * copy is whole, and the rows then name the copy. One that goes meanwhile, to a trash too, takes its copy with it. The old
+ * object stays for a while where it is this server's, and for good in a workspace's own bucket, which is theirs.
  */
 function plainKind(
   table: PlainTable,
@@ -132,13 +132,16 @@ function plainKind(
     /** Which of its rows have a file that is kept. */
     kept(orgId: string): SQL | undefined;
     next(db: Database, where: SQL | undefined, limit: number): Promise<StoredObject[]>;
-    at?: number;
+    sideBySide?: number;
     /** One the storage lost, which nobody could read before either, doesn't keep the rest from moving. */
     leavesLost?: true;
   },
 ): KeptKind {
   const notAt = (orgId: string, target: string | null) =>
     and(kind.kept(orgId), notKeptAt(table.storageConfigId, target));
+  const named = (orgId: string, object: StoredObject) => and(object.rows, isAt(table, object), kind.kept(orgId));
+  const isKept = async (m: StorageMove, object: StoredObject) =>
+    rowsOf(await m.db.execute(sql`select 1 from ${table} where ${named(m.orgId, object)} limit 1`)).length > 0;
   const moveOne = async (m: StorageMove, object: StoredObject) => {
     const { storageConfigId, blobKey } = object;
     const source = await m.blobs.forConfig(m.orgId, storageConfigId);
@@ -147,6 +150,8 @@ function plainKind(
       await copyObject(source, blobKey, m.to.store, key, object, m.beat);
     } catch (error) {
       const isLost = error instanceof StorageError && (error.code === "not_found" || error.code === "bucket_missing");
+      // It went since it was read of.
+      if (isLost && !(await isKept(m, object))) return false;
       if (!isLost || !kind.leavesLost) throw error;
       // The new storage may be the one that is missing.
       if (error.code === "bucket_missing" && (await isMissing(m.to))) throw error;
@@ -159,16 +164,16 @@ function plainKind(
       : null;
     if (words) await m.to.store.put(transcriptKey(key), words.body, { contentType: words.contentType });
     const isThere = await m.db.transaction(async (tx) => {
-      const named = rowsOf(
+      const rows = rowsOf(
         await tx.execute(sql`update ${table} set storage_config_id = ${m.to.storageConfigId}::uuid, blob_key = ${key}
-          where ${and(object.rows, isAt(table, object))} returning 1`),
+          where ${named(m.orgId, object)} returning 1`),
       );
-      if (named.length > 0 && storageConfigId === null)
+      if (rows.length > 0 && storageConfigId === null)
         await enqueue(tx, {
           ...{ orgId: m.orgId, kind: DROP_OLD_COPY_JOB, payload: { blobKey } },
           runAt: new Date(Date.now() + OLD_COPY_MS),
         });
-      return named.length > 0;
+      return rows.length > 0;
     });
     if (isThere) return true;
     await m.to.store.delete(key).catch(() => undefined);
@@ -195,7 +200,7 @@ function plainKind(
           return next.filter((object) => !m.lost.has(placeOf(object))).slice(0, limit);
         },
         (object) => moveOne(m, object),
-        kind.at,
+        kind.sideBySide,
       ),
   };
 }
@@ -366,7 +371,7 @@ export const KEPT_KINDS: readonly KeptKind[] = [
         name: (once) => `skills/${file.skillId}/v${file.version}-${once}/${file.path}`,
         rows: eq(skillFiles.skillId, file.skillId),
       })),
-    at: SMALL_AT_A_TIME,
+    sideBySide: SMALL_AT_A_TIME,
     leavesLost: true,
   }),
 ];

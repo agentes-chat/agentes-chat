@@ -133,7 +133,7 @@ export const storageMigrations = pgTable(
     status: storageMigrationStatusEnum().notNull().default("running"),
     copied: integer().notNull().default(0),
     total: integer().notNull().default(0),
-    /** Unused: what is left says where a cut move goes on. */
+    /** Unused since 2026-12-27, when what is left came to say where a cut move goes on; servers before it still write it. */
     cursor: uuid(),
     error: text(),
     startedByUserId: text().references(() => users.id, { onDelete: "set null" }),

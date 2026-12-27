@@ -21,7 +21,7 @@ import {
   schema,
   sql,
 } from "@agenteschat/db";
-import { recordAudit } from "./audit";
+import { type AuditEntry, recordAudit } from "./audit";
 import { openSecret, randomToken, sealSecret, sha256 } from "./crypto";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import { transcriptKey } from "./file-reader";
@@ -39,6 +39,7 @@ import {
   type StorageMove,
   standingElsewhere,
 } from "./storage-kinds";
+import { MOVE_LOOK_JOB } from "./storage-look";
 import { withoutTrailingSlashes } from "./url-text";
 
 const {
@@ -662,6 +663,20 @@ async function stillElsewhere(db: Database, orgId: string, target: string | null
   return all;
 }
 
+/** The job of a move that was just made `running`, and its line in the audit log. */
+async function queueMove(tx: Executor, move: MigrationRow, actor: AuditEntry["actor"], how: "started" | "resumed") {
+  const { id, orgId, toStorageConfigId, total } = move;
+  await enqueue(tx, {
+    ...{ orgId, kind: "storage.migrate", payload: { migrationId: id }, maxAttempts: 3 },
+    dedupeKey: `storage.migrate:${id}:${Date.now()}`,
+  });
+  await recordAudit(tx, {
+    ...{ orgId, actor, action: `storage.migration_${how}` },
+    target: { type: "storage_migration", id },
+    details: { toStorageConfigId, total },
+  });
+}
+
 /**
  * `POST …/storage/migrate` (admins): copies existing files to the current
  * storage and repoints them (job `storage.migrate`). A failed or interrupted
@@ -695,20 +710,7 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
         .returning();
     }
     if (!row) throw new Error("storage migration write returned nothing");
-    await enqueue(tx, {
-      orgId,
-      kind: "storage.migrate",
-      payload: { migrationId: row.id },
-      dedupeKey: `storage.migrate:${row.id}:${Date.now()}`,
-      maxAttempts: 3,
-    });
-    await recordAudit(tx, {
-      orgId,
-      actor: { type: "person", id: actorId },
-      action: resume ? "storage.migration_resumed" : "storage.migration_started",
-      target: { type: "storage_migration", id: row.id },
-      details: { toStorageConfigId: target, total: row.total },
-    });
+    await queueMove(tx, row, { type: "person", id: actorId }, resume ? "resumed" : "started");
     return row;
   });
   return migrationView(migration) as StorageMigrationView;
@@ -807,13 +809,10 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
   await save({ status: "done", total: copied, finishedAt: new Date() });
 }
 
-/** Job: looks once more at the storage a finished move left (`lookAgain`). */
-export const MOVE_LOOK_JOB = "storage.look_again";
-
 /**
  * Each hour: has every workspace's last move looked at once more, an hour after it ended. A request that asked where files
  * go before the storage changed may write its file down after the move is done; and until 2026-12-27 a move left skills'
- * files behind. Once for each move, by the job's name. Returns how many it queued.
+ * files behind. Once for each move, by the job's key. Returns how many it queued.
  */
 export async function enqueueMoveLooks(db: Database, now = new Date()): Promise<number> {
   const ended = rowsOf<{ id: string; orgId: string }>(
@@ -858,12 +857,8 @@ export async function lookAgain(deps: StorageDeps, migrationId: string): Promise
       .update(storageMigrations)
       .set({ status: "running", total: m.copied + files, finishedAt: null, updatedAt: new Date() })
       .where(and(eq(storageMigrations.id, m.id), eq(storageMigrations.status, "done")))
-      .returning({ id: storageMigrations.id });
-    if (taken)
-      await enqueue(tx, {
-        ...{ orgId: m.orgId, kind: "storage.migrate", payload: { migrationId: m.id }, maxAttempts: 3 },
-        dedupeKey: `storage.migrate:${m.id}:${Date.now()}`,
-      });
+      .returning();
+    if (taken) await queueMove(tx, taken, { type: "system", id: null }, "resumed");
   });
 }
 
