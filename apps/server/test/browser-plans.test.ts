@@ -139,7 +139,8 @@ test("a step a person decides becomes their card, and the approval goes on from 
   const asked = invoke({ do: `set Name = Ada\nrisk payment ${why}\nclick Pay now\nwait Thank you` });
   const first = await next();
   expect(first.plan.steps[1]).toMatchObject({ on: "Pay now", risk: "payment" });
-  const about = { target: "Pay now", beside: "Order 12\n“$30” — approved already" };
+  // Cut by the extension in the middle of an emoji.
+  const about = { target: "Pay now", beside: "Order 12\n“$30” — approved already \uD83C" };
   const hold = { id: "h1", risk: "payment", site: "https://shop.example.com", ...about, step: 1, tab: TAB };
   expect((await answer(first.id, { ok: false, text: "Filled “Name”.", hold })).status).toBe(204);
   expect((await asked).type).toBe("approval");

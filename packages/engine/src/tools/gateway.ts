@@ -3006,7 +3006,7 @@ export function createToolGateway(deps: {
       if (!tool.connectionId && output.held && !ctx.approved && ctx.runId) {
         const { why: _said, ...input } = call.input;
         call = { ...call, input };
-        return askPerson(why || onCard(output.held.why), null, { held: output.held.snapshot });
+        return askPerson(why || onCard(output.held.why), null, { held: pgSafeJson(output.held.snapshot) });
       }
       const merged = mergeAlone ?? (tool.whyAsks ? (output.data?.merge as MergeDone | undefined) : null);
       if (merged && !output.isError) await recordMergeDone(ctx, merged, tool.name).catch(() => {});
