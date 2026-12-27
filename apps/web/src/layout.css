@@ -3800,11 +3800,7 @@ html:not([data-pointer]) .channel-ref:focus-visible {
   white-space: nowrap;
 }
 .link-pill__ref .ac-icon {
-  display: inline-block;
-  width: 1em;
-  height: 1em;
   margin-right: 1px;
-  vertical-align: -0.17em;
   color: var(--ink-muted);
 }
 /* The cards of a message's links (LinkPreviews, ADR 0278): a card's face and edge, narrower than a message's other cards
