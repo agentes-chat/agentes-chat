@@ -64,7 +64,7 @@ export type TalkFile = Pick<Artifact, "id" | "kind" | "title" | "conversation" |
 export interface OpenTalk {
   /** What the person had selected: the quote over the composer (null: none, an older quote goes too). */
   selection?: LiveSelection | null;
-  /** Words the composer starts with ("@atlas "), the keyboard up. */
+  /** Words the composer starts with ("@atlas "), the keyboard up. Empty ones only raise the keyboard. */
   text?: string;
   /** Open at this message (a pin, a notice). */
   messageId?: string | null;
@@ -118,7 +118,7 @@ export function useOpenFileTalk(file: TalkFile | undefined) {
           if (open.selection)
             setTalkAbout(at.channelId, { artifactId: file.id, kind, title: file.title, selection: open.selection });
           else if (open.selection === null) dropTalkAbout(at.channelId);
-          if (open.text) requestComposerText(at.channelId, open.text);
+          if (open.text !== undefined) requestComposerText(at.channelId, open.text);
           router.push(chatHref(at.channelId, at.rootId, open.messageId ?? null));
         } catch (err) {
           failed(err);

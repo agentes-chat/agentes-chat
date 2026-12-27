@@ -209,7 +209,8 @@ export function CanvasPage({ id, file }: { id: string; file: LiveFile }) {
   const comments = ({ x, y }: Pt) => {
     if (doing) over(doing);
     const point = { x: Math.round(x), y: Math.round(y) };
-    openTalk({ selection: { label: t("mobile.live.talk.comment"), point } });
+    // Who said where only has the words left to write.
+    openTalk({ selection: { label: t("mobile.live.talk.comment"), point }, text: "" });
   };
 
   // ── What one puts there ────────────────────────────────────────────────────────────────────────────────────────

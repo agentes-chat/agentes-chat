@@ -10,6 +10,7 @@ import { caughtUp, drag, hand } from "../live";
 import { animate, pans, spokenActions, tell } from "../native";
 import { asked, controls, on, phone, press, seedState, settle, type, words } from "../render";
 
+const { composerRequestFor, currentComposerRequest } = await import("../../src/features/chat/composer-request");
 const { revealOnOpen } = await import("../../src/features/live-files/talk/store");
 const { PEN_INKS } = await import("../../src/features/live-files/canvas/logic");
 /** The blue of the pen and of the strong tones, as a canvas keeps it. */
@@ -271,6 +272,8 @@ describe("comments", () => {
     await tap(page, "note");
     await caughtUp();
     expect(phone.opened).toEqual(["/chat/talk?thread=root"]);
+    // With the keyboard up: the place is said, the words are what is left.
+    expect(composerRequestFor(currentComposerRequest(), "talk")?.text).toBe("");
     expect(words()).not.toContain("Tap where you want to comment");
     // Its face stands over the place it speaks of, to the right.
     const plate = { x: 100 + 18 / s, y: 300 - 18 / s };
