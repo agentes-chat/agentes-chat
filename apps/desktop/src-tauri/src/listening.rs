@@ -11,7 +11,7 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::io::{BufRead, BufReader, Read};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use serde_json::{json, Value};
 use tauri::webview::Cookie;
@@ -23,6 +23,8 @@ const PATH: &str = "/api/notices";
 const CONNECT: Duration = Duration::from_secs(10);
 /// The server says something every 25 s: silent this long, the line is dead (a computer that slept, another network).
 const SILENCE: Duration = Duration::from_secs(40);
+/// A line still open that said nothing for this long, by the wall clock, which goes on while a computer sleeps.
+const SLEPT: Duration = Duration::from_secs(60);
 /// Between tries: the first, the longest while the server can't be reached, and after it refused.
 const FIRST: Duration = Duration::from_secs(2);
 const LONGEST: Duration = Duration::from_secs(15);
@@ -51,6 +53,8 @@ struct Line {
     live: bool,
     /// It was live, until then.
     ended: Option<Instant>,
+    /// When it last said something.
+    spoke: Option<SystemTime>,
     /// Up to when everything was told, by the server's clock.
     heard: Option<String>,
     told: VecDeque<String>,
@@ -182,6 +186,7 @@ fn down(line: &mut Line) {
     if std::mem::take(&mut line.live) {
         line.ended = Some(Instant::now());
     }
+    line.spoke = None;
     line.rings.clear();
 }
 
@@ -284,6 +289,13 @@ fn each(mut answer: impl BufRead, mut on: impl FnMut(Event) -> bool) {
 }
 
 impl Line {
+    /// The computer slept through what comes now: all of it would be told at once, one by one. Opened anew, the line says
+    /// how many there are.
+    fn slept(&mut self, now: SystemTime) -> bool {
+        let last = self.spoke.replace(now);
+        last.and_then(|at| now.duration_since(at).ok()).is_some_and(|quiet| quiet > SLEPT)
+    }
+
     /// Takes an event in: what it has to tell, each notification once.
     fn take(&mut self, event: &Event, data: &Value) -> Vec<News> {
         self.live = true;
@@ -320,6 +332,9 @@ impl Line {
 
 /// False once the line is no longer to be heard.
 fn hear(app: &AppHandle, server: &str, run: u64, event: Event) -> bool {
+    if mine(app, server, run, |line| line.slept(SystemTime::now())) != Some(false) {
+        return false;
+    }
     let data: Value = serde_json::from_str(&event.data).unwrap_or_default();
     // Signed out there, or on another account, since the line was opened: it opens anew as the window is now, and what
     // it says next is told then.
@@ -527,6 +542,20 @@ mod tests {
         assert_eq!(line.heard.as_deref(), Some(LATER));
         take(&mut line, "beat", "tomorrow", json!({}));
         assert_eq!(line.heard.as_deref(), Some(LATER), "no moment");
+    }
+
+    #[test]
+    fn a_computer_that_slept_asks_how_many_instead_of_hearing_each() {
+        let mut line = Line::default();
+        let start = SystemTime::now();
+        let at = |secs| start + Duration::from_secs(secs);
+        assert!(!line.slept(at(0)));
+        assert!(!line.slept(at(25)));
+        assert!(line.slept(at(625)));
+        // Opened anew, and a clock set back is no sleep.
+        down(&mut line);
+        assert!(!line.slept(at(627)));
+        assert!(!line.slept(at(100)));
     }
 
     #[test]

@@ -168,7 +168,8 @@ say the number.
   before anything is told. The server refuses a request with an `Origin` or without the app's header.
 - **Told once.** Each event says up to when everything was heard, by the server's clock. Back after a cut, a restart or a
   night, the app sends that back and hears what came meanwhile and is still unread: up to three as they are, more as one
-  line with how many per workspace (three workspaces at most). A first connection hears nothing of before. The minute's
+  line with how many per workspace (three workspaces at most). A connection that outlived the computer's sleep is
+  opened anew, so what waited in it comes the same way. A first connection hears nothing of before. The minute's
   counts go on for the menu, and tell only for a server whose connection has been away for a minute, past what it told
   already.
 - **The page** moves to the account an address names (`?as=`) also when the app sends it there without loading it again,
