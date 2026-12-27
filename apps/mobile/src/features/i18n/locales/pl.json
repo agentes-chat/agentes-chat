@@ -1551,12 +1551,13 @@
     "viewList": "Lista",
     "viewBoard": "Tablica",
     "search": "Szukaj zadań",
+    "ask": "Poproś zespół o coś",
     "list": {
-      "mine": "Dla ciebie",
       "in_progress": "W toku",
       "in_review": "Do przeglądu",
       "todo": "Do zrobienia",
-      "doneToday": "Gotowe dzisiaj"
+      "doneToday": "Gotowe dzisiaj",
+      "doneBefore": "Gotowe wcześniej"
     },
     "unreadElsewhere": "Nieprzeczytane, spoza listy poniżej",
     "filters": "Filtruj zadania",
@@ -1631,6 +1632,12 @@
         "nextWeek": "Za tydzień"
       },
       "created": "Utworzono zadanie #{{number}}"
+    },
+    "show": {
+      "team": "Zespołu",
+      "all": "Wszystkie",
+      "mine": "Dla mnie",
+      "done": "Gotowe"
     }
   },
   "drive": {

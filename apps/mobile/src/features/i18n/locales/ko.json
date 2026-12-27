@@ -1272,12 +1272,13 @@
     "viewList": "목록",
     "viewBoard": "보드",
     "search": "작업 검색",
+    "ask": "팀에 부탁하기",
     "list": {
-      "mine": "내 작업",
       "in_progress": "진행 중",
       "in_review": "검토 중",
       "todo": "할 일",
-      "doneToday": "오늘 완료"
+      "doneToday": "오늘 완료",
+      "doneBefore": "이전에 완료"
     },
     "unreadElsewhere": "읽지 않음, 아래에 없는 작업",
     "filters": "작업 필터",
@@ -1349,6 +1350,12 @@
         "nextWeek": "일주일 후"
       },
       "created": "작업 #{{number}}을(를) 만들었어요"
+    },
+    "show": {
+      "team": "팀",
+      "all": "전체",
+      "mine": "내 작업",
+      "done": "완료"
     }
   },
   "drive": {

@@ -34,13 +34,16 @@ test("a task with replies I haven't read says so on its own row in the list, men
   expect(row()[0]).toMatch(/, 2 unread messages, 1 mention/);
 });
 
-test("one the list leaves out (canceled) comes first under its own header and opens its task", async () => {
+test("one the list leaves out (canceled) comes first under its own header, and so does one no list has", async () => {
   await open({ status: "canceled" });
-  expect(words()).toContain(NOT_SHOWN);
-  expect(words()).toContain("#131 · 2 unread messages");
-  expect(row()).toEqual(["Fix the login, 2 unread messages"]);
-  await press(row()[0] as string);
-  expect(phone.opened.at(-1)).toBe("/issues/131");
+  expect(words()).toMatch(new RegExp(`${NOT_SHOWN}.*Fix the login.*In review`, "s"));
+  expect(row()).toHaveLength(1);
+  expect(row()[0]).toMatch(/, 2 unread messages$/);
+  // Nothing is known of it but its number.
+  await open({}, { issueId: "archived", number: 7 });
+  expect(words()).toMatch(new RegExp(`${NOT_SHOWN}.*#7 · 2 unread messages.*In review`, "s"));
+  await press("Fix the login, 2 unread messages");
+  expect(phone.opened.at(-1)).toBe("/issues/7");
 });
 
 test("the conversation's row on a task's screen says what is unread there instead of the total", async () => {

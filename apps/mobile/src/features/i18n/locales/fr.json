@@ -1455,12 +1455,13 @@
     "viewList": "Liste",
     "viewBoard": "Tableau",
     "search": "Rechercher des tâches",
+    "ask": "Demander quelque chose à l'équipe",
     "list": {
-      "mine": "Pour vous",
       "in_progress": "En cours",
       "in_review": "En revue",
       "todo": "À faire",
-      "doneToday": "Terminées aujourd'hui"
+      "doneToday": "Terminées aujourd'hui",
+      "doneBefore": "Terminées avant"
     },
     "unreadElsewhere": "Non lues, absentes de la liste ci-dessous",
     "filters": "Filtrer les tâches",
@@ -1534,6 +1535,12 @@
         "nextWeek": "Dans une semaine"
       },
       "created": "Tâche #{{number}} créée"
+    },
+    "show": {
+      "team": "Équipe",
+      "all": "Toutes",
+      "mine": "Pour moi",
+      "done": "Terminées"
     }
   },
   "drive": {

@@ -1534,19 +1534,23 @@ export const featureKeysEn = {
   issues: {
     title: "Tasks",
     new: "New task",
-    /** The two views on Tarefas' segmented control. */
+    /** Its two views, in its menu. */
     viewList: "List",
     viewBoard: "Board",
     search: "Search tasks",
-    /** The list's sections, in order. */
+    /** The glass at its foot, which asks the workspace's right hand. */
+    ask: "Ask the team for something",
+    /** The words over the list, each a few letters long. `all` stands in `team`'s place where one works alone. */
+    show: { team: "Team", all: "All", mine: "For me", done: "Done" },
+    /** The list's groups, in order. */
     list: {
-      mine: "For you",
-      in_progress: "In progress",
       in_review: "In review",
+      in_progress: "In progress",
       todo: "To do",
       doneToday: "Done today",
+      doneBefore: "Done before",
     },
-    /** A section over the list and the board: tasks with unread messages that neither shows below. */
+    /** Over the list and the board: tasks with unread messages that neither shows below. */
     unreadElsewhere: "Unread, not shown below",
     filters: "Filter tasks",
     section: {

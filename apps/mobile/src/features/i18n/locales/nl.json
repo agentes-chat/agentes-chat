@@ -1365,12 +1365,13 @@
     "viewList": "Lijst",
     "viewBoard": "Bord",
     "search": "Taken zoeken",
+    "ask": "Vraag het team iets",
     "list": {
-      "mine": "Voor jou",
       "in_progress": "Bezig",
       "in_review": "Ter beoordeling",
       "todo": "Te doen",
-      "doneToday": "Vandaag afgerond"
+      "doneToday": "Vandaag afgerond",
+      "doneBefore": "Eerder afgerond"
     },
     "unreadElsewhere": "Ongelezen, niet hieronder",
     "filters": "Taken filteren",
@@ -1443,6 +1444,12 @@
         "nextWeek": "Over een week"
       },
       "created": "Taak #{{number}} aangemaakt"
+    },
+    "show": {
+      "team": "Team",
+      "all": "Alle",
+      "mine": "Voor mij",
+      "done": "Klaar"
     }
   },
   "drive": {

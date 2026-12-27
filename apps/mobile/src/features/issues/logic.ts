@@ -1,6 +1,16 @@
 import type { Issue, IssueColumn, IssueConversationRef, IssueStatus, IssueWork } from "@agenteschat/client";
+import { activityText, toolActivity } from "@agenteschat/client/lib/activity";
 import { toYmd } from "@agenteschat/client/lib/format";
-import { BOARD, isAssignee, isOpen, STATUSES } from "@agenteschat/client/lib/issues";
+import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import {
+  BOARD,
+  type CardState,
+  cardStateText,
+  cardWaits,
+  isAssignee,
+  isOpen,
+  STATUSES,
+} from "@agenteschat/client/lib/issues";
 import { codeAndBoldParts } from "@agenteschat/client/lib/markdown";
 import { foldSteps, stepPhrase } from "@agenteschat/client/lib/work";
 import type { TFunction } from "i18next";
@@ -141,33 +151,80 @@ export function issueSections(
   return out;
 }
 
-/** The list's sections on the phone, in order: what waits on you, what moves, what waits to start, done today. */
-export type TaskListKey = "mine" | "in_progress" | "in_review" | "todo" | "doneToday";
+/** Which tasks Tarefas shows as a list: everyone's, mine (and what waits on me), or what is finished. */
+export type TaskFilter = "team" | "mine" | "done";
+
+/** The groups of the list, by state: what asks for a look, what moves, what waits to start, then what is over. */
+export type TaskGroupKey = "in_review" | "in_progress" | "todo" | "doneToday" | "doneBefore" | "canceled";
+
+export interface TaskGroup {
+  key: TaskGroupKey;
+  /** The state its mark draws. */
+  status: IssueStatus;
+  items: Issue[];
+}
 
 /**
- * Tarefas as one list (the board is the other view): "Para você" first (what waits on you, then what is yours), then
- * each open stage without what is already above, then what was finished today; each task once, empty sections left
- * out. In a section, what waits on someone comes first, then what moves, then the board's order.
+ * Tarefas as one list (the board is the other view): the tasks a filter keeps by state, each once, the groups with none
+ * left out. In a group of open ones what waits on someone comes first, then what moves, then the board's order; what is
+ * over goes from the newest. `"all"`: a search, which looks in every one of them.
  */
-export function taskListSections(
+export function taskGroups(
   list: Issue[],
+  filter: TaskFilter | "all",
   meId: string | null,
   now = new Date(),
-): { key: TaskListKey; items: Issue[] }[] {
-  const mine = list.filter((i) => passesFilter(i, "mine", meId));
-  const taken = new Set(mine.map((i) => i.id));
-  const rank = (a: Issue, b: Issue) => urgency(a) - urgency(b) || byBoard(a, b);
-  const stage = (status: IssueStatus) => list.filter((i) => i.status === status && !taken.has(i.id)).sort(rank);
+): TaskGroup[] {
   const today = toYmd(now);
-  const doneToday = list.filter((i) => i.status === "done" && toYmd(new Date(i.updatedAt)) === today);
-  const out: { key: TaskListKey; items: Issue[] }[] = [
-    { key: "mine", items: mine.sort(rank) },
-    { key: "in_progress", items: stage("in_progress") },
-    { key: "in_review", items: stage("in_review") },
-    { key: "todo", items: stage("todo") },
-    { key: "doneToday", items: doneToday },
+  const mine = filter === "mine";
+  const open = (key: "in_review" | "in_progress" | "todo"): TaskGroup => ({
+    key,
+    status: key,
+    items: list
+      .filter((i) => i.status === key && (!mine || passesFilter(i, "mine", meId)))
+      .sort((a, b) => urgency(a) - urgency(b) || byBoard(a, b)),
+  });
+  const over = (key: TaskGroupKey, status: "done" | "canceled", when: (i: Issue) => boolean = () => true) => ({
+    key,
+    status,
+    items: list
+      .filter((i) => i.status === status && when(i))
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)),
+  });
+  const isToday = (i: Issue) => toYmd(new Date(i.updatedAt)) === today;
+  const groups = [
+    ...(filter === "done" ? [] : [open("in_review"), open("in_progress"), open("todo")]),
+    ...(filter === "done" || filter === "all"
+      ? [
+          over("doneToday", "done", isToday),
+          over("doneBefore", "done", (i) => !isToday(i)),
+          over("canceled", "canceled"),
+        ]
+      : []),
   ];
-  return out.filter((s) => s.items.length > 0);
+  return groups.filter((g) => g.items.length > 0);
+}
+
+/**
+ * What a task's row says under its title, in one sentence: what its agent is doing or waits for, why it stopped, else
+ * who has it (`who`).
+ */
+export function taskLine(
+  t: TFunction,
+  i: Pick<Issue, "work">,
+  state: CardState | null,
+  agent: { id: string; name: string } | null,
+  who: string,
+  now = new Date(),
+): string {
+  if (!state) return who;
+  // What asks for work stopped says why in words of its own, so who has it goes before them.
+  if (state.kind === "blocked") return `${who} · ${cardStateText(t, state, now)}`;
+  if (!agent) return cardStateText(t, state, now);
+  if (cardWaits(state)) return t("issues.work.waitingTitle", agentGrammar(agent.name));
+  if (state.kind !== "running") return cardStateText(t, state, now, agent.name);
+  const step = currentStep(i.work);
+  return activityText(t, [{ ...agent, type: "agent", activity: toolActivity(step?.tool, null, step?.detail) }]);
 }
 
 /** The board's columns on the phone, always these four in the web's order (`BOARD`), so a swipe lands in the same place. */

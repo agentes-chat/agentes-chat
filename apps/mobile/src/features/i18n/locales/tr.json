@@ -1365,12 +1365,13 @@
     "viewList": "Liste",
     "viewBoard": "Pano",
     "search": "Görevlerde ara",
+    "ask": "Ekipten bir şey iste",
     "list": {
-      "mine": "Sizin için",
       "in_progress": "Devam ediyor",
       "in_review": "İncelemede",
       "todo": "Yapılacak",
-      "doneToday": "Bugün tamamlananlar"
+      "doneToday": "Bugün tamamlananlar",
+      "doneBefore": "Daha önce tamamlananlar"
     },
     "unreadElsewhere": "Okunmamış, aşağıda görünmeyenler",
     "filters": "Görevleri filtrele",
@@ -1443,6 +1444,12 @@
         "nextWeek": "Bir hafta sonra"
       },
       "created": "#{{number}} numaralı görev oluşturuldu"
+    },
+    "show": {
+      "team": "Ekip",
+      "all": "Tümü",
+      "mine": "Benim için",
+      "done": "Tamamlananlar"
     }
   },
   "drive": {

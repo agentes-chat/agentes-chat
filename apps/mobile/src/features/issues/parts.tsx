@@ -198,7 +198,7 @@ export function GithubChip({ url }: { url: string }) {
   return <Chip label={githubLinkLabel(url)} leading={<SocialMark provider="github" color={c.muted} size={12} />} />;
 }
 
-/** A state's mark: what calls on a person, or stopped, in the attention color; none at work (the face says it). */
+/** A state's mark: what calls on a person, or stopped; none at work (the face says it). */
 const CARD_STATE_ICON: Record<Exclude<CardState["kind"], "running">, IconName> = {
   approval: "shield",
   question: "help",
@@ -207,37 +207,30 @@ const CARD_STATE_ICON: Record<Exclude<CardState["kind"], "running">, IconName> =
 };
 
 /** The one state of a task in words, as the web's card says it: "Pergunta algo", "Parado há 2 dias". */
-export function useCardState(i: Issue) {
+function useCardState(i: Issue) {
   const { t } = useTranslation();
   const state = cardState(i, Boolean(i.conversation?.working));
   return { state, words: state ? cardStateText(t, state) : null };
 }
 
 /**
- * A state's mark and words, beside who has it on a card, after the name in a row. At work, the words alone: the face of
- * who has it wears its aura (`AssigneeFace`'s `running`, ADR 0084 §26). Stopped, in the quiet words: nobody works on
- * it and nothing is asked of the person, as the web's card says it.
+ * A state's mark and words, beside who has it on a card. At work, the words alone and quiet: the face of who has it
+ * wears its aura (`AssigneeFace`'s `running`, ADR 0084 §26). Stopped, quiet too: nobody works on it and nothing is
+ * asked of the person, as the web's card says it.
  */
-export function StateWords({ state, words }: { state: CardState; words: string }) {
+function StateWords({ state, words }: { state: CardState; words: string }) {
   const c = useColors();
-  const rest = state.kind === "stalled";
+  const calls = state.kind !== "stalled" && state.kind !== "running";
   return (
     <View style={[styles.inline, styles.state]}>
       {state.kind === "running" ? null : (
         <Icon
           name={state.kind === "blocked" && state.blocked.reason === "failed" ? "info" : CARD_STATE_ICON[state.kind]}
           size={14}
-          color={rest ? c.muted : c.warn}
+          color={calls ? c.ink : c.muted}
         />
       )}
-      <Text
-        variant="small"
-        style={[
-          !rest && styles.bold,
-          styles.shrink,
-          { color: state.kind === "running" ? c.agent : rest ? c.muted : c.ink },
-        ]}
-      >
+      <Text variant="small" tone={calls ? "ink" : "muted"} style={[calls && styles.bold, styles.shrink]}>
         {words}
       </Text>
     </View>
@@ -245,9 +238,9 @@ export function StateWords({ state, words }: { state: CardState; words: string }
 }
 
 /**
- * A card's one row of facts, wrapping between facts: the number, the project, the label, the priority, the date in words (in the
- * attention color today, tomorrow and once late), the criteria, GitHub, the conversation's count with my mentions. Only
- * what `cardKeeps` says is news, and one label, as the web's board card.
+ * A card's one row of facts, wrapping between facts: the number, the project, the label, the priority, the date in
+ * words (in ink today and tomorrow, in red once it passed), the criteria, GitHub, the conversation's count with my
+ * mentions. Only what `cardKeeps` says is news, and one label, as the web's board card.
  */
 function CardFacts({
   issue: i,
@@ -286,7 +279,7 @@ function CardFacts({
       ) : null}
       {i.priority !== "normal" && keeps.priority ? (
         <View style={styles.inline}>
-          <Icon name="flag" size={12} color={i.priority === "high" ? c.warn : c.faint} />
+          <Icon name="flag" size={12} color={i.priority === "high" ? c.ink2 : c.faint} />
           <Text variant="caption" tone="muted">
             {t(`issues.priority.${i.priority}`)}
           </Text>
@@ -294,8 +287,12 @@ function CardFacts({
       ) : null}
       {due ? (
         <View style={styles.inline}>
-          <Icon name="clock" size={12} color={due.tone ? c.warn : c.faint} />
-          <Text variant="caption" style={due.tone ? [styles.bold, { color: c.warn }] : { color: c.muted }}>
+          <Icon name="clock" size={12} color={due.tone === "late" ? c.danger : due.tone ? c.ink2 : c.faint} />
+          <Text
+            variant="caption"
+            tone={due.tone === "late" ? "danger" : due.tone ? "ink2" : "muted"}
+            style={due.tone ? styles.bold : null}
+          >
             {t("mobile.issues.until", { date: due.text })}
           </Text>
         </View>

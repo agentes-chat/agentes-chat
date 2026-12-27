@@ -3350,8 +3350,8 @@
   "issues.search": {
     "value": "Search tasks"
   },
-  "issues.list.mine": {
-    "value": "For you"
+  "issues.ask": {
+    "value": "Ask the team for something"
   },
   "issues.list.in_progress": {
     "value": "In progress"
@@ -3364,6 +3364,9 @@
   },
   "issues.list.doneToday": {
     "value": "Done today"
+  },
+  "issues.list.doneBefore": {
+    "value": "Done before"
   },
   "issues.unreadElsewhere": {
     "value": "Unread, not shown below"
@@ -8663,5 +8666,17 @@
   },
   "phoneCall.voiceWords.bold": {
     "value": "Bold"
+  },
+  "issues.show.team": {
+    "value": "Team"
+  },
+  "issues.show.all": {
+    "value": "All"
+  },
+  "issues.show.mine": {
+    "value": "For me"
+  },
+  "issues.show.done": {
+    "value": "Done"
   }
 }

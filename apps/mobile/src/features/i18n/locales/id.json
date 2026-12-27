@@ -1272,12 +1272,13 @@
     "viewList": "Daftar",
     "viewBoard": "Papan",
     "search": "Cari tugas",
+    "ask": "Minta sesuatu ke tim",
     "list": {
-      "mine": "Untukmu",
       "in_progress": "Sedang dikerjakan",
       "in_review": "Sedang ditinjau",
       "todo": "Akan dikerjakan",
-      "doneToday": "Selesai hari ini"
+      "doneToday": "Selesai hari ini",
+      "doneBefore": "Selesai sebelumnya"
     },
     "unreadElsewhere": "Belum dibaca, tidak tampil di bawah",
     "filters": "Saring tugas",
@@ -1349,6 +1350,12 @@
         "nextWeek": "Dalam seminggu"
       },
       "created": "Tugas #{{number}} dibuat"
+    },
+    "show": {
+      "team": "Tim",
+      "all": "Semua",
+      "mine": "Untukku",
+      "done": "Selesai"
     }
   },
   "drive": {

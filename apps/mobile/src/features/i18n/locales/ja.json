@@ -1272,12 +1272,13 @@
     "viewList": "リスト",
     "viewBoard": "ボード",
     "search": "タスクを検索",
+    "ask": "チームに頼む",
     "list": {
-      "mine": "あなた担当",
       "in_progress": "進行中",
       "in_review": "レビュー中",
       "todo": "未着手",
-      "doneToday": "今日完了"
+      "doneToday": "今日完了",
+      "doneBefore": "以前に完了"
     },
     "unreadElsewhere": "未読（下に表示されていないもの）",
     "filters": "タスクを絞り込む",
@@ -1349,6 +1350,12 @@
         "nextWeek": "1週間後"
       },
       "created": "タスク#{{number}}を作成しました"
+    },
+    "show": {
+      "team": "チーム",
+      "all": "すべて",
+      "mine": "自分",
+      "done": "完了"
     }
   },
   "drive": {

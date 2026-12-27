@@ -1272,12 +1272,13 @@
     "viewList": "列表",
     "viewBoard": "看板",
     "search": "搜索任务",
+    "ask": "向团队提个请求",
     "list": {
-      "mine": "给你的",
       "in_progress": "进行中",
       "in_review": "审阅中",
       "todo": "待办",
-      "doneToday": "今天完成"
+      "doneToday": "今天完成",
+      "doneBefore": "之前完成"
     },
     "unreadElsewhere": "未读，未在下方显示",
     "filters": "筛选任务",
@@ -1349,6 +1350,12 @@
         "nextWeek": "一周后"
       },
       "created": "任务 #{{number}} 已创建"
+    },
+    "show": {
+      "team": "团队",
+      "all": "全部",
+      "mine": "给我的",
+      "done": "已完成"
     }
   },
   "drive": {

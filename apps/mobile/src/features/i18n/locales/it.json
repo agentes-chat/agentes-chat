@@ -1455,12 +1455,13 @@
     "viewList": "Elenco",
     "viewBoard": "Bacheca",
     "search": "Cerca attività",
+    "ask": "Chiedi qualcosa al team",
     "list": {
-      "mine": "Per te",
       "in_progress": "In corso",
       "in_review": "In revisione",
       "todo": "Da fare",
-      "doneToday": "Completate oggi"
+      "doneToday": "Completate oggi",
+      "doneBefore": "Completate prima"
     },
     "unreadElsewhere": "Non lette, assenti dall'elenco qui sotto",
     "filters": "Filtra attività",
@@ -1534,6 +1535,12 @@
         "nextWeek": "Tra una settimana"
       },
       "created": "Attività #{{number}} creata"
+    },
+    "show": {
+      "team": "Del team",
+      "all": "Tutte",
+      "mine": "Per me",
+      "done": "Completate"
     }
   },
   "drive": {

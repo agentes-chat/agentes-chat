@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { Artifact, Issue, IssueColumn } from "@agenteschat/client";
 import { githubLinkLabel, isGithubLink } from "@agenteschat/client/lib/github-link";
-import { conversationLine, withoutOwnNumber } from "@agenteschat/client/lib/issues";
+import { cardState, conversationLine, withoutOwnNumber } from "@agenteschat/client/lib/issues";
 import { cardColumns, cardShape, driveSections, kindKey, matchesType } from "../../src/features/drive/logic";
 import {
   columnChoices,
@@ -19,7 +19,8 @@ import {
   minutesSince,
   passesFilter,
   taskConversationHref,
-  taskListSections,
+  taskGroups,
+  taskLine,
   waitsOnYou,
   workLines,
 } from "../../src/features/issues/logic";
@@ -482,7 +483,7 @@ describe("a task's GitHub link", () => {
 });
 
 describe("Tarefas as one list", () => {
-  test("for you first, then each open stage without what is above, then what was finished today", () => {
+  test("by state, what asks for a look first; mine and what waits on me; what is over, the newest first", () => {
     const agent = { type: "agent" as const, id: "a1" };
     const me = { type: "person" as const, id: "me" };
     const list = [
@@ -495,18 +496,43 @@ describe("Tarefas as one list", () => {
       issue({ number: 7, status: "done", updatedAt: new Date(2026, 9, 15, 10, 0).toISOString() }),
       issue({ number: 8, status: "canceled" }),
     ];
-    const shape = taskListSections(list, "me", NOW).map((s) => [s.key, s.items.map((i) => i.number)]);
-    expect(shape).toEqual([
-      // What waits on you comes before what is simply yours.
-      ["mine", [2, 3]],
-      ["in_progress", [1]],
+    const shape = (...of: Parameters<typeof taskGroups>) =>
+      taskGroups(...of).map((g) => [String(g.key), g.items.map((i) => i.number)]);
+    const open = [
       ["in_review", [4]],
-      ["todo", [5]],
+      // What waits on somebody comes before what moves.
+      ["in_progress", [2, 1]],
+      ["todo", [5, 3]],
+    ];
+    const over = [
       ["doneToday", [6]],
+      ["doneBefore", [7]],
+      ["canceled", [8]],
+    ];
+    expect(shape(list, "team", "me", NOW)).toEqual(open);
+    expect(shape(list, "mine", "me", NOW)).toEqual([
+      ["in_progress", [2]],
+      ["todo", [3]],
     ]);
-    // Each task once, and nothing left as an empty section.
-    const doneOnly = [issue({ number: 9, status: "done", updatedAt: at(30, NOW) })];
-    expect(taskListSections(doneOnly, null, NOW).map((s) => s.key)).toEqual(["doneToday"]);
-    expect(taskListSections([], "me", NOW)).toEqual([]);
+    expect(shape(list, "done", "me", NOW)).toEqual(over);
+    // A search looks in all of them.
+    expect(shape(list, "all", "me", NOW)).toEqual([...open, ...over]);
+    expect(shape([], "team", "me", NOW)).toEqual([]);
+  });
+
+  test("a row's sentence: what its agent does or waits for, why it stopped, else who has it", async () => {
+    const t = await translator("pt-BR");
+    const ada = { id: "a1", name: "Ada" };
+    const says = (over: Partial<Issue>, agent: typeof ada | null = ada) => {
+      const i = issue({ number: 1, status: "in_progress", ...over });
+      return taskLine(t, i, cardState(i), agent, "Ada e Otto", NOW);
+    };
+    expect(says({})).toBe("Ada e Otto");
+    expect(says({ work: work("running", [{ tool: "web_search", at: at(1, NOW) }]) })).toMatch(/^Ada está .*…$/);
+    expect(says({ work: work("waiting_approval") })).toBe("A Ada espera você");
+    expect(says({ work: work("stalled") })).toMatch(/^A Ada parou /);
+    expect(says({ blocked: { reason: "paused" } as Issue["blocked"] })).toBe("Ada e Otto · Pausado · limite do plano");
+    // Its agent is gone, or none is on it: the state alone.
+    expect(says({ work: work("waiting_input") }, null)).toBe("Pergunta algo");
   });
 });

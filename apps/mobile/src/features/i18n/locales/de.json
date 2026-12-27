@@ -1365,12 +1365,13 @@
     "viewList": "Liste",
     "viewBoard": "Board",
     "search": "Aufgaben suchen",
+    "ask": "Das Team um etwas bitten",
     "list": {
-      "mine": "Für dich",
       "in_progress": "In Arbeit",
       "in_review": "In Prüfung",
       "todo": "Zu erledigen",
-      "doneToday": "Heute erledigt"
+      "doneToday": "Heute erledigt",
+      "doneBefore": "Früher erledigt"
     },
     "unreadElsewhere": "Ungelesen, unten nicht angezeigt",
     "filters": "Aufgaben filtern",
@@ -1443,6 +1444,12 @@
         "nextWeek": "In einer Woche"
       },
       "created": "Aufgabe #{{number}} erstellt"
+    },
+    "show": {
+      "team": "Team",
+      "all": "Alle",
+      "mine": "Für mich",
+      "done": "Erledigt"
     }
   },
   "drive": {
