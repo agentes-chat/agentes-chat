@@ -138,7 +138,7 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
         // Past the smoothed pixels between the two, whose color is neither's.
         let past = -1;
         for (let n = 0, j = next; n < 3 && !own.has(j) && (alpha[j] as number) >= 128; n++) {
-          if (stands[j]) past = j;
+          if (shows[j]) past = j;
           j = near(j, width)[side] as number;
         }
         if (past < 0) return;
@@ -150,7 +150,7 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
   };
   let turned = false;
   for (const part of parts) {
-    // A faint halo is lighter than the ink it runs around, and says nothing of how far that must move.
+    // A faint halo says nothing of how far the ink in it must move, unless it is all there is.
     const solid = part.filter((i) => shows[i] || !stands[i]);
     const ink = solid.length ? solid : part;
     const area = areaOf(ink);
@@ -171,7 +171,8 @@ export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on
     const turn = (L: number) => (on === "dark" ? 0.97 - (L - low) : 0.2 + (high - L));
     const shift = (L: number) =>
       on === "dark" ? Math.max(0.5, L + Math.max(0, 0.66 - middle)) : Math.min(0.65, L + Math.min(0, 0.55 - middle));
-    for (const i of part) {
+    // A gray mark is turned with its soft edges; around a colored one the halo is as drawn, or its hue would go.
+    for (const i of gray ? part : ink) {
       const [L, A, B] = labs[i] as Lab;
       // Where an accent meets the gray, the smoothed pixels between them go from one to the other.
       const color = !gray ? 1 : accent ? Math.min(1, Math.hypot(A, B) / ACCENT) : 0;

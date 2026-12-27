@@ -224,13 +224,14 @@ describe("a mark of several parts", () => {
     expect(turnedMark(made.rgb, made.alpha, BIG, "dark")).toBeNull();
   });
 
-  test("a faint halo around a thin deep blue ring doesn't keep the ring dark", () => {
+  test("a faint halo around a thin deep blue ring is as drawn, and doesn't keep the ring dark", () => {
     const ring =
       (from: number, to: number): Shape =>
       (x, y) =>
         !disc(32, 32, from)(x, y) && disc(32, 32, to)(x, y);
     const made = picture([ring(15, 27), "#3c82ff4d"], [ring(20, 22), "#14264d"]);
     expect(reads(inkOn(made, "dark", 52, 32), "dark")).toBe(true);
+    expect(inkOn(made, "dark", 56, 32)).toBe("#3c82ff");
   });
 
   test("two dark parts beside a dot each read, the black one in white, the blue one in its own hue", () => {
