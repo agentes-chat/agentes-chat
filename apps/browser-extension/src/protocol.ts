@@ -233,16 +233,16 @@ export function suggestedPairing(pageUrl: string | undefined, text: string) {
   return page && pair && page.origin === pair.server ? pair : null;
 }
 
+/** Some pages write all that is on them in their own address. What fits of it still says which page that is. */
+export const withinLimit = (url: string) =>
+  [url, url.replace(/#.*$/s, ""), url.replace(/[?#].*$/s, "")].find((u) => u.length <= DEVICE_LIMITS.url) ?? url;
+
 /** Chromium site grants cover every port. Our document checks still compare the complete origin. */
 export function permissionPattern(url: string) {
-  const parsed = browserSite(url);
+  const parsed = browserSite(withinLimit(url));
   if (!parsed) throw new Problem("access");
   return `${parsed.protocol}//${parsed.hostname}/*`;
 }
-
-/** Some pages write all that is on them in their own address. What fits of it still says which page that is. */
-const withinLimit = (url: string) =>
-  [url, url.replace(/#.*$/s, ""), url.replace(/[?#].*$/s, "")].find((u) => u.length <= DEVICE_LIMITS.url) ?? url;
 
 export function allowedSite(value: string | undefined, server: string, domains: readonly string[] | null = null) {
   const url = value && browserSite(withinLimit(value), domains);

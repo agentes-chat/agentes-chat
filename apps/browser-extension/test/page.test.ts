@@ -58,6 +58,13 @@ test("a choice among buttons that a person approved is made", async () => {
   expect(owners).toBe(1);
 });
 
+test("a click that leads to a site kept from the extension asks, however long that site's address is", async () => {
+  const page = await live(`<a href="https://login.example.net/start?request=${"a".repeat(3_000)}#top">Sign in</a>`);
+  chrome.permissions.contains = (async () => false) as never;
+  const { hold } = await page.run("click Sign in");
+  expect(hold).toMatchObject({ target: "Sign in", link: "https://login.example.net/start" });
+});
+
 test("what is let go over a point of the page is weighed by the control there", async () => {
   const page = await live(`<div id="card">Invoice 3</div><button id="bin">Delete permanently</button>`);
   const heard: string[] = [];

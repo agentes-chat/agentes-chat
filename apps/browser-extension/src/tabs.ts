@@ -36,6 +36,7 @@ import {
   reviewReason,
   type SharedTab,
   siteAccess,
+  withinLimit,
 } from "./protocol";
 import { learn, type SiteMap } from "./site-map";
 import type { TabIndicators } from "./tab-indicators";
@@ -1070,7 +1071,7 @@ export class Tabs {
               ...(did.text ? { target: did.text } : {}),
               ...(beside ? { beside } : {}),
               ...("text" in command ? { value: command.text } : {}),
-              ...(away ? { link: away } : {}),
+              ...(away ? { link: withinLimit(away) } : {}),
             };
             const found = { ...command, ref };
             if (reason && reason !== "site" && plan) {
