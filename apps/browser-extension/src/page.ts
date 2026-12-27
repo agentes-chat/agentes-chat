@@ -15,6 +15,7 @@ import {
   buttonsFor,
   CONTROLS,
   clean,
+  clicks,
   dialogFor,
   fill,
   fits,
@@ -270,7 +271,7 @@ type Seat = {
   lines: Set<string>;
   /** What it put in a field for all and had yet to use when somebody else wrote there: it writes that again first. */
   over?: { entry: Entry; text: string; key?: string };
-  held?: Found & { id: string };
+  held?: Found & { id: string; picks?: string };
   step?: Step;
   /** The last thing it clicked that opens and folds, and what that said before the click. */
   folds?: { el: HTMLElement; was: string; at: number };
@@ -1502,7 +1503,13 @@ function reviewSnapshot(page: Look, el: HTMLElement) {
   return JSON.stringify([dialog && page.plainText(dialog, 500), form && page.plainText(form, 500), inputs]);
 }
 
-function riskFor(page: Look, command: OnControl, el: HTMLElement) {
+/** What a click on one of several buttons sets, by what the page calls them. None: it chooses nothing among others. */
+const settingOf = (page: Look, el: HTMLElement) =>
+  takes(el) === "switch" && !isSet(el)
+    ? (page.group(el)?.name ?? (el.matches('input[type="radio"],[role="radio"]') ? "" : undefined))
+    : undefined;
+
+function riskFor(page: Look, command: OnControl, el: HTMLElement, setting = settingOf(page, el)) {
   const control = trigger(command, el);
   const form = formFor(control);
   const dialog = dialogFor(control);
@@ -1526,7 +1533,11 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement) {
       ? control.value
       : page.plainText(control, 160),
   ].join(" ");
-  return controlRisk(command, page.label(control), identity, context);
+  const label = page.label(control);
+  const risk = controlRisk(command, label, identity, context);
+  if (risk || setting === undefined || !clicks(command)) return risk;
+  // “Everyone” gives as much away as a button as it does as a line of a list.
+  return controlRisk({ action: "select", tab: "", ref: "", text: label }, setting, identity, context);
 }
 const leaves = (link: string | undefined) => !!link && !link.startsWith(`${location.origin}/`);
 const CLICK = { action: "click", tab: "", ref: "" } as const;
@@ -1564,6 +1575,12 @@ function endOf(
   const [el, ...others] = meant({ ...seat }, page, all, on, among);
   if (!el) return missing(`Nothing is named ${say(on)}, to let go of it there.`, { kept: true });
   return others.length ? several(seat, page, [el, ...others], on) : { el, side };
+}
+/** The control that something is let go on. At a point of the window that may be itself, or what it is in. */
+function landsOn({ chip }: PageState, end: End, el: HTMLElement): HTMLElement | undefined {
+  if ("el" in end) return end.el;
+  const on = elementAt(end.at, chip)?.closest<HTMLElement>(CONTROLS);
+  return on && !on.contains(el) && !el.contains(on) ? on : undefined;
 }
 /** What a drag made of its box, in pixels of its agent's own picture. */
 function became(was: DOMRect, now: DOMRect, scale: number) {
@@ -1983,7 +2000,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
   // What is dragged is only moved. What it is let go on may do more with it.
-  const risk = !end ? riskFor(page, does, el) : "el" in end ? riskFor(page, CLICK, end.el) : undefined;
+  const onto = end && landsOn(state, end, el);
+  const risk = !end ? riskFor(page, does, el, step.picks) : onto && riskFor(page, CLICK, onto);
   const link = linkFor(does, el);
   const gesture = ["fill", "press", "add"].includes(does.action) ? "type" : "click";
   if (reviewed) {
@@ -1999,7 +2017,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if (critical || task.dry) {
       reveal(state, seat, el);
       if (critical) entry.review = reviewSnapshot(page, el);
-      seat.held = { id: task.step, ref, entry };
+      seat.held = { id: task.step, ref, entry, picks: step.picks };
       void seat.cursor.hold(el, gesture);
       return success(name, { needs: { ref, ...(risk ? { risk } : {}), ...(link ? { link } : {}) } });
     }
@@ -2146,9 +2164,11 @@ function onCell(
   const turns = "text" in command ? /^(on|off)$/i.exec(command.text.trim())?.[0].toLowerCase() : undefined;
   if (action === "set" ? !turns : !["click", "double_click", "drag"].includes(action))
     return reject(`${which} is a cell of a drawing: it is clicked, dragged, or set to on or off.`);
-  if (command.risk) return reject("Nobody can be asked about a cell of a drawing here. Ask the person in your reply.");
-  if (!middleOf(drawing, cell)) return noCell({ cell, drawing });
   const end = task.to && endOf(state, seat, page, { ...task.to, among: task.to.among ?? name });
+  const onto = end && !("ok" in end) && landsOn(state, end, el);
+  if (command.risk || (onto && riskFor(page, CLICK, onto)))
+    return reject("Nobody can be asked about a cell of a drawing here. Ask the person in your reply.");
+  if (!middleOf(drawing, cell)) return noCell({ cell, drawing });
   if (end && "ok" in end) return end;
   const piece = pieceOfDrawing(page, drawing);
   step.sets = !end && stage.isPlain(piece);
@@ -2495,10 +2515,11 @@ function locate(
     if (!closedAgain(step)) return missing(`The list of ${say(step.list)} has no ${say(command.text)}.`);
     step.list = step.found = undefined;
   }
-  if (task.held)
-    return seat.held?.id === task.held
-      ? seat.held
-      : reject("The page changed since the person's answer. Read it and go on.");
+  if (task.held) {
+    if (seat.held?.id !== task.held) return reject("The page changed since the person's answer. Read it and go on.");
+    step.picks = seat.held.picks;
+    return seat.held;
+  }
   if (again && !task.spot?.at && step.found && page.usable(step.found.entry.element)) return step.found;
   if (on && step.known && page.usable(step.known) && isNamed(page, step.known, on)) return own(step.known);
   if (!on) {

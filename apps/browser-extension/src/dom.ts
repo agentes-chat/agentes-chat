@@ -482,14 +482,15 @@ export function trigger(command: BrowserCommand, el: HTMLElement) {
   return command.action === "press" && command.key === "Enter" ? (defaultSubmitter(el) ?? el) : el;
 }
 
+/** A click, or a key that does what one does. */
+export const clicks = (command: BrowserCommand) =>
+  command.action === "click" ||
+  command.action === "double_click" ||
+  (command.action === "press" && (command.key === "Enter" || command.key === "Space"));
+
 /** Where using this control leads, by the link or the form it is in. */
 export function linkFor(command: BrowserCommand, el: HTMLElement) {
-  if (
-    command.action !== "click" &&
-    command.action !== "double_click" &&
-    !(command.action === "press" && (command.key === "Enter" || command.key === "Space"))
-  )
-    return;
+  if (!clicks(command)) return;
   const anchor = el.closest<HTMLAnchorElement>("a[href]");
   if (anchor) return anchor.href;
   const form = formFor(el);
