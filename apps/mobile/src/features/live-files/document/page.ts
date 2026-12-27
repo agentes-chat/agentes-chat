@@ -2,6 +2,7 @@ import { contrastRatio, readableOn } from "@agenteschat/live";
 import type { DocBlock, DocRun } from "@agenteschat/live/document";
 import { type OS, type Weight, weights } from "../../../ui/type-scale";
 import { type Block, blockGap, PAGE_TEXT } from "../../chat/logic";
+import type { Caret } from "../shared/words";
 import { blockStyle } from "./logic";
 
 /**
@@ -133,45 +134,75 @@ function startsOf(words: string, lines: readonly DrawnLine[]): number[] {
 }
 
 /** Scripts that write no space between words: a caret goes between any two of their letters. */
-const NO_SPACES = /[\u2e80-\u9fff\uf900-\ufaff\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff]/u;
+const UNSPACED = "\\u2e80-\\u9fff\\uf900-\\ufaff\\u0e00-\\u0eff\\u1000-\\u109f\\u1780-\\u17ff";
+const NO_SPACES = new RegExp(`[${UNSPACED}]`, "u");
+/** What a finger takes as one: a word with the signs that touch it, or a letter where no space parts the words. */
+const TAKEN = new RegExp(`[${UNSPACED}]\\p{M}*|[^\\s${UNSPACED}]+`, "gu");
+
+/** The line a finger is on: what it says, where in the words it starts, and how far across the page a letter of it is. */
+function lineUnder(words: string, lines: readonly DrawnLine[], y: number) {
+  const index = Math.max(
+    0,
+    lines.findLastIndex((line) => line.y <= y),
+  );
+  const line = lines[index];
+  if (!line) return null;
+  const said = line.text.trimEnd();
+  const letters = widthOf(said);
+  const scale = letters > 0 ? line.width / letters : 0;
+  return {
+    said,
+    start: startsOf(words, lines)[index] ?? 0,
+    across: (at: number) => line.x + widthOf(said.slice(0, at)) * scale,
+  };
+}
 
 /**
  * Where a finger on the words puts the caret: at the nearest end of the word under it, as the iPhone's own text does
  * (nobody taps between two letters on purpose, and the field one is in then takes the next, finer touch).
  */
 export function caretAt(words: string, lines: readonly DrawnLine[], x: number, y: number): number {
-  const index = Math.max(
-    0,
-    lines.findLastIndex((line) => line.y <= y),
-  );
-  const line = lines[index];
+  const line = lineUnder(words, lines, y);
   if (!line) return words.length;
-  const start = startsOf(words, lines)[index] ?? 0;
-  const said = line.text.trimEnd();
-  const letters = widthOf(said);
-  const scale = letters > 0 ? line.width / letters : 0;
-  let best = { at: 0, far: Math.abs(x - line.x) };
+  let best = { at: 0, far: Math.abs(x - line.across(0)) };
   const look = (at: number) => {
-    const far = Math.abs(x - line.x - widthOf(said.slice(0, at)) * scale);
+    const far = Math.abs(x - line.across(at));
     if (far < best.far) best = { at, far };
   };
-  for (const { 0: word, index: from } of said.matchAll(/\S+/gu)) {
+  for (const { 0: word, index: from } of line.said.matchAll(TAKEN)) {
     look(from);
-    let to = from;
-    for (const letter of word) {
-      to += letter.length;
-      if (NO_SPACES.test(letter)) look(to);
-    }
-    look(to);
+    look(from + word.length);
   }
-  return Math.min(words.length, start + best.at);
+  return Math.min(words.length, line.start + best.at);
 }
+
+/** The word a finger that chooses is on, or the nearest one of its line. All of them while no line is drawn. */
+export function wordAt(words: string, lines: readonly DrawnLine[], x: number, y: number): Caret {
+  const line = lineUnder(words, lines, y);
+  if (!line) return { start: 0, end: words.length };
+  let best = { start: 0, end: 0, far: Infinity };
+  for (const { 0: word, index: start } of line.said.matchAll(TAKEN)) {
+    const end = start + word.length;
+    const far = Math.max(line.across(start) - x, x - line.across(end));
+    if (far < best.far) best = { start, end, far };
+  }
+  return { start: line.start + best.start, end: line.start + best.end };
+}
+
+const FIRST_WORD = new RegExp(`^\\s*(?:${TAKEN.source})`, "u");
+const LAST_WORD = new RegExp(`(?:${TAKEN.source})\\s*$`, "u");
+
+/** Where the word that begins at a place of the words, or holds it, ends. */
+export const wordEnd = (words: string, at: number): number => at + (FIRST_WORD.exec(words.slice(at))?.[0].length ?? 0);
+/** Where the word that ends at a place of the words, or holds it, begins. */
+export const wordStart = (words: string, at: number): number =>
+  at - (LAST_WORD.exec(words.slice(0, at))?.[0].length ?? 0);
 
 /**
  * The word a caret stands in, or at either end of: what a link goes on when nothing is chosen. None between two
  * words, nor where they are written with no space between them (which letters make the word isn't known).
  */
-export function wordAround(words: string, at: number): { start: number; end: number } | null {
+export function wordAround(words: string, at: number): Caret | null {
   for (const { 0: word, index: start } of words.matchAll(/[\p{L}\p{M}\p{N}]+(?:[.'’@_/-][\p{L}\p{M}\p{N}]+)*/gu)) {
     const end = start + word.length;
     if (start <= at && at <= end) return NO_SPACES.test(word) ? null : { start, end };
@@ -212,7 +243,7 @@ const CODE_LETTER = 0.6;
  * Where a very tall text is cut, to be drawn in several one under another: at the ends of its own lines, so they fall
  * as they did. Null: it is drawn whole.
  */
-export function tallParts(words: string, lines: readonly DrawnLine[]): { start: number; end: number }[] | null {
+export function tallParts(words: string, lines: readonly DrawnLine[]): Caret[] | null {
   const last = lines.at(-1);
   if (!last || last.y + last.height <= TALLEST) return null;
   const starts = startsOf(words, lines);

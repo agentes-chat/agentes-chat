@@ -96,7 +96,7 @@ export function placeOf(doc: Y.Doc, { cursorPm, sel }: PeerState): DocPlace | nu
 }
 
 /** A place in a block's words by the letter after it, or the one before it: it goes where that one goes. */
-function byLetter(words: Y.XmlElement, letters: number, which: "after" | "before") {
+export function byLetter(words: Y.XmlElement, letters: number, which: "after" | "before") {
   const { type, index } = placeAfter(words, letters);
   const side = which === "after" ? 0 : -1;
   return Y.relativePositionToJSON(Y.createRelativePositionFromTypeIndex(type as Y.AbstractType<unknown>, index, side));
@@ -124,10 +124,12 @@ export function heldAt(doc: Y.Doc, hold: Hold): { start: number; end: number } |
   return start === null || end === null ? null : { start, end: Math.max(start, end) };
 }
 
+/** Whether the letter a place goes by is still there (or there was none): one written over leaves no trace of it. */
+export function letterStands(doc: Y.Doc, place: unknown): boolean {
+  const { item } = Y.createRelativePositionFromJSON(place);
+  const letter = item && Y.getItem(doc.store, item);
+  return !letter || (letter instanceof Y.Item && !letter.deleted);
+}
+
 /** Whether the letters it goes by are still there: an agent that writes a paragraph over leaves none of them. */
-export const stillHeld = (doc: Y.Doc, hold: Hold) =>
-  [hold.start, hold.end].every((place) => {
-    const { item } = Y.createRelativePositionFromJSON(place);
-    const letter = item && Y.getItem(doc.store, item);
-    return !letter || (letter instanceof Y.Item && !letter.deleted);
-  });
+export const stillHeld = (doc: Y.Doc, hold: Hold) => letterStands(doc, hold.start) && letterStands(doc, hold.end);

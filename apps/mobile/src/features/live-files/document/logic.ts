@@ -139,15 +139,14 @@ export function listNumbers(blocks: readonly DocBlock[]): Map<string, number> {
 const QUOTE_MAX = 200;
 const LABEL_MAX = 60;
 
-/**
- * What "Ask Atlas" sends about a block: its id, the words chosen (or the block's) as the quote, and a short label
- * of them ("“Summer came early…”").
- */
-export function askSelection(block: DocBlock, chosen?: string): LiveSelection | null {
-  if (!block.id) return null;
-  const words = (chosen?.trim() || blockText(block)).replace(/\s+/g, " ").trim();
-  const label = words
-    ? `“${words.length > LABEL_MAX ? `${words.slice(0, LABEL_MAX - 1).trimEnd()}…` : words}”`
-    : blockText(block).slice(0, LABEL_MAX) || "¶";
-  return { label, block: block.id, ...(words ? { text: words.slice(0, QUOTE_MAX) } : {}) };
+/** Words of the document as a message about them quotes them, with a short label of them ("“Summer came early…”"). */
+export function quoteOf(said: string): Pick<LiveSelection, "label" | "text"> {
+  const words = said.replace(/\s+/g, " ").trim();
+  if (!words) return { label: "¶" };
+  const label = words.length > LABEL_MAX ? `${words.slice(0, LABEL_MAX - 1).trimEnd()}…` : words;
+  return { label: `“${label}”`, text: words.slice(0, QUOTE_MAX) };
 }
+
+/** What "Ask Atlas" sends about a block: its id, and the words chosen in it (or all of its own) as the quote. */
+export const askSelection = (block: DocBlock, chosen?: string): LiveSelection | null =>
+  block.id ? { ...quoteOf(chosen?.trim() || blockText(block)), block: block.id } : null;
