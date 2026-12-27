@@ -52,7 +52,7 @@ import {
 } from "./protocol";
 import { Approval, Sharing, useCandidate } from "./Sharing";
 import { useWatches, whenSaid } from "./Watching";
-import { ago, issueWords, t } from "./words";
+import { ago, issueWords, t, whyNot } from "./words";
 import "./panel.css";
 
 const media = matchMedia("(prefers-color-scheme: dark)");
@@ -647,7 +647,7 @@ export function Panel() {
             )
           }
         >
-          {issueWords(error)}
+          {view?.server && error === "invalid" ? whyNot(error) : issueWords(error)}
         </Notice>
       )}
       {!view || (view.server && !view.profile && !error) ? (

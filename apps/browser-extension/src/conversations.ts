@@ -1,7 +1,7 @@
 import { BROWSER_DEVICE_PATH, type PageRef } from "@agenteschat/adapters/browser-device";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { deviceApi } from "./link";
-import { ask, type Credential, Problem } from "./protocol";
+import { ask, type Credential, type Issue, Problem } from "./protocol";
 
 export type Piece = { part?: string; at?: string };
 /** What the panel reads of a message, an approval and a run: the server's own shapes, only the fields drawn here. */
@@ -29,6 +29,8 @@ export interface ChatMessage {
   };
   /** Drawn before the server has it. */
   sending?: "now" | "failed";
+  /** Why it didn't go. */
+  issue?: Issue;
 }
 export interface ChatApproval {
   id: string;
@@ -119,6 +121,8 @@ async function follow({ server, token }: Credential, signal: AbortSignal, told: 
 }
 
 const merge = (chat: Chat, message: ChatMessage): Chat => {
+  // An answer that got lost on its way back: the server has it all the same.
+  if (message.sending && chat.messages.some((m) => !m.sending && m.clientId === message.clientId)) return chat;
   const rest = chat.messages.filter((m) => m.id !== message.id && !(m.sending && m.clientId === message.clientId));
   const messages = [...rest, message].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return { ...chat, messages };
@@ -228,6 +232,15 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     return () => over.abort();
   }, [credential, older, load, soon, change]);
 
+  const line = useRef(api);
+  line.current = api;
+  /** The messages that didn't go, by their names: each keeps all it takes to go again. */
+  const failed = useRef(new Map<string, () => Promise<void>>());
+  const again = useCallback((clientId: string) => {
+    const go = failed.current.get(clientId);
+    failed.current.delete(clientId);
+    void go?.();
+  }, []);
   /**
    * One request, to one agent or to several at once, each in their own conversation. It shows at once, with the page
    * it is about; `there` says what each agent calls each page's tab, once they are on it, and the page as it reads it.
@@ -238,59 +251,65 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
       to: string[],
       body: string,
       about: PageRef[],
-      there: Promise<(id: string) => { tabs: (string | undefined)[]; seen?: string }>,
+      there: (ids: string[]) => Promise<(id: string) => { tabs: (string | undefined)[]; seen?: string }>,
       begins: (id: string, piece: Piece) => void,
       { files = [], ...extra }: { steer?: "now"; draft?: boolean; files?: File[] } = {},
     ) => {
       const request = crypto.randomUUID();
-      if (!api) return { id: request, done: Promise.resolve() };
       const team = to.length > 1 ? to : undefined;
-      const now = new Date().toISOString();
       const names = files.map((file, n) => ({ id: `${request}-${n}`, title: file.name }));
-      const uploads = Promise.all(files.map(encoded));
+      const all = there(to);
       const done = Promise.all(
         to.map(async (id, i) => {
           const clientId = team ? `${request}:${i}` : request;
-          const draft: ChatMessage = {
-            id: clientId,
-            author: { type: "person", id: null },
-            body,
-            clientId,
-            createdAt: now,
-            meta: {
-              pages: about,
-              ...(team ? { team: team.map((other) => ({ id: other })) } : {}),
-              ...(names.length ? { artifacts: names } : {}),
-              ...(extra.draft ? { draft: true } : {}),
-            },
-            sending: "now",
-          };
-          let first = false;
-          change(id, (chat) => {
-            first = !chat.channelId;
-            return { ...merge(chat, draft), since: Date.now(), tools: [], unanswered: null };
-          });
-          try {
-            const [on, ready] = await Promise.all([there, uploads]);
-            const { tabs, seen } = on(id);
-            const pages = about.map((page, n) => ({ ...page, tab: tabs[n] }));
-            // Each conversation has its own copy, as a file attached in the app does.
-            const added = await Promise.all(ready.map((file) => api.file(id, file)));
-            const attachments = added.length ? added.map((file) => file.id) : undefined;
-            const sent = await api.say(id, { body, clientId, pages, team, attachments, seen, ...extra });
-            if (sent.meta.own) begins(id, sent.meta.own);
-            change(id, (chat) => merge(chat, sent));
+          const attachments: string[] = [];
+          const post = async (on: typeof all) => {
+            const draft: ChatMessage = {
+              id: clientId,
+              author: { type: "person", id: null },
+              body,
+              clientId,
+              createdAt: new Date().toISOString(),
+              meta: {
+                pages: about,
+                ...(team ? { team: team.map((other) => ({ id: other })) } : {}),
+                ...(names.length ? { artifacts: names } : {}),
+                ...(extra.draft ? { draft: true } : {}),
+              },
+              sending: "now",
+            };
+            let first = false;
+            change(id, (chat) => {
+              first = !chat.channelId;
+              return { ...merge(chat, draft), since: Date.now(), tools: [], unanswered: null };
+            });
+            try {
+              const api = line.current;
+              if (!api) throw new Problem("offline");
+              const { tabs, seen } = (await on)(id);
+              const pages = about.map((page, n) => ({ ...page, tab: tabs[n] }));
+              // Each conversation has its own copy, as a file attached in the app does. What is up stays up.
+              for (const file of files.slice(attachments.length))
+                attachments.push((await api.file(id, await encoded(file))).id);
+              const more = attachments.length ? { attachments } : {};
+              const sent = await api.say(id, { body, clientId, pages, team, seen, ...more, ...extra });
+              if (sent.meta.own) begins(id, sent.meta.own);
+              change(id, (chat) => merge(chat, sent));
+              // A first message makes the conversation, which the open connection doesn't know.
+              if (first) redial.current();
+            } catch (error) {
+              const issue = error instanceof Problem ? error.issue : "offline";
+              failed.current.set(clientId, () => post(there([id])));
+              change(id, (chat) => merge(chat, { ...draft, sending: "failed", issue }));
+            }
             soon(id);
-            // A first message makes the conversation, which the open connection doesn't know.
-            if (first) redial.current();
-          } catch {
-            change(id, (chat) => merge(chat, { ...draft, sending: "failed" }));
-          }
+          };
+          await post(all);
         }),
       );
       return { id: request, done: done.then(() => {}) };
     },
-    [api, change, soon],
+    [change, soon],
   );
   const stop = useCallback(
     async (id: string) => {
@@ -336,5 +355,5 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     },
     [api],
   );
-  return { chats, older, send, stop, decide, read, typing };
+  return { chats, older, send, again, stop, decide, read, typing };
 }

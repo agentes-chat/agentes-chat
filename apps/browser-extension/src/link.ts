@@ -53,6 +53,8 @@ async function request<T>(
     }
     if (response.status === 409) throw new Problem("expired");
     if (response.status === 403) throw new Problem("access");
+    // Sent again as it is, the server would refuse it again.
+    if ([400, 413, 422].includes(response.status)) throw new Problem("invalid");
     if (!response.ok) throw new Problem("offline");
     return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
   } finally {

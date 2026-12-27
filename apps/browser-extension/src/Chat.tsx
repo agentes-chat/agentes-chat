@@ -43,7 +43,7 @@ import { Text } from "./Text";
 import { type OpenTab, useOpenTabs, usePage } from "./usePage";
 import { type Found, usePageTools } from "./usePageTools";
 import { newsOf, PageNews, useWatches, WatchCard, Watching, whenSaid } from "./Watching";
-import { doing, t, tabsSaid, together, watchSaid } from "./words";
+import { doing, t, tabsSaid, together, watchSaid, whyNot } from "./words";
 
 const look = (agent: BrowserAgent) => normalizeAppearance(agent.appearance);
 const colorOf = (agent: BrowserAgent) => look(agent).color ?? "sky";
@@ -151,13 +151,29 @@ function SeeTab({ agentId, talk: { view, front, watch } }: { agentId: string; ta
   );
 }
 
+/** Why a message didn't go, and the way to send it again as it was. */
+function Unsent({ message, again }: { message: ChatMessage; again: (clientId: string) => void }) {
+  if (message.sending !== "failed") return null;
+  return (
+    <div className="ac-msg__unsent" role="alert">
+      <p className="ac-msg__error ac-iconline">
+        <Icon name="alert" size={16} />
+        <span>{`${t("unsent")} ${whyNot(message.issue ?? "offline")}`}</span>
+      </p>
+      <button type="button" className="ac-link" onClick={() => again(message.clientId ?? "")}>
+        {t("again")}
+      </button>
+    </div>
+  );
+}
+
 const pagesOf = (message: ChatMessage) => message.meta.pages ?? [];
 const isMine = (message: ChatMessage) => message.author.type === "person";
 /** What an answer answers: the person, or a page they had watched. */
 const begins = (message: ChatMessage) => isMine(message) || !!newsOf(message);
 
 /** `before`: what the person said last. The page it was about isn't named again while they stay on it. */
-function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage }) {
+function Mine({ message, before, again }: { message: ChatMessage; before?: ChatMessage; again: Talk["again"] }) {
   const pages = pagesOf(message);
   const [page] = pages;
   // The picture of what they pointed at is that chip already.
@@ -168,8 +184,9 @@ function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage 
   const passed = message.meta.forwarded;
   // A GIF sent in the app is nothing to show here.
   if (!message.body && !pages.length && !attached.length && !passed) return null;
+  const failed = message.sending === "failed";
   return (
-    <Message own run="solo" author={t("you")} time="" className="mine">
+    <Message own run="solo" author={t("you")} time="" className={failed ? "mine ac-msg--failed" : "mine"}>
       <MessageText>
         {!same && <Pages pages={pages} />}
         {attached.map((file) => (
@@ -189,7 +206,7 @@ function Mine({ message, before }: { message: ChatMessage; before?: ChatMessage 
           </blockquote>
         )}
       </MessageText>
-      {message.sending === "failed" && <p className="unsent">{t("unsent")}</p>}
+      <Unsent message={message} again={again} />
     </Message>
   );
 }
@@ -201,6 +218,8 @@ type Talk = {
   decide: (id: string, approvalId: string, decision: Decision, files: boolean) => Promise<void>;
   /** The conversation with one of them, in the app. */
   open: (id: string) => void;
+  /** A message that didn't go, by its `clientId`. */
+  again: (clientId: string) => void;
   drafts: DraftActs;
   /** The tab in front, and the way to another. */
   front?: number;
@@ -249,6 +268,7 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
               key={message.clientId ?? message.id}
               message={message}
               before={messages.slice(0, i).findLast(isMine)}
+              again={talk.again}
             />
           );
         const news = newsOf(message);
@@ -299,7 +319,7 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
     const last = i === turns.length - 1;
     return (
       <div key={key} className="turn">
-        <Mine message={ask} before={turns[i - 1]?.[1]} />
+        <Mine message={ask} before={turns[i - 1]?.[1]} again={talk.again} />
         <ul className="team">
           {agents.map((agent) => {
             const chat = chats[agent.id];
@@ -436,7 +456,7 @@ export function ChatPanel({
   const onTab = view.tabs.filter((g) => g.tabId === page?.tabId);
   const first = chosen[0] ?? agents.find((a) => a.id === onTab[0]?.agentId) ?? agents[0];
   const to = chosen.length ? chosen : first ? [first] : [];
-  const { chats, older, send, stop, decide, read, typing } = useChats(
+  const { chats, older, send, again, stop, decide, read, typing } = useChats(
     credential,
     to.map((a) => a.id),
   );
@@ -604,6 +624,7 @@ export function ChatPanel({
     watch: (tab) => void run({ type: "watch", handle: tab.handle }),
     decide,
     open: openApp,
+    again,
     drafts: {
       placed,
       field: tools.field.here,
@@ -624,9 +645,9 @@ export function ChatPanel({
     // The page the words are from goes along even when its chip was taken off.
     const pagesHere = extra.selection && page && !front ? [page, ...beside].slice(0, PAGE_LIMITS.pages) : about;
     const [one, another] = pagesHere;
-    // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
-    const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
-    const onIt = async () => {
+    const onIt = async (ids: string[]) => {
+      // Looked at once for all of them, the one page goes along: they start with it in hand. One at work knows its own.
+      const look = one && !another ? ids.filter((id) => !workingRun(chats[id])) : [];
       let { tabs } = view;
       let seen: Record<string, string> = {};
       for (const { tabId, origin } of pagesHere) {
@@ -649,7 +670,7 @@ export function ChatPanel({
     const sent = [...files.map((f) => f.file), ...(pointed?.shot ? [pointed.shot.file] : [])];
     setFiles([]);
     clear();
-    const request = send(ids, body.trim() || t("seeThis"), pages, onIt(), begins, {
+    const request = send(ids, body.trim() || t("seeThis"), pages, onIt, begins, {
       ...(extra.interrupt ? { steer: "now" } : {}),
       ...(extra.draft ? { draft: true } : {}),
       files: sent,

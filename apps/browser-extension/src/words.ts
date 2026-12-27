@@ -74,7 +74,8 @@ const words = {
   pauseAll: ["Pause all agents", "Pausar todos os agentes"],
   stopOne: ["Stop", "Parar"],
   stopAll: ["Stop everyone", "Parar todos"],
-  unsent: ["Not sent. Check your connection.", "Não foi enviada. Confira a conexão."],
+  unsent: ["Not sent.", "Não foi enviada."],
+  again: ["Send again", "Enviar de novo"],
   passedFrom: ["Forwarded from", "Encaminhada de"],
   passedGone: ["Original message deleted", "Mensagem original apagada"],
   to: ["To", "Para"],
@@ -249,7 +250,8 @@ const refusals: Partial<Record<Issue, readonly [string, string]>> = {
   unavailable: ["This agent isn’t allowed here anymore.", "Este agente não está mais liberado aqui."],
   access: ["The app doesn’t allow it now.", "O app não permite isso agora."],
   invalid: ["The app refused it.", "O app recusou."],
-  slow: ["Too much at once. Wait a moment.", "Foi muita coisa de uma vez. Espere um pouco."],
+  expired: ["The app refused it.", "O app recusou."],
+  slow: ["Wait a moment, that was too many at once.", "Espere um pouco, foram muitas de uma vez."],
   revoked: ["This browser was disconnected.", "Este navegador foi desconectado."],
 };
 export const whyNot = (issue: Issue) =>

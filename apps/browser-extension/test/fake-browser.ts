@@ -13,6 +13,8 @@ import type { Answer, FromPage, Message, ToPage, View } from "../src/protocol";
 attachDom();
 const { Panel } = await import("../src/panel");
 
+export type { ChatPage };
+
 const SERVER = "https://app.example.com";
 export const nina: BrowserAgent = { id: "nina", name: "Nina", role: "Sales" };
 export const dev: BrowserAgent = { id: "dev", name: "Dev", role: "Engineering" };
@@ -153,11 +155,16 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
     },
   };
 
+  const titles = new Map<string, string>();
   const serverNow = () => new Date(Date.now() - ahead).toISOString();
   async function answer(route: string, body: Record<string, unknown>): Promise<Response> {
     const [, method, agentId = "", what] = /^(\w+) chat\/([^/?]+)(?:\/(\w+))?/.exec(route) ?? [];
     if (route === "POST page") return Response.json({ items: [] });
-    if (what === "files") return Response.json({ id: `file-${++count}`, title: body.name }, { status: 201 });
+    if (what === "files") {
+      const id = `file-${++count}`;
+      titles.set(id, String(body.name));
+      return Response.json({ id, title: body.name }, { status: 201 });
+    }
     const chat = chats[agentId] ?? empty();
     if (what === "decide") {
       const status = body.decision === "approve" ? "approved" : "refused";
@@ -168,7 +175,7 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
     if (method === "GET") return Response.json(chat);
     const { clientId, pages, attachments = [] } = body as { clientId: string; pages: []; attachments?: string[] };
     const said = message("person", String(body.body), { clientId, createdAt: serverNow() });
-    said.meta = { pages, artifacts: attachments.map((id) => ({ id, title: id })) };
+    said.meta = { pages, artifacts: attachments.map((id) => ({ id, title: titles.get(id) ?? id })) };
     chats[agentId] = { ...chat, channelId: "dm", messages: [...chat.messages, said] };
     return Response.json(said, { status: 201 });
   }

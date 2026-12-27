@@ -413,12 +413,6 @@ main:has(> .chat) > .ac-notice {
 .mine .from > .ac-icon {
   flex: none;
 }
-.unsent {
-  margin: 2px 0 0;
-  color: var(--danger);
-  font-size: var(--text-sm);
-  text-align: end;
-}
 .log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table) {
   margin: 0;
 }

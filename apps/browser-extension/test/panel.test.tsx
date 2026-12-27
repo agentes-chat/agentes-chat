@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
-import { fakeBrowser, refusal, settled, until, waiting } from "./fake-browser";
+import { type ChatPage, fakeBrowser, message, refusal, settled, until, waiting } from "./fake-browser";
 
 setupDom();
 let browser: ReturnType<typeof fakeBrowser>;
@@ -108,4 +108,57 @@ test("a request decided meanwhile somewhere else shows what became of it", async
   await until(() => panel.text().includes("Run a command · refused"), "what became of it");
   expect(panel.text()).not.toContain("Didn’t work");
   await settled();
+});
+
+test("a message that didn't go says so, and goes again with the same name, its file and its page", async () => {
+  const panel = await start();
+  let refused = true;
+  browser.on("POST chat/nina", () => (refused ? refusal(403) : undefined));
+  await panel.attach(new File(["one,two"], "orders.csv", { type: "text/csv" }));
+  await panel.say("Check this");
+  await until(() => panel.text().includes("Not sent. The app doesn’t allow it now."), "why");
+  refused = false;
+  await panel.press("Send again");
+  await until(() => !panel.text().includes("Not sent"), "the message sent");
+  const [first = {}, ...more] = browser.sent("POST chat/nina");
+  expect(more).toEqual([first]);
+  expect(first).toMatchObject({ body: "Check this", attachments: [expect.any(String)], pages: [{ title: "Orders" }] });
+  // What was up already isn't sent up again.
+  expect(browser.sent("POST chat/nina/files")).toHaveLength(1);
+  expect(panel.text()).toContain("orders.csv");
+});
+
+test("why a message didn't go is what the server said, and the connection only when it is that", async () => {
+  const panel = await start();
+  const why = [
+    [refusal(400), "The app refused it."],
+    [refusal(404, "Agent not found"), "This agent isn’t allowed here anymore."],
+    [refusal(429), "Wait a moment, that was too many at once."],
+    [refusal(503), "Check your connection."],
+  ] as const;
+  for (const [answer, said] of why) {
+    browser.on("POST chat/nina", () => answer);
+    await panel.say("Hello");
+    await until(() => panel.text().includes(`Not sent. ${said}`), said);
+  }
+});
+
+test("a message the server has, though its answer was lost, shows once and as sent", async () => {
+  const panel = await start();
+  browser.on("POST chat/nina", ({ body, clientId }) => {
+    const chat = browser.chats.nina as ChatPage;
+    chat.messages.push(message("person", String(body), { clientId: String(clientId) }));
+    return refusal(503);
+  });
+  await panel.say("Only once");
+  await settled(200);
+  expect(panel.text().split("Only once")).toHaveLength(2);
+  expect(panel.text()).not.toContain("Not sent");
+});
+
+test("a connected browser the app refuses isn't told that its code expired", async () => {
+  const panel = await start();
+  await browser.state({ notice: "invalid" });
+  expect(panel.text()).toContain("The app refused it.");
+  expect(panel.text()).not.toContain("code");
 });

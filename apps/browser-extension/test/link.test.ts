@@ -66,6 +66,7 @@ test("a failed exchange never installs a malformed token, and only an authentica
   await expect(exchange(server, code, "My browser")).rejects.toThrow("invalid");
   const api = deviceApi({ server, token }, new AbortController().signal);
   for (const [status, issue] of [
+    [400, "invalid"],
     [401, "revoked"],
     [403, "access"],
     [409, "expired"],
