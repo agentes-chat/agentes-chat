@@ -3,7 +3,7 @@ import type { MailPreset } from "./mail";
 /**
  * Known IMAP/SMTP providers (ADR 0038): the person picks one and pastes an
  * app password. Outlook is not here: it goes through Composio. Gmail is here
- * for a server without Composio, as an app password on the "Outro email" path
+ * for a server without Composio, as an app password from Gmail's own card
  * (ADR 0038 addendum of 2026-11-20); the apps hide the preset when Composio
  * is set, so Cloud keeps the OAuth path. Every host and port was checked
  * against the provider's own help page (2026-10). SMTP port 465 = implicit

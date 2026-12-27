@@ -296,24 +296,63 @@ describe("Apps → Email", () => {
     );
   });
 
-  test("on a server without Composio, Gmail connects with an app password in Outro email", async () => {
+  test("on a server without Composio, Gmail has its own entry, with its logo, and connects with an app password", async () => {
     const { api, state, mail } = mailApi();
     mail.providers = { ...MAIL_PROVIDERS, composio: false, presets: [...MAIL_PROVIDERS.presets, GMAIL_PRESET] };
-    const dialog = await openCatalog(api);
-    await pick(dialog, "Outro email");
-    await choose(within(flow()).getByRole("combobox", { name: "Onde fica o seu email" }), "Gmail");
+    const store = await openCatalog(api);
+    await click(within(tabs(store)).getByRole("button", { name: "E-mail" }));
+    expect(listed(store)).toEqual(["Gmail", "iCloud", "Outro e-mail"]);
+    const gmail = within(store).getByRole("button", { name: "Gmail" });
+    expect(gmail.querySelector(".connector-icon__mark")?.getAttribute("style")).toContain("/connectors/gmail.svg");
+    expect((await openLine(store, "Gmail")).textContent).toContain("Como conectaSenha de app");
+    await backToList();
+    await pick(document.querySelector(".app-store") as HTMLElement, "Gmail");
+    expect(flow().textContent).toContain("Conectar Gmail");
+    // The same app password form, fixed to Gmail: no provider to pick.
+    expect(within(flow()).queryByRole("combobox", { name: "Onde fica o seu e-mail" })).toBeNull();
+    expect(within(flow()).queryByRole("button", { name: "Conectar com Google" })).toBeNull();
+    await click(within(flow()).getByText("O que é uma senha de app?"));
     expect(flow().textContent).toContain(
       "A senha de app exige a verificação em duas etapas ligada na sua Conta Google.",
     );
     expect(within(flow()).getByRole("link", { name: "Abrir a página de Gmail" }).getAttribute("href")).toBe(
       "https://myaccount.google.com/apppasswords",
     );
-    await type(within(flow()).getByLabelText("Endereço de email"), "ana@gmail.com");
+    await type(within(flow()).getByLabelText("Endereço de e-mail"), "ana@gmail.com");
     await type(within(flow()).getByLabelText("Senha de app"), "abcd-efgh-ijkl-mnop");
     await click(within(flow()).getByRole("button", { name: "Conectar" }));
     await settle(4);
     const connect = state.calls.filter((c) => c.method === "mail.connectImap").at(-1);
     expect(connect?.args[1]).toEqual({ preset: "gmail", address: "ana@gmail.com", password: "[redacted]" });
+  });
+
+  test("on a server without Composio, Outro e-mail does not list Gmail among its providers", async () => {
+    const { api, mail } = mailApi();
+    mail.providers = { ...MAIL_PROVIDERS, composio: false, presets: [...MAIL_PROVIDERS.presets, GMAIL_PRESET] };
+    await pick(await openCatalog(api), "Outro e-mail");
+    const combobox = within(flow()).getByRole("combobox", { name: "Onde fica o seu e-mail" });
+    combobox.focus();
+    await act(async () => fireEvent.keyDown(combobox, { key: "Enter" }));
+    const options = screen()
+      .getAllByRole("option")
+      .map((o) => o.textContent);
+    expect(options).toContain("Locaweb");
+    expect(options).not.toContain("Gmail");
+  });
+
+  test("with Composio, Gmail stays the one-click Google sign-in, and Outro e-mail has no Gmail", async () => {
+    const { api, state } = mailApi();
+    const store = await openCatalog(api);
+    await click(within(tabs(store)).getByRole("button", { name: "E-mail" }));
+    expect(listed(store)).toEqual(["Gmail", "Outlook", "iCloud", "Outro e-mail"]);
+    expect((await openLine(store, "Gmail")).textContent).toContain("Um clique");
+    await backToList();
+    await pick(document.querySelector(".app-store") as HTMLElement, "Gmail");
+    expect(within(flow()).getByRole("button", { name: "Conectar com Google" })).toBeTruthy();
+    expect(within(flow()).queryByLabelText("Senha de app")).toBeNull();
+    await click(within(flow()).getByRole("button", { name: "Conectar com Google" }));
+    await settle(4);
+    expect(state.calls.some((c) => c.method === "mail.connectComposio")).toBe(true);
   });
 
   test("iCloud with its own domain: the sent folder's addresses come filled in, then the default From", async () => {

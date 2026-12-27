@@ -86,11 +86,19 @@ import { useToast } from "@/lib/toast";
 
 export { mailChoiceName };
 
-/** The catalog cards this server can connect (Gmail/Outlook need Composio; the rest IMAP). */
+/**
+ * Gmail by app password: its own card on a server without Composio whose IMAP presets offer Gmail
+ * (ADR 0038 addendum of 2026-11-20). With Composio, Gmail is the OAuth card.
+ */
+export const gmailByAppPassword = (providers: MailProviders | undefined) =>
+  !!providers && !providers.composio && providers.imap && providers.presets.some((p) => p.id === "gmail");
+
+/** The catalog cards this server can connect (Gmail/Outlook by OAuth need Composio; the rest IMAP). */
 export function mailChoices(providers: MailProviders | undefined): MailChoice[] {
   if (!providers) return [];
   return [
-    ...(providers.composio ? (["gmail", "outlook"] as const) : []),
+    ...(providers.composio || gmailByAppPassword(providers) ? (["gmail"] as const) : []),
+    ...(providers.composio ? (["outlook"] as const) : []),
     ...(providers.imap && providers.presets.some((p) => p.id === "icloud") ? (["icloud"] as const) : []),
     ...(providers.imap ? (["other"] as const) : []),
   ];
@@ -112,9 +120,9 @@ export function MailIcon({ choice, size = "md" }: { choice: MailChoice; size?: "
   return <ConnectorIcon def={MAIL_BRANDS[choice] ?? null} label={mailChoiceName(t, choice)} size={size} />;
 }
 
-/** How a mailbox connects, for the card's one tag. */
-export const mailAuthKind = (choice: MailChoice) =>
-  choice === "gmail" || choice === "outlook" ? "oneClick" : "appPassword";
+/** How a mailbox connects, for the card's one tag: Gmail by app password, where there is no Composio, says so. */
+export const mailAuthKind = (choice: MailChoice, providers?: MailProviders) =>
+  choice === "outlook" || (choice === "gmail" && !gmailByAppPassword(providers)) ? "oneClick" : "appPassword";
 
 export type MailFlowState =
   /** `connected`: the app password worked; now the mailbox's other addresses. */
@@ -133,8 +141,12 @@ export function MailConnectFlow({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const { org } = useOrg();
+  // Gmail opens its app password form on a server without Composio, and Google's sign-in elsewhere.
+  const providers = useMailProviders(org.id, flow?.step === 0 && flow.choice === "gmail");
   if (!flow) return null;
   const choice = flow.step === 0 ? flow.choice : choiceOf(flow.account);
+  const gmailPassword = choice === "gmail" && providers.data !== undefined && !providers.data.composio;
   const name = flow.step === 0 ? mailChoiceName(t, choice) : flow.account.address;
   const title =
     flow.step === 0
@@ -162,11 +174,17 @@ export function MailConnectFlow({
             onNext={(account) => onChange({ step: 1, account })}
             onClose={onClose}
           />
-        ) : choice === "gmail" || choice === "outlook" ? (
-          <OAuthStep provider={choice} onClose={onClose} />
+        ) : choice === "gmail" && providers.data === undefined ? (
+          providers.isError ? (
+            <ErrorState error={providers.error} onRetry={() => void providers.refetch()} />
+          ) : (
+            <LoadingList />
+          )
+        ) : (choice === "gmail" && !gmailPassword) || choice === "outlook" ? (
+          <OAuthStep provider={choice === "outlook" ? "outlook" : "gmail"} onClose={onClose} />
         ) : (
           <ImapStep
-            choice={choice}
+            choice={choice === "gmail" ? "gmail" : choice}
             onConnected={(account) => onChange({ step: 0, choice, connected: account })}
             onClose={onClose}
           />
@@ -247,15 +265,7 @@ function MailForWhom() {
 }
 
 /** "O que é uma senha de app?", folded: what it is, three steps and the provider's page. */
-export function AppPasswordHelp({
-  url,
-  name,
-  presetId,
-}: {
-  url: string | null;
-  name: string;
-  presetId?: string;
-}) {
+export function AppPasswordHelp({ url, name, presetId }: { url: string | null; name: string; presetId?: string }) {
   const { t } = useTranslation();
   return (
     <Disclosure summary={t("mail.whatIs")} className="cflow__more">
@@ -288,7 +298,7 @@ export function ImapStep({
   onConnected,
   onClose,
 }: {
-  choice: "icloud" | "other";
+  choice: "icloud" | "other" | "gmail";
   onConnected: (account: MailAccount) => void;
   onClose: () => void;
 }) {
@@ -298,9 +308,10 @@ export function ImapStep({
   const providers = useMailProviders(org.id);
   const { connectImap } = useMailAction(org.id);
   const presets = providers.data?.presets ?? [];
-  const others = presets.filter((p) => p.id !== "icloud");
+  // Gmail has its own card, so "Outro email" never lists it.
+  const others = presets.filter((p) => p.id !== "icloud" && p.id !== "gmail");
   const [picked, setPicked] = useState<string | null>(null);
-  const preset = choice === "icloud" ? "icloud" : (picked ?? others[0]?.id ?? CUSTOM_PRESET);
+  const preset = choice === "icloud" || choice === "gmail" ? choice : (picked ?? others[0]?.id ?? CUSTOM_PRESET);
   const current = presets.find((p) => p.id === preset) ?? null;
   const custom = preset === CUSTOM_PRESET;
   const [address, setAddress] = useState("");
@@ -368,7 +379,9 @@ export function ImapStep({
     >
       <Locked when={connectImap.isPending}>
         <DialogBody className="cflow__body">
-          <p className="muted cflow__text">{t(`mail.imapText.${choice}`)}</p>
+          <p className="muted cflow__text">
+            {t(choice === "gmail" ? "mail.imapText.other" : `mail.imapText.${choice}`)}
+          </p>
           {choice === "other" && (
             <Field label={t("mail.provider")} id="mail-preset">
               <Select
