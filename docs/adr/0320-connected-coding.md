@@ -199,13 +199,20 @@ their sessions are as before.
 opened the app. The migration's column default gives every connection `auto`. It is a connection's starting value, never
 a fallback: an app that takes no mode, and a launch whose connection or agent is gone, get an explicit `ask`.
 
-**A refused mode goes once more.** T3 Code refuses a mode above the access approved for the connection
+**A refused mode steps down.** T3 Code refuses a mode above the access approved for the connection
 (`runtime_mode_escalation_denied`) or one the provider lacks (`invalid_request`, "does not offer runtime mode"), before
-it creates anything. For `auto` and `full` the launch is then sent once more, with the same `clientRequestId` and no
-`runtimeMode`, so T3 Code's own default applies: the project's or the app's, never above the approved access. That
-default can be wider than Auto (T3 Code ships with `full-access`), which is why Auto's description and the guide name
-it. `ask` and `edits` are never sent again: whoever chose a stricter mode must not get a looser one. Any other failure
-isn't either, since the thread may have started. A mode still refused fails with a message of its own
+it creates anything, so the same launch can go again with the same `clientRequestId` (`t3LaunchModes`):
+
+- `auto` goes again as `auto-accept-edits`, then as `approval-required`: some providers have neither Auto nor
+  Auto-accept edits, and a connection approved for supervised work refuses edits too. It never goes without a mode. T3
+  Code's own default would then apply, and T3 Code ships with `full-access`: an AI without Auto would run commands
+  without asking while the connection says Auto.
+- `full` goes once more with no `runtimeMode`, so T3 Code's own default applies: the project's or the app's, never
+  above the approved access. Nothing is above `full`, so that is never looser than what was chosen.
+- `ask` and `edits` are never sent again.
+
+A session never opens looser than its connection's mode. A launch that failed for any other reason isn't sent again,
+since the thread may have started. A mode still refused fails with a message of its own
 (`coding.launch.mode`).
 
 **On the connection, not the agent.** The mode is the app's, so it lives where the app is: the connection's own dialog

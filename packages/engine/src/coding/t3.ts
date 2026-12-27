@@ -14,7 +14,7 @@ import {
 } from "./provider";
 import { type ListedSession, mcpData } from "./source";
 import { t3Item, t3Patch, t3Step, unsettled } from "./t3-activity";
-import { t3RuntimeMode, yieldsToT3Default } from "./t3-models";
+import { t3LaunchModes } from "./t3-models";
 import { t3ProjectImport } from "./t3-project-import";
 
 export const t3Adapter = {
@@ -467,12 +467,15 @@ export function t3Provider(callTool: CodingMcpCall): CodingProvider {
           },
           turn.extend({ projectId: id }),
         );
-      const opened = await launch(t3RuntimeMode(mode)).catch((error: unknown) => {
-        // T3 refuses a mode before it creates anything, so the same request can go once more, in T3's own default.
-        if (!(error instanceof CodingLaunchRejected) || error.reason !== "mode" || !yieldsToT3Default(mode))
-          throw error;
-        return launch();
-      });
+      const [first, ...fallbacks] = t3LaunchModes(mode);
+      let launched = launch(first);
+      // T3 refuses a mode before it creates anything, so the same request can go again in the next one.
+      for (const next of fallbacks)
+        launched = launched.catch((error: unknown) => {
+          if (!(error instanceof CodingLaunchRejected) || error.reason !== "mode") throw error;
+          return launch(next);
+        });
+      const opened = await launched;
       if (opened.projectId !== projectId) throw new Error("Unexpected T3 Code project");
       // Persist the handle first. Even a turn that finished during launch needs a read for its answer.
       return { id: opened.threadId, url: threadUrl(opened.link), cursor: opened.runId ?? undefined, state: "working" };

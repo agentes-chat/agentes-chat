@@ -525,23 +525,43 @@ const unsupported = {
   }),
 };
 
-test("Auto or Full access refused by the provider or the connection's access goes once more in T3's default", async () => {
-  for (const mode of ["auto", "full"] as const)
-    for (const refusal of [unsupported, escalation]) {
-      const { provider, calls } = fixture(refusal, ok(turn));
-      expect(await provider.start({ ...input, mode })).toEqual(session);
-      const { runtimeMode, ...rest } = calls[0]?.[1] ?? {};
-      expect(runtimeMode).toBe(mode === "auto" ? "auto" : "full-access");
-      // The same request, key included, with no mode of ours.
-      expect(calls[1]).toEqual(["t3_thread_launch", rest]);
-
-      const again = fixture(refusal, refusal);
-      await expect(again.provider.start({ ...input, mode })).rejects.toMatchObject({ reason: "mode" });
-      expect(again.calls).toHaveLength(2);
+test("Auto refused by the provider or the connection's access steps down, never to T3's own default", async () => {
+  const steps = ["auto", "auto-accept-edits", "approval-required"];
+  for (const refusal of [unsupported, escalation]) {
+    for (const refusals of [1, 2]) {
+      const { provider, calls } = fixture(...Array(refusals).fill(refusal), ok(turn));
+      expect(await provider.start({ ...input, mode: "auto" })).toEqual(session);
+      expect(calls.map(([, args]) => args.runtimeMode)).toEqual(steps.slice(0, refusals + 1));
+      // The same request each time, key included: only the mode changes.
+      for (const call of calls)
+        expect(call).toEqual(["t3_thread_launch", { ...calls[0]?.[1], runtimeMode: call[1].runtimeMode }]);
     }
+    const { provider, calls } = fixture(refusal, refusal, refusal);
+    await expect(provider.start({ ...input, mode: "auto" })).rejects.toMatchObject({ reason: "mode" });
+    expect(calls.map(([, args]) => args.runtimeMode)).toEqual(steps);
+  }
+  // Another failure on the way down may have started the thread, so it stops there.
+  const { provider, calls } = fixture(unsupported, refused);
+  await expect(provider.start({ ...input, mode: "auto" })).rejects.toThrow(/^T3 Code refused t3_thread_launch$/);
+  expect(calls).toHaveLength(2);
 });
 
-test("a stricter mode is never launched again in T3's default, nor is a launch that failed for another reason", async () => {
+test("Full access refused by the provider or the connection's access goes once more in T3's default", async () => {
+  for (const refusal of [unsupported, escalation]) {
+    const { provider, calls } = fixture(refusal, ok(turn));
+    expect(await provider.start({ ...input, mode: "full" })).toEqual(session);
+    const { runtimeMode, ...rest } = calls[0]?.[1] ?? {};
+    expect(runtimeMode).toBe("full-access");
+    // The same request, key included, with no mode of ours.
+    expect(calls[1]).toEqual(["t3_thread_launch", rest]);
+
+    const again = fixture(refusal, refusal);
+    await expect(again.provider.start({ ...input, mode: "full" })).rejects.toMatchObject({ reason: "mode" });
+    expect(again.calls).toHaveLength(2);
+  }
+});
+
+test("a stricter mode is never launched again in another, nor is a launch that failed for another reason", async () => {
   for (const mode of ["ask", "edits", undefined] as const)
     for (const refusal of [unsupported, escalation]) {
       const { provider, calls } = fixture(refusal);
@@ -568,7 +588,7 @@ test("the model picker hides providers by mode only for Supervised and Auto-acce
   const call = async () => ({ isError: false, content: JSON.stringify({ providers }) });
   expect(await t3Models(call)).toEqual(["any/alpha", "supervised/alpha", "open/alpha"]);
   expect(await t3Models(call, undefined, "edits")).toEqual(["any/alpha", "open/alpha"]);
-  // A provider without these two starts in T3's own default.
+  // A provider without these two starts in another mode.
   expect(await t3Models(call, undefined, "auto")).toEqual(["any/alpha", "supervised/alpha", "open/alpha"]);
   expect(await t3Models(call, undefined, "full")).toEqual(["any/alpha", "supervised/alpha", "open/alpha"]);
 });

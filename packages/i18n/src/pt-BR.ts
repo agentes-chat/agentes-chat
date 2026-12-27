@@ -14184,7 +14184,7 @@ export const ptBR = {
       auto: {
         title: "Automático",
         description:
-          "A IA aprova ações de rotina e pergunta sobre as arriscadas. Uma IA sem esse modo usa o padrão do T3 Code. O OpenCode sempre pergunta.",
+          "A IA aprova ações de rotina e pergunta sobre as arriscadas. Onde esse modo não está disponível, as threads rodam em Aceitar edições ou Supervisionado. O OpenCode sempre pergunta.",
       },
       full: { title: "Acesso total", description: "Roda comandos e muda arquivos sem perguntar." },
       fullConfirm:
@@ -23617,6 +23617,11 @@ export const ptBR = {
       more: "mais {{count}}",
       /** What a screen reader calls the list. */
       label: "Sites que olhou",
+    },
+    behind: {
+      other: "em outro pedido",
+      next_one: "lê na próxima pausa",
+      next_other: "leem na próxima pausa",
     },
     activity: {
       schedulingReminder: "agendando um lembrete",

@@ -12911,7 +12911,7 @@
       },
       "auto": {
         "title": "自動",
-        "description": "AI が日常的な操作を承認し、リスクのある操作は確認します。このモードがない AI は T3 Code のデフォルトを使います。OpenCode は常に確認します。"
+        "description": "AI が日常的な操作を承認し、リスクのある操作は確認します。このモードを使えない場合、スレッドは「編集を自動承認」または「監視付き」で実行されます。OpenCode は常に確認します。"
       },
       "full": {
         "title": "フルアクセス",
@@ -21707,6 +21707,10 @@
       "reading_other": "{{count}}件のサイトを読み中",
       "more": "ほか{{count}}件",
       "label": "見たサイト"
+    },
+    "behind": {
+      "other": "別の依頼に対応中",
+      "next_other": "次の区切りで読みます"
     },
     "activity": {
       "schedulingReminder": "リマインダーを設定中",

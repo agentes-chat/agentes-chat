@@ -24,10 +24,11 @@ opens a chat with the selected agent.
    A person who manages apps connects it for the team. If the team already has a connection, open it
    under **Settings → Apps** to share it with more agents without signing in again.
 3. Approve **Full access** in T3 Code. That is the most a thread can be given, not how each one runs: the
-   connection's **Default thread permission** decides that, and it starts at **Auto**. With less access, T3 Code
-   refuses Auto and the thread runs in T3 Code's own default, within the access you approved. If an AI has no Auto,
-   T3 Code's own default applies too, and that may be Full access: check it in T3 Code's settings, or choose
-   **Supervised** in the connection to be asked every time. Check which agents can use the connection and the access each
+   connection's **Default thread permission** decides that, and it starts at **Auto**. If an AI has
+   no Auto, or you approved less access, the thread runs in **Auto-accept edits** or, if T3 Code refuses that too, in
+   **Supervised**. Auto never opens a thread with more freedom than Auto. Only a connection set to **Full access** falls
+   back to T3 Code's own default, within the access you approved. Choose **Supervised** in the connection to be asked
+   every time. Check which agents can use the connection and the access each
    one has. The team connection can initially include every agent. Limit it to those who need it.
    Under **Review access**, verify the tools below. Start with approval for changes.
 4. Optionally set a default model in T3 Code for the project or the environment. The project's choice

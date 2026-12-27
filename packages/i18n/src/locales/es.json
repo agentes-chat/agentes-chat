@@ -13883,7 +13883,7 @@
       },
       "auto": {
         "title": "Automático",
-        "description": "La IA aprueba acciones rutinarias y pregunta por las arriesgadas. Una IA sin este modo usa el valor predeterminado de T3 Code. OpenCode siempre pregunta."
+        "description": "La IA aprueba acciones rutinarias y pregunta por las arriesgadas. Donde este modo no está disponible, los hilos usan Aceptar ediciones o Supervisado. OpenCode siempre pregunta."
       },
       "full": {
         "title": "Acceso total",
@@ -23070,6 +23070,12 @@
       "reading_other": "leyendo {{count}} sitios",
       "more": "{{count}} más",
       "label": "Sitios que miró"
+    },
+    "behind": {
+      "other": "en otro pedido",
+      "next_one": "lo lee en la próxima pausa",
+      "next_many": "lo leen en la próxima pausa",
+      "next_other": "lo leen en la próxima pausa"
     },
     "activity": {
       "schedulingReminder": "programando un recordatorio",

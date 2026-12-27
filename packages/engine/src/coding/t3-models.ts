@@ -27,13 +27,17 @@ export const T3_RUNTIME_MODES = {
   full: "full-access",
 } as const satisfies Record<CodingMode, string>;
 
-export const t3RuntimeMode = (mode: CodingMode = "ask") => T3_RUNTIME_MODES[mode];
-
 /**
- * Modes that give way to T3 Code's own default when it refuses them. `ask` and `edits` never do: that default may be
- * looser than what the person chose.
+ * The runtime modes a launch goes through, each tried only when T3 Code refuses the one before it. None is looser than
+ * the mode chosen: `auto` steps down, and `ask` and `edits` go once. Undefined sends no mode, which means T3 Code's own
+ * default. That default can be Full access, so only `full`, with nothing above it, ends there.
  */
-export const yieldsToT3Default = (mode?: CodingMode) => mode === "auto" || mode === "full";
+export function t3LaunchModes(mode: CodingMode = "ask"): (string | undefined)[] {
+  const { ask, edits, auto, full } = T3_RUNTIME_MODES;
+  if (mode === "auto") return [auto, edits, ask];
+  if (mode === "full") return [full, undefined];
+  return [T3_RUNTIME_MODES[mode]];
+}
 
 export interface T3Model {
   instanceId: string;
@@ -51,13 +55,13 @@ export function parseT3Model(value: string): T3Model | undefined {
 /** Offer favorites first, then a choice from each provider before filling in more from the same one.
  * Keep private account labels, options and free-form descriptions off the question card.
  * In `ask` and `edits` only a provider that runs in the mode is offered: another would refuse it. `auto` and `full`
- * offer them all, since a refused launch goes again in T3 Code's own default. */
-export async function t3Models(call: CodingMcpCall, search?: string, mode?: CodingMode): Promise<string[]> {
+ * offer them all, since a refused launch goes again in another mode (`t3LaunchModes`). */
+export async function t3Models(call: CodingMcpCall, search?: string, mode: CodingMode = "ask"): Promise<string[]> {
   const result = await call(T3_MODELS, search ? { search } : {});
   if (result.isError) throw new Error("T3 Code could not list models");
   const { providers } = catalog.parse(result.structuredContent ?? JSON.parse(result.content));
-  const runtimeMode = t3RuntimeMode(mode);
-  const anyMode = yieldsToT3Default(mode);
+  const runtimeMode = T3_RUNTIME_MODES[mode];
+  const anyMode = t3LaunchModes(mode).length > 1;
   const models = providers.flatMap((p) => {
     if (!p.canRunChildTask || (!anyMode && p.runtimeModes?.length && !p.runtimeModes.includes(runtimeMode))) return [];
     return p.models.flatMap(({ id, favorite }, index) => {

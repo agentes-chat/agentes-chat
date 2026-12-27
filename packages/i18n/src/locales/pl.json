@@ -14448,7 +14448,7 @@
       },
       "auto": {
         "title": "Automatycznie",
-        "description": "AI zatwierdza rutynowe działania i pyta o ryzykowne. AI bez tego trybu używa ustawienia domyślnego T3 Code. OpenCode zawsze pyta."
+        "description": "AI zatwierdza rutynowe działania i pyta o ryzykowne. Gdy ten tryb jest niedostępny, wątki działają w trybie Akceptuj edycje lub Z nadzorem. OpenCode zawsze pyta."
       },
       "full": {
         "title": "Pełny dostęp",
@@ -23883,6 +23883,13 @@
       "reading_other": "czytanie {{count}} strony",
       "more": "jeszcze {{count}}",
       "label": "Przejrzane strony"
+    },
+    "behind": {
+      "other": "przy innej prośbie",
+      "next_one": "przeczyta to przy następnej przerwie",
+      "next_few": "przeczytają to przy następnej przerwie",
+      "next_many": "przeczytają to przy następnej przerwie",
+      "next_other": "przeczytają to przy następnej przerwie"
     },
     "activity": {
       "schedulingReminder": "planowanie przypomnienia",

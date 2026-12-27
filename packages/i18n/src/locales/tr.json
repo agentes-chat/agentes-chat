@@ -13381,7 +13381,7 @@
       },
       "auto": {
         "title": "Otomatik",
-        "description": "Yapay zekâ rutin işlemleri onaylar, riskli olanları sorar. Bu modu olmayan yapay zekâ T3 Code'un varsayılanını kullanır. OpenCode her zaman sorar."
+        "description": "Yapay zekâ rutin işlemleri onaylar, riskli olanları sorar. Bu modun kullanılamadığı yerlerde ileti dizileri Düzenlemeleri kabul et veya Denetimli modunda çalışır. OpenCode her zaman sorar."
       },
       "full": {
         "title": "Tam erişim",
@@ -22376,6 +22376,11 @@
       "reading_other": "{{count}} site okuyor",
       "more": "{{count}} tane daha",
       "label": "Baktığı siteler"
+    },
+    "behind": {
+      "other": "başka bir istekte",
+      "next_one": "bir sonraki arada okuyacak",
+      "next_other": "bir sonraki arada okuyacak"
     },
     "activity": {
       "schedulingReminder": "hatırlatıcı planlıyor",

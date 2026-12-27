@@ -12981,7 +12981,7 @@
       },
       "auto": {
         "title": "自动",
-        "description": "AI 会批准常规操作，遇到有风险的操作会询问。没有此模式的 AI 使用 T3 Code 的默认设置。OpenCode 始终会询问。"
+        "description": "AI 会批准常规操作，遇到有风险的操作会询问。无法使用此模式时，话题会以“自动接受编辑”或“受监督”运行。OpenCode 始终会询问。"
       },
       "full": {
         "title": "完全访问",
@@ -21782,6 +21782,10 @@
       "reading_other": "正在阅读 {{count}} 个网站",
       "more": "另外 {{count}} 个",
       "label": "看过的网站"
+    },
+    "behind": {
+      "other": "正在处理其他请求",
+      "next_other": "会在下次暂停时阅读"
     },
     "activity": {
       "schedulingReminder": "设置提醒",

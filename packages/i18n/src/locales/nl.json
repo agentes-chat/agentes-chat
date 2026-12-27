@@ -13516,7 +13516,7 @@
       },
       "auto": {
         "title": "Automatisch",
-        "description": "De AI keurt routineacties goed en vraagt bij riskante. Een AI zonder deze modus gebruikt de standaard van T3 Code. OpenCode vraagt altijd."
+        "description": "De AI keurt routineacties goed en vraagt bij riskante. Waar deze modus niet beschikbaar is, gebruiken threads Wijzigingen accepteren of Onder toezicht. OpenCode vraagt altijd."
       },
       "full": {
         "title": "Volledige toegang",
@@ -22528,6 +22528,11 @@
       "reading_other": "{{count}} sites aan het lezen",
       "more": "nog {{count}}",
       "label": "Bekeken sites"
+    },
+    "behind": {
+      "other": "aan een ander verzoek",
+      "next_one": "leest het bij de volgende pauze",
+      "next_other": "lezen het bij de volgende pauze"
     },
     "activity": {
       "schedulingReminder": "een herinnering aan het plannen",

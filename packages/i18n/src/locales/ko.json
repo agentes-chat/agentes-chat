@@ -12905,7 +12905,7 @@
       },
       "auto": {
         "title": "자동",
-        "description": "AI가 일상적인 작업은 승인하고 위험한 작업은 물어봅니다. 이 모드가 없는 AI는 T3 Code의 기본값을 사용합니다. OpenCode는 항상 물어봅니다."
+        "description": "AI가 일상적인 작업은 승인하고 위험한 작업은 물어봅니다. 이 모드를 사용할 수 없으면 스레드는 편집 자동 승인 또는 감독으로 실행됩니다. OpenCode는 항상 물어봅니다."
       },
       "full": {
         "title": "전체 권한",
@@ -21699,6 +21699,10 @@
       "reading_other": "사이트 {{count}}개를 읽는 중",
       "more": "{{count}}개 더",
       "label": "살펴본 사이트"
+    },
+    "behind": {
+      "other": "다른 요청을 처리 중",
+      "next_other": "다음 쉬는 지점에서 읽어요"
     },
     "activity": {
       "schedulingReminder": "리마인더를 예약하는 중",

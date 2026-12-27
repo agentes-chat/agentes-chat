@@ -13450,7 +13450,7 @@
       },
       "auto": {
         "title": "Automatisch",
-        "description": "Die KI genehmigt Routineaktionen und fragt bei riskanten nach. Eine KI ohne diesen Modus nutzt den Standard von T3 Code. OpenCode fragt immer."
+        "description": "Die KI genehmigt Routineaktionen und fragt bei riskanten nach. Wo dieser Modus nicht verfügbar ist, laufen Threads mit „Änderungen annehmen“ oder „Beaufsichtigt“. OpenCode fragt immer."
       },
       "full": {
         "title": "Vollzugriff",
@@ -22457,6 +22457,11 @@
       "reading_other": "liest {{count}} Websites",
       "more": "{{count}} weitere",
       "label": "Angesehene Websites"
+    },
+    "behind": {
+      "other": "an anderer Anfrage",
+      "next_one": "liest es bei der nächsten Pause",
+      "next_other": "lesen es bei der nächsten Pause"
     },
     "activity": {
       "schedulingReminder": "Planen einer Erinnerung",

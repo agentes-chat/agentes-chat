@@ -12965,7 +12965,7 @@
       },
       "auto": {
         "title": "Otomatis",
-        "description": "AI menyetujui tindakan rutin dan bertanya soal yang berisiko. AI tanpa mode ini memakai default T3 Code. OpenCode selalu bertanya."
+        "description": "AI menyetujui tindakan rutin dan bertanya soal yang berisiko. Jika mode ini tidak tersedia, thread berjalan dengan Terima edit otomatis atau Diawasi. OpenCode selalu bertanya."
       },
       "full": {
         "title": "Akses penuh",
@@ -21762,6 +21762,10 @@
       "reading_other": "membaca {{count}} situs",
       "more": "{{count}} lagi",
       "label": "Situs yang dilihat"
+    },
+    "behind": {
+      "other": "di permintaan lain",
+      "next_other": "membacanya di jeda berikutnya"
     },
     "activity": {
       "schedulingReminder": "menjadwalkan pengingat",

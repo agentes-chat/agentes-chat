@@ -13984,7 +13984,7 @@
       },
       "auto": {
         "title": "Automatico",
-        "description": "L’IA approva le azioni di routine e chiede per quelle rischiose. Un’IA senza questa modalità usa l’impostazione predefinita di T3 Code. OpenCode chiede sempre."
+        "description": "L’IA approva le azioni di routine e chiede per quelle rischiose. Dove questa modalità non è disponibile, i thread usano Accetta modifiche o Supervisionato. OpenCode chiede sempre."
       },
       "full": {
         "title": "Accesso completo",
@@ -23175,6 +23175,12 @@
       "reading_other": "leggendo {{count}} siti",
       "more": "altri {{count}}",
       "label": "Siti consultati"
+    },
+    "behind": {
+      "other": "su un'altra richiesta",
+      "next_one": "lo legge alla prossima pausa",
+      "next_many": "lo leggono alla prossima pausa",
+      "next_other": "lo leggono alla prossima pausa"
     },
     "activity": {
       "schedulingReminder": "programmando un promemoria",
