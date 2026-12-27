@@ -570,3 +570,83 @@ test("on a page of more controls than are listed, a name that many have is asked
   expect(Object.values(phones).filter((phone) => phone !== "10")).toEqual(["111"]);
   // 1,500 controls take the simulated page seconds on a busy machine.
 }, 30_000);
+
+test("on a page that is another one by now, nobody is held to what they clicked on the one before", async () => {
+  const sheet = (names: string[]) => `<main>${names.map((name) => `<button>${name}</button>`).join("")}</main>`;
+  const page = await live(`<div id="app">${sheet(["Orders", "Clients", "Freight"])}</div>`, [DEV, MEL]);
+  await page.run("click Freight", { by: MEL });
+  el("app").innerHTML = sheet(["Scene 1", "Scene 2", "Step 1", "Step 2"]);
+  const clicked: string[] = [];
+  for (const one of el("app").querySelectorAll("button")) one.onclick = () => clicked.push(one.textContent);
+  await page.run("click Scene 1", { by: DEV });
+  expect((await page.run("click Step 2", { by: MEL })).ok).toBe(true);
+  expect(clicked).toEqual(["Scene 1", "Step 2"]);
+});
+
+/** Clips of which one is selected, drawn anew with each click, and beside them how that one is set. */
+function clips(names: string[]) {
+  const light: Record<string, string> = Object.fromEntries(names.map((name) => [name, "100"]));
+  const draw = (on?: string) => {
+    const button = (name: string) => `<button aria-pressed="${name === on}">Select ${name}</button>`;
+    el("clips").innerHTML = names.map(button).join("");
+    for (const [i, one] of [...el("clips").querySelectorAll("button")].entries()) one.onclick = () => draw(names[i]);
+    el("panel").innerHTML = on ? `<label>Light <input value="${light[on]}"></label>` : "";
+    const field = el("panel").querySelector("input");
+    if (field && on) field.oninput = () => (light[on] = field.value);
+  };
+  draw();
+  return light;
+}
+test("an agent goes on to its next clip though a colleague selected one since, and the list is drawn anew each time", async () => {
+  const page = await live(`<div id="clips"></div><aside id="panel"></aside>`, [DEV, MEL]);
+  const light = clips(["beach", "waves", "dunes"]);
+  await page.run("click Select beach / set Light = 10", { by: DEV });
+  await page.run("click Select dunes / set Light = 30", { by: MEL });
+  const { ok } = await page.run("click Select waves / set Light = 20", { by: DEV });
+  expect<object>({ ok, ...light }).toEqual({ ok: true, beach: "10", waves: "20", dunes: "30" });
+});
+
+test("two agents each set their own clips by turns, though the list is drawn anew with each click", async () => {
+  const page = await live(`<div id="clips"></div><aside id="panel"></aside>`, [DEV, MEL]);
+  const light = clips(["beach", "waves", "dunes", "coast"]);
+  const sets = (all: object) =>
+    Object.entries(all)
+      .map(([name, to]) => `click Select ${name} / set Light = ${to}`)
+      .join(" / ");
+  const [devs, mels] = [
+    { beach: "10", waves: "20" },
+    { dunes: "30", coast: "40" },
+  ];
+  expect(await outcome(await both(page, sets(devs), sets(mels)), light)).toEqual({ ok: true, ...devs, ...mels });
+});
+
+test("a button that came to the page later is nobody's of a list, whoever clicked there last", async () => {
+  const buttons = ["Scene 1", "Scene 2", "Scene 3"].map((name) => `<button>${name}</button>`);
+  const page = await live(`<main>${buttons.join("")}</main>`, [DEV, MEL]);
+  await page.run("click Scene 3", { by: MEL });
+  await page.run("click Scene 1", { by: DEV });
+  document.body.insertAdjacentHTML("beforeend", `<button id="more">New track</button>`);
+  let clicks = 0;
+  el("more").onclick = () => clicks++;
+  expect((await page.run("click New track", { by: MEL })).ok).toBe(true);
+  expect(clicks).toBe(1);
+});
+
+test("a click that moves the playhead takes no place from what a colleague selected", async () => {
+  const page = await live(
+    `<label>Playhead <input id="at" value="0"></label>
+     <ol><li><button>Caption 1</button></li><li><button>Caption 2</button></li><li><button>Caption 3</button></li></ol>
+     <div id="clips"></div><aside id="panel"></aside>`,
+    [DEV, MEL],
+  );
+  clips(["beach", "waves", "dunes"]);
+  const at = el<HTMLInputElement>("at");
+  for (const [i, one] of [...document.querySelectorAll<HTMLElement>("ol button")].entries())
+    answers(one, () => (at.value = `${i * 5}`));
+  await page.run("click Select beach / set Playhead = 3 / click Select waves", { by: DEV });
+  await page.run("click Caption 2", { by: MEL });
+  await page.run("click Caption 3", { by: MEL });
+  await page.run("click Select dunes", { by: DEV });
+  expect((await page.run("set Playhead = 7", { by: MEL })).ok).toBe(true);
+  expect(at.value).toBe("7");
+});

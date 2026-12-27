@@ -658,6 +658,12 @@ export class Stage<E extends object> {
       this.at(by, c, after.on.has(c.el), brought).used = effect.at;
       by.chose = true;
     }
+    // The page drew it again with that click, and that one is on: it is there, and at none it chose before.
+    const anew = chosen.length ? undefined : this.page.now(el);
+    if (anew && anew !== el && after.on.has(anew) && !this.isPlain(piece)) {
+      this.at(by, { ...piece, el: anew }, true).used = effect.at;
+      by.chose = true;
+    }
     // It turned that off itself.
     if (before.on.has(el) && !after.on.has(el)) by.choices.delete(this.group(piece));
     // What it had turned in the panel of another thing says nothing of this one's, which begins as the page has it.
