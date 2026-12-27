@@ -43,9 +43,7 @@ describe("who gets the first step", () => {
   test("New offers the same as the empty states", () => {
     const org = { permissions: ["post", "edit_wiki"] };
     expect(createItems(org, { createsRoutines: true })).toEqual(["task", "routine", "wiki"]);
-    // Both read it from the agents the same way.
-    for (const file of ["new/NewScreen.tsx", "routines/RoutinesScreen.tsx"])
-      expect(source(file)).toContain("const createsRoutines = dir.agents.some((a) => createsRoutinesFor(a));");
+    expect(createItems(org, { createsRoutines: false })).toEqual(["task", "wiki"]);
   });
 });
 

@@ -1,7 +1,11 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { IconButton, SheetTitle, Text } from "@/ui";
+import { IconButton, SHEET_X, SheetTitle, Text } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
+import { pageWidth } from "../shared/Pager";
+import { WeekLetters } from "./DayCell";
+import { MONTH_ROWS, WEEK_ROW } from "./head-shape";
 import { addMonths, monthStartOf, monthTitle, pagerMonths } from "./logic";
 import { MonthGrid } from "./MonthGrid";
 
@@ -9,7 +13,8 @@ const NONE: ReadonlyMap<string, never[]> = new Map();
 
 /**
  * Any day, picked on a month's grid, inside a sheet: an event's dates, a reminder's day. The arrows page the months a
- * swipe does. `min` and `max`: the first and last day that may be picked.
+ * swipe does. `min` and `max`: the first and last day that may be picked. The grid keeps the room of the longest month,
+ * so nothing moves as they go by.
  */
 export function DayPick({
   title,
@@ -34,6 +39,7 @@ export function DayPick({
   const bounds = useMemo(() => ({ min, max }), [min, max]);
   const at = months.findIndex((m) => m.getTime() === month.getTime());
   const page = useCallback((by: number) => setMonth((m) => addMonths(m, by)), []);
+  const [width, setWidth] = useState(0);
   return (
     <>
       <SheetTitle title={title} />
@@ -50,22 +56,33 @@ export function DayPick({
             onPress={() => page(1)}
           />
         </View>
-        <MonthGrid
-          months={months}
-          month={month}
-          today={today}
-          selected={value}
-          kinds={NONE}
-          bounds={bounds}
-          onMonth={setMonth}
-          onDay={onPick}
-        />
+        <View style={styles.grid} onLayout={({ nativeEvent: { layout } }) => setWidth(pageWidth(layout.width))}>
+          <WeekLetters />
+          <View style={styles.months}>
+            {width > 0 ? (
+              <MonthGrid
+                months={months}
+                month={month}
+                width={width}
+                today={today}
+                selected={value}
+                kinds={NONE}
+                bounds={bounds}
+                onMonth={setMonth}
+                onDay={onPick}
+              />
+            ) : null}
+          </View>
+        </View>
       </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: "row", alignItems: "center", paddingLeft: 16 },
+  head: { flexDirection: "row", alignItems: "center", marginBottom: SPACE[1] },
   month: { flex: 1 },
+  // From edge to edge of the sheet, so the first day's number stands under its title.
+  grid: { marginHorizontal: -SHEET_X },
+  months: { height: MONTH_ROWS * WEEK_ROW, marginTop: SPACE[1] },
 });

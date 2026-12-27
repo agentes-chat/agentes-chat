@@ -60,10 +60,9 @@ import { pickOne } from "../shared/PickerSheet";
 import { successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { DayPick } from "./DayPick";
-import { useListedEvent } from "./EventScreen";
-import { useCallPlaces } from "./hooks";
+import { useCallPlaces, useListedEvent } from "./hooks";
 import { KindIcon } from "./KindIcon";
-import { dayOfYmd, isSeries, offersLodi, repeatWord, seriesOf, shortDate, whereText } from "./logic";
+import { dayOfYmd, isSeries, minutesOf, offersLodi, repeatWord, seriesOf, shortDate, whereText } from "./logic";
 import { closePeoplePick, openPeoplePick, sameActor } from "./people-pick";
 
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.eventDescription };
@@ -71,10 +70,10 @@ const BACK = "/calendar";
 /** The icon of where it is held. */
 const ICON = 22;
 
-/** "Novo evento", pushed from the calendar's "+" (`?day=`: the day chosen under the month). */
+/** "Novo evento", from the calendar's "+" (`?day=`: the day in sight) or an hour of it held (`?at=`: "09:30"). */
 export function NewEventRoute() {
-  const { day } = useLocalSearchParams<{ day?: string }>();
-  return <EventForm event={null} day={dayOfYmd(day) ?? new Date()} />;
+  const { day, at } = useLocalSearchParams<{ day?: string; at?: string }>();
+  return <EventForm event={null} day={dayOfYmd(day) ?? new Date()} at={minutesOf(at)} />;
 }
 
 /** "Editar evento", pushed from an event's page: the event read from the list's range (`key`, `from`, `to`). */
@@ -101,7 +100,16 @@ export function EditEventRoute() {
  * with calls); the rest folded. A Google Meet or Teams link this server can send the coordinator to brings its switch,
  * off at first. Edits and series choices use the same rules as the web.
  */
-export function EventForm({ event, day }: { event: CalendarEvent | null; day: Date }) {
+export function EventForm({
+  event,
+  day,
+  at = null,
+}: {
+  event: CalendarEvent | null;
+  day: Date;
+  /** The minutes of the day a new one starts at, when they were chosen already. */
+  at?: number | null;
+}) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const toast = useToast();
@@ -117,7 +125,7 @@ export function EventForm({ event, day }: { event: CalendarEvent | null; day: Da
     if (event) return eventFields(event, zone);
     const now = new Date();
     const next = Math.ceil((now.getHours() * 60 + now.getMinutes() + 1) / 30) * 30;
-    const minutes = toYmd(day) === toYmd(now) && next < 24 * 60 ? next : 9 * 60;
+    const minutes = at ?? (toYmd(day) === toYmd(now) && next < 24 * 60 ? next : 9 * 60);
     const start = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
     return eventFields({ start, end: new Date(start.getTime() + 30 * 60_000) }, zone);
   });

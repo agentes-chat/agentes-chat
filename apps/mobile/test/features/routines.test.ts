@@ -17,7 +17,7 @@ import {
   isPaused,
   mailTrouble,
   nextLine,
-  routineSections,
+  routineList,
   routineTitle,
   ruleOf,
   runCaption,
@@ -207,37 +207,41 @@ describe("its script (ADR 0317)", () => {
 });
 
 describe("the list", () => {
-  const a = routine({ id: "a", name: "Resumo do dia" });
-  const b = routine({ id: "b", name: "Backup", agentId: "infra", active: false });
-  const c = routine({ id: "c", name: "Revisar PRs", trigger: event });
-  const d = routine({ id: "d", name: "Lembrete", agentId: "infra", trigger: once(later(-DAY)), active: false });
-  const e = routine({ id: "e", name: "Faturas", agentId: "infra", trigger: email });
-  const list = [a, b, c, d, e];
-  const whenOf = (r: Routine) => r.trigger.type;
-  const ids = (rs: Routine[]) => rs.map((r) => r.id);
+  const list = [
+    routine({ id: "week", name: "Resumo da semana", nextRunAt: later(4 * DAY) }),
+    routine({ id: "tomorrow", name: "Resumo do dia", nextRunAt: later(DAY) }),
+    routine({ id: "backup", name: "Backup", active: false }),
+    routine({ id: "today", name: "Pauta", nextRunAt: later(2 * HOUR) }),
+    routine({ id: "prs", name: "Revisar PRs", trigger: event }),
+    routine({ id: "ran", name: "Lembrete", trigger: once(later(-DAY)), active: false }),
+    routine({ id: "sooner", name: "Vendas", nextRunAt: later(HOUR) }),
+    routine({ id: "mail", name: "Faturas", trigger: email }),
+    routine({ id: "running", name: "Relatório", state: "running" }),
+  ];
+  const drawn = (query = "") => {
+    const { parts, done, active } = routineList(list, query, (r) => r.trigger.type, NOW);
+    const ids = (rs: Routine[]) => rs.map((r) => r.id);
+    return { parts: Object.fromEntries(parts.map((p) => [p.key, ids(p.items)])), done: ids(done), active };
+  };
 
-  test("everything: live, paused and the one-offs that ran apart, with the counts", () => {
-    const s = routineSections(list, { status: "all", query: "" }, whenOf);
-    expect([ids(s.live), ids(s.paused), ids(s.done)]).toEqual([["a", "c", "e"], ["b"], ["d"]]);
-    expect(s.counts).toEqual({ all: 4, active: 3, paused: 1, event: 2 });
-    expect(s.filtered).toBe(false);
+  test("by when each runs next, the soonest first and one at work before them; what already ran stands apart", () => {
+    expect(drawn()).toEqual({
+      parts: {
+        today: ["running", "sooner", "today"],
+        tomorrow: ["tomorrow"],
+        later: ["week"],
+        event: ["prs", "mail"],
+        paused: ["backup"],
+      },
+      done: ["ran"],
+      active: 7,
+    });
   });
 
-  test("a status narrows the groups, not the counts", () => {
-    const s = routineSections(list, { status: "event", query: "" }, whenOf);
-    expect([ids(s.live), ids(s.paused)]).toEqual([["c", "e"], []]);
-    expect(s.counts.all).toBe(4);
-    expect(s.filtered).toBe(true);
-    expect(ids(routineSections(list, { status: "paused", query: "" }, whenOf).paused)).toEqual(["b"]);
-  });
-
-  test("a search narrows everything, the counts too", () => {
-    const s = routineSections(list, { status: "all", query: "backup" }, whenOf);
-    expect([ids(s.live), ids(s.paused), ids(s.done)]).toEqual([[], ["b"], []]);
-    expect(s.counts).toEqual({ all: 1, active: 0, paused: 1, event: 0 });
-    expect(ids(routineSections(list, { status: "all", query: " BACKUP " }, whenOf).paused)).toEqual(["b"]);
-    // The "when" in words is searched too.
-    expect(ids(routineSections(list, { status: "all", query: "email" }, whenOf).live)).toEqual(["e"]);
+  test("a search looks in their names, their words and when they run, and leaves how many are on", () => {
+    expect(drawn(" BACKUP ")).toEqual({ parts: { paused: ["backup"] }, done: [], active: 7 });
+    expect(drawn("email")).toEqual({ parts: { event: ["mail"] }, done: [], active: 7 });
+    expect(drawn("lembrete")).toEqual({ parts: {}, done: ["ran"], active: 7 });
   });
 });
 

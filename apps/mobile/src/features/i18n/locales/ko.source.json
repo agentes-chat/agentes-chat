@@ -3787,6 +3787,18 @@
   "routines.create": {
     "value": "Create"
   },
+  "routines.ask": {
+    "value": "Ask {{name}} for a routine"
+  },
+  "routines.later": {
+    "value": "Later"
+  },
+  "routines.active": {
+    "value": {
+      "one": "{{count}} active routine",
+      "other": "{{count}} active routines"
+    }
+  },
   "routines.when.custom": {
     "value": "Your own way"
   },
@@ -3802,18 +3814,8 @@
   "routines.when.lastDay": {
     "value": "Last day"
   },
-  "calendar.proposalBy": {
-    "value": "{{name}}'s proposal",
-    "female": "{{name}}'s proposal"
-  },
-  "calendar.withNames": {
-    "value": "With {{names}}"
-  },
   "calendar.tomorrow": {
     "value": "Tomorrow"
-  },
-  "calendar.earlier": {
-    "value": "Earlier today"
   },
   "calendar.line": {
     "value": "{{what}}, {{more}}"
@@ -3833,9 +3835,6 @@
   "calendar.taskDue": {
     "value": "Task due"
   },
-  "calendar.allDay": {
-    "value": "all day"
-  },
   "calendar.areIn": {
     "value": {
       "one": "{{names}} is in",
@@ -3849,13 +3848,31 @@
     "value": "Call in a channel"
   },
   "calendar.nothingThatDay": {
-    "value": "Nothing planned."
+    "value": "Nothing planned"
+  },
+  "calendar.nextUp": {
+    "value": "Next: {{what}}, {{when}}"
+  },
+  "calendar.suggests": {
+    "value": "{{name}} suggests this time"
+  },
+  "calendar.suggestsWith": {
+    "value": "{{name}} suggests this time, with {{names}}"
+  },
+  "calendar.ask": {
+    "value": "Ask {{name}} to book something"
   },
   "calendar.repeats": {
     "value": "Repeats"
   },
   "calendar.going": {
     "value": "Are you going?"
+  },
+  "calendar.youGo": {
+    "value": "You're going"
+  },
+  "calendar.youDont": {
+    "value": "You're not going"
   },
   "calendar.timeRange": {
     "value": "{{from}} to {{to}}"

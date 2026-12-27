@@ -1626,6 +1626,10 @@ export const featureKeysPtBR = {
   // Rotinas (the rest of its words are the web's, `routines.*`).
   routines: {
     create: "Criar",
+    ask: "Peça uma rotina para {{name}}",
+    later: "Depois",
+    active_one: "{{count}} rotina ativa",
+    active_other: "{{count}} rotinas ativas",
     when: {
       custom: "Do seu jeito",
       write: "Escrever do meu jeito",
@@ -1636,27 +1640,27 @@ export const featureKeysPtBR = {
   },
   // Calendário (the web's words are `calendar.*`; these are the phone's own).
   calendar: {
-    // The schedule under the month.
-    proposalBy: "Proposta do {{name}}",
-    proposalBy_female: "Proposta da {{name}}",
-    withNames: "Com {{names}}",
     tomorrow: "Amanhã",
-    earlier: "Mais cedo hoje",
     line: "{{what}}, {{more}}",
     event: "Evento",
     call: "Chamada",
     callIn: "Chamada em {{place}}",
     callWith: "Chamada com {{name}}",
     taskDue: "Prazo da tarefa",
-    allDay: "dia todo",
     areIn_one: "{{names}} está na chamada",
     areIn_other: "{{names}} estão na chamada",
     lodiJoins: "{{name}} participa",
     callInChannel: "Chamada em um canal",
-    nothingThatDay: "Nada marcado.",
+    nothingThatDay: "Nada marcado",
+    nextUp: "Próximo: {{what}}, {{when}}",
+    suggests: "{{name}} sugere esse horário",
+    suggestsWith: "{{name}} sugere esse horário, com {{names}}",
+    ask: "Peça para {{name}} marcar",
     // An event's page.
     repeats: "Repete",
     going: "Você vai?",
+    youGo: "Você vai",
+    youDont: "Você não vai",
     timeRange: "{{from}} às {{to}}",
     dayRange: "{{from}} a {{to}}",
     noAnswer: "Não respondeu",

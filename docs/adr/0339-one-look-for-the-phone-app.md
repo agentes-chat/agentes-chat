@@ -49,6 +49,10 @@ now only the small ones inside a conversation keep their corner of 30%.
   own color, with the system's edge effect off. On Android it takes its tone as something scrolls under it, unless what
   stands under the bar stays there (a sheet's letters). Over a drawing that runs to the screen's edges the facts float,
   each on a glass of its own, and say only what one must know now.
+- **A place of two halves** (`CalendarPlace`: the agenda and the routines) has their names in its bar, as one capsule in
+  the title's place, and each half stays where one left it. The agenda is a day on its hours under a head that stays:
+  its week, which unfolds into the month under the finger, and what the day has with no hour. The hours never move as
+  the head changes. An event opens in a tray over its day, and a time an agent proposes is answered among the hours.
 - **An agent's page** (`SkyPage`): the agent on its sky, what it does now and its computer, what waits, what it does by
   itself, what it uses, its month. Each thing is said once and changed where it is said. It has no message field.
 - **A sheet**: one head with its title and its ×, one foot. A foot has one button, or two side by side with the main
@@ -133,8 +137,8 @@ Each of these goes when its library does the same:
 - The kit's rules, and the ones the platforms force on whoever writes a screen, are in `apps/mobile/AGENTS.md`, each
   with the check that holds it.
 - The web keeps its look. What the two share is their words, their rules and the agents.
-- What isn't on its mould yet (the viewer of photos, videos and uploads, the calendar, a routine) already wears the
-  sheets, menus, rows and colors.
+- What isn't on its mould yet (the viewer of photos, videos and uploads, a routine) already wears the sheets, menus,
+  rows and colors.
 
 ## Rejected
 

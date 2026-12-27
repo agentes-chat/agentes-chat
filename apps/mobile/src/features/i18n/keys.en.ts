@@ -1729,6 +1729,13 @@ export const featureKeysEn = {
   // Rotinas (the rest of its words are the web's, `routines.*`).
   routines: {
     create: "Create",
+    /** The page's glass at rest: words for the workspace's coordinator, who makes the routine. */
+    ask: "Ask {{name}} for a routine",
+    /** Over the routines that run after tomorrow, under "Today" and "Tomorrow". */
+    later: "Later",
+    /** The page's own title: how many are on. */
+    active_one: "{{count}} active routine",
+    active_other: "{{count}} active routines",
     /** The form's "when" as rows, each value picked from the system's list. */
     when: {
       /** Repetição's value for a rule only the written phrase says (every 2 weeks, several times a day…). */
@@ -1743,15 +1750,8 @@ export const featureKeysEn = {
   },
   // Calendário (the web's words are `calendar.*`; these are the phone's own).
   calendar: {
-    /** An agent's proposed time among the day's rows, under its title. */
-    proposalBy: "{{name}}'s proposal",
-    proposalBy_female: "{{name}}'s proposal",
-    /** Who a proposal is with, under where it is held: people and agents. */
-    withNames: "With {{names}}",
-    /** A day's heading in the schedule, before its weekday. */
+    /** Over the routines that run then. */
     tomorrow: "Tomorrow",
-    /** A quiet button over today's rows: shows what is already over today. */
-    earlier: "Earlier today",
     /** A line of two facts: "Google Meet, 45 min", "Today, 2:00 PM to 2:45 PM". */
     line: "{{what}}, {{more}}",
     /** What an event is, when it names no place. `call`: a call (a noun) in a channel this person can't see. */
@@ -1762,8 +1762,6 @@ export const featureKeysEn = {
     callWith: "Call with {{name}}",
     /** A task due that day, under its title. */
     taskDue: "Task due",
-    /** After "Event" or its place, for one that takes the whole day. */
-    allDay: "all day",
     /** On an event's page, under its call: who is in it now ("Walter and Maya are in"). */
     areIn_one: "{{names}} is in",
     areIn_other: "{{names}} are in",
@@ -1771,11 +1769,20 @@ export const featureKeysEn = {
     lodiJoins: "{{name}} joins",
     /** The event form's row that picks the channel to hold a call in, and that list's title. */
     callInChannel: "Call in a channel",
-    /** A day with nothing on it. */
-    nothingThatDay: "Nothing planned.",
+    /** A day with nothing on it, and under it what comes after: "Next: Planning, Fri, Dec 4, 3:00 PM". */
+    nothingThatDay: "Nothing planned",
+    nextUp: "Next: {{what}}, {{when}}",
+    /** On a time an agent proposes, over its two answers: `names` are the others it would be with. */
+    suggests: "{{name}} suggests this time",
+    suggestsWith: "{{name}} suggests this time, with {{names}}",
+    /** The page's glass at rest: words for the workspace's coordinator, who books it. */
+    ask: "Ask {{name}} to book something",
     repeats: "Repeats",
     /** Over the reader's answer to an event they're invited to: Going / Not going. */
     going: "Are you going?",
+    /** The reader's own answer, already given. */
+    youGo: "You're going",
+    youDont: "You're not going",
     /** An event's times: "2:00 PM to 3:00 PM". */
     timeRange: "{{from}} to {{to}}",
     /** Its days when it takes several: "Thu, Dec 4 to Sat, Dec 6". */

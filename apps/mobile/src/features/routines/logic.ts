@@ -15,6 +15,7 @@ import type {
   RoutineTargetInput,
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
+import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
 import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
 import { doneByScript, habitShown } from "@agenteschat/client/lib/routine-script";
 import {
@@ -77,48 +78,59 @@ export const isReminder = (r: Pick<Routine, "target">) =>
 
 // ── The list ────────────────────────────────────────────────────────────────
 
-export const STATUS_FILTERS = ["all", "active", "paused", "event"] as const;
-export type StatusFilter = (typeof STATUS_FILTERS)[number];
+/** The list's parts, as they come: by the day of the next run, then what waits for something, then what is off. */
+export const ROUTINE_PARTS = ["today", "tomorrow", "later", "event", "paused"] as const;
+export type RoutinePart = (typeof ROUTINE_PARTS)[number];
 
-export interface RoutineSections<T> {
-  /** "No ar" (or "Pausadas" when that is the filter). */
-  live: T[];
-  paused: T[];
-  /** One-offs that already ran: "Concluídos (n)", folded, only under "Todas". */
+export interface RoutineList<T> {
+  /** Only the parts that have something. */
+  parts: { key: RoutinePart; items: T[] }[];
+  /** One-offs that already ran, folded after the rest. */
   done: T[];
-  counts: Record<StatusFilter, number>;
-  /** A search or a status narrows the list (nothing left says "Nenhuma rotina com esses filtros"). */
-  filtered: boolean;
+  /** How many are on, whatever is looked for. */
+  active: number;
+}
+
+/** Which part of the list a routine that isn't done stands in: one that is at work now is today's. */
+export function routinePart(r: Routine, now: Date): RoutinePart {
+  if (isRunning(r)) return "today";
+  if (isPaused(r)) return "paused";
+  if (isEventDriven(r)) return "event";
+  const next = r.nextRunAt ? new Date(r.nextRunAt) : null;
+  const tomorrow = addDays(startOfDay(now), 1);
+  if (!next || next >= addDays(tomorrow, 1)) return "later";
+  return next < tomorrow ? "today" : "tomorrow";
 }
 
 /**
- * The list under the search and the status, in the server's order: the counts are of what the search leaves (done
- * one-offs apart), as on the web. `whenOf` is the "when" in words (searched).
+ * The list under the search, the next to run first; what waits for something and what is off keep the server's order.
+ * `whenOf` is when it runs in words (searched too).
  */
-export function routineSections<T extends Routine>(
+export function routineList<T extends Routine>(
   list: readonly T[],
-  filter: { status: StatusFilter; query: string },
+  query: string,
   whenOf: (r: T) => string,
-): RoutineSections<T> {
-  const query = filter.query.trim().toLowerCase();
-  const shown = list.filter((r) => !query || `${r.name} ${r.prompt ?? ""} ${whenOf(r)}`.toLowerCase().includes(query));
-  const current = shown.filter((r) => !isDoneOnce(r));
-  const byStatus = (r: T) =>
-    filter.status === "all" ||
-    (filter.status === "active" && r.active) ||
-    (filter.status === "paused" && isPaused(r)) ||
-    (filter.status === "event" && isEventDriven(r));
+  now: Date,
+): RoutineList<T> {
+  const asked = query.trim().toLowerCase();
+  const shown = list.filter((r) => !asked || `${r.name} ${r.prompt ?? ""} ${whenOf(r)}`.toLowerCase().includes(asked));
+  const parts = new Map<RoutinePart, T[]>();
+  for (const r of shown) {
+    if (isDoneOnce(r)) continue;
+    const key = routinePart(r, now);
+    parts.set(key, [...(parts.get(key) ?? []), r]);
+  }
+  const at = (r: T) => (isRunning(r) ? 0 : r.nextRunAt ? Date.parse(r.nextRunAt) : Number.POSITIVE_INFINITY);
+  // Not a subtraction: two with no next run would give no number.
+  const sooner = (a: T, b: T) => (at(a) === at(b) ? 0 : at(a) < at(b) ? -1 : 1);
   return {
-    live: current.filter((r) => byStatus(r) && !isPaused(r)),
-    paused: current.filter((r) => byStatus(r) && isPaused(r)),
+    parts: ROUTINE_PARTS.flatMap((key) => {
+      const items = parts.get(key) ?? [];
+      if (items.length === 0) return [];
+      return [{ key, items: key === "event" || key === "paused" ? items : items.sort(sooner) }];
+    }),
     done: shown.filter(isDoneOnce),
-    counts: {
-      all: current.length,
-      active: current.filter((r) => r.active).length,
-      paused: current.filter(isPaused).length,
-      event: current.filter(isEventDriven).length,
-    },
-    filtered: query.length > 0 || filter.status !== "all",
+    active: list.filter((r) => r.active && !isDoneOnce(r)).length,
   };
 }
 

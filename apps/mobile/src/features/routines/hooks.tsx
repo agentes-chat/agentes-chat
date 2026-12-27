@@ -7,7 +7,7 @@ import {
   useRoutineAction,
 } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
-import { addDays, sameDay } from "@agenteschat/client/lib/calendar";
+import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
 import { knownErrorText } from "@agenteschat/client/lib/errors";
 import { formatTime, relativeTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -131,8 +131,8 @@ export function useNextText() {
 }
 
 /**
- * The next run at a row's end: "In 10 min", "Tomorrow, 8:00 AM", "Fri, Dec 4"; "Now" while it runs, "Paused"; empty for
- * one that waits on something other than the clock.
+ * The next run at a row's end, whose heading says the day when it is near: "In 10 min", "8:00 AM", "Fri, Dec 4"; "Now"
+ * while it runs; empty for one that is off or waits on something other than the clock.
  */
 export function useNextShort() {
   const { t, i18n } = useTranslation();
@@ -140,17 +140,14 @@ export function useNextShort() {
     (r: Routine, now: Date): string => {
       const n = nextLine(r, now);
       if (n.kind === "running") return t("calendar.now");
-      if (n.kind === "paused") return t("routines.paused");
       if (n.kind === "soon" || n.kind === "minutes") {
         const time = t("format.inMinutes", { count: n.kind === "minutes" ? n.minutes : 1 });
         return upperFirst(t("followUps.inTime", { time }), i18n.language);
       }
       if ((n.kind !== "hours" && n.kind !== "at") || !r.nextRunAt) return "";
       const at = new Date(r.nextRunAt);
-      const time = formatTime(i18n.language, r.nextRunAt);
-      if (sameDay(at, now)) return time;
-      return sameDay(at, addDays(now, 1))
-        ? t("mobile.calendar.line", { what: t("mobile.calendar.tomorrow"), more: time })
+      return at < addDays(startOfDay(now), 2)
+        ? formatTime(i18n.language, r.nextRunAt)
         : upperFirst(shortDate(i18n.language, at), i18n.language);
     },
     [t, i18n.language],
