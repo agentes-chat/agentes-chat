@@ -241,6 +241,9 @@ function AppSheets() {
       <Sheet.Screen name="share-to" options={o.shareTo} />
       {/* "Encaminhar" from a message's menu: the conversations a message goes to, found by typing. */}
       <Sheet.Screen name="forward" options={full} />
+      {/* Reporting a message and blocking a person (ADR 0347), each sized to what it says. */}
+      <Sheet.Screen name="report-message" options={auto} />
+      <Sheet.Screen name="block-person" options={auto} />
       <Sheet.Screen name="switch-computer/[machineId]" options={auto} />
       <Sheet.Screen name="computer-setup" options={auto} />
       {/* The workspaces as a sheet, from a long press on the workspace's mark in the bar (ADR 0154). */}

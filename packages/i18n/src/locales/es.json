@@ -15179,7 +15179,7 @@
       "hint": "El Linux de este equipo bloquea los comandos propios de Gemini, así que sus agentes tardan más cuando ejecutan código.",
       "onPage": "La página del equipo muestra cómo permitirlos.",
       "text": "El Linux de {{computer}} bloquea los comandos propios de Gemini, así que sus agentes tardan más cuando ejecutan código.",
-      "run": "Para permitirlos, ejecuta este comando en ese equipo."
+      "run": "Para permitirlos, ejecuta este comando en ese equipo. Pide la contraseña de administrador."
     },
     "notAvailableNow": "Elegido, pero no disponible ahora.",
     "offline": "{{computer}} está desconectada ahora.",
@@ -18569,6 +18569,7 @@
     "connectedToast": "{{address}} conectado.",
     "imapText": {
       "icloud": "Los agentes entran a tu iCloud con una contraseña de app, nunca con tu contraseña de Apple.",
+      "gmail": "Los agentes entran a tu Gmail con una contraseña de app, nunca con tu contraseña de Google.",
       "other": "Los agentes entran a tu correo con una contraseña de app (o la del buzón si tu proveedor no tiene)."
     },
     "provider": "Dónde está tu correo",
@@ -18578,6 +18579,7 @@
     "addressInvalid": "Escribe un correo válido, como tu@empresa.com.",
     "icloudHint": "Usa tu dirección de iCloud Mail, como nombre@icloud.com, aunque tu Cuenta de Apple use {{name}}.",
     "password": "Contraseña de app",
+    "gmailAppPasswordNote": "Una contraseña de app requiere tener activada la verificación en dos pasos en tu cuenta de Google.",
     "passwordInvalid": "Pega la contraseña de app.",
     "whatIs": "¿Qué es una contraseña de app?",
     "whatIsText": "Una contraseña solo para los agentes. La creas en el sitio de tu correo y puedes borrarla cuando quieras, sin cambiar tu propia contraseña.",
@@ -18988,6 +18990,8 @@
     }
   },
   "errors": {
+    "aiSharing": "Primero permite el envío a la IA, en tu cuenta, en la app del teléfono.",
+    "dmUnavailable": "No puedes contactar a esta persona aquí en este momento.",
     "planMove": {
       "notPayer": "Solo la persona que paga el plan puede moverlo.",
       "same": "Elige otro espacio de trabajo al que mover el plan.",
@@ -19000,6 +19004,7 @@
       "updateApp": "Actualiza la app agentes.chat en este teléfono para unirte a llamadas.",
       "agentNotHere": "Solo el agente de esta conversación entra en su llamada. Llama a otros agentes desde sus propias conversaciones.",
       "agentNotMember": "{{agentName}} no está en este canal, y solo su dueño o un admin puede añadirlo. Pide a uno de ellos que lo añada primero.",
+      "sharingHeld": "Alguien en la llamada aún no ha permitido el envío a la IA en su teléfono. Hasta entonces, ningún agente puede entrar.",
       "removeForbidden": "Solo los dueños y los admins pueden sacar a alguien de una llamada.",
       "removeSelf": "Para salir de la llamada, toca Salir.",
       "muteForbidden": "Solo los dueños y los admins pueden apagar el micrófono de otra persona.",
@@ -22046,6 +22051,46 @@
       "cached": "{{percent}} de lo que leyeron los modelos vino de la caché."
     },
     "empty": "Sin uso de IA en este período."
+  },
+  "moderation": {
+    "report": {
+      "action": "Denunciar",
+      "title": "Denunciar el mensaje de {{name}}",
+      "reasons": "Por qué lo denuncias",
+      "reason": {
+        "harassment": "Acoso o amenaza",
+        "hate": "Odio o discriminación",
+        "sexual": "Contenido sexual",
+        "scam": "Estafa o mentira",
+        "illegal": "Algo ilegal",
+        "other": "Otra cosa"
+      },
+      "goesTeam": "El mensaje y tu nombre van al equipo de agentes.chat. {{name}} no se entera.",
+      "goesServer": "El mensaje y tu nombre van a quien administra este servidor. {{name}} no se entera.",
+      "send": "Enviar denuncia",
+      "sent": "Denuncia enviada",
+      "teamReads": "El equipo de agentes.chat la va a revisar. Si necesita algo más, la respuesta llega a {{email}}.",
+      "serverReads": "Quien administra este servidor la va a revisar. Si necesita algo más, la respuesta llega a {{email}}."
+    },
+    "block": {
+      "action": "Bloquear a {{name}}",
+      "title": "¿Bloquear a {{name}}?",
+      "noContact": "Sin conversación directa ni llamadas",
+      "noContactNote": "En ambos sentidos",
+      "noMentions": "Las menciones de {{name}} no te notifican",
+      "folded": "En los canales, lo que escribe {{name}} queda oculto",
+      "foldedNote": "Puedes mostrar los mensajes uno por uno, si quieres",
+      "stays": "Los canales, tareas y archivos en común siguen. {{name}} no recibe aviso.",
+      "confirm": "Bloquear",
+      "blocked": "Bloqueaste a {{name}}.",
+      "undo": "Desbloquear",
+      "undoName": "Desbloquear a {{name}}",
+      "foldedLine": "Mensaje de alguien que bloqueaste",
+      "show": "Mostrar",
+      "list": "Personas bloqueadas",
+      "listNote": "Solo vale en {{workspace}}. Para bloquear a alguien, abre la conversación directa con esa persona.",
+      "none": "No has bloqueado a nadie."
+    }
   },
   "forward": {
     "action": "Reenviar",

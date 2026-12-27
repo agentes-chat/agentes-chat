@@ -35745,7 +35745,7 @@
     "value": "{{computer}}'s Linux blocks Gemini's own commands, so its agents take longer when they run code."
   },
   "brain.geminiHeld.run": {
-    "value": "To allow them, run this command there."
+    "value": "To allow them, run this command there. It asks for the administrator password."
   },
   "brain.notAvailableNow": {
     "value": "Chosen, but unavailable right now."
@@ -43911,6 +43911,9 @@
   "mail.imapText.icloud": {
     "value": "Agents sign in to your iCloud with an app password, never your Apple password."
   },
+  "mail.imapText.gmail": {
+    "value": "Agents sign in to your Gmail with an app password, never your Google password."
+  },
   "mail.imapText.other": {
     "value": "Agents sign in to your email with an app password (or the mailbox password if your provider has none)."
   },
@@ -43934,6 +43937,9 @@
   },
   "mail.password": {
     "value": "App password"
+  },
+  "mail.gmailAppPasswordNote": {
+    "value": "An app password needs 2-Step Verification turned on in your Google Account."
   },
   "mail.passwordInvalid": {
     "value": "Paste the app password."
@@ -44862,6 +44868,12 @@
   "files.nav.place": {
     "value": "{{index}} of {{count}}"
   },
+  "errors.aiSharing": {
+    "value": "Allow sending to AI first, in your account's settings on the phone app."
+  },
+  "errors.dmUnavailable": {
+    "value": "You can't reach this person here right now."
+  },
   "errors.planMove.notPayer": {
     "value": "Only the person who pays for the plan can move it."
   },
@@ -44888,6 +44900,9 @@
   },
   "errors.call.agentNotMember": {
     "value": "{{agentName}} isn't in this channel, and only its owner or an admin can add it. Ask one of them to add it first."
+  },
+  "errors.call.sharingHeld": {
+    "value": "Someone in the call hasn't allowed sending to AI on their phone yet. Until then, no agent can join."
   },
   "errors.call.removeForbidden": {
     "value": "Only owners and admins can take someone out of a call."
@@ -52396,6 +52411,102 @@
   },
   "usageOverview.empty": {
     "value": "No AI use in this period."
+  },
+  "moderation.report.action": {
+    "value": "Report"
+  },
+  "moderation.report.title": {
+    "value": "Report {{name}}'s message"
+  },
+  "moderation.report.reasons": {
+    "value": "Why you are reporting it"
+  },
+  "moderation.report.reason.harassment": {
+    "value": "Harassment or threat"
+  },
+  "moderation.report.reason.hate": {
+    "value": "Hate or discrimination"
+  },
+  "moderation.report.reason.sexual": {
+    "value": "Sexual content"
+  },
+  "moderation.report.reason.scam": {
+    "value": "Scam or lie"
+  },
+  "moderation.report.reason.illegal": {
+    "value": "Something illegal"
+  },
+  "moderation.report.reason.other": {
+    "value": "Something else"
+  },
+  "moderation.report.goesTeam": {
+    "value": "The message and your name go to the agentes.chat team. {{name}} isn't told."
+  },
+  "moderation.report.goesServer": {
+    "value": "The message and your name go to whoever runs this server. {{name}} isn't told."
+  },
+  "moderation.report.send": {
+    "value": "Send report"
+  },
+  "moderation.report.sent": {
+    "value": "Report sent"
+  },
+  "moderation.report.teamReads": {
+    "value": "The agentes.chat team will look into it. If they need anything else, the answer comes to {{email}}."
+  },
+  "moderation.report.serverReads": {
+    "value": "Whoever runs this server will look into it. If they need anything else, the answer comes to {{email}}."
+  },
+  "moderation.block.action": {
+    "value": "Block {{name}}"
+  },
+  "moderation.block.title": {
+    "value": "Block {{name}}?"
+  },
+  "moderation.block.noContact": {
+    "value": "No direct conversation and no calls"
+  },
+  "moderation.block.noContactNote": {
+    "value": "Both ways"
+  },
+  "moderation.block.noMentions": {
+    "value": "Mentions by {{name}} don't notify you"
+  },
+  "moderation.block.folded": {
+    "value": "In channels, what {{name}} writes stays folded"
+  },
+  "moderation.block.foldedNote": {
+    "value": "You show them one by one, if you want"
+  },
+  "moderation.block.stays": {
+    "value": "Channels, tasks and files you share go on. {{name}} isn't told."
+  },
+  "moderation.block.confirm": {
+    "value": "Block"
+  },
+  "moderation.block.blocked": {
+    "value": "You blocked {{name}}."
+  },
+  "moderation.block.undo": {
+    "value": "Unblock"
+  },
+  "moderation.block.undoName": {
+    "value": "Unblock {{name}}"
+  },
+  "moderation.block.foldedLine": {
+    "value": "Message from someone you blocked"
+  },
+  "moderation.block.show": {
+    "value": "Show"
+  },
+  "moderation.block.list": {
+    "value": "Blocked people"
+  },
+  "moderation.block.listNote": {
+    "value": "Only in {{workspace}}. To block someone, open your direct conversation with them."
+  },
+  "moderation.block.none": {
+    "value": "You haven't blocked anyone."
   },
   "forward.action": {
     "value": "Forward"

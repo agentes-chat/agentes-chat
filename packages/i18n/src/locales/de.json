@@ -14708,7 +14708,7 @@
       "hint": "Das Linux dieses Computers blockiert die eigenen Befehle von Gemini, deshalb brauchen seine Agenten länger, wenn sie Code ausführen.",
       "onPage": "Die Seite des Computers zeigt, wie du sie erlaubst.",
       "text": "Das Linux von {{computer}} blockiert die eigenen Befehle von Gemini, deshalb brauchen seine Agenten länger, wenn sie Code ausführen.",
-      "run": "Um sie zu erlauben, führe dort diesen Befehl aus."
+      "run": "Um sie zu erlauben, führe dort diesen Befehl aus. Er fragt nach dem Administratorpasswort."
     },
     "notAvailableNow": "Ausgewählt, aber gerade nicht verfügbar.",
     "offline": "{{computer}} ist gerade offline.",
@@ -18027,6 +18027,7 @@
     "connectedToast": "{{address}} verbunden.",
     "imapText": {
       "icloud": "Agenten melden sich mit einem App-Passwort bei deiner iCloud an, nie mit deinem Apple-Passwort.",
+      "gmail": "Agenten melden sich mit einem App-Passwort bei deinem Gmail an, nie mit deinem Google-Passwort.",
       "other": "Agenten melden sich mit einem App-Passwort bei deiner E-Mail an (oder mit dem Postfach-Passwort, falls dein Anbieter keine App-Passwörter hat)."
     },
     "provider": "Wo deine E-Mail liegt",
@@ -18036,6 +18037,7 @@
     "addressInvalid": "Gib eine gültige E-Mail-Adresse ein, etwa du@firma.de.",
     "icloudHint": "Nutze deine iCloud-Mail-Adresse, etwa name@icloud.com, auch wenn dein Apple Account {{name}} verwendet.",
     "password": "App-Passwort",
+    "gmailAppPasswordNote": "Ein App-Passwort setzt voraus, dass die Zwei-Faktor-Bestätigung in deinem Google-Konto aktiviert ist.",
     "passwordInvalid": "Füge das App-Passwort ein.",
     "whatIs": "Was ist ein App-Passwort?",
     "whatIsText": "Ein Passwort nur für die Agenten. Du erstellst es auf der Website deines E-Mail-Anbieters und kannst es jederzeit löschen, ohne dein eigenes Passwort zu ändern.",
@@ -18435,6 +18437,8 @@
     }
   },
   "errors": {
+    "aiSharing": "Erlaube zuerst das Senden an KI, in deinem Konto in der App auf dem Handy.",
+    "dmUnavailable": "Du kannst diese Person hier gerade nicht erreichen.",
     "planMove": {
       "notPayer": "Nur die Person, die den Tarif bezahlt, kann ihn verschieben.",
       "same": "Wähle einen anderen Workspace, in den der Tarif soll.",
@@ -18447,6 +18451,7 @@
       "updateApp": "Aktualisiere die agentes.chat-App auf diesem Telefon, um Anrufen beizutreten.",
       "agentNotHere": "Nur der eigene Agent dieser Unterhaltung kommt in ihren Anruf. Rufe andere Agenten in ihren eigenen Unterhaltungen an.",
       "agentNotMember": "{{agentName}} ist nicht in diesem Kanal, und nur der Besitzer oder ein Admin kann ihn hinzufügen. Bitte einen von ihnen, ihn zuerst hinzuzufügen.",
+      "sharingHeld": "Jemand im Anruf hat das Senden an KI auf dem Handy noch nicht erlaubt. Bis dahin kann kein Agent beitreten.",
       "removeForbidden": "Nur Besitzer und Admins können jemanden aus einem Anruf nehmen.",
       "removeSelf": "Um den Anruf selbst zu verlassen, tippe auf Verlassen.",
       "muteForbidden": "Nur Besitzer und Admins können das Mikrofon einer anderen Person ausschalten.",
@@ -21451,6 +21456,46 @@
       "cached": "{{percent}} von dem, was die Modelle gelesen haben, kam aus dem Cache."
     },
     "empty": "Keine KI-Nutzung in diesem Zeitraum."
+  },
+  "moderation": {
+    "report": {
+      "action": "Melden",
+      "title": "Nachricht von {{name}} melden",
+      "reasons": "Warum du sie meldest",
+      "reason": {
+        "harassment": "Belästigung oder Drohung",
+        "hate": "Hass oder Diskriminierung",
+        "sexual": "Sexueller Inhalt",
+        "scam": "Betrug oder Lüge",
+        "illegal": "Etwas Illegales",
+        "other": "Etwas anderes"
+      },
+      "goesTeam": "Die Nachricht und dein Name gehen an das Team von agentes.chat. {{name}} erfährt nichts davon.",
+      "goesServer": "Die Nachricht und dein Name gehen an die Person, die diesen Server betreibt. {{name}} erfährt nichts davon.",
+      "send": "Meldung senden",
+      "sent": "Meldung gesendet",
+      "teamReads": "Das Team von agentes.chat sieht sie sich an. Wenn es noch etwas braucht, kommt die Antwort an {{email}}.",
+      "serverReads": "Wer diesen Server betreibt, sieht sie sich an. Wenn noch etwas gebraucht wird, kommt die Antwort an {{email}}."
+    },
+    "block": {
+      "action": "{{name}} blockieren",
+      "title": "{{name}} blockieren?",
+      "noContact": "Keine direkte Unterhaltung und keine Anrufe",
+      "noContactNote": "In beide Richtungen",
+      "noMentions": "Erwähnungen von {{name}} benachrichtigen dich nicht",
+      "folded": "In Kanälen bleibt eingeklappt, was {{name}} schreibt",
+      "foldedNote": "Du zeigst die Nachrichten einzeln an, wenn du willst",
+      "stays": "Gemeinsame Kanäle, Aufgaben und Dateien laufen weiter. {{name}} wird nicht informiert.",
+      "confirm": "Blockieren",
+      "blocked": "Du hast {{name}} blockiert.",
+      "undo": "Blockierung aufheben",
+      "undoName": "Blockierung von {{name}} aufheben",
+      "foldedLine": "Nachricht von jemandem, den du blockiert hast",
+      "show": "Anzeigen",
+      "list": "Blockierte Personen",
+      "listNote": "Gilt nur in {{workspace}}. Um jemanden zu blockieren, öffne eure direkte Unterhaltung.",
+      "none": "Du hast niemanden blockiert."
+    }
   },
   "forward": {
     "action": "Weiterleiten",

@@ -14637,7 +14637,7 @@
       "hint": "Bu bilgisayardaki Linux, Gemini'nin kendi komutlarını engelliyor, bu yüzden ajanları kod çalıştırırken daha uzun sürede yanıt veriyor.",
       "onPage": "Bilgisayarın sayfası bunlara nasıl izin verileceğini gösterir.",
       "text": "{{computer}} bilgisayarındaki Linux, Gemini'nin kendi komutlarını engelliyor, bu yüzden ajanları kod çalıştırırken daha uzun sürede yanıt veriyor.",
-      "run": "İzin vermek için orada bu komutu çalıştır."
+      "run": "İzin vermek için orada bu komutu çalıştır. Komut yönetici parolasını ister."
     },
     "notAvailableNow": "Seçildi ama şu anda kullanılamıyor.",
     "offline": "{{computer}} şu anda çevrimdışı.",
@@ -17952,6 +17952,7 @@
     "connectedToast": "{{address}} bağlandı.",
     "imapText": {
       "icloud": "Ajanlar iCloud'unuza Apple şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
+      "gmail": "Ajanlar Gmail'inize Google şifrenizle değil, bir uygulama şifresiyle giriş yapar.",
       "other": "Ajanlar e-postanıza bir uygulama şifresiyle giriş yapar (sağlayıcınızda yoksa posta kutusu şifresiyle)."
     },
     "provider": "E-postanız nerede",
@@ -17961,6 +17962,7 @@
     "addressInvalid": "Geçerli bir e-posta yazın, örneğin siz@sirket.com.",
     "icloudHint": "Apple Hesabınız {{name}} kullansa bile iCloud Mail adresinizi kullanın, örneğin ad@icloud.com.",
     "password": "Uygulama şifresi",
+    "gmailAppPasswordNote": "Uygulama şifresi için Google Hesabınızda 2 Adımlı Doğrulama’nın açık olması gerekir.",
     "passwordInvalid": "Uygulama şifresini yapıştırın.",
     "whatIs": "Uygulama şifresi nedir?",
     "whatIsText": "Yalnızca ajanlar için bir şifre. E-postanızın sitesinde oluşturursunuz ve kendi şifrenizi değiştirmeden istediğiniz zaman silebilirsiniz.",
@@ -18360,6 +18362,8 @@
     }
   },
   "errors": {
+    "aiSharing": "Önce telefondaki uygulamada, hesabınızdan yapay zekaya göndermeye izin verin.",
+    "dmUnavailable": "Şu anda bu kişiye buradan ulaşamazsınız.",
     "planMove": {
       "notPayer": "Planı yalnızca planın ödemesini yapan kişi taşıyabilir.",
       "same": "Planı taşımak için başka bir çalışma alanı seç.",
@@ -18372,6 +18376,7 @@
       "updateApp": "Aramalara katılmak için bu telefondaki agentes.chat uygulamasını güncelleyin.",
       "agentNotHere": "Bu konuşmanın aramasına yalnızca kendi ajanı katılır. Diğer ajanları kendi konuşmalarından arayın.",
       "agentNotMember": "{{agentName}} bu kanalda değil ve onu yalnızca sahibi veya bir yönetici ekleyebilir. Önce eklemesi için birinden rica edin.",
+      "sharingHeld": "Aramadaki biri telefonunda yapay zekaya göndermeye henüz izin vermedi. O zamana kadar hiçbir ajan katılamaz.",
       "removeForbidden": "Birini aramadan yalnızca sahipler ve yöneticiler çıkarabilir.",
       "removeSelf": "Aramadan kendiniz ayrılmak için Ayrıl'a dokunun.",
       "muteForbidden": "Başkasının mikrofonunu yalnızca sahipler ve yöneticiler kapatabilir.",
@@ -21376,6 +21381,46 @@
       "cached": "Modellerin okuduklarının {{percent}} kadarı önbellekten geldi."
     },
     "empty": "Bu dönemde yapay zeka kullanımı yok."
+  },
+  "moderation": {
+    "report": {
+      "action": "Şikayet et",
+      "title": "Şikayet et: {{name}} tarafından yazılan mesaj",
+      "reasons": "Şikayet nedeniniz",
+      "reason": {
+        "harassment": "Taciz veya tehdit",
+        "hate": "Nefret veya ayrımcılık",
+        "sexual": "Cinsel içerik",
+        "scam": "Dolandırıcılık veya yalan",
+        "illegal": "Yasa dışı bir şey",
+        "other": "Başka bir şey"
+      },
+      "goesTeam": "Mesaj ve adınız agentes.chat ekibine gider. {{name}} bundan haberdar edilmez.",
+      "goesServer": "Mesaj ve adınız bu sunucuyu yöneten kişiye gider. {{name}} bundan haberdar edilmez.",
+      "send": "Şikayeti gönder",
+      "sent": "Şikayet gönderildi",
+      "teamReads": "agentes.chat ekibi inceleyecek. Başka bir şey gerekirse yanıt {{email}} adresine gelir.",
+      "serverReads": "Bu sunucuyu yöneten kişi inceleyecek. Başka bir şey gerekirse yanıt {{email}} adresine gelir."
+    },
+    "block": {
+      "action": "Engelle: {{name}}",
+      "title": "{{name}} engellensin mi?",
+      "noContact": "Doğrudan konuşma ve arama yok",
+      "noContactNote": "İki yönde de",
+      "noMentions": "{{name}} sizden bahsettiğinde bildirim almazsınız",
+      "folded": "Kanallarda {{name}} ne yazarsa kapalı kalır",
+      "foldedNote": "İsterseniz tek tek gösterirsiniz",
+      "stays": "Ortak kanallar, görevler ve dosyalar devam eder. {{name}} bundan haberdar edilmez.",
+      "confirm": "Engelle",
+      "blocked": "Engellediğiniz kişi: {{name}}.",
+      "undo": "Engeli kaldır",
+      "undoName": "Engeli kaldır: {{name}}",
+      "foldedLine": "Engellediğiniz birinden mesaj",
+      "show": "Göster",
+      "list": "Engellenen kişiler",
+      "listNote": "Yalnızca {{workspace}} içinde geçerlidir. Birini engellemek için onunla doğrudan konuşmanızı açın.",
+      "none": "Kimseyi engellemediniz."
+    }
   },
   "forward": {
     "action": "İlet",

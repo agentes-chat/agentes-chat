@@ -1,9 +1,11 @@
-import type { ArtifactDetail, LiveRoom } from "@agenteschat/client";
+import { type ArtifactDetail, type LiveRoom, useAiSharing } from "@agenteschat/client";
 import type { TFunction } from "i18next";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X } from "@/ui";
+import { Button, EmptyState, type HeaderAction, type HeaderMenuItem, SCREEN_X, useToast } from "@/ui";
 import { landOn } from "@/ui/navigation";
+import { askSharing } from "../../ai-sharing/ask";
 import { useFileActions } from "../../files/actions";
 import { moreAction } from "../../settings/parts";
 import { useDirectory } from "../../shared/hooks";
@@ -57,6 +59,18 @@ export function useLiveActions({ live, title, detail, menu = [] }: LiveActions):
   const kind = talkKindOf(detail);
   // Only viewing it (ADR 0202): Pedir para editar opens its conversation with the words for who made it, mine to send.
   const asksToEdit = live.mode === "view" && detail?.myAccess === "view";
+  // Agents read it, so it opens to read until I allow sending to AI companies (ADR 0346): said once as it opens, and in
+  // the "…" from then on.
+  const toast = useToast();
+  const waitsForYes = useAiSharing().asks && live.mode === "view" && detail !== undefined && !asksToEdit;
+  useEffect(() => {
+    if (!waitsForYes) return;
+    toast({
+      title: t("mobile.aiSharing.viewOnly"),
+      icon: "lock",
+      action: { label: t("mobile.aiSharing.allow"), onPress: () => void askSharing(false) },
+    });
+  }, [waitsForYes, toast, t]);
   const requestEdit = () => {
     const maker = detail?.createdBy;
     const handle = maker?.type === "person" ? dir.memberById.get(maker.id)?.handle : undefined;
@@ -67,6 +81,16 @@ export function useLiveActions({ live, title, detail, menu = [] }: LiveActions):
   const own: HeaderMenuItem[] = [
     ...(asksToEdit
       ? [{ icon: "pen" as const, sf: "pencil" as const, label: t("live.shell.requestEdit"), onPress: requestEdit }]
+      : []),
+    ...(waitsForYes
+      ? [
+          {
+            icon: "lock" as const,
+            sf: "lock" as const,
+            label: t("mobile.aiSharing.allowed"),
+            onPress: () => void askSharing(false),
+          },
+        ]
       : []),
     ...menu.filter((m) => !m.destructive),
     ...(kind
