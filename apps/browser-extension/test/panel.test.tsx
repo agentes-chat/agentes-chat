@@ -685,3 +685,50 @@ test("what an agent says while the person is on the page is read once they come 
   await browser.clicks("panel");
   expect(readMarks()).toBe(read + 1);
 });
+
+/** A read of the conversation that says how things are now, and says it only once told to. Those after it wait. */
+const slowRead = async () => {
+  const now = JSON.stringify(browser.chats.nina);
+  const answer = Promise.withResolvers<Response>();
+  let reads = 0;
+  browser.on("GET chat/nina", () => (reads++ ? new Promise<never>(() => {}) : answer.promise));
+  await browser.event("nina", "agent.run");
+  await until(() => reads, "the read");
+  return async () => {
+    answer.resolve(new Response(now));
+    await settled();
+  };
+};
+const said = (body: string) => {
+  const more = message("agent", body);
+  browser.chats.nina?.messages.push(more);
+  return { message: more };
+};
+
+test("what the server said before never takes back what shows since", async () => {
+  const { panel } = await asked({ words: "Run a command" });
+  let answers = await slowRead();
+  await browser.event("nina", "message.created", said("One note is missing"));
+  await answers();
+  expect(panel.text()).toContain("One note is missing");
+
+  answers = await slowRead();
+  await panel.say("Ask for it");
+  await until(() => !panel.text().includes("Sending"), "the message sent");
+  await answers();
+  expect(panel.text()).toContain("Ask for it");
+
+  answers = await slowRead();
+  await panel.press("Approve");
+  await until(() => panel.text().includes("Run a command · approved"), "the approval");
+  await answers();
+  expect(panel.text()).toContain("Run a command · approved");
+
+  answers = await slowRead();
+  browser.on("GET chat/nina", () => undefined);
+  said("Here it is");
+  await browser.event("nina", "agent.run");
+  await until(() => panel.text().includes("Here it is"), "the newer answer");
+  await answers();
+  expect(panel.text()).toContain("Here it is");
+});

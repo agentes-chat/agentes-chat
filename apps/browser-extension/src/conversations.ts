@@ -206,14 +206,28 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     (id: string, next: (chat: Chat) => Chat) => setChats((all) => ({ ...all, [id]: next(all[id] ?? empty) })),
     [],
   );
+  /** The reads, numbered as they are asked for, and the last one that what shows of each conversation takes in. */
+  const asked = useRef(0);
+  const taken = useRef(new Map<string, number>());
+  /** What the server has by now. A read asked for before it says how things were: the one that follows shows. */
+  const made = useCallback(
+    (id: string, next: (chat: Chat) => Chat) => {
+      taken.current.set(id, asked.current);
+      change(id, next);
+    },
+    [change],
+  );
   const pending = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   /** The person went on to a new subject: a conversation read from then on opens on nothing that was said before. */
   const anew = useRef<true>(undefined);
   const load = useCallback(
     async (id: string) => {
       if (!api) return;
+      const turn = ++asked.current;
       try {
         const page = await api.chat(id);
+        if (turn <= (taken.current.get(id) ?? 0)) return;
+        taken.current.set(id, turn);
         change(id, (chat) => {
           const busy = page.runs.some((r) => WORKING.has(r.status));
           const known = new Set(page.messages.map((m) => m.clientId));
@@ -272,7 +286,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
           }
           if (event.threadId) return;
           if (name === "message.created" && event.message && !event.message.meta.bodyCode)
-            change(agentId, (chat) => merge(chat, event.message as never));
+            made(agentId, (chat) => merge(chat, event.message as never));
           if (name === "agent.tool")
             change(agentId, (chat) => {
               const tools = chat.tools.map((s) => ({ ...s, done: true }));
@@ -289,7 +303,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
       }
     })();
     return () => over.abort();
-  }, [credential, older, load, soon, change]);
+  }, [credential, older, load, soon, change, made]);
 
   const line = useRef(api);
   line.current = api;
@@ -360,7 +374,7 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
                 const more = attachments.length ? { attachments } : {};
                 const sent = await api.say(id, { body, clientId, pages, team, seen, ...more, ...extra });
                 if (sent.meta.own) begins(id, sent.meta.own);
-                change(id, (chat) => merge(chat, sent));
+                made(id, (chat) => merge(chat, sent));
                 // A first message makes the conversation, which the open connection doesn't know.
                 if (first) redial.current();
               } catch (error) {
@@ -381,18 +395,18 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
       );
       return { id: request, done: done.then(() => {}) };
     },
-    [change, inTurn, soon],
+    [change, inTurn, made, soon],
   );
   const stop = useCallback(
     async (id: string) => {
       const run = workingRun(chats[id]);
       if (!run || !api) return;
-      change(id, (chat) => ({ ...chat, runs: chat.runs.filter((r) => r !== run) }));
+      made(id, (chat) => ({ ...chat, runs: chat.runs.filter((r) => r !== run) }));
       void ask({ type: "quiet", agentId: id }).catch(() => {});
       await api.stop(id, run.runId).catch(() => {});
       soon(id);
     },
-    [api, change, chats, soon],
+    [api, chats, made, soon],
   );
   const decide = useCallback(
     async (id: string, approvalId: string, decision: "approve" | "refuse", files: boolean) => {
@@ -405,14 +419,14 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
         throw error;
       }
       const status = decision === "approve" ? "approved" : "refused";
-      change(id, (chat) => ({
+      made(id, (chat) => ({
         ...chat,
         approvals: chat.approvals.map((a) => (a.id === approvalId ? { ...a, status } : a)),
         since: Date.now(),
       }));
       soon(id);
     },
-    [api, change, load, soon],
+    [api, load, made, soon],
   );
   /** A new subject: all that was said so far, to any of them, is behind the person. */
   const fresh = useCallback(() => {
