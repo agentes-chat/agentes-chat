@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { contrastRatio } from "@agenteschat/live";
 import { type DocBlock, documentBody, insertBlocks, readDocument, writeDocument } from "@agenteschat/live/document";
 import * as Y from "yjs";
 import { blockReader, caretOf, placeOf } from "../../src/features/live-files/document/blocks";
@@ -8,6 +9,7 @@ import {
   breaksCode,
   caretAt,
   caretIn,
+  chosenGround,
   type DrawnLine,
   emptyDrop,
   fieldRise,
@@ -204,6 +206,17 @@ describe("a colour someone gave their words", () => {
     expect(onYellow[0]).toBe(wordInk({ highlight: "#ffe99a", color: WHITE }, BLACK) as string);
     expect(wordInk({ highlight: "#1b1b1b" }, WHITE)).not.toBe(onYellow[0] as string);
     expect(wordInk({ highlight: "#ffe99a", color: "#1a237e" }, WHITE)).toBe("#1a237e");
+  });
+
+  test("what is chosen is told from what isn't on the page and on a highlight, in either theme", () => {
+    for (const [ground, ink] of [
+      [WHITE, BLACK],
+      [BLACK, WHITE],
+    ] as const) {
+      expect(contrastRatio(chosenGround(undefined, ground, ink), ground)).toBeGreaterThan(1.3);
+      for (const highlight of ["#ffe99a", "#1b1b1b"])
+        expect(contrastRatio(chosenGround(highlight, ground, ink), highlight)).toBeGreaterThan(1.3);
+    }
   });
 });
 

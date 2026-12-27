@@ -21,10 +21,9 @@ import { LinkWords } from "../../chat/LinkWords";
 import { ownLinkHref } from "../../links/app-links";
 import { openLink } from "../../links/open-link";
 import { MONO } from "../../shared/parts";
-import { blend } from "../shared/blend";
 import type { Caret } from "../shared/words";
 import { itemOf } from "./logic";
-import { emptyDrop, fieldRise, wordInk, wordsLook } from "./page";
+import { CHOSEN, chosenGround, emptyDrop, fieldRise, wordInk, wordsLook } from "./page";
 import { runsSlice } from "./text";
 
 /**
@@ -101,9 +100,6 @@ export const runsWith = (runs: readonly DocRun[], { start, end }: Caret, as: "he
   ...runsSlice(runs, end, Infinity),
 ];
 
-/** How much of the page's ink lies over what is chosen: neutral, as in the web's editor, never an agent's colour. */
-const CHOSEN = 0.18;
-
 /** The light over what is chosen whole: what isn't words, and the block one is still writing in. */
 export function Chosen({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors: c } = useTheme();
@@ -121,7 +117,7 @@ function markStyle(run: DrawnRun, size: number, strong: Weight, ground: string, 
   const ink = wordInk(run, ground);
   // One colour, not one over another: a text draws a single ground behind its letters.
   const behind = run.chosen
-    ? blend(run.highlight ?? ground, c.ink, CHOSEN)
+    ? chosenGround(run.highlight, ground, c.ink)
     : run.held
       ? c.tonal
       : (run.highlight ?? (run.code ? c.plate : null));

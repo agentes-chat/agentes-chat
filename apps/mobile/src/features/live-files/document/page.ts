@@ -2,6 +2,7 @@ import { contrastRatio, readableOn } from "@agenteschat/live";
 import type { DocBlock, DocRun } from "@agenteschat/live/document";
 import { type OS, type Weight, weights } from "../../../ui/type-scale";
 import { type Block, blockGap, PAGE_TEXT } from "../../chat/logic";
+import { blend } from "../shared/blend";
 import type { Caret } from "../shared/words";
 import { blockStyle } from "./logic";
 
@@ -73,6 +74,16 @@ export function wordInk({ color, highlight }: Pick<DocRun, "color" | "highlight"
   if (color && contrastRatio(color, highlight ?? ground) >= LOST) return color;
   return highlight ? readableOn(highlight, ON_HIGHLIGHT) : undefined;
 }
+
+/** How much ink lies over what is chosen: neutral, as in the web's editor, never an agent's colour. */
+export const CHOSEN = 0.18;
+
+/**
+ * What chosen words stand on: what they stood on, with a little of the ink that is read there. A highlight keeps its
+ * colour in both themes, and a dark page's light ink would change nothing on a yellow one.
+ */
+export const chosenGround = (highlight: string | undefined, ground: string, ink: string): string =>
+  blend(highlight ?? ground, highlight ? readableOn(highlight, ON_HIGHLIGHT) : ink, CHOSEN);
 
 /** What a block is in the rhythm of a page's words. */
 function kindOf(block: DocBlock): Block["kind"] {
