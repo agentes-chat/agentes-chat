@@ -2552,9 +2552,16 @@ function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string, o
     () => (on ? found.filter((el) => isBoth(page, el, on, words)) : []),
     () => under(page, found, words),
   ];
+  // “Blue shirt” is the card called just that before the one of a “Marine blue shirt”.
+  const saysJust = (el: HTMLElement) =>
+    page
+      .plainText(page.part(el, found), 2_000)
+      .split("\n")
+      .some((line) => plain(line) === plain(words));
   for (const way of ways) {
     const those = way();
-    if (those.length) return those;
+    const just = those.length > 1 ? those.filter(saysJust) : [];
+    if (those.length) return just.length ? just : those;
   }
   return found;
 }

@@ -131,3 +131,16 @@ test("a checkbox that a page draws itself, with the browser's own unseen over it
   expect(text.match(/checkbox "checkbox"/g)).toHaveLength(2);
   expect(["rent", "bread", "trap"].map((id) => el<HTMLInputElement>(id).checked)).toEqual([false, true, false]);
 });
+
+test("of two that hold the words of a place, the one called just that is meant", async () => {
+  const card = (id: string, name: string) =>
+    `<div><p>${name}</p><p>$ 9.00</p><button id="${id}">Add to cart</button></div>`;
+  const page = await live(`<main>${card("marine", "Marine Blue T-shirt")} ${card("blue", "Blue T-Shirt")}
+    ${card("black", "Black T-shirt")}</main>`);
+  const added: string[] = [];
+  for (const id of ["marine", "blue", "black"]) answers(el(id), () => added.push(id));
+  await page.run("click Add to cart @ Blue T-Shirt / click Add to cart @ Marine Blue");
+  expect(added).toEqual(["blue", "marine"]);
+  const { text } = await page.run("click Add to cart @ T-shirt");
+  expect(text).toContain("3 controls are named “Add to cart”");
+});
