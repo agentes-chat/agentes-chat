@@ -38,7 +38,8 @@ const ROLES_FROM = 8;
  * A routine's sentence with what each of its parts offers (ADR 0339), over the draft its page saves as one picks and its
  * form holds. `change`: what was picked; none for who only reads it. `bare`: its "when" is a cron no rule fits, said in
  * its own words. `onWay`: a "when" set by more than a pick; `onWhole`: one that has no parts was pressed (its page opens
- * the form, whose own list would replace an event by an hour in one tap).
+ * the form, whose own list would replace an event by an hour in one tap). `ask`: how its choices are asked, for who has
+ * something to do around them (a keyboard to bring back).
  */
 export function useRoutineSentence({
   routine,
@@ -47,6 +48,7 @@ export function useRoutineSentence({
   change,
   onWay,
   onWhole,
+  ask = pickOne,
 }: {
   routine: Routine | undefined;
   draft: RoutineDraft;
@@ -54,6 +56,7 @@ export function useRoutineSentence({
   change: ((patch: Partial<RoutineDraft>) => void) | null;
   onWay: (way: WhenWay) => void;
   onWhole?: () => void;
+  ask?: typeof pickOne;
 }): { pieces: Piece[]; presses: SentencePresses } {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -83,7 +86,7 @@ export function useRoutineSentence({
     };
     const starts = (options: PickOption[]) => options.map((o, i) => (i === 0 ? { ...o, section: "" } : o));
     const mail = (mailboxes.data?.length ?? 0) > 0;
-    const picked = await pickOne({
+    const picked = await ask({
       title: t("routines.panel.when"),
       value:
         d.kind !== "schedule"
@@ -121,7 +124,7 @@ export function useRoutineSentence({
   };
   const pickMonthDay = async () => {
     const monthly = withPreset(rule, "monthly");
-    const day = await pickOne({
+    const day = await ask({
       title: t("mobile.routines.when.day"),
       value: String(monthly.byMonthDay?.[0]),
       options: [...Array.from({ length: 28 }, (_, i) => i + 1), -1].map((n) => ({
@@ -135,7 +138,7 @@ export function useRoutineSentence({
   const comes = (r: RecurrenceRule) => r.freq !== "once" || Date.parse(onceAt(r)) > Date.now();
   const pickDate = async () => {
     const once = withPreset(rule, "once");
-    const start = await pickOne({
+    const start = await ask({
       title: t("mobile.routines.when.day"),
       value: once.start,
       search: false,
@@ -151,7 +154,7 @@ export function useRoutineSentence({
   };
   const pickTime = async () => {
     const [now = "09:00"] = rule.times;
-    const time = await pickOne({
+    const time = await ask({
       title: t("recurrence.times"),
       value: now,
       options: [...new Set([...HALF_HOURS, now])]
@@ -162,7 +165,7 @@ export function useRoutineSentence({
     if (time) change?.({ rule: { ...rule, times: [time] } });
   };
   const pickAgent = async () => {
-    const agentId = await pickOne({
+    const agentId = await ask({
       title: t("routines.panel.who"),
       value: d.agentId,
       options: agents.map((a) => ({
@@ -175,7 +178,7 @@ export function useRoutineSentence({
     if (agentId) change?.({ agentId });
   };
   const pickWhere = async () => {
-    const target = await pickOne({
+    const target = await ask({
       title: t("routines.panel.where"),
       value: d.target,
       options: [
@@ -211,7 +214,7 @@ export function useRoutineSentence({
     if (target) change?.({ target });
   };
   const pickReport = async () => {
-    const report = await pickOne({
+    const report = await ask({
       title: t("routines.panel.report"),
       value: d.report,
       options: (["when_new", "always"] as const).map((value) => ({

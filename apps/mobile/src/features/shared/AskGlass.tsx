@@ -150,6 +150,29 @@ export function AskRests({
   );
 }
 
+/** What sends the words a glass holds: in ink once there are any. */
+export function GlassSend({ ready, onPress }: { ready: boolean; onPress: () => void }) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  return (
+    <PressScale
+      to={0.9}
+      unstable_pressDelay={0}
+      disabled={!ready}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t("mobile.a11y.send")}
+      accessibilityState={{ disabled: !ready }}
+      hitSlop={FIELD_COLUMNS.inset}
+      {...(ready ? { ripple: { color: colors.bg } } : {})}
+      style={[styles.send, { backgroundColor: ready ? colors.ink : colors.tonal }]}
+      contentStyle={styles.middle}
+    >
+      <Icon name="send" size={os === "ios" ? 18 : 24} color={ready ? colors.bg : colors.muted} />
+    </PressScale>
+  );
+}
+
 /** The place to write, over the keyboard: the conversation's own field, the face of who hears it before the words. */
 export function AskField({
   agentId,
@@ -171,8 +194,6 @@ export function AskField({
   onSend: (words: string) => void;
   onClose: () => void;
 }) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
   const input = useRef<TextInputInstance | null>(null);
   const [text, setText] = useState(words);
   const typed = text.trim().length > 0;
@@ -199,24 +220,13 @@ export function AskField({
       over={over}
       start={<AskMark agentId={agentId} />}
       end={
-        <PressScale
-          to={0.9}
-          unstable_pressDelay={0}
-          disabled={!typed}
+        <GlassSend
+          ready={typed}
           onPress={() => {
             sends.current = true;
             letKeysGo(input, ends);
           }}
-          accessibilityRole="button"
-          accessibilityLabel={t("mobile.a11y.send")}
-          accessibilityState={{ disabled: !typed }}
-          hitSlop={FIELD_COLUMNS.inset}
-          {...(typed ? { ripple: { color: colors.bg } } : {})}
-          style={[styles.send, { backgroundColor: typed ? colors.ink : colors.tonal }]}
-          contentStyle={styles.middle}
-        >
-          <Icon name="send" size={os === "ios" ? 18 : 24} color={typed ? colors.bg : colors.muted} />
-        </PressScale>
+        />
       }
     />
   );
@@ -253,23 +263,47 @@ const MARKS: Record<AskEnd, IconName> = { sent: "check", waits: "clock", refused
 /** What became of the words, with where they went a touch away. */
 export function AskSaid({ how, to, onOpen }: { how: AskEnd; to: string | null; onOpen: () => void }) {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const words =
     how !== "sent"
       ? t(ASK_MISSED[how])
       : to
         ? t("mobile.live.dock.sentTo", agentGrammar(to))
         : t("mobile.live.dock.sent");
-  useEffect(() => AccessibilityInfo.announceForAccessibility(words), [words]);
+  return <GlassSaid how={how} words={words} onOpen={onOpen} />;
+}
+
+/** What a glass says once something went from it, what else there is to know under the words, and the way to it. */
+export function GlassSaid({
+  how,
+  words,
+  sub = null,
+  onOpen,
+}: {
+  how: AskEnd;
+  words: string;
+  sub?: string | null;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  const { colors } = useTheme();
+  const said = sub ? `${words}, ${sub}` : words;
+  useEffect(() => AccessibilityInfo.announceForAccessibility(said), [said]);
   const fill = how === "sent" ? colors.ink : how === "waits" ? colors.tonal : colors.danger;
   return (
     <View style={styles.said}>
       <View style={[styles.done, { backgroundColor: fill }]}>
         <Icon name={MARKS[how]} size={14} color={how === "waits" ? colors.ink2 : colors.bg} weight="semibold" />
       </View>
-      <Text variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.saidWords}>
-        {words}
-      </Text>
+      <View style={styles.fill}>
+        <Text variant="cardTitle" numberOfLines={2} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.strong}>
+          {words}
+        </Text>
+        {sub ? (
+          <Text variant="footnote" tone="muted" numberOfLines={2} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
       <Button variant="secondary" size="sm" centered label={t("island.open")} onPress={onOpen} />
     </View>
   );
@@ -481,5 +515,4 @@ const styles = StyleSheet.create({
     paddingEnd: SPACE[2],
   },
   done: { width: 26, height: 26, ...corners(13, 13, 13, 4), alignItems: "center", justifyContent: "center" },
-  saidWords: { flex: 1, minWidth: 0, fontWeight: weights.medium },
 });
