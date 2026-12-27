@@ -14,7 +14,7 @@ export const WHOLE: ImageCrop = { x: 0, y: 0, w: 1, h: 1 };
 /** The least a window is on the screen (points): two fingertips wouldn't part its sides. */
 const LEAST = 32;
 /** How near a side of the window a finger takes it (points). Inside, a third of a small one is left to move it by. */
-const REACH = 28;
+export const REACH = 28;
 
 /** Which side of what goes from `from` for `size` a finger at `at` takes: 0 between them, null too far from both. */
 const sideAt = (at: number, from: number, size: number): -1 | 0 | 1 | null => {

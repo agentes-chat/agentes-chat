@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { useTheme } from "@/ui";
+import { EdgeGrip, useTheme } from "@/ui";
 import { withAlpha } from "@/ui/palette";
 import { Face } from "../../shared/Face";
 import { crisp, HAIR } from "../shared/crisp";
@@ -110,6 +110,8 @@ export const Marks = memo(function Marks({
 const HANDLE = 11;
 const HANDLE_RIM = 2;
 const HANDLE_OUT = HANDLE / 2 + HANDLE_RIM;
+/** Points it answers to around its middle. */
+export const HANDLE_REACH = 26;
 
 /** At the end of what is chosen, over whichever of the grid's parts that is in, at its own size at any zoom. */
 export const Handle = memo(function Handle({
@@ -137,10 +139,15 @@ function HandleAt({ sides, camera }: { sides: BlockSides; camera: SheetCamera })
       transform: [{ translateX: crisp(r.x + r.w - HANDLE_OUT) }, { translateY: crisp(r.y + r.h - HANDLE_OUT) }],
     };
   }, [sides, camera]);
-  return <Animated.View style={[styles.handle, { backgroundColor: c.ink, borderColor: c.bg }, at]} />;
+  return (
+    <Animated.View style={[styles.handle, { backgroundColor: c.ink, borderColor: c.bg }, at]}>
+      <EdgeGrip reach={HANDLE_REACH - HANDLE_OUT} />
+    </Animated.View>
+  );
 }
 
-const AWAY = { opacity: 0, transform: [{ translateX: 0 }, { translateY: 0 }] };
+/** Not in sight, and off the screen: unseen there, a handle would still keep a finger from going back. */
+const AWAY = { opacity: 0, transform: [{ translateX: -100 }, { translateY: 0 }] };
 
 const FACE = 14;
 const FACE_RIM = 2;

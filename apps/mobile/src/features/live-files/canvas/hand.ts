@@ -204,7 +204,7 @@ export const aheadOf = ({ of, dropped }: Pick<Hand, "of" | "dropped">, travel: T
 /** How far a finger may be from what it takes, in points. */
 const NEAR = 8;
 /** The handle answers this far around it, and on a small thing no farther in than leaves the rest of it to be taken. */
-const HANDLE_REACH = 26;
+export const HANDLE_REACH = 26;
 const HANDLE_SHARE = 0.36;
 /** A finger that rests this near it means the handle. */
 export const HANDLE_ITSELF = 14;

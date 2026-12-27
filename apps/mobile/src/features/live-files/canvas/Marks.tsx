@@ -2,9 +2,9 @@ import type { ShapeView } from "@agenteschat/live/canvas";
 import { type ComponentProps, memo, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { type SharedValue, useAnimatedStyle } from "react-native-reanimated";
-import { CHROME_MAX_SCALE, corners as cut, Text, useTheme } from "@/ui";
+import { CHROME_MAX_SCALE, corners as cut, EdgeGrip, Text, useTheme } from "@/ui";
 import { Face } from "../../shared/Face";
-import type { Ring } from "./hand";
+import { HANDLE_REACH, type Ring } from "./hand";
 import { LaidOut, type Lift, Placed } from "./Placed";
 import { PIN } from "./press";
 
@@ -78,6 +78,7 @@ function Around({
 /** The round handle that stretches a thing, and the ground around it. */
 const HANDLE = 11;
 const HANDLE_RIM = 2;
+const HANDLE_OUT = HANDLE / 2 + HANDLE_RIM;
 
 /** The ring of something chosen: mine, in ink, with its handle where it stretches; or in the `tint` of `who` chose it. */
 export const RingMark = memo(function RingMark({
@@ -108,7 +109,9 @@ export const RingMark = memo(function RingMark({
         {handle ? (
           <View style={styles.end}>
             <OwnSize zoom={zoom} k={k}>
-              <View style={[styles.handle, { backgroundColor: c.ink, borderColor: c.bg }]} />
+              <View style={[styles.handle, { backgroundColor: c.ink, borderColor: c.bg }]}>
+                <EdgeGrip reach={HANDLE_REACH - HANDLE_OUT} />
+              </View>
             </OwnSize>
           </View>
         ) : null}
@@ -201,11 +204,11 @@ const styles = StyleSheet.create({
   over: { position: "absolute", left: 0, top: 0, width: 0, height: 0, flexDirection: "row", alignItems: "flex-end" },
   handle: {
     position: "absolute",
-    left: -(HANDLE / 2 + HANDLE_RIM),
-    top: -(HANDLE / 2 + HANDLE_RIM),
-    width: HANDLE + 2 * HANDLE_RIM,
-    height: HANDLE + 2 * HANDLE_RIM,
-    borderRadius: HANDLE / 2 + HANDLE_RIM,
+    left: -HANDLE_OUT,
+    top: -HANDLE_OUT,
+    width: 2 * HANDLE_OUT,
+    height: 2 * HANDLE_OUT,
+    borderRadius: HANDLE_OUT,
     borderWidth: HANDLE_RIM,
   },
   face: {

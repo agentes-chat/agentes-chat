@@ -1861,8 +1861,10 @@ standIn("react-native-screens/experimental", () => ({ ScrollToTopGuard: View }))
 // ---------------------------------------------------------------- the phone's own services
 
 standIn("expo", () => ({
-  requireOptionalNativeModule: (name: string) => (name === "FingerMenu" ? FINGER_MENU : null),
-  requireNativeView: () => View,
+  requireOptionalNativeModule: (name: string) =>
+    name === "FingerMenu" ? FINGER_MENU : name === "EdgeGrip" ? {} : null,
+  // What Android's way back leaves alone is told from any other view: nothing of it is seen.
+  requireNativeView: (name: string) => (name === "EdgeGrip" ? () => <i data-testid="edge-grip" /> : View),
   useEventListener: noop,
 }));
 standIn("expo-constants", () => ({ default: { expoConfig: { version: "1.0.0", extra: {} }, platform: {} } }));

@@ -33,7 +33,7 @@ import { useLatest } from "../../shared/parts";
 import { AT_ITS_EDGE, ON_THE_PAGE } from "../shared/page-pan";
 import { chosenWords } from "./cell-acts";
 import { Layers } from "./GridLayers";
-import type { GridPeer } from "./GridMarks";
+import { type GridPeer, HANDLE_REACH } from "./GridMarks";
 import { boxOnScreen, cameraEnds, dropOf, type GridBox, hitCell, paneOrigin } from "./grid-view";
 import { dataGridSource, type GridSource } from "./model";
 import {
@@ -100,8 +100,7 @@ export function SheetGrid(props: SheetGridProps) {
   return <Grid {...props} camera={camera} />;
 }
 
-/** Points the round handle answers to around it, and those where a finger that rests still means the handle. */
-const HANDLE_REACH = 26;
+/** Points around the round handle where a finger that rests still means it. */
 const HANDLE_ITSELF = 14;
 /** A drag that starts more than this much along one axis than the other keeps to it until the finger lifts. */
 const ONE_WAY = 2;

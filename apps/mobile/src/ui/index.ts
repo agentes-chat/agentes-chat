@@ -40,6 +40,7 @@ export { DiffView } from "./DiffView";
 export { Dock, type DockShape, useDockRoom } from "./Dock";
 export { DecisionEdges, DecisionKeys, DecisionMade, type DecisionOutcome } from "./decision-context";
 export { DOCK, dockRoom } from "./dock-shape";
+export { EdgeGrip } from "./EdgeGrip";
 export { EmptyState, type EmptyStateProps } from "./EmptyState";
 export {
   EventPill,

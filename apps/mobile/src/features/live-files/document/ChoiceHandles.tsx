@@ -1,7 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type HostInstance, StyleSheet, View } from "react-native";
 import { GestureDetector, type PanGesture } from "react-native-gesture-handler";
-import { useTheme } from "@/ui";
+import { EdgeGrip, useTheme } from "@/ui";
 import type { Caret } from "../shared/words";
 import { choosable, type Part, type Side } from "./choice";
 import { type TextSize, WordsBefore, wordsStyle } from "./DocWords";
@@ -163,6 +163,7 @@ function Handle({
           collapsable={false}
           style={[styles.reach, { height: tall + PAST, marginLeft: last ? -IN : -OUT }]}
         >
+          <EdgeGrip />
           <View
             style={[
               styles.knob,

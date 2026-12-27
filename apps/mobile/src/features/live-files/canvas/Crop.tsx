@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { GestureDetector, type PanGestureConfig, usePanGesture } from "react-native-gesture-handler";
 import Animated, { type SharedValue, useAnimatedStyle, useSharedValue } from "react-native-reanimated";
-import { useTheme } from "@/ui";
+import { EdgeGrip, useTheme } from "@/ui";
 import { FADE_IN, FADE_OUT } from "@/ui/entrances";
 import { withAlpha } from "@/ui/palette";
 import { crisp } from "../shared/crisp";
@@ -20,6 +20,7 @@ import {
   lineAt,
   outAt,
   pulls,
+  REACH,
   type Side,
   takes,
 } from "./cropping";
@@ -126,6 +127,8 @@ export function Crop({
           {CORNERS.map(([across, down]) => (
             <Corner key={`${across} ${down}`} across={across} down={down} cut={cut} color={c.ink} />
           ))}
+          <Middle across={-1} cut={cut} />
+          <Middle across={1} cut={cut} />
         </View>
       </GestureDetector>
     </Animated.View>
@@ -161,6 +164,25 @@ function Corner({ across, down, cut: { full, kept, camera }, color }: PieceProps
     <Animated.View pointerEvents="none" style={[styles.corner, there]}>
       <View style={[styles.along, paint, down < 0 ? styles.top : styles.bottom]} />
       <View style={[styles.up, paint, across < 0 ? styles.left : styles.right]} />
+      <EdgeGrip reach={REACH - CORNER.long / 2} />
+    </Animated.View>
+  );
+}
+
+/** Of a side of the screen Android's way back leaves alone 200 points: two corners, and as much of the line's middle. */
+const MIDDLE = 200 - 2 * 2 * REACH;
+
+/** The middle of the window's left or right line, where a finger that takes it isn't on its way back. */
+function Middle({ across, cut: { full, kept, camera } }: Pick<PieceProps, "cut"> & { across: -1 | 1 }) {
+  const { cam } = camera;
+  const there = useAnimatedStyle(() => {
+    const { left, top, right, bottom } = edgesOf(cropWindow(full, kept.get()), cam.get());
+    const x = across < 0 ? left : right;
+    return { transform: [{ translateX: x - REACH }, { translateY: (top + bottom - MIDDLE) / 2 }] };
+  }, [across, full, kept, cam]);
+  return (
+    <Animated.View pointerEvents="none" style={[styles.middle, there]}>
+      <EdgeGrip />
     </Animated.View>
   );
 }
@@ -170,6 +192,7 @@ const styles = StyleSheet.create({
   at: { position: "absolute", left: 0, top: 0, width: 0, height: 0 },
   point: { position: "absolute", left: 0, top: 0, width: 1, height: 1, transformOrigin: "left top" },
   corner: { position: "absolute", left: 0, top: 0, width: CORNER.long, height: CORNER.long },
+  middle: { position: "absolute", left: 0, top: 0, width: 2 * REACH, height: MIDDLE },
   along: { position: "absolute", left: 0, right: 0, height: CORNER.thick },
   up: { position: "absolute", top: 0, bottom: 0, width: CORNER.thick },
   top: { top: 0 },

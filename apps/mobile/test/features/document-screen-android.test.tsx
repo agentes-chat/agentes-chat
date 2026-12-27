@@ -4,9 +4,9 @@ import { lag, now, phone } from "../native";
 // Before anything of the app loads: some of it asks once which phone it is on.
 const { Platform } = await import("react-native");
 Object.assign(Platform, { OS: "android" });
-const { caretsStay, lit, open, p, saved, writes } = await import("../document");
+const { caretsStay, lit, open, p, rests, saved, writes } = await import("../document");
 const { caughtUp, hand } = await import("../live");
-const { press } = await import("../render");
+const { on, press } = await import("../render");
 
 /** Writing in a document where the system moves the caret by itself its own way (`document.tsx`). */
 caretsStay();
@@ -70,4 +70,11 @@ test("the words in one's hands go from the keyboard to being chosen", async () =
   await press("Delete");
   await caughtUp();
   expect(saved(page)).toBe("Buy\n\nCall Ana");
+});
+
+test("a finger that takes an end of what is chosen, at the screen's side, isn't on its way back", async () => {
+  await open([p("a", "Buy flour")]);
+  await (await rests("Buy flour"))?.lifts();
+  for (const side of ["from", "to"])
+    expect(on(on().getByTestId(`choice-${side}`)).queryAllByTestId("edge-grip")).toHaveLength(1);
 });
