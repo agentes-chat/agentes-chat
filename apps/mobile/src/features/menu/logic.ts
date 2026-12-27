@@ -4,7 +4,6 @@ import { formatTime } from "@agenteschat/client/lib/format";
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
 import type { IconName } from "@/ui";
 import { rubberband } from "../chat/pull";
-import type { WorkRow } from "../me/logic";
 import type { ServerWorkspaces } from "../me/workspaces-logic";
 
 /**
@@ -118,7 +117,22 @@ export function titleScale(y: number): number {
   return 1 + (TITLE.folded - 1) * p;
 }
 
-/** Each place the menu opens, a screen pushed over the tabs, with the words and the icon it has in Você. */
+/** A place the bar at the foot of the tabs doesn't have. */
+export type WorkRow =
+  | "issues"
+  | "threads"
+  | "calendar"
+  | "dashboards"
+  | "store"
+  | "members"
+  | "team"
+  | "skills"
+  | "code"
+  | "wiki"
+  | "memory"
+  | "archived";
+
+/** Each of them: a screen pushed over the tabs, with its words and its icon. */
 export const PLACES: Record<WorkRow, { label: string; icon: IconName; href: string }> = {
   issues: { label: "mobile.me.issues", icon: "checkc", href: "/issues" },
   threads: { label: "mobile.threads.title", icon: "reply", href: "/conversations/threads" },

@@ -3,7 +3,6 @@ import type { CalendarRange, OrgSummary } from "@agenteschat/client";
 import { CLOUD_SERVER } from "@agenteschat/client/lib/server";
 import { en } from "@agenteschat/i18n/en";
 import { featureKeysEn } from "../../src/features/i18n/keys.en";
-import { type WorkRow, workRows } from "../../src/features/me/logic";
 import { type ServerWorkspaces, workspacesOf } from "../../src/features/me/workspaces-logic";
 import {
   ARM,
@@ -28,6 +27,7 @@ import {
   TITLE,
   titleScale,
   UNARM,
+  type WorkRow,
 } from "../../src/features/menu/logic";
 import { BAR_TABS, barHref } from "../../src/features/tabs/bar";
 
@@ -133,7 +133,9 @@ describe("what the menu lists", () => {
     for (const personal of [true, false]) {
       const listed = menuPlaces(personal).flat();
       expect(new Set(listed).size).toBe(listed.length);
-      expect(new Set(listed)).toEqual(new Set(workRows(personal)));
+      expect(Object.keys(PLACES).filter((place) => !listed.includes(place as WorkRow))).toEqual([
+        personal ? "members" : "team",
+      ]);
     }
   });
 

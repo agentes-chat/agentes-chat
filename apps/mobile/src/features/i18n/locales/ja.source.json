@@ -2885,12 +2885,6 @@
   "me.connectors": {
     "value": "Apps"
   },
-  "me.preferences": {
-    "value": "Preferences"
-  },
-  "me.yourAgents": {
-    "value": "Your agents"
-  },
   "me.newAgent": {
     "value": "New"
   },
@@ -2962,9 +2956,6 @@
       "one": "{{count}} more, on other servers",
       "other": "{{count}} more, on other servers"
     }
-  },
-  "me.allAgents": {
-    "value": "See all"
   },
   "me.work": {
     "value": "Work"
@@ -6785,6 +6776,9 @@
   },
   "status.title": {
     "value": "Status"
+  },
+  "status.write": {
+    "value": "Write a status"
   },
   "status.doing": {
     "value": "What you're doing"

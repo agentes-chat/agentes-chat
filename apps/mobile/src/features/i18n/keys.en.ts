@@ -1315,8 +1315,6 @@ export const featureKeysEn = {
     issuesWithMe_one: "{{count}} with you",
     issuesWithMe_other: "{{count}} with you",
     connectors: "Apps",
-    preferences: "Preferences",
-    yourAgents: "Your agents",
     newAgent: "New",
     thinksWith: "They think with",
     on: "On",
@@ -1351,7 +1349,6 @@ export const featureKeysEn = {
     workspaceMoreServers_one: "{{count}} more, on other servers",
     workspaceMoreServers_other: "{{count}} more, on other servers",
     /** The last row of your agents on Você: the Agents tab. */
-    allAgents: "See all",
     /** The group of what you work on (tasks, routines, wiki, drive, dashboards, memory). */
     work: "Work",
     dashboards: "Dashboards",
@@ -3130,6 +3127,7 @@ export const featureKeysEn = {
   },
   status: {
     title: "Status",
+    write: "Write a status",
     doing: "What you're doing",
     placeholder: "In a meeting, at lunch…",
     noEmoji: "No emoji",

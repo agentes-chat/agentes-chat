@@ -12,11 +12,10 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { readRange } from "../calendar/logic";
-import type { WorkRow } from "../me/logic";
 import { useMeId, useNow } from "../shared/hooks";
 import { MentionCount, UnreadDot } from "../shared/parts";
 import { useTasksUnreadMarks, useThreadMarks } from "../shared/queries";
-import { factRoom, menuPlaces, myTasks, nextToday, PLACES } from "./logic";
+import { factRoom, menuPlaces, myTasks, nextToday, PLACES, type WorkRow } from "./logic";
 import { EndWords, Lagged, MenuRow, PlaceIcon, type Way } from "./rows";
 
 /**

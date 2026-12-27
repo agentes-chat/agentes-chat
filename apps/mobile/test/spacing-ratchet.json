@@ -120,7 +120,6 @@
   "src/features/me/AppIconPage.tsx": 6,
   "src/features/me/ChatLookPage.tsx": 9,
   "src/features/me/DeleteAccountScreen.tsx": 3,
-  "src/features/me/MeScreen.tsx": 1,
   "src/features/me/SurfaceLink.tsx": 1,
   "src/features/me/WallpaperPhotoPage.tsx": 5,
   "src/features/members/InviteEdit.tsx": 1,

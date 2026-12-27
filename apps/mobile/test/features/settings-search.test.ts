@@ -95,7 +95,8 @@ describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
         .find((e) => e.id === id)
         ?.path.map(t)
         .join(" › ");
-    expect(where("notifications")).toBe("Você › Preferências");
+    expect(where("notifications")).toBe("Você");
+    expect(where("activity")).toBe("Você › Aparência");
     expect(where("deleteAccount")).toBe("Você › Conta");
     expect(where("vault")).toBe("Configurações");
     expect(where("roles")).toBe("Configurações › Pessoas");
@@ -117,16 +118,15 @@ describe("settings found by name (Você's magnifier, the Buscar tab)", () => {
     expect(names("conta")).toContain("Apagar conta");
     // Accents and case aside, and every word must be somewhere.
     expect(names("NOTIFICACOES")).toEqual(["Notificações"]);
-    // The theme is a row of Aparência now: found by its own name.
     expect(names("tema escuro")).toEqual(["Tema"]);
     for (const q of ["senhas", "senha", "login", "chave", "cofre", "vault", "password"])
       expect(names(q)).toContain("Cofre");
     expect(names("senhas")[0]).toBe("Cofre");
     expect(names("")).toEqual([]);
     expect(names("zzz")).toEqual([]);
-    // Sons and the theme change in their menu: no screen to push.
+    // The theme changes in a menu: no screen to push.
     const look = findSettings("tema", index)[0]?.entry;
-    expect(look?.pick).toBe("appearance");
+    expect(look?.pick).toBe("theme");
     expect(look?.href).toBeUndefined();
   });
 

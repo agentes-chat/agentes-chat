@@ -16,16 +16,16 @@ import {
 /*
  * Every setting the phone has, found by its name (Você's search and the Buscar tab's Configurações group): the
  * person's own, as Você lists them, and the workspace's, as its settings list them for this person (ADR 0085: what the
- * person may open, nothing more). Each with where it lives ("Você › Preferências"), the words it also answers to, and
- * where a tap goes: its screen, or the menu it changes in (Sons, Aparência, which have no screen). Pure, so the tests
- * run it; the screens hand it the workspace and what this phone offers.
+ * person may open, nothing more). Each with where it lives ("Você › Aparência"), the words it also answers to, and
+ * where a tap goes: its screen, or the menu it changes in (the theme, which has none). Pure, so the tests run it; the
+ * screens hand it the workspace and what this phone offers.
  */
 
 /** Whose setting: the person's own (Você) or the workspace's (its settings). */
 export type SettingScope = "me" | "workspace";
 
 /** A setting that changes in a menu, with no screen of its own. */
-export type SettingPick = "sounds" | "appearance";
+export type SettingPick = "theme";
 
 export interface SettingEntry {
   id: string;
@@ -60,7 +60,7 @@ export interface SettingsReach {
 }
 
 const ME = "mobile.me.title";
-const PREFERENCES = "mobile.me.preferences";
+const LOOKS = "mobile.me.appearance";
 const ACCOUNT = "mobile.me.account.title";
 const SETTINGS = "settings.title";
 const ADVANCED = "settings.advanced";
@@ -70,7 +70,7 @@ const HELP = "mobile.me.help";
 /** The person's own settings, in Você's order, with the rows Você shows only here and now. */
 function mine(reach: SettingsReach): SettingEntry[] {
   const org = reach.org;
-  const pref = [ME, PREFERENCES];
+  const looks = [ME, LOOKS];
   const rows: (SettingEntry | false)[] = [
     {
       id: "status",
@@ -113,7 +113,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "bell",
       label: "mobile.me.notifications",
-      path: pref,
+      path: [ME],
       href: "/me/notifications",
       words: `${WORDS}.notifications`,
     },
@@ -122,7 +122,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "link",
       label: "settings.section.links",
-      path: pref,
+      path: [ME],
       href: "/me/linked-accounts",
       words: "meetingGoogle.none",
     },
@@ -131,7 +131,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "home",
       label: "mobile.me.start",
-      path: pref,
+      path: [ME],
       href: "/me/start",
       words: `${WORDS}.start`,
     },
@@ -140,7 +140,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "filter",
       label: "mobile.homeLayout.title",
-      path: [ME, PREFERENCES, "mobile.me.appearance"],
+      path: looks,
       href: "/me/home-layout",
       words: `${WORDS}.homeLayout`,
     },
@@ -149,7 +149,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "eye",
       label: "mobile.me.activity",
-      path: pref,
+      path: looks,
       href: "/me/activity",
       words: `${WORDS}.activity`,
     },
@@ -158,7 +158,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "text",
       label: "settings.account.chat.title",
-      path: [ME, PREFERENCES, "mobile.me.appearance"],
+      path: looks,
       href: "/me/chat-look",
       words: `${WORDS}.chatLook`,
     },
@@ -167,7 +167,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "image",
       label: "settings.account.chat.wallpaper.title",
-      path: [ME, PREFERENCES, "mobile.me.appearance", "settings.account.chat.title"],
+      path: [...looks, "settings.account.chat.title"],
       href: "/me/chat-wallpaper",
       words: `${WORDS}.wallpaper`,
     },
@@ -176,7 +176,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "agent",
       label: "mobile.me.agentStyle",
-      path: [ME, PREFERENCES, "mobile.me.appearance"],
+      path: looks,
       href: "/me/agent-style",
       words: `${WORDS}.agentStyle`,
     },
@@ -185,8 +185,8 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "sound",
       label: "mobile.me.sounds",
-      path: [ME, PREFERENCES, "mobile.me.appearance"],
-      pick: "sounds",
+      path: [ME],
+      href: "/me/sounds",
       words: `${WORDS}.sounds`,
     },
     {
@@ -194,8 +194,8 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "sun",
       label: "shell.theme",
-      path: [ME, PREFERENCES, "mobile.me.appearance"],
-      pick: "appearance",
+      path: [ME],
+      pick: "theme",
       words: `${WORDS}.appearance`,
     },
     reach.appIcon === true && {
@@ -203,7 +203,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "image",
       label: "appIcon.title",
-      path: [ME, PREFERENCES, "mobile.me.appearance"],
+      path: looks,
       href: "/me/app-icon",
       words: `${WORDS}.appIcon`,
     },
@@ -212,7 +212,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "globe",
       label: "mobile.me.language",
-      path: pref,
+      path: [ME],
       href: "/me/language",
       words: `${WORDS}.language`,
     },
@@ -221,7 +221,7 @@ function mine(reach: SettingsReach): SettingEntry[] {
       scope: "me",
       icon: "info",
       label: "settings.section.about",
-      path: pref,
+      path: [ME],
       href: "/me/about",
       words: `${WORDS}.about`,
     },

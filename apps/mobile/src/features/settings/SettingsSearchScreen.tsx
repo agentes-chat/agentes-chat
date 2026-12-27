@@ -49,8 +49,7 @@ export function useOpenSetting() {
   const latest = useRef(pickers);
   latest.current = pickers;
   return useCallback((entry: SettingEntry) => {
-    if (entry.pick === "sounds") latest.current.pickSound();
-    else if (entry.pick === "appearance") latest.current.pickTheme();
+    if (entry.pick === "theme") latest.current.pickTheme();
     else if (entry.href) router.push(entry.href as never);
   }, []);
 }
