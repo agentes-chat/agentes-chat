@@ -116,7 +116,8 @@ Code: `packages/adapters/src/site-domain.ts` (`siteDomain`, `siteIconPath`), `pa
      that surface, a gray mark is turned end for end into near white or near black and a colored one keeps its hue and
      gets lighter or darker. Any other icon is the same file on both. No plate, ring or shadow behind it, no filter or
      measuring in the apps, and nothing new in the table. A server's own icon (`/api/app/connector-icons/…`) takes the
-     same `on`. Our own one-color marks are measured the same way (`markTones`), and lifted on dark only under 3:1.
+     same `on`. Our own one-color marks are measured the same way (`markTones`, and the AI
+     makers' in `ProviderLogo`), and lifted on dark only under 3:1.
    - **Kept in Postgres, for everyone.** `site_icons` has one row per domain: the picture, where it came from with its
      ETag and Last-Modified, the misses in a row, when it was last looked at, when it is due, and when it was last
      named. No `org_id`: it says nothing of who named it. At most 50,000 rows (about 125 MB), the latest named kept;
