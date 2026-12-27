@@ -53,7 +53,7 @@ const words = {
   you: ["You", "Você"],
   ask: ["Ask", "Peça a"],
   send: ["Send", "Enviar"],
-  steer: ["Correct it or ask for more", "Corrija ou peça mais"],
+  steer: ["Correct or ask for more", "Corrija ou peça mais"],
   askChange: ["Ask for a change", "Peça uma mudança"],
   sending: ["Sending", "Enviando"],
   thinking: ["Thinking", "Pensando"],
