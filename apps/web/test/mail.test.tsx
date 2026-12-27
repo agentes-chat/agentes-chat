@@ -357,7 +357,7 @@ describe("Apps → Email", () => {
     const store = await openCatalog(api);
     await click(within(tabs(store)).getByRole("button", { name: "E-mail" }));
     expect(listed(store)).toEqual(["Gmail", "Outlook", "iCloud", "Outro e-mail"]);
-    expect((await openLine(store, "Gmail")).textContent).toContain("Um clique");
+    expect((await openLine(store, "Gmail")).textContent).toContain("Você entra na conta");
     await backToList();
     await pick(document.querySelector(".app-store") as HTMLElement, "Gmail");
     expect(within(flow()).getByRole("button", { name: "Conectar com Google" })).toBeTruthy();
