@@ -604,11 +604,7 @@ test("B10: no pre-warm when nobody is typing: it would only delay the first call
  * Issues group for it) and a reply in its thread (a resumed session). Each turn keeps its `BrainTurn`, what it would
  * say, and the tools the bridge lists for its run.
  */
-async function claudeCodeTurns(
-  fx: Fixture,
-  loadIssues: () => void,
-  kind: "claude_code" | "codex" = "claude_code",
-) {
+async function claudeCodeTurns(fx: Fixture, loadIssues: () => void, kind: "claude_code" | "codex" = "claude_code") {
   const paired = await pairMachine({ db: fx.db, pubsub: fx.pubsub }, fx.owner.id, fx.org.id, {
     name: "MacBook",
     hostname: "mac",
