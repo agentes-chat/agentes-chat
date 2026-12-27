@@ -123,6 +123,7 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
   if (!form.accounts.length)
     return (
       <SettingsPage title={title} subtitle={t("wiki.gitSync.noConnection")}>
+        <Gap />
         <GroupedList>
           <GroupedRow
             icon="link"
@@ -174,6 +175,7 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
         />
       }
     >
+      <Gap />
       <GroupedList>
         <GroupedRow
           label={t("wiki.gitSync.connection")}
@@ -312,6 +314,7 @@ function Status({
         />
       }
     >
+      <Gap />
       <GroupedList>
         <GroupedRow
           icon="link"
