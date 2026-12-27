@@ -416,6 +416,7 @@ function Chat({
     quoteText,
     replyAt,
     sendFromField,
+    holdFromField,
     talkable,
     voiceFromField,
     voiceOn,
@@ -736,6 +737,8 @@ function Chat({
         ? {
             runs,
             works,
+            messages: shownMessages,
+            meId,
             onSeeWork: jumpToMessage,
             consults: lineBase,
             consultData,
@@ -752,6 +755,8 @@ function Chat({
       showList,
       runs,
       works,
+      shownMessages,
+      meId,
       jumpToMessage,
       lineBase,
       consultData,
@@ -1211,6 +1216,7 @@ function Chat({
                   capsuleRest={capsuleRest}
                   placeholder={placeholder}
                   sendFromField={sendFromField}
+                  holdFromField={holdFromField}
                   working={working}
                   attachFromPanel={attachFromPanel}
                   plusFromField={plusFromField}

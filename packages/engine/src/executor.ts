@@ -82,6 +82,7 @@ import { judgeAskKind, recordAskKind } from "./asks";
 import {
   accountablePerson,
   actsForNobody,
+  askerHere,
   fedByRoutine,
   fromApp,
   mailFed,
@@ -295,6 +296,7 @@ import {
   teammatesNowAgain,
   thisTurnParts,
   type WorkspaceComputer,
+  withOwnImages,
   zoneOf,
 } from "./context";
 import { RunCompaction } from "./context/compaction";
@@ -601,6 +603,7 @@ import {
   capTools,
   EMAIL_RUN,
   EVERY_TOOL,
+  everydayGroups,
   groupsWithin,
   isCore,
   isStableTool,
@@ -2089,6 +2092,8 @@ async function executeRunInner(
   // So is work asked out loud in a call, from its first event: a device that missed the delivery's mark still hears it.
   let bg: { background?: true } =
     run.background || run.workId || callAskOf(claimedTrigger?.meta) ? { background: true as const } : {};
+  /** Who asked for it, said with its first step (`askerHere`). */
+  let asker: string | null = null;
   /** For the call to say, handed over by `finished`: its answer (`callAnswer`), or what it wrote as it stopped on a person. */
   let unsaid: string | null = null;
   if (!askingForRoom) {
@@ -2324,6 +2329,7 @@ async function executeRunInner(
     agentId: run.agentId,
     status,
     ...bg,
+    ...(status === "running" && asker ? { askedById: asker } : {}),
     ...(outage ? { outage } : {}),
     ...(computer ? { computer } : {}),
     ...(usage ? { usage } : {}),
@@ -2950,15 +2956,25 @@ async function executeRunInner(
   ]);
   prof.part("tools_granted");
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
+  /** What a run on `kind` always lists: a run another agent started stays small, an email's has its own few tools. */
+  const alwaysListed = async (kind: string) => {
+    if (mailFed(await authority())) return [OWN_MAIL_GROUP];
+    return channelRow && isAgentOnlyDm(channelRow) ? [] : everydayGroups(kind, granted);
+  };
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
-   * `find_tools`.
+   * brain, a mission's Codex) lists the core tools and what that brain always lists instead, the rest behind
+   * `find_tools`. One whose groups were judged for the agent's own AI and thinks with another (a person's own AI, a
+   * routine's model, another account) gets that one's too.
    */
-  const onDemandForOtherBrain = async (t: Transcript) => {
-    if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
-    t.toolGroups = [...ctx.loadedGroups];
+  const onDemandForOtherBrain = async (t: Transcript, kind: BrainKind) => {
+    const judged = listsEveryTool(ctx) ? [] : ctx.loadedGroups;
+    // None chosen, a stranger's email (its few tools alone), or judged for this very brain.
+    if (!judged || judged.includes(EMAIL_RUN) || (!listsEveryTool(ctx) && kind === brainOf(agent?.brain))) return;
+    const groups = [...new Set([...judged, ...(await alwaysListed(kind))])];
+    if (!listsEveryTool(ctx) && groups.length === judged.length) return;
+    ctx.loadedGroups = groups;
+    t.toolGroups = [...groups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -3014,6 +3030,7 @@ async function executeRunInner(
     !run.background &&
     brainOf(agent.brain) === "claude_code" &&
     !runMessageMeta(run, trigger).viaRoutine;
+  asker = await askerHere(db, run, claimedTrigger ?? undefined).catch(() => null);
   if (!askingForRoom) await publishChannelEvent(deps.pubsub, event("running"));
   // Tools on demand (ADR 0043): a new run lists the core tools and the groups the judge expects it to need.
   let toolChoice = null as ToolGroupChoice | null;
@@ -3147,22 +3164,23 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous, behindIt] = await Promise.all([
+          const [recent, live, previous, always] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
-            authority(),
+            alwaysListed(brainOf(agent.brain)),
           ]);
           const kept = keptToolGroups(previous, granted);
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
           const media = live && (await isMediaConversation(db, run.orgId, run.channelId).catch(() => false));
+          const lean = Boolean(channelRow && isAgentOnlyDm(channelRow));
           const keep = [
             ...kept.used,
             ...kept.listed,
+            ...always,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
-            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
@@ -3176,7 +3194,7 @@ async function executeRunInner(
             keep: Array.isArray(trigger?.meta.artifacts) ? [...keep, toolGroupKey({ scope: "drive:read" })] : keep,
             previous: previous?.toolGroups,
             group: startGroup,
-            lean: Boolean(channelRow && isAgentOnlyDm(channelRow)),
+            lean,
             ...(typeof routineCalled === "string"
               ? {
                   cacheKey: `${run.orgId}:${agent.id}:${routineCalled}:${sha256(JSON.stringify([agent.name, agent.role, agent.instructions, trigger?.body ?? ""]))}`,
@@ -4952,7 +4970,7 @@ async function executeRunInner(
   }
   /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
   const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
-  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript, brainPlan.kind);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -5777,7 +5795,7 @@ async function executeRunInner(
       await recordRunBrain(db, run.id, next.plan.kind, next.plan.session.machineId);
       run = { ...run, brain: next.plan.kind };
       thinksAs(next.plan.kind);
-      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t);
+      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t, next.plan.kind);
     }
     plan = next.plan;
     triedThisClaim.add(toId);
@@ -6127,7 +6145,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      await onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t, "model");
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };
@@ -10046,10 +10064,13 @@ export const COMPUTER_REACT_NOTE =
 
 /**
  * For Codex: a picture its own image tool makes goes with the reply, under the text (the runner's `file` event), not
- * above it as in Codex's own apps, and the people never see the prompt.
+ * above it as in Codex's own apps, and the people never see the prompt. Its own tool comes before the workspace's
+ * image AI (ADR 0197): whoever talks to a GPT agent expects GPT's pictures. Codex keeps them in its sign-in's folder,
+ * closed to every command, so it is told where the runner's copy is. A background run has no reply and shares none
+ * of them by itself (`onFile`): the agent picks which one goes with its `hand_off`, never every draft.
  */
 export const CODEX_IMAGE_NOTE =
-  "# Images\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.";
+  "# Images\nMake pictures with your own image tool. generate_image, when you have it, is the workspace's other image AI: use it only when a person asks for it or for one of its models, or when your own tool fails or reaches its limit. If both fail, say so and why.\nA picture you make with your image tool is shown to the people with your reply, under your text. Don't say where it appears or that it should show up; a short line about it is enough, or nothing.\nIn a routine's run there is no reply, so your picture reaches nobody by itself: upload_file its copy before hand_off, and it goes with that message. Without upload_file, make that picture with generate_image, which goes with it too.\nTo use such a picture in something else (a slide, a PDF, a video, a live file), take its copy: each one is saved in `generated-images/` in your folder, the newest last by name. The `generated_images` folder your tool names is closed to you: never read or copy from it.";
 
 /**
  * For computer brains whose agent may send GIFs and stickers: one through the bridge is posted at once. Named by what
@@ -10119,16 +10140,14 @@ function brainTurnOf(
       const text = agentSystemText(t.system);
       // A computer brain has its own tools (read, search, shell, git) besides ours; the right hand's locked turn
       // (ADR 0137 §4) has only ours, so it is never told of a computer's.
-      const computer = isRightHand(agent) ? `${text}\n\n${COMPUTER_SECTIONS_LINE}` : forComputerBrain(text);
+      const own = plan.kind === "codex" && !isRightHand(agent);
+      const computer = isRightHand(agent)
+        ? `${text}\n\n${COMPUTER_SECTIONS_LINE}`
+        : forComputerBrain(own ? withOwnImages(text) : text);
       // It also sees `react` as an MCP tool and tends to echo the emoji as its final text; a GIF or a sticker, too.
       // By the agent, not by this run's tools: a conversation without them (a task's, another agent's DM) keeps the
       // text, so the CLI started with the agent's last text is the one this turn takes.
-      return [
-        computer,
-        COMPUTER_REACT_NOTE,
-        agent.mediaReplies ? COMPUTER_MEDIA_NOTE : "",
-        plan.kind === "codex" && !isRightHand(agent) ? CODEX_IMAGE_NOTE : "",
-      ]
+      return [computer, COMPUTER_REACT_NOTE, agent.mediaReplies ? COMPUTER_MEDIA_NOTE : "", own ? CODEX_IMAGE_NOTE : ""]
         .filter(Boolean)
         .join("\n\n");
     },

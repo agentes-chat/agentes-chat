@@ -585,7 +585,7 @@ test("a file of an email is saved under the name shown, and one that doesn't ope
     expect(saved.mock.calls).toEqual([[expect.any(String), "quote-1042.pdf"]]);
     expect(state.calls.findLast((c) => c.method === "agentEmail.file")?.args.slice(2)).toEqual(["quote", "q2", 0]);
     for (const [code, words] of [
-      ["agent_mail.file_gone", "Ask who sent it to send it again."],
+      ["agent_mail.file_gone", "Ask the sender to send it again."],
       ["agent_mail.file_too_large", "This file is over 10 MB, too large to open here."],
       ["agent_mail.service_down", "The mail service isn't answering right now."],
     ] as const) {
@@ -652,7 +652,7 @@ test("what a stranger wrote is text: no markup, no picture and no link of theirs
   expect(thread?.textContent).toContain("Approved by someone who left");
   // Not sent yet: nobody says it was.
   const last = [...(thread?.querySelectorAll("li") ?? [])].find((e) => e.textContent?.includes("Sending now"));
-  expect(last?.textContent).not.toContain("by itself");
+  expect(last?.textContent).not.toContain("without asking");
 });
 
 test("a stranger's characters that turn the words around are written out, in every place they reach", async () => {

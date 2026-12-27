@@ -384,7 +384,8 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   },
   vault_make_server_key: {
     label: "Make a server key",
-    description: "Makes the agent's own key for a person's server and keeps it in the Vault, never seeing the private half.",
+    description:
+      "Makes the agent's own key for a person's server and keeps it in the Vault, never seeing the private half.",
   },
   offer_connect_ai: {
     label: "Offer to connect an AI",

@@ -84,6 +84,7 @@ import {
   useDeleteMessage,
   useDmReads,
   useDms,
+  useFoldedPeople,
   useFollowUps,
   useHeldPlaces,
   useJoinChannel,
@@ -98,7 +99,9 @@ import {
   useRoster,
   useSendVoice,
   useSettings,
+  useSteerStore,
   usesBrowser,
+  useTakesReports,
   useTaskManager,
   useThreadActivity,
   useThreadInfo,
@@ -122,6 +125,7 @@ import {
   lineStep,
   runElapsed,
   someoneTypes,
+  turnAtWork,
   waitsForWords,
 } from "@agenteschat/client/lib/activity";
 import type { AgentTab } from "@agenteschat/client/lib/agent-edit";
@@ -188,6 +192,7 @@ import {
   questionWorkTitle,
   replyToWorkHere,
   visibleRequestIds,
+  type WorkBelow,
   withoutMovedRequests,
   workAnchorBody,
   workFailuresShown,
@@ -279,6 +284,7 @@ import { micShown, ownText, voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
+import { runsOnLine } from "@agenteschat/client/lib/working-line";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AffixInput,
@@ -338,6 +344,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   Children,
+  type ComponentProps,
   createContext,
   Fragment,
   memo,
@@ -455,7 +462,7 @@ import {
   useReplyConsults,
 } from "@/components/ConsultGroup";
 import { CorrectionAsk } from "@/components/CorrectionAsk";
-import { type ChannelActions, ChannelActionsContext, useChannelActions } from "@/components/channel-actions";
+import { type ChannelActions, ChannelActionsContext, useChannelActions, useFolds } from "@/components/channel-actions";
 import { CodeSessionLinkCard } from "@/components/code/CodeSessionLinkCard";
 import { CodeSuggestionCard } from "@/components/code/CodeSuggestionCard";
 import { CodingRef } from "@/components/code/CodingRef";
@@ -519,7 +526,8 @@ import {
 } from "@/components/missions/MissionCards";
 import { MissionCommandCard } from "@/components/missions/MissionCommandCard";
 import { NewMissionDialog } from "@/components/missions/MissionDialogs";
-import { NavToggle } from "@/components/NavDrawer";
+import { FoldedMessage } from "@/components/moderation/BlockedHere";
+import { NavToggle, useSwipePanel } from "@/components/NavDrawer";
 import { ChannelAccessChoice, channelNameError, typedName } from "@/components/NewChannelDialog";
 import { FailedRunFix, KeyGuardDialog, NoAiBanner, NoAiCard, useNoAiAutoOpen } from "@/components/NoAi";
 import { NoInternetFoot } from "@/components/NoInternet";
@@ -651,6 +659,7 @@ import { ThreadPage } from "./ThreadPage";
 
 /** A live file beside the conversation: its editors come when one first opens (or in the background before). */
 const FilePanel = lazyDialog(() => import("@/components/live/FilePanel").then((m) => m.FilePanel));
+const ReportDialog = lazyDialog(() => import("@/components/moderation/ReportDialog").then((m) => m.ReportDialog));
 const MessageHistoryDialog = lazyDialog(() =>
   import("@/chat/MessageHistoryDialog").then((m) => m.MessageHistoryDialog),
 );
@@ -3486,11 +3495,16 @@ function ChannelView({
     return () => window.removeEventListener("keydown", onKey);
   }, [adjusting]);
 
+  const folded = useFoldedPeople(org.id, channel.id);
+  const takesReports = useTakesReports();
+  const [reporting, setReporting] = useState<MessageType | null>(null);
   // The rows read these through context: the value stays the same object across renders (a keystroke
   // in the composer must not redraw every message); each call reaches this render's handlers.
   const latestActions = useRef<Required<ChannelActions>>(null as never);
   latestActions.current = {
     kind,
+    folded,
+    report: setReporting,
     canMoveWork: canAttach,
     insertMention: (handle) => {
       box.set((d) => writeInField(d, inBox(), (words) => `${words.trim() ? `${words.trim()} ` : ""}@${handle} `));
@@ -3665,9 +3679,11 @@ function ChannelView({
       replyToMission: (missionId, label) => now().replyToMission(missionId, label),
       edit: canEdit ? (message) => now().edit(message) : undefined,
       remove: canRemove ? (message) => now().remove(message) : undefined,
+      report: takesReports ? setReporting : undefined,
       kind,
+      folded,
     };
-  }, [channelAgents, channel.name, inThread, replies, canAttach, canEdit, canRemove, kind]);
+  }, [channelAgents, channel.name, inThread, replies, canAttach, canEdit, canRemove, takesReports, kind, folded]);
 
   // A DM with an agent (not one of its threads): its side column.
   const agentDm = Boolean(chrome?.dmAgentId) && !thread;
@@ -3707,6 +3723,8 @@ function ChannelView({
           toggle: () => toggleColumn(dmSidebar),
         }
       : null;
+  const channelSide = { open: !paneOpen && membersColumn.open, toggle: () => toggleColumn(membersColumn) };
+  useSwipePanel(chrome ? side : channelSide);
   // It takes over from the conversation's skeleton (`ChannelSkeleton`): no second entrance of the whole view.
   const [continues] = useState(skeletonOnScreen);
   // Beside the conversation: a DM's details, else a channel's members, unless a file docked there takes the room.
@@ -3794,8 +3812,8 @@ function ChannelView({
                     queueMachine={queueMachine}
                     people={channelPeople}
                     agents={channelAgents}
-                    columnOpen={!paneOpen && membersColumn.open}
-                    onColumn={() => toggleColumn(membersColumn)}
+                    columnOpen={channelSide.open}
+                    onColumn={channelSide.toggle}
                     onSearch={openSearch}
                     searching={searchOpen}
                   />
@@ -4498,6 +4516,7 @@ function ChannelView({
                   {sideColumn}
                 </SideSheet>
               )}
+              {reporting && <ReportDialog message={reporting} onClose={() => setReporting(null)} />}
               {consultId && (
                 /* Rows from more than the two people of a DM: they keep their names there too. */
                 <MessageLookContext.Provider value={namedLook}>
@@ -5554,9 +5573,11 @@ function useWorkHere({ channelId, threadId, visible, pendingAsks, consultBlocks,
   const ids = typingIn({ [channelId]: typing ?? {} }, channelId, now - TYPING_LINGER_MS, me.user.id, threadId);
   const agentName = (id: string) => dir.agentById.get(id)?.name ?? t("channel.unknownAgent");
   const personName = (id: string) => dir.memberById.get(id)?.name;
-  const entries = barEntries([...works, ...runs], [], agentName, personName, consults);
+  const steer = useSteerStore();
+  const line = runsOnLine<LiveRun & Partial<WorkBelow>>([...works, ...runs], messages, me.user.id, steer);
+  const entries = barEntries(line, [], agentName, personName, consults);
   const people = barEntries([], ids, agentName, personName);
-  return { runs, works, entries, people, now };
+  return { runs, line, entries, people, now };
 }
 
 /**
@@ -5666,12 +5687,12 @@ function ActivityBar({
 function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) => void }) {
   const { t, i18n } = useTranslation();
   const look = useContext(MessageLookContext);
-  const { runs, works, entries, now } = useWorkHere(here);
+  const { runs, line, entries, now } = useWorkHere(here);
   const agents = entries.filter((e) => e.type === "agent");
   const lead = agents[0];
   // The time, the step and the app are one agent's: with several, the line can't say whose.
-  const work = agents.length === 1 && lead ? works.find((r) => r.agentId === lead.id) : undefined;
-  const solo = work ?? (agents.length === 1 && lead ? runs.find((r) => r.agentId === lead.id) : undefined);
+  const solo = agents.length === 1 && lead ? turnAtWork(line, lead.id) : undefined;
+  const workAnchor = solo?.anchorId;
   const step = solo && lead && !lead.consult ? barStep(t, solo, i18n.language, now) : null;
   const app = solo && step !== null ? barApp(solo, now) : null;
   // One agent's question or hand-off still out (ADR 0095 addendum): the consulted agent's state, its time, and "Ver",
@@ -5687,7 +5708,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
       ? () => openTalk(consult.id as string)
       : undefined;
   // Long work: its card up there, with its task, its latest steps and its Stop.
-  const seeWork = work && step !== null && actions?.jumpTo ? () => actions.jumpTo?.(work.anchorId) : undefined;
+  const seeWork = workAnchor && step !== null && actions?.jumpTo ? () => actions.jumpTo?.(workAnchor) : undefined;
   const see = seeConsult ?? seeWork;
   const consultTip =
     consult?.kind === "note" && lead
@@ -5698,7 +5719,7 @@ function WorkingTail({ onSeeAsk, ...here }: WorkHere & { onSeeAsk: (id: string) 
   const openBrowser = browsing ? () => requestBrowserCard({ agentId: browsing.agentId }) : undefined;
   // Its last code and that code's output, from its first command until its reply: "See code" stays between two
   // commands (and the code stays open, showing the last one), or the row would change under the pointer each time.
-  const code = solo && !work && step !== null ? lastCodeCall(solo) : undefined;
+  const code = solo && !workAnchor && step !== null ? lastCodeCall(solo) : undefined;
   const [codeOpenFor, setCodeOpenFor] = useState<string | null>(null);
   const codeOpen = Boolean(code) && codeOpenFor === solo?.runId;
   if (entries.length === 0) return null;
@@ -5828,7 +5849,19 @@ function WorkingApp({ app }: { app: ToolLine }) {
  * answer while it works (its steps, its words arriving, how to stop it): the same component, so the
  * final message takes over in place (`RunBlock`).
  */
-export const TimelineMessage = memo(function TimelineMessage({
+export const TimelineMessage = memo(function TimelineMessage(props: ComponentProps<typeof MessageLine>) {
+  const { message } = props;
+  const [shown, setShown] = useState(false);
+  if (!useFolds(message.author) || message.deleted) return <MessageLine {...props} />;
+  // Somebody I blocked (ADR 0347): one line until I ask for it, then with its author's name, which no line above says.
+  return shown ? (
+    <MessageLine {...props} grouped={false} run="solo" />
+  ) : (
+    <FoldedMessage message={message} onShow={() => setShown(true)} />
+  );
+});
+
+const MessageLine = memo(function MessageLine({
   message: m,
   grouped,
   entering,

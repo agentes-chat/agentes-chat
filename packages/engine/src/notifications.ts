@@ -13,6 +13,7 @@ import {
   lte,
   ne,
   or,
+  planOnce,
   type SQL,
   schema,
   sql,
@@ -27,6 +28,7 @@ import { type PreviewMeta, readableBody, snippetOf } from "./message-preview";
 import type { Message } from "./messages";
 import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
+import { didNotBlockSql } from "./person-blocks";
 import { enqueuePush, planResetAhead } from "./push";
 import { routinePlanWaits } from "./routine-plan-waits";
 import type { ApprovalOrigin } from "./tools/run-policy";
@@ -750,6 +752,9 @@ export interface NotifyInput {
   quiet?: boolean;
 }
 
+/** What a person's words or reactions tell someone else, held back from whoever blocked them (ADR 0347). */
+const HELD_BY_BLOCK = new Set<NotificationKind>(["dm", "mention", "thread_reply", "reaction", "issue_comment"]);
+
 /**
  * Creates or merges a notification for each recipient and tells them. Best
  * effort for callers: wrap in `.catch` where a failure must not undo the
@@ -760,10 +765,15 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
   const wanted = [...new Set([...input.userIds].filter((u): u is string => !!u && u !== actorUser))];
   if (wanted.length === 0) return [];
   // People of this organization only (an agent's id never matches a member).
+  // What someone they blocked said or felt never reaches them (ADR 0347). Work that needs them still does.
+  const allowed =
+    actorUser && HELD_BY_BLOCK.has(input.kind)
+      ? didNotBlockSql(input.orgId, organizationMembers.userId, actorUser)
+      : undefined;
   const members = await deps.db
     .select({ userId: organizationMembers.userId, prefs: organizationMembers.noticePrefs })
     .from(organizationMembers)
-    .where(and(eq(organizationMembers.orgId, input.orgId), inArray(organizationMembers.userId, wanted)));
+    .where(and(eq(organizationMembers.orgId, input.orgId), allowed, inArray(organizationMembers.userId, wanted)));
   const out: NotificationView[] = [];
   const noPush = new Set(input.noPush ?? []);
   const inCall = await liveCallChannels(
@@ -1698,7 +1708,7 @@ async function countsOf(db: Database, orgId: string, userId: string, now: Date):
       reactions: sql<number>`(count(*) filter (where ${notifications.kind} = 'reaction'))::int`,
     })
     .from(notifications)
-    .where(visible(orgId, userId, now));
+    .where(planOnce(visible(orgId, userId, now)));
   return {
     all: Number(row?.all ?? 0),
     mentions: Number(row?.mentions ?? 0),
@@ -1742,12 +1752,14 @@ export async function listNotifications(
           .select()
           .from(notifications)
           .where(
-            and(
-              visible(orgId, userId, now),
-              filterSql(filter),
-              after
-                ? sql`(${notifications.waiting}::int, ${notifications.updatedAt}, ${notifications.id}) < (${after[0]}::int, ${after[1].toISOString()}::timestamptz, ${after[2]}::uuid)`
-                : undefined,
+            planOnce(
+              and(
+                visible(orgId, userId, now),
+                filterSql(filter),
+                after
+                  ? sql`(${notifications.waiting}::int, ${notifications.updatedAt}, ${notifications.id}) < (${after[0]}::int, ${after[1].toISOString()}::timestamptz, ${after[2]}::uuid)`
+                  : undefined,
+              ),
             ),
           )
           .orderBy(desc(notifications.waiting), desc(notifications.updatedAt), desc(notifications.id))

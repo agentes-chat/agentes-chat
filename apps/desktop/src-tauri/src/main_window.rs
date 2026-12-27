@@ -552,15 +552,20 @@ fn build(app: &AppHandle, page: Option<Url>, opens: Opens) -> Result<(), String>
         // Windows: title_bar.rs), and that it takes the language the site shows, which the app's own windows follow
         // (`locale`), that it frames the server's support chat (`supportChat`, asked first with `this_mac`), and that
         // it floats its window for a call (`callFloat`, call_float.rs: 2, as apps that said `true` could stop for good
-        // doing it, so the site no longer asks those); nothing else.
+        // doing it, so the site no longer asks those), and that it plays the site's sounds itself (`sound`, Linux:
+        // sound.rs); nothing else.
         .initialization_script(format!(
-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, callFloat: 2, locale: true, supportChat: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons} }});\n{cache_preload}",
+            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, settings: 1, connectorRelay: true, cache: true, callFloat: 2, locale: true, supportChat: true, renderer: {renderer:?}, system: {system}, osVersion: {os_version}, arch: {arch:?}, seen: {seen}, windowButtons: {window_buttons}, sound: {sound} }});\n{web_audio}{cache_preload}",
             renderer = crate::graphics::renderer(),
             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
             os_version = serde_json::to_string(&crate::prepare::system_version()).unwrap_or_else(|_| "null".into()),
             arch = std::env::consts::ARCH,
             seen = cfg!(target_os = "windows"),
             window_buttons = crate::title_bar::OWN_BAR,
+            sound = cfg!(target_os = "linux"),
+            // The AppImage's Web Audio holds the page for up to 4 s each time it wakes. The pages that know `sound`
+            // don't use it; an older server's would, and without it they are quiet.
+            web_audio = if std::env::var_os("APPIMAGE").is_some() { "delete window.AudioContext;\n" } else { "" },
         ))
         .on_navigation(move |url| match route_now(&on_nav, url) {
             Route::Stay | Route::Frame => true,
@@ -1578,6 +1583,11 @@ fn checked(request: &Value) -> Result<Value, String> {
             Some(state) if crate::ring::STATES.contains(&state) => Ok(json!({ "kind": "ring", "state": state })),
             _ => Err("unknown ring state".into()),
         },
+        // One of the page's sounds: its samples stay in the original request, as a cache entry's value does.
+        Some("sound") => {
+            text("samples").and_then(crate::sound::samples).ok_or("bad sound")?;
+            Ok(json!({ "kind": "sound" }))
+        }
         Some("localNetwork") => Ok(json!({ "kind": "localNetwork" })),
         // System Settings on one permission's list: the page's way out where the system refused it something.
         Some("privacy") => match text("pane") {
@@ -1629,11 +1639,14 @@ fn checked(request: &Value) -> Result<Value, String> {
                 }
                 out["stop"] = json!({ "orgId": org()?, "phoneId": phone });
             }
-            // A call ringing the person (ADR 0298): the icon keeps calling until they come.
-            match request.get("ring") {
-                None => {}
-                Some(Value::Bool(ring)) => out["ring"] = json!(ring),
-                Some(_) => return Err("bad notification".into()),
+            // `ring`: a call ringing the person (ADR 0298), the icon keeps calling until they come. `sound`: the page
+            // left it silent (ADR 0070), the system's sound plays with it.
+            for flag in ["ring", "sound"] {
+                match request.get(flag) {
+                    None => {}
+                    Some(Value::Bool(on)) => out[flag] = json!(on),
+                    Some(_) => return Err("bad notification".into()),
+                }
             }
             Ok(out)
         }
@@ -1708,10 +1721,16 @@ fn notify(app: &AppHandle, request: &Value, site: &Url) {
     });
     let (title, body) = (request["title"].as_str().unwrap_or_default(), request["body"].as_str().unwrap_or_default());
     let ringing = request["ring"].as_bool() == Some(true);
-    show_notice(app, title, body, url, stop, ringing);
+    show_notice(app, title, body, url, stop, ringing, sounds(request));
     if ringing {
         ring(app);
     }
+}
+
+/// A notification's own sound: only for one the page left silent (`sound`, ADR 0070), never a call's, whose ring is
+/// the page's loop. A page from before asks nothing, and its notifications stay silent.
+fn sounds(request: &Value) -> bool {
+    request["sound"].as_bool() == Some(true) && request["ring"].as_bool() != Some(true)
 }
 
 /// The person wants the app's notifications (Preferences › General).
@@ -1732,12 +1751,13 @@ fn ring(app: &AppHandle) {
 /// A notification with the site's limits: `url` (a page of a server of the app's list, the one open or another,
 /// ADR 0154) opens when it is clicked.
 pub fn notice(app: &AppHandle, title: &str, body: &str, url: Url) {
-    show_notice(app, title, body, url, None, false);
+    show_notice(app, title, body, url, None, false, false);
 }
 
 /// `stop`: the server, workspace and phone a Stop button takes back, labelled in the app's language (none before
-/// the labels arrived). `ring`: a call's, which skips the gap between notifications (`notice_fits`).
-fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>, ring: bool) {
+/// the labels arrived). `ring`: a call's, which skips the gap between notifications (`notice_fits`). `sound`: it plays
+/// the system's (`sounds`).
+fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<Value>, ring: bool, sound: bool) {
     let in_front = app.get_window(LABEL).and_then(|w| w.is_focused().ok()).unwrap_or(false);
     {
         let notices = app.state::<Notices>();
@@ -1747,6 +1767,9 @@ fn show_notice(app: &AppHandle, title: &str, body: &str, url: Url, stop: Option<
         }
     }
     let mut notice = Notice::new(title, body).opens(&url);
+    if sound {
+        notice = notice.sounds();
+    }
     if let (Some(stop), Some(label)) = (stop, crate::menus::labels(app).get("notifyStop").cloned()) {
         notice = notice.stops(label, stop);
     }
@@ -1935,6 +1958,12 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
                 .await
                 .map_err(|e| e.to_string())?
                 .map(|()| json!({}));
+        }
+        Some("sound") => {
+            let samples = original["samples"].as_str().and_then(crate::sound::samples).ok_or("bad sound")?;
+            let dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+            std::thread::spawn(move || crate::sound::play(&dir, &samples));
+            return Ok(json!({}));
         }
         Some("badge") => {
             let count = |key: &str| u32::try_from(request[key].as_u64().unwrap_or(0)).unwrap_or(u32::MAX);
@@ -2463,6 +2492,8 @@ mod tests {
             Ok(json!({ "kind": "ring", "state": "on" }))
         );
         assert!(checked(&json!({ "kind": "ring", "state": "loud" })).is_err());
+        assert!(checked(&json!({ "kind": "sound", "samples": "AAAA" })).is_err());
+        assert_eq!(checked(&json!({ "kind": "sound", "samples": "AAA=", "x": 1 })), Ok(json!({ "kind": "sound" })));
         assert!(checked(&json!({ "kind": "ring" })).is_err());
         assert_eq!(
             checked(&json!({ "kind": "settings", "section": "folders", "focus": "tools" })),
@@ -2547,6 +2578,8 @@ mod tests {
         );
         let call = json!({ "kind": "notify", "title": "Ana is calling", "body": "Voice call", "path": "/org/o1/c/c1", "ring": true });
         assert_eq!(checked(&call).map(|r| r["ring"].clone()), Ok(json!(true)));
+        let silent = json!({ "kind": "notify", "title": "Ana replied", "body": "ok", "path": "/org/o1/c/c1", "sound": true });
+        assert_eq!(checked(&silent).map(|r| r["sound"].clone()), Ok(json!(true)));
         let in_use = json!({ "kind": "notify", "title": "Lia is using Pixel 8", "body": "", "orgId": "o1", "phoneId": "p-1" });
         assert_eq!(checked(&in_use).map(|r| r["stop"].clone()), Ok(json!({ "orgId": "o1", "phoneId": "p-1" })));
         for bad in [
@@ -2559,6 +2592,8 @@ mod tests {
             json!({ "kind": "notify", "title": "x", "body": "", "phoneId": "p-1" }),
             json!({ "kind": "notify", "title": "x", "body": "", "orgId": "o1", "phoneId": "../p" }),
             json!({ "kind": "notify", "title": "x", "body": "", "ring": "yes" }),
+            json!({ "kind": "notify", "title": "x", "body": "", "sound": "default" }),
+            json!({ "kind": "notify", "title": "x", "body": "", "sound": 1 }),
         ] {
             assert!(checked(&bad).is_err(), "{bad}");
         }
@@ -2592,6 +2627,14 @@ mod tests {
             now += 300;
             assert!(loads.again(true, at(now)));
         }
+    }
+
+    #[test]
+    fn the_system_sound_only_for_what_the_page_left_silent() {
+        assert!(sounds(&json!({ "sound": true })));
+        assert!(!sounds(&json!({})), "a page from before asks nothing: silent");
+        assert!(!sounds(&json!({ "sound": false })), "the page played its own");
+        assert!(!sounds(&json!({ "sound": true, "ring": true })), "a call's ring is the page's loop");
     }
 
     #[test]

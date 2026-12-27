@@ -57,6 +57,7 @@ import {
   parseOverrides,
   resolvePermissions,
 } from "./permissions";
+import { didNotBlockSql } from "./person-blocks";
 import { refuseRightHand, rightHandReaches } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
 import { accountInUse, OrgPausedError, readRefusal, STANDING_COLUMNS } from "./standing";
@@ -505,9 +506,11 @@ export async function listChannels(db: Database, userId: string, orgId: string):
         select
           (select count(*)::int from (select 1 from ${schema.messages} u where ${unread} limit ${MAX_CHANNEL_UNREAD}) x) as n,
           -- What is for me (the red count) apart, capped on its own: a busy channel's first 100 unread may not hold
-          -- it. A mention of me, or a reply the unread let in (only from a thread I follow or one that names me).
+          -- it. A mention of me, or a reply the unread let in (only from a thread I follow or one that names me), but
+          -- nothing of someone I blocked (ADR 0347).
           (select count(*)::int from (select 1 from ${schema.messages} u
             where ${unread} and (${userId} = any(u.mentioned_user_ids) or u.thread_id is not null)
+              and ${didNotBlockSql(orgId, userId, sql`u.author_user_id`)}
             limit ${MAX_CHANNEL_UNREAD}) y) as m
       ) un on true
       left join lateral (
@@ -764,16 +767,18 @@ export async function readableChannelIds(
       ),
     )
     .where(
-      and(
-        eq(channels.orgId, orgId),
-        inArray(channels.id, ids),
-        isNull(channels.archivedAt),
-        or(
-          isNotNull(channelMembers.id),
-          and(eq(channels.kind, "task"), taskReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
-          // A live file's conversation: whoever reads the file (ADR 0199).
-          and(eq(channels.kind, "file"), fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
-          adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
+      planOnce(
+        and(
+          eq(channels.orgId, orgId),
+          sql`${channels.id} = any(${`{${ids.join(",")}}`}::uuid[])`,
+          isNull(channels.archivedAt),
+          or(
+            isNotNull(channelMembers.id),
+            and(eq(channels.kind, "task"), taskReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
+            // A live file's conversation: whoever reads the file (ADR 0199).
+            and(eq(channels.kind, "file"), fileConversationReaderSql(sql`${channels.id}`, sql`${userId}::text`)),
+            adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
+          ),
         ),
       ),
     );

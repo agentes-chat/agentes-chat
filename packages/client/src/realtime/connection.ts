@@ -36,7 +36,8 @@ import type { TypingKind } from "./typing";
  *   catch up (`onSubscribed`), and a subscription the server lost without a word is made again.
  * - moves to another process without a gap when a stopping one asks (`move`, only sent to a socket that said `moves=1`):
  *   a second socket opens beside the first and takes over once it hears everything the first does, then both are heard
- *   for `MOVE_OVERLAP_MS`, each event once. Nothing was missed, so nothing reads again and the status stays open.
+ *   for `MOVE_OVERLAP_MS`, each event once. Nothing was missed, so nothing reads again and the status stays open;
+ *   `onMove` says it happened, for what a new server changes besides events (the app's own version).
  *   Whatever goes wrong first leaves this socket as it was: the server closes it in a few seconds, a reconnect as any.
  * - watches agents' browsers with `acks` and `frames` (ADR 0040 §7.1): each watched browser's pictures come as
  *   bytes on a frame socket of their own (`/api/browser/frames`, opened with the ticket `browser.frames` brings),
@@ -226,6 +227,7 @@ export class RealtimeConnection {
   private readonly listeners = new Map<string, Set<EventListener>>();
   private readonly statusListeners = new Set<(status: ConnectionStatus) => void>();
   private readonly reconnectListeners = new Set<() => void>();
+  private readonly moveListeners = new Set<() => void>();
   private readonly catchUpListeners = new Set<(full: boolean) => void>();
   private catchUpTimer: unknown = null;
   private catchUpFull = false;
@@ -338,6 +340,8 @@ export class RealtimeConnection {
     if (!this.stopped) return;
     this.stopped = false;
     this.restarted = this.everOpened;
+    // What the screens hold is as old as this at most: the first gap, if it doesn't open at once, counts from here.
+    this.lastHeardAt ||= this.now();
     this.open();
   }
 
@@ -426,7 +430,7 @@ export class RealtimeConnection {
     };
   }
 
-  /** Called after a reconnect (not the first connect): refetch what may have been missed. */
+  /** Called after a reconnect (a first connect only if its dials had failed): refetch what may have been missed. */
   onReconnect(listener: () => void) {
     this.reconnectListeners.add(listener);
     return () => {
@@ -435,10 +439,21 @@ export class RealtimeConnection {
   }
 
   /**
-   * Read again over HTTP what may have been missed, at a random point within `CATCH_UP_SPREAD_MS`: after a reconnect,
-   * or when the server says it missed events (`resync`); at once after a `start()` that followed a `stop()`, if its
-   * first socket opens. `full`: anything cached may be old; otherwise the socket was back within `BRIEF_GAP_MS` and
-   * what is on screen reading again is enough.
+   * Called after the connection moved to the next process (`move`). Not a reconnect: nothing was missed, so there is
+   * nothing to read again. A deploy moves the apps too: ask here what it changed besides events.
+   */
+  onMove(listener: () => void) {
+    this.moveListeners.add(listener);
+    return () => {
+      this.moveListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Read again over HTTP what may have been missed, at a random point within `CATCH_UP_SPREAD_MS`: after a reconnect
+   * (`onReconnect`), or when the server says it missed events (`resync`); at once after a `start()` that followed a
+   * `stop()`, if its first socket opens. `full`: anything cached may be old; otherwise the socket was back within
+   * `BRIEF_GAP_MS` and what is on screen reading again is enough.
    */
   onCatchUp(listener: (full: boolean) => void) {
     this.catchUpListeners.add(listener);
@@ -763,7 +778,9 @@ export class RealtimeConnection {
     }
     this.socket = socket;
     socket.onopen = () => {
-      const reconnected = this.everOpened;
+      // Back after being open, or open at last after dials that failed: the screens' own reads failed with them, and
+      // whatever gave up is read again only by being asked.
+      const returned = this.everOpened || this.downSince !== null;
       const now = this.now();
       const full = this.missedOnClose || now - (this.downSince ?? now) >= BRIEF_GAP_MS;
       this.everOpened = true;
@@ -778,7 +795,7 @@ export class RealtimeConnection {
       // The agents' browsers someone is looking at (a watch sent before the socket opened was dropped).
       this.browserWatches.resumeAll();
       this.startPing();
-      if (reconnected) {
+      if (returned) {
         this.queueCatchUp(full, this.restarted);
         for (const l of this.reconnectListeners) l();
       }
@@ -909,6 +926,7 @@ export class RealtimeConnection {
       detach(old, 1000, "moved");
       move.timer = this.timers.setTimeout(() => this.endMove(), MOVE_OVERLAP_MS);
     }, MOVE_OVERLAP_MS);
+    for (const l of this.moveListeners) l();
   }
 
   private lost(code?: number, reason?: string) {

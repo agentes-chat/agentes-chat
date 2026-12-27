@@ -2022,6 +2022,7 @@ export const ptBR = {
   desktopNotice: {
     mention: "Mencionaram você",
     dm: "Mensagem direta nova",
+    thread_reply: "Resposta nova numa thread",
     agent_reply: "Um agente respondeu",
     agent_question: "Uma pergunta para você",
     approval: "Uma aprovação espera por você",
@@ -2326,7 +2327,6 @@ export const ptBR = {
     whatTitle: "O que avisa",
     browser: "Este navegador",
     phoneOn: "No app do celular, com o aparelho bloqueado também",
-    mac: "App do Mac",
     macHelp: "Enquanto o app estiver aberto, mesmo em segundo plano",
     failed: "Não deu para salvar. Tente de novo.",
     loadFailed: "Não deu para carregar suas escolhas agora.",
@@ -7868,8 +7868,6 @@ export const ptBR = {
             modelFixed: "Esforço e janela de contexto",
             auto: "Janela de contexto e quem atende",
             fixed: "Esforço, janela de contexto e quem atende",
-            autoSpeed: "Velocidade, janela de contexto e quem atende",
-            fixedSpeed: "Esforço, velocidade, janela de contexto e quem atende",
           },
           /** After a save: nothing changed from the defaults, else only what did. */
           allDefault: "Tudo no padrão",
@@ -8794,6 +8792,7 @@ export const ptBR = {
       corrected: "Uma pessoa corrigiu: {{text}}",
       seen: "O agente notou isso mais de uma vez.",
       skill: "Veio do uso desta skill.",
+      outside: "Proposto depois de ler conteúdo de fora.",
       asked: "Pedido em uma conversa.",
       budget: "Parou no orçamento mensal esta semana.",
       noChannel: "Não está em nenhum canal.",
@@ -11506,6 +11505,9 @@ export const ptBR = {
     code: {
       previous_running: "Pulada: a anterior ainda estava rodando",
       previous_waiting: "Pulada: a anterior ainda esperava alguém",
+      previous_in_line: "Pulada: a anterior ainda esperava vaga no computador",
+      previous_paused: "Pulada: a anterior ainda não tinha retomado depois da pausa dos agentes",
+      previous_outage: "Pulada: a anterior ainda esperava a IA voltar a responder",
       waiting_computer: "Pulada: esperando o computador do agente",
       waiting_ai: "Pulada: a IA do agente não conseguiu rodar no computador",
       waiting_plan: "Pulada: esperando o plano",
@@ -13268,7 +13270,6 @@ export const ptBR = {
     accounts: "Contas",
     apiKey: "Chave de API",
     of: "de {{name}}",
-    moreSpeed: "Velocidade e janela de contexto",
     whoThinks: "Quem pensa",
     bulk: {
       sub: "Escolha a IA e depois os agentes que passam a usar.",
@@ -15744,6 +15745,17 @@ export const ptBR = {
      */
     sandboxPartial:
       "Neste Windows, os comandos do Codex só escrevem nas pastas dos agentes, mas a internet fica bloqueada só em parte para eles. O Windows\u00a011\u00a024H2 ou mais novo, com as atualizações em dia, bloqueia por completo.",
+    /** Gemini on a Linux computer that blocks the sandbox of its CLI, so the commands it runs by itself never do. */
+    geminiHeld: {
+      /** Behind an ⓘ beside the Gemini account an agent thinks with. */
+      hint: "O Linux deste computador bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código.",
+      /** After the hint, where that page has the command (`run`). */
+      onPage: "A página do computador mostra como liberar.",
+      /** On that computer's page. */
+      text: "O Linux do {{computer}} bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código.",
+      /** After it, with the command to copy under it. */
+      run: "Para liberar, rode este comando lá. Ele pede a senha de administrador.",
+    },
     notAvailableNow: "Escolhido, mas indisponível agora.",
     offline: "O {{computer}} está offline agora.",
     modelLabel: "Modelo",
@@ -18912,6 +18924,7 @@ export const ptBR = {
     connectedToast: "{{address}} conectado.",
     imapText: {
       icloud: "Os agentes entram no seu iCloud com uma senha de app, nunca com a sua senha da Apple.",
+      gmail: "Os agentes entram no seu Gmail com uma senha de app, nunca com a sua senha do Google.",
       other: "Os agentes entram no seu e-mail com uma senha de app (ou a senha da caixa, se o provedor não tiver).",
     },
     provider: "Onde fica o seu e-mail",
@@ -18921,6 +18934,7 @@ export const ptBR = {
     addressInvalid: "Digite um e-mail válido, como voce@empresa.com.br.",
     icloudHint: "Use o endereço do Mail do iCloud, como nome@icloud.com, mesmo que a sua Conta Apple use o {{name}}.",
     password: "Senha de app",
+    gmailAppPasswordNote: "A senha de app exige a verificação em duas etapas ligada na sua Conta Google.",
     passwordInvalid: "Cole a senha de app.",
     whatIs: "O que é uma senha de app?",
     whatIsText:
@@ -19278,6 +19292,8 @@ export const ptBR = {
     },
   },
   errors: {
+    aiSharing: "Permita o envio para a IA antes, na sua Conta, no app do celular.",
+    dmUnavailable: "Não é possível falar com esta pessoa aqui agora.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Só quem paga o plano pode mover.",
@@ -19309,6 +19325,7 @@ export const ptBR = {
       agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
       agentNotMember:
         "{{agentName}} não está neste canal, e só quem é dono dele ou um admin pode adicioná-lo. Peça para um deles adicionar antes.",
+      sharingHeld: "Alguém na chamada ainda não permitiu, no celular, o envio para a IA. Até lá, nenhum agente entra.",
       removeForbidden: "Só donos e admins podem tirar alguém de uma chamada.",
       removeSelf: "Para sair da chamada, toque em Sair.",
       muteForbidden: "Só donos e admins podem desligar o microfone de outra pessoa.",
@@ -22485,6 +22502,48 @@ export const ptBR = {
     empty: "Nenhum uso de IA nesse período.",
   },
   /** The pictures of the usage people share, and the month told as a story (ADR 0296). */
+  moderation: {
+    report: {
+      action: "Denunciar",
+      title: "Denunciar a mensagem de {{name}}",
+      reasons: "Por que você está denunciando",
+      reason: {
+        harassment: "Assédio ou ameaça",
+        hate: "Ódio ou discriminação",
+        sexual: "Conteúdo sexual",
+        scam: "Golpe ou mentira",
+        illegal: "Algo ilegal",
+        other: "Outra coisa",
+      },
+      goesTeam: "A mensagem e o seu nome vão para o time do agentes.chat. {{name}} não fica sabendo.",
+      goesServer: "A mensagem e o seu nome vão para quem administra este servidor. {{name}} não fica sabendo.",
+      send: "Enviar denúncia",
+      sent: "Denúncia enviada",
+      teamReads:
+        "O time do agentes.chat vai analisar. Se precisar de mais alguma coisa, a resposta chega em {{email}}.",
+      serverReads:
+        "Quem administra este servidor vai analisar. Se precisar de mais alguma coisa, a resposta chega em {{email}}.",
+    },
+    block: {
+      action: "Bloquear {{name}}",
+      title: "Bloquear {{name}}?",
+      noContact: "Sem conversa direta nem chamada",
+      noContactNote: "Nos dois sentidos",
+      noMentions: "Menções de {{name}} não notificam você",
+      folded: "Nos canais, o que {{name}} escreve fica recolhido",
+      foldedNote: "Você mostra uma por uma, se quiser",
+      stays: "Canais, tarefas e arquivos em comum continuam. {{name}} não recebe aviso.",
+      confirm: "Bloquear",
+      blocked: "Você bloqueou {{name}}.",
+      undo: "Desbloquear",
+      undoName: "Desbloquear {{name}}",
+      foldedLine: "Mensagem de alguém que você bloqueou",
+      show: "Mostrar",
+      list: "Pessoas bloqueadas",
+      listNote: "Só vale na {{workspace}}. Para bloquear alguém, abra a conversa direta com a pessoa.",
+      none: "Você não bloqueou ninguém.",
+    },
+  },
   forward: {
     action: "Encaminhar",
     title: "Encaminhar mensagem",
@@ -23539,6 +23598,11 @@ export const ptBR = {
       more: "mais {{count}}",
       /** What a screen reader calls the list. */
       label: "Sites que olhou",
+    },
+    behind: {
+      other: "em outro pedido",
+      next_one: "lê na próxima pausa",
+      next_other: "leem na próxima pausa",
     },
     activity: {
       schedulingReminder: "agendando um lembrete",

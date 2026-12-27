@@ -786,6 +786,44 @@ describe("RealtimeConnection", () => {
     expect(caughtUp).toEqual([false, true, true, true]);
   });
 
+  test("open at last after dials that failed (the server was down at launch), it catches up; opened at once, it doesn't", () => {
+    const { factory, sockets } = fakeSockets();
+    const clock = manualTimers();
+    let now = 1_000_000;
+    const launch = () => {
+      const conn = new RealtimeConnection({
+        url: "ws://x",
+        createSocket: factory,
+        timers: clock.timers,
+        pingMs: 0,
+        backoffMs: [100],
+        now: () => now,
+        random: () => 0,
+      });
+      const caughtUp: boolean[] = [];
+      conn.onCatchUp((full) => caughtUp.push(full));
+      conn.start();
+      return caughtUp;
+    };
+    const downFor = (ms: number) => {
+      sockets.at(-1)?.drop();
+      now += ms;
+      clock.runNext();
+      sockets.at(-1)?.open();
+      clock.runNext();
+    };
+    const atOnce = launch();
+    sockets.at(-1)?.open();
+    expect(clock.pending).toEqual([]);
+    expect(atOnce).toEqual([]);
+    const briefly = launch();
+    downFor(1000);
+    expect(briefly).toEqual([false]);
+    const long = launch();
+    downFor(BRIEF_GAP_MS);
+    expect(long).toEqual([true]);
+  });
+
   test("started again after a stop (the phone back in front), it catches up as soon as it opens, not spread", () => {
     const { factory, sockets } = fakeSockets();
     const clock = manualTimers();
@@ -992,8 +1030,9 @@ describe("RealtimeConnection", () => {
         random: () => 0.5,
       });
       const got: unknown[] = [];
-      const seen = { got, reconnects: 0, catchUps: 0, statuses: [] as string[], confirmed: [] as string[] };
+      const seen = { got, reconnects: 0, moves: 0, catchUps: 0, statuses: [] as string[], confirmed: [] as string[] };
       conn.onReconnect(() => seen.reconnects++);
+      conn.onMove(() => seen.moves++);
       conn.onCatchUp(() => seen.catchUps++);
       conn.onSubscribed((id) => seen.confirmed.push(id));
       const off = conn.subscribe("c1", (e) => got.push((e as { userId?: string }).userId));
@@ -1028,7 +1067,9 @@ describe("RealtimeConnection", () => {
       // Until the first one answers, it is the connection's own.
       conn.sendTyping("c1");
       expect(old.sent.at(-1)).toEqual({ type: "typing", channelId: "c1" });
+      expect(seen.moves).toBe(0);
       old.push({ type: "pong" });
+      expect(seen.moves).toBe(1);
       conn.sendTyping("c1");
       expect(next.sent.at(-1)).toEqual({ type: "typing", channelId: "c1" });
       expect(old.closed).toBe(false);
@@ -1047,7 +1088,7 @@ describe("RealtimeConnection", () => {
       finish({ ...m, old: next, next: sockets[2] as FakeSocket });
       conn.sendTyping("c1");
       expect((sockets[2] as FakeSocket).sent.at(-1)).toEqual({ type: "typing", channelId: "c1" });
-      expect(seen).toMatchObject({ reconnects: 0, catchUps: 0, statuses: [] });
+      expect(seen).toMatchObject({ reconnects: 0, moves: 2, catchUps: 0, statuses: [] });
       conn.stop();
     });
 
@@ -1219,6 +1260,7 @@ describe("RealtimeConnection", () => {
         m.old.drop(1001, "server restarting");
         if (!refused) expect(m.next.closed).toBe(true);
         reconnects(m);
+        expect(m.seen.moves).toBe(0);
       }
     });
 
@@ -1240,6 +1282,7 @@ describe("RealtimeConnection", () => {
       expect(silent.next.closed).toBe(true);
       expect(silent.got).toEqual([]);
       reconnects(silent);
+      expect([refused.seen.moves, silent.seen.moves]).toEqual([0, 0]);
     });
 
     test("the next socket lost right after it took over: a reconnect, and the one left behind goes too", () => {
