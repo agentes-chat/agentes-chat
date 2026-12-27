@@ -39,6 +39,7 @@ import {
   enqueueFirstDeliveryChecks,
   enqueueIdleReflections,
   enqueueLeftAppDeletions,
+  enqueueMoveLooks,
   enqueueOverdueAccountDeletions,
   enqueueOverdueDeletions,
   enqueueRightHandChecks,
@@ -1009,6 +1010,18 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+
+  // What a workspace's move left in its old storage, looked at once more an hour after it (ADR 0019).
+  every(
+    "storageLooks",
+    SWEEP_LOOK_MS,
+    async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      const looks = await enqueueMoveLooks(db);
+      if (looks > 0) log.info("finished moves of files looked at again", { looks });
+    },
+    bootDelay,
+  );
 
   const feedbackFiles = deps.feedbackFiles;
   if (feedbackFiles) {

@@ -147,6 +147,8 @@ export const RESET_KEEPS_JOBS = [
   "machine.down_notice",
   "machine.wake_overdue",
   "storage.migrate",
+  "storage.look_again",
+  "storage.drop_old_copy",
   "feedback.send",
 ] as const;
 

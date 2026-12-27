@@ -133,7 +133,7 @@ export const storageMigrations = pgTable(
     status: storageMigrationStatusEnum().notNull().default("running"),
     copied: integer().notNull().default(0),
     total: integer().notNull().default(0),
-    /** Last artifact version id copied (ids are time-ordered). */
+    /** Unused: what is left says where a cut move goes on. */
     cursor: uuid(),
     error: text(),
     startedByUserId: text().references(() => users.id, { onDelete: "set null" }),

@@ -493,6 +493,7 @@ export * from "./speed-report";
 export * from "./stage-breakdown";
 export * from "./standing";
 export * from "./storage";
+export { KEPT_KINDS, PASSING_KINDS } from "./storage-kinds";
 export * from "./streams";
 export * from "./stretch";
 export * from "./stuck";

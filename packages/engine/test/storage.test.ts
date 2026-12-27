@@ -319,7 +319,7 @@ describe("org storage", () => {
     expect(f.s3.uploads.size).toBe(0);
   });
 
-  test("the migration deletes the source copy and skips trashed artifacts", async () => {
+  test("the migration deletes the source copy an hour later and skips trashed artifacts", async () => {
     f = await setup();
     const keep = await createArtifact(f.artifactDeps, person(f.owner.id), f.org.id, doc("Fica"));
     const trash = await createArtifact(f.artifactDeps, person(f.owner.id), f.org.id, doc("Lixo"));
@@ -340,8 +340,11 @@ describe("org storage", () => {
     await drainOutbox(f.db, f.handlers);
     expect(await getMigration(f.db, f.owner.id, f.org.id)).toMatchObject({ status: "done", copied: 1 });
 
-    // The live file moved to the bucket and its source copy was deleted (no pile-up when cycling storages).
+    // The live file moved to the bucket, and its source copy goes once whoever read it there is done (no pile-up when
+    // cycling storages).
     expect(f.s3.buckets.get("acme-files")?.size).toBe(1);
+    expect(f.platformBlobs.objects.has(sourceKey)).toBe(true);
+    await drainOutbox(f.db, f.handlers, { now: new Date(Date.now() + 2 * HOUR) });
     expect(f.platformBlobs.objects.has(sourceKey)).toBe(false);
     expect((await getArtifact(f.artifactDeps, person(f.owner.id), f.org.id, keep.id)).content).toEqual(
       doc("Fica").content,
@@ -622,7 +625,7 @@ describe("voice recordings in a copy between storages", () => {
     const [moved] = await f.db.select().from(voiceClips).where(eq(voiceClips.id, kept.clipId));
     const [left] = await f.db.select().from(voiceClips).where(eq(voiceClips.id, swept.clipId));
     expect(moved?.storageConfigId).not.toBeNull();
-    expect(moved?.blobKey).toBe(`agentes/voice/${kept.clipId}`);
+    expect(moved?.blobKey).toStartWith(`agentes/voice/${kept.clipId}-`);
     expect(left?.storageConfigId).toBeNull();
   });
 });

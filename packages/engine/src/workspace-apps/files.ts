@@ -95,13 +95,14 @@ export const versionFilesNotAt = (orgId: string, target: string | null) =>
 /**
  * Has one kept elsewhere from now on, under its own name there, so that a move that was cut writes over what it left. One
  * that is lost is written down as such and stays named where it was, for nothing else may have it: what builds it again puts
- * it where new ones go. The old copy goes where it is this server's; a workspace's own bucket is theirs.
+ * it where new ones go. The old copy goes where it is this server's; a workspace's own bucket is theirs. False: it was
+ * known to be lost, and still is.
  */
 export async function relocateVersionFile(
   deps: ReadDeps,
   file: typeof workspaceAppFiles.$inferSelect,
   to: BlobLocation,
-): Promise<void> {
+): Promise<boolean> {
   const { db, blobs } = deps;
   const { id, orgId, appId } = file;
   let data: Uint8Array;
@@ -111,7 +112,8 @@ export async function relocateVersionFile(
     data = await readAppFile(deps, orgId, file);
   } catch (error) {
     if (!(error instanceof AppFilesLostError)) throw error;
-    return noteLostFile(db, id);
+    await noteLostFile(db, id);
+    return !file.lostAt;
   }
   const { storageConfigId } = to;
   const blobKey = versionFileKey(to.prefix, appId, id);
@@ -128,7 +130,7 @@ export async function relocateVersionFile(
   if (moved) {
     if (file.storageConfigId === null && file.blobKey !== blobKey)
       await (await blobs.forConfig(orgId, null)).delete(file.blobKey).catch(() => {});
-    return;
+    return true;
   }
   // Its build was cleaned up meanwhile, or its app deleted.
   const [there] = await db
@@ -136,6 +138,7 @@ export async function relocateVersionFile(
     .from(workspaceAppFiles)
     .where(eq(workspaceAppFiles.id, id));
   if (!there) await to.store.delete(blobKey).catch(() => {});
+  return true;
 }
 const stillAt = ({ blobKey, storageConfigId }: Place) =>
   and(

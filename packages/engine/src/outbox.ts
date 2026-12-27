@@ -168,6 +168,8 @@ export const LONG_JOB_KINDS = [
   "coding.poll",
   "search.reindex",
   "storage.migrate",
+  // One for each file that moved off this server's storage, with nobody waiting on it.
+  "storage.drop_old_copy",
   "skills.update",
   "vault.sync",
   "org.delete",

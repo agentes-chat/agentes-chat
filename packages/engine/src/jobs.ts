@@ -206,7 +206,16 @@ import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
 import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
-import { purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
+import {
+  dropOldCopy,
+  lookAgain,
+  MOVE_LOOK_JOB,
+  purgeOrgFiles,
+  purgeUserFiles,
+  runMigration,
+  type StorageDeps,
+} from "./storage";
+import { DROP_OLD_COPY_JOB } from "./storage-kinds";
 import { forgetReplyWords } from "./support-requests";
 import {
   fallBack,
@@ -1343,6 +1352,14 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");
       await runMigration(deps.storage, String(job.payload.migrationId));
+    },
+    [MOVE_LOOK_JOB]: async (job) => {
+      if (!deps.storage) throw new PermanentJobError("no storage configured");
+      await lookAgain(deps.storage, String(job.payload.migrationId));
+    },
+    [DROP_OLD_COPY_JOB]: async (job) => {
+      if (!deps.storage) throw new PermanentJobError("no storage configured");
+      await dropOldCopy(deps.storage, String(job.orgId), String(job.payload.blobKey));
     },
     // A page at a time: a full page enqueues the next run, once even if this one runs twice.
     [ORG_FILES_PURGE_JOB]: async (job) => {
