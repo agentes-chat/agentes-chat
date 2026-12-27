@@ -474,3 +474,16 @@ A turn on a computer also outlives the worker that asked for it: the runner keep
 - **A computer just gone** is waited for while it may still hold the turn (`HELD_AWAY_MS`, 3 min since it was last seen); then the same rules.
 - **Its tool calls.** A turn taken over keeps the token it began with, so the hub matches its frames by run too (`ofTurn`): they keep the new ask alive and go to the new worker. The token is still checked where the call runs.
 - **Limits.** Text streamed while no worker listened isn't shown live; the final answer has it. Of a turn that ended in that gap, only its last message is kept: an earlier one it finished on the way isn't posted. Other tools' calls open in a worker that goes away are still cut off, and so is everything when the process holding the socket itself goes (a single-process install). A worker that crashed with a call open whose turn is gone too still ends the run, as before. A run that now thinks on another computer or on an API key, and runners before 93, keep the old rules.
+
+## Addendum (2026-12-27) — Review generated images before delivery
+
+Showing every Codex image also publishes discarded attempts and unfinished source pictures. When the agent can use
+both `read_file` and `upload_file` and its runner can return pictures through MCP, the engine leaves native generations
+in the agent's folder. Other file events keep their existing delivery rules. A conversation that ends with only drafts
+gets one reminder to finish delivery. A routine still chooses the files for its hand-off.
+
+The first draft marks the run. For the remainder of that run, uploading a PNG, JPEG, GIF or WebP requires a visual
+review through `read_file` and an `image_review` description. The run records the digest of the bytes shown so that
+another worker can check the same version, including after a finishing script. The upload saves those verified bytes
+directly. The agent compares the result with the brief, references and previous rejections. The engine can verify
+which file it opened and that it supplied a review. It cannot judge the quality of that comparison.

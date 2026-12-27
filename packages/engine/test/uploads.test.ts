@@ -38,6 +38,7 @@ import {
   ValidationError,
   waitForUpload,
 } from "../src";
+import { addRunStep } from "../src/runs";
 import { type Fixture, setup } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
 
@@ -390,6 +391,26 @@ describe("upload_file", () => {
     machineId = computer.paired.machineId;
     return computer;
   }
+
+  test("a draft stays private until the exact finished image has been inspected and reviewed", async () => {
+    f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
+    const { runner } = await pushingComputer();
+    await grantScopes(f.db, f.org.id, f.agent.id, DRIVE);
+    const ctx = await runCtx();
+    await addRunStep(ctx.db, { orgId: ctx.orgId, id: ctx.runId }, "context", { imageDraft: true });
+    const path = "finished.png";
+    const send = () => call(ctx, "upload_file", { path, image_review: "The new framing includes the full skyline." });
+    runner.files.set(path, PNG);
+    expect((await send()).isError).toBe(true);
+    expect((await call(ctx, "read_file", { path })).images).toHaveLength(1);
+    expect((await call(ctx, "upload_file", { path })).isError).toBe(true);
+    runner.files.set(path, new Uint8Array([...PNG, 1]));
+    expect((await send()).isError).toBe(true);
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(0);
+    await call(ctx, "read_file", { path });
+    expect((await send()).data?.artifact).toBeDefined();
+    expect(await f.db.select().from(schema.artifacts)).toHaveLength(1);
+  });
 
   test("a file as is, with its data for the reply; versions of uploaded files only", async () => {
     f = await setup({ machines: true, artifactTools: true, reply: () => ({ chunks: ["ok"] }) });
