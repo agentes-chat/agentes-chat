@@ -60,7 +60,7 @@ describe("Workspace apps on the phone", () => {
   });
 
   test("the installation's owner reads why this server runs none", async () => {
-    const apps = { state: "database", database: "roles", kernel: "6.18.0" } as const;
+    const apps = { state: "database", database: "roles", kernel: "6.18.0", unbounded: false } as const;
     await show(<GeneralScreen />, { state: seedState({ workspaceApps: apps }) });
     expect(words()).toMatch(/Workspace apps.*Database.*Off.*this server's database user may not create roles/s);
   });

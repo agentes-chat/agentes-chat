@@ -48,6 +48,11 @@ let program: Promise<{ default: { fetch(request: Request): Promise<Response> } }
  * code in the call that made the stream, wherever it is read.
  */
 const OwnStream = globalThis.ReadableStream;
+interface StreamSource {
+  start?: (controller: ReadableStreamDefaultController) => unknown;
+  pull?: (controller: ReadableStreamDefaultController) => void | PromiseLike<void>;
+  cancel?: (why?: unknown) => void | PromiseLike<void>;
+}
 type InCall = ReturnType<typeof AsyncLocalStorage.snapshot>;
 const inNoCall = AsyncLocalStorage.snapshot();
 /** Of each stream that the app's code made, whose call it is read in by now. */
@@ -57,9 +62,9 @@ Object.assign(OwnStream.prototype, {
   getReader(this: ReadableStream, ...given: []) {
     const reader = getReader.apply(this, given);
     if (!readIn.has(this)) return reader;
-    const read = reader.read.bind(reader);
+    const read = reader.read.bind(reader) as (...into: unknown[]) => unknown;
     return Object.assign(reader, {
-      read: (...into: []) => {
+      read: (...into: unknown[]) => {
         readIn.set(this, AsyncLocalStorage.snapshot());
         return read(...into);
       },
@@ -67,7 +72,7 @@ Object.assign(OwnStream.prototype, {
   },
 });
 const RuntimeStream = new Proxy(OwnStream, {
-  construct(own, [source, ...strategy]: [UnderlyingDefaultSource | undefined, ...unknown[]], made) {
+  construct(own, [source, ...strategy]: [StreamSource | undefined, ...unknown[]], made) {
     if (typeof source?.pull !== "function") return Reflect.construct(own, [source, ...strategy], made);
     const its = AsyncLocalStorage.snapshot();
     let stream: ReadableStream | undefined;
@@ -85,7 +90,7 @@ const RuntimeStream = new Proxy(OwnStream, {
 Object.assign(OwnStream, {
   from(items: AsyncIterable<unknown> | Iterable<unknown>) {
     const all = Symbol.asyncIterator in items ? items[Symbol.asyncIterator]() : items[Symbol.iterator]();
-    const source: UnderlyingDefaultSource = {
+    const source: StreamSource = {
       async pull(controller) {
         const { done, value } = await all.next();
         if (done) controller.close();
@@ -100,7 +105,7 @@ globalThis.ReadableStream = RuntimeStream;
 /** The stream that each request was made with, which one made of another holds under another name. */
 const bodyOf = new WeakMap<Request, ReadableStream>();
 globalThis.Request = new Proxy(globalThis.Request, {
-  construct(own, [input, init, ...rest]: [RequestInfo | URL, RequestInit | undefined, ...unknown[]], made) {
+  construct(own, [input, init, ...rest]: [string | URL | Request, RequestInit | undefined, ...unknown[]], made) {
     const body = init?.body ?? (input instanceof own ? bodyOf.get(input) : null);
     const request = Reflect.construct(own, [input, init, ...rest], made) as Request;
     if (body instanceof OwnStream) bodyOf.set(request, body);
