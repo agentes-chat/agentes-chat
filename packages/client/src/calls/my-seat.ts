@@ -1,4 +1,5 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
+import { answerWithin, sendRetries, sendRetryDelay, sendWaits } from "../lib/errors";
 import type { CallPresence, CallView } from "./types";
 
 /**
@@ -10,16 +11,24 @@ export interface SeatMove {
   orgId: string;
   channelId: string;
   meId: string;
-  /** The call, where it is known already. */
+  /** The call I leave: read by itself too, my seat is left. On the way in it isn't held: that seat is my own tile there. */
   callId?: string;
   /** It ended: a list that still has it is from before. */
   ended?: boolean;
+  /** I hung up, not a join or a connection that failed: a direct call ends with me, unless two others are still in it. */
+  hungUp?: boolean;
 }
 
-/** A leave or a join with no answer by then no longer hides anything: the server's word stands. */
-export const SEAT_HELD_MS = 30_000;
+/**
+ * A leave or a join with no answer by then no longer hides anything: the server let go by itself of a seat nobody came to
+ * (its `JOIN_GRACE_MS`, then its sweep of each minute), so its word stands.
+ */
+export const SEAT_HELD_MS = 120_000;
 
-type Call = Pick<CallView, "channelId" | "participants" | "meetingId">;
+/** How long a leave may go unanswered before it is sent again. */
+const LEAVE_LIMIT_MS = 10_000;
+
+type Call = Pick<CallView, "channelId" | "kind" | "participants" | "meetingId">;
 type Held = SeatMove & { over: number | null; release: () => void };
 
 /** The last move in each conversation, kept once over for the answers asked for before that. */
@@ -51,26 +60,84 @@ export function holdMySeat(move: SeatMove): () => void {
 /** Nothing holds my seat in that conversation's call any more: this device is in it now, or gave it back. */
 export const releaseMySeat = (channelId: string) => moves.get(channelId)?.release();
 
+/**
+ * Gives a held seat back: `leave` tells the server, and only its answer, whichever it is, releases the seat. With none (no
+ * network, the server failing) it is told again while the seat is held, `ago` after the first time: a device of mine that
+ * took the seat since keeps it. Settles once the first try does.
+ */
+export async function giveUpMySeat(release: () => void, leave: (ago?: number) => Promise<unknown>): Promise<void> {
+  const since = Date.now();
+  const tell = async (tries: number): Promise<void> => {
+    if (![...moves.values()].some((move) => move.release === release && move.over === null)) return;
+    try {
+      await answerWithin(leave(tries ? Date.now() - since : undefined), LEAVE_LIMIT_MS);
+    } catch (error) {
+      if (sendWaits(error) || sendRetries(error))
+        return void setTimeout(() => void tell(tries + 1), sendRetryDelay(tries, error));
+    }
+    release();
+  };
+  await tell(0);
+}
+
+/**
+ * The asking for a seat is over, as it `failed` or not. With no answer the server may have seated me for nobody: that seat
+ * goes back too, held till then.
+ */
+export function seatAsked(
+  release: () => void,
+  { orgId, channelId, meId }: SeatMove,
+  calls: {
+    live(orgId: string): Promise<CallView[]>;
+    leave(orgId: string, callId: string, ago?: number, failed?: boolean): Promise<unknown>;
+  },
+  failed?: unknown,
+): void {
+  const lost = sendWaits(failed) || sendRetries(failed);
+  if (!lost) release();
+  else
+    void giveUpMySeat(release, async (ago) => {
+      // Only on its way: one that is in is another device of mine.
+      const call = (await calls.live(orgId)).find(
+        (c) =>
+          c.channelId === channelId &&
+          c.participants.some((p) => p.kind === "person" && p.id === meId && p.state === "joining"),
+      );
+      if (call) await calls.leave(orgId, call.id, ago, true);
+    });
+}
+
 const isIn = (p: CallView["participants"][number]) =>
   p.kind === "person" && (p.state === "in" || p.state === "joining");
 
-/** A call as the server says it, my held seat left. `asked`: when it was asked for; without one, it is news of now. */
-export function withoutMySeat<C extends Call>(call: C, asked = clock): C {
+const seatLeft = <C extends Call>(call: C, asked: number): C => {
   const move = moves.get(call.channelId);
   if (!holds(move, asked) || !call.participants.some((p) => isIn(p) && p.id === move.meId)) return call;
   return {
     ...call,
     participants: call.participants.map((p) => (isIn(p) && p.id === move.meId ? { ...p, state: "left" } : p)),
   };
-}
+};
 
-/** The live calls, my held seats left; without the call that ends with it, as an outside meeting alone doesn't. */
+/** The one call as the server says it, my seat left while I leave it. `asked`: when it was asked for; without one, it is news of now. */
+export const withoutMySeat = <C extends Call & Pick<CallView, "id">>(call: C, asked = clock): C =>
+  moves.get(call.channelId)?.callId === call.id ? seatLeft(call, asked) : call;
+
+/** Whether a call goes on without me, as the server decides it when I hang up (`leaveCall` in the engine) or drop. */
+const goesOn = (call: Call, hungUp = false) => {
+  if (call.meetingId) return true;
+  if (!call.participants.some(isIn)) return false;
+  const there = call.participants.filter((p) => p.state === "in" || p.state === "joining" || p.state === "ringing");
+  return !hungUp || call.kind !== "dm" || there.length > 1;
+};
+
+/** The live calls, my held seats left; without the call that ends with it. */
 export const callsWithoutMySeat = <C extends Call>(calls: readonly C[], asked = clock): C[] =>
   calls.flatMap((call) => {
     const move = moves.get(call.channelId);
     if (holds(move, asked) && move.ended) return [];
-    const seen = withoutMySeat(call, asked);
-    return seen === call || call.meetingId || seen.participants.some(isIn) ? [seen] : [];
+    const seen = seatLeft(call, asked);
+    return seen === call || goesOn(seen, move?.hungUp) ? [seen] : [];
   });
 
 /** Who is in a call now, without me where my seat is held. A direct call has no conversation there. */
