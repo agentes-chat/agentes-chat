@@ -169,7 +169,7 @@ async function follow({ server, token }: Credential, signal: AbortSignal, told: 
 }
 
 /** In the order they were said. What is still on its way comes last: all the rest got there before it. */
-const inOrder = (a: ChatMessage, b: ChatMessage) =>
+export const inOrder = (a: ChatMessage, b: ChatMessage) =>
   Number(a.sending === "now") - Number(b.sending === "now") || a.createdAt.localeCompare(b.createdAt);
 const merge = (chat: Chat, message: ChatMessage): Chat => {
   // An answer that got lost on its way back: the server has it all the same.

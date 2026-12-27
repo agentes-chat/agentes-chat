@@ -27,6 +27,7 @@ import { Card, type Decision } from "./Card";
 import {
   type Chat,
   type ChatMessage,
+  inOrder,
   isMine,
   newsOf,
   type Piece,
@@ -127,12 +128,12 @@ function StepMark({ state }: { state: Line["state"] }) {
   return <Icon name={state === "done" ? "check" : "alert"} size={18} tone={state === "done" ? "ok" : "danger"} />;
 }
 
-/** Before an agent's first step: a file may still be on its way up. */
-const startsWith = (ask?: ChatMessage) =>
-  t(ask?.sending === "now" && ask.meta.artifacts?.length ? "sending" : "thinking");
+/** Before an agent's first step: the file of what goes to it first may still be on its way up. */
+const startsWith = (messages: ChatMessage[]) =>
+  t(messages.find((m) => m.sending === "now")?.meta.artifacts?.length ? "sending" : "thinking");
 
 /** One agent's work as it happens: the last things it did, then what it does now. */
-function Steps({ lines, ask }: { lines: Line[]; ask?: ChatMessage }) {
+function Steps({ lines, start }: { lines: Line[]; start: string }) {
   const shown = lines.slice(-6);
   const now = shown.at(-1)?.state === "working";
   return (
@@ -146,7 +147,7 @@ function Steps({ lines, ask }: { lines: Line[]; ask?: ChatMessage }) {
       {!now && (
         <li key="now" data-now>
           <StepMark state="working" />
-          <span>{shown.length ? t("goingOn") : startsWith(ask)}</span>
+          <span>{shown.length ? t("goingOn") : start}</span>
         </li>
       )}
     </ol>
@@ -347,7 +348,7 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
       })}
       {working ? (
         <>
-          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} ask={messages.findLast(isMine)} />
+          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} start={startsWith(messages)} />
           <SeeTab agentId={agent.id} talk={talk} />
         </>
       ) : (
@@ -367,7 +368,7 @@ function Team({ talk }: { talk: Talk }) {
     const copy = asks.get(requestOf(message));
     if (!copy || age(message) < age(copy)) asks.set(requestOf(message), message);
   }
-  const turns = [...asks].sort(([, a], [, b]) => a.createdAt.localeCompare(b.createdAt));
+  const turns = [...asks].sort(([, a], [, b]) => inOrder(a, b));
   return turns.map(([key, ask], i) => {
     const last = i === turns.length - 1;
     return (
@@ -393,7 +394,7 @@ function Team({ talk }: { talk: Talk }) {
                   <b>{agent.name}</b>
                   {doingNow && (
                     <p className="now" aria-live="polite">
-                      {line?.text ?? startsWith(copy)}
+                      {line?.text ?? startsWith(mine)}
                     </p>
                   )}
                   <Unsent message={copy} again={talk.again} />

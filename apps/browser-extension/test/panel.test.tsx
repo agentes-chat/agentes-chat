@@ -607,31 +607,47 @@ test("what the team said of another page at the same address stays out, three th
   expect(shown()).toEqual(["Another video", "This video", "All the videos"]);
 });
 
-test("messages in a row show and get there in the order they were sent, however long a file takes", async () => {
-  const panel = await start({ chats: { nina: talked("The invoice is in") } });
-  await until(() => panel.text().includes("The invoice is in"), "the conversation");
-  const up = Promise.withResolvers<undefined>();
-  const second = Promise.withResolvers<Response>();
-  browser.on("POST chat/nina/files", () => up.promise);
-  browser.on("POST chat/nina", ({ body }) => (body === "Only its first line" ? second.promise : undefined));
-  await panel.attach(new File(["1"], "invoice.pdf"));
-  await panel.say("Pay this");
-  await panel.say("Only its first line");
-  const inOrder = () => expect(panel.text()).toMatch(/The invoice is in.*Pay this.*Only its first line/);
-  await settled(200);
-  expect(browser.sent("POST chat/nina")).toEqual([]);
-  inOrder();
-  up.resolve(undefined);
-  await until(() => browser.sent("POST chat/nina").length > 1, "both messages");
-  // The one that is there isn't after the one still on its way.
-  await settled(100);
-  inOrder();
-  expect(browser.sent("POST chat/nina").map(({ body }) => body)).toEqual(["Pay this", "Only its first line"]);
-  second.resolve(refusal(503));
-  await until(() => panel.text().includes("Not sent."), "why the last one didn't go");
-  await browser.event("nina", "message.created", { message: message("agent", "Paid in full.") });
-  expect(panel.text()).toMatch(/The invoice is in.*Pay this.*Only its first line.*Not sent.*Paid in full/);
-});
+// An answer is under all that was said to one agent, and under the request it answers when there are several.
+for (const [ids, then] of [
+  [["nina"], /Pay this.*Only its first line.*Not sent.*Paid in full/],
+  [["nina", "dev"], /Pay this.*Paid in full.*Only its first line.*Not sent/],
+] as const)
+  test(`messages in a row to ${ids.join(" and ")} show and get there in the order they were sent, however long a file takes`, async () => {
+    browser = fakeBrowser({ agents: [nina, dev] });
+    browser.local.picked = ids;
+    const panel = await browser.open();
+    await settled();
+    const up = Promise.withResolvers<undefined>();
+    const second = Promise.withResolvers<undefined>();
+    for (const id of ids) {
+      browser.on(`POST chat/${id}/files`, () => up.promise);
+      browser.on(`POST chat/${id}`, async ({ body }) => {
+        if (body !== "Only its first line") return;
+        await second.promise;
+        return refusal(503);
+      });
+    }
+    const sent = () => ids.map((id) => browser.sent(`POST chat/${id}`).map(({ body }) => body));
+    const inOrder = () => expect(panel.text()).toMatch(/Pay this.*Only its first line/);
+    await panel.attach(new File(["1"], "invoice.pdf"));
+    await panel.say("Pay this");
+    await panel.say("Only its first line");
+    await settled(200);
+    expect(sent().flat()).toEqual([]);
+    inOrder();
+    expect(panel.text()).toContain("Sending");
+    expect(panel.text()).not.toContain("Thinking");
+    up.resolve(undefined);
+    await until(() => sent().every((all) => all.length > 1), "both messages");
+    // The one that is there isn't after the one still on its way.
+    await settled(100);
+    inOrder();
+    for (const all of sent()) expect(all).toEqual(["Pay this", "Only its first line"]);
+    second.resolve(undefined);
+    await until(() => panel.text().split("Not sent.").length > ids.length, "why the last one didn't go");
+    await browser.event("nina", "message.created", { message: message("agent", "Paid in full.") });
+    expect(panel.text()).toMatch(then);
+  });
 
 test("a message that doesn't get there doesn't hold the next one", async () => {
   const panel = await start();
