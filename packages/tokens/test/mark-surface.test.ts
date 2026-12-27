@@ -41,6 +41,11 @@ describe("a mark with no ground of its own", () => {
     }
   });
 
+  test("a slate, dark as ink, is drawn near white on dark whatever its tint", () => {
+    for (const ink of ["#0f172a", "#111827", "#1e293b"])
+      expect(contrastRatio(drawn(ink).dark, dark.raised2)).toBeGreaterThan(12);
+  });
+
   test("where it reads already it is the maker's file: a dark one on light, a white one on dark, colors on both", () => {
     const { rgb, alpha } = mark("#24292f");
     expect(turnedMark(rgb, alpha, SIDE, "light")).toBeNull();
@@ -156,6 +161,40 @@ describe("a mark of several parts", () => {
       expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(3);
     });
   }
+
+  test("a tile whose letter or band runs to its edge, or whose other half is light, is as its maker drew it", () => {
+    const [round, square] = [disc(32, 32, 30), box(4, 4, 60, 60)];
+    for (const tile of [round, square])
+      for (const across of [box(24, 18, 40, 64), box(0, 26, 64, 38), box(27, 0, 37, 64), box(32, 0, 64, 64)])
+        for (const [ink, over] of [
+          ["#000000", "#ffffff"],
+          ["#111827", "#e8e8e8"],
+          ["#14264d", "#8fb0e8"],
+        ] as const)
+          for (const [ground, light] of [
+            [ink, over],
+            [over, ink],
+          ] as const) {
+            const made = picture([tile, ground], [(x, y) => tile(x, y) && across(x, y), light]);
+            for (const on of ["dark", "light"] as const)
+              expect([ground, light, on, turnedMark(made.rgb, made.alpha, BIG, on)]).toEqual([ground, light, on, null]);
+          }
+    const navy = picture([square, "#14264d"], [box(26, 20, 38, 60), "#ffffff"]);
+    expect(turnedMark(navy.rgb, navy.alpha, BIG, "dark")).toBeNull();
+  });
+
+  test("a word in one ink is turned whole, also its letter between two colored bars", () => {
+    const made = picture(
+      [box(4, 20, 18, 44), RED],
+      [box(8, 20, 14, 44), "#111111"],
+      [box(24, 20, 28, 44), "#111111"],
+      [box(34, 20, 46, 44), "#111111"],
+    );
+    const word = [inkOn(made, "dark", 11, 32), inkOn(made, "dark", 26, 32), inkOn(made, "dark", 40, 32)];
+    expect(word).toEqual(Array(3).fill(word[0]));
+    expect(reads(word[0] as string, "dark")).toBe(true);
+    expect(inkOn(made, "dark", 5, 32)).toBe(RED);
+  });
 
   test("two dark parts beside a dot each read, the black one in white, the blue one in its own hue", () => {
     const made = picture([box(4, 20, 24, 60), "#000000"], [box(28, 20, 48, 60), "#0c1a4b"], [disc(54, 10, 8), RED]);
