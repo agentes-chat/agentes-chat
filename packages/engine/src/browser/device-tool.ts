@@ -5,6 +5,7 @@ import {
   type BrowserPlan,
   badStep,
   DEVICE_LIMITS,
+  LOOKS,
   PLAN_STEPS,
   PlanFeed,
   type PlanStep,
@@ -292,6 +293,9 @@ export function createPersonalBrowserToolSource(options: {
           const { hold } = answer;
           // Said only when it got that far. The page as it is comes last.
           const stop = answer.ok ? asked.stop : undefined;
+          /** It failed with some of its lines done: a turn cut after it is never sent again as if it did nothing. */
+          const acts = !!decided || feed.steps.some((step) => !LOOKS.has(step.action));
+          const left = acts && (answer.partly || stop) ? { data: { partly: true } } : {};
           const told = [whoHasWhat, stop, answer.text].filter(Boolean).join("\n");
           const done = told && untrustedBlock("personal browser", told, DEVICE_LIMITS.text);
           // A second card can't open from an approved call: its result goes to the agent, who asks again from there.
@@ -299,9 +303,10 @@ export function createPersonalBrowserToolSource(options: {
             return {
               isError: true,
               content: `${done}\nStep ${hold.step + 1} of what was left needs the person's own yes. Call again with the steps from there on.`,
+              ...left,
             };
           // Done for the agent as its run opened. What a person decides about it asks for itself, with its reason.
-          if (hold && opens) return { isError: true, content: done || "Nothing was done." };
+          if (hold && opens) return { isError: true, content: done || "Nothing was done.", ...left };
           if (hold) {
             const snapshot: Snapshot = { ...hold, deviceId: picked.device.id };
             const why = feed.steps[hold.step]?.why;
@@ -312,7 +317,7 @@ export function createPersonalBrowserToolSource(options: {
             };
           }
           // What it is to do next, it is told with the request.
-          if (opens) return { isError: !answer.ok, content: done || "Done." };
+          if (opens) return { isError: !answer.ok, content: done || "Done.", ...left };
           // The browser waits for nobody when there is more for this agent to do first.
           const looked = answer.ok && !stop && (answer.going || feed.steps.at(-1)?.team);
           const [{ now, before }, past, late] = await Promise.all([
@@ -331,6 +336,7 @@ export function createPersonalBrowserToolSource(options: {
             isError: !answer.ok || !!stop,
             content: [done || "Done.", next.filter(Boolean).join(" ")].filter(Boolean).join("\n"),
             ...(answer.image ? { images: [{ data: answer.image, mediaType: "image/jpeg" }] } : {}),
+            ...left,
           };
         },
       };

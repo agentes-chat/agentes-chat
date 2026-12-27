@@ -88,8 +88,28 @@ test("a call cut while its agent still wrote it does the lines there were, and t
   await answer(id, { ok: true, text: "Beat on" });
   const result = await asked;
   if (result.type !== "result") throw new Error(result.type);
-  expect(result.output.isError).toBe(true);
+  expect(result.output).toMatchObject({ isError: true, data: { partly: true } });
   expect(result.output.content).toMatch(/cut off while you were still writing it[\s\S]*Beat on/);
+}, 30_000);
+
+test("a call that failed says whether it may have done something, also when nobody heard of it again", async () => {
+  const { working, answer, next } = await setup();
+  const { invoke } = await working();
+  /** What its step keeps, from which a cut turn is told what it had done. */
+  const kept = async (lines: string, end: (id: string, stop: AbortController) => unknown) => {
+    const stop = new AbortController();
+    const asked = invoke({ do: lines }, stop.signal);
+    await end((await next()).id, stop);
+    const result = await asked;
+    return result.type === "result" && result.output.isError && result.output.data?.partly === true;
+  };
+  const form = "set Name = Ada\nclick Send";
+  expect(await kept(form, (id) => answer(id, { ok: false, text: "Stopped at click “Send”.", partly: true }))).toBe(
+    true,
+  );
+  expect(await kept(form, (id) => answer(id, { ok: false, text: "Stopped at set “Name”." }))).toBe(false);
+  expect(await kept(form, (_, stop) => stop.abort())).toBe(true);
+  expect(await kept("read", (_, stop) => stop.abort())).toBe(false);
 }, 30_000);
 
 test("a call an agent that always asks still writes waits for all of it, and the card shows all of it", async () => {

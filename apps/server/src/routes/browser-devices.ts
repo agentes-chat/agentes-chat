@@ -207,6 +207,7 @@ const Answer = z
       .regex(/^[a-zA-Z0-9+/]+=*$/)
       .optional(),
     hold: Hold.optional().openapi({ description: "The plan stopped before this action, which a person decides." }),
+    partly: z.boolean().optional().openapi({ description: "It failed with some of its steps done." }),
     going: z.boolean().optional().openapi({
       description: "The steps after these are sure to be done and still are being. A second answer ends the plan.",
     }),

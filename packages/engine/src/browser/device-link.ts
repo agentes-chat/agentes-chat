@@ -268,6 +268,7 @@ export async function callPersonalBrowser(
   const onCall = and(eq(calls.orgId, orgId), eq(calls.id, id));
   const waiter = wakeOnChange(deps.pubsub, deviceId, "answer", ctx.signal, id);
   let answered = false;
+  let begun = false;
   let stopped = false;
   /** Answered with steps still being done: the call stays until they are. */
   let going = false;
@@ -306,6 +307,11 @@ export async function callPersonalBrowser(
     void signalDevice(deps, deviceId, "call");
   };
   void follow();
+  /** Nobody knows how far the browser got with what it had taken. */
+  const cut = async () => {
+    const [row] = await db.select({ state: calls.state }).from(calls).where(onCall);
+    return begun || row?.state === "started" ? { ...expired, partly: true } : expired;
+  };
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 120_000);
   try {
@@ -316,7 +322,8 @@ export async function callPersonalBrowser(
     while (!over() && Date.now() < expiresAt.getTime()) {
       const [row] = await db.select({ reply: calls.reply, state: calls.state }).from(calls).where(onCall);
       answered = !row || !!row.reply;
-      if (!row) return expired;
+      begun ||= row?.state === "started";
+      if (!row) return await cut();
       if (row.reply) {
         const { before, ...answer } = crypt.open<Reply>("reply", row.reply);
         going = row.state === "going";
@@ -326,7 +333,7 @@ export async function callPersonalBrowser(
       // If an instance missed a NOTIFY it can still recover the result.
       await waiter.wait(Math.min(3000, expiresAt.getTime() - Date.now()));
     }
-    return expired;
+    return await cut();
   } finally {
     waiter.dispose();
     if (going) setTimeout(offStop, expiresAt.getTime() - Date.now()).unref();

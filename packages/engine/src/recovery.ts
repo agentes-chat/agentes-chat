@@ -20,7 +20,7 @@ import { publishApproval } from "./approvals";
 import { executesHere, RUN_STALE_MS } from "./cancel";
 import { answersAnotherAgent, onConsultedRunFinished } from "./consultations";
 import { reportRunFailure } from "./continuation";
-import { outcomeUnknown, type Step, unansweredCalls } from "./cut-turn";
+import { outcomeUnknown, ranAs, type Step, unansweredCalls } from "./cut-turn";
 import { ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated } from "./events";
 import type { Transcript } from "./executor";
@@ -306,8 +306,9 @@ function ranSinceLastCall(steps: { kind: string; data: Record<string, unknown> }
   const names: string[] = [];
   for (const s of steps) {
     if (s.kind === "model_call" && s.data.paused !== true) break;
-    if (s.kind === "tool_result" && s.data.isError !== true && typeof s.data.name === "string")
-      names.unshift(s.data.name);
+    if (s.kind !== "tool_result" || typeof s.data.name !== "string") continue;
+    const ran = ranAs(s.data, s.data.name);
+    if (ran) names.unshift(ran);
   }
   return [...new Set(names)];
 }

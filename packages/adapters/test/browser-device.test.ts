@@ -151,6 +151,7 @@ test("a plan runs as it is written, each step as soon as it comes, and ends with
   expect(await answer).toEqual({
     ok: false,
     text: "Clicked “A”, “B”.\nStopped at click “C”: Not there.\nThe steps after it didn't run.\nthe page",
+    partly: true,
   });
   expect(did).toEqual(["A 0 true", "B 2 true", "C 1 true"]);
 });
@@ -182,6 +183,26 @@ test("one of a series that isn't on the page is left out, and nothing that may c
   expect(none).toMatchObject({ did: [], text: expect.stringContaining("Stopped at click “A3, step 5”") });
   const other = await run(/Row 3/, click("Row {2,3}"), click("Delete"));
   expect(other).toMatchObject({ did: ["Row 2 new"], text: expect.stringContaining("Stopped at click “Row 3”") });
+});
+
+test("a plan that failed says whether it did anything first: only looking is nothing", async () => {
+  const partly = async (...steps: PlanStep[]) => {
+    const { ok, partly } = await runSteps(
+      {
+        step: async ({ on }) => ({
+          answer: on === "Gone" ? { ok: false, text: "Not there." } : { ok: true, text: "" },
+        }),
+        look: async () => ({ ok: true, text: "the page" }),
+        left: () => 5_000,
+      },
+      { action: "plan", tab: "one", steps },
+    );
+    return [ok, partly === true];
+  };
+  const gone: PlanStep = { action: "click", on: "Gone" };
+  expect(await partly({ action: "set", on: "Name", text: "Ada" }, gone)).toEqual([false, true]);
+  expect(await partly({ action: "read" }, gone)).toEqual([false, false]);
+  expect(await partly({ action: "click", on: "Save" })).toEqual([true, false]);
 });
 
 test("a step can wait for what the next one names, or for the end of the plan", async () => {
@@ -288,7 +309,7 @@ test("its agent is answered once what is left is sure, and after that hears only
   expect(after).toBeLessThan(5);
   expect(await opening([...settings, ...kicks.slice(0, 1)])).toEqual([2]);
   const { end } = await run("", { wrong: async () => "It says no." });
-  expect(end).toEqual({ ok: false, text: "Clicked “A”, “B”, “C”, “D”.\nIt says no.\nThe page" });
+  expect(end).toMatchObject({ ok: false, text: "Clicked “A”, “B”, “C”, “D”.\nIt says no.\nThe page" });
   // What the page has to show first, or nobody can tell, is waited for.
   expect(await run("", { ahead: async (from) => from })).toMatchObject({
     told: [],

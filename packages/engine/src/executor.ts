@@ -342,7 +342,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
-import { outcomeUnknown, unansweredCalls } from "./cut-turn";
+import { outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
 import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
@@ -10582,9 +10582,9 @@ async function executedSince(
       continue;
     }
     // Its line on the way (`say_now`) is talk: a turn cut after it still has everything left to do.
-    if (data.isError === true || typeof data.name !== "string" || isSayNow(data.name)) continue;
-    const input = id ? inputs.get(id) : undefined;
-    calls.set(id ?? `step:${calls.size}`, { name: data.name, label: executedLabel(data.name, input) });
+    if (typeof data.name !== "string" || isSayNow(data.name)) continue;
+    const label = ranAs(data, executedLabel(data.name, id ? inputs.get(id) : undefined));
+    if (label) calls.set(id ?? `step:${calls.size}`, { name: data.name, label });
   }
   for (const c of reported)
     if (!isSayNow(c.name)) calls.set(c.id, { name: c.name, label: executedLabel(c.name, c.input) });
@@ -10592,15 +10592,15 @@ async function executedSince(
 }
 
 /**
- * A call a cut-off turn already ran, as its resumed turn reads it: the command's first line or the
- * path it touched ("Bash (git push origin main)", "Edit (src/app.ts)"), so it can tell which ran.
+ * A call a cut-off turn already ran, as its resumed turn reads it: the command's first line (a browser script's too) or
+ * the path it touched ("Bash (git push origin main)", "Edit (src/app.ts)"), so it can tell which ran.
  */
 function executedLabel(name: string, input: unknown): string {
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const text = (v: unknown) => (typeof v === "string" ? v : "");
   const changes = Array.isArray(i.changes) ? i.changes.map((c) => text((c as { path?: unknown })?.path)) : [];
   const what =
-    (text(i.command) || text(i.code)).trim().split("\n")[0] ||
+    (text(i.command) || text(i.code) || text(i.do)).trim().split("\n")[0] ||
     text(i.file_path) ||
     text(i.notebook_path) ||
     text(i.path) ||

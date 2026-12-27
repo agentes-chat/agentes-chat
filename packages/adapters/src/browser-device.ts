@@ -169,6 +169,8 @@ export interface BrowserAnswer {
   image?: string;
   /** With `ok` false: the plan stopped before this action, which a person decides. */
   hold?: BrowserHold;
+  /** With `ok` false: some of it had been done by then, so the whole again does that part twice. */
+  partly?: boolean;
   /**
    * With `ok`: the steps after these are sure to be done, and still are being, while their agent writes what comes next.
    * A second answer ends the plan. It says nothing when all of it was done.
@@ -670,6 +672,7 @@ export async function runSteps(
   let { tab } = plan;
   let image: string | undefined;
   let changed = false;
+  let acted = false;
   let ok = true;
   let hold: BrowserHold | undefined;
   const doneOf = new Set<string>();
@@ -755,6 +758,7 @@ export async function runSteps(
       else done.push(text);
       // While it waited, its colleagues changed the page.
       changed = read ? false : changed || !LOOKS.has(step.action) || !!step.team;
+      acted ||= !LOOKS.has(step.action);
       continue;
     }
     hold = answer.hold && { ...answer.hold, step: index, ...(tab ? { tab } : {}) };
@@ -778,5 +782,6 @@ export async function runSteps(
     text: tab && looks ? await pageNow(tab, lines) : lines.join("\n").slice(0, DEVICE_LIMITS.text),
     ...(image && ok ? { image } : {}),
     ...(hold ? { hold } : {}),
+    ...(acted && !ok ? { partly: true } : {}),
   };
 }
