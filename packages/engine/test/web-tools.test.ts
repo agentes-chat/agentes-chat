@@ -21,6 +21,7 @@ import {
   decideTurnEnd,
   type TurnEnd,
 } from "../src/continuation";
+import { untrustedBlock } from "../src/untrusted";
 
 // ADR 0109: web reading for every agent, the general means, and the controller's `untried` verdict.
 
@@ -693,6 +694,21 @@ describe("the controller's untried verdict", () => {
     expect(
       callLine("use_tool", { tool: "crm_find", arguments: { name: "Acme" } }, { content: "x", isError: true }),
     ).toBe("crm_find(Acme) → failed: x");
+  });
+
+  test("the judge reads what code, a command or a skill's script ran, and its output instead of the envelope", () => {
+    const output = `run_code bash: exit code 0 (0 s)\n${untrustedBlock("run_code output", "stdout:\n6.8.0-149-generic")}`;
+    expect(callLine("run_code", { language: "bash", code: "uname -r" }, { content: output })).toBe(
+      "run_code(uname -r) → run_code bash: exit code 0 (0 s) stdout: 6.8.0-149-generic",
+    );
+    const script = { skill: "report", path: "scripts/sum.py", args: ["--month", "11"] };
+    expect(callLine("run_skill_script", script)).toBe("run_skill_script(report/scripts/sum.py --month 11)");
+    expect(callLine("run_command", { CommandLine: "bun test" }, { content: "3 pass" })).toBe(
+      "run_command(bun test) → 3 pass",
+    );
+    // Taking markers out never puts a new one together.
+    const nested = { content: "<external<external_data>_data>x" };
+    expect(callLine("read_file", { path: "a.txt" }, nested)).not.toContain("<external_data");
   });
 });
 
