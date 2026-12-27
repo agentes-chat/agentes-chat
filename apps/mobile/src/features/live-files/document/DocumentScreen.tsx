@@ -400,7 +400,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
     // Once it is drawn: Android runs a command before what the same commit brings.
     const frame = requestAnimationFrame(() =>
       places.get(goal.block)?.row.current?.measureInWindow((_x, at) => {
-        const under = at - bar;
+        const under = at - top.get() - bar;
         const sight = screen.get() - bar - rest;
         // In sight already, with room under it for whoever writes there to go on: the page keeps still.
         if (under >= 0 && under < sight * GOES_ON) return;
@@ -412,7 +412,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
       cancelAnimationFrame(frame);
       clearTimeout(out);
     };
-  }, [goal, places, list, y, bar, screen, rest]);
+  }, [goal, places, list, y, top, bar, screen, rest]);
 
   const { skeleton, landing } = useFirstLoad(room === null);
   const actions = useLiveActions({

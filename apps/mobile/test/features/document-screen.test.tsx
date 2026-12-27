@@ -276,9 +276,10 @@ describe("opening", () => {
     expect(drawn()).toBe(119);
   });
 
-  test("a message about a part of it brings that part, once the page is still", async () => {
+  // In a call the page stands under the call's bar, lower in the window.
+  test.each([0, 106])("a message about a part brings that part, once the page is still, %d down", async (down) => {
     const at = spyOn(places, "get").mockImplementation((el) =>
-      el.textContent === "Line 80." ? () => [6000, 26] : undefined,
+      el.textContent === "Line 80." ? () => [down + 6000, 26] : () => [down, 844],
     );
     const went = spyOn(HTMLElement.prototype, "scrollTo");
     const { id } = await open(many);
@@ -289,8 +290,8 @@ describe("opening", () => {
     expect(words()).toContain("Line 80.");
     // A third of the way down the room there is.
     const [[to] = []] = went.mock.calls as unknown as [{ y: number }][];
-    expect(to?.y).toBeGreaterThan(6000 - 844 / 2);
-    expect(to?.y).toBeLessThan(6000 - 844 / 4);
+    expect(to?.y).toBeGreaterThan(6000 - 844 * 0.4);
+    expect(to?.y).toBeLessThan(6000 - 844 * 0.3);
     at.mockRestore();
     went.mockRestore();
   });
