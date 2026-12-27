@@ -107,8 +107,8 @@ during installation or an update. Group names and colors follow the browser's ow
   of private information. It inspects controls, links and forms locally. The model can flag a critical
   consequence even on a generic button. These checks cannot infer every site's behavior. Only share pages the
   agent may act on.
-- A screenshot brings the tab forward. It can be sent without a separate preview. A visible private field,
-  an embedded frame or a detected tab switch during capture blocks the image.
+- A screenshot is only taken of a tab that is already in front, and can be sent without a separate preview. A visible
+  private field, an embedded frame or a detected tab switch during capture blocks the image.
 - The extension stores a device credential locally. Site sessions stay in the browser. Shared text, tool
   results and images can reach the workspace server and its configured model provider.
   Private-field checks are best effort. Keep sensitive pages unshared and handle passwords, verification
