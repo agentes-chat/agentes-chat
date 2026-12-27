@@ -8,7 +8,8 @@
   `ui/dock-shape.ts`, `ui/PageChip.tsx`, `ui/Glass.tsx`, `ui/GlassTabs.tsx`, `ui/SheetHead.tsx`, `ui/tray.ts`,
   `ui/finger-menu.ts`, `ui/scroll-physics.ts`; the moulds
   `features/shared/{PlaceScreen,PaperScreen,PaperList,PaperPage,SkyPage}.tsx`,
-  `features/shared/{SheetHost,PickerSheet,WaitingCard}.tsx`; the agent's page `features/agents/page/*`; the live files
+  `features/shared/{SheetHost,PickerSheet,WaitingCard}.tsx`; "New" `features/tabs/BarGlass.tsx`,
+  `features/new/MakeGrid.tsx`; the agent's page `features/agents/page/*`; the live files
   `features/live-files/*`; native modules `modules/{finger-menu,edge-grip}`; `patches/react-native-reanimated@*.patch`
 
 ## Context
@@ -43,12 +44,12 @@ now only the small ones inside a conversation keep their corner of 30%.
   filters, a list on the paper. The four share it, so a finger finds the same thing in the same place. What arrives in
   the strip while someone looks stands after what is there, and the strip keeps its height: nothing takes the place of
   what a finger is about to press.
-- **A page** (`PaperScreen`): the way back and at most two buttons; the title large in the content, small in the bar once
-  it went under it; what one must know as chips under the title; one glass at its foot, or its one action. The title is
-  the name of what the page is about (a task's, a routine's, an event's), not of its kind. The bar stands on the page's
-  own color, with the system's edge effect off. On Android it takes its tone as something scrolls under it, unless what
-  stands under the bar stays there (a sheet's letters). Over a drawing that runs to the screen's edges the facts float,
-  each on a glass of its own, and say only what one must know now.
+- **A page** (`PaperScreen`): the way back and at most two buttons; the title large in the content, small in the bar
+  once it went under it; what one must know as chips under the title; one glass at its foot, or its one action. The
+  title is the name of what the page is about (a task's, a routine's, an event's), not of its kind. The bar stands on
+  the page's own color, with the system's edge effect off. On Android it takes its tone as something scrolls under it,
+  unless what stands under the bar stays there (a sheet's letters). Over a drawing that runs to the screen's edges the
+  facts float, each on a glass of its own, and say only what one must know now.
 - **A place of two halves** (`CalendarPlace`: the agenda and the routines) has their names in its bar, as one capsule in
   the title's place, and each half stays where one left it. The agenda is a day on its hours under a head that stays:
   its week, which unfolds into the month under the finger, and what the day has with no hour. The hours never move as
@@ -79,6 +80,11 @@ it says, it leaves out the agent's name, whose face is beside it.
 
 A page with a conversation of its own (a file, a task) is written to there. One without (the tasks, the calendar, a
 routine) names its agent and is written to in one's own conversation with them.
+
+"New" is a shape of the same kind, at the foot of the four places: the search's glass grows upwards into a tile for each
+thing one may start (a task, an event, a live file, or what the place in front makes) and the faces one may talk to, the
+last ones first. The field stays where it was, and what is typed in it then finds a person or an agent. A wide window,
+which has no such bar, keeps the sheet with the same things as rows.
 
 What one is doing stays under the thumb and the page never jumps. On an iPhone a field asks for the keyboard two frames
 after it is drawn. On both systems it lets go of the keyboard first and the page changes after it. The glass goes up
