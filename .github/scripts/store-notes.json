@@ -33,29 +33,33 @@
     }
   },
   "android": {
-    "version": "0.1.40",
+    "version": "0.1.41",
     "notes": {
       "en-US": [
-        "Conversations",
-        "- A new conversations screen, and a quicker way to start one.",
-        "- Links and code inside bold or italic text show correctly.",
-        "- Lists inside lists keep their shape.",
-        "",
         "Calls",
-        "- With the app open, a call from any of your workspaces rings.",
-        "- During a call, a notification shows it is on, with a button to hang up.",
-        "- A missed direct call leaves a note in the conversation, with a button to call back."
+        "- A call goes on when you leave the app for a few minutes.",
+        "- A new call screen, and a bar on every page during a call.",
+        "- A direct call ends for both when one hangs up.",
+        "- The ring is heard to the end on Android 16 and 17.",
+        "",
+        "Messages and notifications",
+        "- With one workspace open, the others' notifications arrive too.",
+        "- Forward a message to people, agents and channels.",
+        "- The app opens on what it showed last, even offline.",
+        "- Report a message or block a person."
       ],
       "pt-BR": [
-        "Conversas",
-        "- Tela de conversas nova, e um jeito mais rápido de começar uma conversa.",
-        "- Links e códigos dentro de negrito ou itálico aparecem certos.",
-        "- Listas dentro de listas mantêm o formato.",
-        "",
         "Chamadas",
-        "- Com o app aberto, toca a chamada de qualquer workspace seu.",
-        "- Durante uma chamada, uma notificação mostra que ela está ativa e tem o botão para desligar.",
-        "- Chamada direta perdida deixa um aviso na conversa, com o botão para ligar de volta."
+        "- A chamada continua quando você sai do app por alguns minutos.",
+        "- Tela nova da chamada, com uma barra em todas as páginas.",
+        "- Uma ligação direta termina para os dois quando um desliga.",
+        "- O toque é ouvido até o fim no Android 16 e 17.",
+        "",
+        "Mensagens e avisos",
+        "- Com um workspace aberto, chegam também os avisos dos outros.",
+        "- Encaminhe mensagens para pessoas, agentes e canais.",
+        "- O app abre no que mostrou por último, mesmo sem internet.",
+        "- Denuncie uma mensagem ou bloqueie uma pessoa."
       ]
     }
   }
