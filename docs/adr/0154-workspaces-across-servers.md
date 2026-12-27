@@ -154,24 +154,30 @@ say the number.
   idle socket, on which the server writes a line every 25 s. Chosen over asking sooner, which costs a server the lists and
   counts of every account each time and still says no words, and over the page's own socket (`/api/ws`), which is one per
   workspace, shows the person online there, holds their pushes back and wakes their agents' computers.
-- **The server** (`apps/server/src/realtime/notices.ts`) follows each person's own topics and writes a notification there
-  the moment the open app would hear it, in the words of its push and named after its workspace, of the kinds the
+- **The server** (`apps/server/src/realtime/notices.ts`) follows each person's own topics and writes a notification
+  there the moment the open app would hear it, in the words of its push and named after its workspace, of the kinds the
   desktop app tells. So it obeys what they chose there: kinds turned off, muted threads, read, done, snoozed, a group
-  once. It costs nothing to anyone without such a connection: no job and no query runs for it. Sessions that ended and
-  workspaces joined or left are read once a minute for all connections together.
+  once. A notification that only waits in the inbox (`quiet`, or written while they were in another call) is never told,
+  and of a workspace its people can't read, suspended for one, not even how many. It costs nothing to anyone without
+  such a connection: no job and no query runs for it. Sessions that ended and workspaces joined or left are read once a
+  minute for all connections together.
 - **The app** says it with the system's notification, also with the window in front, since the page there tells nothing
   of it: the open page is still given only the other servers' names, workspaces and counts, never a notification. What is of
   the page's own server and account is left to the page. A click opens it at its place, on its server and account
   (`?open=`, `?as=`). It takes its turn with the page's (ADR 0265, addendum of the same day).
 - **A session never goes to another server.** Each connection has the cookies the window keeps for that server
-  (`sent_to`) and follows no redirect. A sign-out there or another account in the window opens it anew, checked also
-  before anything is told. The server refuses a request with an `Origin` or without the app's header.
-- **Told once.** Each event says up to when everything was heard, by the server's clock. Back after a cut, a restart or a
-  night, the app sends that back and hears what came meanwhile and is still unread: up to three as they are, more as one
-  line with how many per workspace (three workspaces at most). A connection that outlived the computer's sleep is
-  opened anew, so what waited in it comes the same way. A first connection hears nothing of before. The minute's
-  counts go on for the menu, and tell only for a server whose connection has been away for a minute, past what it told
-  already.
+  (`sent_to`) and follows no redirect. Another account in the window, or one signed out, opens it anew, checked also
+  before anything is told. A server removed from the app or signed out of is closed at once, with what still waited its
+  turn. A window with no cookie left is signed out everywhere: only a web view that doesn't answer leaves the lines as
+  they are. The server refuses a request with an `Origin` or without the app's header.
+- **Told once.** Each event says up to when everything was heard, by the server's clock. Back after a cut, a restart or
+  a night, the app sends that back and hears what was news meanwhile and is still unread. Each row keeps when it last
+  was news to the person's devices (`notifications.alerted_at`): written, a reminder, a snooze that ended, a call missed
+  again. What merges into it leaves that as it was, so it is the same notification, and what only waits in the inbox has
+  none. Up to three are told as they are, more as one line with how many per workspace (three workspaces at most). A
+  connection that outlived the computer's sleep is opened anew, so what waited in it comes the same way. A first
+  connection hears nothing of before. The minute's counts go on for the menu, and tell only for a server whose
+  connection has been away for a minute, past what it told already: the inbox's own number, what only waits there too.
 - **The page** moves to the account an address names (`?as=`) also when the app sends it there without loading it again,
   as it does for a notification of the open server's other account.
 - **A call** there shows its notification at once, with the system's sound, and the app's icon calls again every 3 s

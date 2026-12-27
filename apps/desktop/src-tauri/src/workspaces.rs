@@ -208,15 +208,13 @@ const MAX_CACHED_LOGOS: usize = 64;
 /// are told.
 fn refresh(app: &AppHandle, all: bool) {
     // The cookies are the main window's: with no window (no server chosen yet) there is nothing to read.
-    let Some(page) = app.get_webview(main_window::LABEL) else { return listening::follow(app, &[], &[], None) };
+    let Some(page) = app.get_webview(main_window::LABEL) else { return listening::follow(app, &[], None, None) };
     let open = page.url().ok().map(|u| u.origin().ascii_serialization());
     let file = servers::get(app);
     // Read once for every server, and never with Tauri's own read (cookies.rs: it stops the app on macOS).
     let window_cookies = crate::cookies::read(&page);
-    // None at all: the web view didn't answer, and the lines stay as they are.
-    if !window_cookies.is_empty() {
-        listening::follow(app, &file.servers, &window_cookies, open.as_deref());
-    }
+    listening::follow(app, &file.servers, window_cookies.as_deref(), open.as_deref());
+    let window_cookies = window_cookies.unwrap_or_default();
     let shown = app
         .get_window(main_window::LABEL)
         .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
@@ -418,7 +416,7 @@ fn signed_in(server: &str, orgs: Vec<Org>, listed: Vec<ListedAccount>) -> Server
 pub fn window_user(app: &AppHandle, server: &str) -> Option<String> {
     let page = app.get_webview(main_window::LABEL)?;
     let url = server.parse::<Url>().ok()?;
-    let cookies: Vec<_> = crate::cookies::read(&page).into_iter().filter(|c| sent_to(c, &url)).collect();
+    let cookies: Vec<_> = crate::cookies::read(&page).unwrap_or_default().into_iter().filter(|c| sent_to(c, &url)).collect();
     let cookie = cookie_header(cookies.iter().map(|c| (c.name(), c.value())));
     if cookie.is_empty() {
         return None;
@@ -824,7 +822,7 @@ pub(crate) fn session_request(
     }
     let url: Url = format!("{server}{path}").parse().map_err(|_| "bad address")?;
     let page = app.get_webview(main_window::LABEL).ok_or("signed_out")?;
-    let cookies: Vec<_> = crate::cookies::read(&page).into_iter().filter(|c| sent_to(c, &url)).collect();
+    let cookies: Vec<_> = crate::cookies::read(&page).unwrap_or_default().into_iter().filter(|c| sent_to(c, &url)).collect();
     let cookie = cookie_header(cookies.iter().map(|c| (c.name(), c.value())));
     if cookie.is_empty() {
         return Err("signed_out".into());

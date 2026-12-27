@@ -156,30 +156,47 @@ fn cookies_of<'a>(server: &str, window: &'a [Cookie<'static>]) -> Vec<(&'a str, 
     window.iter().filter(|c| workspaces::sent_to(*c, &url)).map(|c| (c.name(), c.value())).collect()
 }
 
-/// Opens, keeps and closes the lines, as the window's cookies say now.
-pub fn follow(app: &AppHandle, servers: &[String], window: &[Cookie<'static>], open: Option<&str>) {
-    static RUNS: AtomicU64 = AtomicU64::new(1);
-    let wanted = wanted(servers.iter().map(|s| (s.clone(), cookies_of(s, window))).collect(), open);
-    let mut opened = Vec::new();
-    {
-        let mut lines = lines(app);
-        lines.retain(|server, _| wanted.iter().any(|(s, ..)| s == server));
-        for (server, session, cookie) in wanted {
-            let line = lines.entry(server.clone()).or_default();
-            line.cookie = cookie;
-            if line.session == session {
-                continue;
-            }
-            line.session = session;
-            line.run = RUNS.fetch_add(1, Ordering::Relaxed);
-            down(line);
-            opened.push((server, line.run));
-        }
-    }
+/// Opens, keeps and closes the lines, as the app's list and the window's cookies say now (None: the web view didn't
+/// answer).
+pub fn follow(app: &AppHandle, servers: &[String], window: Option<&[Cookie<'static>]>, open: Option<&str>) {
+    let opened = settle(&mut lines(app), servers, window, open);
     for (server, run) in opened {
         let app = app.clone();
         std::thread::spawn(move || keep(&app, &server, run));
     }
+}
+
+/// The lines as they are to be; the ones to open, with their runs.
+fn settle(
+    lines: &mut HashMap<String, Line>,
+    servers: &[String],
+    window: Option<&[Cookie<'static>]>,
+    open: Option<&str>,
+) -> Vec<(String, u64)> {
+    static RUNS: AtomicU64 = AtomicU64::new(1);
+    lines.retain(|server, _| servers.contains(server));
+    let Some(window) = window else { return Vec::new() };
+    let wanted = wanted(servers.iter().map(|s| (s.clone(), cookies_of(s, window))).collect(), open);
+    lines.retain(|server, _| wanted.iter().any(|(s, ..)| s == server));
+    let mut opened = Vec::new();
+    for (server, session, cookie) in wanted {
+        let line = lines.entry(server.clone()).or_default();
+        line.cookie = cookie;
+        if line.session == session {
+            continue;
+        }
+        line.session = session;
+        line.run = RUNS.fetch_add(1, Ordering::Relaxed);
+        down(line);
+        opened.push((server, line.run));
+    }
+    opened
+}
+
+/// Removed from the app, or signed out of: nothing of it is told any more, nor what still waited its turn.
+pub fn close(app: &AppHandle, server: &str) {
+    lines(app).remove(server);
+    main_window::forget_notices(app, server);
 }
 
 fn down(line: &mut Line) {
@@ -289,6 +306,11 @@ fn each(mut answer: impl BufRead, mut on: impl FnMut(Event) -> bool) {
 }
 
 impl Line {
+    /// The window is no longer signed in there as this line is. Unknown (the web view didn't answer) is no.
+    fn signed_otherwise(&self, server: &str, window: Option<&[Cookie<'static>]>) -> bool {
+        window.is_some_and(|window| self.session != sign_ins(&cookies_of(server, window)).join("; "))
+    }
+
     /// The computer slept through what comes now: all of it would be told at once, one by one. Opened anew, the line says
     /// how many there are.
     fn slept(&mut self, now: SystemTime) -> bool {
@@ -360,9 +382,7 @@ fn hear(app: &AppHandle, server: &str, run: u64, event: Event) -> bool {
 fn moved(app: &AppHandle, server: &str, run: u64) -> bool {
     let Some(page) = app.get_webview(main_window::LABEL) else { return false };
     let window = cookies::read(&page);
-    // No cookie at all: the web view didn't answer.
-    !window.is_empty()
-        && mine(app, server, run, |line| line.session != sign_ins(&cookies_of(server, &window)).join("; ")) != Some(false)
+    mine(app, server, run, |line| line.signed_otherwise(server, window.as_deref())) != Some(false)
 }
 
 /// The open page tells what comes to its own server and account.
@@ -512,6 +532,31 @@ mod tests {
         assert_eq!(now, sign_ins(&[("s.session_data", "2"), ("s.session_token_multi-a", "a"), ("s.session_token", "a")]));
         assert_ne!(now, sign_ins(&[("s.session_token", "b"), ("s.session_token_multi-a", "a")]));
         assert!(sign_ins(&[("s.session_token", ""), ("s.session_data", "1")]).is_empty());
+    }
+
+    fn cookie(server: &str, name: &'static str, value: &'static str) -> Cookie<'static> {
+        let host = server.parse::<Url>().unwrap().host_str().unwrap().to_string();
+        Cookie::build((name, value)).domain(host).path("/").build()
+    }
+
+    #[test]
+    fn a_server_removed_or_signed_out_of_is_heard_no_more() {
+        let (first, own) = ("https://app.agentes.chat", "https://agentes.example.com");
+        let servers = [first.to_string(), own.to_string()];
+        let both = [cookie(first, "s.session_token", "a"), cookie(own, "s.session_token", "b")];
+        let mut lines = HashMap::new();
+        assert_eq!(settle(&mut lines, &servers, Some(&both), Some(first)).len(), 2);
+        assert!(settle(&mut lines, &servers, Some(&both), Some(first)).is_empty(), "they go on");
+        // The web view didn't answer: nothing is known, and only the list speaks.
+        assert!(!lines[own].signed_otherwise(own, None));
+        assert!(settle(&mut lines, &servers, None, Some(first)).is_empty());
+        assert_eq!(lines.len(), 2);
+        settle(&mut lines, &servers[..1], None, Some(first));
+        assert!(lines.contains_key(first) && !lines.contains_key(own), "removed");
+        // It answered with no cookie: the last sign-in is gone.
+        assert!(lines[first].signed_otherwise(first, Some(&[])));
+        settle(&mut lines, &servers[..1], Some(&[]), None);
+        assert!(lines.is_empty());
     }
 
     #[test]

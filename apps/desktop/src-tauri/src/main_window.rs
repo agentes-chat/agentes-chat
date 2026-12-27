@@ -1754,6 +1754,10 @@ impl NoticeState {
         self.held.truncate(NOTICES_HELD_MAX);
     }
 
+    fn forget(&mut self, server: &str) {
+        self.held.retain(|one| one.url.origin().ascii_serialization() != server);
+    }
+
     fn next(&mut self, now: Instant, window_in_front: bool) -> Turn {
         // Turned off, or back in the window, where the page tells its own: what waited is no news later.
         let on = self.on;
@@ -1848,6 +1852,11 @@ pub fn notice(app: &AppHandle, title: String, body: String, url: Url) {
 /// One of a server or account the window isn't on (listening.rs).
 pub fn notice_elsewhere(app: &AppHandle, one: Telling) {
     show_notice(app, one);
+}
+
+/// What waits its turn of a server the app left (listening.rs) isn't shown any more.
+pub fn forget_notices(app: &AppHandle, server: &str) {
+    app.state::<Notices>().0.lock().unwrap_or_else(|e| e.into_inner()).forget(server);
 }
 
 fn in_front(app: &AppHandle) -> bool {
@@ -2797,6 +2806,15 @@ mod tests {
         }
         let titles = shown(&mut state, start, false);
         assert_eq!(titles, [("approval".into(), 0), ("page's news".into(), 3), ("other server's news".into(), 6)]);
+    }
+
+    #[test]
+    fn what_waits_of_a_server_the_app_left_is_dropped() {
+        let (mut state, start) = (line(), Instant::now());
+        state.hold(telling("the one open"), start);
+        state.hold(Telling { url: "https://agentes.example.com/org/o1".parse().unwrap(), ..telling("the one left") }, start);
+        state.forget("https://agentes.example.com");
+        assert_eq!(shown(&mut state, start, false), [("the one open".to_string(), 0)]);
     }
 
     #[test]
