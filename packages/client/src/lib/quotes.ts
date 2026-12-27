@@ -302,10 +302,15 @@ export function requoteDrafts(sourceId: string, source: Pick<Message, "body" | "
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** `meta.quotes` of a message being sent, as `chat.post` takes it: the passage and its source's id. */
-export function postedQuotes(
-  meta: Record<string, unknown> | undefined,
-): { text: string; messageId?: string; artifactId?: string }[] {
+/** A quoted passage as the server takes it: its words and its source's id. */
+export interface PostedQuote {
+  text: string;
+  messageId?: string;
+  artifactId?: string;
+}
+
+/** `meta.quotes` of a message or a recording being sent, as `chat.post` and `voice.send` take it. */
+export function postedQuotes(meta: Record<string, unknown> | undefined): PostedQuote[] {
   const list = meta?.quotes;
   if (!Array.isArray(list)) return [];
   return list.flatMap((q: Partial<DraftQuote>) => {
