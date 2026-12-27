@@ -77,3 +77,20 @@ test("a failed exchange never installs a malformed token, and only an authentica
     await expect(api.status()).rejects.toThrow(issue);
   }
 });
+
+test("a large file on a slow line gets there, and a small request nobody answers is given up soon", async () => {
+  // A second passes in a millisecond.
+  const native = AbortSignal.timeout.bind(AbortSignal);
+  const clock = spyOn(AbortSignal, "timeout").mockImplementation((ms) => native(Math.ceil(ms / 1000)));
+  transport.mockImplementation(((_: string, { signal }: RequestInit) => {
+    const { promise, resolve, reject } = Promise.withResolvers<Response>();
+    signal?.addEventListener("abort", () => reject(signal.reason));
+    setTimeout(() => resolve(Response.json({ id: "file", title: "trip.mov" })), 120);
+    return promise;
+  }) as unknown as typeof fetch);
+  const api = deviceApi({ server, token }, new AbortController().signal);
+  const file = { name: "trip.mov", contentType: "video/quicktime", data: "A".repeat(6_990_508) };
+  expect(await api.file("nina", file)).toMatchObject({ id: "file" });
+  await expect(api.read("nina")).rejects.toThrow();
+  clock.mockRestore();
+});

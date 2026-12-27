@@ -14,6 +14,9 @@ import type { Known } from "./Knows";
 import { type Credential, Problem, type Profile } from "./protocol";
 import type { News, Watch } from "./watches";
 
+/** The slowest line a file still goes up on, in bytes a millisecond. */
+const SLOWEST = 10;
+
 async function request<T>(
   server: string,
   path: string,
@@ -21,8 +24,9 @@ async function request<T>(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<T> {
-  // The server keeps a poll open until there is something to say.
-  const timeout = AbortSignal.timeout(path === "poll" ? 26_000 : 15_000);
+  const sent = body === undefined ? undefined : JSON.stringify(body);
+  // The server keeps a poll open until there is something to say. A file has all the time its line may need.
+  const timeout = AbortSignal.timeout(path === "poll" ? 26_000 : 15_000 + (sent?.length ?? 0) / SLOWEST);
   const combined = new AbortController();
   const stop = () => combined.abort();
   if (signal?.aborted) stop();
@@ -30,7 +34,7 @@ async function request<T>(
   timeout.addEventListener("abort", stop);
   try {
     const response = await fetch(`${server}${BROWSER_DEVICE_PATH}/${path}`, {
-      method: path === "disconnect" ? "DELETE" : body === undefined ? "GET" : "POST",
+      method: path === "disconnect" ? "DELETE" : sent === undefined ? "GET" : "POST",
       credentials: "omit",
       redirect: "error",
       cache: "no-store",
@@ -39,9 +43,9 @@ async function request<T>(
         // The language the panel draws in: a card's title comes in it.
         "accept-language": navigator.language,
         ...(token ? { authorization: `Bearer ${token}` } : {}),
-        ...(body !== undefined ? { "content-type": "application/json" } : {}),
+        ...(sent === undefined ? {} : { "content-type": "application/json" }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: sent,
       signal: combined.signal,
     });
     if (response.status === 401) throw new Problem(token ? "revoked" : "invalid");

@@ -116,8 +116,12 @@ function StepMark({ state }: { state: Line["state"] }) {
   return <Icon name={state === "done" ? "check" : "alert"} size={18} tone={state === "done" ? "ok" : "danger"} />;
 }
 
+/** Before an agent's first step: a file may still be on its way up. */
+const startsWith = (ask?: ChatMessage) =>
+  t(ask?.sending === "now" && ask.meta.artifacts?.length ? "sending" : "thinking");
+
 /** One agent's work as it happens: the last things it did, then what it does now. */
-function Steps({ lines, working }: { lines: Line[]; working: boolean }) {
+function Steps({ lines, ask }: { lines: Line[]; ask?: ChatMessage }) {
   const shown = lines.slice(-6);
   const now = shown.at(-1)?.state === "working";
   return (
@@ -128,10 +132,10 @@ function Steps({ lines, working }: { lines: Line[]; working: boolean }) {
           <span>{line.text}</span>
         </li>
       ))}
-      {working && !now && (
+      {!now && (
         <li key="now" data-now>
           <StepMark state="working" />
-          <span>{t(shown.length ? "goingOn" : "thinking")}</span>
+          <span>{shown.length ? t("goingOn") : startsWith(ask)}</span>
         </li>
       )}
     </ol>
@@ -296,7 +300,7 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
       })}
       {working ? (
         <>
-          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} working />
+          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} ask={messages.findLast(isMine)} />
           <SeeTab agentId={agent.id} talk={talk} />
         </>
       ) : (
@@ -339,7 +343,7 @@ function Team({ talk, since }: { talk: Talk; since: number }) {
                   <b>{agent.name}</b>
                   {doingNow && (
                     <p className="now" aria-live="polite">
-                      {line?.text ?? t("thinking")}
+                      {line?.text ?? startsWith(mine[at])}
                     </p>
                   )}
                   {said.map((message) => {

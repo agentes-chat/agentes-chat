@@ -185,3 +185,15 @@ test("a page's endless title and a file's long name are cut to what the app take
   expect(browser.sent("POST chat/nina/files")).toMatchObject([{ name: `${"n".repeat(196)}.pdf` }]);
   expect(browser.sent("POST chat/nina")).toMatchObject([{ pages: [{ title: "t".repeat(159) }] }]);
 });
+
+test("while a file goes up the panel says it is sending, and not that the agent thinks", async () => {
+  const panel = await start();
+  const up = Promise.withResolvers<undefined>();
+  browser.on("POST chat/nina/files", () => up.promise);
+  await panel.attach(new File(["1"], "trip.mov"));
+  await panel.say("Cut the ending");
+  await until(() => panel.text().includes("Sending"), "that it is sending");
+  expect(panel.text()).not.toContain("Thinking");
+  up.resolve(undefined);
+  await until(() => !panel.text().includes("Sending"), "the file sent");
+});
