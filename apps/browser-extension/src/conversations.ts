@@ -42,8 +42,8 @@ export interface ChatApproval {
   tool: string;
   words: string;
   status: "pending" | "approved" | "refused" | "expired" | "canceled";
-  /** What the agent stopped at on a page. `beside`: the words of the row its control stands in. */
-  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string; beside?: string } };
+  /** What the agent stopped at on a page. `beside`: the words of the row its control stands in. `body`: an email's text. */
+  params: { snapshot?: { id?: string; site?: string; link?: string; value?: string; beside?: string }; body?: string };
   why: string | null;
   canDecide: boolean;
   /** Only the app shows all that a yes rests on. */
@@ -53,11 +53,16 @@ export interface ChatApproval {
   /** Every other value it would run with, whole. */
   rows: { label: string; value: string }[];
   email: {
+    /** A yes to a `draft` keeps it in the mailbox. Any other leaves. */
+    verb?: string;
+    from?: string;
     to: string[];
     cc?: string[];
     bcc?: string[];
     subject: string;
     body: string;
+    /** The message it answers, or the one a `forward` takes along. */
+    original?: { subject: string; from: string | null } | null;
     files?: { name: string; size: number }[];
   } | null;
 }

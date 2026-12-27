@@ -2,7 +2,7 @@ import { BusyRow, Button, Icon, ScrollArea } from "@agenteschat/ui";
 import { type ReactNode, useState } from "react";
 import type { ChatApproval } from "./conversations";
 import { type Issue, Problem } from "./protocol";
-import { sizeSaid, t, whyNot } from "./words";
+import { letterSaid, sizeSaid, t, whyNot } from "./words";
 
 export type Decision = "approve" | "refuse";
 
@@ -25,17 +25,29 @@ function Values({ rows }: { rows: { label: string; value: string }[] }) {
   );
 }
 
+/** Ends an email's text where the server cut it. The request it came from has all of it. */
+const CUT = "\n[…]";
+
 /** The email as it leaves. It leaves as plain text: drawn as Markdown, a link would hide where it goes. */
-function Letter({ email }: { email: NonNullable<ChatApproval["email"]> }) {
-  const { to, cc = [], bcc = [], subject, body, files = [] } = email;
+function Letter({ email, whole }: { email: NonNullable<ChatApproval["email"]>; whole?: string }) {
+  const { verb, from, to, cc = [], bcc = [], subject, original, files = [] } = email;
+  const cut = email.body.endsWith(CUT) && whole?.startsWith(email.body.slice(0, -CUT.length));
+  const body = cut ? whole : email.body;
   const people = [
+    { label: t("from"), value: from ? [from] : [] },
     { label: t("to"), value: to },
     { label: t("cc"), value: cc },
     { label: t("bcc"), value: bcc },
   ].flatMap(({ label, value }) => (value.length ? [{ label, value: value.join(", ") }] : []));
+  const about = [{ label: t("subject"), value: subject || t("noSubject") }];
+  if (original)
+    about.push({
+      label: t(verb === "forward" ? "forwards" : "answers"),
+      value: letterSaid(original.subject, original.from),
+    });
   return (
     <div className="inset">
-      <Values rows={[...people, { label: t("subject"), value: subject || t("noSubject") }]} />
+      <Values rows={[...people, ...about]} />
       {body && <ScrollArea className="long text">{body}</ScrollArea>}
       {files.length > 0 && (
         <ScrollArea className="long">
@@ -112,7 +124,7 @@ export function Card({
           <b>{beside}</b>
         </p>
       )}
-      {email && <Letter email={email} />}
+      {email && <Letter email={email} whole={ask.params.body} />}
       {code && (
         <div className="inset">
           <ScrollArea className="long">
@@ -158,7 +170,7 @@ export function Card({
               </Button>
             ) : (
               <Button variant="primary" loading={sending === "approve"} onClick={() => void press("approve")}>
-                {t(email ? "sendMail" : "approve")}
+                {t(!email ? "approve" : email.verb === "draft" ? "saveDraft" : "sendMail")}
               </Button>
             )}
           </BusyRow>

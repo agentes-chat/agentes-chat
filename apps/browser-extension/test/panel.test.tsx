@@ -17,10 +17,11 @@ const asked = async (request: Parameters<typeof waiting>[0]) => {
   return { panel, card, decisions: () => browser.sent("POST chat/nina/decide") };
 };
 
-test("an email's card names everybody who gets it and its files, and holds its words as they leave", async () => {
+test("an email's card names who it is from, who gets it and its files, and holds its words as they leave", async () => {
   const { panel, card, decisions } = await asked({
     words: "Send an email to bia@example.com and 2 more",
     email: {
+      from: "sales@example.com",
       to: ["bia@example.com"],
       cc: ["rui@example.com"],
       bcc: ["ana@example.com"],
@@ -30,12 +31,44 @@ test("an email's card names everybody who gets it and its files, and holds its w
     },
   });
   const values = [...card.querySelectorAll("dl > div")].map((row) => row.textContent);
-  expect(values).toEqual(["Tobia@example.com", "Ccrui@example.com", "Bccana@example.com", "SubjectThe proposal"]);
+  expect(values).toEqual([
+    ...["Fromsales@example.com", "Tobia@example.com", "Ccrui@example.com", "Bccana@example.com"],
+    "SubjectThe proposal",
+  ]);
   expect(card.textContent).toContain("Hi Bia,\nit is [here](https://files.example.com/a).");
   expect(card.textContent).toContain("proposal.pdf");
   await panel.press("Send");
   // The files' names were in front of whoever said yes.
   expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve", files: true }]);
+});
+
+test("an email's card names the message that goes along with it, or that it answers", async () => {
+  const original = { subject: "Budget", from: "rui@example.com" };
+  const email = { to: ["bia@example.com"], subject: "Fwd: Budget", body: "See below.", original };
+  const forward = await asked({ words: "Forward an email", email: { ...email, verb: "forward" } });
+  expect(forward.card.textContent).toContain("Forwards“Budget”, from rui@example.com");
+  const reply = await asked({ words: "Reply by email", email: { ...email, verb: "reply" } });
+  expect(reply.card.textContent).toContain("Answers“Budget”, from rui@example.com");
+});
+
+test("a long email is on its card to the last word", async () => {
+  const body = `${"One more line of the proposal.\n".repeat(80)}The final price is $30.`;
+  const { card } = await asked({
+    words: "Send an email to bia@example.com",
+    email: { to: ["bia@example.com"], subject: "The proposal", body: `${body.slice(0, 1500)}\n[…]` },
+    params: { body },
+  });
+  expect(card.textContent).toContain(body);
+});
+
+test("a yes to a draft never says that the email leaves", async () => {
+  const { panel, card, decisions } = await asked({
+    words: "Save a draft reply to bia@example.com",
+    email: { verb: "draft", to: ["bia@example.com"], subject: "Re: The proposal", body: "Hi Bia" },
+  });
+  expect(card.textContent).not.toContain("Send");
+  await panel.press("Save draft");
+  expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve" }]);
 });
 
 test("a command is on its card whole, and every other value it would run with by its name", async () => {
