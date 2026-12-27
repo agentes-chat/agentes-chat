@@ -411,6 +411,12 @@ test("a card in the panel shows all a yes rests on, and what only the app can sh
     title: "Send an email",
     params: { to: ["bia@example.com"], subject: "Invoice", body: "Here it is", file_ids: [crypto.randomUUID()] },
   });
+  // Its approvals are on for everything, so its browser has done none of this yet.
+  const lines = "open https://shop.example.com/cart\nclick Delete all my orders\nclick Yes, delete";
+  const script = await ask({
+    ...{ tool: "personal_browser", scope: "browser:personal", title: "Use your browser" },
+    ...{ params: { do: lines, why: "To clear the old orders" }, why: "To clear the old orders" },
+  });
   const certificate = await ask({ title: "Use the certificate Acme", params: { language: "bash", code: "sign" } });
   const outside = await ask({ origin: { kind: "unattended", stranger: true, inside: true }, params: { code: "x" } });
 
@@ -428,6 +434,7 @@ test("a card in the panel shows all a yes rests on, and what only the app can sh
     "Channel: #geral",
     "Text: Everyone, the price goes up tomorrow",
   ]);
+  expect(seen.get(script)).toMatchObject({ inApp: false, rows: [{ value: lines }] });
   expect(seen.get(certificate)?.inApp).toBe(true);
   expect(seen.get(outside)?.inApp).toBe(true);
 

@@ -25,8 +25,9 @@ export function approvalShown(
   locale: AppLocale,
   approval: ApprovalView,
 ): { code: string | null; rows: { label: string; value: string }[] } {
-  if (approval.status !== "pending" || approval.email || approval.tool === "personal_browser")
-    return { code: null, rows: [] };
+  // An agent that always asks has a yes to its whole script, before any of it: that is shown as any other request.
+  const isStopped = approval.tool === "personal_browser" && "snapshot" in approval.params;
+  if (approval.status !== "pending" || approval.email || isStopped) return { code: null, rows: [] };
   const t = words(locale);
   const said = GIVES.has(approval.tool) ? approvalDetail(approval, { t }) : ownRequestWords(approval);
   if (said) return { code: null, rows: [{ label: t("common.details"), value: said }] };
