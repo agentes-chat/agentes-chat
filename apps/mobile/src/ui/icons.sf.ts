@@ -159,6 +159,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   line: { sf: "line.diagonal" },
   comment: { sf: "ellipsis.bubble", fill: "ellipsis.bubble.fill" },
   crop: { sf: "crop" },
+  draw: { sf: "pencil.tip" },
   marker: { sf: "highlighter" },
   curve: { sf: "point.topleft.down.to.point.bottomright.curvepath" },
   elbow: { sf: "arrow.turn.down.right" },

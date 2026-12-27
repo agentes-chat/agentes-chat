@@ -155,6 +155,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   line: "pen_size_2",
   comment: "comment",
   crop: "crop",
+  draw: "stylus",
   marker: "ink_highlighter",
   curve: "conversion_path",
   elbow: "turn_right",

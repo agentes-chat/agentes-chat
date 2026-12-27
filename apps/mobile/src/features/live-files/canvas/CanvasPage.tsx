@@ -411,7 +411,7 @@ export function CanvasPage({ id, file }: { id: string; file: LiveFile }) {
     return talk.rest(
       may ? (
         <GlassInk
-          icon="pen"
+          icon="draw"
           size={SOFT_BUTTON}
           label={t("mobile.live.canvas.tools.label")}
           onPress={() => take("pen")}

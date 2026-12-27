@@ -19,7 +19,7 @@ export type Tool = "pointer" | "pen" | "forms" | "arrow";
 export type Puts = "text" | "note" | "photo";
 const TOOLS = [
   { key: "pointer", icon: "pointer", name: "select" },
-  { key: "pen", icon: "pen", name: "pen" },
+  { key: "pen", icon: "draw", name: "pen" },
   { key: "forms", icon: "rect", name: "shapes" },
   { key: "arrow", icon: "arrowTool", name: "arrow" },
 ] as const satisfies readonly { key: Tool; icon: IconName; name: string }[];

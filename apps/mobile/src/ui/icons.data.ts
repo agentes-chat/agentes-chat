@@ -342,7 +342,9 @@ export const ICONS = {
   line: [p("M5 19 19 5")],
   comment: [p("M12 4.2a7.2 7.2 0 0 1 0 14.4H5.4V12A7.8 7.8 0 0 1 12 4.2Z")],
   crop: [p("M7.2 3.3v13.5h13.5M3.3 7.2h13.5v13.5")],
-  // The pen's highlighter, and an arrow's routes: a curve, right angles.
+  // What draws by hand on a canvas (`pen` is what writes in a thing), its highlighter, and an arrow's routes: a curve,
+  // right angles.
+  draw: [p("M7 20.5v-6.4L12 3.5l5 10.6v6.4M10.1 7.6h3.8M7 14.1c1.7 1.3 3.3 1.3 5 0 1.7 1.3 3.3 1.3 5 0")],
   marker: [p("M14.6 4.2 19.8 9.4 12 17.2H6.8V12Z"), p("M4.2 20.4h7.2")],
   curve: [p("M5 18.5C6.5 10 11 6 19 5.5")],
   elbow: [p("M5 18.5h7v-13h7")],
