@@ -732,3 +732,14 @@ test("what the server said before never takes back what shows since", async () =
   await answers();
   expect(panel.text()).toContain("Here it is");
 });
+
+test("an agent called with @ joins the request whatever its name is written with, and leaves the words as they were", async () => {
+  const panel = await start({ agents: [nina, { ...dev, name: "C++ (beta)" }] });
+  await panel.type("See if it builds @c");
+  await panel.press("C++ (beta)Engineering");
+  expect(panel.field().value.trim()).toBe("See if it builds");
+  await panel.press("Send");
+  await until(() => browser.sent("POST chat/dev").length, "the message");
+  for (const id of ["nina", "dev"])
+    expect(browser.sent(`POST chat/${id}`)).toMatchObject([{ body: "See if it builds" }]);
+});

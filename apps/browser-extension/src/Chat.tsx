@@ -1109,7 +1109,7 @@ export function ChatPanel({
                       })),
                   onPick: (item) => {
                     // The agent goes on the request as a chip: the words stay the request alone.
-                    setText((now) => now.replace(new RegExp(`@${item.insert}\\s?`), ""));
+                    setText((now) => now.replace(`@${item.insert} `, ""));
                     pick([...to.map((a) => a.id), item.key]);
                   },
                 }
