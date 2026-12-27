@@ -12,6 +12,8 @@ import { FOOT_FADE, type HeadShape, MONTH_ROWS, WEEK_ROW } from "./head-shape";
 /** How far the sky goes under the bar, and over how much of that it melts into the page. */
 const SKY_UNDER = 104;
 const SKY_MELTS = 90;
+/** Over how much of its foot it is lost in the page's color, where the head ends before it does. */
+const SKY_LOST = 32;
 /** How much of the page's color waits over the screen, for a head whose foot comes down (`moves`). */
 const OVER = MONTH_ROWS * WEEK_ROW;
 
@@ -33,6 +35,8 @@ export const HeadGround = memo(function HeadGround({
   const { colors } = useTheme();
   const y = useSharedValue(0);
   const head = useSharedValue(SKY_UNDER);
+  // Drawn over what scrolls under the head, so none of it stands on what is read under the head's foot.
+  const sky = Math.min(foot, bar + SKY_UNDER);
   return (
     <>
       <Animated.View
@@ -47,8 +51,18 @@ export const HeadGround = memo(function HeadGround({
           style={{ height: FOOT_FADE }}
         />
       </Animated.View>
-      <View pointerEvents="none" style={[styles.ground, { top: 0, height: bar + SKY_UNDER }]}>
-        <PlaceSky at={{ y, bar, head }} head={SKY_UNDER} melt={SKY_MELTS} />
+      <View pointerEvents="none" style={[styles.ground, styles.sky, { height: sky }]}>
+        {/* As tall as it always is, and cut: the same sky stands behind both halves' heads. */}
+        <View style={{ height: bar + SKY_UNDER }}>
+          <PlaceSky at={{ y, bar, head }} head={SKY_UNDER} melt={SKY_MELTS} />
+        </View>
+        {foot < bar + SKY_UNDER ? (
+          <LinearGradient
+            pointerEvents="none"
+            colors={[withAlpha(colors.bg, 0), colors.bg]}
+            style={[styles.ground, { bottom: 0, height: SKY_LOST }]}
+          />
+        ) : null}
       </View>
     </>
   );
@@ -77,6 +91,7 @@ export function HeadTitle({ children }: { children: string }) {
 
 const styles = StyleSheet.create({
   ground: { position: "absolute", left: 0, right: 0 },
+  sky: { top: 0, overflow: "hidden" },
   solid: { flex: 1 },
   line: { position: "absolute", left: 0, right: 0, flexDirection: "row", alignItems: "center" },
   title: { flexShrink: 1, letterSpacing: -0.8 },
