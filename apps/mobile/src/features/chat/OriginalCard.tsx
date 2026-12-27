@@ -150,6 +150,6 @@ export const original = StyleSheet.create({
 const styles = StyleSheet.create({
   shrinks: { flexShrink: 1 },
   oneLine: { flexWrap: "nowrap" },
-  target: { minHeight: TOUCH, justifyContent: "center" },
+  target: { minHeight: TOUCH },
   pressed: { opacity: 0.6 },
 });

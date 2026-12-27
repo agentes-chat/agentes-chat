@@ -71,7 +71,7 @@ export function ComposerQuotes({
         note={of && index + 2 < slices.length ? draftComment(slices, index).trim().replace(/\s+/g, " ") : ""}
         label={of ? `${quoteTitle} ${++number}` : draftTitle}
         onPress={() => setEdit({ index, draft, text: draftComment(slices, index) })}
-        style={[styles.card, alone ? null : styles.oneOfMany]}
+        style={[styles.card, alone ? styles.alone : styles.oneOfMany]}
       />
     );
   });
@@ -148,6 +148,8 @@ const styles = StyleSheet.create({
   strip: { flexGrow: 0 },
   row: { gap: SPACE[2] },
   card: { borderRadius: COMPOSER_FILE_RADIUS },
+  // One line stands in the middle of its target. Beside others, their first lines stand on one line.
+  alone: { justifyContent: "center" },
   oneOfMany: { width: 272 },
   details: { gap: SPACE[3] },
   whole: { borderRadius: RADIUS.xl, minHeight: TOUCH, justifyContent: "center" },

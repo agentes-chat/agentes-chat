@@ -85,8 +85,10 @@ html:not([data-pointer]) .draft-quotes .fwd:focus-visible {
 /* A finger's target, one line too. Where the files slide sideways, so do they, the next one's start in sight. */
 @media (pointer: coarse) {
   .draft-quotes .fwd {
-    justify-content: center;
     min-height: var(--touch-target);
+  }
+  .draft-quotes .fwd:only-child {
+    justify-content: center;
   }
   @container (max-width: 471px) {
     .draft-quotes .fwd {
