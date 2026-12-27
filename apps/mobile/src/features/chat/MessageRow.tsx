@@ -216,7 +216,15 @@ import {
   workPlaceOf,
   workStepsOf,
 } from "./logic";
-import { liftedEdge, lookRows, RowPartContext, useRhythm, useRowLook, WordsSurfaceContext } from "./look";
+import {
+  liftedEdge,
+  lookRows,
+  MyBubbleContext,
+  RowPartContext,
+  useRhythm,
+  useRowLook,
+  WordsSurfaceContext,
+} from "./look";
 import { MessageText } from "./MessageText";
 import { PageHead } from "./PageHead";
 import { aboveInset, QuoteAbove, QuoteLine, QuotePlate } from "./QuoteLine";
@@ -964,37 +972,39 @@ function RowBody({
     const lead = choiceReply ? (
       <View style={styles.meFiles}>{choiceReply}</View>
     ) : body || player || passedWords ? (
-      <View
-        ref={holdParts?.bubble}
-        style={[
-          bubbled ? lookRows.bubble : styles.bubble,
-          styles.bubbleEnd,
-          player && styles.myVoice,
-          shape,
-          { backgroundColor: myFill },
-          bubbleEdge,
-        ]}
-      >
-        <ThreadBubbleVeil corners={shape} />
-        {quoted}
-        {body ? (
-          <ClippedMessage id={m.id} behind={[myFill]} ink={solidInk} stamp={stampOf(true, solidInk)} lift={stampLift}>
-            <MentionedSessions meta={m.meta} readOnly={readOnly}>
-              <MessageText
-                body={body}
-                selectable={false}
-                accent={accent}
-                channelRefs={channelRefsOf(m.meta)}
-                everyone={m.meta?.mentionsEveryone === true}
-                {...(solidInk ? { ink: solidInk } : {})}
-                {...(stampWords ? { stamp: stampWords } : {})}
-              />
-            </MentionedSessions>
-          </ClippedMessage>
-        ) : null}
-        {player}
-        {passed(myFill, Boolean(body || player || quote), solidInk)}
-      </View>
+      <MyBubbleContext.Provider value={true}>
+        <View
+          ref={holdParts?.bubble}
+          style={[
+            bubbled ? lookRows.bubble : styles.bubble,
+            styles.bubbleEnd,
+            player && styles.myVoice,
+            shape,
+            { backgroundColor: myFill },
+            bubbleEdge,
+          ]}
+        >
+          <ThreadBubbleVeil corners={shape} />
+          {quoted}
+          {body ? (
+            <ClippedMessage id={m.id} behind={[myFill]} ink={solidInk} stamp={stampOf(true, solidInk)} lift={stampLift}>
+              <MentionedSessions meta={m.meta} readOnly={readOnly}>
+                <MessageText
+                  body={body}
+                  selectable={false}
+                  accent={accent}
+                  channelRefs={channelRefsOf(m.meta)}
+                  everyone={m.meta?.mentionsEveryone === true}
+                  {...(solidInk ? { ink: solidInk } : {})}
+                  {...(stampWords ? { stamp: stampWords } : {})}
+                />
+              </MentionedSessions>
+            </ClippedMessage>
+          ) : null}
+          {player}
+          {passed(myFill, Boolean(body || player || quote), solidInk)}
+        </View>
+      </MyBubbleContext.Provider>
     ) : null;
     return shaking(
       <Pressable

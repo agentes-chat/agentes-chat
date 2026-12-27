@@ -75,6 +75,15 @@ export const ROW_LOOK_DEFAULT: RowLook = {
 export const RowLookContext = createContext<RowLook>(ROW_LOOK_DEFAULT);
 export const useRowLook = () => useContext(RowLookContext);
 
+/** What is drawn here stands in my own bubble, which the look where the others' words stand on the page has too. */
+export const MyBubbleContext = createContext(false);
+
+/** Whether the words here stand in a bubble: anyone's where every message has one, mine alone elsewhere. */
+export function useInBubble(): boolean {
+  const mine = useContext(MyBubbleContext);
+  return useRowLook().style === "bubbles" || mine;
+}
+
 /**
  * The line a chip in a message's words stands in (`InlineChip`), as the words' `Text` sets it: a conversation's words
  * (`text`), else `variant` on its line (`lineHeight`, else the variant's own) grown by the person's text size.

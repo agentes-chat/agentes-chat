@@ -146,6 +146,10 @@ bubble's rules), phone `features/chat/logic.ts` (`pillLook`, `refLook`), `LinkPi
 `MessageRefText.tsx`, `FileRefText.tsx`, `IdRefText.tsx`, `UnreachableRef.tsx`; test
 `apps/mobile/test/features/message-links.test.ts`; story `Web/Chat/Links`.
 
+On the phone the look whose others' words stand on the page ("comfortable") has my bubble too, and since 2026-12-26 an
+address in it is drawn as on any bubble (`useInBubble`): its plate, a rectangle behind words that wrap, was darker than
+the bubble in the dark theme.
+
 ## Addendum (2026-12-17) on my bubbles' default color
 
 The ink bubble that became the default with the amendment of 2026-12-13 read too heavy: in the light theme a run of

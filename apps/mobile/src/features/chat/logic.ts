@@ -1181,15 +1181,11 @@ export const bubbleInk = (tone: ChatTone, colors: Pick<AppColors, "onAction">) =
  * color) its words and icons take that color, as a mention's and code's do, and its underline that color at half, as
  * the web's: the page's ink vanished there.
  */
-export function pillLook(
-  bubbles: boolean,
-  colors: Pick<AppColors, "ink" | "muted" | "faint" | "sunken">,
-  ink?: string,
-) {
+export function pillLook(bubble: boolean, colors: Pick<AppColors, "ink" | "muted" | "faint" | "sunken">, ink?: string) {
   const line = ink ? `${ink}80` : colors.faint;
   return {
-    pill: { backgroundColor: bubbles ? "transparent" : colors.sunken, color: ink ?? colors.ink },
-    words: bubbles ? { textDecorationLine: "underline" as const, textDecorationColor: line } : null,
+    pill: { backgroundColor: bubble ? "transparent" : colors.sunken, color: ink ?? colors.ink },
+    words: bubble ? { textDecorationLine: "underline" as const, textDecorationColor: line } : null,
     icon: ink ?? colors.muted,
   };
 }
