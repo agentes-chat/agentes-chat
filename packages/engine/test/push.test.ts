@@ -1231,11 +1231,13 @@ describe("Android push (FCM)", () => {
     expect(push.sent[0]?.data.line).toBe(second);
   });
 
-  test("the Android app rings by itself from 0.1.41 on, an iPhone never does", () => {
+  test("an Android app rings by itself from its first release that does, an iPhone never does", () => {
     const rings = (appVersion: string | null, platform = "android") => phoneRingsAlone({ platform, appVersion });
-    expect(["0.1.41", "0.1.100", "0.2.0", "1.0.0"].map((v) => rings(v))).toEqual([true, true, true, true]);
+    const [major, minor, patch] = ANDROID_RINGS_ALONE_SINCE.split(".").map(Number);
+    const since = (more: number) => `${major}.${minor}.${Number(patch) + more}`;
+    expect([since(0), since(1), since(100), "1.0.0"].map((v) => rings(v))).toEqual([true, true, true, true]);
     expect([null, "", "0.1.5", "0.1.40"].map((v) => rings(v))).toEqual([false, false, false, false]);
-    expect(rings("0.1.41", "ios")).toBe(false);
+    expect(rings(since(0), "ios")).toBe(false);
   });
 
   test("a phone that rings by itself is told once, until when, and when it is over; released apps get what they did", async () => {

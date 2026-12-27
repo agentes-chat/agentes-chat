@@ -73,10 +73,10 @@ its way. Missed again in that call, its one line in Activity is news again and i
 Android app from `ANDROID_RINGS_ALONE_SINCE` on keeps ringing by itself: it gets the ring once, with `endsAt` in its
 data (sent again only to a phone Firebase couldn't take it for), and when the ring ends early a push with no title nor
 text, kind `call_ring_over`, whose `ringId` is the ring push's `notificationId`: it takes down that ring alone, never a
-later one nor the missed call, and one that comes before its ring keeps that ring from starting. The constant is 0.1.41,
-and Android apps before it are still sent the ring again every 5 s. iPhones never get it. An app that joins calls and
-asks something marks the person's phones registered as too old with the first version that joins calls, never its own:
-another phone would be sent what only that version understands.
+later one nor the missed call, and one that comes before its ring keeps that ring from starting. Android apps before
+that version are still sent the ring again every 5 s. iPhones never get it. An app that joins calls and asks something
+marks the person's phones registered as too old with the first version that joins calls, never its own: another phone
+would be sent what only that version understands.
 
 **An Android phone rings by itself** (`apps/mobile/modules/push-faces`: `RingBook` decides, `CallRings` does it). A
 ring's push with `endsAt`, the app away, is one notification in the system's call style that Android itself keeps
@@ -112,7 +112,8 @@ don't, the way back is the call's ongoing notification, as in any calling app. T
 on its connection, which the lock closes: there the call is asked every 10 s. Full screen needs
 `USE_FULL_SCREEN_INTENT`, which Google Play wants declared: `RINGS_FULL_SCREEN` in `app.config.ts` gives it to the
 preview app only. Android throws at a call style from an app that doesn't ask for it, so there the ring is a plain
-notification with the same two buttons.
+notification with the same two buttons. The release that brings this sets `ANDROID_RINGS_ALONE_SINCE` to its own Android
+version (`apps/mobile/versions.json`), in the server released with it.
 
 **The phone's call is its own, not a screen's** (`apps/mobile/src/features/calls/session.ts`). It carries the server and
 account it was joined as, its workspace and its name; its requests go there with that session, and it has a live
