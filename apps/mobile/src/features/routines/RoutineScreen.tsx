@@ -10,7 +10,7 @@ import {
   useRuleDescribe,
 } from "@agenteschat/client";
 import { ownActionName, routineVaultKey, splitOwnActions } from "@agenteschat/client/lib/approval-words";
-import { managesAgent } from "@agenteschat/client/lib/audience";
+import { managesAgent, opensDetails } from "@agenteschat/client/lib/audience";
 import { formatBytes } from "@agenteschat/client/lib/files";
 import { formatTokensShort, formatUsd, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
@@ -47,9 +47,8 @@ import { runCallText } from "@agenteschat/client/lib/routine-webhooks";
 import { hookAccessKey } from "@agenteschat/client/lib/routines";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { FadeIn, FadeOut, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOrg } from "@/providers/org";
 import {
   CodeWords,
@@ -61,8 +60,8 @@ import {
   Icon,
   type IconName,
   LineIcon,
+  PageChip,
   Pressable,
-  RefreshControl,
   SCREEN_X,
   SkeletonList,
   Text,
@@ -88,8 +87,9 @@ import {
   useOrgId,
   usePullRefresh,
 } from "../shared/hooks";
+import { PaperScreen } from "../shared/PaperScreen";
 import { pickOne } from "../shared/PickerSheet";
-import { FocusLive, goBack, PushedHeader } from "../shared/parts";
+import { goBack } from "../shared/parts";
 import { EventWebhookSetup } from "./EventWebhookSetup";
 import {
   useFailed,
@@ -153,7 +153,6 @@ export function RoutineScreen({ id }: { id: string }) {
 function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Promise<unknown> }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
-  const insets = useSafeAreaInsets();
   const orgId = useOrgId();
   const { org } = useOrg();
   const dir = useDirectory();
@@ -259,364 +258,355 @@ function Details({ routine: r, refetch }: { routine: Routine; refetch: () => Pro
   const reduced = useReducedMotion();
   const fade = reduced ? {} : { entering: FadeIn.duration(160), exiting: FadeOut.duration(120) };
   const layout = reduced ? undefined : LinearTransition.duration(220);
-  // Its state in words, in the waiting color when it needs a look (never a pill: the words carry it).
+  // Its state in words.
   const state = routineStateWords(r, routineStateTime(t, i18n.language, r), namesComputer);
   const stateLine = [done ? t("routines.panel.state.done") : say(state), reminder ? t("routines.reminder") : null]
     .filter(Boolean)
     .join(" · ");
-  const stateColor = !done && state.tone === "waiting" ? c.amberInk : c.muted;
   const usageBlock = r.state === "usage_paused" ? usageContinueBlock(r) : null;
   return (
-    <View style={[styles.screen, { backgroundColor: c.grouped }]}>
-      <PushedHeader title={t("routines.panel.eyebrow")} solid={false} grouped {...(menu ? { actions: [menu] } : {})} />
-      <FocusLive>
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-          contentContainerStyle={[styles.in, { paddingBottom: insets.bottom + 32 }]}
-        >
-          {/* Whose it is and how it stands: the agent's face, the routine's name, the agent and its state. */}
-          <View style={styles.head}>
-            <AgentFace
-              agentId={r.agentId}
-              size={GROUPED_ROW.lead}
-              mode={running ? "run" : isPaused(r) ? "rest" : "idle"}
-            />
-            <View style={styles.grow}>
-              <Text variant="title" accessibilityRole="header">
-                {title}
-              </Text>
-              {/* The agent and its state on one line ("Ada · Active"): a face beside three lines stood alone. */}
-              <Text variant="subhead" tone="muted" accessibilityLiveRegion="polite">
-                {agentName}
-                {stateLine ? <Text variant="subhead" style={{ color: stateColor }}>{` · ${stateLine}`}</Text> : null}
-              </Text>
-            </View>
-          </View>
-          {r.canManage &&
-          ((fix && fix !== "resume") || outage || ((stoppable || !fired) && !reminder) || (!r.active && !fired)) ? (
+    <PaperScreen
+      title={title}
+      {...(menu ? { actions: [menu] } : {})}
+      pull={pull}
+      // Whose it is and how it stands.
+      chips={
+        <>
+          <PageChip
+            leading={<AgentFace agentId={r.agentId} size={22} mode={running ? "run" : isPaused(r) ? "rest" : "idle"} />}
+            label={agentName}
+            {...(opensDetails(dir.agentById.get(r.agentId))
+              ? { onPress: () => router.push(`/agent/${r.agentId}` as never) }
+              : {})}
+          />
+          {stateLine ? <PageChip label={stateLine} /> : null}
+        </>
+      }
+    >
+      <View style={styles.in}>
+        {r.canManage &&
+        ((fix && fix !== "resume") || outage || ((stoppable || !fired) && !reminder) || (!r.active && !fired)) ? (
+          <>
+            <View style={styles.gap} />
+            <GroupedList>
+              {/* The one-tap fix of what keeps it from running, first. */}
+              {fix && fix !== "resume" ? (
+                <GroupedRow
+                  key="fix"
+                  icon={FIX_ICON[fix]}
+                  label={t(`routines.fix.${fix}`)}
+                  disabled={controls.action.isPending}
+                  onPress={() => controls.fix(fix)}
+                />
+              ) : null}
+              {outage ? (
+                <GroupedRow
+                  key="outage"
+                  icon="laptop"
+                  label={t("outage.switch")}
+                  chevron
+                  onPress={() => openSwitchComputer(outage.machineId)}
+                />
+              ) : null}
+              {/* Parar for a run at work (a paused routine's too); "Rodar agora" while it may run. */}
+              {(stoppable || !fired) && !reminder ? (
+                stoppable ? (
+                  <GroupedRow
+                    key="stop"
+                    icon="stop"
+                    label={t(stopWordsKey(r))}
+                    disabled={controls.action.isPending}
+                    onPress={controls.stop}
+                  />
+                ) : (
+                  <GroupedRow
+                    key="run"
+                    icon="play"
+                    label={t("routines.runNow")}
+                    disabled={controls.action.isPending}
+                    onPress={controls.run}
+                  />
+                )
+              ) : null}
+              {!r.active && !fired ? (
+                <GroupedRow
+                  key="resume"
+                  icon="play"
+                  label={t("routines.resume")}
+                  disabled={controls.action.isPending}
+                  onPress={() => controls.setActive(true)}
+                />
+              ) : null}
+            </GroupedList>
+          </>
+        ) : null}
+
+        {/* Waiting on its plan's or budget's limit: it picks up by itself; near the limit it may go on now. */}
+        {r.state === "usage_paused" ? (
+          usageContinueOffered(r) ? (
             <>
               <View style={styles.gap} />
               <GroupedList>
-                {/* The one-tap fix of what keeps it from running, first. */}
-                {fix && fix !== "resume" ? (
-                  <GroupedRow
-                    key="fix"
-                    icon={FIX_ICON[fix]}
-                    label={t(`routines.fix.${fix}`)}
-                    disabled={controls.action.isPending}
-                    onPress={() => controls.fix(fix)}
-                  />
-                ) : null}
-                {outage ? (
-                  <GroupedRow
-                    key="outage"
-                    icon="laptop"
-                    label={t("outage.switch")}
-                    chevron
-                    onPress={() => openSwitchComputer(outage.machineId)}
-                  />
-                ) : null}
-                {/* Parar for a run at work (a paused routine's too); "Rodar agora" while it may run. */}
-                {(stoppable || !fired) && !reminder ? (
-                  stoppable ? (
-                    <GroupedRow
-                      key="stop"
-                      icon="stop"
-                      label={t(stopWordsKey(r))}
-                      disabled={controls.action.isPending}
-                      onPress={controls.stop}
-                    />
-                  ) : (
-                    <GroupedRow
-                      key="run"
-                      icon="play"
-                      label={t("routines.runNow")}
-                      disabled={controls.action.isPending}
-                      onPress={controls.run}
-                    />
-                  )
-                ) : null}
-                {!r.active && !fired ? (
-                  <GroupedRow
-                    key="resume"
-                    icon="play"
-                    label={t("routines.resume")}
-                    disabled={controls.action.isPending}
-                    onPress={() => controls.setActive(true)}
-                  />
-                ) : null}
+                <GroupedRow
+                  icon="play"
+                  label={t("usageCard.continue")}
+                  {...(usageBlock ? { sub: t(`routines.usagePause.${usageBlock}`), subLines: 0 } : {})}
+                  disabled={usageBlock !== null || controls.action.isPending}
+                  onPress={controls.continueUsage}
+                />
               </GroupedList>
+              <GroupedFooter>{t("routines.usagePause.line")}</GroupedFooter>
             </>
-          ) : null}
+          ) : (
+            <GroupedFooter>{t("routines.usagePause.lineLimit")}</GroupedFooter>
+          )
+        ) : null}
 
-          {/* Waiting on its plan's or budget's limit: it picks up by itself; near the limit it may go on now. */}
-          {r.state === "usage_paused" ? (
-            usageContinueOffered(r) ? (
-              <>
-                <View style={styles.gap} />
-                <GroupedList>
-                  <GroupedRow
-                    icon="play"
-                    label={t("usageCard.continue")}
-                    {...(usageBlock ? { sub: t(`routines.usagePause.${usageBlock}`), subLines: 0 } : {})}
-                    disabled={usageBlock !== null || controls.action.isPending}
-                    onPress={controls.continueUsage}
-                  />
-                </GroupedList>
-                <GroupedFooter>{t("routines.usagePause.line")}</GroupedFooter>
-              </>
-            ) : (
-              <GroupedFooter>{t("routines.usagePause.lineLimit")}</GroupedFooter>
-            )
-          ) : null}
-
-          <Section title={t("routines.panel.what", agentGrammar(agentName))}>
-            {r.canSeeDetails && r.prompt !== null ? (
-              <Block>
-                <Text variant="body" selectable>
-                  {r.prompt}
-                </Text>
-              </Block>
-            ) : null}
-          </Section>
-          {r.canSeeDetails && r.prompt !== null ? null : <GroupedFooter>{t("routines.detailsHidden")}</GroupedFooter>}
-
-          {/* Its habit (ADR 0317), right under what it does. */}
-          <RoutineHabitPermission
-            routine={r}
-            agent={agentName}
-            disabled={controls.action.isPending}
-            onChange={controls.allowHabits}
-          />
-
-          <Section title={t("routines.panel.when")}>
+        <Section title={t("routines.panel.what", agentGrammar(agentName))}>
+          {r.canSeeDetails && r.prompt !== null ? (
             <Block>
-              <Text variant="body">
-                <CodeWords text={whenText(r)} />
+              <Text variant="body" selectable>
+                {r.prompt}
               </Text>
-              {trouble ? (
-                <Text variant="footnote" style={{ color: c.amberInk }}>
-                  {trouble === "error" ? t("mail.routine.error") : t("mail.routine.needsReconnect")}
-                </Text>
-              ) : null}
-              {r.trigger.type === "email" ? (
-                <Text variant="footnote" tone="muted">
-                  {t("mail.routine.every")}
-                </Text>
-              ) : r.trigger.type === "webhook" ? (
-                <Text variant="footnote" tone="muted">
-                  {t("common.joinSentences", {
-                    a: t("routines.webhook.every"),
-                    b: t("routines.webhook.methodsLine", { methods: (r.trigger.methods ?? ["POST"]).join(", ") }),
-                  })}
-                </Text>
-              ) : r.trigger.type === "event" ? (
-                <Text variant="footnote" tone="muted">
-                  {t("routines.panel.eventEvery")}
-                </Text>
-              ) : !next && nexts[0] && !done ? (
-                <Text variant="footnote" tone="ink2">
-                  {`${t("routines.form.next")}: ${nextLabel(i18n.language, nexts[0], zoneOf(r))}`}
-                </Text>
-              ) : null}
-              {next ? (
-                <Text variant="footnote" tone={running ? "ink2" : "muted"}>
-                  {next}
-                </Text>
-              ) : null}
-              {busy ? (
-                <View style={styles.note}>
-                  {/* On the note's first line, not above its letters at the row's top. */}
-                  <LineIcon variant="footnote" name="laptop" size={14} color={c.muted} />
-                  <Text variant="footnote" tone="muted" style={styles.shrink}>
-                    {say(busy)}
-                  </Text>
-                </View>
-              ) : null}
             </Block>
-          </Section>
-
-          {r.trigger.type === "event" &&
-          eventWebhook(r.trigger.event) &&
-          !done &&
-          (!isGitHubPrEvent(r.trigger.event) || r.state === "needs_webhook") ? (
-            <EventWebhookSetup provider={eventWebhook(r.trigger.event) ?? "github"} />
           ) : null}
-          {r.trigger.type === "webhook" ? (
-            r.canManage ? (
-              <WebhookCard routine={r} runs={list} />
-            ) : (
-              <>
-                <GroupedHeader>{t("routines.form.kind.webhook")}</GroupedHeader>
-                <GroupedFooter>
-                  {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t(hookAccessKey(r)) })}
-                </GroupedFooter>
-              </>
-            )
-          ) : null}
+        </Section>
+        {r.canSeeDetails && r.prompt !== null ? null : <GroupedFooter>{t("routines.detailsHidden")}</GroupedFooter>}
 
-          {r.ahead && r.ahead.length > 0 ? (
-            <>
-              <Section title={t("routines.panel.ahead")}>
-                {r.ahead.map((a) => (
-                  <AheadItem key={a.id} action={a} zone={zoneOf(r)} />
-                ))}
-              </Section>
-              <GroupedFooter>{t("routines.ahead.hint")}</GroupedFooter>
-            </>
-          ) : null}
+        {/* Its habit (ADR 0317), right under what it does. */}
+        <RoutineHabitPermission
+          routine={r}
+          agent={agentName}
+          disabled={controls.action.isPending}
+          onChange={controls.allowHabits}
+        />
 
-          {r.canSeeDetails ? (
-            <>
-              <Section
-                title={t("routines.panel.ownActions")}
-                hint={
-                  own.apps.length
-                    ? {
-                        name: t("common.about", { label: t("routines.panel.ownActions") }),
-                        text: t("routines.ownActions.hint"),
-                      }
-                    : undefined
-                }
-              >
-                {own.apps.map((name) => (
-                  <GroupedRow
-                    key={name}
-                    label={ownActionName(t, name)}
-                    {...(r.canManage
-                      ? {
-                          remove: {
-                            label: t("routines.ownActions.remove", { action: ownActionName(t, name) }),
-                            onPress: () => askAgain((a) => a === name),
-                          },
-                          disabled: controls.action.isPending,
-                        }
-                      : {})}
-                  />
-                ))}
-              </Section>
-              {own.apps.length ? null : (
-                <GroupedFooter
-                  hint={{
-                    name: t("common.about", { label: t("routines.panel.ownActions") }),
-                    text: t("routines.ownActions.none"),
-                  }}
-                >
-                  {t("routines.ownActions.noneShort")}
-                </GroupedFooter>
-              )}
-            </>
-          ) : null}
-
-          {r.canSeeDetails && own.keys.length > 0 ? (
-            <>
-              <Section title={t("routines.vaultKeys.title")}>
-                {own.keys.map((key) => (
-                  <GroupedRow
-                    key={key}
-                    icon="key"
-                    label={key}
-                    {...(r.canManage
-                      ? {
-                          remove: {
-                            label: t("routines.vaultKeys.remove", { key }),
-                            onPress: () => askAgain((a) => routineVaultKey(a) === key),
-                          },
-                          disabled: controls.action.isPending,
-                        }
-                      : {})}
-                  />
-                ))}
-              </Section>
-              <GroupedFooter>{t("routines.vaultKeys.hint")}</GroupedFooter>
-            </>
-          ) : null}
-
-          <Section title={t("routines.panel.where")}>
-            <GroupedRow
-              icon={targetIcon(r.target)}
-              label={r.widget?.title ?? targetLabel(r.target)}
-              sub={t(`routines.panel.whereHint.${whereHint}`)}
-              subLines={2}
-              media
-              chevron={Boolean(whereHref)}
-              {...(whereHref ? { onPress: () => router.push(whereHref) } : {})}
-            />
-          </Section>
-
-          {runsOn ? (
-            <Section title={t("routines.panel.runsOn")}>
-              <GroupedRow icon="laptop" label={runsOn} />
-            </Section>
-          ) : null}
-
-          {!widget ? (
-            <Section title={t("routines.panel.report")}>
-              <GroupedRow
-                label={t(`routines.report.${r.report}`)}
-                hint={{
-                  name: t("common.about", { label: t("routines.panel.report") }),
-                  text: t("routines.report.hint"),
-                }}
-              />
-            </Section>
-          ) : null}
-
-          {routineModelSeen(r) ? <ModelSection routine={r} agent={agentName} controls={controls} /> : null}
-
-          <Section title={t("routines.panel.week")}>
-            <Block>
-              {/* No run this week: the last run's line below says it, no "none" line over it. */}
-              {health ? <Text variant="body">{health.map(say).join(" · ")}</Text> : null}
-              {usageText ? (
-                <Text variant="footnote" tone="muted">
-                  {`${t("routines.panel.usage")}: ${usageText}`}
-                </Text>
-              ) : null}
-              <View style={styles.strip}>
-                {/* With no run this week its runs were older ones: the line beside it says the last. */}
-                {health || running ? <RoutineRunBars routine={r} running={running} /> : null}
-                <Text variant="caption" tone="faint" style={styles.shrink}>
-                  {words.caption(r, at)}
+        <Section title={t("routines.panel.when")}>
+          <Block>
+            <Text variant="body">
+              <CodeWords text={whenText(r)} />
+            </Text>
+            {trouble ? (
+              <Text variant="footnote" style={{ color: c.amberInk }}>
+                {trouble === "error" ? t("mail.routine.error") : t("mail.routine.needsReconnect")}
+              </Text>
+            ) : null}
+            {r.trigger.type === "email" ? (
+              <Text variant="footnote" tone="muted">
+                {t("mail.routine.every")}
+              </Text>
+            ) : r.trigger.type === "webhook" ? (
+              <Text variant="footnote" tone="muted">
+                {t("common.joinSentences", {
+                  a: t("routines.webhook.every"),
+                  b: t("routines.webhook.methodsLine", { methods: (r.trigger.methods ?? ["POST"]).join(", ") }),
+                })}
+              </Text>
+            ) : r.trigger.type === "event" ? (
+              <Text variant="footnote" tone="muted">
+                {t("routines.panel.eventEvery")}
+              </Text>
+            ) : !next && nexts[0] && !done ? (
+              <Text variant="footnote" tone="ink2">
+                {`${t("routines.form.next")}: ${nextLabel(i18n.language, nexts[0], zoneOf(r))}`}
+              </Text>
+            ) : null}
+            {next ? (
+              <Text variant="footnote" tone={running ? "ink2" : "muted"}>
+                {next}
+              </Text>
+            ) : null}
+            {busy ? (
+              <View style={styles.note}>
+                {/* On the note's first line, not above its letters at the row's top. */}
+                <LineIcon variant="footnote" name="laptop" size={14} color={c.muted} />
+                <Text variant="footnote" tone="muted" style={styles.shrink}>
+                  {say(busy)}
                 </Text>
               </View>
-            </Block>
-          </Section>
+            ) : null}
+          </Block>
+        </Section>
 
-          <Section title={t("routines.panel.runs")}>
-            {r.scriptsAllowed && r.script ? (
-              <RoutineScriptRecord routine={r} title={title} agent={agentName} controls={controls} />
-            ) : null}
-            {runs.isLoading && list.length === 0 ? (
-              // Loading: the rows' own shape, never a spinner.
-              <SkeletonList rows={2} />
-            ) : list.length > 0 ? (
-              // The runs fade in over the skeleton; the ones there when they load don't each fade again.
-              <Animated.View {...fade} style={styles.runs}>
-                <LayoutAnimationConfig skipEntering>
-                  {list.slice(0, RUNS_SHOWN).map((x, i, shown) => (
-                    <Animated.View key={x.id} {...fade} layout={layout}>
-                      <RunItem run={x} routine={r} last={i === shown.length - 1} />
-                    </Animated.View>
-                  ))}
-                </LayoutAnimationConfig>
-              </Animated.View>
-            ) : null}
+        {r.trigger.type === "event" &&
+        eventWebhook(r.trigger.event) &&
+        !done &&
+        (!isGitHubPrEvent(r.trigger.event) || r.state === "needs_webhook") ? (
+          <EventWebhookSetup provider={eventWebhook(r.trigger.event) ?? "github"} />
+        ) : null}
+        {r.trigger.type === "webhook" ? (
+          r.canManage ? (
+            <WebhookCard routine={r} runs={list} />
+          ) : (
+            <>
+              <GroupedHeader>{t("routines.form.kind.webhook")}</GroupedHeader>
+              <GroupedFooter>
+                {t("common.joinSentences", { a: t("routines.webhook.hidden"), b: t(hookAccessKey(r)) })}
+              </GroupedFooter>
+            </>
+          )
+        ) : null}
+
+        {r.ahead && r.ahead.length > 0 ? (
+          <>
+            <Section title={t("routines.panel.ahead")}>
+              {r.ahead.map((a) => (
+                <AheadItem key={a.id} action={a} zone={zoneOf(r)} />
+              ))}
+            </Section>
+            <GroupedFooter>{t("routines.ahead.hint")}</GroupedFooter>
+          </>
+        ) : null}
+
+        {r.canSeeDetails ? (
+          <>
+            <Section
+              title={t("routines.panel.ownActions")}
+              hint={
+                own.apps.length
+                  ? {
+                      name: t("common.about", { label: t("routines.panel.ownActions") }),
+                      text: t("routines.ownActions.hint"),
+                    }
+                  : undefined
+              }
+            >
+              {own.apps.map((name) => (
+                <GroupedRow
+                  key={name}
+                  label={ownActionName(t, name)}
+                  {...(r.canManage
+                    ? {
+                        remove: {
+                          label: t("routines.ownActions.remove", { action: ownActionName(t, name) }),
+                          onPress: () => askAgain((a) => a === name),
+                        },
+                        disabled: controls.action.isPending,
+                      }
+                    : {})}
+                />
+              ))}
+            </Section>
+            {own.apps.length ? null : (
+              <GroupedFooter
+                hint={{
+                  name: t("common.about", { label: t("routines.panel.ownActions") }),
+                  text: t("routines.ownActions.none"),
+                }}
+              >
+                {t("routines.ownActions.noneShort")}
+              </GroupedFooter>
+            )}
+          </>
+        ) : null}
+
+        {r.canSeeDetails && own.keys.length > 0 ? (
+          <>
+            <Section title={t("routines.vaultKeys.title")}>
+              {own.keys.map((key) => (
+                <GroupedRow
+                  key={key}
+                  icon="key"
+                  label={key}
+                  {...(r.canManage
+                    ? {
+                        remove: {
+                          label: t("routines.vaultKeys.remove", { key }),
+                          onPress: () => askAgain((a) => routineVaultKey(a) === key),
+                        },
+                        disabled: controls.action.isPending,
+                      }
+                    : {})}
+                />
+              ))}
+            </Section>
+            <GroupedFooter>{t("routines.vaultKeys.hint")}</GroupedFooter>
+          </>
+        ) : null}
+
+        <Section title={t("routines.panel.where")}>
+          <GroupedRow
+            icon={targetIcon(r.target)}
+            label={r.widget?.title ?? targetLabel(r.target)}
+            sub={t(`routines.panel.whereHint.${whereHint}`)}
+            subLines={2}
+            media
+            chevron={Boolean(whereHref)}
+            {...(whereHref ? { onPress: () => router.push(whereHref) } : {})}
+          />
+        </Section>
+
+        {runsOn ? (
+          <Section title={t("routines.panel.runsOn")}>
+            <GroupedRow icon="laptop" label={runsOn} />
           </Section>
-          {list.length === 0 && !runs.isLoading ? (
-            <GroupedFooter>
-              {nexts[0] && !done
-                ? t("common.joinSentences", {
-                    a: t("routines.noRuns"),
-                    b: t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0], zoneOf(r)) }),
-                  })
-                : t("routines.noRuns")}
-            </GroupedFooter>
+        ) : null}
+
+        {!widget ? (
+          <Section title={t("routines.panel.report")}>
+            <GroupedRow
+              label={t(`routines.report.${r.report}`)}
+              hint={{
+                name: t("common.about", { label: t("routines.panel.report") }),
+                text: t("routines.report.hint"),
+              }}
+            />
+          </Section>
+        ) : null}
+
+        {routineModelSeen(r) ? <ModelSection routine={r} agent={agentName} controls={controls} /> : null}
+
+        <Section title={t("routines.panel.week")}>
+          <Block>
+            {/* No run this week: the last run's line below says it, no "none" line over it. */}
+            {health ? <Text variant="body">{health.map(say).join(" · ")}</Text> : null}
+            {usageText ? (
+              <Text variant="footnote" tone="muted">
+                {`${t("routines.panel.usage")}: ${usageText}`}
+              </Text>
+            ) : null}
+            <View style={styles.strip}>
+              {/* With no run this week its runs were older ones: the line beside it says the last. */}
+              {health || running ? <RoutineRunBars routine={r} running={running} /> : null}
+              <Text variant="caption" tone="faint" style={styles.shrink}>
+                {words.caption(r, at)}
+              </Text>
+            </View>
+          </Block>
+        </Section>
+
+        <Section title={t("routines.panel.runs")}>
+          {r.scriptsAllowed && r.script ? (
+            <RoutineScriptRecord routine={r} title={title} agent={agentName} controls={controls} />
           ) : null}
-        </ScrollView>
-      </FocusLive>
-    </View>
+          {runs.isLoading && list.length === 0 ? (
+            // Loading: the rows' own shape, never a spinner.
+            <SkeletonList rows={2} />
+          ) : list.length > 0 ? (
+            // The runs fade in over the skeleton; the ones there when they load don't each fade again.
+            <Animated.View {...fade} style={styles.runs}>
+              <LayoutAnimationConfig skipEntering>
+                {list.slice(0, RUNS_SHOWN).map((x, i, shown) => (
+                  <Animated.View key={x.id} {...fade} layout={layout}>
+                    <RunItem run={x} routine={r} last={i === shown.length - 1} />
+                  </Animated.View>
+                ))}
+              </LayoutAnimationConfig>
+            </Animated.View>
+          ) : null}
+        </Section>
+        {list.length === 0 && !runs.isLoading ? (
+          <GroupedFooter>
+            {nexts[0] && !done
+              ? t("common.joinSentences", {
+                  a: t("routines.noRuns"),
+                  b: t("routines.panel.firstRun", { when: nextLabel(i18n.language, nexts[0], zoneOf(r)) }),
+                })
+              : t("routines.noRuns")}
+          </GroupedFooter>
+        ) : null}
+      </View>
+    </PaperScreen>
   );
 }
 
@@ -864,9 +854,8 @@ function RunCalls({ routine: r, run: x, count }: { routine: Routine; run: Routin
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
   call: { gap: 4, marginTop: 8 },
-  in: { paddingHorizontal: SCREEN_X, paddingTop: 4 },
+  in: { paddingHorizontal: SCREEN_X },
   bold: { fontWeight: "600" },
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1, minWidth: 0 },

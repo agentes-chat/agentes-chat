@@ -36,7 +36,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeIn, LayoutAnimationConfig, LinearTransition } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import {
@@ -53,9 +53,9 @@ import {
   type IconName,
   LineIcon,
   Locked,
+  PAGE_X,
   PixelOrbit,
   PressScale,
-  RefreshControl,
   RowPressable,
   SCREEN_X,
   SheetFoot,
@@ -67,6 +67,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { openConnectAi } from "../ai/NoAiCard";
 import { IssueWorkLine, useShareWork } from "../chat/WorkLine";
 import { openFile } from "../files/open";
@@ -76,16 +77,8 @@ import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useErrorToast, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import {
-  errorHaptic,
-  FocusLive,
-  goBack,
-  MentionCount,
-  PushedHeader,
-  successHaptic,
-  tapHaptic,
-  useSurface,
-} from "../shared/parts";
+import { PaperScreen } from "../shared/PaperScreen";
+import { errorHaptic, goBack, MentionCount, successHaptic, tapHaptic, useSurface } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
 import { useWhoSeesLabel } from "../shared/WhoSees";
@@ -107,12 +100,11 @@ import { firstAgentAdded, openTaskPick, type TaskPick } from "./pick";
 import { useStartAgent } from "./useStartAgent";
 
 /**
- * One task (called "tarefa" in the app): its number in the bar, the big title under it (the number said once, in the
- * bar), where it came from, its fields as the web's strip (each opens
- * its picker); the agent's card with its live steps; its conversation; the description, the acceptance criteria
- * (checked here too), what is linked (the source message, Drive files, PRs), its sub-issues and its activity. The bar:
- * the number, Concluir (Reabrir) and "…" (`IssueBar`). While it loads, the rows' shape; gone or out of reach, it says
- * so; a failed load offers to try again.
+ * One task (called "tarefa" in the app): its title, its number and where it came from under it, its fields as the web's
+ * strip (each opens its picker); the agent's card with its live steps; its conversation; the description, the
+ * acceptance criteria (checked here too), what is linked (the source message, Drive files, PRs), its sub-issues and its
+ * activity. The bar: Concluir (Reabrir) and "…" (`IssuePage`). While it loads, the rows' shape; gone or out of reach, it
+ * says so; a failed load offers to try again.
  */
 export function IssueScreen({ number, focusId = null }: { number: number; focusId?: string | null }) {
   return (
@@ -124,7 +116,6 @@ export function IssueScreen({ number, focusId = null }: { number: number; focusI
 
 function IssueView({ number, focusId }: { number: number; focusId: string | null }) {
   const { t } = useTranslation();
-  const c = useColors();
   const orgId = useOrgId();
   const issue = useIssue(orgId, number);
   const qc = useQueryClient();
@@ -158,50 +149,19 @@ function IssueView({ number, focusId }: { number: number; focusId: string | null
   }, [i, focusId, openConversation]);
   if (!i) {
     return (
-      <View style={[styles.screen, { backgroundColor: c.bg }]}>
-        <PushedHeader title={`#${number}`} solid={false} />
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
-          {isGone(issue.error) ? (
-            <EmptyState size="page" icon="issue" title={t("issues.notFound")} />
-          ) : issue.isError ? (
-            <LoadFailed error={issue.error} onRetry={() => void issue.refetch()} />
-          ) : (
-            // Loading: the rows' own shape, never a spinner.
-            <SkeletonList rows={3} />
-          )}
-        </ScrollView>
-      </View>
+      <PaperScreen title={`#${number}`}>
+        {isGone(issue.error) ? (
+          <EmptyState size="page" icon="issue" title={t("issues.notFound")} />
+        ) : issue.isError ? (
+          <LoadFailed error={issue.error} onRetry={() => void issue.refetch()} />
+        ) : (
+          // Loading: the rows' own shape, never a spinner.
+          <SkeletonList rows={3} />
+        )}
+      </PaperScreen>
     );
   }
-  return (
-    <View style={[styles.screen, { backgroundColor: c.bg }]}>
-      <IssueBar issue={i} />
-      <FocusLive>
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          automaticallyAdjustKeyboardInsets
-          keyboardDismissMode="interactive"
-          keyboardShouldPersistTaps="handled"
-          refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-          contentContainerStyle={styles.scroll}
-        >
-          <Head issue={i} />
-          <WaitingCard issue={i} />
-          <WorkCard issue={i} />
-          <IssueWorkLine issue={i} style={styles.section} />
-          <ConversationRow issue={i} onOpen={() => openConversation(i)} />
-          <Description issue={i} />
-          <Criteria issue={i} />
-          <Linked issue={i} />
-          <SubIssues issue={i} />
-          {/* Comments and changes, the page's longest part: out of the slide's frames, faded in if in view. */}
-          <AfterTransition fade>
-            <IssueActivityFeed issue={i} />
-          </AfterTransition>
-        </ScrollView>
-      </FocusLive>
-    </View>
-  );
+  return <IssuePage issue={i} pull={pull} onTalk={() => openConversation(i)} />;
 }
 
 /** Opens the task's conversation (ADR 0145), made on first use, at `messageId` when one is named. */
@@ -286,13 +246,9 @@ function ConversationRow({ issue, onOpen }: { issue: Issue; onOpen: () => void }
   );
 }
 
-/**
- * The title (its "#134" is the bar's: never said twice, one under the other), "Criada pelo Atlas a partir do Sentry ·
- * #tech" under it, then its fields as the web's strip, in its order: Coluna, Responsável, Prioridade, Prazo, Quem vê, each opening its picker; its GitHub link.
- */
-function Head({ issue: i }: { issue: Issue }) {
+/** What the task is and where it came from, under its title: "#134 · Criada pelo Atlas a partir do Sentry · #tech". */
+function useIssueLine(i: Issue) {
   const { t, i18n } = useTranslation();
-  const c = useColors();
   const dir = useDirectory();
   const orgId = useOrgId();
   const channels = useChannels(orgId);
@@ -315,29 +271,25 @@ function Head({ issue: i }: { issue: Issue }) {
             ? t("mobile.issues.fromWebhook", { provider: i.source.provider })
             : null;
   const creator = dir.nameOf(i.createdBy);
-  // It starts the line now, under the title.
-  const line = capitalize(
-    [
-      [creator ? t("mobile.issues.createdBy", { name: creator }) : null, from].filter(Boolean).join(" "),
-      channel ? `#${channel.name}` : null,
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    i18n.language,
-  );
+  const made = [creator ? t("mobile.issues.createdBy", { name: creator }) : null, from].filter(Boolean).join(" ");
+  return [`#${i.number}`, capitalize(made, i18n.language), channel ? `#${channel.name}` : null]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/**
+ * The task's fields as the web's strip, in its order: Coluna, Responsável, Prioridade, Prazo, Quem vê, each opening its
+ * picker; its GitHub link.
+ */
+function Head({ issue: i }: { issue: Issue }) {
+  const { t, i18n } = useTranslation();
+  const c = useColors();
+  const dir = useDirectory();
   const whoSees = useWhoSeesLabel();
   const pickers = useIssuePickers(i);
   const audience = i.audience ?? { mode: "everyone" as const };
   return (
     <View style={styles.head}>
-      <Text variant="display2" accessibilityRole="header" style={styles.bigTitle} maxFontSizeMultiplier={1.4}>
-        {i.title}
-      </Text>
-      {line ? (
-        <Text variant="small" tone="faint">
-          {line}
-        </Text>
-      ) : null}
       <View style={styles.chips}>
         {/* A default (no project, normal priority, no due date, everyone sees it) is no chip: the "…" sets it. */}
         {i.project ? (
@@ -965,20 +917,29 @@ function SubIssues({ issue: i }: { issue: Issue }) {
 }
 
 /**
- * The task's bar: its number, then two of the system's bar buttons (our icon buttons on Android): Concluir (Reabrir
- * once it's done), and "…" with what else changes it, the system's own menu on iOS and the same choices in the app's
- * menu on Android (`HeaderAction.menu`). The fields that have many choices open their pushed picker from there, as from
- * the head's strip.
+ * The task's page. Its bar: Concluir (Reabrir once it's done), and "…" with what else changes it, the system's own menu
+ * on iOS and the same choices in the app's menu on Android (`HeaderAction.menu`). The fields that have many choices open
+ * their pushed picker from there, as from the head's strip.
  */
-function IssueBar({ issue: i }: { issue: Issue }) {
+function IssuePage({
+  issue: i,
+  pull,
+  onTalk,
+}: {
+  issue: Issue;
+  pull: ReturnType<typeof usePullRefresh>;
+  onTalk: () => void;
+}) {
   const { t } = useTranslation();
+  const line = useIssueLine(i);
   const finish = useFinish(i);
   const items = useIssueMenu(i);
   const more = t("mobile.issues.more");
   return (
-    <PushedHeader
-      title={`#${i.number}`}
-      solid={false}
+    <PaperScreen
+      title={i.title}
+      subtitle={line}
+      pull={pull}
       // Concluir (Reabrir) is the bar's word, the "…" beside it.
       action={{ label: finish.label, disabled: finish.pending, onPress: finish.run }}
       actions={[
@@ -1000,7 +961,21 @@ function IssueBar({ issue: i }: { issue: Issue }) {
             ),
         },
       ]}
-    />
+    >
+      <Head issue={i} />
+      <WaitingCard issue={i} />
+      <WorkCard issue={i} />
+      <IssueWorkLine issue={i} style={styles.section} />
+      <ConversationRow issue={i} onOpen={onTalk} />
+      <Description issue={i} />
+      <Criteria issue={i} />
+      <Linked issue={i} />
+      <SubIssues issue={i} />
+      {/* Comments and changes, the page's longest part: out of the slide's frames, faded in if in view. */}
+      <AfterTransition fade>
+        <IssueActivityFeed issue={i} />
+      </AfterTransition>
+    </PaperScreen>
   );
 }
 
@@ -1271,9 +1246,7 @@ const TILE = 30;
 const BODY_LINE = 22;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  head: { paddingHorizontal: SCREEN_X, paddingTop: 6, gap: 6, marginBottom: 14 },
-  bigTitle: { marginVertical: 4 },
+  head: { paddingHorizontal: PAGE_X, paddingTop: SPACE[2], marginBottom: SPACE[4] },
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   // The screen's cards: on the 16 margin, 12 apart (the conversation's card gap, CHAT_RHYTHM.card), radius 20 with the
   // cut corner. Measured: work card 16 → 16 from the edges, text at 16 + 14 + 24 face + 8 = 62; the work line's card on
@@ -1313,7 +1286,6 @@ const styles = StyleSheet.create({
   struck: { textDecorationLine: "line-through" },
   link: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 10 },
   tile: { width: TILE, height: TILE, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  scroll: { paddingBottom: 40 },
   talk: { marginHorizontal: 16, marginTop: 12, borderRadius: 14 },
   talkIn: { paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 },
 });

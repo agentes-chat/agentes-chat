@@ -8,13 +8,13 @@ import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, type HeaderAction, RefreshControl, SCREEN_X, SkeletonList, Text, useToast } from "@/ui";
+import { Button, type HeaderAction, SCREEN_X, SkeletonList, Text, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { chatHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { successHaptic } from "../shared/parts";
 import { CalendarTabs } from "./CalendarTabs";
 import { CalRow, DayHeading, type RowContext, rowProps } from "./DayParts";
@@ -146,11 +146,7 @@ export function CalendarScreen() {
   ];
 
   return (
-    <PushedLargeTitle
-      title={monthTitle(locale, month, today)}
-      actions={actions}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-    >
+    <PaperScreen title={monthTitle(locale, month, today)} actions={actions} pull={pull}>
       <CalendarTabs value="calendar" />
       <MonthGrid
         months={months}
@@ -204,7 +200,7 @@ export function CalendarScreen() {
           ) : null}
         </>
       )}
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

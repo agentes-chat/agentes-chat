@@ -21,7 +21,6 @@ import {
   Icon,
   LIST_PREVIEW,
   ListRow,
-  RefreshControl,
   Refreshing,
   SCREEN_X,
   SearchField,
@@ -42,7 +41,7 @@ import { mayCreate } from "../new/logic";
 import { Face } from "../shared/Face";
 import { FirstUse, LoadFailed, NoMatch, NoResults } from "../shared/FirstUse";
 import { useColors, useMeId, useOrgId, usePullRefresh } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { MentionCount } from "../shared/parts";
 import { type BoardColumn, issueBoard, taskListSections, taskTitleText } from "./logic";
 import {
@@ -70,7 +69,7 @@ type TaskView = "list" | "board";
 
 /**
  * Tasks, pushed from Você, under one header in both views: the system's large title on iOS (drawn on Android), as
- * Drive's (`PushedLargeTitle`), the "+" for a new task in its bar. First under the title the views, Lista and Quadro,
+ * Drive's (`PaperScreen`), the "+" for a new task in its bar. First under the title the views, Lista and Quadro,
  * on one segmented control that stays where it is when the view changes (with the project chip under it once the
  * workspace has projects); then Lista's search or Quadro's stages.
  *
@@ -111,10 +110,10 @@ export function IssuesScreen() {
   const empty = all.isSuccess && (all.data ?? []).length === 0;
   const list = issues.data ?? [];
   return (
-    <PushedLargeTitle
+    <PaperScreen
       title={t("mobile.issues.title")}
       {...(mayNew ? { actions: [{ icon: "plus", sf: "plus", label: t("mobile.issues.new"), onPress: openNew }] } : {})}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+      pull={pull}
     >
       {all.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
@@ -163,7 +162,7 @@ export function IssuesScreen() {
           )}
         </>
       )}
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

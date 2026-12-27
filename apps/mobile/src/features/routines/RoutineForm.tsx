@@ -657,7 +657,7 @@ function Form({ routine, forAgent }: { routine: Routine | undefined; forAgent: s
       {agents.length === 0 && !dir.loading ? <GroupedFooter>{t("routines.form.noAgents")}</GroupedFooter> : null}
       {!editing ? <TemplatePicker value={template?.value} onPick={pickTemplate} /> : null}
 
-      {!editing ? <Gap /> : null}
+      <Gap />
       <GroupedList>
         <GroupedTextField
           stacked

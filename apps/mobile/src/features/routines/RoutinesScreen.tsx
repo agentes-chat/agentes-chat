@@ -13,7 +13,6 @@ import {
   LIST_AVATAR,
   LIST_PREVIEW,
   ListRow,
-  RefreshControl,
   SCREEN_X,
   SearchField,
   SkeletonList,
@@ -32,7 +31,7 @@ import { mayCreate } from "../new/logic";
 import { AgentFace } from "../shared/Face";
 import { FirstUse, LoadFailed, NoResults } from "../shared/FirstUse";
 import { useDirectory, useNow, useOrgId, usePullRefresh } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { useNextShort, useSay, useWhenText } from "./hooks";
 import {
   isAtWork,
@@ -91,10 +90,10 @@ export function RoutinesScreen() {
   const createsRoutines = dir.agents.some((a) => createsRoutinesFor(a));
   const mayNew = mayCreate(useOrg().org, "routine", { createsRoutines });
   return (
-    <PushedLargeTitle
+    <PaperScreen
       title={t("routines.title")}
       {...(mayNew ? { actions: [{ icon: "plus", sf: "plus", label: t("routines.new"), onPress: openNew }] } : {})}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+      pull={pull}
     >
       <CalendarTabs value="routines" />
       {routines.isLoading ? (
@@ -151,7 +150,7 @@ export function RoutinesScreen() {
           ) : null}
         </>
       )}
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

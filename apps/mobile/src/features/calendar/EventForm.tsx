@@ -497,7 +497,7 @@ function WhenRow({ label, chips }: { label: string; chips: readonly WhenChip[] }
 
 const styles = StyleSheet.create({
   // Under the page's own 4 pt top: the groups 8 under the bar, 12 apart.
-  fields: { paddingTop: SPACE[1], gap: SPACE[3] },
+  fields: { paddingTop: SPACE[4], gap: SPACE[3] },
   // The mark of the service a pasted link opens, before the field: the rows' own side.
   place: { flexDirection: "row", alignItems: "center" },
   placeField: { flex: 1, minWidth: 0 },

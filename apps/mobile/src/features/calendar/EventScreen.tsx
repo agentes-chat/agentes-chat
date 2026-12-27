@@ -205,7 +205,8 @@ export function EventScreen() {
   const linked = event.call ? null : event.channelId;
   return (
     <SettingsPage
-      title=""
+      title={event.title}
+      subtitle={t("calendar.organizer", { name: dir.nameOf(event.createdBy) })}
       {...(editable
         ? {
             actions: [
@@ -221,12 +222,6 @@ export function EventScreen() {
         : {})}
     >
       <View style={styles.page}>
-        <View style={styles.title}>
-          <Text variant="display2">{event.title}</Text>
-          <Text variant="subhead" tone="ink2">
-            {t("calendar.organizer", { name: dir.nameOf(event.createdBy) })}
-          </Text>
-        </View>
         <GroupedList>
           <GroupedRow
             key="when"
@@ -410,9 +405,8 @@ function ChannelRow({ channelId }: { channelId: string }) {
 
 const styles = StyleSheet.create({
   // Under the page's own 4 pt top: the blocks 12 apart, as a form's.
-  page: { paddingTop: SPACE[1], gap: SPACE[3] },
+  page: { paddingTop: SPACE[4], gap: SPACE[3] },
   // On the page's edge, where the cards start (4 more set it off them).
-  title: { paddingBottom: SPACE[1], gap: SPACE[1] },
   lead: { width: FACE, alignItems: "center" },
   description: { paddingHorizontal: SPACE[4], paddingVertical: SPACE[3] },
 });
