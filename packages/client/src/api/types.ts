@@ -3198,7 +3198,7 @@ export interface GitHubAppSetup {
   canCreate: boolean;
   /**
    * The events agents hear that the app isn't subscribed to on GitHub (by GitHub's names), and its page there where
-   * they're ticked. Absent when it has them all, or GitHub didn't answer.
+   * they're ticked. Absent when it has them all, GitHub didn't answer, or the server reads GitHub instead.
    */
   events?: { missing: string[]; url: string };
   /** The GitHub account that owns the app (`type` `User` or `Organization`); absent when GitHub didn't answer. */
@@ -5979,6 +5979,8 @@ export interface RoutineRun {
   weight?: number;
   /** The brain that ran it (`claude_code`, `codex`, `model`). */
   brain: string | null;
+  /** Actual agent models recorded for this run, only with current model and record access. */
+  models?: string[];
   /** The agent's message people saw ("Abrir na conversa"). */
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** Waiting for this approval ("Esperando sua aprovação"). */
@@ -9040,6 +9042,8 @@ export type NotificationKind =
    * Done by itself once they are read, answered or in Spam.
    */
   | "mail_unanswered"
+  /** ADR 0144: a deleted agent's server key went with it. `latest.text` is all of it, in the person's language. */
+  | "server_key_gone"
   | "thread_reply"
   | "dm"
   | "agent_reply"
