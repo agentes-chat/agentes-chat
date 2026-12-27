@@ -168,6 +168,10 @@ click Publish`),
     { action: "set", on: "Height", text: '"12' },
     { action: "click", on: "Publish" },
   ]);
+  expect(steps(`set Notes: """\na = b\n"""\nset Cell = print("""hi""")`)).toEqual([
+    { action: "set", on: "Notes", text: "a = b" },
+    { action: "set", on: "Cell", text: 'print("""hi""")' },
+  ]);
   // Where a line holds no text to be typed, the marks are as good as quotes.
   expect(
     steps('click """Save""" @ """Opening\nhours"""\nsay """Done""" @ Notes\n# Between """ marks\nwait """Saved"""'),
@@ -175,6 +179,30 @@ click Publish`),
     { action: "click", on: "Save", in: "Opening hours" },
     { action: "say", text: "Done", on: "Notes" },
     { action: "wait", text: "Saved" },
+  ]);
+});
+
+test('a text with """ of its own is never typed in part, nor its lines done: its agent hears how to write it', () => {
+  const comments = [
+    '    """Doubles it."""',
+    '    """Doubles it.\n\n    Twice.\n    """',
+    '    """\n    Doubles it.\n    """',
+  ];
+  for (const comment of comments) {
+    const code = `def f(x):\n${comment}\n    return x * 2`;
+    for (const start of ["set Cell = ", "add Cell = ", 'replace "old words" = ']) {
+      const whole = `click Edit\n${start}"""\n${code}\n"""\nclick Run\n`;
+      const { steps: done, bad } = readScript(whole);
+      expect(done).toEqual([{ action: "click", on: "Edit" }]);
+      expect(bad?.why).toContain("Write ''' in their place");
+      for (let at = 0; at < whole.length; at++)
+        expect(readScript(whole.slice(0, at), true).steps.length).toBeLessThan(2);
+    }
+  }
+  // Marks set in by a step's side end a text all the same.
+  expect(steps('set A = """\n  one\n  """\n  click Save')).toEqual([
+    { action: "set", on: "A", text: "  one" },
+    { action: "click", on: "Save" },
   ]);
 });
 

@@ -127,17 +127,25 @@ function passageIn(line: string): PlanStep | undefined {
   return first && last ? { action: "mark", on: first, to: last } : undefined;
 }
 
-/** A value as it is written. Between `"""` nothing of it stands for anything else. */
-function valueIn(text: string): string {
+/**
+ * A value as it is written. Between `"""` nothing of it stands for anything else. None: it has some of its own, so
+ * where it ends can't be told.
+ */
+function valueIn(text: string): string | undefined {
   const said = text.trim();
   const block = /^\uFDD0([^\uFDD2]*)\uFDD2$/.exec(said)?.[1];
-  return block === undefined ? broken(unquoted(said.replace(/[\uFDD0\uFDD2]/g, '"'))) : block.replaceAll(LINE, "\n");
+  if (block !== undefined) return block.replaceAll(LINE, "\n");
+  if (said.startsWith(BLOCK) || (said.includes(BLOCK) && said.includes(LINE))) return;
+  return broken(unquoted(said.replace(/[\uFDD0\uFDD2]/g, TRIPLE)));
 }
+const OWN_MARKS = `The text has """ of its own, so where it ends can't be told. Write ''' in their place.`;
 /** The name and the value of `Name = value`. */
-function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, value: string] | undefined {
-  const [sign] = signs.filter((s) => text.includes(s));
+function pair(text: string, signs = [" = ", "=", ": ", " to "]): [name: string, value?: string] | undefined {
+  // A sign between marks is the text's own.
+  const outside = text.replace(/\uFDD0[^\uFDD2]*/g, (block) => BLOCK.repeat(block.length));
+  const [sign] = signs.filter((s) => outside.includes(s));
   if (!sign) return;
-  const at = text.indexOf(sign);
+  const at = outside.indexOf(sign);
   const name = text.slice(0, at).trim();
   return name ? [name, valueIn(text.slice(at + sign.length))] : undefined;
 }
@@ -182,12 +190,13 @@ function putIn(line: string): Put | undefined {
 }
 /** Longer than this, words are told by how they begin and how they end. */
 const LONG = 120;
-function replaceIn(line: string): PlanStep | undefined {
+function replaceIn(line: string): PlanStep | string | undefined {
   const { from, to, where, value } = putIn(line) ?? {};
   if (!from || value === undefined) return;
   const [on, end] = from.length > LONG ? [from.slice(0, LONG), to ?? from.slice(-LONG)] : [from, to];
   const inTicks = /^replace\s+(?:text\s+)?`/i.test(line) && !value.trim().startsWith(BLOCK);
   const text = inTicks ? broken(value.trim().replace(/^`(.*)`$/s, "$1")) : valueIn(value);
+  if (text === undefined) return OWN_MARKS;
   const place = where && unquoted(unmarked(where));
   return { action: "replace", on, ...(end ? { to: end } : {}), ...(place ? { in: place } : {}), text };
 }
@@ -211,15 +220,16 @@ function stepOf(verb: Verb | undefined, rest: string, line: string): PlanStep | 
       if (passage) return passage;
       const [name, value] = pair(rest) ?? [];
       // "Select clip beach.mp4" is a button's own name.
-      if (name === undefined || value === undefined)
+      if (name === undefined)
         return /^(set|fill|type)\b/i.test(line)
           ? "Write it as set Name = value."
           : { action: "click", ...control(line) };
-      return { action: "set", ...control(name), text: value };
+      return value === undefined ? OWN_MARKS : { action: "set", ...control(name), text: value };
     }
     case "add": {
       // "Add item to cart" is a button's own name.
       const [name, value] = pair(rest, [" = ", "="]) ?? [];
+      if (name && value === undefined) return OWN_MARKS;
       return name && value ? { action: "add", ...control(name), text: value } : { action: "click", ...control(line) };
     }
     case "replace":
@@ -343,11 +353,18 @@ function goesOn(lines: string[], from: number, left: { lines: number }): { line:
 const TRIPLE = '"""';
 /** What stands between two of them. A quote right before the last ones is the text's own. */
 const BETWEEN = /"""([\s\S]*?)"""(?!")/g;
-/** The line with those after it, up to where the text it opened between `"""` ends: `end` -1 when it never does. */
-function blockIn(lines: string[], from: number): { line: string; end: number } {
+/** The line with those after it, up to where the text it opened between `"""` ends: `end` -1 when it hasn't yet. */
+function blockIn(lines: string[], from: number, open: boolean): { line: string; end: number } {
   const opens = (line = "") => line.replace(BETWEEN, "").includes(TRIPLE);
   let end = from;
-  for (let open = opens(lines[end]); open && end < lines.length; ) open = opens(`${TRIPLE}\n${lines[++end] ?? ""}`);
+  for (let more = opens(lines[end]); more && end < lines.length; ) more = opens(`${TRIPLE}\n${lines[++end] ?? ""}`);
+  // Marks set in, with a line set in after them that is no step, are the text's own, as code has them around a comment.
+  const isIn = (line = "") => line.search(/\S/) > (lines[from] ?? "").search(/\S/);
+  if (end > from && lines[end]?.trim() === TRIPLE && isIn(lines[end])) {
+    const next = lines[end + 1];
+    if (next === undefined && open) end = lines.length;
+    else if (isIn(next) && !COMMAND.test(next?.trim() ?? "")) end++;
+  }
   const whole = end < lines.length;
   // The marks stand on lines of their own, or right beside the text.
   const block = (_: string, text: string) =>
@@ -369,7 +386,7 @@ function* written(text: string, open: boolean): Generator<{ line: string; next: 
   const left = { lines: JOINED };
   for (let i = 0; i < lines.length; i++) {
     const line = (lines[i] ?? "").trim();
-    const block = line.includes(TRIPLE) && !line.startsWith("#") ? blockIn(lines, i) : undefined;
+    const block = line.includes(TRIPLE) && !line.startsWith("#") ? blockIn(lines, i, open) : undefined;
     const more = block ?? goesOn(lines, i, left);
     if (more && more.end < 0 && open) return;
     // Never closed: a block is all the rest, and any other quote is a mark in its line.

@@ -130,7 +130,7 @@ a call. The browser runs it all by itself: a round trip per call, not per click.
 - **`set` says the end.** `set NAME = on` leaves alone what is on already. A switch that stays as it was after its click
   is clicked once more, and told if it still does.
 - **Text goes in as it was written.** Between `"""` marks nothing of it stands for anything else, so code and quotes
-  arrive whole.
+  arrive whole. A text with `"""` of its own is typed not at all: its agent hears to write `'''` in their place.
 - **A risk is said of one action.** A `risk` line holds for the next line that does something. With none after it, the
   agent is told, so no risk is said and lost.
 - **What a hand does.** `drag NAME to NAME` moves what the page moves by hand, each of them a control, one of its edges
