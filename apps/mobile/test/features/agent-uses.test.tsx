@@ -58,7 +58,7 @@ const draw = ({ state, access, customConnectors }: Workspace, server?: (api: Api
 /** What stands between "Can use" and "Thinks with", in order. */
 const section = () => {
   const all = controls();
-  const from = all.findIndex((name) => name.startsWith("What it does")) + 1;
+  const from = all.findIndex((name) => name.startsWith("What they do")) + 1;
   return all.slice(
     from,
     all.findIndex((name) => name.startsWith("Thinks with")),

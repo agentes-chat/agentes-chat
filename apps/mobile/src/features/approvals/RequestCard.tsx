@@ -120,7 +120,7 @@ export function RequestCard({
       ) : null}
       {why ? (
         <Text variant="subhead" tone="muted" numberOfLines={whole ? undefined : CUT_LINES}>
-          <Spans inline={parseInline(why)} />
+          <Spans inline={parseInline(why)} line="subhead" />
         </Text>
       ) : null}
       {/* What a yes covers, for an access or a link: a sentence of its own, not a place. */}

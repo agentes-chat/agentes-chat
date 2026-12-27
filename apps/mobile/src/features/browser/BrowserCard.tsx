@@ -66,6 +66,7 @@ import {
   useTheme,
   useToast,
 } from "@/ui";
+import { useChipLine } from "../chat/look";
 import { useRowDirectory, useRowMeId } from "../chat/row-data";
 import { LastPicture, LastPictureContext } from "../computer/Cover";
 import { openComputer } from "../computer/open";
@@ -166,6 +167,7 @@ export const BrowserCard = memo(function BrowserCard({
   const dir = useRowDirectory();
   const c = useColors();
   const { shadows, scheme } = useTheme();
+  const nowLine = useChipLine("footnote");
   const reduced = useReducedMotion();
   const toast = useToast();
   const raised = useSurface("e2");
@@ -721,7 +723,7 @@ export const BrowserCard = memo(function BrowserCard({
             >
               {spinning ? <InkOrbit size={12} color={FRAME_INK} /> : null}
               <Text variant="footnote" numberOfLines={1} style={[styles.shrink, { color: FRAME_NOW }]}>
-                {withAgentFaces(line, [{ name, agentId }], 13)}
+                {withAgentFaces(line, [{ name, agentId }], nowLine)}
               </Text>
               {history ? (
                 <View style={hist ? styles.flip : undefined}>

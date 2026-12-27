@@ -237,7 +237,7 @@ function Request({ approval: a }: { approval: Approval }) {
         </Text>
         {why ? (
           <Text variant="body" tone="ink2">
-            <Spans inline={parseInline(why)} />
+            <Spans inline={parseInline(why)} line="body" />
           </Text>
         ) : null}
         {/* What a yes covers, for an access or a link: a sentence of its own, not a place. */}
