@@ -12,6 +12,10 @@ import { useLatest } from "./parts";
 export interface SearchDock {
   /** What is looked for, as it is typed. */
   q: string;
+  /** Something is looked for, or about to be: a page whose glass is for something else at rest gives it to the search. */
+  on: boolean;
+  /** To the field, from a button of the page's own. */
+  open: () => void;
   /** The page's glass (`Dock`), in the shape of what is in one's hands: the search at rest, or its field. */
   shape: DockShape;
   clear: () => void;
@@ -43,7 +47,7 @@ export function useSearchDock(hint: string, onOpen?: () => void): SearchDock {
         : { key: "search", height: DOCK.height, content: <Rests q={q} hint={hint} onOpen={opens} onClear={clear} /> },
     [writing, tall, q, hint, opens, clear],
   );
-  return { q, shape, clear };
+  return { q, on: writing || q.trim() !== "", open: opens, shape, clear };
 }
 
 function Field({
