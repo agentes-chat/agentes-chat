@@ -204,7 +204,7 @@ export interface ComposerProps {
    * The words are past the length limit (said above the field, the send held): this takes them as a text file
    * instead ("Enviar como arquivo"), and the field empties. Absent where no more files fit: the words say it.
    */
-  onLongAsFile?: (text: string) => void;
+  onLongAsFile?: (text: string) => string;
   /** Pictures pasted in the field (iOS), to wait with the message's files. */
   onPasteImages?: ((images: PastedImage[]) => void) | undefined;
   /** Each change that leaves text in the field ("está digitando…" for the others; the screen throttles it). */
@@ -793,8 +793,7 @@ export function Composer({
               android_ripple={rippleOf(colors.ripple)}
               style={ANDROID ? styles.asFile : undefined}
               onPress={() => {
-                onLongAsFile(textRef.current.trim());
-                clear();
+                put(onLongAsFile(textRef.current.trim()));
               }}
             >
               <RNText

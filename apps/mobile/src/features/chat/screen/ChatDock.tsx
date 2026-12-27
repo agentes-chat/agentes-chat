@@ -155,7 +155,7 @@ export function ChatDock({
   onFocusField,
   orgId,
   dmAgentId,
-  quote,
+  answers,
   voiceOn,
   afterVoice,
   voiceFromField,
@@ -221,7 +221,7 @@ export function ChatDock({
     | "onType"
     | "onText"
     | "onFocusField"
-    | "quote"
+    | "answers"
     | "voiceOn"
     | "afterVoice"
     | "voiceFromField"
@@ -460,7 +460,7 @@ export function ChatDock({
               channelId={channelId}
               threadId={threadId}
               agentId={dmAgentId}
-              replyTo={quote?.id ?? null}
+              replyTo={answers}
               authorId={meId ?? ""}
               voiceOn={voiceOn}
               onVoiceSent={afterVoice}

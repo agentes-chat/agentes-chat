@@ -32,10 +32,11 @@ import {
   insertQuote,
   MAX_QUOTES,
   messageSource,
+  quotesAlone,
   recallQuotes,
   rememberQuote,
 } from "@agenteschat/client/lib/quotes";
-import { localMeta, replyOf } from "@agenteschat/client/lib/reply";
+import { localMeta, replyOf, sentWith } from "@agenteschat/client/lib/reply";
 import { retryAnswer } from "@agenteschat/client/lib/retry-answer";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
 import { appAuthor } from "@agenteschat/client/lib/via";
@@ -307,7 +308,7 @@ export function useChatSend({
   const onResend = useCallback(
     (m: Message) =>
       retryAnswer(api, orgId, m, () => {
-        sendRef.current(m.body, threadId, UNTYPED);
+        sendRef.current(m.body, threadId, { ...UNTYPED, ...sentWith(m.meta) });
         toEnd();
       }).catch((error) => toast({ title: errorText(t, error), icon: "x" })),
     [api, orgId, threadId, toEnd, toast, t],
@@ -670,13 +671,15 @@ export function useChatSend({
     return picked.slice(0, Math.max(0, MAX_PENDING - pending.length));
   };
   const removePending = (id: string) => setPending((now) => now.filter((f) => f.id !== id));
-  // A draft past the length limit goes as a text file instead, which agents open like any other.
+  // A draft past the length limit goes as a text file instead, which agents open like any other. What it quotes stays
+  // in the field, with where it is from.
   const longAsFile = (text: string) => {
     const dir = new Directory(Paths.cache, "drafts", String(Date.now()));
     dir.create({ intermediates: true, idempotent: true });
     const file = new File(dir, t("channel.tooLong.fileName"));
     file.write(text);
     addPending([{ uri: file.uri, name: file.name, type: "text/plain" }]);
+    return quotesAlone(quoteKey, text);
   };
   const uploadOne = (picked: LocalFile, signal?: AbortSignal): Promise<ArtifactRef> =>
     uploadLocalFile(api, qc, orgId, { channelId, threadId }, picked, signal);
@@ -1005,14 +1008,14 @@ export function useChatSend({
       ) : undefined,
     [locked, held, reviewHeld],
   );
+  const answers = useMemo(() => replyOf(localMeta(quote, quote ? dir.nameOf(quote.author) : "", [])), [quote, dir]);
   // What the next message answers, the field's own first row. `onJump` goes to it.
   const composerQuote = useCallback(
     (onJump: (to: QuotedMessage) => void) => {
-      const answered = replyOf(localMeta(quote, quote ? dir.nameOf(quote.author) : "", []));
-      if (answered) return <ReplyQuote reply={answered} onJump={onJump} onCancel={cancelQuote} />;
+      if (answers) return <ReplyQuote reply={answers} onJump={onJump} onCancel={cancelQuote} />;
       return about ? <LiveQuote liveRef={about} onDrop={dropAbout} /> : undefined;
     },
-    [quote, dir, cancelQuote, about, dropAbout],
+    [answers, cancelQuote, about, dropAbout],
   );
   // Photos and files waiting to go, inside the field over their caption.
   const composerAttachments = useMemo(
@@ -1045,6 +1048,7 @@ export function useChatSend({
   const onFocusField = useCallback(() => sendIntent("focus"), [sendIntent]);
   return {
     afterVoice,
+    answers,
     attachFromPanel,
     attachLink,
     canAttach,
@@ -1072,7 +1076,6 @@ export function useChatSend({
     pickFromPanel,
     plusAnchor: attachLink.plusAnchor,
     plusFromField,
-    quote,
     quoteInsert,
     quoteText,
     replyAt,

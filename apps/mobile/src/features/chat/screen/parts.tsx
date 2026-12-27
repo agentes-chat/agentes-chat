@@ -1,4 +1,4 @@
-import { useMarkChannelRead, useMarkThreadRead, useThreadActivity } from "@agenteschat/client";
+import { type ReplyRef, useMarkChannelRead, useMarkThreadRead, useThreadActivity } from "@agenteschat/client";
 import { listNames } from "@agenteschat/client/lib/activity";
 import { askNow } from "@agenteschat/client/lib/ask-now";
 import { isGone } from "@agenteschat/client/lib/errors";
@@ -190,7 +190,7 @@ export const ChatComposer = memo(function ChatComposer({
   /** The agent this conversation is with, if one (its face listens in the field). */
   agentId: string | null;
   /** The message a voice take answers. */
-  replyTo: string | null;
+  replyTo: ReplyRef | null;
   authorId: string;
   voiceOn: boolean;
   onVoiceSent: () => void;

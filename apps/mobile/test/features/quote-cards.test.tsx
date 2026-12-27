@@ -1,8 +1,22 @@
 import { afterEach, expect, test } from "bun:test";
-import type { ReplyRef } from "@agenteschat/client";
+import { ApiError, type ReplyRef } from "@agenteschat/client";
+import { MAX_MESSAGE_LENGTH } from "@agenteschat/client/lib/message-length";
 import { forgetQuotes, messageSource, quotedDraft, quoteLines, rememberQuote } from "@agenteschat/client/lib/quotes";
-import { live, message, openChat } from "../chat";
-import { ADA_ID, controls, ENG_ID, field, phone, press, pressable, seedState, show, type, words } from "../render";
+import { live, message, openChat, pass } from "../chat";
+import {
+  ADA_ID,
+  asked,
+  controls,
+  ENG_ID,
+  field,
+  phone,
+  press,
+  pressable,
+  seedState,
+  show,
+  type,
+  words,
+} from "../render";
 
 const { ComposerQuotes } = await import("../../src/features/chat/ComposerQuotes");
 const { ReplyCard } = await import("../../src/features/chat/OriginalCard");
@@ -102,6 +116,10 @@ test("what a reply answers says who wrote it, when and what, and goes to it", as
   await draw({ deleted: true });
   expect(words()).toBe("Original message deleted");
   expect(controls()).toEqual([]);
+  // By the arrow its answer came with, not a conversation's bubble.
+  expect(document.querySelector("[data-picture*='sf:']")?.getAttribute("data-picture")).toContain(
+    '"sf:arrowshape.turn.up.left"',
+  );
 });
 
 test("someone else's post opens where it is and its author's name their profile; words of our own only say themselves", async () => {
@@ -127,4 +145,50 @@ test("the message being answered is its card in the field, and × lets it go", a
   await press(`Replying to Ada. ${PASSAGE}`);
   await press("Cancel reply");
   expect([went, left]).toEqual([[SAID], 1]);
+});
+
+const post = (state: ReturnType<typeof seedState>) => asked(state, "chat.post").at(-1)?.[2];
+
+test("a draft past the limit goes as a file, and what it quotes stays a card and goes with it", async () => {
+  const state = seedState();
+  state.messages = [message({ id: SAID, body: PASSAGE, author: { type: "agent", id: ADA_ID } })];
+  await openChat({ state });
+  rememberQuote(`channel:${ENG_ID}`, PASSAGE, ada);
+  const box = /^Message/;
+  await type(box, `${quoteLines(PASSAGE)}\n${"a".repeat(MAX_MESSAGE_LENGTH)}`);
+  await press("Send as a file");
+  await pass();
+  expect(field(box).value).toBe("");
+  expect(pressable(/^Quote 1, Ada, /)).not.toBeNull();
+  await press("Send");
+  await pass(200);
+  expect(post(state)).toMatchObject({
+    body: quoteLines(PASSAGE),
+    quotes: [{ text: PASSAGE, messageId: SAID }],
+    attachments: [expect.any(String)],
+  });
+});
+
+test("words that go again, when no agent can answer the message itself, go with what they answer and quote", async () => {
+  const state = seedState();
+  state.messages = [
+    message({ id: SAID, body: PASSAGE, author: { type: "agent", id: ADA_ID } }),
+    message({
+      author: { type: "person", id: "u-walter" },
+      body: `${quoteLines(PASSAGE)}\n@ada is that enough?`,
+      mentionedAgentIds: [ADA_ID],
+      meta: { replyTo: REPLY, quotes: [{ text: PASSAGE, source: ada }] },
+      receipts: {
+        seenBy: [ADA_ID],
+        pickedBy: [ADA_ID],
+        handled: [{ agentId: ADA_ID, runId: "r-failed", status: "failed" }],
+        blocked: [],
+      },
+    }),
+  ];
+  state.answerNowError = new ApiError(409, "run.not_restartable", "already started");
+  await openChat({ state });
+  await press("Try again");
+  await pass();
+  expect(post(state)).toMatchObject({ replyTo: SAID, quotes: [{ text: PASSAGE, messageId: SAID }] });
 });

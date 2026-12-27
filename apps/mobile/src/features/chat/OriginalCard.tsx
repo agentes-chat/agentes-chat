@@ -54,7 +54,7 @@ export function OriginalAuthor({
 }
 
 /** What stands for an original that was deleted, by the mark of how it came here. */
-function Gone({ icon, ink }: { icon: "quote" | "reply"; ink?: string | undefined }) {
+function Gone({ icon, ink }: { icon: "quote" | "replyTo"; ink?: string | undefined }) {
   const { t } = useRowEnv();
   const c = useColors();
   return (
@@ -203,7 +203,7 @@ export function ReplyCard({
   if (answered.deleted) {
     return (
       <View style={plate}>
-        <Gone icon="reply" ink={ink} />
+        <Gone icon="replyTo" ink={ink} />
       </View>
     );
   }

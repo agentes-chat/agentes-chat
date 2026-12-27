@@ -1,4 +1,4 @@
-import { type ArtifactRef, type LiveRef, newClientId } from "@agenteschat/client";
+import { type ArtifactRef, type LiveRef, newClientId, type ReplyRef } from "@agenteschat/client";
 import { deviceFailure } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import type { DraftQuote } from "@agenteschat/client/lib/quotes";
@@ -84,7 +84,7 @@ export interface VoiceTarget {
   channelId: string;
   threadId: string | null;
   /** The message this take answers (`meta.replyTo`). */
-  replyTo?: string | null;
+  replyTo?: ReplyRef | null;
   authorId: string;
   /** Whether this person may record now (`/voice/allowed`); null while unknown. */
   allowed: boolean | null;
@@ -392,7 +392,8 @@ export function useVoiceTake(target: VoiceTarget) {
             orgId,
             channelId,
             threadId,
-            replyTo,
+            replyTo: replyTo?.messageId ?? null,
+            ...(replyTo ? { answers: replyTo } : {}),
             authorId,
             durationMs: Math.round(file.ms),
             peaks: peaksOf(all.slice(from, to)),

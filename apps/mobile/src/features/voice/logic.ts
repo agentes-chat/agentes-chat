@@ -190,6 +190,7 @@ export const localVoiceMessage = (item: VoiceSend): Message => ({
     },
     ...(item.artifacts?.length ? { artifacts: item.artifacts } : {}),
     ...(item.liveRef ? { liveRef: item.liveRef } : {}),
+    ...(item.answers ? { replyTo: item.answers } : {}),
     ...(item.quotes?.length ? { quotes: item.quotes } : {}),
     // Why it didn't go yet, under "Não foi enviada" once it failed: a sender is never left guessing.
     ...(item.lastError ? { sendError: item.lastError } : {}),
