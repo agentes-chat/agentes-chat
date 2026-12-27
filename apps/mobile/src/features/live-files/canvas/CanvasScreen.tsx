@@ -1,8 +1,10 @@
 import { FocusLive } from "../../shared/parts";
 import { SheetHostProvider } from "../../shared/SheetHost";
+import { useLettered } from "../shared/fonts";
 import { KeepsKeys } from "../shared/KeepsKeys";
 import { ClosedPage } from "../shared/LiveBar";
 import { useLiveFile } from "../shared/useLiveFile";
+import { canvasFaces } from "./board";
 import { CanvasPage } from "./CanvasPage";
 
 interface CanvasScreenProps {
@@ -27,5 +29,6 @@ export function CanvasScreen(props: CanvasScreenProps) {
 function Canvas({ id, focusId = null }: CanvasScreenProps) {
   const file = useLiveFile(id, "canvas", focusId);
   const { closed, title } = file;
-  return closed ? <ClosedPage reason={closed} title={title} /> : <CanvasPage id={id} file={file} />;
+  const room = useLettered(file.room, canvasFaces);
+  return closed ? <ClosedPage reason={closed} title={title} /> : <CanvasPage id={id} file={{ ...file, room }} />;
 }

@@ -6,12 +6,15 @@ import {
   center,
   containsPoint,
   type NoteColor,
+  readShapes,
   type ShapeView,
   shapeBounds,
 } from "@agenteschat/live/canvas";
 import type { RichDoc } from "@agenteschat/live/rich";
 import type { TextLook } from "@agenteschat/live/slides";
+import type * as Y from "yjs";
 import { blend } from "../shared/blend";
+import { facesOf, type Lettering, type NativeFace } from "../shared/faces";
 import type { Writes } from "./acts";
 import {
   boxAround,
@@ -26,7 +29,7 @@ import {
   type WBox,
 } from "./camera";
 import { routeOf } from "./lines";
-import { isInk } from "./logic";
+import { holdsWords, isInk } from "./logic";
 
 /*
  * What of a canvas stands on the phone's screen, and how each thing on it looks (ADR 0196 §2, ADR 0339). Pure: the
@@ -218,8 +221,11 @@ export function cornersOf(shape: Pick<ShapeView, "type" | "w" | "h" | "radius" |
 
 // ── Its words ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** What holds words on a canvas: their size, their lines and the room around them, in world units. */
-export const NOTE_WORDS = { size: 16, line: 21 / 16, pad: 14 } as const;
+/**
+ * What holds words on a canvas: their size, their lines and the room around them, in world units. The web's own numbers
+ * and its own font (`PLAIN`): what fits a note there fits it here, and its lines end at the same words.
+ */
+export const NOTE_WORDS = { size: 16, line: 1.4, pad: 16 } as const;
 export const TEXT_WORDS = { size: 24, line: 1.35, pad: 0 } as const;
 export const FORM_WORDS = { size: 18, line: 1.35, pad: 12 } as const;
 /** The size of an arrow's words. */
@@ -242,6 +248,9 @@ const PLAIN = {
   padding: 0,
 } as const;
 
+/** The face words are in where they name none. */
+export const PLAIN_FACE = { ref: PLAIN.fontRef, weight: PLAIN.weight, italic: false } as const;
+
 /** How a thing's words look (ADR 0220 §3): its own style over the canvas's. */
 export function wordsLook(shape: ShapeView, color: string): TextLook {
   const { type, style } = shape;
@@ -251,7 +260,6 @@ export function wordsLook(shape: ShapeView, color: string): TextLook {
     ...PLAIN,
     size: s.size ?? own.size,
     color,
-    ...(type === "note" ? { weight: 500 } : {}),
     ...(type === "shape" ? { align: "center" as const, valign: "middle" as const } : {}),
     lineHeight: s.lineHeight ?? own.line,
     ...(s.font ? { fontRef: s.font } : {}),
@@ -262,6 +270,15 @@ export function wordsLook(shape: ShapeView, color: string): TextLook {
     ...(s.caps ? { caps: true } : {}),
   };
 }
+
+/** The faces a canvas's words are in, for it to open with them. */
+export const canvasFaces = (doc: Y.Doc): NativeFace[] =>
+  facesOf(
+    readShapes(doc, { text: false }).flatMap((shape): Lettering[] => {
+      if (holdsWords(shape)) return [wordsLook(shape, "")];
+      return shape.label ? [PLAIN] : [];
+    }),
+  );
 
 export const padOf = ({ type, style }: Pick<ShapeView, "type" | "style">): number =>
   style?.padding ?? (type === "note" ? NOTE_WORDS : type === "text" ? TEXT_WORDS : FORM_WORDS).pad;

@@ -9,12 +9,14 @@ import {
   elementTextFragment,
   readSlide,
   SLIDE_LAYOUTS,
+  setDeckFonts,
   slideIdsOf,
   updateElement,
 } from "@agenteschat/live/slides";
 import * as Y from "yjs";
 import { partActs, slideActs } from "../../src/features/live-files/slides/acts";
 import {
+  deckFaces,
   drawnParagraphs,
   editorText,
   elementFrame,
@@ -117,6 +119,21 @@ describe("a slide drawn on the phone, in its own units scaled to the screen (ADR
 });
 
 describe("texts as the web draws them", () => {
+  test("its words are in the deck's own fonts, a box's or a table's too: each is asked for once", () => {
+    const doc = new Y.Doc();
+    initLiveDoc(doc, "slides");
+    setDeckFonts(doc, { heading: "syne", body: "inter" }, LOCAL);
+    const [slide = ""] = slideIdsOf(doc);
+    const box = { x: 0, y: 0, w: 900, h: 300 };
+    addElement(doc, slide, { ...box, type: "text", text: "Ribbon", style: { font: "doto", weight: 400 } }, LOCAL);
+    addElement(doc, slide, { ...box, type: "table", table: { header: true, rows: [["Kit"], ["Tea"]] } }, LOCAL);
+    const faces = deckFaces(doc).map(({ ref, weight }) => `${ref} ${weight}`);
+    expect(faces).toContain("doto 400");
+    expect(faces).toContain("inter 700");
+    expect(faces.some((face) => face.startsWith("syne"))).toBe(true);
+    expect(new Set(faces).size).toBe(faces.length);
+  });
+
   test("ordered lists count per level and start again after a break, as the web's", () => {
     const doc: RichDoc = [
       { list: "ordered", runs: [{ text: "a" }] },

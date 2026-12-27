@@ -1,14 +1,20 @@
 import type { Peer } from "@agenteschat/live/awareness";
 import type { RichAlign, RichDoc, RichRun } from "@agenteschat/live/rich";
 import {
+  deckReader,
   type ElementView,
+  roleFonts,
   SLIDE_H,
   SLIDE_LAYOUTS,
   SLIDE_W,
   type SlideLayout,
   type SlideRole,
   type SlideView,
+  textLook,
+  themeOf,
 } from "@agenteschat/live/slides";
+import type * as Y from "yjs";
+import { facesOf, type Lettering, type NativeFace } from "../shared/faces";
 
 /**
  * Presentations on the phone (ADR 0196 §9): a slide drawn in its own units (the deck's 1920×1080) scaled to the
@@ -23,6 +29,23 @@ export interface DeckSize {
 }
 
 const DECK: DeckSize = { w: SLIDE_W, h: SLIDE_H };
+
+/** The faces a deck's words are in, for it to open with them. */
+export function deckFaces(doc: Y.Doc): NativeFace[] {
+  const reader = deckReader(doc);
+  const { slides, theme: id, fonts } = reader.read();
+  reader.stop();
+  const theme = themeOf(id);
+  const fontRef = roleFonts(theme, fonts).body;
+  return facesOf(
+    slides
+      .flatMap(({ elements }) => elements)
+      .flatMap((el): Lettering[] => {
+        if (el.type === "text" || el.type === "shape") return [textLook(theme, el, fonts)];
+        return el.type === "table" ? [400, 700].map((weight) => ({ fontRef, weight })) : [];
+      }),
+  );
+}
 
 /** Points per slide unit for a slide `width` points wide. */
 export function slideScale(width: number, deck: DeckSize = DECK): number {

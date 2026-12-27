@@ -1,9 +1,11 @@
 import { FocusLive } from "../../shared/parts";
 import { SheetHostProvider } from "../../shared/SheetHost";
+import { useLettered } from "../shared/fonts";
 import { KeepsKeys } from "../shared/KeepsKeys";
 import { ClosedPage } from "../shared/LiveBar";
 import { useLiveFile } from "../shared/useLiveFile";
 import { DeckPage } from "./DeckPage";
+import { deckFaces } from "./logic";
 import { SlidePage } from "./SlidePage";
 
 interface SlidesScreenProps {
@@ -31,8 +33,9 @@ export function SlidesScreen(props: SlidesScreenProps) {
 }
 
 function Presentation({ id, slide, focusId = null }: SlidesScreenProps) {
-  const file = useLiveFile(id, "slides", focusId);
-  const { closed, title } = file;
+  const opened = useLiveFile(id, "slides", focusId);
+  const { closed, title } = opened;
+  const file = { ...opened, room: useLettered(opened.room, deckFaces) };
   if (closed) return <ClosedPage reason={closed} title={title} />;
   return slide ? <SlidePage id={id} file={file} first={slide} /> : <DeckPage id={id} file={file} />;
 }

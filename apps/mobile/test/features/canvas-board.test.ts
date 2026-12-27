@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type ShapeView, shapeIndex } from "@agenteschat/live/canvas";
 import {
+  canvasFaces,
   cornersOf,
   type Laid,
   laidAt,
@@ -30,6 +31,7 @@ import {
   writesCam,
 } from "../../src/features/live-files/canvas/camera";
 import { arrowDrawn, bendsOf, piecesOf, strokeLine } from "../../src/features/live-files/canvas/lines";
+import { canvasOf } from "../canvas-made";
 
 /** A phone with a page's bar over its top and the glass over its foot. */
 const PHONE = { width: 400, height: 800, over: 100, under: 80 };
@@ -232,6 +234,20 @@ describe("how it looks", () => {
     expect(cornersOf(shape("p", { type: "image" }))).toEqual([18, 18, 18, 5]);
     expect(cornersOf(shape("p", { type: "image", src: { el: 1 } }))).toEqual([0, 0, 0, 0]);
     expect(cornersOf(shape("p", { type: "image", radius: 12 }))).toEqual([12, 12, 12, 12]);
+  });
+
+  test("its words are in the web's own font, or in the one they name: each is asked for once", () => {
+    const flour = { type: "note", text: "Buy flour" } as const;
+    const { doc } = canvasOf({
+      flour,
+      sugar: { ...flour, text: "Buy sugar" },
+      kits: { type: "text", text: "Kits", style: { font: "inter", weight: 700 } },
+      shop: { type: "image", asset: "shop" },
+    });
+    expect(canvasFaces(doc)).toEqual([
+      { ref: "source-sans-3", weight: 400, italic: false },
+      { ref: "inter", weight: 700, italic: false },
+    ]);
   });
 
   test("words too small to read are a bar for each paragraph, as wide as they are", () => {
