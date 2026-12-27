@@ -2,6 +2,7 @@ import { holdsWords, LISTED, type Look, loose, NAMES, typed } from "./dom";
 import { isDelete } from "./risk";
 import { pieces, ROWS } from "./rows";
 import { controlKey, controlOf } from "./site-map";
+import { familyOf } from "./stage";
 
 /**
  * A click on one of a list brings what is that one's: the fields of its row, or the one form beside the list for
@@ -32,6 +33,8 @@ export type Picked = {
   list?: Element;
   item?: Element;
   items?: number;
+  /** What the controls on that list were called. */
+  listed: Set<string>;
   /** The page did something with it since, and not only said that it is at work. */
   answered?: boolean;
   /** And this it did with the one clicked itself: it is on now. What that is to show may still come. */
@@ -152,9 +155,11 @@ function listOf(path: Element[]) {
     if (list && Array.from(list.children).slice(0, LIKES).some(isLike)) return { item, list };
   }
 }
-/** The list was drawn anew between these: it is another element in the same place. */
+/** The list was drawn anew between these: another element in the same place, with some of the same on it. */
 const isAnew = (a: Picked, b: Picked) =>
-  !(a.list?.isConnected && b.list?.isConnected) && shapeOf(a.path) === shapeOf(b.path);
+  !(a.list?.isConnected && b.list?.isConnected) &&
+  shapeOf(a.path) === shapeOf(b.path) &&
+  [...a.listed].some((name) => b.listed.has(name));
 function fork(a: Picked, b: Picked): Fork | undefined {
   const [{ item: one }, { item: other, list }] = [a, b];
   if (a.name === b.name) {
@@ -360,11 +365,14 @@ export class Whose {
     const had = new WeakMap([...controls].map(([one, { holds }]) => [one, holds]));
     const [alone, at, path] = [!same.length, performance.now(), pathOf(el)];
     const end = controls.size > LISTED ? [...controls.keys()].at(-1) : undefined;
-    const pick: Picked = { by, el, name, alone, at, path, had, names, end, changed: [], filled: [] };
+    const pick: Picked = { by, el, name, alone, at, path, had, names, end, changed: [], filled: [], listed: new Set() };
     // All up to the nearest other one of its name.
     pick.item = path[path.findIndex((part) => same.some((one) => part.contains(one))) - 1] ?? listOf(path)?.item;
     pick.list = pick.item && path[path.indexOf(pick.item) + 1];
-    if (pick.list && pick.item) pick.items = howMany(pick.list, pick.item);
+    if (pick.list && pick.item) {
+      pick.items = howMany(pick.list, pick.item);
+      for (const [one, control] of controls) if (pick.list.contains(one)) pick.listed.add(control.name);
+    }
     this.picks = [pick, ...this.picks].slice(0, KEPT);
     this.known = newKnown();
   }
@@ -496,6 +504,21 @@ export class Whose {
     return named.size === 1 && one !== item ? words : undefined;
   }
 
+  /** It is one of that list as what was clicked is, and nothing that a click there brings: this chooses another one. */
+  private isAnother({ el: last, name, list, item }: Picked, page: Look, el: HTMLElement) {
+    const its = keyOf(page, el);
+    if (el.matches(FIELDS) || its === name) return false;
+    const [kind, label] = controlOf(name);
+    if (label.includes(" ") && familyOf(kind, label) === familyOf(...controlOf(its))) return true;
+    return !!list && item === last && el.parentElement === list && alike(el, last);
+  }
+  /** The page is another one by now: nothing of that list is on it, for longer than one takes to be drawn anew. */
+  private isGone(pick: Picked, page: Look, el: HTMLElement) {
+    const { list, listed, at } = pick;
+    if (!list || list.isConnected || performance.now() - at < BRINGS_MS || !isNew(pick, el)) return false;
+    return this.once(page, ["gone", pick], () => !page.all().some((one) => listed.has(keyOf(page, one))));
+  }
+
   /**
    * Whether a control is of what this agent clicked last. One that has nothing to do with that is too. `among`: the
    * words it was told by.
@@ -503,6 +526,7 @@ export class Whose {
   of(by: object, page: Look, el: HTMLElement, { among, used, wrote }: { among?: string } & Hands): Verdict {
     const own = this.last(by);
     if (!own || isSearch(page, el)) return "its";
+    if (this.isAnother(own, page, el) || this.isGone(own, page, el)) return "its";
     const [now, put] = [performance.now(), wrote(el)];
     this.looks(page, own, el, wrote);
     // It is about to write over its own words: that click was to do something with those, and nothing came of it yet.
@@ -545,7 +569,9 @@ export class Whose {
     if (says(part)) return "its";
     const came = isNew(last, el);
     const whose = once(["says", last, part], () => this.says(page, part, last));
-    if (whose === "its" || (!whose && !fills(from, el))) return "its";
+    // Without a word of whose it is, only a form is taken for one of the list: another button of the page may be new too.
+    const isForm = whose || el.matches(FIELDS) || once(["form", part], () => fieldsIn(part).some(page.usable));
+    if (whose === "its" || (!whose && !(isForm && fills(from, el)))) return "its";
     if (isTaken) return "other";
     // Nothing was called so before the click: it is no form of the one before that the page drew once more.
     if (whose) return came && (late === "other" || !last.names.has(keyOf(page, el))) ? "its" : late;

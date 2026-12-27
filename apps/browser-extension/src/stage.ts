@@ -568,10 +568,6 @@ export class Stage<E extends object> {
     const main = this.group(head);
     const areas = this.changed(did.shown, item ?? el, before, effect.late);
     for (const area of areas) main.areas.add(area);
-    // Others that fill the same part of the page: whichever was clicked last is in it.
-    if (unsaid && did.shown.length)
-      for (const other of new Set(this.groups.values()))
-        if (other !== main && [...other.areas].some((area) => areas.includes(area))) this.join(main, other);
     // What came on with it, as the tab a panel begins with, says something of that panel and not of the whole page.
     for (const c of chosen) {
       const group = this.group(c);
@@ -579,6 +575,20 @@ export class Stage<E extends object> {
       if (own) group.areas.add(own);
     }
     const drawn = [...new Set(areas)].filter((area) => this.draws(area, did.shown, before));
+    // Others that fill the same part of the page: whichever was clicked last is in it. One that only moves a playhead
+    // there takes no place from what else shows by it, nor does one that adds a thing to those there.
+    const left = new Set([...before.controls].flatMap(([e, { name }]) => (after.controls.has(e) ? [] : name)));
+    const moved = new Set(
+      did.shown.flatMap((e) => {
+        const control = after.controls.get(e);
+        return control && !this.isShared({ ...control, el: e }) ? control.name : [];
+      }),
+    );
+    const fills = ({ areas: its, shown }: Group<E>) =>
+      (drawn.some((area) => its.has(area)) && [...left].some((name) => shown.has(name))) ||
+      ([...shown].some((name) => moved.has(name)) && areas.some((area) => its.has(area)));
+    if (unsaid)
+      for (const other of new Set(this.groups.values())) if (other !== main && fills(other)) this.join(main, other);
     const goes = this.goes.get(head.family) ?? { all: new Set(), sets: new Set(), stays: new Set() };
     this.goes.set(head.family, goes);
     for (const e of did.shown) {

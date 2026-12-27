@@ -1200,6 +1200,9 @@ function touches(
   how: { dragged?: boolean; back?: boolean } = {},
   piece: Piece<HTMLElement> = pieceOf(page, el),
 ) {
+  // What it wrote for this is there after all.
+  for (const [field, { of, held }] of seat.over)
+    if (of && field.isConnected && page.holds(field) === held) seat.over.delete(field);
   if (!state.stage.isPlain(piece)) {
     const [before, opener, now] = [shown(state, page), openerOf(page, el), performance.now()];
     const names = new Set([...before.controls.values()].map(({ name }) => name));
