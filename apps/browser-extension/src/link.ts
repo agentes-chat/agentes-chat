@@ -73,7 +73,7 @@ export async function exchange(server: string, code: string, name: string) {
   return result;
 }
 
-export function deviceApi({ server, token }: Credential, signal: AbortSignal) {
+export function deviceApi({ server, token }: Credential, signal?: AbortSignal) {
   const call = <T>(path: string, body?: unknown) => request<T>(server, path, token, body, signal);
   return {
     status: () => call<Profile>("status"),

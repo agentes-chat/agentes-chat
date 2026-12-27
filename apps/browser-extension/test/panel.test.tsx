@@ -552,3 +552,57 @@ test("a question shows what it may be answered with, and the answer once the app
   expect(panel.text()).toContain("Which photo?The city");
   expect(panel.text()).not.toContain("The beach");
 });
+
+const address = "https://videos.example.com/watch";
+const video = { id: 1, url: `${address}?v=1&utm_source=mail#t=30`, title: "Videos" };
+const lookups = () => browser.sent("POST page");
+const knows = (title: string, query: string | null = null) => ({
+  ...{ kind: "message", id: title, title, by: "Bia", mine: false, channel: "sales", due: null, path: "/m", query },
+  at: new Date().toISOString(),
+});
+
+test("a page is looked up without what follows ? and # in its address, and once more by the name it takes", async () => {
+  // Until a page says its name, the browser gives its address for one.
+  await start({ tabs: [{ ...video, title: video.url }] });
+  await until(() => lookups().length, "the lookup");
+  expect(lookups()).toEqual([{ url: address, title: address }]);
+  await browser.moves(1, { title: "Loading" });
+  await settled(300);
+  await browser.moves(1, { title: "How to pack a box" });
+  await until(() => lookups().length > 1, "the lookup by its name");
+  // A title may count the seconds for as long as the page is open.
+  await browser.moves(1, { title: "0:01 How to pack a box" });
+  await settled(1_100);
+  expect(lookups().map(({ title }) => title)).toEqual([address, "How to pack a box"]);
+});
+
+test("what the team knows shows after another title and a look at another tab, however late it comes", async () => {
+  browser = fakeBrowser({ tabs: [orders, prices] });
+  const answer = Promise.withResolvers<Response>();
+  browser.on("POST page", ({ url }) => (url === orders.url ? answer.promise : undefined));
+  const panel = await browser.open();
+  await until(() => lookups().length, "the lookup");
+  await browser.moves(1, { title: "Orders, 2 new" });
+  await browser.front(2);
+  await until(() => lookups().length > 1, "the other tab's lookup");
+  answer.resolve(Response.json({ items: [knows("The orders of June")] }));
+  await browser.front(1);
+  await until(() => panel.text().includes("The orders of June"), "what the team knows");
+});
+
+test("what the team said of another page at the same address stays out, three things at most", async () => {
+  const items = [
+    ...[knows("Another video", "v=2"), knows("This video", "utm_medium=chat&v=1"), knows("All the videos", "")],
+    ...[knows("Its name"), knows("Its name again")],
+  ];
+  browser = fakeBrowser({ tabs: [video, { ...video, id: 2, url: address }] });
+  browser.on("POST page", () => Response.json({ items }));
+  const panel = await browser.open();
+  const shown = () => items.map(({ title }) => title).filter((title) => panel.text().includes(`${title}Bia`));
+  await until(() => shown().length, "what the team knows");
+  expect(shown()).toEqual(["This video", "All the videos", "Its name"]);
+  // The page of them all is about each one.
+  await browser.front(2);
+  await until(() => shown().length, "what the team knows of them all");
+  expect(shown()).toEqual(["Another video", "This video", "All the videos"]);
+});
