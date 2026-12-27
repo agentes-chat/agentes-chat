@@ -299,3 +299,34 @@ test("beside an agent's cursor stands its part alone, with neither its own name 
   }
   expect(labels.filter((words) => words !== undefined)).toEqual(["The bass", "Bass", "the bass", "Bass"]);
 });
+
+test("steps that name no tab are done on the page their person last wrote beside", async () => {
+  const done: string[] = [];
+  let shown = 0;
+  const onPage = (task: PageTask) => {
+    if (task.kind === "show") shown++;
+    if (task.kind === "do") done.push(task.handle);
+    return { text: "Orders" };
+  };
+  const shop = { id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false };
+  const { tabs: open } = fakeChrome(shop, onPage);
+  open.set(2, { ...shop, id: 2, url: "https://docs.example.org/guide" });
+  const tabs = new Tabs(server, indicators, () => {});
+  const beside = async (tabId: number, origin: string) => {
+    const [grant] = await tabs.share(tabId, origin, [agent], () => true);
+    await Bun.sleep(2);
+    const steps: PlanStep[] = [{ action: "click", on: "Delete" }];
+    await run(tabs, { action: "plan", steps }, new PlanFeed(steps));
+    await Bun.sleep(2);
+    return grant?.handle ?? "";
+  };
+  const first = await beside(1, "https://shop.example.com");
+  const second = await beside(2, "https://docs.example.org");
+  // It has this one already: it keeps its handle, and nothing is put in the page again.
+  expect(await beside(1, "https://shop.example.com")).toBe(first);
+  expect(done).toEqual([first, second, first]);
+  // And while that page is on its way to another of its site.
+  Object.assign(shop, { pendingUrl: `${page}/2` });
+  expect(await tabs.share(1, "https://shop.example.com", [agent], () => true)).toMatchObject([{ handle: first }]);
+  expect(shown).toBe(2);
+});
