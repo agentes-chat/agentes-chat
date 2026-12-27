@@ -131,14 +131,26 @@ export function SkeletonOver({ leaving, children }: { leaving: boolean; children
 
 /** A kept list shows it is loading after this long: a quick switch never blinks. As the web's skeletons wait. */
 const REFRESH_DELAY_MS = 150;
+/** A search asks again at each letter: what is answered before the next one never flashes a bar. */
+const TYPED_DELAY_MS = 600;
 
 /**
  * A list kept on screen while its next tab or filter loads (`busy`: the query's `isPlaceholderData`): after 150 ms
  * what it held dims and a thin bar pulses along its top (on Android Material's linear progress indicator sweeps across
  * it), so the switch answers at once and nothing moves when the rows land. Every tabbed or filtered list loads this
- * way, as on the web; its first load is `SkeletonList`.
+ * way, as on the web; its first load is `SkeletonList`. `typed`: what it holds goes by words one is typing.
  */
-export function Refreshing({ busy, label, children }: { busy: boolean; label: string; children: ReactNode }) {
+export function Refreshing({
+  busy,
+  label,
+  typed = false,
+  children,
+}: {
+  busy: boolean;
+  label: string;
+  typed?: boolean;
+  children: ReactNode;
+}) {
   const { colors } = useTheme();
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(false);
@@ -147,9 +159,9 @@ export function Refreshing({ busy, label, children }: { busy: boolean; label: st
       setShown(false);
       return;
     }
-    const timer = setTimeout(() => setShown(true), REFRESH_DELAY_MS);
+    const timer = setTimeout(() => setShown(true), typed ? TYPED_DELAY_MS : REFRESH_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [busy]);
+  }, [busy, typed]);
   const dim = useSharedValue(1);
   useEffect(() => {
     const to = shown ? 0.5 : 1;

@@ -205,7 +205,7 @@ export const SearchResults = memo(function SearchResults({ q, onClear }: { q: st
       ) : null}
       <ResultGroup {...group} title={t("mobile.find.actions")} items={actionItems} />
       <ResultGroup {...group} title={t("settings.title")} items={settingItems} />
-      <Refreshing busy={hits.isPlaceholderData} label={t("common.loading")}>
+      <Refreshing busy={hits.isPlaceholderData} label={t("common.loading")} typed>
         <View
           collapsable={false}
           pointerEvents={hits.isPlaceholderData ? "none" : "auto"}
