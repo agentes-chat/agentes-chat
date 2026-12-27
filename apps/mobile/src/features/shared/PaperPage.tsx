@@ -117,8 +117,6 @@ export function PaperBar({
   const { row, end: endRoom } = usePageBar();
   const reduced = useReducedMotion();
   const { y, bar, gone } = paper;
-  // The system centres its own words, and gives them all the room between its buttons.
-  const system = always && IOS;
   const said = useAnimatedStyle(() => {
     const end = gone.get();
     const k = always ? 1 : end > 0 ? progress(y.get(), end - TAKES, end) : 0;
@@ -132,28 +130,26 @@ export function PaperBar({
       ) : (
         <CoverBarBackdrop y={y} from={0} to={GROUND} height={bar} />
       )}
-      {system ? null : (
-        <Animated.View
-          pointerEvents="none"
-          // Said once, by the large title. On a page with none, here.
-          accessibilityElementsHidden={!always}
-          importantForAccessibility={always ? "auto" : "no-hide-descendants"}
-          style={[styles.small, row, said]}
+      <Animated.View
+        pointerEvents="none"
+        // Said once, by the large title. On a page with none, here.
+        accessibilityElementsHidden={!always}
+        importantForAccessibility={always ? "auto" : "no-hide-descendants"}
+        style={[styles.small, row, said]}
+      >
+        <View style={IOS ? [styles.before, { width: end }] : styles.arrow} />
+        <Text
+          variant="title"
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.2}
+          {...(always ? { accessibilityRole: "header" as const } : {})}
+          style={styles.words}
         >
-          <View style={IOS ? [styles.before, { width: end }] : styles.arrow} />
-          <Text
-            variant="title"
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.2}
-            {...(always ? { accessibilityRole: "header" as const } : {})}
-            style={styles.words}
-          >
-            {title}
-          </Text>
-          <View style={[styles.after, { width: end }]} />
-        </Animated.View>
-      )}
-      <PushedHeader title={system ? title : ""} plate solid={false} {...(actions ? { actions } : {})} />
+          {title}
+        </Text>
+        <View style={[styles.after, { width: end }]} />
+      </Animated.View>
+      <PushedHeader title="" plate solid={false} {...(actions ? { actions } : {})} />
     </>
   );
 }
