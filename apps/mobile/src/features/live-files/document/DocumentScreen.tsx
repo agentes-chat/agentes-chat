@@ -54,6 +54,7 @@ import { Lead } from "../shared/Lead";
 import { ClosedPage, useLiveActions } from "../shared/LiveBar";
 import { usePeerLook } from "../shared/peers";
 import { useLiveFile } from "../shared/useLiveFile";
+import { useSaysDeleted } from "../shared/useSaysDeleted";
 import { useFilePictures } from "../slides/pictures";
 import { useFileDock } from "../talk/FileDock";
 import { useRevealHere } from "../talk/hooks";
@@ -220,26 +221,14 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
     const on = askChoice(of);
     return on && { ...on, label: choiceName(t, of) };
   };
+  const saysDeleted = useSaysDeleted(room);
   const copies = (of: readonly Part[]) => {
     const table = of.length === 1 && of[0]?.block.type === "table";
     const said = t(table ? "mobile.table.copied" : "mobile.chat.copied");
     void copyText(choiceText(of, numbers), { confirm: () => toast({ title: said, icon: "check" }) });
   };
   const removes = () => {
-    if (!choosing.takeOut()) return;
-    const undo = room?.undo;
-    const step = undo?.undoStack.at(-1);
-    toast({
-      title: t("mobile.live.doc.deleted"),
-      icon: "trash",
-      action: {
-        label: t("mobile.live.menu.undo"),
-        // What was done since goes with it: a document is taken back one step after another.
-        onPress: () => {
-          while (undo && step && undo.undoStack.includes(step)) undo.undo();
-        },
-      },
-    });
+    if (choosing.takeOut()) saysDeleted();
   };
   const asking = talk.shape?.key === "write";
   /** Something else is chosen: the place to write about the last one gives way to it, and so does the writing. */
