@@ -13,6 +13,7 @@ import {
   listChannels,
   listDms,
   listMessages,
+  listNotifications,
   listRecents,
   listThreads,
   listWorkingRuns,
@@ -25,6 +26,11 @@ import {
   withMessageDetails,
   withPersonFacts,
 } from "../src";
+import { readableChannelIds } from "../src/channels";
+import { machineActivity } from "../src/machine-wake";
+import { missionCounts } from "../src/missions";
+import { hasOpenRequest } from "../src/open-requests";
+import { countUnreadThreads } from "../src/threads";
 import { addMember, insertRuns, setup } from "./fixtures";
 
 /**
@@ -66,6 +72,20 @@ test("a read planned once a connection has the same text in a small workspace an
     await agentStatuses(db, me, org);
     await orgOverview(db, me, org);
     await taskManager(db, me, org, { doneToday: true });
+    await listNotifications(f, me, org);
+    await countUnreadThreads(db, me, org);
+    await missionCounts(db, me, org);
+    const channels = await db.select({ id: schema.channels.id }).from(schema.channels);
+    await readableChannelIds(
+      db,
+      org,
+      me,
+      channels.map((c) => c.id),
+    );
+    await machineActivity(db, { id: crypto.randomUUID(), orgId: org });
+    const [run] = await db.select().from(schema.agentRuns).limit(1);
+    if (!run) throw new Error("no run");
+    await hasOpenRequest(db, run);
   };
   /** How many ids each list of a marked read went in with, over the whole test. */
   const sizes = new Map<string, Set<number>>();
