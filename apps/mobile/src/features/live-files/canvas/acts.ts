@@ -152,7 +152,7 @@ export function saysOf(t: T, shape: ShapeView): string {
   return wordsOf(shape);
 }
 
-/** `edits`: who may change it is told what to write where nothing is said yet. */
+/** In one line of the glass. `edits`: who may change it is told what to write where nothing is said yet. */
 export function chosenSays(
   t: T,
   shapes: readonly ShapeView[],
@@ -171,7 +171,7 @@ export function chosenSays(
     return name ? { over: many, shown: name, empty: false } : one(many);
   }
   const kind = kindOf(t, first);
-  const said = saysOf(t, first);
+  const said = saysOf(t, first).replace(/\s+/g, " ");
   if (said) return { over: kind, shown: said, empty: false };
   return edits && writesOf(first) ? { over: kind, shown: t(hintOf(first)), empty: true } : one(kind);
 }

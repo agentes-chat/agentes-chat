@@ -29,6 +29,7 @@ const { view, thing } = canvasOf(
     photo: { type: "image", asset: "a", nw: 100, nh: 100 },
     turned: { type: "image", asset: "a", nw: 100, nh: 100, rot: 12 },
     fixed: { type: "note", text: "Rules", locked: true },
+    days: { type: "note", text: "Friday\nSaturday" },
     failed: { type: "pending", request: "r1", index: 0, status: "failed" },
     page: { type: "html", artifact: "f1" },
     title: { type: "text", text: "Kits" },
@@ -86,6 +87,7 @@ test("the glass says what is chosen and what it says, and what one may write whe
   };
   expect(says(["tents"])).toEqual(["Note", "Tents by Friday"]);
   expect(says(["star"])).toEqual(["Star", "New"]);
+  expect(says(["days"])).toEqual(["Note", "Friday Saturday"]);
   expect(says(["way"])).toEqual(["Arrow", "then"]);
   expect(says(["line"])).toEqual(["Line", "(Add a label)"]);
   expect(says(["unnamed"])).toEqual(["Frame", "(Frame name)"]);
