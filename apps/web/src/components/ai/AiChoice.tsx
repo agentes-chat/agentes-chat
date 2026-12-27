@@ -33,7 +33,6 @@ import {
   ProviderLogo,
   SearchSelect,
   Segmented,
-  type SegmentedOption,
   Select,
   type SelectOption,
 } from "@agenteschat/ui";
@@ -298,10 +297,6 @@ export function useAiChoicePick(
     commit({ ...shown, effort: effortToSave(v as EffortChoice) }, row);
   };
 
-  const speedOptions: SegmentedOption<BrainSpeed>[] = SPEEDS.map((s) => ({
-    value: s,
-    label: t(`agentPage.work.brain.speeds.${s}`),
-  }));
   const pickSpeed = (v: BrainSpeed) => {
     if (!row || !shown || v === speed) return;
     commit({ ...shown, speed: v }, row);
@@ -327,7 +322,6 @@ export function useAiChoicePick(
     pickEffort,
     /** Velocidade as it shows; null where what it thinks with has no faster way, and nothing shows. */
     speed,
-    speedOptions,
     pickSpeed,
   };
 }
@@ -399,7 +393,6 @@ export function AiChoiceFields({
     effortPlaceholder,
     pickEffort,
     speed,
-    speedOptions,
     pickSpeed,
   } = useAiChoicePick(state, { value, onChange, onSaved, disabled });
 
@@ -591,7 +584,7 @@ export function AiChoiceFields({
             label={t("agentPage.work.brain.speed")}
             value={speed}
             onValueChange={pickSpeed}
-            options={speedOptions}
+            options={SPEEDS.map((s) => ({ value: s, label: t(`agentPage.work.brain.speeds.${s}`) }))}
             disabled={locked}
           />
         </Field>

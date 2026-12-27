@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { APPROVALS_LEVELS, approvalsLevelOf, approvalsLevelText } from "@agenteschat/client/lib/approvals-level";
 import { managesAgent, readsAgentEmail } from "@agenteschat/client/lib/audience";
+import { SPEEDS } from "@agenteschat/client/lib/brain-advanced";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatMonth, formatPercent, formatUsd } from "@agenteschat/client/lib/format";
 import {
@@ -233,7 +234,7 @@ function BrainChoiceRows() {
             label={speedLabel}
             value={pick.speed}
             onValueChange={pick.pickSpeed}
-            options={pick.speedOptions}
+            options={SPEEDS.map((s) => ({ value: s, label: t(`agentPage.work.brain.speeds.${s}`) }))}
             disabled={pick.locked}
           />
         </SettingRow>
