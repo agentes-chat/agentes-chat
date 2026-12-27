@@ -593,9 +593,15 @@ export function ChatPanel({
     if (el && pinned.current) el.scrollTop = el.scrollHeight;
   }, [chats, view.recent, view.prompt, picked]);
   const latest = chat?.messages.at(-1)?.id;
+  const reading = only?.id;
   useEffect(() => {
-    if (only && latest && document.hasFocus()) read(only.id);
-  }, [only, latest, read]);
+    if (!reading || !latest) return;
+    const seen = () => read(reading);
+    if (document.hasFocus()) return seen();
+    // Said while they are on the page, it is read once they come here.
+    window.addEventListener("focus", seen, { once: true });
+    return () => window.removeEventListener("focus", seen);
+  }, [reading, latest, read]);
   const over = to
     .flatMap((a) => chats[a.id]?.approvals ?? [])
     .flatMap(({ status, params }) => (status === "pending" || status === "approved" ? [] : (params.snapshot?.id ?? [])))

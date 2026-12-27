@@ -551,9 +551,15 @@ function Home({
   );
 }
 
-/** The worker starting again says who is here a moment later: until then the panel goes on with those it knew. */
-const next = (now: View) => (last?: View) =>
-  now.server && now.server === last?.server ? { ...now, profile: now.profile ?? last.profile } : now;
+/**
+ * The worker says all of how things are each time. Who is here is the same profile until something in it changes, also
+ * while the worker starts again and doesn't know them yet.
+ */
+const next = (now: View) => (last?: View) => {
+  if (!now.server || now.server !== last?.server) return now;
+  const same = !now.profile || JSON.stringify(now.profile) === JSON.stringify(last.profile);
+  return same ? { ...now, profile: last.profile } : now;
+};
 
 export function Panel() {
   const [view, setView] = useState<View>();

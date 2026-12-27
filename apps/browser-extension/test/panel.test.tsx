@@ -657,3 +657,31 @@ test("an answer keeps its line breaks, and what only some want to read is folded
   expect(fold.open).toBe(true);
   expect(fold.innerHTML).toContain("A red mug<br>A lamp");
 });
+
+const readMarks = () => browser.sent("POST chat/nina/read").length;
+
+test("the worker saying again how things are marks nothing as read and leaves the buttons on the page alone", async () => {
+  await start({ chats: { nina: answered("agent", "All closed") } });
+  await until(readMarks, "the conversation read");
+  const looks = () => browser.toPage.filter(({ type }) => type === "look").length;
+  await until(looks, "the buttons on the page");
+  const [read, looked] = [readMarks(), looks()];
+  for (let n = 0; n < 5; n++) await browser.state({ working: n % 2 ? [] : ["nina"] });
+  await settled();
+  expect([readMarks(), looks()]).toEqual([read, looked]);
+});
+
+test("what an agent says while the person is on the page is read once they come to the panel", async () => {
+  await start({ chats: { nina: answered("agent", "All closed") } });
+  await until(readMarks, "the conversation read");
+  const read = readMarks();
+  await browser.clicks("page");
+  await browser.event("nina", "message.created", { message: message("agent", "One note is missing") });
+  await browser.state();
+  await settled();
+  expect(readMarks()).toBe(read);
+  await browser.clicks("panel");
+  await browser.clicks("page");
+  await browser.clicks("panel");
+  expect(readMarks()).toBe(read + 1);
+});

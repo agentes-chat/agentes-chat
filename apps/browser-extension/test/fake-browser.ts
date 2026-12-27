@@ -126,7 +126,7 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
       sendMessage: async (message: Message) => {
         asked.push(message);
         try {
-          return { ok: true, value: message.type === "share" ? await shares(message) : view };
+          return { ok: true, value: structuredClone(message.type === "share" ? await shares(message) : view) };
         } catch (error) {
           return { ok: false, issue: (error as Error).message };
         }
@@ -319,7 +319,13 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
     state: (next: Partial<View> = {}) =>
       act(async () => {
         view = { ...view, ...next };
-        told.tell({ type: "state", value: view }, { id: "extension" });
+        told.tell({ type: "state", value: structuredClone(view) }, { id: "extension" });
+      }),
+    /** The person clicks on the page beside the panel, or in the panel. */
+    clicks: (where: "page" | "panel") =>
+      act(async () => {
+        document.hasFocus = () => where === "panel";
+        window.dispatchEvent(new Event(where === "panel" ? "focus" : "blur"));
       }),
     /** Something happened in a conversation. */
     event: (agentId: string, type: string, more: object = {}) =>
