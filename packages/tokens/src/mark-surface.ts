@@ -13,7 +13,7 @@ export const markSurface = (on: string | undefined): MarkSurface | undefined =>
   on === "dark" || on === "light" ? on : undefined;
 
 /** Goes up whenever `turnedMark` draws a mark differently: phones and browsers keep a drawn mark by its address. */
-const DRAWN = 2;
+const DRAWN = 3;
 
 /** What an icon's address asks for: the picture for this surface. */
 export const markQuery = (on: MarkSurface) => `on=${on}&v=${DRAWN}`;
@@ -90,23 +90,32 @@ const groundLuminance = (on: MarkSurface) => luminance(...bytes(GROUND[on]));
  */
 export function turnedMark(rgb: Uint8Array, alpha: Uint8Array, width: number, on: MarkSurface): Uint8Array | null {
   const ground = groundLuminance(on);
+  const under = bytes(GROUND[on]);
+  const standsOff = (color: Lab, lab = toLab(...color)) =>
+    contrast(luminance(...color), ground) >= STANDS || (on === "light" && chromaOf(lab) >= VIVID);
   const weight = (i: number) => (alpha[i] as number) / 255;
   const labs: Lab[] = [];
   const stands: boolean[] = [];
+  // Whether it still does laid on the surface: a soft gray edge there is nearly the surface itself.
+  const shows: boolean[] = [];
   const painted: number[] = [];
   for (let i = 0; i < alpha.length; i++) {
-    const [r, g, b] = at(rgb, i);
-    const lab = toLab(r, g, b);
+    const own = at(rgb, i);
+    const lab = toLab(...own);
     labs.push(lab);
-    stands.push(contrast(luminance(r, g, b), ground) >= STANDS || (on === "light" && chromaOf(lab) >= VIVID));
+    stands.push(standsOff(own, lab));
+    const laid = own.map((v, c) => (under[c] as number) * (1 - weight(i)) + v * weight(i)) as Lab;
+    shows.push(stands[i] === true && (weight(i) === 1 || standsOff(laid)));
     if (weight(i) >= 0.1) painted.push(i);
   }
   const areaOf = (pixels: number[]) => pixels.reduce((sum, i) => sum + weight(i), 0);
   const least = areaOf(painted) * SEEN;
   // A light surface sinks no part with a color: a pale one is plain there.
   const sinks = (i: number) => !stands[i] && (on === "dark" || chromaOf(labs[i] as Lab) < GRAY);
+  // What is around a part: no paint, or a fringe too faint to be seen.
+  const clear = (i: number) => !(weight(i) >= 0.5) || (stands[i] === true && !shows[i]);
   const parts =
-    areaOf(painted.filter((i) => stands[i])) < least ? [painted] : looseParts(painted, labs, sinks, alpha, width);
+    areaOf(painted.filter((i) => shows[i])) < least ? [painted] : looseParts(painted, labs, sinks, clear, alpha, width);
   const moved = areaOf(parts.flat());
   if (moved === 0 || moved < least) return null;
   const out = rgb.slice();
@@ -176,11 +185,17 @@ const near = (i: number, width: number) => [i % width ? i - 1 : -1, (i + 1) % wi
  * nothing lies on them. A dark letter on a light disc reads there already, and so does a light one on a dark tile, also
  * where it runs to the tile's edge. The pieces of one ink are one part, or a word would be turned but for a letter.
  */
-function looseParts(painted: number[], labs: Lab[], sinks: (i: number) => boolean, alpha: Uint8Array, width: number) {
+function looseParts(
+  painted: number[],
+  labs: Lab[],
+  sinks: (i: number) => boolean,
+  clear: (i: number) => boolean,
+  alpha: Uint8Array,
+  width: number,
+) {
   const areaOf = (pixels: Iterable<number>) => [...pixels].reduce((sum, i) => sum + (alpha[i] as number) / 255, 0);
   const speck = areaOf(painted) * SPECK;
   const paint = new Set(painted);
-  const clear = (i: number) => !((alpha[i] as number) >= 128);
   const inks: { ink: Lab; pixels: number[]; outline: number[] }[] = [];
   const met = new Set<number>();
   for (const start of painted) {

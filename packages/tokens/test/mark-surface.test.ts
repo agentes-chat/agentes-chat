@@ -135,6 +135,18 @@ describe("a mark of several parts", () => {
       }
     });
 
+    test(`on ${on}, a soft fringe too faint to be seen there never passes for the shape it runs around`, () => {
+      const gray = on === "dark" ? "#646464" : "#aaaaaa";
+      const [shape, around] = [box(6, 18, 44, 58), box(4, 16, 46, 60)];
+      for (const made of [
+        picture([around, gray], [shape, sunk]),
+        picture([around, gray], [shape, sunk], [disc(55, 12, 7), RED]),
+      ]) {
+        for (let i = 0; i < made.alpha.length; i++) if (inkAt(made.rgb, i) === gray) made.alpha[i] = 150;
+        expect(reads(inkOn(made, on, 24, 40), on)).toBe(true);
+      }
+    });
+
     test(`on ${on}, a part drawn on another, or carrying one, is as its maker drew it`, () => {
       for (const made of [
         picture([disc(32, 32, 30), plain], [box(26, 14, 38, 50), sunk]),
