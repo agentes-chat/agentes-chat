@@ -521,9 +521,6 @@
   "chats.wait.chip.mission": {
     "value": "Mission"
   },
-  "chats.wait.review": {
-    "value": "Review"
-  },
   "chats.wait.more": {
     "value": {
       "one": "and {{count}} more waiting for you",
@@ -1897,9 +1894,6 @@
   "agents.free": {
     "value": "Free"
   },
-  "agents.workingLabel": {
-    "value": "{{name}}, working"
-  },
   "agents.new": {
     "value": "New agent"
   },
@@ -1908,9 +1902,6 @@
   },
   "agents.created": {
     "value": "{{name}} joined the team"
-  },
-  "agents.noGroupSection": {
-    "value": "No department"
   },
   "agents.workingSection": {
     "value": "Working"
@@ -1941,15 +1932,6 @@
   },
   "agents.order.name": {
     "value": "By name"
-  },
-  "agents.teamSection": {
-    "value": "Team"
-  },
-  "agents.teamSectionPersonal": {
-    "value": "Your agents"
-  },
-  "agents.managerQuiet": {
-    "value": "Nothing in progress"
   },
   "agents.state.noAi": {
     "value": "No AI connected"
@@ -4123,9 +4105,6 @@
       "other": "{{title}} · and {{count}} more waiting for you"
     }
   },
-  "intentAgents.waitingLabel": {
-    "value": "{{name}}, waiting for you"
-  },
   "intentAgents.owner": {
     "value": "Owner: {{name}}"
   },
@@ -4383,9 +4362,6 @@
   "outage.rowWaiting": {
     "value": "Waiting for {{computer}}"
   },
-  "outage.rowWaitingLabel": {
-    "value": "{{name}}, waiting for {{computer}}"
-  },
   "outage.waiting.routines": {
     "value": {
       "one": "{{count}} routine waiting",
@@ -4424,9 +4400,6 @@
       "one": "Switch {{count}} agent",
       "other": "Switch {{count}} agents"
     }
-  },
-  "outage.sheet.later": {
-    "value": "Not now"
   },
   "outage.sheet.on": {
     "value": "On"
@@ -5477,9 +5450,6 @@
   },
   "connectors.safe": {
     "value": "Deleting and publishing always ask you first."
-  },
-  "connectors.done": {
-    "value": "Done"
   },
   "connectors.disconnect": {
     "value": "Disconnect"
@@ -6702,12 +6672,6 @@
   "vault.access.everyoneText": {
     "value": "Anyone here sees it, and agents use it for them."
   },
-  "vault.access.everyoneIn": {
-    "value": "Yes"
-  },
-  "vault.access.levelIn": {
-    "value": "Has access"
-  },
   "vault.access.managersHelp": {
     "value": "People who manage the workspace's keys always see team items."
   },
@@ -7398,18 +7362,6 @@
   "live.here.title": {
     "value": "Who's here"
   },
-  "live.here.faces": {
-    "value": {
-      "one": "{{count}} more here. See who",
-      "other": "{{count}} more here. See who"
-    }
-  },
-  "live.here.group.editing": {
-    "value": "Editing"
-  },
-  "live.here.group.viewing": {
-    "value": "Looking"
-  },
   "live.here.editing": {
     "value": "editing"
   },
@@ -7439,9 +7391,6 @@
   },
   "live.here.stop": {
     "value": "Stop"
-  },
-  "live.here.aloneHint": {
-    "value": "Whoever opens this file shows up here."
   },
   "live.card.sheets": {
     "value": {
@@ -7704,20 +7653,11 @@
   "live.text.title": {
     "value": "Text"
   },
-  "live.text.noteTitle": {
-    "value": "Note"
-  },
-  "live.text.done": {
-    "value": "Done"
-  },
   "live.text.placeholder": {
     "value": "Type the text"
   },
   "live.text.titlePlaceholder": {
     "value": "Type the title"
-  },
-  "live.text.hint": {
-    "value": "Each line is a paragraph."
   },
   "live.show.nothing": {
     "value": "Every slide is hidden, so there is nothing to show."
@@ -7773,20 +7713,11 @@
   "live.canvas.shapes.line": {
     "value": "Line"
   },
-  "live.canvas.penHint": {
-    "value": "Draw with your finger. Two fingers move the canvas."
-  },
-  "live.canvas.arrowHint": {
-    "value": "Drag from one place to another"
-  },
   "live.canvas.commentHint": {
     "value": "Tap where you want to comment"
   },
   "live.canvas.pin": {
     "value": "Comment {{n}} by {{name}}"
-  },
-  "live.canvas.addToSelection": {
-    "value": "Choose this too"
   },
   "live.canvas.several": {
     "value": "Choose others too"

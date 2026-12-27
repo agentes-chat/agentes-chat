@@ -217,7 +217,6 @@
         "question": "질문",
         "mission": "미션"
       },
-      "review": "검토",
       "more_other": "외 {{count}}건이 나를 기다려요",
       "open": "나를 기다리는 일 보기"
     },
@@ -778,11 +777,9 @@
     "splitEmpty": "에이전트 페이지가 여기에 열려요.",
     "subtitle_other": "팀에 {{count}}명 · {{working}}명 작업 중",
     "free": "대기 중",
-    "workingLabel": "{{name}}, 작업 중",
     "new": "새 에이전트",
     "create": "에이전트 만들기",
     "created": "{{name}}이(가) 팀에 합류했어요",
-    "noGroupSection": "부서 없음",
     "workingSection": "작업 중",
     "filter": {
       "label": "표시할 에이전트",
@@ -797,9 +794,6 @@
       "recent": "최근 대화순",
       "name": "이름순"
     },
-    "teamSection": "팀",
-    "teamSectionPersonal": "내 에이전트",
-    "managerQuiet": "진행 중인 작업이 없어요",
     "state": {
       "noAi": "연결된 AI 없음",
       "connect": "연결",
@@ -1583,7 +1577,6 @@
   "intentAgents": {
     "waitingSection": "내 확인 대기",
     "waitingMore_other": "{{title}} · 외 {{count}}건이 나를 기다려요",
-    "waitingLabel": "{{name}}, 내 확인 대기",
     "owner": "소유자: {{name}}",
     "ownerYou": "소유자: 나",
     "did": {
@@ -1690,7 +1683,6 @@
     "switch": "컴퓨터 전환",
     "dismiss": "알림 닫기",
     "rowWaiting": "{{computer}} 대기 중",
-    "rowWaitingLabel": "{{name}}, {{computer}} 대기 중",
     "waiting": {
       "routines_other": "루틴 {{count}}개 대기 중",
       "conversations_other": "대화 {{count}}개 대기 중",
@@ -1703,7 +1695,6 @@
       "who": "옮길 에이전트",
       "hint": "{{computer}}에서 이미 파일을 바꾼 작업은 그 컴퓨터를 기다려요.",
       "submit_other": "에이전트 {{count}}명 전환",
-      "later": "나중에",
       "on": "켜짐",
       "cloudTag": "항상 켜짐",
       "managedDesc": "이 워크스페이스 전용 · 에이전트마다 사용자 한 명",
@@ -2119,7 +2110,6 @@
       "custom": "직접 설정"
     },
     "safe": "삭제와 게시는 항상 먼저 나에게 물어봐요.",
-    "done": "완료",
     "disconnect": "연결 해제",
     "disconnected": "{{name}} 연결을 해제했어요.",
     "usedBy_other": "{{names}}이(가) 사용 중",
@@ -2622,8 +2612,6 @@
       "onlyYou": "나만",
       "everyone": "워크스페이스의 모든 사람",
       "everyoneText": "여기 있는 누구나 볼 수 있고, 에이전트가 그 사람을 위해 사용해요.",
-      "everyoneIn": "예",
-      "levelIn": "접근 가능",
       "managersHelp": "워크스페이스의 키를 관리하는 사람은 팀 항목을 항상 볼 수 있어요.",
       "managersOnly": "키를 관리하는 사람만",
       "inRole": "{{role}} 역할의 사람",
@@ -2935,11 +2923,6 @@
     },
     "here": {
       "title": "지금 여기 있는 사람",
-      "faces_other": "여기에 {{count}}명 더 있어요. 누군지 보기",
-      "group": {
-        "editing": "편집 중",
-        "viewing": "보는 중"
-      },
       "editing": "편집 중",
       "viewing": "보는 중",
       "editingAt": "{{where}} 편집 중",
@@ -2948,8 +2931,7 @@
       "onSlide": "슬라이드 {{n}}에 있음",
       "editingShapes_other": "항목 {{count}}개 편집 중",
       "followingName": "{{name}} 따라가는 중",
-      "stop": "중지",
-      "aloneHint": "이 파일을 여는 사람이 여기에 표시돼요."
+      "stop": "중지"
     },
     "card": {
       "sheets_other": "시트 {{count}}개",
@@ -3046,11 +3028,8 @@
     },
     "text": {
       "title": "텍스트",
-      "noteTitle": "노트",
-      "done": "완료",
       "placeholder": "텍스트를 입력하세요",
-      "titlePlaceholder": "제목을 입력하세요",
-      "hint": "한 줄이 한 문단이에요."
+      "titlePlaceholder": "제목을 입력하세요"
     },
     "show": {
       "nothing": "모든 슬라이드가 숨겨져 있어서 보여 줄 것이 없어요.",
@@ -3077,11 +3056,8 @@
         "star": "별",
         "line": "선"
       },
-      "penHint": "손가락으로 그리세요. 두 손가락으로 캔버스를 움직여요.",
-      "arrowHint": "한 곳에서 다른 곳으로 드래그하세요",
       "commentHint": "댓글을 달 곳을 탭하세요",
       "pin": "{{name}}의 댓글 {{n}}",
-      "addToSelection": "이것도 선택",
       "several": "다른 것도 선택",
       "emptyText": "메모나 사진을 추가하거나 대화에서 에이전트에게 부탁하세요."
     },

@@ -217,7 +217,6 @@
         "question": "質問",
         "mission": "ミッション"
       },
-      "review": "レビュー",
       "more_other": "ほか{{count}}件があなたの対応待ち",
       "open": "あなたの対応待ちを見る"
     },
@@ -778,11 +777,9 @@
     "splitEmpty": "エージェントのページはここに表示されます。",
     "subtitle_other": "チームに{{count}}人 · {{working}}人が作業中",
     "free": "空き",
-    "workingLabel": "{{name}}、作業中",
     "new": "新しいエージェント",
     "create": "エージェントを作成",
     "created": "{{name}}がチームに加わりました",
-    "noGroupSection": "部署なし",
     "workingSection": "作業中",
     "filter": {
       "label": "表示するエージェント",
@@ -797,9 +794,6 @@
       "recent": "最近の会話順",
       "name": "名前順"
     },
-    "teamSection": "チーム",
-    "teamSectionPersonal": "あなたのエージェント",
-    "managerQuiet": "進行中のものはありません",
     "state": {
       "noAi": "AI未接続",
       "connect": "接続",
@@ -1583,7 +1577,6 @@
   "intentAgents": {
     "waitingSection": "あなたの対応待ち",
     "waitingMore_other": "{{title}} · ほか{{count}}件があなたの対応待ち",
-    "waitingLabel": "{{name}}、あなたの対応待ち",
     "owner": "オーナー: {{name}}",
     "ownerYou": "オーナー: あなた",
     "did": {
@@ -1690,7 +1683,6 @@
     "switch": "コンピューターを切り替え",
     "dismiss": "お知らせを閉じる",
     "rowWaiting": "{{computer}}を待っています",
-    "rowWaitingLabel": "{{name}}、{{computer}}を待っています",
     "waiting": {
       "routines_other": "{{count}}件のルーティンが待機中",
       "conversations_other": "{{count}}件の会話が待機中",
@@ -1703,7 +1695,6 @@
       "who": "切り替えるエージェント",
       "hint": "{{computer}}上ですでにファイルを変更したタスクは、そのコンピューターを待ちます。",
       "submit_other": "{{count}}体のエージェントを切り替え",
-      "later": "あとで",
       "on": "オン",
       "cloudTag": "常時オン",
       "managedDesc": "このワークスペース専用 · エージェントごとに1ユーザー",
@@ -2119,7 +2110,6 @@
       "custom": "カスタム"
     },
     "safe": "削除と公開は、必ず事前にあなたの承認を求めます。",
-    "done": "完了",
     "disconnect": "接続を解除",
     "disconnected": "{{name}}の接続を解除しました。",
     "usedBy_other": "{{names}}が使用中",
@@ -2622,8 +2612,6 @@
       "onlyYou": "あなただけ",
       "everyone": "ワークスペースの全員",
       "everyoneText": "ここにいる誰でも見られ、その人のためにエージェントが使います。",
-      "everyoneIn": "はい",
-      "levelIn": "アクセスあり",
       "managersHelp": "ワークスペースのキーを管理する人は、チームの項目を常に見られます。",
       "managersOnly": "キーを管理する人だけ",
       "inRole": "{{role}}の人",
@@ -2935,11 +2923,6 @@
     },
     "here": {
       "title": "ここにいる人",
-      "faces_other": "ほかに{{count}}人がいます。誰がいるか見る",
-      "group": {
-        "editing": "編集中",
-        "viewing": "閲覧中"
-      },
       "editing": "編集中",
       "viewing": "閲覧中",
       "editingAt": "{{where}}を編集中",
@@ -2948,8 +2931,7 @@
       "onSlide": "スライド{{n}}を表示中",
       "editingShapes_other": "{{count}}個の項目を編集中",
       "followingName": "{{name}}をフォロー中",
-      "stop": "やめる",
-      "aloneHint": "このファイルを開いた人がここに表示されます。"
+      "stop": "やめる"
     },
     "card": {
       "sheets_other": "{{count}}枚のシート",
@@ -3046,11 +3028,8 @@
     },
     "text": {
       "title": "テキスト",
-      "noteTitle": "付箋",
-      "done": "完了",
       "placeholder": "テキストを入力",
-      "titlePlaceholder": "タイトルを入力",
-      "hint": "1行が1つの段落になります。"
+      "titlePlaceholder": "タイトルを入力"
     },
     "show": {
       "nothing": "すべてのスライドが非表示のため、表示するものがありません。",
@@ -3077,11 +3056,8 @@
         "star": "星",
         "line": "線"
       },
-      "penHint": "指で描きます。2本の指でキャンバスを動かせます。",
-      "arrowHint": "ある場所から別の場所へドラッグします",
       "commentHint": "コメントしたい場所をタップします",
       "pin": "コメント{{n}}（{{name}}）",
-      "addToSelection": "これも選択",
       "several": "ほかも選択",
       "emptyText": "付箋や写真を追加するか、会話でエージェントに頼んでください。"
     },

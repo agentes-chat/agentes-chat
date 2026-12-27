@@ -229,7 +229,6 @@
         "question": "Pregunta",
         "mission": "Misión"
       },
-      "review": "Revisar",
       "more_one": "y {{count}} más esperándote",
       "more_many": "y {{count}} más esperándote",
       "more_other": "y {{count}} más esperándote",
@@ -832,11 +831,9 @@
     "subtitle_many": "{{count}} en el equipo · {{working}} trabajando",
     "subtitle_other": "{{count}} en el equipo · {{working}} trabajando",
     "free": "Libre",
-    "workingLabel": "{{name}}, trabajando",
     "new": "Nuevo agente",
     "create": "Crear agente",
     "created": "{{name}} se unió al equipo",
-    "noGroupSection": "Sin departamento",
     "workingSection": "Trabajando",
     "filter": {
       "label": "Qué agentes mostrar",
@@ -851,9 +848,6 @@
       "recent": "Por conversación reciente",
       "name": "Por nombre"
     },
-    "teamSection": "Equipo",
-    "teamSectionPersonal": "Tus agentes",
-    "managerQuiet": "Nada en curso",
     "state": {
       "noAi": "Sin IA conectada",
       "connect": "Conectar",
@@ -1787,7 +1781,6 @@
     "waitingMore_one": "{{title}} · y {{count}} más esperándote",
     "waitingMore_many": "{{title}} · y {{count}} más esperándote",
     "waitingMore_other": "{{title}} · y {{count}} más esperándote",
-    "waitingLabel": "{{name}}, esperándote",
     "owner": "Responsable: {{name}}",
     "ownerYou": "Responsable: tú",
     "did": {
@@ -1896,7 +1889,6 @@
     "switch": "Cambiar de computadora",
     "dismiss": "Cerrar aviso",
     "rowWaiting": "Esperando a {{computer}}",
-    "rowWaitingLabel": "{{name}}, esperando a {{computer}}",
     "waiting": {
       "routines_one": "{{count}} rutina esperando",
       "routines_many": "{{count}} rutinas esperando",
@@ -1917,7 +1909,6 @@
       "submit_one": "Cambiar {{count}} agente",
       "submit_many": "Cambiar {{count}} agentes",
       "submit_other": "Cambiar {{count}} agentes",
-      "later": "Ahora no",
       "on": "Encendida",
       "cloudTag": "Siempre encendida",
       "managedDesc": "Solo para este espacio de trabajo · un usuario por agente",
@@ -2341,7 +2332,6 @@
       "custom": "A tu manera"
     },
     "safe": "Eliminar y publicar siempre te preguntan primero.",
-    "done": "Listo",
     "disconnect": "Desconectar",
     "disconnected": "{{name}} desconectado.",
     "usedBy_one": "{{names}} lo usa",
@@ -2868,8 +2858,6 @@
       "onlyYou": "Solo tú",
       "everyone": "Todos en el espacio de trabajo",
       "everyoneText": "Cualquiera aquí lo ve, y los agentes lo usan para esa persona.",
-      "everyoneIn": "Sí",
-      "levelIn": "Tiene acceso",
       "managersHelp": "Quienes administran las claves del espacio de trabajo siempre ven los elementos del equipo.",
       "managersOnly": "Solo quien administra las claves",
       "inRole": "personas de {{role}}",
@@ -3191,13 +3179,6 @@
     },
     "here": {
       "title": "Quién está aquí",
-      "faces_one": "{{count}} más aquí. Ver quién",
-      "faces_many": "{{count}} más aquí. Ver quién",
-      "faces_other": "{{count}} más aquí. Ver quién",
-      "group": {
-        "editing": "Editando",
-        "viewing": "Mirando"
-      },
       "editing": "editando",
       "viewing": "viendo",
       "editingAt": "editando {{where}}",
@@ -3208,8 +3189,7 @@
       "editingShapes_many": "editando {{count}} elementos",
       "editingShapes_other": "editando {{count}} elementos",
       "followingName": "Siguiendo a {{name}}",
-      "stop": "Detener",
-      "aloneHint": "Quien abra este archivo aparece aquí."
+      "stop": "Detener"
     },
     "card": {
       "sheets_one": "{{count}} hoja",
@@ -3324,11 +3304,8 @@
     },
     "text": {
       "title": "Texto",
-      "noteTitle": "Nota",
-      "done": "Listo",
       "placeholder": "Escribe el texto",
-      "titlePlaceholder": "Escribe el título",
-      "hint": "Cada línea es un párrafo."
+      "titlePlaceholder": "Escribe el título"
     },
     "show": {
       "nothing": "Todas las diapositivas están ocultas, así que no hay nada que mostrar.",
@@ -3355,11 +3332,8 @@
         "star": "Estrella",
         "line": "Línea"
       },
-      "penHint": "Dibuja con el dedo. Con dos dedos mueves la pizarra.",
-      "arrowHint": "Arrastra de un lugar a otro",
       "commentHint": "Toca donde quieras comentar",
       "pin": "Comentario {{n}} de {{name}}",
-      "addToSelection": "Elegir esta también",
       "several": "Elegir otras también",
       "emptyText": "Agrega una nota o una foto, o pídeselo a un agente en la conversación."
     },

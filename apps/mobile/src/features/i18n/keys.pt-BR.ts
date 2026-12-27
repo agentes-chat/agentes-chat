@@ -248,7 +248,6 @@ export const featureKeysPtBR = {
         question: "Pergunta",
         mission: "Missão",
       },
-      review: "Revisar",
       more_one: "e mais {{count}} esperando você",
       more_other: "e mais {{count}} esperando você",
       open: "Ver o que espera você",
@@ -854,11 +853,9 @@ export const featureKeysPtBR = {
     subtitle_one: "{{count}} na equipe · {{working}} trabalhando",
     subtitle_other: "{{count}} na equipe · {{working}} trabalhando",
     free: "Livre",
-    workingLabel: "{{name}}, trabalhando",
     new: "Novo agente",
     create: "Criar agente",
     created: "{{name}} chegou na equipe",
-    noGroupSection: "Sem setor",
     workingSection: "Trabalhando",
     /** Em cima da lista: quais agentes aparecem, e o que ela diz quando nenhum está livre. */
     filter: {
@@ -875,11 +872,6 @@ export const featureKeysPtBR = {
       recent: "Por conversa recente",
       name: "Por nome",
     },
-    /** The free agents, in no department: the team itself. */
-    teamSection: "Equipe",
-    teamSectionPersonal: "Seus agentes",
-    /** Under the task manager's row when nothing runs or waits. */
-    managerQuiet: "Nada em andamento",
     /** A row's state, as text in the state's color (amber only for what waits on the person). */
     state: {
       routine: "Na rotina · {{time}}",
@@ -1805,7 +1797,6 @@ export const featureKeysPtBR = {
     waitingSection: "Esperando você",
     waitingMore_one: "{{title}} · e mais {{count}} esperando você",
     waitingMore_other: "{{title}} · e mais {{count}} esperando você",
-    waitingLabel: "{{name}}, esperando você",
     owner: "Responsável: {{name}}",
     ownerYou: "Responsável: você",
     did: {
@@ -1908,7 +1899,6 @@ export const featureKeysPtBR = {
     switch: "Trocar computador",
     dismiss: "Fechar aviso",
     rowWaiting: "Esperando o {{computer}}",
-    rowWaitingLabel: "{{name}}, esperando o {{computer}}",
     waiting: {
       routines_one: "{{count}} rotina esperando",
       routines_other: "{{count}} rotinas esperando",
@@ -1925,7 +1915,6 @@ export const featureKeysPtBR = {
       hint: "Tarefas que já mexeram em arquivos no {{computer}} esperam por ele.",
       submit_one: "Trocar {{count}} agente",
       submit_other: "Trocar {{count}} agentes",
-      later: "Agora não",
       on: "Ligado",
       cloudTag: "Sempre ligado",
       managedDesc: "Só deste workspace · um usuário para cada agente",
@@ -2349,7 +2338,6 @@ export const featureKeysPtBR = {
       custom: "Do seu jeito",
     },
     safe: "Apagar e publicar sempre pedem você antes.",
-    done: "Pronto",
     disconnect: "Desconectar",
     disconnected: "{{name}} desconectado.",
     usedBy_zero: "Nenhum agente usa",
@@ -2896,8 +2884,6 @@ export const featureKeysPtBR = {
       onlyYou: "Só você",
       everyone: "Todos do workspace",
       everyoneText: "Qualquer pessoa daqui vê, e os agentes usam para ela.",
-      everyoneIn: "Sim",
-      levelIn: "Tem acesso",
       managersHelp: "Quem cuida das chaves do workspace sempre vê os itens da equipe.",
       managersOnly: "Só quem cuida das chaves",
       inRole: "pessoas de {{role}}",
@@ -3220,9 +3206,6 @@ export const featureKeysPtBR = {
     menu: { undo: "Desfazer", redo: "Refazer" },
     here: {
       title: "Quem está aqui",
-      faces_one: "Mais {{count}} aqui. Ver quem",
-      faces_other: "Mais {{count}} aqui. Ver quem",
-      group: { editing: "Editando", viewing: "Vendo" },
       editing: "editando",
       viewing: "vendo",
       editingAt: "editando {{where}}",
@@ -3233,7 +3216,6 @@ export const featureKeysPtBR = {
       editingShapes_other: "mexendo em {{count}} itens",
       followingName: "Seguindo {{name}}",
       stop: "Parar",
-      aloneHint: "Quem abrir este arquivo aparece aqui.",
     },
     card: {
       sheets_one: "{{count}} aba",
@@ -3345,11 +3327,8 @@ export const featureKeysPtBR = {
     /** A text box's words on a screen of their own (a slide's, or a canvas's note). */
     text: {
       title: "Texto",
-      noteTitle: "Nota",
-      done: "OK",
       placeholder: "Escreva o texto",
       titlePlaceholder: "Escreva o título",
-      hint: "Cada linha é um parágrafo.",
     },
     /** Presenting. */
     show: {
@@ -3378,11 +3357,8 @@ export const featureKeysPtBR = {
         star: "Estrela",
         line: "Linha",
       },
-      penHint: "Desenhe com o dedo. Dois dedos movem o quadro.",
-      arrowHint: "Arraste de um lugar a outro",
       commentHint: "Toque onde quer comentar",
       pin: "Comentário {{n}} de {{name}}",
-      addToSelection: "Escolher esta também",
       several: "Escolher outras também",
       emptyText: "Adicione uma nota ou uma foto, ou peça a um agente na conversa.",
     },

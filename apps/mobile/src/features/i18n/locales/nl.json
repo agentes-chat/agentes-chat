@@ -223,7 +223,6 @@
         "question": "Vraag",
         "mission": "Missie"
       },
-      "review": "Nakijken",
       "more_one": "en nog {{count}} die op je wacht",
       "more_other": "en nog {{count}} die op je wachten",
       "open": "Bekijk wat op je wacht"
@@ -805,11 +804,9 @@
     "subtitle_one": "{{count}} in het team · {{working}} aan het werk",
     "subtitle_other": "{{count}} in het team · {{working}} aan het werk",
     "free": "Vrij",
-    "workingLabel": "{{name}}, aan het werk",
     "new": "Nieuwe agent",
     "create": "Agent aanmaken",
     "created": "{{name}} is bij het team gekomen",
-    "noGroupSection": "Geen afdeling",
     "workingSection": "Aan het werk",
     "filter": {
       "label": "Welke agents je ziet",
@@ -824,9 +821,6 @@
       "recent": "Op laatste gesprek",
       "name": "Op naam"
     },
-    "teamSection": "Team",
-    "teamSectionPersonal": "Je agents",
-    "managerQuiet": "Er loopt niets",
     "state": {
       "noAi": "Geen AI gekoppeld",
       "connect": "Koppelen",
@@ -1687,7 +1681,6 @@
     "waitingSection": "Wacht op jou",
     "waitingMore_one": "{{title}} · en nog {{count}} die op je wacht",
     "waitingMore_other": "{{title}} · en nog {{count}} die op je wachten",
-    "waitingLabel": "{{name}}, wacht op jou",
     "owner": "Eigenaar: {{name}}",
     "ownerYou": "Eigenaar: jij",
     "did": {
@@ -1795,7 +1788,6 @@
     "switch": "Andere computer",
     "dismiss": "Melding sluiten",
     "rowWaiting": "Wacht op {{computer}}",
-    "rowWaitingLabel": "{{name}}, wacht op {{computer}}",
     "waiting": {
       "routines_one": "{{count}} routine wacht",
       "routines_other": "{{count}} routines wachten",
@@ -1812,7 +1804,6 @@
       "hint": "Taken die al bestanden op {{computer}} hebben gewijzigd, wachten erop.",
       "submit_one": "{{count}} agent laten wisselen",
       "submit_other": "{{count}} agents laten wisselen",
-      "later": "Niet nu",
       "on": "Aan",
       "cloudTag": "Altijd aan",
       "managedDesc": "Alleen voor deze werkruimte · één gebruiker per agent",
@@ -2232,7 +2223,6 @@
       "custom": "Op jouw manier"
     },
     "safe": "Verwijderen en publiceren vragen altijd eerst om je goedkeuring.",
-    "done": "Klaar",
     "disconnect": "Loskoppelen",
     "disconnected": "{{name}} losgekoppeld.",
     "usedBy_one": "{{names}} gebruikt het",
@@ -2748,8 +2738,6 @@
       "onlyYou": "Alleen jij",
       "everyone": "Iedereen in de werkruimte",
       "everyoneText": "Iedereen hier ziet het, en agenten gebruiken het voor die persoon.",
-      "everyoneIn": "Ja",
-      "levelIn": "Heeft toegang",
       "managersHelp": "Wie de sleutels van de werkruimte beheert, ziet de items van het team altijd.",
       "managersOnly": "Alleen wie sleutels beheert",
       "inRole": "mensen met {{role}}",
@@ -3068,12 +3056,6 @@
     },
     "here": {
       "title": "Wie er is",
-      "faces_one": "Nog {{count}} hier. Bekijk wie",
-      "faces_other": "Nog {{count}} hier. Bekijk wie",
-      "group": {
-        "editing": "Bewerkt",
-        "viewing": "Kijkt mee"
-      },
       "editing": "bewerkt",
       "viewing": "kijkt mee",
       "editingAt": "bewerkt {{where}}",
@@ -3083,8 +3065,7 @@
       "editingShapes_one": "bewerkt {{count}} element",
       "editingShapes_other": "bewerkt {{count}} elementen",
       "followingName": "Je volgt {{name}}",
-      "stop": "Stoppen",
-      "aloneHint": "Wie dit bestand opent, verschijnt hier."
+      "stop": "Stoppen"
     },
     "card": {
       "sheets_one": "{{count}} tabblad",
@@ -3190,11 +3171,8 @@
     },
     "text": {
       "title": "Tekst",
-      "noteTitle": "Notitie",
-      "done": "Klaar",
       "placeholder": "Typ de tekst",
-      "titlePlaceholder": "Typ de titel",
-      "hint": "Elke regel is een alinea."
+      "titlePlaceholder": "Typ de titel"
     },
     "show": {
       "nothing": "Alle dia's zijn verborgen, dus er is niets te tonen.",
@@ -3221,11 +3199,8 @@
         "star": "Ster",
         "line": "Lijn"
       },
-      "penHint": "Teken met je vinger. Met twee vingers verschuif je het whiteboard.",
-      "arrowHint": "Sleep van de ene plek naar de andere",
       "commentHint": "Tik waar je een opmerking wilt plaatsen",
       "pin": "Opmerking {{n}} van {{name}}",
-      "addToSelection": "Dit ook kiezen",
       "several": "Ook andere kiezen",
       "emptyText": "Voeg een notitie of foto toe, of vraag een agent in het gesprek."
     },

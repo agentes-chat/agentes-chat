@@ -229,7 +229,6 @@
         "question": "Question",
         "mission": "Mission"
       },
-      "review": "Examiner",
       "more_one": "et {{count}} autre vous attend",
       "more_many": "et {{count}} autres vous attendent",
       "more_other": "et {{count}} autres vous attendent",
@@ -832,11 +831,9 @@
     "subtitle_many": "{{count}} dans l'équipe · {{working}} au travail",
     "subtitle_other": "{{count}} dans l'équipe · {{working}} au travail",
     "free": "Libre",
-    "workingLabel": "{{name}}, au travail",
     "new": "Nouvel agent",
     "create": "Créer l'agent",
     "created": "{{name}} a rejoint l'équipe",
-    "noGroupSection": "Sans service",
     "workingSection": "Au travail",
     "filter": {
       "label": "Agents à afficher",
@@ -851,9 +848,6 @@
       "recent": "Par dernière conversation",
       "name": "Par nom"
     },
-    "teamSection": "Équipe",
-    "teamSectionPersonal": "Vos agents",
-    "managerQuiet": "Rien en cours",
     "state": {
       "noAi": "Aucune IA connectée",
       "connect": "Connecter",
@@ -1787,7 +1781,6 @@
     "waitingMore_one": "{{title}} · et {{count}} autre vous attend",
     "waitingMore_many": "{{title}} · et {{count}} autres vous attendent",
     "waitingMore_other": "{{title}} · et {{count}} autres vous attendent",
-    "waitingLabel": "{{name}}, vous attend",
     "owner": "Responsable : {{name}}",
     "ownerYou": "Responsable : vous",
     "did": {
@@ -1896,7 +1889,6 @@
     "switch": "Changer d'ordinateur",
     "dismiss": "Fermer l'avis",
     "rowWaiting": "En attente de {{computer}}",
-    "rowWaitingLabel": "{{name}}, en attente de {{computer}}",
     "waiting": {
       "routines_one": "{{count}} routine en attente",
       "routines_many": "{{count}} routines en attente",
@@ -1917,7 +1909,6 @@
       "submit_one": "Déplacer {{count}} agent",
       "submit_many": "Déplacer {{count}} agents",
       "submit_other": "Déplacer {{count}} agents",
-      "later": "Plus tard",
       "on": "Allumé",
       "cloudTag": "Toujours allumé",
       "managedDesc": "Rien que pour cet espace de travail · un utilisateur par agent",
@@ -2341,7 +2332,6 @@
       "custom": "À votre façon"
     },
     "safe": "Supprimer et publier demandent toujours votre accord d'abord.",
-    "done": "Terminé",
     "disconnect": "Déconnecter",
     "disconnected": "{{name}} déconnecté.",
     "usedBy_one": "{{names}} l'utilise",
@@ -2868,8 +2858,6 @@
       "onlyYou": "Vous seul",
       "everyone": "Tout l'espace de travail",
       "everyoneText": "Toute personne d'ici le voit, et les agents l'utilisent pour elle.",
-      "everyoneIn": "Oui",
-      "levelIn": "A accès",
       "managersHelp": "Les personnes qui gèrent les clés de l'espace de travail voient toujours les éléments de l'équipe.",
       "managersOnly": "Seulement les personnes qui gèrent les clés",
       "inRole": "les personnes du rôle {{role}}",
@@ -3191,13 +3179,6 @@
     },
     "here": {
       "title": "Qui est là",
-      "faces_one": "{{count}} de plus ici. Voir qui",
-      "faces_many": "{{count}} de plus ici. Voir qui",
-      "faces_other": "{{count}} de plus ici. Voir qui",
-      "group": {
-        "editing": "En modification",
-        "viewing": "En consultation"
-      },
       "editing": "modifie",
       "viewing": "consulte",
       "editingAt": "modifie {{where}}",
@@ -3208,8 +3189,7 @@
       "editingShapes_many": "modifie {{count}} éléments",
       "editingShapes_other": "modifie {{count}} éléments",
       "followingName": "Vous suivez {{name}}",
-      "stop": "Arrêter",
-      "aloneHint": "Toute personne qui ouvre ce fichier apparaît ici."
+      "stop": "Arrêter"
     },
     "card": {
       "sheets_one": "{{count}} feuille",
@@ -3324,11 +3304,8 @@
     },
     "text": {
       "title": "Texte",
-      "noteTitle": "Note",
-      "done": "OK",
       "placeholder": "Saisissez le texte",
-      "titlePlaceholder": "Saisissez le titre",
-      "hint": "Chaque ligne est un paragraphe."
+      "titlePlaceholder": "Saisissez le titre"
     },
     "show": {
       "nothing": "Toutes les diapositives sont masquées, il n'y a donc rien à montrer.",
@@ -3355,11 +3332,8 @@
         "star": "Étoile",
         "line": "Ligne"
       },
-      "penHint": "Dessinez avec le doigt. Deux doigts déplacent le tableau blanc.",
-      "arrowHint": "Faites glisser d'un endroit à un autre",
       "commentHint": "Touchez l'endroit à commenter",
       "pin": "Commentaire {{n}} de {{name}}",
-      "addToSelection": "Choisir aussi celle-ci",
       "several": "En choisir d'autres aussi",
       "emptyText": "Ajoutez une note ou une photo, ou demandez à un agent dans la conversation."
     },

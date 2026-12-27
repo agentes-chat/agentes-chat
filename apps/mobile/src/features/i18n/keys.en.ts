@@ -256,7 +256,6 @@ export const featureKeysEn = {
         question: "Question",
         mission: "Mission",
       },
-      review: "Review",
       more_one: "and {{count}} more waiting for you",
       more_other: "and {{count}} more waiting for you",
       open: "See what waits on you",
@@ -891,11 +890,9 @@ export const featureKeysEn = {
     subtitle_one: "{{count}} on the team · {{working}} working",
     subtitle_other: "{{count}} on the team · {{working}} working",
     free: "Free",
-    workingLabel: "{{name}}, working",
     new: "New agent",
     create: "Create agent",
     created: "{{name}} joined the team",
-    noGroupSection: "No department",
     workingSection: "Working",
     /** Over the list: which agents show, and what it says when none is free. */
     filter: {
@@ -912,12 +909,6 @@ export const featureKeysEn = {
       recent: "By latest conversation",
       name: "By name",
     },
-    /** The free agents, in no department: the team itself. */
-    teamSection: "Team",
-    /** The same section in a personal workspace (ADR 0159). */
-    teamSectionPersonal: "Your agents",
-    /** Under the task manager's row when nothing runs or waits. */
-    managerQuiet: "Nothing in progress",
     /** A row's state, as text in the state's color (amber only for what waits on the person). */
     state: {
       noAi: "No AI connected",
@@ -1931,7 +1922,6 @@ export const featureKeysEn = {
     waitingSection: "Waiting for you",
     waitingMore_one: "{{title}} · and {{count}} more waiting for you",
     waitingMore_other: "{{title}} · and {{count}} more waiting for you",
-    waitingLabel: "{{name}}, waiting for you",
     owner: "Owner: {{name}}",
     ownerYou: "Owner: you",
     did: {
@@ -2034,7 +2024,6 @@ export const featureKeysEn = {
     switch: "Switch computer",
     dismiss: "Close notice",
     rowWaiting: "Waiting for {{computer}}",
-    rowWaitingLabel: "{{name}}, waiting for {{computer}}",
     waiting: {
       routines_one: "{{count}} routine waiting",
       routines_other: "{{count}} routines waiting",
@@ -2051,7 +2040,6 @@ export const featureKeysEn = {
       hint: "Tasks that already changed files on {{computer}} wait for it.",
       submit_one: "Switch {{count}} agent",
       submit_other: "Switch {{count}} agents",
-      later: "Not now",
       on: "On",
       cloudTag: "Always on",
       managedDesc: "Just for this workspace · one user per agent",
@@ -2504,7 +2492,6 @@ export const featureKeysEn = {
       custom: "Your own way",
     },
     safe: "Deleting and publishing always ask you first.",
-    done: "Done",
     disconnect: "Disconnect",
     disconnected: "{{name}} disconnected.",
     usedBy_zero: "No agent uses it",
@@ -3093,8 +3080,6 @@ export const featureKeysEn = {
       onlyYou: "Only you",
       everyone: "Everyone in the workspace",
       everyoneText: "Anyone here sees it, and agents use it for them.",
-      everyoneIn: "Yes",
-      levelIn: "Has access",
       managersHelp: "People who manage the workspace's keys always see team items.",
       managersOnly: "Only whoever manages keys",
       inRole: "people in {{role}}",
@@ -3427,9 +3412,6 @@ export const featureKeysEn = {
     /** The faces in the bar and the list they open. */
     here: {
       title: "Who's here",
-      faces_one: "{{count}} more here. See who",
-      faces_other: "{{count}} more here. See who",
-      group: { editing: "Editing", viewing: "Looking" },
       editing: "editing",
       viewing: "viewing",
       editingAt: "editing {{where}}",
@@ -3440,7 +3422,6 @@ export const featureKeysEn = {
       editingShapes_other: "editing {{count}} items",
       followingName: "Following {{name}}",
       stop: "Stop",
-      aloneHint: "Whoever opens this file shows up here.",
     },
     /** A live file's card on a message: how big it is. */
     card: {
@@ -3560,11 +3541,8 @@ export const featureKeysEn = {
     /** A text box's words on a screen of their own (a slide's, or a canvas's note). */
     text: {
       title: "Text",
-      noteTitle: "Note",
-      done: "Done",
       placeholder: "Type the text",
       titlePlaceholder: "Type the title",
-      hint: "Each line is a paragraph.",
     },
     /** Presenting. */
     show: {
@@ -3593,11 +3571,8 @@ export const featureKeysEn = {
         star: "Star",
         line: "Line",
       },
-      penHint: "Draw with your finger. Two fingers move the canvas.",
-      arrowHint: "Drag from one place to another",
       commentHint: "Tap where you want to comment",
       pin: "Comment {{n}} by {{name}}",
-      addToSelection: "Choose this too",
       several: "Choose others too",
       emptyText: "Add a note or a photo, or ask an agent in the conversation.",
     },

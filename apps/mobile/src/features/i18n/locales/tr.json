@@ -223,7 +223,6 @@
         "question": "Soru",
         "mission": "Misyon"
       },
-      "review": "İncele",
       "more_one": "ve sizi bekleyen {{count}} şey daha",
       "more_other": "ve sizi bekleyen {{count}} şey daha",
       "open": "Sizi bekleyenleri gör"
@@ -805,11 +804,9 @@
     "subtitle_one": "Ekipte {{count}} ajan · {{working}} çalışıyor",
     "subtitle_other": "Ekipte {{count}} ajan · {{working}} çalışıyor",
     "free": "Boşta",
-    "workingLabel": "{{name}}, çalışıyor",
     "new": "Yeni ajan",
     "create": "Ajan oluştur",
     "created": "{{name}} ekibe katıldı",
-    "noGroupSection": "Departman yok",
     "workingSection": "Çalışıyor",
     "filter": {
       "label": "Gösterilecek ajanlar",
@@ -824,9 +821,6 @@
       "recent": "Son sohbete göre",
       "name": "Ada göre"
     },
-    "teamSection": "Ekip",
-    "teamSectionPersonal": "Ajanlarınız",
-    "managerQuiet": "Devam eden bir şey yok",
     "state": {
       "noAi": "Bağlı yapay zeka yok",
       "connect": "Bağla",
@@ -1687,7 +1681,6 @@
     "waitingSection": "Sizi bekleyenler",
     "waitingMore_one": "{{title}} · ve sizi bekleyen {{count}} şey daha",
     "waitingMore_other": "{{title}} · ve sizi bekleyen {{count}} şey daha",
-    "waitingLabel": "{{name}}, sizi bekliyor",
     "owner": "Sorumlu: {{name}}",
     "ownerYou": "Sorumlu: siz",
     "did": {
@@ -1795,7 +1788,6 @@
     "switch": "Bilgisayarı değiştir",
     "dismiss": "Uyarıyı kapat",
     "rowWaiting": "{{computer}} bekleniyor",
-    "rowWaitingLabel": "{{name}}, {{computer}} bilgisayarını bekliyor",
     "waiting": {
       "routines_one": "{{count}} rutin bekliyor",
       "routines_other": "{{count}} rutin bekliyor",
@@ -1812,7 +1804,6 @@
       "hint": "{{computer}} üzerinde dosya değiştirmiş görevler onu bekler.",
       "submit_one": "{{count}} ajanı taşı",
       "submit_other": "{{count}} ajanı taşı",
-      "later": "Şimdi değil",
       "on": "Açık",
       "cloudTag": "Her zaman açık",
       "managedDesc": "Yalnızca bu çalışma alanı için · her ajana bir kullanıcı",
@@ -2232,7 +2223,6 @@
       "custom": "Size özel"
     },
     "safe": "Silme ve yayınlama her zaman önce onayınızı ister.",
-    "done": "Tamam",
     "disconnect": "Bağlantıyı kes",
     "disconnected": "{{name}} bağlantısı kesildi.",
     "usedBy_one": "{{names}} kullanıyor",
@@ -2748,8 +2738,6 @@
       "onlyYou": "Yalnızca siz",
       "everyone": "Çalışma alanındaki herkes",
       "everyoneText": "Buradaki herkes görür, ajanlar da o kişi için kullanır.",
-      "everyoneIn": "Evet",
-      "levelIn": "Erişimi var",
       "managersHelp": "Çalışma alanının anahtarlarını yönetenler ekip öğelerini her zaman görür.",
       "managersOnly": "Yalnızca anahtarları yönetenler",
       "inRole": "{{role}} rolündeki kişiler",
@@ -3068,12 +3056,6 @@
     },
     "here": {
       "title": "Burada kimler var",
-      "faces_one": "Burada {{count}} kişi daha var. Kim olduğunu görün",
-      "faces_other": "Burada {{count}} kişi daha var. Kimler olduğunu görün",
-      "group": {
-        "editing": "Düzenleyenler",
-        "viewing": "Görüntüleyenler"
-      },
       "editing": "düzenliyor",
       "viewing": "görüntülüyor",
       "editingAt": "düzenliyor: {{where}}",
@@ -3083,8 +3065,7 @@
       "editingShapes_one": "{{count}} öğeyi düzenliyor",
       "editingShapes_other": "{{count}} öğeyi düzenliyor",
       "followingName": "Takip ediliyor: {{name}}",
-      "stop": "Durdur",
-      "aloneHint": "Bu dosyayı açan herkes burada görünür."
+      "stop": "Durdur"
     },
     "card": {
       "sheets_one": "{{count}} sayfa",
@@ -3190,11 +3171,8 @@
     },
     "text": {
       "title": "Metin",
-      "noteTitle": "Not",
-      "done": "Bitti",
       "placeholder": "Metni yazın",
-      "titlePlaceholder": "Başlığı yazın",
-      "hint": "Her satır bir paragraftır."
+      "titlePlaceholder": "Başlığı yazın"
     },
     "show": {
       "nothing": "Tüm slaytlar gizli, bu yüzden gösterilecek bir şey yok.",
@@ -3221,11 +3199,8 @@
         "star": "Yıldız",
         "line": "Çizgi"
       },
-      "penHint": "Parmağınızla çizin. İki parmakla tuvali kaydırın.",
-      "arrowHint": "Bir yerden başka bir yere sürükleyin",
       "commentHint": "Yorum yapmak istediğiniz yere dokunun",
       "pin": "Yorum {{n}}, {{name}}",
-      "addToSelection": "Bunu da seç",
       "several": "Başkalarını da seç",
       "emptyText": "Bir not veya fotoğraf ekleyin ya da sohbette bir ajandan isteyin."
     },
