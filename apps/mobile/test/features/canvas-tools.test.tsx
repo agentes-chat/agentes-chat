@@ -118,7 +118,7 @@ describe("the tools", () => {
         },
       },
     );
-    library.picks = ["shop.jpg", "door.jpg"];
+    library.picks = ["shop.jpg", "door.heic"];
     // From so close that there is no room for them in sight.
     await pinch(8, { x: phone.width / 2, y: phone.height / 2 });
     await press("Tools");
