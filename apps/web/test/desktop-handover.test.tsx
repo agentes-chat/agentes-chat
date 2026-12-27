@@ -279,6 +279,13 @@ describe("the desktop app's notifications", () => {
     expect(title("agent_question", lodi, { waiting: true })).toBe("Lodi asked a question");
     expect(title("approval", lodi, { waiting: true })).toMatch(/^Lodi .*approval/);
     expect(title("routine_failed", lodi)).toBe("A routine didn't finish");
+    expect(title("browser_handoff", lodi)).toBe("Lodi needs you in the browser");
+    expect(title("browser_handoff", lodi, { source: { screen: "desktop" } })).toBe("Lodi needs you on the computer");
+    const sent = n({ kind: "dm", actors: [lodi as never], latest: { text: "The report is ready", onBehalfOf: "Ana" } });
+    expect(desktopNotice(t, "o1", sent, agents)).toMatchObject({
+      title: "Lodi",
+      body: "on behalf of Ana: The report is ready",
+    });
   });
 
   test("someone's agent on a phone of mine: who, what for whom, the phone's page and its Stop", () => {

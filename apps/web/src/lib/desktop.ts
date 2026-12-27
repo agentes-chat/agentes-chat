@@ -209,7 +209,15 @@ export function desktopNotice(
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;
   if (!kind) return null;
   const target = openTarget(n);
-  const what = kind in SAYS_WHO ? SAYS_WHO[kind as keyof typeof SAYS_WHO] : undefined;
+  const what =
+    kind === "browser_handoff" && n.source.screen === "desktop"
+      ? "desktopHandoff"
+      : kind in SAYS_WHO
+        ? SAYS_WHO[kind as keyof typeof SAYS_WHO]
+        : undefined;
+  // A message an agent wrote for somebody never reads as its own.
+  const by =
+    kind === "dm" && n.latest.onBehalfOf ? `${t("chat.notice.askedBy", { person: n.latest.onBehalfOf })}: ` : "";
   const said =
     who && kind === "dm"
       ? who
@@ -219,10 +227,7 @@ export function desktopNotice(
   return {
     title: oneLine(said, NOTICE_TITLE_MAX),
     // The snippet, an approval's action, or the word for a GIF, a sticker or a voice message (ADR 0091, 0100).
-    body: oneLine(
-      noticeLine(n, (media) => mediaWord(t, media)),
-      NOTICE_BODY_MAX,
-    ),
+    body: oneLine(by + noticeLine(n, (media) => mediaWord(t, media)), NOTICE_BODY_MAX),
     path: target ? targetPath(orgId, target) : `/org/${encodeURIComponent(orgId)}/notifications`,
   };
 }
