@@ -94,7 +94,7 @@ join() {
   done
   sleep 8
   if [ "$(beats)" = 0 ]; then
-    echo "not in the call $1" >> "$said"
+    echo "not in the call $1" | tee -a "$said"; adb logcat -d -s ReactNativeJS:V | tail -15
     shot "not-in-$1"
   fi
 }
@@ -150,6 +150,23 @@ answer_locked() {
 adb root > /dev/null 2>&1
 adb wait-for-device
 
+case "${3:-}" in
+  store-heard*)
+    # shellcheck source=/dev/null
+    . "$(dirname "$0")/android-store-heard.sh"
+    exit $((failures > 0))
+    ;;
+  store-doors*)
+    # shellcheck source=/dev/null
+    . "$(dirname "$0")/android-store-doors.sh"
+    exit $((failures > 0))
+    ;;
+  store-*)
+    # shellcheck source=/dev/null
+    . "$(dirname "$0")/android-$3.sh"
+    exit $((failures > 0))
+    ;;
+esac
 # With "sound": where the call sounds instead (android-call-sound.sh).
 if [ "${3:-}" = sound ]; then
   # shellcheck source=/dev/null
@@ -271,6 +288,7 @@ size=$(adb shell wm size | tail -1 | grep -oE '[0-9]+x[0-9]+')
 density=$(adb shell wm density | tail -1 | grep -oE '[0-9]+')
 # In the bar, whose middle is 24 dp under the status bar.
 under=$(adb shell dumpsys window | grep -oE 'type=statusBars[^]]*\]\[[0-9]+,[0-9]+\]' | head -1 | grep -oE '[0-9]+\]$' | tr -d ']')
+echo "status bar ends at: $under, $(adb shell dumpsys window | grep -i 'type=statusBars' | head -3)"
 adb shell input tap $((${size%x*} / 4)) $((${under:-120} + 24 * density / 160))
 sleep 10
 shot outside-back
