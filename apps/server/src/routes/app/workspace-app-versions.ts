@@ -163,6 +163,7 @@ export const AppVersionChanges = z
         .literal(false)
         .optional()
         .openapi({ description: "Of a channel it posts in: it reads nothing else of it" }),
+      emails: z.literal(true).optional().openapi({ description: "Of the list of people: their email addresses too" }),
     }),
     z
       .object({ what: z.literal("browser"), change: z.enum(["added", "removed", "changed"]), name: z.string() })

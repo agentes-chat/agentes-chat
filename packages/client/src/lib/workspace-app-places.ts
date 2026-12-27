@@ -57,7 +57,7 @@ export const folderChoices = (t: TFunction, folders: DriveFolder[]): PlaceChoice
 
 type Given = Pick<
   WorkspaceAppAccess,
-  "places" | "otherReads" | "placesMissing" | "view" | "viewMissing" | "makes" | "makesMissing"
+  "places" | "otherReads" | "placesMissing" | "emailsMissing" | "view" | "viewMissing" | "makes" | "makesMissing"
 >;
 
 function placeTitle(t: TFunction, { is, place, everywhere, stopped }: WorkspaceAppReadPlace): string {
@@ -111,7 +111,7 @@ export interface PlaceRow {
   /** The title inside a sentence. */
   said: string;
   lines: string[];
-  /** How often it read there, each of the last fourteen days. Null: nobody who looks after the app is told. */
+  /** How often it read there, each of the last fourteen days. Null: another row counts it, or nobody who looks after the app is told. */
   days: number[] | null;
   stopped: boolean;
   /** I may let it read there again. */
@@ -161,6 +161,22 @@ function makesRow(t: TFunction, { what, label, used }: NonNullable<WorkspaceAppA
     }),
   };
 }
+/** The key of the row of a list's email addresses. */
+const emailsKey = (need: string) => `@emails ${need}`;
+/** The email addresses of a list of people, under it: taken back alone, and counted with the list. */
+function emailsRow(t: TFunction, { need, label }: WorkspaceAppReadPlace): PlaceRow {
+  const title = t("workspaceApps.versions.kind.emails");
+  const said = fieldsSaid(t, [title]);
+  return {
+    ...{ need: emailsKey(need), title, said, days: null, stopped: false, again: false },
+    lines: label ? [forLine(t, label)] : [],
+    takesBack: (name) => ({
+      title: t("workspaceApps.reads.asking", { name, place: said }),
+      line: t("workspaceApps.reads.askingLine"),
+      change: { emailsOut: [need] },
+    }),
+  };
+}
 /**
  * The places it was given, as rows: what people let it read in their names, what it may make, the ones it reads nothing of
  * any more, the rest.
@@ -202,6 +218,7 @@ export function placeRows(t: TFunction, locale: string, { places = [], view, mak
         }),
       }),
     )
+    .flatMap((row, i): PlaceRow[] => (places[i]?.emails ? [row, emailsRow(t, places[i])] : [row]))
     .sort((a, b) => Number(b.stopped) - Number(a.stopped));
   return [...(view ? [viewRow(t, locale, view)] : []), ...makes.map((one) => makesRow(t, one)), ...rows];
 }
@@ -209,26 +226,36 @@ export function placeRows(t: TFunction, locale: string, { places = [], view, mak
 /** What its live Version reads and nobody gave it, or not all of. `change`: asks for it again. */
 export const missingPlaces = (
   t: TFunction,
-  { placesMissing = [], viewMissing, makesMissing = [] }: Given,
-): { need: string; asked: boolean; title: string; change: WorkspaceAppAccessChange }[] => [
+  { placesMissing = [], emailsMissing = [], viewMissing, makesMissing = [] }: Given,
+): { need: string; asked: boolean; title: string; line: string; change: WorkspaceAppAccessChange }[] => [
   ...(viewMissing
     ? [
         {
           need: VIEW_ROW,
           asked: viewMissing.asked,
           title: t("workspaceApps.versions.kind.view"),
+          line: t("workspaceApps.reads.missing"),
           change: { viewAgain: true },
         },
       ]
     : []),
   ...makesMissing.map(({ what, asked }) => ({
     ...{ need: `@${what}`, asked, title: makesTitle(t, what), change: { makesAgain: [what] } },
+    line: t("workspaceApps.reads.missing"),
   })),
   ...placesMissing.map(({ need, is, label, asked }) => ({
     need,
     asked,
     title: t(`workspaceApps.versions.item`, { kind: t(`workspaceApps.versions.kind.${is}`), name: label }),
+    line: t("workspaceApps.reads.missing"),
     change: { placesAgain: [need] },
+  })),
+  ...emailsMissing.map(({ need, label, asked }) => ({
+    need: emailsKey(need),
+    asked,
+    title: t("workspaceApps.versions.item", { kind: t("workspaceApps.versions.kind.emails"), name: label }),
+    line: t("workspaceApps.reads.emailsMissing"),
+    change: { emailsAgain: [need] },
   })),
 ];
 

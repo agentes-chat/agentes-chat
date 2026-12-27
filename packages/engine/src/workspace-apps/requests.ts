@@ -621,7 +621,7 @@ async function takeWebhooksBack(tx: Transaction, app: App, names: readonly strin
 }
 
 const isAskedAgain = (
-  piece: DeclaredPiece,
+  piece: LostPiece,
   again: Pick<
     Parameters<typeof changeAppAccess>[2],
     | "hostsAgain"
@@ -1425,7 +1425,7 @@ export async function decideReachRequest(
     // Whom it opens to first: of the private channels it reads already they are told, and a place of this very request says
     // itself that whoever the app is open to may come to see it. The addresses last: they go with their list.
     const turn = (piece: ReachPiece) => (ofPeople(piece) ? 0 : piece.kind === "emails" ? 2 : 1);
-    for (const piece of pieces.toSorted((one, other) => turn(one) - turn(other))) {
+    for (const piece of [...pieces].sort((one, other) => turn(one) - turn(other))) {
       const list = piece.kind === "emails" ? placeId(piece.need) : null;
       const hasNoList = pieces.some(({ id }) => id === list) && !approved.includes(list ?? "");
       const choice = hasNoList ? undefined : chosen.get(piece.id);

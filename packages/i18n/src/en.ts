@@ -22828,6 +22828,7 @@ export const en = {
           folder: "files of the Drive",
           wiki: "the wiki",
           directory: "the list of people",
+          emails: "people's email addresses",
           /** Of each person who lets it, reading as them. */
           view: "what people can see, in their name",
           /** What it makes, beside `folder`. */
@@ -32839,6 +32840,8 @@ export const en = {
       askingPosts: "Its earlier posts stay, and it can no longer edit or delete them.",
       /** Under a place the app still needs, that nobody gave it or that was taken back. */
       missing: "The live Version needs it and nobody lets it.",
+      /** Under the email addresses of a list of people, where nobody gives them. */
+      emailsMissing: "The live Version asks for them and runs without them.",
       /** In a channel's details, above its members: the apps that read the channel or post in it, and how much of it. */
       here: "Apps here",
       hereNow: "Reads new messages",
@@ -33107,7 +33110,12 @@ export const en = {
       folderLine: "The files everyone in the workspace can open, in its subfolders too.",
       wikiLine: "The pages everyone in the workspace can open.",
       /** `@`: the name each person goes by in the chat. */
-      directoryLine: "Everyone's name, @, roles and time zone. Never an email address.",
+      directoryLine: "Everyone's name, @, roles and time zone.",
+      /** The email addresses of the people in that list, a thing of its own. `label`: as with the list. */
+      emails: "It can read everyone's email address for {{label}}",
+      emailsLine: "It can keep a copy of each address.",
+      /** `hosts`: the outside addresses the app calls, or "any public site". */
+      emailsHosts: "It could send them to {{hosts}}.",
       view: "It can ask people to let it read in their name",
       viewLine: "What each of them can see, short of their direct conversations. Each person decides for themselves.",
       /** An agent of the workspace it gives work to. `label`: what the work is, in the app's own words and in quotation marks. */
@@ -33400,6 +33408,8 @@ export const en = {
         folder: "Folder",
         wiki: "Wiki",
         directory: "List of people",
+        /** Of the people in that list, asked for apart. */
+        emails: "Email addresses",
         view: "Reads in people's names",
         agent: "Agent",
         name: "Name",
