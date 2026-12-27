@@ -14,7 +14,7 @@ import { Dot, lookOf, ToneRow } from "./GlassRow";
  * puts things there, or what is chosen with what may be done to it.
  */
 
-/** The tools, in the order they stand. The first five stay on; the others put one thing there. */
+/** The tools, in the order they stand. The first of them stay on; the others put one thing there. */
 export type Tool = "pointer" | "pen" | "forms" | "arrow";
 export type Puts = "text" | "note" | "photo";
 const TOOLS = [
@@ -129,6 +129,9 @@ export function ThingGlass({
 }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
+  const { over, shown, empty } = words;
+  // Of one that says nothing yet, `shown` is what may be written there.
+  const name = empty && over ? over : shown;
   return (
     <ChosenGlass words={words} ask={ask} onPress={into?.run ?? null} hint={into?.hint}>
       {painting ? (
@@ -141,7 +144,7 @@ export function ThingGlass({
         />
       ) : null}
       {act ? <IconButton soft icon={act.icon} label={act.label} onPress={act.run} /> : null}
-      <IconButton soft icon="more" label={t("drive.folderMore", { name: words.shown })} onPress={onMore} />
+      <IconButton soft icon="more" label={t("drive.folderMore", { name })} onPress={onMore} />
       {onDone ? <GlassDone label={t("mobile.common.done")} onPress={onDone} /> : null}
     </ChosenGlass>
   );

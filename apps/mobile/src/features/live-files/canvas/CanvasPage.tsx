@@ -236,8 +236,10 @@ export function CanvasPage({ id, file }: { id: string; file: LiveFile }) {
     if (made && doing === null && !draws) comes(made);
   });
   const adds = (what: Puts) => {
-    if (what === "photo") void photos.pick(10).then(puts);
-    else addsWords(what);
+    if (what !== "photo") return addsWords(what);
+    // Who goes to pick one puts the pen down.
+    if (draws) setHands((now) => takes(now, "pointer"));
+    void photos.pick(10).then(puts);
   };
   const fitsAll = () => {
     alone();
@@ -552,8 +554,7 @@ export function CanvasPage({ id, file }: { id: string; file: LiveFile }) {
       {cut && kept ? <Crop shape={cut} kept={kept} camera={camera} picture={picture} /> : null}
       {room && !all && !draws && !commenting ? (
         <Animated.View
-          entering={FADE_IN}
-          exiting={FADE_OUT}
+          {...(camera.still ? null : { entering: FADE_IN, exiting: FADE_OUT })}
           pointerEvents="none"
           style={[styles.empty, { top: bar, bottom: dockRoom(os, insets.bottom) }]}
         >

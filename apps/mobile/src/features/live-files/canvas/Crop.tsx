@@ -97,7 +97,7 @@ export function Crop({
   const pan = usePanGesture(finger);
   return (
     <Animated.View
-      {...(camera.still ? {} : { entering: FADE_IN, exiting: FADE_OUT })}
+      {...(camera.still ? null : { entering: FADE_IN, exiting: FADE_OUT })}
       style={StyleSheet.absoluteFill}
       testID="crop"
     >

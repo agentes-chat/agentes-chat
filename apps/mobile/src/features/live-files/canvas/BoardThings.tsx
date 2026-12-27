@@ -3,7 +3,7 @@ import { arrowLine, type CanvasView, type ShapeView } from "@agenteschat/live/ca
 import type { ImageSource } from "expo-image";
 import { memo, useEffect, useMemo, useRef } from "react";
 import type { SharedValue } from "react-native-reanimated";
-import { useTheme } from "@/ui";
+import { useReducedMotion, useTheme } from "@/ui";
 import { Arrow, LONG_LINE } from "./BoardLines";
 import { type Laid, textInk, thingsIn } from "./board";
 import { type Carried, NOTHING } from "./hand";
@@ -16,17 +16,18 @@ const NONE: ReadonlySet<string> = new Set();
 
 /** What someone else puts in while the canvas is open, in the drawing it first shows in: it comes in softly. */
 function useFresh({ list }: CanvasView, me: PeerUser | null): ReadonlySet<string> {
+  const reduced = useReducedMotion();
   const before = useRef(list);
   useEffect(() => {
     before.current = list;
   }, [list]);
   return useMemo(() => {
-    if (list === before.current) return NONE;
+    if (reduced || list === before.current) return NONE;
     const had = new Set(before.current.map(({ id }) => id));
     const mine = ({ by }: ShapeView) => by && by.kind === me?.kind && by.id === me.id;
     const came = list.filter((shape) => !had.has(shape.id) && !mine(shape));
     return came.length > MOST_FRESH ? NONE : new Set(came.map(({ id }) => id));
-  }, [list, me]);
+  }, [reduced, list, me]);
 }
 
 /**
