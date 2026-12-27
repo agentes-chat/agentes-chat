@@ -2825,13 +2825,15 @@ function repeats(
 ) {
   const { actor, last, looked } = seat;
   if (command.action !== "click" || among || spot?.at || !last || last.just === on || looked >= last.at) return;
-  const is = whose.repeats(actor, page, last.entry.element, those);
+  const is = whose.repeats(actor, page, last.entry.element, on, those);
   if (is === "its") return;
   if (is === "later") return waiting();
-  return missing(
-    `Nothing came of your click on ${say(on)} yet, so it isn't clicked once more. If that is what you want, name it with @ and words of its row.`,
-    { kept: true },
-  );
+  const why = those.includes(last.entry.element)
+    ? `Nothing came of your click on ${say(on)} yet, so it isn't clicked once more.`
+    : `The ${say(on)} that is there now is of another one of that list, so it isn't clicked.`;
+  const but = "If that is what you want, name it with @ and words of its row.";
+  if (is === "gone") return reject(`The one you clicked is gone, and the page asked nothing. ${why} ${but}`);
+  return missing(`${why} ${but}`, { kept: true });
 }
 /** What is clicked to close it is there under the name that opens it, or the other way round: it is so already. */
 function flipped({ flips }: PageState, page: Look, on: string): string | undefined {

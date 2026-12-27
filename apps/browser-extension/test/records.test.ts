@@ -179,6 +179,37 @@ test("a button that brings nothing isn't clicked again for the question it may a
   await page.run("read / click Delete");
   expect(clicks).toBe(2);
 });
+for (const [others, named] of [
+  ["stay", false],
+  ["stay", true],
+  ["are drawn anew", false],
+  ["come in a new list", false],
+] as const)
+  test(`a page that asks nothing deletes only the one named, and the others ${others}${named ? ", each button called after its row" : ""}`, async () => {
+    const page = await live(`<main id="all"><ul id="people"></ul></main>`);
+    const left = ["Ana", "Bia"];
+    const draw = () => {
+      if (others === "come in a new list") el("all").innerHTML = `<ul id="people"></ul>`;
+      const row = (name: string) =>
+        `<li><b>${name}</b> <button ${named ? `aria-label="Delete ${name}"` : ""}>Delete</button></li>`;
+      el("people").innerHTML = left.map(row).join("");
+      for (const one of el("people").querySelectorAll("li")) answers(button(one, "Delete"), () => goes(one), 60);
+    };
+    const goes = (row: HTMLElement) => {
+      left.splice([...el("people").children].indexOf(row), 1);
+      if (others === "stay") row.remove();
+      else draw();
+    };
+    draw();
+    const from = performance.now();
+    const { ok } = await page.run(`click Delete ${named ? "Ana" : "@ Ana"} / click Delete`);
+    const isAtOnce = performance.now() - from < 1_000;
+    await pass(3_000);
+    expect({ ok, left, isAtOnce }).toEqual({ ok: false, left: ["Bia"], isAtOnce: true });
+    await page.run("click Delete @ Bia");
+    await pass(3_000);
+    expect(left).toEqual([]);
+  });
 for (const how of [
   { ms: 60 },
   { ms: 250 },

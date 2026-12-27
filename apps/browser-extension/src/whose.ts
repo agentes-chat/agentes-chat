@@ -1,6 +1,7 @@
 import { holdsWords, LISTED, type Look, loose, NAMES, typed } from "./dom";
+import { isDelete } from "./risk";
 import { pieces, ROWS } from "./rows";
-import { controlKey } from "./site-map";
+import { controlKey, controlOf } from "./site-map";
 
 /**
  * A click on one of a list brings what is that one's: the fields of its row, or the one form beside the list for
@@ -92,6 +93,8 @@ function apart(el: Element, from: Element[]) {
   return part;
 }
 const alike = (a: Element, b: Element) => a.localName === b.localName && a.classList[0] === b.classList[0];
+/** Surely another one of the list that this item is on. */
+const isRow = (one: Element, item: Element) => alike(one, item) && (one.matches(ROWS) || !!one.classList.length);
 /** The others that stand beside it, drawn alike. */
 const likes = (item: Element) =>
   Array.from(item.parentElement?.children ?? [])
@@ -436,8 +439,7 @@ export class Whose {
     if (!list || !item || el === list || !list.contains(el) || item.contains(el)) return false;
     // Its own part was drawn anew, and this came since.
     if (!item.isConnected && isNew(pick, el)) return false;
-    const other = apart(el, [list]);
-    return alike(other, item) && (other.matches(ROWS) || !!other.classList.length);
+    return isRow(apart(el, [list]), item);
   }
   /** That click brought one of the same name: this one is still of what was clicked before. */
   private hasOwn(page: Look, pick: Picked, el: HTMLElement) {
@@ -559,14 +561,29 @@ export class Whose {
     const last = this.last(by);
     return !!last && isNew(last, el) && this.led(page, el)[0] === last;
   }
+  /** It is in another row than the one clicked. `gone`: that one isn't on the list any more, drawn anew or not. */
+  private inAnother({ had, item, list, items = 0, path }: Picked, el: HTMLElement): "gone" | "other" | undefined {
+    if (!item || !list || item.contains(el)) return;
+    const to = pathOf(el);
+    const now = list.isConnected ? list : shapeOf(to) === shapeOf(path) ? to[path.indexOf(list)] : undefined;
+    if (!now?.contains(el) || !isRow(apart(el, [now]), item)) return;
+    if (!item.isConnected && howMany(now, item) < items) return "gone";
+    return had.has(el) ? "other" : undefined;
+  }
   /**
-   * The button it just clicked (`el`), told by its name alone where it was told by its row before, while nothing came
-   * of that click: what it is to bring has one of its name, as the question whether to delete has.
+   * The button it just clicked (`el`), told by its name alone (`on`) where it was told by its row before, while nothing
+   * came of that click: what it is to bring has one of its name, as the question whether to delete has. Where the page
+   * deletes and asks nothing, the only one of that name is soon another row's.
    */
-  repeats(by: object, page: Look, el: HTMLElement, those: HTMLElement[]): Verdict {
+  repeats(by: object, page: Look, el: HTMLElement, on: string, those: HTMLElement[]): Verdict | "gone" {
     const last = this.last(by);
-    if (last?.el !== el || this.isAnswered(last) || !those.length) return "its";
-    if (!those.every((el) => last.had.has(el) && keyOf(page, el) === last.name)) return "its";
+    const [one, ...more] = those;
+    if (last?.el !== el || !one) return "its";
+    const deletes = !more.length && isDelete(on) && holdsWords(controlOf(last.name)[1], on);
+    const another = deletes ? this.inAnother(last, one) : undefined;
+    if (another === "gone") return another;
+    const isSilent = !this.isAnswered(last) && those.every((el) => last.had.has(el) && keyOf(page, el) === last.name);
+    if (!another && !isSilent) return "its";
     return performance.now() - last.at < BRINGS_MS ? "later" : "other";
   }
 }
