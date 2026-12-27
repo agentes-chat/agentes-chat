@@ -383,6 +383,8 @@ function Team({ talk }: { talk: Talk }) {
             if (!copy) return null;
             const next = mine.findIndex((m, n) => n > at && heard(m));
             const said = heard(copy) ? mine.slice(at + 1, next < 0 ? undefined : next).filter((m) => !isMine(m)) : [];
+            // It answers this one along with what it was told next, under that.
+            if (heard(copy) && next >= 0 && !said.length) return null;
             const working = heard(copy) && next < 0 && (!!workingRun(chat) || copy.sending === "now");
             const line = linesOf(agent.id, chat, view.recent).at(-1);
             // What it did last gives way to what it says of it.

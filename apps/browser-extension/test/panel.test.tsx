@@ -556,6 +556,22 @@ test("of a request to several, the agent it didn't reach says so on its own row,
   expect(panel.text().split("What is late?")).toHaveLength(2);
 });
 
+test("one of several that answers two requests at once does so under the last of them alone", async () => {
+  const { panel } = await both();
+  await panel.say("What is late?");
+  await until(() => browser.sent("POST chat/dev").length === 1, "the first request");
+  await answers("nina", "Three orders.");
+  await panel.say("And what is paid?");
+  await until(() => browser.sent("POST chat/dev").length === 2, "the second request");
+  await answers("dev", "Two are late, and one is paid.");
+  await answers("nina", "One order.");
+  const turns = [...panel.el.querySelectorAll(".turn")].map((turn) => turn.textContent);
+  expect(turns).toEqual([
+    "YouOrdersWhat is late?NinaThree orders.",
+    "YouAnd what is paid?NinaOne order.DevTwo are late, and one is paid.",
+  ]);
+});
+
 test("one of several still at work on a request says so on it, though the next one went to another alone", async () => {
   const { panel, row } = await both();
   await panel.say("Write to the client");

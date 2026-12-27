@@ -709,6 +709,9 @@ main:has(> .chat):not(:has(> .settings)) > .ac-notice {
   padding: 0;
   list-style: none;
 }
+.team:empty {
+  display: none;
+}
 .team > li {
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr);
