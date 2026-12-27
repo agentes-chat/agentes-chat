@@ -15284,7 +15284,8 @@
     },
     "sandboxPartial": "Su questo Windows i comandi di Codex scrivono solo nelle cartelle degli agenti, ma internet è bloccato solo in parte per loro. Windows 11 24H2 o successivo, con gli ultimi aggiornamenti, lo blocca del tutto.",
     "geminiHeld": {
-      "hint": "Il Linux di questo computer blocca i comandi propri di Gemini, quindi i suoi agenti impiegano di più quando eseguono codice. La pagina del computer mostra come consentirli.",
+      "hint": "Il Linux di questo computer blocca i comandi propri di Gemini, quindi i suoi agenti impiegano di più quando eseguono codice.",
+      "onPage": "La pagina del computer mostra come consentirli.",
       "text": "Il Linux di {{computer}} blocca i comandi propri di Gemini, quindi i suoi agenti impiegano di più quando eseguono codice.",
       "run": "Per consentirli, esegui questo comando su quel computer."
     },

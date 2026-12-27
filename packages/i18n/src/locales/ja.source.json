@@ -35757,7 +35757,10 @@
     "value": "On this Windows, Codex's commands write only in the agents' folders, but the internet is only partly blocked for them. Windows 11 24H2 or newer, with its latest updates, blocks it fully."
   },
   "brain.geminiHeld.hint": {
-    "value": "This computer's Linux blocks Gemini's own commands, so its agents take longer when they run code. The computer's page shows how to allow them."
+    "value": "This computer's Linux blocks Gemini's own commands, so its agents take longer when they run code."
+  },
+  "brain.geminiHeld.onPage": {
+    "value": "The computer's page shows how to allow them."
   },
   "brain.geminiHeld.text": {
     "value": "{{computer}}'s Linux blocks Gemini's own commands, so its agents take longer when they run code."

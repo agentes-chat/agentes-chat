@@ -14167,7 +14167,8 @@
     },
     "sandboxPartial": "Di Windows ini, perintah Codex hanya bisa menulis di folder para agen, tetapi internet hanya diblokir sebagian untuknya. Windows 11 24H2 atau yang lebih baru, dengan pembaruan terbarunya, memblokirnya sepenuhnya.",
     "geminiHeld": {
-      "hint": "Linux di komputer ini memblokir perintah milik Gemini, jadi agennya butuh waktu lebih lama saat menjalankan kode. Halaman komputer menunjukkan cara mengizinkannya.",
+      "hint": "Linux di komputer ini memblokir perintah milik Gemini, jadi agennya butuh waktu lebih lama saat menjalankan kode.",
+      "onPage": "Halaman komputer menunjukkan cara mengizinkannya.",
       "text": "Linux di {{computer}} memblokir perintah milik Gemini, jadi agennya butuh waktu lebih lama saat menjalankan kode.",
       "run": "Untuk mengizinkannya, jalankan perintah ini di sana."
     },

@@ -16167,7 +16167,9 @@ export const en = {
     /** Gemini on a Linux computer that blocks the sandbox of its CLI, so the commands it runs by itself never do. */
     geminiHeld: {
       /** Behind an ⓘ beside the Gemini account an agent thinks with. */
-      hint: "This computer's Linux blocks Gemini's own commands, so its agents take longer when they run code. The computer's page shows how to allow them.",
+      hint: "This computer's Linux blocks Gemini's own commands, so its agents take longer when they run code.",
+      /** After the hint, where that page has the command (`run`). */
+      onPage: "The computer's page shows how to allow them.",
       /** On that computer's page. */
       text: "{{computer}}'s Linux blocks Gemini's own commands, so its agents take longer when they run code.",
       /** After it, with the command to copy under it. */

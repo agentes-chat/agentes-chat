@@ -14712,7 +14712,8 @@
     },
     "sandboxPartial": "Auf diesem Windows schreiben die Befehle von Codex nur in die Ordner der Agenten, aber das Internet ist für sie nur teilweise gesperrt. Windows 11 24H2 oder neuer, mit den neuesten Updates, sperrt es ganz.",
     "geminiHeld": {
-      "hint": "Das Linux dieses Computers blockiert die eigenen Befehle von Gemini, deshalb brauchen seine Agenten länger, wenn sie Code ausführen. Die Seite des Computers zeigt, wie du sie erlaubst.",
+      "hint": "Das Linux dieses Computers blockiert die eigenen Befehle von Gemini, deshalb brauchen seine Agenten länger, wenn sie Code ausführen.",
+      "onPage": "Die Seite des Computers zeigt, wie du sie erlaubst.",
       "text": "Das Linux von {{computer}} blockiert die eigenen Befehle von Gemini, deshalb brauchen seine Agenten länger, wenn sie Code ausführen.",
       "run": "Um sie zu erlauben, führe dort diesen Befehl aus."
     },

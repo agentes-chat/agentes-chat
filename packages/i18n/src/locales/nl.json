@@ -14778,7 +14778,8 @@
     },
     "sandboxPartial": "Op deze Windows schrijven de opdrachten van Codex alleen in de mappen van de agents, maar internet is maar deels voor ze geblokkeerd. Windows 11 24H2 of nieuwer, met de nieuwste updates, blokkeert het helemaal.",
     "geminiHeld": {
-      "hint": "De Linux van deze computer blokkeert de eigen opdrachten van Gemini, dus zijn agents doen er langer over als ze code uitvoeren. De pagina van de computer laat zien hoe je ze toestaat.",
+      "hint": "De Linux van deze computer blokkeert de eigen opdrachten van Gemini, dus zijn agents doen er langer over als ze code uitvoeren.",
+      "onPage": "De pagina van de computer laat zien hoe je ze toestaat.",
       "text": "De Linux van {{computer}} blokkeert de eigen opdrachten van Gemini, dus zijn agents doen er langer over als ze code uitvoeren.",
       "run": "Voer daar deze opdracht uit om ze toe te staan."
     },

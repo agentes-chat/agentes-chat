@@ -8194,9 +8194,10 @@ export interface BrainOption {
   /**
    * `partial`: Codex on a Windows computer without MXC, in Codex's own sandbox: its commands write only in the agent's
    * folders, but the internet is kept from them only in part. `held`: Gemini on a Linux computer where its CLI's own
-   * commands don't run (`Machine.geminiHeld`). Absent from an older server.
+   * commands don't run (`Machine.geminiHeld`), which its page says how to allow; `blocked`: the same, with no command
+   * that allows them. Absent from an older server.
    */
-  sandbox?: "partial" | "held";
+  sandbox?: "partial" | "held" | "blocked";
   /**
    * Antigravity: the newest Gemini isn't among its models, and why: the computer's agentes.chat is too old to bring a
    * CLI that runs it (`app_old`), its CLI predates it where the computer's setup installs it (`cli_old`), or no

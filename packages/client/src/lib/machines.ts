@@ -221,8 +221,11 @@ export function codexSandboxNote(t: TFunction, m: Pick<Machine, "name" | "codexS
 }
 
 /** What to know of an AI's own commands where it thinks (`BrainOption.sandbox`), behind the ⓘ beside its account. */
-export const sandboxHint = (t: TFunction, sandbox: "partial" | "held"): string =>
-  t(sandbox === "partial" ? "brain.sandboxPartial" : "brain.geminiHeld.hint");
+export function sandboxHint(t: TFunction, sandbox: "partial" | "held" | "blocked"): string {
+  if (sandbox === "partial") return t("brain.sandboxPartial");
+  const hint = t("brain.geminiHeld.hint");
+  return sandbox === "held" ? t("common.joinSentences", { a: hint, b: t("brain.geminiHeld.onPage") }) : hint;
+}
 
 /**
  * A Linux computer where Gemini's own commands don't run (`Machine.geminiHeld`): what that means and, where AppArmor

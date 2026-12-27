@@ -15744,7 +15744,9 @@ export const ptBR = {
     /** Gemini on a Linux computer that blocks the sandbox of its CLI, so the commands it runs by itself never do. */
     geminiHeld: {
       /** Behind an ⓘ beside the Gemini account an agent thinks with. */
-      hint: "O Linux deste computador bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código. A página do computador mostra como liberar.",
+      hint: "O Linux deste computador bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código.",
+      /** After the hint, where that page has the command (`run`). */
+      onPage: "A página do computador mostra como liberar.",
       /** On that computer's page. */
       text: "O Linux do {{computer}} bloqueia os comandos do próprio Gemini, e os agentes demoram mais quando rodam código.",
       /** After it, with the command to copy under it. */

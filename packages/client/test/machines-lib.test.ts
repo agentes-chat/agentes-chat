@@ -58,6 +58,7 @@ import {
   platformOf,
   profileRefusalLine,
   profileToolOff,
+  sandboxHint,
   sharedFolderFacts,
   sharedFolderOf,
   shellQuote,
@@ -756,6 +757,8 @@ describe("one click where a tool is off (ADR 0036 §8)", () => {
     expect(geminiHeldWayOut(t, { ...vps, geminiHeld: { program: "/opt/agy/agy" } })?.command).toBe(
       `printf 'abi <abi/4.0>,\\nprofile agy "/opt/agy/agy" flags=(unconfined) {\\n  userns,\\n}\\n' | sudo tee /etc/apparmor.d/agy && sudo apparmor_parser -r /etc/apparmor.d/agy`,
     );
+    // Beside its account, the computer's page is named only where it has that line.
+    expect(sandboxHint(t, "held")).toBe(`${sandboxHint(t, "blocked")} A página do computador mostra como liberar.`);
     const none = t("brain.reasons.windows_sandbox", { computer: "Estudio-PC", program: "Codex" });
     expect(codexSandboxNote(t, { ...desk, codexSandbox: "none" })).toBe(none);
     expect(none).toBe(
