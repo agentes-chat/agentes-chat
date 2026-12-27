@@ -298,6 +298,14 @@ describe("where one looks", () => {
     expect(controls()).not.toContain("Fit everything");
   });
 
+  test("so there is while no more than an edge of it peeks in", async () => {
+    const page = await openCanvas({ note: NOTE });
+    const { x: right } = onScreen(page, { x: NOTE.x + NOTE.w, y: 0 });
+    await slide(page, BELOW, { x: (20 - right) / camera().s, y: 0 });
+    await caughtUp(200);
+    expect(controls()).toContain("Fit everything");
+  });
+
   test("a message about a thing comes to it, chosen, no closer than its own size", async () => {
     const page = await openCanvas({ note: NOTE, star: { ...STAR, x: 9000 } });
     await act(async () => revealOnOpen(page.id, { label: "Star", shapes: [page.idOf("star")] } as never, "m"));
