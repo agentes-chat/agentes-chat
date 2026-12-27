@@ -54,8 +54,9 @@ export function ChipSlot({ children }: { children: ReactElement | null }) {
 
 function Leaves({ children }: { children: ReactElement | null }) {
   const { reducedMotion } = useTheme();
+  const all = useContext(Over) ?? STAYS;
   const { shown, leaving } = useLeaving(children, reducedMotion ? 0 : motion.fast);
-  return shown ? <Over.Provider value={leaving ? GOES : STAYS}>{shown}</Over.Provider> : null;
+  return shown ? <Over.Provider value={leaving ? GOES : all}>{shown}</Over.Provider> : null;
 }
 
 function Inside({ label, leading, color }: Pick<PageChipProps, "label" | "leading"> & { color: string }) {
@@ -184,9 +185,10 @@ export function PageChips({ children, wide = false }: { children: ReactNode; wid
 
 /**
  * The same over a drawing that runs to the screen's edges, `top` from its own: each chip on a glass of its own, and the
- * drawing under a finger everywhere but on them. More of them than fit go sideways.
+ * drawing under a finger everywhere but on them. More of them than fit go sideways. `on`: off, they make room for what
+ * one does with the drawing there, and come back after it.
  */
-export function FloatingChips({ children, top }: { children: ReactNode; top: number }) {
+export function FloatingChips({ children, top, on = true }: { children: ReactNode; top: number; on?: boolean }) {
   return (
     <View pointerEvents="box-none" style={[styles.floats, { top: top - SHADOW }]}>
       <SideScroll
@@ -197,7 +199,7 @@ export function FloatingChips({ children, top }: { children: ReactNode; top: num
       >
         <LayoutAnimationConfig skipEntering>
           <View collapsable={false} style={styles.strip}>
-            <Over.Provider value={STAYS}>{children}</Over.Provider>
+            <Over.Provider value={on ? STAYS : GOES}>{children}</Over.Provider>
           </View>
         </LayoutAnimationConfig>
       </SideScroll>
