@@ -714,7 +714,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       security,
       summary: "What the workspace already has about the page in front",
       description:
-        "Up to three messages, tasks, files and wiki pages I can read that hold the page's address, then those that hold its name. No model is called, and nothing of it is stored.",
+        "Messages, tasks, files and wiki pages I can read with a link to the page, whatever the link carries after `?`, then those that only have its name. Send the address without `?` and `#`: what an item's own links carry is in `links`. No model is called, and nothing of it is stored.",
       request: {
         body: body(z.object({ url: z.string().max(DEVICE_LIMITS.url), title: z.string().max(1000) }).strict()),
       },
@@ -732,6 +732,10 @@ export function browserDeviceRoutes(deps: AppDeps) {
                 at: z.string(),
                 due: z.string().nullable(),
                 path: z.string().openapi({ description: "Its page in the app, from the server's root." }),
+                links: z.array(z.string()).openapi({
+                  description:
+                    'What follows `?` in each of its links to the page (`""`: nothing). None: only the page\'s name is in it.',
+                }),
               }),
             ),
           }),

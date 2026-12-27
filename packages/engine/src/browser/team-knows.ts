@@ -1,7 +1,8 @@
+import { DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
 import { personAgentDmKey } from "../dms";
-import { cutText } from "../format";
+import { cutText, escapeRegExp } from "../format";
 import { replyExcerpt } from "../messages";
 import { describeHits, type SearchDeps, searchForUser } from "../search";
 import { type BrowserDeviceRow, pairedBrowser } from "./devices";
@@ -28,8 +29,16 @@ export interface TeamKnows {
   due: string | null;
   /** Its page in the app, from the server's root. */
   path: string;
+  /**
+   * What follows `?` in each of its links to the page (`""`: nothing), none when only the page's name is in it. Sites
+   * that name a page there (`watch?v=…`) have one address for all: the panel, which doesn't say its page's own, leaves
+   * out the others.
+   */
+  links: string[];
 }
-const SHOWN = 3;
+/** The panel shows a few of them, once it has left out what is of another page. */
+const MOST = 30;
+const MOST_LINKS = 10;
 
 /** The address people paste: no protocol, `www.`, query, fragment or last slash. Null for a site's first page. */
 export function pageAddress(url: string): string | null {
@@ -52,17 +61,20 @@ export function pageName(title: string): string | null {
 }
 
 const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ");
-/** `/deals/7` is not `/deals/70`, nor the page of everything under it. */
-export function holdsAddress(text: string, address: string) {
-  const body = text.toLowerCase();
-  const wanted = address.toLowerCase();
-  for (let at = body.indexOf(wanted); at >= 0; at = body.indexOf(wanted, at + 1))
-    if (
-      /(^|[^\w.-]|[^\w.-]www\.|^www\.)$/.test(body.slice(Math.max(0, at - 5), at)) &&
-      /^\/?([?#]|[.,;:!]*(?![\w/.%-]))/.test(body.slice(at + wanted.length))
-    )
-      return true;
-  return false;
+/** What each link in `text` to the page at `address` carries after `?`. `/deals/70` and `/deals/7/files` are others. */
+export function pageLinks(text: string, address: string): string[] {
+  const links = new Set<string>();
+  for (const { 0: found, index } of text.matchAll(new RegExp(escapeRegExp(address), "gi"))) {
+    if (!/(^|[^\w.-]|[^\w.-]www\.|^www\.)$/i.test(text.slice(Math.max(0, index - 5), index))) continue;
+    const end = index + found.length;
+    const rest = text.slice(end, end + DEVICE_LIMITS.url).replace(/^\//, "");
+    let [query] = /^\?[^\s"<>`{}|\\^#]*/.exec(rest) ?? [];
+    // What closes the sentence or the Markdown around it is no part of it.
+    while (query && ".,;:!?)]*~'".includes(query.at(-1) ?? "")) query = query.slice(0, -1);
+    if (query !== undefined) links.add(query.slice(1));
+    else if (/^(#|[.,;:!]*(?![\w/.%-]))/.test(rest)) links.add("");
+  }
+  return [...links];
 }
 
 export async function teamKnows(
@@ -92,17 +104,25 @@ export async function teamKnows(
         )
     : [];
   const skip = new Set(own.map((c) => c.id));
-  const search = (text: string) =>
-    searchForUser(deps, ownerUserId, orgId, { text, kinds: [...KINDS], limit: 12, wordsOnly: true });
+  // Asked at every page opened, and most pages are in nothing: nothing close to them is looked for.
+  const search = (text: string, link?: string) =>
+    searchForUser(deps, ownerUserId, orgId, {
+      text,
+      link,
+      kinds: [...KINDS],
+      limit: MOST,
+      wordsOnly: true,
+      typos: false,
+    });
   const [byAddress, byName] = await Promise.all([
-    address ? search(`"${address}" OR "${address}/" OR "www.${address}"`) : [],
+    address ? search(`"${address}"`, address) : [],
     name ? search(`"${name}"`) : [],
   ]);
   const found = [...byAddress, ...byName].filter(
     (h, i, all) => !h.channelIds.some((id) => skip.has(id)) && all.findIndex((o) => o.sourceId === h.sourceId) === i,
   );
   if (!found.length) return [];
-  // The search may answer with something close to the words: only what really holds the address or the name shows.
+  // The search reads words: only what really holds the address or the name shows.
   const texts = await db
     .select({ id: docs.sourceId, text: sql<string>`${docs.title} || ' ' || ${docs.body}` })
     .from(docs)
@@ -116,21 +136,16 @@ export async function teamKnows(
       ),
     );
   const textOf = new Map(texts.map((d) => [d.id, d.text]));
-  const holds = (id: string) => {
-    const text = textOf.get(id) ?? "";
-    if (address && holdsAddress(text, address)) return 2;
-    return name && fold(text).includes(fold(name)) ? 1 : 0;
-  };
-  const ranked = found
-    .map((hit) => ({ hit, rank: holds(hit.sourceId) }))
-    .filter((r) => r.rank > 0)
-    .sort((a, b) => b.rank - a.rank)
-    .map((r) => r.hit);
-  // A few more than shown: a message that is only the link has nothing to say and gives its place.
-  return (await described(db, device, ranked.slice(0, SHOWN * 3))).slice(0, SHOWN);
+  const known = found.flatMap((hit) => {
+    const text = textOf.get(hit.sourceId) ?? "";
+    const links = address ? pageLinks(text, address).slice(0, MOST_LINKS) : [];
+    return links.length || (name && fold(text).includes(fold(name))) ? [{ ...hit, links }] : [];
+  });
+  const ranked = [...known.filter((k) => k.links.length), ...known.filter((k) => !k.links.length)];
+  return described(db, device, ranked.slice(0, MOST));
 }
 
-type Hits = Awaited<ReturnType<typeof searchForUser>>;
+type Hits = (Awaited<ReturnType<typeof searchForUser>>[number] & Pick<TeamKnows, "links">)[];
 async function described(db: Database, { orgId, ownerUserId }: BrowserDeviceRow, found: Hits): Promise<TeamKnows[]> {
   const hits = await describeHits(db, orgId, found);
   const of = (kind: string) => hits.filter((h) => h.kind === kind).map((h) => h.sourceId);
@@ -187,7 +202,8 @@ async function described(db: Database, { orgId, ownerUserId }: BrowserDeviceRow,
       : [],
   ]);
   return hits.flatMap((h): TeamKnows[] => {
-    const base = { kind: h.kind as TeamKnows["kind"], id: h.sourceId, title: h.title, at: h.createdAt.toISOString() };
+    const { sourceId: id, title, links } = h;
+    const base = { kind: h.kind as TeamKnows["kind"], id, title, at: h.createdAt.toISOString(), links };
     const rest = { by: null, mine: false, channel: null, due: null };
     if (h.kind === "message") {
       const room = named.find((c) => c.id === h.channelIds[0]);

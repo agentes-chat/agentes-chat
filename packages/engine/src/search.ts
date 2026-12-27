@@ -574,6 +574,8 @@ export async function searchVisible(
     | "visibleFileScopes"
     | "hiddenSourceIds"
     | "minTextRank"
+    | "link"
+    | "typos"
   >,
 ): Promise<SearchHit[]> {
   // A list by date ranks by no vector: no embedding to pay for. A provider that fails or is slow leaves the words.
@@ -601,6 +603,8 @@ export async function searchVisible(
     limit: input.limit,
     match: input.match,
     minTextRank: input.minTextRank,
+    link: input.link,
+    typos: input.typos,
     after: input.after,
     before: input.before,
     messages: input.messages,
@@ -641,7 +645,7 @@ export async function searchForUser(
   userId: string,
   orgId: string,
   input: { text: string; kinds?: SearchKind[]; limit?: number; wordsOnly?: boolean } & UserSearchFilters &
-    Pick<SearchQuery, "match" | "minTextRank">,
+    Pick<SearchQuery, "match" | "minTextRank" | "link" | "typos">,
 ) {
   const membership = await requirePermission(deps.db, userId, orgId, "read");
   const { channelIds, reach, ...rest } = input;

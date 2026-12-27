@@ -18,7 +18,7 @@ test("beside a page the panel shows what the workspace says of it, as its owner 
   expect(await knows()).toEqual([]);
 
   const post = (body: string) => owner(`${api}/channels/${channelId}/messages`, { json: { body } });
-  await post("They asked for three payments: https://crm.example.com/deals/7");
+  await post("They asked for [three payments](https://crm.example.com/deals/7?tab=notes).");
   await post("Another deal: https://crm.example.com/deals/70");
   await post("https://crm.example.com/deals/7");
   await owner(`${api}/issues`, { json: { title: "Agree on a date with padaria modelo", dueDate: "2027-01-08" } });
@@ -27,9 +27,10 @@ test("beside a page the panel shows what the workspace says of it, as its owner 
   await t.drain();
 
   const items = await knows();
-  expect(items.map((i) => [i.kind, i.title, i.due])).toEqual([
-    ["message", "They asked for three payments", null],
-    ["issue", "Agree on a date with padaria modelo", "2027-01-08"],
+  // What each link carries goes along, so the browser tells two pages of one address apart without saying its own.
+  expect(items.map((i) => [i.kind, i.title, i.due, i.links])).toEqual([
+    ["message", "They asked for three payments.", null, ["tab=notes"]],
+    ["issue", "Agree on a date with padaria modelo", "2027-01-08", []],
   ]);
   expect(items[0]).toMatchObject({ mine: true, by: "ada", path: expect.stringContaining(`/c/${channelId}?m=`) });
   // Nothing close to a page is shown for it: a name that says little, or a page nobody named.
