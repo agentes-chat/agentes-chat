@@ -98,7 +98,7 @@ export const EveryMark: StoryObj = screen(DM, {
       },
       [TASK]: { kind: "task", id: TASK, number: 131, title: "Booking widget" },
     };
-    const dm = seedDm(s, { type: "agent", id: ATLAS_ID }, { ago: 5, body: `${EVERY}\n\n## Read ${EVERY}` });
+    const dm = seedDm(s, { type: "agent", id: ATLAS_ID }, { ago: 5, body: `## Read ${EVERY}\n\n${EVERY}` });
     s.messages.push(said("links-every", { type: "person", id: s.me?.user.id ?? "" }, EVERY, 2, {}, dm));
     return s;
   },

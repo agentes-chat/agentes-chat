@@ -1231,7 +1231,7 @@ function HistoryDialog({ page, open, onClose }: { page: WikiPageData; open: bool
                 <li key={v.version}>
                   <button
                     type="button"
-                    className="wiki-history__item ac-iconline"
+                    className="wiki-history__item"
                     aria-pressed={diff?.version === v.version}
                     onClick={() => void show(v.version)}
                   >

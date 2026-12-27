@@ -55,10 +55,14 @@ export function IdRefText({
     );
   }
   if (ref.kind === "file") return <FilePillText orgId={orgId} id={ref.id} title={ref.title} line={line} ink={ink} />;
+  const words = `#${ref.number} ${ref.title}`;
   return (
-    <LinkWords onPress={() => router.push(`/issues/${ref.number}`)} style={[styles.ref, look]}>
-      <InlineMark line={chip}>{(size) => <Icon name="issue" size={size} color={look.color} />}</InlineMark>{" "}
-      {`#${ref.number} ${ref.title}`}
+    <LinkWords
+      accessibilityLabel={words}
+      onPress={() => router.push(`/issues/${ref.number}`)}
+      style={[styles.ref, look]}
+    >
+      <InlineMark line={chip}>{(size) => <Icon name="issue" size={size} color={look.color} />}</InlineMark> {words}
     </LinkWords>
   );
 }

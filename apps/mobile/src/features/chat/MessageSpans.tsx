@@ -124,6 +124,8 @@ export function Spans({
             return (
               <LinkWords
                 key={key}
+                // Its words alone: the mark's joiner is text too.
+                accessibilityLabel={cited ? s.text : undefined}
                 onPress={() => (own ? router.push(own as never) : openLink(s.href))}
                 style={[styles.link, { textDecorationColor: ink ?? c.faint }]}
               >
