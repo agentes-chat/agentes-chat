@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { type ApiClient, ApiError, type Issue, type IssuePatch } from "@agenteschat/client";
 import { message } from "../chat";
 import {
@@ -19,6 +19,7 @@ import {
 
 const { IssuesScreen } = await import("../../src/features/issues/IssuesScreen");
 const { IssueScreen } = await import("../../src/features/issues/IssueScreen");
+const { PickerHost } = await import("../../src/features/shared/PickerSheet");
 
 const TALK = "Talk about the task";
 const JOAO = { type: "person" as const, id: "u-joao" };
@@ -84,6 +85,27 @@ test("each thing one changes says how it is, and what is picked shows there at o
   await press("Done");
   expect(tile("Column")).toBe("Column: Done");
   expect(sent).toEqual([{ columnId: expect.any(String) }]);
+});
+
+afterEach(() => void setSystemTime());
+
+test("it may be due on any day from today on, picked on a month", async () => {
+  setSystemTime(new Date(2026, 10, 18, 12));
+  const ui = (
+    <>
+      <Task />
+      <PickerHost />
+    </>
+  );
+  const { sent } = await open({ dueDate: "2026-11-19" }, { ui });
+  await press("Due date: tomorrow");
+  await press("Choose a date");
+  expect(controls()).toContain("Tuesday, November 17 (off)");
+  await press("Monday, November 30");
+  expect(sent).toEqual([{ dueDate: "2026-11-30" }]);
+  await press("Due date: Nov 30");
+  await press("None");
+  expect(sent[1]).toEqual({ dueDate: null });
 });
 
 test("what its agent is doing leaves out the task's own number, which the page says", async () => {

@@ -298,7 +298,7 @@ export function workLines(t: TFunction, steps: IssueWork["steps"], running: bool
 export const minutesSince = (iso: string, now = Date.now()) =>
   Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
 
-/** "Prazo" in the new issue sheet: simple choices (no date picker in the app). */
+/** The due dates one gives most, each a tap (`pickDue`). */
 export type DueChoice = "none" | "today" | "tomorrow" | "friday" | "nextWeek";
 export const DUE_CHOICES: DueChoice[] = ["none", "today", "tomorrow", "friday", "nextWeek"];
 

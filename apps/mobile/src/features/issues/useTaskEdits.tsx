@@ -22,9 +22,10 @@ import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks"
 import { errorHaptic, goBack, successHaptic, tapHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { TextArea } from "../shared/TextArea";
-import { columnChoices, columnOfIssue, DUE_CHOICES, dueDateOf } from "./logic";
+import { columnChoices, columnOfIssue } from "./logic";
 import { useColumnLabel } from "./parts";
 import { firstAgentAdded, openTaskPick, type TaskPick } from "./pick";
+import { pickDue } from "./pick-due";
 import { useStartAgent } from "./useStartAgent";
 
 /** The most columns a menu at the finger holds: more of them open a list of their own, by stage. */
@@ -142,15 +143,10 @@ export function useIssuePickers(i: Issue) {
           onPress: () => update({ priority }),
         })),
       ),
-    pickDue: () =>
-      choose(
-        t("issues.due"),
-        DUE_CHOICES.map((day) => ({
-          label: t(`mobile.issues.form.dueChoice.${day}`),
-          checked: dueDateOf(day) === i.dueDate,
-          onPress: () => update({ dueDate: dueDateOf(day) }),
-        })),
-      ),
+    pickDue: async () => {
+      const dueDate = await pickDue(t, i.dueDate);
+      if (dueDate !== undefined && dueDate !== i.dueDate) update({ dueDate });
+    },
     pickWhoSees: () => router.push({ pathname: "/who-sees", params: { number: i.number } }),
   };
 }
