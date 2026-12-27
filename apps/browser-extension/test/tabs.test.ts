@@ -330,3 +330,23 @@ test("steps that name no tab are done on the page their person last wrote beside
   expect(await tabs.share(1, "https://shop.example.com", [agent], () => true)).toMatchObject([{ handle: first }]);
   expect(shown).toBe(2);
 });
+
+test("any tab its person picks is theirs, and one whose page doesn't answer shows them once it does", async () => {
+  const shows = Promise.withResolvers<object>();
+  const onPage = (task: PageTask) => (task.kind === "show" ? shows.promise : { text: "Orders" });
+  const tab = { id: 1, windowId: 9, active: false, status: "complete", url: page, incognito: false, title: "Shop" };
+  fakeChrome(tab, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  const crew = [agent, { id: "agent-2", name: "Nina" }];
+  const grants = await tabs.share(1, "https://shop.example.com", crew, () => true, 20);
+  expect(tabs.shared.map(({ agentId, title }) => [agentId, title])).toEqual([
+    ["agent-1", "Shop"],
+    ["agent-2", "Shop"],
+  ]);
+  // The message goes without what the page shows.
+  expect(await tabs.look(grants)).toEqual({});
+  shows.resolve({ text: "Orders" });
+  await Bun.sleep(5);
+  expect(tabs.shared.map(({ title }) => title)).toEqual(["Orders", "Orders"]);
+  expect(tabs.owned(grants[1]?.handle ?? "", 1, "doc-1")).toBe(true);
+});

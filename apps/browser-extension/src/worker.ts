@@ -24,7 +24,7 @@ import {
   validOffer,
 } from "./protocol";
 import { TabIndicators } from "./tab-indicators";
-import { forgetMaps, hide, Tabs } from "./tabs";
+import { forgetMaps, hide, inTime, Tabs } from "./tabs";
 import { Watcher } from "./watcher";
 
 const panel = chrome.runtime.getURL("panel.html");
@@ -105,6 +105,9 @@ function publish() {
   void chrome.storage.session.set({ cleanup: current?.tabs.cleanup ?? [] });
   void chrome.runtime.sendMessage({ type: "state", value: snapshot }).catch(() => {});
 }
+
+/** The person's message waits for the page this long. */
+const SHARE_MS = 2_000;
 
 type Job = { agentId: string; handle?: string; feed?: PlanFeed };
 let steps = 0;
@@ -401,10 +404,11 @@ class Session {
           this === current && this.online && !this.profile?.paused && this.profile?.agents.find((a) => a.id === id);
         const agents = message.agentIds.flatMap((id) => may(id) || []);
         if (agents.length < message.agentIds.length) throw new Problem("unavailable");
-        const on = await this.tabs.share(message.tabId, message.origin, agents, (id) => !!may(id), true);
+        const end = Date.now() + SHARE_MS;
+        const on = await this.tabs.share(message.tabId, message.origin, agents, (id) => !!may(id), SHARE_MS);
         const looking = on.filter((g) => message.look?.includes(g.agentId));
         // Without it they read the page for themselves.
-        const seen = await this.tabs.look(looking).catch(() => ({}));
+        const seen = await inTime(end - Date.now(), this.tabs.look(looking)).catch(() => undefined);
         return { ...view(), seen };
       }
       case "begin":

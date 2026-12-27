@@ -156,7 +156,9 @@ try {
   await picture("27-corrigido");
   await pause(1500);
 
-  // Another tab in the same question.
+  // Another tab in the same question, which the agent never had, and which isn't in front.
+  const other = await ctx.newPage();
+  await other.goto(at("/inbox/proposta-de-fotos"));
   const second = await ctx.newPage();
   await second.goto(DEAL);
   await panel.has("Padaria Modelo · CRM");
@@ -164,7 +166,7 @@ try {
   await panel.choose("Theo");
   await panel.click("Adicionar");
   await panel.choose("Outras abas");
-  await panel.choose("Agendar · Estúdio Aurora");
+  await panel.choose("Re: Proposta de fotos");
   await picture("28-outras-abas");
   await panel.press("Escape");
   await panel.has("2 abas");

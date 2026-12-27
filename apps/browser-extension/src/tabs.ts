@@ -27,7 +27,6 @@ import type { Behind, Coming, PageResult, PageTask } from "./page";
 import { pictureOf, resized } from "./picture";
 import {
   allowedSite,
-  currentTab,
   FOLLOW_MS,
   type Follow,
   followedSite,
@@ -116,6 +115,9 @@ const indicator = (agent: BrowserAgent) => ({ ...pageFace(agent), takeOver: take
 
 const success = (text: string): BrowserAnswer => ({ ok: true, text });
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+/** What this comes to, if it does by then. */
+export const inTime = <T>(ms: number, work: Promise<T>): Promise<T | undefined> =>
+  Promise.race([work, pause(ms).then(() => undefined)]);
 const BACKGROUND =
   "This tab is in the background, and a screenshot would take the front from the person. Use read instead. Background tabs run timers slowly, so read again after waiting.";
 const stopped = () => new Refusal("The person stopped sharing or the document changed.", "stopped");
@@ -152,7 +154,11 @@ async function inject(tabId: number, task: PageTask, documentId?: string): Promi
   return { documentId: top.documentId, ...top.result };
 }
 export async function hide(grant: Pick<Grant, "handle" | "origin" | "tabId" | "documentId">) {
-  await inject(grant.tabId, { kind: "hide", ...address(grant) }, grant.documentId).catch(() => {});
+  // It has yet to answer: `cover` sees then that nobody has it any more.
+  if (!grant.documentId) return;
+  // Nobody waits for a page that has an alert open.
+  const hidden = inject(grant.tabId, { kind: "hide", ...address(grant) }, grant.documentId);
+  await inTime(1_000, hidden).catch(() => {});
 }
 /** Whether the browser lets the extension into this site now. It does everywhere unless the person limited it. */
 const reaches = (url: string) => chrome.permissions.contains({ origins: [permissionPattern(url)] });
@@ -356,39 +362,41 @@ export class Tabs {
       others.map((g) => g.agent.name),
     );
   }
-  /** All of these agents get the tab at once: their cursors come up together. */
+  /**
+   * All of these agents get the tab at once: their cursors come up together. `most`: a page that hasn't answered by
+   * then, as one with an alert open, is theirs all the same, and shows them once it does.
+   */
   async share(
     tabId: number,
     origin: string,
     agents: BrowserAgent[],
     active: (id: string) => boolean,
-    fromPanel = false,
+    most?: number,
   ): Promise<Grant[]> {
-    const tab = fromPanel ? await currentTab() : await chrome.tabs.get(tabId);
+    const now = () => chrome.tabs.get(tabId).catch(() => undefined);
+    const isThere = (tab?: chrome.tabs.Tab) =>
+      !!tab && !tab.incognito && allowedSite(tab.url, this.server)?.origin === origin;
+    const tab = await now();
     const has = (id: string) => this.on(tabId).find((g) => g.agentId === id);
     const added: Grant[] = [];
     const come = agents
       .filter(({ id }) => !has(id))
       .map((agent) => ({ agent, handle: crypto.randomUUID().slice(0, 8) }));
     const [first] = come;
-    if (
-      !tab ||
-      tab.id !== tabId ||
-      tab.incognito ||
-      // Whoever has it already goes along to its next page.
-      (first && tab.pendingUrl) ||
-      allowedSite(tab.url, this.server)?.origin !== origin
-    )
-      throw new Problem("tab");
+    // Whoever has it already goes along to its next page.
+    if (!isThere(tab) || (first && tab?.pendingUrl)) throw new Problem("tab");
     if (first) {
       const room = this.grants.size + come.length <= DEVICE_LIMITS.tabs * 2;
       if (!room || !come.every(({ agent }) => active(agent.id))) throw new Problem("unavailable");
       const seats = come.map(({ agent, handle }) => ({ handle, from: 1, ...pageFace(agent) }));
-      const shown = await inject(tabId, { kind: "show", handle: first.handle, origin, takeOver: takeOver(), seats });
-      const { documentId, text: title } = shown;
+      const show = inject(tabId, { kind: "show", handle: first.handle, origin, takeOver: takeOver(), seats });
+      const shown = most === undefined ? await show : await inTime(most, show);
+      if (!shown && !isThere(await now())) throw new Problem("tab");
+      const { documentId, text: title } = shown ?? { documentId: "", text: tab?.title ?? "" };
       const heard = this.logs.get(tabId)?.length ?? 0;
       for (const { agent, handle } of come) {
-        const grant = { handle, tabId, agentId: agent.id, agent, origin, title, documentId, next: 1, heard };
+        const grant: Grant = { handle, tabId, agentId: agent.id, agent, origin, title, documentId, next: 1, heard };
+        if (!shown) grant.loading = true;
         // Meanwhile it lost its access, or got the tab in another way.
         if (!active(agent.id) || has(agent.id)) {
           await hide(grant);
@@ -396,6 +404,7 @@ export class Tabs {
         }
         added.push(grant);
         this.grants.set(handle, grant);
+        if (!shown) void this.cover(grant, false);
       }
       await this.mark(tabId);
     }
@@ -412,7 +421,7 @@ export class Tabs {
   /** The page as each of these agents, all on this tab, reads it: looked at once for all of them. */
   async look(grants: Grant[]): Promise<Record<string, string>> {
     const [first] = grants;
-    if (!first) return {};
+    if (!first || first.loading) return {};
     const known = await this.map(first.origin);
     const around = grants.map((grant) => this.around(grant));
     const seats = grants.map(({ handle }, i) => ({
