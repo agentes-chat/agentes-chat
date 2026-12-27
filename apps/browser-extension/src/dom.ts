@@ -552,6 +552,36 @@ export const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLo
 const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
 const SAYS = ["placeholder", "aria-label", "title", "name"];
 
+const LETTER = /[\p{L}\p{M}]/u;
+const DIGIT = /\p{N}/u;
+/** Written with nothing between one word and the next. */
+const JOINED =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+/** Whether these two are of one word: “Ana” goes on in “Anabela” and “3” in “30”, but “C” doesn't in “C4”. */
+const goesOn = (a = "", b = "") =>
+  (DIGIT.test(a) && DIGIT.test(b)) || [a, b].every((c) => LETTER.test(c) && !JOINED.test(c));
+/** Words as long as this are in a text by no accident, and what an agent was told of them may be cut anywhere. */
+const LONG = 20;
+/**
+ * Whether a text has these words, whatever space there is between them, and not only their letters inside of others:
+ * “Unpublish” doesn't say “Publish”. `open`: the last one may go on, as “Success” does in “Successfully saved”.
+ */
+export function holdsWords(text: string, words: string, open = false) {
+  const [all, wanted] = [text.normalize("NFKC").toLowerCase(), loose(words)];
+  const [first = ""] = wanted;
+  for (let from = first ? all.indexOf(first) : -1; from >= 0; from = all.indexOf(first, from + 1)) {
+    let [at, found] = [from, 0];
+    for (; found < wanted.length && at < all.length; at++) {
+      if (all[at] === wanted[found]) found++;
+      else if (all[at]?.trim()) break;
+    }
+    if (found < wanted.length) continue;
+    const ends = !goesOn(all[at - 1], all[at]) || (open && LETTER.test(all[at] ?? ""));
+    if (wanted.length > LONG || (ends && !goesOn(all[from - 1], first))) return true;
+  }
+  return false;
+}
+
 /** Called just that, and not only something that holds those words. */
 export const isNamed = (page: Look, el: HTMLElement, name: string) =>
   [page.label(el), ...SAYS.map((a) => el.getAttribute(a))].some((said) => plain(said) === plain(name));
@@ -566,8 +596,8 @@ export function isBoth(page: Look, el: HTMLElement, name: string, among: string)
 /** Those of one name that stand among these words, or right after them. All, or `only` those, when no such words are there. */
 export function standing(page: Look, all: HTMLElement[], among: string, only = false) {
   const places = all.map((el) => ({ el, ...page.around(el, all) }));
-  const inside = places.filter((p) => loose(p.inside).includes(loose(among)));
-  const near = inside.length ? inside : places.filter((p) => loose(p.after).includes(loose(among)));
+  const inside = places.filter((p) => holdsWords(p.inside, among));
+  const near = inside.length ? inside : places.filter((p) => holdsWords(p.after, among));
   return near.length || only ? near.map((p) => p.el) : all;
 }
 
@@ -579,7 +609,7 @@ export function under(page: Look, all: HTMLElement[], among: string) {
   const parts = all.map((el) => ({ el, part: page.part(el, all) }));
   const [at, more] = named(page, "click", among);
   const ways = [
-    ({ part }: { part: HTMLElement }) => loose(page.plainText(part, 2_000)).includes(loose(among)),
+    ({ part }: { part: HTMLElement }) => holdsWords(page.plainText(part, 2_000), among),
     ({ part }: { part: HTMLElement }) =>
       !!at && !more && (part.contains(at) || !!part.previousElementSibling?.contains(at)),
   ];
@@ -612,8 +642,8 @@ export function named(page: Look, action: BrowserAction, name: string): HTMLElem
   const ways = [
     () => (quoted ? [] : called(page, action, name)),
     () => (own ? called(page, action, own, isKind) : []),
-    () => (cut && !quoted ? called(page, action, cut, (el) => begins(el, cut)) : []),
-    () => (ownCut ? called(page, action, ownCut, (el) => isKind(el) && begins(el, ownCut)) : []),
+    () => (cut && !quoted ? called(page, action, cut, (el) => begins(el, cut), true) : []),
+    () => (ownCut ? called(page, action, ownCut, (el) => isKind(el) && begins(el, ownCut), true) : []),
   ];
   for (const way of ways) {
     const found = way();
@@ -623,9 +653,18 @@ export function named(page: Look, action: BrowserAction, name: string): HTMLElem
 }
 
 /** The same words first, else the ones that hold them, else those that show them under another name. */
-function called(page: Look, action: BrowserAction, name: string, only?: (el: HTMLElement) => boolean): HTMLElement[] {
+function called(
+  page: Look,
+  action: BrowserAction,
+  name: string,
+  only?: (el: HTMLElement) => boolean,
+  isCut = false,
+): HTMLElement[] {
   const wanted = plain(name);
   const letters = loose(name);
+  // “Comment” is what “Comments (3)” says, and “Follow” isn't what “Following” does.
+  const has = (text: string) =>
+    isCut ? plain(text).includes(wanted) : [name, `${name.trim()}s`].some((words) => holdsWords(text, words));
   const partial: HTMLElement[] = [];
   const exact: HTMLElement[] = [];
   const shown: HTMLElement[] = [];
@@ -633,8 +672,8 @@ function called(page: Look, action: BrowserAction, name: string, only?: (el: HTM
     (page.calls(el).includes(letters) || el.hasAttribute("aria-labelledby")) && fits(action, el) && (!only || only(el));
   for (const el of page.controls(may)) {
     if (isNamed(page, el, name)) exact.push(el);
-    else if (plain(page.label(el)).includes(wanted)) partial.push(el);
-    else if (plain(page.shows(el)).includes(wanted)) shown.push(el);
+    else if (has(page.label(el))) partial.push(el);
+    else if (has(page.shows(el))) shown.push(el);
   }
   const all = exact.length ? exact : partial.length ? partial : shown;
   // A value goes in a field before it turns a switch that shares its name.

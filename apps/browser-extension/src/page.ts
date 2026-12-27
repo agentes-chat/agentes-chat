@@ -23,6 +23,7 @@ import {
   focusOn,
   formFor,
   HIDES,
+  holdsWords,
   isBoth,
   isNamed,
   LISTED,
@@ -53,7 +54,19 @@ import { isLong, type Listed, listed } from "./listing";
 import { mark, passages, startOf } from "./passage";
 import { beside, drawnAgain, type Entry, entryOf, fingerprint, mayBe, placed } from "./redrawn";
 import { controlRisk } from "./risk";
-import { allOf, headingOver, isOther, type Row, rowIn, rowOf, wordsAround, wordsBy, wordsIn } from "./rows";
+import {
+  allOf,
+  headingOver,
+  isOther,
+  ROWS,
+  type Row,
+  rowIn,
+  rowOf,
+  saidIn,
+  wordsAround,
+  wordsBy,
+  wordsIn,
+} from "./rows";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
 import {
@@ -282,6 +295,8 @@ type Seat = {
   over?: { entry: Entry; text: string; key?: string };
   held?: Found & { id: string; picks?: string };
   step?: Step;
+  /** Its last click: the words that told what it was on, and the names of all there was right before. */
+  click?: { among?: string; names: Set<string> };
   /** The last thing it clicked that opens and folds, and what that said before the click. */
   folds?: { el: HTMLElement; was: string; at: number };
 };
@@ -390,6 +405,8 @@ const isOn = (el: HTMLElement) =>
 const isSet = (el: HTMLElement) => isOn(el) || (el instanceof HTMLInputElement && el.checked);
 const expanded = (el: HTMLElement) => el.getAttribute("aria-expanded") === "true";
 const written = (el: HTMLElement) => el.matches("input,textarea,select") || el.isContentEditable;
+/** What a field holds, a long text to its end: `holds` is cut to a line. */
+const heldIn = (page: Look, el: HTMLElement) => (isText(el) ? ` = ${JSON.stringify(textOf(el))}` : page.holds(el));
 const plain = (name: string) => clean(name).toLowerCase();
 const say = (name: string) => `“${name.slice(0, 80)}”`;
 
@@ -405,8 +422,6 @@ const OWN_MS = 1_500;
 const AT_ONCE_MS = 100;
 /** It moves by itself all the time in a way it did so this often. */
 const OFTEN = 3;
-/** What a field holds, a long text to its end: `holds` is cut to a line. */
-const heldIn = (page: Look, el: HTMLElement) => (isText(el) ? ` = ${JSON.stringify(textOf(el))}` : page.holds(el));
 /** A sort of change: what changes, and on what kind of element. */
 function sortOf({ type, attributeName, target }: MutationRecord) {
   const el = target instanceof Element ? target : target.parentElement;
@@ -857,14 +872,11 @@ async function snap(state: PageState, over: boolean): Promise<PageResult> {
   return success("", { view: { width, height, ratio, scrolled: [scrollX, scrollY] } });
 }
 
+/** Whether the page shows what a step waits for. “Published” isn't there while it says “Unpublished”. */
 function says(text: string) {
   const page = look();
-  const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
-  const words = loose(text);
-  return (
-    loose(page.pageText(200_000)).includes(words) ||
-    [...page.controls()].some((el) => loose(page.label(el)).includes(words))
-  );
+  const has = (said: string) => holdsWords(said, text, true);
+  return has(page.pageText(200_000)) || [...page.controls()].some((el) => has(page.label(el)));
 }
 
 /** How long one visit waits for what isn't there or isn't its turn, before the worker sends the step again. */
@@ -1136,6 +1148,8 @@ function whatWasOn({ entries }: PageState, page: Look, { el, sure }: { el: HTMLE
 }
 /** An answer that takes longer is somebody else's, or the page's own. */
 const ANSWERS_MS = 2_000;
+/** And as long as this from a page that doesn't say that it is at work on one. */
+const BRINGS_MS = 700;
 /** Of these names those that weren't there before a click are what it opens. False: none. */
 function opened(state: PageState, { opener, names }: Click, now: string[]): boolean {
   const fresh = [...new Set(now)].filter((name) => !names.has(name));
@@ -1172,6 +1186,7 @@ function touches(
     const names = new Set([...before.controls.values()].map(({ name }) => name));
     state.stage.clicks(seat.actor, piece, before, now, state.moves, how);
     state.clicked = { by: seat.actor, opener, names, at: now, layers: new Set(layers()) };
+    seat.click = { among: seat.among, names: new Set(names) };
     state.entries.set(el, opener);
   }
   const was = el.getAttribute("aria-expanded");
@@ -1321,20 +1336,26 @@ function readAll(seat: Seat, page: Look, all: HTMLElement[]): PageResult {
   return success(parts.map((part) => part.text).join("\n"), { next: seat.next });
 }
 
-/** The first place on the page that says these words. `only`: these and no others. */
-function wording(page: Look, words: string, only = false): HTMLElement | undefined {
+/** The first place on the page that says these words. `only`: these and no others. `but`: where it doesn't count. */
+function wording(
+  page: Look,
+  words: string,
+  { only = false, but }: { only?: boolean; but?: (el: Element) => boolean } = {},
+): HTMLElement | undefined {
   const wanted = plain(words);
   if (!wanted) return;
+  const has = (text: string) => holdsWords(clean(text), words, true);
   const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {
     const { data, parentElement: el } = texts.currentNode as Text;
+    if (!el || !data.trim() || but?.(el)) continue;
     if (only) {
-      if (el && plain(data) === wanted && page.visible(el)) return el;
+      if (plain(data) === wanted && page.visible(el)) return el;
       continue;
     }
     // A heading is often drawn in pieces.
-    const said = data.trim() && el && (plain(data).includes(wanted) ? el : el.parentElement);
-    if (said && page.visible(said) && plain(page.plainText(said, 400)).includes(wanted)) return said;
+    const said = has(data) ? el : el.parentElement;
+    if (said && page.visible(said) && has(page.plainText(said, 400))) return said;
   }
 }
 
@@ -1618,6 +1639,7 @@ const unlike = (name: string, was?: Entry["review"], is?: Entry["review"]) =>
     : "The page changed since the person's answer. Read it and go on.";
 
 /** What a click on one of several buttons sets, by what the page calls them. None: it chooses nothing among others. */
+const ONE_OF = 'input[type="radio"],[role="radio"],[role="option"],[role="menuitemradio"]';
 const settingOf = (page: Look, el: HTMLElement) =>
   (takes(el) === "switch" || el.matches(ONE_OF)) && !isSet(el)
     ? (page.group(el)?.name ?? (el.matches(ONE_OF) ? "" : undefined))
@@ -1641,7 +1663,6 @@ function riskFor(page: Look, command: OnControl, el: HTMLElement, setting = sett
   const identity = [
     control.id,
     control.getAttribute("name"),
-const ONE_OF = 'input[type="radio"],[role="radio"],[role="option"],[role="menuitemradio"]';
     control.title,
     control.getAttribute("aria-label"),
     control instanceof HTMLInputElement && ["button", "submit"].includes(control.type)
@@ -1667,16 +1688,18 @@ const holdOf = (el: HTMLElement, { side, at }: Spot) => at ?? pointOn(el, side, 
 function things(page: Look, on: string): HTMLElement[] {
   const all = named(page, "drag", on);
   if (all.some((el) => isNamed(page, el, on))) return all;
-  const said = wording(page, on, true) ?? (all.length ? undefined : wording(page, on));
+  const said = wording(page, on, { only: true }) ?? (all.length ? undefined : wording(page, on));
   return said ? [said] : all;
 }
+/** `drawing`: the one it is dragged from, which a cell that names none is in. */
 function endOf(
   state: PageState,
   seat: Seat,
   page: Look,
   { on = "", among, ref, side, at }: NonNullable<Act["to"]>,
+  drawing?: string,
 ): End | PageResult {
-  const cell = cellOf(state, { on, among });
+  const cell = cellOf(state, { on, among: among ?? drawing });
   if (cell) {
     const at = middleOf(cell.drawing, cell.cell);
     return at ? { at } : noCell(cell);
@@ -2093,6 +2116,9 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     return so === null ? success("", { asks: true }) : so ? done(so, true) : undefined;
   };
   const writes = ["fill", "select", "press", "add"].includes(does.action);
+  if (command.action === "set" && does.action === "click" && !step.picks && !step.list)
+    if (!turnsOn(command.text) && !turnsOff(command.text))
+      return reject(`${which} takes on or off, and not ${say(command.text)}. Nothing was done.`);
   if (!reviewed) {
     const lost = stage.lost(actor, piece);
     if (lost && untried(state, seat, step, lost.el) && harmless(page, lost.el))
@@ -2116,9 +2142,6 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       if (over) return over;
     }
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
-  if (command.action === "set" && does.action === "click" && !step.picks && !step.list)
-    if (!turnsOn(command.text) && !turnsOff(command.text))
-      return reject(`${which} takes on or off, and not ${say(command.text)}. Nothing was done.`);
   }
   // What is dragged is only moved. What it is let go on may do more with it.
   const onto = end && landsOn(state, end, el);
@@ -2287,7 +2310,7 @@ function onCell(
   const turns = "text" in command ? /^(on|off)$/i.exec(command.text.trim())?.[0].toLowerCase() : undefined;
   if (action === "set" ? !turns : !["click", "double_click", "drag"].includes(action))
     return reject(`${which} is a cell of a drawing: it is clicked, dragged, or set to on or off.`);
-  const end = task.to && endOf(state, seat, page, { ...task.to, among: task.to.among ?? name });
+  const end = task.to && endOf(state, seat, page, task.to, name);
   const onto = end && !("ok" in end) && landsOn(state, end, el);
   if (command.risk || (onto && riskFor(page, CLICK, onto)))
     return reject("Nobody can be asked about a cell of a drawing here. Ask the person in your reply.");
@@ -2544,18 +2567,44 @@ function holder({ inside, closed }: PageState, page: Look, name: string) {
   return entry && el && page.usable(el) ? { entry, el } : entry === null ? null : undefined;
 }
 
+/** Where a page gives its news. */
+const NEWS = '[role="status"],[role="alert"],[role="log"],[aria-live="polite"],[aria-live="assertive"]';
+/**
+ * Whether a control that is alone of its name is at what these words say. It may be all that is left of a list, and of
+ * another record: its row says them then, or what stands over that. In no row it is enough that the page has them, and
+ * not only in its news: “Ana was removed” says that there is no Ana.
+ */
+function isAt({ click }: Seat, page: Look, el: HTMLElement, words: string) {
+  // It came with this agent's own click there: what a row turns into to be edited may not say whose it is.
+  if (click?.among === words && !click.names.has(controlKey(page.kind(el), page.label(el)))) return true;
+  const row = rowIn(page, el) ?? el.parentElement?.closest<HTMLElement>(ROWS);
+  if (!row) {
+    const news = (one: Element) => !el.closest(NEWS) && !!one.closest(NEWS);
+    return !!wording(page, words, { but: news }) || named(page, "click", words).length > 0;
+  }
+  const over: string[] = [headingOver(page, el)];
+  for (let up = row.parentElement; up; up = up.parentElement) over.push(up.getAttribute("aria-label") ?? "");
+  return [...over, ...saidIn(page, row)].some((said) => holdsWords(said, words));
+}
 /**
  * Those that stand by these words: as the page is now, or as it was when this agent was told of them, since a colleague
- * may have changed what stands there. All, when nothing says which. `on`: the name they were found by.
+ * may have changed what stands there. All of several, when nothing says which. `on`: the name they were found by.
  */
 function standsBy(seat: Seat, page: Look, found: HTMLElement[], words: string, on = ""): HTMLElement[] {
-  if (found.length < 2) return found;
   keepHandles(seat, page, found);
-  const told = (el: HTMLElement) => (seat.refs.get(seat.ids.get(el) ?? "")?.told ?? []).map(loose);
+  // What a row said counts for as long as that row is there. The page may have written another one in its place.
+  const told = (el: HTMLElement) => {
+    const entry = seat.refs.get(seat.ids.get(el) ?? "");
+    return entry?.told && !isMoved(seat, page, entry, el) ? entry.told : [];
+  };
+  const wasBy = (el: HTMLElement) => told(el).some((by) => holdsWords(by, words));
+  const [only] = found;
+  if (only && found.length < 2)
+    return wasBy(only) || isBoth(page, only, on, words) || isAt(seat, page, only, words) ? found : [];
   const ways = [
-    () => found.filter((el) => told(el)[0] === loose(words)),
     () => standing(page, found, words, true),
-    () => found.filter((el) => told(el).some((by) => by.includes(loose(words)))),
+    () => found.filter((el) => loose(told(el)[0] ?? "") === loose(words)),
+    () => found.filter(wasBy),
     () => (on ? found.filter((el) => isBoth(page, el, on, words)) : []),
     () => under(page, found, words),
   ];
@@ -2647,7 +2696,8 @@ function locate(
   if (step.list && "text" in command) {
     const kinds = ["option", "menuitem", "menuitemradio", "treeitem"];
     const options = named(page, "click", command.text).filter((el) => kinds.includes(page.kind(el)));
-    const [option] = options;
+    const [option, more] = options;
+    if (option && more && !isNamed(page, option, command.text)) return several(seat, page, options, command.text);
     if (option) return own(option);
     if (!closedAgain(step)) return missing(`The list of ${say(step.list)} has no ${say(command.text)}.`);
     step.list = step.found = undefined;
@@ -2700,8 +2750,19 @@ function locate(
   }
   // One called just that in a part that is closed now, before what only holds the words.
   const kept = !exact && holder(state, page, on) !== undefined;
-  const those = meant(seat, page, kept ? [] : called, on, among);
+  // Nor in place of one called just that which can't be used for now.
+  const isOff = !exact && !looks && page.off().some((el) => isNamed(page, el, on));
+  const those = meant(seat, page, kept || isOff ? [] : called, on, among);
   const [el, ...others] = those;
+  // What only holds the words may stand there from before: what its own click brings may be called just that.
+  const awaited = state.recent.filter(
+    ({ silent, by, at }) => silent && by === seat.actor && performance.now() - at < (busy() ? ANSWERS_MS : BRINGS_MS),
+  );
+  const wasThere = (one: HTMLElement) => {
+    const name = controlKey(page.kind(one), page.label(one));
+    return awaited.some(({ names }) => names.has(name));
+  };
+  if (el && !exact && !looks && !task.spot?.at && those.every(wasThere)) return waiting();
   if (el && !others.length && command.action !== "read") {
     if (called.length < 2) return own(el);
     step.row = rowAt(rowIn(page, el));
@@ -2709,7 +2770,7 @@ function locate(
   }
   // To read, all called just that, or the place that says just that, before what only holds the words.
   if (command.action === "read") {
-    const place = those.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, true);
+    const place = those.some((one) => isNamed(page, one, on)) ? undefined : wording(page, on, { only: true });
     const said = el || place ? place : wording(page, on);
     // Words of a text that is written in: its lines there, to the letter.
     const [text] = said ? page.all().filter((one) => isText(one) && one.contains(said)) : [];
@@ -2724,7 +2785,7 @@ function locate(
   }
   if (el) return several(seat, page, those, on);
   // The page may still be about to draw it.
-  if (among && called.length && !kept)
+  if (among && called.length && !kept && !isOff)
     return missing(`The page has ${called.length} called ${say(on)}, and no ${among}.`);
   const none = absent(state, seat, page, step, on);
   const so = command.action === "click" && "missing" in none && none.missing && flipped(state, page, on);
