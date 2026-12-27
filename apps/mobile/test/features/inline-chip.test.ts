@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { CHAT_TEXT } from "../../src/features/chat/logic";
-import { CAPS_MIDDLE, inlineChipBox } from "../../src/ui/type-scale";
+import { CAPS_MIDDLE, INLINE_MARK, inlineChipBox, inlineDrop } from "../../src/ui/type-scale";
 
 describe("a message's link in a message's words, on the phone", () => {
   test("its plate is the line's height, centred on the capitals' middle, in room no taller than the letters", () => {
@@ -17,4 +17,18 @@ describe("a message's link in a message's words, on the phone", () => {
       }
     }
   });
+});
+
+test("a mark in a line of words has its middle on the capitals' middle at every text size, and fits under the ascent", () => {
+  for (const { fontSize } of Object.values(CHAT_TEXT)) {
+    for (const k of [1, 1.3, 2]) {
+      const letters = fontSize * k;
+      const size = Math.round(letters * INLINE_MARK);
+      // On the baseline its middle is half its size up, and it goes down by the drop.
+      expect(size / 2 - inlineDrop(size, letters)).toBeCloseTo(CAPS_MIDDLE * letters, 6);
+      // Roboto's ascent, the lower of the two platforms' fonts.
+      expect(size).toBeLessThan(0.927 * letters);
+    }
+  }
+  expect(Math.round(CHAT_TEXT.md.fontSize * INLINE_MARK)).toBe(14);
 });

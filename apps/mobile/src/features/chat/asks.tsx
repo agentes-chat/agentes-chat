@@ -840,7 +840,7 @@ export function AskCard({
         </View>
       ) : well.detail ? (
         <Text variant="footnote" tone="muted" style={[styles.lineDetail, untiled]}>
-          <Spans inline={parseInline(well.detail)} />
+          <Spans inline={parseInline(well.detail)} line="footnote" />
         </Text>
       ) : null}
       {more ? (
@@ -890,7 +890,14 @@ export function AskCard({
       <Text variant="cardTitle" style={titleSize} {...sized}>
         {/* Another agent than the conversation's own asks here: who, before what it asks. */}
         {asker && !ended ? <RNText style={quiet}>{`${asker} · `}</RNText> : null}
-        {leadTitles ? <Spans inline={parseInline(lead)} /> : titleWords}
+        {leadTitles ? (
+          <Spans
+            inline={parseInline(lead)}
+            line={titleSize ? { ...titleSize, cap: CHAT_TEXT_MAX_SCALE } : "cardTitle"}
+          />
+        ) : (
+          titleWords
+        )}
         {kindNote ? <RNText style={quiet}>{` · ${kindNote}`}</RNText> : null}
       </Text>
     ) : null;
@@ -914,7 +921,10 @@ export function AskCard({
   const why =
     told && whyWords ? (
       <Text variant="footnote" tone="muted" numberOfLines={whyLines} style={quietSize} {...sized}>
-        <Spans inline={parseInline(whyWords)} />
+        <Spans
+          inline={parseInline(whyWords)}
+          line={quietSize ? { ...quietSize, cap: CHAT_TEXT_MAX_SCALE } : "footnote"}
+        />
       </Text>
     ) : null;
   const terms =
@@ -1060,7 +1070,7 @@ export function AskCard({
     !told && lead ? (
       heading ? (
         <Text variant="footnote" tone="muted" numberOfLines={reasonLines} style={styles.why}>
-          <Spans inline={parseInline(lead)} />
+          <Spans inline={parseInline(lead)} line="footnote" />
         </Text>
       ) : (
         <Text variant="body" tone="ink" numberOfLines={see ? 3 : undefined} style={styles.said}>
@@ -1071,7 +1081,7 @@ export function AskCard({
   const awayWhy =
     !told && !heading && whyWords ? (
       <Text variant="footnote" tone="muted" style={styles.why}>
-        <Spans inline={parseInline(whyWords)} />
+        <Spans inline={parseInline(whyWords)} line="footnote" />
       </Text>
     ) : null;
   const awaySee =

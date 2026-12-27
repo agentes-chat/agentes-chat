@@ -399,6 +399,18 @@ export const capsMiddle = (lineHeight: number) => lineHeight / 2;
 export const CAPS_MIDDLE = 0.355;
 
 /**
+ * How far a view `size` tall goes down in a line of words whose letters are `letters` points: both platforms stand it on
+ * the baseline, and its middle goes on the capitals' middle.
+ */
+export const inlineDrop = (size: number, letters: number) => size / 2 - CAPS_MIDDLE * letters;
+
+/**
+ * A mark in a line of words, of its letters' size: 14 beside the default 16 and 17. Under the fonts' ascent, over which
+ * a view in a line pushes the baseline down on Android.
+ */
+export const INLINE_MARK = 0.85;
+
+/**
  * A chip in a line of words (`InlineChip`), at the system's text size `k` in a column `columnWidth` wide: the room it
  * takes in the line (the capitals' height, so its middle is theirs and it never reaches over the font's ascent), the
  * height of the plate it draws over that room (the line's), and its widest (half the column's, so it fits a line of
