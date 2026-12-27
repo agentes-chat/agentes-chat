@@ -73,6 +73,8 @@ export interface AskedAlready {
 
 /** Who is calling a tool: always an agent inside a run. */
 export interface ToolContext {
+  /** The small model's opening DM line may only be the first, while the original turn still runs. */
+  openingLine?: boolean;
   db: Database;
   orgId: string;
   agentId: string;
