@@ -55,8 +55,8 @@ export function CodingModeRow({ server, name, editable }: { server: CustomServer
         size="sm"
       >
         <DialogBody>
-          <OptionList<CodingMode>
-            aria-label={title}
+          <OptionList
+            aria-label={t("coding.mode.title")}
             value={picked ?? saved}
             disabled={set.isPending}
             onValueChange={(mode) => (mode === "full" ? pick(mode) : save(mode))}
