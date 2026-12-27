@@ -73,6 +73,9 @@ type Snapshot = BrowserHold & { deviceId: string; tab?: string };
 /** Said when it is answered with its steps still being done. */
 const GOING =
   "Your lines are sure to be done, and are being done now. Write your next ones at once: they follow these, and none of these is written again. To take one back, set NAME = off. Never wait or read to see them done: you hear before you end if one came to nothing.";
+/** Said before it ends, when nobody heard how those ended. */
+const LOST =
+  "The browser stopped answering while your last lines were being done there, so nobody knows how many of them were. Read the page and do what is missing. If you can't, tell the person it may not be done.";
 /** What the turn's last words are: "a few words" alone were notes on the work, at times not in the person's language. */
 const REPLY = "your reply to the person: one sentence, in their language, on what you yourself made";
 /** Said when a call ends in a wait for the colleagues. */
@@ -181,12 +184,13 @@ export function createPersonalBrowserToolSource(options: {
         approvers: (_, call, requestedBy) => ownerApprovers(call.db, call.orgId, ownerUserId, requestedBy, true),
         left: async (call, reply) => {
           const box = (text: string) => untrustedBlock("personal browser", text, DEVICE_LIMITS.text);
-          const undone = await leftInBrowser({ db: call.db, ...options }, call);
+          const { undone, lost } = await leftInBrowser({ db: call.db, ...options }, call);
           // Read once its steps are over: a colleague may speak while they are being done.
           const told = await toldMeanwhile(call);
           return [
             isScript(reply) && WRITTEN,
             undone && `Not all of what you had left under way was done:\n${box(undone)}`,
+            lost && LOST,
             told &&
               `A colleague told you this and you hadn't heard it. Where it is right, do your part of it:\n${box(told)}`,
           ]

@@ -271,6 +271,36 @@ test("the call after lines still being done says how those ended, and a Stop end
   expect((await listening).ended).toEqual([third]);
 }, 30_000);
 
+test("an agent whose browser went silent on what it left there is told so, once, and none of it is done later", async () => {
+  const { working, poll, answer, next, paired } = await setup();
+  const { ctx, invoke } = await working();
+  const left = async () => {
+    const tool = (await t.engine.tools.granted(ctx)).find(({ name }) => name === "personal_browser");
+    return tool?.left?.(ctx, "");
+  };
+  const { browserDevices: devices, browserDeviceCalls: calls } = schema;
+  const silent = [
+    // Closed, or its computer asleep.
+    () =>
+      t.db
+        .update(devices)
+        .set({ lastSeenAt: new Date(Date.now() - 40_000) })
+        .where(eq(devices.id, paired.id)),
+    // There, and the program that was doing them isn't any more.
+    () => t.db.update(calls).set({ expiresAt: new Date(Date.now() - 1) }),
+  ];
+  for (const goes of silent) {
+    const asked = invoke({ do: "click Kick, step {1-9}" });
+    const { id } = await next();
+    await answer(id, { ok: true, going: true, text: "Still being done" });
+    await asked;
+    await goes();
+    expect(await left()).toContain("nobody knows how many of them were");
+    expect(await left()).toBe("");
+    expect((await poll({ running: [id] })).ended).toEqual([id]);
+  }
+}, 30_000);
+
 test("an extension from before plans gets the same steps one command at a time", async () => {
   const { working, poll, answer, extension, agentIds } = await setup(["Mel"]);
   await poll({ protocol: 1 });

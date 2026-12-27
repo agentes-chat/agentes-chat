@@ -352,42 +352,54 @@ export async function callPersonalBrowser(
   }
 }
 
-/** What a run left under way in a browser is over well before this, or stands. */
-const LEFT_MS = 12_000;
+/** The steps a run left under way in a browser are over well before this, however many. */
+const LEFT_MS = 45_000;
+/** A browser that is there has asked for work again before this. */
+const SILENT_MS = 30_000;
 /**
- * A run about to end: waits for the steps its agent was answered about before they were done, and says what came to
- * nothing of them. "": nothing did.
+ * A run about to end: waits for the steps its agent was answered about before they were done. `undone`: what came to
+ * nothing of them, "" when nothing did. `lost`: nobody will hear how they ended, as its browser was closed or its
+ * computer sleeps. Those are called off, so none is done once nobody expects it.
  */
 export async function leftInBrowser(deps: BrowserLinkDeps, { orgId, runId, signal }: Run & { signal?: AbortSignal }) {
   const { db } = deps;
   const mine = and(eq(calls.orgId, orgId), eq(calls.runId, runId), inArray(calls.state, ["going", "over"]));
   const look = () =>
     db
-      .select()
+      .select({ call: calls, seen: devices.lastSeenAt })
       .from(calls)
-      .where(and(mine, gt(calls.expiresAt, new Date())))
+      .innerJoin(devices, and(eq(devices.orgId, orgId), eq(devices.id, calls.deviceId)))
+      .where(mine)
       .orderBy(calls.id);
   let rows = await look();
   const [first] = rows;
-  if (!first) return "";
-  const waiter = wakeOnChange(deps.pubsub, first.deviceId, "answer", signal);
+  if (!first) return { undone: "", lost: false };
+  const waiter = wakeOnChange(deps.pubsub, first.call.deviceId, "answer", signal);
   try {
     const end = Date.now() + LEFT_MS;
     while (true) {
       rows = await look();
-      const busy = rows.some(({ state }) => state === "going") && !signal?.aborted;
-      if (!busy || !(await waiter.wait(Math.min(1_000, end - Date.now())))) break;
+      const now = Date.now();
+      const busy = rows.some(
+        ({ call, seen }) =>
+          call.state === "going" && call.expiresAt.getTime() > now && (seen?.getTime() ?? 0) > now - SILENT_MS,
+      );
+      if (!busy || signal?.aborted || !(await waiter.wait(Math.min(1_000, end - now)))) break;
     }
   } finally {
     waiter.dispose();
   }
-  await db.delete(calls).where(and(mine, eq(calls.state, "over")));
+  // Stopped, or taken over by another worker: whoever goes on with it hears of them.
+  if (signal?.aborted) return { undone: "", lost: false };
+  await db.delete(calls).where(mine);
   // The last one of each browser says it for those before it.
-  const last = new Map(rows.map((row) => [row.deviceId, row]));
-  const said = [...last.values()].map((row) =>
+  const last = [...new Map(rows.map(({ call }) => [call.deviceId, call])).values()];
+  const lost = last.filter(({ state }) => state === "going");
+  for (const { deviceId } of lost) void signalDevice(deps, deviceId, "call");
+  const said = last.map((row) =>
     row.reply && row.state === "over" ? box(deps.secret, row).open<Reply>("reply", row.reply).text : "",
   );
-  return said.filter(Boolean).join("\n");
+  return { undone: said.filter(Boolean).join("\n"), lost: lost.length > 0 };
 }
 
 const forDevice = (device: BrowserDeviceRow) =>
