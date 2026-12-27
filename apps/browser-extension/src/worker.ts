@@ -1,5 +1,6 @@
 import {
   type BrowserAction,
+  type BrowserAnswer,
   type BrowserOffer,
   DEVICE_LIMITS,
   PlanFeed,
@@ -30,6 +31,8 @@ import { Watcher } from "./watcher";
 const panel = chrome.runtime.getURL("panel.html");
 const indicators = new TabIndicators();
 const issue = (error: unknown): Issue => (error instanceof Problem ? error.issue : "offline");
+/** The server answers nothing now. Whatever else it says, it would say again. */
+const isDown = (error: unknown) => ["offline", "slow"].includes(issue(error));
 const permits = (url: string) => chrome.permissions.contains({ origins: [permissionPattern(url)] });
 let current: Session | undefined;
 let notice: Issue | undefined;
@@ -108,6 +111,10 @@ function publish() {
 
 /** The person's message waits for the page this long. */
 const SHARE_MS = 2_000;
+/** A connection that drops for less than this, as while the server restarts, takes nothing from the agents. */
+const LOST_MS = 60_000;
+const LOST =
+  "The browser was offline for too long: this stopped halfway, and its tabs are no longer shared. Ask the person to share the page again.";
 
 type Job = { agentId: string; handle?: string; feed?: PlanFeed };
 let steps = 0;
@@ -133,6 +140,8 @@ class Session {
   private polling = false;
   private updatingPause = false;
   private retry?: ReturnType<typeof setTimeout>;
+  /** Since when no work comes from the server. */
+  private lost?: number;
 
   constructor(
     readonly credential: Credential,
@@ -181,6 +190,7 @@ class Session {
       while (this === current) {
         const { offers, ended, more } = await this.api.poll(this.jobs);
         if (this !== current) break;
+        this.lost = undefined;
         this.cancel((_, id) => ended.includes(id));
         for (const { id, steps, open } of more) this.jobs.get(id)?.feed?.add(steps, open);
         // A change to the profile wakes the poll. The server separately checks every offer and begin. A poll that
@@ -196,12 +206,19 @@ class Session {
         await this.forget("revoked");
         return;
       }
-      this.online = false;
-      notice = issue(error);
-      this.cancel();
-      await this.tabs.clear();
-      publish();
-      this.retry = setTimeout(() => void this.listen(), issue(error) === "slow" ? 30_000 : 5000);
+      this.lost ??= Date.now();
+      const lost = Date.now() - this.lost;
+      const isShort = this.online && isDown(error) && lost < LOST_MS;
+      if (!isShort) {
+        this.online = false;
+        notice = issue(error);
+        this.cancel();
+        await this.tabs.clear();
+        publish();
+      }
+      // The browser puts a worker with nothing to do to sleep after 30 s, and with it goes what it shares.
+      const again = issue(error) === "slow" ? 20_000 : isShort ? Math.min(1_000 + lost, 8_000) : 5_000;
+      this.retry = setTimeout(() => void this.listen(), again);
     } finally {
       this.polling = false;
     }
@@ -220,6 +237,17 @@ class Session {
       this.questions.push(question);
       publish();
     });
+  }
+  /** Tells the agent what came of it: while the server can't be reached, again until nobody waits for it any more. */
+  private async answer({ id, expiresAt }: BrowserOffer, answer: BrowserAnswer) {
+    for (let next = 500; ; next = Math.min(next * 2, 8_000)) {
+      try {
+        return await this.api.answer(id, answer);
+      } catch (error) {
+        if (!isDown(error) || this !== current || Date.now() + next > expiresAt) throw error;
+        await new Promise((resolve) => setTimeout(resolve, next));
+      }
+    }
   }
   private async perform(offer: BrowserOffer) {
     const command = this.profile && validOffer(offer, this.profile);
@@ -249,7 +277,11 @@ class Session {
         wait: (step, waited) =>
           untilOver(
             async () => {
-              const seen = await this.api.wait(offer.id, step, waited?.told() ?? []);
+              const seen = await this.api.wait(offer.id, step, waited?.told() ?? []).catch((error) => {
+                if (!isDown(error)) throw error;
+                // Nobody knows yet.
+                return { said: "The browser was offline as you waited: read the page.", over: false, most: Infinity };
+              });
               return { ...seen, over: seen.over && !waited?.busy() };
             },
             // Its answer has to get there in time.
@@ -257,7 +289,7 @@ class Session {
             () => (waited ? `${waited.told()} ${waited.busy()}` : ""),
           ),
         tell: (answer) => {
-          told = this.api.answer(offer.id, answer).catch(() => {});
+          told = this.answer(offer, answer).catch(() => {});
         },
         approve: (prompt) => (active() ? this.confirm(prompt, job.handle) : Promise.resolve(false)),
         begin: () => this.api.begin(offer.id),
@@ -269,13 +301,15 @@ class Session {
       });
       if (this !== current) return;
       if (capture) notice = "capture";
-      // Called off meanwhile: the server let go of it, and nobody waits for the answer.
-      const reply = active() ? answer : { ok: false, text: "The person stopped sharing this tab." };
+      // Called off meanwhile: the server let go of it, and nobody waits for the answer, unless the connection is why.
+      const reply = active()
+        ? answer
+        : { ok: false, text: this.online ? "The person stopped sharing this tab." : LOST };
       this.jobs.delete(offer.id);
       publish();
       if (state === "stopped" && !reply.text) return;
       await told;
-      await this.api.answer(offer.id, reply);
+      await this.answer(offer, reply);
     } catch (error) {
       if (issue(error) === "revoked" && this === current) await this.forget("revoked");
     } finally {
