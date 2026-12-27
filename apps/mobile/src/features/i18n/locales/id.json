@@ -853,6 +853,7 @@
     "owner": "pemilik: {{name}}",
     "cantTalk": "Agen ini tidak bekerja denganmu.",
     "now": "Sekarang",
+    "computerLive": "langsung",
     "asleep": "Tidur",
     "lastTime": "Terakhir {{when}}",
     "does": "Apa yang dikerjakannya",
@@ -3130,7 +3131,9 @@
       "linkApply": "Tambahkan tautan",
       "placeholder": "Tulis di sini",
       "add": "Tambah paragraf",
-      "editHint": "Mengubah bagian ini"
+      "editHint": "Mengubah bagian ini",
+      "chooseHint": "Memilih sampai di sini",
+      "deleted": "Terhapus"
     }
   },
   "aiHub": {

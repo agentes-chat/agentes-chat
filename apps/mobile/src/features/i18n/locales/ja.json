@@ -853,6 +853,7 @@
     "owner": "オーナー: {{name}}",
     "cantTalk": "このエージェントはあなたと一緒に作業しません。",
     "now": "現在",
+    "computerLive": "ライブ",
     "asleep": "おやすみ中",
     "lastTime": "最後は{{when}}",
     "does": "できること",
@@ -3130,7 +3131,9 @@
       "linkApply": "リンクを追加",
       "placeholder": "ここに書く",
       "add": "段落を追加",
-      "editHint": "この部分を編集します"
+      "editHint": "この部分を編集します",
+      "chooseHint": "ここまで選択します",
+      "deleted": "削除しました"
     }
   },
   "aiHub": {

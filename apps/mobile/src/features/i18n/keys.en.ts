@@ -987,6 +987,8 @@ export const featureKeysEn = {
     owner: "owner: {{name}}",
     cantTalk: "This agent doesn't work with you.",
     now: "Now",
+    /** After "Computer", over its picture: what it does shows as it happens. */
+    computerLive: "live",
     asleep: "Asleep",
     lastTime: "Last worked {{when}}",
     does: "What it does",
@@ -3653,6 +3655,10 @@ export const featureKeysEn = {
       placeholder: "Write here",
       add: "Add a paragraph",
       editHint: "Edits this part",
+      /** With something chosen, for a screen reader: what a press on another block does. */
+      chooseHint: "Selects up to here",
+      /** What was chosen is gone, with a way back beside it. */
+      deleted: "Deleted",
     },
   },
   /** "Contas de IA" (ADR 0059, ADR 0041 §6): every AI account of the workspace, its permissions, the order of use. */

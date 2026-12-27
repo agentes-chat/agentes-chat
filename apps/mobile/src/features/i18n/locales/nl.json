@@ -881,6 +881,7 @@
     "owner": "eigenaar: {{name}}",
     "cantTalk": "Deze agent werkt niet met jou.",
     "now": "Nu",
+    "computerLive": "live",
     "asleep": "Slaapt",
     "lastTime": "Laatst actief {{when}}",
     "does": "Wat hij doet",
@@ -3277,7 +3278,9 @@
       "linkApply": "Link toevoegen",
       "placeholder": "Schrijf hier",
       "add": "Een alinea toevoegen",
-      "editHint": "Bewerkt dit deel"
+      "editHint": "Bewerkt dit deel",
+      "chooseHint": "Selecteert tot hier",
+      "deleted": "Verwijderd"
     }
   },
   "aiHub": {

@@ -7,7 +7,6 @@ import {
 } from "@agenteschat/client";
 import { entryKind, entryLine, entryPortrait, entryState, surfaceOf } from "@agenteschat/client/lib/agent-computer";
 import { computerName } from "@agenteschat/client/lib/computer";
-import { lowerFirst } from "@agenteschat/client/lib/format";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
 import { useIsFocused } from "expo-router";
@@ -148,7 +147,7 @@ function Watched({ agentId, work }: { agentId: string; work: WorkCardFacts | nul
 
   // Its work, as soon as it is known: what the computer says never changes its words.
   if (work && (!shown || shown.says === "work")) {
-    const live = shown?.live ? lowerFirst(t("browser.watch.live"), locale) : undefined;
+    const live = shown?.live ? t("mobile.agent.computerLive") : undefined;
     const computer = shown && !shown.computer ? undefined : { heading, note: live, open };
     return <Card {...workCard(t, { work, color: look.color, frame, computer })} />;
   }

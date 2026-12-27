@@ -5073,6 +5073,7 @@
       "calendar.line"
     ],
     "de": [
+      "agent.computerLive",
       "arrival.tour.live",
       "dashboards.example.status1",
       "dashboards.example.share1",
@@ -5223,6 +5224,7 @@
       "calendar.line"
     ],
     "nl": [
+      "agent.computerLive",
       "me.help",
       "arrival.tour.live",
       "dashboards.example.rank1",

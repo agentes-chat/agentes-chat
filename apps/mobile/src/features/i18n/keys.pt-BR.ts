@@ -945,6 +945,8 @@ export const featureKeysPtBR = {
     owner: "responsável: {{name}}",
     cantTalk: "Este agente não atende você.",
     now: "Agora",
+    /** Depois de "Computador", sobre a imagem dele: o que ele faz aparece na hora. */
+    computerLive: "ao vivo",
     asleep: "Dormindo",
     lastTime: "Última vez {{when}}",
     does: "O que faz",
@@ -3436,6 +3438,8 @@ export const featureKeysPtBR = {
       placeholder: "Escreva aqui",
       add: "Adicionar um parágrafo",
       editHint: "Edita esta parte",
+      chooseHint: "Seleciona até aqui",
+      deleted: "Excluído",
     },
   },
   aiHub: {

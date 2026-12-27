@@ -881,6 +881,7 @@
     "owner": "sorumlu: {{name}}",
     "cantTalk": "Bu ajan sizinle çalışmıyor.",
     "now": "Şimdi",
+    "computerLive": "canlı",
     "asleep": "Uyuyor",
     "lastTime": "Son çalışma {{when}}",
     "does": "Ne yapar",
@@ -3277,7 +3278,9 @@
       "linkApply": "Bağlantıyı ekle",
       "placeholder": "Buraya yazın",
       "add": "Paragraf ekle",
-      "editHint": "Bu kısmı düzenler"
+      "editHint": "Bu kısmı düzenler",
+      "chooseHint": "Buraya kadar seçer",
+      "deleted": "Silindi"
     }
   },
   "aiHub": {

@@ -881,6 +881,7 @@
     "owner": "Verantwortlich: {{name}}",
     "cantTalk": "Dieser Agent arbeitet nicht mit dir.",
     "now": "Jetzt",
+    "computerLive": "live",
     "asleep": "Schläft",
     "lastTime": "Zuletzt {{when}}",
     "does": "Was er macht",
@@ -3277,7 +3278,9 @@
       "linkApply": "Link einfügen",
       "placeholder": "Hier schreiben",
       "add": "Absatz hinzufügen",
-      "editHint": "Bearbeitet diesen Teil"
+      "editHint": "Bearbeitet diesen Teil",
+      "chooseHint": "Wählt bis hierher aus",
+      "deleted": "Gelöscht"
     }
   },
   "aiHub": {

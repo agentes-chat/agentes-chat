@@ -853,6 +853,7 @@
     "owner": "소유자: {{name}}",
     "cantTalk": "이 에이전트는 나와 함께 일하지 않아요.",
     "now": "지금",
+    "computerLive": "실시간",
     "asleep": "자는 중",
     "lastTime": "마지막 작업 {{when}}",
     "does": "하는 일",
@@ -3130,7 +3131,9 @@
       "linkApply": "링크 추가",
       "placeholder": "여기에 쓰세요",
       "add": "문단 추가",
-      "editHint": "이 부분을 편집해요"
+      "editHint": "이 부분을 편집해요",
+      "chooseHint": "여기까지 선택해요",
+      "deleted": "삭제했어요"
     }
   },
   "aiHub": {

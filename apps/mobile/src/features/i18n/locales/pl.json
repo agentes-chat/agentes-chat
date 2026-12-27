@@ -937,6 +937,7 @@
     "owner": "właściciel: {{name}}",
     "cantTalk": "Ten agent nie pracuje z tobą.",
     "now": "Teraz",
+    "computerLive": "na żywo",
     "asleep": "Śpi",
     "lastTime": "Ostatnio {{when}}",
     "does": "Czym się zajmuje",
@@ -3571,7 +3572,9 @@
       "linkApply": "Dodaj link",
       "placeholder": "Pisz tutaj",
       "add": "Dodaj akapit",
-      "editHint": "Edytuje tę część"
+      "editHint": "Edytuje tę część",
+      "chooseHint": "Zaznacza aż dotąd",
+      "deleted": "Usunięto"
     }
   },
   "aiHub": {

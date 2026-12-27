@@ -853,6 +853,7 @@
     "owner": "所有者：{{name}}",
     "cantTalk": "此智能体不和你一起工作。",
     "now": "当前",
+    "computerLive": "实时",
     "asleep": "休息中",
     "lastTime": "上次工作 {{when}}",
     "does": "它做什么",
@@ -3130,7 +3131,9 @@
       "linkApply": "添加链接",
       "placeholder": "在这里写",
       "add": "添加段落",
-      "editHint": "编辑这一部分"
+      "editHint": "编辑这一部分",
+      "chooseHint": "选择到这里",
+      "deleted": "已删除"
     }
   },
   "aiHub": {
