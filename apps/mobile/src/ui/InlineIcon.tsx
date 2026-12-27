@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import type { ChipLine } from "./InlineChip";
 import { SPACE } from "./rhythm";
-import { type TextVariant, variantStyle } from "./Text";
+import { os, type TextVariant, variantStyle } from "./Text";
 import { useFontScale, useLineCap, useTextCap } from "./text-scale";
 import { CHROME_MAX_SCALE, INLINE_MARK, inlineDrop } from "./type-scale";
 
@@ -24,10 +24,11 @@ export function InlineMark({
   room?: number;
   children: (size: number) => ReactNode;
 }) {
-  const letters = line.fontSize * useLineCap(line.cap).scale;
-  const box = size ?? Math.round(letters * INLINE_MARK);
+  const { scale } = useLineCap(line.cap);
+  const drawn = { fontSize: line.fontSize * scale, lineHeight: line.lineHeight * scale };
+  const box = size ?? Math.round(drawn.fontSize * INLINE_MARK);
   return (
-    <View style={{ width: box + room, height: box, transform: [{ translateY: inlineDrop(box, letters) }] }}>
+    <View style={{ width: box + room, height: box, transform: [{ translateY: inlineDrop(os, box, drawn) }] }}>
       {children(box)}
     </View>
   );
@@ -50,7 +51,7 @@ export function InlineIcon({
   name: IconName;
   variant: TextVariant;
   /** The words' own size over the variant's (a conversation's words), which already carries the app's text size. */
-  text?: { fontSize: number };
+  text?: { fontSize: number; lineHeight: number };
   color?: string;
   /** The text's own cap on the text size (its `maxFontSizeMultiplier`). */
   cap?: number;
@@ -60,7 +61,9 @@ export function InlineIcon({
   const { fontScale } = useWindowDimensions();
   const grown = useFontScale();
   const scale = Math.min(text ? fontScale : grown, cap, useTextCap() ?? cap);
-  const size = Math.round((text?.fontSize ?? variantStyle(variant).fontSize ?? 15) * scale);
+  const own = variantStyle(variant);
+  const size = Math.round((text?.fontSize ?? own.fontSize ?? 15) * scale);
+  const lineHeight = (text?.lineHeight ?? own.lineHeight ?? 20) * scale;
   return (
     <>
       {after ? "\u00a0" : null}
@@ -68,7 +71,7 @@ export function InlineIcon({
         style={{
           width: after ? size : size + SPACE[1],
           height: size,
-          transform: [{ translateY: inlineDrop(size, size) }],
+          transform: [{ translateY: inlineDrop(os, size, { fontSize: size, lineHeight }) }],
         }}
       >
         <Icon name={name} size={size} own {...(color ? { color } : {})} />

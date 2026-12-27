@@ -20,15 +20,22 @@ describe("a message's link in a message's words, on the phone", () => {
 });
 
 test("a mark in a line of words has its middle on the capitals' middle at every text size, and fits under the ascent", () => {
-  for (const { fontSize } of Object.values(CHAT_TEXT)) {
+  for (const { fontSize, lineHeight } of Object.values(CHAT_TEXT)) {
     for (const k of [1, 1.3, 2]) {
-      const letters = fontSize * k;
-      const size = Math.round(letters * INLINE_MARK);
+      const line = { fontSize: fontSize * k, lineHeight: lineHeight * k };
+      const size = Math.round(line.fontSize * INLINE_MARK);
       // On the baseline its middle is half its size up, and it goes down by the drop.
-      expect(size / 2 - inlineDrop(size, letters)).toBeCloseTo(CAPS_MIDDLE * letters, 6);
+      const up = size / 2 - inlineDrop("android", size, line);
+      expect(up).toBeCloseTo(CAPS_MIDDLE * line.fontSize, 6);
+      // iOS raises the letters by half of what the line has over the font's own, and the view with them.
+      const raised = size / 2 - inlineDrop("ios", size, line) - up;
+      expect(raised).toBeCloseTo((line.lineHeight - 1.193 * line.fontSize) / 2, 6);
       // Roboto's ascent, the lower of the two platforms' fonts.
-      expect(size).toBeLessThan(0.927 * letters);
+      expect(size).toBeLessThan(0.927 * line.fontSize);
     }
   }
+  // A line no taller than the font's own raises nothing.
+  const tight = { fontSize: 17, lineHeight: 18 };
+  expect(inlineDrop("ios", 14, tight)).toBe(inlineDrop("android", 14, tight));
   expect(Math.round(CHAT_TEXT.md.fontSize * INLINE_MARK)).toBe(14);
 });

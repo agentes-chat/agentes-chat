@@ -398,11 +398,19 @@ export const capsMiddle = (lineHeight: number) => lineHeight / 2;
 /** How far over the baseline the capitals' middle stands, of the font's size (SF Pro and Roboto: 0.70–0.71 caps). */
 export const CAPS_MIDDLE = 0.355;
 
+/** SF Pro's own line, of its size (`UIFont.lineHeight`). */
+const SF_LINE = 1.193;
+
 /**
- * How far a view `size` tall goes down in a line of words whose letters are `letters` points: both platforms stand it on
- * the baseline, and its middle goes on the capitals' middle.
+ * How far a view `size` tall goes down in a line of words, `line` as drawn (after every text size), for its middle to be
+ * on the capitals' middle: both platforms stand it on the baseline. In a line taller than the font's own, React Native
+ * on iOS raises the letters to centre them and leaves the view where the baseline was, so it goes up by as much
+ * (`RCTApplyBaselineOffset`, 0.88).
  */
-export const inlineDrop = (size: number, letters: number) => size / 2 - CAPS_MIDDLE * letters;
+export function inlineDrop(os: "ios" | "android", size: number, line: { fontSize: number; lineHeight: number }) {
+  const raised = os === "ios" ? Math.max(0, line.lineHeight - SF_LINE * line.fontSize) / 2 : 0;
+  return size / 2 - CAPS_MIDDLE * line.fontSize - raised;
+}
 
 /**
  * A mark in a line of words, of its letters' size: 14 beside the default 16 and 17. Under the fonts' ascent, over which
