@@ -305,7 +305,7 @@ try {
   await picture("06-outro-site");
   console.log("The grant followed the agent's link to another site without a question");
 
-  // The person's own navigation to another site still ends the sharing. Share the tab again for what follows.
+  // The person's own navigation to another site ends the sharing, right after the agent's too. Share the tab again.
   await work.goto(`${site}/agenda`);
   await work.locator(CHIP).waitFor({ state: "detached" });
   await until(async () => (await groups(sw)).length === 0, "end the sharing on the person's own navigation");

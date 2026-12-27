@@ -503,6 +503,11 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (current?.tabs.owned(message.handle, sender.tab.id, sender.documentId)) void current.pause(true).catch(() => {});
     return;
   }
+  // Nor does it go anywhere by saying this: it tells where an agent led it from where its person did.
+  if (message?.type === "goes" && sender.tab?.id !== undefined && sender.frameId === 0) {
+    current?.tabs.goes(sender.tab.id, sender.documentId);
+    return;
+  }
   // The app's own page, through bridge.js: it can open the panel on the person's click and learn whether this browser
   // is connected. Nothing it says pairs or allows anything.
   const page = sender.frameId === 0 ? pairingPage(sender.tab?.url) : null;

@@ -50,6 +50,8 @@ interface Grant extends SharedTab {
   follow?: Follow;
   /** A page began to load in the tab. Its new document is not covered until the grant is shown there again. */
   loading?: boolean;
+  /** Until then the page may be on its way to another one that no hand of its person's took it to. */
+  goes?: number;
   /** The first number free for a control's handle, so an old page's handle never means a control of a new one. */
   next: number;
   /** What the others did here up to this entry of the tab's log is known to this agent. */
@@ -452,6 +454,10 @@ export class Tabs {
     await inject(tabId, task, grant.documentId).catch(() => {});
   }
 
+  /** The page says that it goes to another one, and that its person's hand has nothing to do with it. */
+  goes(tabId: number, documentId?: string) {
+    for (const g of this.on(tabId)) if (g.documentId === documentId) g.goes = Date.now() + FOLLOW_MS;
+  }
   /**
    * A page began or ended loading in a shared tab. Another site, a lost permission or a hidden URL ends the sharing,
    * unless an agent's own action led the tab there: then every grant on it follows (ADR 0304, addendum of 2026-12-14).
@@ -484,8 +490,7 @@ export class Tabs {
     try {
       const shown = await inject(grant.tabId, task);
       if (!live()) return hide({ ...grant, documentId: shown.documentId });
-      if (grant.documentId !== shown.documentId) grant.held = undefined;
-      if (grant.documentId !== shown.documentId) grant.busy = 0;
+      if (grant.documentId !== shown.documentId) Object.assign(grant, { held: undefined, goes: undefined, busy: 0 });
       grant.documentId = shown.documentId;
       grant.title = shown.text;
       grant.loading = false;
@@ -495,9 +500,13 @@ export class Tabs {
     }
   }
 
-  /** The site must be in the agent's list when it acted, and the browser must let the extension in. */
+  /**
+   * An agent just acted, and the page went by itself: agents at work in a tab don't go where its person takes it. The
+   * site must be in that agent's list when it acted, and the browser must let the extension in.
+   */
   private async follows(grants: Grant[], url: string) {
-    return grants.some((g) => followedSite(url, this.server, g.follow)) && (await reaches(url));
+    const isLed = grants.some(({ goes = 0 }) => Date.now() < goes);
+    return isLed && grants.some((g) => followedSite(url, this.server, g.follow)) && (await reaches(url));
   }
 
   /** A command can come while the page the last action led to still loads. Wait for its new document. */
@@ -1176,8 +1185,9 @@ export class Tabs {
     const busy = this.on(grant.tabId).find((g) => g !== grant && Date.now() - (g.acted ?? 0) < RECENT_MS);
     if (busy) throw new Refusal(`${busy.agent.name} is working in this tab. Open the address in your own tab instead.`);
     const { documentId } = grant;
-    grant.follow = { until: Date.now() + FOLLOW_MS, domains };
-    for (const g of this.on(grant.tabId)) g.loading = true;
+    const until = Date.now() + FOLLOW_MS;
+    grant.follow = { until, domains };
+    for (const g of this.on(grant.tabId)) Object.assign(g, { loading: true, goes: until });
     await chrome.tabs.update(grant.tabId, { url: site.href });
     const next = await this.loaded(grant.handle, active);
     if (!next || !active()) throw stopped();

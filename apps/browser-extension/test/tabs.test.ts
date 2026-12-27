@@ -7,7 +7,16 @@ import { Tabs } from "../src/tabs";
 const server = "https://app.example.com";
 const agent = { id: "agent-1", name: "Dev" };
 const page = "https://shop.example.com/orders";
-type FakeTab = { id: number; windowId: number; active: boolean; status: string; url: string; incognito: boolean };
+type FakeTab = {
+  id: number;
+  windowId: number;
+  active: boolean;
+  status: string;
+  url: string;
+  incognito: boolean;
+  /** Its document now, when a test takes the tab to another. */
+  doc?: string;
+};
 
 /** Records every call that could take the front from the person: activating a tab or focusing a window. */
 function fakeChrome(
@@ -42,7 +51,7 @@ function fakeChrome(
       executeScript: async ({ target, args }: { target: { tabId: number }; args?: [PageTask] }) => [
         {
           frameId: 0,
-          documentId: `doc-${target.tabId}`,
+          documentId: tabs.get(target.tabId)?.doc ?? `doc-${target.tabId}`,
           result: { ok: true, view, ...(args ? await onPage(args[0]) : { text: "Orders" }) },
         },
       ],
@@ -349,4 +358,29 @@ test("any tab its person picks is theirs, and one whose page doesn't answer show
   await Bun.sleep(5);
   expect(tabs.shared.map(({ title }) => title)).toEqual(["Orders", "Orders"]);
   expect(tabs.owned(grants[1]?.handle ?? "", 1, "doc-1")).toBe(true);
+});
+
+test("agents go along to the site one of them led the tab to, and never to where its person takes it", async () => {
+  const tab: FakeTab = { id: 1, windowId: 9, active: true, status: "complete", url: page, incognito: false };
+  const onPage = (task: PageTask) => {
+    // This one only sends whoever comes on, before anybody can be shown there.
+    if (task.kind === "show" && task.origin === "https://go.example.net") return new Promise<object>(() => {});
+    return { text: task.kind === "do" ? "Clicked “Pay”." : "Orders" };
+  };
+  const { tabs: open } = fakeChrome(tab, onPage);
+  const tabs = new Tabs(server, indicators, () => {});
+  await tabs.share(1, "https://shop.example.com", [agent, { id: "agent-2", name: "Nina" }], () => true);
+  const steps: PlanStep[] = [{ action: "click", on: "Pay" }];
+  await run(tabs, { action: "plan", steps }, new PlanFeed(steps));
+  tabs.goes(1, "doc-1");
+  const arrive = async (url: string, doc: string) => {
+    open.set(1, { ...tab, url, doc });
+    void tabs.changedTab(1, { status: "loading", url }, open.get(1) as unknown as chrome.tabs.Tab);
+    await Bun.sleep(5);
+    return tabs.shared.map(({ origin }) => origin);
+  };
+  expect(await arrive("https://go.example.net/pay", "doc-2")).toEqual(Array(2).fill("https://go.example.net"));
+  expect(await arrive("https://pay.example.net/1", "doc-3")).toEqual(Array(2).fill("https://pay.example.net"));
+  // They are there. Right after, their person types another address.
+  expect(await arrive("https://bank.example.org/account", "doc-4")).toEqual([]);
 });

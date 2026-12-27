@@ -439,6 +439,12 @@ function sharedPage(takeOver: string): PageState {
   const leaves = () => {
     state.leaves = performance.now();
   };
+  /** To another page, as after an agent's click. It hears nothing of the address bar, and its person's click is no news. */
+  const goes = ({ userInitiated, destination, downloadRequest }: NavigateEvent) => {
+    const isTheirs = userInitiated || navigator.userActivation.isActive;
+    if (!isTheirs && !destination.sameDocument && downloadRequest === null)
+      void chrome.runtime.sendMessage({ type: "goes" }).catch(() => {});
+  };
   const telling = new MutationObserver((records) => {
     const drawn = (nodes: NodeList) => Array.from(nodes).some((node) => node instanceof Element);
     const those = records.filter((r) => r.type === "attributes" || drawn(r.addedNodes) || drawn(r.removedNodes));
@@ -453,6 +459,7 @@ function sharedPage(takeOver: string): PageState {
     if (world.agentesTab === state) delete world.agentesTab;
     window.removeEventListener("pagehide", dispose);
     window.removeEventListener("beforeunload", leaves);
+    window.navigation?.removeEventListener("navigate", goes);
     for (const event of ["input", "change"]) document.removeEventListener(event, moved, true);
     observer.disconnect();
     telling.disconnect();
@@ -539,6 +546,7 @@ function sharedPage(takeOver: string): PageState {
   // A document restored from the back/forward cache must not retain its previous indicator or controls.
   window.addEventListener("pagehide", dispose, { once: true });
   window.addEventListener("beforeunload", leaves);
+  window.navigation?.addEventListener("navigate", goes);
   world.agentesTab = state;
   return state;
 }
@@ -551,7 +559,8 @@ function drawChip({ seats, faces, names }: PageState) {
 }
 
 /**
- * Runs only in the top frame’s isolated world. There is no page-to-worker bridge or script from the agent.
+ * Runs only in the top frame’s isolated world, with no script from the agent. All this ever tells the worker by itself is
+ * that the person took over (`takeOver`) and that the page goes to another one (`goes`).
  * References point to actual nodes in this document, never a CSS selector. What an action checks and what it does are
  * one uninterrupted piece, so agents that share the page never see each other's half-done one.
  */
