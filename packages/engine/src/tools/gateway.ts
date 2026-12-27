@@ -657,6 +657,8 @@ const INPUT_ALIASES = new Map<string, (input: Record<string, unknown>) => Record
   ],
 ]);
 
+const schemaFields = (tool: ToolDefinition | undefined) => (tool?.inputSchema.properties ?? {}) as object;
+
 /** Whether a call of this tool opens an approval card, by the policy's answer or the tool's own marks. */
 const needsApproval = (tool: ToolDefinition, decision: PolicyDecision) =>
   decision.action === "approve" || isSensitive(tool);
@@ -2100,7 +2102,10 @@ export function createToolGateway(deps: {
         ctx.runId ? addRunStep(db, run, kind, data, tokenId) : Promise.resolve(true);
       let tool = unknownInDirectory ? undefined : (all.get(call.name) ?? directoryTool);
       const alias = tool && !tool.connectionId ? INPUT_ALIASES.get(tool.name) : undefined;
-      if (alias) call = { ...call, input: alias(call.input) };
+      const read = alias?.(call.input);
+      // Only into fields the tool has: a tool of the same name with fields of its own reads what was sent.
+      if (read && Object.keys(read).every((k) => k in call.input || k in schemaFields(tool)))
+        call = { ...call, input: read };
       // What the live chip shows (the short label of a built-in tool, never a connector's input; the app and its
       // service): the chat's line of this call says the same after the run. A permission check also keeps its
       // command, masked, to open.
