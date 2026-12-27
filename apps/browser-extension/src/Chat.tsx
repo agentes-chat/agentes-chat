@@ -457,12 +457,16 @@ export function ChatPanel({
   /** Shows what was said from here on. Null: from the last half hour. */
   const [since, setSince] = useState<number | null>(null);
   const opened = useRef(Date.now());
-  const page = usePage(view.server ?? "");
+  const inFront = usePage(view.server ?? "");
+  const page = inFront ?? undefined;
   const field = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const chosen = picked.flatMap((id) => agents.find((a) => a.id === id) ?? []);
   const onTab = view.tabs.filter((g) => g.tabId === page?.tabId);
-  const first = chosen[0] ?? agents.find((a) => a.id === onTab[0]?.agentId) ?? agents[0];
+  /** Nobody was picked: who was at work in the tab in front, the last time a tab could bring its own agent. */
+  const [held, setHeld] = useState<string>();
+  const [place, setPlace] = useState<string>();
+  const first = chosen[0] ?? agents.find((a) => a.id === held) ?? agents[0];
   const to = chosen.length ? chosen : first ? [first] : [];
   const { chats, older, send, again, stop, decide, read, typing } = useChats(
     credential,
@@ -533,6 +537,14 @@ export function ChatPanel({
   const said = only
     ? messages.length > 0
     : to.some((a) => chats[a.id]?.messages.some((m) => isMine(m) && Date.parse(m.createdAt) >= teamAt));
+  // The words being written, and the conversation being read, stay with the agent they are with.
+  const open = said || !!text || !!files.length || !!others.length || !!aim || !!value;
+  const [here] = onTab;
+  const now = `${page?.tabId} ${here?.agentId}`;
+  if (inFront !== undefined && now !== place) {
+    setPlace(now);
+    if (!place || !open) setHeld(here?.agentId);
+  }
   const before = (chat?.messages.length ?? 0) > messages.length;
   const working = to.filter((a) => workingRun(chats[a.id]));
   const waiting = to.find((a) => waitsFor(chats[a.id]));

@@ -34,8 +34,9 @@ const glance = () => ({
   ].filter((el) => el.checkVisibility()).length,
 });
 
+/** The page in front. `null`: there is none to talk about. Nothing until the browser has said. */
 export function usePage(server: string) {
-  const [page, setPage] = useState<OpenPage>();
+  const [page, setPage] = useState<OpenPage | null>();
   useEffect(() => {
     let turn = 0;
     const read = async () => {
@@ -43,7 +44,7 @@ export function usePage(server: string) {
       const tab = await currentTab().catch(() => undefined);
       const url = allowedSite(tab?.url, server);
       if (!tab || tab.id === undefined || tab.incognito || !url) {
-        if (now === turn) setPage(undefined);
+        if (now === turn) setPage(null);
         return;
       }
       const found = { ...inTab(tab.id, url, tab), key: `${tab.id} ${samePage(url.href)}` };

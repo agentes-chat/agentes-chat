@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
-import { type ChatPage, fakeBrowser, message, refusal, settled, until, waiting } from "./fake-browser";
+import { type ChatPage, dev, fakeBrowser, message, nina, refusal, settled, until, waiting } from "./fake-browser";
 
 setupDom();
 let browser: ReturnType<typeof fakeBrowser>;
@@ -239,4 +239,40 @@ test("a message leaves in about two seconds when its page never lets the agent i
   expect(sent).toMatchObject({ body: "What is this?", pages: [{ url: orders.url, title: "Orders" }] });
   expect(JSON.stringify(sent)).not.toContain('"tab"');
   expect(panel.text()).not.toContain("Not sent");
+});
+
+/** Nina at work in the orders and Dev in the prices, which is behind it. Nobody was ever picked. */
+const each = async (chats: Record<string, ChatPage> = {}) => {
+  browser = fakeBrowser({ agents: [nina, dev], tabs: [orders, prices], chats });
+  const on = ({ id, title }: typeof orders, agentId: string) => ({
+    ...{ tabId: id, agentId, title, handle: `${agentId}-${id}`, origin: "https://shop.example.com" },
+  });
+  await browser.state({ tabs: [on(orders, "nina"), on(prices, "dev")] });
+  const panel = await browser.open();
+  const who = () => panel.el.querySelector(".who b")?.textContent;
+  await until(() => browser.sent("GET chat/nina").length, "the conversation");
+  return { panel, who };
+};
+const talked = (body: string): ChatPage => ({ ...waiting({ status: "approved" }), messages: [message("agent", body)] });
+
+test("the words being typed go to the agent they began with, whatever tab is looked at meanwhile", async () => {
+  const { panel } = await each();
+  await panel.type("The blue one");
+  await browser.front(2);
+  await panel.press("Send");
+  await until(() => browser.sent("POST chat/nina").length, "the message");
+  expect(browser.sent("POST chat/nina")).toMatchObject([{ body: "The blue one" }]);
+  expect(browser.sent("POST chat/dev")).toEqual([]);
+});
+
+test("an open conversation stays in front whatever tab is looked at, and with none open the tab's own agent comes", async () => {
+  const { panel, who } = await each({ nina: talked("Which price?"), dev: talked("The prices are in.") });
+  await until(() => panel.text().includes("Which price?"), "the question");
+  await browser.front(2);
+  expect(who()).toBe("Nina");
+  expect(panel.text()).toContain("Which price?");
+  await panel.press("New subject");
+  await browser.front(1);
+  await browser.front(2);
+  expect(who()).toBe("Dev");
 });
