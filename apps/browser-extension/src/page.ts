@@ -250,6 +250,8 @@ type Step = {
   /** What covers the page, since when that was there and since when it was nobody's, and the one it closed. */
   over?: { el: HTMLElement; at: number; free: number };
   uncovered?: HTMLElement;
+  /** Its own menu, closed to write again what somebody else had moved, and when. */
+  closed?: { menu: HTMLElement; by: Entry; at: number };
   /** The part that holds the tab its agent was at was closed. */
   away?: boolean;
 };
@@ -288,8 +290,11 @@ type Seat = {
   among?: string;
   /** The value it is on its way to give a control, which the page may draw again meanwhile. */
   sets?: { el: HTMLElement; name: string; text: string };
-  /** What it wrote in each field, or found there as it was to write it, and the key it pressed then. */
-  puts: WeakMap<HTMLElement, { text: string; key?: string }>;
+  /**
+   * What it wrote in each field, or found there as it was to write it, and the key it pressed then. `stood`: what the
+   * field said for it, and `again` how often it was written once more as that was moved.
+   */
+  puts: WeakMap<HTMLElement, { text: string; key?: string; stood?: string; again?: number }>;
   /** The lines it put in a text since it was last shown the page. */
   lines: Set<string>;
   /**
@@ -1085,6 +1090,9 @@ function settle(state: PageState, page: Look) {
   const layer = layers().find((el) => !clicked.layers.has(el) && did.shown.some((control) => el.contains(control)));
   const held = did.shown.filter((el) => layer?.contains(el));
   const others = did.shown.filter((el) => !held.includes(el));
+  // What its own click made of what it wrote is no colleague's doing. One that brings a menu makes nothing of it.
+  const its = layer ? undefined : [...state.seats.values()].find(({ actor }) => actor === did.by);
+  for (const el of its?.actor.wrote ?? []) if (holds(did.before, el) !== holds(after, el)) stands(its as Seat, el);
   if (layer) brings(state, page, clickFor(state, page, layer, held, [clicked, ...recent]) ?? clicked, layer, held);
   // Many a menu is a plain box, which only a click outside it tells from a panel that stays.
   const by = keyOf(opener);
@@ -2162,8 +2170,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     if (so) return so;
     // What it wrote for this step is there no more, or what it is to send with this key.
     const key = does.action === "press";
-    if (seat.over.size && (key || (!writes && !step.sets)) && !stage.menuOf(actor)) {
-      const over = overwritten(state, seat, page, key ? el : undefined);
+    if (key || (!writes && !step.sets)) {
+      const over = putBack(state, seat, page, step, key ? el : undefined);
       if (over) return over;
     }
     const rival = writes ? undefined : state.whose.rival(actor, page, el);
@@ -2214,6 +2222,8 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     const act = () => {
       const setting = step.list ?? step.picks;
       if (setting) return click(`Set ${say(setting)} to ${name.slice(0, 80)}.`);
+      // Moved while its cursor was on the way.
+      if (!reviewed && !step.sets && putBack(state, seat, page, step)) return waiting();
       if (command.action === "set") return click(`Turned ${which} ${turnsOn(command.text) ? "on" : "off"}.`);
       return does.action === "double_click" ? click(`Double-clicked ${which}.`, 2) : click(`Clicked ${which}.`);
     };
@@ -2254,6 +2264,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
         if (own) own.key = does.key;
         stage.writes(el, performance.now());
         keyed(el, does.key, page);
+        stands(seat, el);
         return done(`Pressed ${does.key} in ${say(page.label(el))}.`);
       }
       if (takes(el) === "list") {
@@ -2276,6 +2287,7 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
       doing(state, does.action === "fill");
       const failed = does.action === "fill" ? fill(el, does.text) : choose(el, does.text);
       if (failed) return reject(failed);
+      stands(seat, el);
       const chosen = el instanceof HTMLSelectElement ? clean(el.selectedOptions[0]?.label ?? "") : "";
       return done(does.action === "fill" ? `Filled ${which}.` : `Set ${which} to ${chosen.slice(0, 80)}.`);
     },
@@ -2440,6 +2452,61 @@ function leftBehind({ seats, whose, wrote }: PageState, page: Look) {
     }
   }
 }
+/**
+ * A slow page moves a field for all, as a playhead, once the click that does it was over and done with: what this agent
+ * wrote there may have been moved by a colleague's click of just before or after.
+ */
+function movedLate({ clicks, wrote, stage, whose }: PageState, seat: Seat, page: Look) {
+  const { actor, puts, over } = seat;
+  const theirs = Math.max(...[...clicks.values()].filter((click) => click.seat !== seat).map(({ at }) => at));
+  for (const el of whose.taken(actor) ? [] : actor.wrote) {
+    const [own, put] = [puts.get(el), wrote.get(el)];
+    if (!own || over.has(el) || !el.isConnected || put?.seat !== seat || own.stood === undefined) continue;
+    const holds = page.holds(el);
+    if (holds === own.stood) continue;
+    own.stood = holds;
+    if (isSame(own.text, held(el))) continue;
+    if (theirs > put.at - ANSWERS_MS && (own.again ?? 0) < AGAIN && stage.isForAll(actor, pieceOf(page, el)))
+      over.set(el, { entry: placed(page, el), text: own.text, key: own.key });
+  }
+}
+const held = (el: HTMLElement) => ("value" in el && typeof el.value === "string" ? el.value : textOf(el));
+/** The page only wrote the same another way, as 13:06 for 00:00:13:06 or 30 for 30%. */
+function isSame(text: string, now: string) {
+  const digits = (of: string) => of.replace(/\D/g, "").replace(/^0+/, "");
+  return plain(text) === plain(now) || (/^\W*\d/.test(now) && /\d/.test(text) && digits(text) === digits(now));
+}
+/** How often what one wrote is written once more, on a page that doesn't leave it there. */
+const AGAIN = 3;
+/** What this agent wrote for what it does now, where somebody else moved it. Its own menu covers that, and closes first. */
+function putBack(state: PageState, seat: Seat, page: Look, step: Step, into?: HTMLElement) {
+  const menu = state.stage.menuOf(seat.actor);
+  movedLate(state, seat, page);
+  if (!seat.over.size) return;
+  if (!menu) return overwritten(state, seat, page, into);
+  const moved = [...seat.over].find(([el, { of }]) => !of && !menu.contains(el))?.[1];
+  if (!moved || into || !menu.matches(MENUS)) return;
+  const { closed } = step;
+  if (closed?.menu === menu) {
+    if (performance.now() - closed.at < CLOSES_MS) return waiting();
+    seat.over.clear();
+    return reject(
+      `What you wrote in ${say(moved.entry.label)} was moved by somebody else. Nothing was done. Write it again and go on, in the same call.`,
+    );
+  }
+  // Its last click outside of it is what opened it.
+  const [by] = [...state.clicks.values()]
+    .filter((click) => click.seat === seat && !menu.contains(click.el))
+    .sort((a, b) => b.at - a.at);
+  if (!by || !overwritten(state, seat, page)) return;
+  step.closed = { menu, by: placed(page, by.el), at: performance.now() };
+  step.tried.clear();
+  doing(state);
+  keyed(menu, "Escape", page);
+  return waiting();
+}
+/** A menu is gone this soon after the key that closes it. */
+const CLOSES_MS = 300;
 /** It is this agent that writes there now. */
 function wrote(state: PageState, seat: Seat, page: Look, el: HTMLElement, text?: string) {
   keeps(state, page, el, seat.actor, text);
@@ -2449,7 +2516,12 @@ function wrote(state: PageState, seat: Seat, page: Look, el: HTMLElement, text?:
   state.stage.writes(el, now);
   state.wrote.set(el, { seat, at: now, text });
   if (text === undefined) seat.puts.delete(el);
-  else seat.puts.set(el, { text });
+  else seat.puts.set(el, { text, again: seat.puts.get(el)?.text === text ? seat.puts.get(el)?.again : 0 });
+}
+/** What its field says right after an agent wrote there. */
+function stands({ puts }: Seat, el: HTMLElement) {
+  const own = puts.get(el);
+  if (own) own.stood = look().holds(el);
 }
 /** The beginning of a text, as others are told of it. */
 const clip = (text = "") => say(text.trim());
@@ -2563,7 +2635,9 @@ function overwritten(state: PageState, seat: Seat, page: Look, into?: HTMLElemen
       wrote(state, seat, at, el, text);
       const failed = el instanceof HTMLSelectElement ? choose(el, text) : fill(el, text);
       if (!failed && key) keyed(el, key, at);
-      Object.assign(seat.puts.get(el) ?? {}, { key });
+      const own = seat.puts.get(el);
+      if (own) Object.assign(own, { key, again: (own.again ?? 0) + 1 });
+      stands(seat, el);
       if (of) actor.wrote.add(el);
       stage.getsBack(actor, performance.now(), BACK_MS);
       return waiting();
@@ -2971,6 +3045,9 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   const label = /"(.+)"$/.exec(on)?.[1] ?? on;
   const { actor } = seat;
   const { stage, recent } = state;
+  // Its menu was closed for that: it is written first, and then opened again.
+  const again = step.closed && seat.over.size && !stage.menuOf(actor) ? overwritten(state, seat, page) : undefined;
+  if (again) return again;
   const [off, other] = page.off().filter((el) => isNamed(page, el, label));
   if (off && !other) return whileOff(state, seat, page, step, off);
   const now = performance.now();
@@ -2986,7 +3063,10 @@ function absent(state: PageState, seat: Seat, page: Look, step: Step, on: string
   const shows = opener && (opener.entry.shows || stage.isMenu(keyOf(opener.entry)));
   // One of several alike showed it: this agent's own of those does too, and no other.
   const like = shows ? stage.held(actor, describe(page, opener.el))?.el : undefined;
-  const opens = like ?? (shows && !alike(page, opener.el) ? opener.el : undefined);
+  const opens =
+    (step.closed && drawnAgain(page, step.closed.by)) ??
+    like ??
+    (shows && !alike(page, opener.el) ? opener.el : undefined);
   // It has just clicked it, and what that brings is still to come: one click more would do it twice.
   const due = (el: HTMLElement) =>
     recent.some(({ silent, by, opener }) => silent && by === actor && drawnAgain(page, opener) === el);

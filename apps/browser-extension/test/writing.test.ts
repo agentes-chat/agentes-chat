@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DEV, el, live, MEL, pass, setupLive } from "./live";
+import { answers, DEV, el, live, MEL, pass, setupLive } from "./live";
 
 setupLive();
 
@@ -87,3 +87,63 @@ for (const ms of [0, 60])
     await pass(1_000);
     expect(Array.from(el("said").children, (one) => one.textContent)).toEqual(["Numbers checked.", "Copy is ready."]);
   });
+
+/** A video editor: a caption that is clicked moves its playhead this much later, and a clip goes in where that is. */
+async function editor(seeks: number, writes = (time: string) => time) {
+  const items = (names: string[], button: (name: string) => string) =>
+    names.map((name) => `<li>${name} ${button(name)}</li>`).join("");
+  const page = await live(
+    `<main><section><label>Playhead <input id="at" value="0"></label></section>
+     <ol>${items(["one", "two", "three"], (name) => `<button>Caption ${name}</button>`)}</ol>
+     <ul>${items(["robot", "crows"], (name) => `<button aria-haspopup="menu" aria-label="Actions for ${name}">…</button>`)}</ul></main>`,
+    [DEV, MEL],
+  );
+  const at = el<HTMLInputElement>("at");
+  const clips: string[] = [];
+  let times = 0;
+  at.addEventListener("input", () => {
+    times++;
+    setTimeout(() => (at.value = writes(at.value)));
+  });
+  for (const one of document.querySelectorAll<HTMLElement>("ol button"))
+    answers(one, () => setTimeout(() => (at.value = `at ${one.textContent}`), seeks));
+  for (const one of document.querySelectorAll<HTMLElement>("ul button"))
+    answers(one, () => {
+      const menu = document.createElement("div");
+      menu.setAttribute("role", "menu");
+      menu.innerHTML = `<button role="menuitem">Add to timeline</button>`;
+      menu.onkeydown = ({ key }) => key === "Escape" && menu.remove();
+      answers(menu.firstElementChild as HTMLElement, () => {
+        clips.push(`${one.getAttribute("aria-label")?.replace("Actions for ", "")} ${at.value}`);
+        menu.remove();
+      });
+      document.body.append(menu);
+    });
+  return { page, clips, written: () => times };
+}
+const ADDS = ["robot = 5", "crows = 9"]
+  .map((one) => one.split(" = "))
+  .map(([name, time]) => `set Playhead = ${time} / click Actions @ ${name} / click Add to timeline`)
+  .join(" / ");
+
+for (const [seeks, after] of [
+  [250, 0],
+  [700, 300],
+  [1_100, 0],
+] as const)
+  test(`a clip goes in where its agent put the playhead, though a caption moves that ${seeks} ms late`, async () => {
+    const { page, clips } = await editor(seeks);
+    await page.run("click Caption one", { by: MEL });
+    const dev = page.run(ADDS, { by: DEV });
+    await pass(after);
+    const mel = page.run("click Caption two / click Caption three", { by: MEL });
+    expect([(await dev).ok, (await mel).ok]).toEqual([true, true]);
+    expect(clips).toEqual(["robot 5", "crows 9"]);
+  });
+
+test("a time the page writes its own way is written once", async () => {
+  const { page, clips, written } = await editor(0, (time) => `00:0${time}`);
+  await page.run("click Caption one", { by: MEL });
+  expect((await page.run(ADDS, { by: DEV })).ok).toBe(true);
+  expect([clips, written()]).toEqual([["robot 00:05", "crows 00:09"], 2]);
+});
