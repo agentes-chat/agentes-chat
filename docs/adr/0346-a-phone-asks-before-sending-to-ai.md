@@ -43,7 +43,7 @@ moment it happens.
 | The queue that waits for a connection | the same, as each one goes out; the app then marks them and asks once |
 | A comment on a task or on a file, a message in a code session | the same: they are messages |
 | An edit | the engine, `editMessage` |
-| A voice message | the engine as it arrives, and again as its words are posted (`voice_clips.sharing_asked`) |
+| A voice message | the engine as it arrives, and again as its words are posted (`voice_clips.sharing_asked`). Between people it asks nothing: without the yes no AI company turns it into words, only the server's own engine if it has one, and people hear it all the same |
 | A file, a photo, something shared from another app | `IN_CHANNEL` and the form's own route: by who is in the conversation, always when it goes to the Drive |
 | A live file opened to edit | its socket reads only; the bar over it says why, with Allow |
 | A call | an agent's call isn't placed or answered, and nobody without a yes comes into one that has an agent. An agent asked into a call where somebody's phone asked and they said no yet is refused with `call.sharing_held`, in words |
@@ -61,6 +61,9 @@ reaction carry no words and pass.
 - **What was written before stays in the history.** Agents read a conversation's earlier messages, and those of a person
   who said no, or who wrote from the web, are not filtered out of them. The same for a conversation of people an agent
   joins later. The switch says it: what was already sent doesn't come back.
+- **What a server does by itself with what is stored is apart.** A busy channel's weekly summary and,
+  where `EMBEDDINGS_*` is set, the search index read conversations of people alone too, whoever wrote and from wherever.
+  The question is about what the person sends to agents, not about those.
 - **The web and the desktop app don't ask.** The rule is the App Store's, about its apps. The same person's words from
   there go to agents as before, whatever they chose on the phone.
 - Someone who switches it off in the middle of a call with an agent stays in it until they leave.

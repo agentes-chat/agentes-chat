@@ -244,7 +244,7 @@ export async function editMessage(
   if (message.deletedAt) throw new NotFoundError("Message not found");
   if (!can(membership, "post")) throw postRefusal(workspace);
   await requireDmWriter(db, orgId, membership, channel);
-  await requireAiSharing(db, userId, { orgId, channelId: channel.id });
+  await requireAiSharing(db, userId, channel.kind === "code" ? undefined : { orgId, channelId: channel.id });
   if (!editable(message) || (await threadIsConfidential(db, orgId, message.threadId ?? message.id))) {
     throw new ConflictError("This message can't be edited", "message.not_editable");
   }
