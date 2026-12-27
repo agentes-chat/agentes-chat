@@ -1,4 +1,4 @@
-import { type CanvasPreview, type CanvasPreviewShape, type NoteColor, strokePath } from "@agenteschat/live/canvas";
+import { type CanvasPreview, type CanvasPreviewShape, strokePath } from "@agenteschat/live/canvas";
 import { richText } from "@agenteschat/live/rich";
 import {
   type ElementView,
@@ -14,24 +14,13 @@ import { Image } from "expo-image";
 import { memo } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, G, Line, Path, Pattern, Rect } from "react-native-svg";
+import { inkOn, paperOf } from "../canvas/board";
 
 /**
  * A live file drawn small (ADR 0196 §7), from the preview its card carries (never the whole document): a
  * presentation's slide, a canvas's shapes as a map. A file's small page (`FilePreview`) and the uploaded decks' list
  * draw with these; nothing here opens the file.
  */
-
-/** A note's soft color on the canvas, light and dark (the web's canvas tokens on the phone). */
-export const NOTE_TINTS: Record<NoteColor, { light: string; dark: string }> = {
-  yellow: { light: "#fff1a8", dark: "#5c5222" },
-  pink: { light: "#ffd9e6", dark: "#5e3346" },
-  blue: { light: "#d6e9ff", dark: "#28425e" },
-  green: { light: "#d7f2de", dark: "#284c34" },
-  purple: { light: "#e7ddff", dark: "#40345e" },
-  gray: { light: "#ececf1", dark: "#3a3a40" },
-};
-
-const isNoteColor = (v: string | undefined): v is NoteColor => !!v && v in NOTE_TINTS;
 
 /** An element as a sketch draws it: a live slide's, or an uploaded deck's (no id, its picture by media name). */
 export type SketchElement = Omit<ElementView, "id" | "z"> & { id?: string };
@@ -253,15 +242,20 @@ const BOARD_DOTS = 8;
 const NOTE_READS = 24;
 const NOTES_READ = 8;
 
-/** A canvas as a small map: its frames, notes, pictures, texts and arrows where they are, fitted to the box. */
+/**
+ * A canvas as a small map: its frames, notes, pictures, texts and arrows where they are, fitted to the box. `bare`: with
+ * no words, for one drawn too small to read them.
+ */
 export const CanvasCover = memo(function CanvasCover({
   preview,
   width,
   height,
+  bare = false,
 }: {
   preview: CanvasPreview;
   width: number;
   height: number;
+  bare?: boolean;
 }) {
   if (width <= 0 || height <= 0) return null;
   const b = preview.bounds;
@@ -271,7 +265,7 @@ export const CanvasCover = memo(function CanvasCover({
   const X = (x: number) => (b ? (width - b.w * k) / 2 + (x - b.x) * k : 0);
   const Y = (y: number) => (b ? (height - b.h * k) / 2 + (y - b.y) * k : 0);
   const notes = preview.shapes
-    .filter((s) => s.type === "note" && s.text && s.w * k >= NOTE_READS && !s.rot)
+    .filter((s) => !bare && s.type === "note" && s.text && s.w * k >= NOTE_READS && !s.rot)
     .slice(0, NOTES_READ);
   return (
     <View style={{ width, height, backgroundColor: BOARD.ground }}>
@@ -291,7 +285,11 @@ export const CanvasCover = memo(function CanvasCover({
         >
           <RNText
             allowFontScaling={false}
-            style={{ fontSize: Math.min(9, Math.max(5, 17 * k)), lineHeight: Math.min(11, Math.max(6.5, 21 * k)) }}
+            style={{
+              fontSize: Math.min(9, Math.max(5, 17 * k)),
+              lineHeight: Math.min(11, Math.max(6.5, 21 * k)),
+              color: inkOn(paperOf(s.color)),
+            }}
           >
             {s.text}
           </RNText>
@@ -327,13 +325,7 @@ function BoardShape({
         />
       );
     case "note":
-      return (
-        <Rect
-          {...at}
-          rx={Math.min(3, 6 * k)}
-          fill={(isNoteColor(s.color) ? NOTE_TINTS[s.color] : NOTE_TINTS.yellow).light}
-        />
-      );
+      return <Rect {...at} rx={Math.min(3, 6 * k)} fill={paperOf(s.color)} />;
     case "arrow":
       return s.line ? (
         <Line

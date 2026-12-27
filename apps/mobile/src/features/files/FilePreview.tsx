@@ -1,7 +1,7 @@
 import { type Artifact, type ArtifactDetail, useArtifact } from "@agenteschat/client";
 import { SLIDE_H, SLIDE_W } from "@agenteschat/live/slides";
 import { Image } from "expo-image";
-import { memo, type ReactNode, useMemo, useState } from "react";
+import { createContext, memo, type ReactNode, useContext, useMemo, useState } from "react";
 import { Platform, Text as RNText, StyleSheet, View } from "react-native";
 import { useTheme } from "@/ui";
 import { cropLine } from "@/ui/crop";
@@ -50,6 +50,7 @@ const PRINT = {
   words: "#4a4a50",
   quiet: "#a8a8af",
   line: "#e4e4ea",
+  bar: "#dcdce2",
   plate: "#f1f1f4",
   cell: "#3d3d43",
   heading: "#14564f",
@@ -67,6 +68,15 @@ const GRID_ROW = 19;
 const CODE_LINE = 12;
 /** No more of a paragraph is laid out than the tallest page could show. */
 const WORDS_MOST = 420;
+/** Drawn smaller than this its words are under 3 points tall: too small to read, they would be specks. */
+const READS_FROM = 0.4;
+
+const TooFar = createContext(false);
+/** What stands where a page says something: its words or, from too far off to read them, a bar as long as they are. */
+function useSaid(): (words: string) => ReactNode {
+  const far = useContext(TooFar);
+  return (words) => (far ? <RNText style={styles.bar}>{words}</RNText> : words);
+}
 
 export interface PageInsideProps {
   artifact: Artifact;
@@ -97,29 +107,32 @@ export function PageInside({ artifact: a, page, detail, width, height, scale = 1
     );
   }
   const at = { width: width / scale, height: height / scale };
+  const far = scale < READS_FROM;
   // Hairlines drawn smaller than a screen's thinnest line would come and go by row.
   const rule = scale < 1 ? 1 : StyleSheet.hairlineWidth;
   const drawn = (
-    <View style={[at, scale < 1 && { transformOrigin: "left top", transform: [{ scale }] }]}>
-      {page.kind === "words" ? (
-        <Words lines={page.lines} height={at.height} rule={rule} caret={page.whole ? caret : undefined} />
-      ) : page.kind === "grid" ? (
-        <Grid grid={page} height={at.height} rule={rule} />
-      ) : page.kind === "diff" ? (
-        <Diff lines={page.lines} height={at.height} />
-      ) : page.kind === "board" ? (
-        <CanvasCover preview={page.preview} width={at.width} height={at.height} />
-      ) : (
-        <View style={styles.center}>
-          <RNText
-            allowFontScaling={false}
-            style={[styles.letters, { fontSize: Math.min(26, Math.round(at.width * 0.26)) }]}
-          >
-            {page.letters}
-          </RNText>
-        </View>
-      )}
-    </View>
+    <TooFar value={far}>
+      <View style={[at, scale < 1 && { transformOrigin: "left top", transform: [{ scale }] }]}>
+        {page.kind === "words" ? (
+          <Words lines={page.lines} height={at.height} rule={rule} caret={page.whole ? caret : undefined} />
+        ) : page.kind === "grid" ? (
+          <Grid grid={page} height={at.height} rule={rule} />
+        ) : page.kind === "diff" ? (
+          <Diff lines={page.lines} height={at.height} />
+        ) : page.kind === "board" ? (
+          <CanvasCover preview={page.preview} width={at.width} height={at.height} bare={far} />
+        ) : (
+          <View style={styles.center}>
+            <RNText
+              allowFontScaling={false}
+              style={[styles.letters, { fontSize: Math.min(26, Math.round(at.width * 0.26)) }]}
+            >
+              {page.letters}
+            </RNText>
+          </View>
+        )}
+      </View>
+    </TooFar>
   );
   if (page.kind === "video")
     return (
@@ -199,6 +212,7 @@ function Line({
   mark?: ReactNode;
   onFoot?: (y: number) => void;
 }) {
+  const said = useSaid();
   switch (line.kind) {
     case "rule":
       return <View style={[styles.rule, { height: rule }]} />;
@@ -227,7 +241,7 @@ function Line({
             line.kind === "item" && line.level > 0 && { paddingLeft: line.level * SPACE[2] },
           ]}
         >
-          {line.kind === "item" ? `${line.mark} ${words}` : words}
+          {said(line.kind === "item" ? `${line.mark} ${words}` : words)}
           {mark}
         </RNText>
       );
@@ -237,11 +251,12 @@ function Line({
 
 /** Lines of code as they are written, each cut at the page's edge. */
 function Code({ text, most, style }: { text: string; most: number; style: object }) {
+  const said = useSaid();
   return (
     <View style={style}>
       <View style={styles.clip}>
         <RNText allowFontScaling={false} style={[styles.code, cropLine()]}>
-          {text.split("\n", most).join("\n")}
+          {said(text.split("\n", most).join("\n"))}
         </RNText>
       </View>
     </View>
@@ -250,6 +265,7 @@ function Code({ text, most, style }: { text: string; most: number; style: object
 
 /** Rows of cells between lines that go on to the page's foot, as a sheet does. */
 function Grid({ grid, height, rule }: { grid: PageGrid; height: number; rule: number }) {
+  const said = useSaid();
   const most = Math.ceil(height / GRID_ROW);
   const edges = grid.columns.slice(0, -1).map((_, j) => grid.columns.slice(0, j + 1).reduce((a, b) => a + b, 0));
   return (
@@ -271,7 +287,7 @@ function Grid({ grid, height, rule }: { grid: PageGrid; height: number; rule: nu
                   cropLine(cell.align),
                 ]}
               >
-                {cell.text}
+                {said(cell.text)}
               </RNText>
             </View>
           ))}
@@ -289,6 +305,7 @@ function Grid({ grid, height, rule }: { grid: PageGrid; height: number; rule: nu
 }
 
 function Diff({ lines, height }: { lines: readonly { kind: "add" | "del" | "same"; text: string }[]; height: number }) {
+  const said = useSaid();
   return (
     <View style={styles.diff}>
       {lines.slice(0, Math.ceil(height / (CODE_LINE + 1))).map((line, i) => {
@@ -296,11 +313,9 @@ function Diff({ lines, height }: { lines: readonly { kind: "add" | "del" | "same
         return (
           // biome-ignore lint/suspicious/noArrayIndexKey: a static drawing
           <View key={i} style={[styles.change, look.plate ? { backgroundColor: look.plate } : null]}>
-            <RNText
-              allowFontScaling={false}
-              numberOfLines={1}
-              style={[styles.code, { color: look.ink }, cropLine()]}
-            >{`${look.mark} ${line.text}`}</RNText>
+            <RNText allowFontScaling={false} numberOfLines={1} style={[styles.code, { color: look.ink }, cropLine()]}>
+              {said(`${look.mark} ${line.text}`)}
+            </RNText>
           </View>
         );
       })}
@@ -434,6 +449,8 @@ const styles = StyleSheet.create({
   page: { flex: 1, padding: SPACE[3], gap: SPACE[1], overflow: "hidden" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   bone: { height: 5, borderRadius: 2, backgroundColor: PRINT.plate },
+  // The words' own ground, with the letters lost in it.
+  bar: { color: PRINT.bar, backgroundColor: PRINT.bar },
   words: { ...TIGHT, fontSize: 7.6, lineHeight: 11, color: PRINT.words },
   title: { fontSize: 12, lineHeight: 15, fontWeight: "700", color: PRINT.title },
   head: { fontSize: 8.5, lineHeight: 12, fontWeight: "700", color: PRINT.title },

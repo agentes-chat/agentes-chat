@@ -2,7 +2,8 @@ import { beforeEach, expect, mock, test } from "bun:test";
 import type { ApiClient, Artifact, ArtifactContent } from "@agenteschat/client";
 import type { ComponentType } from "react";
 import type { TextProps } from "react-native";
-import { settle, show } from "../render";
+import { styleOf } from "../native";
+import { on, settle, show } from "../render";
 
 const lines: TextProps[] = [];
 const native = await import("react-native");
@@ -16,9 +17,10 @@ mock.module("react-native", () => ({
 }));
 beforeEach(() => void lines.splice(0));
 const { FileCard } = await import("../../src/features/drive/FileCard");
+const { FileThumb } = await import("../../src/features/files/FileThumb");
 
 const LONG = "if (!cart.items.length) return";
-/** The Drive's card of a file of mine with this in it. */
+/** The Drive's card of a file of mine with this in it, and its picture before a name. */
 const card = (content: ArtifactContent) => {
   const author = { type: "person", id: "u-walter" } as const;
   const when = "2026-01-05T12:00:00.000Z";
@@ -39,6 +41,7 @@ const card = (content: ArtifactContent) => {
   };
   return {
     ui: <FileCard artifact={file} width={190} doors={{ open: () => {}, hold: () => {} }} />,
+    small: (size: number) => <FileThumb artifact={file} size={size} radius={8} />,
     server: (api: ApiClient) => {
       api.artifacts.get = async () => ({ ...file, shownVersion: 1, content });
     },
@@ -62,3 +65,18 @@ test.each([
     expect(drawn).toContainEqual({ width: 4000, mode: undefined });
   },
 );
+
+test("from too far off to read, a page says how long its lines are and shows no letters", async () => {
+  const { small, server } = card({ kind: "document", markdown: "# Fair\n\nBring the ribbons" } as never);
+  const drawn = async (size: number) => {
+    await show(small(size), { server });
+    await settle();
+    const { color, backgroundColor } = styleOf(on().getByText("Bring the ribbons"));
+    return { color, backgroundColor };
+  };
+  const far = await drawn(26);
+  expect(far.color).toBe(far.backgroundColor);
+  // As the Drive's list draws it.
+  const near = await drawn(50);
+  expect(near.color).not.toBe(near.backgroundColor);
+});
