@@ -119,7 +119,10 @@
   "menu": {
     "title": "Меню",
     "close": "Закрыть меню",
-    "more": "Ещё",
+    "forToday_one": "{{count}} на сегодня",
+    "forToday_few": "{{count}} на сегодня",
+    "forToday_many": "{{count}} на сегодня",
+    "forToday_other": "{{count}} на сегодня",
     "allWorkspaces": "Показать все",
     "unreadElsewhere": "Непрочитанное в других рабочих пространствах"
   },

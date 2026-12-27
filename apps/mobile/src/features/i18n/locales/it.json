@@ -113,7 +113,9 @@
   "menu": {
     "title": "Menu",
     "close": "Chiudi menu",
-    "more": "Altro",
+    "forToday_one": "{{count}} per oggi",
+    "forToday_many": "{{count}} per oggi",
+    "forToday_other": "{{count}} per oggi",
     "allWorkspaces": "Vedi tutti",
     "unreadElsewhere": "Non letti in altri spazi di lavoro"
   },

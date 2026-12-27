@@ -107,7 +107,8 @@
   "menu": {
     "title": "Menü",
     "close": "Menü schließen",
-    "more": "Mehr",
+    "forToday_one": "{{count}} für heute",
+    "forToday_other": "{{count}} für heute",
     "allWorkspaces": "Alle ansehen",
     "unreadElsewhere": "Ungelesenes in anderen Workspaces"
   },

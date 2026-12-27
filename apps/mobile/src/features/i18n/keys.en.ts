@@ -116,8 +116,9 @@ export const featureKeysEn = {
     /** Read aloud with what opens it: the workspace's name over the list. */
     title: "Menu",
     close: "Close menu",
-    /** The row that unfolds the rest of the places. */
-    more: "More",
+    /** My tasks due by today, at the end of their row. */
+    forToday_one: "{{count}} for today",
+    forToday_other: "{{count}} for today",
     /** Under the workspaces, when there are more than it lists. */
     allWorkspaces: "See all",
     unreadElsewhere: "Unread in other workspaces",

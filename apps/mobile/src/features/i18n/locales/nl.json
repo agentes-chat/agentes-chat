@@ -107,7 +107,8 @@
   "menu": {
     "title": "Menu",
     "close": "Menu sluiten",
-    "more": "Meer",
+    "forToday_one": "{{count}} voor vandaag",
+    "forToday_other": "{{count}} voor vandaag",
     "allWorkspaces": "Alles bekijken",
     "unreadElsewhere": "Ongelezen in andere werkruimtes"
   },

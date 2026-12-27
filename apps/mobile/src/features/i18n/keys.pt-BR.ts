@@ -118,7 +118,8 @@ export const featureKeysPtBR = {
   menu: {
     title: "Menu",
     close: "Fechar menu",
-    more: "Mais",
+    forToday_one: "{{count}} para hoje",
+    forToday_other: "{{count}} para hoje",
     allWorkspaces: "Ver todos",
     unreadElsewhere: "Não lidas em outros workspaces",
   },

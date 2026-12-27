@@ -107,7 +107,8 @@
   "menu": {
     "title": "Menü",
     "close": "Menüyü kapat",
-    "more": "Daha fazla",
+    "forToday_one": "Bugün {{count}}",
+    "forToday_other": "Bugün {{count}}",
     "allWorkspaces": "Tümünü gör",
     "unreadElsewhere": "Diğer çalışma alanlarında okunmamış mesaj var"
   },

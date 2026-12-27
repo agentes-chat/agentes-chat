@@ -38,10 +38,7 @@ describe("You in a personal workspace", () => {
   });
 
   test("the menu under Conversas lists the same places in both, but for its people: a team's members, your agents' team", () => {
-    const places = (personal: boolean) => {
-      const { first, more } = menuPlaces({ personal, gone: new Set() });
-      return [...first, ...more];
-    };
+    const places = (personal: boolean) => menuPlaces(personal).flat();
     const but = (people: string, all: string[]) => all.filter((place) => place !== people).sort();
     const [team, own] = [places(false), places(true)];
     expect(own).not.toContain("members");

@@ -101,7 +101,7 @@
   "menu": {
     "title": "メニュー",
     "close": "メニューを閉じる",
-    "more": "その他",
+    "forToday_other": "今日 {{count}} 件",
     "allWorkspaces": "すべて表示",
     "unreadElsewhere": "他のワークスペースに未読があります"
   },

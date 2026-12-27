@@ -101,7 +101,7 @@
   "menu": {
     "title": "메뉴",
     "close": "메뉴 닫기",
-    "more": "더 보기",
+    "forToday_other": "오늘 {{count}}개",
     "allWorkspaces": "모두 보기",
     "unreadElsewhere": "다른 워크스페이스에 읽지 않은 메시지가 있음"
   },

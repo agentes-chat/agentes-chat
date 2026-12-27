@@ -119,7 +119,10 @@
   "menu": {
     "title": "Menu",
     "close": "Zamknij menu",
-    "more": "Więcej",
+    "forToday_one": "{{count}} na dziś",
+    "forToday_few": "{{count}} na dziś",
+    "forToday_many": "{{count}} na dziś",
+    "forToday_other": "{{count}} na dziś",
     "allWorkspaces": "Zobacz wszystkie",
     "unreadElsewhere": "Nieprzeczytane w innych przestrzeniach roboczych"
   },

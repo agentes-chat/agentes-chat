@@ -101,7 +101,7 @@
   "menu": {
     "title": "Menu",
     "close": "Tutup menu",
-    "more": "Lainnya",
+    "forToday_other": "{{count}} untuk hari ini",
     "allWorkspaces": "Lihat semua",
     "unreadElsewhere": "Belum dibaca di ruang kerja lain"
   },

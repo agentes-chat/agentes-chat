@@ -248,8 +248,11 @@
   "menu.close": {
     "value": "Close menu"
   },
-  "menu.more": {
-    "value": "More"
+  "menu.forToday": {
+    "value": {
+      "one": "{{count}} for today",
+      "other": "{{count}} for today"
+    }
   },
   "menu.allWorkspaces": {
     "value": "See all"

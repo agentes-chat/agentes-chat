@@ -101,7 +101,7 @@
   "menu": {
     "title": "菜单",
     "close": "关闭菜单",
-    "more": "更多",
+    "forToday_other": "今天 {{count}} 项",
     "allWorkspaces": "查看全部",
     "unreadElsewhere": "其他工作区有未读消息"
   },
