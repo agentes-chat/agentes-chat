@@ -406,7 +406,8 @@ export const given = new WeakMap<Element, Props>();
 function useNative(ref: Any, p: Props) {
   const own = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => void (own.current && given.set(own.current, p)));
-  useImperativeHandle(ref, () => native(own.current) as HTMLElement);
+  // Once, as a phone's view has it: one that is drawn again keeps its ref all along, also for what is laid out in it.
+  useImperativeHandle(ref, () => native(own.current) as HTMLElement, []);
   return own as Any;
 }
 
@@ -893,6 +894,8 @@ standIn("react-native", () => ({
     },
     addListener: hear,
     isVisible: () => now.keyboard,
+    metrics: () =>
+      now.keyboard ? { screenX: 0, screenY: phone.height - 336, width: phone.width, height: 336 } : undefined,
   }),
   AppState: {
     get currentState() {
@@ -1455,6 +1458,11 @@ export const animate = () => {
     reaction.react(now, was);
   }
 };
+/** What the UI thread does at every frame while the app has it on (`useFrameCallback`): a test lets so many go by. */
+const everyFrame = new Set<{ tick: (frame: { timeSincePreviousFrame: number }) => void }>();
+export const frames = (count: number, each = 16) => {
+  for (let i = 0; i < count; i++) for (const { tick } of [...everyFrame]) tick({ timeSincePreviousFrame: each });
+};
 /** Where a scroll view was sent from the UI thread. */
 export const scrolled: { x: number; y: number }[] = [];
 const scrollHears = new Map<(event: Props) => void, string[]>();
@@ -1539,7 +1547,16 @@ standIn("react-native-reanimated", () => ({
         unregisterFromEvents: () => void scrollHears.delete(run),
       },
     }))[0],
-  useFrameCallback: () => ({ setActive: noop, isActive: false }),
+  useFrameCallback: (tick: (frame: { timeSincePreviousFrame: number }) => void, starts = true) => {
+    const [own] = useState(() => ({ tick }));
+    own.tick = tick;
+    const setActive = (on: boolean) => void (on ? everyFrame.add(own) : everyFrame.delete(own));
+    useEffect(() => {
+      setActive(starts);
+      return () => setActive(false);
+    }, []);
+    return useState(() => ({ setActive, isActive: starts }))[0];
+  },
   useScrollOffset: () => useShared(0),
   useReducedMotion: () => motion.less,
   ReducedMotionConfig,

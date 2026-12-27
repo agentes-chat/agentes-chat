@@ -164,6 +164,12 @@ export const hand = {
     act(() => given.get(el)?.onTouchEnd?.({ nativeEvent: {} }));
     await caretAt(el, start, end, text);
   },
+  /** As `choose`, with no finger on the field: by its keyboard, or the system's own menu. */
+  async moves(start: number, end = start) {
+    const { el } = inHand();
+    act(() => el.setSelectionRange(start, end));
+    await caretAt(el, start, end, el.value);
+  },
   /** What the field in hand shows, "|" at its caret or around what is chosen. */
   get shown() {
     const { el } = inHand();
