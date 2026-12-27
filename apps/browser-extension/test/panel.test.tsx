@@ -509,3 +509,46 @@ test("one of several still at work on a request says so on it, though the next o
   await settled(200);
   expect(row("Dev")).toBe("DevThinking");
 });
+
+const app = "https://app.example.com/org/org/dm/agent/nina";
+/** What the person asked, and one answer of Nina's to it. */
+const answered = (...said: Parameters<typeof message>): ChatPage => ({
+  ...{ channelId: "dm", approvals: [], runs: [] },
+  messages: [message("person", "Close the month"), message(...said)],
+});
+const files = [
+  { id: "one", title: "December.pdf" },
+  { id: "two", title: "Prices.xlsx" },
+  { id: "gone", title: "Draft.txt", deleted: true },
+];
+
+test("the files an agent hands back show by name, and open the conversation in the app", async () => {
+  const panel = await start({ chats: { nina: answered("agent", "It is ready.", { meta: { artifacts: files } }) } });
+  await until(() => panel.text().includes("It is ready."), "the answer");
+  await panel.press("December.pdf");
+  await panel.press("Prices.xlsx");
+  expect(browser.opened).toEqual([app, app]);
+  expect(panel.text()).not.toContain("Draft.txt");
+});
+
+test("an answer that is only a file shows, in a conversation with one agent and with several", async () => {
+  const alone = answered("agent", "", { meta: { artifacts: files.slice(0, 1) } });
+  const panel = await start({ chats: { nina: alone } });
+  await until(() => panel.find("December.pdf"), "the file");
+  await browser.close();
+  const { row } = await both({ nina: alone });
+  expect(row("Nina")).toBe("NinaDecember.pdf");
+});
+
+test("a question shows what it may be answered with, and the answer once the app has it", async () => {
+  const asks = { text: "Which photo?", choices: ["The beach", "The city"], status: "open" as const, answer: null };
+  const panel = await start({ chats: { nina: answered("agent", "Which photo?", { meta: { question: asks } }) } });
+  await panel.press("The beach / The city");
+  expect(browser.opened).toEqual([app]);
+  const card = browser.chats.nina?.messages.at(-1);
+  if (card) card.meta = { question: { ...asks, status: "answered", answer: "The city" } };
+  await browser.event("nina", "agent.run");
+  await settled(200);
+  expect(panel.text()).toContain("Which photo?The city");
+  expect(panel.text()).not.toContain("The beach");
+});

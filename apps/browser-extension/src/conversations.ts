@@ -21,7 +21,9 @@ export interface ChatMessage {
     own?: Piece;
     /** They asked for words to put in the field they are writing in. */
     draft?: boolean;
-    artifacts?: { id: string; title: string }[];
+    artifacts?: { id: string; title?: string; deleted?: boolean }[];
+    /** An agent's question, the message's own words, and what the app gives to answer it with. */
+    question?: { choices: string[] | null; status: "open" | "answered"; answer: string | null };
     /** What they passed on to it from another conversation, beside their own words (ADR 0337). */
     forwarded?: { authorName: string; body: string; deleted?: true };
     notice?: { kind: string; refs?: Record<string, string> };

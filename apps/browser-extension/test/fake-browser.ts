@@ -338,11 +338,18 @@ export function fakeBrowser(options: { agents?: BrowserAgent[]; chats?: Record<s
 }
 
 export async function until<T>(check: () => T, what: string, timeout = 3_000): Promise<NonNullable<T>> {
-  for (const end = Date.now() + timeout; ; ) {
-    const found = check();
-    if (found) return found;
-    if (Date.now() > end) throw new Error(`Timed out waiting for ${what}: ${document.body.textContent}`);
-    await act(() => Bun.sleep(5));
+  const react = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  // What comes meanwhile is drawn as it comes, as it is for people.
+  react.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    for (const end = Date.now() + timeout; ; ) {
+      const found = check();
+      if (found) return found;
+      if (Date.now() > end) throw new Error(`Timed out waiting for ${what}: ${document.body.textContent}`);
+      await Bun.sleep(5);
+    }
+  } finally {
+    react.IS_REACT_ACT_ENVIRONMENT = true;
   }
 }
 /** Long enough for whatever was under way to show. */

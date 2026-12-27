@@ -440,6 +440,42 @@ main:has(> .chat):not(:has(> .settings)) > .ac-notice {
 .log thead + tbody > tr:first-child > td {
   box-shadow: 0 -1px 0 var(--line);
 }
+/* What only the app opens, a line each: an agent's files, and what its question may be answered with. */
+.opens {
+  display: grid;
+  gap: var(--space-1);
+}
+/* Out of a bubble it stands on the page itself. */
+.said > .opens {
+  --sunken: var(--plate);
+}
+.log * + .opens {
+  margin-top: var(--space-2);
+}
+.opens > .ac-btn {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-inline: var(--space-3);
+  text-align: start;
+}
+/* On the capitals of its first line, however many the name takes. */
+.opens .ac-icon {
+  translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+}
+.opens .ac-icon:last-child {
+  margin-inline-start: auto;
+  color: var(--muted);
+}
+.said > .opens:first-child {
+  margin-top: var(--space-1);
+}
+/* In a bubble it is as far from the ends as from the sides. */
+.ac-msg__text > .opens:first-child {
+  margin-top: 6px;
+}
+.ac-msg__text > .opens:last-child {
+  margin-bottom: 6px;
+}
 /* What it did, then what it does now. */
 .steps {
   display: grid;

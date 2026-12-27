@@ -243,21 +243,54 @@ type Talk = {
   watch: (tab: SharedTab) => void;
 };
 
+/** What only the app opens of what an agent said: its files, and the answers its question takes. */
+function inApp({ meta: { artifacts = [], question } }: ChatMessage): { key: string; icon: IconName; text: string }[] {
+  const files = artifacts.flatMap(({ id, title, deleted }) =>
+    deleted ? [] : { key: id, icon: "document" as const, text: title || t("file") },
+  );
+  const choices = question?.status === "open" ? question.choices?.join(" / ") : undefined;
+  return choices ? [...files, { key: "choices", icon: "question", text: choices }] : files;
+}
+const saysSomething = (message: ChatMessage) => !!message.body.trim() || inApp(message).length > 0;
+
 /** What an agent said: words for a field on their own card, when that is what was asked. */
 function Said({
+  agent,
   message,
   asked,
   last,
   talk,
 }: {
+  agent: BrowserAgent;
   message: ChatMessage;
   asked?: ChatMessage;
   last: boolean;
   talk: Talk;
 }) {
   const draft = asked?.meta.draft ? draftIn(message.body) : null;
-  if (draft) return <DraftCard id={message.id} draft={draft} last={last} acts={talk.drafts} />;
-  return <Text>{message.body}</Text>;
+  const lines = inApp(message);
+  const { answer } = message.meta.question ?? {};
+  return (
+    <>
+      {draft ? <DraftCard id={message.id} draft={draft} last={last} acts={talk.drafts} /> : <Text>{message.body}</Text>}
+      {answer && (
+        <p className="decided">
+          <Icon name="check" size={16} />
+          <span>{answer}</span>
+        </p>
+      )}
+      {lines.length > 0 && (
+        <div className="opens">
+          {lines.map(({ key, icon, text }) => (
+            <Button key={key} variant="well" icon={icon} onClick={() => talk.open(agent.id)}>
+              <bdi>{text}</bdi>
+              <Icon name="external" size={16} label={t("chat")} />
+            </Button>
+          ))}
+        </div>
+      )}
+    </>
+  );
 }
 
 /** Why nothing answers what they said last, as the app says it under that message. */
@@ -301,9 +334,10 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
               see={<SeeTab agentId={agent.id} talk={talk} />}
             />
           ));
-        if (!message.body.trim()) return null;
+        if (!saysSomething(message)) return null;
         const asked = messages.slice(0, i).findLast(heard);
-        const said = <Said message={message} asked={asked} last={message === messages.at(-1)} talk={talk} />;
+        const last = message === messages.at(-1);
+        const said = <Said agent={agent} message={message} asked={asked} last={last} talk={talk} />;
         if (asked?.meta.draft && draftIn(message.body)) return <div key={message.id}>{said}</div>;
         return (
           <Message key={message.id} agent run="solo" author={agent.name} time="">
@@ -377,10 +411,11 @@ function Team({ talk }: { talk: Talk }) {
                           see={<SeeTab agentId={agent.id} talk={talk} />}
                         />
                       ));
+                    const latest = last && message === said.at(-1);
                     return (
-                      message.body.trim() && (
+                      saysSomething(message) && (
                         <div key={message.id} className="said">
-                          <Said message={message} asked={ask} last={last && message === said.at(-1)} talk={talk} />
+                          <Said agent={agent} message={message} asked={ask} last={latest} talk={talk} />
                         </div>
                       )
                     );
