@@ -260,7 +260,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
             .insert(accounts)
             .values({ orgId: app.orgId, appId: app.id, account, key, personUserId: person, ...set });
         if (person && lent && !app.test)
-          await auditOwn(tx, await appNamed(tx, app), person, isFirst ? "signed_in" : "renewed", account, {
+          await auditOwn(tx, await appNamed(tx, app), { person }, isFirst ? "signed_in" : "renewed", account, {
             level: levelWord(lent.away),
           });
         if (!person) await audit(tx, app, isFirst ? "connected" : "replaced", { account, key, by });

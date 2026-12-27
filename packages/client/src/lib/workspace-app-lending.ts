@@ -41,13 +41,13 @@ export const askedOwn = (accounts: readonly WorkspaceAppAccount[] | undefined): 
 /** Whether the person lends it: of many of a kind the app signs in to itself, also while there is none yet. */
 export const isLent = ({ state, own }: OwnAccount) => own.lent ?? state !== "not_connected";
 /** Whether it stands as they lent it. What stopped of many is in their list, which mends each. */
-const works = (account: OwnAccount) => (account.many ? isLent(account) : account.state === "connected");
+export const stands = (account: OwnAccount) => (account.many ? isLent(account) : account.state === "connected");
 /**
  * Whether the app has all it asks of this one: connected, and agreed to at every address it goes to and for all its code
  * reads. Of one the app holds itself, that it may: signing in is asked by its own page.
  */
 const isWhole = (account: OwnAccount) =>
-  (works(account) || account.why === "unpaired") && account.own.newHosts.length + account.own.newFields.length === 0;
+  (stands(account) || account.why === "unpaired") && account.own.newHosts.length + account.own.newFields.length === 0;
 /** What the app wants of an account beyond what its person agreed to. */
 const newLines = (t: TFunction, { own, form }: OwnAccount): string[] => {
   const label = (name: string) => fieldLabel(form?.fields.find((one) => one.name === name) ?? { name, label: null });
@@ -135,9 +135,9 @@ function viewLines(t: TFunction, { label }: WorkspaceAppView, away: boolean): st
 function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
   const { form, own } = account;
   // One that is connected again is agreed to as a whole. Of one that works, what is new has a line of its own.
-  const stands = works(account);
+  const isThere = stands(account);
   const read = (form?.fields ?? [])
-    .filter(({ name, readable }) => readable && !(stands && own.newFields.includes(name)))
+    .filter(({ name, readable }) => readable && !(isThere && own.newFields.includes(name)))
     .map(fieldLabel);
   const why = (account.many?.total ?? 0) > 0 ? accountIs(t, account) : accountWhy(t, account);
   const level = t(`workspaceApps.lending.${away ? "awayLine" : "inUseLine"}`);
@@ -148,7 +148,7 @@ function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
       ? t("workspaceApps.lending.ownReads", { fields: fieldsSaid(t, read) })
       : t("workspaceApps.lending.own"),
     accountHosts(t, account),
-    ...(stands ? newLines(t, account) : []),
+    ...(isThere ? newLines(t, account) : []),
     level,
   ];
 }
@@ -193,7 +193,7 @@ export function useLendingHand(
       lines: lendLines(t, account, away),
       away,
       history: null,
-      ...(works(account) && !isWhole(account) ? { takesBack: account } : {}),
+      ...(stands(account) && !isWhole(account) ? { takesBack: account } : {}),
       ...((account.many?.total ?? 0) > 0 ? { lists: name } : {}),
     };
     return { account, row };
@@ -215,7 +215,7 @@ export function useLendingHand(
     viewRow?.on && (viewRow.away !== view?.lent?.away || viewRow.history !== view.lent.history)
       ? { away: viewRow.away, history: viewRow.history ?? false }
       : null;
-  const toConnect = asked.filter(({ account }) => !works(account) && !account.held);
+  const toConnect = asked.filter(({ account }) => !stands(account) && !account.held);
   const unlent = its.filter(({ account }) => !isLent(account));
   /** What they said no to: a no is an answer, and the card asks for it no more. One left on its way asks again. */
   const answered = (saidNo: (row: LendRow) => boolean) => {
@@ -244,7 +244,7 @@ export function useLendingHand(
     readHistory: setFar,
     allow: async (): Promise<Lent[]> => {
       setFailed(null);
-      const at = asked.find(({ account }) => account.held && !works(account))?.account.held?.at ?? null;
+      const at = asked.find(({ account }) => account.held && !stands(account))?.account.held?.at ?? null;
       setSignsAt(at);
       try {
         if (lends) await lendView.mutateAsync(lends);
@@ -254,7 +254,7 @@ export function useLendingHand(
         } of asked) {
           const { account, held, form } = one;
           // One it may hold already, though nobody signed in to it yet.
-          if (form && (works(one) || (held && form.over !== null)))
+          if (form && (stands(one) || (held && form.over !== null)))
             await lend.mutateAsync({ account, over: form.over, away, ...saidOf(one) });
           else if (held) await hold.mutateAsync({ account, away, ...saidOf(one) });
         }

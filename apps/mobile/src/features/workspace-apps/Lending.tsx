@@ -3,11 +3,11 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   type Asked,
   asksNothing,
-  isLent,
   type LendingHand,
   type LendRow,
   lendingTitle,
   type OwnAccount,
+  stands,
   useLendingAsked,
   useLendingHand,
   useOnceSo,
@@ -106,7 +106,7 @@ function Ask({
   const onTop = useIsFocused();
   const isConnected = (name: string) => {
     const its = asked.accounts.find(({ account }) => account === name);
-    return its?.many ? isLent(its) : its?.state === "connected";
+    return its !== undefined && stands(its);
   };
   // Back here with all of them connected, or given meanwhile on another device: there is nothing left to ask.
   const over = (sent.length > 0 && sent.every(isConnected)) || (before && hand.settled);

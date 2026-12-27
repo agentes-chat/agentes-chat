@@ -15,6 +15,7 @@ import {
   isFilledMany,
   justConnected,
   lendsOf,
+  newOfKey,
   useAccountToFill,
   useReadAccount,
 } from "./workspace-app-accounts";
@@ -61,18 +62,21 @@ export function signInEnd(
 
 /**
  * The account a dialog is about once the person is back from its service: of many of a kind the one they signed in to, also
- * where it wasn't connected yet. Undefined: it is being read.
+ * where it wasn't connected yet. Undefined: it is being read. Where it can't be, how the sign-in went is said of its name alone.
  */
 export function useSignedInTo(
   orgId: string,
   app: string,
   account: SignInAccount,
-  outcome: Pick<WorkspaceAppSignInOutcome, "key"> | undefined,
+  outcome: Pick<WorkspaceAppSignInOutcome, "key" | "ended"> | undefined,
 ): SignInAccount | undefined {
   const key = isFilledMany(account) ? outcome?.key || undefined : undefined;
-  const { account: its } = useAccountToFill(orgId, app, account.account, key, true);
+  const { account: its, error } = useAccountToFill(orgId, app, account.account, key, true);
   if (key === undefined) return account;
-  return its && signsIn(its) ? its : undefined;
+  if (its && signsIn(its)) return its;
+  if (!error) return undefined;
+  const named = { ...newOfKey(account, key), signIn: account.signIn };
+  return outcome?.ended === "connected" ? { ...justConnected(named), signIn: account.signIn } : named;
 }
 
 /**

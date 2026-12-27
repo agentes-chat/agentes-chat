@@ -7,6 +7,7 @@ import { APP_ACCOUNTS_IN_ONE } from "@agenteschat/adapters";
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import {
   type AccountFieldGiven,
+  type AccountLends,
   appAccess,
   appAccountOfKey,
   changeAppAccess,
@@ -18,6 +19,7 @@ import {
   listAccountKeys,
   listAppAccounts,
   listLentApps,
+  makeVersionLive,
   openAppPage,
   removeVaultItemApp,
   takeBackOwnAccount,
@@ -51,6 +53,16 @@ async function opens(index: string, tables: Record<string, string> = PORTAL_TABL
   if (request) await approve(request);
   await h.settle();
 }
+/** Another Version takes the place of the first. */
+async function becomes(index: string, tables: Record<string, string> = PORTAL_TABLES) {
+  expect(await h.submit({ "index.ts": index, ...tables }, 1)).toMatchObject({ ok: true });
+  const { request } = await appAccess(h.f.db, h.asking);
+  // Approving what it asks for makes it live.
+  if (request) await approve(request);
+  else await makeVersionLive(h.deps, h.asking, { version: 2, live: 1 });
+  await h.settle();
+}
+const asked = async () => (await openAppPage(h.deps, as(bia))).lending;
 const approve = ({ id, pieces }: { id: string; pieces: { id: string }[] }) =>
   decideReachRequest(
     h.deps,
@@ -59,7 +71,7 @@ const approve = ({ id, pieces }: { id: string; pieces: { id: string }[] }) =>
   );
 const as = (userId: string) => ({ ...h.asking, userId });
 const HOSTS = ["portal.example.com"];
-const lends = (away = false, fields = ["user"]) => ({ away, hosts: HOSTS, fields });
+const lends = (away = false, fields = ["user"]): AccountLends => ({ away, hosts: HOSTS, fields });
 const connect = (key: string, fields: Record<string, AccountFieldGiven>, userId = bia, its = lends()) =>
   connectAppAccount(h.deps, as(userId), "portal", { key, over: null, lends: its, fields });
 const typed = (user: string): Record<string, AccountFieldGiven> => ({
@@ -146,6 +158,47 @@ describe("filled in", () => {
     expect((await h.call("holds", { key: "ada" }, bia)).password).toBe("ada's password");
   });
 
+  test("lent anew, what they put away before is asked once more", async () => {
+    await opens(portalApp({ scope: "person" }));
+    await connect("ada", typed("ada"), bia, lends(true));
+    await becomes(portalApp({ scope: "person", readable: true }));
+    expect(await notices()).toMatchObject([{ userId: bia, latest: { reason: "new_field" } }]);
+    await h.f.db.update(schema.notifications).set({ doneAt: new Date(), doneByUser: true });
+    await h.settle();
+    expect(await notices()).toEqual([]);
+    await takeBackOwnAccount(h.deps, as(bia), "portal");
+    // From a page that was open since before the Version that reads more.
+    await connect("ada", typed("ada"), bia, lends(true));
+    await h.settle();
+    expect(await notices()).toMatchObject([{ userId: bia, latest: { reason: "new_field" } }]);
+  });
+
+  test("one account that is many by now is asked for as such, and what was there can be taken back", async () => {
+    await opens(
+      portalApp({ scope: "person" }).replace("many: true, ", "").replace("portal.get(key);", "portal.get();"),
+    );
+    const one = { over: null, lends: lends(true), fields: typed("ada") };
+    expect(await connectAppAccount(h.deps, as(bia), "portal", one)).toBeNull();
+    await becomes(portalApp({ scope: "person" }));
+    expect(await asked()).toMatchObject({ why: "not_lent", account: "portal" });
+    const both = async () =>
+      (await listAppAccounts(h.f.db, as(bia))).map(({ many, own }) => ({ many: many !== null, lent: own?.lent }));
+    // What the app asks for now has none of theirs yet, and what it held stands beside it.
+    expect(await both()).toEqual([
+      { many: true, lent: false },
+      { many: false, lent: true },
+    ]);
+    expect(await connect("ada", typed("ada"), bia, { ...lends(true), was: true })).toBeNull();
+    expect(await asked()).toBeNull();
+    await takeBackOwnAccount(h.deps, as(bia), "portal", "ada");
+    expect(await both()).toEqual([
+      { many: true, lent: false },
+      { many: false, lent: true },
+    ]);
+    await takeBackOwnAccount(h.deps, as(bia), "portal");
+    expect(await both()).toEqual([{ many: true, lent: false }]);
+  });
+
   test("one is filled in anew by its key, and each person has room for as many as a collection has", async () => {
     await opens(portalApp({ scope: "person" }));
     await connect("ada", typed("ada"));
@@ -211,6 +264,15 @@ describe("signed in to by the app's code", () => {
       { key: "work", state: "connected" },
     ]);
     expect((await openAppPage(h.deps, as(bia))).lending).toMatchObject({ why: "needs_reconnect", account: "line" });
+  });
+
+  test("the ones they let it hold are one by now, which they can let it hold as well", async () => {
+    await letHold();
+    await becomes(LINES.replace("many: true, ", ""), {});
+    expect(await asked()).toMatchObject({ why: "not_lent", account: "line" });
+    await letHold();
+    expect(await asked()).toBeNull();
+    expect(await its(bia, "line")).toMatchObject({ many: null, why: "unpaired", own: { lent: true, away: false } });
   });
 
   test("taking one back leaves the yes, and taking all back ends it", async () => {

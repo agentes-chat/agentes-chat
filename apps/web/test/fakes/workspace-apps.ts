@@ -286,6 +286,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   held?: WorkspaceAppAccount[];
   /** The accounts of its one collection, by the app's own keys. */
   keys?: WorkspaceAppAccountOfKey[];
+  /** Why one of them can't be read by itself. */
+  unread?: ApiError;
   /** What comes of a file of several, a line each. `goes`: it never ends by itself. */
   several?: { lines: WorkspaceAppSeveralLine[]; goes?: boolean; refused?: ApiError };
   /** Each of its webhooks, as its page has it (`fakeWebhooks`). */
@@ -777,6 +779,7 @@ function createFakeReach(
     accountKey: async (orgId, app, account, { key, own }) => {
       log("workspaceApps.accountKey", orgId, app, account, key, ...(own ? ["own"] : []));
       const access = accessOf(app);
+      if (access.unread) throw access.unread;
       const one = access.keys?.find((one) => one.key === key);
       if (!one) throw new ApiError(404, "workspace_app.no_account", "No such account");
       const form = access.held?.find((held) => held.account === account)?.form;

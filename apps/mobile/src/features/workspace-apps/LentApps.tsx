@@ -318,7 +318,7 @@ function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount
           <GroupedList>
             {rows.map((one) => (
               <GroupedRow
-                key={one.account.account}
+                key={`${one.account.account} ${one.account.many ? "many" : ""}`}
                 label={one.account.account}
                 labelLines={0}
                 sub={one.lines.join("\n")}

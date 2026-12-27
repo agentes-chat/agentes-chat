@@ -33,7 +33,7 @@ import {
   security,
   signInPage,
 } from "./context";
-import { appConnecting, CONNECTS, Lends, SignInPaste } from "./workspace-app-accounts";
+import { AKey, appConnecting, CONNECTS, Lends, SignInPaste } from "./workspace-app-accounts";
 
 const Named = z.object({ id: z.string(), name: z.string() });
 const NamedApp = z.object({ id: z.uuid(), handle: z.string(), name: z.string() });
@@ -131,7 +131,7 @@ export function workspaceAppSignInRoutes(deps: AppDeps) {
             "application/json": {
               schema: z
                 .object({
-                  key: z.string().max(1000).optional().openapi({
+                  key: AKey.optional().openapi({
                     description: "Which of a collection, and there always: the app's own name for the account",
                   }),
                   over: z.uuid().nullable().openapi({ description: "`form.over`, as it was read" }),

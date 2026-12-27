@@ -229,7 +229,12 @@ function Accounts({ app, rows }: { app: WorkspaceAppLent["app"]; rows: OwnAccoun
       </Button>
     );
     return (
-      <SettingRow key={name} fit title={softBreaks(name, "._")} status={lined(lines)}>
+      <SettingRow
+        key={`${name} ${account.many ? "many" : ""}`}
+        fit
+        title={softBreaks(name, "._")}
+        status={lined(lines)}
+      >
         {lists && (
           <Button asChild size="sm">
             <Link

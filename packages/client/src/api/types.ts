@@ -1573,6 +1573,8 @@ export interface WorkspaceAppAccountKeys {
 /** How I lend an account of my own: `hosts` are the addresses I saw it goes to, `fields` those I saw the app's code reads. */
 export interface WorkspaceAppAccountLends {
   away: boolean;
+  /** The level I saw it lent at: another one by now stays. Left out, `away` is what I say now. */
+  was?: boolean;
   hosts: string[];
   fields: string[];
 }

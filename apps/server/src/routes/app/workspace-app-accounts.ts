@@ -67,6 +67,10 @@ export const Lends = z
     away: z.boolean().openapi({
       description: "`false`: while I use the app. `true`: also when I'm away, in work of the app nobody is behind",
     }),
+    was: z.boolean().optional().openapi({
+      description:
+        "The level I saw it lent at (`own.away`): where it is lent at another by now, that one stays. Left out, `away` is what I say now",
+    }),
     hosts: z.array(z.string().max(300)).max(APP_HOSTS).openapi({
       description: "The addresses I saw it goes to (`hosts`). It goes to no other until I agree to it",
     }),
@@ -233,8 +237,8 @@ const keyJson = <T extends AccountOfKey>({ connectedAt, ...one }: T) => ({
   ...one,
   connectedAt: connectedAt?.toISOString() ?? null,
 });
-const AKey = z.string().min(1).max(APP_ACCOUNT_KEY_CHARS);
-const OwnOnes = z.stringbool().optional().openapi({
+export const AKey = z.string().min(1).max(APP_ACCOUNT_KEY_CHARS);
+const Mine = z.stringbool().optional().openapi({
   type: "boolean",
   description: "Of a collection that each person has of their own (`own`): mine, which nobody else reads",
 });
@@ -442,7 +446,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
             .optional()
             .openapi({ description: "Part of a key, or of whom it is connected as" }),
           after: z.string().max(1000).optional().openapi({ description: "`next` of the page before" }),
-          own: OwnOnes,
+          own: Mine,
         }),
       },
       responses: {
@@ -466,7 +470,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "One account of a collection, to fill it in anew",
       description: "For whoever looks after the app and who connected it. What it holds is told, never the values.",
-      request: { params: AccountParams, query: z.object({ key: AKey, own: OwnOnes }) },
+      request: { params: AccountParams, query: z.object({ key: AKey, own: Mine }) },
       responses: {
         200: json(Keyed.extend({ form: Account.shape.form }).openapi("WorkspaceAppAccountOfKeyForm")),
         ...errors,

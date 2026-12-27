@@ -164,6 +164,11 @@ export interface AccountSignIn extends SignInView {
 /** How a person lends their own account: also while they are away, and the hosts and the fields the code reads as they saw them. */
 export interface AccountLends {
   away: boolean;
+  /**
+   * The level they lend it at as they saw it: another one since is a later word of theirs, and stays. Null: they lent none.
+   * Left out: `away` is what they say now.
+   */
+  was?: boolean | null;
   hosts: string[];
   fields: string[];
 }
@@ -174,7 +179,7 @@ export interface AppAccountView {
   own: {
     /** They lend it, or let the app's code sign in to it: of a collection, whether or not there is one of it yet. */
     lent: boolean;
-    /** And also while they are away. All they have by this name is lent alike. */
+    /** And also while they are away. All they have by this name is lent alike, and so is the next one. */
     away: boolean;
     /** The hosts it would go to that they have yet to agree to. */
     newHosts: string[];
@@ -352,8 +357,9 @@ export async function listAppAccounts(
     } = (isMany && collections.find((some) => some.account === name && some.isIts === isIts)) || {};
     const row = found?.row;
     const answer = isIts ? answered.get(ownAccount(name)) : undefined;
-    // Two may stand by one name, each of another Version: a yes is of the one that has something, or that is declared.
-    const yes = (row || total > 0 || one ? answer?.yes : null) ?? null;
+    // Two may stand by one name, each of another Version: a yes is of the one that has something.
+    // One of a collection that the app itself signs in to is lent before there is any.
+    const yes = (row || total > 0 || (one?.many && isHeld(one)) ? answer?.yes : null) ?? null;
     const itsFields = held.filter(({ field }) => field.accountId === row?.id);
     const may = rights(reader, asking.userId, row, isIts);
     const isApproved = one !== undefined && isApprovedNow(name, one, approved);
@@ -369,7 +375,7 @@ export async function listAppAccounts(
       own: isIts
         ? {
             lent: yes !== null,
-            away: yes?.away ?? false,
+            away: answer?.yes?.away ?? false,
             newHosts: yes && one ? newHosts(one, yes) : [],
             newFields: yes && one ? newFields(one, yes) : [],
             takenBackAt: (!yes && answer?.takenBackAt) || null,
@@ -839,6 +845,8 @@ export async function keepAccount(
     }
     const person = lends ? userId : null;
     if (!now.row) await checkRoom(tx, app, account, person);
+    // They took all of it back while they were at the service: that was their last word.
+    if (signedIn && lends?.was != null && !now.yes) throw changedMeanwhile();
     const yes = lends && agreed(now.declared, lends, now.yes);
     const set = {
       personUserId: person,
@@ -867,7 +875,7 @@ export async function keepAccount(
     if (signedIn) await keepSignIn(tx, deps.keyWrapper, { orgId, id }, signedIn, now.declared);
     const audited = yes
       ? (more: Record<string, unknown>) =>
-          auditOwn(tx, now.reader.app, userId, now.row ? "renewed" : "lent", account, {
+          auditOwn(tx, now.reader.app, { person: userId }, now.row ? "renewed" : "lent", account, {
             level: levelWord(yes.away),
             hosts: yes.agreedHosts,
             reads: yes.agreedFields,
@@ -882,7 +890,7 @@ export async function keepAccount(
       await noteLent(tx, app, userId, ownAccount(account), null, yes);
       // The others of a collection are lent as this one is from now on.
       if (key && now.yes && now.yes.away !== yes.away)
-        await auditOwn(tx, now.reader.app, userId, "level_changed", account, {
+        await auditOwn(tx, now.reader.app, { person: userId }, "level_changed", account, {
           ...{ level: levelWord(yes.away), from: levelWord(now.yes.away) },
         });
     }
@@ -914,8 +922,9 @@ async function letHold(
     const { declared, row, yes } = await toConnect(tx, asking, account, over);
     if (!isOwn(declared))
       throw new ConflictError("The app signs in to this account on its own page", "workspace_app.account_on_page");
-    if (!isHeld(declared) || !lends || row || yes) throw changedMeanwhile();
-    const its = agreed(declared, lends, null);
+    // The yes may be of the many that an earlier Version had by this name.
+    if (!isHeld(declared) || !lends || row || (yes && declared.many)) throw changedMeanwhile();
+    const its = agreed(declared, lends, yes);
     // Of a collection each is there once the code signed in to it, by a key that the code gives it.
     if (!declared.many) {
       await checkRoom(tx, app, account, userId);
@@ -931,7 +940,10 @@ async function letHold(
       });
     }
     await noteLent(tx, app, userId, ownAccount(account), null, its);
-    await auditOwn(tx, app, userId, "lent", account, { level: levelWord(its.away), hosts: its.agreedHosts });
+    await auditOwn(tx, app, { person: userId }, "lent", account, {
+      level: levelWord(its.away),
+      hosts: its.agreedHosts,
+    });
     await enqueueAppChanged(tx, app, { state: true });
     return app.id;
   });
@@ -1038,9 +1050,13 @@ async function rowOf(db: Executor, appId: string, account: string, person: strin
   return row;
 }
 
+/** The level a person chose, unless they said another since they saw the one it had. */
+export const levelOf = ({ away, was }: AccountLends, before: AccountYes | null) =>
+  before && was !== undefined && was !== before.away ? before.away : away;
+
 /** What they agreed to before, for a Version may be gone back to, and of what they saw the hosts and the fields it has. */
 const agreed = (one: DeclaredAccount, lends: AccountLends, before: AccountYes | null): AccountYes => ({
-  away: lends.away,
+  away: levelOf(lends, before),
   agreedHosts: [
     ...new Set([...(before?.agreedHosts ?? []), ...one.hosts.filter((host) => agreesTo(lends.hosts, host))]),
   ],
@@ -1081,9 +1097,9 @@ export async function lendOwnAccount(
     const hosts = now.agreedHosts.filter((host) => !before.agreedHosts.includes(host));
     const reads = now.agreedFields.filter((field) => !before.agreedFields.includes(field));
     if (before.away !== now.away)
-      await auditOwn(tx, app, userId, "level_changed", account, { level, from: levelWord(before.away) });
-    if (hosts.length > 0) await auditOwn(tx, app, userId, "host_agreed", account, { level, hosts });
-    if (reads.length > 0) await auditOwn(tx, app, userId, "field_agreed", account, { level, reads });
+      await auditOwn(tx, app, { person: userId }, "level_changed", account, { level, from: levelWord(before.away) });
+    if (hosts.length > 0) await auditOwn(tx, app, { person: userId }, "host_agreed", account, { level, hosts });
+    if (reads.length > 0) await auditOwn(tx, app, { person: userId }, "field_agreed", account, { level, reads });
     await enqueueAppChanged(tx, app, { state: true });
     return app.id;
   });

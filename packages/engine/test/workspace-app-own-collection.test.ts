@@ -18,6 +18,7 @@ import {
   listAppAudit,
   listAudit,
   listLentApps,
+  makeVersionLive,
   openAppPage,
   removeMember,
   takeBackOwnAccount,
@@ -26,7 +27,15 @@ import { callAppTool } from "../src/workspace-apps/call";
 import { versionOf } from "../src/workspace-apps/versions";
 import { executionsSandbox } from "./executions-app";
 import { addMember } from "./fixtures";
-import { API, openStores, type StoresApp, type StoresService, storesApp, storesService } from "./stores-app";
+import {
+  API,
+  openStores,
+  STORES_TABLES,
+  type StoresApp,
+  type StoresService,
+  storesApp,
+  storesService,
+} from "./stores-app";
 
 setDefaultTimeout(60_000);
 const { workspaceAppAccounts: accounts, workspaceAppLending: lending } = schema;
@@ -115,6 +124,56 @@ test("a person lends several and takes back one without the rest", async () => {
     mayDisconnect: false,
   });
   expect(await refused(takeBackOwnAccount(s.deps, s.as(ana), "store", "south"))).toBe("workspace_app.no_account");
+});
+
+describe("while its person is at the service", () => {
+  beforeEach(() => s.signIn("north", ana, lends(true)), 60_000);
+
+  test("a level they lowered elsewhere stays as they lowered it", async () => {
+    const state = await s.leave("south", ana, lends(true));
+    await lendOwnAccount(s.deps, s.as(ana), "store", { over: null, ...lends(false) });
+    expect(await s.comeBack(state, "south", ana)).toMatchObject({ ended: "connected" });
+    expect((await mine(ana)).own).toMatchObject({ lent: true, away: false });
+    expect(await keysOf(ana)).toEqual(["north", "south"]);
+  });
+
+  test("another level they chose as they left is what they get, for all of them", async () => {
+    expect(await s.comeBack(await s.leave("south", ana, lends(false)), "south", ana)).toMatchObject({
+      ended: "connected",
+    });
+    expect((await mine(ana)).own).toMatchObject({ away: false });
+  });
+
+  test("an old page that shows another level changes nothing of how it is lent", async () => {
+    await lendOwnAccount(s.deps, s.as(ana), "store", { over: null, ...lends(false) });
+    const state = await s.leave("south", ana, { ...lends(true), was: true });
+    expect(await s.comeBack(state, "south", ana)).toMatchObject({ ended: "connected" });
+    expect((await mine(ana)).own).toMatchObject({ away: false });
+  });
+
+  test("what they took back meanwhile isn't lent again", async () => {
+    const state = await s.leave("south", ana, lends(true));
+    await takeBackOwnAccount(s.deps, s.as(ana), "store");
+    expect(await s.comeBack(state, "south", ana)).toMatchObject({ ended: "changed" });
+    expect((await mine(ana)).own).toMatchObject({ lent: false });
+    expect(await keysOf(ana)).toEqual([]);
+  });
+});
+
+test("what the app's code throws over one of theirs is told to its owner without the key", async () => {
+  const throws = storesApp({ scope: "person" }).replace(
+    "onChange: async (ctx: Any, { key, person, state }: Any) => {",
+    'onChange: async (ctx: Any, { key, person, state }: Any) => { if (key === "clinic-42") throw new Error("no row for " + key + ".");',
+  );
+  expect(await s.submit({ "index.ts": throws, ...STORES_TABLES }, 1)).toMatchObject({ ok: true });
+  await makeVersionLive(s.deps, s.asking, { version: 2, live: 1 });
+  await s.signIn("clinic-42", bia, lends());
+  await s.settle();
+  const rows = await s.f.db.select().from(schema.workspaceAppAccountChanges);
+  expect(rows).toHaveLength(1);
+  const said = rows[0]?.error?.message;
+  expect(said).toStartWith("Error: no row for •••.");
+  expect(said).not.toContain("clinic-42");
 });
 
 test("two people's by the same key are two, and neither gets the other's", async () => {
@@ -229,7 +288,7 @@ describe("all of them end", () => {
     expect(await left()).toEqual(["mine"]);
     expect((await heard()).slice(-2).sort()).toEqual([`north ${bia} removed`, `south ${bia} removed`]);
     const ended = (await audit()).filter(({ action }) => action === "workspace_app.own_account_taken_back");
-    expect(ended).toMatchObject([{ details: { account: "store", person: bia, why: "left", count: 2 } }]);
+    expect(ended).toMatchObject([{ details: { account: "store", person: bia, why: "left" } }]);
   });
 
   test("as the app closes to them, and it asks anew once it opens again", async () => {
@@ -246,7 +305,9 @@ describe("all of them end", () => {
     expect(await left()).toEqual(["mine"]);
     expect((await mine(bia)).own).toMatchObject({ lent: false, takenBackAt: expect.any(Date) });
     const [last] = await audit();
-    expect(last).toMatchObject({ actor: { id: bia }, details: { account: "store", level: "away", count: 2 } });
+    expect(last).toMatchObject({ actor: { id: bia }, details: { account: "store", level: "away" } });
+    // How many they had is theirs to know, too.
+    expect(last?.details).not.toHaveProperty("count");
   });
 
   test("but for a pause: under one they can only take back, and a call uses none", async () => {

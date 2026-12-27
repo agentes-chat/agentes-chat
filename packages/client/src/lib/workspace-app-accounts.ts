@@ -334,7 +334,7 @@ export const saidOf = ({ hosts, form }: Pick<WorkspaceAppAccount, "hosts" | "for
 });
 /** How a person lends an account of their own as they connect it: for what its dialog says. Nothing of another. */
 export const lendsOf = (account: WorkspaceAppAccount, away = account.own?.away ?? false) =>
-  account.own ? { lends: { away, ...saidOf(account) } } : {};
+  account.own ? { lends: { away, was: account.own.away, ...saidOf(account) } } : {};
 
 /** What a field takes of a Vault item: whether this one has it. */
 const holds = (item: WorkspaceAppAccountItem, takes: WorkspaceAppAccountField["takes"]) =>
@@ -388,7 +388,7 @@ const accountOfKey = (many: WorkspaceAppAccount, one: WorkspaceAppAccountOfKeyFo
 });
 
 /** One of them that isn't there yet, under the name it is to have. */
-const newOfKey = (many: WorkspaceAppAccount, key: string): AccountInHand => ({
+export const newOfKey = (many: WorkspaceAppAccount, key: string): AccountInHand => ({
   ...{ ...many, key, many: null, ask: null, state: "not_connected", connectedAs: null, connectedBy: null },
 });
 

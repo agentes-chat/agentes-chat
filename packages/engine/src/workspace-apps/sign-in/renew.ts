@@ -29,6 +29,8 @@ const LEASE_SECONDS = 90;
 /** How long after an answer that says nothing the service is left alone, unless it asks for more. */
 const REST_MS = 5_000;
 const MOST_REST_MS = 60_000;
+/** Why there was no answer at all, whichever account it was asked for. */
+const SILENT: ReadonlySet<string> = new Set(["timed_out", "unreachable"]);
 /** The pauses between tries to keep what the service gave: nobody else has it. */
 const SAVE_PAUSES_MS = [100, 500, 2_000, 5_000, 10_000, 20_000];
 
@@ -81,7 +83,7 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
   /** What this process renews now, by account: whoever needs the same one waits for it. */
   const running = new Map<string, Promise<void>>();
   const inLine = fewAtOnce(APP_RENEWALS_AT_ONCE);
-  /** The accounts whose service just didn't answer, and the clients it asked for a pause of: not asked again until then. */
+  /** The accounts a service just gave no use of an answer for, and the clients it is silent to or asked for a pause of: not asked again until then. */
   const resting = new Map<string, { until: number; why: ServiceAway }>();
 
   const read = async (accountId: string) =>
@@ -140,6 +142,12 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
       }
       return false;
     }
+    /** A pause it asks for is for whoever signs in with this client, and so is its silence: each would wait it out in turn. */
+    function rests(why: ServiceAway): void {
+      const isAll = why.waitMs !== null || SILENT.has(why.why);
+      const forMs = Math.min(why.waitMs ?? REST_MS, MOST_REST_MS);
+      resting.set(isAll ? (client as SignInClient).id : accountId, { until: Date.now() + forMs, why });
+    }
     if (isResting()) return;
     const leased = () =>
       underLease<void>({
@@ -171,12 +179,16 @@ export function createRenewal({ db, keyWrappers, wire, log }: RenewalDeps) {
         },
       });
     try {
-      // The ones before it may have been told to wait.
-      await inLine(client.id, async () => void (isResting() || (await leased())));
+      await inLine(client.id, async () => {
+        // The ones before it may have been told to wait.
+        if (isResting()) return;
+        await leased().catch((error) => {
+          if (error instanceof ServiceAway) rests(error);
+          throw error;
+        });
+      });
     } catch (error) {
       if (!(error instanceof ServiceAway)) throw error;
-      const forMs = Math.min(error.waitMs ?? REST_MS, MOST_REST_MS);
-      resting.set(error.waitMs === null ? accountId : client.id, { until: Date.now() + forMs, why: error });
       // What it has is good for a little longer.
       if (isOver()) throw error;
     }

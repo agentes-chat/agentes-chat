@@ -223,15 +223,25 @@
 - As built, of those two: a file of "Add several" is offered for neither, since a sign-in is no value to put in one, and
   what is a person's own is no list for whoever looks after the app. A sign-in begun again for the same key, by the same
   person, ends the one before, and two people's for one key both go on until the first is kept. A hundred that a service
-  refuses together make one notice with their number (`telling.ts`). A yes is given once for all a person has of one name,
-  whatever their number: it covers the hosts, the fields and the level, so adding one more says the level for all of them,
-  and a new host or field is asked about once. Taking one back leaves the yes with the rest. Taking back the last ends it,
-  but where the app's own code signs in (`held()`): there the yes is what lets it, and it ends when the person takes all of
-  it back. Two people may use the same key. `list()` is refused with `not_lent` as `get` is, so no list says "none" of
-  somebody who said no. Of one of these `onChange` hears the app's `key` and `person`, and of a single one of a person's own
-  `key` stays that person's id, with `person` beside it. What an app's code removes of a person's own is in the audit log
-  as taken back, by the app. No audit entry, no notice to anybody else and no answer to whoever looks after the app holds a
-  key of theirs: what is Halted there is counted by the account's name.
+  refuses together make one notice with their number (`telling.ts`). A yes is given once for all a person has of one
+  name, whatever their number: it covers the hosts, the fields and the level, so adding one more says the level for all
+  of them, and a new host or field is asked about once. The person's last word on the level stands: a sign-in that was
+  under way, or a page that was open, as they lowered it doesn't raise it again (`levelOf` in `connect.ts`, over the
+  level it was started from), and one that comes back after they took all of it back connects nothing. Taking one back
+  leaves the yes with the rest. Taking back the last ends it, but where the app's own code signs in (`held()`): there
+  the yes is what lets it, and it ends when the person takes all of it back. Two people may use the same key. `list()`
+  is refused with `not_lent` as `get` is, so no list says "none" of somebody who said no. Of one of these `onChange`
+  hears the app's `key` and `person`, and of a single one of a person's own `key` stays that person's id, with `person`
+  beside it. What an app's code removes of a person's own is in the audit log as taken back, by the app. No audit entry,
+  no notice to anybody else and no list for whoever looks after the app holds a key of theirs, or says how many they
+  have. A change that the app's code never took is told to its owner by the account's name, with how many such changes
+  there are, and what the code threw over it has the key masked. What the code itself logs is the app's own word, as
+  everywhere.
+- As built, of a service that is slow: while it asks for a pause, or answers nobody, no other account of the same Sign-in
+  client is renewed there either, for as long as it asks (a minute where it doesn't say) or for five seconds. The ones whose
+  token is still good go on with it, and a call of the others ends as one to a service that can't be reached.
+- As built, of a Version that has many where the one before had one, or the other way round: the two stand beside each other
+  by one name, each lent for what it holds, and the app asks for the one it has now.
 - Not written: a Version kept before sign-ins were built, whose Declaration has none (`isServed` in `approved.ts`), stays off
   until it is built again. A certificate packed anew for a Visit's browser (§5) is `packedFor` in `visits/certificates.ts` (ADR 0411 §9). Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in

@@ -127,14 +127,17 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
           });
       }
   }
-  for (const { account, person, hosts, fields } of await awaitingYes(db, id, declared)) {
+  for (const { account, person, since, hosts, fields } of await awaitingYes(db, id, declared)) {
     // Both are asked on one card. Without the fields nothing of it is used at all.
     const reason = fields.length > 0 ? NEW_FIELD : NEW_HOST;
     now.push({
       account,
       where: { own: true },
       reason,
-      groupKey: accountGroup(id, `own:${account}:${reason}:${[...fields, ...hosts].sort().join(" ")}`),
+      groupKey: accountGroup(
+        id,
+        `own:${account}:${since.getTime()}:${reason}:${[...fields, ...hosts].sort().join(" ")}`,
+      ),
       people: [person],
     });
   }

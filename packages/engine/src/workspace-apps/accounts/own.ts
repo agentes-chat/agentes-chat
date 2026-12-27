@@ -179,10 +179,14 @@ export async function noteLent(
   yes?: AccountYes,
 ): Promise<void> {
   const set = { takenBackAt, ...yes };
+  // Lent anew, it is another answer: what is asked of them from then on is asked once more.
+  const answeredAt = yes && {
+    answeredAt: sql`case when ${lending.away} is null then now() else ${lending.answeredAt} end`,
+  };
   await tx
     .insert(lending)
     .values({ orgId, appId: id, userId, what, ...set })
-    .onConflictDoUpdate({ target: [lending.appId, lending.userId, lending.what], set });
+    .onConflictDoUpdate({ target: [lending.appId, lending.userId, lending.what], set: { ...set, ...answeredAt } });
 }
 
 /** What a person answered of one thing an app asked of them. */
@@ -299,19 +303,20 @@ type NamedApp = Pick<typeof workspaceApps.$inferSelect, "id" | "orgId" | "name" 
 export const auditOwn = (
   tx: Executor,
   app: NamedApp,
-  /** Who did it: its person, or whoever removed them. Null: the server, as the app closed to them, or the app's own code. */
-  by: string | null,
+  /** Its person, or whoever removed them; the server, as the app closed to them; or the app's own code. */
+  by: { person: string } | "server" | "app",
   what: "lent" | "signed_in" | "renewed" | "level_changed" | "host_agreed" | "field_agreed" | "taken_back",
   account: string,
   details: Record<string, unknown> = {},
 ) =>
   recordAudit(tx, {
     orgId: app.orgId,
-    actor: by
-      ? { type: "person", id: by }
-      : details.why === "app"
-        ? { type: "app", id: app.id }
-        : { type: "system", id: null },
+    actor:
+      by === "server"
+        ? { type: "system", id: null }
+        : by === "app"
+          ? { type: "app", id: app.id }
+          : { type: "person", id: by.person },
     action: `workspace_app.own_account_${what}`,
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, account, ...details },
@@ -382,20 +387,19 @@ export async function dropOwn(
     .where(and(lent, key === undefined ? undefined : sql`not (${isLeft} or ${isHeldToo})`))
     .returning();
   const apps = await tx.select().from(workspaceApps).where(inArray(workspaceApps.id, ids));
-  const goneOf = (one: { appId: string; userId: string; what: string }) =>
-    gone.filter(
+  const hadAny = (one: { appId: string; userId: string; what: string }) =>
+    gone.some(
       (row) => row.appId === one.appId && row.personUserId === one.userId && ownAccount(row.account) === one.what,
     );
-  // One entry for each account by its name, however many of it there were. What was signed in to in a test was never the
+  const actor = by ? { person: by } : why === "app" ? "app" : "server";
+  // One entry for each account by its name, and not how many of it there were: that is theirs to know, as the keys are. What was signed in to in a test was never the
   // app's: nobody lent it, and nobody lost it.
   for (const yes of yeses) {
     const app = apps.find(({ id }) => id === yes.appId);
-    const { length: count } = goneOf(yes);
-    if (!app || (count === 0 && !ended.some((one) => one.appId === yes.appId && isSame(one, yes)))) continue;
-    await auditOwn(tx, app, by, "taken_back", accountOf(yes.what), {
+    if (!app || (!hadAny(yes) && !ended.some((one) => one.appId === yes.appId && isSame(one, yes)))) continue;
+    await auditOwn(tx, app, actor, "taken_back", accountOf(yes.what), {
       level: levelWord(yes.away === true),
       ...(yes.userId === by ? {} : { person: yes.userId }),
-      ...(count > 1 ? { count } : {}),
       ...(why ? { why } : {}),
     });
   }
@@ -456,7 +460,9 @@ export async function awaitingYes(db: Executor, appId: string, declared: Declare
     const reach = approvedOf(approved, { account, own: true });
     const hosts = newHosts(one, yes).filter((host) => agreesTo(reach?.hosts ?? [], host));
     const fields = newFields(one, yes).filter((field) => reach?.readable.includes(field));
-    return hosts.length + fields.length > 0 ? [{ account, person: yes.userId, hosts, fields }] : [];
+    return hosts.length + fields.length > 0
+      ? [{ account, person: yes.userId, since: yes.answeredAt, hosts, fields }]
+      : [];
   });
 }
 

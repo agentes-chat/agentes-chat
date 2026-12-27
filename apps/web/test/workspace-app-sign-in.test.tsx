@@ -238,10 +238,17 @@ describe("coming back", () => {
 describe("one of many that each sign in", () => {
   const LIST = `/org/${ORG_ID}/app-manage/orders/accounts/store`;
   const NORTH = fakeAccountOfKey("north", { connectedAs: "The north store" });
-  const list = (keys: Parameters<typeof fakeSignInAccounts>[0], outcome?: Partial<WorkspaceAppSignInOutcome>) => {
+  const list = (
+    keys: Parameters<typeof fakeSignInAccounts>[0],
+    outcome?: Partial<WorkspaceAppSignInOutcome>,
+    more: Partial<FakeAppAccess> = {},
+  ) => {
     const back = outcome && fakeSignInOutcome({ account: "store", ...outcome });
     if (back) setSignInReturn(back.id);
-    return open(LIST, [], back ? { appSignIn: { outcomes: [back] } } : {}, fakeSignInAccounts(keys));
+    return open(LIST, [], back ? { appSignIn: { outcomes: [back] } } : {}, {
+      ...fakeSignInAccounts(keys),
+      ...more,
+    });
   };
 
   test("one more is asked for its name before anyone leaves, and there is no file to add several from", async () => {
@@ -271,6 +278,16 @@ describe("one of many that each sign in", () => {
     await list([NORTH], { key: "north" });
     expect(screen().getByRole("dialog", { name: "Conectar The north store" })).toBeTruthy();
     expect(dialog().getByText("Conectada como The north store")).toBeTruthy();
+  });
+
+  test.each([
+    { ended: "connected" as const, says: "Conectada" },
+    { ended: "refused" as const, said: "not today", says: "not today" },
+  ])("back from the service, that it ended $ended is said by its name also where it can't be read", async (one) => {
+    const { says, ...outcome } = one;
+    await list([NORTH], { key: "north", ...outcome }, { unread: new ApiError(503, "unavailable", "Down") });
+    expect(screen().getByRole("dialog", { name: "Conectar north" })).toBeTruthy();
+    expect(dialog().getByText(says)).toBeTruthy();
   });
 
   test("one the app's check said no to waits under its name, and is kept without the check", async () => {

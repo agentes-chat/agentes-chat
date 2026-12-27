@@ -18,6 +18,7 @@ import {
   type AccountLends,
   type AppAccountDeps,
   connectAppAccount,
+  levelOf,
   toConnect,
 } from "../accounts/connect";
 import { breakAccount } from "../accounts/state";
@@ -107,11 +108,13 @@ export async function startAppSignIn(
   deps: AppSignInDeps,
   asking: AccountAsking,
   account: string,
-  { over, key: named, returnTo, lends }: SignInStart,
+  { over, key: named, returnTo, lends: chosen }: SignInStart,
 ): Promise<{ url: string }> {
   const { db, publicUrl } = deps;
   const { orgId, userId } = asking;
-  const { reader, declared, key } = await toConnect(db, asking, account, over, { key: named });
+  const { reader, declared, key, yes } = await toConnect(db, asking, account, over, { key: named });
+  // As it stands now: what they say of it while they are at the service comes after this.
+  const lends = chosen && { ...chosen, away: levelOf(chosen, yes), was: yes?.away ?? null };
   const { signIn } = declared;
   if (!signIn || isOwn(declared) !== (lends !== undefined)) throw notASignIn();
   const app = { id: reader.app.id, orgId };

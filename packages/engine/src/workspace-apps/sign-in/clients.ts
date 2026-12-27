@@ -294,8 +294,8 @@ const noClient = () =>
   new NotFoundError("This workspace has no such Sign-in client", "workspace_app.no_sign_in_client_there");
 
 /**
- * Holds the apps whose accounts are signed in with a client, before the client itself is: whoever connects an account holds
- * its app and then its client.
+ * Holds the apps whose accounts are signed in with a client, or are about to be, before the client itself is: whoever
+ * connects an account holds its app and then its client.
  */
 export async function holdAppsWith(tx: Transaction, clientId: string): Promise<void> {
   const its = await tx
@@ -303,10 +303,8 @@ export async function holdAppsWith(tx: Transaction, clientId: string): Promise<v
     .from(accountSignIns)
     .innerJoin(accounts, eq(accounts.id, accountSignIns.accountId))
     .where(eq(accountSignIns.clientId, clientId));
-  await holdAppsOf(
-    tx,
-    its.map(({ appId }) => appId),
-  );
+  const underWay = await tx.selectDistinct({ appId: states.appId }).from(states).where(eq(states.clientId, clientId));
+  await holdAppsOf(tx, [...new Set([...its, ...underWay].map(({ appId }) => appId))]);
 }
 
 /** Stops every account that was signed in with a client: what they hold is gone, and each app's code is told of its own. */

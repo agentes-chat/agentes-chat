@@ -5,6 +5,7 @@
 import { afterAll, beforeAll, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { schema } from "@agenteschat/db";
 import { createAppAccounts, removeSignInClient } from "../src/index";
+import { ServiceAway } from "../src/workspace-apps/sign-in/wire";
 import { executionsSandbox } from "./executions-app";
 import { openStores, type StoresApp, type StoresService, storesService } from "./stores-app";
 
@@ -66,6 +67,26 @@ test("whose service asks to be left alone are left alone together", async () => 
   // The few that were out already, each with the one try more that the server makes.
   expect(service.asked.length).toBeLessThanOrEqual(10);
   expect(await s.view(undefined, "store")).toMatchObject({ state: "connected", many: { broken: 0 } });
+});
+
+test("whose service answers nobody keep nobody waiting in a line behind the first few", async () => {
+  await s.f.db.update(signIns).set({ expiresAt: new Date(Date.now() + 30_000), renewAt: null });
+  const one = createAppAccounts({
+    ...{ db: s.f.db, keyWrappers: s.deps.keyWrappers },
+    wire: {
+      ...s.wire,
+      tokens: async () => {
+        tried++;
+        await Bun.sleep(50);
+        throw new ServiceAway("timed_out");
+      },
+    },
+  });
+  let tried = 0;
+  const rows = await s.f.db.select({ id: signIns.accountId }).from(signIns);
+  // Their tokens are good for a little longer, so none of them is refused.
+  await Promise.all(rows.map(({ id }) => one.renew(s.app, id)));
+  expect(tried).toBe(5);
 });
 
 test("that break together make one notice, with their number", async () => {
