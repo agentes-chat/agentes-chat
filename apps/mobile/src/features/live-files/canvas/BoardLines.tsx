@@ -3,7 +3,9 @@ import { type ComponentProps, memo, useMemo } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
 import { useTheme } from "@/ui";
-import { LABEL_SIZE, lineInk } from "./board";
+import { faceStyle, useNativeFaces } from "../shared/fonts";
+import { LINES, wordsHere } from "../shared/LaidWords";
+import { LABEL_SIZE, lineInk, PLAIN_FACE } from "./board";
 import { overlaps, type Pt, type WBox } from "./camera";
 import { arrowDrawn, DASH, type Drawn, strokeLine } from "./lines";
 import { LaidOut, type Lift, Placed } from "./Placed";
@@ -125,6 +127,7 @@ const LEAST = 4;
 const TALLEST = 600;
 /** What their plate leaves around them, in world units. */
 const PLATE = { up: 2, side: 8 } as const;
+const FACES = [PLAIN_FACE];
 
 export interface ArrowProps {
   arrow: ShapeView;
@@ -136,6 +139,43 @@ export interface ArrowProps {
   veil: ComponentProps<typeof Placed>["veil"];
   seen: WBox | undefined;
   fresh: boolean;
+}
+
+/** An arrow's words, on a plate about the middle of its line. */
+function Label({ words, at: { x, y }, k: drawn }: { words: string; at: Pt; k: number }) {
+  const { colors: c } = useTheme();
+  useNativeFaces(FACES);
+  const k = wordsHere(LABEL_SIZE, drawn);
+  const [w, h] = [WORDS * k, TALLEST * k];
+  return (
+    <View
+      style={[
+        styles.words,
+        { left: x - w / 2, top: y - h / 2, width: w, height: h },
+        k === drawn ? null : { transform: [{ scale: drawn / k }] },
+      ]}
+    >
+      <RNText
+        {...LINES}
+        allowFontScaling={false}
+        style={[
+          styles.label,
+          faceStyle(PLAIN_FACE),
+          {
+            fontSize: LABEL_SIZE * k,
+            lineHeight: LABEL_SIZE * 1.35 * k,
+            paddingVertical: PLATE.up * k,
+            paddingHorizontal: PLATE.side * k,
+            borderRadius: 7 * k,
+            backgroundColor: c.bg,
+            color: c.ink,
+          },
+        ]}
+      >
+        {words}
+      </RNText>
+    </View>
+  );
 }
 
 /** An arrow or a line among the things of the canvas, its words on a plate in its middle. */
@@ -151,7 +191,6 @@ export const Arrow = memo(
     );
     const color = lineInk(arrow.stroke, c);
     const near = nearTo(seen, x, y, k);
-    const size = LABEL_SIZE * k;
     return (
       <Placed at={{ x, y, w: 0, h: 0 }} k={k} lift={lift} veil={veil} fresh={fresh}>
         <LaidOut w={0} h={0} k={k}>
@@ -160,33 +199,7 @@ export const Arrow = memo(
             // biome-ignore lint/suspicious/noArrayIndexKey: one at each end
             <Head key={i} points={points} color={color} k={k} />
           ))}
-          {arrow.label && size >= LEAST ? (
-            <View
-              style={[
-                styles.words,
-                { left: drawn.mid.x - (WORDS * k) / 2, top: drawn.mid.y - (TALLEST * k) / 2 },
-                { width: WORDS * k, height: TALLEST * k },
-              ]}
-            >
-              <RNText
-                allowFontScaling={false}
-                style={[
-                  styles.label,
-                  {
-                    fontSize: size,
-                    lineHeight: size * 1.35,
-                    paddingVertical: PLATE.up * k,
-                    paddingHorizontal: PLATE.side * k,
-                    borderRadius: 7 * k,
-                    backgroundColor: c.bg,
-                    color: c.ink,
-                  },
-                ]}
-              >
-                {arrow.label}
-              </RNText>
-            </View>
-          ) : null}
+          {arrow.label && LABEL_SIZE * k >= LEAST ? <Label words={arrow.label} at={drawn.mid} k={k} /> : null}
         </LaidOut>
       </Placed>
     );

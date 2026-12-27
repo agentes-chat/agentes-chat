@@ -1,6 +1,7 @@
 import type { ShapeView } from "@agenteschat/live/canvas";
 import { StyleSheet, View } from "react-native";
-import { RichBlock } from "../slides/SlideView";
+import { wordsHere } from "../shared/LaidWords";
+import { RichWords } from "../slides/SlideView";
 import { padOf, wordsLook } from "./board";
 
 /** Its words are measured, not looked at. */
@@ -11,15 +12,17 @@ const UNSEEN = "#000000";
  * once more, unseen, at the canvas's own size. Told again whenever that changes. For while one writes in it.
  */
 export function WordsHeight({ of: thing, onHeight }: { of: ShapeView; onHeight: (height: number) => void }) {
+  const look = wordsLook(thing, UNSEEN);
+  const k = wordsHere(look.size, 1);
   return (
     <View
       pointerEvents="none"
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      onLayout={({ nativeEvent: { layout } }) => onHeight(layout.height)}
-      style={[styles.unseen, { width: thing.w, padding: padOf(thing) }]}
+      onLayout={({ nativeEvent: { layout } }) => onHeight(layout.height / k)}
+      style={[styles.unseen, { width: thing.w * k, padding: padOf(thing) * k }]}
     >
-      <RichBlock natural rich={thing.text ?? []} look={wordsLook(thing, UNSEEN)} k={1} />
+      <RichWords rich={thing.text ?? []} look={look} k={k} />
     </View>
   );
 }

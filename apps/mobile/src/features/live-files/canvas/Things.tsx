@@ -20,7 +20,8 @@ import { pictureDrawn, pictureFade } from "../../files/source";
 import { Face } from "../../shared/Face";
 import { useDirectory, useOrgId } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
-import { RichBlock } from "../slides/SlideView";
+import { LaidWords } from "../shared/LaidWords";
+import { RichBlock, RichWords } from "../slides/SlideView";
 import { Stroke } from "./BoardLines";
 import {
   borderOf,
@@ -129,11 +130,15 @@ function Words({
   if (look.size * k >= LEAST_WORDS) {
     if (!cut) return <RichBlock rich={rich} look={look} k={k} />;
     return (
-      <View style={[styles.fill, { justifyContent }]}>
-        <View style={styles.cut}>
-          <RichBlock natural rich={rich} look={look} k={k} />
-        </View>
-      </View>
+      <LaidWords size={look.size} k={k}>
+        {(at) => (
+          <View style={[styles.fill, { justifyContent }]}>
+            <View style={styles.cut}>
+              <RichWords rich={rich} look={look} k={at} />
+            </View>
+          </View>
+        )}
+      </LaidWords>
     );
   }
   const alignItems = look.align === "center" ? "center" : look.align === "right" ? "flex-end" : "flex-start";
