@@ -55,7 +55,7 @@ import { controlRisk } from "./risk";
 import { allOf, headingOver, isOther, type Row, rowIn, rowOf, wordsAround, wordsBy, wordsIn } from "./rows";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
-import { Whose } from "./whose";
+import { mayTake, type Picked, Whose } from "./whose";
 import {
   append,
   caretIn,
@@ -278,8 +278,11 @@ type Seat = {
   puts: WeakMap<HTMLElement, { text: string; key?: string }>;
   /** The lines it put in a text since it was last shown the page. */
   lines: Set<string>;
-  /** What it put in a field for all and had yet to use when somebody else wrote there: it writes that again first. */
-  over?: { entry: Entry; text: string; key?: string };
+  /**
+   * What it put in a field for all and had yet to use when somebody else wrote there, or in one of a thing (`of`) when
+   * somebody else selected another, with what that `held` then: it writes that again first.
+   */
+  over: Map<HTMLElement, { entry: Entry; text: string; key?: string; of?: Picked; held?: string }>;
   held?: Found & { id: string; picks?: string };
   step?: Step;
   /** The last thing it clicked that opens and folds, and what that said before the click. */
@@ -481,6 +484,9 @@ function sharedPage(takeOver: string): PageState {
       contains: (outer, inner) => outer.contains(inner),
       parent: (el) => el.parentElement,
       went: (actor) => state.whose.went(actor),
+      list: (actor) => state.whose.awaits(actor),
+      isBy: (el, clicked, actor) => state.whose.isBy(state.look ?? look(), el, clicked, actor),
+      mayTake,
       now: (el) => {
         const page = state.look ?? look();
         const entry = state.entries.get(el);
@@ -590,6 +596,7 @@ async function answer(task: PageTask): Promise<PageResult> {
   if (task.run !== seat.run) {
     [seat.run, seat.began] = [task.run, performance.now()];
     state.stage.begins(seat.actor);
+    seat.over.clear();
   }
   switch (task.kind) {
     case "check":
@@ -690,6 +697,7 @@ function sit(task: Extract<PageTask, { kind: "show" }>): PageResult {
       began: 0,
       drew: new Map(),
       told: new Set(),
+      over: new Map(),
       puts: new WeakMap(),
       lines: new Set(),
       next: from,
@@ -1060,7 +1068,8 @@ function settle(state: PageState, page: Look) {
     // A tab's part makes way for another's, and never for a click elsewhere as a menu does.
     const sets = isOn(now) && !now.matches("summary,[aria-expanded]");
     const answers = hasWords(page, box, did.before.controls);
-    state.stage.opens(did.by, { el: box, one, from: did.piece.el, by, closed: expanded(now), sets, answers }, false);
+    const from = { from: did.piece.el, by, like: did.piece.like };
+    state.stage.opens(did.by, { el: box, one, ...from, closed: expanded(now), sets, answers }, false);
   }
   const brought = opened(state, clicked, others.map(nameOf));
   // What is there now came with this click, and not with one before it.
@@ -1164,6 +1173,7 @@ function touches(
     const names = new Set([...before.controls.values()].map(({ name }) => name));
     state.stage.clicks(seat.actor, piece, before, now, state.moves, how);
     if (!piece.draws) state.whose.clicks(seat.actor, page, el, before.controls, names);
+    leftBehind(state, page);
     state.clicked = { by: seat.actor, opener, names, at: now, layers: new Set(layers()) };
     state.entries.set(el, opener);
   } else state.whose.touches(seat.actor, el);
@@ -2102,10 +2112,13 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
     const so = task.dry ? undefined : nothing();
     if (so) return so;
     // What it wrote for this step is there no more, or what it is to send with this key.
-    if (seat.over && (does.action === "press" ? seat.over.entry.element === el : !writes && !step.sets)) {
-      const over = stage.menuOf(actor) ? undefined : overwritten(state, seat, page);
+    const key = does.action === "press";
+    if (seat.over.size && (key || (!writes && !step.sets)) && !stage.menuOf(actor)) {
+      const over = overwritten(state, seat, page, key ? el : undefined);
       if (over) return over;
     }
+    const rival = writes ? undefined : state.whose.rival(actor, page, el);
+    if (rival) stage.areOne(piece, { family: familyOf(...controlOf(rival)) });
     if (stage.waits(actor, piece, writes ? "write" : "click", now)) return waiting();
   }
   // What is dragged is only moved. What it is let go on may do more with it.
@@ -2357,14 +2370,27 @@ function keeps(state: PageState, page: Look, el: HTMLElement, by?: Actor<HTMLEle
   for (const seat of state.seats.values()) {
     const { actor, puts } = seat;
     const own = puts.get(el);
-    if (!own || actor === by || own.text === now || !actor.wrote.has(el)) continue;
-    if (state.stage.isForAll(actor, pieceOf(page, el))) seat.over = { entry: placed(page, el), ...own };
+    if (!own || actor === by || own.text === now || !actor.wrote.has(el) || seat.over.get(el)?.of) continue;
+    if (state.stage.isForAll(actor, pieceOf(page, el))) seat.over.set(el, { entry: placed(page, el), ...own });
+  }
+}
+/** Somebody clicked another one of a list: what the others wrote for theirs and had yet to use goes away with that. */
+function leftBehind({ seats, whose, wrote }: PageState, page: Look) {
+  for (const seat of seats.values()) {
+    const { actor, puts, over } = seat;
+    const of = whose.taken(actor);
+    for (const el of of ? [...actor.wrote, ...actor.left] : []) {
+      const [own, last] = [puts.get(el), wrote.get(el)];
+      if (!of || !own || !el.isConnected || last?.seat !== seat || last.at < of.at) continue;
+      over.set(el, { entry: placed(page, el), ...own, of, held: page.holds(el) });
+    }
   }
 }
 /** It is this agent that writes there now. */
 function wrote(state: PageState, seat: Seat, page: Look, el: HTMLElement, text?: string) {
   keeps(state, page, el, seat.actor, text);
-  if (seat.over?.entry.element === el) seat.over = undefined;
+  const name = controlKey(page.kind(el), page.label(el));
+  for (const [field, { entry }] of seat.over) if (field === el || keyOf(entry) === name) seat.over.delete(field);
   const now = performance.now();
   state.stage.writes(el, now);
   state.wrote.set(el, { seat, at: now, text });
@@ -2452,28 +2478,44 @@ function rewrites(
     done(el, `Replaced ${what} in ${say(page.label(el))}${text.trim() ? ` with ${clip(text)}` : ""}.`);
   return { el, gesture: "type", at, act };
 }
-/** What it wrote for what it does next, once somebody else wrote over that: a title goes where the playhead is. */
-function overwritten(state: PageState, seat: Seat, page: Look): Aim | PageResult | undefined {
-  const { over } = seat;
+/**
+ * What it wrote for what it does next, once somebody else wrote over that, as a title goes where the playhead is, or had
+ * another thing there. `into`: the field its key goes to, and of those for all no other.
+ */
+function overwritten(state: PageState, seat: Seat, page: Look, into?: HTMLElement): Aim | PageResult | undefined {
   const { stage } = state;
-  const el = over && drawnAgain(page, over.entry);
-  if (!over || !el || !page.usable(el) || !seat.actor.wrote.has(el)) {
-    seat.over = undefined;
-    return;
+  const { actor, over } = seat;
+  for (const [field, { entry, text, key, of, held }] of over) {
+    const isBack = !of || state.whose.isBack(actor, of);
+    if (isBack === undefined) continue;
+    const el = drawnAgain(page, entry);
+    if (into && !of && el !== into) continue;
+    const isThere = !!el && page.usable(el) && (!!of || actor.wrote.has(el));
+    if (!isBack || !isThere || page.holds(el) === held) {
+      over.delete(field);
+      if (!isBack || !of || isThere) continue;
+      return reject(
+        `What you wrote in ${say(entry.label)} went away as somebody else selected another one there. Nothing was done. Write it again and go on, in the same call.`,
+      );
+    }
+    if (stage.waits(actor, pieceOf(page, el), "write", performance.now())) return waiting();
+    const whose = state.whose.of(actor, page, el, handsOf(state, page, seat));
+    if (whose === "later") return waiting();
+    if (whose === "other") continue;
+    const act = () => {
+      doing(state, true);
+      focusOn(el);
+      const at = look();
+      wrote(state, seat, at, el, text);
+      const failed = el instanceof HTMLSelectElement ? choose(el, text) : fill(el, text);
+      if (!failed && key) keyed(el, key, at);
+      Object.assign(seat.puts.get(el) ?? {}, { key });
+      if (of) actor.wrote.add(el);
+      stage.getsBack(actor, performance.now(), BACK_MS);
+      return waiting();
+    };
+    return { el, gesture: "type", act };
   }
-  if (stage.waits(seat.actor, pieceOf(page, el), "write", performance.now())) return waiting();
-  const { text, key } = over;
-  const act = () => {
-    doing(state, true);
-    focusOn(el);
-    const at = look();
-    wrote(state, seat, at, el, text);
-    if (!fill(el, text) && key) keyed(el, key, at);
-    Object.assign(seat.puts.get(el) ?? {}, { key });
-    stage.getsBack(seat.actor, performance.now(), BACK_MS);
-    return waiting();
-  };
-  return { el, gesture: "type", act };
 }
 
 /** Out of the field it wrote in, as a click on this takes it. False: it is in none. */
@@ -2496,7 +2538,9 @@ const shownBy = (state: PageState, seat: Seat, page: Look, step: Step, read = tr
     .find((el) => page.usable(el) && untried(state, seat, step, el) && harmless(page, el));
 /** Another control before the step's own: what brings back this agent's place, or what holds the control. */
 function first(state: PageState, seat: Seat, page: Look, step: Step, el: HTMLElement): Aim | PageResult {
-  const { stage } = state;
+  const { stage, whose } = state;
+  // Somebody turned this one off, and its agent clicked another one since: it goes on from there once that shows.
+  if (stage.lostSince(seat.actor, el, 0) && whose.isDue(seat.actor, el)) return waiting();
   if (stage.waits(seat.actor, pieceOf(page, el), "click", performance.now())) return waiting();
   const act = () => {
     step.tried.set(el, performance.now());
@@ -2754,10 +2798,9 @@ function ofLast(
     if (came && !others.length) return [came];
   }
   if (its.length || !found.length) return its;
-  // What a colleague turned is turned back first.
-  const isOff = (el: HTMLElement) =>
-    !!(stage.lost(actor, pieceOf(page, el)) ?? stage.displaced(actor, pieceOf(page, el)));
-  if (found.some(isOff)) return found;
+  // What a colleague turned is turned back first, unless this agent clicked another one since.
+  const off = found.map((el) => stage.lost(actor, pieceOf(page, el)) ?? stage.displaced(actor, pieceOf(page, el)));
+  if (off.some((piece) => piece && !whose.isDue(actor, piece.el))) return found;
   if (is.includes("later")) return waiting();
   const [last, taken] = [whose.last(actor), whose.taken(actor)];
   // It saw the page as that is, after all that was clicked there.
@@ -2920,7 +2963,7 @@ function whileOff(state: PageState, seat: Seat, page: Look, step: Step, el: HTML
   const lost = stage.lost(seat.actor, pieceOf(page, el));
   if (lost && untried(state, seat, step, lost.el) && harmless(page, lost.el))
     return first(state, seat, page, step, lost.el);
-  const again = seat.over && !stage.menuOf(seat.actor) ? overwritten(state, seat, page) : undefined;
+  const again = seat.over.size && !stage.menuOf(seat.actor) ? overwritten(state, seat, page) : undefined;
   // A playhead goes where its field says once that is left, and only there can the clip be split.
   if (!again && goesFromField(seat, el)) return waiting();
   return again ?? missing(`${say(page.label(el))} is there and can't be used now: it is disabled.`, { kept: true });

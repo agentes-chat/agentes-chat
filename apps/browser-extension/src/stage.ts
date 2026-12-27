@@ -76,6 +76,8 @@ type Box<E> = {
   covers?: string;
   /** It may be what the page says to what the click did, and one click more would do that once more. */
   answers?: boolean;
+  /** How what was clicked is drawn (`Piece.like`). */
+  like?: string;
 };
 /** One agent on the page. */
 export interface Actor<E> {
@@ -93,8 +95,12 @@ export interface Actor<E> {
   /** Since when it has been at them without having to wait, and when it made the last one. */
   turn?: number;
   last?: number;
+  /** Its last step chose something, and what it did that for is still to come. */
+  chose?: boolean;
   /** The fields it wrote in for what it has yet to do: a playhead or a search is one for everybody too. */
   wrote: Set<E>;
+  /** Those that it still had to use as its steps were over. */
+  left: Set<E>;
   /** Since when it waits for others, for whom and when it last asked, and the field or the place it is about. */
   since?: number;
   wants?: { of: Actor<E>; at: number; field?: E; group?: Group<E> };
@@ -102,8 +108,8 @@ export interface Actor<E> {
   due?: boolean;
   /** When it clicked what opens something over the whole page, until that is there. */
   covering?: number;
-  /** When it clicked what has drawn nothing yet, until it goes on. */
-  awaits?: number;
+  /** When it clicked what has drawn nothing yet, until it goes on. Only that list waits for one that is on now. */
+  awaits?: { at: number; list?: E };
   /** What its last click brought up, when another agent clicked outside it, and when such a click closed it. */
   box?: Box<E> & { outside?: number; shut?: number };
 }
@@ -114,6 +120,7 @@ export const newActor = <E>(): Actor<E> => ({
   saw: new Map(),
   until: 0,
   wrote: new Set(),
+  left: new Set(),
 });
 
 /** What goes with the one that is on of a series, by its name. */
@@ -168,6 +175,12 @@ export interface Page<E> {
   again?(el: E, old: E): boolean;
   /** What this agent clicked last is gone with all that it stood in on its list. */
   went?(actor: Actor<E>): boolean;
+  /** The list this agent's last click was on, while nothing but a mark came of that. */
+  list?(actor: Actor<E>): E | undefined;
+  /** This one is in the same row of its list as what this agent clicked last, and that was `clicked`. */
+  isBy?(el: E, clicked: E, actor: Actor<E>): boolean;
+  /** The box that another one opened may be the only one, which a click on this one takes. */
+  mayTake?(el: E, box: E, opener: E): boolean;
 }
 
 /** The page answered a click once it changed and then stayed still for this long. */
@@ -265,6 +278,10 @@ export class Stage<E extends object> {
     }
   }
 
+  /** The page shows one of these two at a time, whatever each is called. */
+  areOne(a: Pick<Piece<E>, "family">, b: Pick<Piece<E>, "family">) {
+    this.join(this.group(a), this.group(b));
+  }
   /** Clicks on it change only itself, as a step of a drum machine: they wait for nobody and nobody waits for them. */
   isPlain(piece: Pick<Piece<E>, "family" | "shape" | "like">) {
     return this.isIn(this.plain, piece) || this.plain.has(drawnSo(piece));
@@ -315,6 +332,7 @@ export class Stage<E extends object> {
     actor.choices.clear();
     actor.came = [];
     actor.box = undefined;
+    actor.left.clear();
   }
   /**
    * It is at its steps. `ms`: how long the next one may take to come. None: they are over, or wait for a colleague
@@ -328,8 +346,13 @@ export class Stage<E extends object> {
     actor.until = now + ms;
     actor.last = now;
     actor.looks = looks;
-    actor.since = actor.wants = actor.awaits = actor.due = undefined;
-    if (!ms && !more) actor.wrote.clear();
+    // What it writes is for the one it turned on last, though that showed nothing: nobody turns another one on yet.
+    if (!actor.awaits?.list || !used || !this.written.has(used.el)) actor.awaits = undefined;
+    actor.since = actor.wants = actor.due = actor.chose = undefined;
+    if (!ms && !more) {
+      for (const el of actor.wrote) actor.left.add(el);
+      actor.wrote.clear();
+    }
     // A step that only sets itself can as well be made later.
     if (!ms || !used || this.isPlain(used)) return;
     for (const [group, choice] of actor.choices)
@@ -545,6 +568,10 @@ export class Stage<E extends object> {
     const main = this.group(head);
     const areas = this.changed(did.shown, item ?? el, before, effect.late);
     for (const area of areas) main.areas.add(area);
+    // Others that fill the same part of the page: whichever was clicked last is in it.
+    if (unsaid && did.shown.length)
+      for (const other of new Set(this.groups.values()))
+        if (other !== main && [...other.areas].some((area) => areas.includes(area))) this.join(main, other);
     // What came on with it, as the tab a panel begins with, says something of that panel and not of the whole page.
     for (const c of chosen) {
       const group = this.group(c);
@@ -619,6 +646,7 @@ export class Stage<E extends object> {
       if (had && !had.seen && this.again(had)) continue;
       const brought = unsaid ? grown(did.shown, before, after) : c.el === el && stood !== el ? things : [];
       this.at(by, c, after.on.has(c.el), brought).used = effect.at;
+      by.chose = true;
     }
     // It turned that off itself.
     if (before.on.has(el) && !after.on.has(el)) by.choices.delete(this.group(piece));
@@ -631,9 +659,11 @@ export class Stage<E extends object> {
     // What it wrote where all write was for this. A tab only shows something: what else comes on meanwhile, as what a
     // colleague split just now, is no doing of it.
     const does = item ? item !== el : !marks && !this.opensMenu(piece);
-    if (piece.acts || dragged || (does && !piece.part)) by.wrote.clear();
-    const quiet = unsaid && !drawn.length;
-    by.awaits = quiet ? effect.at : undefined;
+    if (piece.acts || dragged || (does && !piece.part)) for (const fields of [by.wrote, by.left]) fields.clear();
+    // One that is on now and showed nothing may still be about to, as one the page doesn't mark.
+    const quiet = !drawn.length && (unsaid || (item === el && !did.shown.length && this.actors.size > 1));
+    const list = unsaid ? undefined : this.page.list?.(by);
+    by.awaits = quiet && (unsaid || list) ? { at: effect.at, list } : undefined;
     this.quiet = quiet ? effect : undefined;
     return did;
   }
@@ -821,6 +851,8 @@ export class Stage<E extends object> {
       const { piece: choice, marked, taken } = its;
       if (marked || taken === undefined || !group.areas.size) continue;
       if (this.isPlain(choice) || this.opensMenu(choice) || !this.leans(group, its, piece)) continue;
+      // What another one clicked in a row of its own took nothing from this one.
+      if (this.page.isBy?.(piece.el, choice.el, actor)) continue;
       // One that left the page can't be selected again.
       const el = this.page.now(choice.el);
       if (!el) continue;
@@ -904,14 +936,18 @@ export class Stage<E extends object> {
   }
   /** How long another one's step on this waits for this agent. */
   private keeps(actor: Actor<E>, piece: Piece<E>, action: "click" | "write", now: number): number {
-    const { box, covering = -SETTLED_MS, awaits = -BRINGS_MS, choices } = actor;
+    const { box, covering = -SETTLED_MS, awaits, choices } = actor;
     if (action === "write" && this.isUsing(actor, piece, now)) return MOST_MS;
     if (actor.until <= now) return 0;
     if (now - covering < SETTLED_MS) return MOST_MS;
-    const menu = box && this.menus.has(box.by) && this.page.shows(box.el) ? box.el : undefined;
-    if (menu && !this.page.contains(menu, piece.el)) return MOST_MS;
+    // It may be the one box for all that are drawn like what opened it.
+    const isAlike = !!box?.like && box.like === piece.like && !box.sets;
+    const moves = isAlike && this.page.mayTake?.(piece.el, box.el, box.from) !== false;
+    const open = box && (moves || this.menus.has(box.by)) && this.page.shows(box.el) ? box.el : undefined;
+    if (open && !this.page.contains(open, piece.el)) return MOST_MS;
     if (action === "write" || this.isPlain(piece)) return 0;
-    if (now - awaits < BRINGS_MS) return MOST_MS;
+    const isAwaited = !!awaits && now - awaits.at < BRINGS_MS;
+    if (isAwaited && (!awaits.list || this.page.contains(awaits.list, piece.el))) return MOST_MS;
     const covers = this.covers.has(piece.family) && !this.calm.has(piece.family);
     if (covers && [...choices.values()].some((c) => !c.seen && this.isAt(actor, c, now))) return MOST_MS;
     return this.takes(piece, actor, now);
@@ -947,8 +983,8 @@ export class Stage<E extends object> {
     const { turn = now, since = now } = actor;
     const at = group && actor.choices.get(group);
     const next = field
-      ? !actor.wrote.has(field) && this.isForAll(actor, piece)
-      : !!at && at.piece.el !== piece.el && this.has(at);
+      ? !actor.chose && !actor.wrote.has(field) && this.isForAll(actor, piece)
+      : !!at && at.piece.el !== piece.el && this.page.now(at.piece.el) !== piece.el && this.has(at);
     if (!next || now - since >= YIELDS_MS) return false;
     const isDue = ({ wants, since: from = now }: Actor<E>) => {
       if (!wants || !asks(wants, now)) return false;

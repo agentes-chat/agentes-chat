@@ -1,16 +1,19 @@
 import { expect, test } from "bun:test";
 import type { BrowserAnswer } from "@agenteschat/adapters/browser-device";
 import { LISTED } from "../src/dom";
-import { answers, el, live, pass, setupLive } from "./live";
+import { answers, DEV, el, live, MEL, pass, setupLive } from "./live";
 
 setupLive();
 
+type Page = Awaited<ReturnType<typeof live>>;
 const button = (at: HTMLElement, name: string) => {
   const found = [...at.querySelectorAll<HTMLElement>("button")].find((one) => one.textContent === name);
   if (!found) throw new Error(`no ${name}`);
   return found;
 };
 const phoneIn = (at: HTMLElement) => at.querySelector("input") as HTMLInputElement;
+const both = (page: Page, dev: string, mel: string) =>
+  Promise.all([page.run(dev, { by: DEV }), page.run(mel, { by: MEL })]);
 /** What each has once all that was sent is in, and whether every agent was told that all went well. */
 async function outcome(page: BrowserAnswer[], has: object): Promise<object> {
   await pass(3_000);
@@ -65,6 +68,62 @@ for (const [opens, saves, spins] of [
     const phones = rows(Object.keys(DEVS), { opens, saves, spins });
     expect(await outcome([await page.run(edits(DEVS))], phones)).toEqual({ ok: true, ...DEVS });
   });
+for (const [opens, saves] of [
+  [0, 0],
+  [100, 300],
+  [300, 800],
+] as const)
+  test(`two agents each edit their own rows, opened in ${opens} ms and saved in ${saves}`, async () => {
+    const page = await live(`<ul id="people"></ul>`, [DEV, MEL]);
+    const phones = rows(Object.keys(ALL), { opens, saves });
+    expect(await outcome(await both(page, edits(DEVS), edits(MELS)), phones)).toEqual({ ok: true, ...ALL });
+  });
+
+/** The same from a page that draws all of them anew with each click, or the whole list. `one`: only one stays open. */
+function redrawn(names: string[], { ms, list, one }: { ms: number; list?: boolean; one?: boolean }) {
+  const phones: Record<string, string> = Object.fromEntries(names.map((name) => [name, "10"]));
+  const open = new Map<string, string>();
+  const row = (name: string) => {
+    const [at, typed] = [document.createElement("li"), open.get(name)];
+    const isOpen = typed !== undefined;
+    at.innerHTML = `<b>${name}</b> ${isOpen ? `<input aria-label="Phone"> <button>Save</button>` : "<button>Edit</button>"}`;
+    const does = () => {
+      if (isOpen) phones[name] = open.get(name) ?? "";
+      if (one) open.clear();
+      if (isOpen) open.delete(name);
+      else open.set(name, phones[name] ?? "");
+      draw();
+    };
+    answers(button(at, isOpen ? "Save" : "Edit"), does, ms);
+    if (!isOpen) return at;
+    phoneIn(at).value = typed;
+    phoneIn(at).oninput = () => open.set(name, phoneIn(at).value);
+    return at;
+  };
+  const draw = () => {
+    if (list) el("people").replaceWith(el("people").cloneNode());
+    el("people").replaceChildren(...names.map(row));
+  };
+  draw();
+  return phones;
+}
+for (const list of [false, true])
+  for (const ms of [250, 700])
+    test(`two agents each edit their own rows, ${list ? "in a list" : "all"} drawn anew ${ms} ms after each click`, async () => {
+      const page = await live(`<div><ul id="people"></ul></div>`, [DEV, MEL]);
+      const phones = redrawn(Object.keys(ALL), { ms, list });
+      expect(await outcome(await both(page, edits(DEVS), edits(MELS)), phones)).toEqual({ ok: true, ...ALL });
+    });
+test("what one typed in a row is saved after all, once that is open again", async () => {
+  const page = await live(`<div><ul id="people"></ul></div>`, [DEV, MEL]);
+  const phones = redrawn(Object.keys(ALL), { ms: 60, one: true });
+  await page.run("click Edit @ Ana / set Phone = 111", { by: DEV });
+  await page.run("click Edit @ Duda / set Phone = 444 / click Save", { by: MEL });
+  await page.run("click Edit @ Ana / click Save", { by: DEV });
+  await pass(60);
+  expect(phones).toMatchObject({ Ana: "111", Duda: "444" });
+});
+
 type Asks = { ms: number; spins?: boolean; inRow?: boolean };
 /** People whose “Delete” asks first, this much later and with a button called the same: over the page, or in the row. */
 function asking(names: string[], { ms, spins, inRow }: Asks) {
@@ -120,6 +179,22 @@ test("a button that brings nothing isn't clicked again for the question it may a
   await page.run("read / click Delete");
   expect(clicks).toBe(2);
 });
+for (const how of [
+  { ms: 60 },
+  { ms: 250 },
+  { ms: 700 },
+  { ms: 60, inRow: true },
+  { ms: 250, inRow: true },
+  { ms: 700, inRow: true },
+] satisfies Asks[])
+  test(`two agents each delete their own rows, that ask first: ${JSON.stringify(how)}`, async () => {
+    const page = await live(ASKS, [DEV, MEL]);
+    asking(["Ana", "Bia", "Caio", "Duda", "Enzo"], how);
+    const done = await both(page, deletes(["Ana", "Bia"]), deletes(["Duda", "Enzo"]));
+    expect(done.map(({ ok }) => ok)).toEqual([true, true]);
+    expect(el("people").textContent).toBe("Caio Delete");
+  });
+
 type Person = { phone: string; plan: string; notes: string };
 type How = {
   opens?: number;
@@ -228,7 +303,69 @@ for (const [form, how] of Object.entries({
       const done = await page.run(fills(DEVS));
       expect(await outcome([done], phonesOf(all))).toMatchObject({ ok: true, ...DEVS, Duda: "10", Fabi: "10" });
     });
+    test(`two agents, ${form}: shown in ${opens} ms, saved in ${saves}`, async () => {
+      const page = await live(CUSTOMERS, [DEV, MEL]);
+      const all = customers(Object.keys(ALL), { ...how, opens, saves });
+      const done = await both(page, fills(DEVS), fills(MELS));
+      expect(await outcome(done, phonesOf(all))).toEqual({ ok: true, ...ALL });
+    });
   }
+
+for (const opens of [0, 60, 250])
+  test(`two agents on one form that says nothing, there from the start by a marked list: ${opens} ms`, async () => {
+    const page = await live(CUSTOMERS, [DEV, MEL]);
+    const all = customers(Object.keys(ALL), { opens, marks: true, stays: true, says: "nothing", first: "Fabi" });
+    const done = await both(page, fills({ Ana: "111", Bia: "222" }), fills({ Duda: "444", Enzo: "555" }));
+    const want = { ...ALL, Caio: "10", Fabi: "10" };
+    expect(await outcome(done, phonesOf(all))).toEqual({ ok: true, ...want });
+  });
+
+for (const ms of [60, 250])
+  test(`two agents each write on the cards they opened, which stay open: ${ms} ms`, async () => {
+    const page = await live(`<ul id="people"></ul><div id="cards"></div>`, [DEV, MEL]);
+    const phones: Record<string, string> = {};
+    for (const name of Object.keys(ALL)) {
+      const row = el("people").appendChild(document.createElement("li"));
+      row.innerHTML = `<button>${name}</button>`;
+      const open = () => {
+        const card = el("cards").appendChild(document.createElement("div"));
+        card.className = "card";
+        card.innerHTML = `<b>${name}</b><input aria-label="Phone"><button>Save</button>`;
+        answers(button(card, "Save"), () => {
+          phones[name] = phoneIn(card).value;
+        });
+      };
+      answers(button(row, name), open, ms);
+    }
+    expect(await outcome(await both(page, fills(DEVS), fills(MELS)), phones)).toEqual({ ok: true, ...ALL });
+  });
+
+for (const ms of [100, 250, 700])
+  for (const own of [true, false])
+    test(`two agents each write in parts of which one is open at a time, in ${own ? "their own fields" : "a field of one name"}: ${ms} ms`, async () => {
+      const page = await live(`<ul id="people"></ul>`, [DEV, MEL]);
+      const phones: Record<string, string> = {};
+      const field = (name: string) => (own ? `${name} phone` : "Phone");
+      for (const name of Object.keys(ALL)) {
+        const row = el("people").appendChild(document.createElement("li"));
+        row.innerHTML = `<button aria-expanded="false">${name}</button><p hidden><input aria-label="${field(name)}"></p>`;
+        phoneIn(row).oninput = () => {
+          phones[name] = phoneIn(row).value;
+        };
+        const open = () => {
+          for (const other of el("people").children) {
+            other.querySelector("button")?.setAttribute("aria-expanded", String(other === row));
+            other.querySelector("p")?.toggleAttribute("hidden", other !== row);
+          }
+        };
+        answers(button(row, name), open, ms);
+      }
+      const writes = (all: object) =>
+        Object.entries(all)
+          .map(([name, phone]) => `click ${name} / set ${field(name)} = ${phone}`)
+          .join(" / ");
+      expect(await outcome(await both(page, writes(DEVS), writes(MELS)), phones)).toEqual({ ok: true, ...ALL });
+    });
 
 test("an agent that was told and saw whom the page still shows can write there", async () => {
   const page = await live(CUSTOMERS);
@@ -244,6 +381,15 @@ test("an agent that was told and saw whom the page still shows can write there",
   expect(phonesOf(all)).toEqual({ Ana: "10", Bia: "222", Caio: "10" });
 });
 
+test("two agents on one form that says nothing of whose it is mix nothing up, and one of them may be told", async () => {
+  const page = await live(CUSTOMERS, [DEV, MEL]);
+  const all = customers(Object.keys(ALL), { stays: true, says: "nothing", first: "Ana" });
+  const done = await both(page, fills(DEVS), fills(MELS));
+  const phones = Object.entries(phonesOf(all));
+  expect(phones.filter(([name, phone]) => phone !== "10" && phone !== ALL[name as keyof typeof ALL])).toEqual([]);
+  if (phones.some(([, phone]) => phone === "10")) expect(done.every(({ ok }) => ok)).toBe(false);
+});
+
 for (const ms of [60, 250, 700])
   test(`one field for each question in turn holds the answer to the one that is there: ${ms} ms`, async () => {
     const page = await live(`<div id="form"><input aria-label="Answer"> <button>Next</button></div>`);
@@ -257,6 +403,16 @@ for (const ms of [60, 250, 700])
     await pass(ms);
     expect(said).toEqual(["a", "b", "c"]);
   });
+
+test("a row that an agent opened is still its own after a colleague was at another one", async () => {
+  const page = await live(`<ul id="people"></ul>`, [DEV, MEL]);
+  const phones = rows(["Ana", "Duda"], { opens: 700, saves: 700 });
+  await page.run("click Edit @ Ana", { by: DEV });
+  await page.run("click Edit @ Duda / set Phone = 444 / click Save", { by: MEL });
+  await page.run("set Phone = 111 / click Save", { by: DEV });
+  await pass(700);
+  expect(phones).toEqual({ Ana: "111", Duda: "444" });
+});
 
 test("the second of a name is the second on the page, whichever was clicked last", async () => {
   const page = await live(`<ul id="people"></ul>`);
@@ -294,6 +450,20 @@ test("what is written isn't told as done while the page still shows another one"
   expect(shown.filter((name) => name !== "Ana")).toEqual([]);
   expect(all.Ana).toEqual({ phone: "111", notes: "Hi", plan: "Pro" });
 });
+
+for (const marks of [true, false])
+  test(`what one typed and hadn't saved as another one was clicked is saved after all, ${marks ? "marked" : "unmarked"}`, async () => {
+    const page = await live(CUSTOMERS, [DEV, MEL]);
+    const all = customers(Object.keys(ALL), { opens: 60, marks });
+    await page.run("click Ana / set Phone = 111", { by: DEV });
+    await page.run("click Duda / set Phone = 444 / click Save", { by: MEL });
+    const { ok, text } = await page.run("click Save", { by: DEV });
+    if (!ok) {
+      expect(text).toContain("Ana");
+      await page.run("click Ana / click Save", { by: DEV });
+    }
+    expect(phonesOf(all)).toMatchObject({ Ana: "111", Duda: "444" });
+  });
 
 /** A board with one composer for all its lists: it goes to the list whose “Add a card” was clicked, and stays there. */
 function board({ opens, adds }: { opens: number; adds: number }) {
@@ -348,6 +518,12 @@ for (const [opens, adds] of [
     const lists = board({ opens, adds });
     const done = await page.run(`${cards("To do", AS)} / ${cards("Doing", BS)}`);
     expect(await outcome([done], lists)).toEqual({ ok: true, "To do": AS, Doing: BS, Done: [] });
+  });
+  test(`two agents, one composer for all lists: opened in ${opens} ms, added in ${adds}`, async () => {
+    const page = await live(`<div id="board"></div>`, [DEV, MEL]);
+    const lists = board({ opens, adds });
+    const done = await both(page, cards("To do", AS), cards("Doing", BS));
+    expect(await outcome(done, lists)).toEqual({ ok: true, "To do": AS, Doing: BS, Done: [] });
   });
 }
 

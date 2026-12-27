@@ -98,6 +98,20 @@ const likes = (item: Element) =>
     .filter((one) => one !== item && alike(one, item))
     .slice(0, LIKES);
 const howMany = (list: Element, item: Element) => Array.from(list.children).filter((one) => alike(one, item)).length;
+/** Whether the box that `opener` brought up may be the only one, which goes to this one with a click on it. */
+export function mayTake(el: Element, box: Element, opener: Element) {
+  // Its row went with it: that was all it did, and the box says so.
+  if (!opener.isConnected && opener.parentElement) return false;
+  let [item, own]: [Element | null, Element | null] = [opener, el];
+  while (item && own && !item.contains(box)) [item, own] = [item.parentElement, own.parentElement];
+  if (!item || !own || own.contains(box) || !alike(own, item)) return true;
+  // It has one of its own, open or not, just where the other one has that.
+  const way: number[] = [];
+  for (let at = box; at !== item; at = at.parentElement as Element)
+    way.unshift(Array.prototype.indexOf.call(at.parentElement?.children, at));
+  const its = way.reduce<Element | undefined>((at, i) => at?.children[i], own);
+  return !its || !alike(its, box);
+}
 const keyOf = (page: Look, el: HTMLElement) => controlKey(page.kind(el), page.label(el));
 const likeOf = ({ el }: Picked) => `${el.localName} ${el.classList[0] ?? ""}`;
 
@@ -276,6 +290,21 @@ export class Whose {
     const { el, item, list, items = 0 } = this.last(by) ?? {};
     return !!item && !!list && item !== el && !item.isConnected && howMany(list, item) < items;
   }
+  /** It is of what that agent clicked last (`clicked`), whatever others click: in the same row, or what that brought. */
+  isBy(page: Look, el: HTMLElement, clicked: Element, by: object) {
+    const { el: last, item } = this.last(by) ?? {};
+    return last === clicked && ((item !== last && !!item?.contains(el)) || this.brought(by, page, el));
+  }
+  /** What this agent clicked last is another one than this, and is still to bring something. */
+  isDue(by: object, but: Element) {
+    const last = this.last(by);
+    return !!last && last.el !== but && this.isAwaited(last);
+  }
+  /** The list that was on, while nothing came of that. */
+  awaits(by: object) {
+    const last = this.last(by);
+    return last?.answered ? undefined : (last?.list as HTMLElement | undefined);
+  }
   /** When anybody clicked last in the list this one was clicked in. */
   since = (pick: Picked) => this.picks.find((one) => goWith(one, pick))?.at ?? pick.at;
   /** What this agent had clicked, once a colleague clicked another one of that list. */
@@ -288,8 +317,32 @@ export class Whose {
       had.add(own);
     }
   }
+  /** Whether it is at that one again, or went on to another one. None: a colleague still has the place. */
+  isBack(by: object, was: Picked): boolean | undefined {
+    const now = this.at(by, was);
+    if (now && !isSame(now, was)) return false;
+    return now && now !== was && !this.taken(by) ? true : undefined;
+  }
   /** What this agent clicked last of the list that one is in. */
   private at = (by: object, pick: Picked) => this.picks.find((one) => one.by === by && goWith(pick, one));
+  /**
+   * The name of what another agent clicked in the list this one is on, where the page was seen to show one of those at a
+   * time: in fields that were there before, or in a part that says which one it is of. One in its own row takes no place
+   * from others.
+   */
+  rival(by: object, page: Look, el: HTMLElement): string | undefined {
+    const on = this.picks.filter(
+      ({ by: other, list, item, changed }) =>
+        other !== by && changed.length && list?.contains(el) && el !== list && !item?.contains(el),
+    );
+    const own = on.length ? listOf(pathOf(el)) : undefined;
+    return on.find(({ alone, list, item, changed: [at], filled, path }) => {
+      if (!alone || !item || !at || own?.list !== list || item.contains(at)) return false;
+      if (filled.some((one) => !list?.contains(one))) return true;
+      const says = titled(page, apart(at, path));
+      return [...owners([item, ...likes(item)])].some(([words, one]) => one === item && says(words));
+    })?.name;
+  }
 
   /** Right before a click. `controls`: all there are, with their `names` and what they hold. */
   clicks(
