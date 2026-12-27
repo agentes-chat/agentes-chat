@@ -17,8 +17,11 @@ afterEach(async () => {
   await current?.close();
 });
 
-/** `asked`: the request's own words, in the index before the agent searches; it names nobody, so no run of its own starts. */
-async function search(query: string, asked?: string) {
+/**
+ * `asked`: the request's own words, in the index before the agent searches; it names nobody, so no run of its own
+ * starts. `added`: what the person wrote while the run worked.
+ */
+async function search(query: string, asked?: string, added?: string) {
   const trigger = await insertMessage(f.db, {
     orgId: f.org.id,
     channelId: f.general.id,
@@ -40,6 +43,17 @@ async function search(query: string, asked?: string) {
     })
     .returning();
   if (!run) throw new Error("no run");
+  if (added) {
+    const said = await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: f.general.id,
+      author: { type: "person", userId: f.owner.id },
+      body: added,
+      meta: { steeredRunIds: [run.id] },
+    });
+    expect(said.meta.steeredRunIds).toEqual([run.id]);
+    await drainOutbox(f.db, f.handlers);
+  }
   const ctx: ToolContext = {
     db: f.db,
     orgId: f.org.id,
@@ -83,6 +97,10 @@ test("search_context leaves out the request itself: asked again in the same word
   const found = await search("Horizonte projeto entrega assinatura", asked);
   expect(found).toContain("R$ 18.400");
   expect(found).not.toContain("qual é a data de entrega");
+  // Asked for in a message that came while it worked: that one is its request too.
+  const later = await search("Horizonte orçamento valor total", asked, "e o valor total do orçamento da Horizonte?");
+  expect(later).toContain("R$ 18.400");
+  expect(later).not.toContain("e o valor total");
 });
 
 test("search_context's retry by any word: a memory kind's name (in every such item's title) doesn't pass alone", async () => {

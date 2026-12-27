@@ -1409,8 +1409,8 @@ const SEARCH_POOL = 20;
 const EVERY_MEMBER_KINDS: SearchKind[] = ["message", "context_item", "issue", "file", "wiki"];
 
 /**
- * Without this request's own words: the message being answered and what this run has said. The agent takes its query
- * from that message, so it matches every word and would hide what was said before.
+ * Without this request's own words: the message being answered, the ones that came while the run worked and what the
+ * run has said. The agent takes its query from them, so they match every word and would hide what was said before.
  */
 async function saidBeforeThis(ctx: ToolContext, hits: SearchHit[]): Promise<SearchHit[]> {
   const here = hits.filter((h) => h.kind === "message" && h.channelIds.includes(ctx.channelId));
@@ -1420,7 +1420,13 @@ async function saidBeforeThis(ctx: ToolContext, hits: SearchHit[]): Promise<Sear
     ? await ctx.db
         .select({ id: messages.id })
         .from(messages)
-        .where(and(eq(messages.orgId, ctx.orgId), inArray(messages.id, ids), eq(messages.agentRunId, ctx.runId)))
+        .where(
+          and(
+            eq(messages.orgId, ctx.orgId),
+            inArray(messages.id, ids),
+            or(eq(messages.agentRunId, ctx.runId), sql`${messages.meta}->'steeredRunIds' ? ${ctx.runId}::text`),
+          ),
+        )
     : [];
   const own = new Set([ctx.triggerMessageId, ...said.map((m) => m.id)]);
   return hits.filter((h) => !own.has(h.sourceId));
