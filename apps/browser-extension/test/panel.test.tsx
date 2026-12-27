@@ -645,3 +645,15 @@ test("a message that doesn't get there doesn't hold the next one", async () => {
   expect(browser.sent("POST chat/nina").map(({ body }) => body)).toEqual(["What is due today?"]);
   await until(() => /Pay this.*Not sent.*What is due today/.test(panel.text()), "the first one, not sent");
 });
+
+test("an answer keeps its line breaks, and what only some want to read is folded under its title", async () => {
+  const items = "<details>\n<summary>The **two** items</summary>\n\nA red mug\nA lamp\n\n</details>";
+  const panel = await start({ chats: { nina: answered("agent", `Total: $30\nDue: Friday\n\n${items}`) } });
+  const fold = await until(() => panel.el.querySelector("details"), "the fold");
+  expect(panel.el.innerHTML).toContain("Total: $30<br>Due: Friday");
+  expect(panel.text()).not.toMatch(/<|\*/);
+  expect(fold.open).toBe(false);
+  await panel.press("The two items");
+  expect(fold.open).toBe(true);
+  expect(fold.innerHTML).toContain("A red mug<br>A lamp");
+});

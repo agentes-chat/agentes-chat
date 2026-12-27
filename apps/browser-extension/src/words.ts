@@ -70,6 +70,7 @@ const words = {
   withoutPage: ["Without this page", "Sem esta página"],
   fresh: ["New subject", "Novo assunto"],
   before: ["Earlier messages", "Mensagens anteriores"],
+  details: ["Details", "Detalhes"],
   more: ["More", "Mais"],
   leaveTab: ["Take agents off this tab", "Tirar os agentes desta aba"],
   pauseAll: ["Pause all agents", "Pausar todos os agentes"],

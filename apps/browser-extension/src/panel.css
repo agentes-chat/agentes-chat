@@ -414,11 +414,14 @@ main:has(> .chat):not(:has(> .settings)) > .ac-notice {
 .mine .from > .ac-icon {
   flex: none;
 }
-.log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table) {
+.log :is(.ac-msg__text, .said, .ac-disclosure__body) > :is(p, ul, ol, pre, .table) {
   margin: 0;
 }
-.log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table) + * {
+.log :is(.ac-msg__text, .said) > :is(p, ul, ol, pre, .table, .ac-disclosure) + * {
   margin-top: var(--space-2);
+}
+.log .ac-disclosure__body {
+  gap: var(--space-2);
 }
 .log :is(.ac-msg__text, .said) :is(ul, ol) {
   padding-inline-start: 20px;

@@ -1,5 +1,7 @@
+import { Disclosure } from "@agenteschat/ui";
 import { INLINE, parseMarkdown, SAFE_URL } from "@agenteschat/ui/markdown";
 import { Fragment, type ReactNode } from "react";
+import { t } from "./words";
 
 /** An agent's words in the panel: the app's own Markdown, without what only the app can open. No HTML is ever read. */
 function inline(text: string, key: string): ReactNode[] {
@@ -40,7 +42,7 @@ const lines = (text: string, key: string) =>
   ));
 
 export function Text({ children }: { children: string }) {
-  return parseMarkdown(children).map((block, i) => {
+  return parseMarkdown(children, { breaks: true, details: true }).map((block, i) => {
     const key = String(i);
     switch (block.type) {
       case "heading":
@@ -98,7 +100,11 @@ export function Text({ children }: { children: string }) {
           </div>
         );
       case "details":
-        return <Text key={key}>{`${block.summary}\n\n${block.body}`}</Text>;
+        return (
+          <Disclosure key={key} summary={block.summary ? inline(block.summary, key) : t("details")}>
+            <Text>{block.body}</Text>
+          </Disclosure>
+        );
       default:
         return null;
     }
