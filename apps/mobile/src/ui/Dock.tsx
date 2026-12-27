@@ -1,43 +1,27 @@
-import { GlassView } from "expo-glass-effect";
 import { useIsFocused } from "expo-router";
-import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { Platform, StyleSheet } from "react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, {
-  Keyframe,
-  LayoutAnimationConfig,
   type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
-  withSpring,
-  withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DOCK, dockCorner, dockLift, footGround, footOver } from "./dock-shape";
-import { FADE_OUT } from "./entrances";
-import { composerGlass, dockSurface, dockVeil } from "./field-surface";
-import { comingGlass, liquidHere, useShown } from "./Glass";
+import { composerGlass } from "./field-surface";
+import { liquidHere, useShown } from "./Glass";
+import { GlassShape } from "./GlassShape";
 import { useContentWidth, usePane, useReadableSide } from "./pane";
 import { FootGround } from "./TabFoot";
 import { os } from "./Text";
 import { ToastAnchorInView } from "./Toast";
 import { useFoldRoom } from "./TwoPane";
 import { motion, useTheme } from "./theme";
-import { LEAVES, OnGlass, Rises } from "./useFieldSurface";
+import { LEAVES, Rises } from "./useFieldSurface";
 import { useLeaving } from "./useLeaving";
-
-const AnimatedGlass = Animated.createAnimatedComponent(GlassView);
-
-/** From one shape to the next. */
-const MORPHS = { duration: 400, dampingRatio: 0.88 } as const;
-/** The same shape a line taller, as one writes. */
-const GROWS = { duration: motion.fast, easing: motion.easeOut } as const;
-/** What a shape says waits for what the last one said to be nearly gone, so two lines are never read one over the other. */
-const SAYS = new Keyframe({ 0: { opacity: 0 }, 100: { opacity: 1, easing: motion.easeOut } })
-  .duration(motion.base)
-  .delay(60);
 
 export interface DockShape {
   /** Names it: under the same name the glass only grows with what it holds, under another it turns into this one. */
@@ -82,7 +66,7 @@ function Floating({
   ground: null | undefined;
 }) {
   const theme = useTheme();
-  const { colors, fieldEdges, scheme, reducedMotion } = theme;
+  const { colors } = theme;
   const insets = useSafeAreaInsets();
   const below = usePane()?.below ?? 0;
   const width = useContentWidth();
@@ -93,22 +77,10 @@ function Floating({
   const glass = composerGlass(liquidHere, theme);
   const rest = footOver(os, insets.bottom);
   const lift = useFootRide(rest, below);
-  const box = useBox({ left, right, height: shape.height, corner: dockCorner(shape.height) }, shape.key);
   const rides = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() }] }), [lift]);
-  const placed = useAnimatedStyle(() => ({
-    left: box.left.get(),
-    right: box.right.get(),
-    height: box.height.get(),
-    borderRadius: box.corner.get(),
-  }));
-  const corners = useAnimatedStyle(() => ({ borderRadius: box.corner.get() }));
   const top = rest + DOCK.height;
   const bar = useMemo(() => ({ lift, ground: footGround(top, glass) }), [lift, top, glass]);
-  const veil = glass && ground === null ? { backgroundColor: dockVeil(colors, fieldEdges) } : null;
   const shown = useShown(on, there);
-  // A glass that came with its page has no way in, only a way out.
-  const [goes, setGoes] = useState(!there);
-  if (!on && !goes) setGoes(true);
   return (
     <>
       {ground === null ? null : (
@@ -120,37 +92,17 @@ function Floating({
         {/* No glass is drawn under an opacity: one that has it comes and goes by itself, and what it says over it. */}
         <Fades on={on || glass}>
           <Rises glass={glass} there={there} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-            <Animated.View
-              style={[styles.box, { bottom: rest }, glass ? null : dockSurface(colors, fieldEdges), placed]}
+            <GlassShape
+              name={shape.key}
+              box={{ left, right, bottom: rest, height: shape.height, corner: dockCorner(shape.height) }}
+              width={width}
+              glass={glass}
+              on={on}
+              there={there}
+              veiled={ground === null}
             >
-              {glass ? (
-                <AnimatedGlass
-                  glassEffectStyle={goes ? comingGlass(shown, reducedMotion) : "regular"}
-                  // What stands on it draws its own presses.
-                  isInteractive={false}
-                  colorScheme={scheme}
-                  pointerEvents="none"
-                  style={[StyleSheet.absoluteFill, styles.glass, corners]}
-                />
-              ) : null}
-              <OnGlass on={on || !glass} there={there || !glass} style={StyleSheet.absoluteFill}>
-                <Animated.View style={[StyleSheet.absoluteFill, styles.clip, veil, corners]}>
-                  <LayoutAnimationConfig skipEntering>
-                    <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
-                      <Animated.View
-                        key={shape.key}
-                        entering={reducedMotion ? undefined : SAYS}
-                        exiting={reducedMotion ? undefined : FADE_OUT}
-                        pointerEvents="box-none"
-                        style={styles.layer}
-                      >
-                        <View style={{ width: width - left - right, height: shape.height }}>{shape.content}</View>
-                      </Animated.View>
-                    </View>
-                  </LayoutAnimationConfig>
-                </Animated.View>
-              </OnGlass>
-            </Animated.View>
+              {shape.content}
+            </GlassShape>
           </Rises>
         </Fades>
       </Animated.View>
@@ -210,42 +162,3 @@ export function useFootRide(rest: number, below: number, bar = 0): SharedValue<n
     [height, progress, mine, below, rest, bar],
   );
 }
-
-interface Box {
-  left: number;
-  right: number;
-  height: number;
-  corner: number;
-}
-
-/** The glass on its way to `to`: a spring from one shape to the next, at once with Reduce Motion. */
-function useBox(to: Box, key: string): Record<keyof Box, SharedValue<number>> {
-  const { reducedMotion } = useTheme();
-  const box = {
-    left: useSharedValue(to.left),
-    right: useSharedValue(to.right),
-    height: useSharedValue(to.height),
-    corner: useSharedValue(to.corner),
-  };
-  const last = useRef(key);
-  const { left, right, height, corner } = box;
-  useLayoutEffect(() => {
-    const same = last.current === key;
-    last.current = key;
-    const go = (v: number) => (reducedMotion ? v : same ? withTiming(v, GROWS) : withSpring(v, MORPHS));
-    left.set(go(to.left));
-    right.set(go(to.right));
-    height.set(go(to.height));
-    corner.set(go(to.corner));
-  }, [key, to.left, to.right, to.height, to.corner, reducedMotion, left, right, height, corner]);
-  return box;
-}
-
-const styles = StyleSheet.create({
-  box: { position: "absolute", borderCurve: "continuous" },
-  // Not clipped to its box: the shadow the system draws around its glass is what lifts it.
-  glass: { borderCurve: "continuous", overflow: "visible" },
-  clip: { borderCurve: "continuous", overflow: "hidden" },
-  // Each shape's words stand where they will be from the start, and the glass opens over them.
-  layer: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "flex-end" },
-});
