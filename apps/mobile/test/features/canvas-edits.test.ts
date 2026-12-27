@@ -126,10 +126,15 @@ describe("what is on a canvas already", () => {
     expect(duplicateThings(doc, "f1", [], ME)).toEqual([]);
   });
 
-  test("what is left of a picture stays where it was", () => {
+  test("what is left of a picture stays where it was, and what was cut comes back", () => {
     const { doc, at, idOf } = made({ photo: { type: "image", asset: "a", x: 100, y: 100, w: 400, h: 200 } });
-    cropThing(doc, idOf("photo"), { x: 0.5, y: 0, w: 0.5, h: 0.5 });
-    expect(at(idOf("photo"))).toMatchObject({ x: 300, y: 100, w: 200, h: 100, crop: { x: 0.5, y: 0, w: 0.5, h: 0.5 } });
+    const photo = idOf("photo");
+    cropThing(doc, photo, { x: 0.5, y: 0, w: 0.5, h: 0.5 });
+    expect(at(photo)).toMatchObject({ x: 300, y: 100, w: 200, h: 100, crop: { x: 0.5, y: 0, w: 0.5, h: 0.5 } });
+    // The parts are the whole picture's, not those of what the last crop left.
+    cropThing(doc, photo, { x: 0, y: 0, w: 1, h: 1 });
+    expect(at(photo)).toMatchObject({ x: 100, y: 100, w: 400, h: 200 });
+    expect(at(photo).crop).toBeUndefined();
   });
 });
 

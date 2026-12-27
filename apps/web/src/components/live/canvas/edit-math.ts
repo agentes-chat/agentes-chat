@@ -1,10 +1,10 @@
 import {
   type Box,
+  type CropSides,
   center,
   containsPoint,
   descendantsOf,
   distanceToSegment,
-  type ImageCrop,
   type Point,
   rectsIntersect,
   type ShapeView,
@@ -25,7 +25,7 @@ export const HANDLES: readonly Handle[] = ["nw", "n", "ne", "e", "se", "s", "sw"
 export const CORNERS: readonly Handle[] = ["nw", "ne", "se", "sw"];
 
 /** Which way each handle pulls: -1 the left or top side, 1 the right or bottom one, 0 neither. */
-export const HANDLE_DIR: Record<Handle, readonly [number, number]> = {
+export const HANDLE_DIR: Record<Handle, CropSides> = {
   nw: [-1, -1],
   n: [0, -1],
   ne: [1, -1],
@@ -174,50 +174,6 @@ export function thinStroke(points: readonly number[], tolerance: number, max = 4
     kept = Array.from({ length: most }, (_, i) => all[Math.round(i * step)] as number);
   }
   return kept.flatMap((i) => [r(points[2 * i] as number), r(points[2 * i + 1] as number)]);
-}
-
-/** A picture's whole extent in the world, of which its box shows the part its crop says (ADR 0196 §2). */
-export function fullImageBox(shape: Box & { crop?: ImageCrop }): Box {
-  const c = shape.crop ?? { x: 0, y: 0, w: 1, h: 1 };
-  const w = shape.w / c.w;
-  const h = shape.h / c.h;
-  return { x: shape.x - c.x * w, y: shape.y - c.y * h, w, h };
-}
-
-/**
- * The crop window dragged by `delta` (world units): by a handle, the opposite side staying put, or moved whole, always
- * inside the picture and never smaller than `min` on a side.
- */
-export function dragCrop(rect: Box, full: Box, handle: Handle | "move", delta: Point, min = MIN_SIDE): Box {
-  const right = full.x + full.w;
-  const bottom = full.y + full.h;
-  if (handle === "move") {
-    const x = Math.min(Math.max(rect.x + delta.x, full.x), right - rect.w);
-    const y = Math.min(Math.max(rect.y + delta.y, full.y), bottom - rect.h);
-    return { x, y, w: rect.w, h: rect.h };
-  }
-  const side = Math.min(min, full.w, full.h);
-  const [hx, hy] = HANDLE_DIR[handle];
-  let x1 = rect.x;
-  let y1 = rect.y;
-  let x2 = rect.x + rect.w;
-  let y2 = rect.y + rect.h;
-  if (hx < 0) x1 = Math.min(Math.max(x1 + delta.x, full.x), x2 - side);
-  if (hx > 0) x2 = Math.max(Math.min(x2 + delta.x, right), x1 + side);
-  if (hy < 0) y1 = Math.min(Math.max(y1 + delta.y, full.y), y2 - side);
-  if (hy > 0) y2 = Math.max(Math.min(y2 + delta.y, bottom), y1 + side);
-  return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
-}
-
-/** What a crop window makes of a picture: its new box (the window) and the part shown (null: the whole picture). */
-export function cropFrom(rect: Box, full: Box): { box: Box; crop: ImageCrop | null } {
-  const clamp = (v: number) => Math.min(1, Math.max(0, v));
-  const x = clamp((rect.x - full.x) / full.w);
-  const y = clamp((rect.y - full.y) / full.h);
-  const w = Math.min(clamp(rect.w / full.w), 1 - x);
-  const h = Math.min(clamp(rect.h / full.h), 1 - y);
-  const whole = x < 1e-3 && y < 1e-3 && w > 1 - 2e-3 && h > 1 - 2e-3;
-  return { box: { x: rect.x, y: rect.y, w: rect.w, h: rect.h }, crop: whole ? null : { x, y, w, h } };
 }
 
 /** How near (screen pixels) a press must be to an arrow or a frame's edge to take it. */

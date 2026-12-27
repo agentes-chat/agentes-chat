@@ -9,8 +9,12 @@ import {
   type Box,
   type CanvasShapeKind,
   copyShapes,
+  cropFrom,
+  cropWindow,
   defaultSize,
   deleteShapes,
+  fullImageBox,
+  type ImageCrop,
   moveShapes,
   type NewShape,
   pasteClip,
@@ -28,17 +32,7 @@ import { editorText, paragraphTexts } from "../slides/logic";
 import { painted, type Writes } from "./acts";
 import { TEXT_WORDS } from "./board";
 import type { Pt, WBox } from "./camera";
-import {
-  type CropRect,
-  croppedPicture,
-  isInk,
-  type PenStyle,
-  pictureSize,
-  placeNear,
-  strokeOf,
-  strokeShape,
-  thinPoints,
-} from "./logic";
+import { isInk, type PenStyle, pictureSize, placeNear, strokeOf, strokeShape, thinPoints } from "./logic";
 
 /*
  * What a person puts on a canvas from the phone, writes in it and does to what is there (ADR 0196 §9, ADR 0339), as
@@ -172,11 +166,13 @@ export const unlockThings = (doc: Y.Doc, ids: readonly string[]): void =>
     for (const id of ids) updateShape(doc, id, { locked: null }, LOCAL);
   }, LOCAL);
 
-/** Keeps that part of what a picture shows, where it is. */
-export function cropThing(doc: Y.Doc, id: string, part: CropRect): void {
+/** Shows that part of the whole picture (shares of it), each thing in it staying where it is. */
+export function cropThing(doc: Y.Doc, id: string, part: ImageCrop): void {
   const picture = readShapeById(doc, id, { text: false });
   if (!picture) throw new LiveEditError("not_found", `No shape ${id}`);
-  updateShape(doc, id, croppedPicture(picture, part), LOCAL);
+  const full = fullImageBox(picture);
+  const { box, crop } = cropFrom(cropWindow(full, part), full);
+  updateShape(doc, id, { ...box, crop }, LOCAL);
 }
 
 // ── Its words ─────────────────────────────────────────────────────────────────────────────────────────────────────

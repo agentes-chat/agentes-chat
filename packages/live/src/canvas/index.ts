@@ -2,6 +2,7 @@
 
 export { type CanvasClip, type ClipShape, copyShapes, pasteClip } from "./clip";
 export { canvasPreview, canvasText, replaceCanvas, validateCanvas } from "./content";
+export { type CropSides, cropFrom, cropShare, cropWindow, dragCrop, fullImageBox } from "./crop";
 export {
   ARROW_AIR,
   arrowHeadPoints,

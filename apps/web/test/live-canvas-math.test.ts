@@ -28,9 +28,6 @@ import {
 import { assetsToCopy, clipBounds, clipPayload, readClip, withAssets } from "@/components/live/canvas/clipboard";
 import {
   boxFrom,
-  cropFrom,
-  dragCrop,
-  fullImageBox,
   handlePoint,
   marqueeHits,
   resizeBox,
@@ -274,24 +271,6 @@ describe("the tools' own math (ADR 0196 §2)", () => {
     expect(kept.length).toBe(400);
     expect(kept.slice(0, 2)).toEqual([0, 0]);
     expect(kept.slice(-2)).toEqual([4999, 10]);
-  });
-
-  test("a crop's window moves and resizes inside the whole picture; applied, it is the box and the part shown", () => {
-    const picture = { x: 100, y: 100, w: 200, h: 100, crop: { x: 0.5, y: 0, w: 0.5, h: 1 } };
-    const full = fullImageBox(picture);
-    expect(full).toEqual({ x: -100, y: 100, w: 400, h: 100 });
-    const rect = { x: 100, y: 100, w: 200, h: 100 };
-    // Moved whole: never past the picture's edge.
-    expect(dragCrop(rect, full, "move", { x: 500, y: 0 })).toEqual({ x: 100, y: 100, w: 200, h: 100 });
-    expect(dragCrop(rect, full, "move", { x: -50, y: 30 })).toEqual({ x: 50, y: 100, w: 200, h: 100 });
-    // A side's handle: the other side stays; it never goes under the smallest side or past the edge.
-    expect(dragCrop(rect, full, "w", { x: -400, y: 0 })).toEqual({ x: -100, y: 100, w: 400, h: 100 });
-    expect(dragCrop(rect, full, "e", { x: -500, y: 0 })).toEqual({ x: 100, y: 100, w: 16, h: 100 });
-    const kept = cropFrom({ x: 0, y: 100, w: 100, h: 50 }, full);
-    expect(kept.box).toEqual({ x: 0, y: 100, w: 100, h: 50 });
-    expect(kept.crop).toEqual({ x: 0.25, y: 0, w: 0.25, h: 0.5 });
-    // The whole picture again: no crop.
-    expect(cropFrom(full, full).crop).toBeNull();
   });
 
   test("an arrow's heads in one word and back; pen sizes by their nearest width", () => {

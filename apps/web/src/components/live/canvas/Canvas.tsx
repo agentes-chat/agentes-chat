@@ -16,9 +16,11 @@ import {
   type CanvasShapeKind,
   canvasBackground,
   copyShapes,
+  cropFrom,
   defaultSize,
   deleteShapes,
   frameAt,
+  fullImageBox,
   type HitPart,
   hitShape,
   movable,
@@ -97,8 +99,6 @@ import { CanvasContext, type CanvasEnv } from "./context";
 import { CropOverlay } from "./crop";
 import {
   boxFrom,
-  cropFrom,
-  fullImageBox,
   HANDLES,
   type Handle,
   HIT_SLOP,
