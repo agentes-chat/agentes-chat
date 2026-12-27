@@ -404,7 +404,7 @@ const CORE_TOOLS: ReadonlySet<string> = new Set(["read_wiki_page", "search_wiki"
 /**
  * Tools of the core groups that few runs use (token-trim B3): a group of their own, loaded on demand like any other.
  * Never what the agent reaches for on its own (react, ask_user, say_now, request_permission, remember, save_how_to,
- * update_memory, forget, update_skill, search_context, the web, ask_agent, tell_agent, follow_up,
+ * update_memory, forget, update_skill, search_context, read_conversation (the prompt sends it there), the web, ask_agent, tell_agent, follow_up,
  * work_in_background, post_message, send_dm, call_person, post_update, show_block, the skill and wiki readers).
  */
 export const RARE_TOOLS: ReadonlySet<string> = new Set([
@@ -431,7 +431,6 @@ export const RARE_TOOLS: ReadonlySet<string> = new Set([
   "update_skill_from_source",
   "create_skill",
   "change_skill_scope",
-  "read_conversation",
   "read_call_transcript",
   "send_feedback",
   "offer_feedback",

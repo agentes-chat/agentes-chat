@@ -23,6 +23,7 @@ const EVERYDAY: readonly string[] = [
   "use_tool",
   "say_now",
   "search_context",
+  "read_conversation",
   "web_search",
   "web_fetch",
   "create_issue",
