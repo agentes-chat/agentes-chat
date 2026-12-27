@@ -23,6 +23,8 @@ export interface Piece<E> {
   acts?: boolean;
   /** It is a drawing, whose controls say nothing of what a click did to it. */
   draws?: boolean;
+  /** How it is drawn, whatever it is called: the one button that every row of a list has, or the names in one. */
+  like?: string;
   name?: string;
 }
 export type Control = Omit<Piece<unknown>, "el" | "name"> & { name: string; holds: string };
@@ -164,6 +166,8 @@ export interface Page<E> {
   name(el: E): string;
   /** Of controls alike: this one can be that old one, by where each stands. */
   again?(el: E, old: E): boolean;
+  /** What this agent clicked last is gone with all that it stood in on its list. */
+  went?(actor: Actor<E>): boolean;
 }
 
 /** The page answered a click once it changed and then stayed still for this long. */
@@ -262,8 +266,8 @@ export class Stage<E extends object> {
   }
 
   /** Clicks on it change only itself, as a step of a drum machine: they wait for nobody and nobody waits for them. */
-  isPlain(piece: Pick<Piece<E>, "family" | "shape">) {
-    return this.isIn(this.plain, piece);
+  isPlain(piece: Pick<Piece<E>, "family" | "shape" | "like">) {
+    return this.isIn(this.plain, piece) || this.plain.has(drawnSo(piece));
   }
   private isIn(those: Set<string>, { family, shape }: Pick<Piece<E>, "family" | "shape">) {
     return those.has(family) || (!!shape && those.has(shape));
@@ -458,14 +462,20 @@ export class Stage<E extends object> {
       if (piece.shape) this.silent.add(piece.shape);
     }
     this.effect = undefined;
-    if (hasSeveral(before, piece)) this.several.add(piece.family);
-    const itself = piece.draws || before.on.has(el) !== after.on.has(el) || said(before, el) !== said(after, el);
+    const isOneOf = hasSeveral(before, piece);
+    if (isOneOf) this.several.add(piece.family);
+    // One of a list that is gone with its own click made way for something that is still to come, unless its row went too.
+    const isGone = isOneOf && !after.controls.has(el);
+    const went = isGone && !!this.page.went?.(by);
+    const turns = piece.draws || before.on.has(el) !== after.on.has(el);
+    const itself = turns || (said(before, el) !== said(after, el) && (!isGone || went));
     const did: Did<E> = { by, back, piece, before, shown: [...shown, ...gained.filter((e) => e !== el)] };
     // One that is on with it, as a note in the row of its whole track, is its own doing too.
     const alone = !lost.length && did.shown.every((e) => gained.includes(e) && before.controls.has(e));
     if (itself && alone && this.independent(piece, before, after)) {
-      this.plain.add(piece.family);
-      if (piece.shape) this.plain.add(piece.shape);
+      // The button that asks whether to delete may be called as those of the rows are.
+      this.plain.add(went ? drawnSo(piece) : piece.family);
+      if (piece.shape && !went) this.plain.add(piece.shape);
       return did;
     }
     const pieceOf = (e: E): Piece<E> =>
@@ -952,6 +962,8 @@ export class Stage<E extends object> {
   }
 }
 
+/** One called so and drawn so. */
+const drawnSo = ({ family, like }: { family: string; like?: string }) => `${family} in ${like}`;
 /** It waits, and asked just now. */
 const asks = <E>(wants: Actor<E>["wants"], now: number) => !!wants && now - wants.at < ASKS_MS;
 const said = <E>({ controls }: Shown<E>, el: E) => {

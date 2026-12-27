@@ -12,7 +12,7 @@ export type Row = {
   tells: string[];
 };
 
-const ROWS = 'tr,li,article,[role="row"],[role="listitem"]';
+export const ROWS = 'tr,li,article,[role="row"],[role="listitem"]';
 const LETTER = /\p{L}/u;
 /** What one look learned of the rows, so a list of hundreds is read once. */
 type Known = {
@@ -28,7 +28,7 @@ function knownIn(page: Look): Known {
 }
 
 /** Its words, piece by piece as the page wrote them. `but`: without those in such parts. */
-function pieces(box: HTMLElement, but = "script,style,select,textarea"): string[] {
+export function pieces(box: HTMLElement, but = "script,style,select,textarea"): string[] {
   const said = new Map<Element, string>();
   const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
   while (texts.nextNode()) {

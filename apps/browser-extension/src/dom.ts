@@ -525,6 +525,36 @@ export const loose = (s: string) => s.normalize("NFKC").replace(/\s+/g, "").toLo
 const plain = (s: string | null | undefined) => clean(s).normalize("NFKC").toLowerCase();
 const SAYS = ["placeholder", "aria-label", "title", "name"];
 
+const LETTER = /[\p{L}\p{M}]/u;
+const DIGIT = /\p{N}/u;
+/** Written with nothing between one word and the next. */
+const JOINED =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+/** Whether these two are of one word: “Ana” goes on in “Anabela” and “3” in “30”, but “C” doesn't in “C4”. */
+const goesOn = (a = "", b = "") =>
+  (DIGIT.test(a) && DIGIT.test(b)) || [a, b].every((c) => LETTER.test(c) && !JOINED.test(c));
+/** Words as long as this are in a text by no accident, and what an agent was told of them may be cut anywhere. */
+const LONG = 20;
+/**
+ * Whether a text has these words, whatever space there is between them, and not only their letters inside of others:
+ * “Unpublish” doesn't say “Publish”. `open`: the last one may go on, as “Success” does in “Successfully saved”.
+ */
+export function holdsWords(text: string, words: string, open = false) {
+  const [all, wanted] = [text.normalize("NFKC").toLowerCase(), loose(words)];
+  const [first = ""] = wanted;
+  for (let from = first ? all.indexOf(first) : -1; from >= 0; from = all.indexOf(first, from + 1)) {
+    let [at, found] = [from, 0];
+    for (; found < wanted.length && at < all.length; at++) {
+      if (all[at] === wanted[found]) found++;
+      else if (all[at]?.trim()) break;
+    }
+    if (found < wanted.length) continue;
+    const ends = !goesOn(all[at - 1], all[at]) || (open && LETTER.test(all[at] ?? ""));
+    if (wanted.length > LONG || (ends && !goesOn(all[from - 1], first))) return true;
+  }
+  return false;
+}
+
 /** Called just that, and not only something that holds those words. */
 export const isNamed = (page: Look, el: HTMLElement, name: string) =>
   [page.label(el), ...SAYS.map((a) => el.getAttribute(a))].some((said) => plain(said) === plain(name));

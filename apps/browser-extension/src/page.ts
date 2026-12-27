@@ -55,6 +55,7 @@ import { controlRisk } from "./risk";
 import { allOf, headingOver, isOther, type Row, rowIn, rowOf, wordsAround, wordsBy, wordsIn } from "./rows";
 import { controlKey, controlOf, counted, type Learned, mapLines, ofInterface, type SiteMap, wayTo } from "./site-map";
 import { type Actor, type Control, familyOf, newActor, type Piece, type Shown, Stage } from "./stage";
+import { Whose } from "./whose";
 import {
   append,
   caretIn,
@@ -256,8 +257,8 @@ type Seat = {
   waited?: boolean;
   /** Where its piece of the request begins. */
   home?: Entry;
-  /** What it used last, and when. */
-  last?: { entry: Entry; name: string; at: number };
+  /** What it used last, and when. `just`: it was told by that name and nothing more. */
+  last?: { entry: Entry; name: string; at: number; just?: string };
   /** The openers of the site's map it was told about. */
   told: Set<string>;
   /** When it was last shown the page. */
@@ -309,6 +310,7 @@ type PageState = {
   /** When something last changed that doesn't change by itself all the time, as a playhead or a clock does. */
   moved: number;
   stage: Stage<HTMLElement>;
+  whose: Whose;
   /** Switches alike to these turn as they are clicked. */
   turns: Set<string>;
   /** The last click on each control, by its name: a page may draw it again. */
@@ -431,9 +433,11 @@ function sharedPage(takeOver: string): PageState {
   const observer = new MutationObserver((records) => {
     state.changes++;
     const now = performance.now();
+    const isOwn = (record: MutationRecord) => (own.get(sortOf(record)) ?? 0) >= OFTEN;
     if (now - state.did.at > OWN_MS)
       for (const sort of new Set(records.slice(0, 50).map(sortOf))) own.set(sort, (own.get(sort) ?? 0) + 1);
-    else if (records.some((record) => (own.get(sortOf(record)) ?? 0) < OFTEN)) state.moved = now;
+    else if (!records.every(isOwn)) state.moved = now;
+    state.whose.changes(records, isOwn);
   });
   const moved = () => state.moves++;
   const leaves = () => {
@@ -476,6 +480,7 @@ function sharedPage(takeOver: string): PageState {
       shows: (el) => el.isConnected && present(el),
       contains: (outer, inner) => outer.contains(inner),
       parent: (el) => el.parentElement,
+      went: (actor) => state.whose.went(actor),
       now: (el) => {
         const page = state.look ?? look();
         const entry = state.entries.get(el);
@@ -491,6 +496,7 @@ function sharedPage(takeOver: string): PageState {
       },
       again: mayBe,
     }),
+    whose: new Whose(),
     turns: new Set(),
     clicks: new Map(),
     flips: new Map(),
@@ -936,7 +942,11 @@ function describe(page: Look, el: HTMLElement): Control {
     holds: page.holds(el),
   };
 }
-const pieceOf = (page: Look, el: HTMLElement) => ({ el, ...describe(page, el) });
+const drawnAs = (el: Element | null) => `${el?.localName}.${el?.classList[0] ?? ""}`;
+const pieceOf = (page: Look, el: HTMLElement) => ({
+  ...{ el, ...describe(page, el) },
+  like: `${drawnAs(el)} in ${drawnAs(el.parentElement)}`,
+});
 
 /** There to choose from. Any other layer may be what the page says to what was done, as that an invitation was sent. */
 const MENUS = '[role="menu"],[role="listbox"]';
@@ -1153,9 +1163,10 @@ function touches(
     const [before, opener, now] = [shown(state, page), openerOf(page, el), performance.now()];
     const names = new Set([...before.controls.values()].map(({ name }) => name));
     state.stage.clicks(seat.actor, piece, before, now, state.moves, how);
+    if (!piece.draws) state.whose.clicks(seat.actor, page, el, before.controls, names);
     state.clicked = { by: seat.actor, opener, names, at: now, layers: new Set(layers()) };
     state.entries.set(el, opener);
-  }
+  } else state.whose.touches(seat.actor, el);
   const was = el.getAttribute("aria-expanded");
   seat.folds = was === null ? undefined : { el, was, at: performance.now() };
   state.clicks.set(piece.name ?? "", { el, seat, at: performance.now() });
@@ -1959,9 +1970,9 @@ function unsure(state: PageState, seat: Seat, steps: Coming[]): number {
     const cell = cellOf(state, { on, among });
     if (cell) return !state.stage.isPlain(pieceOfDrawing(page, cell.drawing)) || !middleOf(cell.drawing, cell.cell);
     const entry = seat.refs.get(ref);
-    const [el, ...others] = on
-      ? meant(copy, page, named(page, action, on), on, among)
-      : [entry && drawnAgain(page, entry)];
+    const all = on ? ofLast(state, seat, page, named(page, action, on), { on, among }) : [];
+    if (!Array.isArray(all)) return true;
+    const [el, ...others] = on ? meant(copy, page, all, on, among) : [entry && drawnAgain(page, entry)];
     if (!el || others.length || !page.usable(el) || elsewhere(seat, page, on ? among : ref)) return true;
     copy.last = { entry: entryOf(page, el), name: page.label(el), at: performance.now() };
     return !onlySets(state, page, { action, tab: "", ref, text } as OnControl, el);
@@ -2213,15 +2224,15 @@ function weigh(state: PageState, seat: Seat, page: Look, step: Step, task: Act, 
 function made(
   state: PageState,
   seat: Seat,
-  { rest = 0, looks, behind }: Act,
+  { rest = 0, looks, behind, on, among }: Act,
   piece: Piece<HTMLElement>,
   last: { entry: Entry; name: string },
 ) {
-  const was = busy();
+  const [was, just] = [busy(), among ? undefined : on];
   return (text: string, already = false): PageResult => {
     state.stage.goesOn(seat.actor, performance.now(), rest, looks, piece, !!behind);
     if (state.marked?.seat === seat) state.marked = undefined;
-    seat.last = { ...last, at: performance.now() };
+    seat.last = { ...last, at: performance.now(), just };
     seat.saw.clear();
     seat.held = undefined;
     return success(text, { next: seat.next, busy: was, ...(already ? { already } : {}) });
@@ -2408,11 +2419,9 @@ function rewrites(
   const other = elsewhere(seat, page, ref);
   if (other) return reject(other);
   const own = seat.refs.get(ref)?.element;
-  const fields = own
-    ? [own].filter(page.usable)
-    : among
-      ? named(page, "add", among)
-      : page.all().filter((el) => fits("add", el));
+  const all = among ? named(page, "add", among) : page.all().filter((el) => fits("add", el));
+  const fields = own ? [own].filter(page.usable) : ofLast(state, seat, page, all, { on: among ?? on });
+  if (!Array.isArray(fields)) return fields;
   const [place, ...others] = placesOf(fields, on, to);
   const what = to ? `${say(on)} to ${say(to)}` : say(on);
   const done = (el: HTMLElement, said: string, already = false) => {
@@ -2630,7 +2639,10 @@ function locate(
   if (again && !task.spot?.at && step.found && page.usable(step.found.entry.element) && stays(step)) return step.found;
   step.row = undefined;
   const looks = command.action === "read" || command.action === "scroll";
-  if (on && step.known && page.usable(step.known) && isNamed(page, step.known, on)) return own(step.known);
+  if (on && step.known && page.usable(step.known) && isNamed(page, step.known, on)) {
+    const its = ofLast(state, seat, page, [step.known], task);
+    if (Array.isArray(its) && its.length) return own(step.known);
+  }
   if (!on) {
     const entry = seat.refs.get(command.ref);
     if (!entry) return replaced();
@@ -2650,7 +2662,9 @@ function locate(
   }
   const other = looks ? undefined : elsewhere(seat, page, among);
   if (other) return reject(other);
-  const all = command.action === "drag" ? things(page, on) : named(page, command.action, on);
+  const there = command.action === "drag" ? things(page, on) : named(page, command.action, on);
+  const all = ofLast(state, seat, page, there, task);
+  if (!Array.isArray(all)) return all;
   const menu = all.some((el) => isNamed(page, el, on)) ? undefined : menuAt(state, seat);
   const called = menu ? all.filter((el) => menu.contains(el)) : all;
   const exact = called.some((el) => isNamed(page, el, on));
@@ -2662,7 +2676,9 @@ function locate(
     return el ? own(el) : reject(`Nothing at ${on} can be used.`);
   }
   if (command.action === "set" && !exact) {
-    const [button, more] = meant(seat, page, buttonsFor(page, on, command.text), command.text, among);
+    const its = ofLast(state, seat, page, buttonsFor(page, on, command.text), task);
+    if (!Array.isArray(its)) return its;
+    const [button, more] = meant(seat, page, its, command.text, among);
     if (button && !more) {
       step.picks = on;
       return own(button);
@@ -2671,6 +2687,8 @@ function locate(
   // One called just that in a part that is closed now, before what only holds the words.
   const kept = !exact && holder(state, page, on) !== undefined;
   const those = meant(seat, page, kept ? [] : called, on, among);
+  const twice = repeats(state, seat, page, task, those);
+  if (twice) return twice;
   const [el, ...others] = those;
   if (el && !others.length && command.action !== "read") {
     if (called.length < 2) return own(el);
@@ -2699,6 +2717,78 @@ function locate(
   const none = absent(state, seat, page, step, on);
   const so = command.action === "click" && "missing" in none && none.missing && flipped(state, page, on);
   return so ? success(so, { next: seat.next, already: true }) : none;
+}
+/** Who wrote where last, and what this agent used. */
+function handsOf({ wrote, clicks }: PageState, page: Look, seat: Seat) {
+  const lastIn = (el: HTMLElement) => {
+    const put = wrote.get(el);
+    return put && { by: put.seat.actor, at: put.at };
+  };
+  const used = (el: HTMLElement, before: number) => {
+    const click = clicks.get(controlKey(page.kind(el), page.label(el)));
+    const [put, last] = [lastIn(el), click?.el === el && click.seat === seat ? click.at : before];
+    return last < before || (put?.by === seat.actor && put.at < before);
+  };
+  return { wrote: lastIn, used };
+}
+/**
+ * Of these the ones that this agent's last click brought, or that have nothing to do with it. While there are only those
+ * of another one of its list, what to answer.
+ */
+function ofLast(
+  state: PageState,
+  seat: Seat,
+  page: Look,
+  found: HTMLElement[],
+  { on = "", among }: Pick<Act, "on" | "among">,
+) {
+  if (among && (NTH.test(among) || HANDLE.test(among))) return found;
+  const { actor, looked } = seat;
+  const { stage, whose } = state;
+  const hands = { among, ...handsOf(state, page, seat) };
+  const is = found.map((el) => whose.of(actor, page, el, hands));
+  const its = found.filter((_, i) => is[i] === "its");
+  if (its.length > 1 && !among) {
+    // The one that came with that click, as the question whether to delete has a “Delete” too.
+    const [came, ...others] = its.filter((el) => whose.brought(actor, page, el));
+    if (came && !others.length) return [came];
+  }
+  if (its.length || !found.length) return its;
+  // What a colleague turned is turned back first.
+  const isOff = (el: HTMLElement) =>
+    !!(stage.lost(actor, pieceOf(page, el)) ?? stage.displaced(actor, pieceOf(page, el)));
+  if (found.some(isOff)) return found;
+  if (is.includes("later")) return waiting();
+  const [last, taken] = [whose.last(actor), whose.taken(actor)];
+  // It saw the page as that is, after all that was clicked there.
+  if (!last || looked > whose.since(taken ?? last)) return found;
+  const by = say(controlOf((taken ?? last).name)[1]);
+  if (taken)
+    return reject(
+      `${by}, which you had clicked, isn't what the page shows any more: somebody else clicked another one of that list. Nothing was done. Click it again and go on, in the same call.`,
+    );
+  return missing(
+    `What came with your click on ${by} has no ${say(on)} yet, and the one on the page is of another one of that list. Nothing was done.`,
+    { kept: true },
+  );
+}
+/** It names the button it just clicked once more, and no longer by its row: that is for the one still to come. */
+function repeats(
+  { whose }: PageState,
+  seat: Seat,
+  page: Look,
+  { command, on = "", among, spot }: Act,
+  those: HTMLElement[],
+) {
+  const { actor, last, looked } = seat;
+  if (command.action !== "click" || among || spot?.at || !last || last.just === on || looked >= last.at) return;
+  const is = whose.repeats(actor, page, last.entry.element, those);
+  if (is === "its") return;
+  if (is === "later") return waiting();
+  return missing(
+    `Nothing came of your click on ${say(on)} yet, so it isn't clicked once more. If that is what you want, name it with @ and words of its row.`,
+    { kept: true },
+  );
 }
 /** What is clicked to close it is there under the name that opens it, or the other way round: it is so already. */
 function flipped({ flips }: PageState, page: Look, on: string): string | undefined {
