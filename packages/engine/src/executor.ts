@@ -601,6 +601,7 @@ import {
   capTools,
   EMAIL_RUN,
   EVERY_TOOL,
+  everydayGroups,
   groupsWithin,
   isCore,
   isStableTool,
@@ -2952,12 +2953,12 @@ async function executeRunInner(
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools instead, and an email's run its email tools, the rest behind
-   * `find_tools`.
+   * brain, a mission's Codex) lists the core tools and that brain's everyday groups instead, and an email's run its
+   * email tools, the rest behind `find_tools`.
    */
-  const onDemandForOtherBrain = async (t: Transcript) => {
+  const onDemandForOtherBrain = async (t: Transcript, kind: BrainKind) => {
     if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : [];
+    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : everydayGroups(kind, granted);
     t.toolGroups = [...ctx.loadedGroups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
@@ -3158,9 +3159,12 @@ async function executeRunInner(
           const kept = keptToolGroups(previous, granted);
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
           const media = live && (await isMediaConversation(db, run.orgId, run.channelId).catch(() => false));
+          const lean = Boolean(channelRow && isAgentOnlyDm(channelRow));
           const keep = [
             ...kept.used,
             ...kept.listed,
+            // A run another agent started stays small, and an email's run answers with its own few tools.
+            ...(lean || mailFed(behindIt) ? [] : everydayGroups(brainOf(agent.brain), granted)),
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
             ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
@@ -3176,7 +3180,7 @@ async function executeRunInner(
             keep: Array.isArray(trigger?.meta.artifacts) ? [...keep, toolGroupKey({ scope: "drive:read" })] : keep,
             previous: previous?.toolGroups,
             group: startGroup,
-            lean: Boolean(channelRow && isAgentOnlyDm(channelRow)),
+            lean,
             ...(typeof routineCalled === "string"
               ? {
                   cacheKey: `${run.orgId}:${agent.id}:${routineCalled}:${sha256(JSON.stringify([agent.name, agent.role, agent.instructions, trigger?.body ?? ""]))}`,
@@ -4952,7 +4956,7 @@ async function executeRunInner(
   }
   /** What the run listed before the model brain's cut, for its own plan to take back (`backToOwnBrain`). */
   const listedAtStart = { toolGroups: transcript.toolGroups, loadedGroups: ctx.loadedGroups };
-  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript);
+  if (brainPlan.kind !== "claude_code") await onDemandForOtherBrain(transcript, brainPlan.kind);
   // The run's effective brain (ADR 0053 §10): shared code reads it, never the agent's stored brain.
   if (run.brain !== brainPlan.kind) {
     await recordRunBrain(db, run.id, brainPlan.kind, brainPlan.session?.machineId);
@@ -5776,7 +5780,7 @@ async function executeRunInner(
       await recordRunBrain(db, run.id, next.plan.kind, next.plan.session.machineId);
       run = { ...run, brain: next.plan.kind };
       thinksAs(next.plan.kind);
-      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t);
+      if (next.plan.kind !== "claude_code") await onDemandForOtherBrain(t, next.plan.kind);
     }
     plan = next.plan;
     triedThisClaim.add(toId);
@@ -6126,7 +6130,7 @@ async function executeRunInner(
         ...(autoEffort ? { effort: autoEffort } : {}),
       };
       brain = createBrain(deps, thinker, run, "model", turnToken, () => transcript as Transcript, refusedTools);
-      await onDemandForOtherBrain(t);
+      await onDemandForOtherBrain(t, "model");
       await saveTranscript(db, t);
       await recordRunBrain(db, run.id, "model");
       run = { ...run, brain: "model" };
