@@ -69,7 +69,7 @@ describe("the right hand's settings", () => {
 
   test("the workspace's group is only for who manages it; everyone has their own", async () => {
     await show(screen, { state: team() });
-    const titles = ["Just for you", "What Lodi does by itself", "For the whole workspace · admins only"];
+    const titles = ["Just for you", "What Lodi does on their own", "For the whole workspace · admins only"];
     const at = titles.map((title) => words().indexOf(title));
     expect(at).not.toContain(-1);
     expect(at).toEqual(at.toSorted((a, b) => a - b));
@@ -212,13 +212,13 @@ describe("the AI that answers me", () => {
 describe("the right hand's page", () => {
   const page = <AgentProfileScreen id={LODI_ID} />;
 
-  test("what it does is there for who may change it, and nobody else", async () => {
+  test("what they do is there for who may change it, and nobody else", async () => {
     const told = { instructions: "Answers for the team." };
     await show(page, { state: team([], told) });
-    expect(words()).toContain("How it works");
-    expect(words()).not.toContain("What it does");
+    expect(words()).toContain("How they work");
+    expect(words()).not.toContain("What they do");
     await show(page, { state: team([], { ...told, canEdit: true }) });
-    await press(/^What it does, Answers for the team/);
+    await press(/^What they do, Answers for the team/);
     expect(field("What Lodi does").disabled).toBe(false);
     await show(<AgentEditScreen id={LODI_ID} />, { state: team([], { canEdit: true }) });
     expect(field("Instructions").disabled).toBe(false);
@@ -238,8 +238,8 @@ describe("the right hand's memory", () => {
   test("Forget all asks before it forgets anything", async () => {
     const { state } = await show(memory, { state: team([]) });
     await press("Forget all");
-    expect(on().getByRole("alertdialog", { name: "Forget what it learned from you?" }).textContent).toContain(
-      "What you asked it to remember stays",
+    expect(on().getByRole("alertdialog", { name: "Forget what the agent learned from you?" }).textContent).toContain(
+      "What you asked them to remember stays",
     );
     await press("Cancel");
     expect(asked(state, "memory.forgetRightHandLearned")).toEqual([]);

@@ -22,6 +22,7 @@ import {
   OWN_MARK,
   personalAllowed,
   SERVER_ICON,
+  serverIconPath,
 } from "@agenteschat/client/lib/connected";
 import { checkedLevel, namesAndMore, whoMode } from "@agenteschat/client/lib/connector-use";
 import { heldWhole, joinNames } from "@agenteschat/client/lib/format";
@@ -591,9 +592,10 @@ export function ownMarkUri(base: string, iconUrl: string | null): string | null 
   return iconUrl && OWN_MARK.test(iconUrl) ? `${base}${iconUrl}` : null;
 }
 
-/** A server's own icon's address on the server (`/api/app/connector-icons/…`), or null. */
-export function serverIconUri(base: string, image: string | null | undefined): string | null {
-  return image && SERVER_ICON.test(image) ? `${base}${image}` : null;
+/** A server's own icon's address on the server (`/api/app/connector-icons/…`), drawn for this theme, or null. */
+export function serverIconUri(base: string, image: string | null | undefined, on: "dark" | "light"): string | null {
+  const path = serverIconPath(image, on);
+  return path && `${base}${path}`;
 }
 
 /**
@@ -605,9 +607,6 @@ export function hasOwnMark(def: Pick<ConnectorDef, "iconUrl"> | null, image?: st
   const icon = def?.iconUrl ?? "";
   return CONNECTOR_MARK.test(icon) || OWN_MARK.test(icon) || Boolean(image && SERVER_ICON.test(image));
 }
-
-/** A brand color we can trust ("#rrggbb"), else null. */
-export const brandOf = (color: string | null) => (color && /^#[0-9a-fA-F]{6}$/.test(color) ? color : null);
 
 /** A plausible MCP server address (https only, like the server). */
 export function isHttpsUrl(value: string): boolean {

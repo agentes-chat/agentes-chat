@@ -1,12 +1,14 @@
 import type { ConnectorDef } from "@agenteschat/client";
+import { markTones } from "@agenteschat/client/lib/brand-look";
 import { Image } from "expo-image";
 import { useMemo, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { appHeaders, lastCookie } from "@/lib/auth";
 import { serverUrl } from "@/lib/server";
 import { Icon, type IconName, ROW_ICON } from "@/ui";
+import { useTheme } from "@/ui/theme";
 import { useColors } from "../shared/hooks";
-import { brandOf, iconUri, ownMarkUri, serverIconUri } from "./logic";
+import { iconUri, ownMarkUri, serverIconUri } from "./logic";
 
 const ANDROID = Platform.OS === "android";
 /** How much of a row's box a logo fills: it has no air of its own, where a line icon's drawing leaves some. */
@@ -44,18 +46,18 @@ export function ConnectorIcon({
 }) {
   const row = asked === "row";
   const size = row ? ROW_ICON : asked;
-  const c = useColors();
+  const { colors: c, scheme } = useTheme();
   const uri = def ? iconUri(serverUrl(), def.iconUrl) : null;
   const mark = def ? ownMarkUri(serverUrl(), def.iconUrl) : null;
   // Stable per URL, so the image isn't fetched again on every render. The web's own files are public: no session.
   const own = useMemo(() => {
     if (mark) return { uri: mark };
-    const at = uri ? null : serverIconUri(serverUrl(), image);
+    const at = uri ? null : serverIconUri(serverUrl(), image, scheme);
     return at ? { uri: at, headers: appHeaders(lastCookie()) } : null;
-  }, [uri, mark, image]);
+  }, [uri, mark, image, scheme]);
   // A saved call keeps the icon its server had then, and a newer icon deletes that file: the plug instead.
   const [failed, setFailed] = useState<string | null>(null);
-  const tint = (def ? brandOf(def.brandColor) : null) ?? c.ink;
+  const tint = markTones(def?.brandColor)?.[scheme] ?? c.ink;
   const radius = Math.round(size * 0.3);
   // No logo: our plug on the sunken tile, as `IconTile` draws a built-in tool.
   const plain = !uri && !(own && own.uri !== failed);
