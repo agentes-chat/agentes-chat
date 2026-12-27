@@ -2951,15 +2951,25 @@ async function executeRunInner(
   ]);
   prof.part("tools_granted");
   let tools = presentTools(granted, isSensitive, ctx.loadedGroups);
+  /** What a run on `kind` always lists: a run another agent started stays small, an email's has its own few tools. */
+  const alwaysListed = async (kind: string) => {
+    if (mailFed(await authority())) return [OWN_MAIL_GROUP];
+    return channelRow && isAgentOnlyDm(channelRow) ? [] : everydayGroups(kind, granted);
+  };
   /**
    * Only Claude Code defers our tools itself: a run that lists every tool and thinks with another brain (the model
-   * brain, a mission's Codex) lists the core tools and that brain's everyday groups instead, and an email's run its
-   * email tools, the rest behind `find_tools`.
+   * brain, a mission's Codex) lists the core tools and what that brain always lists instead, the rest behind
+   * `find_tools`. One whose groups were judged for the agent's own AI and thinks with another (a person's own AI, a
+   * routine's model, another account) gets that one's too.
    */
   const onDemandForOtherBrain = async (t: Transcript, kind: BrainKind) => {
-    if (!listsEveryTool(ctx)) return;
-    ctx.loadedGroups = mailFed(await authority()) ? [OWN_MAIL_GROUP] : everydayGroups(kind, granted);
-    t.toolGroups = [...ctx.loadedGroups];
+    const judged = listsEveryTool(ctx) ? [] : ctx.loadedGroups;
+    // None chosen, a stranger's email (its few tools alone), or judged for this very brain.
+    if (!judged || judged.includes(EMAIL_RUN) || (!listsEveryTool(ctx) && kind === brainOf(agent?.brain))) return;
+    const groups = [...new Set([...judged, ...(await alwaysListed(kind))])];
+    if (!listsEveryTool(ctx) && groups.length === judged.length) return;
+    ctx.loadedGroups = groups;
+    t.toolGroups = [...groups];
     tools = welcomeOnly(presentTools(granted, isSensitive, ctx.loadedGroups));
   };
   /** The groups this run lists since its tools were cut to a provider's cap (`fewerTools`); null: never cut. */
@@ -3148,13 +3158,13 @@ async function executeRunInner(
   const judging: Promise<void> | null =
     groupsJudged && judge
       ? (async () => {
-          const [recent, live, previous, behindIt] = await Promise.all([
+          const [recent, live, previous, always] = await Promise.all([
             recentMessages(),
             // Asked from inside a live file, one attached, or in a file's own conversation: its own tools come with
             // it (ADR 0196 §6, ADR 0199).
             carriesLiveFile(db, run.orgId, trigger?.meta, run.channelId).catch(() => false),
             previousHere(),
-            authority(),
+            alwaysListed(brainOf(agent.brain)),
           ]);
           const kept = keptToolGroups(previous, granted);
           // A picture's, a video's or a PDF's conversation sees the file with the Drive's tools too (ADR 0208).
@@ -3163,10 +3173,8 @@ async function executeRunInner(
           const keep = [
             ...kept.used,
             ...kept.listed,
-            // A run another agent started stays small, and an email's run answers with its own few tools.
-            ...(lean || mailFed(behindIt) ? [] : everydayGroups(brainOf(agent.brain), granted)),
+            ...always,
             ...(live ? [LIVE_FILES_GROUP, ...(media ? [toolGroupKey({ scope: "drive:read" })] : [])] : []),
-            ...(mailFed(behindIt) ? [OWN_MAIL_GROUP] : []),
           ];
           const choice = await chooseToolGroups(judge, {
             orgId: run.orgId,
