@@ -319,6 +319,8 @@ export const ICONS = {
   ],
   shape: [r(3.6, 9.6, 10.2, 10.2, 1.8), p("M13.8 13.68a5.4 5.4 0 1 0-4.08-4.08")],
   textTool: [p("M5.4 7.2V5.4h13.2v1.8M12 5.4v13.2M9 18.6h6")],
+  // Choosing words: the two round handles at the ends of what is chosen.
+  choose: [p("M7 7.5V19M17 5v11.5M10.5 9.75h3M10.5 14.25h3"), c(7, 5.25, 1.9, true), c(17, 18.75, 1.9, true)],
   // Following someone in a file (a pointer going ahead, the lines it leaves), and presenting a deck.
   follow: [p("M10.8 4.8v12.24l3.12-2.88 2.16 4.8 2.04-.96-2.16-4.68h4.32ZM3.6 18.6h3.6M4.2 14.4h3M5.4 10.2h2.4")],
   present: [r(3, 4.2, 18, 12, 2.1), p("M12 16.2v3.6M8.4 19.8h7.2M10.2 7.8v4.8l3.9-2.4Z")],

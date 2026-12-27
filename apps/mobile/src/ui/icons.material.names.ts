@@ -140,6 +140,7 @@ export const MATERIAL_NAMES: Record<IconName, string | null> = {
   note: "sticky_note_2",
   shape: "shapes",
   textTool: "text_fields",
+  choose: "text_select_end",
   follow: "visibility",
   present: "present_to_all",
   redo: "redo",

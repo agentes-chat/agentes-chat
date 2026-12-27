@@ -269,8 +269,8 @@ export function messageActionsOf(
       ? [
           {
             key: "select",
-            icon: "quote" as const,
-            symbol: "text.quote" as const,
+            icon: "choose" as const,
+            symbol: "selection.pin.in.out" as const,
             label: t("channel.selectText"),
             // Its sheet opens once the menu is gone.
             onPress: () => close(() => onSelectText(m)),

@@ -144,6 +144,7 @@ export const SF_SYMBOLS: Record<IconName, { sf: SFSymbolName; fill?: SFSymbolNam
   note: { sf: "note.text" },
   shape: { sf: "square.on.circle" },
   textTool: { sf: "textformat" },
+  choose: { sf: "selection.pin.in.out" },
   follow: { sf: "eye", fill: "eye.fill" },
   present: { sf: "play.rectangle", fill: "play.rectangle.fill" },
   redo: { sf: "arrow.uturn.forward" },
