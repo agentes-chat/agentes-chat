@@ -1,5 +1,5 @@
 import { dark, durations } from "@agenteschat/tokens";
-import type { AppColors, Scheme } from "./palette";
+import { type AppColors, type Scheme, withAlpha } from "./palette";
 import type { OS } from "./type-scale";
 
 /** A border already takes room in some fields. Draw the rim outside the layout everywhere else. */
@@ -83,5 +83,14 @@ export function liftedSurface(colors: AppColors, edges: FieldEdges) {
  */
 export const dockSurface = (colors: AppColors, edges: FieldEdges) => ({
   ...liftedSurface(colors, edges),
-  backgroundColor: edges ? colors.chrome : colors.lift,
+  backgroundColor: dockFill(colors, edges),
 });
+
+const dockFill = (colors: AppColors, edges: FieldEdges) => (edges ? colors.chrome : colors.lift);
+
+/**
+ * What a glass that stands over a drawing has under its words. A drawing holds anything, bright paper in the dark theme
+ * and a black picture in the light one, and the system's glass lets enough of it through to take the words away. Its
+ * edge, its light and a trace of what is under it stay.
+ */
+export const dockVeil = (colors: AppColors, edges: FieldEdges) => withAlpha(dockFill(colors, edges), 0.88);

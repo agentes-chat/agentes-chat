@@ -17,7 +17,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { DOCK, dockCorner, dockLift, footGround, footOver } from "./dock-shape";
 import { FADE_OUT } from "./entrances";
-import { composerGlass, dockSurface } from "./field-surface";
+import { composerGlass, dockSurface, dockVeil } from "./field-surface";
 import { liquidHere } from "./Glass";
 import { useContentWidth, usePane, useReadableSide } from "./pane";
 import { FootGround } from "./TabFoot";
@@ -54,7 +54,8 @@ export interface DockShape {
  * search's field at the tabs' foot, whose place it takes, so from a place into a page the glass never moves.
  *
  * `ground`: what scrolls under it dissolves into the page's color before it. `null` over a drawing that runs to the
- * screen's edges. Place it last in the page, which keeps `dockRoom` at its own end.
+ * screen's edges, whatever it holds: its words then have a ground of their own in the glass (`dockVeil`). Place it last
+ * in the page, which keeps `dockRoom` at its own end.
  */
 export function Dock({ shape, ground }: { shape: DockShape; ground?: null }) {
   const theme = useTheme();
@@ -80,6 +81,7 @@ export function Dock({ shape, ground }: { shape: DockShape; ground?: null }) {
   const corners = useAnimatedStyle(() => ({ borderRadius: box.corner.get() }));
   const top = rest + DOCK.height;
   const bar = useMemo(() => ({ lift, ground: footGround(top, glass) }), [lift, top, glass]);
+  const veil = glass && ground === null ? { backgroundColor: dockVeil(colors, fieldEdges) } : null;
   return (
     <>
       {ground === null ? null : <FootGround bar={bar} color={colors.bg} />}
@@ -95,7 +97,7 @@ export function Dock({ shape, ground }: { shape: DockShape; ground?: null }) {
               style={[StyleSheet.absoluteFill, styles.glass, corners]}
             />
           ) : null}
-          <Animated.View style={[StyleSheet.absoluteFill, styles.clip, corners]}>
+          <Animated.View style={[StyleSheet.absoluteFill, styles.clip, veil, corners]}>
             <LayoutAnimationConfig skipEntering>
               <View collapsable={false} pointerEvents="box-none" style={StyleSheet.absoluteFill}>
                 <Animated.View

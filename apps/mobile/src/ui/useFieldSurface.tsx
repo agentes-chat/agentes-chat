@@ -1,8 +1,8 @@
 import type { ComponentProps, ReactNode } from "react";
-import { type StyleProp, StyleSheet, type ViewStyle } from "react-native";
+import { type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import Animated, { cubicBezier } from "react-native-reanimated";
 import { RISE_IN } from "./entrances";
-import { composerGlass, composerSurface, dockSurface } from "./field-surface";
+import { composerGlass, composerSurface, dockSurface, dockVeil } from "./field-surface";
 import { Glass, liquidHere, useShown } from "./Glass";
 import { os } from "./Text";
 import { motion, useTheme } from "./theme";
@@ -17,12 +17,14 @@ export const useFieldGlass = () => composerGlass(liquidHere, useTheme());
  * field's edge (`surface`, on the box itself).
  *
  * What comes and goes says so (`on`): its glass comes in by itself, its words fade over it (`OnGlass`), and its box
- * only moves (`Rises`), as the system draws no glass under an opacity. `there`: a conversation opens with it.
+ * only moves (`Rises`), as the system draws no glass under an opacity. `there`: a conversation opens with it. `veil`:
+ * what the glass has under its words where they stand over anything at all (`dockVeil`).
  */
 export function useFieldSurface(
   radius: number,
   on?: boolean,
   there = false,
+  veil?: string,
 ): { glass: boolean; surface: ViewStyle | null; back: ReactNode } {
   const theme = useTheme();
   if (!composerGlass(liquidHere, theme))
@@ -31,20 +33,47 @@ export function useFieldSurface(
     glass: true,
     surface: null,
     back: (
-      <Glass
-        liquid
-        interactive={false}
-        {...(on === undefined ? {} : { on, there })}
-        style={[styles.back, { borderRadius: radius }]}
-      />
+      <>
+        <Glass
+          liquid
+          interactive={false}
+          {...(on === undefined ? {} : { on, there })}
+          style={[styles.back, { borderRadius: radius }]}
+        />
+        {veil ? <Veil color={veil} radius={radius} on={on} there={there} /> : null}
+      </>
     ),
   };
 }
 
-/** The same for what floats over a page of its own, beside the one glass at its foot (`Dock`) and in its color. */
+function Veil({
+  color,
+  radius,
+  on,
+  there,
+}: {
+  color: string;
+  radius: number;
+  on: boolean | undefined;
+  there: boolean;
+}) {
+  const look = [styles.back, { borderRadius: radius, backgroundColor: color }];
+  return on === undefined ? (
+    <View style={look} />
+  ) : (
+    <OnGlass on={on} there={there} style={look}>
+      {null}
+    </OnGlass>
+  );
+}
+
+/**
+ * The same for what floats over a page of its own or a drawing, beside the one glass at its foot (`Dock`) and in its
+ * color: read over whatever passes under it.
+ */
 export function useDockSurface(radius: number, on?: boolean): ReturnType<typeof useFieldSurface> {
   const { colors, fieldEdges } = useTheme();
-  const field = useFieldSurface(radius, on);
+  const field = useFieldSurface(radius, on, false, dockVeil(colors, fieldEdges));
   return field.glass ? field : { ...field, surface: dockSurface(colors, fieldEdges) };
 }
 
