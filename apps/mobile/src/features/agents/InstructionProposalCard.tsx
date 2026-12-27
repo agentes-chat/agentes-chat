@@ -184,7 +184,7 @@ function ChangeBubble({ rows }: { rows: Proposal[] }) {
           <Text
             variant="footnote"
             tone={outsideWaiting ? undefined : "muted"}
-            style={[styles.noteText, outsideWaiting ? { color: colors.attention } : null]}
+            style={[styles.noteText, outsideWaiting ? [styles.bold, { color: colors.attention }] : null]}
           >
             {outside}
           </Text>
@@ -579,7 +579,7 @@ const styles = StyleSheet.create({
   /** The agent's bubble of a change: the message card's frame (`useMessageCardFrame`), so the bubbles' own shape. */
   bubble: { alignSelf: "flex-start", maxWidth: "100%", paddingVertical: 12, paddingHorizontal: MESSAGE_CARD_X },
   note: { flexDirection: "row", alignItems: "flex-start", gap: 4, marginTop: 8 },
-  noteText: { flexShrink: 1, fontWeight: "600" },
+  noteText: { flexShrink: 1 },
   /** The apps turned on and off stand clear of the sentence. */
   set: { marginTop: 8 },
   rows: { marginTop: 4 },
