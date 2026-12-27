@@ -2,7 +2,7 @@ import { useVault, useVaultBulk, type VaultConnection, type VaultItem, type Vaul
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames, relativeTime } from "@agenteschat/client/lib/format";
 import { webSettingsUrl } from "@agenteschat/client/lib/server";
-import { vaultNoAgents } from "@agenteschat/client/lib/vault";
+import { deleteWords, vaultNoAgents } from "@agenteschat/client/lib/vault";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -102,7 +102,7 @@ export function VaultScreen() {
   const remove = () =>
     confirmAction({
       title: t("vault.bulk.deleteTitle", { count: chosen.length }),
-      text: t("vault.bulk.deleteText"),
+      text: deleteWords(t, t("vault.bulk.deleteText"), chosen),
       action: t("vault.bulk.deleteGo", { count: chosen.length }),
       onConfirm: () =>
         bulk.mutate(
@@ -310,7 +310,7 @@ function Items({
               <Filters
                 items={[
                   { key: "all", label: t("mobile.vault.kinds.all") },
-                  ...kinds.map((k) => ({ key: k, label: t(`mobile.vault.kinds.${k}`) })),
+                  ...kinds.map((k) => ({ key: k, label: t(`vault.kindPlural.${k}Title`) })),
                 ]}
                 value={kind}
                 onChange={(k) => setKind(k as VaultKindFilter)}

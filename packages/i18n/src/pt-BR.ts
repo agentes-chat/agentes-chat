@@ -3197,6 +3197,13 @@ export const ptBR = {
     original: "Original",
     deleted: "Mensagem apagada",
     quoteFull: "Esta mensagem já tem {{max}} citações. Envie e continue na próxima.",
+    draftQuote: {
+      title: "Citação",
+      opening: "Texto do rascunho",
+      comment: "Comentário",
+      remove: "Remover citação",
+      source: "Ir para a mensagem original",
+    },
     selectText: "Selecionar texto",
     selectDone: "Pronto",
     cancelReply: "Cancelar resposta",
@@ -6087,6 +6094,7 @@ export const ptBR = {
       login: "Login",
       key: "Chave",
       certificate: "Certificado",
+      server_key: "Chave de servidor",
       contact: "Contato",
       loginText: "Usuário e senha de um site",
       keyText: "Uma chave que seus agentes usam num comando",
@@ -6101,6 +6109,7 @@ export const ptBR = {
       loginTitle: "Logins",
       keyTitle: "Chaves",
       certificateTitle: "Certificados",
+      server_keyTitle: "Chaves de servidor",
       contactTitle: "Contatos",
     },
     scope: {
@@ -6194,6 +6203,17 @@ export const ptBR = {
       deleteTitle: "Excluir {{title}}?",
       deleteText: "Seus agentes não poderão mais usar. Não dá para desfazer.",
       deleted: "{{title}} excluído do Cofre",
+    },
+    serverKey: {
+      title: "Chave de servidor do {{name}}",
+      title_female: "Chave de servidor da {{name}}",
+      line: "Linha para colar",
+      text: "Cole esta linha em cada servidor em que o {{name}} deve trabalhar. Se apagar esta chave, tire também a linha desses servidores.",
+      text_female:
+        "Cole esta linha em cada servidor em que a {{name}} deve trabalhar. Se apagar esta chave, tire também a linha desses servidores.",
+      removeLine: "Tire também a linha que termina em “{{ending}}” dos seus servidores.",
+      gone: "O {{name}} foi apagado, e a chave de servidor dele também.",
+      gone_female: "A {{name}} foi apagada, e a chave de servidor dela também.",
     },
     use: {
       title: "Usos recentes",
@@ -6894,6 +6914,7 @@ export const ptBR = {
       restoreNamed: "Restaurar {{target}} da lixeira",
       postInstagram: "Publicar no Instagram",
       vault_make_password: "Criar uma senha",
+      vault_make_server_key: "Criar uma chave de servidor",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Responder {{person}} com o plano de {{owner}}",
       /** The same ask for a routine's run (`origin` names it): `person` is its creator. */
@@ -8649,6 +8670,8 @@ export const ptBR = {
       title_female: "Apagar a {{name}} de vez?",
       goes: "Sai agora: instruções, memória, rotinas, acessos, orçamento, canais e o login no computador.",
       stays: "Fica: as mensagens e threads, com o nome e o rosto, e o uso nos relatórios.",
+      serverKeys: "As chaves de servidor do {{name}} também são apagadas.",
+      serverKeys_female: "As chaves de servidor da {{name}} também são apagadas.",
       typeName: "Digite {{name}} para confirmar",
       done: "O {{name}} foi apagado.",
       done_female: "A {{name}} foi apagada.",
@@ -10300,7 +10323,7 @@ export const ptBR = {
     vault_write: {
       label: "Editar contatos do Cofre",
       description:
-        "Salvar e atualizar contatos no Cofre, mudar o usuário de um login salvo ou uma descrição, criar senhas para contas que ele abre, e apagar o que ele salvou.",
+        "Salvar e atualizar contatos no Cofre, mudar o usuário de um login salvo ou uma descrição, criar senhas para contas que ele abre e a própria chave para o servidor de uma pessoa, e apagar o que ele salvou.",
     },
     gitlab_git_read: {
       label: "Clonar repositórios (git)",
@@ -18268,6 +18291,7 @@ export const ptBR = {
       vault_list: "Listar senhas",
       vault_delete: "Apagar senha",
       vault_make_password: "Criar senha",
+      vault_make_server_key: "Criar chave de servidor",
       get_my_usage: "Ver meu uso",
       ignore_usage_limit: "Ignorar o limite de uso",
       send_feedback: "Enviar feedback",
@@ -23962,6 +23986,10 @@ export const ptBR = {
     vault_delete: {
       label: "Apagar do Cofre",
       description: "Apaga um item que ele salvou.",
+    },
+    vault_make_server_key: {
+      label: "Criar uma chave de servidor",
+      description: "Cria a própria chave para o servidor de uma pessoa e guarda no Cofre, sem ver a metade privada.",
     },
     react: {
       label: "Reagir",
