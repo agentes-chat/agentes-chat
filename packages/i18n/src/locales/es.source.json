@@ -54670,6 +54670,12 @@
   "chat.webSites.label": {
     "value": "Sites it looked at"
   },
+  "chat.behind.earlier": {
+    "value": "still on an earlier request"
+  },
+  "chat.behind.next": {
+    "value": "reads it at the next pause"
+  },
   "chat.activity.schedulingReminder": {
     "value": "scheduling a reminder"
   },

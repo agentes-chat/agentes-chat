@@ -22433,6 +22433,10 @@
       "more": "nog {{count}}",
       "label": "Bekeken sites"
     },
+    "behind": {
+      "earlier": "nog bezig met een eerder verzoek",
+      "next": "leest het bij de volgende pauze"
+    },
     "activity": {
       "schedulingReminder": "een herinnering aan het plannen",
       "creatingRoutine": "een routine aan het maken",

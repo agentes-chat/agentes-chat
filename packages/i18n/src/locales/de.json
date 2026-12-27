@@ -22362,6 +22362,10 @@
       "more": "{{count}} weitere",
       "label": "Angesehene Websites"
     },
+    "behind": {
+      "earlier": "noch an einer früheren Anfrage",
+      "next": "liest es bei der nächsten Pause"
+    },
     "activity": {
       "schedulingReminder": "Planen einer Erinnerung",
       "creatingRoutine": "Erstellen einer Routine",

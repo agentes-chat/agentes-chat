@@ -424,6 +424,9 @@ export const steerStore = {
   reset: () => update(emptySteer),
 };
 
+/** The whole store, for what looks up more than one message as it is drawn (`runsOnLine`). */
+export const useSteerStore = () => useSyncExternalStore(subscribe, steerStore.get, steerStore.get);
+
 /** The steer state of a message right now (outside React). */
 export const steerStateOf = (messageId: string) => steerStateIn(current, messageId);
 

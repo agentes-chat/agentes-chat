@@ -736,6 +736,8 @@ function Chat({
         ? {
             runs,
             works,
+            messages: shownMessages,
+            meId,
             onSeeWork: jumpToMessage,
             consults: lineBase,
             consultData,
@@ -752,6 +754,8 @@ function Chat({
       showList,
       runs,
       works,
+      shownMessages,
+      meId,
       jumpToMessage,
       lineBase,
       consultData,

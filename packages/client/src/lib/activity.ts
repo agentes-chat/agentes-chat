@@ -582,6 +582,8 @@ export interface ActivityEntry {
   type: "agent" | "person";
   name: string;
   activity: Activity;
+  /** Its work hasn't taken in the newest message here (`runsOnLine`). */
+  behind?: LiveRun["behind"];
   /** The agent is asking another agent (or just heard back): its own phrase, never grouped. */
   consult?: EntryConsult;
 }
@@ -723,13 +725,17 @@ export function barEntries(
     // Only work in progress: a run waiting (an approval, an answer, its computer) or ended isn't "working".
     if (!BAR_STATUSES.has(r.status) || seen.has(r.agentId)) continue;
     seen.add(r.agentId);
+    const at = turnAtWork(runs, r.agentId) ?? r;
     out.push({
       id: r.agentId,
       type: "agent",
       name: agentName(r.agentId),
       // `running` with no call out: its words are on their way (they show whole, once posted).
       activity:
-        r.status === "running" && !r.tool ? { kind: "writing" } : toolActivity(r.tool, r.connector, r.toolDetail, r),
+        at.status === "running" && !at.tool
+          ? { kind: "writing" }
+          : toolActivity(at.tool, at.connector, at.toolDetail, at),
+      ...(at.behind ? { behind: at.behind } : {}),
     });
   }
   for (const { id, kind } of typing) {
@@ -793,14 +799,23 @@ export function barAsking(entries: ActivityEntry[]): EntryConsult | undefined {
 export const RUN_CLOCK_AFTER_MS = 60_000;
 
 /**
- * The turn the bar tells for one agent on its own, its phrase and its time alike: a turn that failed can still be
- * listed beside the one at work.
+ * The turn the bar tells for one agent, its phrase and its time alike. With several at work, the one at the newest
+ * message leads, then the one that reads it next (`runsOnLine`). A guess the server hasn't confirmed comes last.
  */
-const turnAtWork = (runs: LiveRun[], agentId: string) =>
-  runs.find((r) => r.agentId === agentId && r.status !== "failed");
+export function turnAtWork<R extends LiveRun>(runs: readonly R[], agentId: string): R | undefined {
+  const own = runs.filter((r) => r.agentId === agentId && BAR_STATUSES.has(r.status));
+  const heard = own.filter((r) => !r.provisional);
+  return heard.find((r) => !r.behind) ?? heard.find((r) => r.behind === "next") ?? heard[0] ?? own[0];
+}
 
 /** How long a run has been at it ("1 min", "2 min"), from a minute on: the bar's time and its live row's alike. */
-export function runElapsed(t: TFunction, run: Pick<LiveRun, "startedAt" | "workingSince">, now: number): string | null {
+export function runElapsed(
+  t: TFunction,
+  run: Pick<LiveRun, "startedAt" | "workingSince" | "behind">,
+  now: number,
+): string | null {
+  // Beside "reads it at the next pause", the work's time would read as how long that takes.
+  if (run.behind === "next") return null;
   // The work it is doing now (`workingSince`), not the run's first start: a run that posted or waited counts again.
   const took = now - (run.workingSince ?? run.startedAt ?? now);
   return took < RUN_CLOCK_AFTER_MS ? null : durationText(t, took);
@@ -1037,6 +1052,9 @@ function agentsPhrase(t: TFunction, entries: ActivityEntry[], mark: MarkName, fa
   if (only?.consult) return consultPhrase(t, only, only.consult, mark, face);
   if (agents.length === 0) return "";
   const names = agents.map((e) => e.name);
+  // None of them is at the newest message here: said as one agent's step is, after the names.
+  if (agents.every((e) => e.behind))
+    return `${listNames(t, names, mark)} ${t(`chat.behind.${only?.behind ?? "earlier"}`)}`;
   return doingPhrase(t, names, only?.activity ?? { kind: "thinking" }, mark);
 }
 

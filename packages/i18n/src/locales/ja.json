@@ -21612,6 +21612,10 @@
       "more": "ほか{{count}}件",
       "label": "見たサイト"
     },
+    "behind": {
+      "earlier": "まだ前の依頼に対応中",
+      "next": "次の区切りで読みます"
+    },
     "activity": {
       "schedulingReminder": "リマインダーを設定中",
       "creatingRoutine": "ルーティンを作成中",

@@ -21687,6 +21687,10 @@
       "more": "另外 {{count}} 个",
       "label": "看过的网站"
     },
+    "behind": {
+      "earlier": "仍在处理之前的请求",
+      "next": "会在下次暂停时阅读"
+    },
     "activity": {
       "schedulingReminder": "设置提醒",
       "creatingRoutine": "创建例行工作",

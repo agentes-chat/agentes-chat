@@ -3,6 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
+import { steerStore } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
@@ -158,6 +159,43 @@ describe("while it works the conversation's last row says it, as a reply on its 
     expect(tail().querySelectorAll(".working-tail__line")).toHaveLength(1);
     expect(line().classList.contains("ac-captop")).toBe(false);
   });
+});
+
+test("under my new message, work on somebody else's request says so, then that it reads mine next, then its step", async () => {
+  steerStore.reset();
+  const { ev } = await open();
+  await ev({
+    type: "agent.run",
+    ...ids,
+    status: "running",
+    triggerMessageId: "m-1",
+    startedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+  });
+  await ev({ type: "agent.tool", ...ids, tool: "read_file", toolUseId: "t1" });
+  await ev({
+    type: "message.created",
+    messageId: "mine",
+    message: {
+      id: "mine",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "person", id: "u-walter" },
+      body: "Alguém revisa o texto da página de entregas?",
+      mentionedAgentIds: [],
+      agentRunId: null,
+      createdAt: new Date().toISOString(),
+    },
+  });
+  await settle(3);
+  const words = () => line().querySelector(".ac-typing__text")?.textContent;
+  const clock = () => line().querySelector(".run-tail__clock")?.textContent;
+  expect([words(), clock()]).toEqual(["Ada ainda em um pedido anterior", "20 min"]);
+  await ev({ type: "agent.run.steered", ...ids, messageId: "mine" });
+  await settle(3);
+  expect([words(), clock()]).toEqual(["Ada lê na próxima pausa", ""]);
+  await ev({ type: "agent.run.read", ...ids, messageIds: ["mine"] });
+  await settle(3);
+  expect([words(), clock()]).toEqual(["Ada mexendo nos arquivos do PC…", ""]);
 });
 
 test("the composer's own stop is there too while the row speaks", async () => {

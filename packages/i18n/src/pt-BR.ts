@@ -23515,6 +23515,10 @@ export const ptBR = {
       /** What a screen reader calls the list. */
       label: "Sites que olhou",
     },
+    behind: {
+      earlier: "ainda em um pedido anterior",
+      next: "lê na próxima pausa",
+    },
     activity: {
       schedulingReminder: "agendando um lembrete",
       creatingRoutine: "criando uma rotina",

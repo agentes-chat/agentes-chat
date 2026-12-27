@@ -22281,6 +22281,10 @@
       "more": "{{count}} tane daha",
       "label": "Baktığı siteler"
     },
+    "behind": {
+      "earlier": "hâlâ önceki bir istekte",
+      "next": "bir sonraki arada okuyacak"
+    },
     "activity": {
       "schedulingReminder": "hatırlatıcı planlıyor",
       "creatingRoutine": "rutin oluşturuyor",
