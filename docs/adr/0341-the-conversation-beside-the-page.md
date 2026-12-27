@@ -36,6 +36,9 @@ The panel shows and continues the same DM with the agent the app has. Nothing is
   when they chose it, the selected text or the marked element. The agent reads those as untrusted text, never as part
   of the request, and its run counts as one that read outside text (ADR 0117), also once that message is deleted.
 - A file, or a picture of the page, goes up by the browser's own route into that conversation and nowhere else.
+- A message that doesn't get there stays in its place and says why. Sent again it has the same id, so one that the server
+  had after all isn't posted twice. Those to one agent go one at a time, in their order, and one that fails holds none
+  back.
 - What the app says by itself there, the panel says too, in the language of the browser: a note the server wrote in the
   agent's name, and under a message nothing answers why (its run failed, an admin paused the agents, its computer is
   away). The server words both with the apps' own code, so the extension carries no copy of it.
@@ -57,8 +60,9 @@ While the panel is open on a page, it lists up to three things of the workspace 
 with a link to this address, written in any way, then those whose title is the page's own. The server answers with the
 owner's own reach (`task-access.ts`, `search.ts`), and only with a title, who and when. Opening one goes to the app.
 
-The lookup sends the address without its query and fragment, and the title. It runs only with the panel open and never
-in a private window, is not stored or logged, and has a switch in the panel's settings. No model is called.
+The lookup sends the address without its query and fragment, and the title. A page with no title has its address in that
+place, and it goes without them there too. The lookup runs only with the panel open and never in a private window, is not
+stored or logged, and has a switch in the panel's settings. No model is called.
 
 On many sites the query says which page it is, as with two videos of one address. So each thing found comes with what
 its own links carry after the `?`, and the panel leaves out those of another page. The query of the page in front never
@@ -75,6 +79,7 @@ compares spellings, which reads thousands of documents. A server that is busy tu
   field in front by themselves only when it is empty, marked, with Undo. Written before the person opened a field, they
   wait a minute for one with room for them, unless something else is said. Over words already there, the person presses
   the button. The person sends it.
+- **A shortcut sends only itself.** What the person was writing, and the files beside it, stay in the message box.
 - **Point at the page** marks one element and sends its picture, address and markup, so "this is wrong" has a "this".
   With a private field in sight the picture stays out.
 
@@ -87,8 +92,9 @@ any approval does, and the command is made after the answer. The page is checked
 value that changed asks again.
 
 The card says all that a yes rests on: the site, the control, what it stands beside where that says which one it is
-("Delete" in the row "Invoice 3 $30"), and each value whole. What only the app can show whole, as a request that
-somebody outside led to, is approved there, and the panel takes the person to it.
+("Delete" in the row "Invoice 3 $30"), and each value whole. An email is there as it leaves, in plain text: drawn as
+Markdown, a link would hide where it goes. What only the app can show whole, as a request that somebody outside led to,
+is approved there, and the panel takes the person to it.
 
 A site the browser itself keeps from the extension still needs the click in the panel, which the browser requires.
 

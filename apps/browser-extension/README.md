@@ -43,13 +43,14 @@ browser also offers the same place there.
 ## Ask beside a page
 
 1. Open the page and the panel. The page's chip on the message box says what goes with your words. Take it off to talk
-   about something else. The **+** adds other open tabs, a file or a picture of the page.
-2. Write what you want and send. Sending with the chip on shares that tab with the agent, with no separate step.
+   about something else. The **+** adds other open tabs, up to ten files or a picture of the page.
+2. Write what you want and send. Sending with the chip on shares that tab with the agent, with no separate step. A
+   message that doesn't get there stays in its place, with the reason and **Send again**.
 3. Watch it in the page or go on with your work. The agent never brings a tab to the front. Write again to correct it,
    or select **Stop**.
 4. An action that looks critical, such as paying, sharing with everyone or deleting for good, waits as a card in the
-   conversation. The card says what it is about, down to the row it stands in. Approve or refuse it in the panel, in the
-   app or on your phone.
+   conversation. The card says what it is about, down to the row it stands in, and shows an email or a command whole.
+   Approve or refuse it in the panel, in the app or on your phone.
 5. **Take over** on the page, or **Pause** in the panel, ends all sharing and cancels pending decisions.
 
 The agents can also open sites on their own, within the sites their settings allow, so you can ask with no page at all.
@@ -69,7 +70,7 @@ silent, click on the page once: a browser waits for that before it lets a page s
 - **Select text** with the panel open to get **Answer**, **Ask** and **Make a task** beside it. The right-click menu has
   them at any time. An answer goes into the field you are writing in, for you to check and send.
 - **Point at the page** in the **+** menu marks one element, so "this is wrong" shows which one.
-- **The team already knows** lists messages, tasks and files of your workspace about the page.
+- **The team already knows** lists up to three messages, tasks and files of your workspace about the page.
 - **Watch this page** has the extension look at one element every 15 minutes, hour, 6 hours or day. The agent is called
   only when it changes. The browser needs to be open, and up to 20 watches run at once.
 
