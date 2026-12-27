@@ -52,6 +52,7 @@ const chrome = {
   storage: { local: storage(), session: storage() },
   tabs: {
     ...{ get: async () => ({ ...tab }), query: async () => [], sendMessage: nothing, update: nothing },
+    create: async () => Promise.reject(new Error("No current window")),
     ...{ onRemoved: on("removed"), onUpdated: on("updated"), onActivated: on("activated") },
   },
   scripting: {
@@ -102,10 +103,12 @@ beforeAll(async () => {
   for (const [name, value] of Object.entries(hands))
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
   Date.now = () => Date.UTC(2026, 11, 1) + clock.now;
+  Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
   await import("../src/worker");
 });
 afterAll(() => {
   Date.now = now;
+  Reflect.deleteProperty(navigator, "onLine");
   for (const [name, was] of before)
     if (was) Object.defineProperty(globalThis, name, was);
     else Reflect.deleteProperty(globalThis, name);
@@ -152,18 +155,22 @@ test("a server that restarts takes no tab from the agents, nor what they were in
   expect(answers).toMatchObject([{ ok: true, text: expect.stringContaining("Clicked “Next”, “Finish”.") }]);
 });
 
-test("news of a watched value that the server will never take ends the watch", async () => {
+test("a watch waits for a window to look in, and ends with news that the server will never take", async () => {
   onPage = async () => ({});
   await working();
   const { url, title } = tab;
   const watch = { url, title, label: "Total", was: "R$ 10", when: { kind: "change" as const }, every: 15 };
   await ask({ type: "keepWatch", watch: { ...watch, agentId: "nina", locator: { tries: ["#total"] } } });
-  const watches = async () => ((await chrome.storage.local.get("watches")).watches ?? []) as { news?: object }[];
-  const [one] = await watches();
-  await chrome.storage.local.set({ watches: [{ ...one, news: { id: "news", now: "R$ 12" } }] });
-  listeners.alarm?.({ name: "reconnect" });
-  await goOn(1_000);
-  expect(await watches()).toEqual([]);
+  const watches = async () => ((await chrome.storage.local.get("watches")).watches ?? []) as object[];
+  const minute = async (is: object) => {
+    await chrome.storage.local.set({ watches: [{ ...(await watches())[0], ...is }] });
+    listeners.alarm?.({ name: "reconnect" });
+    await goOn(1_000);
+    return watches();
+  };
+  // Every window is closed, as a browser can be on a Mac.
+  for (let i = 0; i < 4; i++) expect(await minute({ next: 0 })).toMatchObject([{ next: 0, misses: 0 }]);
+  expect(await minute({ news: { id: "news", now: "R$ 12" } })).toEqual([]);
 });
 
 test("a page that takes no agent is what the panel hears of, and not a browser that is offline", async () => {

@@ -4,11 +4,13 @@ import { keepWatches, keptWatches, looked, type NewWatch, newWatch, told, WATCHE
 const LOOK_MS = 25_000;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Opens the page behind the others, reads the one value, and closes it. Null: the page doesn't show it. */
-async function readIn(url: string, locator: Locator): Promise<string | null> {
-  const tab = await chrome.tabs.create({ url, active: false });
-  const { id } = tab;
-  if (id === undefined) return null;
+/**
+ * Opens the page behind the others, reads the one value, and closes it. Null: the page doesn't show it. Undefined: every
+ * window is closed, so there is nowhere to look.
+ */
+async function readIn(url: string, locator: Locator): Promise<string | null | undefined> {
+  const { id } = (await chrome.tabs.create({ url, active: false }).catch(() => undefined)) ?? {};
+  if (id === undefined) return;
   try {
     // A page may play something by itself.
     await chrome.tabs.update(id, { muted: true });
@@ -90,7 +92,7 @@ export class Watcher {
             ? await readIn(watch.url, watch.locator).catch(() => null)
             : null;
           // The connection fell, or the person paused meanwhile: that look says nothing.
-          if (value === null && (!navigator.onLine || !this.deps.may(watch.agentId))) continue;
+          if (value === undefined || (value === null && (!navigator.onLine || !this.deps.may(watch.agentId)))) continue;
           if (!(await keptWatches()).some((w) => w.id === id)) continue;
           watch = looked(watch, value);
           await this.put(id, watch);
