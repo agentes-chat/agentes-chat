@@ -21,6 +21,7 @@ export interface LogOut {
   account: string;
   /** The app's own key of one of a collection, or whose own it is. Empty: the one the workspace shares. */
   key: string;
+  person: string | null;
   services: string[];
 }
 
@@ -50,19 +51,21 @@ export async function logOutsOf(
   const { accounts: declared } = version.declaration;
   // One that somebody disconnected goes too, where its code hasn't logged out of it so far.
   const untold = db
-    .select({ account: changes.account, key: changes.key })
+    .select({ account: changes.account, key: changes.key, person: changes.personUserId })
     .from(changes)
     .where(and(eq(changes.appId, app.id), inArray(changes.state, ["disconnected", "removed"])));
   const its = [
     ...(await connectedTo(db, [app.id])).map((one) => ({
       account: one.account,
       key: keyForCode({ key: one.key, personUserId: one.person }),
+      person: one.person,
     })),
     ...(await untold),
   ];
-  const logOuts = [...new Map(its.map((one) => [JSON.stringify([one.account, one.key]), one])).values()].flatMap(
-    ({ account, key }): LogOut[] =>
-      hears(version.declaration, account) ? [{ account, key, services: declared[account]?.hosts ?? [] }] : [],
+  const logOuts = [
+    ...new Map(its.map((one) => [JSON.stringify([one.account, one.key, one.person]), one])).values(),
+  ].flatMap(({ account, key, person }): LogOut[] =>
+    hears(version.declaration, account) ? [{ account, key, person, services: declared[account]?.hosts ?? [] }] : [],
   );
   return logOuts.length > 0 ? { version, logOuts } : null;
 }
@@ -104,7 +107,7 @@ export async function runLogOuts(
       deps,
       version,
       { state: "live" },
-      { account: one.account, key: one.key, state: "removed", signal },
+      { account: one.account, key: one.key, person: one.person, state: "removed", signal },
     ).catch(() => null);
     if (!answer?.ok) left.push(one);
   });

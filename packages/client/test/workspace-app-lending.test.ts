@@ -52,10 +52,13 @@ const account = (own: Partial<OwnAccount["own"]> | null, more: Partial<Workspace
 
 describe("an account of my own", () => {
   test("is connected at the level said, else at the one it has, and to the addresses its dialog names", () => {
-    expect(lendsOf(account({}), true)).toEqual({ lends: { away: true, hosts: ["mail.example.com"], fields: [] } });
+    // Beside the level they saw it at: one they said elsewhere since then is their last word.
+    expect(lendsOf(account({}), true)).toEqual({
+      lends: { away: true, was: false, hosts: ["mail.example.com"], fields: [] },
+    });
     // Reconnecting it changes nothing of when it may be used.
     expect(lendsOf(account({ away: true }))).toEqual({
-      lends: { away: true, hosts: ["mail.example.com"], fields: [] },
+      lends: { away: true, was: true, hosts: ["mail.example.com"], fields: [] },
     });
     // One of the workspace's is lent by nobody.
     expect(lendsOf(account(null), true)).toEqual({});

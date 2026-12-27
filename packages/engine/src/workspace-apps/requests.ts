@@ -419,7 +419,7 @@ export async function changeAppAccess(
         .where(and(its, isNull(workspaceAppAccounts.personUserId)))
         .orderBy(workspaceAppAccounts.key);
       for (const one of shared) await dropAccount(tx, app, one, userId);
-      await dropOwn(tx, its, userId, "reach");
+      await dropOwn(tx, { orgId: app.orgId, appId: app.id, account }, userId, "reach");
     }
     const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);
     const listenersOut = change.listenersOut?.length

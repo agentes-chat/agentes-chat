@@ -7,6 +7,7 @@ import {
   type LendRow,
   lendingTitle,
   type OwnAccount,
+  stands,
   useLendingAsked,
   useLendingHand,
   useOnceSo,
@@ -28,7 +29,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appAccountHref } from "../links/logic";
+import { appAccountHref, ownAccountKeysHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -96,14 +97,17 @@ function Ask({
   /** The one to be taken back: kept while its sheet leaves. */
   const [taking, setTaking] = useState<{ account: OwnAccount; open: boolean } | null>(null);
   const takes = async (account: string) => {
-    await takeBack.mutateAsync(account);
+    await takeBack.mutateAsync({ account });
     // Over the page it is the answer. Before it, the others are still asked.
     if (!before) onDone();
   };
   /** The ones that went to be connected, each on a screen over this one. */
   const [sent, setSent] = useState<string[]>([]);
   const onTop = useIsFocused();
-  const isConnected = (name: string) => asked.accounts.find(({ account }) => account === name)?.state === "connected";
+  const isConnected = (name: string) => {
+    const its = asked.accounts.find(({ account }) => account === name);
+    return its !== undefined && stands(its);
+  };
   // Back here with all of them connected, or given meanwhile on another device: there is nothing left to ask.
   const over = (sent.length > 0 && sent.every(isConnected)) || (before && hand.settled);
   useOnceSo(onTop && !hand.busy && over, () => onDone(hand.signsAt));
@@ -181,7 +185,7 @@ function Ask({
 type RowProps = { app: App; row: LendRow; hand: LendingHand; onTakeBack: (account: OwnAccount) => void };
 function Row({ app, row, hand, onTakeBack }: RowProps) {
   const { t } = useTranslation();
-  const { id, title, lines, boxed, on, away, history, takesBack } = row;
+  const { id, title, lines, boxed, on, away, history, takesBack, lists } = row;
   /** One of its two choices of two, as a button that says how it is and opens both. */
   const choice = (said: string, now: boolean, words: (yes: boolean) => string, choose: (yes: boolean) => void) => ({
     label: words(now),
@@ -221,6 +225,15 @@ function Row({ app, row, hand, onTakeBack }: RowProps) {
             (yes) => t(`workspaceApps.reach.${yes ? "history" : "fromNow"}`),
             hand.readHistory,
           )}
+        />
+      )}
+      {lists === undefined ? null : (
+        <GroupedRow
+          label={t("workspaceApps.accounts.seeMany")}
+          sub={title}
+          subLines={0}
+          chevron
+          onPress={() => router.push(ownAccountKeysHref(app.id, lists))}
         />
       )}
       {takesBack ? (

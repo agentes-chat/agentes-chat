@@ -2047,15 +2047,23 @@ export interface ApiClient {
     ): Promise<WorkspaceAppAccountConnected>;
     /** What was filled in is deleted. The app may still have it connected again. `key`: which of many of a kind. */
     disconnectAccount(orgId: string, app: string, account: string, key?: string): Promise<WorkspaceAppAccount[]>;
-    /** Many accounts of a kind, those that need reconnecting first. `search`: part of a key or of whom one is connected as. */
+    /**
+     * Many accounts of a kind, those that need reconnecting first. `search`: part of a key or of whom one is connected as.
+     * `own`: of one that each person has their own of, mine.
+     */
     accountKeys(
       orgId: string,
       app: string,
       account: string,
-      asked: { search?: string; after?: string },
+      asked: { search?: string; after?: string; own?: boolean },
     ): Promise<WorkspaceAppAccountKeys>;
     /** One of them, with what fills it in anew. */
-    accountKey(orgId: string, app: string, account: string, key: string): Promise<WorkspaceAppAccountOfKeyForm>;
+    accountKey(
+      orgId: string,
+      app: string,
+      account: string,
+      asked: { key: string; own?: boolean },
+    ): Promise<WorkspaceAppAccountOfKeyForm>;
     /** Adds several of them from a CSV file and the certificates it names. Over once it has said `over`. */
     addAccounts(
       orgId: string,
@@ -2072,16 +2080,17 @@ export interface ApiClient {
       orgId: string,
       app: string,
       account: string,
-      input: { over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends },
+      input: { key?: string; over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends },
     ): Promise<{ url: string }>;
     /** Lends it an account of mine otherwise, over the connection I saw. */
     lendAccount(
       orgId: string,
       app: string,
       account: string,
-      lends: WorkspaceAppAccountLends & { over: string },
+      lends: WorkspaceAppAccountLends & { over: string | null },
     ): Promise<WorkspaceAppAccount[]>;
-    takeBackAccount(orgId: string, app: string, account: string): Promise<WorkspaceAppAccount[]>;
+    /** `key`: one of many, without the rest. */
+    takeBackAccount(orgId: string, app: string, account: string, key?: string): Promise<WorkspaceAppAccount[]>;
     /** I answered what it asks of me before its page, whatever I lent. `view`: it asked to read in my name too. */
     answerLending(orgId: string, app: string, asked: { accounts: string[]; view: boolean }): Promise<void>;
     /** What I let it read in my name. */

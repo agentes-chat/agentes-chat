@@ -22843,6 +22843,7 @@ export const en = {
           "Removed a person's own account {{account}} from the Workspace app {{app}}, which isn't open to them any more",
         reach:
           "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more",
+        app: "Removed a person's own account {{account}} from the Workspace app {{app}}, as the app itself let go of it",
       },
       /** What a person can see of the workspace, for an app to read as them. "Away": also while they aren't there. */
       workspaceAppOwnView: {

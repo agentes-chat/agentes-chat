@@ -42,7 +42,7 @@ import {
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
-import { appAccountHref, appLendHref, appPageHref, lentAppHref } from "../links/logic";
+import { appAccountHref, appLendHref, appPageHref, lentAppHref, ownAccountKeysHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -258,19 +258,21 @@ function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount
   const orgId = useOrgId();
   const account = useTakeBackAppAccount(orgId, app.id);
   const lent = useTakeBackAppView(orgId, app.id);
-  const takesAccount = (name: string) => () => account.mutateAsync(name);
+  const takesAccount = (name: string) => () => account.mutateAsync({ account: name });
   /** What is taken back: kept while its sheet leaves. */
   const [taking, setTaking] = useState<{ what: Taking; open: boolean } | null>(null);
   const rows = ownAccountRows(t, i18n.language, accounts);
   const row = ownViewRow(t, i18n.language, view);
   if (!row && rows.length === 0) return <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />;
+  const change = t("workspaceApps.accounts.change");
   const button = (label: string, name: string, onPress: () => void) => ({
     action: { label, said: `${label}: ${name}`, onPress },
   });
-  const menu = (name: string, what: Taking) => ({
+  const menu = (name: string, what: Taking, changes?: () => void) => ({
     actions: {
       label: t("connectors.actionsName", { name }),
       items: [
+        ...(changes ? [{ icon: "pen" as const, label: change, onPress: changes }] : []),
         {
           icon: "trash" as const,
           label: t("workspaceApps.lending.takeBack"),
@@ -281,13 +283,18 @@ function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount
     },
   });
   const viewName = t("workspaceApps.lending.view.name");
-  const change = t("workspaceApps.accounts.change");
-  const accountButton = ({ account: { account }, act }: OwnAccountRow) =>
-    act
-      ? button(act === "change" ? change : t(`workspaceApps.accounts.act.${act}`), account, () =>
-          router.push(act === "change" ? appLendHref(app.id, account) : appAccountHref(app.id, account)),
-        )
-      : {};
+  const opens = (account: string) => () => router.push(appLendHref(app.id, account));
+  const accountButton = ({ account: { account }, act, lists }: OwnAccountRow) =>
+    lists
+      ? button(t("workspaceApps.accounts.seeMany"), account, () => router.push(ownAccountKeysHref(app.id, account)))
+      : act === "change"
+        ? button(change, account, opens(account))
+        : act
+          ? button(t(`workspaceApps.accounts.act.${act}`), account, () => router.push(appAccountHref(app.id, account)))
+          : {};
+  /** One button a row: beside the list of many, how they are lent is changed from the menu. */
+  const accountMenu = ({ account, held, lists, act }: OwnAccountRow) =>
+    held ? menu(account.account, account, lists && act ? opens(account.account) : undefined) : {};
   return (
     <>
       {row ? (
@@ -311,13 +318,13 @@ function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount
           <GroupedList>
             {rows.map((one) => (
               <GroupedRow
-                key={one.account.account}
+                key={`${one.account.account} ${one.account.many ? "many" : ""}`}
                 label={one.account.account}
                 labelLines={0}
                 sub={one.lines.join("\n")}
                 subLines={0}
                 {...accountButton(one)}
-                {...(one.held ? menu(one.account.account, one.account) : {})}
+                {...accountMenu(one)}
               />
             ))}
           </GroupedList>

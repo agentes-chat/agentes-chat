@@ -2170,11 +2170,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ).accounts,
       accountKeys: (orgId, app, account, asked) =>
         request<WorkspaceAppAccountKeys>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/keys`, {
-          query: { ...asked },
+          query: { ...asked, own: asked.own ? "true" : null },
         }),
-      accountKey: (orgId, app, account, key) =>
+      accountKey: (orgId, app, account, asked) =>
         request<WorkspaceAppAccountOfKeyForm>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/key`, {
-          query: { key },
+          query: { ...asked, own: asked.own ? "true" : null },
         }),
       addAccounts: (orgId, app, account, { csv, certificates }, onLine, signal) => {
         const form = new FormData();
@@ -2201,11 +2201,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             { method: "PUT", json: lends },
           )
         ).accounts,
-      takeBackAccount: async (orgId, app, account) =>
+      takeBackAccount: async (orgId, app, account, key) =>
         (
           await request<{ accounts: WorkspaceAppAccount[] }>(
             `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/own`,
-            { method: "DELETE" },
+            { method: "DELETE", ...(key === undefined ? {} : { query: { key } }) },
           )
         ).accounts,
       answerLending: (orgId, app, asked) =>

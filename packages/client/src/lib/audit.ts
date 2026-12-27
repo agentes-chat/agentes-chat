@@ -599,7 +599,7 @@ function ownAccountChange({ action, details }: AuditRow) {
       return null;
   }
 }
-const OWN_ENDED = ["left", "closed", "reach"] as const;
+const OWN_ENDED = ["left", "closed", "reach", "app"] as const;
 /** What a person did with an app reading in their name (ADR 0409 §7), or that something else ended it. */
 function ownViewChange({ action, details }: AuditRow) {
   if (action === "workspace_app.own_view_taken_back")

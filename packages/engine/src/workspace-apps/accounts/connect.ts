@@ -47,7 +47,7 @@ import { appArchived, type ReachDeps, reachChanged, versionToAsk } from "../requ
 import { type AppLevel, appLevelSql, appNamed, managesApp } from "../seen";
 import { clientsOf, pasteView, type SignInPaste, type SignInView, signInView } from "../sign-in/clients";
 import { type SignedIn, settleSignedIn, signedInAs, signInOver } from "../sign-in/flow";
-import { endsAt, sealRefresh } from "../sign-in/renew";
+import { lifeOf, sealRefresh } from "../sign-in/renew";
 import { takesInSignIn } from "../sign-in/service";
 import { type AppState, appPaused, appRefusal, assertAppCanWork, stateColumns, stateOf } from "../standing";
 import type { AppStateDeps } from "../states";
@@ -61,6 +61,7 @@ import {
   declaredAccounts,
   fieldsOf,
   heldAs,
+  isFromFile,
   isHeld,
   isOwn,
   isServed,
@@ -78,6 +79,7 @@ import {
 import { endingOf } from "./ending";
 import { fullOf, isKey } from "./held";
 import {
+  type AccountYes,
   agreesTo,
   answeredOf,
   auditOwn,
@@ -163,6 +165,11 @@ export interface AccountSignIn extends SignInView {
 /** How a person lends their own account: also while they are away, and the hosts and the fields the code reads as they saw them. */
 export interface AccountLends {
   away: boolean;
+  /**
+   * The level they lend it at as they saw it: another one since is a later word of theirs, and stays. Null: they lent none.
+   * Left out: `away` is what they say now.
+   */
+  was?: boolean | null;
   hosts: string[];
   fields: string[];
 }
@@ -171,7 +178,9 @@ export interface AppAccountView {
   account: string;
   /** Each person connects their own (`scope: "person"`): all that is said of it is the reader's. Null: it is shared. */
   own: {
-    /** They lend it also while they are away. */
+    /** They lend it, or let the app's code sign in to it: of a collection, whether or not there is one of it yet. */
+    lent: boolean;
+    /** And also while they are away. All they have by this name is lent alike, and so is the next one. */
     away: boolean;
     /** The hosts it would go to that they have yet to agree to. */
     newHosts: string[];
@@ -286,6 +295,7 @@ export async function listAppAccounts(
   // Whose own the others are is nobody else's to know, whoever looks after the app.
   const isReaders = or(isNull(accounts.personUserId), eq(accounts.personUserId, asking.userId));
   const ending = endingOf();
+  const isPersons = sql<boolean>`(${accounts.personUserId} is not null)`;
   const [saved, managers, version, approved, answered, rows, held, collections] = await Promise.all([
     clientsOf(db, asking.orgId),
     manages ? [] : adminsOf({ db }, asking.orgId, "manage_apps"),
@@ -307,6 +317,7 @@ export async function listAppAccounts(
     db
       .select({
         account: accounts.account,
+        isIts: isPersons,
         total: count(),
         broken: count(accounts.broken),
         endsAt: sql<string | null>`min(${ending})`,
@@ -315,8 +326,8 @@ export async function listAppAccounts(
         mine: sql<boolean>`bool_or(${accounts.connectedByUserId} is not distinct from ${asking.userId})`,
       })
       .from(accounts)
-      .where(and(eq(accounts.appId, app.id), ne(accounts.key, "")))
-      .groupBy(accounts.account),
+      .where(and(eq(accounts.appId, app.id), ne(accounts.key, ""), isReaders))
+      .groupBy(accounts.account, isPersons),
   ]);
   const [manager = null] =
     managers.length === 1
@@ -327,7 +338,7 @@ export async function listAppAccounts(
   const listed = new Map<string, { name: string; isIts: boolean; isMany: boolean }>();
   const list = (one: { name: string; isIts: boolean; isMany: boolean }) => listed.set(JSON.stringify(one), one);
   for (const [name, one] of Object.entries(declared)) list({ name, isIts: isOwn(one), isMany: one.many });
-  for (const { account } of collections) list({ name: account, isIts: false, isMany: true });
+  for (const { account, isIts } of collections) list({ name: account, isIts, isMany: true });
   for (const { row } of rows) {
     list({ name: row.account, isIts: row.personUserId !== null, isMany: false });
   }
@@ -344,8 +355,12 @@ export async function listAppAccounts(
       mine = false,
       endsAt = found?.endsAt ?? null,
       ending: endings = 1,
-    } = (isMany && collections.find(({ account }) => account === name)) || {};
+    } = (isMany && collections.find((some) => some.account === name && some.isIts === isIts)) || {};
     const row = found?.row;
+    const answer = isIts ? answered.get(ownAccount(name)) : undefined;
+    // Two may stand by one name, each of another Version: a yes is of the one that has something.
+    // One of a collection that the app itself signs in to is lent before there is any.
+    const yes = (row || total > 0 || (one?.many && isHeld(one)) ? answer?.yes : null) ?? null;
     const itsFields = held.filter(({ field }) => field.accountId === row?.id);
     const may = rights(reader, asking.userId, row, isIts);
     const isApproved = one !== undefined && isApprovedNow(name, one, approved);
@@ -360,10 +375,11 @@ export async function listAppAccounts(
       account: name,
       own: isIts
         ? {
-            away: row?.away ?? false,
-            newHosts: row && one ? newHosts(one, row) : [],
-            newFields: row && one ? newFields(one, row) : [],
-            takenBackAt: (!row && answered.get(ownAccount(name))?.takenBackAt) || null,
+            lent: yes !== null,
+            away: answer?.yes?.away ?? false,
+            newHosts: yes && one ? newHosts(one, yes) : [],
+            newFields: yes && one ? newFields(one, yes) : [],
+            takenBackAt: (!yes && answer?.takenBackAt) || null,
           }
         : null,
       state: row?.broken || broken > 0 ? "needs_reconnect" : row || total > 0 ? "connected" : "not_connected",
@@ -376,7 +392,7 @@ export async function listAppAccounts(
       why: (row?.broken as AccountBreak | null | undefined) ?? null,
       said: row?.brokenSaid ?? null,
       mayConnect,
-      mayDisconnect: may.disconnect,
+      mayDisconnect: isIts ? yes !== null : may.disconnect,
       // One that works is another person's to replace, though the reader owns the app.
       // Nor is one that is signed in to on a page of an app that isn't open to them.
       ask:
@@ -394,7 +410,9 @@ export async function listAppAccounts(
         : null,
       held: one && isHeld(one) ? { at: one.reconnectAt ?? null } : null,
       ends: endsAt === null ? null : { at: endsAt, count: endings },
-      many: isMany ? { total, broken, columns: mayConnect && one && !isHeld(one) ? severalColumns(one) : null } : null,
+      many: isMany
+        ? { total, broken, columns: mayConnect && one && isFromFile(one) ? severalColumns(one) : null }
+        : null,
       form:
         mayConnect && one && (!isHeld(one) || isIts)
           ? { over: row?.revision ?? null, fields: fieldsToFill(one, itsFields, viewer) }
@@ -453,16 +471,17 @@ export interface AppAccountKeys {
 
 /**
  * The accounts of a collection (ADR 0408 §8): all of them for whoever looks after the app, and to anyone else it is open to
- * those they connected themselves. `search`: part of a key, or of whom one is connected as.
+ * those they connected themselves. `own`: of one that is each person's own, where a reader gets theirs and nobody gets
+ * another's, whoever looks after the app. `search`: part of a key, or of whom one is connected as.
  */
 export async function listAccountKeys(
   db: Database,
   asking: AccountAsking,
   account: string,
-  { search = "", after }: { search?: string; after?: string } = {},
+  { search = "", after, own = false }: { search?: string; after?: string; own?: boolean } = {},
 ): Promise<AppAccountKeys> {
-  const { reader, isConnectable } = await readingCollection(db, asking, account);
-  const { app, membership } = reader;
+  const { reader, isConnectable } = await readingCollection(db, asking, account, own);
+  const { app } = reader;
   const endsAt = endingOf();
   // Those that work come after every one that doesn't.
   const place = sql<string>`case when ${accounts.broken} is not null then '0' when ${endsAt} is not null then '1'
@@ -474,11 +493,8 @@ export async function listAccountKeys(
     .leftJoin(users, eq(users.id, accounts.connectedByUserId))
     .where(
       and(
-        ...[eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId)],
-        ne(accounts.key, ""),
-        managesApp(membership, asking.userId, app.ownerUserId)
-          ? undefined
-          : eq(accounts.connectedByUserId, asking.userId),
+        ...[eq(accounts.appId, app.id), eq(accounts.account, account), ne(accounts.key, "")],
+        isKnownTo(reader, asking.userId, own),
         search.trim() ? sql`(${accounts.key} ilike ${words} or ${accounts.connectedAs} ilike ${words})` : undefined,
         after ? sql`${place} collate "C" > ${after}` : undefined,
       ),
@@ -492,15 +508,26 @@ export async function listAccountKeys(
   };
 }
 
+/** Over the accounts of a collection: whether the reader may know that one is there. */
+const isKnownTo = ({ app, membership }: Reader, userId: string, own: boolean) =>
+  own
+    ? eq(accounts.personUserId, userId)
+    : and(
+        isNull(accounts.personUserId),
+        managesApp(membership, userId, app.ownerUserId) ? undefined : eq(accounts.connectedByUserId, userId),
+      );
+
 /** A collection, as whoever it is open to reads it. `isConnectable`: whether one of it could be connected now. */
-async function readingCollection(db: Database, asking: AccountAsking, account: string) {
+async function readingCollection(db: Database, asking: AccountAsking, account: string, own: boolean) {
   const reader = await reading(db, asking);
   const { app } = reader;
   const version = await versionToAsk(db, app);
-  const declared =
+  const its =
     version && Object.hasOwn(version.declaration.accounts, account) ? version.declaration.accounts[account] : undefined;
+  // It was shared before this Version and is each person's own by now, or the other way round.
+  const declared = its?.many && isOwn(its) === own ? its : undefined;
   const isConnectable =
-    !!declared?.many &&
+    declared !== undefined &&
     !app.archivedAt &&
     isServed(declared) &&
     isApprovedNow(account, declared, await approvedAccounts(db, app.id)) &&
@@ -513,25 +540,34 @@ function ofKey(
   { row, by: connectedBy, endsAt }: { row: AccountRow; by: AccountOfKey["connectedBy"]; endsAt: string | null },
   isConnectable: boolean,
 ): AccountOfKey {
-  const may = rights(reader, userId, row, false);
+  const may = rights(reader, userId, row, row.personUserId !== null);
   const { key, connectedAs, connectedAt, brokenSaid: said } = row;
   const why = row.broken as AccountBreak | null;
   const its = { mayConnect: isConnectable && may.connect, mayDisconnect: may.disconnect };
   return { ...{ key, connectedAs, connectedBy, connectedAt, why, said, endsAt }, ...its };
 }
 
-/** One account of a collection that people fill in, with what it holds, for whoever may fill it in anew. */
+/** One account of a collection, with what it holds of what people fill in, for whoever may fill it in anew. */
 export async function appAccountOfKey(
   db: Database,
   asking: AccountAsking,
   account: string,
   key: string,
+  /** One of each person's own (`listAccountKeys`). */
+  own = false,
 ): Promise<AccountOfKey & Pick<AppAccountView, "form">> {
-  const { reader, declared, isConnectable } = await readingCollection(db, asking, account);
+  const { reader, declared, isConnectable } = await readingCollection(db, asking, account, own);
   const { app, membership } = reader;
-  const row = await rowOf(db, app.id, account, null, key);
-  const isTheirs = managesApp(membership, asking.userId, app.ownerUserId) || row?.connectedByUserId === asking.userId;
-  if (!key || !row || !isTheirs) throw noAccount();
+  const [row] = await db
+    .select()
+    .from(accounts)
+    .where(
+      and(
+        ...[eq(accounts.appId, app.id), eq(accounts.account, account), eq(accounts.key, key)],
+        isKnownTo(reader, asking.userId, own),
+      ),
+    );
+  if (!key || !row) throw noAccount();
   const [by = null] = row.connectedByUserId
     ? await db.select({ id: users.id, name: users.name }).from(users).where(eq(users.id, row.connectedByUserId))
     : [];
@@ -736,7 +772,7 @@ export async function tryAccount(
   if (isHeld(declared)) return { holds: true };
   if ((declared.signIn === undefined) !== (given.signedIn === undefined)) throw changedMeanwhile();
   const signedIn = given.signedIn
-    ? await signedInAs(deps, asking, { id: given.signedIn, appId: app.id, account })
+    ? await signedInAs(deps, asking, { id: given.signedIn, appId: app.id, account, key })
     : null;
   const lends = signedIn ? signedIn.lends : (given.lends ?? null);
   // It was shared as they opened it and is each person's own by now, or the other way round.
@@ -808,14 +844,13 @@ export async function keepAccount(
         );
       if (pointers.some((one) => one.kept && !isKept(one))) throw changedMeanwhile();
     }
-    if (!now.row) await checkRoom(tx, app, account);
-    const own = lends && {
-      personUserId: userId,
-      away: lends.away,
-      ...agreed(now.declared, lends, now.row),
-    };
+    const person = lends ? userId : null;
+    if (!now.row) await checkRoom(tx, app, account, person);
+    // They took all of it back while they were at the service: that was their last word.
+    if (signedIn && lends?.was != null && !now.yes) throw changedMeanwhile();
+    const yes = lends && agreed(now.declared, lends, now.yes);
     const set = {
-      ...own,
+      personUserId: person,
       revision: crypto.randomUUID(),
       connectedAs,
       connectedByUserId: userId,
@@ -839,12 +874,12 @@ export async function keepAccount(
     }
     await tx.delete(signIns).where(eq(signIns.accountId, id));
     if (signedIn) await keepSignIn(tx, deps.keyWrapper, { orgId, id }, signedIn, now.declared);
-    const audited = own
+    const audited = yes
       ? (more: Record<string, unknown>) =>
-          auditOwn(tx, now.reader.app, userId, now.row ? "renewed" : "lent", account, {
-            level: levelWord(own.away),
-            hosts: own.agreedHosts,
-            reads: own.agreedFields,
+          auditOwn(tx, now.reader.app, { person: userId }, now.row ? "renewed" : "lent", account, {
+            level: levelWord(yes.away),
+            hosts: yes.agreedHosts,
+            reads: yes.agreedFields,
             ...more,
           })
       : (more: Record<string, unknown>) =>
@@ -852,13 +887,20 @@ export async function keepAccount(
             ...(key ? { key } : {}),
             ...more,
           });
-    if (own) await noteLent(tx, app, userId, ownAccount(account), null);
+    if (yes) {
+      await noteLent(tx, app, userId, ownAccount(account), null, yes);
+      // The others of a collection are lent as this one is from now on.
+      if (key && now.yes && now.yes.away !== yes.away)
+        await auditOwn(tx, now.reader.app, { person: userId }, "level_changed", account, {
+          ...{ level: levelWord(yes.away), from: levelWord(now.yes.away) },
+        });
+    }
     await audited({
       fields: filled.filter((one) => one.item || !isEmpty(one)).length,
       ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
       ...(isUnchecked ? { unchecked: true } : {}),
     });
-    const changed = { account, key, personUserId: own ? userId : null };
+    const changed = { account, key, personUserId: person };
     await noteChange(tx, app, changed, now.row ? "replaced" : "connected");
     if (tells) await enqueueAppChanged(tx, app, { state: true });
   });
@@ -878,27 +920,31 @@ async function letHold(
   const appId = await deps.db.transaction(async (tx) => {
     const { app } = await reading(tx, asking);
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
-    const { declared, row } = await toConnect(tx, asking, account, over);
+    const { declared, row, yes } = await toConnect(tx, asking, account, over);
     if (!isOwn(declared))
       throw new ConflictError("The app signs in to this account on its own page", "workspace_app.account_on_page");
-    if (!isHeld(declared) || !lends || row) throw changedMeanwhile();
-    await checkRoom(tx, app, account);
-    const { agreedHosts, agreedFields } = agreed(declared, lends, undefined);
-    await tx.insert(accounts).values({
-      orgId,
-      appId: app.id,
-      account,
-      personUserId: userId,
-      away: lends.away,
-      agreedHosts,
-      agreedFields,
-      revision: crypto.randomUUID(),
-      connectedByUserId: userId,
-      broken: "unpaired",
-      brokenAt: new Date(),
+    // The yes may be of the many that an earlier Version had by this name.
+    if (!isHeld(declared) || !lends || row || (yes && declared.many)) throw changedMeanwhile();
+    const its = agreed(declared, lends, yes);
+    // Of a collection each is there once the code signed in to it, by a key that the code gives it.
+    if (!declared.many) {
+      await checkRoom(tx, app, account, userId);
+      await tx.insert(accounts).values({
+        orgId,
+        appId: app.id,
+        account,
+        personUserId: userId,
+        revision: crypto.randomUUID(),
+        connectedByUserId: userId,
+        broken: "unpaired",
+        brokenAt: new Date(),
+      });
+    }
+    await noteLent(tx, app, userId, ownAccount(account), null, its);
+    await auditOwn(tx, app, { person: userId }, "lent", account, {
+      level: levelWord(its.away),
+      hosts: its.agreedHosts,
     });
-    await noteLent(tx, app, userId, ownAccount(account), null);
-    await auditOwn(tx, app, userId, "lent", account, { level: levelWord(lends.away), hosts: agreedHosts });
     await enqueueAppChanged(tx, app, { state: true });
     return app.id;
   });
@@ -927,13 +973,16 @@ async function keepSignIn(
     clientId,
     signIn,
     ...refresh,
-    expiresAt: endsAt(tokens, settled.tradedAt ?? undefined),
+    ...lifeOf(tokens, settled.tradedAt ?? undefined),
+    // There is nothing to renew it with.
+    ...(tokens.refresh ? {} : { renewAt: null }),
   });
 }
 
 /**
  * All that has to hold for this person to connect this account now. `isHeld`: a hold is the caller's to look at. `key`: which
- * of a collection, that has none of it yet where nothing is connected `over`. Null: one that is still to be named.
+ * of a collection, that has none of it yet where nothing is connected `over`. Null: the ones of a file, still to be named.
+ * `isAll`: what is said of a person's own by its name, however many there are.
  * `whileItActs`: a Paused app takes none either, for it can't check them.
  */
 export async function toConnect(
@@ -945,7 +994,8 @@ export async function toConnect(
     isHeld: isOnHold = false,
     key: given,
     whileItActs = false,
-  }: { isHeld?: boolean; key?: string | null; whileItActs?: boolean } = {},
+    isAll = false,
+  }: { isHeld?: boolean; key?: string | null; whileItActs?: boolean; isAll?: boolean } = {},
 ) {
   const reader = await reading(db, asking);
   const { app } = reader;
@@ -955,8 +1005,10 @@ export async function toConnect(
   if (!version || !declared) throw noAccount();
   const key = given?.trim() ?? "";
   // One of a collection that its own code signs in to has no key before it does: `letHold` refuses it.
-  const isKeyed = declared.many && !isHeld(declared);
-  if (given === null ? !isKeyed : isKeyed ? !isKey(key) || /[\p{Cc}\p{Cs}]/u.test(key) : given !== undefined)
+  const isKeyed = declared.many && !isHeld(declared) && !isAll;
+  if (
+    given === null ? !isFromFile(declared) : isKeyed ? !isKey(key) || /[\p{Cc}\p{Cs}]/u.test(key) : given !== undefined
+  )
     throw new ValidationError(
       "An account that is one of many needs a key, and no other has one",
       "workspace_app.account_key_invalid",
@@ -964,7 +1016,9 @@ export async function toConnect(
         max: APP_ACCOUNT_KEY_CHARS,
       },
     );
-  const row = await rowOf(db, app.id, account, isOwn(declared) ? asking.userId : null, key);
+  const person = isOwn(declared) ? asking.userId : null;
+  // One without a key was there before a Version that has many by its name.
+  const row = declared.many && !key ? undefined : await rowOf(db, app.id, account, person, key);
   if (!rights(reader, asking.userId, row, isOwn(declared)).connect)
     throw new ForbiddenError("This account isn't yours to connect", "workspace_app.account_not_yours", {
       owner: reader.owner?.name ?? null,
@@ -983,7 +1037,8 @@ export async function toConnect(
   if (key && row && over === null)
     throw new ConflictError("There is an account under this key already", "workspace_app.account_key_taken", { key });
   if ((row?.revision ?? null) !== over) throw changedMeanwhile();
-  return { reader, version, declared, row, key };
+  const yes = person ? ((await answeredOf(db, app.id, person)).get(ownAccount(account))?.yes ?? null) : null;
+  return { reader, version, declared, row, key, yes };
 }
 
 /** The account that is connected: the one the workspace shares, or a person's own. `key`: which of a collection. */
@@ -996,63 +1051,78 @@ async function rowOf(db: Executor, appId: string, account: string, person: strin
   return row;
 }
 
+/** The level a person chose, unless they said another since they saw the one it had. */
+export const levelOf = ({ away, was }: AccountLends, before: AccountYes | null) =>
+  before && was !== undefined && was !== before.away ? before.away : away;
+
 /** What they agreed to before, for a Version may be gone back to, and of what they saw the hosts and the fields it has. */
-const agreed = (one: DeclaredAccount, lends: AccountLends, row: AccountRow | undefined) => ({
-  agreedHosts: [...new Set([...(row?.agreedHosts ?? []), ...one.hosts.filter((host) => agreesTo(lends.hosts, host))])],
+const agreed = (one: DeclaredAccount, lends: AccountLends, before: AccountYes | null): AccountYes => ({
+  away: levelOf(lends, before),
+  agreedHosts: [
+    ...new Set([...(before?.agreedHosts ?? []), ...one.hosts.filter((host) => agreesTo(lends.hosts, host))]),
+  ],
   agreedFields: [
-    ...new Set([...(row?.agreedFields ?? []), ...readsOf(one).filter((field) => lends.fields.includes(field))]),
+    ...new Set([...(before?.agreedFields ?? []), ...readsOf(one).filter((field) => lends.fields.includes(field))]),
   ],
 });
 
 /** The app's row is held: two people who connect at once wait for each other. */
-async function checkRoom(tx: Transaction, app: AppRef, account: string) {
-  const max = await fullOf(tx, app, account);
+async function checkRoom(tx: Transaction, app: AppRef, account: string, person: string | null) {
+  const max = await fullOf(tx, app, account, person);
   if (max !== null)
     throw new ConflictError("The app keeps as many accounts as it may", "workspace_app.accounts_full", { max });
 }
 
 /**
  * A person lends their own account otherwise: at another level, or for the hosts and the fields they see it wants by now.
- * `over`: the connection they saw.
+ * `over`: the connection they saw. Null: a collection, all of which is lent alike.
  */
 export async function lendOwnAccount(
   deps: ReachDeps,
   asking: AccountAsking,
   account: string,
-  { over, ...lends }: AccountLends & { over: string },
+  { over, ...lends }: AccountLends & { over: string | null },
 ): Promise<void> {
   const { orgId, userId } = asking;
   const appId = await deps.db.transaction(async (tx) => {
     const { app } = await reading(tx, asking);
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
-    const { declared, row } = await toConnect(tx, asking, account, over, { isHeld: true });
-    if (!isOwn(declared) || !row) throw changedMeanwhile();
+    const { declared, yes: before } = await toConnect(tx, asking, account, over, { isHeld: true, isAll: true });
+    if (!isOwn(declared) || !before) throw changedMeanwhile();
     // Under a hold it may be lent for less, and nothing else of it changes.
     const hold = await appRefusal(tx, app);
-    if (hold && !(row.away && !lends.away)) throw hold;
-    const { agreedHosts, agreedFields } = hold ? row : agreed(declared, lends, row);
-    await tx.update(accounts).set({ away: lends.away, agreedHosts, agreedFields }).where(eq(accounts.id, row.id));
-    const level = levelWord(lends.away);
-    const hosts = agreedHosts.filter((host) => !row.agreedHosts.includes(host));
-    const reads = agreedFields.filter((field) => !row.agreedFields.includes(field));
-    if (row.away !== lends.away)
-      await auditOwn(tx, app, userId, "level_changed", account, { level, from: levelWord(row.away) });
-    if (hosts.length > 0) await auditOwn(tx, app, userId, "host_agreed", account, { level, hosts });
-    if (reads.length > 0) await auditOwn(tx, app, userId, "field_agreed", account, { level, reads });
+    if (hold && !(before.away && !lends.away)) throw hold;
+    const now = hold ? { ...before, away: lends.away } : agreed(declared, lends, before);
+    await noteLent(tx, app, userId, ownAccount(account), null, now);
+    const level = levelWord(now.away);
+    const hosts = now.agreedHosts.filter((host) => !before.agreedHosts.includes(host));
+    const reads = now.agreedFields.filter((field) => !before.agreedFields.includes(field));
+    if (before.away !== now.away)
+      await auditOwn(tx, app, { person: userId }, "level_changed", account, { level, from: levelWord(before.away) });
+    if (hosts.length > 0) await auditOwn(tx, app, { person: userId }, "host_agreed", account, { level, hosts });
+    if (reads.length > 0) await auditOwn(tx, app, { person: userId }, "field_agreed", account, { level, reads });
     await enqueueAppChanged(tx, app, { state: true });
     return app.id;
   });
   await reachChanged(deps, orgId, appId);
 }
 
-/** A person takes their own account back: what it held is gone, and whatever uses it is refused from now on. */
-export async function takeBackOwnAccount(deps: ReachDeps, asking: AccountAsking, account: string): Promise<void> {
+/**
+ * A person takes their own account back: what it held is gone, and whatever uses it is refused from now on. `key`: one of a
+ * collection, without the rest. Left out: all they lent by this name.
+ */
+export async function takeBackOwnAccount(
+  deps: ReachDeps,
+  asking: AccountAsking,
+  account: string,
+  key?: string,
+): Promise<void> {
   const { orgId, userId } = asking;
   const appId = await deps.db.transaction(async (tx) => {
     const { app } = await reading(tx, asking);
-    const its = and(eq(accounts.appId, app.id), eq(accounts.account, account), eq(accounts.personUserId, userId));
-    if ((await dropOwn(tx, its, userId)).length === 0) throw noAccount();
-    await noteLent(tx, app, userId, ownAccount(account), new Date());
+    const { any, over } = await dropOwn(tx, { orgId, appId: app.id, person: userId, account, key }, userId);
+    if (!any) throw noAccount();
+    if (over) await noteLent(tx, app, userId, ownAccount(account), new Date());
     return app.id;
   });
   await reachChanged(deps, orgId, appId);
@@ -1307,10 +1377,10 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
     );
   for (const its of byAccount(held)) {
     const first = its[0] as (typeof its)[number];
-    const { account: name, personUserId } = first.account;
+    const { account: name, personUserId, key } = first.account;
     const one = Object.hasOwn(declaration.accounts, name) ? declaration.accounts[name] : undefined;
     // One it doesn't declare so any more is nothing it uses.
-    if (!one || isOwn(one) !== (personUserId !== null)) continue;
+    if (!one || isOwn(one) !== (personUserId !== null) || one.many !== (key !== "")) continue;
     const heldRow = (name: string) => its.find(({ field }) => field?.field === name);
     const why: AccountBreak | null =
       misfit(

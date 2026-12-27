@@ -56,7 +56,7 @@ The types show the whole product. This server serves a part of it so far:
   approved it. It changes and deletes only what it made (`makes.md`).
 - It drives a site with no API on a connected computer, and a person or an agent takes over where it can't (`visits.md`).
 - It reads the list of the workspace's people, their roles and time zones, once a person approved it (`people.md`).
-- A Version with an account `accounts.md` says can't be connected yet doesn't go live.
+- A Version whose `need.directory` asks for email addresses doesn't go live.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 

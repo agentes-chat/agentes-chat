@@ -30,8 +30,10 @@ import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
 import {
   fakeAccountOfKey,
   fakeAppAccess,
+  fakeAppEntry,
   fakeAppTools,
   fakeManyAccounts,
+  fakeOwnAccounts,
   fakeWorkspaceApp,
 } from "./fakes/workspace-apps";
 import { renderApp, settle, showIn } from "./render";
@@ -160,6 +162,15 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     path: at("settings/lent/orders"),
     state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
     title: "O que ele tem de você · Orders · Acme",
+  },
+  "/org/$orgId/settings_/lent/$app_/$account": {
+    path: at("settings/lent/orders/mailbox"),
+    state: () =>
+      seedState({
+        workspaceAppList: { on: true, ask: null, apps: [fakeAppEntry("orders")] },
+        appAccesses: [fakeAppAccess(fakeOwnAccounts("mailbox", [fakeAccountOfKey("home")]))],
+      }),
+    title: "mailbox · Orders · Acme",
   },
   "/org/$orgId/app-versions/$app/": {
     path: at("app-versions/orders"),

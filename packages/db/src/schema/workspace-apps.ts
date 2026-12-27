@@ -635,14 +635,11 @@ export const workspaceAppAccounts = pgTable(
     account: text().notNull(),
     /** The app's own key of one of a collection. Empty: there is no more than one. */
     key: text().notNull().default(""),
-    /** Whose own it is (ADR 0408 §7): used for them alone, and gone as they leave. Null: the workspace shares it. */
+    /**
+     * Whose own it is (ADR 0408 §7): used for them alone, as they lend it (`workspace_app_lending`), and gone as they leave.
+     * Null: the workspace shares it.
+     */
     personUserId: text(),
-    /** Of a person's own: they lent it "also when I'm away", not only while they are behind the call. */
-    away: boolean().notNull().default(false),
-    /** Of a person's own: the hosts they agreed to, each as `workspace_app_hosts.host`. It goes to no other. */
-    agreedHosts: text().array().notNull().default(sql`'{}'::text[]`),
-    /** And the fields they agreed that the app's code reads. While it would read another, it uses none of the account. */
-    agreedFields: text().array().notNull().default(sql`'{}'::text[]`),
     /** Another each time it is connected or replaced: whoever acts on what they saw names it. */
     revision: uuid().notNull(),
     /** Who it is connected as, in the words of the app's check. Null: it has none, or it was left out. */
@@ -668,7 +665,7 @@ export const workspaceAppAccounts = pgTable(
 
 /**
  * What an app asked one person to lend it and they answered (ADR 0409 §8): asked once, the card never comes back by itself.
- * Whether they lend it now is the account's own row.
+ * How they lend an account now is here too, and what it holds in a row of its own for each of the app's keys.
  */
 export const workspaceAppLending = pgTable(
   "workspace_app_lending",
@@ -683,6 +680,15 @@ export const workspaceAppLending = pgTable(
     answeredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** When they last took it back. Null: they didn't, or lent it again since. */
     takenBackAt: timestamp({ withTimezone: true }),
+    /**
+     * Of an account, once for all they have by its name: whether they lend it "also when I'm away", not only while they are
+     * behind the call. Null: they don't lend it.
+     */
+    away: boolean(),
+    /** The hosts they agreed to, each as `workspace_app_hosts.host`. It goes to no other. */
+    agreedHosts: text().array().notNull().default(sql`'{}'::text[]`),
+    /** And the fields they agreed that the app's code reads. While it would read another, it uses none of the account. */
+    agreedFields: text().array().notNull().default(sql`'{}'::text[]`),
   },
   (t) => [
     primaryKey({ columns: [t.appId, t.userId, t.what] }),

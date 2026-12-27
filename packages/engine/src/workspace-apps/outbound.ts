@@ -51,7 +51,7 @@ import {
   everyHost,
 } from "./accounts/approved";
 import { shownAs } from "./accounts/certificates";
-import { agreesTo, isLentNowSql, notLent, presentIn } from "./accounts/own";
+import { type AccountYes, agreesTo, isLentNowSql, itsAnswer, notLent, presentIn, yesOf } from "./accounts/own";
 import type { AccountsAsking, AppAccounts, Handed, OpenAccount, OpenField } from "./accounts/service";
 import {
   basicPair,
@@ -76,6 +76,7 @@ import type { AppMeter } from "./usage/meter";
 
 const {
   workspaceAppAccounts,
+  workspaceAppLending,
   workspaceAppExecutions: executions,
   workspaceAppExecutionSteps: steps,
   workspaceAppOutsideCalls: outsideCalls,
@@ -199,9 +200,8 @@ interface ReachNow extends ApprovedReach {
   connected: {
     id: string;
     broken: string | null;
-    /** Of a person's own: how they lend it, and whether the app may be lent it now. */
-    away: boolean;
-    agreedHosts: string[];
+    /** Of a person's own: how they lend it, null where they don't, and whether the app may be lent it now. */
+    yes: AccountYes | null;
     isLent: boolean;
   }[];
 }
@@ -411,14 +411,16 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   async function look() {
     for (const [appId, all] of open) {
       const carried = [...new Set([...all].flatMap((one) => one.carries()))];
-      const { id, broken, away, agreedHosts } = workspaceAppAccounts;
+      const { id, broken } = workspaceAppAccounts;
       const [reach, connected] = await Promise.all([
         approvedReach(db, appId),
         carried.length > 0
           ? db
-              .select({ id, broken, away, agreedHosts, isLent: isLentNowSql })
+              .select({ id, broken, answer: workspaceAppLending, isLent: isLentNowSql })
               .from(workspaceAppAccounts)
+              .leftJoin(workspaceAppLending, itsAnswer)
               .where(inArray(id, carried))
+              .then((rows) => rows.map(({ answer, ...one }) => ({ ...one, yes: yesOf(answer) })))
           : [],
       ]);
       for (const one of all) {
@@ -529,7 +531,10 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         for (const { name, id, own } of carried) {
           const still = now.connected.find((one) => one.id === id);
           const isLent =
-            still?.isLent && (still.away || presentIn(asking.caller) !== null) && agreesTo(still.agreedHosts, host);
+            still?.isLent &&
+            still.yes &&
+            (still.yes.away || presentIn(asking.caller) !== null) &&
+            agreesTo(still.yes.agreedHosts, host);
           if (own && !isLent) return notLent(name);
           if (!allowed.includes(name) || (id && !still)) return { code: "not_bound", what: name, retryable: false };
           // One the app itself calls dead, or its service: what it sent before isn't the platform's to end.
@@ -569,7 +574,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         // Of a collection, the ones it names: a Stand-in works in a later call than the one that got it.
         const of = { standIns: textsOf(going).flatMap(standInsIn) };
         let its = await deps.accounts.open(app, asking, now.accounts, toward(now), { of });
-        const due = heldIn(going, its).filter(({ broken, expiresAt }) => !broken && isDue(expiresAt));
+        const due = heldIn(going, its).filter((one) => !one.broken && isDue(one));
         if (due.length > 0) {
           for (const { id } of due) if (id) await orAborted(deps.accounts.renew(itself, id), signal);
           now = await approvedReach(db, itself.id);

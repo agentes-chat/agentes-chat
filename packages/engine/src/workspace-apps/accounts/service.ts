@@ -17,7 +17,21 @@ import {
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, inArray, isNotNull, isNull, ne, or, rowsOf, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  asc,
+  type Database,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  rowsOf,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
 import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
@@ -38,11 +52,13 @@ import {
 } from "./approved";
 import { isExpired, type KeptCertificate, keptCertificate, signWith } from "./certificates";
 import { createHeldAccounts, heldOf, requireKey } from "./held";
-import { agreesTo, isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
+import { type AccountYes, agreesTo, isLentFor, itsAnswer, notLent, presentIn, whoseOwn, yesOf } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
 
 const { vaultItems, vaultUses, workspaceAppAccountFields, workspaceAppAccounts, workspaceAppAccountSignIns } = schema;
+const { workspaceAppLending } = schema;
+const AGREED_TO_NOTHING: Pick<AccountYes, "agreedHosts" | "agreedFields"> = { agreedHosts: [], agreedFields: [] };
 
 export type DeclaredAccounts = AppVersion["declaration"]["accounts"];
 type FieldRow = typeof workspaceAppAccountFields.$inferSelect;
@@ -80,6 +96,8 @@ export interface OpenAccount {
   empty: EmptyField[];
   /** When its sign-in's token ends. Null: it has none, or none that is known to. */
   expiresAt: Date | null;
+  /** From when it is renewed before it is sent. */
+  renewAt: Date | null;
 }
 
 /** An account as a person fills it in, for the app's own check before anything of it is kept. */
@@ -242,26 +260,31 @@ export function createAppAccounts({
    * Over the accounts: which of these names the call may use, and of a collection those its code got in the call, beside
    * `of`. `known`: every one there is, of everyone's own too, for what its code may say of them.
    */
-  function usableBy(asking: AccountsAsking, names: readonly string[], known: boolean, of: OfMany = {}) {
+  function usableBy(asking: AccountsAsking, names: readonly string[], known: boolean, of: OfMany = {}): SQL {
     const { accounts: declared, caller, people, handed, trying } = asking;
-    const own = names.filter((name) => declared[name] && isOwn(declared[name]));
-    const many = names.filter((name) => declared[name]?.many);
-    const shared = names.filter((name) => !own.includes(name) && !many.includes(name));
+    const { id, account, key, personUserId } = workspaceAppAccounts;
+    const whose = (own: boolean) =>
+      !own
+        ? isNull(personUserId)
+        : known
+          ? isNotNull(personUserId)
+          : and(inArray(personUserId, [...people]), isLentFor(caller));
     const ofMany = and(
-      inArray(workspaceAppAccounts.account, many),
-      isNull(workspaceAppAccounts.personUserId),
-      ne(workspaceAppAccounts.key, ""),
-      // Its place is taken by what is being tried.
+      ne(key, ""),
+      // Its place is taken by what is being tried, by whoever looks.
       trying
-        ? or(ne(workspaceAppAccounts.account, trying.account), ne(workspaceAppAccounts.key, trying.key))
+        ? or(
+            ...[ne(account, trying.account), ne(key, trying.key)],
+            and(isNotNull(personUserId), ne(personUserId, presentIn(caller) ?? "")),
+          )
         : undefined,
       known
         ? undefined
         : or(
-            inArray(workspaceAppAccounts.id, [...handed.keys()]),
-            inArray(workspaceAppAccounts.key, [...(of.keys ?? [])]),
+            inArray(id, [...handed.keys()]),
+            inArray(key, [...(of.keys ?? [])]),
             inArray(
-              workspaceAppAccounts.id,
+              id,
               db
                 .select({ id: workspaceAppAccountFields.accountId })
                 .from(workspaceAppAccountFields)
@@ -269,20 +292,16 @@ export function createAppAccounts({
             ),
           ),
     );
-    const lent = and(
-      inArray(workspaceAppAccounts.personUserId, [...people]),
-      isLentNowSql,
-      presentIn(caller) ? undefined : eq(workspaceAppAccounts.away, true),
+    const kinds = [true, false].flatMap((own) =>
+      [true, false].flatMap((many) => {
+        const its = names.filter((name) => {
+          const one = declared[name];
+          return one !== undefined && isOwn(one) === own && one.many === many;
+        });
+        return its.length > 0 ? [and(inArray(account, its), whose(own), many ? ofMany : eq(key, ""))] : [];
+      }),
     );
-    return or(
-      and(
-        inArray(workspaceAppAccounts.account, shared),
-        isNull(workspaceAppAccounts.personUserId),
-        eq(workspaceAppAccounts.key, ""),
-      ),
-      many.length > 0 ? ofMany : undefined,
-      and(inArray(workspaceAppAccounts.account, own), known ? isNotNull(workspaceAppAccounts.personUserId) : lent),
-    );
+    return or(...kinds) ?? sql`false`;
   }
 
   /**
@@ -312,7 +331,7 @@ export function createAppAccounts({
               empty: trying.empty,
               certificates: trying.certificates,
               standIns: [],
-              expiresAt: null,
+              ...{ expiresAt: null, renewAt: null },
             },
           ]
         : [],
@@ -323,6 +342,7 @@ export function createAppAccounts({
         ? await db
             .select({
               account: workspaceAppAccounts,
+              answer: workspaceAppLending,
               field: workspaceAppAccountFields,
               item: vaultItems,
               signIn: workspaceAppAccountSignIns,
@@ -330,6 +350,7 @@ export function createAppAccounts({
             })
             .from(workspaceAppAccounts)
             .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
+            .leftJoin(workspaceAppLending, itsAnswer)
             .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
             .leftJoin(workspaceAppAccountSignIns, eq(workspaceAppAccountSignIns.accountId, workspaceAppAccounts.id))
             .where(and(eq(workspaceAppAccounts.appId, appItself(app).id), usableBy(asking, kept, known, of)))
@@ -341,8 +362,9 @@ export function createAppAccounts({
         : [];
     const opened = await Promise.all(
       byAccount(rows).map(async (its) => {
-        const { account, signIn } = its[0] as (typeof rows)[number];
-        const { personUserId: person, agreedHosts, agreedFields } = account;
+        const { account, answer, signIn } = its[0] as (typeof rows)[number];
+        const { personUserId: person } = account;
+        const { agreedHosts, agreedFields } = yesOf(answer) ?? AGREED_TO_NOTHING;
         const fields = declared[account.account]?.fields ?? {};
         const reach = approvedOf(approved, { account: account.account, own: person !== null });
         const isUnread = ([name, field]: [string, DeclaredAccount["fields"][string]]) =>
@@ -361,6 +383,7 @@ export function createAppAccounts({
           certificates: [],
           standIns: its.map(({ field }) => field.standIn),
           expiresAt: signIn?.expiresAt ?? null,
+          renewAt: signIn?.renewAt ?? null,
         };
         const asked = declared[account.account];
         let why: AccountBreak | null = asked ? misfit(asked, signIn, true) : null;
@@ -591,7 +614,7 @@ export function createAppAccounts({
     const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
     if (!declared) throw refusal("not_bound", { what: name });
     requireKey(declared, key);
-    const who = isOwn(declared) && asking.trying?.account !== name ? whoseOwn(asking.caller, person) : null;
+    const who = isOwn(declared) && !isTried(asking, name, key) ? whoseOwn(asking.caller, person) : null;
     if (who) asking.people.add(who);
     const approved = await approvedAccounts(db, appItself(app).id);
     const opened = await open(app, asking, approved, [name], { of: { keys: key === undefined ? [] : [key] } });

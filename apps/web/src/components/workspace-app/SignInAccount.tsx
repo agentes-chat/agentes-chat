@@ -1,8 +1,12 @@
 import type { WorkspaceAppAccount, WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { joinNames } from "@agenteschat/client/lib/format";
-import { accountAct, accountIs, accountWhy } from "@agenteschat/client/lib/workspace-app-accounts";
+import { accountAct, accountIs, accountTitle, accountWhy } from "@agenteschat/client/lib/workspace-app-accounts";
 import { signInClientLine } from "@agenteschat/client/lib/workspace-app-reach";
-import { type SignInAccount as Account, useSignInHand } from "@agenteschat/client/lib/workspace-app-sign-in";
+import {
+  type SignInAccount as Account,
+  useSignedInTo,
+  useSignInHand,
+} from "@agenteschat/client/lib/workspace-app-sign-in";
 import { Button, Dialog, DialogBody, DialogFooter, FormStack, Notice } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -11,6 +15,7 @@ import { oauthReturnPath } from "@/lib/desktop";
 import { navigateAway } from "@/lib/navigate";
 import { softBreaks } from "@/lib/soft-breaks";
 import { AskFor } from "./AskFor";
+import { NameField } from "./NameField";
 import { Scopes, SignInClientForm } from "./SignInClientForm";
 
 /**
@@ -18,14 +23,14 @@ import { Scopes, SignInClientForm } from "./SignInClientForm";
  * workspace's Sign-in clients, the button that leaves, and how it went once they are back (`outcome`). With no client
  * there is nothing to sign in with: whoever manages the workspace's apps adds one from here, anyone else asks them.
  */
-export function SignInAccount({
-  app,
-  account,
-  outcome,
-  away,
-  onClose,
-  onDone,
-}: {
+export function SignInAccount(shown: Shown) {
+  const { org } = useOrg();
+  const { app, account, outcome } = shown;
+  const its = useSignedInTo(org.id, app.id, account, outcome);
+  return its ? <SignIn {...shown} account={its} /> : null;
+}
+
+interface Shown {
   app: { id: string; name: string };
   account: Account;
   outcome?: WorkspaceAppSignInOutcome;
@@ -33,7 +38,8 @@ export function SignInAccount({
   away?: boolean;
   onClose: () => void;
   onDone: () => void;
-}) {
+}
+function SignIn({ app, account, outcome, away, onClose, onDone }: Shown) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { signIn } = account;
@@ -43,7 +49,7 @@ export function SignInAccount({
     leave: navigateAway,
     away,
   });
-  const [act] = useState(() => accountAct(account));
+  const [act] = useState(() => (outcome?.ended === "connected" ? "connect" : accountAct(account)));
   const [adding, setAdding] = useState(false);
   const { host, done, failed, refused, ready, waits, busy } = hand;
   const { paste, manager } = signIn;
@@ -67,7 +73,7 @@ export function SignInAccount({
     <Dialog
       open
       onOpenChange={(on) => !on && (done ? onDone() : onClose())}
-      title={softBreaks(t(`workspaceApps.accounts.title.${act}`, { account: account.account }), "._")}
+      title={softBreaks(accountTitle(t, account, act), "._")}
       description={softBreaks(
         t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) }),
         "._",
@@ -100,6 +106,7 @@ export function SignInAccount({
                   {failed.said && <span className="wa-account__said">{failed.said}</span>}
                 </Notice>
               )}
+              {ready && hand.called && <NameField called={hand.called} disabled={busy} />}
               {ready ? (
                 <>
                   <Scopes scopes={signIn.scopes} label={t("workspaceApps.signIn.scopes")} />
@@ -150,7 +157,13 @@ export function SignInAccount({
               <>
                 <Button onClick={onClose}>{t(ready || paste ? "common.cancel" : "common.close")}</Button>
                 {ready ? (
-                  <Button variant="primary" wrap loading={busy} disabled={busy} onClick={() => void hand.signIn()}>
+                  <Button
+                    variant="primary"
+                    wrap
+                    loading={busy}
+                    disabled={busy || !hand.isNamed}
+                    onClick={() => void hand.signIn()}
+                  >
                     {softBreaks(t("workspaceApps.signIn.go", { host }), "._")}
                   </Button>
                 ) : paste ? (

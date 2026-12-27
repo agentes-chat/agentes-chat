@@ -25,7 +25,7 @@ import {
   useWorkspaceAppAccounts,
 } from "../api/workspace-app-accounts";
 import type { VaultItemApp } from "../vault/types";
-import { errorText } from "./errors";
+import { errorText, isGone } from "./errors";
 import { formatShortDate, joinNames, joinSentences, relativeTime } from "./format";
 import { accountHeld, signInClientLine } from "./workspace-app-reach";
 
@@ -284,8 +284,11 @@ export function accountRows(
   return [...missing, ...rest];
 }
 
-/** One of many of a kind as a row: who it is, by which key of the app's and whom, and why it needs reconnecting. */
-export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAccountOfKey) {
+/**
+ * One of many of a kind as a row: who it is, by which key of the app's and whom, and why it needs reconnecting. `own`: whoever
+ * reads it connected it, for each person has their own.
+ */
+export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAccountOfKey, own = false) {
   const state = one.why === null ? ("connected" as const) : ("needs_reconnect" as const);
   const why = accountWhy(t, { ...one, state });
   return {
@@ -295,7 +298,7 @@ export function accountKeyRow(t: TFunction, locale: string, one: WorkspaceAppAcc
       ...endsLines(t, locale, { ends: one.endsAt ? { at: one.endsAt, count: 1 } : null }),
       [
         ...(one.connectedAs !== null && one.connectedAs !== one.key ? [one.key] : []),
-        ...(one.connectedBy ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),
+        ...(one.connectedBy && !own ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),
       ].join(" · "),
     ].filter(Boolean),
     /** It is filled in again, or signed in to again on the app's page. One that works needs nothing. */
@@ -331,7 +334,7 @@ export const saidOf = ({ hosts, form }: Pick<WorkspaceAppAccount, "hosts" | "for
 });
 /** How a person lends an account of their own as they connect it: for what its dialog says. Nothing of another. */
 export const lendsOf = (account: WorkspaceAppAccount, away = account.own?.away ?? false) =>
-  account.own ? { lends: { away, ...saidOf(account) } } : {};
+  account.own ? { lends: { away, was: account.own.away, ...saidOf(account) } } : {};
 
 /** What a field takes of a Vault item: whether this one has it. */
 const holds = (item: WorkspaceAppAccountItem, takes: WorkspaceAppAccountField["takes"]) =>
@@ -384,18 +387,46 @@ const accountOfKey = (many: WorkspaceAppAccount, one: WorkspaceAppAccountOfKeyFo
   ask: null,
 });
 
-/** What a dialog is opened on: an account, or by its `key` one of many of a kind. */
-export function useAccountToFill(orgId: string, app: string, account: string, key?: string) {
+/** One of them that isn't there yet, under the name it is to have. */
+export const newOfKey = (many: WorkspaceAppAccount, key: string): AccountInHand => ({
+  ...{ ...many, key, many: null, ask: null, state: "not_connected", connectedAs: null, connectedBy: null },
+});
+
+/**
+ * What a dialog is opened on: an account, or by its `key` one of many of a kind. `orNew`: where none has that key, one that
+ * is to have it.
+ */
+export function useAccountToFill(orgId: string, app: string, account: string, key?: string, orNew = false) {
   const its = useAppAccount(orgId, app, account);
-  const one = useAppAccountKey(orgId, app, account, key);
+  const one = useAppAccountKey(orgId, app, its.account, key);
   if (key === undefined) return its;
+  const isNew = orNew && one.error !== null && isGone(one.error);
   return {
-    account: its.account && one.data && accountOfKey(its.account, one.data),
-    error: its.error ?? one.error,
+    account: its.account && (isNew ? newOfKey(its.account, key) : one.data && accountOfKey(its.account, one.data)),
+    error: its.error ?? (isNew ? null : one.error),
     isFetching: its.isFetching || one.isFetching,
-    refetch: () => Promise.all([its.refetch(), one.refetch()]),
+    refetch: () => Promise.all([its.refetch(), ...(its.account ? [one.refetch()] : [])]),
   };
 }
+
+/** Reads an account, or by its `key` one of many of a kind, as it is by now. Undefined: it is gone, or can't be read. */
+export function useReadAccount(orgId: string, app: string, account: AccountInHand) {
+  const accounts = useWorkspaceAppAccounts(orgId, app);
+  const ofKey = useReadAppAccountKey(orgId, app, account);
+  /** `list`: what the server just answered. */
+  return async (key: string | undefined, list?: WorkspaceAppAccount[]): Promise<AccountInHand | undefined> => {
+    if (key === undefined) {
+      const now = list ?? (await accounts.refetch()).data;
+      return now?.find((one) => one.account === account.account);
+    }
+    const one = await ofKey(key).catch(() => undefined);
+    return one && accountOfKey(account, one);
+  };
+}
+/** What was just connected, where it can't be read: that it is. */
+export const justConnected = (account: AccountInHand): AccountInHand => ({
+  ...{ ...account, state: "connected", why: null, many: null, connectedAs: null, connectedBy: null },
+});
 
 /**
  * A person's hand on an account they connect or fill in anew: each field typed or pointed at a Vault item, how many are
@@ -418,8 +449,7 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     error: string | null;
   } | null>(null);
   const connect = useConnectAppAccount(orgId, app, account.account);
-  const accounts = useWorkspaceAppAccounts(orgId, app);
-  const ofKey = useReadAppAccountKey(orgId, app, account.account);
+  const readAgain = useReadAccount(orgId, app, account);
   const takesItems = form?.fields.some(({ takes }) => takes !== null) ?? false;
   const vault = useWorkspaceAppAccountItems(orgId, takesItems);
   // One's own first, then the team's.
@@ -461,15 +491,6 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
   const count = needed.filter(({ isSet }) => isSet).length + (adds && key ? 1 : 0);
   const total = needed.length + (adds ? 1 : 0);
   const isChanged = fields.some((field) => field.isChanged) || (adds && key !== "");
-  /** As the server has it by now. Undefined: it is gone, or it can't be read. */
-  const readAgain = async (list?: WorkspaceAppAccount[]) => {
-    if (key === undefined) {
-      const now = list ?? (await accounts.refetch()).data;
-      return now?.find((one) => one.account === account.account);
-    }
-    const one = await ofKey(key).catch(() => undefined);
-    return one && accountOfKey(account, one);
-  };
 
   /** Whether it is connected by now. */
   const press = async (unchecked: boolean) => {
@@ -498,8 +519,7 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
         return false;
       }
       setGiven({});
-      const now = await readAgain(answer.accounts);
-      setDone(now ?? { ...account, state: "connected", many: null, connectedAs: null, connectedBy: null });
+      setDone((await readAgain(key, answer.accounts)) ?? justConnected(account));
       return true;
     } catch (error) {
       // Of several files, which one it is said of.
@@ -507,7 +527,7 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
       const of = error instanceof ApiError && its.length > 1 && its.find(({ name }) => name === error.params?.field);
       setFailed({ check: null, error: `${of ? `${fieldLabel(of)}: ` : ""}${errorText(t, error)}` });
       if (error instanceof ApiError && error.code === "workspace_app.account_changed") {
-        const now = await readAgain();
+        const now = await readAgain(key);
         if (now) setForm(now.form);
       }
       return false;

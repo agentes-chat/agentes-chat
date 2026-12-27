@@ -5,6 +5,7 @@ import type { FakeState } from "../../test/fake-api";
 import { fakeSignInAccount } from "../../test/fakes/app-sign-in";
 import {
   type FakeAppAccess,
+  fakeAccountOfKey,
   fakeAccounts,
   fakeAppAccess,
   fakeAppAccount,
@@ -12,6 +13,7 @@ import {
   fakeAppView,
   fakeLentView,
   fakeOwnAccount,
+  fakeOwnAccounts,
   fakeViewRead,
 } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
@@ -41,7 +43,7 @@ const mail = fakeOwnAccount("mail", { state: "connected", connectedAs: "ana@exam
 
 type App = Partial<WorkspaceAppEntry> & {
   held?: WorkspaceAppAccount[];
-  access?: Pick<FakeAppAccess, "mine" | "inMyName" | "closed">;
+  access?: Pick<FakeAppAccess, "mine" | "inMyName" | "closed" | "keys">;
 };
 const at = (path: string, apps: Record<string, App>, shown = ".ac-setrow", play?: () => Promise<void>): StoryObj => {
   const entries = Object.entries(apps).map(([id, { held: _, access: __, ...over }]) =>
@@ -204,3 +206,53 @@ export const TakingTheViewBack = at(
 );
 /** It is open to them no more, and what it read stays theirs to look at. */
 export const ClosedToYou = at("/orders", { orders: { access: { closed: true, inMyName } } });
+
+/* Several of one kind, such as a person's mailboxes: a row for them all on the app's page, and a page that lists them. */
+const MAILBOXES = [
+  fakeAccountOfKey("Work", { connectedAs: "ana@work.example.com", why: "app", said: "The password was changed" }),
+  fakeAccountOfKey("Home", { connectedAs: "ana@home.example.com" }),
+  fakeAccountOfKey("Football club", { connectedAs: null }),
+];
+const NAME = "personal_mailboxes_of_the_whole_south_region";
+const MANY = Array.from({ length: 120 }, (_, n) =>
+  fakeAccountOfKey(`The one for the orders of the shops at the harbour, number ${n + 1}`, {
+    connectedAs: n % 3 ? "ana.maria.souza.de.oliveira@southern-region.shops-and-invoices.example.com" : null,
+    ...(n < 2 ? { why: "app", said: "Your administrator turned off access for apps that aren't on the list" } : {}),
+  }),
+);
+const several = (keys: typeof MAILBOXES, account = "mailbox", over: Parameters<typeof fakeOwnAccounts>[2] = {}) => {
+  const { held } = fakeOwnAccounts(account, keys, over);
+  return { held, access: { keys } };
+};
+export const Several = at("/orders", { orders: several(MAILBOXES) });
+export const SeveralWorst = at("/orders", {
+  orders: {
+    name: LONG_NAME,
+    ...several(MANY, NAME, { hosts: ["imap.southern-region.shops-and-invoices.example.com"], own: { away: true } }),
+  },
+});
+const list = (...given: Parameters<typeof at>): StoryObj => ({
+  ...at(...given),
+  parameters: {
+    layout: "fullscreen",
+    covers: {
+      route: "/org/$orgId/settings/lent/$app/$account",
+      files: ["components/workspace-app/AccountKeysPage.tsx", "components/workspace-app/TakeBackAccount.tsx"],
+    },
+  },
+});
+export const SeveralListed = list("/orders/mailbox", { orders: several(MAILBOXES) });
+export const SeveralListedWorst = list(`/orders/${NAME}`, {
+  orders: { name: LONG_NAME, ...several(MANY, NAME, { own: { away: true } }) },
+});
+/** They took the last one back. */
+export const SeveralNoneLeft = list("/orders/mailbox", { orders: several([]) }, ".ac-empty");
+/** Asked before one of them is taken back, without the rest. */
+export const SeveralTakingBack = list(
+  `/orders/${NAME}`,
+  {
+    orders: { name: LONG_NAME, ...several(MANY, NAME) },
+  },
+  ".ac-setrow .ac-btn",
+  takesBack,
+);

@@ -45,6 +45,8 @@
   `packages/client/src/lib/workspace-app-lending.ts`, its queries `src/api/lending.ts`. The card and the strip are drawn by the
   web's `components/workspace-app/Lending.tsx` and `WorkspaceAppPage.tsx`, the tab and an app's own page there, with the
   mute switch of §11, by `LentApps.tsx` and `LentApp.tsx`; the phone's by `features/workspace-apps/{Lending,LentApps,AppScreen}.tsx`.
+  Several accounts of one name are a row there and a list of their own, where each is taken back alone (ADR 0408):
+  `OwnAccountKeysPage` in `AccountKeysPage.tsx`, on the phone `AccountKeys.tsx`.
   No frame is in the page while the card is, so nothing of the app runs yet (`bun run check:app-page` holds it to that).
 - Code of the Lent view (§7, and its part of §8): `packages/engine/src/workspace-apps/views/`. `approved.ts` is that the app
   may ask, the kind `view` of `reach.ts` (table `workspace_app_view_reach`, whose row is taken with `viewOut` and asked for

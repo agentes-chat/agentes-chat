@@ -12,6 +12,7 @@ export type Taking = OwnAccount | null;
 export function TakingBack({
   app,
   what,
+  of,
   open,
   takes,
   pending,
@@ -19,6 +20,8 @@ export function TakingBack({
 }: {
   app: { id: string; name: string };
   what: Taking;
+  /** Which one of many of a kind, as its list calls it. */
+  of?: string | undefined;
   open: boolean;
   takes: () => Promise<unknown>;
   pending: boolean;
@@ -34,7 +37,7 @@ export function TakingBack({
     <Sheet open={open} onClose={onClose}>
       <Text variant="title" accessibilityRole="header">
         {what
-          ? t("workspaceApps.lending.taking", { account: what.account, app: app.name })
+          ? t("workspaceApps.lending.taking", { account: of ?? what.account, app: app.name })
           : t("workspaceApps.lending.view.taking", { app: app.name })}
       </Text>
       <Text tone="muted">{what ? takingLine(t, app.name, what) : t("workspaceApps.lending.view.takingLine")}</Text>

@@ -408,11 +408,13 @@ export type Auth<F extends Fields> =
 export type AccountState = "connected" | "replaced" | "disconnected" | "removed" | "needs_reconnect";
 /**
  * What became of an account. `disconnected` and `removed` both say it is gone, the second of one of many, of a person who
- * left and of an app that is deleted. `key`: the app's own, of one of many; of each person's own, that person's id. Empty for the one
- * the workspace shares.
+ * left and of an app that is deleted. `key`: the app's own, of one of many; of the one each person has, that person's id.
+ * Empty for the one the workspace shares.
  */
 export interface AccountChange {
   key: string;
+  /** Whose it is, where each person has their own: two may have one by the same key. */
+  person?: string;
   state: AccountState;
 }
 export interface AccountOptions<S extends "app" | "person", M extends boolean, F extends Fields> {
@@ -457,6 +459,17 @@ export interface PersonAccount<V> {
   /** With `held()`: the app signed in as this person, who said it may hold their account. */
   connected(as: { as: string }, who?: { person: string }): Promise<void>;
   needsReconnect(reason: string, who?: { person: string }): Promise<void>;
+}
+/** Many of each person's own. Of nobody there, whose they are is named, as with `PersonAccount`. */
+export interface ManyPersonAccounts<V> {
+  get(key: string, who?: { person: string }): Promise<V>;
+  /** Theirs alone. Refused with `not_lent` where they lend none. */
+  list(who?: { person: string }): Promise<{ key: string; state: "connected" | "needs_reconnect" }[]>;
+  /** The app has no more use for it. Its `onChange` hears `removed`. */
+  remove(key: string, who?: { person: string }): Promise<void>;
+  /** With `held()`: the app signed in, by a key of its own, as this person, who said it may hold their accounts. */
+  connected(key: string, as: { as: string }, who?: { person: string }): Promise<void>;
+  needsReconnect(key: string, reason: string, who?: { person: string }): Promise<void>;
 }
 
 // Tools.

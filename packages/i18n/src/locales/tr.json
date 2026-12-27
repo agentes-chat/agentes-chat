@@ -20953,7 +20953,8 @@
         "takenBack": "{{app}} çalışma alanı uygulamasından kendi hesabını geri aldı: {{account}}",
         "left": "Çalışma alanından ayrılan bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}",
         "closed": "{{app}} çalışma alanı uygulaması artık kendisine açık olmayan bir kişinin hesabını uygulamadan kaldırdı: {{account}}",
-        "reach": "Artık kullanamayacağı için bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}"
+        "reach": "Artık kullanamayacağı için bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}",
+        "app": "Uygulama kendisi bıraktığı için bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}"
       },
       "workspaceAppOwnView": {
         "inUse": "{{app}} çalışma alanı uygulamasının, uygulamayı kullandığı sırada kendi adına okumasına izin verdi",

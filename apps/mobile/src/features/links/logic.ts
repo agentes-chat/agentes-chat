@@ -375,6 +375,9 @@ export const appLendHref = (app: string, account?: string): AppHref =>
   `/app-lend/${encodeURIComponent(app)}${account === undefined ? "" : `?account=${encodeURIComponent(account)}`}`;
 /** What an app holds of the person's, in their own settings: by its handle or its id. */
 export const lentAppHref = (app: string): AppHref => `/lent-app/${encodeURIComponent(app)}`;
+/** My own accounts of one kind that an app uses (ADR 0408 §7). `app`: its id. */
+export const ownAccountKeysHref = (app: string, account: string): AppHref =>
+  `/lent-app/${encodeURIComponent(app)}/${encodeURIComponent(account)}`;
 /** The same, with the sign-in at its service that came back to the app after it was closed. */
 export const appAccountBackHref = (app: string, account: string, signedIn: string): AppHref =>
   `${appAccountHref(app, account)}&signedIn=${encodeURIComponent(signedIn)}` as AppHref;

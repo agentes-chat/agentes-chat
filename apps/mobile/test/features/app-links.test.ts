@@ -124,6 +124,8 @@ describe("web addresses → the app's screens", () => {
     // What each Workspace app holds of the person's, and one app's.
     expect(to("/settings/lent")).toBe("/me/lent-apps");
     expect(to("/settings/lent/orders")).toBe("/lent-app/orders");
+    // The web's list of several accounts of one kind: the app's own screen, whose row for them opens it.
+    expect(to("/settings/lent/orders/mailbox")).toBe("/lent-app/orders");
     expect(to("/settings/approvals")).toBe("/me/approvals");
     expect(to("/settings/right_hand")).toBe("/settings/right-hand");
     expect(to("/settings/roles")).toBe("/settings/roles");

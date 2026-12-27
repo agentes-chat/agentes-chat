@@ -22041,6 +22041,7 @@ export const ptBR = {
         left: "Removeu a conta {{account}} de uma pessoa do app do workspace {{app}}, porque ela saiu do workspace",
         closed: "Removeu a conta {{account}} de uma pessoa do app do workspace {{app}}, que não está mais aberto a ela",
         reach: "Removeu a conta {{account}} de uma pessoa do app do workspace {{app}}, que não pode mais usar a conta",
+        app: "Removeu a conta {{account}} de uma pessoa do app do workspace {{app}}, porque o próprio app abriu mão dela",
       },
       workspaceAppOwnView: {
         inUse: "Deixou o app do workspace {{app}} ler em seu nome enquanto usa o app",

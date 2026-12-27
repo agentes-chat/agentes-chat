@@ -6,16 +6,20 @@ setupDom();
 import type { WorkspaceAppAccount } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { fakeAppVersions } from "./fakes/workspace-app-versions";
 import {
   type FakeAppAccess,
   fakeAccountField,
+  fakeAccountOfKey,
   fakeAccounts,
   fakeAppAccess,
   fakeAppAccount,
   fakeAppEntry,
+  fakeAppTools,
   fakeAppView,
   fakeLentView,
   fakeOwnAccount,
+  fakeOwnAccounts,
   fakeViewRead,
   fakeWorkspaceApp,
   READY,
@@ -361,6 +365,90 @@ describe("in the person's settings", () => {
     cleanup();
     await open("/settings/account", []);
     expect(screen().getByRole("tab", { name: "Apps do workspace" })).toBeTruthy();
+  });
+});
+
+describe("many accounts of their own, in one list that is theirs alone", () => {
+  const ONE = "/settings/lent/orders";
+  const LIST = `${ONE}/mailboxes`;
+  const HOME = fakeAccountOfKey("home", { connectedAs: "ana@home.example.com" });
+  const WORK = fakeAccountOfKey("work", { connectedAs: "ana@work.example.com" });
+  const mailboxes = (keys = [HOME, WORK], over: Parameters<typeof fakeOwnAccounts>[2] = {}) => ({
+    access: fakeOwnAccounts("mailboxes", keys, { state: keys.length > 0 ? "connected" : "not_connected", ...over }),
+  });
+  const rows = () => ["ana@home.example.com", "ana@work.example.com"].filter((name) => main().queryByText(name));
+
+  test("one is taken back without the rest, and with the last the app has none", async () => {
+    const { calls } = await open(ONE, [], mailboxes());
+    expect(main().getByText(/2 conectadas/)).toBeTruthy();
+    await act(async () => fireEvent.click(main().getByRole("link", { name: "Ver todas: mailboxes" })));
+    await settle(8);
+    expect(rows()).toHaveLength(2);
+    expect(calls("accountKeys")).toEqual([["mailboxes", { search: undefined, after: undefined, own: true }]]);
+    await press("Retirar: ana@home.example.com");
+    expect(dialog().getByText("Retirar ana@home.example.com de Orders?")).toBeTruthy();
+    await press("Retirar", dialog());
+    expect(calls("takeBackAccount")).toEqual([["mailboxes", "home"]]);
+    expect(rows()).toEqual(["ana@work.example.com"]);
+    await press("Retirar: ana@work.example.com");
+    await press("Retirar", dialog());
+    expect(rows()).toEqual([]);
+    expect(main().getByText("Não conectada")).toBeTruthy();
+  });
+
+  test("all of them go at once from the app's page, and how they are lent is one choice for all", async () => {
+    const { calls } = await open(ONE, [], mailboxes());
+    await press("Mudar: mailboxes");
+    await choose("Também quando eu não estiver", dialog());
+    await press("Permitir", dialog());
+    expect(calls("lendAccount")).toEqual([["mailboxes", { away: true, over: null }]]);
+    await press("Retirar: mailboxes");
+    await press("Retirar", dialog());
+    expect(calls("takeBackAccount")).toEqual([["mailboxes"]]);
+    expect(main().getByText(/^Você retirou agora/)).toBeTruthy();
+  });
+
+  test("one more is named and filled in there, lent as the others are", async () => {
+    const { calls } = await open(LIST, [], mailboxes([HOME, WORK], { own: { away: true } }));
+    await press("Adicionar uma");
+    await type("Nome no app", "club");
+    await fillIn();
+    expect(calls("connectAccount")).toMatchObject([["mailboxes", { key: "club", over: null, lends: { away: true } }]]);
+    expect(main().getByText("Client club")).toBeTruthy();
+  });
+
+  test("the one that stopped is connected again from the list the app's strip leads to", async () => {
+    const broken = { ...HOME, why: "app" };
+    const { calls, router } = await openPage([], mailboxes([broken, WORK], { state: "needs_reconnect" }));
+    expect(main().getByText("A sua conta mailboxes precisa reconectar.")).toBeTruthy();
+    await press("Revisar");
+    await act(async () => fireEvent.click(dialog().getByRole("link", { name: "Ver todas: mailboxes" })));
+    await settle(8);
+    expect(router.history.location.pathname).toBe(`/org/${ORG_ID}/settings/lent/app-orders/mailboxes`);
+    await press("Reconectar: ana@home.example.com");
+    await press("Reconectar", dialog());
+    expect(calls("accountKey")).toContainEqual(["mailboxes", "home", "own"]);
+    expect(calls("connectAccount")).toMatchObject([["mailboxes", { key: "home", over: "over home", lends: {} }]]);
+  });
+
+  test("the first one is asked for by its name on the app's card", async () => {
+    const { calls } = await openPage([], mailboxes([]));
+    await press("Permitir");
+    await type("Nome no app", "home");
+    await fillIn();
+    expect(calls("connectAccount")).toMatchObject([["mailboxes", { key: "home", lends: { away: false } }]]);
+    expect(frame()).toBeTruthy();
+  });
+
+  test("whoever looks after the app is told that each person has their own, and no more", async () => {
+    const managed = { appTools: [fakeAppTools()], appVersions: [fakeAppVersions()] };
+    await open("/app-manage/orders", [], { ...mailboxes(), more: managed });
+    expect(main().getByText(/Cada pessoa conecta a sua/)).toBeTruthy();
+    expect(main().queryByText(/conectadas/)).toBeNull();
+    cleanup();
+    const { calls } = await open("/app-manage/orders/accounts/mailboxes", [], { ...mailboxes(), more: managed });
+    expect(rows()).toEqual([]);
+    expect(calls("accountKeys")).toEqual([]);
   });
 });
 

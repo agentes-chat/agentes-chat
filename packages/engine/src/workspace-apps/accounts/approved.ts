@@ -77,14 +77,17 @@ export const declaredAccounts = ({ accounts }: Pick<Declaration, "accounts">): A
 /** The app's own code signs in to it, and keeps the sign-in (ADR 0408 §8). */
 export const isHeld = ({ auth }: Pick<DeclaredAccount, "auth">) => auth === "held";
 
+/** A collection that a file may fill ("Add several"): the workspace's, of fields that people type. */
+export const isFromFile = ({ scope, many, auth }: Pick<DeclaredAccount, "scope" | "many" | "auth">) =>
+  many && scope === "app" && auth === "secrets";
+
 /**
- * Whether this server connects an account of this kind: one the workspace shares or each person's own, whose fields a
- * person fills in, which signs in at its service, or which the app's own code signs in to and holds. A collection is one
- * the workspace shares, which people fill in or the app's code holds. No other is asked for yet, and so no Version that
- * declares one goes live: a collection that signs in at its service, and one of each person's own.
+ * Whether this server connects an account as it is declared: one or many, the workspace's or each person's own, whose
+ * fields a person fills in, which signs in at its service, or which the app's own code signs in to and holds. No Version
+ * goes live with one that says it signs in and not where.
  */
-export const isServed = ({ scope, many, auth, signIn }: DeclaredAccount) =>
-  many ? scope === "app" && auth !== "oauth2" : auth !== "oauth2" || signIn !== undefined;
+export const isServed = ({ auth, signIn }: Pick<DeclaredAccount, "auth" | "signIn">) =>
+  auth !== "oauth2" || signIn !== undefined;
 
 export const approvedAccounts = (db: Executor, appId: string): Promise<ApprovedAccount[]> =>
   db

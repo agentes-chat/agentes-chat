@@ -24,6 +24,7 @@ import { publishListChanged } from "../../events";
 import { can, requireActiveMembership } from "../../organizations";
 import { assertCanWork } from "../../standing";
 import { areAppsOn } from "../../tools/scopes";
+import { holdAppsOf, noteChange } from "../account-changes/state";
 import { approvedAccounts } from "../accounts/approved";
 import type { AccountBreak } from "../accounts/state";
 import { enqueueAppChanged } from "../database/changes";
@@ -292,20 +293,36 @@ export interface SignInClientGiven {
 const noClient = () =>
   new NotFoundError("This workspace has no such Sign-in client", "workspace_app.no_sign_in_client_there");
 
-/** Stops every account that was signed in with a client: what they hold is gone. */
+/**
+ * Holds the apps whose accounts are signed in with a client, or are about to be, before the client itself is: whoever
+ * connects an account holds its app and then its client.
+ */
+export async function holdAppsWith(tx: Transaction, clientId: string): Promise<void> {
+  const its = await tx
+    .selectDistinct({ appId: accounts.appId })
+    .from(accountSignIns)
+    .innerJoin(accounts, eq(accounts.id, accountSignIns.accountId))
+    .where(eq(accountSignIns.clientId, clientId));
+  const underWay = await tx.selectDistinct({ appId: states.appId }).from(states).where(eq(states.clientId, clientId));
+  await holdAppsOf(tx, [...new Set([...its, ...underWay].map(({ appId }) => appId))]);
+}
+
+/** Stops every account that was signed in with a client: what they hold is gone, and each app's code is told of its own. */
 export async function stopAccountsOf(tx: Transaction, client: SignInClient, why: AccountBreak): Promise<void> {
   const its = await tx
-    .select({ id: accounts.id, appId: accounts.appId })
+    .select({ id: accounts.id, broken: accounts.broken })
     .from(accountSignIns)
     .innerJoin(accounts, eq(accounts.id, accountSignIns.accountId))
     .where(eq(accountSignIns.clientId, client.id))
-    .orderBy(asc(accounts.id));
+    .orderBy(asc(accounts.id))
+    .for("update", { of: accounts });
   const ids = its.map(({ id }) => id);
   if (ids.length === 0) return;
-  await tx
+  const stopped = await tx
     .update(accounts)
     .set({ broken: why, brokenAt: new Date(), brokenSaid: null })
-    .where(inArray(accounts.id, ids));
+    .where(inArray(accounts.id, ids))
+    .returning();
   const nothing = { wrappedDataKey: null, kekId: null };
   await tx
     .update(fields)
@@ -313,10 +330,15 @@ export async function stopAccountsOf(tx: Transaction, client: SignInClient, why:
     .where(inArray(fields.accountId, ids));
   await tx
     .update(accountSignIns)
-    .set({ refreshCiphertext: null, ...nothing, expiresAt: null, renewingUntil: null, clientId: null })
+    .set({ refreshCiphertext: null, ...nothing, expiresAt: null, renewAt: null, renewingUntil: null, clientId: null })
     .where(inArray(accountSignIns.accountId, ids));
-  for (const id of new Set(its.map(({ appId }) => appId)))
-    await enqueueAppChanged(tx, { id, orgId: client.orgId }, { state: true });
+  const { orgId } = client;
+  // One that was broken before was told of then.
+  const worked = new Set(its.flatMap(({ id, broken }) => (broken ? [] : [id])));
+  for (const { appId, ...account } of stopped)
+    if (worked.has(account.id)) await noteChange(tx, { id: appId, orgId }, account, "needs_reconnect");
+  for (const id of new Set(stopped.map(({ appId }) => appId)))
+    await enqueueAppChanged(tx, { id, orgId }, { state: true });
 }
 
 /** Refuses what stops accounts, unless the person was told exactly which. */
@@ -371,6 +393,7 @@ export async function saveSignInClient(
     throw new ValidationError("Check the client secret", "workspace_app.sign_in_client_secret");
   const about = given.of && (await pastedFor(db, orgId, id, given.of));
   await db.transaction(async (tx) => {
+    await holdAppsWith(tx, id);
     const found = await locked(tx, orgId, id);
     if (found?.registrationUrl) throw noClient();
     if (!found && !about) throw noClient();
@@ -419,7 +442,8 @@ async function mendAccountsOf(tx: Transaction, clientId: string, orgId: string):
     .update(accounts)
     .set({ broken: null, brokenAt: null, brokenSaid: null })
     .where(and(inArray(accounts.id, its), eq(accounts.broken, "client_refused" satisfies AccountBreak)))
-    .returning({ appId: accounts.appId });
+    .returning();
+  for (const { appId, ...account } of mended) await noteChange(tx, { id: appId, orgId }, account, "connected");
   for (const id of new Set(mended.map(({ appId }) => appId)))
     await enqueueAppChanged(tx, { id, orgId }, { state: true });
 }
@@ -468,6 +492,7 @@ export async function removeSignInClient(
 ): Promise<void> {
   await managing(deps.db, orgId, userId);
   await deps.db.transaction(async (tx) => {
+    await holdAppsWith(tx, id);
     const found = await locked(tx, orgId, id);
     if (!found?.clientId) throw noClient();
     await confirmed(tx, found, told.accounts);

@@ -2,7 +2,7 @@
  * Tells an app's code of one change of an account (ADR 0408 §7), by the rules of a webhook's kept call: what it came to is
  * written in one transaction, by the claim it was taken with, and a server that ends before leaves it to be told again.
  */
-import { APP_HANDLER_WAITS_MS } from "@agenteschat/adapters";
+import { APP_HANDLER_WAITS_MS, type AppAnswer, type AppFailure } from "@agenteschat/adapters";
 import { and, eq, gt, isNotNull, isNull, type Transaction } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
 import { callAppAccountChanged } from "../call";
@@ -64,6 +64,16 @@ async function take({ db, appDatabases }: AppAccountChangeDeps, app: AppRef, cha
 const isTaken = ({ id, claim }: AccountChange & { claim: string }) =>
   and(eq(changes.id, id), eq(changes.claim, claim), isNull(changes.haltedAt));
 
+/** Which of a person's own it was is theirs alone to know, and whoever looks after the app reads what it failed with. */
+function withoutKey({ error, logs }: { error: AppFailure; logs: AppAnswer["logs"] }, key: string) {
+  const said = (text: string | undefined) => text?.replaceAll(key, "•••");
+  const { what, reason, appCode, message } = error;
+  return {
+    error: { ...error, what: said(what), reason: said(reason), appCode: said(appCode), message: said(message) },
+    logs: logs.map((line) => ({ ...line, text: line.text.replaceAll(key, "•••") })),
+  };
+}
+
 /** One job of the outbox. Throws only to be tried again as it is, with nothing counted. */
 export async function runChange(deps: AppAccountChangeDeps, job: OutboxJob): Promise<void> {
   const { changeId, appId } = job.payload as { changeId: number; appId: string };
@@ -75,12 +85,13 @@ export async function runChange(deps: AppAccountChangeDeps, job: OutboxJob): Pro
 
 async function handle(deps: AppAccountChangeDeps, app: AppRef, { change, version, standing, jobId }: Taken) {
   const { db } = deps;
-  const { id, account, key, state } = change;
+  const { id, account, key, personUserId: person, state } = change;
   const tried = await tryHandler(deps, {
     names: { appId: app.id, account },
     isHeld: async () => (await db.select({ id: changes.id }).from(changes).where(isTaken(change))).length > 0,
     letGo: () => db.update(changes).set({ claim: null }).where(isTaken(change)),
-    call: (signal, ask) => callAppAccountChanged(deps, version, standing, { ...{ account, key, state, signal, ask } }),
+    call: (signal, ask) =>
+      callAppAccountChanged(deps, version, standing, { ...{ account, key, person, state, signal, ask } }),
   });
   const halted = await db.transaction(async (tx) => {
     if (!(await holdApp(tx, app))) return false;
@@ -107,7 +118,9 @@ async function handle(deps: AppAccountChangeDeps, app: AppRef, { change, version
       return false;
     }
     const attempts = held.attempts + 1;
-    const error = errorOf(answer.error, answer.logs, version);
+    // Before it is cut: a part of the key would be found by nothing.
+    const thrown = person && key ? withoutKey(answer, key) : answer;
+    const error = errorOf(thrown.error, thrown.logs, version);
     const wait = APP_HANDLER_WAITS_MS[attempts - 1];
     const next =
       wait === undefined ? { dueAt: null, haltedAt: now } : { dueAt: new Date(now.getTime() + wait), haltedAt: null };

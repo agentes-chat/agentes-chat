@@ -67,6 +67,10 @@ export const Lends = z
     away: z.boolean().openapi({
       description: "`false`: while I use the app. `true`: also when I'm away, in work of the app nobody is behind",
     }),
+    was: z.boolean().optional().openapi({
+      description:
+        "The level I saw it lent at (`own.away`): where it is lent at another by now, that one stays. Left out, `away` is what I say now",
+    }),
     hosts: z.array(z.string().max(300)).max(APP_HOSTS).openapi({
       description: "The addresses I saw it goes to (`hosts`). It goes to no other until I agree to it",
     }),
@@ -99,6 +103,10 @@ const Account = z
     account: z.string().openapi({ description: "Its name in the app" }),
     own: z
       .object({
+        lent: z.boolean().openapi({
+          description:
+            "I lend it, or let the app sign in to it: of a collection, whether or not there is one of it yet",
+        }),
         away: z.boolean().openapi({ description: "I lend it also when I'm away" }),
         newHosts: z.array(z.string()).openapi({
           description: "Addresses the app would send it to that I haven't agreed to: until then it goes to the others",
@@ -229,7 +237,11 @@ const keyJson = <T extends AccountOfKey>({ connectedAt, ...one }: T) => ({
   ...one,
   connectedAt: connectedAt?.toISOString() ?? null,
 });
-const AKey = z.string().min(1).max(APP_ACCOUNT_KEY_CHARS);
+export const AKey = z.string().min(1).max(APP_ACCOUNT_KEY_CHARS);
+const Mine = z.stringbool().optional().openapi({
+  type: "boolean",
+  description: "Of a collection that each person has of their own (`own`): mine, which nobody else reads",
+});
 
 const accountJson = ({ connectedAt, own, ...one }: AppAccountView): z.infer<typeof Account> => ({
   ...one,
@@ -244,7 +256,14 @@ const Lent = z
     closed: z.boolean().openapi({ description: "It isn't open to me any more" }),
     muted: z.boolean(),
     accounts: z
-      .array(z.object({ account: z.string(), away: z.boolean(), needsReconnect: z.boolean() }))
+      .array(
+        z.object({
+          account: z.string(),
+          away: z.boolean(),
+          needsReconnect: z.boolean(),
+          many: z.number().int().nullable().openapi({ description: "How many, of a collection. `null`: it is one" }),
+        }),
+      )
       .openapi({ description: "My own accounts I lend it" }),
     view: z
       .object({ away: z.boolean() })
@@ -417,7 +436,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "The accounts of a collection an app keeps",
       description:
-        "The ones that need reconnecting first. All of them for whoever looks after the app, and to anyone else it is open to those they connected.",
+        "The ones that need reconnecting first. All of them for whoever looks after the app, and to anyone else it is open to those they connected. Of each person's own (`own`), mine alone.",
       request: {
         params: AccountParams,
         query: z.object({
@@ -427,6 +446,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
             .optional()
             .openapi({ description: "Part of a key, or of whom it is connected as" }),
           after: z.string().max(1000).optional().openapi({ description: "`next` of the page before" }),
+          own: Mine,
         }),
       },
       responses: {
@@ -450,7 +470,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "One account of a collection, to fill it in anew",
       description: "For whoever looks after the app and who connected it. What it holds is told, never the values.",
-      request: { params: AccountParams, query: z.object({ key: AKey }) },
+      request: { params: AccountParams, query: z.object({ key: AKey, own: Mine }) },
       responses: {
         200: json(Keyed.extend({ form: Account.shape.form }).openapi("WorkspaceAppAccountOfKeyForm")),
         ...errors,
@@ -459,7 +479,8 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
     async (c) => {
       const { account, ...at } = c.req.valid("param");
       const asking = { ...at, userId: c.get("user").id };
-      return c.json(keyJson(await appAccountOfKey(deps.db, asking, account, c.req.valid("query").key)), 200);
+      const { key, own } = c.req.valid("query");
+      return c.json(keyJson(await appAccountOfKey(deps.db, asking, account, key, own)), 200);
     },
   );
 
@@ -508,7 +529,9 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
           content: {
             "application/json": {
               schema: Lends.extend({
-                over: z.uuid().openapi({ description: "`form.over`, as it was read" }),
+                over: z.uuid().nullable().openapi({
+                  description: "`form.over`, as it was read. Of a collection `null`: all of it is lent alike",
+                }),
               }).openapi("WorkspaceAppAccountLend"),
             },
           },
@@ -534,13 +557,20 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       summary: "Take my own account back from an app",
       description:
         "What it held is deleted at once, and a call that runs on it is cut. What the app copied elsewhere stays there. An audit entry.",
-      request: { params: AccountParams },
+      request: {
+        params: AccountParams,
+        query: z.object({
+          key: AKey.optional().openapi({
+            description: "One of a collection, without the rest. Without it, all I lent by this name",
+          }),
+        }),
+      },
       responses: { 200: json(Accounts), ...errors },
     }),
     async (c) => {
       const { account, ...at } = c.req.valid("param");
       const asking = { ...at, userId: c.get("user").id };
-      await takeBackOwnAccount({ db: deps.db, pubsub }, asking, account);
+      await takeBackOwnAccount({ db: deps.db, pubsub }, asking, account, c.req.valid("query").key);
       return c.json({ accounts: await list(asking) }, 200);
     },
   );

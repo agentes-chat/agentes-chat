@@ -202,17 +202,19 @@ export const callAppAccountChanged = (
     account: string;
     /** As its code knows it (`keyForCode`). */
     key: string;
+    /** Whose own it is. Null: the workspace shares it. */
+    person: string | null;
     state: schema.WorkspaceAppAccountState;
     signal: AbortSignal;
     ask?: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> => {
-  const { account, key, state, ...rest } = call;
+  const { account, key, person, state, ...rest } = call;
   return run(deps, version, standing, {
     ...rest,
     kind: "handler",
     name: `${ACCOUNT_CHANGED}${account}`,
-    input: { key, state },
+    input: { key, state, ...(person ? { person } : {}) },
     caller: { via: "event" },
     readOnly: false,
   });

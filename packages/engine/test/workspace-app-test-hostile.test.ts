@@ -76,6 +76,12 @@ const ASKS: [string, unknown][] = [
   [`await ctx.accounts.shops.get("south")`, { code: "not_bound" }],
   [`await ctx.accounts.shops.needsReconnect("north", "Over")`, {}],
   [`await ctx.accounts.shops.remove("north")`, {}],
+  // And the ones a person lent it, theirs alone.
+  [`return ctx.accounts.mine.list()`, { gave: [{ key: "home", state: "connected" }] }],
+  [`return ctx.accounts.mine.list({ person: "somebody else" })`, { code: "not_lent" }],
+  [`await ctx.accounts.mine.get("home")`, {}],
+  [`await ctx.accounts.mine.needsReconnect("home", "Over")`, {}],
+  [`await ctx.accounts.mine.remove("home")`, {}],
   [`await ctx.webhooks.hook.url()`, { code: "not_bound", reason: "test" }],
   // Outside, by a socket that a test can't have more of than the app.
   [`const socket = await ctx.openSocket("wss://nowhere.example.com/live")`, { code: "host_not_approved" }],

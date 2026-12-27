@@ -10,6 +10,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fireEvent, userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
+import { fakeSignInAccounts } from "../../test/fakes/app-sign-in";
 import {
   type FakeAppAccess,
   type FakeAppTools,
@@ -497,6 +498,30 @@ export const FilledFull = filled(
 );
 export const FilledNone = filled([], { play: async () => void (await found(".page .ac-empty")) });
 export const FilledWorstCase = filled(REGIONS, { account: SERVICE, hosts: FAR }, LONG);
+
+/* Many that each sign in at their service, such as the stores of a company: added one at a time, and never from a file. */
+const STORES = [
+  fakeAccountOfKey("harbour", { connectedAs: "The harbour store", why: "refused" }),
+  ...["bakery", "garage"].map((key) => fakeAccountOfKey(key, { connectedAs: `The ${key}` })),
+];
+export const SignedIn = listed([], { access: fakeSignInAccounts(STORES) });
+const signInOpens = (nth: number, shows: string) => async () => {
+  await press(".page .ac-btn", nth);
+  await found(`[role="dialog"] ${shows}`);
+};
+/** One more: named first, then signed in to at the service. */
+export const SigningInOne = listed([], { access: fakeSignInAccounts(STORES), play: signInOpens(0, "input") });
+/** The one the service refused is signed in to again, by its name. */
+export const SigningInAgain = listed([], { access: fakeSignInAccounts(STORES), play: signInOpens(1, ".ac-btn") });
+/** The longest names, at a service with an address as long. */
+export const SignedInWorstCase = listed([], { access: fakeSignInAccounts(REGIONS), name: LONG });
+export const SigningInWorstCase = listed([], {
+  access: fakeSignInAccounts(REGIONS, {
+    host: "sign-in.accounting-of-the-shops-of-the-whole-south-region.example.com",
+    scopes: ["orders.read", "https://api.example.com/auth/accounting.invoices.readonly", "offline_access"],
+  }),
+  ...{ name: LONG, play: signInOpens(1, ".ac-btn") },
+});
 export const AddingOne = filled(CLIENTS, {
   play: async () => {
     await press(".ac-pagehead__actions .ac-btn", -1);

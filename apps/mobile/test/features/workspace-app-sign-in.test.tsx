@@ -1,8 +1,20 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
-import { fakeSignInAccount, fakeSignInClient, fakeSignInOutcome, PASTE } from "../../../web/test/fakes/app-sign-in";
-import { type FakeAppAccess, fakeAccounts, fakeAppAccess, fakeAppTools } from "../../../web/test/fakes/workspace-apps";
-import { asked, controls, type FakeState, phone, press, pressAction, seedState, show, words } from "../render";
+import {
+  fakeSignInAccount,
+  fakeSignInAccounts,
+  fakeSignInClient,
+  fakeSignInOutcome,
+  PASTE,
+} from "../../../web/test/fakes/app-sign-in";
+import {
+  type FakeAppAccess,
+  fakeAccountOfKey,
+  fakeAccounts,
+  fakeAppAccess,
+  fakeAppTools,
+} from "../../../web/test/fakes/workspace-apps";
+import { asked, controls, type FakeState, phone, press, pressAction, seedState, show, type, words } from "../render";
 
 const { ConnectAccountScreen } = await import("../../src/features/workspace-apps/ConnectAccount");
 const { ConnectorOAuthReturn } = await import("../../src/features/connectors/OAuthReturn");
@@ -85,6 +97,24 @@ describe("signing in from the phone", () => {
     ]);
     expect(phone.links).toEqual([]);
   });
+});
+
+test("one more of many is named before the browser opens, and the screen ends on the one that was signed in to", async () => {
+  const outcome = fakeSignInOutcome({ account: "store", key: "south" });
+  const state = seedState({
+    appAccesses: [fakeAppAccess(fakeSignInAccounts([fakeAccountOfKey("north")]))],
+    appTools: [fakeAppTools()],
+    appSignIn: { outcomes: [outcome] },
+  });
+  await show(<ConnectAccountScreen app="app-orders" account="store" />, { state });
+  await type("Name in the app", "south");
+  phone.broughtBack = back("app_sign_in:s-1", "a-code");
+  const [access] = state.appAccesses ?? [];
+  if (access) access.keys = [...(access.keys ?? []), fakeAccountOfKey("south", { connectedAs: "The south store" })];
+  await press("Sign in at login.example.com");
+  expect(sent(state, "startSignIn")).toMatchObject([["app-orders", "store", { key: "south", over: null }]]);
+  expect(words()).toContain("Connect The south store");
+  expect(words()).toContain("Connected as The south store");
 });
 
 test("Settings lists the workspace's Sign-in clients, and removing one says which accounts stop", async () => {

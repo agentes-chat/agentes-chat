@@ -20360,7 +20360,8 @@
         "takenBack": "Mencabut akunnya sendiri {{account}} dari aplikasi ruang kerja {{app}}",
         "left": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, karena orang itu keluar dari ruang kerja",
         "closed": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak terbuka lagi untuknya",
-        "reach": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak boleh memakainya lagi"
+        "reach": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak boleh memakainya lagi",
+        "app": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, karena aplikasi itu sendiri melepaskannya"
       },
       "workspaceAppOwnView": {
         "inUse": "Mengizinkan aplikasi ruang kerja {{app}} membaca atas namanya selama aplikasi itu dipakainya",

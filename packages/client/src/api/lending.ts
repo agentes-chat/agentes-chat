@@ -41,21 +41,23 @@ export const useHoldAppAccount = (orgId: string, app: string) => {
   });
 };
 
-/** Lends an account of mine otherwise: at another level, or to the addresses it goes to by now. */
+/** Lends an account of mine otherwise: at another level, or to the addresses it goes to by now. Many are lent alike. */
 export const useLendAppAccount = (orgId: string, app: string) => {
   const api = useApi();
   return useMutation({
-    mutationFn: ({ account, ...lends }: WorkspaceAppAccountLends & { account: string; over: string }) =>
+    mutationFn: ({ account, ...lends }: WorkspaceAppAccountLends & { account: string; over: string | null }) =>
       api.workspaceApps.lendAccount(orgId, app, account, lends),
     meta: { silent: true },
     ...useMine(orgId, app),
   });
 };
 
+/** Takes back what I lent by a name, or by its `key` one of many without the rest. */
 export const useTakeBackAppAccount = (orgId: string, app: string) => {
   const api = useApi();
   return useMutation({
-    mutationFn: (account: string) => api.workspaceApps.takeBackAccount(orgId, app, account),
+    mutationFn: ({ account, key }: { account: string; key?: string }) =>
+      api.workspaceApps.takeBackAccount(orgId, app, account, key),
     meta: { silent: true },
     ...useMine(orgId, app),
   });

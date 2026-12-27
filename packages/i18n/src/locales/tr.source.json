@@ -51410,6 +51410,9 @@
   "audit.change.workspaceAppOwnAccount.reach": {
     "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more"
   },
+  "audit.change.workspaceAppOwnAccount.app": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, as the app itself let go of it"
+  },
   "audit.change.workspaceAppOwnView.inUse": {
     "value": "Let the Workspace app {{app}} read in their name while they use it"
   },

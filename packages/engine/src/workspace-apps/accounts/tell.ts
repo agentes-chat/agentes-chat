@@ -115,7 +115,8 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
       });
     else
       for (const userId of people) {
-        const groupKey = accountGroup(id, `all:${one.account}`);
+        // Several may stand by one name, a person's own and the one the workspace shares: each is a notice of its own.
+        const groupKey = accountGroup(id, `all:${one.personUserId ? "own:" : ""}${one.account}`);
         const its = collections.get(`${userId} ${groupKey}`);
         // The newest is first.
         if (its) its.keys.push(one.key);
@@ -126,15 +127,18 @@ export async function tellOfAccounts(deps: AppStateDeps, { id, orgId }: AppRef):
           });
       }
   }
-  for (const { row, hosts, fields } of await awaitingYes(db, id, declared)) {
+  for (const { account, person, since, hosts, fields } of await awaitingYes(db, id, declared)) {
     // Both are asked on one card. Without the fields nothing of it is used at all.
     const reason = fields.length > 0 ? NEW_FIELD : NEW_HOST;
     now.push({
-      account: row.account,
+      account,
       where: { own: true },
       reason,
-      groupKey: accountGroup(id, `${row.id}:${reason}:${[...fields, ...hosts].sort().join(" ")}`),
-      people: [row.personUserId as string],
+      groupKey: accountGroup(
+        id,
+        `own:${account}:${since.getTime()}:${reason}:${[...fields, ...hosts].sort().join(" ")}`,
+      ),
+      people: [person],
     });
   }
   for (const { account, people } of await awaitingAnswers(db, id, asking))

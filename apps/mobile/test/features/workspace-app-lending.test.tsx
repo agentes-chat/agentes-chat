@@ -4,12 +4,14 @@ import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-li
 import {
   type FakeAppAccess,
   fakeAccountField,
+  fakeAccountOfKey,
   fakeAccounts,
   fakeAppAccess,
   fakeAppEntry,
   fakeAppView,
   fakeLentView,
   fakeOwnAccount,
+  fakeOwnAccounts,
   fakeViewRead,
   fakeWorkspaceApp,
   READY,
@@ -35,6 +37,7 @@ import {
 const AppAccountRoute = (await import("../../app/(app)/(main)/app-account/[app]")).default;
 const AppLendRoute = (await import("../../app/(app)/(main)/app-lend/[app]")).default;
 const LentAppRoute = (await import("../../app/(app)/(main)/lent-app/[app]")).default;
+const OwnAccountKeysRoute = (await import("../../app/(app)/(main)/lent-app/[app]/[account]")).default;
 const LentAppsRoute = (await import("../../app/(app)/(main)/me/lent-apps")).default;
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 const { ActivityScreen } = await import("../../src/features/activity/ActivityScreen");
@@ -48,6 +51,7 @@ const SCREENS = {
   "/app-account/[app]": AppAccountRoute,
   "/app-lend/[app]": AppLendRoute,
   "/lent-app/[app]": LentAppRoute,
+  "/lent-app/[app]/[account]": OwnAccountKeysRoute,
 };
 const lender = (held: WorkspaceAppAccount[], access: Partial<FakeAppAccess> = {}, more: Partial<FakeState> = {}) =>
   seedState({
@@ -296,6 +300,54 @@ describe("in the person's settings on the phone", () => {
     const off = { workspaceAppList: { on: false, ask: null, apps: [] }, openedApps: [] };
     await show(<MeScreen />, { state: lender([], {}, off) });
     expect(controls()).not.toContain("Workspace apps");
+  });
+});
+
+describe("many accounts of their own, on the phone", () => {
+  const HOME = fakeAccountOfKey("home", { connectedAs: "ana@home.example.com" });
+  const WORK = fakeAccountOfKey("work", { connectedAs: "ana@work.example.com" });
+  const mailboxes = (keys = [HOME, WORK], over: Parameters<typeof fakeOwnAccounts>[2] = {}) =>
+    fakeOwnAccounts("mailboxes", keys, { state: keys.length > 0 ? "connected" : "not_connected", ...over });
+  const openOne = async (access: Partial<FakeAppAccess>) => {
+    const state = await openLent(lender([], access));
+    await press(row("Orders"));
+    return state;
+  };
+
+  test("one is taken back without the rest, from the list its app leads to", async () => {
+    const state = await openOne(mailboxes());
+    expect(words()).toContain("2 connected");
+    await pressAction(row("mailboxes"), "See them: mailboxes");
+    expect(sent(state, "accountKeys")).toEqual([["mailboxes", { search: undefined, after: undefined, own: true }]]);
+    await pressAction(row("ana@home"), "Take it back");
+    expect(words()).toContain("Take ana@home.example.com back from Orders?");
+    await press("Take it back");
+    expect(sent(state, "takeBackAccount")).toEqual([["mailboxes", "home"]]);
+    expect(row("ana@home")).toBe("");
+    expect(row("ana@work")).toBeTruthy();
+  });
+
+  test("how all of them are lent is one choice, and they go all at once from their app's page", async () => {
+    const state = await openOne(mailboxes());
+    await pressAction(row("mailboxes"), "Change");
+    await pressAction(row("mailboxes"), "When Orders may use mailboxes");
+    await press("Also when I'm away");
+    await press("Allow");
+    expect(sent(state, "lendAccount")).toEqual([["mailboxes", { away: true, over: null }]]);
+    await pressAction(row("mailboxes"), "Take it back");
+    await press("Take it back");
+    expect(sent(state, "takeBackAccount")).toEqual([["mailboxes"]]);
+  });
+
+  test("one more is named and filled in, lent as the others are", async () => {
+    const state = await openOne(mailboxes([HOME], { own: { away: true } }));
+    await pressAction(row("mailboxes"), "See them: mailboxes");
+    await press("Add one");
+    await type("Name in the app", "club");
+    await fillIn();
+    expect(sent(state, "connectAccount")).toMatchObject([
+      ["mailboxes", { key: "club", over: null, lends: { away: true } }],
+    ]);
   });
 });
 

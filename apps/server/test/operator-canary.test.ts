@@ -1072,14 +1072,15 @@ beforeAll(async () => {
     appId,
     account: "tripwire own account",
     personUserId: ownerId,
-    away: true,
-    agreedHosts: ["tripwire-agreed.example.com"],
-    agreedFields: ["tripwire agreed field"],
+    // One of many, by a name that may say something of its person.
+    key: "tripwire own key",
+    connectedAs: "tripwire own name",
     revision: crypto.randomUUID(),
   });
-  await db
-    .insert(schema.workspaceAppLending)
-    .values({ orgId, appId, userId: ownerId, what: "account:tripwire own account", takenBackAt: new Date() });
+  await db.insert(schema.workspaceAppLending).values({
+    ...{ orgId, appId, userId: ownerId, what: "account:tripwire own account" },
+    ...{ away: true, agreedHosts: ["tripwire-agreed.example.com"], agreedFields: ["tripwire agreed field"] },
+  });
   await db.insert(schema.workspaceAppAccountFields).values({
     ...sealed,
     orgId,

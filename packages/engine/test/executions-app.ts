@@ -27,6 +27,7 @@ import {
   createAppOutbound,
   createAppWatchers,
   createLocalKeyWrapper,
+  createSignInWire,
   decideReachRequest,
   drainOutbox,
   EXECUTION_JOB,
@@ -111,7 +112,8 @@ export async function executionsApp(
   const databases = await appDatabasesOf(f, () => blobs);
   await databases.start();
   const keyWrapper = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
-  const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });
+  const wire = createSignInWire(outside);
+  const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper], wire });
   const webhooks = { db: f.db, publicUrl: "https://chat.example.com", secret: "a stand-in for the server's secret" };
   const rateLimiter = createMemoryRateLimiter();
   const outbound =
@@ -187,7 +189,7 @@ export async function executionsApp(
     return { ...found, result: found.result && JSON.parse(found.result) };
   };
   return {
-    ...{ f, app, asking, deps, appSandbox, executions, databases, call, submit, work, row },
+    ...{ f, app, asking, deps, wire, appSandbox, executions, databases, call, submit, work, row },
     now: () => now,
     later(ms: number) {
       now = new Date(now.getTime() + ms);

@@ -38,12 +38,16 @@ export const isOwnAccount = (account: WorkspaceAppAccount): account is OwnAccoun
 export const askedOwn = (accounts: readonly WorkspaceAppAccount[] | undefined): OwnAccount[] =>
   (accounts ?? []).filter(isOwnAccount).filter(({ approved, used }) => approved && used);
 
+/** Whether the person lends it: of many of a kind the app signs in to itself, also while there is none yet. */
+export const isLent = ({ state, own }: OwnAccount) => own.lent ?? state !== "not_connected";
+/** Whether it stands as they lent it. What stopped of many is in their list, which mends each. */
+export const stands = (account: OwnAccount) => (account.many ? isLent(account) : account.state === "connected");
 /**
  * Whether the app has all it asks of this one: connected, and agreed to at every address it goes to and for all its code
  * reads. Of one the app holds itself, that it may: signing in is asked by its own page.
  */
-const isWhole = ({ state, why, own }: OwnAccount) =>
-  (state === "connected" || why === "unpaired") && own.newHosts.length + own.newFields.length === 0;
+const isWhole = (account: OwnAccount) =>
+  (stands(account) || account.why === "unpaired") && account.own.newHosts.length + account.own.newFields.length === 0;
 /** What the app wants of an account beyond what its person agreed to. */
 const newLines = (t: TFunction, { own, form }: OwnAccount): string[] => {
   const label = (name: string) => fieldLabel(form?.fields.find((one) => one.name === name) ?? { name, label: null });
@@ -109,6 +113,8 @@ export interface LendRow {
   history: boolean | null;
   /** The app has it and wants more of it: it can be taken back here instead. */
   takesBack?: OwnAccount;
+  /** It is many of a kind, each of which is in a list of its own. */
+  lists?: string;
 }
 
 /** An account by its name, and whether it is lent also when they are away. */
@@ -129,11 +135,11 @@ function viewLines(t: TFunction, { label }: WorkspaceAppView, away: boolean): st
 function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
   const { form, own } = account;
   // One that is connected again is agreed to as a whole. Of one that works, what is new has a line of its own.
-  const works = account.state === "connected";
+  const isThere = stands(account);
   const read = (form?.fields ?? [])
-    .filter(({ name, readable }) => readable && !(works && own.newFields.includes(name)))
+    .filter(({ name, readable }) => readable && !(isThere && own.newFields.includes(name)))
     .map(fieldLabel);
-  const why = accountWhy(t, account);
+  const why = (account.many?.total ?? 0) > 0 ? accountIs(t, account) : accountWhy(t, account);
   const level = t(`workspaceApps.lending.${away ? "awayLine" : "inUseLine"}`);
   if (account.held) return [...(why ? [why] : []), accountHosts(t, account), t("workspaceApps.accounts.onPage"), level];
   return [
@@ -142,7 +148,7 @@ function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
       ? t("workspaceApps.lending.ownReads", { fields: fieldsSaid(t, read) })
       : t("workspaceApps.lending.own"),
     accountHosts(t, account),
-    ...(works ? newLines(t, account) : []),
+    ...(isThere ? newLines(t, account) : []),
     level,
   ];
 }
@@ -187,7 +193,8 @@ export function useLendingHand(
       lines: lendLines(t, account, away),
       away,
       history: null,
-      ...(account.state === "connected" && !isWhole(account) ? { takesBack: account } : {}),
+      ...(stands(account) && !isWhole(account) ? { takesBack: account } : {}),
+      ...((account.many?.total ?? 0) > 0 ? { lists: name } : {}),
     };
     return { account, row };
   });
@@ -208,8 +215,8 @@ export function useLendingHand(
     viewRow?.on && (viewRow.away !== view?.lent?.away || viewRow.history !== view.lent.history)
       ? { away: viewRow.away, history: viewRow.history ?? false }
       : null;
-  const toConnect = asked.filter(({ account }) => account.state !== "connected" && !account.held);
-  const unlent = its.filter(({ account }) => account.state === "not_connected");
+  const toConnect = asked.filter(({ account }) => !stands(account) && !account.held);
+  const unlent = its.filter(({ account }) => !isLent(account));
   /** What they said no to: a no is an answer, and the card asks for it no more. One left on its way asks again. */
   const answered = (saidNo: (row: LendRow) => boolean) => {
     const names = unlent.filter(({ row }) => saidNo(row)).map(({ row }) => row.id);
@@ -237,7 +244,7 @@ export function useLendingHand(
     readHistory: setFar,
     allow: async (): Promise<Lent[]> => {
       setFailed(null);
-      const at = asked.find(({ account }) => account.held && account.state !== "connected")?.account.held?.at ?? null;
+      const at = asked.find(({ account }) => account.held && !stands(account))?.account.held?.at ?? null;
       setSignsAt(at);
       try {
         if (lends) await lendView.mutateAsync(lends);
@@ -245,8 +252,9 @@ export function useLendingHand(
           account: one,
           row: { away },
         } of asked) {
-          const { account, state, held, form } = one;
-          if (form?.over && (held || state === "connected"))
+          const { account, held, form } = one;
+          // One it may hold already, though nobody signed in to it yet.
+          if (form && (stands(one) || (held && form.over !== null)))
             await lend.mutateAsync({ account, over: form.over, away, ...saidOf(one) });
           else if (held) await hold.mutateAsync({ account, away, ...saidOf(one) });
         }
@@ -356,7 +364,7 @@ export const needsMe = ({ accounts }: WorkspaceAppLent) => accounts.some(({ need
 export function holdsLine(t: TFunction, one: Pick<WorkspaceAppLent, "accounts" | "view">) {
   const { accounts, view } = one;
   if (!holdsAny(one)) return t("workspaceApps.lending.holdsNothing");
-  const names = accounts.map(({ account }) => account);
+  const names = accounts.map(({ account, many }) => (many ? `${account} (${many})` : account));
   return [
     ...(view ? [t("workspaceApps.lending.view.holds")] : []),
     ...(names.length > 0
@@ -371,6 +379,8 @@ export interface OwnAccountRow {
   lines: string[];
   /** The app holds it: it can be taken back. */
   held: boolean;
+  /** It is many of a kind, which open in a list of their own: each connected again there, or taken back without the rest. */
+  lists: boolean;
   /**
    * What its button opens: the level or what the app wants more of on the card, or its own dialog, which for one the app holds itself
    * leads to the app's page. Null: neither, for now.
@@ -388,12 +398,13 @@ export function ownAccountRows(
     .filter(isOwnAccount)
     .toSorted((a, b) => ORDER[a.state] - ORDER[b.state])
     .map((account) => {
-      const { state, own, form, approved, used } = account;
-      if (state === "not_connected")
+      const { state, own, form, approved, used, many } = account;
+      if (!isLent(account))
         return {
           account,
           lines: [unlentLine(t, locale, own.takenBackAt, now)],
           held: false,
+          lists: false,
           act: null,
         };
       const why = accountWhy(t, account);
@@ -410,7 +421,15 @@ export function ownAccountRows(
           ...(used ? [] : [t("workspaceApps.accounts.unused")]),
         ],
         held: true,
-        act: !form || !approved || !used ? null : state === "connected" ? "change" : unpaired ? "connect" : "reconnect",
+        lists: Boolean(many),
+        act:
+          !form || !approved || !used
+            ? null
+            : many || state === "connected"
+              ? "change"
+              : unpaired
+                ? "connect"
+                : "reconnect",
       };
     });
 }

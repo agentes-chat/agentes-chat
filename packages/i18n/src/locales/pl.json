@@ -22390,7 +22390,8 @@
         "takenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} dostęp do własnego konta {{account}}",
         "left": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, bo ta osoba opuściła przestrzeń roboczą",
         "closed": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, która nie jest już dostępna dla tej osoby",
-        "reach": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, która nie może go już używać"
+        "reach": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, która nie może go już używać",
+        "app": "Usunięto czyjeś konto {{account}} z aplikacji przestrzeni roboczej {{app}}, bo aplikacja sama z niego zrezygnowała"
       },
       "workspaceAppOwnView": {
         "inUse": "Zezwolono aplikacji przestrzeni roboczej {{app}} na czytanie we własnym imieniu podczas korzystania z niej",

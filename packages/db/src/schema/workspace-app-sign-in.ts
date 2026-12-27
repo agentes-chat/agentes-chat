@@ -87,6 +87,8 @@ export const workspaceAppAccountSignIns = pgTable(
     kekId: text(),
     /** When its token ends. Null: the service didn't say. */
     expiresAt: timestamp({ withTimezone: true }),
+    /** From when a request that needs it has it renewed first, another moment for each account. Null: only as it ends. */
+    renewAt: timestamp({ withTimezone: true }),
     /** Whoever renews it now holds it until then. */
     renewingUntil: timestamp({ withTimezone: true }),
   },
@@ -110,6 +112,8 @@ export const workspaceAppSignInStates = pgTable(
       .notNull()
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
     account: text().notNull(),
+    /** Which of a collection it is for, by the app's own key. Empty: there is one. */
+    key: text().notNull().default(""),
     userId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
@@ -119,8 +123,11 @@ export const workspaceAppSignInStates = pgTable(
       .references(() => workspaceAppSignInClients.id, { onDelete: "cascade" }),
     /** The connection the person saw as they started. */
     over: uuid(),
-    /** Of their own account: how they lend it. Null: the workspace shares it. */
-    lends: jsonb().$type<{ away: boolean; hosts: string[]; fields: string[] }>(),
+    /**
+     * Of their own account: how they lend it, and the level they lent it at as they left (`was`, null: they didn't). Null: the
+     * workspace shares it.
+     */
+    lends: jsonb().$type<{ away: boolean; was?: boolean | null; hosts: string[]; fields: string[] }>(),
     signIn: jsonb().$type<AppSignIn>().notNull(),
     /** The hash of `state`, which only the service and the person's browser hold. */
     stateHash: text().notNull().unique(),
