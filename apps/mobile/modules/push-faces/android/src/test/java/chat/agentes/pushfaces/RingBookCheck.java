@@ -23,6 +23,9 @@ final class RingBookCheck {
         case "shown":
           book.shown(s[1], s[2].equals("on"));
           break;
+        case "missing":
+          book.missing(s[1], at(s[2]));
+          break;
         case "goOn":
           said.add("" + book.goOn(at(s[1])));
           break;

@@ -60,7 +60,7 @@ rings(
     const long = [0, 10_000, 20_000, 30_000, 40_000].map((ms) => again(ms));
     expect(story(...long, `left r1 ${at(40_000)}`, again(46_000), `left r1 ${at(46_000)}`).slice(5)).toEqual([
       "5000",
-      "RING",
+      "NOTHING",
       "0",
     ]);
     // Declined or answered here, or over: never again.
@@ -79,6 +79,29 @@ rings(
     ]);
   },
 );
+
+rings("pushes that come together post it once, also before Android has it up; one that never came rings anew", () => {
+  const again = (ms: number, where: "front" | "back" = "back") => ring("r1", where, ms, "-");
+  expect(story(again(0), again(10), again(20), "shown r1 on", again(5000))).toEqual([
+    "RING",
+    "NOTHING",
+    "NOTHING",
+    "NOTHING",
+  ]);
+  // Marked as posted, and Android doesn't have it up yet: it is still the one that rings.
+  const early = [again(0), "shown r1 on", `missing r1 ${at(100)}`, again(100), `showing ${at(200)}`];
+  expect(story(...early)).toEqual(["RING", "NOTHING", "[r1]"]);
+  // It went with the app's process, or never came.
+  expect(story(again(0), "shown r1 on", "restart", `missing r1 ${at(5000)}`, again(5000))).toEqual(["RING", "RING"]);
+  expect(story(again(0), again(5000), again(10_000))).toEqual(["RING", "NOTHING", "RING"]);
+  // The app leaves the screen as a push comes.
+  expect(story(again(0, "front"), `goOn ${at(1000)}`, again(1010), `goOn ${at(1020)}`)).toEqual([
+    "APP",
+    "[r1]",
+    "NOTHING",
+    "[]",
+  ]);
+});
 
 rings("it stops at its end by this phone's clock, kept within one ring's length when the clock is off", () => {
   expect(story(ring("r1", "back", 30_000), `left r1 ${at(30_000)}`, `left r1 ${at(45_000)}`)).toEqual([

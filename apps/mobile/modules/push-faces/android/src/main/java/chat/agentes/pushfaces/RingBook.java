@@ -27,6 +27,12 @@ public final class RingBook {
    */
   static final long AGAIN_MS = 12_000;
 
+  /**
+   * A push answered `RING` has its notification up within this long: its photo, `HUSH_MS` and Android's own word on the
+   * service take some of it. Posted twice in a second, Android stops the ring's sound for good.
+   */
+  static final long COMES_MS = 10_000;
+
   /** What a push does here. `APP`: the open app hears it as any push, and rings by itself. */
   public enum Act { AS_TODAY, RING, APP, NOTHING }
 
@@ -38,6 +44,8 @@ public final class RingBook {
     boolean over;
     /** The system's notification rings for it. */
     boolean shown;
+    /** When it was last sent to do so. Not saved: with the app's process gone, it isn't on its way. */
+    long sentAt;
 
     Ring(long endsAt, boolean again) {
       this.endsAt = endsAt;
@@ -47,6 +55,17 @@ public final class RingBook {
 
     void pushed(long now) {
       if (again) stopAt = Math.min(now + AGAIN_MS, endsAt);
+    }
+
+    boolean comes(long now) {
+      return now >= sentAt && now - sentAt < COMES_MS;
+    }
+
+    /** True once, until it had its time to come. */
+    boolean send(long now) {
+      if (comes(now)) return false;
+      sentAt = now;
+      return true;
     }
   }
 
@@ -80,7 +99,8 @@ public final class RingBook {
     }
     ring.pushed(now);
     if (ring.shown) return Act.NOTHING;
-    return inFront ? Act.APP : Act.RING;
+    if (inFront) return Act.APP;
+    return ring.send(now) ? Act.RING : Act.NOTHING;
   }
 
   /** This phone's clock may be off: a time it reads as past, or as too far, is one ring's length from now. */
@@ -139,14 +159,22 @@ public final class RingBook {
   /** The system's notification rings for it, or no longer does: the open app's own ring screen took over. */
   synchronized void shown(String id, boolean on) {
     Ring ring = rings.get(id);
-    if (ring != null) ring.shown = on && !ring.over;
+    if (ring == null) return;
+    ring.shown = on && !ring.over;
+    if (!on) ring.sentAt = 0;
+  }
+
+  /** Its notification isn't there: it went with the app's process, unless it is on its way still. */
+  synchronized void missing(String id, long now) {
+    Ring ring = rings.get(id);
+    if (ring != null && !ring.comes(now)) ring.shown = false;
   }
 
   /** The app left the screen, and its ring screen's sound with it: these go on as the system's notification. */
   synchronized List<String> goOn(long now) {
     List<String> out = new ArrayList<>();
     for (Map.Entry<String, Ring> e : rings.entrySet())
-      if (up(e.getValue(), now) && !e.getValue().shown) out.add(e.getKey());
+      if (up(e.getValue(), now) && !e.getValue().shown && e.getValue().send(now)) out.add(e.getKey());
     return out;
   }
 
