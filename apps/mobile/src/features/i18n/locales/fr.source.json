@@ -746,6 +746,12 @@
   "new.wikiPage": {
     "value": "Wiki page"
   },
+  "new.event": {
+    "value": "Event"
+  },
+  "new.talk": {
+    "value": "Chat with someone"
+  },
   "new.inviteHint": {
     "value": "By email or link"
   },

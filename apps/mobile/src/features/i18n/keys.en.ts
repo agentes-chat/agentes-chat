@@ -366,6 +366,9 @@ export const featureKeysEn = {
     create: "Create",
     routineHint: "An agent does it on its own, on schedule",
     wikiPage: "Wiki page",
+    event: "Event",
+    /** The strip of people and agents under what there is to start. */
+    talk: "Chat with someone",
     inviteHint: "By email or link",
     agent: {
       question: "What will it do?",

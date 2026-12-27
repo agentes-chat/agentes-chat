@@ -310,6 +310,8 @@
     "create": "Buat",
     "routineHint": "Agen mengerjakannya sendiri, sesuai jadwal",
     "wikiPage": "Halaman wiki",
+    "event": "Acara",
+    "talk": "Mengobrol dengan seseorang",
     "inviteHint": "Lewat email atau tautan",
     "agent": {
       "question": "Apa yang akan dikerjakannya?"

@@ -328,6 +328,8 @@
     "create": "Crear",
     "routineHint": "Un agente lo hace solo, según el horario",
     "wikiPage": "Página de la wiki",
+    "event": "Evento",
+    "talk": "Hablar con alguien",
     "inviteHint": "Por correo o enlace",
     "agent": {
       "question": "¿Qué va a hacer?"

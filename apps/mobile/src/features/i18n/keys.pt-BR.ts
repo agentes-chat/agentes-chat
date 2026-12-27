@@ -352,6 +352,9 @@ export const featureKeysPtBR = {
     create: "Criar",
     routineHint: "Um agente faz sozinho, no horário",
     wikiPage: "Página na wiki",
+    event: "Evento",
+    /** The strip of people and agents under what there is to start. */
+    talk: "Conversar com alguém",
     inviteHint: "Por e-mail ou link",
     agent: {
       question: "O que esse agente vai fazer?",

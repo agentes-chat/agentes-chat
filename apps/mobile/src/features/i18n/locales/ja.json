@@ -310,6 +310,8 @@
     "create": "作成",
     "routineHint": "エージェントが予定どおり自動で実行",
     "wikiPage": "Wikiページ",
+    "event": "予定",
+    "talk": "誰かと話す",
     "inviteHint": "メールまたはリンクで",
     "agent": {
       "question": "何をしますか？"

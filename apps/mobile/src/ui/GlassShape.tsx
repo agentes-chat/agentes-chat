@@ -122,7 +122,10 @@ export function GlassShape({
   );
 }
 
-/** The glass on its way to `to`: a spring from one shape to the next, at once with Reduce Motion. */
+/**
+ * The glass on its way to `to`: a spring from one shape to the next, at once with Reduce Motion. How tall what it turns
+ * into is may be known only once that is laid out: the same spring goes on to there.
+ */
 function useBox(to: GlassBox, name: string): Record<keyof GlassBox, SharedValue<number>> {
   const { reducedMotion } = useTheme();
   const box = {
@@ -132,12 +135,13 @@ function useBox(to: GlassBox, name: string): Record<keyof GlassBox, SharedValue<
     height: useSharedValue(to.height),
     corner: useSharedValue(to.corner),
   };
-  const last = useRef(name);
+  const last = useRef({ name, at: 0 });
   const { left, right, bottom, height, corner } = box;
   useLayoutEffect(() => {
-    const same = last.current === name;
-    last.current = name;
-    const go = (v: number) => (reducedMotion ? v : same ? withTiming(v, GROWS) : withSpring(v, MORPHS));
+    const now = Date.now();
+    if (last.current.name !== name) last.current = { name, at: now };
+    const turns = now - last.current.at < MORPHS.duration;
+    const go = (v: number) => (reducedMotion ? v : turns ? withSpring(v, MORPHS) : withTiming(v, GROWS));
     left.set(go(to.left));
     right.set(go(to.right));
     bottom.set(go(to.bottom));

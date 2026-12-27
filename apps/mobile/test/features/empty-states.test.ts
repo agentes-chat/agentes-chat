@@ -21,6 +21,7 @@ describe("who gets the first step", () => {
       agent: "create_agents",
       channel: "create_channels",
       task: "post",
+      event: "post",
       wiki: "edit_wiki",
       invite: "invite_people",
     } as const;
@@ -42,8 +43,8 @@ describe("who gets the first step", () => {
 
   test("New offers the same as the empty states", () => {
     const org = { permissions: ["post", "edit_wiki"] };
-    expect(createItems(org, { createsRoutines: true })).toEqual(["task", "routine", "wiki"]);
-    expect(createItems(org, { createsRoutines: false })).toEqual(["task", "wiki"]);
+    expect(createItems(org, { createsRoutines: true })).toEqual(["task", "event", "routine", "wiki"]);
+    expect(createItems(org, { createsRoutines: false })).toEqual(["task", "event", "wiki"]);
   });
 });
 

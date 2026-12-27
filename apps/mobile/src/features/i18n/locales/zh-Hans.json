@@ -310,6 +310,8 @@
     "create": "创建",
     "routineHint": "智能体按计划自行完成",
     "wikiPage": "Wiki 页面",
+    "event": "日程",
+    "talk": "和某人聊天",
     "inviteHint": "通过邮箱或链接",
     "agent": {
       "question": "它要做什么？"

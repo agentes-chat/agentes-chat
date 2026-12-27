@@ -310,6 +310,8 @@
     "create": "만들기",
     "routineHint": "에이전트가 일정에 맞춰 알아서 해요",
     "wikiPage": "Wiki 페이지",
+    "event": "일정",
+    "talk": "누군가와 대화하기",
     "inviteHint": "이메일 또는 링크로",
     "agent": {
       "question": "어떤 일을 하나요?"
