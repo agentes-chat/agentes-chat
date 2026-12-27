@@ -3220,6 +3220,7 @@
     },
     "dock": {
       "ask": "Vraag {{name}} om een wijziging",
+      "askShort": "Vraag om een wijziging",
       "sentTo": "Verstuurd naar {{name}}",
       "sent": "Verstuurd",
       "notSent": "Niet verstuurd"

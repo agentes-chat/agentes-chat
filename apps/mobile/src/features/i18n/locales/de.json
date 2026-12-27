@@ -3220,6 +3220,7 @@
     },
     "dock": {
       "ask": "{{name}} um eine Änderung bitten",
+      "askShort": "Änderung anfragen",
       "sentTo": "An {{name}} gesendet",
       "sent": "Gesendet",
       "notSent": "Nicht gesendet"

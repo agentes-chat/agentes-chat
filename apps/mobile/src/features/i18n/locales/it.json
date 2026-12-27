@@ -3353,6 +3353,7 @@
     },
     "dock": {
       "ask": "Chiedi una modifica a {{name}}",
+      "askShort": "Chiedi una modifica",
       "sentTo": "Inviato a {{name}}",
       "sent": "Inviato",
       "notSent": "Non inviato"

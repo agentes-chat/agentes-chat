@@ -3077,6 +3077,7 @@
     },
     "dock": {
       "ask": "Minta perubahan ke {{name}}",
+      "askShort": "Minta perubahan",
       "sentTo": "Terkirim ke {{name}}",
       "sent": "Terkirim",
       "notSent": "Tidak terkirim"

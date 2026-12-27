@@ -3077,6 +3077,7 @@
     },
     "dock": {
       "ask": "{{name}}에게 변경 부탁하기",
+      "askShort": "변경 부탁하기",
       "sentTo": "{{name}}에게 보냄",
       "sent": "보냄",
       "notSent": "보내지 못했어요"

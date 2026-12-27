@@ -3220,6 +3220,7 @@
     },
     "dock": {
       "ask": "{{name}} ajanından değişiklik iste",
+      "askShort": "Değişiklik iste",
       "sentTo": "{{name}} ajanına gönderildi",
       "sent": "Gönderildi",
       "notSent": "Gönderilmedi"

@@ -3506,6 +3506,7 @@
     },
     "dock": {
       "ask": "Poproś o zmianę: {{name}}",
+      "askShort": "Poproś o zmianę",
       "sentTo": "Wysłano: {{name}}",
       "sent": "Wysłano",
       "notSent": "Nie wysłano"

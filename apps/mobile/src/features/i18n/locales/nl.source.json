@@ -7758,6 +7758,9 @@
   "live.dock.ask": {
     "value": "Ask {{name}} for a change"
   },
+  "live.dock.askShort": {
+    "value": "Ask for a change"
+  },
   "live.dock.sentTo": {
     "value": "Sent to {{name}}"
   },

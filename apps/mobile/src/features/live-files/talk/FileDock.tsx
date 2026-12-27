@@ -42,6 +42,7 @@ import { FIELD_COLUMNS } from "@/ui/Composer";
 import { SPACE } from "@/ui/rhythm";
 import { os } from "@/ui/Text";
 import { CHROME_MAX_SCALE } from "@/ui/type-scale";
+import { FitText } from "@/ui/WordCutText";
 import { nameInk, workingEntries } from "../../chat/logic";
 import { ComposerQuote } from "../../chat/QuoteLine";
 import { useKeyGuard } from "../../chat/useKeyGuard";
@@ -225,6 +226,8 @@ export function useFileDock(
       ? t("mobile.live.talk.start", { what: t(`live.conversation.this.${kind}`) })
       : "";
   const agentId = asked?.id ?? null;
+  // Their face is beside it.
+  const short = asked && edits ? t("mobile.live.dock.askShort") : hint;
   const fileId = file?.id ?? "";
   const talk = file?.conversation ?? null;
   const shape = useMemo<DockShape | null>(() => {
@@ -268,6 +271,7 @@ export function useFileDock(
             file={file}
             agentId={agentId}
             hint={hint}
+            short={short}
             end={end}
             onWrite={write}
             onOpen={openTalk}
@@ -275,7 +279,7 @@ export function useFileDock(
           />
         ) : null,
     }),
-    [file, kind, agentId, hint, write, openTalk, writes],
+    [file, kind, agentId, hint, short, write, openTalk, writes],
   );
   return { agent, label, shape, rest, write, messages };
 }
@@ -288,6 +292,7 @@ const Rests = memo(function Rests({
   file,
   agentId,
   hint,
+  short,
   writes,
   end,
   onWrite,
@@ -296,8 +301,9 @@ const Rests = memo(function Rests({
   file: TalkFile;
   /** Whom it asks; null: it only talks about the file. */
   agentId: string | null;
-  /** "Ask Flor for a change", "Talk about this document". */
+  /** "Ask Flor for a change", "Talk about this document"; and in less room. */
   hint: string;
+  short: string;
   /** I may write there. */
   writes: boolean;
   end: ReactNode;
@@ -347,14 +353,13 @@ const Rests = memo(function Rests({
         contentStyle={styles.ask}
       >
         <Who agentId={face} works={line.kind === "working"} />
-        <Text
+        <FitText
           variant="body"
-          numberOfLines={1}
+          whole={words}
+          short={line.kind === "hint" ? short : words}
           maxFontSizeMultiplier={CHROME_MAX_SCALE}
-          style={[styles.words, line.kind === "unread" || line.kind === "working" ? styles.strong : null, { color }]}
-        >
-          {words}
-        </Text>
+          style={[line.kind === "unread" || line.kind === "working" ? styles.strong : null, { color }]}
+        />
       </PressScale>
       {count > 0 || mentions > 0 ? (
         <PressScale
@@ -510,7 +515,6 @@ const styles = StyleSheet.create({
   rest: { flex: 1, flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingEnd: SPACE[2] },
   fill: { flex: 1, minWidth: 0 },
   ask: { flexDirection: "row", alignItems: "center", gap: SPACE[3], paddingStart: SPACE[2], height: DOCK.height },
-  words: { flex: 1, minWidth: 0 },
   strong: { fontWeight: "500" },
   mark: { width: DOCK_FACE, height: DOCK_FACE, alignItems: "center", justifyContent: "center" },
   talk: { height: SOFT_BUTTON, borderRadius: SOFT_BUTTON / 2 },

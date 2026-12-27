@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ApiClient, ArtifactDetail, FileConversationRef } from "@agenteschat/client";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { message, pass, sockets } from "../chat";
-import { busy } from "../native";
+import { busy, given } from "../native";
 import {
   ADA_ID,
   asked,
@@ -110,6 +110,22 @@ test("a change is asked for from the file: the words call its agent, say they we
   await settle();
   expect(phone.opened).toEqual([`/chat/${at.channelId}?thread=${at.rootId}`]);
   // Back to what the glass offers, with nothing left in it.
+  expect(controls()).toContain(ASK);
+});
+
+test("with no room for all of it, the glass leaves out the agent's name, which its face says", async () => {
+  await open();
+  const laidOut = (says: string) =>
+    [...document.querySelectorAll("*")].find((el) => el.textContent === says && given.get(el)?.onLayout) as Element;
+  const row = laidOut(`${ASK}${ASK}`);
+  const layout = (el: Element, width: number) =>
+    act(async () => given.get(el)?.onLayout({ nativeEvent: { layout: { width, height: 24 } } }));
+  await layout(row, 158);
+  await layout(laidOut(ASK), 157.6);
+  expect(row.firstChild?.textContent).toBe(ASK);
+  await layout(row, 130);
+  expect(row.firstChild?.textContent).toBe("Ask for a change");
+  // A screen reader says whom.
   expect(controls()).toContain(ASK);
 });
 

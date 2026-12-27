@@ -3594,6 +3594,7 @@ export const featureKeysEn = {
     /** The one glass at the file's foot (ADR 0339): what its agent may be asked, and how the words sent there went. */
     dock: {
       ask: "Ask {{name}} for a change",
+      askShort: "Ask for a change",
       sentTo: "Sent to {{name}}",
       sent: "Sent",
       notSent: "Not sent",

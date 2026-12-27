@@ -3077,6 +3077,7 @@
     },
     "dock": {
       "ask": "让{{name}}修改",
+      "askShort": "请求修改",
       "sentTo": "已发给{{name}}",
       "sent": "已发送",
       "notSent": "未发送"

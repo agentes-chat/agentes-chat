@@ -3379,6 +3379,7 @@ export const featureKeysPtBR = {
     },
     dock: {
       ask: "Pedir mudança para {{name}}",
+      askShort: "Pedir mudança",
       sentTo: "Enviado para {{name}}",
       sent: "Enviado",
       notSent: "Não enviado",
