@@ -1,12 +1,18 @@
-import { expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
+// The window is shared by every test file in the run: the browser's case, unless a test says it is the desktop app.
+beforeAll(() => {
+  delete (window as { __agentesDesktop?: unknown }).__agentesDesktop;
+});
 
 /** Web Audio as far as the app's sounds use it: counts what starts, resumes and suspends. */
 class FakeAudio {
   static made: FakeAudio[] = [];
-  state: "suspended" | "running" = "suspended";
+  /** How a new context starts: suspended in a browser before a click, running where audio may start by itself. */
+  static initial: "suspended" | "running" = "suspended";
+  state: "suspended" | "running" = FakeAudio.initial;
   currentTime = 0;
   destination = {};
   started = 0;
@@ -119,7 +125,7 @@ test("the Linux app plays the sounds itself, at the chosen volume and before any
   };
   FakeAudio.made = [];
   try {
-    const again = "../src/lib/sounds.ts?desktop";
+    const again = "../src/lib/sounds.ts?linux";
     const fresh: typeof import("../src/lib/sounds") = await import(again);
     fresh.installSounds();
     window.dispatchEvent(new Event("pointerdown"));
@@ -133,6 +139,8 @@ test("the Linux app plays the sounds itself, at the chosen volume and before any
   } finally {
     delete win.__agentesDesktop;
     delete win.__TAURI_INTERNALS__;
+    // "off" and "quiet" are kept: the next copy of the module would start with them.
+    localStorage.clear();
   }
   // The ring, the volume's sample ("mention") and "done".
   expect(asked.map((r) => r.kind)).toEqual(["sound", "sound", "sound"]);
@@ -148,4 +156,42 @@ test("the Linux app plays the sounds itself, at the chosen volume and before any
   expect(ring && loudest(ring)).toBeWithin(0.02, 0.35);
   expect(done && loudest(done)).toBeWithin(0.005, 0.175);
   expect(FakeAudio.made).toHaveLength(0);
+});
+
+test("in the desktop app any sound plays before a click or key: a page it reloaded by itself (an update) isn't silent", async () => {
+  FakeAudio.made = [];
+  const app = window as { __agentesDesktop?: unknown };
+  app.__agentesDesktop = { platform: "windows" };
+  try {
+    // A third copy of the module, as the desktop app's page starts it: nothing clicked yet.
+    const again = "../src/lib/sounds.ts?desktop";
+    const fresh: typeof import("../src/lib/sounds") = await import(again);
+    fresh.installSounds();
+    playSound("mention");
+    await wait(0);
+    expect(FakeAudio.made[0]?.started).toBe(1);
+  } finally {
+    delete app.__agentesDesktop;
+  }
+});
+
+test("a context that starts running still lets the device wake before the first sound", async () => {
+  FakeAudio.made = [];
+  FakeAudio.initial = "running";
+  const app = window as { __agentesDesktop?: unknown };
+  app.__agentesDesktop = { platform: "windows" };
+  try {
+    // A fourth copy of the module, as the desktop app's page starts it: its web view makes the context running.
+    const again = "../src/lib/sounds.ts?running";
+    const fresh: typeof import("../src/lib/sounds") = await import(again);
+    fresh.installSounds();
+    playSound("mention");
+    const audio = FakeAudio.made[0];
+    expect(audio?.resumes).toBe(0);
+    expect(audio?.started).toBe(1);
+    expect(audio?.startedAt[0]).toBeGreaterThan(0.1);
+  } finally {
+    FakeAudio.initial = "suspended";
+    delete app.__agentesDesktop;
+  }
 });

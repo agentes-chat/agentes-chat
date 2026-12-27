@@ -45,6 +45,12 @@ Sounds could be recorded or generated as files, or computed. Generated sound eff
 - The choice is still the device's: besides the style (or off), a volume (quiet, normal, loud: 0.5, 1 and 1.6 times the app's base level) and five kinds, each on or off: messages and alerts (every sound that isn't a call's), ringing, call start and end, someone joins or leaves, mute and unmute. Turning a kind on plays it once. On the web it is the Sounds card in Settings › Appearance; on the phone, the Sons group in Você › Aparência.
 - The ring dialog rings: the caller's face on its sky, with rings going out from it and a small shake with each ring, both off with reduced motion. Decline is red, with the phone-down mark, on the left; Answer on the right.
 
+## Addendum (2026-12-18): the desktop app plays without waiting for a click
+
+- Point 4 waits for the first click or key because a browser keeps audio off until then. The desktop app's web view doesn't: wry's autoplay is on by default (WebView2 runs with `--autoplay-policy=no-user-gesture-required`, WKWebView needs no user action for media, WebKitGTK allows it). In the desktop app no click is needed before a sound plays. Audio still goes on for each sound and off `RELEASE_MS` after it, as in a browser.
+- This holds while no web view of the app passes `additional_browser_args`: wry then drops its defaults, autoplay included, and WebView2 needs every web view on one data folder to pass the same arguments. On macOS, WebKit still waits for the view to be in a window (`RequirePageConsentForAudioStartRestriction`), not for a gesture; a sound that would start later than `LATE_MS` is dropped.
+- Its page reloads by itself while the window sits in the tray or behind other apps: a new version of the server, the server back after a drop, a renderer that crashed. Waiting for a click there left every sound but a ring off until the person clicked inside the window again.
+
 ## Addendum (2026-12-26): on Linux the desktop app plays the sounds
 
 - **What was wrong.** The AppImage is built on Ubuntu 22.04, so that it opens there and on Debian 12. That system's WebKitGTK (2.50.4, on GStreamer 1.20) holds the page each time a suspended `AudioContext` resumes, for about 4 s on a person's computer (#3496) and half a second on a sound server with no card, and the app's sounds resume theirs all day. Built on Ubuntu 24.04 it doesn't, and then the app needs glibc 2.39 and opens on neither.
