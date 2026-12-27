@@ -18,7 +18,7 @@ import { isGliding, useListGlide } from "@/ui/list-glide";
 import { useLatest } from "../../shared/parts";
 import { type Choice, choosable, type Side, wholeOf } from "./choice";
 import type { Choosing } from "./choosing";
-import { blockUnder, goesBy, wordAt } from "./page";
+import { blockUnder, goesBy, intoSight, LEAVES, wordAt } from "./page";
 import { boxIn, type Places } from "./places";
 
 /**
@@ -71,6 +71,8 @@ export interface Sight {
   top: SharedValue<number>;
   bar: number;
   foot: SharedValue<number>;
+  /** How far down it the blocks start. */
+  head: RefObject<number>;
 }
 
 /** A block a finger can be on: one that was drawn, with the room over it. */
@@ -82,7 +84,7 @@ export interface Reached {
 
 export function useChoosing({
   choosing,
-  sight: { list, y, screen, tall, top, bar, foot },
+  sight: { list, y, screen, tall, top, bar, foot, head },
   area,
   places,
   blocks,
@@ -171,12 +173,29 @@ export function useChoosing({
     }
     frames.setActive(true);
   });
+  /** The end the finger that lifted had, until the page has it in sight. */
+  const left = useRef<{ side: Side; went: boolean } | null>(null);
+  const shows = useLatest(() => {
+    const end = left.current;
+    const grip = end && grips.current[end.side];
+    if (!grip) return;
+    left.current = null;
+    const from = y.get();
+    const by = intoSight(head.current + grip.y - from, end.side, end.went, bar, screen.get() - foot.get());
+    const most = Math.max(from, tall.get() - screen.get());
+    if (by) list.current?.scrollTo({ y: Math.max(0, Math.min(most, from + by)), animated: true });
+  });
   const leaves = useLatest(() => {
     catchUp();
     const from = going.current;
     going.current = null;
     frames.setActive(false);
-    if (from?.by === "hold") onLifts();
+    if (!from) return;
+    const { y: down } = went.current;
+    left.current = { side: from.by === "hold" ? (down < 0 ? "from" : "to") : from.by, went: Math.abs(down) > LEAVES };
+    // The handles come once it lifted, and say so (`shows`). One of them that it had is there already.
+    if (from.by === "hold") onLifts();
+    else requestAnimationFrame(shows);
   });
   // biome-ignore lint/correctness/useExhaustiveDependencies: as the page goes, whichever frame it waits for.
   useEffect(() => forget, []);
@@ -262,5 +281,5 @@ export function useChoosing({
   const hold = usePanGesture(useMemo(() => takes("hold"), [takes]));
   const first = usePanGesture(useMemo(() => takes("from"), [takes]));
   const last = usePanGesture(useMemo(() => takes("to"), [takes]));
-  return { hold, handles: { from: first, to: last }, grips, writesAt };
+  return { hold, handles: { from: first, to: last }, grips, shows, writesAt };
 }

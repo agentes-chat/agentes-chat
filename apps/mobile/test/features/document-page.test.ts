@@ -15,6 +15,7 @@ import {
   fieldRise,
   goesBy,
   gripAt,
+  intoSight,
   roomOver,
   tagPlace,
   tallParts,
@@ -135,6 +136,20 @@ describe("a finger that chooses", () => {
     expect(goesBy(699, 688, 100, 700)).toBeGreaterThan(0);
     // Going back to the middle asks for nothing either.
     expect(goesBy(660, 690, 100, 700)).toBe(0);
+  });
+
+  test("lifted, has the end it left under the glass or the bar come out from there, with its round handle", () => {
+    // What is in sight goes from 100 to 700, and past the line's middle the handle takes what is left of its room.
+    const goes = (line: number, side: "from" | "to", went = true) => intoSight(line, side, went, 100, 700);
+    expect([goes(400, "to"), goes(400, "from"), goes(690, "from"), goes(110, "to")]).toEqual([0, 0, 0, 0]);
+    const under = goes(690, "to");
+    expect(under).toBeGreaterThan(20);
+    // The same room at either side, and as much more as the line itself is out of sight.
+    expect(goes(110, "from")).toBe(-under);
+    expect(goes(790, "to")).toBe(under + 100);
+    // What it held may end far under the glass, where it never went, or where it can't have been.
+    expect(goes(690, "to", false)).toBe(under);
+    expect([goes(790, "to", false), goes(2000, "to")]).toEqual([0, 0]);
   });
 
   test("has room to rest in between the two ends of a short page", () => {

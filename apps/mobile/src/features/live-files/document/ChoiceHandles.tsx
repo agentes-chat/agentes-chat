@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { type RefObject, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type HostInstance, StyleSheet, View } from "react-native";
 import { GestureDetector, type PanGesture } from "react-native-gesture-handler";
 import { useTheme } from "@/ui";
@@ -69,6 +69,7 @@ export function ChoiceHandles({
   text,
   gestures,
   grips,
+  onStand,
 }: {
   parts: readonly Part[];
   places: Places;
@@ -77,9 +78,12 @@ export function ChoiceHandles({
   gestures: Record<Side, PanGesture>;
   /** Told where the finger that takes each of them is. */
   grips: RefObject<Record<Side, End["grip"] | null>>;
+  /** They came, and that was told. */
+  onStand: () => void;
 }) {
   // A block that is drawn elsewhere, or anew, may have an end of it.
   useSyncExternalStore(places.subscribe, places.version, places.version);
+  useEffect(onStand, [onStand]);
   const first = parts[0];
   const last = parts.at(-1);
   const handle = (side: Side, part: Part | undefined) =>

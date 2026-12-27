@@ -299,7 +299,7 @@ export function blockUnder(y: number, count: number, begins: (index: number) => 
 const ZONE = 88;
 const FASTEST = 1100;
 /** How far from where it landed it goes first: one that rests near an end isn't asking for more. */
-const LEAVES = 10;
+export const LEAVES = 10;
 
 /**
  * How fast the page goes by itself (points a second, down it) under a finger that chooses: it was held at `from`, is
@@ -312,6 +312,20 @@ export function goesBy(at: number, from: number, top: number, bottom: number): n
   const up = at < from - LEAVES ? into(top + zone - at) : 0;
   const down = at > from + LEAVES ? into(at - bottom + zone) : 0;
   return FASTEST * (down * down - up * up);
+}
+
+/** From the middle of a line to past the round handle that stands at one end of what is chosen in it. */
+const HANDLE = 44;
+
+/**
+ * How far the page goes (down it) once a finger that chose has lifted, for the end it had, and the round handle there, to
+ * come out from under what covers the page. `line` is the middle of that end's line, and what is in sight goes from
+ * `top` to `bottom`, all in the window. An end the finger never `went` to stays where it is: what it held may be taller
+ * than the page.
+ */
+export function intoSight(line: number, side: "from" | "to", went: boolean, top: number, bottom: number): number {
+  const by = side === "to" ? Math.max(0, line + HANDLE - bottom) : Math.min(0, line - HANDLE - top);
+  return Math.abs(by) <= (went ? (bottom - top) / 3 : HANDLE) ? by : 0;
 }
 
 /** The tallest a text is drawn in one piece: past some 5400 points, down or across, iOS draws nothing of it. */

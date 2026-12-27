@@ -1,11 +1,11 @@
 /** Choosing across a document's blocks on the phone (ADR 0339): with a finger, and what is done with what it chose. */
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { type DocBlock, deleteBlocks, readDocument } from "@agenteschat/live/document";
 import type * as Y from "yjs";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { JOAO, laidOut, lit, me, open, p, rests, saved, takesEnd, writes } from "../document";
 import { caughtUp, hand, passing } from "../live";
-import { animate, frames, given, goesBack, goTo, scroll, scrolled, tell } from "../native";
+import { animate, frames, given, goesBack, goTo, places, scroll, scrolled, tell } from "../native";
 import {
   actionsOf,
   asked,
@@ -132,11 +132,12 @@ describe("a finger", () => {
     expect(lit()).toEqual(["Buy flour!"]);
   });
 
-  test("near an end of what is in sight takes the page along, and chooses what comes under it", async () => {
+  /** A page of forty lines, 2000 points tall in a window of 844. Gives what scrolls. */
+  const openTall = async () => {
     await open(Array.from({ length: 40 }, (_, i) => p(`b${i}`, `Line ${i}.`)));
     await caughtUp(1000);
     const scroller = [...document.querySelectorAll("div")].find((el) => given.get(el)?.onContentSizeChange);
-    const tall = async (height: number) => {
+    for (const height of [900, 2000]) {
       await act(async () => {
         const heard = given.get(scroller as Element);
         heard?.onLayout({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 844 } } });
@@ -144,9 +145,12 @@ describe("a finger", () => {
         animate();
       });
       await settle();
-    };
-    await tall(900);
-    await tall(2000);
+    }
+    return given.get(scroller as Element);
+  };
+
+  test("near an end of what is in sight takes the page along, and chooses what comes under it", async () => {
+    await openTall();
     const finger = await rests("Line 10.");
     scrolled.length = 0;
     await act(async () => frames(30));
@@ -165,6 +169,34 @@ describe("a finger", () => {
     scrolled.length = 0;
     await act(async () => frames(30));
     expect(scrolled).toEqual([]);
+  });
+
+  test("that lifts over the glass has what it chose last come out from under it", async () => {
+    const page = await openTall();
+    const went = spyOn(HTMLElement.prototype, "scrollTo");
+    try {
+      await chooses("Line 5.", "Line 8.");
+      expect(went).not.toHaveBeenCalled();
+      await chooses("Line 12.", "Line 20.");
+      expect(went).toHaveBeenCalledTimes(1);
+      // The words' own row, from where it is laid out to where it ends up in the window: over the glass, all of it.
+      const [[to] = []] = went.mock.calls as unknown as [{ y: number }][];
+      const row = given.get(toPress("Line 20.")) && toPress("Line 20.");
+      const [top = 0, height = 0] = places.get(row as Element)?.() ?? [];
+      expect(top + height - (to?.y ?? 0)).toBeLessThan(844 - 48 - 16);
+      went.mockClear();
+      const last = await takesEnd("to", "20.");
+      await last.goes("Line 21.");
+      await last.lifts();
+      expect(went).toHaveBeenCalledTimes(1);
+      // Gone down to by the finger itself, the same line has nothing over it.
+      went.mockClear();
+      page?.onScroll({ nativeEvent: { contentOffset: { x: 0, y: 300 } } });
+      await chooses("Line 18.", "Line 21.");
+      expect(went).not.toHaveBeenCalled();
+    } finally {
+      went.mockRestore();
+    }
   });
 
   test("that taps anywhere in the words, or the phone's way back, only lets go of it", async () => {

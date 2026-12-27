@@ -338,6 +338,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
   const whole = useRef<HostInstance>(null);
   const area = useRef<HostInstance>(null);
   const top = useSharedValue(0);
+  const head = useRef(0);
   const foot = useDockRoom(shape.height);
   const reached = useMemo(
     () => shown.flatMap((b, i) => (b.id ? [{ id: b.id, block: b, room: roomOver(shown[i - 1], b) }] : [])),
@@ -345,7 +346,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
   );
   const fingers = useChoosing({
     choosing,
-    sight: { list, y, screen, tall, top, bar, foot },
+    sight: { list, y, screen, tall, top, bar, foot, head },
     area,
     places,
     blocks: reached,
@@ -492,7 +493,14 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
             />
           }
         />
-        <View ref={area} collapsable={false} style={styles.area}>
+        <View
+          ref={area}
+          onLayout={(e) => {
+            head.current = e.nativeEvent.layout.y;
+          }}
+          collapsable={false}
+          style={styles.area}
+        >
           <GestureDetector gesture={fingers.hold}>
             <View collapsable={false} style={[styles.words, { paddingHorizontal: side }, edits ? null : styles.read]}>
               <View style={styles.rows}>
@@ -540,6 +548,7 @@ function DocumentPage({ id, focusId }: { id: string; focusId: string | null }) {
               text={text}
               gestures={fingers.handles}
               grips={fingers.grips}
+              onStand={fingers.shows}
             />
           ) : null}
         </View>
