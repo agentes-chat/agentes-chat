@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
+import { InlineJoiner } from "./InlineIcon";
 import { Pressable } from "./Pressable";
 import { useContentWidth } from "./pane";
 import { READABLE_MAX } from "./readable";
 import { SPACE } from "./rhythm";
 import { os } from "./Text";
 import { useLineCap } from "./text-scale";
-import { INLINE_JOINER, inlineChipBox, inlineDrop, weightOn, weights } from "./type-scale";
+import { inlineChipBox, inlineDrop, weightOn, weights } from "./type-scale";
 
 /**
  * The line of words a chip stands in, as its `Text` sets it after the person's text size (`useTextScale`) and before
@@ -57,7 +58,7 @@ export function InlineChip({
   const drop = inlineDrop(os, box.room, { fontSize: line.fontSize * scale, lineHeight: line.lineHeight * scale });
   return (
     <>
-      {INLINE_JOINER}
+      <InlineJoiner />
       <View style={[styles.room, { height: box.room, transform: [{ translateY: drop }] }]}>
         <Pressable
           accessibilityRole={onPress ? "link" : undefined}

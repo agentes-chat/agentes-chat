@@ -1,11 +1,21 @@
 import type { ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { Text as RNText, StyleSheet, useWindowDimensions, View } from "react-native";
 import { Icon, type IconName } from "./Icon";
 import type { ChipLine } from "./InlineChip";
 import { SPACE } from "./rhythm";
 import { os, type TextVariant, variantStyle } from "./Text";
 import { useFontScale, useLineCap, useTextCap } from "./text-scale";
-import { CHROME_MAX_SCALE, INLINE_JOINER, INLINE_MARK, inlineDrop } from "./type-scale";
+import { CHROME_MAX_SCALE, INLINE_MARK, inlineDrop } from "./type-scale";
+
+/**
+ * Before a view in a `Text`, U+200B then U+2060: no width, and a line may break before the joiner, never between it and
+ * the view. Text first in the line, so a line that starts with the view keeps the text's line height on iOS (which reads
+ * it from the first character, and a view has none), and one that holds the view alone the font's on Android. Bare: a
+ * pill's plate or a link's underline would paint it at the end of the line before.
+ */
+export const InlineJoiner = () => <RNText style={styles.bare}>{"\u200b\u2060"}</RNText>;
+
+const styles = StyleSheet.create({ bare: { backgroundColor: "transparent", textDecorationLine: "none" } });
 
 /**
  * A mark inside a line of words (a link's logo, a site's icon, a file's, a face): its middle on the capitals' middle, at
@@ -29,7 +39,7 @@ export function InlineMark({
   const box = size ?? Math.round(drawn.fontSize * INLINE_MARK);
   return (
     <>
-      {INLINE_JOINER}
+      <InlineJoiner />
       <View style={{ width: box + room, height: box, transform: [{ translateY: inlineDrop(os, box, drawn) }] }}>
         {children(box)}
       </View>
@@ -69,7 +79,7 @@ export function InlineIcon({
   const lineHeight = (text?.lineHeight ?? own.lineHeight ?? 20) * scale;
   return (
     <>
-      {after ? "\u00a0" : INLINE_JOINER}
+      {after ? "\u00a0" : <InlineJoiner />}
       <View
         style={{
           width: after ? size : size + SPACE[1],

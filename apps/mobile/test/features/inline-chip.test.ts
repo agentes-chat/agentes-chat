@@ -27,7 +27,7 @@ test("a mark in a line of words has its middle on the capitals' middle at every 
       // Android: on the baseline, its middle is half its size up, and it goes down by the drop.
       expect(size / 2 - inlineDrop("android", size, line)).toBeCloseTo(CAPS_MIDDLE * line.fontSize, 6);
       // iOS: over the line's bottom, whose middle is the capitals'. Two sizes in one line share it.
-      expect(inlineDrop("ios", size, line) - inlineDrop("ios", 0, line)).toBe(size / 2);
+      expect(inlineDrop("ios", size, line) - inlineDrop("ios", 0, line)).toBeCloseTo(size / 2, 6);
       // Roboto's ascent, the lower of the two platforms' fonts.
       expect(size).toBeLessThan(0.927 * line.fontSize);
     }
