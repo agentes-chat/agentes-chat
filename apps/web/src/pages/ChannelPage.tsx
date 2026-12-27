@@ -242,6 +242,7 @@ import {
   openDraftQuotes,
   passageOf,
   quotedDraft,
+  quotesAlone,
   recallQuotes,
   rememberedQuotes,
   rememberQuote,
@@ -249,7 +250,7 @@ import {
   writeInField,
 } from "@agenteschat/client/lib/quotes";
 import { reachOf } from "@agenteschat/client/lib/reach";
-import { localMeta, outsideQuotesOf, replyOf } from "@agenteschat/client/lib/reply";
+import { localMeta, outsideQuotesOf, replyOf, sentWith } from "@agenteschat/client/lib/reply";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import {
   isReminderMessage,
@@ -3116,10 +3117,11 @@ function ChannelView({
     document.addEventListener("paste", paste);
     return () => document.removeEventListener("paste", paste);
   }, [takesFiles]);
-  // A draft past the length limit goes as a text file instead, which agents open like any other.
+  // A draft past the length limit goes as a text file instead, which agents open like any other. What it quotes stays
+  // in the box, with where it is from.
   const draftAsFile = () => {
     addFiles([new File([draft.get()], t("channel.tooLong.fileName"), { type: "text/plain" })]);
-    setDraft("");
+    setDraft(quotesAlone(quoteKey, draft.get()));
   };
   const { attached, uploading } = composerFiles;
 
@@ -3560,7 +3562,7 @@ function ChannelView({
       setDraft((now) => joinDrafts(local.body, now));
       composer.current?.focus();
     },
-    resend: (body) => send(body, null, UNTYPED),
+    resend: (body, of) => send(body, thread?.id ?? null, { ...UNTYPED, ...sentWith(of?.meta) }),
     focusComposer: () => composer.current?.focus(),
     fillComposer: (text) => {
       edit.stop();
@@ -3659,7 +3661,7 @@ function ChannelView({
       quote: canAttach ? (text, source) => now().quote(text, source) : undefined,
       retry: (local) => now().retry(local),
       editUnsent: (local) => now().editUnsent(local),
-      resend: (body) => now().resend(body),
+      resend: (body, of) => now().resend(body, of),
       focusComposer: () => now().focusComposer(),
       fillComposer: (text) => now().fillComposer(text),
       followBottom: () => now().followBottom(),

@@ -259,6 +259,12 @@ export const draftQuotes = (key: string, body: string) =>
     .filter((q) => q.source)
     .slice(0, MAX_QUOTES);
 
+/** What the draft `key` quotes, without the rest of its words: they left it for a file. */
+export const quotesAlone = (key: string, body: string) =>
+  draftQuotes(key, body)
+    .map((q) => quoteLines(q.text))
+    .join("\n\n");
+
 /** The draft was sent or dropped. */
 export const forgetQuotes = (key: string) => keep(key, NONE);
 
