@@ -40,6 +40,21 @@ test("an agent is told once what the page's controls hold, and never what is on 
   expect(mapLines(map, present, told)).toEqual([]);
 });
 
+test("a page's own names for what a control is take nothing from what is known of it", () => {
+  const share = controlKey('button "menu', "Share");
+  const map = from([share, [controlKey("menuitem button", "Copy link")]]);
+  expect(mapLines(map, new Set([share]), new Set())).toEqual([
+    'button menu "Share" opens: menuitem button "Copy link"',
+  ]);
+  expect(wayTo(map, new Set([share]), "Copy link")).toBe(share);
+});
+
+test("one of a row of items that was clicked tells what the others open", () => {
+  const map = from([button("Select clip ondas.mp4"), [button("Trim")]]);
+  const row = new Set(["praia", "rua"].map((clip) => button(`Select clip ${clip}.mp4`)));
+  expect(mapLines(map, row, new Set())).toEqual(['button "Select clip …" opens: button "Trim"']);
+});
+
 test("what comes with a click that may add something is told, and never clicked for an agent", () => {
   const panel = [controlKey("text", "Title text"), button("Font")];
   const unsure = learn({}, { by: button("Add title"), opens: panel, adds: true });

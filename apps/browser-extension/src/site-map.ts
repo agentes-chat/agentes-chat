@@ -12,9 +12,10 @@ const ROW = 6;
 /** More alike in one row than any instrument has are somebody's data, as the rows of a table. */
 const ROW_MOST = 128;
 
-export const controlKey = (kind: string, label: string) => `${kind} ${JSON.stringify(label)}`;
+/** `kind`: what its page says it is, which may be several words. */
+export const controlKey = (kind: string, label: string) => `${kind.replaceAll('"', "")} ${JSON.stringify(label)}`;
 export const controlOf = (key: string): [kind: string, label: string] => {
-  const at = key.indexOf(" ");
+  const at = key.indexOf(' "');
   return [key.slice(0, at), JSON.parse(key.slice(at + 1)) as string];
 };
 
@@ -54,10 +55,10 @@ export function learn(map: SiteMap, { by, opens, adds }: Learned, now = Date.now
 }
 
 /** `Select clip praia.mp4` opens what `Select clip ondas.mp4` did: one button for each item, the same words before. */
-function alike(a: string, b: string) {
-  const [[kindA, one], [kindB, other]] = [controlOf(a), controlOf(b)];
-  const [wordsA, wordsB] = [one.split(" "), other.split(" ")];
-  return kindA === kindB && wordsA.length > 2 && wordsA.slice(0, 2).join(" ") === wordsB.slice(0, 2).join(" ");
+function itemOf(key: string) {
+  const [kind, label] = controlOf(key);
+  const words = label.split(" ");
+  return { row: JSON.stringify([kind, ...words.slice(0, 2)]), isItem: words.length > 2 };
 }
 
 function byKind(keys: string[]) {
@@ -77,13 +78,22 @@ export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>):
   const lines: string[] = [];
   const said = new Set<string>();
   let room = LIMITS.told;
+  /** Of each row of items, one whose click is known. */
+  const items = new Map<string, string>();
+  for (const key of Object.keys(map).reverse()) {
+    const { row, isItem } = itemOf(key);
+    if (isItem) items.set(row, key);
+  }
   let level = [...present];
   for (let depth = 0; level.length && depth < 4; depth++) {
     const next: string[] = [];
     /** Those that open the same, on one line. */
     const same = new Map<string, string[]>();
+    const inRow = new Map<string, number>();
     for (const key of level) {
-      const known = map[key] ? key : Object.keys(map).find((k) => alike(k, key));
+      const { row } = itemOf(key);
+      inRow.set(row, (inRow.get(row) ?? 0) + 1);
+      const known = map[key] ? key : items.get(row);
       const opens = known ? (map[known]?.opens.filter((k) => !present.has(k)) ?? []) : [];
       if (!known || !opens.length || said.has(known)) continue;
       const group = JSON.stringify([map[known]?.adds ? "brings" : "opens", opens]);
@@ -95,8 +105,9 @@ export function mapLines(map: SiteMap, present: Set<string>, told: Set<string>):
       const [first = ""] = keys;
       if (keys.every((key) => told.has(key))) continue;
       const [kind, label] = controlOf(first);
-      const some = level.filter((key) => alike(first, key)).length > 1;
-      const name = some ? `${kind} "${label.split(" ").slice(0, 2).join(" ")} …"` : first;
+      const { row, isItem } = itemOf(first);
+      const name =
+        isItem && (inRow.get(row) ?? 0) > 1 ? `${kind} "${label.split(" ").slice(0, 2).join(" ")} …"` : first;
       const [does, names] = JSON.parse(group) as [string, string[]];
       const line = `${name} ${does}: ${byKind(names)}`;
       if (line.length > room) continue;
