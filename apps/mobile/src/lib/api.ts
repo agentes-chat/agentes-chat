@@ -1,6 +1,7 @@
 import { type ApiClient, ApiError, createHttpApi } from "@agenteschat/client";
 import type { QueryClient } from "@tanstack/react-query";
 import { appHeaders, cookieNow, readCookie, refreshCookie } from "./auth";
+import { noticeGate } from "./gate";
 import { serverOf } from "./server-choice";
 
 /** How long after the JavaScript starts its requests count as the launch's (`startupRequestCount`). */
@@ -16,6 +17,7 @@ export const startupRequestCount = (): number => startupRequests;
 /**
  * The API client for a place (a server, or one of its accounts: ADR 0183): every request with the session cookie, kept
  * in memory once read (`readCookie`), and `X-Agentes-Client: mobile` (ADR 0035 §3). Screens reach it through `useApi()`.
+ * An answer from a gate in front of the server shows its sign-in (ADR 0195 §10).
  */
 export const createApi = (place: string): ApiClient =>
   createHttpApi({
@@ -25,6 +27,7 @@ export const createApi = (place: string): ApiClient =>
       const cookie = cookieNow(place);
       return cookie === undefined ? readCookie(place).then(appHeaders) : appHeaders(cookie);
     },
+    onResponse: noticeGate(serverOf(place)),
   });
 
 /**

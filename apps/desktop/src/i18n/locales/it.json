@@ -1210,6 +1210,8 @@
   },
   "cover": {
     "offline": "Nessuna connessione a internet",
+    "loading": "Caricamento…",
+    "servers": "Cambia server",
     "unreachable": "Impossibile raggiungere {{host}}",
     "trying": "Riprovo…",
     "starting": "Avvio di agentes.chat su questo {{device}}…",

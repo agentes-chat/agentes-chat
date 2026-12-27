@@ -1,10 +1,11 @@
-import { checkServer, isTailnet, type ServerCheck, serverHost } from "@agenteschat/client/lib/server";
+import { isTailnet, type ServerCheck, serverHost } from "@agenteschat/client/lib/server";
 import { useNetworkState } from "expo-network";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { AgentAvatar } from "@/agent/AgentAvatar";
+import { checkServerOrGate } from "@/lib/gate";
 import { followServerMove, serverUrl } from "@/lib/server";
 import { Button, FADE_IN, LineIcon, PAGE_X, Text, useReducedMotion } from "@/ui";
 import { problemText } from "../server";
@@ -31,7 +32,8 @@ function useServerTrouble(retry: () => Promise<unknown>) {
 
   // Asked with every try: what is wrong can change meanwhile, and a server that moved is followed.
   const look = useCallback(async () => {
-    const c = await checkServer(serverUrl());
+    // A gate in front of the server (ADR 0195 §10) shows its own sign-in over this.
+    const { check: c } = await checkServerOrGate(serverUrl());
     void followServerMove(c);
     setCheck(c);
   }, []);
