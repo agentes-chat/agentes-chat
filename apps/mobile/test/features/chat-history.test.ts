@@ -13,6 +13,7 @@ import {
   olderBefore,
   olderChanged,
   olderLanded,
+  olderReread,
   olderView,
   olderWithout,
 } from "../../src/features/chat/logic";
@@ -544,5 +545,30 @@ describe("a message deleted in front of the person", () => {
     const { older } = c;
     const without = olderWithout(older, { messageId: "far-250" }, false);
     expect(olderChanged(without, edited, false, false)).toBe(without);
+  });
+
+  test("read again after a time with no connection, what came live meanwhile stays over the read", () => {
+    const server = new Server(300);
+    const c = new Conversation(server, server.latest());
+    land(c.scrollUp());
+    const asked = [...c.older.rows, ...server.latest()];
+    const edit = (i: number, body: string) => ({ ...far(i), body, editedAt: `2026-02-01T00:00:0${body.length}.000Z` });
+    // Deleted, edited and brought back while away; then, the read on its way, one more edit and one more delete.
+    const read = server
+      .copy(100, 299)
+      .filter((m) => m.id !== "far-150")
+      .map((m) => (m.id === "far-120" ? edit(120, "away") : m.id === "far-130" ? edit(130, "away") : m));
+    const live = olderWithout(olderChanged(c.older, edit(130, "live since"), false), { messageId: "far-140" }, false);
+    const held = olderWithout(live, { messageId: "far-160" }, false);
+    const said = olderReread(held, {
+      epoch: c.older.epoch,
+      asked: asked.filter((m) => m.id !== "far-160"),
+      read,
+    }).rows;
+    const body = (i: number) => said.find((m) => m.id === `far-${i}`)?.body;
+    expect([120, 130, 140, 150, 160].map(body)).toEqual(["away", "live since", undefined, undefined, "message 160"]);
+    expect(said).toHaveLength(c.older.rows.length - 2);
+    expect(said.map((m) => m.createdAt)).toEqual(said.map((m) => m.createdAt).sort());
+    expect(olderReread(held, { epoch: c.older.epoch + 1, asked, read })).toBe(held);
   });
 });

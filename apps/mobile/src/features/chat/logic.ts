@@ -471,7 +471,8 @@ export interface PageAsk {
   latest: readonly Message[] | undefined;
 }
 
-const later = (a: string | undefined, b: string | undefined) => (a === undefined || (b !== undefined && b > a) ? b : a);
+export const later = (a: string | undefined, b: string | undefined) =>
+  a === undefined || (b !== undefined && b > a) ? b : a;
 
 /** Where a latest page starts: its first message the server wrote (not my copies on their way). */
 export const latestStartOf = (latest: readonly Message[] | undefined) => latest?.find((m) => !m.local)?.createdAt;
@@ -568,6 +569,23 @@ export function olderChanged(older: Older, message: Message, gap: boolean, back 
     (!gap || message.createdAt < last.createdAt);
   const rows = reached && !changed.some((m) => m.id === message.id) ? upsertMessage(changed, message) : changed;
   return rows === older.rows ? older : { ...older, rows };
+}
+
+/**
+ * The rows read again once events may have been missed: each says what the server says now, and one it no longer has
+ * leaves. `asked`: the messages held as the read was asked for. One that isn't among them came or changed live since,
+ * later than what the read says.
+ */
+export function olderReread(
+  older: Older,
+  { epoch, asked, read }: { epoch: number; asked: readonly Message[]; read: readonly Message[] },
+): Older {
+  if (older.epoch !== epoch) return older;
+  const was = new Set(asked);
+  const ids = new Set(asked.map((m) => m.id));
+  const still = new Set(older.rows.flatMap((m) => (was.has(m) ? [m.id] : [])));
+  const now = read.filter((m) => m.createdAt <= (older.to ?? m.createdAt) && (still.has(m.id) || !ids.has(m.id)));
+  return { ...older, rows: mergeTimeline([...now, ...older.rows.filter((m) => !was.has(m))], []) };
 }
 
 /** The page around a message: whole, in place of the rows there were. */

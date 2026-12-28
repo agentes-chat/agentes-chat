@@ -4,12 +4,14 @@ import { act } from "../../../../packages/ui/node_modules/@testing-library/react
 import { seedDm } from "../../../web/test/fake-api";
 import {
   attach,
+  connect,
   holdMessage,
   leaveChat,
   live,
   lockTake,
   message,
   more,
+  moveTo,
   openChat,
   pass,
   record,
@@ -444,6 +446,28 @@ test("a delete heard on a full page leaves the older messages to read", async ()
     changedMessage: { ...all[7], body: "line seven again" },
   } as ChannelEvent);
   expect(words()).toContain("line seven again");
+});
+
+test("back from a time with no connection, the older pages say what changed meanwhile", async () => {
+  const all = Array.from({ length: 330 }, (_, i) => message({ body: `line ${i} of the talk` }));
+  const state = await open(all);
+  for (let i = 0; i < 3; i++) {
+    await act(async () => chatList.props.onStartReached());
+    await pass();
+  }
+  expect(words()).toContain("line 7 of");
+  await moveTo({ app: "background" });
+  // One of an older page, and one of the latest page that the messages come since push out of it.
+  const [edited, ...gone] = [all[5], all[207], all[232]] as [Message, ...Message[]];
+  state.messages = [...all, ...Array.from({ length: 6 }, (_, i) => message({ body: `line ${330 + i} of the talk` }))]
+    .filter((m) => !gone.includes(m))
+    .map((m) => (m === edited ? { ...m, body: "line five, corrected", editedAt: "2026-10-15T09:00:00.000Z" } : m));
+  await moveTo({ app: "active" });
+  await connect(ENG_ID);
+  await pass(300);
+  expect(words()).toContain("line five, corrected");
+  for (const i of [207, 232]) expect(words()).not.toContain(`line ${i} of`);
+  for (const i of [0, 99, 100, 199, 200, 229, 230, 231, 233, 329, 335]) expect(words()).toContain(`line ${i} of`);
 });
 
 test("a delete refused in an older page puts the message back where it was", async () => {

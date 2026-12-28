@@ -7,6 +7,7 @@ import {
   dmsQuery,
   heldTakeoversHere,
   inMainTimeline,
+  keys,
   type LiveRun,
   leftPlace,
   MESSAGES_PAGE,
@@ -51,6 +52,7 @@ import { browsingRuns } from "../LiveRows";
 import { useChatLive } from "../live";
 import {
   aroundLanded,
+  later,
   latestKept,
   latestOnly,
   latestReplaced,
@@ -63,6 +65,7 @@ import {
   olderBefore,
   olderChanged,
   olderLanded,
+  olderReread,
   olderView,
   olderWithout,
   pinnedAsListed,
@@ -78,6 +81,9 @@ import { rememberTurn, turnItems, turnRuns, turnSignature } from "../turn";
 
 /** A run's messages this recent are asked whether a take over still holds the agent's browser. */
 const HELD_RECENT_MS = 12 * 60 * 60_000;
+
+/** The most messages the server gives in one read. */
+const REREAD_PAGE = 200;
 
 /** No agent replying under a message (a thread's own screen, or none at work): one map, so what reads it keeps. */
 const NO_REPLYING = new Map<string, string[]>();
@@ -184,6 +190,12 @@ export function useChatData({
   if (latestWas !== top.data) {
     setLatestWas(top.data);
     setOlder((o) => latestReplaced(o, latestWas, top.data));
+  }
+  // The rows read again after events were missed, over what the latest page has just handed them, as old as they were.
+  const [reread, setReread] = useState<Parameters<typeof olderReread>[1] | null>(null);
+  if (reread) {
+    setReread(null);
+    setOlder((o) => olderReread(o, reread));
   }
   const latestStart = latestStartOf(top.data);
   const { gap, above } = useMemo(
@@ -473,6 +485,29 @@ export function useChatData({
       if (place) changeOlder(place);
     });
   }, [connection, readable, holdsOlder, channelId, orgId, api, qc, changeOlder, leaveOlder]);
+  // Events were missed (a while with no connection, or behind another app): the catch-up reads the latest page alone.
+  useEffect(() => {
+    if (!connection || !readable || !holdsOlder) return;
+    const readAgain = async () => {
+      const { rows, to, epoch } = olderNow.current;
+      const latest = gapNow.current ? [] : (latestNow.current ?? []).filter((m) => !m.local);
+      const asked = [...rows, ...latest];
+      const end = later(to, latest.at(-1)?.createdAt) ?? "";
+      // The catch-up's own read of the latest page first: the rows it no longer reaches join these (`latestReplaced`).
+      await qc.refetchQueries({ queryKey: keys.messages(orgId, channelId), exact: true }, { cancelRefetch: false });
+      const read: Message[] = [];
+      let from: string | undefined = asked[0] && new Date(Date.parse(asked[0].createdAt) - 1).toISOString();
+      while (from !== undefined) {
+        const options = { after: from, limit: REREAD_PAGE, onCards: cardsInto(qc, orgId) };
+        const page = await api.chat.messages(orgId, channelId, options);
+        read.push(...page);
+        const last = page.at(-1)?.createdAt;
+        from = page.length < REREAD_PAGE || (last ?? end) >= end ? undefined : last;
+      }
+      setReread({ epoch, asked, read });
+    };
+    return connection.onCatchUp(() => void readAgain().catch(() => undefined));
+  }, [connection, readable, holdsOlder, channelId, orgId, api, qc]);
   // The round button while apart: the latest page alone; a page still on its way for the rows there is dropped.
   const toLatest = useCallback(() => setOlder(latestOnly), []);
   // The workspace's plan holding its agents: the no-AI banner and the key guard read it.
