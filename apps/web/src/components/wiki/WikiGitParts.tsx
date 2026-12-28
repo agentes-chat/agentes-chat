@@ -47,10 +47,18 @@ export function SomeoneFace({ by, size = "sm" }: { by: SyncSomeone; size?: "xs" 
 }
 
 export function useSomeoneName() {
+  const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  return (by: SyncSomeone) =>
-    (by.type === "git" ? by.name : (by.type === "agent" ? dir.agentById : dir.memberById).get(by.id)?.name) ?? "";
+  return (by: SyncSomeone) => {
+    if (by.type === "git") return by.name;
+    const agent = by.type === "agent";
+    // Someone who left.
+    return (
+      (agent ? dir.agentById : dir.memberById).get(by.id)?.name ??
+      t(agent ? "channel.unknownAgent" : "channel.unknownPerson")
+    );
+  };
 }
 
 type Pick = { target: SyncTarget; size?: "sm"; label?: string };

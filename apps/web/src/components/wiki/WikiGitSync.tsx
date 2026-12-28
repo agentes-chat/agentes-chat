@@ -8,7 +8,7 @@ import {
   syncableFolders,
   syncedFolder,
   syncState,
-  syncStateSaid,
+  syncsSaid,
   useWikiGitAction,
   useWikiGitSetup,
   useWikiGitSyncs,
@@ -59,7 +59,6 @@ export function WikiGitSyncStatus({ on, onConnect }: { on: boolean; onConnect: (
   const state = syncState(first);
   const several = syncs.length > 1;
   const { icon, warn } = SYNC_LOOK[state];
-  const toChoose = syncs.reduce((n, sync) => n + sync.conflicts.length, 0);
   const about = several
     ? state === "failed" || state === "held"
       ? syncedFolder(t, first.folder)
@@ -73,7 +72,7 @@ export function WikiGitSyncStatus({ on, onConnect }: { on: boolean; onConnect: (
     <WikiLink to={{ at: "git" }} className="wiki-tree__row" data-on={on || undefined}>
       <Icon name={icon} size={14} tone={warn ? "warn" : "faint"} />
       <span className="wiki-tree__t">
-        {state === "choose" ? t("wiki.gitSync.toResolve", { count: toChoose }) : syncStateSaid(t, first)}
+        {syncsSaid(t, syncs, first)}
         <small>{about}</small>
       </span>
     </WikiLink>

@@ -472,6 +472,12 @@ const URGENT: WikiGitState[] = ["failed", "choose", "held", "running", "pending"
 export const mostUrgentSync = (syncs: WikiGitSync[]) =>
   [...syncs].sort((a, b) => URGENT.indexOf(syncState(a)) - URGENT.indexOf(syncState(b)))[0];
 
+/** One word for all of them, that sync's: `first`. What waits for a choice is counted in every folder. */
+export function syncsSaid(t: TFunction, syncs: WikiGitSync[], first: WikiGitSync) {
+  if (syncState(first) !== "choose") return syncStateSaid(t, first);
+  return t("wiki.gitSync.toResolve", { count: syncs.reduce((n, sync) => n + sync.conflicts.length, 0) });
+}
+
 /** The wiki's folder a sync carries, or the whole wiki. */
 export const syncedFolder = (t: TFunction, folder: string) => folder || t("wiki.gitSync.wholeWiki");
 
@@ -615,27 +621,4 @@ export function useWikiGitConflict(orgId: string, id: string) {
     retry: false,
     refetchOnWindowFocus: false,
   });
-}
-
-/** A choice only applies to the revision the reviewer saw. Preserve their draft after a stale response, but
- * never turn "keep repository version" into approval to trash a page when a newer snapshot is a deletion. */
-export function useWikiGitResolution(conflict: WikiGitConflictDetail) {
-  const [selected, setSelected] = useState<Pick<WikiGitResolution, "choice" | "revision">>();
-  const [draft, setDraft] = useState<string>();
-  const { revision, wikiBody } = conflict;
-  const choice = selected?.revision === revision ? selected.choice : undefined;
-  const body = draft ?? wikiBody;
-  const resolution: WikiGitResolution | undefined = !choice
-    ? undefined
-    : choice === "merge"
-      ? { choice, revision, body }
-      : { choice, revision };
-  return {
-    body,
-    choice,
-    resolution,
-    dirty: body !== wikiBody,
-    setChoice: (choice: WikiGitResolution["choice"]) => setSelected({ choice, revision }),
-    setBody: (text: string) => setDraft(text === wikiBody ? undefined : text),
-  };
 }
