@@ -81,7 +81,7 @@ export function branchToCreate(typed: string, known: readonly string[]) {
 
 /** The folder that typing this path would make, its outer slashes aside. Hidden ones never sync. */
 export function folderToCreate(typed: string, known: readonly string[]) {
-  const path = typed.trim().replace(/^\/+|\/+$/g, "");
+  const path = typed.trim().replace(/^\/+|(?<!\/)\/+$/g, "");
   const valid =
     path.length <= 500 && !/[\\\p{Cc}]/u.test(path) && path.split("/").every((part) => part && !part.startsWith("."));
   return valid && !among(path, known) ? path : undefined;

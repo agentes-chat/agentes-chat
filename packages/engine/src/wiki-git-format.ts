@@ -119,7 +119,7 @@ function listOf(header: Header, ...names: string[]): string[] | null {
       .split(/[,\s]+/)
       .filter(Boolean);
   return rest.flatMap((line) => {
-    const item = /^\s*-\s+(.*)$/.exec(line)?.[1];
+    const item = /^\s*-\s(.*)$/.exec(line)?.[1];
     return item === undefined ? [] : [scalar(item)].filter(Boolean);
   });
 }

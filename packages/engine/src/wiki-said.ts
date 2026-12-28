@@ -14,7 +14,7 @@ const READ = 16;
 const CHARS = 280;
 
 /** Whoever asks says nothing of the answer, and a question like this one ranks above every answer to it. */
-const asks = (text: string) => /[?？]\W*$/.test(text.trim());
+const asks = (text: string) => /[?？][^\w?？]*$/.test(text.trim());
 
 /**
  * What people said in the conversations this run may search about the question its wiki pages answer: a page is what
