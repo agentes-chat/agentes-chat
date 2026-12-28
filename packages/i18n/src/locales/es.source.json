@@ -34019,9 +34019,6 @@
   "wiki.title": {
     "value": "Wiki"
   },
-  "wiki.subtitle": {
-    "value": "What the company knows, in linked pages."
-  },
   "wiki.gitSync.choose": {
     "value": "Choose a repository"
   },
@@ -34078,6 +34075,21 @@
   },
   "wiki.gitSync.folderNew": {
     "value": "New, created on the first sync"
+  },
+  "wiki.gitSync.connectGit": {
+    "value": "Connect to Git"
+  },
+  "wiki.gitSync.stopped": {
+    "value": "Sync stopped"
+  },
+  "wiki.gitSync.toResolve": {
+    "value": {
+      "one": "{{count}} to resolve",
+      "other": "{{count}} to resolve"
+    }
+  },
+  "wiki.gitSync.active": {
+    "value": "Up to date"
   },
   "wiki.gitSync.branchMissing": {
     "value": "This branch isn't in the repository. Choose another one or create it."
@@ -34180,9 +34192,6 @@
   },
   "wiki.search": {
     "value": "Search pages"
-  },
-  "wiki.tags": {
-    "value": "Tags"
   },
   "wiki.recent": {
     "value": "Recently edited"
@@ -34415,9 +34424,6 @@
   "wiki.fresh": {
     "value": "new"
   },
-  "wiki.root": {
-    "value": "Root"
-  },
   "wiki.folders": {
     "value": "Folders"
   },
@@ -34426,6 +34432,105 @@
       "one": "{{count}} page",
       "other": "{{count}} pages"
     }
+  },
+  "wiki.newFolder": {
+    "value": "New folder"
+  },
+  "wiki.newPageHere": {
+    "value": "New page here"
+  },
+  "wiki.newFolderHere": {
+    "value": "New folder here"
+  },
+  "wiki.newPageIn": {
+    "value": "New page in {{folder}}"
+  },
+  "wiki.createFolder": {
+    "value": "Create folder"
+  },
+  "wiki.everyPage": {
+    "value": "All pages"
+  },
+  "wiki.outside": {
+    "value": "Outside folders"
+  },
+  "wiki.folderInside": {
+    "value": "What's in {{folder}}"
+  },
+  "wiki.foldAll": {
+    "value": "Close all"
+  },
+  "wiki.size": {
+    "value": "{{pages}} in {{folders}}"
+  },
+  "wiki.folderCount": {
+    "value": {
+      "one": "{{count}} folder",
+      "other": "{{count}} folders"
+    }
+  },
+  "wiki.morePages": {
+    "value": {
+      "one": "{{count}} more page",
+      "other": "{{count}} more pages"
+    }
+  },
+  "wiki.columns.page": {
+    "value": "Page"
+  },
+  "wiki.columns.folder": {
+    "value": "Folder"
+  },
+  "wiki.columns.editor": {
+    "value": "Edited by"
+  },
+  "wiki.columns.when": {
+    "value": "When"
+  },
+  "wiki.editorIn": {
+    "value": "{{name}} in {{folder}}"
+  },
+  "wiki.editorWhen": {
+    "value": "{{name}} edited {{when}}"
+  },
+  "wiki.folderEmptyTitle": {
+    "value": "No pages here yet"
+  },
+  "wiki.folderGoneTitle": {
+    "value": "{{folder}} isn't in the wiki anymore"
+  },
+  "wiki.folderGoneText": {
+    "value": "The folder may have been renamed or moved."
+  },
+  "wiki.place": {
+    "value": "Rename or move {{name}}"
+  },
+  "wiki.placePages": {
+    "value": {
+      "one": "Move {{count}} page",
+      "other": "Move {{count}} pages"
+    }
+  },
+  "wiki.where": {
+    "value": "Inside"
+  },
+  "wiki.whereChoose": {
+    "value": "Choose a folder"
+  },
+  "wiki.whereSearch": {
+    "value": "Find or create a folder"
+  },
+  "wiki.move": {
+    "value": "Move"
+  },
+  "wiki.moved": {
+    "value": {
+      "one": "{{count}} page moved to {{folder}}.",
+      "other": "{{count}} pages moved to {{folder}}."
+    }
+  },
+  "wiki.folderSaved": {
+    "value": "The folder is now {{folder}}."
   },
   "wiki.topReads": {
     "value": "What the agents read most"
@@ -34657,6 +34762,18 @@
   },
   "wiki.bulk.deleteText": {
     "value": "They go to the wiki's trash for 30 days, and you can restore them from there."
+  },
+  "wiki.bulk.deleteEmptyTitle": {
+    "value": "Delete the folder {{folder}}?"
+  },
+  "wiki.bulk.deleteEmptyText": {
+    "value": "There are no pages in it."
+  },
+  "wiki.bulk.deleteEmptyGo": {
+    "value": "Delete folder"
+  },
+  "wiki.bulk.deletedEmpty": {
+    "value": "{{folder}} was deleted."
   },
   "wiki.bulk.deleteGo": {
     "value": {
