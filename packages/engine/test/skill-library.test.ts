@@ -445,6 +445,22 @@ describe("the skill library as people read it (ADR 0020, amendment of 2026-11-25
     expect(still?.version).toBe(1);
     expect(still?.body).not.toContain("returns");
 
+    // Asked with the editor open: the change is made on what it holds, not on the saved text it would throw away.
+    const typing = { description: "Every Monday, the week's sales.", body: "1. Pull the sales.\n2. Post in #board." };
+    await proposeSkillRewrite(
+      f.context,
+      deps(f),
+      f.owner.id,
+      f.org.id,
+      skill.id,
+      "Take out the returns",
+      undefined,
+      typing,
+    );
+    const asked = JSON.stringify(f.provider.calls.at(-1)?.request.messages);
+    expect(asked).toContain("#board");
+    expect(asked).not.toContain("Compare with last week");
+
     const applied = await saveSkillText(deps(f), f.owner.id, f.org.id, skill.id, {
       ...proposal,
       words: "Take out the returns",

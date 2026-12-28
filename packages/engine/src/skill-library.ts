@@ -894,7 +894,8 @@ export interface SkillProposal {
 /**
  * "Ask for a change": the skill rewritten as the person says (`answerSkillAsk`, on behalf of one of the agents that use
  * it, else the right hand), and checked like a person's own text. Nothing is saved: the person
- * reads it as a diff and applies it (`saveSkillText`).
+ * reads it as a diff and applies it (`saveSkillText`). `text`: what their editor holds, typed and not saved yet, which
+ * the change is made on in place of the skill's own.
  */
 export async function proposeSkillRewrite(
   context: ContextDeps,
@@ -904,11 +905,15 @@ export async function proposeSkillRewrite(
   id: string,
   words: string,
   plans?: Pick<MachineCaller, "call" | "status">,
+  text?: { description: string; body: string },
 ): Promise<SkillProposal> {
   const s = await skillFor(deps.db, actorId, orgId, id, "suggest");
   const asked = words.trim();
   if (!asked) throw new ValidationError("Say what to change.", "skill.change_empty");
   if (looksLikeSecret(asked))
+    throw new ValidationError("This looks like a credential, so it can't go in a skill.", "skill.secret");
+  const from = text ?? s;
+  if (text && looksLikeSecret(`${text.description}\n${text.body}`))
     throw new ValidationError("This looks like a credential, so it can't go in a skill.", "skill.secret");
   const [holder] = await deps.db
     .select({ id: agents.id })
@@ -935,14 +940,14 @@ export async function proposeSkillRewrite(
     {
       system: REWRITE_SYSTEM,
       // The change first: a plan's prompt is cut at `ROUTE_LIMITS.prompt`, which a long skill reaches.
-      prompt: `<change>\n${cutText(asked, 2000)}\n</change>\n\n<skill>\nWhen to use: ${cutText(s.description, 1024)}\n\n${cutText(s.body, 30000)}\n</skill>`,
+      prompt: `<change>\n${cutText(asked, 2000)}\n</change>\n\n<skill>\nWhen to use: ${cutText(from.description, 1024)}\n\n${cutText(from.body, 30000)}\n</skill>`,
       schema: REWRITE_SCHEMA,
       maxTokens: 6000,
     },
     plans,
   );
   const body = typeof raw.body === "string" ? raw.body.trim() : "";
-  const description = typeof raw.description === "string" ? cutText(raw.description.trim(), 1024) : s.description;
+  const description = typeof raw.description === "string" ? cutText(raw.description.trim(), 1024) : from.description;
   if (!body) throw new ValidationError("The change couldn't be made. Try again.", "skill.draft_failed");
   validateSkill({ name: s.name, description, body });
   if (looksLikeSecret(`${description}\n${body}`))

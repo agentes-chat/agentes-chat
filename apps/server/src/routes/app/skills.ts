@@ -872,7 +872,18 @@ export function skillRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "A change to a skill written as the person asks in words, to read before applying (nothing is saved)",
-      request: { params: SkillParams, body: body(z.object({ words: z.string().min(1).max(2000) })) },
+      request: {
+        params: SkillParams,
+        body: body(
+          z.object({
+            words: z.string().min(1).max(2000),
+            text: z
+              .object({ description: z.string().max(1024), body: z.string().max(200_000) })
+              .optional()
+              .openapi({ description: "What the editor holds, not saved yet: the change is made on it." }),
+          }),
+        ),
+      },
       responses: {
         200: json(
           z.object({
@@ -888,16 +899,9 @@ export function skillRoutes(deps: AppDeps) {
       const context = deps.extras?.context;
       if (!context) throw unavailable();
       const { orgId, skillId } = c.req.valid("param");
+      const { words, text } = c.req.valid("json");
       return c.json(
-        await proposeSkillRewrite(
-          context,
-          skills(),
-          c.get("user").id,
-          orgId,
-          skillId,
-          c.req.valid("json").words,
-          plans(),
-        ),
+        await proposeSkillRewrite(context, skills(), c.get("user").id, orgId, skillId, words, plans(), text),
         200,
       );
     },
