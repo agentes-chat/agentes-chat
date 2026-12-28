@@ -218,76 +218,106 @@
     "version": "0.1.43",
     "notes": {
       "en-US": [
+        "Create a task, an event or a routine by writing a single line. The app picks up the day and the time.",
+        "",
         "Calls",
         "- Tapping the word under a call button now works too, such as Answer or Decline.",
         "- Tapping a call's notification opens the call right away, with no empty screen first."
       ],
       "de-DE": [
+        "Erstelle eine Aufgabe, einen Termin oder eine Routine mit einer einzigen Zeile. Die App erkennt Tag und Uhrzeit.",
+        "",
         "Anrufe",
         "- Auch ein Tipp auf das Wort unter einer Anruftaste wirkt jetzt, etwa Annehmen oder Ablehnen.",
         "- Ein Tipp auf die Anrufmitteilung öffnet den Anruf sofort, ohne leeren Bildschirm davor."
       ],
       "es-419": [
+        "Crea una tarea, un evento o una rutina escribiendo una sola línea. La app reconoce el día y la hora.",
+        "",
         "Llamadas",
         "- Ahora también puedes tocar la palabra debajo de un botón de la llamada, como Contestar o Rechazar.",
         "- Al tocar la notificación de una llamada, esta se abre al momento, sin una pantalla vacía antes."
       ],
       "es-ES": [
+        "Crea una tarea, un evento o una rutina escribiendo una sola línea. La app reconoce el día y la hora.",
+        "",
         "Llamadas",
         "- Ahora también puedes tocar la palabra debajo de un botón de la llamada, como Contestar o Rechazar.",
         "- Al tocar la notificación de una llamada, esta se abre al momento, sin una pantalla vacía antes."
       ],
       "fr-FR": [
+        "Créez une tâche, un événement ou une routine en écrivant une seule ligne. L'app reconnaît le jour et l'heure.",
+        "",
         "Appels",
         "- Toucher le mot sous un bouton d'appel fonctionne aussi, comme Répondre ou Refuser.",
         "- Toucher la notification d'un appel l'ouvre tout de suite, sans écran vide avant."
       ],
       "id": [
+        "Buat tugas, acara, atau rutinitas cukup dengan menulis satu baris. Aplikasi mengenali hari dan jamnya.",
+        "",
         "Panggilan",
         "- Mengetuk kata di bawah tombol panggilan kini juga berfungsi, seperti Jawab atau Tolak.",
         "- Mengetuk notifikasi panggilan langsung membuka panggilan, tanpa layar kosong dulu."
       ],
       "it-IT": [
+        "Crea un'attività, un evento o una routine scrivendo una sola riga. L'app riconosce il giorno e l'ora.",
+        "",
         "Chiamate",
         "- Ora funziona anche toccare la parola sotto un pulsante della chiamata, come Rispondi o Rifiuta.",
         "- Toccando la notifica di una chiamata, questa si apre subito, senza schermata vuota prima."
       ],
       "ja-JP": [
+        "1行書くだけで、タスク、予定、ルーティンを作成できます。日付と時刻はアプリが読み取ります。",
+        "",
         "通話",
         "- 「応答」や「拒否」など、通話ボタンの下の文字をタップしても操作できるようになりました。",
         "- 着信の通知をタップすると、空の画面を挟まずにすぐ通話画面が開きます。"
       ],
       "ko-KR": [
+        "한 줄만 쓰면 작업, 일정, 루틴을 만들 수 있어요. 날짜와 시간은 앱이 알아서 읽어요.",
+        "",
         "통화",
         "- 이제 받기, 거절 등 통화 버튼 아래의 글자를 눌러도 작동해요.",
         "- 통화 알림을 누르면 빈 화면 없이 바로 통화 화면이 열려요."
       ],
       "nl-NL": [
+        "Maak een taak, afspraak of routine door één regel te schrijven. De app herkent de dag en de tijd.",
+        "",
         "Gesprekken",
         "- Tikken op het woord onder een gespreksknop werkt nu ook, zoals Opnemen of Weigeren.",
         "- Tik op de melding van een oproep en die opent meteen, zonder eerst een leeg scherm."
       ],
       "pl-PL": [
+        "Utwórz zadanie, wydarzenie lub rutynę, pisząc jedną linijkę. Aplikacja rozpozna dzień i godzinę.",
+        "",
         "Rozmowy",
         "- Działa też dotknięcie słowa pod przyciskiem połączenia, np. Odbierz lub Odrzuć.",
         "- Dotknięcie powiadomienia o połączeniu od razu je otwiera, bez pustego ekranu."
       ],
       "pt-BR": [
+        "Crie uma tarefa, um evento ou uma rotina escrevendo uma linha só. O app entende o dia e a hora.",
+        "",
         "Chamadas",
         "- Tocar na palavra embaixo de um botão da chamada agora também funciona, como Atender ou Recusar.",
         "- Tocar na notificação de uma chamada abre a chamada na hora, sem uma tela vazia antes."
       ],
       "ru-RU": [
+        "Создавайте задачу, событие или регулярную задачу одной строкой. Приложение само распознает день и время.",
+        "",
         "Звонки",
         "- Теперь можно нажимать и на слово под кнопкой звонка, например «Ответить» или «Отклонить».",
         "- Нажатие на уведомление о звонке сразу открывает звонок, без пустого экрана."
       ],
       "tr-TR": [
+        "Tek bir satır yazarak görev, etkinlik veya rutin oluşturun. Uygulama günü ve saati anlar.",
+        "",
         "Aramalar",
         "- Arama düğmesinin altındaki sözcüğe dokunmak da artık çalışıyor, örneğin Yanıtla veya Reddet.",
         "- Arama bildirimine dokununca arama hemen açılır, önce boş ekran görünmez."
       ],
       "zh-CN": [
+        "只需写一行字，就能创建任务、日程或例行工作。应用会识别日期和时间。",
+        "",
         "通话",
         "- 现在点按通话按钮下方的文字也有效，例如“接听”或“拒绝”。",
         "- 点按来电通知会立即打开通话，不再先出现空白屏幕。"
