@@ -3365,7 +3365,7 @@ export async function wikiPageReachesPast(db: Database, orgId: string, pageId: s
   return !!someone;
 }
 
-/** The text of a message, or the person's `own` instead, with a line saying where it came from. */
+/** The person's `own` words, or the text of a message with a line saying where it came from. */
 async function sourceBlock(deps: WikiDeps, userId: string, orgId: string, source: WikiSaveSource, own?: string) {
   const { db } = deps;
   await requireChannelAccess(db, userId, orgId, source.channelId);
@@ -3385,7 +3385,9 @@ async function sourceBlock(deps: WikiDeps, userId: string, orgId: string, source
   const where = channel?.kind === "dm" ? "a DM" : `#${channel?.name ?? "channel"}`;
   const date = m.createdAt.toISOString().slice(0, 10);
   return {
-    text: `${own?.trim() || m.body.trim()}\n\n_Saved from a message by ${author?.name ?? "someone"} in ${where} (${date})._`,
+    text:
+      own?.trim() ||
+      `${m.body.trim()}\n\n_Saved from a message by ${author?.name ?? "someone"} in ${where} (${date})._`,
     source: { type: "message", id: m.id, channelId: m.channelId },
     title:
       m.body
