@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
-import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW, SIDE } from "./list-row";
+import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW } from "./list-row";
 import { useRowSize } from "./RoomyPage";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
@@ -139,12 +139,7 @@ export function ListRow({
   const { fontScale, fullWidth } = useRowType();
   const size = useRowSize(asked);
   const roomy = size === ROOMY_ROW;
-  const { separate, showDivider, showChevron } = listRowAccessories(os, {
-    fullWidth,
-    titleLines,
-    chevron,
-    divider: divider && !roomy,
-  });
+  const { showDivider, showChevron } = listRowAccessories(os, { fullWidth, chevron, divider: divider && !roomy });
   // The badge or state stays on the preview's first line: centred on a two-line preview it sat between lines. It takes
   // that line's height, no more: as tall as itself it made an unread row's words 2 taller than a read one's.
   const previewLine = textLineOf("small", fontScale, LIST_PREVIEW).height;
@@ -185,20 +180,11 @@ export function ListRow({
         dimmed ? { opacity: DIMMED } : null,
       ]}
     >
-      {showDivider ? (
-        <View style={[styles.divider, separate && styles.fullDivider, { backgroundColor: c.separator }]} />
-      ) : null}
+      {showDivider ? <View style={[styles.divider, { backgroundColor: c.separator }]} /> : null}
       {/* The row's parts on one line, as tall as the taller of the face and the words, centred in the row. */}
-      <View style={separate ? styles.column : [styles.line, { gap: size.gap }]}>
-        {separate ? (
-          <View style={styles.marks}>
-            {leading}
-            {showChevron ? <Disclosure /> : null}
-          </View>
-        ) : leading ? (
-          <View style={[styles.avatar, { width: size.avatar }, band]}>{leading}</View>
-        ) : null}
-        <View style={separate ? styles.wideText : styles.tx} {...measure}>
+      <View style={[styles.line, { gap: size.gap }]}>
+        {leading ? <View style={[styles.avatar, { width: size.avatar }, band]}>{leading}</View> : null}
+        <View style={styles.tx} {...measure}>
           <View style={styles.l1}>
             {typeof title === "string" && titleAside ? (
               <View style={[styles.shrink, styles.titleRow, { height: titleLine }]}>
@@ -263,7 +249,7 @@ export function ListRow({
           ) : null}
         </View>
         {/* The chevron stands beside the face, on the same band of the words' first lines. */}
-        {showChevron && !separate ? (
+        {showChevron ? (
           <View style={[styles.end, band]}>
             <Disclosure />
           </View>
@@ -278,10 +264,6 @@ const styles = StyleSheet.create({
   // The face, the words and what ends the row, as tall as the taller of the face and the words; the words centred in
   // it, so a line shorter than the face sits on the face's middle.
   line: { flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center" },
-  column: { flex: 1, minWidth: 0, gap: 8 },
-  marks: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  wideText: { gap: LINE_GAP },
-  fullDivider: { left: SIDE },
   divider: { position: "absolute", top: 0, left: LIST_INSET, right: 0, height: StyleSheet.hairlineWidth },
   dot: { width: 10, height: 10, borderRadius: 5 },
   // The face's column, down the words as far as its band (`listRowBand`), the face in the band's middle: the words'

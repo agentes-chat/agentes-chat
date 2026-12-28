@@ -3,21 +3,12 @@ import { listRowAccessories } from "../src/ui/list-row";
 import { shiftOf } from "../src/ui/reorder";
 
 describe("lists on each system", () => {
-  test("only full-title links move their faces above the words, keeping each system's marks", () => {
-    for (const os of ["android", "ios"] as const) {
-      for (const fullWidth of [false, true]) {
-        const link = { fullWidth, titleLines: 0, chevron: true, divider: true };
-        // The air between two faces parts the rows: a hairline comes back only at the iPhone's largest text.
-        const marks = { showChevron: os === "ios", showDivider: os === "ios" && fullWidth };
-        expect(listRowAccessories(os, link)).toEqual({ ...marks, separate: fullWidth });
-        expect(listRowAccessories(os, { ...link, titleLines: 1 })).toEqual({ ...marks, separate: false });
-        expect(listRowAccessories(os, { ...link, chevron: false, divider: false })).toEqual({
-          separate: false,
-          showChevron: false,
-          showDivider: false,
-        });
-      }
-    }
+  test("a chevron is the iPhone's alone, and a hairline parts its rows only at the largest text", () => {
+    const link = { fullWidth: false, chevron: true, divider: true };
+    expect(listRowAccessories("ios", link)).toEqual({ showChevron: true, showDivider: false });
+    expect(listRowAccessories("ios", { ...link, fullWidth: true })).toEqual({ showChevron: true, showDivider: true });
+    for (const fullWidth of [false, true])
+      expect(listRowAccessories("android", { ...link, fullWidth })).toEqual({ showChevron: false, showDivider: false });
   });
 
   test("while a row is dragged, the ones it passed step into its place, each place taken once", () => {

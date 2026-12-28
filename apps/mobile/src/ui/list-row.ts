@@ -75,26 +75,16 @@ export function listRowBand(os: OS, lead: number, words: ListRowWords): number {
 }
 
 /**
- * A full-title link can give all its width to the words. Keep conversation faces next to their previews. The air
- * between two faces parts the rows on both systems: the iPhone's hairline comes back only at the largest text
+ * The air between two faces parts the rows on both systems: the iPhone's hairline comes back only at the largest text
  * (`fullWidth`), where a row's words take many lines.
  */
-export function listRowAccessories(
+export const listRowAccessories = (
   os: OS,
-  {
-    fullWidth,
-    titleLines,
-    chevron,
-    divider,
-  }: { fullWidth: boolean; titleLines: number; chevron: boolean; divider: boolean },
-) {
-  const separate = fullWidth && titleLines === 0 && chevron;
-  return {
-    separate,
-    showDivider: os === "ios" && divider && fullWidth,
-    showChevron: os === "ios" && chevron,
-  };
-}
+  { fullWidth, chevron, divider }: { fullWidth: boolean; chevron: boolean; divider: boolean },
+) => ({
+  showDivider: os === "ios" && divider && fullWidth,
+  showChevron: os === "ios" && chevron,
+});
 
 /** The label's first line can align a row's icon or switch only when the two share a line. */
 export const alignToLabel = (multiline: boolean, separate: boolean) => multiline && !separate;

@@ -48,7 +48,7 @@ import { Text, textLineOf, useFieldText } from "./Text";
 import { SWITCH_H, ToggleSwitch } from "./Toggle";
 import { useFontScale, useRowType } from "./text-scale";
 import { motion, useTheme } from "./theme";
-import { inlineFigure, leadBox, listTextLayout, weights } from "./type-scale";
+import { iconOverWords, inlineFigure, leadBox, listTextLayout, weights } from "./type-scale";
 
 const ANDROID = Platform.OS === "android";
 
@@ -715,15 +715,14 @@ function Row({
   const glyph = logo ?? (icon ? iconOf(icon, mark, danger ? c.danger : c.ink2) : null);
   // What goes under the label goes under the lead too: the lead, the label and the end share one centred line.
   const flat = media && Boolean(glyph || leading);
-  const separate =
-    fullWidth &&
-    !tree &&
-    !depth &&
-    !action &&
-    !actions &&
-    !buttons &&
-    !remove &&
-    (toggle !== undefined || (chevron && Boolean(glyph)));
+  // At the largest letters a switch goes under the words. Where a word would break beside its icon, the icon goes over
+  // them, a row's that ends in a mark too: one list reads one way.
+  const plain = !tree && !depth && !action && !actions && !buttons && !remove;
+  const leadOver =
+    plain &&
+    iconOverWords(width, fontScale) &&
+    (toggle !== undefined ? Boolean(glyph || leading) : (chevron || menu) && Boolean(glyph));
+  const separate = leadOver || (plain && fullWidth && toggle !== undefined);
   const hasUnder = Boolean(summary || sub || below || belowText);
   // How many lines the label, the value under it and the small line took as laid out: one each until their text says
   // otherwise.
@@ -760,6 +759,7 @@ function Row({
   // A media row's head (its lead, its label and its end) with a label that wraps: on the label's first line.
   const headFirst = flat && laid.label > 1;
   const line = alignToLabel(tall || headFirst, separate) ? textLineOf("body", fontScale) : null;
+  const leadLine = alignToLabel(tall || headFirst, leadOver) ? textLineOf("body", fontScale) : null;
   const onLine = (size: number) => (line ? [leadBox(line, size), styles.onLine] : null);
   // The switch is taller than the label's line: its middle on the line's, overhanging it into the row's padding, so it
   // sits level with a one-line label and the row stays a one-line row's height (from the line's top it hung 3 points
@@ -769,8 +769,8 @@ function Row({
     : null;
   // Words that may wrap: the icon stays centred on the label's first line, as on a one-line row, and takes no more
   // than that line's height.
-  const iconOnLine = line
-    ? { marginTop: line.middle - ICON / 2, marginBottom: line.height - line.middle - ICON / 2 }
+  const iconOnLine = leadLine
+    ? { marginTop: leadLine.middle - ICON / 2, marginBottom: leadLine.height - leadLine.middle - ICON / 2 }
     : null;
   // The ×'s and the row buttons' finger circles likewise: the glyph in each circle's middle, so on the label's line with
   // the row's own marks (from the line's top the circles left the × 4 points over the label and a button 3 under it).
@@ -1130,24 +1130,31 @@ function Row({
           style={[styles.guide, { left: guideX + i * NEST, backgroundColor: c.line2 }]}
         />
       ))}
-      {separate ? (
+      {leadOver ? (
         <>
-          {glyph || leading ? (
-            <View style={styles.mediaHead}>
-              {lead}
-              <View style={styles.grow} />
-              {labelAfter}
-              {end}
-            </View>
-          ) : null}
+          <View style={styles.mediaHead}>
+            {lead}
+            <View style={styles.grow} />
+            {labelAfter}
+            {end}
+          </View>
           {labelText}
           {under}
-          {!glyph && !leading ? (
-            <View style={styles.separateEnd}>
-              {labelAfter}
-              {end}
+        </>
+      ) : separate ? (
+        <>
+          <View style={[styles.mediaHead, leadLine ? styles.firstLine : null]}>
+            {lead}
+            <View style={styles.grow}>
+              {labelText}
+              {flat ? null : under}
             </View>
-          ) : null}
+          </View>
+          {flat ? under : null}
+          <View style={styles.separateEnd}>
+            {labelAfter}
+            {end}
+          </View>
         </>
       ) : flat ? (
         <>
