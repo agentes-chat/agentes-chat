@@ -87,6 +87,7 @@ export interface AppExtras {
   calls?: CallsEngine;
   /** How the wiki asks a Git repository for its branches and folders (ADR 0319); absent: over the network. */
   wikiGitRemote?: WikiGitSyncDeps["remote"];
+  wikiGitRepository?: WikiGitSyncDeps["withRepository"];
   /** Live files (ADR 0196): the documents this process hosts; absent: their routes answer 500. */
   live?: LiveDocs;
   /** What the live files' engine functions take (creating one, its pictures, office files, ADR 0198). */

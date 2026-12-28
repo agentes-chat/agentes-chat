@@ -19,12 +19,14 @@ import {
   listWikiFolders,
   listWikiGitBranches,
   listWikiGitFolders,
+  listWikiGitRuns,
   listWikiPages,
   listWikiVersions,
   moveWikiFolder,
   moveWikiPage,
   moveWikiPages,
   parseWikiLinks,
+  previewWikiGitSync,
   purgeWikiPages,
   readGithubNotes,
   removeWikiGitSync,
@@ -226,6 +228,7 @@ export function wikiRoutes(deps: AppDeps) {
     connectors: routineConnectorDeps(deps),
     wiki: wiki(),
     remote: deps.extras?.wikiGitRemote,
+    withRepository: deps.extras?.wikiGitRepository,
     ...(deps.extras?.githubApp
       ? {
           github: {
@@ -241,8 +244,16 @@ export function wikiRoutes(deps: AppDeps) {
     id: z.uuid(),
     path: z.string(),
     pageId: z.uuid(),
+    title: z.string(),
     kind: z.string(),
     at: z.string(),
+    wikiBy: z
+      .object({ type: z.string(), id: z.string(), at: z.string() })
+      .openapi({ description: "Who changed the page last, and when" }),
+    gitBy: z
+      .object({ name: z.string(), at: z.string(), userId: z.string().optional() })
+      .nullable()
+      .openapi({ description: "Who changed the file last, as its commit says. Null when the recent history doesn't" }),
   });
   const GitSync = z
     .object({
@@ -250,13 +261,16 @@ export function wikiRoutes(deps: AppDeps) {
       connectionId: z.uuid(),
       host: z.enum(["github", "gitlab", "bitbucket", "git"]),
       repoPath: z.string(),
+      url: z.string().nullable(),
       branch: z.string(),
       directory: z.string(),
       enabled: z.boolean(),
       intervalMinutes: z.number(),
       lastSyncedAt: z.string().nullable(),
+      nextSyncAt: z.string().nullable(),
       lastCommit: z.string().nullable(),
       lastError: z.string().nullable(),
+      failingSince: z.string().nullable(),
       running: z.boolean(),
       pendingCount: z.number(),
       pending: z.array(z.object({ id: z.uuid(), title: z.string(), folder: z.string() })),
@@ -286,7 +300,7 @@ export function wikiRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/wiki/git-sync",
       tags,
       security,
-      summary: "Connect a Git repository to the workspace wiki",
+      summary: "Connect a Git repository to the workspace wiki, or move it to another branch or folder of it",
       request: {
         params: OrgParams,
         body: body(
@@ -354,6 +368,95 @@ export function wikiRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId } = c.req.valid("param");
       return c.json(await listWikiGitFolders(wikiGitSync(), c.get("user").id, orgId, c.req.valid("query")), 200);
+    },
+  );
+
+  const Previewed = z.object({
+    count: z.number(),
+    some: z.array(z.object({ path: z.string(), title: z.string() })).openapi({ description: "The first of them" }),
+  });
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/wiki/git-sync/preview",
+      tags,
+      security,
+      summary: "What connecting to a repository, or moving to another branch or folder of it, would do, doing nothing",
+      request: {
+        params: OrgParams,
+        body: body(
+          GitRepository.extend({
+            branch: z.string().min(1).max(200),
+            createBranch: z.boolean().optional(),
+            directory: z.string().max(500).default("wiki"),
+          }),
+        ),
+      },
+      responses: {
+        200: json(
+          z.object({
+            sent: Previewed.openapi({ description: "Pages that go to the repository" }),
+            received: Previewed.openapi({ description: "Files that become pages, or change one" }),
+            differ: Previewed.openapi({ description: "Different on both sides: someone chooses" }),
+            kept: Previewed.openapi({ description: "Locked or limited pages, which stay in the wiki" }),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(await previewWikiGitSync(wikiGitSync(), c.get("user").id, orgId, c.req.valid("json")), 200);
+    },
+  );
+
+  const GitRun = z.object({
+    id: z.uuid(),
+    at: z.string(),
+    lastAt: z.string(),
+    times: z.number().openapi({ description: "How many times in a row it failed this way" }),
+    userId: z.string().nullable().openapi({ description: "Who asked for it. Null: it ran by the clock" }),
+    pulled: z.number(),
+    pushed: z.number(),
+    conflicts: z.number(),
+    commit: z.string().nullable(),
+    error: z.string().nullable(),
+    files: z.array(
+      z.object({
+        way: z.enum(["in", "out", "differs"]),
+        path: z.string(),
+        slug: z.string(),
+        title: z.string(),
+        by: z
+          .union([
+            z.object({ type: z.enum(["person", "agent"]), id: z.string() }),
+            z.object({ type: z.literal("git"), name: z.string() }),
+          ])
+          .nullable(),
+      }),
+    ),
+  });
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/wiki/git-sync/activity",
+      tags,
+      security,
+      summary: "What the wiki's Git sync did, newest first: the runs that changed something or failed",
+      request: {
+        params: OrgParams,
+        query: z.object({ failed: z.enum(["true", "false"]).optional(), cursor: z.uuid().optional() }),
+      },
+      responses: {
+        200: json(z.object({ runs: z.array(GitRun), nextCursor: z.string().nullable() })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const { failed, cursor } = c.req.valid("query");
+      const options = { failed: failed === "true", cursor };
+      return c.json(await listWikiGitRuns(wikiGitSync(), c.get("user").id, orgId, options), 200);
     },
   );
 

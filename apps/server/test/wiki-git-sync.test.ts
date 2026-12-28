@@ -27,13 +27,28 @@ function gitHost() {
       asked.push(`${from} > ${branch}`);
     },
   };
-  return { remote, asked };
+  const file = { sha: "a".repeat(40), body: "---\ntitle: First day\n---\n\nHi" };
+  const repository: NonNullable<WikiGitSyncDeps["withRepository"]> = async (target, use) => {
+    asked.push(`${target.branch}:${target.directory}`);
+    return use({
+      head: null,
+      files: new Map([["guides/first.md", file]]),
+      authors: async () => new Map(),
+      publish: async () => null,
+    });
+  };
+  return { remote, repository, asked };
 }
 
 async function setup() {
   const git = gitHost();
   const http = Object.assign(async () => Response.json({ id: 42, username: "demo" }), { preconnect: () => {} });
-  server = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, wikiGitRemote: git.remote, http });
+  server = await createTestServer({
+    env: { ALLOW_SIGNUP: "true" },
+    wikiGitRemote: git.remote,
+    wikiGitRepository: git.repository,
+    http,
+  });
   const owner = browser(server);
   await signUp(owner, "owner@example.com");
   const { orgId } = await seedOrg(owner);
@@ -74,11 +89,15 @@ test("wiki Git settings use the host's own path, preserve pause and reject retar
     enabled: true,
     host: "gitlab",
     repoPath: "acme/team/notes",
+    url: "https://gitlab.com/acme/team/notes",
     directory: "docs/wiki",
     intervalMinutes: 5,
     conflicts: [],
   });
-  expect((await save({ branch: "other" })).status).toBe(409);
+  expect((await save({ repoPath: "acme/team/other" })).status).toBe(409);
+  expect((await save({ branch: "other" })).status).toBe(400);
+  expect(await (await save({ branch: "main" })).json()).toMatchObject({ sync: { id: sync.id, branch: "main" } });
+  await save();
   expect((await owner(endpoint, { method: "PATCH", json: { enabled: false } })).status).toBe(200);
   expect(await (await save({ intervalMinutes: 15 })).json()).toMatchObject({
     sync: { enabled: false, intervalMinutes: 15 },
@@ -125,6 +144,38 @@ test("the repository's branches and folders are listed to choose from, and a mis
   expect(asked).toContain("main > wiki");
 });
 
+test("a preview counts what would travel, and what the sync did is listed with its pages", async () => {
+  const { owner, orgId, endpoint, input, save, asked } = await setup();
+  await owner(`/api/app/organizations/${orgId}/wiki/pages`, { json: { title: "Handbook", body: "Hi" } });
+  const preview = await owner(`${endpoint}/preview`, { json: { ...input, branch: "wiki", createBranch: true } });
+  expect(await preview.json()).toEqual({
+    sent: { count: 1, some: [{ path: "handbook.md", title: "Handbook" }] },
+    received: { count: 1, some: [{ path: "guides/first.md", title: "First day" }] },
+    differ: { count: 0, some: [] },
+    kept: { count: 0, some: [] },
+  });
+  expect(asked.slice(-1)).toEqual(["main:docs/wiki"]);
+  expect((await owner(`${endpoint}/preview`, { json: { ...input, branch: "wiki" } })).status).toBe(400);
+  expect(await (await owner(`${endpoint}/activity`)).json()).toEqual({ runs: [], nextCursor: null });
+
+  await save();
+  expect(await (await owner(`${endpoint}/run`, { json: {} })).json()).toMatchObject({ pulled: 1, pushed: 1 });
+  const activity = async (query = "") => (await owner(`${endpoint}/activity${query}`)).json();
+  expect(await activity()).toMatchObject({
+    runs: [
+      {
+        pulled: 1,
+        pushed: 1,
+        files: [
+          { way: "in", title: "First day", by: null },
+          { way: "out", slug: "handbook", by: { type: "person" } },
+        ],
+      },
+    ],
+  });
+  expect(await activity("?failed=true")).toEqual({ runs: [], nextCursor: null });
+});
+
 test("a manager cannot connect the wiki to Git during a workspace reset", async () => {
   const { owner, orgId, endpoint, save } = await setup();
   await server.db
@@ -150,6 +201,8 @@ test("a wiki editor without connector management cannot read or resolve a confli
     ["", "PUT", input],
     ["", "PATCH", { enabled: false }],
     ["/run", "POST", {}],
+    ["/preview", "POST", input],
+    ["/activity", "GET", undefined],
     [`/branches?connectionId=${input.connectionId}&repoPath=acme/notes`, "GET", undefined],
     [`/folders?connectionId=${input.connectionId}&repoPath=acme/notes&branch=main`, "GET", undefined],
     [`/conflicts/${crypto.randomUUID()}`, "GET", undefined],
