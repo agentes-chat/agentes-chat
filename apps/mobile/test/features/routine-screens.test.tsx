@@ -588,6 +588,25 @@ test("a saved Telegram routine reads so, and a rename leaves its start alone", a
   expect(sent).toEqual([{ name: "Front desk" }]);
 });
 
+test("a Telegram routine whose bot is gone is still renamed, and given to another agent only once that one hears it", async () => {
+  const { sent, server } = keeps({ trigger: { type: "event", event: "telegram.message", lacks: "bot" } });
+  const form = (
+    <>
+      <RoutineForm editId="rt" />
+      <PickerHost />
+    </>
+  );
+  await show(form, { server });
+  expect(words()).toContain(NO_BOT);
+  await type("Title", "Front desk");
+  await press("Save");
+  expect(sent).toEqual([{ name: "Front desk" }]);
+  await show(form, { server });
+  await press("Who does it");
+  await press("Atlas");
+  expect(controls()).toContain("Save (off)");
+});
+
 test("a Telegram routine that hears no bot says why on its page, with the way out, and not while it is paused", async () => {
   const lacks = (what: "bot" | "access" | null, over: Partial<Routine> = {}) =>
     routineIs({

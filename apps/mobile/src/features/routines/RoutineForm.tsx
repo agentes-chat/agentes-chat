@@ -5,7 +5,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { routineReachWarnings } from "@agenteschat/client/lib/reach";
 import { isGitHubPrEvent } from "@agenteschat/client/lib/routine-github";
 import { useRoutineSchedule } from "@agenteschat/client/lib/routine-schedule";
-import { useTelegramLacks } from "@agenteschat/client/lib/routine-telegram";
+import { hearsTelegram, useTelegramLacks } from "@agenteschat/client/lib/routine-telegram";
 import {
   blankLeft,
   ownWords,
@@ -240,7 +240,8 @@ function Form({
         : d.kind === "connector"
           ? Boolean(d.connector.connectionId) && filtersOk
           : d.kind === "telegram"
-            ? !telegramLacks
+            ? // One that already waits on Telegram keeps what it lacks: the rest of it is still changed.
+              !telegramLacks || (hearsTelegram(routine) && d.agentId === routine?.agentId)
             : !github || filtersOk;
   const promptHidden = routine !== undefined && routine.prompt === null;
   const [template, setTemplate] = useState<RoutineTemplateOption>();
