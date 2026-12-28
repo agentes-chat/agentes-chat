@@ -1,5 +1,19 @@
 import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, inArray, isNull, lt, or, rowsOf, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  rowsOf,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { recordAgentActions } from "../agent-actions";
 import { getAgent } from "../agents";
 import { editsAgent, isPrivateAgent, REACH_COLUMNS } from "../audience";
@@ -8,11 +22,11 @@ import { dmPeople } from "../dms";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { publishAgentsChanged } from "../events";
 import type { Judge } from "../judge";
-import { notifySkillUpdate } from "../notification-producers";
-import { requirePermission } from "../organizations";
+import { getMembership, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
-import { agentsSkillLevel } from "../skill-access";
+import { agentsSkillLevel, answersForSkill, personSkillLevel, type SkillLevel } from "../skill-access";
+import { submitSkillChange } from "../skill-changes";
 import { queueSkillDescribe } from "../skill-library";
 import { restoreSkillSnapshot, type SkillSnapshot } from "../skill-updates";
 import {
@@ -25,6 +39,7 @@ import {
   requireAgentSkillChange,
   runsCode,
   SKILL_NAME,
+  type SkillFileInput,
   type SkillRow,
   skillFilesOf,
   skillFolderFiles,
@@ -63,23 +78,25 @@ export interface SkillFileEdit {
 }
 
 /**
- * What became of an agent's change to a skill: applied as a new version (`updated`), all of it waiting as proposals
- * (`proposed`), or the same as it is (`unchanged`). `proposalIds` are the parts that wait, `scripts` the files among
- * them that run (always a person's call). `why` the rest waits: the run read outside content, a person made the skill
- * and agents don't change it there, or it is locked.
+ * What became of an agent's change to a skill: live as a new version (`updated`), waiting or being checked (`proposed`),
+ * or the same as it is (`unchanged`). A team skill's parts that aren't live are `changes` (ADR 0348), with `waitsFor`
+ * the person responsible (null: who manages agents); a personal skill's are `proposalIds`, for its person (`personal`).
+ * `scripts`: the files among those that run.
  */
 export interface SkillChange {
   action: "updated" | "proposed" | "unchanged";
   skill?: SkillRow;
   proposalIds: string[];
+  changes: { id: string; checking: boolean }[];
+  waitsFor?: { id: string; name: string } | null;
   scripts: string[];
-  why?: "outside" | "person" | "locked";
+  why?: "outside";
   personal?: boolean;
 }
 
 /**
  * How often agents may change one skill: changes applied in one run and in a day (all agents), and its changes
- * waiting as proposals. Past them the change is refused, so a loop of fixes can't churn a skill or its reviewers.
+ * that wait. Past them the change is refused, so a loop of fixes can't churn a skill or its reviewers.
  */
 export const SKILL_CHANGE_LIMITS = { perRun: 3, perDay: 20, waiting: 10 };
 
@@ -109,13 +126,24 @@ async function assertSkillChangeRoom(db: Database, ctx: RunCtx, skillId: string)
         sql`${schema.contextProposals.access}->0->>'id' = ${skillId}`,
       ),
     );
+  const [held] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(schema.skillChanges)
+    .where(
+      and(
+        eq(schema.skillChanges.orgId, ctx.orgId),
+        eq(schema.skillChanges.skillId, skillId),
+        inArray(schema.skillChanges.status, ["checking", "waiting"]),
+        isNotNull(schema.skillChanges.byAgentId),
+      ),
+    );
   if ((applied?.run ?? 0) >= SKILL_CHANGE_LIMITS.perRun)
     throw new ValidationError(
       `This skill already changed ${SKILL_CHANGE_LIMITS.perRun} times in this turn: put everything in one last change next time.`,
     );
   if ((applied?.day ?? 0) >= SKILL_CHANGE_LIMITS.perDay)
     throw new ValidationError("This skill changed too many times today: leave it as it is until tomorrow.");
-  if ((waiting?.n ?? 0) >= SKILL_CHANGE_LIMITS.waiting)
+  if ((waiting?.n ?? 0) + (held?.n ?? 0) >= SKILL_CHANGE_LIMITS.waiting)
     throw new ValidationError("Too many changes to this skill already wait for a person: leave it until they decide.");
 }
 
@@ -144,24 +172,23 @@ async function readsInRun(ctx: RunCtx & { db: Database }, name: string) {
   };
 }
 
+/** The levels in order: the higher of two is the one that counts. */
+const RANK: Record<SkillLevel, number> = { use: 0, suggest: 1, edit: 2 };
+
 /**
  * An agent changes a skill it loaded in this run (ADR 0120): its body and its text files (references, templates,
  * data), each existing file read first with `read_skill_file`. Read before write: only a skill this run loaded with
- * `load_skill`. Credentials and permission rules never go in.
- * Applied at once as a new version, with a `skill.updated` receipt (Desfazer): its own agent-made, unlocked skill,
- * and a skill a person made while "Agentes melhoram as skills sozinhos" is on for it (`agentsImproveSkill`), its
- * author told. Otherwise each part becomes a proposal the review weighs and applies (ADR 0219). A file that runs (a
- * script, an executable: `runsCode`) is always a proposal, whatever the setting. A person's word on the skill stands:
- * locked, or with that setting off, agents don't change it at all.
- * `trust` is the run's (`learnTrust`): after outside content (the web, mail, a connected app) nothing applies at
- * once, since skills load as trusted instructions and can be shared with other agents. `asked`: who is behind the run
- * and, with `decides`, that they asked in their own words and may decide it (`ownWords`, ADR 0092 §5): it applies at
- * once whatever the setting or a lock, a file that runs aside.
- * A skill not on for this agent is one `asked.person` may change (`skillPersonMayChange`): the agent manages it for
- * them (another agent's), applied at once only when they decide it, else a proposal.
+ * `load_skill`. Credentials and permission rules never go in. `trust` is the run's (`learnTrust`); `asked`: who is
+ * behind the run and, in `words`, who asked for this in their own (`ownWords`, ADR 0092 §5).
+ * A team skill (ADR 0348 §5): live at once when who asked answers for it, files that run included. Else it is a change
+ * like a person's (`submitSkillChange`), at the higher of two levels: the agent's (`agentsSkillLevel`; one it doesn't
+ * have on, which it manages for `asked.person`, it only suggests to) and that of who asked, whose change it then is.
+ * One that edits: live with its receipt once it passes, a file that runs waiting apart from the rest. At "only uses" it
+ * is refused: a person's word on the skill stands.
+ * A personal skill: live at once when its person asked, or on their own agent's runs; else a proposal for them.
  */
 export async function changeSkillAsAgent(
-  deps: { db: Database; pubsub?: PubSub; judge?: Judge; blobs?: BlobStoreResolver },
+  deps: { db: Database; pubsub?: PubSub; judge?: Judge; blobs?: BlobStoreResolver; context?: ContextDeps },
   ctx: RunCtx & { db: Database },
   slug: string,
   change: string | { body?: string; files?: SkillFileEdit[] },
@@ -195,10 +222,11 @@ export async function changeSkillAsAgent(
   const managed = !mine;
   const own = skill.origin === "agent" && skill.ownerAgentId === ctx.agentId;
   if (skill.origin === "agent" && !own && !managed) throw new ForbiddenError("That skill belongs to another agent.");
-  if (own && skill.agentsLevel === "use")
-    throw new ForbiddenError("A person locked this skill, so it can't be changed.");
-  // Their own personal skill, asked in their own words: theirs to decide, as on its page.
-  const decides = asked?.decides || (managed && !!skill.ownerUserId && skill.ownerUserId === asked?.words);
+  const asker = asked?.words ? await getMembership(ctx.db, asked.words, ctx.orgId) : null;
+  const words = asked?.words ?? "";
+  // Theirs to decide, as on its page: a personal skill's person, a team skill's person responsible.
+  const answers = answersForSkill(skill, words, asker);
+  const decides = answers || (!!skill.ownerUserId && !!asked?.decides);
   const existing = new Map((await skillFilesOf(ctx.db, skill)).map((f) => [f.path, f]));
   const kept =
     edits.length > 0 && deps.blobs
@@ -233,18 +261,40 @@ export async function changeSkillAsAgent(
       throw new ValidationError("A skill can't change permissions or approvals.");
   const bodyChanged = text !== undefined && text !== skill.body;
   if (!bodyChanged && textFiles.length === 0 && scripts.length === 0)
-    return { action: "unchanged", proposalIds: [], scripts: [] };
+    return { action: "unchanged", proposalIds: [], changes: [], scripts: [] };
   await assertSkillChangeRoom(ctx.db, ctx, skill.id);
 
-  // A person's own word on the skill stands (ADR 0219): locked, or "Agentes melhoram as skills sozinhos" off, agents
-  // don't change it, so nothing goes to the review either.
-  if (!own && !decides && !managed) {
-    if ((await agentsSkillLevel(ctx.db, skill)) !== "edit")
-      throw new ForbiddenError(
-        "Agents don't change this skill on their own (a person turned that off for it): tell them what to change.",
-      );
-  }
-  const why = trust === "low" ? "outside" : own || decides ? undefined : managed ? "person" : undefined;
+  const toFile = (f: SkillFileEdit) => ({ path: f.path, data: new TextEncoder().encode(f.content) });
+  // A person's own word on the skill stands (ADR 0219): where agents only use it, they don't change it, so nothing goes
+  // to anyone either.
+  const agentsLevel: SkillLevel = managed
+    ? skill.ownerUserId
+      ? "edit"
+      : "suggest"
+    : own && !skill.agentsLevel
+      ? "edit"
+      : await agentsSkillLevel(ctx.db, skill);
+  const theirs = asker && !skill.ownerUserId ? (personSkillLevel(skill, words, asker) ?? "use") : "use";
+  const level = RANK[theirs] > RANK[agentsLevel] ? theirs : agentsLevel;
+  if (!decides && level === "use")
+    throw new ForbiddenError(
+      own
+        ? "A person locked this skill, so it can't be changed."
+        : "Agents don't change this skill on their own (a person turned that off for it): tell them what to change.",
+    );
+  if (!skill.ownerUserId && !answers)
+    return submitAsAgent(deps, ctx, skill, {
+      level: level as "edit" | "suggest",
+      // Their change when it took their level; the agent's own when its own was enough.
+      userId: RANK[theirs] > RANK[agentsLevel] ? words : null,
+      outside: trust === "low",
+      words: await askedWords(ctx.db, ctx, asked?.person),
+      body: bodyChanged ? (text as string) : undefined,
+      textFiles: textFiles.map(toFile),
+      scripts: scripts.map(toFile),
+    });
+  const live = answers && !skill.ownerUserId ? [...textFiles, ...scripts] : textFiles;
+  const why = trust === "low" && !answers ? "outside" : undefined;
   if (skill.ownerUserId && scripts.length > 0)
     throw new ValidationError(
       "This is a personal skill, and this change would need someone else's review. Show the person the change to make in their Skills.",
@@ -267,20 +317,20 @@ export async function changeSkillAsAgent(
     if (p) proposalIds.push(p.id);
   };
   let next: SkillRow | undefined;
-  if (!why && (bodyChanged || textFiles.length > 0)) {
-    const blobs = deps.blobs && textFiles.length > 0 ? await pinBlobs(deps.blobs, ctx.orgId) : deps.blobs;
+  if (!why && (bodyChanged || live.length > 0)) {
+    const blobs = deps.blobs && live.length > 0 ? await pinBlobs(deps.blobs, ctx.orgId) : deps.blobs;
     next = await ctx.db.transaction(async (tx) => {
       const db = tx as unknown as Database;
       const row = await writeSkillChange({ db, blobs }, skill, {
         body: bodyChanged ? (text as string) : skill.body,
-        files: textFiles.map((f) => ({ path: f.path, data: new TextEncoder().encode(f.content) })),
+        files: live.map(toFile),
       });
       const before = snapshotOf(skill);
       await recordAgentActions(db, ctx, [
         {
           kind: "skill.updated",
           target: { type: "skill", id: skill.id, title: skill.name },
-          params: { name: skill.name, ...(textFiles.length ? { files: textFiles.map((f) => f.path) } : {}) },
+          params: { name: skill.name, ...(live.length ? { files: live.map((f) => f.path) } : {}) },
           before,
           after: snapshotOf(row),
         },
@@ -303,28 +353,76 @@ export async function changeSkillAsAgent(
     });
     // Open screens read the skill again.
     await publishAgentsChanged(deps.pubsub, ctx.orgId);
-    if (!own && deps.pubsub)
-      await notifySkillUpdate(
-        { db: ctx.db, pubsub: deps.pubsub },
-        skill,
-        { state: "edited", agentId: ctx.agentId, version: next.version },
-        skill.createdByUserId,
-      ).catch(() => {});
   } else {
     if (bodyChanged) await propose(text as string);
     for (const f of textFiles) await propose(f.content, { path: f.path, text: kept.get(f.path) ?? "" });
   }
-  for (const f of scripts) await propose(f.content, { path: f.path, text: kept.get(f.path) ?? "" });
-  if (next) return { action: "updated", skill: next, proposalIds, scripts: scripts.map((f) => f.path) };
-  if (proposalIds.length === 0) return { action: "unchanged", proposalIds, scripts: [] };
+  if (next) return { action: "updated", skill: next, proposalIds, changes: [], scripts: [] };
+  if (proposalIds.length === 0) return { action: "unchanged", proposalIds, changes: [], scripts: [] };
+  return { action: "proposed", proposalIds, changes: [], scripts: [], ...(why ? { why } : {}), personal: true };
+}
+
+/** An agent's change to a team skill it doesn't answer for: evaluated, or waiting, as `level` says. */
+async function submitAsAgent(
+  deps: { db: Database; pubsub?: PubSub; blobs?: BlobStoreResolver; context?: ContextDeps },
+  ctx: RunCtx & { db: Database },
+  skill: SkillRow,
+  change: {
+    level: "edit" | "suggest";
+    userId: string | null;
+    outside: boolean;
+    words: string | null;
+    body: string | undefined;
+    textFiles: SkillFileInput[];
+    scripts: SkillFileInput[];
+  },
+): Promise<SkillChange> {
+  const { level, userId, outside, words, body, textFiles, scripts } = change;
+  const at = { ...deps, db: ctx.db };
+  const submit = (s: SkillRow, text: string | undefined, files: SkillFileInput[]) =>
+    submitSkillChange(
+      at,
+      s,
+      { userId, agentId: ctx.agentId, runId: ctx.runId, level, outside },
+      {
+        kind: "agent",
+        baseVersion: s.version,
+        body: text,
+        words,
+        ...(files.length ? { files: { mode: "patch", list: files } } : {}),
+      },
+    );
+  // A file that runs waits for a person: apart, so it doesn't hold the rest back.
+  const apart = level === "edit" && scripts.length > 0 && (body !== undefined || textFiles.length > 0);
+  const first = await submit(skill, body, apart ? textFiles : [...textFiles, ...scripts]);
+  const now = await skillRow(ctx.db, skill);
+  const second = apart ? await submit(now, undefined, scripts) : null;
+  const parts = [first, second].filter((c) => c !== null);
+  const open = parts
+    .filter((c) => c.status !== "applied")
+    .map((c) => ({ id: c.id, checking: c.status === "checking" }));
+  const updated = parts.some((c) => c.status === "applied");
+  const [responsible] = skill.responsibleUserId
+    ? await ctx.db
+        .select({ id: schema.users.id, name: schema.users.name })
+        .from(schema.users)
+        .where(eq(schema.users.id, skill.responsibleUserId))
+    : [];
   return {
-    action: "proposed",
-    proposalIds,
-    scripts: scripts.map((f) => f.path),
-    ...(why ? { why } : {}),
-    ...(skill.ownerUserId ? { personal: true } : {}),
+    action: updated ? "updated" : open.length ? "proposed" : "unchanged",
+    ...(updated ? { skill: await skillRow(ctx.db, skill) } : {}),
+    proposalIds: [],
+    changes: open,
+    waitsFor: responsible ?? null,
+    scripts: open.length ? scripts.map((f) => f.path) : [],
+    ...(outside ? { why: "outside" } : {}),
   };
 }
+
+const skillRow = async (db: Database, s: SkillRow) => {
+  const [row] = await db.select().from(skills).where(eq(skills.id, s.id));
+  return row ?? s;
+};
 
 /**
  * Skills one agent may create when a person asks (`createSkillAsAgent`), in a run and in a day: each one is a person's

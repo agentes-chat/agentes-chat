@@ -518,6 +518,14 @@ async function recordChange(db: Database, was: SkillRow, now: SkillRow, c: Skill
         .where(and(eq(agentRuns.id, c.runId), eq(agentRuns.orgId, c.orgId)))
     : [];
   const receipt = !!(c.byAgentId && c.runId && run);
+  const files =
+    receipt && c.files !== "none"
+      ? await db
+          .select({ path: skillFiles.path })
+          .from(skillFiles)
+          .where(and(eq(skillFiles.skillId, c.skillId), eq(skillFiles.version, heldVersion(c))))
+          .orderBy(skillFiles.path)
+      : [];
   if (receipt)
     await recordAgentActions(
       db,
@@ -532,7 +540,12 @@ async function recordChange(db: Database, was: SkillRow, now: SkillRow, c: Skill
         {
           kind: "skill.updated",
           target: { type: "skill", id: now.id, title: now.name },
-          params: { name: now.name, changeId: c.id, ...(approvedBy ? { approvedBy } : {}) },
+          params: {
+            name: now.name,
+            changeId: c.id,
+            ...(files.length ? { files: files.map((f) => f.path) } : {}),
+            ...(approvedBy ? { approvedBy } : {}),
+          },
           before: snapshotOf(was),
           after: snapshotOf(now),
         },
@@ -596,7 +609,9 @@ export async function settleSkillChange(deps: SkillChangeDeps, orgId: string, ch
   if (passes && (await keep({}))) {
     try {
       const applied = await applyChange(deps, c, null);
-      await notifySkillChange(deps, applied.skill, applied.change, "live").catch(() => {});
+      // An agent's fix to a skill it made is its own work: nobody is told, its page has it.
+      const own = !c.byUserId && s.origin === "agent" && s.ownerAgentId === c.byAgentId;
+      if (!own) await notifySkillChange(deps, applied.skill, applied.change, "live").catch(() => {});
       return;
     } catch (error) {
       if (!(error instanceof ConflictError)) throw error;

@@ -162,6 +162,11 @@ async function askSkillAudience(ctx: ToolContext, person: string, name: string):
 /** How an agent asks for a skill installed here that it doesn't have on: its own settings card, never by hand. */
 const ASK_FOR_SKILL = `ask for it with ${REQUEST_SETTINGS_TOOL} (add_skills).`;
 
+/** Whether `personId` may change this team skill, or answers for it: worth checking if this change is what they asked. */
+async function changesSkillFor(ctx: ToolContext, personId: string, name: string) {
+  return (await skillPersonMayChange(ctx.db, ctx.orgId, name, personId)) !== null;
+}
+
 /** Why a skill isn't one of the agent's, with the way to get it when it is installed here. */
 async function notYours(ctx: ToolContext, name: string): Promise<ToolOutput> {
   const [installed] = await seenByPerson(
@@ -572,7 +577,7 @@ export function createSkillToolSource(
     {
       name: "update_skill",
       description:
-        "Fix a skill you loaded this turn: `body` its new body, `files` whole text files to change or add (read them first). Also another agent's skill, when the person who asked manages skills: load it first. Files that run go through a quick review first. No credentials.",
+        "Fix a skill you loaded this turn: `body` its new body, `files` whole text files to change or add (read them first). Also another agent's skill, when the person who asked may change it: load it first. It is checked, and may wait for whoever is responsible for the skill: the answer says so. No credentials.",
       scope: "skills:read",
       inputSchema: {
         type: "object",
@@ -605,7 +610,7 @@ export function createSkillToolSource(
               }))
             : [];
           if (files.length > 10) return { content: "At most 10 files at a time.", isError: true };
-          const { trust, person: behind } = await learnTrust(ctx);
+          const { trust, person: behind, outside } = await learnTrust(ctx);
           // A card under the reply only reaches them where they read it: in the agents' DM (a hand-off), the inbox does.
           const person =
             behind && (await readsOrMayJoin(ctx.db, ctx.orgId, behind, [ctx.channelId])).has(ctx.channelId)
@@ -614,7 +619,7 @@ export function createSkillToolSource(
           // Asked for by someone who manages skills: theirs to decide, also after the turn read what others wrote once
           // the check finds the change in their words. A fix of the agent's own there goes to the review.
           const text = [str(input.body), ...files.map((f) => `${f.path}:\n${f.content}`)].join("\n\n");
-          const manages = !!behind && can(await getMembership(ctx.db, behind, ctx.orgId), "manage_agents");
+          const manages = !!behind && (await changesSkillFor(ctx, behind, str(input.name)));
           const own = await ownWords(ctx);
           const asked =
             own ??
@@ -625,15 +630,18 @@ export function createSkillToolSource(
               : null);
           const decides = !!asked && can(await getMembership(ctx.db, asked, ctx.orgId), "manage_agents");
           const change = await changeSkillAsAgent(
-            { db: ctx.db, pubsub: deps.pubsub, judge: deps.judge, blobs: deps.blobs },
+            { db: ctx.db, pubsub: deps.pubsub, judge: deps.judge, blobs: deps.blobs, context: deps.context },
             ctx,
             str(input.name),
             { body: typeof input.body === "string" ? input.body : undefined, files },
-            decides ? "high" : trust,
+            asked ? "high" : trust,
             { person, decides, words: asked },
           );
-          const waits = change.scripts.length
-            ? ` ${change.scripts.join(", ")} run${change.scripts.length === 1 ? "s" : ""} as code, so that change goes through a quick review that applies it in a moment if it makes sense; its card shows the outcome.`
+          const who = change.waitsFor
+            ? `${change.waitsFor.name}, who is responsible for this skill`
+            : "someone who manages agents";
+          const scripts = change.scripts.length
+            ? `${change.scripts.join(", ")} run${change.scripts.length === 1 ? "s" : ""} as code, so that change`
             : "";
           const membership = person ? await getMembership(ctx.db, person, ctx.orgId) : null;
           /** With a person behind the run its card sits under the reply; with nobody, the deciders' inbox row is the way in. */
@@ -651,17 +659,23 @@ export function createSkillToolSource(
             });
           };
           if (change.action === "updated")
-            return carded(`Updated ${change.skill?.name} (v${change.skill?.version}).${waits}`);
+            return {
+              content: `Updated ${change.skill?.name} (v${change.skill?.version}).${change.changes.length ? ` ${scripts || "The rest"} waits for ${who}.` : ""}`,
+            };
           if (change.action === "unchanged") return { content: "Nothing changed: it is the same." };
           const why =
-            change.why === "outside"
+            change.why === "outside" && outside
               ? "This turn read outside content (the web, mail or a connected app), so the change"
               : "The change";
           if (change.personal)
             return carded(`${why} waits for the skill's owner to confirm on its card. Use your fix in this turn.`);
-          return carded(
-            `${why} goes through a quick review that applies it in a moment if it makes sense; its card shows the outcome.${waits} Use your fix in this turn.`,
-          );
+          return {
+            content: `${
+              change.changes.every((c) => c.checking)
+                ? `${why} is being checked and goes live in a moment if it passes, else it waits for ${who}.`
+                : `${scripts || why} waits for ${who}. They were told; don't ask them here.`
+            } Use your fix in this turn.`,
+          };
         } catch (error) {
           return failed(error);
         }
