@@ -34511,6 +34511,9 @@
       "other": "Move {{count}} pages"
     }
   },
+  "wiki.placeAccess": {
+    "value": "Access changes too: {{who}}"
+  },
   "wiki.where": {
     "value": "Inside"
   },
@@ -34643,14 +34646,8 @@
   "wiki.audienceTitle": {
     "value": "Access to {{title}}"
   },
-  "wiki.audienceText": {
-    "value": "Administrators always have access. Anyone without it won't find the page in lists, search or links."
-  },
   "wiki.audienceEveryone": {
     "value": "Everyone in the workspace"
-  },
-  "wiki.audienceEveryoneText": {
-    "value": "Any member"
   },
   "wiki.audienceFolderTitle": {
     "value": "Access to the folder {{folder}}"
@@ -34664,17 +34661,11 @@
   "wiki.audienceAgentsAll": {
     "value": "All agents"
   },
-  "wiki.audienceAgentsAllText": {
-    "value": "Any agent with access to the wiki"
-  },
   "wiki.audienceAgentsOnlyHint": {
     "value": "Only the agents chosen read this page."
   },
   "wiki.audienceInFolder": {
     "value": "Inside {{folder}}, which is limited: here you can only narrow it further."
-  },
-  "wiki.audienceFollows": {
-    "value": "From {{folder}}"
   },
   "wiki.audienceUseFolder": {
     "value": "Set for the folder {{folder}}"
@@ -34693,9 +34684,6 @@
   },
   "wiki.audienceInRoot": {
     "value": "The whole wiki is limited: here you can only narrow it further."
-  },
-  "wiki.audienceFollowsRoot": {
-    "value": "From the whole wiki"
   },
   "wiki.context.on": {
     "value": "Always in the agents' context"
@@ -34877,9 +34865,6 @@
   "wiki.readOnlyHint": {
     "value": "You can read this page but not edit it."
   },
-  "wiki.audienceAdd": {
-    "value": "Add a person, role or agent"
-  },
   "wiki.audienceAddRow": {
     "value": "Add"
   },
@@ -34888,9 +34873,6 @@
   },
   "wiki.audienceRoles": {
     "value": "Roles"
-  },
-  "wiki.audienceRoleDetail": {
-    "value": "Role"
   },
   "wiki.audienceAgentDetail": {
     "value": "Agent"
@@ -34965,25 +34947,127 @@
     "value": "edited {{when}}"
   },
   "wiki.access.label": {
-    "value": "Who sees it: {{who}}"
+    "value": "Access: {{who}}"
   },
-  "wiki.access.everyone": {
-    "value": "Everyone in the workspace"
+  "wiki.access.hint": {
+    "value": "Who reads and who edits"
   },
-  "wiki.access.everyoneHint": {
-    "value": "Any member and any agent with access to the wiki read this page."
+  "wiki.access.open": {
+    "value": "Everyone edits"
   },
-  "wiki.access.peopleAnd": {
-    "value": "Everyone and {{agents}}"
+  "wiki.access.people": {
+    "value": "People edit"
   },
-  "wiki.access.peopleOnly": {
-    "value": "Everyone, no agents"
+  "wiki.access.view": {
+    "value": "Everyone reads"
   },
-  "wiki.access.ownersOnly": {
-    "value": "Administrators only"
+  "wiki.access.restricted": {
+    "value": {
+      "one": "Limited to {{count}}",
+      "other": "Limited to {{count}}"
+    }
   },
-  "wiki.access.withAllAgents": {
-    "value": "{{names}} and every agent"
+  "wiki.access.source": {
+    "value": "Where the access comes from"
+  },
+  "wiki.access.likeFolder": {
+    "value": "Same as {{folder}}"
+  },
+  "wiki.access.likeWiki": {
+    "value": "Same as the wiki"
+  },
+  "wiki.access.likeEach": {
+    "value": "Same as each one's folder"
+  },
+  "wiki.access.onlyPage": {
+    "value": "Only this page"
+  },
+  "wiki.access.onlyFolder": {
+    "value": "Only this folder"
+  },
+  "wiki.access.sameForAll": {
+    "value": "The same for all"
+  },
+  "wiki.access.eachText": {
+    "value": "Each page takes the access of the folder it is in."
+  },
+  "wiki.access.everyPerson": {
+    "value": "Everyone"
+  },
+  "wiki.access.inWorkspace": {
+    "value": {
+      "one": "{{count}} in the workspace",
+      "other": "{{count}} in the workspace"
+    }
+  },
+  "wiki.access.who": {
+    "value": "Who has access"
+  },
+  "wiki.access.whoMore": {
+    "value": "Who can do more"
+  },
+  "wiki.access.add": {
+    "value": "Give access to a role, person or agent"
+  },
+  "wiki.access.role": {
+    "value": {
+      "one": "Role · {{count}} person",
+      "other": "Role · {{count}} people"
+    }
+  },
+  "wiki.access.already": {
+    "value": "Everyone can already read it"
+  },
+  "wiki.access.closedByFolder": {
+    "value": "{{folder}} is limited to less than this"
+  },
+  "wiki.access.closedByWiki": {
+    "value": "The wiki is limited to less than this"
+  },
+  "wiki.access.administrators": {
+    "value": "Administrators"
+  },
+  "wiki.access.always": {
+    "value": "Whoever administers the workspace reads and edits the whole wiki."
+  },
+  "wiki.access.reach": {
+    "value": "{{people}} and {{agents}} open it"
+  },
+  "wiki.access.reachPeople": {
+    "value": {
+      "one": "{{n}} of {{count}} person",
+      "other": "{{n}} of {{count}} people"
+    }
+  },
+  "wiki.access.reachAgents": {
+    "value": {
+      "one": "{{n}} of {{count}} agent",
+      "other": "{{n}} of {{count}} agents"
+    }
+  },
+  "wiki.access.reachAll": {
+    "value": "The whole workspace opens it"
+  },
+  "wiki.access.reachOpen": {
+    "value": "The whole workspace opens and edits it"
+  },
+  "wiki.access.changeInFolder": {
+    "value": "Change it in {{folder}}"
+  },
+  "wiki.access.changeInWiki": {
+    "value": "Change it in the wiki"
+  },
+  "wiki.access.pagesTitle": {
+    "value": {
+      "one": "Access to {{count}} page",
+      "other": "Access to {{count}} pages"
+    }
+  },
+  "wiki.access.pagesSaved": {
+    "value": {
+      "one": "Access to {{count}} page updated.",
+      "other": "Access to {{count}} pages updated."
+    }
   },
   "wiki.access.more": {
     "value": {
