@@ -64,6 +64,8 @@ export function createFakeSkills(
   const asked = new Map<string, string>();
   /** The texts a skill had, by version: "Usar esta versão" brings one back. */
   const kept = new Map<string, Map<number, SkillText>>();
+  /** The version each change an agent made (`changes`) gave its skill. */
+  const versionBy = new Map<string, number>();
   /** "Aprende sozinho" per agent (on unless turned off). */
   const learnsOf = new Map<string, boolean>();
   const store = perOrg(async (orgId) => {
@@ -84,6 +86,7 @@ export function createFakeSkills(
         updatedAt: now,
       };
       list.push(skill);
+      for (const [i, c] of (skill.changes ?? []).entries()) versionBy.set(c.id, skill.version - i);
       return skill.id;
     };
     const review = add({
@@ -106,7 +109,6 @@ export function createFakeSkills(
         },
       ],
       files: [
-        { path: "SKILL.md", size: 120, mime: "text/markdown", status: "stored" },
         { path: "checklist.md", size: 40, mime: "text/markdown", status: "stored" },
         { path: "scripts/lint.sh", size: 30, mime: "text/x-sh", status: "script" },
         { path: "scripts/old.py", size: 20, mime: "text/x-python", status: "ignored" },
@@ -120,7 +122,7 @@ export function createFakeSkills(
       sourceUrl: null,
       defaultForNewAgents: true,
       body: "# Relatório semanal\n\nDecisões, entregas e pendências.",
-      files: [{ path: "SKILL.md", size: 60, mime: "text/markdown", status: "stored" }],
+      files: [],
     });
     const care = add({
       name: "Atendimento",
@@ -142,10 +144,7 @@ export function createFakeSkills(
           undone: false,
         },
       ],
-      files: [
-        { path: "SKILL.md", size: 50, mime: "text/markdown", status: "stored" },
-        { path: "respostas.txt", size: 20, mime: "text/plain", status: "stored" },
-      ],
+      files: [{ path: "respostas.txt", size: 20, mime: "text/plain", status: "stored" }],
     });
     const first = agents[0];
     if (first) {
@@ -229,6 +228,7 @@ export function createFakeSkills(
         id: c.id,
         at: c.at,
         kind: "agent",
+        version: versionBy.get(c.id) ?? null,
         by: { type: "agent", id: c.agentId },
         before: c.before,
         after: c.after,
@@ -241,6 +241,7 @@ export function createFakeSkills(
       id: `made-${s.id}`,
       at: s.createdAt,
       kind: s.source === "manual" || madeBy ? "created" : "installed",
+      version: 1,
       by: madeBy ?? (me ? { type: "person", id: me } : null),
     };
     const all = [...clone(eventsOf.get(s.id) ?? []).reverse(), ...agents, origin];
@@ -260,7 +261,7 @@ export function createFakeSkills(
   const detail = async (orgId: string, id: string): Promise<SkillDetail> => {
     const s = await find(orgId, id);
     const you = await viewerOf(orgId, s);
-    if (!you && !s.ownerUserId) throw new MockNotFoundError("Skill não encontrada.");
+    if (!you && !s.ownerUserId) throw new ApiError(404, "skill.not_found", "This skill isn't here");
     return {
       ...clone(s),
       ...(you ? { you } : {}),
@@ -365,7 +366,7 @@ export function createFakeSkills(
         source: "manual",
         sourceUrl: null,
         defaultForNewAgents: input.defaultForNewAgents ?? false,
-        files: [{ path: "SKILL.md", size: input.body.length, mime: "text/markdown", status: "stored" }],
+        files: [],
       });
     },
     import: async (orgId, input, upload) => {
@@ -405,7 +406,7 @@ export function createFakeSkills(
         sourceUrl: url,
         ...(via.via ? { sourceVia: via.via } : {}),
         defaultForNewAgents: false,
-        files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+        files: [],
       });
     },
     importPicked: async (orgId, url, paths, forAgentId, personal) => {
@@ -431,7 +432,7 @@ export function createFakeSkills(
             sourceUrl: `${url}/tree/HEAD/${path}`,
             ...(url.includes("/contoso/") ? { sourceVia: "github" as const } : {}),
             defaultForNewAgents: false,
-            files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+            files: [],
           }),
         );
       }
@@ -459,7 +460,7 @@ export function createFakeSkills(
             source: "upload",
             sourceUrl: null,
             defaultForNewAgents: false,
-            files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+            files: [],
           }),
         );
       }
@@ -482,7 +483,7 @@ export function createFakeSkills(
             source: "upload",
             sourceUrl: null,
             defaultForNewAgents: false,
-            files: [{ path: "SKILL.md", size: 10, mime: "text/markdown", status: "stored" }],
+            files: [],
           }),
         );
       }
@@ -627,7 +628,7 @@ export function createFakeSkills(
         source: "manual",
         sourceUrl: null,
         defaultForNewAgents: defaultForNewAgents ?? false,
-        files: [{ path: "SKILL.md", size: draft.body.length, mime: "text/markdown", status: "stored" }],
+        files: [],
       });
       for (const agentId of agentIds) assigned.set(agentId, new Set(assigned.get(agentId)).add(made.id));
       return detail(orgId, made.id);
