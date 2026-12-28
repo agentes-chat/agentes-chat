@@ -1,5 +1,5 @@
 import type { Agent } from "@agenteschat/client";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GROUPED_ROW, GroupedList, GroupedRow, haptics, SearchField, SheetTitle, Text } from "@/ui";
 import { AGENT_SEARCH_FROM, agentsMatching } from "../dashboards/logic";
@@ -16,6 +16,7 @@ export function AgentsTray({
   agents,
   picked,
   onPick,
+  after,
 }: {
   title: string;
   subtitle?: string;
@@ -23,6 +24,8 @@ export function AgentsTray({
   picked: readonly string[];
   /** The agent touched, and whether they are chosen from now on. */
   onPick: (agentId: string, on: boolean) => void;
+  /** Under all of them, while none is looked for: what goes for the ones to come. */
+  after?: ReactNode;
 }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
@@ -68,6 +71,7 @@ export function AgentsTray({
           {t("rolesPage.agents.none")}
         </Text>
       )}
+      {query.trim() ? null : after}
     </>
   );
 }
