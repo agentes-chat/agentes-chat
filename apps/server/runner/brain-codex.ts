@@ -31,8 +31,9 @@ import {
   withoutContainers,
   withoutSignIns,
 } from "./accounts";
-import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
-import { codexRefused, endedBareCall, ourBareCalls } from "./codex-refused";
+import { CODEX_EXEC_NEVER_ASKS, CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
+import { emptyDirectory } from "./codex-plugins";
+import { codexRefused, endedBareCall, ourBareCalls, saysCodeClosed, startedCodeCall } from "./codex-refused";
 import {
   type CodexWindowsSandbox,
   codexLaunch,
@@ -68,8 +69,8 @@ import { turnZoneEnv } from "./turn-zone";
  *   (`E2BIG`), so what doesn't fit of longer instructions leads the thread's
  *   first prompt, on stdin (`splitInstructions`): nothing is cut.
  * - ADR 0053 §3: the turn's permission profile is its sandbox, never with the
- *   network: `plan` is read-only, `work` writes in its folders. `exec` can't
- *   ask for approvals (it forces approval_policy=never), so whatever the
+ *   network: `plan` is read-only, `work` writes in its folders. `exec` never
+ *   asks for approvals (`CODEX_EXEC_NEVER_ASKS`), so whatever the
  *   sandbox refuses stays refused; the app-server mode answers Codex's
  *   approvals with the command policy instead (`brain-codex-app.ts`). Nothing
  *   in the Codex home lifts the sandbox: its network and writable roots are
@@ -201,7 +202,7 @@ export interface CodexBrainTurnRequest {
  * or reads something of the computer's. A name Codex doesn't know fails the turn (`Unknown feature flag`). Codex
  * 0.164.0 keeps its `exec` (a JavaScript sandbox with `apply_patch` and MCP resources in it) whatever is off.
  * `code_mode_host` stays off so `exec` fails closed: an `exec` cell, and an `apply_patch` it calls, emit no item for
- * the kill to see.
+ * the kill to see. A call to that `exec` is refused, and the turn goes on (`codex-refused.ts`).
  */
 export const CODEX_CHAT_OFF = [
   ...CODEX_ROUTE_OFF,
@@ -251,7 +252,7 @@ export const CODEX_LIVE_SEARCH = 'web_search="live"';
  * it in words no other call gets. Left out, a call to it is refused as any unknown tool's (`codex-refused.ts`).
  */
 export const CODEX_CHAT_CONFIG = [
-  'approval_policy="never"',
+  CODEX_EXEC_NEVER_ASKS,
   'web_search="disabled"',
   "project_doc_max_bytes=0",
   CODEX_DIRECT_MCP_CONFIG,
@@ -643,6 +644,7 @@ export function codexTurnArgs(input: {
     sandbox,
     "-c",
     CODEX_EXEC_NO_ANALYTICS,
+    ...(input.chat ? [] : ["-c", CODEX_EXEC_NEVER_ASKS]),
     ...(sandbox === "workspace-write"
       ? ["-c", CODEX_NO_NETWORK, "-c", codexWritableRoots(input.writableRoots ?? [])]
       : []),
@@ -1203,6 +1205,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     pathList: envValue(env, "PATH", platform) ?? "",
   });
   if ("error" in launch) return fail(launch.missing ? "codex_missing" : "codex_failed", launch.error);
+  if (input.account && !input.chat) emptyDirectory(input.account.home);
   let child: ChildProcess;
   const startedAt = Date.now();
   try {
@@ -1244,14 +1247,25 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   const bareCalls = new Map<string, number>();
   const lookups = new Set<Promise<void>>();
   let held: string[] = [];
+  // Codex warned that it can't run code in this turn.
+  let codeClosed = false;
+  // The starts of `exec` and `wait` let through for that, by item id, until the call's end is seen.
+  const openCodeCalls = new Map<unknown, string>();
   const neverRan = (ev: Record<string, unknown>, why: string): boolean => {
-    const tool = input.spoken ? null : endedBareCall(ev);
+    if (input.spoken) return false;
+    if (codeClosed && startedCodeCall(ev)) {
+      openCodeCalls.set((ev.item as Record<string, unknown>).id, why);
+      return true;
+    }
+    const tool = endedBareCall(ev);
     if (tool === null) return false;
+    openCodeCalls.delete((ev.item as Record<string, unknown>).id);
     if (ours.has(tool)) return true;
     const count = (bareCalls.get(tool) ?? 0) + 1;
     bareCalls.set(tool, count);
     const home = envValue(env, "CODEX_HOME", platform) || path.join(homedir(), ".codex");
-    const lookup = codexRefused({ home, thread: mapper.thread, since: startedAt }, tool, count).then((refused) => {
+    const session = { home, thread: mapper.thread, since: startedAt, codeClosed };
+    const lookup = codexRefused(session, tool, count).then((refused) => {
       lookups.delete(lookup);
       if (breach) return;
       if (!refused) return stop(why);
@@ -1268,6 +1282,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     if (input.chat) {
       try {
         const ev = JSON.parse(line) as Record<string, unknown>;
+        codeClosed ||= saysCodeClosed(ev);
         const why = codexChatBreach(ev, !input.spoken);
         if (why && !neverRan(ev, why)) return stop(why);
       } catch {
@@ -1337,14 +1352,16 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     const said = opts.redact ? opts.redact(refused) : refused;
     return fail("codex_failed", `Codex at ${launch.file} (${version}) said: ${said}. Update the Codex at that path.`);
   }
-  for (const event of mapper.finish({
+  const events = mapper.finish({
     exitCode: exit.code,
     lastFile: last,
     sessionId: input.sessionId,
     stderr: stderr.trim(),
-  })) {
-    opts.emit(event);
-  }
+  });
+  // A code call with no end was never checked: the turn doesn't pass for done. A turn that failed says why it did.
+  const unchecked = openCodeCalls.values().next().value;
+  if (unchecked && events.at(-1)?.type === "done") return fail("tools_not_locked", unchecked);
+  for (const event of events) opts.emit(event);
 }
 
 /** What the runner's `brain.turn` handler hands the Codex branch. */

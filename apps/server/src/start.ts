@@ -410,7 +410,11 @@ async function boot(
     // Product analytics' collector (ADR 0274): the apps' events and the workspaces' own, only with `ANALYTICS_API_URL`.
     productAnalytics: createProductAnalyticsSender(productAnalyticsOf(config)),
     // Calls with agents (ADR 0298), only with `VOICE_SERVICE_URL` and its token.
-    voice: createVoiceService({ url: config.VOICE_SERVICE_URL, token: config.VOICE_SERVICE_TOKEN }),
+    voice: createVoiceService({
+      url: config.VOICE_SERVICE_URL,
+      token: config.VOICE_SERVICE_TOKEN,
+      onFailure: (failure) => log.warn("voice service didn't answer", failure),
+    }),
   };
   // Product analytics is optional (ADR 0274 §5): a value it can't use is named here, never a refusal to start.
   const unusedAnalytics = unusedAnalyticsSettings(process.env, config);
@@ -836,8 +840,10 @@ async function boot(
         ping: database.ping,
         sockets: () => realtime.sockets(),
         limits: {
-          eventLoopMs: config.LOAD_SHED_EVENT_LOOP_MS,
-          dbWaitMs: config.LOAD_SHED_DB_WAIT_MS,
+          // The built-in desktop database (PGlite) runs on this same thread with a single local user: turning away
+          // reads and sockets during its own spikes only makes loading messages and switching accounts stall.
+          eventLoopMs: database.client ? config.LOAD_SHED_EVENT_LOOP_MS : 0,
+          dbWaitMs: database.client ? config.LOAD_SHED_DB_WAIT_MS : 0,
           sockets: config.LOAD_SHED_MAX_SOCKETS,
         },
         log,
@@ -859,6 +865,7 @@ async function boot(
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
+      warmWhileTyping: engine.warmWhileTyping,
       router: engine.router,
       jevKey: engine.jevKey,
       gifKey: gifKey ?? undefined,
@@ -881,6 +888,8 @@ async function boot(
     modules,
     draining: () => stopping,
     overloaded,
+    // One a connection: the pool stays busy, and a write, a computer's link or a job waits for a query or two at most.
+    readsAtOnce: database.client ? config.DATABASE_POOL_MAX : undefined,
     moduleContext: ctx,
     services,
     log,
@@ -1035,10 +1044,17 @@ async function boot(
     processHealth.stop();
     void server?.stop();
     void operator?.stop();
+    const drainMs =
+      config.SHUTDOWN_RUN_DRAIN_MS ?? (config.INSTALL_MODE === "desktop" ? DESKTOP_RUN_DRAIN_MS : RUN_DRAIN_MS);
     // One by one, so no computer is away for more than its own dial. The runs go on meanwhile, so this comes out of
-    // their time to finish below.
+    // their time to finish below. People's apps go one by one too, over all of that time: an older one reads what is on
+    // its screen again, and all of them at once would fill the next process's database pool.
     const handingFrom = Date.now();
-    if (handOverMs > 0) await engine.machineHub.handOverLinks(handOverMs);
+    const appsGone = handOverMs > 0 ? realtime.leaveOneByOne(drainMs) : undefined;
+    if (handOverMs > 0) {
+      await engine.machineHub.handOverLinks(handOverMs);
+      realtime.closeWatching();
+    }
     const handedMs = Date.now() - handingFrom;
     // Runners reconnect to the next instance, and people's desktops and terminals open again there.
     await engine.machineHub.stop();
@@ -1046,16 +1062,12 @@ async function boot(
     // People's live files open again on the next instance; what their apps sent that isn't stored yet goes again from
     // their state vectors there. The documents stay here for the agents' tools in the runs still finishing.
     liveSockets.stop();
-    // Another process has the computers and serves people now; its pub/sub brings them the runs finishing here.
-    if (handOverMs > 0) realtime.closeForRestart();
     // Runs in progress get up to 20 s to finish (`SHUTDOWN_RUN_DRAIN_MS`); the rest are checkpointed and resume on the next instance. The other
     // jobs running here get as long, 5 s at least, then go back to the queue, due at once, instead of waiting out
     // their lease. A task's call cut by the stop is sent again to the next instance, which answers it from what is
     // stored: the calls still running here get as long too, 5 s at least, to store their answers. The runs that just let
     // go get up to 2 s more for their jobs to be written back (`HAND_BACK_MS`). All at once, so the whole stop fits the
     // container's stop grace (40 s in docker-compose.yml).
-    const drainMs =
-      config.SHUTDOWN_RUN_DRAIN_MS ?? (config.INSTALL_MODE === "desktop" ? DESKTOP_RUN_DRAIN_MS : RUN_DRAIN_MS);
     const runs = drainLocalRuns(Math.max(0, drainMs - handedMs));
     const [interrupted, handed] = await Promise.all([
       runs,
@@ -1066,6 +1078,7 @@ async function boot(
         return 0;
       }),
       engine.machineHub.drain(MCP_DRAIN_MS),
+      appsGone,
     ]);
     if (interrupted.length > 0) log.info("runs handed back for the next instance", { runs: interrupted });
     if (handed > 0) log.info("jobs handed back for the next instance", { jobs: handed });

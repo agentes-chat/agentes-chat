@@ -410,6 +410,50 @@ describe("coding apps in the store", () => {
     expect(state.calls.filter((c) => c.method === "customConnectors.connect")).toHaveLength(1);
   });
 
+  test("a T3 Code connection's Full access saves only from its own button", async () => {
+    const state = seedState({ connections: [] });
+    const api = createFakeApi(state);
+    await api.customConnectors.connect(ORG_ID, { serverUrl: "https://oauth.t3.example.com/mcp", returnTo: "/" });
+    const list = api.customConnectors.list;
+    const launch = {
+      name: "t3_thread_launch",
+      label: "Launch",
+      description: "",
+      access: null,
+      readOnlyHint: false,
+      firstSeenAt: "2026-01-01T12:00:00.000Z",
+    };
+    api.customConnectors.list = async (orgId) =>
+      (await list(orgId)).map((s) => ({ ...s, codingMode: s.codingMode ?? "ask", tools: [launch] }));
+    const saved = () => state.calls.filter((c) => c.method === "customConnectors.setCodingMode").map((c) => c.args[2]);
+    const { store } = await open(state, api);
+    const detail = await openService(store, "T3 Code");
+    await click(within(detail).getByRole("button", { name: "Gerenciar conexão" }));
+    await settle(4);
+    const row = () => within(conn()).getByRole("button", { name: /Permissão padrão das threads/ });
+    expect(row().textContent).toContain("Supervisionado");
+    const choices = async () => {
+      await click(row());
+      await settle(2);
+      return within(screen().getByRole("dialog", { name: "Permissão padrão das threads" }));
+    };
+    const first = await choices();
+    expect(first.getAllByRole("radio")).toHaveLength(4);
+    await click(first.getByRole("radio", { name: /Automático/ }));
+    await settle(4);
+    expect(saved()).toEqual(["auto"]);
+    expect(row().textContent).toContain("Automático");
+    const again = await choices();
+    await click(again.getByRole("radio", { name: /Acesso total/ }));
+    await settle(2);
+    // One click on Full access saves nothing: it says what it does and waits for its own button.
+    expect(saved()).toEqual(["auto"]);
+    expect(again.getByRole("alert").textContent).toContain("sem perguntar a ninguém");
+    await click(again.getByRole("button", { name: "Dar acesso total" }));
+    await settle(4);
+    expect(saved()).toEqual(["auto", "full"]);
+  });
+
   test("the Orca computer is listed by name in Apps and can be managed from the store", async () => {
     const state = seedState({ connections: [] });
     const api = createFakeApi(state);
@@ -481,9 +525,9 @@ describe("the app store: a dialog", () => {
     await searchStore(store, "notion");
     const notion = line(store, "Notion");
     expect(notion.textContent).toContain("Páginas e bancos de dados.");
-    // No tags on a line: no category, no "One click".
+    // No tags on a line: no category, no way in.
     expect(notion.querySelectorAll(".ac-chip")).toHaveLength(0);
-    expect(notion.textContent).not.toContain("Um clique");
+    expect(notion.textContent).not.toContain("Você entra na conta");
     // No Connect of its own: the whole line opens the service's dialog, an arrow at its end.
     expect(within(notion).queryByRole("button", { name: "Conectar Notion" })).toBeNull();
     expect(within(notion).getByRole("button", { name: "Notion" })).toBeTruthy();
@@ -567,7 +611,7 @@ describe("the app store: a dialog", () => {
     expect(dialog.textContent).toContain("Ver agentes de voz e suas conversas");
     expect(dialog.textContent).toContain("Gerar fala e criar agentes de voz");
     expect([...dialog.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
-      "Como conectaUm clique",
+      "Como conectaVocê entra na conta",
     );
     await click(within(dialog).getByRole("button", { name: "Configurações avançadas" }));
     await settle(4);
@@ -674,7 +718,7 @@ describe("the app store: a dialog", () => {
     expect(runway.textContent).toContain("Gerar e editar vídeos e imagens");
     expect(runway.querySelector("[data-asks]")?.textContent).toBe("Cada geração pede sua aprovação");
     expect([...runway.querySelectorAll(".store-strip > div")].map((d) => d.textContent)[0]).toBe(
-      "Como conectaUm clique",
+      "Como conectaVocê entra na conta",
     );
     await backToList();
     await searchStore(storeRoot(), "contas a pagar");
@@ -861,7 +905,7 @@ describe("the app store: a dialog", () => {
     expect(notion.textContent).toContain("Buscar e ler páginas");
     // The strip: how it connects, who uses it.
     const strip = [...notion.querySelectorAll(".store-strip > div")].map((d) => d.textContent);
-    expect(strip).toEqual(["Como conectaUm clique", "Quem usaTodos os agentesAlterar"]);
+    expect(strip).toEqual(["Como conectaVocê entra na conta", "Quem usaTodos os agentesAlterar"]);
     // The strip already says who uses it: nothing under it says it again.
     expect(within(notion).queryByRole("heading", { level: 4, name: "Depois de conectar" })).toBeNull();
     // Who manages connectors may change what connecting assumes: the foot offers it beside Connect.
@@ -877,7 +921,7 @@ describe("the app store: a dialog", () => {
     // What always asks for approval is marked in what agents could do, and said there alone: the strip doesn't repeat it.
     expect(github.querySelector("[data-asks]")?.textContent).toBe("Por padrão, merge e deploy pedem sua aprovação");
     expect([...github.querySelectorAll(".store-strip > div")].map((d) => d.textContent)).toEqual([
-      "Como conectaUm clique ou chave de API",
+      "Como conectaVocê entra na conta ou usa uma chave de API",
       "Quem usaTodos os agentesAlterar",
     ]);
   });

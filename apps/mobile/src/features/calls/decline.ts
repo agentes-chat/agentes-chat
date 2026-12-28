@@ -1,3 +1,4 @@
+import { releaseMySeat } from "@agenteschat/client";
 import { seatHeld } from "@agenteschat/client/lib/call-room";
 import { answerWithin, sendRetries, sendWaits } from "@agenteschat/client/lib/errors";
 import { type PushData, readPushData } from "@/lib/push-payload";
@@ -43,9 +44,9 @@ export function readRing(push: string | undefined): PushData & { endsAt?: string
 
 /**
  * The seats an Answer over the lock screen asked for, by call, until its call begins here: the server takes the ring as
- * answered as it gives one.
+ * answered as it gives one. `failed`: the Answer was given up with nobody hanging up.
  */
-export const seatsAsked = new Map<string, Promise<unknown>>();
+export const seatsAsked = new Map<string, { join: Promise<unknown>; failed?: boolean }>();
 
 /**
  * Declines a ring with the app closed or behind, or gives up an Answer whose call hadn't begun: told to the server the
@@ -63,18 +64,17 @@ export async function declineRing(push: string, wait = sleep) {
   seatsAsked.delete(callId);
   const giveBack = async () => {
     // A leave that overtook it would leave nothing, and the seat be taken after it.
-    const refused = await answerWithin(Promise.resolve(seat), JOIN_LIMIT_MS).then(
+    const refused = await answerWithin(Promise.resolve(seat?.join), JOIN_LIMIT_MS).then(
       () => false,
       (error) => !sendWaits(error) && !sendRetries(error),
     );
     if (refused) return;
     // My other device may be in it: a leave would take the call from that one.
     const me = `u:${placeAccounts()[place]?.id ?? whose.user}`;
-    const taken = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).then(
-      (call) => seatHeld(call, me),
-      () => false,
-    );
-    if (!taken) await answerWithin(calls.leave(orgId, callId), JOIN_LIMIT_MS);
+    const call = await answerWithin(calls.get(orgId, callId), JOIN_LIMIT_MS).catch(() => null);
+    if (!call || !seatHeld(call, me))
+      await answerWithin(calls.leave(orgId, callId, undefined, seat?.failed), JOIN_LIMIT_MS);
+    if (call) releaseMySeat(call.channelId);
   };
   const decline = async (tries: number) => {
     // Its time is up, or the try before was taken and only its answer lost: the call may be ringing anew by now, and a

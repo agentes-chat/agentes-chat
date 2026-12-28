@@ -16,12 +16,13 @@ import {
   sealSecret,
   secretAad,
 } from "@agenteschat/adapters";
-import { and, eq, isNull, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import {
   authenticateMachine,
   callCommandThroughDrops,
   callTurnThroughDrops,
+  callWhenBack,
   cancelRun,
   createAgent,
   createMachineHub,
@@ -39,6 +40,7 @@ import {
   ForbiddenError,
   getAgentComputer,
   grantScopes,
+  HELD_TURN_DROPS,
   helloRetryAfterSeconds,
   keysMayHaveRun,
   listAgentSecrets,
@@ -83,6 +85,7 @@ import {
   shownMaintenance,
   shownMoving,
   shownReconnecting,
+  stopHeldTurn,
   TASK_OFFLINE_GRACE_MS,
   type ToolContext,
   TurnLeftError,
@@ -118,7 +121,7 @@ function pair(actorId = f.owner.id, name = "Build box", exec = true) {
 type Request = Extract<ServerFrame, { type: "request" }>;
 
 /** A `brain.turn` request (the fake runner never answers it by itself). */
-const brainTurn = (runId = crypto.randomUUID()) => ({
+const brainTurn = (runId: string = crypto.randomUUID()) => ({
   op: "brain.turn" as const,
   runId,
   kind: "claude_code" as const,
@@ -214,6 +217,36 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     expect(await within(turn, 300)).toBeInstanceOf(MachineOfflineError);
     const [rpc] = await f.db.select().from(schema.machineRpc);
     expect(rpc?.status).toBe("failed");
+  });
+
+  test("a call that finds the computer gone: its status says so at once, and what waits for it goes again when it is back", async () => {
+    f = await setup({ machines: true });
+    const hubB = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-b" });
+    hubs.push(hubB);
+    const paired = await pair();
+    const row = (patch: Partial<typeof schema.machines.$inferInsert>) =>
+      f.db.update(schema.machines).set(patch).where(eq(schema.machines.id, paired.machineId));
+    enableCaches();
+    try {
+      await row({ online: true, connectedReplica: "gone", lastSeenAt: new Date(), protocol: MACHINE_PROTOCOL_VERSION });
+      expect(await hubB.status(paired.machineId)).toMatchObject({ online: true });
+      // The process with its link stopped since: another one hears of it only by reading the row again.
+      await row({ online: false, connectedReplica: null });
+
+      const runner = fakeRunner(hubB);
+      runner.files.set("notes.txt", new TextEncoder().encode("hi"));
+      const back = setTimeout(() => void runner.hello(paired.token), 300);
+      let sends = 0;
+      const reply = await callWhenBack(hubB, paired.machineId, () => {
+        sends++;
+        return hubB.call(paired.machineId, { op: "read", path: "notes.txt", maxBytes: 100 });
+      }).catch((error: unknown) => error);
+      clearTimeout(back);
+      expect(reply).toMatchObject({ base64: btoa("hi") });
+      expect(sends).toBe(2);
+    } finally {
+      enableCaches(false);
+    }
   });
 
   test("a row a little stale while its replica still holds the socket: the turn goes on, never canceled", async () => {
@@ -599,6 +632,122 @@ describe("a runner that dies mid-request (brain turns never stay working)", () =
     await second.frame(call);
     await until(() => second.sent.filter((s) => s.type === "mcp.result").length === 2, "a later copy's answer");
     expect(runs).toBe(1);
+  });
+
+  /** Servers whose tool answers with its input once no more of it comes, and what it saw of it until then. */
+  async function writing(liveBackMs: number) {
+    f = await setup({ machines: true });
+    const seen: unknown[] = [];
+    const [hub, other] = ["replica-l", "replica-o"].map((replicaId) => {
+      const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId, rpcPollMs: 10, liveBackMs });
+      hubs.push(hub);
+      hub.setMissionHooks({
+        mcp: async (_machineId, _frame, live) => {
+          while (live?.open) {
+            seen.push(live.input.do);
+            await live.changed();
+          }
+          return { ok: true, text: `${live?.lost ? "cut: " : ""}${live?.input.do}` };
+        },
+      });
+      return hub;
+    }) as [MachineHub, MachineHub];
+    const { token } = await pair();
+    const connect = async (to = hub) => {
+      const runner = fakeRunner(to);
+      await runner.hello(token);
+      const call = (callId: string, script: string, open = true) =>
+        runner.frame({
+          type: "mcp.call",
+          callId,
+          taskId: "t",
+          tool: "personal_browser",
+          args: { do: script },
+          ...(open ? { open } : {}),
+        });
+      const more = (callId: string, script: string, how: object = {}) =>
+        runner.frame({ type: "mcp.more", callId, args: { do: script }, ...how });
+      const answer = async (callId: string) => {
+        const said = () => runner.sent.find((s) => s.type === "mcp.result" && s.callId === callId);
+        await until(() => Boolean(said()), `the answer to ${callId}`);
+        return (said() as { text?: string }).text;
+      };
+      return { ...runner, call, more, answer };
+    };
+    const seesIt = (script: string) => until(() => seen.at(-1) === script, `the tool to see ${script}`);
+    const stored = async (callId: string) => {
+      const { machineMcpCalls: calls } = schema;
+      const read = async () => (await f.db.select().from(calls).where(eq(calls.callId, callId)))[0]?.result;
+      await until(async () => Boolean(await read()), `the end of ${callId}`);
+      return read();
+    };
+    return { hub, other, connect, seen, seesIt, stored };
+  }
+
+  test("a call its model is still writing runs on what there is of it, until it is whole or its message was cut", async () => {
+    const { connect, seen, seesIt } = await writing(60_000);
+    const runner = await connect();
+    await runner.call("call-1", "a\n");
+    await seesIt("a\n");
+    await runner.more("call-1", "a\nb\n", { open: true });
+    await seesIt("a\nb\n");
+    expect(runner.sent.some((s) => s.type === "mcp.result")).toBe(false);
+    await runner.more("call-1", "a\nb\nc");
+    expect(await runner.answer("call-1")).toBe("a\nb\nc");
+    expect(seen).toEqual(["a\n", "a\nb\n"]);
+
+    await runner.call("call-2", "d\n");
+    await runner.more("call-2", "d\ne\n", { cut: true });
+    expect(await runner.answer("call-2")).toBe("cut: d\ne\n");
+  });
+
+  test("a call still being written when its computer's link drops goes on over the next one", async () => {
+    const { connect, seesIt } = await writing(60_000);
+    const first = await connect();
+    await first.call("call-1", "a\n");
+    await seesIt("a\n");
+    await first.disconnect();
+    // The runner dials again and sends it as it is by then.
+    const second = await connect();
+    await second.call("call-1", "a\nb\n");
+    await seesIt("a\nb\n");
+    await second.more("call-1", "a\nb\nc");
+    expect(await second.answer("call-1")).toBe("a\nb\nc");
+
+    // Written to its end while the link was down.
+    await second.call("call-2", "d\n");
+    await seesIt("d\n");
+    await second.disconnect();
+    const third = await connect();
+    await third.call("call-2", "d\ne", false);
+    expect(await third.answer("call-2")).toBe("d\ne");
+  });
+
+  test("a call still being written ends with what it had when its computer doesn't come back", async () => {
+    const { connect, seesIt, stored } = await writing(20);
+    const runner = await connect();
+    await runner.call("call-1", "a\n");
+    await seesIt("a\n");
+    await runner.disconnect();
+    expect(await stored("call-1")).toEqual({ ok: true, text: "cut: a\n" });
+  });
+
+  test("a call still being written ends at once when its computer goes on with another server, which has the answer", async () => {
+    const { hub, other, connect, seesIt } = await writing(60_000);
+    const first = await connect();
+    await first.call("call-1", "a\n");
+    await seesIt("a\n");
+    await first.disconnect();
+    const second = await connect(other);
+    await second.call("call-1", "a\nb\n");
+    expect(await second.answer("call-1")).toBe("cut: a\n");
+
+    await second.call("call-2", "d\n");
+    await seesIt("d\n");
+    await other.stop();
+    const third = await connect(hub);
+    await third.call("call-2", "d\ne\n");
+    expect(await third.answer("call-2")).toBe("cut: d\n");
   });
 
   test("what people wrote after a full tool result reaches the turn whole, on the first answer and a copy", async () => {
@@ -1386,24 +1535,104 @@ describe("hub", () => {
     expect(checking.closed()).toBeNull();
   });
 
-  test("past `maxHellos` at once a hello is turned away with a spread retry-after; it is taken once one finishes", async () => {
+  /**
+   * A hub that works on one hello at a time, each held at its end until `let go`: the ones that come meanwhile stand in
+   * line. `say`: a computer's hello, once the hub knows whose it is.
+   */
+  async function hubWithLine(helloWaitMs?: number) {
     f = await setup({ machines: true });
-    const hub = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "replica-h", maxHellos: 1 });
+    const gate = Promise.withResolvers<void>();
+    const pubsub: PubSub = Object.create(f.pubsub, {
+      publish: {
+        value: async (topic: string, event: { type: string }) => {
+          if (event.type === "machine.connected") await gate.promise;
+          return f.pubsub.publish(topic, event);
+        },
+      },
+    });
+    const hub = createMachineHub({ db: f.db, pubsub, replicaId: "replica-h", maxHellos: 1, helloWaitMs });
     hubs.push(hub);
-    const [a, b] = [await pair(f.owner.id, "A"), await pair(f.owner.id, "B")];
-    const first = fakeRunner(hub);
-    const second = fakeRunner(hub);
-    const checking = first.hello(a.token);
-    await second.hello(b.token);
-    expect(second.sent).toEqual([]);
-    expect(second.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
-    await checking;
-    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: a.machineId });
-    const again = fakeRunner(hub);
-    await again.hello(b.token);
-    expect(again.sent[0]).toMatchObject({ type: "welcome", machineId: b.machineId });
+    const paired: Awaited<ReturnType<typeof pair>>[] = [];
+    for (const name of ["A", "B", "C", "D"]) paired.push(await pair(f.owner.id, name));
+    const say = async (i: number) => {
+      const runner = fakeRunner(hub);
+      const done = runner.hello(paired[i]?.token ?? "");
+      // One connection answers in order: past these, the token was read and the hello stands in line.
+      for (let n = 0; n < 2; n++) await f.db.execute(sql`select 1`);
+      return { ...runner, done };
+    };
+    return { hub, paired, say, letGo: gate.resolve };
+  }
+
+  test("past `maxHellos` at once hellos wait in line, the first to come first; one computer stands there once", async () => {
+    const { hub, paired, say, letGo } = await hubWithLine();
+    const order: number[] = [];
+    const runners = [];
+    for (const i of [0, 1, 2, 3]) {
+      const runner = await say(i);
+      void runner.done.then(() => order.push(i));
+      runners.push(runner);
+    }
+    const twin = await say(3);
+    await twin.done;
+    expect(twin.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
+    expect(runners.map((r) => r.closed())).toEqual([null, null, null, null]);
+    letGo();
+    await Promise.all(runners.map((r) => r.done));
+    expect(order).toEqual([0, 1, 2, 3]);
+    for (const [i, r] of runners.entries())
+      expect(r.sent[0]).toMatchObject({ type: "welcome", machineId: paired[i]?.machineId });
     expect(hub.takeBusyHellos()).toBe(1);
     expect(hub.takeBusyHellos()).toBe(0);
+  });
+
+  test("of the hellos in line, one that hung up takes no slot, and one whose computer was removed meanwhile is refused", async () => {
+    const { hub, paired, say, letGo } = await hubWithLine();
+    const [first, gone, removed, last] = [await say(0), await say(1), await say(2), await say(3)];
+    await gone.disconnect();
+    // One that hangs up while its token is read takes none.
+    const early = fakeRunner(hub);
+    const said = early.hello(paired[1]?.token ?? "");
+    await early.disconnect();
+    // The same computer, back before its turn came, takes a place of its own.
+    const back = await say(1);
+    await said;
+    expect(early.sent).toEqual([]);
+    const removedId = paired[2]?.machineId ?? "";
+    await f.db.update(schema.machines).set({ deletedAt: new Date() }).where(eq(schema.machines.id, removedId));
+    letGo();
+    await Promise.all([first, gone, removed, last, back].map((r) => r.done));
+    expect(gone.sent).toEqual([]);
+    expect(back.sent[0]).toMatchObject({ type: "welcome", machineId: paired[1]?.machineId });
+    expect(removed.closed()).toMatchObject({ code: 4401 });
+    expect(last.sent[0]).toMatchObject({ type: "welcome", machineId: paired[3]?.machineId });
+    expect(hub.takeBusyHellos()).toBe(0);
+  });
+
+  test("a process that hands its links over sends the hellos in line on at once", async () => {
+    const { hub, say, letGo } = await hubWithLine();
+    const [first, waits] = [await say(0), await say(1)];
+    const left = hub.handOverLinks(0);
+    await waits.done;
+    expect(waits.closed()).toMatchObject({ code: 1012 });
+    expect(hub.takeBusyHellos()).toBe(0);
+    letGo();
+    await Promise.all([first.done, left]);
+  });
+
+  test("a hello that waited too long is turned away with a spread retry-after; it is taken once one finishes", async () => {
+    const { hub, paired, say, letGo } = await hubWithLine(20);
+    const [first, second] = [await say(0), await say(1)];
+    await second.done;
+    expect(second.sent).toEqual([]);
+    expect(second.closed()).toEqual({ code: 1013, reason: expect.stringMatching(/^busy; retry-after=([2-9]|10)$/) });
+    letGo();
+    await first.done;
+    expect(first.sent[0]).toMatchObject({ type: "welcome", machineId: paired[0]?.machineId });
+    const again = await say(1);
+    await again.done;
+    expect(again.sent[0]).toMatchObject({ type: "welcome", machineId: paired[1]?.machineId });
+    expect(hub.takeBusyHellos()).toBe(1);
   });
 
   test("one computer holds at most one hello slot, and a bad token holds none", async () => {
@@ -2981,7 +3210,7 @@ describe("secrets for a connected machine (ADR 0027)", () => {
     });
     expect(n?.source).toMatchObject({ channelId: f.general.id, messageId: row.messageId, label: "general" });
     const pushes = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, "push.send"));
-    expect(pushes.map((p) => p.payload)).toContainEqual({ notificationId: n?.id });
+    expect(pushes.map((p) => p.payload)).toContainEqual(expect.objectContaining({ notificationId: n?.id }));
     const latest = n?.latest as { text?: string } | undefined;
     expect(renderPush("en", { kind: "secret_request", waiting: true, actorName: "Dev", text: latest?.text })).toEqual({
       title: "Dev needs a secret from you",
@@ -3384,6 +3613,58 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     expect(asks).toEqual([undefined, "stop", "stop", "stop"]);
   }, 15_000);
 
+  test("a turn's ask that finds the computer away on a status still online is made again until the wait from the last drop ends", async () => {
+    const asks: (boolean | "stop" | undefined)[] = [];
+    let errors: Error[] = [];
+    const hub = {
+      status: async () => ({ online: true, protocol: HELD_TURN_PROTOCOL }) as never,
+      call: async (_id: string, request: Extract<MachineRequest, { op: "brain.turn" }>) => {
+        asks.push(request.reattach);
+        const error = errors.shift();
+        if (error) throw error;
+        return { runId: request.runId, final: { type: "done" } } as never;
+      },
+    } as unknown as Parameters<typeof callTurnThroughDrops>[0];
+    const { op: _, ...turn } = brainTurn();
+    const away = (n: number) => Array.from({ length: n }, () => new MachineOfflineError("box", null));
+    const ask = (first: Error[], options: Parameters<typeof callTurnThroughDrops>[3] = {}) => {
+      errors = first;
+      asks.length = 0;
+      return callTurnThroughDrops(hub, "m1", turn, options).catch((error: unknown) => error);
+    };
+    const stopped = () => new MachineDroppedError("box", { serverStop: true });
+
+    // Each ask that finds it away waits a second, so the last one goes out past `waitMs` from the first stop.
+    expect(await ask([stopped(), ...away(1), stopped(), ...away(1)], { waitMs: 1_900 })).toMatchObject({
+      final: { type: "done" },
+    });
+    expect(asks).toEqual([undefined, true, true, true, true]);
+    // Left by a worker that is gone: however many asks find it away, none is a drop.
+    expect(await ask(away(HELD_TURN_DROPS + 1), { reattach: true })).toMatchObject({ final: { type: "done" } });
+    expect(asks).toEqual(Array(HELD_TURN_DROPS + 2).fill(true));
+
+    // Never there: the wait ends with the drop, or with the turn not known to be over.
+    expect(await ask([stopped(), ...away(9)], { waitMs: 1_500 })).toMatchObject({ serverStop: true });
+    expect(await ask(away(9), { waitMs: 1_500, reattach: true })).toMatchObject({ name: "TurnGoneError", away: true });
+
+    // Given up on meanwhile: a person's cancel, or our own stop, which leaves the turn to the next server.
+    for (const [reason, name] of [
+      [new Error("run canceled"), "MachineRequestError"],
+      [SHUTDOWN_REASON, "TurnLeftError"],
+    ] as const) {
+      const stop = new AbortController();
+      setTimeout(() => stop.abort(reason), 100);
+      expect(await ask([stopped(), ...away(1)], { signal: stop.signal })).toMatchObject({ name, code: "canceled" });
+      expect(asks.slice(0, 2)).toEqual([undefined, true]);
+    }
+
+    // Away before anything of it ran there: no wait.
+    const from = Date.now();
+    expect(await ask(away(1))).toMatchObject({ name: "MachineOfflineError" });
+    expect(asks).toEqual([undefined]);
+    expect(Date.now() - from).toBeLessThan(500);
+  }, 30_000);
+
   test("a command left by a process that is gone, its computer away at the first ask: waited for, or stopped once given up", async () => {
     const asks: unknown[] = [];
     let away = 1;
@@ -3535,6 +3816,79 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     // Nobody is left to take it over: it ends with the link.
     expect(last.sent).toContainEqual({ type: "cancel", id: c.asks.at(-1)?.id as string });
   }, 20_000);
+
+  test("a turn nobody wants any more: its stop reaches the computer once it is back, paused too, from the process with the link and from another", async () => {
+    const c = await computer();
+    const worker = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "worker", rpcPollMs: 10 });
+    hubs.push(worker);
+    for (const hub of [c.hub, worker]) {
+      const runId = crypto.randomUUID();
+      const told = stopHeldTurn(hub, c.id, runId, 10_000);
+      const runner = await c.link(c.hub, HELD_EXEC_PROTOCOL, { paused: { paused: true, until: null } });
+      const stops = () => runner.sent.filter((s) => s.type === "request" && s.op === "brain.turn");
+      await until(() => stops().length === 1, "the stop");
+      expect(stops()[0]).toMatchObject({ runId, reattach: "stop" });
+      await runner.frame({
+        type: "result",
+        id: stops()[0]?.id,
+        ok: false,
+        error: { code: "internal", message: "Canceled" },
+      });
+      await told;
+      expect(stops()).toHaveLength(1);
+      await runner.disconnect();
+    }
+  }, 20_000);
+
+  test("before: a turn canceled over a link that was dead already worked on there; now the computer, back, is told, never of a paused one", async () => {
+    const c = await computer();
+    const worker = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "worker", rpcPollMs: 10 });
+    hubs.push(worker);
+    const turns = (runner: Awaited<ReturnType<typeof c.link>>) =>
+      runner.sent.filter((s) => s.type === "request" && s.op === "brain.turn") as Request[];
+    const message = await postPersonMessage({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, f.general.id, {
+      body: "hi",
+    });
+    for (const hub of [c.hub, worker])
+      for (const how of ["lost", "heard", "paused"] as const) {
+        const [row] = await f.db
+          .insert(schema.agentRuns)
+          .values({
+            orgId: f.org.id,
+            agentId: f.agent.id,
+            channelId: f.general.id,
+            threadRootId: message.id,
+            triggerMessageId: message.id,
+            trigger: "mention",
+            hop: 1,
+            status: how === "paused" ? "waiting_input" : "canceled",
+          })
+          .returning();
+        const first = await c.link();
+        const stop = new AbortController();
+        const turn = brainTurn(row?.id);
+        const run = said(hub.call(c.id, turn, { signal: stop.signal }));
+        await until(() => turns(first).length === 1, "the turn");
+        stop.abort(new Error("run canceled"));
+        expect(await run).toBe("canceled");
+        const id = turns(first)[0]?.id;
+        await until(() => first.sent.some((s) => s.type === "cancel" && s.id === id), "the cancel");
+        const canceled = { ok: false as const, error: { code: "internal", message: "Canceled" } };
+        // Its runner answers a cancel it heard.
+        if (how === "heard") await first.frame({ type: "result", id, ...canceled });
+        await first.disconnect({ code: 1006, reason: "" });
+        const second = await c.link();
+        if (how === "lost") await until(() => turns(second).length === 1, "the stop");
+        else await Bun.sleep(1_500);
+        expect(turns(second).map((r) => r.op === "brain.turn" && [r.runId, r.reattach])).toEqual(
+          how === "lost" ? [[turn.runId, "stop"]] : [],
+        );
+        // Unanswered, it would be asked again over the next link.
+        for (const ask of turns(second)) await second.frame({ type: "result", id: ask.id, ...canceled });
+        await second.disconnect();
+        await f.db.delete(schema.agentRuns).where(eq(schema.agentRuns.id, turn.runId));
+      }
+  }, 25_000);
 
   test("canceled while the link is down: canceled at once, and the computer, back by itself, is told to stop it", async () => {
     const c = await computer();

@@ -6,6 +6,7 @@ setupDom();
 import {
   createVersionWatch,
   entryOf,
+  fetchIndexHtml,
   holdReload,
   metaOf,
   reloadForMissingFile,
@@ -66,6 +67,37 @@ describe("app version", () => {
     const dev = createVersionWatch({ loaded: null, fetchHtml: async () => page("/assets/x.js"), onStale: () => {} });
     await dev.check();
     expect(dev.stale).toBe(false);
+  });
+
+  test("an answer that never comes is given up, and the next check asks again", async () => {
+    const limit = new AbortController();
+    const timeout = spyOn(AbortSignal, "timeout").mockImplementation(() => limit.signal);
+    const ask = spyOn(globalThis, "fetch").mockImplementation(
+      ((_url: string, init?: RequestInit) =>
+        new Promise((_, fail) =>
+          init?.signal?.addEventListener("abort", () => fail(new Error("timeout"))),
+        )) as unknown as typeof fetch,
+    );
+    try {
+      const watch = createVersionWatch({
+        loaded: "/assets/index-abc.js",
+        fetchHtml: fetchIndexHtml,
+        onStale: () => {},
+      });
+      let answered: boolean | null = null;
+      void watch.check().then((a) => {
+        answered = a;
+      });
+      limit.abort();
+      await new Promise((done) => setTimeout(done, 0));
+      expect(answered as boolean | null).toBe(false);
+      ask.mockImplementation((async () => new Response(page("/assets/index-def.js"))) as unknown as typeof fetch);
+      expect(await watch.check()).toBe(true);
+      expect(watch.stale).toBe(true);
+    } finally {
+      ask.mockRestore();
+      timeout.mockRestore();
+    }
   });
 });
 
@@ -270,6 +302,20 @@ describe("an old tab moves to the new version at a safe moment", () => {
     expect(reloadWouldCut()).toBe(false);
     forgetComposerFiles();
 
+    // The system's picker covers the page, which a phone calls out of sight.
+    document.body.innerHTML = '<input type="file" id="photo"><button id="other"></button>';
+    const press = (id: string) => document.getElementById(id)?.click();
+    for (const over of [
+      () => document.getElementById("photo")?.dispatchEvent(new Event("change", { bubbles: true })),
+      () => document.getElementById("photo")?.dispatchEvent(new Event("cancel", { bubbles: true })),
+      () => press("other"),
+    ]) {
+      press("photo");
+      expect(reloadWouldCut()).toBe(true);
+      over();
+      expect(reloadWouldCut()).toBe(false);
+    }
+
     const release = holdReload();
     expect(reloadWouldCut()).toBe(true);
     release();
@@ -287,7 +333,8 @@ describe("an old tab moves to the new version at a safe moment", () => {
       onStale: () => {},
     });
     const later = () => Date.now() + 60 * 60_000;
-    let stop = reloadWhenSafe(watch, later);
+    const settled = () => new Promise((done) => setTimeout(done, 0));
+    let stop = reloadWhenSafe(watch, later, () => 0);
     try {
       // Not stale yet: nothing moves.
       expect(reload).not.toHaveBeenCalled();
@@ -297,11 +344,13 @@ describe("an old tab moves to the new version at a safe moment", () => {
       const field = document.getElementById("field") as HTMLInputElement;
       field.value = "draft";
       field.dispatchEvent(new Event("input", { bubbles: true }));
-      stop = reloadWhenSafe(watch, later);
+      stop = reloadWhenSafe(watch, later, () => 0);
+      await settled();
       expect(reload).not.toHaveBeenCalled();
       stop();
       field.value = "";
-      stop = reloadWhenSafe(watch, later);
+      stop = reloadWhenSafe(watch, later, () => 0);
+      await settled();
       expect(reload).toHaveBeenCalledTimes(1);
       expect(reloadingForNewVersion()).toBe(true);
     } finally {

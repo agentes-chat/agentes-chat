@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { callsWithoutMySeat } from "@agenteschat/client";
 import { useState } from "react";
 import type { CallEnd, RoomMember } from "../../src/features/calls/logic";
 import type { CallJoin, CallView } from "../../src/features/calls/types";
@@ -84,6 +85,15 @@ class Socket {
   }
 }
 Object.assign(globalThis, { WebSocket: Socket });
+
+// The locked page is a root of its own, with none of the app's routes over it: expo-router throws there.
+const routes = await import("expo-router");
+mock.module("expo-router", () => ({
+  ...routes,
+  useNavigation: () => {
+    throw new Error("Couldn't find a navigation object.");
+  },
+}));
 
 // Each place's own sign-in, told apart by where the phone keeps it.
 const { createAuthClient } = await import("better-auth/react");
@@ -293,6 +303,89 @@ test("an Answer isn't tried again once refused or left, nor does a call left joi
   expect(to()).toEqual([JOIN[0]]);
   expect(callNow()).toBeNull();
 });
+
+test("an Answer over the lock screen, or given up there, never reads as my other device's until the server knows", async () => {
+  const seat = { kind: "person" as const, id: "u-second", state: "joining" as const, voice: null };
+  const other = { kind: "person" as const, id: "u-joao", state: "in" as const, voice: null };
+  /** The seat I have in the app's lists as they are read now. */
+  const mine = (): CallView["participants"][number]["state"] | undefined =>
+    callsWithoutMySeat([{ ...call, participants: [other, seat] }])[0]?.participants.find((p) => p.id === seat.id)
+      ?.state;
+  const said: unknown[] = [];
+  /** An answer, noting what the lists say of my seat as the server is asked. */
+  const noted = (answer: () => Response) => () => {
+    said.push(mine());
+    return answer();
+  };
+  const asks = (token: () => Response) => [() => Response.json(call), noted(token)];
+  answers = asks(refused(409, "call.ended"));
+  await expect(answerLocked(readRing(push()), stays, wait)).rejects.toThrow();
+  expect([...said, mine()]).toEqual(["left", "joining"]);
+
+  let left = false;
+  answers = asks(() => {
+    left = true;
+    return Response.json(join);
+  });
+  await answerLocked(readRing(push()), () => left, wait);
+  expect(mine()).toBe("left");
+  answers = [() => Response.json({ ...call, participants: [seat] }), noted(ok)];
+  await declineRing(push(), wait);
+  expect(to().at(-1)).toBe(LEAVE);
+  expect([...said, mine()]).toEqual(["left", "left", "left", "joining"]);
+
+  // My computer has the seat already: that stays said.
+  answers = [
+    () => Response.json({ ...call, participants: [{ ...seat, state: "in" }] }),
+    noted(() => Response.json(join)),
+  ];
+  await answerLocked(readRing(push()), stays, wait);
+  expect(said.at(-1)).toBe("joining");
+});
+
+test("an Answer whose answer never came gives back the seat the server may have kept, held out of the lists till then", async () => {
+  const seat = { kind: "person" as const, id: "u-second", state: "joining" as const, voice: null };
+  const seated = { ...call, participants: [seat] };
+  let lists: CallView[] = [];
+  answers = [
+    () => Response.json(call),
+    offline,
+    () => Response.json([seated]),
+    () => {
+      lists = callsWithoutMySeat([seated]);
+      return ok();
+    },
+  ];
+  const now = Date.now;
+  const answer = answerLocked(readRing(push()), stays, async () => {
+    Date.now = () => now() + 46_000;
+  });
+  await expect(answer).rejects.toThrow();
+  Date.now = now;
+  await settle();
+  // Not as a hang-up: whoever called stays in it.
+  expect(to()).toEqual([...JOIN, `GET /api/app/organizations/${ORG_ID}/calls/live`, `${LEAVE}?failed=true`]);
+  expect(lists).toEqual([]);
+  expect(callsWithoutMySeat([seated])).toEqual([seated]);
+  // The person puts the failed Answer away.
+  await declineRing(push(), wait);
+});
+
+test("an Answer that failed on its page gives the seat back as it goes too, never as a hang-up", async () => {
+  answers = [() => Response.json(call), offline, () => Response.json([]), () => Response.json(call), ok];
+  await show(
+    <LockedCall push={push({ endsAt: new Date(Date.now() + 1_000).toISOString() })} name="Ada" caller="ada" agent />,
+  );
+  await until(() => expect(controls()).toEqual([]));
+  leave();
+  await settle();
+  expect(to()).toEqual([
+    ...JOIN,
+    `GET /api/app/organizations/${ORG_ID}/calls/live`,
+    JOIN[0],
+    `${LEAVE}?failed=true`,
+  ] as string[]);
+}, 10_000);
 
 /** The locked page of an Answer whose requests wait for the test: each call of the array answers the next one asked. */
 async function answering() {

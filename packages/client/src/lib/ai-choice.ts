@@ -12,6 +12,7 @@ import type {
   BrainKind,
   BrainOption,
   BrainScope,
+  BrainSpeed,
   Model,
   ModelTier,
 } from "../api/types";
@@ -57,6 +58,8 @@ export interface AiChoice {
   /** null: the brain's default. */
   model?: string | null;
   effort?: BrainEffortSetting | null;
+  /** Velocidade (ADR 0149), only as it is picked: a save without it leaves the agent's as it is. */
+  speed?: BrainSpeed;
   /** Takes the account from the agent that thinks with it (a login made for one agent, `aiChoiceTakesFrom`). */
   moveAccount?: true;
 }
@@ -213,7 +216,11 @@ export function aiChoiceRows(hub: AiHub | null | undefined, ctx: AiChoiceContext
   return AI_CHOICE_GROUPS.flatMap((g) => rows.filter((r) => r.group === g));
 }
 
-/** The models an API key calls, Automático first: its provider's in the catalog, or its endpoint's own. */
+/**
+ * The models an API key calls, Automático first: its provider's in the catalog, or its endpoint's own. All of them, in
+ * the server's order (OpenRouter's good picks, then the rest of its list, ADR 0087 §9): `pick: false` only keeps the
+ * long list from a workspace without the key, and here there is one.
+ */
 export function apiKeyModels(
   t: TFunction,
   key: { provider: string | null; endpointKey: string | null },
@@ -221,7 +228,7 @@ export function apiKeyModels(
   models: readonly Model[],
 ): ModelRow[] {
   const list = models.filter((m) =>
-    key.endpointKey ? m.endpoint?.credentialId === key.endpointKey : m.provider === key.provider && m.pick !== false,
+    key.endpointKey ? m.endpoint?.credentialId === key.endpointKey : m.provider === key.provider,
   );
   return [
     {
@@ -301,6 +308,7 @@ export function aiChoiceBrainInput(choice: AiChoice, scope?: BrainScope): AgentB
     ...(choice.brain !== "model" ? { account: choice.account ?? null } : {}),
     ...(choice.model !== undefined ? { model: choice.model } : {}),
     ...(choice.effort !== undefined ? { effort: choice.effort } : {}),
+    ...(choice.speed !== undefined ? { speed: choice.speed } : {}),
     ...(choice.moveAccount ? { moveAccount: true } : {}),
   };
 }

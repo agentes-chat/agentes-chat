@@ -147,7 +147,7 @@ import {
 import { WAKE_OVERDUE_JOB, wakeOverdue } from "./machine-wake";
 import { isMediaAfterReply, isMediaOnly } from "./media";
 import { MESSAGE_COPIES_JOB, rewriteAllCopies } from "./message-changes";
-import { getMessage, type Message, referencedOf } from "./messages";
+import { getMessage, type Message, type QuoteInput, referencedOf } from "./messages";
 import { checkMissionDone } from "./mission-delivery";
 import { onMissionTaskEnded, syncMissionFiles } from "./mission-sync";
 import { afterMachineTaskEnded, afterMissionRunEnded, startQueuedMissionTasks } from "./mission-worktree";
@@ -1235,7 +1235,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     },
     [VOICE_JOB]: async (job, ctx) => {
       if (!deps.voice) throw new PermanentJobError("no voice engine configured");
-      await transcribeVoiceClip(deps.voice, String(job.payload.clipId), { finalAttempt: ctx.finalAttempt });
+      await transcribeVoiceClip(deps.voice, String(job.payload.clipId), {
+        finalAttempt: ctx.finalAttempt,
+        quotes: job.payload.quotes as QuoteInput[] | undefined,
+      });
     },
     [FILE_HASH_JOB]: async (job) => {
       if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
@@ -1610,10 +1613,11 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         db: deps.db,
         push: deps.push,
         webPush: deps.webPush,
+        pubsub: deps.pubsub,
         presence: deps.presence,
         server: deps.pushServer,
       };
-      const { notificationId, held, ring, only, line, over } = job.payload;
+      const { notificationId, held, ring, only, line, over, at } = job.payload;
       if (over === true) await deliverRingOver(to, String(notificationId));
       else
         await deliverPush(to, String(notificationId), {
@@ -1621,6 +1625,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
           ring: Number(ring) || 0,
           only: Array.isArray(only) ? only.map(String) : undefined,
           line: line ? String(line) : undefined,
+          at: at ? String(at) : undefined,
         });
     },
     // The Live Activity of a person's agents at work, on their iPhones (ADR 0210): sent when what it shows changed.
