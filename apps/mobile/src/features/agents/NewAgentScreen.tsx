@@ -1,6 +1,8 @@
 import {
   type AgentProposal,
   ApiError,
+  useAgentGroupAction,
+  useAgentGroups,
   useAgentProposal,
   useAiAccounts,
   useAiHub,
@@ -21,6 +23,7 @@ import {
 } from "@agenteschat/client";
 import { type Level, saveLevels } from "@agenteschat/client/lib/access-levels";
 import { draftLevels, draftMailLevels, proposedAudience, suggestedAiText } from "@agenteschat/client/lib/action-cards";
+import { NO_GROUP } from "@agenteschat/client/lib/agent-groups";
 import { newAgentStart, newAgentStartText } from "@agenteschat/client/lib/agent-setup";
 import { aiChoiceRows } from "@agenteschat/client/lib/ai-choice";
 import { audiencePatch, startingAudience } from "@agenteschat/client/lib/audience";
@@ -84,6 +87,7 @@ import {
   IconTile,
   Locked,
   PressScale,
+  RoleMark,
   RowBones,
   SCREEN_X,
   Sky,
@@ -544,6 +548,10 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   const connections = useConnections(orgId);
   const servers = useCustomServers(orgId);
   const library = useSkills(orgId);
+  const departments = useAgentGroups(orgId).data ?? [];
+  // One deleted meanwhile is none.
+  const department = departments.find((g) => g.id === d.groupId);
+  const moveAgent = useAgentGroupAction(orgId);
   const deny = useDenyAgentProposal(orgId);
   const myChannels = useMyChannels(d.from);
   const leaveFlow = useLeaveFlow();
@@ -772,6 +780,10 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
             agent.id,
             joined.map((ch) => ({ channelId: ch.id })),
           ),
+        );
+      if (department && managesAgents)
+        await savePart(failures, () =>
+          moveAgent.mutateAsync({ type: "move", agentId: agent.id, groupId: department.id }),
         );
       // Every connected app comes on with it (`createAgent`): a catalog app the card doesn't give goes to none, as the
       // web's card does, and so does any app the card holds at none (a custom server a proposal listed, turned off).
@@ -1037,14 +1049,45 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       </GroupedList>
     </>
   ) : null;
-  const talks = talksRow ? (
-    <>
-      <View style={styles.gap} />
-      <GroupedList>
-        <GroupedRow {...talksRow} />
-      </GroupedList>
-    </>
-  ) : null;
+  const chooseDepartment = async () => {
+    const key = await pickOne({
+      title: t("agentGroups.group"),
+      value: department?.id ?? NO_GROUP,
+      options: [
+        { key: NO_GROUP, label: t("agentGroups.none") },
+        ...departments.map((d) => ({
+          key: d.id,
+          label: d.name,
+          leading: {
+            kind: "node" as const,
+            node: <RoleMark color={d.color ?? "graphite"} icon={d.icon ?? "person"} />,
+          },
+        })),
+      ],
+    });
+    if (key) changeCard({ groupId: key === NO_GROUP ? null : key });
+  };
+  // Who talks to it, and its department, for who may put it in one and once there is one.
+  const departmentRow = managesAgents && departments.length > 0;
+  const place =
+    talksRow || departmentRow ? (
+      <>
+        <View style={styles.gap} />
+        <GroupedList>
+          {talksRow ? <GroupedRow {...talksRow} /> : null}
+          {departmentRow ? (
+            <GroupedRow
+              icon="grid"
+              label={t("agentGroups.group")}
+              value={department?.name ?? t("agentGroups.none")}
+              wholeValue
+              menu
+              onPress={() => void chooseDepartment()}
+            />
+          ) : null}
+        </GroupedList>
+      </>
+    ) : null;
   // On the card's step a button brings the field in (`howShown`): what it does, in the bubble, already says the job.
   const how = !howShown({ part, asked: howAsked, instructions }) ? (
     <View style={styles.howAsk}>
@@ -1162,7 +1205,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {bubble}
         {lookPart}
         {roleField}
-        {talks}
+        {place}
         {emailField}
         {how}
       </>
@@ -1171,7 +1214,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {bubble}
         {lookPart}
         {roleField}
-        {talks}
+        {place}
         {emailField}
         {uses}
         {how}

@@ -1,4 +1,4 @@
-import { useApps, useMe } from "@agenteschat/client";
+import { type AgentGroup, useAgentGroups, useApps, useMe } from "@agenteschat/client";
 import { aiAppImport } from "@agenteschat/client/lib/apps";
 import { stripCodeTags } from "@agenteschat/client/lib/format";
 import {
@@ -39,6 +39,7 @@ import {
   Icon,
   Locked,
   LogoMark,
+  RoleMark,
   Segmented,
   Text,
   useTheme,
@@ -487,6 +488,18 @@ function RequestSteps({ card }: { card: "grok-bot" | "chatgpt-dots" | "other" })
   );
 }
 
+/** The department a new agent goes to: the workspace's own with its mark, else the name of one made with it. */
+function GoesTo({ name, group }: { name: string; group: AgentGroup | undefined }) {
+  return (
+    <View style={styles.goesTo}>
+      {group ? <RoleMark color={group.color ?? "graphite"} icon={group.icon ?? "person"} size={16} /> : null}
+      <Text variant="footnote" tone="muted" style={styles.fill}>
+        {name}
+      </Text>
+    </View>
+  );
+}
+
 /**
  * The plan, pushed over the picker: the agents found, each to check or uncheck, then what comes with them and what
  * stays behind, as the lists' own rows. Another file or reply is the system's back away; the bar's button imports.
@@ -494,6 +507,7 @@ function RequestSteps({ card }: { card: "grok-bot" | "chatgpt-dots" | "other" })
 export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string }) {
   const { t } = useTranslation();
   const { solo } = usePersonalView();
+  const departments = useAgentGroups(orgId).data;
   const planned = imp.planned;
   if (!planned) return null;
   const { bundle, items } = planned;
@@ -542,6 +556,12 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
               label={a.name}
               {...(sub ? { sub, subLines: 2 } : {})}
               {...(note ? { belowText: note } : {})}
+              {...(a.department
+                ? {
+                    leadingSaid: `${t("agentGroups.group")}: ${a.department}`,
+                    below: <GoesTo name={a.department} group={departments?.find((d) => d.name === a.department)} />,
+                  }
+                : {})}
               checked={a.free && a.on}
               many
               faint={!a.free}
@@ -635,6 +655,7 @@ function ErrorText({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
+  goesTo: { flexDirection: "row", alignItems: "center", gap: 8, paddingTop: 4 },
   fill: { flex: 1 },
   paste: { maxHeight: 320 },
   bold: { fontWeight: "600" },

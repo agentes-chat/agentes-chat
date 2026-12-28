@@ -42,6 +42,8 @@ export interface NewAgentDraft {
   /** My own mailboxes a proposal asked for, at its level (only a mailbox's owner gives an agent access to it). */
   mailLevels: Record<string, Level>;
   withRoutine: boolean;
+  /** Its department; null: none. */
+  groupId: string | null;
   /** Who will talk to it: whom its proposal named, else only me until I pick others. */
   audience: AgentAudience;
   /** Whether it gets an email address of its own; null: what the workspace gives new agents. */
@@ -112,6 +114,7 @@ export function newAgentDraft(start: NewAgentStart, id: number): NewAgentDraft {
     channelIds: proposed ? new Set(proposed.channelIds) : null,
     mailLevels: start.mail,
     withRoutine: Boolean(proposed?.routine),
+    groupId: null,
     audience: start.audience,
     email: null,
     aiPick: null,

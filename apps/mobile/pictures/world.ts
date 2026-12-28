@@ -3,7 +3,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
-import { archived, ownList, proposals } from "./agents";
+import { archived, departments, ownList, proposals } from "./agents";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
@@ -64,6 +64,7 @@ export function current(): Built {
     archived(state);
     ownList(state);
     proposals(state);
+    departments(state);
   }
   if (interactive) {
     void demoAttachment(api);

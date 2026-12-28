@@ -2,7 +2,20 @@ import { afterEach, expect, test } from "bun:test";
 import type { AgentProposalCard, ApiClient, Message, PackageCard, TeamProposalCard } from "@agenteschat/client";
 import { PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import type { AgentImport } from "../../src/features/agents/useAgentImport";
-import { ATLAS_ID, asked, controls, ENG_ID, ORG_ID, phone, press, seedState, show, tell, words } from "../render";
+import {
+  ATLAS_ID,
+  asked,
+  controls,
+  ENG_ID,
+  meWithRole,
+  ORG_ID,
+  phone,
+  press,
+  seedState,
+  show,
+  tell,
+  words,
+} from "../render";
 
 const { chooseOption } = await import("../../src/features/dashboards/option-pick");
 const { endNewAgent, newAgentNow, startNewAgent } = await import("../../src/features/agents/new-agent-flow");
@@ -230,6 +243,69 @@ test("an import says its new agents start mine alone, not where none is new", as
   expect(words()).toContain(said);
   await show(preview("update"));
   expect(words()).not.toContain(said);
+});
+
+test("an import says which department each new agent goes to", async () => {
+  const state = seedState();
+  state.agentGroups = [{ id: "g1", name: "Sales", agentIds: [], color: "teal", icon: "star" }];
+  await show(
+    <ImportPreview
+      orgId={ORG_ID}
+      imp={
+        {
+          planned: {
+            bundle: { source: { kind: "agenteschat", name: "Export" }, agents: [], todo: [] },
+            items: [
+              { kind: "agent", key: "lia", label: "Lia", action: "create", department: "Sales" },
+              { kind: "agent", key: "max", label: "Max", action: "update" },
+            ],
+          },
+          picks: [],
+          blocked: new Map(),
+          progress: null,
+        } as unknown as AgentImport
+      }
+    />,
+    { state },
+  );
+  expect(controls().slice(0, 2)).toEqual(["Department: Sales, Lia, @lia", "Max, @max, will update"]);
+});
+
+test("a new agent goes to the department picked on their card, asked only of who may put it there and once there is one", async () => {
+  const card = async (state = seedState()) => {
+    startNewAgent({
+      what: "Answers customers",
+      suggested: "Lia",
+      from: null,
+      channelId: null,
+      accountId: null,
+      levels: {},
+      mail: {},
+      audience: PRIVATE_AUDIENCE,
+    });
+    await show(<NewAgentCardScreen />, { state });
+    return state;
+  };
+  const asks = () => controls().find((c) => c.startsWith("Department, "));
+  await card();
+  expect(asks()).toBeUndefined();
+  const withSales = () => {
+    const state = seedState();
+    state.agentGroups = [{ id: "g1", name: "Sales", agentIds: [] }];
+    return state;
+  };
+  const state = await card(withSales());
+  expect(asks()).toBe("Department, No department");
+  await press(/^Department, /);
+  await press("Sales");
+  expect(asks()).toBe("Department, Sales");
+  await press("Create Lia");
+  expect(state.agentGroups?.[0]?.agentIds).toEqual([state.agents.at(-1)?.id ?? ""]);
+  const member = withSales();
+  meWithRole(member, ["post", "create_agents"]);
+  await card(member);
+  expect(talks()).toBeDefined();
+  expect(asks()).toBeUndefined();
 });
 
 test("someone alone in a personal workspace isn't asked", async () => {
