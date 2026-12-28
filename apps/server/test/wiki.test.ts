@@ -277,3 +277,39 @@ test("wiki API: a bad note doesn't sink its batch; delete an import, the trash, 
   const on = await api(`/wiki/pages/${trash.pages[1]?.id}/context`, { json: { on: true } });
   expect(((await on.json()) as { agentContext: boolean }).agentContext).toBe(true);
 });
+
+test("folders over HTTP: made empty, listed with their access, renamed whole, and pages moved into them", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}/wiki${path}`, init);
+  const made = await api("/folders", { json: { folder: "Vendas/Propostas" } });
+  expect(await made.json()).toEqual({ folder: "Vendas/Propostas" });
+  const again = await api("/folders", { json: { folder: "Vendas/Propostas" } });
+  expect([again.status, ((await again.json()) as { error: { code: string } }).error.code]).toEqual([
+    409,
+    "wiki.folder_exists",
+  ]);
+  const page = (await (await api("/pages", { json: { title: "Modelo", body: "" } })).json()) as { id: string };
+  const moved = await api("/bulk/move", { json: { ids: [page.id], folder: "Vendas/Propostas" } });
+  expect(await moved.json()).toEqual({ moved: 1, kept: 0, failed: [] });
+  await api("/folder-audience", { method: "PUT", json: { folder: "Vendas", audience: null, agentIds: [] } });
+  const renamed = await api("/folders/move", { json: { from: "Vendas", to: "Comercial" } });
+  expect(await renamed.json()).toEqual({ folder: "Comercial", moved: 1, kept: 0 });
+  const { folders } = (await (await api("/folders")).json()) as {
+    folders: { folder: string; made: boolean; access: { agentIds: string[] | null } | null }[];
+  };
+  expect(folders.map((x) => [x.folder, x.made, x.access?.agentIds ?? null])).toEqual([
+    ["Comercial", false, []],
+    ["Comercial/Propostas", true, null],
+  ]);
+  const own = { audience: null, agentIds: [], editors: null, agentEditorIds: null };
+  expect(await (await api("/bulk/audience", { method: "PUT", json: { ids: [page.id], ...own } })).json()).toEqual({
+    changed: 1,
+    kept: 0,
+    failed: [],
+  });
+  const follows = await api("/pages/modelo/audience", { method: "PUT", json: { follow: true } });
+  expect(((await follows.json()) as { audienceFolder: string }).audienceFolder).toBe("Comercial");
+});

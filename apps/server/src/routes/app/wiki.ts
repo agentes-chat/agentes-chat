@@ -3,10 +3,12 @@ import {
   appendSourceToWiki,
   configureWikiGitSync,
   createPageFromSource,
+  createWikiFolder,
   createWikiPage,
   deleteWikiPage,
   deleteWikiPages,
   diffWikiVersions,
+  followWikiFolder,
   getWikiFolderAudience,
   getWikiFolderWriter,
   getWikiGitConflict,
@@ -14,11 +16,14 @@ import {
   getWikiPage,
   getWikiVersion,
   importWikiPages,
+  listWikiFolders,
   listWikiGitBranches,
   listWikiGitFolders,
   listWikiPages,
   listWikiVersions,
+  moveWikiFolder,
   moveWikiPage,
+  moveWikiPages,
   parseWikiLinks,
   purgeWikiPages,
   readGithubNotes,
@@ -36,6 +41,7 @@ import {
   setWikiPageLock,
   setWikiPagePinned,
   setWikiPagesAgents,
+  setWikiPagesAudience,
   suggestWikiPages,
   syncWikiGitRepository,
   topWikiReads,
@@ -198,6 +204,7 @@ const Title = z.string().trim().min(1).max(200);
 const Folder = z.string().max(200);
 const Tags = z.array(z.string().max(40)).max(20);
 const PageParams = OrgParams.extend({ slug: z.string().min(1).max(200) });
+const folderTaken = errorResponse("`wiki.folder_exists`: a folder is already there");
 const conflict = errorResponse("`version_conflict`: someone saved first; `slug_taken`: the name is in use");
 
 /**
@@ -846,6 +853,55 @@ export function wikiRoutes(deps: AppDeps) {
 
   app.openapi(
     createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/wiki/bulk/move",
+      tags,
+      security,
+      summary: 'Move many pages to one folder ("" = the root)',
+      description:
+        "Pages this person may not change stay where they are and are counted in `kept`; one the folder would hide from them comes back in `failed`.",
+      request: { params: OrgParams, body: body(z.object({ ids: Ids, folder: Folder })) },
+      responses: { 200: json(z.object({ moved: z.number(), kept: z.number(), failed: Failed })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const { ids, folder } = c.req.valid("json");
+      return c.json(await moveWikiPages(wiki(), c.get("user").id, orgId, ids, folder), 200);
+    },
+  );
+
+  const Access = z.object({
+    audience: Audience.nullable(),
+    agentIds: AgentIds.nullable(),
+    editors: Audience.nullable(),
+    agentEditorIds: AgentIds.nullable(),
+  });
+  const Follow = z.object({ follow: z.literal(true) });
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/wiki/bulk/audience",
+      tags,
+      security,
+      summary: "Give many pages one access, or each its folder's (`follow`)",
+      description:
+        "For people who edit the wiki and manage roles. Pages they may not change are counted in `kept`; one that can't take the access (wider than its folder's) comes back in `failed`.",
+      request: {
+        params: OrgParams,
+        body: body(z.union([Follow.extend({ ids: Ids }), Access.extend({ ids: Ids })])),
+      },
+      responses: { 200: json(z.object({ changed: z.number(), kept: z.number(), failed: Failed })), ...errors },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const { ids, ...access } = c.req.valid("json");
+      return c.json(await setWikiPagesAudience(wiki(), c.get("user").id, orgId, ids, access), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
       method: "put",
       path: "/organizations/{orgId}/wiki/bulk/agents",
       tags,
@@ -1021,28 +1077,101 @@ export function wikiRoutes(deps: AppDeps) {
       summary:
         "Limit a page to roles and people (owners always read it) and to some agents, or open it with `null`; for people who edit the wiki and manage roles",
       description:
-        "Anyone who edits the page, for `audience` alone. `wiki.audience_forbidden`: `agentIds` or `editors` without `edit_wiki` and `manage_roles`; `wiki.audience_excludes_you`: the audience must include you; `wiki.audience_wider_than_folder`: inside a limited folder a page can only be narrower; `wiki.editors_exclude_you`: the editors must include you. People outside it get `wiki.no_access` on the page, and those off its editors `wiki.edit_limited` on a write. Leaving out `agentIds`, or `editors` with `agentEditorIds`, keeps the page's own.",
+        "Anyone who edits the page, for `audience` alone. `wiki.audience_forbidden`: `agentIds` or `editors` without `edit_wiki` and `manage_roles`; `wiki.audience_excludes_you`: the audience must include you; `wiki.audience_wider_than_folder`: inside a limited folder a page can only be narrower; `wiki.editors_exclude_you`: the editors must include you. People outside it get `wiki.no_access` on the page, and those off its editors `wiki.edit_limited` on a write. Leaving out `agentIds`, or `editors` with `agentEditorIds`, keeps the page's own. `follow` lets go of the page's own access and takes its folder's.",
       request: {
         params: PageParams,
         body: body(
-          z.object({
-            audience: Audience.nullable(),
-            agentIds: AgentIds.nullable().optional(),
-            editors: Audience.nullable().optional(),
-            agentEditorIds: AgentIds.nullable().optional(),
-          }),
+          z.union([
+            Follow,
+            z.object({
+              audience: Audience.nullable(),
+              agentIds: AgentIds.nullable().optional(),
+              editors: Audience.nullable().optional(),
+              agentEditorIds: AgentIds.nullable().optional(),
+            }),
+          ]),
         ),
       },
       responses: { 200: json(Page), ...errors },
     }),
     async (c) => {
       const { orgId, slug } = c.req.valid("param");
-      const { audience, agentIds, editors, agentEditorIds } = c.req.valid("json");
+      const access = c.req.valid("json");
+      if ("follow" in access) return c.json(await followWikiFolder(wiki(), c.get("user").id, orgId, slug), 200);
+      const { audience, agentIds, editors, agentEditorIds } = access;
       const edit =
         editors === undefined && agentEditorIds === undefined
           ? undefined
           : { editors: editors ?? null, agentEditorIds: agentEditorIds ?? null };
       return c.json(await setWikiPageAudience(wiki(), c.get("user").id, orgId, slug, audience, agentIds, edit), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/wiki/folders",
+      tags,
+      security,
+      summary: "The folders made by hand and the ones with an access of their own",
+      description:
+        "What `…/wiki/pages` doesn't say: any other folder is the path its pages carry, and follows the access of the closest one above it. A folder this person doesn't see is left out.",
+      request: { params: OrgParams },
+      responses: {
+        200: json(
+          z.object({
+            folders: z.array(
+              z.object({
+                folder: z.string().openapi({ description: '"" = the wiki\'s root.' }),
+                made: z.boolean().openapi({ description: "Made by a person: it stays with no page in it." }),
+                access: FolderAudience.nullable().openapi({ description: "Its own; null = the folder above's." }),
+              }),
+            ),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => c.json({ folders: await listWikiFolders(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/wiki/folders",
+      tags,
+      security,
+      summary: "Make a folder with no page yet",
+      description: "`wiki.folder_exists`: there is one already, or a folder under it.",
+      request: { params: OrgParams, body: body(z.object({ folder: Folder })) },
+      responses: { 200: json(z.object({ folder: z.string() })), ...errors, 409: folderTaken },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(await createWikiFolder(wiki(), c.get("user").id, orgId, c.req.valid("json").folder), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/wiki/folders/move",
+      tags,
+      security,
+      summary: "Rename a folder, or move it into another, with everything in it",
+      description:
+        "`from` and `to` are whole paths. The access set on it goes along, cut to fit where it lands. Pages this person may not change stay in the old path, counted in `kept`. `wiki.folder_exists`: something is already at `to`; `wiki.folder_into_itself`: `to` is inside `from`.",
+      request: { params: OrgParams, body: body(z.object({ from: Folder, to: Folder })) },
+      responses: {
+        200: json(z.object({ folder: z.string(), moved: z.number(), kept: z.number() })),
+        ...errors,
+        409: folderTaken,
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      const { from, to } = c.req.valid("json");
+      return c.json(await moveWikiFolder(wiki(), c.get("user").id, orgId, from, to), 200);
     },
   );
 

@@ -410,7 +410,7 @@ const AGENT_PAGE =
 const MISSIONS = "missions: Lodi has no mission tools yet";
 const THREADS = "threads: moving, archiving and deleting one (renaming and closing are update_thread)";
 const ISSUES = "tasks' columns, projects, audience, criteria, sharing and asking an agent to implement";
-const WIKI = "a wiki page's audience, lock, pin, agents' context and bulk changes";
+const WIKI = "a wiki page's audience, lock, pin, agents' context, folders and bulk changes";
 const DRIVE = "a file's access and sharing, deleting it for good, copies and live files' versions";
 const VAULT = "the Vault's bulk access, moves and syncing";
 const MACHINES = "a computer's access requests, its command-line tools and moving its agents";
@@ -497,6 +497,10 @@ const LODI_GAPS: Record<string, string> = {
   "PUT /issues/:issueId/criteria/:criterionId": ISSUES,
   "POST /issues/:issueId/share": ISSUES,
   "PUT /wiki/bulk/agents": WIKI,
+  "PUT /wiki/bulk/audience": WIKI,
+  "POST /wiki/bulk/move": WIKI,
+  "POST /wiki/folders": WIKI,
+  "POST /wiki/folders/move": WIKI,
   "POST /wiki/bulk/delete": WIKI,
   "PUT /wiki/folder-audience": WIKI,
   "PUT /wiki/pages/:slug/audience": WIKI,
