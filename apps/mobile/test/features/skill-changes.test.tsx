@@ -384,7 +384,7 @@ describe("a skill's versions", () => {
   const open = async (given: Given, name: string) => {
     const got = await page(given);
     await press(name);
-    const event = new URLSearchParams(phone.opened.at(-1)?.split("?")[1]).get("version") ?? "";
+    const event = new URLSearchParams(String(phone.opened.at(-1)).split("?")[1]).get("version") ?? "";
     const { skills } = got.api;
     await show(<SkillVersionScreen id={id} event={event} />, {
       state: got.state,
