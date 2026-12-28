@@ -2,17 +2,12 @@ import type { Skill } from "@agenteschat/client";
 import { cx, Icon, type IconName } from "@agenteschat/ui";
 import { AgentAvatar } from "@/components/AgentAvatar";
 
+export { skillLine, skillTitle } from "@agenteschat/client/lib/skills";
+
 /*
  * What every skill screen shows of a skill: its name for people (else its file name), its line (else what its
  * SKILL.md says), its icon on the connector plate, and the faces of the agents that know it.
  */
-
-/** Its name for people, written when it was installed or made; its own name until then. */
-export const skillTitle = (s: Pick<Skill, "name" | "title">) => s.title?.trim() || s.name;
-
-/** When to use it, in one line: the line written for people, else the first line of its description. */
-export const skillLine = (s: Pick<Skill, "summary" | "description">) =>
-  s.summary?.trim() || s.description.split(/\n/)[0]?.trim() || "";
 
 /** The icons a skill may carry (`SKILL_ICONS` on the server); anything else is a book. */
 const ICONS: ReadonlySet<string> = new Set<IconName>([
