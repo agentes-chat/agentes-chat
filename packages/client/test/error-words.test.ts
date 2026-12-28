@@ -860,7 +860,10 @@ const PLAIN_LINE = new Set([
   "skill.auto_update_owner_gone",
   "skill.duplicate_path",
   "skill.no_dismissed_update",
+  // The apps let only who made a change take it back, and offer no access list on a personal skill.
+  "skill.not_author",
   "skill.nothing_to_undo",
+  "skill.personal_access",
   "speech_key_invalid",
   "stale_cursor",
   "start.channel_unknown",
