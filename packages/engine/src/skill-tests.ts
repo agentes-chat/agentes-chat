@@ -34,15 +34,15 @@ const REQUESTS = 6;
 const ASKED = 3;
 
 /**
- * The agents a change is tried on. For an agent's own change only when another one has the skill too: its own work it
- * already knows. A private agent only when it is of who made the change or of who answers for the skill, the two who
- * read the tests. What people asked is read only where every member may read it, so no private conversation reaches
- * them either.
+ * The agents a change is tried on. One an agent makes by itself and that nobody decides (`waits` false) only when
+ * another one has the skill too: its own work it already knows. A private agent only when it is of who made the change
+ * or of who answers for the skill, the two who read the tests. What people asked is read only where every member may
+ * read it, so no private conversation reaches them either.
  */
 export async function skillTesters(
   db: Database,
   s: SkillRow,
-  by: { userId: string | null; agentId: string | null },
+  by: { userId: string | null; agentId: string | null; waits: boolean },
 ): Promise<SkillTestAgent[]> {
   const rows = await db
     .select({
@@ -65,7 +65,7 @@ export async function skillTesters(
         isNull(agents.deletedAt),
       ),
     );
-  if (!by.userId && !rows.some((a) => a.id !== by.agentId)) return [];
+  if (!by.userId && !by.waits && !rows.some((a) => a.id !== by.agentId)) return [];
   const readers = [by.userId, s.responsibleUserId];
   const chosen = rows
     .filter((a) => !isPrivateAgent(a) || (!!a.ownerUserId && readers.includes(a.ownerUserId)))

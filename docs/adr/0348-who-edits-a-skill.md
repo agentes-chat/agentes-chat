@@ -122,7 +122,8 @@ ADR 0219 stay for personal skills, and for what was already waiting there.
 - An agent that edits: its change is evaluated in the call, then live with its receipt, as before. A file that runs waits
   apart from the rest, so it holds nothing else back. It is tried on agents' work only when another agent has the skill
   too: its own it already knows.
-- One that suggests: it waits, and the agent is told who for. One that only uses the skill is refused.
+- One that suggests: it is tried on every agent that has the skill, itself included, since someone decides on it. Then
+  it waits, and the agent is told who for. One that only uses the skill is refused.
 - A change a person asks an agent for is that person's, at their level: an agent that may do more is no way round it
   (`checkAsked`). The person responsible asking has it at once, files that run included, whatever the agents' level.
 - After reading outside content, code alone never lets an agent's change in: without an AI to read it, it waits.

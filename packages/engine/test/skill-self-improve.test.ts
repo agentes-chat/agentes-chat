@@ -369,7 +369,7 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
     await usedSkill(run);
     const fix = { name: "deploy", body: "# deploy\n1. Build twice." };
     expect((await invoke(run, "update_skill", fix)).content).toContain(`waits for ${author.name}`);
-    expect(await changes()).toMatchObject([{ hold: "suggested", byUserId: null }]);
+    expect(await changes()).toMatchObject([{ status: "waiting", byUserId: null }]);
     expect(await told()).toEqual([[author.id, "change"]]);
     await changeSkillAccess(f.db, author.id, f.org.id, skill.id, { agents: "edit" });
     expect((await invoke(run, "update_skill", fix)).content).toBe("Updated deploy (v2).");

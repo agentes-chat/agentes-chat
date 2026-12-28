@@ -376,7 +376,11 @@ async function evaluate(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, o
     ...(await changeTexts(deps, s, c)),
     userId: c.byUserId,
     agentIds: [...new Set([...(c.byAgentId ? [c.byAgentId] : []), ...(await holdersOf(deps.db, s))])],
-    testers: await skillTesters(deps.db, s, { userId: c.byUserId, agentId: c.byAgentId }),
+    testers: await skillTesters(deps.db, s, {
+      userId: c.byUserId,
+      agentId: c.byAgentId,
+      waits: c.hold === "suggested",
+    }),
     outside,
   });
 }

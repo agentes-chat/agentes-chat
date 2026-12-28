@@ -305,6 +305,24 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     });
   });
 
+  test("an agent's own change is tried on its work where someone decides on it, not where it only learns", async () => {
+    const { marina, skill } = await marinasSkill("use");
+    await setAgentSkills(f.db, marina.id, f.org.id, f.agent.id, [{ skillId: skill.id, enabled: true }]);
+    const learn = async (level: "edit" | "suggest", line: string) =>
+      submitSkillChange(
+        deps(),
+        await skillRow(skill.id),
+        { userId: null, agentId: f.agent.id, level },
+        { kind: "agent", baseVersion: (await skillRow(skill.id)).version, body: `${BODY}\n4. ${line}` },
+      );
+    expect(await learn("edit", "Mostre a meta.")).toMatchObject({ status: "applied" });
+    expect(prompts.some((p) => p.for === "try")).toBe(false);
+    expect(await learn("suggest", "Mostre a meta do mês.")).toMatchObject({
+      status: "waiting",
+      check: { tests: [{ agentId: f.agent.id, ok: true }] },
+    });
+  });
+
   test("where an agent approves: it lets in what it would, and leaves the rest to the person", async () => {
     const { marina, rafa, skill } = await marinasSkill("suggest");
     await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, { approverAgentId: f.agent.id });
