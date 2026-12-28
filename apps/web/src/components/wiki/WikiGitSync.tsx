@@ -1,5 +1,6 @@
 import type { WikiGitConflictDetail, WikiGitResolution, WikiGitSync } from "@agenteschat/client";
 import { errorText, wikiGitError } from "@agenteschat/client/lib/errors";
+import { relativeTime } from "@agenteschat/client/lib/format";
 import {
   branchToCreate,
   folderToCreate,
@@ -28,6 +29,7 @@ import {
   Field,
   FormStack,
   Icon,
+  type IconName,
   Input,
   Locked,
   MenuItem,
@@ -50,33 +52,41 @@ import "./wiki-git-sync.css";
 type Panel = "status" | "disconnect" | "interval" | { review: string };
 type Controls = { busy: boolean; submit: (command: WikiGitAction) => void; back: () => void };
 
-/** Keep a scheduled failure or a conflict visible without opening settings. */
+/**
+ * The sync at the foot of the wiki's list: how it is in a word, the repository and when it last ran. With none, the way
+ * to connect one.
+ */
 export function WikiGitSyncStatus({ orgId, onOpen }: { orgId: string; onOpen: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: sync } = useWikiGitStatus(orgId);
-  if (!sync) return null;
-  const review = sync.conflicts.length;
-  const problem = sync.lastError || review;
-  const status = sync.running
-    ? t("wiki.gitSync.running")
-    : sync.lastError
-      ? wikiGitError(t, sync.lastError)
-      : review
-        ? t("wiki.gitSync.conflicts")
-        : sync.pendingCount
-          ? t("wiki.gitSync.pending", { count: sync.pendingCount })
+  if (sync === undefined) return null;
+  const review = sync?.conflicts.length ?? 0;
+  const [word, icon, bad]: [string, IconName, boolean?] = !sync
+    ? [t("wiki.gitSync.connectGit"), "gitPull"]
+    : sync.running
+      ? [t("wiki.gitSync.running"), "refresh"]
+      : sync.lastError
+        ? [t("wiki.gitSync.stopped"), "alert", true]
+        : review > 0
+          ? [t("wiki.gitSync.toResolve", { count: review }), "alert", true]
           : !sync.enabled
-            ? t("wiki.gitSync.paused")
-            : t("wiki.gitSync.minutes", { count: sync.intervalMinutes });
+            ? [t("wiki.gitSync.paused"), "pause"]
+            : sync.pendingCount > 0
+              ? [t("wiki.gitSync.pending", { count: sync.pendingCount }), "gitPull"]
+              : [t("wiki.gitSync.active"), "check"];
+  const about = sync && [sync.repoPath, sync.lastSyncedAt && relativeTime(t, i18n.language, sync.lastSyncedAt)];
   return (
-    <Button variant="bare" className="wiki-row" onClick={onOpen} title={status}>
-      <Icon
-        name={problem ? "alert" : !sync.enabled ? "pause" : "gitPull"}
-        size={14}
-        tone={problem ? "warn" : "muted"}
-      />
-      <span className="wiki-row__t">{t("wiki.gitSync.open")}</span>
-      {!!(review || sync.pendingCount) && <span className="wiki-row__n ac-num">{review || sync.pendingCount}</span>}
+    <Button
+      variant="bare"
+      className="wiki-tree__row"
+      onClick={onOpen}
+      title={sync?.lastError ? wikiGitError(t, sync.lastError) : undefined}
+    >
+      <Icon name={icon} size={14} tone={bad ? "warn" : "faint"} />
+      <span className="wiki-tree__t">
+        {word}
+        {about && <small>{about.filter(Boolean).join(" · ")}</small>}
+      </span>
     </Button>
   );
 }

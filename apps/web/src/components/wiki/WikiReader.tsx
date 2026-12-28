@@ -6,6 +6,7 @@ import { relativeTime, whenAt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type AudienceChoice, EVERYONE } from "@agenteschat/client/lib/who-sees";
 import { isImportedPage, leafTitle, wikiImportOf } from "@agenteschat/client/lib/wiki";
+import { foldersIn } from "@agenteschat/client/lib/wiki-places";
 import {
   Avatar,
   AvatarStack,
@@ -52,9 +53,11 @@ import { isAttachmentName } from "@/lib/obsidian";
 import { useToast } from "@/lib/toast";
 import { retitled } from "@/lib/wiki-rich";
 import { ObsidianMark } from "./ObsidianMark";
+import { useWiki } from "./WikiActions";
 import { WikiAskDialog } from "./WikiAsk";
 import { WikiAudienceDialog, WikiWhoSeesDialog } from "./WikiAudience";
 import { WikiBulkDeleteDialog } from "./WikiBulk";
+import { WikiCrumbs } from "./WikiPlaces";
 import { WikiFolderPicker, WikiTagsEdit } from "./WikiProps";
 import { WikiRichEditor, type WikiRichEditorHandle } from "./WikiRichEditor";
 
@@ -613,6 +616,8 @@ export function WikiReader({
       : { title: initial?.title ?? "", folder: initial?.folder ?? "", tags: [], body: "" };
   });
   const [base, setBase] = useState<number | null>(null);
+  // The folder it was in as the editing began: only another one chosen here moves it, never one it was moved to since.
+  const [from, setFrom] = useState("");
   const [recovered, setRecovered] = useState(false);
   const [mode, setMode] = useState<"visual" | "markdown">("visual");
   const [editorKey, setEditorKey] = useState(0);
@@ -626,7 +631,8 @@ export function WikiReader({
   const [accessOpen, setAccessOpen] = useState(false);
   const [asking, setAsking] = useState<string | null>(null);
   const embed = useEmbedRenderer(page.data?.source?.attachments);
-  const folders = [...new Set(pages.map((x) => x.folder).filter(Boolean))].sort();
+  const { root, open: act } = useWiki();
+  const folders = foldersIn(root).map((f) => f.path);
   const look = useRightHandLook();
   // Who edits pages (and pins, moves and deletes them); a locked page, and locking it, only who configures.
   const writes = can(org, "edit_wiki") && p?.canEdit !== false;
@@ -655,6 +661,7 @@ export function WikiReader({
     }
     const saved = readSaved(me.user.id, savedKey);
     const fresh = { title: p.title, folder: p.folder, tags: p.tags, body: p.body };
+    setFrom(p.folder);
     if (saved && !sameDraft(saved, fresh)) {
       setDraft(saved);
       setBase(saved.base);
@@ -741,8 +748,8 @@ export function WikiReader({
     if (!p) return;
     try {
       let current = p;
-      const folder = draft.folder.trim();
-      const changed = body !== p.body || folder !== p.folder || tags.join(" ") !== p.tags.join(" ");
+      const folder = draft.folder.trim() === from ? undefined : draft.folder.trim();
+      const changed = body !== p.body || folder !== undefined || tags.join(" ") !== p.tags.join(" ");
       if (changed) {
         current = await action.mutateAsync({
           type: "update",
@@ -807,7 +814,6 @@ export function WikiReader({
     );
   }
 
-  const crumbs = (editing ? draft.folder : (p?.folder ?? "")).split("/").filter(Boolean);
   const imported = p ? wikiImportOf(pages, p) : null;
   // The page's actions: its "…" and the right click on its title.
   const pageEntries = (p: WikiPageData): MenuEntry[] => [
@@ -822,7 +828,13 @@ export function WikiReader({
     ...(writes || admin ? ([{ kind: "separator" }] satisfies MenuEntry[]) : []),
     ...(writes
       ? ([
-          { kind: "item", id: "rename", label: t("wiki.renameOrMove"), icon: "edit", run: startEdit },
+          {
+            kind: "item",
+            id: "rename",
+            label: t("wiki.renameOrMove"),
+            icon: "edit",
+            run: () => act({ what: "place", placing: { kind: "page", page: p } }),
+          },
           {
             kind: "item",
             id: "pin",
@@ -965,19 +977,9 @@ export function WikiReader({
     <div className="wiki-doc" data-editing={editing || undefined}>
       <article className="wiki-doc__main" aria-labelledby={editing ? undefined : "wiki-title"}>
         <div className="wiki-top">
-          <div className="wiki-crumbs">
-            <Link to="/org/$orgId/wiki" params={{ orgId: org.id }}>
-              {t("wiki.title")}
-            </Link>
-            {/* While editing, the folder is the picker's under the title, and the bar stays one line: the editor's
-                toolbar sticks right under it. */}
-            {!editing &&
-              crumbs.map((c, i) => (
-                <span key={crumbs.slice(0, i + 1).join("/")}>
-                  <span aria-hidden="true">/</span> {c}
-                </span>
-              ))}
-          </div>
+          {/* While editing, the folder is the picker's under the title, and the bar stays one line: the editor's
+              toolbar sticks right under it. */}
+          <WikiCrumbs folder={editing ? "" : (p?.folder ?? "")} />
           <div className="wiki-top__acts">{actions}</div>
         </div>
         {editing ? (

@@ -3,6 +3,7 @@ import { purgeAtOf } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
+import { pathSaid } from "@agenteschat/client/lib/wiki-places";
 import { Button, Checkbox, Dialog, DialogBody, DialogFooter, EmptyState, Icon, PageHeader } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { useId, useState } from "react";
@@ -15,7 +16,11 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 
 /** What a bulk delete reaches, for its confirmation: a folder, an import or a selection. */
-export type WikiBulkWhat = { kind: "folder"; name: string } | { kind: "import"; name: string } | { kind: "pages" };
+export type WikiBulkWhat =
+  | { kind: "folder"; name: string }
+  | { kind: "import"; name: string }
+  | { kind: "page"; name: string }
+  | { kind: "pages" };
 
 /** "N ficaram": pages a bulk change left as they were, and why. */
 const keptLine = (t: TFunction, kept: number) => (kept > 0 ? ` ${t("wiki.bulk.kept", { count: kept })}` : "");
@@ -34,6 +39,10 @@ const failedLine = (t: TFunction, failed: WikiBulkFailed) =>
         ),
       })
     : "";
+
+/** What a bulk change left behind, in one sentence or none. */
+export const bulkLine = (t: TFunction, { kept, failed }: { kept: number; failed: WikiBulkFailed }) =>
+  [failedLine(t, failed), keptLine(t, kept).trim()].filter(Boolean).join(" ");
 
 /**
  * "Apagar" for many pages: the confirmation says how many and where they go (the Lixeira, for 30 days), and the
@@ -56,18 +65,24 @@ export function WikiBulkDeleteDialog({
   const { org } = useOrg();
   const toast = useToast();
   const bulk = useWikiBulk(org.id);
-  const title =
-    what.kind === "folder"
-      ? t("wiki.bulk.deleteFolderTitle", { folder: what.name, count })
+  // A folder made and never filled: nothing goes to the trash, only the folder leaves the list.
+  const empty = what.kind === "folder" && count === 0;
+  const folder = what.kind === "folder" ? pathSaid(what.name) : "";
+  const title = empty
+    ? t("wiki.bulk.deleteEmptyTitle", { folder })
+    : what.kind === "folder"
+      ? t("wiki.bulk.deleteFolderTitle", { folder, count })
       : what.kind === "import"
         ? t("wiki.bulk.deleteImportTitle", { name: what.name, count })
-        : t("wiki.bulk.deleteTitle", { count });
+        : what.kind === "page"
+          ? t("wiki.deleteTitle", { title: what.name })
+          : t("wiki.bulk.deleteTitle", { count });
   return (
     <Dialog
       open
       onOpenChange={(o) => !o && !bulk.isPending && onClose()}
       title={title}
-      description={t("wiki.bulk.deleteText")}
+      description={t(empty ? "wiki.bulk.deleteEmptyText" : "wiki.bulk.deleteText")}
       closeLabel={t("common.close")}
       size="sm"
     >
@@ -79,13 +94,22 @@ export function WikiBulkDeleteDialog({
           variant="danger"
           icon="trash"
           loading={bulk.isPending}
-          disabled={bulk.isPending || count === 0}
+          disabled={bulk.isPending || (count === 0 && !empty)}
           onClick={() =>
             bulk.mutate(
               { type: "delete", target },
               {
                 onSuccess: (r) => {
-                  toast.show(`${t("wiki.bulk.deleted", { count: r.count })}${keptLine(t, r.kept)}`);
+                  toast.show(
+                    empty && r.kept === 0
+                      ? t("wiki.bulk.deletedEmpty", { folder })
+                      : [
+                          r.count > 0 ? t("wiki.bulk.deleted", { count: r.count }) : "",
+                          bulkLine(t, { ...r, failed: [] }),
+                        ]
+                          .filter(Boolean)
+                          .join(" "),
+                  );
                   onDone?.();
                   onClose();
                 },
@@ -94,7 +118,11 @@ export function WikiBulkDeleteDialog({
             )
           }
         >
-          {t("wiki.bulk.deleteGo", { count })}
+          {empty
+            ? t("wiki.bulk.deleteEmptyGo")
+            : what.kind === "page"
+              ? t("wiki.delete")
+              : t("wiki.bulk.deleteGo", { count })}
         </Button>
       </DialogFooter>
     </Dialog>
@@ -229,7 +257,7 @@ export function WikiTrash() {
       },
     );
   return (
-    <div className="wiki-home">
+    <div className="wiki-view">
       <PageHeader
         title={t("wiki.trash.title")}
         meta={t("wiki.trash.text")}
@@ -254,7 +282,7 @@ export function WikiTrash() {
             title: p.title,
             icon: "document",
             meta: [
-              p.folder || t("wiki.root"),
+              pathSaid(p.folder) || t("wiki.outside"),
               p.deletedAt ? t("wiki.trash.deletedWhen", { when: relativeTime(t, i18n.language, p.deletedAt) }) : "",
               p.deletedAt ? t("drive.goneOn", { date: formatShortDate(i18n.language, purgeAtOf(p.deletedAt)) }) : "",
             ]
