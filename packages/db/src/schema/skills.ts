@@ -60,21 +60,48 @@ export type SkillLevel = "edit" | "suggest" | "use";
 /** Every member's level; `none`: the skill is only of who is named, and for anyone else it isn't there. */
 export type SkillEveryone = SkillLevel | "none";
 
-/** One thing the evaluation of a change found (ADR 0348 §3): `value` is the address, the file or the command. */
+/**
+ * One thing the evaluation of a change found (ADR 0348 §3): `value` is the address, the file or the command. `meaning`
+ * and `test` are failures, which go back to who made it; the others are for a person to look at.
+ */
 export interface SkillFinding {
-  kind: "address" | "script" | "permissions" | "meaning";
+  kind: "address" | "script" | "permissions" | "meaning" | "test";
   value?: string;
+}
+
+/** One request a change was tried on: what an agent that has the skill did with the old text and with the new. */
+export interface SkillTest {
+  agentId: string;
+  ask: string;
+  ok: boolean;
+  /** What stopped working, or what is different; in the check's `locale`. */
+  why?: string;
 }
 
 /**
  * How a change to a skill was evaluated: by the code's own checks or by the workspace's AI, what it found (`ok`:
- * nothing), and the AI's one line in `locale`. `unchecked`: no AI could answer.
+ * nothing), and the AI's one line in `locale`. `unchecked`: no AI could answer, or run its `tests`. `tests` absent: no
+ * agent has the skill on, or it is the only one's own.
  */
 export interface SkillCheck {
   by: "code" | "ai";
   ok: boolean;
   unchecked?: boolean;
   findings: SkillFinding[];
+  why?: string;
+  tests?: SkillTest[];
+  locale?: string;
+  at: string;
+}
+
+/** What an agent asked to read a change said about it (ADR 0348 §4), in `locale`. */
+export interface SkillOpinion {
+  agentId: string;
+  /** Who asked; null: it is the agent that approves this skill's changes. */
+  askedByUserId: string | null;
+  state: "reading" | "done" | "failed";
+  /** It would let the change in. */
+  ok?: boolean;
   why?: string;
   locale?: string;
   at: string;
@@ -118,6 +145,11 @@ export const skills = pgTable(
      * manages agents looks after it (and always, for a personal skill, which is `ownerUserId`'s).
      */
     responsibleUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /**
+     * The agent that lets in what others suggest once it passes the evaluation; null: the person responsible does.
+     * What it doesn't let in, and what the code flags, still waits for the person.
+     */
+    approverAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     /** What every member may do with it (`SkillLevel`); the highest level a person gets from any of these is theirs. */
     everyoneLevel: text().$type<SkillEveryone>().notNull().default("suggest"),
     editorUserIds: text().array().notNull().default(sql`'{}'::text[]`),
@@ -276,8 +308,8 @@ export const skillVersions = pgTable(
 
 /**
  * A change to a team skill by someone who isn't responsible for it (ADR 0348 §4): `checking` while it is evaluated,
- * then `applied`, or `waiting` for the person responsible, who applies it or refuses it. `withdrawn` by its author,
- * `replaced` by a newer one of theirs, `undone` after it was live. Its files are rows of `skill_files` under version
+ * then `returned` to its author when it fails, `applied`, or `waiting` for the person responsible, who applies it or
+ * refuses it. `withdrawn` by its author, `replaced` by a newer one of theirs, `undone` after it was live. Its files are rows of `skill_files` under version
  * `-number`.
  */
 export const skillChanges = pgTable(
@@ -309,17 +341,22 @@ export const skillChanges = pgTable(
     /** Its files: `none` changed, those changed or added (`patch`), or all of the skill's (`whole`). */
     files: text().$type<"none" | "patch" | "whole">().notNull().default("none"),
     status: text()
-      .$type<"checking" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced" | "undone">()
+      .$type<"checking" | "returned" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced" | "undone">()
       .notNull()
       .default("checking"),
     /**
-     * Why it waits: its author only suggests (`suggested`), the evaluation `found` something, no AI could answer
-     * (`unchecked`), or the skill changed in the same lines meanwhile (`outdated`).
+     * Why it waits: its author only suggests (`suggested`, from the start), the evaluation `found` something to look at,
+     * no AI could answer (`unchecked`), the agent that approves left it to the person (`agent`), or the skill changed in
+     * the same lines meanwhile (`outdated`).
      */
-    hold: text().$type<"suggested" | "found" | "unchecked" | "outdated">(),
+    hold: text().$type<"suggested" | "found" | "unchecked" | "agent" | "outdated">(),
     check: jsonb().$type<SkillCheck>(),
+    /** What the agents asked about it said, one for each. */
+    opinions: jsonb().$type<SkillOpinion[]>().notNull().default([]),
     appliedVersion: integer(),
     decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** The agent that let it in, where one approves (`skills.approverAgentId`). */
+    decidedByAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     decidedAt: timestamp({ withTimezone: true }),
     /** What who refused it wrote. */
     note: text(),

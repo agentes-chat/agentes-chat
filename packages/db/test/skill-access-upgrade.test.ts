@@ -15,10 +15,11 @@ test("existing skills get a person responsible who is still in the workspace, an
     await migrateInSteps(db, migrationsFolder, before);
     const [org, agent] = [crypto.randomUUID(), crypto.randomUUID()];
     await pg.query("insert into organizations(id,name) values($1,'Acme')", [org]);
-    for (const id of ["ana", "bia", "gone"])
+    for (const id of ["ana", "bia", "gone", "dono"])
       await pg.query("insert into users(id,name,email) values($1::text,$1::text,$1::text || '@example.com')", [id]);
     for (const id of ["ana", "bia"])
       await pg.query("insert into organization_members(org_id,user_id,role) values($1,$2,'member')", [org, id]);
+    await pg.query("insert into organization_members(org_id,user_id,role) values($1,'dono','owner')", [org]);
     await pg.query(
       "insert into agents(id,org_id,handle,name,model,owner_user_id) values($1,$2,'theo','Theo','m','bia')",
       [agent, org],
@@ -49,7 +50,7 @@ test("existing skills get a person responsible who is still in the workspace, an
       { slug: "asked", who: "ana", everyone: "suggest", agents: null },
       { slug: "learned", who: "bia", everyone: "suggest", agents: "edit" },
       { slug: "made-by-ana", who: "ana", everyone: "suggest", agents: null },
-      { slug: "made-by-gone", who: null, everyone: "suggest", agents: "use" },
+      { slug: "made-by-gone", who: "dono", everyone: "suggest", agents: "use" },
       { slug: "switched-off", who: "bia", everyone: "suggest", agents: "use" },
     ]);
     // A new version keeps the text it replaced, whoever writes it.

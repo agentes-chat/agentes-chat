@@ -1,6 +1,6 @@
 {
-  "id": "05f8f9ed-97ce-4057-8510-581acacb4716",
-  "prevId": "352a4ce3-18c8-4c93-83ba-d8e58fdfd236",
+  "id": "4965d4fe-8f22-48b4-9677-e1ada015985c",
+  "prevId": "7ef1ac27-b1f9-4e6e-a479-a44bb2876805",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -12256,6 +12256,30 @@
         "status": {
           "name": "status",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_type": {
+          "name": "file_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_size": {
+          "name": "file_size",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -30302,6 +30326,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "opinions": {
+          "name": "opinions",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
         "applied_version": {
           "name": "applied_version",
           "type": "integer",
@@ -30311,6 +30342,12 @@
         "decided_by_user_id": {
           "name": "decided_by_user_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "decided_by_agent_id": {
+          "name": "decided_by_agent_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -30445,6 +30482,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "decided_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "skill_changes_decided_by_agent_id_agents_id_fk": {
+          "name": "skill_changes_decided_by_agent_id_agents_id_fk",
+          "tableFrom": "skill_changes",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "decided_by_agent_id"
           ],
           "columnsTo": [
             "id"
@@ -30928,6 +30978,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "approver_agent_id": {
+          "name": "approver_agent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "everyone_level": {
           "name": "everyone_level",
           "type": "text",
@@ -31249,6 +31305,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "responsible_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "skills_approver_agent_id_agents_id_fk": {
+          "name": "skills_approver_agent_id_agents_id_fk",
+          "tableFrom": "skills",
+          "tableTo": "agents",
+          "columnsFrom": [
+            "approver_agent_id"
           ],
           "columnsTo": [
             "id"
