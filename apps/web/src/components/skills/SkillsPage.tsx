@@ -3,7 +3,15 @@ import { useAgentSkills, useBuildingGuide, useSkillAction, useSkillSettings, use
 import { cardInstallAgent, cardInstallOf } from "@agenteschat/client/lib/action-cards";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
-import { BUILDING_GUIDE_PATH, skillRemovalText, skillScopes, skillsSplit } from "@agenteschat/client/lib/skills";
+import {
+  BUILDING_GUIDE_PATH,
+  bySkillUse,
+  searchSkills,
+  skillRemovalText,
+  skillRepo,
+  skillScopes,
+  skillsSplit,
+} from "@agenteschat/client/lib/skills";
 import {
   Button,
   Dialog,
@@ -21,6 +29,7 @@ import {
   Select,
   Toolbar,
 } from "@agenteschat/ui";
+import { matchesWords } from "@agenteschat/ui/search";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -39,15 +48,6 @@ import { TeachSkillDialog } from "./TeachSkillDialog";
 import "./skills.css";
 
 type Filter = "all" | "agents" | "mine";
-
-/** The GitHub repository a skill was installed from (`owner/repo`), to group the skills of one together. */
-const repoOf = (s: Pick<Skill, "source" | "sourceUrl">) => {
-  if (s.source !== "url" || !s.sourceUrl) return null;
-  const m = /^https:\/\/github\.com\/([^/?#]+)\/([^/?#]+)/i.exec(s.sourceUrl);
-  return m ? `${m[1]}/${m[2]?.replace(/\.git$/, "")}` : null;
-};
-
-const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 /**
  * Skills, a page of its own: what the team knows, by how much the agents used it this week, each with who knows it.
@@ -123,10 +123,7 @@ export function SkillsPage({
 
   const listed = useMemo(() => {
     const pool = forAgent ? [...scopes.team, ...scopes.mine] : [...scopes.team, ...scopes.mine, ...scopes.others];
-    const query = fold(q.trim());
-    return pool
-      .filter((s) => !query || fold(`${skillTitle(s)} ${s.name} ${s.summary ?? ""} ${s.description}`).includes(query))
-      .sort((a, b) => (b.weekUses ?? 0) - (a.weekUses ?? 0) || skillTitle(a).localeCompare(skillTitle(b)));
+    return searchSkills(pool, q).sort(bySkillUse);
   }, [scopes.team, scopes.mine, scopes.others, q, forAgent]);
   const learned = listed.filter((s) => s.origin === "agent");
   const mine = listed.filter((s) => s.ownerUserId === me.user.id);
@@ -136,7 +133,7 @@ export function SkillsPage({
   const guideShown =
     guide.data &&
     (!forAgent || guide.data.agentIds.includes(forAgent.id)) &&
-    [t("skills.guide.title"), t("skills.guide.line")].some((text) => fold(text).includes(fold(q.trim())))
+    matchesWords(`${t("skills.guide.title")} ${t("skills.guide.line")}`, q.trim())
       ? guide.data
       : null;
 
@@ -289,12 +286,12 @@ export function SkillsPage({
   const rows = (items: Skill[]) => {
     const byRepo = new Map<string, Skill[]>();
     for (const s of items) {
-      const repo = repoOf(s);
+      const repo = skillRepo(s);
       if (repo) byRepo.set(repo, [...(byRepo.get(repo) ?? []), s]);
     }
     const done = new Set<string>();
     return items.flatMap((s) => {
-      const repo = repoOf(s);
+      const repo = skillRepo(s);
       const group = repo ? byRepo.get(repo) : undefined;
       if (!repo || !group || group.length < 2 || q.trim()) return [row(s)];
       if (done.has(repo)) return [];

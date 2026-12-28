@@ -205,6 +205,7 @@ import { hasWideBlock, mentionsHandle } from "@agenteschat/client/lib/markdown";
 import { isMediaAfterReply, isMediaAlone, messageMediaOf } from "@agenteschat/client/lib/media";
 import { serverBody } from "@agenteschat/client/lib/message-body";
 import { answerIds, joinDrafts, tooLongToSend } from "@agenteschat/client/lib/message-length";
+import { messagePages } from "@agenteschat/client/lib/message-pages";
 import {
   isOpenMission,
   missionCommandOf,
@@ -277,6 +278,7 @@ import {
   buildTimeline,
   lastPostedId,
   mergeTimeline,
+  rowsReread,
   type TimelineItem,
   upsertMessage,
 } from "@agenteschat/client/lib/timeline";
@@ -344,7 +346,7 @@ import {
   skeletonOnScreen,
   type VoiceNotice,
 } from "@agenteschat/ui";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { QueryObserver, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate, useRouter } from "@tanstack/react-router";
 import {
   Children,
@@ -539,6 +541,7 @@ import { JUMP_TO_MESSAGE, useNotificationOpener } from "@/components/Notificatio
 import { useNewAgent } from "@/components/new-agent/new-agent-context";
 import { OpensAgent } from "@/components/OpensAgent";
 import { useOrg } from "@/components/org-context";
+import { PageLine } from "@/components/PageLine";
 import { AuthorStatus } from "@/components/Presence";
 import { ProfileTrigger } from "@/components/ProfileCard";
 import { QuoteSelection } from "@/components/QuoteSelection";
@@ -618,6 +621,7 @@ import { useFileDrop } from "@/hooks/useFileDrop";
 import { useDmSidebar, useMembersColumn } from "@/hooks/useMembersColumn";
 import { useMentionSearch } from "@/hooks/useMentionSearch";
 import { useMessageEdit } from "@/hooks/useMessageEdit";
+import { measureOverflowsIn } from "@/hooks/useOverflows";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useAgentLines } from "@/hooks/usePresence";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
@@ -820,6 +824,8 @@ export const trimming = {
     return () => clearTimeout(timer);
   },
 };
+/** How many of the messages above the latest page are read again at a time: the most the server gives in one read. */
+const OLDER_REREAD_PAGE = 200;
 /** Older pages a channel already loaded, whether there are no more, and the message they lead into (`joins`). */
 type OlderPages = { pages: MessageType[]; done: boolean; joins?: string };
 /** Scrolls to a message on screen and gives it the soft highlight; false when it isn't there. */
@@ -945,7 +951,7 @@ function DraftComposer({
  * On top of the composer, what is in it: the message it answers, or a message of mine being edited (`reply` absent);
  * its × or Esc drops it. Marked so Esc goes here before the panel.
  */
-function QuoteBar({ reply, onCancel }: { reply?: ReplyRef; onCancel: () => void }) {
+function QuoteBar({ reply, busy, onCancel }: { reply?: ReplyRef; busy?: boolean; onCancel: () => void }) {
   const { t } = useTranslation();
   return (
     <div className={cx("composer-quote", reply ? "composer-quote--card" : "ac-iconline")} data-esc-layer="">
@@ -961,6 +967,7 @@ function QuoteBar({ reply, onCancel }: { reply?: ReplyRef; onCancel: () => void 
         type="button"
         className="composer-reply__close"
         aria-label={t(reply ? "channel.cancelReply" : "common.cancel")}
+        disabled={busy}
         onClick={onCancel}
       >
         <Icon name="close" size={14} />
@@ -1528,6 +1535,11 @@ function ChannelView({
   }, []);
   // Opened from a sidebar row's "Adicionar pessoas ou agentes": straight to adding, and closing that closes it all.
   const [addFirst, setAddFirst] = useState(false);
+  const [removingAgent, setRemovingAgent] = useState<RemovingChannelMember | null>(null);
+  const removeAgent = useCallback(
+    (agent: Pick<Agent, "id" | "name">) => setRemovingAgent({ kind: "agent", id: agent.id, name: agent.name }),
+    [],
+  );
   // The members column's "Adicionar pessoa ou agente": the details' add flow alone, as from a sidebar row.
   const addsMembers = isMember && managesChannel(channel, me.user.id, org);
   const addMembers = () => {
@@ -1766,6 +1778,9 @@ function ChannelView({
   const olderEpoch = useRef(0);
   // A page asked for, until it answers: a wheel and the scroll it brings, in one frame, both read the state still idle.
   const olderAsked = useRef(false);
+  const olderAgainKey = keys.olderReread(org.id, channel.id);
+  /** Changes as the rows above are replaced: what was still to be read again of the ones before is not. */
+  const [olderPlace, setOlderPlace] = useState(0);
   // Going to a message shows the page around it (`older`, with the newer pages read below it): joined to the latest
   // page where they meet, else on its own (`gap`), newer pages coming as the person scrolls down until they reach it.
   // Decided against the latest page as it is now: a saved copy that showed first gives way to the server's page, which
@@ -1781,6 +1796,10 @@ function ChannelView({
   );
   const [newerLoading, setNewerLoading] = useState(false);
   const anchor = useRef<{ row: HTMLElement; top: number } | null>(null);
+  /** Each row's height as last seen, where the page holds the place by itself: what a row grew or shrank from. */
+  const rowHeights = useRef(new WeakMap<Element, number>());
+  /** Rows that landed above what is read, until their first look: the long ones among them fold before the next frame. */
+  const justLanded = useRef(new WeakSet<Element>());
   /** Keeps what's on screen where it is as older rows land: the list moves down by what lands above its first row. */
   const keepPlace = () => {
     const el = scroller.current;
@@ -1850,6 +1869,8 @@ function ChannelView({
     setAroundPage(false);
     setOlderState("idle");
     qc.removeQueries({ queryKey: olderKey, exact: true });
+    qc.removeQueries({ queryKey: olderAgainKey, exact: true });
+    setOlderPlace((n) => n + 1);
   };
   /**
    * Shows the page around a message (`aroundPage`). Kept out of the older pages' cache: where it meets the latest page
@@ -1914,6 +1935,56 @@ function ChannelView({
     answeredGone(event.messageId);
     leaveOlder(event);
   });
+  // Back from a lost connection, only the latest page is read again by itself. This query stands for the rows above it:
+  // on screen, it has its turn after the conversation's own reads, and in a hidden tab once that shows
+  // (`createCatchUp`). Nothing else has it read.
+  const olderNow = useRef({ older, gap, latestStart, olderState, aroundPage });
+  olderNow.current = { older, gap, latestStart, olderState, aroundPage };
+  const holdsOlder = readable && !thread && !away && older.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: anew as the rows above are replaced, whose reads it had
+  useEffect(() => {
+    if (!holdsOlder) return;
+    return new QueryObserver(qc, {
+      queryKey: olderAgainKey,
+      initialData: null,
+      staleTime: Number.POSITIVE_INFINITY,
+      refetchOnReconnect: false,
+      queryFn: async ({ signal }) => {
+        const epoch = olderEpoch.current;
+        // Opened again with this still owed, the latest page is on its way: these rows may leave with it.
+        const latest = { queryKey: keys.messages(org.id, channel.id), exact: true, fetchStatus: "fetching" } as const;
+        await qc.refetchQueries(latest, { cancelRefetch: false });
+        const { older: asked, olderState: state } = olderNow.current;
+        const [first, last] = [asked[0], asked.at(-1)];
+        if (signal.aborted || !first || !last) return null;
+        const read: MessageType[] = [];
+        // From the conversation's start when they reach it: one brought back before their first shows too.
+        let from: string | undefined = new Date(state === "done" ? 0 : Date.parse(first.createdAt) - 1).toISOString();
+        while (from !== undefined) {
+          const page: MessageType[] = await api.chat.messages(org.id, channel.id, {
+            after: from,
+            limit: OLDER_REREAD_PAGE,
+            onCards: cardsInto(qc, org.id),
+          });
+          // The person left, or went to other messages.
+          if (signal.aborted || epoch !== olderEpoch.current) return null;
+          read.push(...page);
+          const end = page.at(-1)?.createdAt;
+          from = page.length < OLDER_REREAD_PAGE || !end || end >= last.createdAt ? undefined : end;
+        }
+        const { gap: apart, latestStart: start, aroundPage: around } = olderNow.current;
+        const theirs = read.filter(
+          (m) => m.createdAt <= last.createdAt || (!apart && start !== undefined && m.createdAt < start),
+        );
+        setOlder((rows) => {
+          const next = rowsReread(rows, asked, theirs);
+          if (!around) qc.setQueryData<OlderPages>(olderKey, (kept) => kept && { ...kept, pages: next });
+          return next;
+        });
+        return null;
+      },
+    }).subscribe(() => {});
+  }, [qc, api, org.id, channel.id, holdsOlder, olderPlace]);
   const loadNewer = () => {
     const newest = older.at(-1);
     if (!gap || newerLoading || !newest) return;
@@ -1954,7 +2025,14 @@ function ChannelView({
     // where a row on screen let it: rows drawn above right as the list reached them have none (`anchorOnScreen`).
     if (anchorsScroll() && el.scrollTop > 0 && anchorOnScreen(el)) return;
     // By what came above, not back to where the list was: the person may have scrolled on since the page was asked for.
-    if (a.row.isConnected) listMover(el).by(topInList(el, a.row) - a.top);
+    if (!a.row.isConnected) return;
+    const landed = topInList(el, a.row) - a.top;
+    // At their height now, which this moves the list by: a long message is still whole.
+    for (let row = a.row.previousElementSibling; row instanceof HTMLElement; row = row.previousElementSibling) {
+      rowHeights.current.set(row, row.offsetHeight);
+      justLanded.current.add(row);
+    }
+    listMover(el).by(landed);
   }, [older, drawAll, drawnTop]);
   // Older pages reached the conversation's first message (or it has no older ones): what stands above that message, a
   // group's cover or a DM's intro, shows only then. Shown sooner, older messages would land under it, and the list,
@@ -2136,7 +2214,8 @@ function ChannelView({
     if (farFrame.current) return;
     farFrame.current = requestAnimationFrame(() => {
       farFrame.current = 0;
-      setFar(!farPinned.current && screenAboveEnd(el.scrollHeight - el.scrollTop - el.clientHeight, el.clientHeight));
+      const below = el.scrollHeight - el.scrollTop - listMover(el).held - el.clientHeight;
+      setFar(!farPinned.current && screenAboveEnd(below, el.clientHeight));
     });
   };
   useLayoutEffect(
@@ -2246,7 +2325,13 @@ function ChannelView({
     movedByPerson.current = true;
     autoScrollUntil.current = 0;
     trimPending.current?.();
-    // The rows drawn stay while the person reads up there: new messages below take none away above.
+    keepDrawn();
+  };
+  /**
+   * The rows drawn stay while the person reads away from the end: new messages below take none away above. Safari holds
+   * no place by itself, so each row gone up there moved what they read by its height.
+   */
+  const keepDrawn = () => {
     const top = lazyRows ? timeline[firstRow]?.key : undefined;
     if (top !== undefined && drawnTop === null) setDrawnTop((now) => now ?? top);
   };
@@ -2344,6 +2429,8 @@ function ChannelView({
   const follow = (smooth = false) => {
     const el = scroller.current;
     if (!el) return;
+    // Back at the end with a shift still held: drawn as much further down than the end, the list would be blank.
+    listMover(el).leave();
     const row = newestAnswer();
     const id = row?.dataset.readId;
     // Rows there while the conversation opens were already read: it opens at the end.
@@ -2364,6 +2451,7 @@ function ChannelView({
       if (land.held) {
         landed.current.add(id);
         stick.current = false;
+        keepDrawn();
         setHold(true);
         clearUnseen();
         if (smooth && !reducedMotionRef.current && typeof el.scrollTo === "function") {
@@ -2395,7 +2483,7 @@ function ChannelView({
   // then, or at the new "Novas" line. `null` on mounting. Kept a microtask after the cleanup: StrictMode's second run
   // of a mount comes in the same task, and isn't a return.
   const savedActivityScroll = useRef<{ top: number; newest: string | undefined } | "end" | null>(null);
-  const toBottomRef = useRef<() => void>(() => {});
+  const toBottomRef = useRef<(smooth?: boolean, sent?: boolean) => void>(() => {});
   // biome-ignore lint/correctness/useExhaustiveDependencies: on mounting and on every reveal, with what refs hold then
   useLayoutEffect(() => {
     const el = scroller.current;
@@ -2410,6 +2498,7 @@ function ChannelView({
       }
     }
     return () => {
+      if (el) listMover(el).leave();
       const left =
         el && (movedByPerson.current || holdingRef.current) && !stick.current
           ? { top: el.scrollTop, newest: newestLine() }
@@ -2455,9 +2544,14 @@ function ChannelView({
     };
     // Reading further up in a browser with no scroll anchoring: rows drawn late above the top edge would push what
     // is on screen down, so the list moves by as much (`anchorShift`). Pinned to the end, `pin` already follows.
-    const heights = anchorsScroll() ? null : new WeakMap<Element, number>();
+    const heights = new WeakMap<Element, number>();
+    rowHeights.current = heights;
     const hold = (entries: ResizeObserverEntry[]) => {
-      if (!heights) return;
+      if (anchorsScroll()) return;
+      // The long ones fold first, whichever observer the browser runs first: folding after this one had its turn, what
+      // is on screen moved for a frame, or went blank.
+      const landed = entries.map((entry) => entry.target).filter((row) => justLanded.current.has(row));
+      if (landed.length) measureOverflowsIn(landed);
       const holding = !stick.current && Date.now() >= autoScrollUntil.current;
       const scrollTop = holding ? el.scrollTop : 0;
       const listTop = holding ? el.getBoundingClientRect().top - scrollTop : 0;
@@ -2469,15 +2563,20 @@ function ChannelView({
         const before = heights.get(target);
         // Prefer the ResizeObserver's own measured block size to avoid forcing a synchronous offsetHeight layout pass
         // across every mounted row on WebKit; fall back to offsetHeight in minimal DOMs without borderBoxSize.
-        const boxSize = entry.borderBoxSize?.[0]?.blockSize;
+        // A row that just landed can have folded since it was measured, in this very frame (`useOverflows`).
+        const measured = entry.borderBoxSize?.[0]?.blockSize;
+        const boxSize = justLanded.current.delete(target) ? undefined : measured;
         const after = typeof boxSize === "number" && boxSize > 0 ? Math.round(boxSize) : target.offsetHeight;
         heights.set(target, after);
-        if (before === undefined) first.push(target);
-        else if (holding && before !== after)
+        // Folded since: Safari still remembers it whole, and skipped now, it would stand that tall again. Its next entry,
+        // at the height it has now, marks it.
+        const folded = boxSize === undefined && measured !== undefined && Math.abs(measured - after) > 1;
+        if (target.dataset.sized === undefined && !folded) first.push(target);
+        if (before !== undefined && holding && before !== after)
           resized.push({ top: target.getBoundingClientRect().top - listTop, before, after });
       }
       // Marking a row enables content-visibility on WebKit. Finish measuring the batch before any style changes.
-      for (const row of first) if (row.dataset.sized === undefined) row.dataset.sized = "";
+      for (const row of first) row.dataset.sized = "";
       if (resized.length) move.by(anchorShift(resized, scrollTop));
     };
     // What stands above the list folding away (the day's greeting, a bar) moves its top edge up: read further up, the
@@ -2529,6 +2628,7 @@ function ChannelView({
    */
   const toBottom = (smooth = false, sent = false) => {
     const el = scroller.current;
+    if (el && listMover(el).waits(() => toBottomRef.current(smooth, sent))) return;
     const glide = smooth && !reducedMotion && typeof el?.scrollTo === "function";
     // Far from the end, or away from the latest page, a glide would run through every row in the way, each drawn and
     // measured as it passes: it froze and went on, again and again. Back to the latest page with its last rows drawn
@@ -2558,6 +2658,8 @@ function ChannelView({
     movedByPerson.current = false;
     setHold(false);
     clearUnseen();
+    // The rows kept while they read up there leave again, as when the person scrolls down here by themselves.
+    if (drawnTop !== null) trimSoon();
   };
   toBottomRef.current = toBottom;
   const previousSlots = useRef(slotsKey);
@@ -2914,7 +3016,11 @@ function ChannelView({
    */
   const revealAbove = (hold = true) => {
     if (firstRow === 0) return false;
-    if (revealTo.current !== null) return true;
+    if (revealTo.current !== null) {
+      // On their way since the list was pinned to its end, with no place to hold: the person scrolls up now.
+      if (hold && anchor.current === null) keepPlace();
+      return true;
+    }
     const top = timeline[Math.max(0, firstRow - REVEAL_ROWS)]?.key;
     if (top === undefined) return false;
     if (hold) keepPlace();
@@ -2922,16 +3028,24 @@ function ChannelView({
     startTransition(() => setDrawnTop(top));
     return true;
   };
-  // Rows too short to fill the screen above the newest get more at once: nothing would scroll to bring them, and the
-  // conversation would look as if it began there. A list with no layout to read (a test's page) gets every row.
   const rowsAbove = firstRow > 0;
-  // biome-ignore lint/correctness/useExhaustiveDependencies: checked as the rows drawn change, and once there are rows above them
-  useLayoutEffect(() => {
+  // A mouse or a trackpad points at the list: it can scroll any moment.
+  const pointed = useRef(false);
+  /**
+   * Rows too short to fill the screen above the newest get more at once: nothing would scroll to bring them, and the
+   * conversation would look as if it began there. Pointed at, a list Safari holds no place in gets as many as a scroll
+   * keeps ahead: with one screen, the first swipe ran into the list's top before it could move by the rows landing
+   * above, and stopped there. A list with no layout to read (a test's page) gets every row.
+   */
+  const fillAbove = () => {
     const el = scroller.current;
     if (!el || !rowsReady || !rowsAbove) return;
+    const screens = pointed.current && !anchorsScroll() ? PAGE_AHEAD_SCREENS : 1;
     if (el.clientHeight === 0) setDrawAll(true);
-    else if (stick.current && el.scrollHeight - el.clientHeight < el.clientHeight) revealAbove(false);
-  }, [rowsReady, drawnTop, rowsAbove]);
+    else if (stick.current && el.scrollHeight - el.clientHeight < el.clientHeight * screens) revealAbove(false);
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: checked as the rows drawn change, and once there are rows above them
+  useLayoutEffect(fillAbove, [rowsReady, drawnTop, rowsAbove]);
   // Before paint: the rows show at the message in the frame they first draw.
   // biome-ignore lint/correctness/useExhaustiveDependencies: steps while the timeline grows
   useLayoutEffect(() => {
@@ -3029,12 +3143,14 @@ function ChannelView({
   }, [found, focusDone, focusTarget, serverRead, introPending, around, messages.isFetching]);
   /** A quote was clicked: the original on screen, or paged in like `?m=`. */
   const jumpTo = (messageId: string, quiet = false) => {
+    if (scroller.current && listMover(scroller.current).waits(() => jumpLatest.current(messageId, quiet))) return;
     quietJump.current = quiet;
     if (highlightMessage(scroller.current, messageId)) {
       goingTo.current = { id: messageId, landed: true };
       jumping.current = false;
       setFocusDone(true);
       stick.current = false;
+      keepDrawn();
       if (!panel) setSearchOpen(false);
       return;
     }
@@ -3395,6 +3511,8 @@ function ChannelView({
           landChatItem(el, line, "start");
           return;
         }
+        // Past the divider already, still for a while over a long answer: that is reading, never taken back up.
+        if (top < el.scrollTop) return;
         autoScrollUntil.current = Date.now() + 600;
         if (!reducedMotion && typeof el.scrollTo === "function") el.scrollTo({ top: top - 12, behavior: "smooth" });
         else el.scrollTop = top - 12;
@@ -3795,6 +3913,7 @@ function ChannelView({
         pending={!members.data || dir.loading}
         onClose={() => toggleColumn(membersColumn)}
         {...(addsMembers ? { onAdd: addMembers } : {})}
+        onRemoveAgent={removeAgent}
       />
     );
 
@@ -3939,6 +4058,13 @@ function ChannelView({
                             aria-label={t("channel.messages")}
                             aria-live="polite"
                             aria-relevant="additions"
+                            onPointerEnter={(e) => {
+                              pointed.current = e.pointerType === "mouse";
+                              fillAbove();
+                            }}
+                            onPointerLeave={() => {
+                              pointed.current = false;
+                            }}
                             onWheel={(e) => {
                               markScrollGesture();
                               if (e.deltaY < 0) {
@@ -3948,7 +4074,8 @@ function ChannelView({
                                 // where the wheel takes it when the rows above land without moving it. The wheel brings
                                 // the rows above itself, and once every row is drawn, the page before.
                                 const el = e.currentTarget;
-                                if (el.scrollTop <= el.clientHeight * PAGE_AHEAD_SCREENS && !revealAbove()) loadOlder();
+                                const readTop = el.scrollTop + listMover(el).held;
+                                if (readTop <= el.clientHeight * PAGE_AHEAD_SCREENS && !revealAbove()) loadOlder();
                               } else markGesture();
                             }}
                             onTouchMove={() => {
@@ -4251,7 +4378,7 @@ function ChannelView({
                                   edit={
                                     editing
                                       ? {
-                                          header: <QuoteBar onCancel={edit.cancel} />,
+                                          header: <QuoteBar busy={edit.saving} onCancel={edit.cancel} />,
                                           label: t("channel.editing"),
                                           canSendEmpty:
                                             artifactRefs(edit.message?.meta).length > 0 ||
@@ -4435,15 +4562,22 @@ function ChannelView({
                     )}
 
                     {!chrome?.header && (
-                      <ChannelDetails
-                        open={detailsOpen}
-                        onOpenChange={(open) => {
-                          setDetailsOpen(open);
-                          if (!open) setAddFirst(false);
-                        }}
-                        channel={channel}
-                        startAdding={addFirst}
-                      />
+                      <>
+                        <ChannelDetails
+                          open={detailsOpen}
+                          onOpenChange={(open) => {
+                            setDetailsOpen(open);
+                            if (!open) setAddFirst(false);
+                          }}
+                          channel={channel}
+                          startAdding={addFirst}
+                        />
+                        <RemoveChannelMemberDialog
+                          channel={channel}
+                          removing={removingAgent}
+                          onClose={() => setRemovingAgent(null)}
+                        />
+                      </>
                     )}
                     {missionDraft !== null && (
                       <NewMissionDialog
@@ -4596,6 +4730,7 @@ function ChannelView({
                         },
                       }
                     : {})}
+                  onRemoveAgent={removeAgent}
                   onClose={membersColumn.closeSheet}
                 />
               )}
@@ -6122,6 +6257,7 @@ const MessageLine = memo(function MessageLine({
   // About part of a live file (ADR 0199): its line in the same place, opening that part in the file.
   const liveRef = useMemo(() => messageLiveRef(m), [m]);
   const appRef = useMemo(() => messageAppRef(m), [m]);
+  const pages = useMemo(() => messagePages(m.meta), [m]);
   // A mission's cards (ADR 0029): the plan, a decision, a review; a report says where it ran.
   const missionPlan = m.author.type === "agent" ? missionPlanOf(meta) : null;
   const missionDecision = m.author.type === "agent" && meta.missionDecision ? m : null;
@@ -6437,7 +6573,7 @@ const MessageLine = memo(function MessageLine({
         timeUnder={timeUnder}
         bubbleTail={changes.length > 0 || laterBubble}
         quote={
-          quoted || liveRef || appRef || askedWords || outside.length > 0 ? (
+          quoted || liveRef || appRef || askedWords || pages.length > 0 || outside.length > 0 ? (
             <>
               {askedWords && (
                 <span className="msg-quote msg-quote--asked">{t("call.missed.asked", { words: askedWords })}</span>
@@ -6449,6 +6585,10 @@ const MessageLine = memo(function MessageLine({
               ))}
               {liveRef && <LiveRefLine liveRef={liveRef} />}
               {appRef && <AppRefLine appRef={appRef} messageId={m.id} />}
+              {pages.map((page, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the pages are fixed with the message, in order
+                <PageLine key={i} page={page} />
+              ))}
             </>
           ) : undefined
         }
@@ -6926,6 +7066,54 @@ type SettingsPage = "main" | "permissions" | "members";
 /** Faces before the members' count on their row. */
 const SETTINGS_FACES = 3;
 
+type RemovingChannelMember = { kind: "person" | "agent"; id: string; name: string };
+
+function RemoveChannelMemberDialog({
+  channel,
+  removing,
+  onClose,
+}: {
+  channel: Channel;
+  removing: RemovingChannelMember | null;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const api = useApi();
+  const qc = useQueryClient();
+  const remove = useMutation({
+    mutationFn: (r: RemovingChannelMember) =>
+      api.chat.removeMember(org.id, channel.id, r.kind === "agent" ? { agentId: r.id } : { userId: r.id }),
+    onSuccess: (_, r) => {
+      void qc.invalidateQueries({ queryKey: keys.roster(org.id, channel.id) });
+      void qc.invalidateQueries({ queryKey: keys.channelMembers(org.id, channel.id) });
+      if (r.kind === "agent" && channel.leadAgentId === r.id)
+        void qc.invalidateQueries({ queryKey: keys.channels(org.id) });
+      onClose();
+    },
+  });
+  return (
+    <Dialog
+      open={Boolean(removing)}
+      onOpenChange={(o) => !o && onClose()}
+      title={t(modeKey(org, "channelMembers.removeTitle"), { name: removing?.name ?? "", channel: channel.name })}
+      description={t(
+        removing?.kind === "agent" ? "channelMembers.removeAgentBody" : "channelMembers.removePersonBody",
+        agentGrammar(removing?.name ?? ""),
+      )}
+      closeLabel={t("common.close")}
+      size="sm"
+    >
+      <DialogFooter>
+        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button variant="danger" loading={remove.isPending} onClick={() => removing && remove.mutate(removing)}>
+          {t("channelMembers.removeConfirm")}
+        </Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
 /**
  * A channel's settings, for who manages it: one page, its name (not #general's, which never changes) and its
  * description edited in place (saved on blur, Enter or close), then the app's settings rows: where agents answer, its
@@ -6998,7 +7186,7 @@ function ChannelDetails({
     else saveAccess(next);
   };
   // Who is about to be removed: asked first, in a dialog of its own.
-  const [removing, setRemoving] = useState<{ kind: "person" | "agent"; id: string; name: string } | null>(null);
+  const [removing, setRemoving] = useState<RemovingChannelMember | null>(null);
   // The last description sent: blur and close both save, and closing with the X does both.
   const sentTopic = useRef<string | null>(null);
   useEffect(() => {
@@ -7084,14 +7272,6 @@ function ChannelDetails({
     void qc.invalidateQueries({ queryKey: keys.roster(org.id, channel.id) });
     void qc.invalidateQueries({ queryKey: keys.channelMembers(org.id, channel.id) });
   };
-  const remove = useMutation({
-    mutationFn: (r: { kind: "person" | "agent"; id: string }) =>
-      api.chat.removeMember(org.id, channel.id, r.kind === "agent" ? { agentId: r.id } : { userId: r.id }),
-    onSuccess: () => {
-      refresh();
-      setRemoving(null);
-    },
-  });
   const autoReply = useMutation({
     mutationFn: ({ agentId, on }: { agentId: string; on: boolean }) =>
       api.chat.setAutoReply(org.id, channel.id, agentId, on),
@@ -7466,24 +7646,11 @@ function ChannelDetails({
         onClose={() => setDeleting(false)}
         onDeleted={() => onOpenChange(false)}
       />
-      <Dialog
-        open={open && Boolean(removing)}
-        onOpenChange={(o) => !o && setRemoving(null)}
-        title={t(modeKey(org, "channelMembers.removeTitle"), { name: removing?.name ?? "", channel: channel.name })}
-        description={t(
-          removing?.kind === "agent" ? "channelMembers.removeAgentBody" : "channelMembers.removePersonBody",
-          agentGrammar(removing?.name ?? ""),
-        )}
-        closeLabel={t("common.close")}
-        size="sm"
-      >
-        <DialogFooter>
-          <Button onClick={() => setRemoving(null)}>{t("common.cancel")}</Button>
-          <Button variant="danger" loading={remove.isPending} onClick={() => removing && remove.mutate(removing)}>
-            {t("channelMembers.removeConfirm")}
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      <RemoveChannelMemberDialog
+        channel={channel}
+        removing={open ? removing : null}
+        onClose={() => setRemoving(null)}
+      />
       <Dialog
         open={open && goingPublic}
         onOpenChange={(o) => !o && setGoingPublic(false)}

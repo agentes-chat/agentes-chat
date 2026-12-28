@@ -8,7 +8,14 @@ import {
 } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { composioConnectText } from "@agenteschat/client/lib/composio";
-import { connectedItems, itemName, personalAllowed } from "@agenteschat/client/lib/connected";
+import {
+  accountUnchecked,
+  connectedItems,
+  connectionReplaced,
+  itemName,
+  personalAllowed,
+  replacesText,
+} from "@agenteschat/client/lib/connected";
 import { MCP_ICON, signInUnreachable } from "@agenteschat/client/lib/connector-use";
 import {
   isGitHostAddress,
@@ -19,6 +26,7 @@ import {
   ownServerUrl,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
+import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   BLANK_HEADER,
@@ -51,6 +59,7 @@ import {
   Segmented,
   SkeletonList,
   Text,
+  UnderGroup,
   useTheme,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -61,7 +70,7 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
-import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
+import { type ConnectEnd, type NeedsKey, NOBODY, useConnectActions } from "./connect";
 import { KeyField } from "./KeyField";
 import {
   type ConnectTarget,
@@ -81,6 +90,8 @@ import { RequestHeaders } from "./RequestHeaders";
 export interface ConnectFormParams {
   def?: string;
   initialAgentIds?: string;
+  /** The agents picked before connecting, or `NOBODY`. */
+  giveTo?: string;
   packagePath?: string;
   mcpUrl?: string;
   id?: string;
@@ -160,6 +171,7 @@ export function ConnectFormScreen({ params }: { params: ConnectFormParams }) {
         account: params.account === "1",
         personal: !!initialAgentIds || params.personal === "1",
         initialAgentIds,
+        giveTo: params.giveTo?.split(",").filter((id) => id !== NOBODY),
         packagePath: initialAgentIds ? params.packagePath : undefined,
         mcpUrl: initialAgentIds && !def ? params.mcpUrl : undefined,
       }}
@@ -196,6 +208,7 @@ function Form({
   const { def, item, mode, initialAgentIds } = target;
   const { scheme } = useTheme();
   const directory = useDirectory();
+  const userId = useMeId();
   const admin = can(org, "manage_connectors");
   const members = useMembers(orgId).data?.length ?? 0;
   // For whom: only who may add the team's chooses, and only a new connection (an account keeps its owner).
@@ -220,6 +233,19 @@ function Form({
   const serverUrl = fixed ?? ownUrl ?? def?.serverUrl ?? "";
   // The connection keeps the one-click server it is, so its tools are classed as that server's there too.
   const preset = ownUrl ? def?.id : item?.server?.preset;
+  // Until the screen leaves: what it connected reaches the list first, and is no sign-in it replaces.
+  const [sent, setSent] = useState(false);
+  const busy = actions.busy || sent;
+  // The sign-in a new one takes the place of: the account's own again, or the one a catalog service keeps.
+  const connections = useConnections(orgId);
+  const replaced = useHeldWhile(
+    mode === "reconnect" && item?.server
+      ? item.server
+      : byAddress
+        ? null
+        : connectionReplaced(connections.data, def?.id, own ? userId : null),
+    busy,
+  );
   const listed =
     fixed === null ? def : (catalog.find((d) => d.kind === "remote_mcp" && sameServer(d.serverUrl, fixed)) ?? null);
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : (serverUrl.split("/")[2] ?? serverUrl);
@@ -307,17 +333,21 @@ function Form({
   const landing = {
     item,
     fromPackage: !!initialAgentIds,
+    giveTo: target.giveTo,
     packagePath: target.packagePath,
     onMoved: (id: string) => {
       moved = true;
       router.dismissTo(connectorsHref(`/${encodeURIComponent(id)}`) as never);
     },
   };
-  const ended = (end: ConnectEnd) => {
+  const ended = async (going: Promise<ConnectEnd>) => {
+    setSent(true);
+    const end = await going;
     if (end.kind === "done") {
       if (!moved) goBack();
       return;
     }
+    setSent(false);
     if (end.kind === "closed") return;
     if (end.kind === "needsKey") {
       setNeeds(end.needs);
@@ -345,17 +375,14 @@ function Form({
   const signIn = async () => {
     setError(null);
     setRefused(null);
-    if (viaApp) return ended(await actions.installApp());
+    if (viaApp) return ended(actions.installApp());
     if (ownAddress && !ownUrl) return oops(t("connectors.serverUrlInvalid"));
     if (byAddress) {
       return ended(
-        await actions.byAddress(
-          { serverUrl, name, label, connectionId, headers, own, initialAgentIds, preset },
-          landing,
-        ),
+        actions.byAddress({ serverUrl, name, label, connectionId, headers, own, initialAgentIds, preset }, landing),
       );
     }
-    if (def) ended(await actions.signIn(def, own, landing));
+    if (def) return ended(actions.signIn(def, own, landing));
   };
   const submitKey = async () => {
     // Headers alone connect, and an account's saved ones are removed with no key: with none typed there is none to
@@ -370,21 +397,20 @@ function Form({
     if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
     if (byAddress) {
       return ended(
-        await actions.byAddress(
+        actions.byAddress(
           { serverUrl, name, label, apiKey: key.trim(), connectionId, headers, own, initialAgentIds, preset },
           landing,
         ),
       );
     }
     if (!def) return;
-    ended(
-      await actions.signInWithKey(
+    return ended(
+      actions.signInWithKey(
         { def, apiKey: key.trim(), serverUrl: typedAddress, own, again: mode === "reconnect" },
         landing,
       ),
     );
   };
-  const busy = actions.busy;
   // The one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const guide = listed?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
   // The chosen way's fields: under "Como entrar" while the advanced settings show, else in sight on their own.
@@ -412,14 +438,14 @@ function Form({
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
       </GroupedList>
       {keyPage ? (
-        <View style={styles.guide}>
+        <UnderGroup>
           <Button
             variant="text"
             size="card"
             label={t("secret.items.help", { host: siteHost(keyPage) })}
             onPress={() => void WebBrowser.openBrowserAsync(keyPage)}
           />
-        </View>
+        </UnderGroup>
       ) : null}
       {keyHelp ? <GroupedFooter>{keyHelp}</GroupedFooter> : null}
     </>
@@ -526,15 +552,23 @@ function Form({
         </>
       ) : null}
       {wayInAdvanced ? null : wayFields}
+      {replaced ? (
+        <GroupedFooter>
+          {byAddress && accountUnchecked([item?.server])
+            ? t("connectFlow.replaceUnchecked")
+            : replacesText(t, replaced.accountLabel)}
+        </GroupedFooter>
+      ) : null}
       {hasAdvanced ? (
-        <View style={styles.more}>
+        <UnderGroup>
           <Button
             variant="text"
             size="sm"
-            label={advanced ? t("connectorUse.advancedHide") : t("connectorUse.advanced")}
+            label={t("connectorUse.advanced")}
+            expanded={advanced}
             onPress={() => setAdvanced(!advanced)}
           />
-        </View>
+        </UnderGroup>
       ) : null}
       {hasAdvanced && advanced ? (
         <>
@@ -647,7 +681,5 @@ const styles = StyleSheet.create({
   recipients: { gap: 8, paddingHorizontal: 4 },
   // What isn't a grouped list (the headers, the own app's fields, what went wrong) keeps the lists' rhythm.
   block: { paddingTop: 16 },
-  // Its words where the groups' headers and footers start, 16 in from the cards.
-  more: { alignItems: "flex-start", paddingTop: 8, paddingHorizontal: 16 },
-  guide: { gap: 8, paddingHorizontal: 16 },
+  guide: { gap: 8, paddingHorizontal: 4 },
 });

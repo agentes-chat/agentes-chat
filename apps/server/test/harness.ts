@@ -289,6 +289,8 @@ export async function createTestServer(
       appAccounts: engine.appAccounts,
       appSignInWire: options.appSignInWire ?? engine.appSignInWire,
       browserLive: engine.browserLive,
+      // Read at each call, so a test can spy on it.
+      warmWhileTyping: (where) => engine.warmWhileTyping(where),
       router: engine.router,
       streams: engine.streams,
       jevKey: engine.jevKey,

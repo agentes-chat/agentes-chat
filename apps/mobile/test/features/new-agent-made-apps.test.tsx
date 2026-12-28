@@ -20,7 +20,8 @@ describe("an app made here, where an agent is given its apps on the phone (ADR 0
   test("a new agent's card gives none by itself, and gives one the person picks at the level they chose", async () => {
     const state = seedState({ appTools });
     const start = { what: "Answers the shop", from: null, channelId: null, accountId: null, levels: {}, mail: {} };
-    const { id, look } = startNewAgent({ ...start, suggested: "Nina" });
+    const audience = { mode: "owner" as const, userIds: [], roleIds: [] };
+    const { id, look } = startNewAgent({ ...start, audience, suggested: "Nina" });
     pickNewAgent("zero", { name: "Nina", what: "Answers the shop", instructions: "", look });
     await show(<NewAgentSetupScreen />, { state });
     expect(words()).not.toContain("Orders");

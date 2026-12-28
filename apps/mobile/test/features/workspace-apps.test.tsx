@@ -4,7 +4,7 @@ import { fakeBuildingGuide } from "../../../web/test/fakes/skills";
 import { message, openChat } from "../chat";
 import { ADA_ID, controls, phone, press, seedState, show, words } from "../render";
 
-const { SkillsScreen } = await import("../../src/features/settings/SkillsScreen");
+const { SkillsScreen } = await import("../../src/features/skills/SkillsScreen");
 const { GeneralScreen } = await import("../../src/features/settings/GeneralScreen");
 const { ImportScreen } = await import("../../src/features/settings/ImportScreen");
 const { BuildingGuideScreen } = await import("../../src/features/settings/BuildingGuideScreen");

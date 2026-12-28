@@ -3,7 +3,7 @@ import type { Maker } from "@agenteschat/client";
 import { controls, seedState, show, words } from "../render";
 
 const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
-const { WikiPageScreen } = await import("../../src/features/wiki/WikiScreen");
+const { WikiPageScreen } = await import("../../src/features/wiki/WikiPageScreen");
 
 /** An app that is gone: nobody lists it, and its name comes with what it made (ADR 0409 §9). */
 const app: Maker = { type: "app", id: "app-gone", name: "Closing" };

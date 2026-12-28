@@ -99,10 +99,13 @@ export function useMessageHold({
   context,
   mine,
   list,
+  off = false,
 }: {
   context: MessageActionsContext;
   mine: boolean;
   list: HoldList;
+  /** Holding it does nothing. */
+  off?: boolean;
 }) {
   const { t } = useTranslation();
   const meId = useRowMeId();
@@ -206,7 +209,7 @@ export function useMessageHold({
   });
 
   // One config for the row's life, as the swipe's: a new one on each render sent its settings to the native side again.
-  const on = !reader;
+  const on = !reader && !off;
   const presses = !reduced;
   const glide = useContext(ListGlide);
   const config = useMemo(
@@ -288,5 +291,5 @@ export function useMessageHold({
       transform: [{ translateX: to.x * p }, { translateY: to.y * p }, { scale: 1 - (1 - to.scale) * p }],
     };
   });
-  return { rowRef, parts, gesture, style, open: reader ? lift : undefined };
+  return { rowRef, parts, gesture, style, open: reader && !off ? lift : undefined };
 }

@@ -27,6 +27,7 @@ import {
   offeredResources,
   saveLevels,
   sharedLevel,
+  toolLabel,
 } from "@agenteschat/client/lib/access-levels";
 import { ownerPatchOf, roleOfOwnerValue } from "@agenteschat/client/lib/agent-owner";
 import {
@@ -97,7 +98,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
-import { LevelRow, ResourceIcon, toolLabel, useConnectedById } from "@/components/AccessLevels";
+import { LevelRow, ResourceIcon, useConnectedById } from "@/components/AccessLevels";
 import { AskAdminButton } from "@/components/AdminAsk";
 import { AudienceChoice } from "@/components/AgentAudience";
 import { AgentAvatar } from "@/components/AgentAvatar";

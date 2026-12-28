@@ -601,6 +601,8 @@ export const REFUSALS = {
     "This run only answers: the question was asked in another conversation, and your run there does what was asked. Here you can read and reply, and change the restricted wiki page they asked about, but not change, send or start anything else. Say what you know; if something still needs doing, say so in your reply.",
   answerToolOnly:
     "hand_in_answer ends work a Workspace app gave you, and nobody gave you any here: just reply where you were asked.",
+  watchOnly:
+    "A page's words started this run (a value their browser watched), so it only answers: here you can read and reply, but not change, send or start anything, nor use their browser. Say what changed and what you would do; their answer starts it.",
   widgetToolOnly: "update_widget belongs to a widget's update run; in a conversation, use create_widget instead.",
   scriptAnswer:
     "This firing's work is done and its record is kept: this turn is only about the routine's script. Read what you need and call propose_routine_script, or say in one line why no script fits. Nothing else runs now: no posting, handing off, saving, updating or asking anyone.",
@@ -720,7 +722,8 @@ export function toolPolicy(
   // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else (and its own script, ADR 0317).
   if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks, tool, granted);
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
-  if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
+  if (authority.kind === "person" && authority.answerOnly)
+    return answerOnlyPolicy(what, tool, authority.answerOnly.watch);
   const assigned = assignedTo(authority);
   if (assigned) return assignedPolicy(assigned, tool, what, asks);
   if (what.kind === "answer") return refuse(REFUSALS.answerToolOnly);
@@ -848,10 +851,11 @@ export function widgetRefreshCantUse(tool: PolicyTool): boolean {
 
 /**
  * A run that only answers (`RunAuthority.answerOnly`): it reads and replies where it is, and edits a wiki page, which
- * the tool allows only for one hidden where they asked (the channel's run can't open it there); nothing else.
+ * the tool allows only for one hidden where they asked (the channel's run can't open it there); nothing else. `watch`:
+ * a page's words woke it, so not even that.
  */
-function answerOnlyPolicy(what: ToolKind, tool: PolicyTool): PolicyDecision {
-  if (tool.name === "update_wiki_page" && !tool.connectionId) return ALLOW;
+function answerOnlyPolicy(what: ToolKind, tool: PolicyTool, watch = false): PolicyDecision {
+  if (tool.name === "update_wiki_page" && !tool.connectionId && !watch) return ALLOW;
   switch (what.kind) {
     case "directory":
     case "computer":
@@ -861,7 +865,7 @@ function answerOnlyPolicy(what: ToolKind, tool: PolicyTool): PolicyDecision {
     case "here":
       return ALLOW;
     default:
-      return refuse(REFUSALS.answerOnly);
+      return refuse(watch ? REFUSALS.watchOnly : REFUSALS.answerOnly);
   }
 }
 

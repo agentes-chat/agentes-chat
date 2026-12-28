@@ -30,8 +30,8 @@ export const BUDGET = {
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what the
    * app's pages share (238: the notifications of agents' own email, and its addresses shown with no unseen character,
    * ADR 0333; its pages load on their own; 239: a routine that waits for its agent's AI and not for the computer, a few
-   * lines on code that already filled 238; 240: a message edited, deleted and brought back, with every version it had,
-   * ADR 0336; 241: a notification of another workspace, ADR 0071, on what already filled 240. What only a Workspace app's
+   * lines on code that already filled 238; 240: older messages read again after a lost connection, ADR 0268, and
+   * "Continue all" saying how many went on, a few lines on code that already filled 239. What only a Workspace app's
    * management, requests and accounts ask the server with is in `packages/client/src/api/workspace-app-*.ts`, which their
    * screens load; 245: the chat's page, now the biggest: a message reported and a person blocked, ADR 0347, and a quote
    * drawn in the message box as the card it is once sent, beside an app's posts, its cards and what a comment on its page

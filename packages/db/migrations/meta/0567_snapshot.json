@@ -1,6 +1,6 @@
 {
-  "id": "795e39f2-39a7-4e3c-8c2b-8b1db09e7cd6",
-  "prevId": "07a9084b-32ce-481f-9d5f-f1d85b1ea64a",
+  "id": "1a649ce8-94dd-45cc-bc59-5d14ff63a1da",
+  "prevId": "29964193-2b05-487d-936a-0b4c91b73222",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4017,18 +4017,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ai_sharing": {
-          "name": "ai_sharing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ai_sharing_at": {
-          "name": "ai_sharing_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "product_analytics": {
           "name": "product_analytics",
           "type": "boolean",
@@ -4074,6 +4062,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "ai_sharing": {
+          "name": "ai_sharing",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ai_sharing_at": {
+          "name": "ai_sharing_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -4976,6 +4976,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "browser_device_calls_device_id_index": {
+          "name": "browser_device_calls_device_id_index",
+          "columns": [
+            {
+              "expression": "device_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5011,15 +5026,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "browser_device_calls_deviceId_unique": {
-          "name": "browser_device_calls_deviceId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "device_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5190,6 +5197,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "protocol": {
+          "name": "protocol",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         }
       },
       "indexes": {
@@ -5686,19 +5700,19 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sharing_asked": {
-          "name": "sharing_asked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "sharing_asked": {
+          "name": "sharing_asked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -8769,28 +8783,6 @@
           "method": "btree",
           "with": {}
         },
-        "messages_thread_writer_idx": {
-          "name": "messages_thread_writer_idx",
-          "columns": [
-            {
-              "expression": "thread_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "author_user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"messages\".\"thread_id\" is not null and \"messages\".\"author_user_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "messages_author_agent_id_index": {
           "name": "messages_author_agent_id_index",
           "columns": [
@@ -8819,6 +8811,28 @@
           ],
           "isUnique": false,
           "where": "\"messages\".\"agent_run_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "messages_thread_writer_idx": {
+          "name": "messages_thread_writer_idx",
+          "columns": [
+            {
+              "expression": "thread_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "author_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"messages\".\"thread_id\" is not null and \"messages\".\"author_user_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -10881,6 +10895,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "coding_mode": {
+          "name": "coding_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
         }
       },
       "indexes": {
@@ -12251,6 +12272,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_type": {
+          "name": "file_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_size": {
+          "name": "file_size",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -14532,18 +14577,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "prompt_by": {
-          "name": "prompt_by",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "alert_by": {
-          "name": "alert_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "routine_id": {
           "name": "routine_id",
           "type": "uuid",
@@ -14639,6 +14672,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alert_by": {
+          "name": "alert_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -36030,119 +36075,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.person_blocks": {
-      "name": "person_blocks",
-      "schema": "",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocker_id": {
-          "name": "blocker_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "blocked_id": {
-          "name": "blocked_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "person_blocks_org_id_blocked_id_index": {
-          "name": "person_blocks_org_id_blocked_id_index",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "blocked_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "person_blocks_org_id_organizations_id_fk": {
-          "name": "person_blocks_org_id_organizations_id_fk",
-          "tableFrom": "person_blocks",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "person_blocks_blocker_fk": {
-          "name": "person_blocks_blocker_fk",
-          "tableFrom": "person_blocks",
-          "tableTo": "organization_members",
-          "columnsFrom": [
-            "org_id",
-            "blocker_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "person_blocks_blocked_fk": {
-          "name": "person_blocks_blocked_fk",
-          "tableFrom": "person_blocks",
-          "tableTo": "organization_members",
-          "columnsFrom": [
-            "org_id",
-            "blocked_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "person_blocks_org_id_blocker_id_blocked_id_pk": {
-          "name": "person_blocks_org_id_blocker_id_blocked_id_pk",
-          "columns": [
-            "org_id",
-            "blocker_id",
-            "blocked_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.vault_connections": {
       "name": "vault_connections",
       "schema": "",
@@ -37031,13 +36963,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "sharing_asked": {
-          "name": "sharing_asked",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "status": {
           "name": "status",
           "type": "text",
@@ -37076,6 +37001,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "sharing_asked": {
+          "name": "sharing_asked",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -41178,12 +41110,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "person_user_id": {
-          "name": "person_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "state": {
           "name": "state",
           "type": "text",
@@ -43273,13 +43199,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "was_cut": {
-          "name": "was_cut",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -43697,18 +43616,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "cut_from": {
-          "name": "cut_from",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cut_until": {
-          "name": "cut_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -44070,28 +43977,6 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_executions\".\"state\" = 'halted' and \"workspace_app_executions\".\"ended_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_executions_cut": {
-          "name": "workspace_app_executions_cut",
-          "columns": [
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cut_until",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_executions\".\"cut_from\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -46236,13 +46121,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "emails": {
-          "name": "emails",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "gap": {
           "name": "gap",
           "type": "boolean",
@@ -48088,12 +47966,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "renew_at": {
-          "name": "renew_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "renewing_until": {
           "name": "renewing_until",
           "type": "timestamp with time zone",
@@ -48447,13 +48319,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "user_id": {
           "name": "user_id",
@@ -52574,6 +52439,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "away": {
+          "name": "away",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "agreed_hosts": {
+          "name": "agreed_hosts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "revision": {
           "name": "revision",
           "type": "uuid",
@@ -52616,6 +52495,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "agreed_fields": {
+          "name": "agreed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         }
       },
       "indexes": {
@@ -53679,26 +53565,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "away": {
-          "name": "away",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agreed_hosts": {
-          "name": "agreed_hosts",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "agreed_fields": {
-          "name": "agreed_fields",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
         }
       },
       "indexes": {
@@ -55905,6 +55771,119 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.person_blocks": {
+      "name": "person_blocks",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocker_id": {
+          "name": "blocker_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blocked_id": {
+          "name": "blocked_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "person_blocks_org_id_blocked_id_index": {
+          "name": "person_blocks_org_id_blocked_id_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "blocked_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "person_blocks_org_id_organizations_id_fk": {
+          "name": "person_blocks_org_id_organizations_id_fk",
+          "tableFrom": "person_blocks",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "person_blocks_blocker_fk": {
+          "name": "person_blocks_blocker_fk",
+          "tableFrom": "person_blocks",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "org_id",
+            "blocker_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "person_blocks_blocked_fk": {
+          "name": "person_blocks_blocked_fk",
+          "tableFrom": "person_blocks",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "org_id",
+            "blocked_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "person_blocks_org_id_blocker_id_blocked_id_pk": {
+          "name": "person_blocks_org_id_blocker_id_blocked_id_pk",
+          "columns": [
+            "org_id",
+            "blocker_id",
+            "blocked_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

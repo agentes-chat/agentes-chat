@@ -2,7 +2,7 @@ import { type DiffFold, type DiffKind, type DiffLine, diffBlocks } from "@agente
 import type { ReactNode } from "react";
 import { Text as RNText, StyleSheet, View } from "react-native";
 import { withAlpha } from "./palette";
-import { useSystemText } from "./Text";
+import { Text, useSystemText } from "./Text";
 import { fonts, useTheme } from "./theme";
 
 /**
@@ -10,32 +10,52 @@ import { fonts, useTheme } from "./theme";
  * (the tint alone says which). `prose`: words, not code, so no mono (a proposed change to a text). With `render` and `folded`,
  * words in Markdown: each run of lines drawn as one block by `render` (told which kind, so a removed one reads muted),
  * long unchanged runs folded to the line beside each change, `folded` saying how many. Code folds its own before it
- * comes here (`foldDiff`).
+ * comes here (`foldDiff`). `words`: a text read in one flow (`diffWords`), its changes marked in place, and what a
+ * screen reader hears before each.
  */
 export function DiffView({
   lines,
   prose = false,
   render,
   folded,
+  words: flow,
 }: {
   lines: readonly (DiffLine | DiffFold)[];
   prose?: boolean;
   render?: (text: string, kind: DiffKind) => ReactNode;
   folded?: (count: number) => string;
+  words?: { added: string; removed: string };
 }) {
   const { colors } = useTheme();
   // Words (a proposed change to a text) are the footnote on the scale, grown with the person's text size; code keeps mono.
   const words = useSystemText("footnote");
+  const said = lines.filter((line): line is DiffLine => line.kind !== "fold");
   const band = (kind: DiffKind) =>
     kind === "add"
       ? { backgroundColor: withAlpha(colors.ok, 0.12) }
       : kind === "del"
         ? { backgroundColor: withAlpha(colors.danger, 0.1) }
         : null;
+  if (flow) {
+    return (
+      <Text
+        accessibilityLabel={said
+          .map((l) => (l.kind === "same" ? l.text : `${l.kind === "add" ? flow.added : flow.removed}${l.text}`))
+          .join(" ")}
+      >
+        {said.map((l, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
+          <RNText key={i} style={[band(l.kind), l.kind === "del" && [styles.removed, { color: colors.muted }]]}>
+            {l.text}
+          </RNText>
+        ))}
+      </Text>
+    );
+  }
   if (render && folded) {
     return (
       <View style={[styles.diff, { borderColor: colors.line }]}>
-        {diffBlocks(lines.filter((line): line is DiffLine => line.kind !== "fold")).map((b, i) =>
+        {diffBlocks(said).map((b, i) =>
           b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks are positional
             <RNText key={i} style={[words, styles.fold, { color: colors.muted, backgroundColor: colors.sunken }]}>

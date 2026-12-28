@@ -1,6 +1,6 @@
 {
-  "id": "07a9084b-32ce-481f-9d5f-f1d85b1ea64a",
-  "prevId": "20ff34d6-7454-4125-b8f7-d20801fdbf91",
+  "id": "29964193-2b05-487d-936a-0b4c91b73222",
+  "prevId": "2ff6bfad-2f91-4eec-8de1-09974293512c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4976,6 +4976,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "browser_device_calls_device_id_index": {
+          "name": "browser_device_calls_device_id_index",
+          "columns": [
+            {
+              "expression": "device_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -5011,15 +5026,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "browser_device_calls_deviceId_unique": {
-          "name": "browser_device_calls_deviceId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "device_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5190,6 +5197,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "protocol": {
+          "name": "protocol",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         }
       },
       "indexes": {
@@ -10881,6 +10895,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "coding_mode": {
+          "name": "coding_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
         }
       },
       "indexes": {
@@ -12251,6 +12272,30 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_type": {
+          "name": "file_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_size": {
+          "name": "file_size",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -14628,15 +14673,15 @@
           "notNull": true,
           "default": "now()"
         },
-        "prompt_by": {
-          "name": "prompt_by",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
         "alert_by": {
           "name": "alert_by",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": false
         }
@@ -41065,12 +41110,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "person_user_id": {
-          "name": "person_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "state": {
           "name": "state",
           "type": "text",
@@ -43160,13 +43199,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "was_cut": {
-          "name": "was_cut",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -43584,18 +43616,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "cut_from": {
-          "name": "cut_from",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cut_until": {
-          "name": "cut_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -43957,28 +43977,6 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_executions\".\"state\" = 'halted' and \"workspace_app_executions\".\"ended_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_executions_cut": {
-          "name": "workspace_app_executions_cut",
-          "columns": [
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cut_until",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_executions\".\"cut_from\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -47968,12 +47966,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "renew_at": {
-          "name": "renew_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "renewing_until": {
           "name": "renewing_until",
           "type": "timestamp with time zone",
@@ -48327,13 +48319,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "user_id": {
           "name": "user_id",
@@ -52135,18 +52120,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ending_step": {
-          "name": "ending_step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ending_told_at": {
-          "name": "ending_told_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pointed_by_user_id": {
           "name": "pointed_by_user_id",
           "type": "text",
@@ -52182,22 +52155,6 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_account_fields\".\"vault_item_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_account_fields_ends": {
-          "name": "workspace_app_account_fields_ends",
-          "columns": [
-            {
-              "expression": "(\"certificate\"->>'to') collate \"C\"",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_account_fields\".\"certificate\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -52454,6 +52411,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "away": {
+          "name": "away",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "agreed_hosts": {
+          "name": "agreed_hosts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
         "revision": {
           "name": "revision",
           "type": "uuid",
@@ -52496,6 +52467,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "agreed_fields": {
+          "name": "agreed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         }
       },
       "indexes": {
@@ -53559,26 +53537,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "away": {
-          "name": "away",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "agreed_hosts": {
-          "name": "agreed_hosts",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "agreed_fields": {
-          "name": "agreed_fields",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
         }
       },
       "indexes": {

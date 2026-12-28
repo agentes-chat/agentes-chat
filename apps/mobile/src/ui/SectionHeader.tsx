@@ -31,9 +31,10 @@ export interface SectionHeaderProps {
   mark?: ReactNode;
   /**
    * A way on at the header's right ("Gerenciador de tarefas ›"), as Meu Início's "Ver todos ›". `chevron: false`
-   * for an act done in place (the recent searches' "Clear"): it goes nowhere, so it has no chevron.
+   * for an act done in place (the recent searches' "Clear"): it goes nowhere, so it has no chevron. `said`: it names
+   * the section to a screen reader too, on a page that has several with the same words.
    */
-  action?: { label: string; onPress: () => void; chevron?: boolean; expanded?: boolean } | null;
+  action?: { label: string; onPress: () => void; chevron?: boolean; expanded?: boolean; said?: boolean } | null;
 }
 
 /**
@@ -50,7 +51,7 @@ export function SectionHeader({ title, count, mark, action }: SectionHeaderProps
   // Several sections can have the same "See more" action. Name the section and announce its state too.
   const disclosure =
     action?.expanded === undefined
-      ? { accessibilityLabel: action?.label }
+      ? { accessibilityLabel: action?.said ? `${title}, ${action.label}` : action?.label }
       : { accessibilityLabel: `${title}, ${action.label}`, accessibilityState: { expanded: action.expanded } };
   return (
     <View
@@ -149,11 +150,12 @@ const m3 = StyleSheet.create({
   h: { alignItems: "center" },
   // Material's title small: 14/20 medium.
   title: { fontWeight: weights.medium },
-  // Its words where the header's edge is (pulled out by its own 12), its ripple kept to its round shape.
+  // Its words where the header's edge is (pulled out by its own 12), at the title's right or under its start once the
+  // title takes the whole line; its ripple kept to its round shape.
   action: {
     minHeight: TEXT_BUTTON.height,
     paddingHorizontal: TEXT_BUTTON.padX,
-    marginRight: -TEXT_BUTTON.padX,
+    marginHorizontal: -TEXT_BUTTON.padX,
     marginVertical: -(TEXT_BUTTON.height - TEXT_BUTTON.line) / 2,
     borderRadius: TEXT_BUTTON.height / 2,
     overflow: "hidden",

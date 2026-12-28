@@ -45,7 +45,7 @@ export async function pastedImage(): Promise<LocalFile | null> {
   const dir = new Directory(Paths.cache, "pasted", String(Date.now()));
   dir.create({ intermediates: true, idempotent: true });
   const file = new File(dir, "image.png");
-  file.write(image.data.slice(image.data.indexOf(",") + 1), { encoding: "base64" });
+  file.writeSync(image.data.slice(image.data.indexOf(",") + 1), { encoding: "base64" });
   const { width, height } = image.size;
   return {
     uri: file.uri,

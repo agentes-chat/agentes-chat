@@ -1007,7 +1007,12 @@ export function buildEngine(o: EngineOptions) {
       }),
       // Its own browser, but for work that a Workspace app gave it with a page of its (ADR 0411 §10).
       createPageToolSource({ browser: browserTools, pages: appVisits?.agents ?? null, judge: context.judge }),
-      createPersonalBrowserToolSource({ pubsub: adapters.pubsub, secret: config.AGENTES_SECRET }),
+      createPersonalBrowserToolSource({
+        pubsub: adapters.pubsub,
+        secret: config.AGENTES_SECRET,
+        judge: context.judge,
+        finds: vision ?? (() => true),
+      }),
       // Reading the web, for every agent and run (ADR 0109): a search service when configured, else the agent's
       // own browser, else DuckDuckGo's HTML page.
       createWebToolSource({
