@@ -2556,6 +2556,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ).sync,
       append: (orgId, slug, input) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/append`, { json: input }),
+      save: (orgId, input) => request<WikiPage>(`${org(orgId)}/wiki/save`, { json: input }),
+      replaced: (orgId, slug, input) =>
+        request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/replaced`, { method: "PUT", json: input }),
     },
     notifications: {
       list: (orgId, query = {}) =>

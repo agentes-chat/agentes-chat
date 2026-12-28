@@ -476,6 +476,7 @@ import type {
   WikiGraph,
   WikiImportInput,
   WikiImportResult,
+  WikiMessageSource,
   WikiPage,
   WikiPageInput,
   WikiPageSummary,
@@ -2459,9 +2460,15 @@ export interface ApiClient {
       slug: string,
       input: {
         text: string;
-        source: { kind: "message"; channelId: string; messageId: string };
+        source: WikiMessageSource;
+        /** From a private channel, into a page that people outside it read: they may read this too. */
+        wider?: boolean;
       },
     ): Promise<WikiPage>;
+    /** A new page from a message. One from a private channel is seen by its people only. */
+    save(orgId: string, input: { title: string; text: string; source: WikiMessageSource }): Promise<WikiPage>;
+    /** The page, or a part of it, gives way to the one that holds. `by` null: it holds again. */
+    replaced(orgId: string, slug: string, input: { by: string | null; part?: string }): Promise<WikiPage>;
   };
   /** My inbox in this organization: mentions, replies, what waits on me. */
   notifications: {

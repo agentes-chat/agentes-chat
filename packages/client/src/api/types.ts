@@ -7847,6 +7847,13 @@ export interface WikiPage extends WikiPageSummary {
   };
 }
 
+/** The message a page's words come from. */
+export interface WikiMessageSource {
+  kind: "message";
+  channelId: string;
+  messageId: string;
+}
+
 export interface WikiVersion {
   version: number;
   at: string;

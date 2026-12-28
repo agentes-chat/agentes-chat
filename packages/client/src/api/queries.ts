@@ -303,6 +303,7 @@ import type {
   WikiBulkFailed,
   WikiBulkTarget,
   WikiFollow,
+  WikiMessageSource,
   WikiPage,
   WikiPageInput,
   WikiPageSummary,
@@ -9548,12 +9549,10 @@ type WikiChange =
   | { type: "context"; slug: string; on: boolean }
   | { type: "audience"; slug: string; access: WikiAccess | WikiFollow }
   | { type: "who"; slug: string; audience: WikiAccess["audience"] }
-  | {
-      type: "append";
-      slug: string;
-      text: string;
-      source: { kind: "message"; channelId: string; messageId: string };
-    };
+  | { type: "append"; slug: string; text: string; source: WikiMessageSource; wider?: boolean }
+  | { type: "save"; title: string; text: string; source: WikiMessageSource }
+  /** `by` null: it holds again. */
+  | { type: "replaced"; slug: string; by: string | null; part?: string };
 
 /** What a wiki change does to the page as listed, before the answer; null where only the answer knows. */
 function wikiPatch(action: WikiChange): Partial<WikiPageSummary> | null {
@@ -9591,13 +9590,21 @@ export function useWikiAction(orgId: string) {
         case "who":
           return api.wiki.audience(orgId, action.slug, { audience: action.audience });
         case "append":
-          return api.wiki.append(orgId, action.slug, { text: action.text, source: action.source });
+          return api.wiki.append(orgId, action.slug, {
+            text: action.text,
+            source: action.source,
+            wider: action.wider,
+          });
+        case "save":
+          return api.wiki.save(orgId, { title: action.title, text: action.text, source: action.source });
+        case "replaced":
+          return api.wiki.replaced(orgId, action.slug, { by: action.by, part: action.part });
       }
     },
     // A lock, a pin, the agents' switch, a new title or folder show at once on the page and in the tree.
     ...optimistic(qc, (action: WikiChange) => {
       const patch = wikiPatch(action);
-      if (!patch || action.type === "create") return [];
+      if (!patch || !("slug" in action)) return [];
       const { slug } = action;
       return [
         edit<WikiPage>(keys.wikiPage(orgId, slug), (page) => ({ ...page, ...patch })),
