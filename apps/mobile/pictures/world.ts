@@ -5,6 +5,7 @@ import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
 import { giveAdaApps } from "../../web/test/fakes/agent-apps";
 import { archived, departments, ownList, proposals } from "./agents";
+import { messageChanges, messageChangesApi } from "./changes";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
@@ -54,6 +55,7 @@ export function current(): Built {
   // gestures and scripted walks independent.
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
+  if (interactive) messageChanges(state);
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   const api = createFakeApi(state);
   englishAnswers(api);
@@ -71,6 +73,7 @@ export function current(): Built {
   if (interactive) {
     void demoAttachment(api);
     void demoGallery(api);
+    messageChangesApi(api);
   }
   const sockets = fakeSockets({ live: fakeLiveOf.get(api)?.server });
   built = { user: state.me?.user ?? null, api, sockets, ids: idsOf(firstFile(api)) };
