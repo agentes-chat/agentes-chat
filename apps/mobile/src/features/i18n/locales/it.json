@@ -1757,8 +1757,7 @@
     "stopAll_one": "Ferma l’attività",
     "stopAll_many": "Ferma le {{count}} attività",
     "stopAll_other": "Ferma le {{count}} attività",
-    "request": "Richiesta",
-    "stopTitle": "Fermare “{{title}}”?"
+    "request": "Richiesta"
   },
   "homeNow": {
     "working_one": "{{count}} al lavoro",

@@ -146,15 +146,17 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
   const q = useMachineQueue(orgId, machineId);
   const now = useNow(30_000);
   const words = useQueueWords();
-  const { stopping, stop } = useStopper();
+  const { stopping, stopTask } = useStopper();
   const tasks = useTasksToday();
   const sheet = useSheet();
   const act: RowActions = {
     stopping,
-    // The line doesn't say whether a turn asked other agents, which stop with it: the task manager's list does.
-    stop: async (runId, agentId) => {
+    // The line doesn't say whether a turn asked other agents, which stop with it, nor its routine's name: the task
+    // manager's list does.
+    stop: async ({ runId, agentId, purpose }) => {
       const list = tasks.data ?? (await tasks.refetch()).data;
-      stop([runId], words.agentName(agentId), list?.tasks.find((x) => x.runId === runId)?.helpers);
+      const task = list?.tasks.find((x) => x.runId === runId);
+      stopTask(task ?? { runId, background: purpose.kind === "routine" }, words.agentName(agentId));
     },
     open: (runId) => {
       sheet.close();
@@ -341,7 +343,7 @@ type Words = ReturnType<typeof useQueueWords>;
 /** What a row does for who may: opens its task, stops it. */
 interface RowActions {
   stopping: ReadonlySet<string>;
-  stop: (runId: string, agentId: string) => Promise<void>;
+  stop: (row: QueueWorking | QueueWaiting) => Promise<void>;
   open: (runId: string) => void;
 }
 
@@ -370,7 +372,7 @@ function ActiveLine({
   act,
   children,
 }: {
-  row: { runId: string; agentId: string; canStop?: boolean };
+  row: QueueWorking | QueueWaiting;
   act: RowActions;
   children: ReactNode;
 }) {
@@ -384,7 +386,7 @@ function ActiveLine({
             compact
             label={t("taskManager.actions.stop")}
             stopping={act.stopping.has(row.runId)}
-            onPress={() => void act.stop(row.runId, row.agentId)}
+            onPress={() => void act.stop(row)}
           />
         </View>
       ) : null}

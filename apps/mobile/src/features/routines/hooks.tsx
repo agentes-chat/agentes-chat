@@ -14,9 +14,10 @@ import { formatTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   atWorkWords,
+  isInLine,
   type RoutineFix,
   routineChannelOf,
-  stopWordsKey,
+  runAtWork,
   WAITING_KEYS,
   type Words,
 } from "@agenteschat/client/lib/routine-view";
@@ -31,8 +32,8 @@ import { shortDate } from "../calendar/logic";
 import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
-import { copyText, errorHaptic, successHaptic } from "../shared/parts";
-import { isInbox, isRunning, nextLine, routineTitle, toastParts, zoneOf } from "./logic";
+import { copyText, errorHaptic, successHaptic, useLatest } from "../shared/parts";
+import { isAtWork, isInbox, nextLine, routineTitle, toastParts, zoneOf } from "./logic";
 import { nextLabel, scheduleSentence } from "./rule";
 
 /** Rotinas' words and actions, shared by the list, a routine's screen and the form. */
@@ -158,14 +159,14 @@ export function useNextText() {
 
 /**
  * The next run at a row's end, whose heading says the day when it is near: "In 10 min", "8:00 AM", "Fri, Dec 4"; "Now"
- * while it runs; empty for one that is off or waits on something other than the clock.
+ * while it runs, "Queued" while that run waits its turn; empty for one that is off or waits on something other than the clock.
  */
 export function useNextShort() {
   const { t, i18n } = useTranslation();
   return useCallback(
     (r: Routine, now: Date): string => {
       const n = nextLine(r, now);
-      if (n.kind === "running") return t("calendar.now");
+      if (n.kind === "running") return t(isInLine(r) ? "routines.outcome.queued" : "calendar.now");
       if (n.kind === "soon" || n.kind === "minutes") {
         const time = t("format.inMinutes", { count: n.kind === "minutes" ? n.minutes : 1 });
         return upperFirst(t("followUps.inTime", { time }), i18n.language);
@@ -225,13 +226,48 @@ export function useFailed() {
   );
 }
 
-/** Stopping a routine's run asks first: it ends with nothing posted, so there is no reply to press Continue on. */
-export function askToStopRun(t: TFunction, r: Pick<Routine, "name" | "state">, onConfirm: () => void) {
+/**
+ * Stopping a routine's run asks first, wherever one can be stopped: it ends with nothing posted, so there is no reply to
+ * press Continue on. `title`: null where the routine's name isn't known (a computer's line). `helpers`: the agents it
+ * asked, which stop with it. `atLimit`: it waits on its plan's or budget's limit, so stopping it is "Don't run it".
+ */
+export function askToStopRun(
+  t: TFunction,
+  {
+    title,
+    agent,
+    helpers = 0,
+    atLimit = false,
+  }: { title: string | null; agent: string; helpers?: number | undefined; atLimit?: boolean },
+  onConfirm: () => void,
+) {
+  if (atLimit && helpers === 0)
+    return confirmAction({
+      title: t("mobile.ai.dontRunTitle"),
+      text: t("mobile.ai.dontRunText"),
+      action: t("routines.usagePause.dontRun"),
+      onConfirm,
+    });
   confirmAction({
-    ...(r.state === "usage_paused"
-      ? { title: t("mobile.ai.dontRunTitle"), text: t("mobile.ai.dontRunText") }
-      : { title: t("mobile.taskManager.stopTitle", { title: r.name }) }),
-    action: t(stopWordsKey(r)),
+    title:
+      helpers > 0
+        ? t("taskManager.confirm.chainTitle", { name: agent, count: helpers })
+        : title
+          ? t("routines.stopTitle", { title })
+          : t("routines.stopTitleUnnamed"),
+    text: t("routines.stopBody", agentGrammar(agent)),
+    action: helpers > 0 ? t("taskManager.confirm.stop", { count: helpers + 1 }) : t("routines.stop"),
+    onConfirm,
+  });
+}
+
+/** Pausing a routine ends the run it has at work, which asks first as stopping it does. */
+export function askToPause(t: TFunction, r: Routine, onConfirm: () => void) {
+  if (!isAtWork(r)) return onConfirm();
+  confirmAction({
+    title: t("routines.pauseRunningTitle", { title: routineTitle(r) }),
+    text: t("routines.pauseRunningBody"),
+    action: t("routines.pause"),
     onConfirm,
   });
 }
@@ -244,23 +280,34 @@ export function useRoutineControls(r: Routine) {
   const toast = useToast();
   const failed = useFailed();
   const action = useRoutineAction(orgId);
-  const running = isRunning(r);
   const say = (text: string) => toast({ ...toastParts(text), agentId: r.agentId });
+  const agent = dir.nameOf({ type: "agent", id: r.agentId });
+  const setActive = useLatest((active: boolean) => {
+    const ends = !active && isAtWork(r);
+    action.mutate(
+      { type: "active", id: r.id, active },
+      {
+        onSuccess: () =>
+          say(t(active ? "routines.resumedToast" : ends ? "routines.pausedRunningToast" : "routines.pausedToast")),
+        onError: failed,
+      },
+    );
+  });
+  // Stop ends whatever the routine runs by then: only the run that was asked about.
+  const stop = useLatest((asked: string | undefined) => {
+    if (runAtWork(r) !== asked) return;
+    action.mutate(
+      { type: "stop", id: r.id },
+      {
+        onSuccess: () =>
+          say(t(r.state === "usage_paused" ? "routines.usagePause.canceledToast" : "routines.stoppedToast")),
+        onError: failed,
+      },
+    );
+  });
   return {
     action,
-    /** `onError`: the switch goes back to what it showed. */
-    setActive: (active: boolean, onError?: () => void) =>
-      action.mutate(
-        { type: "active", id: r.id, active },
-        {
-          onSuccess: () =>
-            say(t(active ? "routines.resumedToast" : running ? "routines.pausedRunningToast" : "routines.pausedToast")),
-          onError: (error) => {
-            onError?.();
-            failed(error);
-          },
-        },
-      ),
+    setActive: (active: boolean) => (active ? setActive(true) : askToPause(t, r, () => setActive(false))),
     /** `onError`: what says that it starts goes back to what it was. */
     run: (onError?: () => void) =>
       action.mutate(
@@ -273,17 +320,10 @@ export function useRoutineControls(r: Routine) {
           },
         },
       ),
-    stop: () =>
-      askToStopRun(t, r, () =>
-        action.mutate(
-          { type: "stop", id: r.id },
-          {
-            onSuccess: () =>
-              say(t(r.state === "usage_paused" ? "routines.usagePause.canceledToast" : "routines.stoppedToast")),
-            onError: failed,
-          },
-        ),
-      ),
+    stop: () => {
+      const asked = runAtWork(r);
+      askToStopRun(t, { title: routineTitle(r), agent, atLimit: r.state === "usage_paused" }, () => stop(asked));
+    },
     /** "Voltar ao agente", or "Parar o teste" while it is tested (ADR 0317): its agent does every run again. */
     undoScript: (testing: boolean) =>
       action.mutate(
@@ -351,7 +391,7 @@ export function useRoutineMenu(
     confirmAction({
       title: t("routines.deleteTitle", { name: title }),
       text: t("common.joinSentences", {
-        a: isRunning(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
+        a: isAtWork(r) ? t("routines.deleteBodyRunning") : t("routines.deleteBody"),
         b: t("common.cantUndo"),
       }),
       action: t("routines.deleteConfirm"),

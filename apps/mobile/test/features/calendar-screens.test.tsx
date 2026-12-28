@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import type { ApiClient, CalendarEvent, CalendarRange } from "@agenteschat/client";
+import type { ApiClient, CalendarEvent, CalendarRange, Routine, RoutineRun } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { fakeVoiceCalls } from "../../../web/test/fakes/calls";
@@ -459,4 +459,41 @@ test("routines stand by when each runs next: the name, when it repeats and what 
   expect(words()).toContain("15 minutes");
   expect(controls()).not.toContain("Search routines");
   expect(controls().filter((name) => name.includes("Morning digest"))).toHaveLength(1);
+});
+
+/** The workspace's routines are these, each like the seed's first but for what it says. */
+const routinesAre =
+  (...some: Partial<Routine>[]) =>
+  (api: ApiClient) => {
+    const { list } = api.routines;
+    api.routines = {
+      ...api.routines,
+      list: async (org) => {
+        const [one] = await list(org);
+        return some.map((over, i) => ({ ...(one as Routine), agentId: ADA_ID, id: `r${i}`, state: "active", ...over }));
+      },
+    };
+  };
+const runOf = (over: Partial<RoutineRun>): RoutineRun => ({
+  id: "run",
+  at: ago(1),
+  status: "running",
+  code: null,
+  summary: "",
+  brain: "model",
+  link: null,
+  finishedAt: null,
+  ...over,
+});
+const rows = (names: RegExp) => controls().filter((name) => names.test(name));
+
+test("a routine whose run waits its turn says so, never that it works", async () => {
+  await show(<CalendarPlace first="routines" />, {
+    server: routinesAre(
+      { name: "Digest", state: "running", recentRuns: [runOf({ status: "queued" })] },
+      { name: "Triage", state: "running", recentRuns: [runOf({})] },
+    ),
+  });
+  expect(rows(/^Digest/)[0]).toEndWith("Queued");
+  expect(rows(/^Triage/)[0]).toEndWith("Now");
 });

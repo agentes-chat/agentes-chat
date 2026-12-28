@@ -1762,8 +1762,6 @@ export const featureKeysPtBR = {
     stopAll_other: "Parar as {{count}} tarefas",
     /** The group over who asked for the task, on its screen. */
     request: "Pedido",
-    /** The question before stopping a routine's run. */
-    stopTitle: "Parar “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {

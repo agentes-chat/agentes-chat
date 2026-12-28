@@ -1915,8 +1915,6 @@ export const featureKeysEn = {
     stopAll_other: "Stop all {{count}} tasks",
     /** The group over who asked for the task, on its screen. */
     request: "Request",
-    /** The question before stopping a routine's run. */
-    stopTitle: "Stop “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {

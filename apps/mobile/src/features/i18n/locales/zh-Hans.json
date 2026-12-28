@@ -1553,8 +1553,7 @@
     "progress": "进度",
     "allSteps_other": "查看全部 {{count}} 个步骤",
     "stopAll_other": "停止全部 {{count}} 个任务",
-    "request": "请求",
-    "stopTitle": "停止“{{title}}”？"
+    "request": "请求"
   },
   "homeNow": {
     "working_other": "{{count}} 个工作中",

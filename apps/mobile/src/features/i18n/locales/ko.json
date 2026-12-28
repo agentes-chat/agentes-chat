@@ -1553,8 +1553,7 @@
     "progress": "진행 상황",
     "allSteps_other": "단계 {{count}}개 모두 보기",
     "stopAll_other": "작업 {{count}}개 모두 중지",
-    "request": "요청",
-    "stopTitle": "“{{title}}”을(를) 중지할까요?"
+    "request": "요청"
   },
   "homeNow": {
     "working_other": "{{count}}명 작업 중",

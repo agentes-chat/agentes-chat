@@ -1657,8 +1657,7 @@
     "allSteps_other": "{{count}} adımın hepsini gör",
     "stopAll_one": "Görevi durdur",
     "stopAll_other": "{{count}} görevin hepsini durdur",
-    "request": "İstek",
-    "stopTitle": "“{{title}}” durdurulsun mu?"
+    "request": "İstek"
   },
   "homeNow": {
     "working_one": "{{count}} çalışıyor",

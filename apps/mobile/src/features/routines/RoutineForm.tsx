@@ -46,7 +46,7 @@ import { goBack, successHaptic, useLatest } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { EventWebhookSetup } from "./EventWebhookSetup";
 import { GitHubFilterFields } from "./GitHubFilterFields";
-import { useFailed, useMyZone, useSay } from "./hooks";
+import { askToPause, useFailed, useMyZone, useSay } from "./hooks";
 import {
   type ConnectorDraft,
   draftChanges,
@@ -298,28 +298,31 @@ function Form({
       );
     const patch = draftChanges(routine, d, savedRule, Boolean(written) || picked);
     if (Object.keys(patch).length === 0) return done(routine);
-    action.mutate(
-      { type: "update", id: routine.id, patch },
-      {
-        onSuccess: (answer) => {
-          const saved = answer as Routine | undefined;
-          const next = saved?.nextRunAt;
-          successHaptic();
-          toast({
-            ...toastParts(
-              next
-                ? t("routines.form.saved", {
-                    next: t("routines.next", { when: nextLabel(i18n.language, next, zoneOf(saved)) }),
-                  })
-                : t("routines.form.savedNoNext"),
-            ),
-            agentId: d.agentId,
-          });
-          done(saved);
+    const save = () =>
+      action.mutate(
+        { type: "update", id: routine.id, patch },
+        {
+          onSuccess: (answer) => {
+            const saved = answer as Routine | undefined;
+            const next = saved?.nextRunAt;
+            successHaptic();
+            toast({
+              ...toastParts(
+                next
+                  ? t("routines.form.saved", {
+                      next: t("routines.next", { when: nextLabel(i18n.language, next, zoneOf(saved)) }),
+                    })
+                  : t("routines.form.savedNoNext"),
+              ),
+              agentId: d.agentId,
+            });
+            done(saved);
+          },
+          onError: failed,
         },
-        onError: failed,
-      },
-    );
+      );
+    if (patch.active === false) askToPause(t, routine, save);
+    else save();
   };
 
   return (

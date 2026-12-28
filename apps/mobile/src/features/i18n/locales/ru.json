@@ -1865,8 +1865,7 @@
     "stopAll_few": "Остановить {{count}} задачи",
     "stopAll_many": "Остановить {{count}} задач",
     "stopAll_other": "Остановить {{count}} задачи",
-    "request": "Запрос",
-    "stopTitle": "Остановить «{{title}}»?"
+    "request": "Запрос"
   },
   "homeNow": {
     "working_one": "{{count}} работает",

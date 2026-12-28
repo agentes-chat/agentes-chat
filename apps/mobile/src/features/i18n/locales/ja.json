@@ -1553,8 +1553,7 @@
     "progress": "進み具合",
     "allSteps_other": "{{count}} 件のステップをすべて見る",
     "stopAll_other": "{{count}} 件のタスクをすべて停止",
-    "request": "依頼",
-    "stopTitle": "「{{title}}」を止めますか？"
+    "request": "依頼"
   },
   "homeNow": {
     "working_other": "{{count}}人が作業中",

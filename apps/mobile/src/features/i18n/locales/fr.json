@@ -1757,8 +1757,7 @@
     "stopAll_one": "Arrêter la tâche",
     "stopAll_many": "Arrêter les {{count}} tâches",
     "stopAll_other": "Arrêter les {{count}} tâches",
-    "request": "Demande",
-    "stopTitle": "Arrêter « {{title}} » ?"
+    "request": "Demande"
   },
   "homeNow": {
     "working_one": "{{count}} au travail",

@@ -1865,8 +1865,7 @@
     "stopAll_few": "Zatrzymaj {{count}} zadania",
     "stopAll_many": "Zatrzymaj {{count}} zadań",
     "stopAll_other": "Zatrzymaj {{count}} zadania",
-    "request": "Prośba",
-    "stopTitle": "Zatrzymać „{{title}}”?"
+    "request": "Prośba"
   },
   "homeNow": {
     "working_one": "{{count}} pracuje",

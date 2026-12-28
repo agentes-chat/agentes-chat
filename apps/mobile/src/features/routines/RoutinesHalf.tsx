@@ -1,6 +1,6 @@
 import { type Routine, useRoutines } from "@agenteschat/client";
 import { plainInline } from "@agenteschat/client/lib/markdown";
-import { routineStateTime, routineStateWords } from "@agenteschat/client/lib/routine-view";
+import { isInLine, routineStateTime, routineStateWords } from "@agenteschat/client/lib/routine-view";
 import { Fragment, memo, type Ref, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
@@ -210,7 +210,7 @@ const RoutineRow = memo(function RoutineRow({
           who={{ type: "agent", id: r.agentId }}
           size={avatar}
           live={live}
-          mode={isRunning(r) ? "run" : needsLook ? "rest" : "idle"}
+          mode={isRunning(r) && !isInLine(r) ? "run" : needsLook ? "rest" : "idle"}
         />
       }
       title={title}

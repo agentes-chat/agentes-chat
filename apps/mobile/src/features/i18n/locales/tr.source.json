@@ -4059,9 +4059,6 @@
   "taskManager.request": {
     "value": "Request"
   },
-  "taskManager.stopTitle": {
-    "value": "Stop “{{title}}”?"
-  },
   "homeNow.working": {
     "value": {
       "one": "{{count}} working",

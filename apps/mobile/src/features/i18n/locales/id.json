@@ -1553,8 +1553,7 @@
     "progress": "Kemajuan",
     "allSteps_other": "Lihat semua {{count}} langkah",
     "stopAll_other": "Hentikan semua {{count}} tugas",
-    "request": "Permintaan",
-    "stopTitle": "Hentikan “{{title}}”?"
+    "request": "Permintaan"
   },
   "homeNow": {
     "working_other": "{{count}} sedang bekerja",

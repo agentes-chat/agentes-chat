@@ -2,6 +2,7 @@ import type { Routine, RoutineRun } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import {
   atWorkWords,
+  isInLine,
   isStoppable,
   routineStateTime,
   routineStateWords,
@@ -122,7 +123,7 @@ export function useRunNow(r: Routine, controls: Controls): ReactElement | null {
     return (
       <OnCard.Provider value>
         <View style={[styles.works, { backgroundColor: colors.tonal }]}>
-          <AgentFace agentId={r.agentId} size={FACE} mode="run" />
+          <AgentFace agentId={r.agentId} size={FACE} mode={isInLine(r) ? "idle" : "run"} />
           <Text variant="small" style={styles.words}>
             {say(atWorkWords(r))}
           </Text>
