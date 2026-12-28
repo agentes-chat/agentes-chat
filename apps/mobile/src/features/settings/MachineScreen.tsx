@@ -1501,11 +1501,7 @@ export function RenameMachineScreen({ machineId }: { machineId: string }) {
         onSubmitEditing={save}
         accessibilityLabel={t("machines.name")}
       />
-      {error ? (
-        <Text variant="footnote" tone="danger" style={styles.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <GroupedFooter wrong>{error}</GroupedFooter> : null}
     </SettingsPage>
   );
 }
@@ -1513,5 +1509,4 @@ export function RenameMachineScreen({ machineId }: { machineId: string }) {
 const styles = StyleSheet.create({
   oneClicks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   missing: { paddingTop: 40 },
-  error: { paddingTop: 8, paddingHorizontal: 16 },
 });
