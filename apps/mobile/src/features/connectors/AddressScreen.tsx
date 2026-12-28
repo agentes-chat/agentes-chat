@@ -1,7 +1,8 @@
-import { useMembers } from "@agenteschat/client";
+import { useCatalog, useMembers } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
-import { isServerUrl } from "@agenteschat/client/lib/custom-tools";
+import { isServerUrl, sameServer } from "@agenteschat/client/lib/custom-tools";
 import { errorCode } from "@agenteschat/client/lib/errors";
+import { useOwnApp } from "@agenteschat/client/lib/own-app";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   BLANK_HEADER,
@@ -11,6 +12,7 @@ import {
   headerRefused,
   headersToSend,
 } from "@agenteschat/client/lib/request-headers";
+import { connectorName } from "@agenteschat/client/lib/scopes";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useHeaderHeight } from "expo-router/react-navigation";
 import { useState } from "react";
@@ -42,14 +44,15 @@ import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { os } from "@/ui/Text";
 import { codingAddress } from "../coding/logic";
 import { NEXT_FIELD } from "../settings/parts";
+import { useAskAdmin } from "../shared/AdminAsk";
 import { useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack, PushedHeader } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
 import { KeyField } from "./ConnectForm";
 import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
-import { MCP_MARK, needsKeyText } from "./logic";
-import { OwnClient } from "./OwnClient";
+import { MCP_MARK, needsKeyText, refusedApp } from "./logic";
+import { OwnClient, OwnClientExtras } from "./OwnClient";
 import { Problem } from "./Problem";
 import { RequestHeaders } from "./RequestHeaders";
 
@@ -114,8 +117,28 @@ export function AddressScreen({
   const own = !app && (mine || !admin);
   const headers = headersToSend(headerRows, false);
   const sendsHeaders = (headers?.length ?? 0) > 0;
+  // It lets in neither us nor the person's computer: an app of the workspace's own, or asking who can bring one.
+  const refusal = refusedApp(needs);
+  const asksAdmin = refusal && !admin;
+  /** A sign-in with the workspace's own app was closed: its page may have shown an error. */
+  const [back, setBack] = useState(false);
+  const known = useCatalog().data?.connectors.find((d) => sameServer(d.serverUrl, address)) ?? null;
+  const service = known ? connectorName(t, known) : host;
+  const ownApp = useOwnApp(
+    orgId,
+    address,
+    admin && way === "own" && isServerUrl(address),
+    service,
+    known?.id === "meta-ads",
+  );
+  const askAdmin = useAskAdmin({ what: "connector", connector: known?.id ?? address });
   // Asked for a key, the server's page is no way in any more.
-  const ways: Way[] = [...(needs ? [] : (["auto"] as const)), "key", ...(admin ? (["own"] as const) : [])];
+  const canKey = !(refusal && known) || known.auth.includes("api_key");
+  const ways: Way[] = [
+    ...(needs ? [] : (["auto"] as const)),
+    ...(canKey ? (["key"] as const) : []),
+    ...(admin ? (["own"] as const) : []),
+  ];
   const busy = actions.busy;
   const asksKey = needs !== null && needs.reason !== "not_approved";
   // Its own app connects from its own form, and a closed service from nowhere.
@@ -128,16 +151,19 @@ export function AddressScreen({
   };
   const ended = (end: ConnectEnd) => {
     if (end.kind === "done") return goBack();
-    if (end.kind === "closed") return;
+    if (end.kind === "closed") return setBack(end.ownApp === true);
     if (end.kind === "needsKey") {
       setNeeds(end.needs);
-      // Refused for want of approval, an admin's own app is the way in; anyone else gets the key.
-      const ownWay = end.needs.reason === "not_approved" && admin;
-      setWay(ownWay ? "own" : "key");
-      if (ownWay || sendsHeaders) setAdvanced(true);
+      const refused = refusedApp(end.needs);
+      // Refused for want of approval, an admin's own app is the way in, and anyone else asks an admin.
+      setWay(end.needs.reason === "not_approved" && admin ? "own" : refused ? "auto" : "key");
+      if (refused) return;
       // "Check their values": the headers it sent are in sight.
-      if (sendsHeaders) setHeadersOpen(true);
-      if (end.needs.reason === "not_approved") oops(needsKeyText(t, end.needs, host, sendsHeaders, ownWay));
+      if (sendsHeaders) {
+        setAdvanced(true);
+        setHeadersOpen(true);
+      }
+      if (end.needs.reason === "not_approved") oops(needsKeyText(t, end.needs, host));
       return;
     }
     if (errorCode(end.error) === "connector.closed_to_gateways") {
@@ -185,6 +211,12 @@ export function AddressScreen({
     </>
   );
 
+  const ownSteps = (
+    <View style={styles.problem}>
+      <OwnClient own={ownApp} service={known} busy={busy} onSaved={() => void submit()} />
+    </View>
+  );
+
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       {/* The clear bar over the art: the system's back alone. */}
@@ -224,8 +256,12 @@ export function AddressScreen({
                   ? t("connectFlow.connectTitle", { name: app.label })
                   : t("connectorUse.byAddress.title")}
             </Text>
-            <Text variant="small" tone="muted" style={styles.center} numberOfLines={app ? 0 : 3}>
-              {asksKey ? t("connectorUse.asksKey", { host }) : t(app?.setup ?? "connectorUse.byAddress.text")}
+            <Text variant="small" tone="muted" style={styles.center} numberOfLines={app || refusal ? 0 : 3}>
+              {asksKey
+                ? t("connectorUse.asksKey", { host })
+                : needs && refusal
+                  ? needsKeyText(t, needs, service, { ownApp: admin, back })
+                  : t(app?.setup ?? "connectorUse.byAddress.text")}
             </Text>
           </View>
         </View>
@@ -246,7 +282,8 @@ export function AddressScreen({
                 // Another address is another server: what the last one answered no longer holds.
                 setNeeds(null);
                 setClosed(false);
-                if (way === "key" && !advanced) setWay("auto");
+                setBack(false);
+                if ((way === "key" && !advanced) || needs) setWay("auto");
               }}
               placeholder="https://"
               autoCapitalize="none"
@@ -264,7 +301,13 @@ export function AddressScreen({
           {/* Asked for a key (or refused its page to whoever can't bring the workspace's own app), the key is in
                 sight at once, under the address. */}
           {needs && way === "key" && !advanced ? keyRows : null}
-          {closed ? null : (
+          {refusal && way === "own" ? ownSteps : null}
+          {asksAdmin && canKey && way !== "key" ? (
+            <UnderGroup>
+              <Button variant="text" size="sm" label={t("connectFlow.withKey")} onPress={() => setWay("key")} />
+            </UnderGroup>
+          ) : null}
+          {closed || asksAdmin ? null : (
             <UnderGroup>
               <Button
                 variant="text"
@@ -275,7 +318,7 @@ export function AddressScreen({
               />
             </UnderGroup>
           )}
-          {advanced ? (
+          {advanced && !asksAdmin ? (
             <>
               <GroupedHeader>{t("connectFlow.name")}</GroupedHeader>
               <GroupedList>
@@ -304,41 +347,48 @@ export function AddressScreen({
                   />
                 </>
               ) : null}
-              <GroupedHeader>{t("connectorUse.howIn")}</GroupedHeader>
-              <Segmented
-                wide
-                items={ways.map((w) => ({ key: w, label: t(`connectorUse.how.${w}`) }))}
-                value={way}
-                onChange={(k) => {
-                  setError(null);
-                  setWay(k as Way);
-                }}
-              />
+              {ways.length > 1 ? (
+                <>
+                  <GroupedHeader>{t("connectorUse.howIn")}</GroupedHeader>
+                  <Segmented
+                    wide
+                    items={ways.map((w) => ({ key: w, label: t(`connectorUse.how.${w}`) }))}
+                    value={way}
+                    onChange={(k) => {
+                      setError(null);
+                      setWay(k as Way);
+                    }}
+                  />
+                </>
+              ) : null}
               {way === "key" ? keyRows : null}
               {way === "own" ? (
                 isServerUrl(address) ? (
-                  <View style={styles.problem}>
-                    <OwnClient serverUrl={address} guide={null} busy={busy} onSaved={() => void submit()} />
-                  </View>
+                  <>
+                    {refusal ? null : ownSteps}
+                    <OwnClientExtras own={ownApp} service={known} detail={needs?.detail} />
+                  </>
                 ) : (
                   <GroupedFooter>{t("mobile.connectors.addressInvalid")}</GroupedFooter>
                 )
               ) : null}
-              <View style={styles.problem}>
-                <RequestHeaders
-                  rows={headerRows}
-                  saved={[]}
-                  dropSaved={false}
-                  open={headersOpen}
-                  refused={refused}
-                  unreadable={null}
-                  onOpen={setHeadersOpen}
-                  onChange={(rows) => {
-                    setHeaderRows(rows);
-                    setRefused(null);
-                  }}
-                />
-              </View>
+              {refusal ? null : (
+                <View style={styles.problem}>
+                  <RequestHeaders
+                    rows={headerRows}
+                    saved={[]}
+                    dropSaved={false}
+                    open={headersOpen}
+                    refused={refused}
+                    unreadable={null}
+                    onOpen={setHeadersOpen}
+                    onChange={(rows) => {
+                      setHeaderRows(rows);
+                      setRefused(null);
+                    }}
+                  />
+                </View>
+              )}
             </>
           ) : null}
         </Locked>
@@ -346,14 +396,18 @@ export function AddressScreen({
       {acts ? (
         <PageFoot height={foot} onHeight={setFoot}>
           {/* Off until there is an address to connect to, as every form's main action with nothing typed. */}
-          <Button
-            variant="primary"
-            wide
-            label={t("mobile.connectors.connect")}
-            disabled={!address}
-            loading={busy}
-            onPress={() => void submit()}
-          />
+          {asksAdmin && way !== "key" ? (
+            <Button variant="primary" wide icon="send" {...askAdmin} />
+          ) : (
+            <Button
+              variant="primary"
+              wide
+              label={t("mobile.connectors.connect")}
+              disabled={!address}
+              loading={busy}
+              onPress={() => void submit()}
+            />
+          )}
         </PageFoot>
       ) : null}
       <CoverBarBackdrop y={y} from={SKY - headerHeight - 24} to={SKY - headerHeight} height={headerHeight} />
