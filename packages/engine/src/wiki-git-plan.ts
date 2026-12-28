@@ -1,7 +1,7 @@
 import { and, type Database, eq, inArray, isNotNull, isNull, ne, schema, sql } from "@agenteschat/db";
 import { ValidationError } from "./errors";
 import { cleanFolder, WIKI_LIMITS } from "./wiki";
-import { readWikiGitNote, type WikiGitNote, wikiGitTags, writeWikiGitNote } from "./wiki-git-format";
+import { readWikiGitNote, type WikiGitNote, wikiGitTags, wikiGitTitle, writeWikiGitNote } from "./wiki-git-format";
 import { type WikiGitLinks, type WikiGitLinkTarget, wikiGitLinks } from "./wiki-git-links";
 import { mergeWikiText } from "./wiki-git-merge";
 import { folderAsIn, safeWikiPath, wikiGitPathOf } from "./wiki-git-paths";
@@ -88,6 +88,13 @@ export function pageName(path: string) {
   const title = wikiSlug(raw) ? raw : `Note ${raw}`.trim();
   const folder = cleanFolder(parts.join("/"));
   return { title: title.slice(0, WIKI_LIMITS.title), folder };
+}
+
+/** A file's title: its header's, its first heading when that is its name written out (`plantao.md`, "# Plantão"), its name. */
+function titleOf(note: WikiGitNote, name: string) {
+  const first = /^#[ \t](.+)/.exec(note.body.trimStart())?.[1] ?? "";
+  const heading = note.title ? null : wikiGitTitle(first.replace(/[*`]/g, ""));
+  return note.title ?? (heading && nameKey(heading) === nameKey(name) ? heading : name);
 }
 
 async function pagesOf(db: Database, scope: WikiGitScope): Promise<WikiGitPage[]> {
@@ -221,7 +228,7 @@ export async function planWikiGit(
     used.add(path);
     const note = notes.get(path) ?? readWikiGitNote(remote.body);
     const name = pageName(path);
-    const title = note.title ?? name.title;
+    const title = titleOf(note, name.title);
     const group = [name.title, title]
       .map((title) => candidates.get(wikiGitPathOf({ title, folder: inRepository(name.folder) })))
       .find((group) => group?.length);

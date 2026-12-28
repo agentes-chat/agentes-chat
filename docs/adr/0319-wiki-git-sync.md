@@ -116,6 +116,8 @@ own header showed as text at the top of its page, and `[[links]]` opened nothing
 - **The header carries the title and the tags.** `title`, `tags` and `aliases` are read from a file's YAML header and
   written there, and the header stays off the page's text. Every other key, the order of the lines and how they end are
   kept as written. A file with no header stays without one while its name says the title and the page has no tags.
+- **A file with no title goes by its first heading** when that is its name written out: `plantao.md` that opens with
+  "# Plantão" is the page Plantão. Any other heading is only text, and the name is the title.
 - **Links read on both sides.** `[[Page]]` becomes `[Page](../Folder/page.md)` in the file and comes back as `[[Page]]`,
   labels and sections included. A link the file already had stays as it was written, a name in `[[ ]]` finds its file as
   Obsidian finds it, and links in code are only text. What isn't known to be a page or a file is left alone.

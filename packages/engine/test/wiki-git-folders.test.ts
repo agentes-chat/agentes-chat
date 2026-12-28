@@ -146,6 +146,29 @@ test("a page an agent writes in a folder reaches that folder's repository and no
   expect(w.files("marketing")).toHaveLength(2);
 }, 30_000);
 
+test("a file with no title goes by its first heading when that is its name written out, and stays as it is", async () => {
+  const w = await company("docs");
+  const docs = await w.connect("docs", "Docs");
+  const files = {
+    "plantao.md": "# **Plantão**\n\nUma pessoa por semana.\n",
+    "getting-started.md": "\n# Getting Started\n\nInstall it.\n",
+    "faq.md": "# Questions people ask\n\nNone.\n",
+  };
+  await w.commit("docs", files);
+  expect(await w.sync(docs.id)).toMatchObject({ pulled: 3 });
+  const titles = await Promise.all(
+    ["plantao", "getting-started", "faq"].map(async (slug) => (await w.page(slug)).title),
+  );
+  expect(titles).toEqual(["Plantão", "Getting Started", "faq"]);
+  await updateWikiPage(w.wiki, w.person, w.orgId, "plantao", {
+    baseVersion: 1,
+    body: "# Plantão\n\nDuas pessoas.\n",
+  });
+  expect(await w.sync(docs.id)).toMatchObject({ pushed: 1, pulled: 0 });
+  expect(w.text("docs", "wiki/plantao.md")).toBe("# Plantão\n\nDuas pessoas.\n");
+  expect((await w.page("plantao")).title).toBe("Plantão");
+}, 30_000);
+
 test("a folder given its own repository, or a page moved to it, leaves the old one only after it arrives", async () => {
   const w = await company("handbook", "sales");
   const pitch = await w.create("Pitch", "Sales");
