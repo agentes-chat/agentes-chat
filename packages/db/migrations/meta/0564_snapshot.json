@@ -1,6 +1,6 @@
 {
   "id": "4965d4fe-8f22-48b4-9677-e1ada015985c",
-  "prevId": "d3641241-e21c-43f7-98bb-90f1c7708c42",
+  "prevId": "5074b93b-a01e-4b63-8dd1-10b28f8032b0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -31261,6 +31261,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "sender_sha256": {
+          "name": "sender_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
