@@ -51,3 +51,17 @@ export function mixedLevels(api: ApiClient) {
 /** João's computer, which I may see but not manage (`/settings/devices/pc-joao`). */
 export const someonesComputer = (api: ApiClient) =>
   void fakeMachinesOf.get(api)?.pair({ id: "pc-joao", name: "João's MacBook", canManage: false });
+
+/** An archived channel of each kind (`/archived-channels`), and one's own page to delete it (`/channel-delete?id=c-old`). */
+export function archivedChannels(state: FakeState) {
+  const archivedAt = "2026-10-01T12:00:00.000Z";
+  state.archivedChannels = [
+    { id: "c-old", name: "spring-launch", topic: "", visibility: "private", archivedAt },
+    { id: "c-fair", name: "trade-fair-northern-region-logistics", topic: "", visibility: "public", archivedAt },
+  ];
+}
+
+/** GitHub through the agentes.chat app alone, so a list of repositories says why some are missing (`/agent-merge/<Ada>`). */
+export function onlyTheApp(state: FakeState) {
+  state.connections = state.connections.map((c) => ({ ...c, authType: "github_app", accountLabel: null }));
+}

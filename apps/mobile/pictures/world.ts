@@ -3,7 +3,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
-import { emailWithFiles, endedLink, mixedLevels, someonesComputer } from "./files";
+import { archivedChannels, emailWithFiles, endedLink, mixedLevels, onlyTheApp, someonesComputer } from "./files";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
@@ -54,7 +54,12 @@ export function current(): Built {
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
   // The timing walks keep the seed's own requests.
-  if (!tour) emailWithFiles(state);
+  if (!tour) {
+    emailWithFiles(state);
+    archivedChannels(state);
+    // Elsewhere GitHub has the account whose sign-in a new one replaces.
+    if (measuring && String(Settings.get("perfOpen")).includes("/agent-merge/")) onlyTheApp(state);
+  }
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   const api = createFakeApi(state);
   englishAnswers(api);

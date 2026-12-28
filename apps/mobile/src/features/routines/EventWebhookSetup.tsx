@@ -24,6 +24,7 @@ import {
   useToast,
 } from "@/ui";
 import { openPage } from "../ai/parts";
+import { AppOnlyRepos } from "../connectors/AppOnlyRepos";
 import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { CommandBlock, Gap } from "../settings/parts";
 import { AskAdminRow } from "../shared/AdminAsk";
@@ -208,6 +209,7 @@ function GitHubSteps({ setup, onAdded }: { setup: WebhookSetup; onAdded: () => v
           />
         ))}
       </GroupedList>
+      <AppOnlyRepos />
       <Gap />
       <GroupedList>
         {setup.oneClick ? (
