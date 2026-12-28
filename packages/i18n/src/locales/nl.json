@@ -6636,10 +6636,10 @@
       "browserProfileRequest": "<b>{{name}}</b> vraagt om nog een browserprofiel voor <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> heeft het scherm van de computer van <b>{{agent}}</b> overgenomen",
       "planLent": "<b>{{name}}</b> heeft je {{plan}}-abonnement aan <b>{{agent}}</b> gekoppeld",
-      "planNearWeekly": "<b>{{plan}}</b> heeft {{percent}}% van de weeklimiet gebruikt",
-      "planNearMonthly": "<b>{{plan}}</b> heeft {{percent}}% van de maandlimiet gebruikt",
       "planServes": "Je {{plan}} bedient nu de hele workspace",
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
+      "planNearWeekly": "<b>{{plan}}</b> heeft {{percent}}% van de weeklimiet gebruikt",
+      "planNearMonthly": "<b>{{plan}}</b> heeft {{percent}}% van de maandlimiet gebruikt",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
       "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
@@ -7221,8 +7221,8 @@
           "waits": "Bij de limiet wacht het tot het account is gereset.",
           "now": "Gaat intussen verder met {{account}}.",
           "waitsNow": "Wacht tot het account is gereset.",
-          "ownFirst": "Eerst het account van deze computer gebruiken",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Eerst het account van deze computer gebruiken"
         },
         "pinned": "Alleen dit account",
         "pinnedHint": "Wacht bij een limiet tot dit account is gereset, in plaats van naar het volgende te gaan.",
@@ -9849,7 +9849,6 @@
     "work": {
       "label": "Werk van {{name}}",
       "label_female": "Werk van {{name}}",
-      "downstream": "Gedelegeerd werk",
       "runningTitle": "{{name}} werkt eraan",
       "runningTitle_female": "{{name}} werkt eraan",
       "waitingTitle": "{{name}} wacht op jou",
@@ -9859,6 +9858,7 @@
       "answer": "Antwoorden",
       "stalledTitle": "{{name}} is gestopt {{when}}",
       "stalledTitle_female": "{{name}} is gestopt {{when}}",
+      "downstream": "Gedelegeerd werk",
       "stalledText": "De taak ligt nog bij {{name}}, maar er loopt geen run.",
       "stalledText_female": "De taak ligt nog bij {{name}}, maar er loopt geen run.",
       "started": "begonnen {{when}}",
@@ -12240,7 +12240,12 @@
       "waiting": "Een update van {{name}} wijzigt de scripts",
       "waitingEdited": "{{name}} is veranderd in de link en door agents: kies welke versie blijft",
       "failed": "{{name}} kon niet bijwerken vanaf de link",
-      "edited": "Agents hebben {{name}} verbeterd"
+      "edited": "Agents hebben {{name}} verbeterd",
+      "change": "Een wijziging in {{name}} wacht op je",
+      "live": "{{name}} is gewijzigd en al in gebruik",
+      "approved": "Je wijziging in {{name}} is goedgekeurd",
+      "refused": "Je wijziging in {{name}} is geweigerd",
+      "given": "Je bent nu verantwoordelijk voor {{name}}"
     },
     "remove": "Verwijderen",
     "removeTitle": "{{name}} verwijderen?",
@@ -12542,14 +12547,14 @@
       "title": "Gebruiksvolgorde",
       "sub": "Bij een limiet gaan agents door naar het volgende account.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle aanbieders",
+      "allMakersHint": "Bij een limiet gaan agents verder met het volgende account dat nog ruimte heeft, van welke aanbieder ook, en keren ze terug naar het eerste zodra dat is gereset. Ze gaan nooit van het ene Gemini-account naar een ander, omdat Google dat niet toestaat.",
       "signedOut": "Uitgelogd · overgeslagen",
       "held": "Geblokkeerd · overgeslagen",
       "oneAgents": "Maar één agent gebruikt het · overgeslagen",
       "none": "Met twee accounts op één computer verschijnt hun volgorde hier.",
       "fallback": "Doorgaan met de API-sleutel als alle abonnementen hun limiet bereiken",
-      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit.",
-      "allMakers": "Alle aanbieders",
-      "allMakersHint": "Bij een limiet gaan agents verder met het volgende account dat nog ruimte heeft, van welke aanbieder ook, en keren ze terug naar het eerste zodra dat is gereset. Ze gaan nooit van het ene Gemini-account naar een ander, omdat Google dat niet toestaat."
+      "fallbackHint": "Uit: agents wachten tot het eerste abonnement vernieuwt. Aan: ze gaan door met de API-sleutel van de werkruimte, die per gebruik wordt betaald. Een missie nooit."
     },
     "credits": {
       "label": "ChatGPT-tegoed gebruiken na de limiet",
@@ -14023,9 +14028,9 @@
     "change": "Kleur wijzigen",
     "useDefault": "Standaard gebruiken",
     "suggested": "Voorgestelde kleuren",
+    "reset": "Terug naar de standaardkleur.",
     "sampleMention": "@Agent",
-    "sampleLink": "Een link",
-    "reset": "Terug naar de standaardkleur."
+    "sampleLink": "Een link"
   },
   "look": {
     "previous": "Vorige",
@@ -20779,6 +20784,14 @@
         "token_created": "Persoonlijk token {{app}} gemaakt",
         "token_revoked": "Persoonlijk token {{app}} ingetrokken",
         "message_sent": "Een bericht verstuurd via {{app}}"
+      },
+      "skill": {
+        "access_changed": "Gewijzigd wie een skill kan zien en bewerken",
+        "responsible_changed": "Gewijzigd wie verantwoordelijk is voor een skill",
+        "change_approved": "Een wijziging in een skill goedgekeurd",
+        "change_refused": "Een wijziging in een skill geweigerd",
+        "change_withdrawn": "De eigen wijziging in een skill ingetrokken",
+        "change_reopened": "Een wijziging in een skill weer in de wacht gezet"
       },
       "vault": {
         "item_created": "Een item in de Vault opgeslagen",

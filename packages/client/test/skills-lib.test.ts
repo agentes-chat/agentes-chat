@@ -224,6 +224,22 @@ describe("skill notices", () => {
     // Waiting only because it would replace the agents' change (no script in it).
     const replaces = { ...notice("waiting"), latest: { statusTo: "waiting", reason: "edited" } } as AppNotification;
     expect(workspaceHeadline(replaces)).toBe("skills.notice.waitingEdited");
+    // A change a person made to it: the reason says which, over the state older apps read.
+    const changed = (statusTo: string, reason: string) =>
+      workspaceHeadline({ ...notice(statusTo), latest: { statusTo, reason } } as AppNotification);
+    expect([
+      changed("waiting", "change"),
+      changed("edited", "live"),
+      changed("updated", "approved"),
+      changed("failed", "refused"),
+      changed("updated", "given"),
+    ]).toEqual([
+      "skills.notice.change",
+      "skills.notice.live",
+      "skills.notice.approved",
+      "skills.notice.refused",
+      "skills.notice.given",
+    ]);
     expect(openTarget(notice("edited"))).toEqual({
       to: "/org/$orgId/settings/$section",
       params: { section: "skills" },

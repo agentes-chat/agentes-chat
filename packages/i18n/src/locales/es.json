@@ -6849,10 +6849,10 @@
       "browserProfileRequest": "<b>{{name}}</b> pide un perfil de navegador más para <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> tomó el control de la pantalla del computador de <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> conectó tu plan de {{plan}} a <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> usó el {{percent}} % de su límite semanal",
-      "planNearMonthly": "<b>{{plan}}</b> usó el {{percent}} % de su límite mensual",
       "planServes": "Tu {{plan}} ahora atiende a todo el workspace",
       "planModelDropped": "{{model}} salió de {{plan}}. <b>{{name}}</b> usa {{runs}} hasta que elijas otro modelo.",
+      "planNearWeekly": "<b>{{plan}}</b> usó el {{percent}} % de su límite semanal",
+      "planNearMonthly": "<b>{{plan}}</b> usó el {{percent}} % de su límite mensual",
       "audienceNarrowed": "Ahora solo tú puedes hablar con <b>{{name}}</b>: el plan de otra persona dejó de usarse y el tuyo solo te responde a ti.",
       "routineWaitingPlan": "<b>{{name}}</b> espera que su plan se renueve para ejecutar una rutina",
       "routineWaitingPlanAt_one": "{{count}} rutina espera a que {{plan}} vuelva {{when}}",
@@ -7428,8 +7428,8 @@
           "waits": "Al llegar al límite, espera a que la cuenta se renueve.",
           "now": "Mientras tanto, sigue con {{account}}.",
           "waitsNow": "Espera a que la cuenta se renueve.",
-          "ownFirst": "Usar primero la cuenta de este ordenador",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Usar primero la cuenta de este ordenador"
         },
         "pinned": "Solo esta cuenta",
         "pinnedHint": "Al llegar a un límite, espera a que esta cuenta se renueve en vez de pasar a la siguiente.",
@@ -10100,7 +10100,6 @@
     "work": {
       "label": "Trabajo de {{name}}",
       "label_female": "Trabajo de {{name}}",
-      "downstream": "Trabajo delegado",
       "runningTitle": "{{name}} está trabajando en ella",
       "runningTitle_female": "{{name}} está trabajando en ella",
       "waitingTitle": "{{name}} te está esperando",
@@ -10110,6 +10109,7 @@
       "answer": "Responder",
       "stalledTitle": "{{name}} se detuvo {{when}}",
       "stalledTitle_female": "{{name}} se detuvo {{when}}",
+      "downstream": "Trabajo delegado",
       "stalledText": "La tarea sigue con {{name}}, pero no hay ninguna ejecución en curso.",
       "stalledText_female": "La tarea sigue con {{name}}, pero no hay ninguna ejecución en curso.",
       "started": "empezó {{when}}",
@@ -12599,7 +12599,12 @@
       "waiting": "Una actualización de {{name}} cambia sus scripts",
       "waitingEdited": "{{name}} cambió en su enlace y con los agentes: elige qué versión se queda",
       "failed": "{{name}} no se pudo actualizar desde su enlace",
-      "edited": "Los agentes mejoraron {{name}}"
+      "edited": "Los agentes mejoraron {{name}}",
+      "change": "Un cambio en {{name}} espera tu decisión",
+      "live": "{{name}} cambió y ya está en uso",
+      "approved": "Se aprobó tu cambio en {{name}}",
+      "refused": "Se rechazó tu cambio en {{name}}",
+      "given": "Ahora eres responsable de {{name}}"
     },
     "remove": "Quitar",
     "removeTitle": "¿Quitar {{name}}?",
@@ -12914,14 +12919,14 @@
       "title": "Orden de uso",
       "sub": "Al llegar al límite, los agentes pasan a la siguiente cuenta.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Todos los proveedores",
+      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite.",
       "signedOut": "Sesión cerrada · se omite",
       "held": "En espera · se omite",
       "oneAgents": "Solo la usa un agente · se omite",
       "none": "Con dos cuentas en un ordenador, su orden aparece aquí.",
       "fallback": "Seguir con la clave de API cuando todos los planes lleguen al límite",
-      "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca.",
-      "allMakers": "Todos los proveedores",
-      "allMakersHint": "Al llegar a un límite, los agentes siguen con la siguiente cuenta que tenga margen, sea del proveedor que sea, y vuelven a la primera cuando se renueva. Nunca pasan de una cuenta de Gemini a otra, porque Google no lo permite."
+      "fallbackHint": "Apagado: los agentes esperan a que se renueve el primer plan. Encendido: siguen con la clave de API del espacio de trabajo, que se paga por uso. Una misión nunca."
     },
     "credits": {
       "label": "Usar créditos de ChatGPT tras el límite",
@@ -14402,9 +14407,9 @@
     "change": "Cambiar color",
     "useDefault": "Usar el predeterminado",
     "suggested": "Colores sugeridos",
+    "reset": "De vuelta al color predeterminado.",
     "sampleMention": "@Agente",
-    "sampleLink": "Un enlace",
-    "reset": "De vuelta al color predeterminado."
+    "sampleLink": "Un enlace"
   },
   "look": {
     "previous": "Anterior",
@@ -21296,6 +21301,14 @@
         "token_revoked": "Revocó el token personal {{app}}",
         "message_sent": "Envió un mensaje a través de {{app}}"
       },
+      "skill": {
+        "access_changed": "Cambió quién puede ver y editar una habilidad",
+        "responsible_changed": "Cambió el responsable de una habilidad",
+        "change_approved": "Aprobó un cambio en una habilidad",
+        "change_refused": "Rechazó un cambio en una habilidad",
+        "change_withdrawn": "Retiró su cambio en una habilidad",
+        "change_reopened": "Volvió a poner en espera un cambio en una habilidad"
+      },
       "vault": {
         "item_created": "Guardó un elemento en el Vault",
         "item_changed": "Cambió un elemento del Vault",
@@ -22497,8 +22510,8 @@
     "postInMain": "Publicar el avance en el chat",
     "moveFailed": "No se puede mover esta tarea ahora.",
     "viewQuestion": "Ver la pregunta",
-    "lastSaid": "Último mensaje · {{time}}",
     "viewApproval": "Ver la solicitud",
+    "lastSaid": "Último mensaje · {{time}}",
     "openConversation": "Abrir conversación",
     "plan": "El plan del agente",
     "planProgress": "{{done}} de {{total}}",

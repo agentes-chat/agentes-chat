@@ -6638,10 +6638,10 @@
       "browserProfileRequest": "<b>{{name}}</b> bittet um ein weiteres Browserprofil für <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> hat den Bildschirm des Computers von <b>{{agent}}</b> übernommen",
       "planLent": "<b>{{name}}</b> hat dein {{plan}}-Abo mit <b>{{agent}}</b> verbunden",
-      "planNearWeekly": "<b>{{plan}}</b> hat {{percent}} % des Wochenlimits verbraucht",
-      "planNearMonthly": "<b>{{plan}}</b> hat {{percent}} % des Monatslimits verbraucht",
       "planServes": "Dein {{plan}} dient jetzt dem ganzen Workspace",
       "planModelDropped": "{{model}} ist nicht mehr bei {{plan}}. <b>{{name}}</b> nutzt {{runs}}, bis du ein anderes Modell wählst.",
+      "planNearWeekly": "<b>{{plan}}</b> hat {{percent}} % des Wochenlimits verbraucht",
+      "planNearMonthly": "<b>{{plan}}</b> hat {{percent}} % des Monatslimits verbraucht",
       "audienceNarrowed": "Nur du kannst jetzt mit <b>{{name}}</b> sprechen: Der Tarif einer anderen Person ist weg, und dein eigener antwortet nur dir.",
       "routineWaitingPlan": "<b>{{name}}</b> wartet, bis sein Abo zurückgesetzt wird, um eine Routine auszuführen",
       "routineWaitingPlanAt_one": "{{count}} Routine wartet, bis {{plan}} {{when}} wieder verfügbar ist",
@@ -7204,8 +7204,8 @@
           "waits": "Am Limit wird gewartet, bis sich das Konto zurücksetzt.",
           "now": "Bis dahin geht es mit {{account}} weiter.",
           "waitsNow": "Wartet, bis sich das Konto zurücksetzt.",
-          "ownFirst": "Zuerst das Konto dieses Computers nutzen",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Zuerst das Konto dieses Computers nutzen"
         },
         "pinned": "Nur dieses Konto",
         "pinnedHint": "Wartet am Limit, bis sich dieses Konto zurücksetzt, statt zum nächsten zu wechseln.",
@@ -9815,13 +9815,13 @@
     },
     "work": {
       "label": "Arbeit von {{name}}",
-      "downstream": "Delegierte Arbeit",
       "runningTitle": "{{name}} arbeitet daran",
       "waitingTitle": "{{name}} wartet auf dich",
       "finishedTitle": "{{name}} hat es erledigt",
       "finishedMeta": "{{when}} · übergeben von {{name}}",
       "answer": "Antworten",
       "stalledTitle": "{{name}} hat {{when}} aufgehört",
+      "downstream": "Delegierte Arbeit",
       "stalledText": "Die Aufgabe liegt noch bei {{name}}, aber gerade läuft keine Ausführung.",
       "started": "begonnen {{when}}",
       "starting": "Startet…",
@@ -12201,7 +12201,12 @@
       "waiting": "Ein Update von {{name}} ändert seine Skripte",
       "waitingEdited": "{{name}} hat sich im Link und durch Agenten geändert: Wähle, welche Version bleibt",
       "failed": "{{name}} konnte sich nicht über seinen Link aktualisieren",
-      "edited": "Agenten haben {{name}} verbessert"
+      "edited": "Agenten haben {{name}} verbessert",
+      "change": "Eine Änderung an {{name}} wartet auf dich",
+      "live": "{{name}} wurde geändert und ist schon im Einsatz",
+      "approved": "Deine Änderung an {{name}} wurde freigegeben",
+      "refused": "Deine Änderung an {{name}} wurde abgelehnt",
+      "given": "Du bist jetzt für {{name}} verantwortlich"
     },
     "remove": "Entfernen",
     "removeTitle": "{{name}} entfernen?",
@@ -12503,14 +12508,14 @@
       "title": "Nutzungsreihenfolge",
       "sub": "Am Limit wechseln die Agenten zum nächsten Konto.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Alle Anbieter",
+      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt.",
       "signedOut": "Abgemeldet · übersprungen",
       "held": "Gesperrt · übersprungen",
       "oneAgents": "Nur ein Agent nutzt es · übersprungen",
       "none": "Mit zwei Konten auf einem Computer erscheint ihre Reihenfolge hier.",
       "fallback": "Mit dem API-Schlüssel weitermachen, wenn alle Abos am Limit sind",
-      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie.",
-      "allMakers": "Alle Anbieter",
-      "allMakersHint": "Am Limit machen die Agenten mit dem nächsten Konto weiter, das noch Spielraum hat, egal von welchem Anbieter, und kehren zum ersten zurück, wenn es sich zurücksetzt. Von einem Gemini-Konto wechseln sie nie zu einem anderen, weil Google das nicht erlaubt."
+      "fallbackHint": "Aus: Die Agenten warten, bis sich das erste Abo erneuert. An: Sie machen mit dem API-Schlüssel des Workspace weiter, der pro Nutzung bezahlt wird. Eine Mission nie."
     },
     "credits": {
       "label": "ChatGPT-Guthaben nach dem Limit nutzen",
@@ -13957,9 +13962,9 @@
     "change": "Farbe ändern",
     "useDefault": "Standard verwenden",
     "suggested": "Vorgeschlagene Farben",
+    "reset": "Wieder die Standardfarbe.",
     "sampleMention": "@Agent",
-    "sampleLink": "Ein Link",
-    "reset": "Wieder die Standardfarbe."
+    "sampleLink": "Ein Link"
   },
   "look": {
     "previous": "Zurück",
@@ -20716,6 +20721,14 @@
         "token_created": "Hat den persönlichen Token {{app}} erstellt",
         "token_revoked": "Hat den persönlichen Token {{app}} widerrufen",
         "message_sent": "Hat eine Nachricht über {{app}} gesendet"
+      },
+      "skill": {
+        "access_changed": "Hat geändert, wer einen Skill sehen und bearbeiten kann",
+        "responsible_changed": "Hat geändert, wer für einen Skill verantwortlich ist",
+        "change_approved": "Hat eine Änderung an einem Skill freigegeben",
+        "change_refused": "Hat eine Änderung an einem Skill abgelehnt",
+        "change_withdrawn": "Hat die eigene Änderung an einem Skill zurückgezogen",
+        "change_reopened": "Hat eine Änderung an einem Skill wieder auf Warten gesetzt"
       },
       "vault": {
         "item_created": "Hat einen Eintrag im Vault gespeichert",

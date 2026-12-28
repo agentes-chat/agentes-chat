@@ -6608,10 +6608,10 @@
       "browserProfileRequest": "<b>{{name}}</b>, <b>{{agent}}</b> için bir tarayıcı profili daha istiyor",
       "desktopTaken": "<b>{{name}}</b>, <b>{{agent}}</b> ajanının bilgisayar ekranını devraldı",
       "planLent": "<b>{{name}}</b>, {{plan}} planını <b>{{agent}}</b> ajanına bağladı",
-      "planNearWeekly": "<b>{{plan}}</b> haftalık limitinin %{{percent}} kadarını kullandı",
-      "planNearMonthly": "<b>{{plan}}</b> aylık limitinin %{{percent}} kadarını kullandı",
       "planServes": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "planModelDropped": "{{model}}, {{plan}} listesinden çıktı. Başka bir model seçene kadar <b>{{name}}</b> {{runs}} kullanıyor.",
+      "planNearWeekly": "<b>{{plan}}</b> haftalık limitinin %{{percent}} kadarını kullandı",
+      "planNearMonthly": "<b>{{plan}}</b> aylık limitinin %{{percent}} kadarını kullandı",
       "audienceNarrowed": "Artık <b>{{name}}</b> ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı ve senin planın yalnızca sana yanıt veriyor.",
       "routineWaitingPlan": "<b>{{name}}</b> bir rutini çalıştırmak için planının sıfırlanmasını bekliyor",
       "routineWaitingPlanAt_one": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",
@@ -7173,8 +7173,8 @@
           "waits": "Sınıra gelince hesabın sıfırlanmasını bekler.",
           "now": "Bu arada {{account}} ile devam eder.",
           "waitsNow": "Hesabın sıfırlanmasını bekler.",
-          "ownFirst": "Önce bu bilgisayarın hesabını kullan",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Önce bu bilgisayarın hesabını kullan"
         },
         "pinned": "Yalnızca bu hesap",
         "pinnedHint": "Sınıra gelince bir sonraki hesaba geçmek yerine bu hesabın sıfırlanmasını bekler.",
@@ -9762,13 +9762,13 @@
     },
     "work": {
       "label": "{{name}} çalışması",
-      "downstream": "Devredilen işler",
       "runningTitle": "{{name}} bunun üzerinde çalışıyor",
       "waitingTitle": "{{name}} sizi bekliyor",
       "finishedTitle": "{{name}} bitirdi",
       "finishedMeta": "{{when}} · devreden: {{name}}",
       "answer": "Yanıtla",
       "stalledTitle": "{{name}} durdu: {{when}}",
+      "downstream": "Devredilen işler",
       "stalledText": "Görev hâlâ {{name}} üzerinde ama süren bir çalıştırma yok.",
       "started": "başladı: {{when}}",
       "starting": "Başlıyor…",
@@ -12135,7 +12135,12 @@
       "waiting": "{{name}} güncellemesi betiklerini değiştiriyor",
       "waitingEdited": "{{name}} hem bağlantıda hem ajanlarca değişti: hangi sürümün kalacağını seç",
       "failed": "{{name}} bağlantısından güncellenemedi",
-      "edited": "Ajanlar {{name}} becerisini geliştirdi"
+      "edited": "Ajanlar {{name}} becerisini geliştirdi",
+      "change": "{{name}} için bir değişiklik kararınızı bekliyor",
+      "live": "{{name}} değişti ve şimdiden kullanılıyor",
+      "approved": "{{name}} için yaptığınız değişiklik onaylandı",
+      "refused": "{{name}} için yaptığınız değişiklik reddedildi",
+      "given": "Artık {{name}} becerisinden siz sorumlusunuz"
     },
     "remove": "Kaldır",
     "removeTitle": "{{name}} kaldırılsın mı?",
@@ -12437,14 +12442,14 @@
       "title": "Kullanım sırası",
       "sub": "Sınıra gelince ajanlar sonraki hesaba geçer.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tüm sağlayıcılar",
+      "allMakersHint": "Bir sınıra gelindiğinde ajanlar, sağlayıcısı ne olursa olsun boşluğu olan bir sonraki hesapla devam eder ve ilki sıfırlandığında ona döner. Google izin vermediği için bir Gemini hesabından diğerine asla geçmezler.",
       "signedOut": "Oturum kapalı · atlandı",
       "held": "Askıda · atlandı",
       "oneAgents": "Yalnızca bir ajan kullanıyor · atlandı",
       "none": "Bir bilgisayarda iki hesap olduğunda sıraları burada görünür.",
       "fallback": "Tüm planlar sınıra gelince API anahtarıyla devam et",
-      "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez.",
-      "allMakers": "Tüm sağlayıcılar",
-      "allMakersHint": "Bir sınıra gelindiğinde ajanlar, sağlayıcısı ne olursa olsun boşluğu olan bir sonraki hesapla devam eder ve ilki sıfırlandığında ona döner. Google izin vermediği için bir Gemini hesabından diğerine asla geçmezler."
+      "fallbackHint": "Kapalı: ajanlar ilk planın yenilenmesini bekler. Açık: kullanım başına ödenen çalışma alanı API anahtarıyla devam ederler. Bir görev asla devam etmez."
     },
     "credits": {
       "label": "Limitten sonra ChatGPT kredilerini kullan",
@@ -13888,9 +13893,9 @@
     "change": "Rengi değiştir",
     "useDefault": "Varsayılanı kullan",
     "suggested": "Önerilen renkler",
+    "reset": "Varsayılan renge dönüldü.",
     "sampleMention": "@Ajan",
-    "sampleLink": "Bir bağlantı",
-    "reset": "Varsayılan renge dönüldü."
+    "sampleLink": "Bir bağlantı"
   },
   "look": {
     "previous": "Önceki",
@@ -20641,6 +20646,14 @@
         "token_created": "{{app}} kişisel tokenını oluşturdu",
         "token_revoked": "{{app}} kişisel tokenını iptal etti",
         "message_sent": "{{app}} üzerinden mesaj gönderdi"
+      },
+      "skill": {
+        "access_changed": "Bir beceriyi kimlerin görüp düzenleyebileceğini değiştirdi",
+        "responsible_changed": "Bir becerinin sorumlusunu değiştirdi",
+        "change_approved": "Bir becerideki değişikliği onayladı",
+        "change_refused": "Bir becerideki değişikliği reddetti",
+        "change_withdrawn": "Bir becerideki kendi değişikliğini geri çekti",
+        "change_reopened": "Bir becerideki değişikliği yeniden beklemeye aldı"
       },
       "vault": {
         "item_created": "Vault'a bir öğe kaydetti",

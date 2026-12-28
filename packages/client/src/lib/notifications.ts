@@ -255,6 +255,9 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "computer_back") return "machines.outage.back" as const;
   if (n.kind === "skill_update") {
     const to = n.latest.statusTo;
+    // A change someone made to it (ADR 0348) says which by its reason; the rest is about its link.
+    const change = (["change", "live", "approved", "refused", "given"] as const).find((r) => r === n.latest.reason);
+    if (change) return `skills.notice.${change}` as const;
     return to === "waiting"
       ? n.latest.reason === "edited" && !n.latest.title
         ? ("skills.notice.waitingEdited" as const)

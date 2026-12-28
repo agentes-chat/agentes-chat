@@ -404,6 +404,9 @@ import type {
   SignInOptions,
   SignInProvider,
   Skill,
+  SkillAccessPatch,
+  SkillChange,
+  SkillChangeDetail,
   SkillDetail,
   SkillDraft,
   SkillDraftInput,
@@ -414,6 +417,8 @@ import type {
   SkillSettings,
   SkillSourceUpdate,
   SkillSuggestion,
+  SkillText,
+  SkillVersion,
   SpeechKey,
   SpeechKeyInput,
   StartChoice,
@@ -1920,6 +1925,21 @@ export interface ApiClient {
       id: string,
       input: { description: string; body: string; version: number; words?: string },
     ): Promise<SkillDetail>;
+    /** Who sees and edits a team skill, and who answers for it (older servers: absent, as the rest below). */
+    setAccess?(orgId: string, id: string, patch: SkillAccessPatch): Promise<SkillDetail>;
+    /** A version it has or had, with what it changed. */
+    version?(orgId: string, id: string, version: number): Promise<SkillVersion>;
+    /** Brings a version back as a new one: at once by who answers for the skill, else a change (`change`). */
+    restoreVersion?(orgId: string, id: string, version: number): Promise<SkillDetail>;
+    /** One change to a team skill, with the text and files before and after. */
+    change?(orgId: string, changeId: string): Promise<SkillChangeDetail>;
+    /** Lets a waiting change in, as it is or with `text` edited on `version`. */
+    approveChange?(orgId: string, changeId: string, text?: SkillText & { version: number }): Promise<SkillChange>;
+    refuseChange?(orgId: string, changeId: string, note?: string): Promise<SkillChange>;
+    /** Takes back one's own change. */
+    withdrawChange?(orgId: string, changeId: string): Promise<SkillChange>;
+    /** Undo of a refusal, or of taking one's own back. */
+    reopenChange?(orgId: string, changeId: string): Promise<SkillChange>;
     /** The library's skills that would help an agent, from its last week. */
     suggestions?(orgId: string, agentId: string): Promise<SkillSuggestion[]>;
     /** Whether the agent learns skills on its own. */

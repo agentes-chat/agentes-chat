@@ -13391,6 +13391,15 @@ export const en = {
       waitingEdited: "{{name}} changed in its link and by agents: choose which version stays",
       failed: "{{name}} couldn't update from its link",
       edited: "Agents improved {{name}}",
+      /** To the person responsible: someone changed their skill, and it isn't live until they decide. */
+      change: "A change to {{name}} is waiting for you",
+      /** To the person responsible: someone else's change passed the evaluation and agents already follow it. */
+      live: "{{name}} changed and is already in use",
+      /** To who made the change. */
+      approved: "Your change to {{name}} was approved",
+      refused: "Your change to {{name}} was declined",
+      /** To the person someone else just made responsible for the skill. */
+      given: "You're now responsible for {{name}}",
     },
     remove: "Remove",
     removeTitle: "Remove {{name}}?",
@@ -22431,6 +22440,14 @@ export const en = {
         token_created: "Created the personal token {{app}}",
         token_revoked: "Revoked the personal token {{app}}",
         message_sent: "Sent a message through {{app}}",
+      },
+      skill: {
+        access_changed: "Changed who can see and edit a skill",
+        responsible_changed: "Changed who is responsible for a skill",
+        change_approved: "Approved a change to a skill",
+        change_refused: "Declined a change to a skill",
+        change_withdrawn: "Took back their change to a skill",
+        change_reopened: "Put a change to a skill back to wait",
       },
       vault: {
         item_created: "Saved an item to the Vault",

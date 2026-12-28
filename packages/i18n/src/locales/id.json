@@ -6386,10 +6386,10 @@
       "browserProfileRequest": "<b>{{name}}</b> meminta satu profil browser lagi untuk <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> mengambil alih layar komputer <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> menghubungkan paket {{plan}} kamu ke <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas mingguannya",
-      "planNearMonthly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas bulanannya",
       "planServes": "{{plan}} kamu sekarang melayani seluruh workspace",
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
+      "planNearWeekly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas mingguannya",
+      "planNearMonthly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas bulanannya",
       "audienceNarrowed": "Sekarang hanya kamu yang bisa bicara dengan <b>{{name}}</b>: paket milik orang lain sudah dilepas, dan paketmu sendiri hanya menjawab kamu.",
       "routineWaitingPlan": "<b>{{name}}</b> menunggu paketnya direset untuk menjalankan rutinitas",
       "routineWaitingPlanAt_other": "{{count}} rutinitas menunggu {{plan}} kembali {{when}}",
@@ -6938,8 +6938,8 @@
           "waits": "Saat mencapai batas, menunggu akunnya direset.",
           "now": "Sementara itu lanjut dengan {{account}}.",
           "waitsNow": "Menunggu akunnya direset.",
-          "ownFirst": "Pakai akun komputer ini dulu",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Pakai akun komputer ini dulu"
         },
         "pinned": "Hanya akun ini",
         "pinnedHint": "Saat mencapai batas, menunggu akun ini direset alih-alih pindah ke akun berikutnya.",
@@ -9475,7 +9475,6 @@
     "work": {
       "label": "Pekerjaan {{name}}",
       "label_female": "Pekerjaan {{name}}",
-      "downstream": "Pekerjaan yang didelegasikan",
       "runningTitle": "{{name}} sedang mengerjakannya",
       "runningTitle_female": "{{name}} sedang mengerjakannya",
       "waitingTitle": "{{name}} sedang menunggumu",
@@ -9485,6 +9484,7 @@
       "answer": "Jawab",
       "stalledTitle": "{{name}} berhenti {{when}}",
       "stalledTitle_female": "{{name}} berhenti {{when}}",
+      "downstream": "Pekerjaan yang didelegasikan",
       "stalledText": "Tugas ini masih dipegang {{name}}, tapi tidak ada proses yang berjalan.",
       "stalledText_female": "Tugas ini masih dipegang {{name}}, tapi tidak ada proses yang berjalan.",
       "started": "dimulai {{when}}",
@@ -11750,7 +11750,12 @@
       "waiting": "Pembaruan {{name}} mengubah skripnya",
       "waitingEdited": "{{name}} berubah di tautannya dan oleh agen: pilih versi yang dipakai",
       "failed": "{{name}} tidak bisa diperbarui dari tautannya",
-      "edited": "Agen memperbaiki {{name}}"
+      "edited": "Agen memperbaiki {{name}}",
+      "change": "Perubahan pada {{name}} menunggu keputusanmu",
+      "live": "{{name}} berubah dan sudah dipakai",
+      "approved": "Perubahanmu pada {{name}} disetujui",
+      "refused": "Perubahanmu pada {{name}} ditolak",
+      "given": "Sekarang kamu penanggung jawab {{name}}"
     },
     "remove": "Hapus",
     "removeTitle": "Hapus {{name}}?",
@@ -12039,14 +12044,14 @@
       "title": "Urutan pemakaian",
       "sub": "Saat mencapai batas, agen pindah ke akun berikutnya.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Semua penyedia",
+      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya.",
       "signedOut": "Sudah keluar · dilewati",
       "held": "Ditangguhkan · dilewati",
       "oneAgents": "Hanya dipakai satu agen · dilewati",
       "none": "Jika ada dua akun di satu komputer, urutannya muncul di sini.",
       "fallback": "Lanjut dengan kunci API saat semua paket mencapai batas",
-      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah.",
-      "allMakers": "Semua penyedia",
-      "allMakersHint": "Saat mencapai batas, agen lanjut dengan akun berikutnya yang masih punya sisa, dari penyedia mana pun, dan kembali ke akun pertama saat akun itu direset. Agen tidak pernah pindah dari satu akun Gemini ke akun Gemini lain, karena Google tidak mengizinkannya."
+      "fallbackHint": "Mati: agen menunggu paket pertama diperbarui. Nyala: agen lanjut dengan kunci API ruang kerja, yang dibayar per pemakaian. Misi tidak pernah."
     },
     "credits": {
       "label": "Pakai kredit ChatGPT setelah batas",
@@ -13460,9 +13465,9 @@
     "change": "Ganti warna",
     "useDefault": "Pakai bawaan",
     "suggested": "Warna yang disarankan",
+    "reset": "Kembali ke warna bawaan.",
     "sampleMention": "@Agen",
-    "sampleLink": "Sebuah tautan",
-    "reset": "Kembali ke warna bawaan."
+    "sampleLink": "Sebuah tautan"
   },
   "look": {
     "previous": "Sebelumnya",
@@ -20058,6 +20063,14 @@
         "token_revoked": "Mencabut token pribadi {{app}}",
         "message_sent": "Mengirim pesan lewat {{app}}"
       },
+      "skill": {
+        "access_changed": "Mengubah siapa yang bisa melihat dan mengedit skill",
+        "responsible_changed": "Mengubah penanggung jawab skill",
+        "change_approved": "Menyetujui perubahan pada skill",
+        "change_refused": "Menolak perubahan pada skill",
+        "change_withdrawn": "Menarik perubahannya sendiri pada skill",
+        "change_reopened": "Mengembalikan perubahan pada skill ke daftar tunggu"
+      },
       "vault": {
         "item_created": "Menyimpan item ke Vault",
         "item_changed": "Mengubah item Vault",
@@ -21204,8 +21217,8 @@
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
-    "openConversation": "Buka percakapan",
     "lastSaid": "Pesan terakhir · {{time}}",
+    "openConversation": "Buka percakapan",
     "plan": "Rencana agen",
     "planProgress": "{{done}} dari {{total}}",
     "lastUpdate": "Kabar terakhir",

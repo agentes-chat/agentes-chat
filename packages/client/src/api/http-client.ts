@@ -300,6 +300,8 @@ import type {
   SignInMethod,
   SignInOptions,
   Skill,
+  SkillChange,
+  SkillChangeDetail,
   SkillDetail,
   SkillDraft,
   SkillPick,
@@ -307,6 +309,7 @@ import type {
   SkillSettings,
   SkillSourceUpdate,
   SkillSuggestion,
+  SkillVersion,
   SpeechKey,
   StartChoice,
   StorageConfig,
@@ -2055,6 +2058,19 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         (await request<{ learnsSkills?: boolean }>(`${org(orgId)}/agents/${enc(agentId)}/skills`)).learnsSkills ?? true,
       setLearns: (orgId, agentId, on) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/learns-skills`, { method: "PUT", json: { on } }),
+      setAccess: (orgId, id, patch) =>
+        request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/access`, { method: "PATCH", json: patch }),
+      version: (orgId, id, version) => request<SkillVersion>(`${org(orgId)}/skills/${enc(id)}/versions/${version}`),
+      restoreVersion: (orgId, id, version) =>
+        request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/versions/${version}/restore`, { json: {} }),
+      change: (orgId, id) => request<SkillChangeDetail>(`${org(orgId)}/skill-changes/${enc(id)}`),
+      approveChange: (orgId, id, text) =>
+        request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/approve`, { json: text ? { text } : {} }),
+      refuseChange: (orgId, id, note) =>
+        request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/refuse`, { json: note ? { note } : {} }),
+      withdrawChange: (orgId, id) =>
+        request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/withdraw`, { json: {} }),
+      reopenChange: (orgId, id) => request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/reopen`, { json: {} }),
       zipUrl: (orgId, id) => `${base}${org(orgId)}/skills/${enc(id)}/download`,
     },
     access: {

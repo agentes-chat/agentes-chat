@@ -6366,10 +6366,10 @@
       "browserProfileRequest": "<b>{{name}}</b>が<b>{{agent}}</b>用のブラウザプロファイルの追加を求めています",
       "desktopTaken": "<b>{{name}}</b>が<b>{{agent}}</b>のコンピューターの画面の操作を引き継ぎました",
       "planLent": "<b>{{name}}</b>さんがあなたの {{plan}} プランを<b>{{agent}}</b>に接続しました",
-      "planNearWeekly": "<b>{{plan}}</b>が週の上限の{{percent}}%を使いました",
-      "planNearMonthly": "<b>{{plan}}</b>が月の上限の{{percent}}%を使いました",
       "planServes": "あなたの{{plan}}は workspace 全体で使えるようになりました",
       "planModelDropped": "{{model}}が{{plan}}から外れました。別のモデルを選ぶまで、<b>{{name}}</b>は{{runs}}を使います。",
+      "planNearWeekly": "<b>{{plan}}</b>が週の上限の{{percent}}%を使いました",
+      "planNearMonthly": "<b>{{plan}}</b>が月の上限の{{percent}}%を使いました",
       "audienceNarrowed": "<b>{{name}}</b> と話せるのは今はあなただけです。ほかの人のプランが外れ、あなた自身のプランはあなたにだけ応答します。",
       "routineWaitingPlan": "<b>{{name}}</b>はルーティンを実行するため、プランのリセットを待っています",
       "routineWaitingPlanAt_other": "{{count}}件のルーティンが{{plan}}の再開（{{when}}）を待っています",
@@ -6917,8 +6917,8 @@
           "waits": "上限に達したら、リセットされるまで待ちます。",
           "now": "その間は{{account}}で続けます。",
           "waitsNow": "リセットされるまで待ちます。",
-          "ownFirst": "このコンピューターのアカウントを先に使う",
-          "otherMaker": "{{account}}（{{maker}}）"
+          "otherMaker": "{{account}}（{{maker}}）",
+          "ownFirst": "このコンピューターのアカウントを先に使う"
         },
         "pinned": "このアカウントのみ",
         "pinnedHint": "上限に達したら、次のアカウントに移らず、このアカウントのリセットを待ちます。",
@@ -9442,13 +9442,13 @@
     },
     "work": {
       "label": "{{name}}の作業",
-      "downstream": "委任した作業",
       "runningTitle": "{{name}}が作業中です",
       "waitingTitle": "{{name}}があなたを待っています",
       "finishedTitle": "{{name}}が完了しました",
       "finishedMeta": "{{when}} · {{name}}から引き継ぎ",
       "answer": "回答する",
       "stalledTitle": "{{name}}は{{when}}に停止しました",
+      "downstream": "委任した作業",
       "stalledText": "タスクはまだ{{name}}が担当していますが、実行中の処理はありません。",
       "started": "{{when}}に開始",
       "starting": "開始中…",
@@ -11699,7 +11699,12 @@
       "waiting": "{{name}}の更新でスクリプトが変わります",
       "waitingEdited": "{{name}} がリンクとエージェントの両方で変わりました。残す版を選んでください",
       "failed": "{{name}}をリンクから更新できませんでした",
-      "edited": "エージェントが{{name}}を改善しました"
+      "edited": "エージェントが{{name}}を改善しました",
+      "change": "{{name}}の変更があなたの判断を待っています",
+      "live": "{{name}}が変更され、すでに使われています",
+      "approved": "{{name}}への変更が承認されました",
+      "refused": "{{name}}への変更が却下されました",
+      "given": "{{name}}の責任者になりました"
     },
     "remove": "削除",
     "removeTitle": "{{name}}を削除しますか？",
@@ -11988,14 +11993,14 @@
       "title": "使用順",
       "sub": "上限に達すると、エージェントは次のアカウントに移ります。",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "すべてのプロバイダー",
+      "allMakersHint": "上限に達すると、エージェントはプロバイダーを問わず余裕のある次のアカウントで続け、最初のアカウントがリセットされたら戻ります。Googleが認めていないため、Geminiのアカウントから別のGeminiアカウントへ移ることはありません。",
       "signedOut": "ログアウト済み · スキップ",
       "held": "保留中 · スキップ",
       "oneAgents": "1体のエージェント専用 · スキップ",
       "none": "1台のコンピューターにアカウントが2つあると、その順番がここに表示されます。",
       "fallback": "すべてのプランが上限に達したらAPIキーで続ける",
-      "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。",
-      "allMakers": "すべてのプロバイダー",
-      "allMakersHint": "上限に達すると、エージェントはプロバイダーを問わず余裕のある次のアカウントで続け、最初のアカウントがリセットされたら戻ります。Googleが認めていないため、Geminiのアカウントから別のGeminiアカウントへ移ることはありません。"
+      "fallbackHint": "オフ: エージェントは最初のプランの更新を待ちます。オン: 従量課金のワークスペースのAPIキーで続けます。ミッションでは続けません。"
     },
     "credits": {
       "label": "上限後にChatGPTクレジットを使う",
@@ -13406,9 +13411,9 @@
     "change": "色を変更",
     "useDefault": "デフォルトに戻す",
     "suggested": "おすすめの色",
+    "reset": "デフォルトの色に戻しました。",
     "sampleMention": "@エージェント",
-    "sampleLink": "リンク",
-    "reset": "デフォルトの色に戻しました。"
+    "sampleLink": "リンク"
   },
   "look": {
     "previous": "前へ",
@@ -20003,6 +20008,14 @@
         "token_revoked": "個人トークン{{app}}を無効化",
         "message_sent": "{{app}}経由でメッセージを送信"
       },
+      "skill": {
+        "access_changed": "スキルを閲覧・編集できる人を変更",
+        "responsible_changed": "スキルの責任者を変更",
+        "change_approved": "スキルの変更を承認",
+        "change_refused": "スキルの変更を却下",
+        "change_withdrawn": "スキルへの自分の変更を取り下げ",
+        "change_reopened": "スキルの変更を保留に戻しました"
+      },
       "vault": {
         "item_created": "Vaultに項目を保存",
         "item_changed": "Vaultの項目を変更",
@@ -21149,8 +21162,8 @@
     "moveFailed": "現在、このタスクは移動できません。",
     "viewQuestion": "質問を見る",
     "viewApproval": "リクエストを見る",
-    "openConversation": "会話を開く",
     "lastSaid": "最後のメッセージ · {{time}}",
+    "openConversation": "会話を開く",
     "plan": "エージェントの計画",
     "planProgress": "{{total}}件中{{done}}件",
     "lastUpdate": "最終更新",
