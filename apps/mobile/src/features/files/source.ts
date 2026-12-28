@@ -329,6 +329,17 @@ export async function pdfCopy(api: ApiClient, orgId: string, a: ArtifactDetail):
 
 type LocalCopy = Awaited<ReturnType<typeof localCopy>>;
 
+/** A zip the server makes as it is asked for, under the name it gives it. The one before it leaves the cache. */
+export async function zipCopy({ url, name }: { url: string; name: string }): Promise<LocalCopy> {
+  const dir = new Directory(Paths.cache, "zip");
+  if (dir.exists) dir.delete();
+  dir.create({ intermediates: true, idempotent: true });
+  const file = new File(dir, safeFileName(name));
+  const headers = appHeaders(await readCookie());
+  const done = await File.downloadFileAsync(url, file, { headers, idempotent: true });
+  return { uri: done.uri, source: { from: "download", name, mime: "application/zip" } };
+}
+
 /** Save a copy under its real name. The system asks where to put it and handles any name conflict. */
 export async function downloadFile(copy: LocalCopy): Promise<boolean> {
   const picker = requireOptionalNativeModule<{ save(uri: string, mime: string): Promise<boolean> }>("FileExport");

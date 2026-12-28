@@ -22173,7 +22173,6 @@ export const ptBR = {
       download: "Baixar o arquivo",
       holdsLine: "Leva a wiki e os arquivos. Nunca chaves, senhas, logins nem conversas.",
       missingFiles: "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:",
-      neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
     },
     readOnly: "Só admins mudam as configurações.",

@@ -51647,9 +51647,6 @@
   "settings.import.missingFiles": {
     "value": "These files couldn't be read from storage, so they aren't in this .zip:"
   },
-  "settings.import.neverLine": {
-    "value": "Never includes keys, passwords, logins or conversations."
-  },
   "settings.import.whatsIn": {
     "value": "What's in the file"
   },

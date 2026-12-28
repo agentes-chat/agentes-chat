@@ -21217,7 +21217,6 @@
       "download": "Het bestand downloaden",
       "holdsLine": "Bevat de wiki en de bestanden. Nooit sleutels, wachtwoorden, logins of gesprekken.",
       "missingFiles": "Deze bestanden konden niet uit de opslag worden gelezen en zitten daarom niet in deze .zip:",
-      "neverLine": "Bevat nooit sleutels, wachtwoorden, logins of gesprekken.",
       "whatsIn": "Wat er in het bestand zit"
     },
     "readOnly": "Alleen beheerders wijzigen instellingen.",

@@ -21738,7 +21738,6 @@
       "download": "Descargar el archivo",
       "holdsLine": "Incluye la wiki y los archivos. Nunca claves, contraseñas, sesiones ni conversaciones.",
       "missingFiles": "No se pudieron leer estos archivos del almacenamiento, así que no están en este .zip:",
-      "neverLine": "Nunca incluye claves, contraseñas, sesiones ni conversaciones.",
       "whatsIn": "Qué hay en el archivo"
     },
     "readOnly": "Solo los admins cambian la configuración.",

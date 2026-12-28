@@ -21154,7 +21154,6 @@
       "download": "Datei herunterladen",
       "holdsLine": "Enthält das Wiki und die Dateien. Nie Schlüssel, Passwörter, Anmeldungen oder Unterhaltungen.",
       "missingFiles": "Diese Dateien konnten nicht aus dem Speicher gelesen werden und fehlen deshalb in dieser .zip:",
-      "neverLine": "Enthält nie Schlüssel, Passwörter, Anmeldungen oder Unterhaltungen.",
       "whatsIn": "Was in der Datei steht"
     },
     "readOnly": "Nur Admins ändern Einstellungen.",

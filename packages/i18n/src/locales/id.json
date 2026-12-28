@@ -20490,7 +20490,6 @@
       "download": "Unduh file",
       "holdsLine": "Menyertakan wiki dan file. Tidak pernah kunci, kata sandi, login, atau percakapan.",
       "missingFiles": "File-file ini tidak bisa dibaca dari penyimpanan, jadi tidak ada di .zip ini:",
-      "neverLine": "Tidak pernah menyertakan kunci, kata sandi, login, atau percakapan.",
       "whatsIn": "Isi file ini"
     },
     "readOnly": "Hanya admin yang bisa mengubah pengaturan.",

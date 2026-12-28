@@ -2167,8 +2167,14 @@ class Directory {
     this.uri = addressOf(parts);
   }
   create = noop;
+  delete = noop;
 }
 class File {
+  /** What comes down holds the address it came from. */
+  static downloadFileAsync = async (from: string, to: File) => {
+    to.write(from);
+    return to;
+  };
   uri: string;
   constructor(...parts: unknown[]) {
     this.uri = addressOf(parts);

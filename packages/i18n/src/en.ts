@@ -22912,8 +22912,6 @@ export const en = {
       holdsLine: "Includes the wiki and files. Never keys, passwords, logins or conversations.",
       /** In a text file inside the exported zip, above the list of the files. */
       missingFiles: "These files couldn't be read from storage, so they aren't in this .zip:",
-      /** On the phone, whose file is a .json with no wiki and no files. */
-      neverLine: "Never includes keys, passwords, logins or conversations.",
       whatsIn: "What's in the file",
     },
     readOnly: "Only admins change settings.",

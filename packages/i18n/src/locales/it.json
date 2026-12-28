@@ -21835,7 +21835,6 @@
       "download": "Scarica il file",
       "holdsLine": "Include la wiki e i file. Mai chiavi, password, accessi o conversazioni.",
       "missingFiles": "Non è stato possibile leggere questi file dallo spazio di archiviazione, quindi non sono in questo .zip:",
-      "neverLine": "Non include mai chiavi, password, accessi o conversazioni.",
       "whatsIn": "Cosa c'è nel file"
     },
     "readOnly": "Solo gli admin modificano le impostazioni.",

@@ -22509,7 +22509,6 @@
       "download": "Pobierz plik",
       "holdsLine": "Zawiera wiki i pliki. Nigdy kluczy, haseł, logowań ani rozmów.",
       "missingFiles": "Nie udało się odczytać tych plików z magazynu, więc nie ma ich w tym pliku .zip:",
-      "neverLine": "Nigdy nie zawiera kluczy, haseł, logowań ani rozmów.",
       "whatsIn": "Co jest w pliku"
     },
     "readOnly": "Ustawienia zmieniają tylko administratorzy.",
