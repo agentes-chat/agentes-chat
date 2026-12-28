@@ -34,6 +34,7 @@ import {
 const { AgentProposalView } = await import("../../src/features/agents/ProposalCard");
 const { RoutineForm } = await import("../../src/features/routines/RoutineForm");
 const { RoutineScreen } = await import("../../src/features/routines/RoutineScreen");
+const { draftOf } = await import("../../src/features/routines/logic");
 const { PickerHost } = await import("../../src/features/shared/PickerSheet");
 
 /** The routine's page, with what one picks from a list on it. */
@@ -540,7 +541,7 @@ test("a Telegram message is a choice of its own, and picking it with no bot open
   const state = seedState();
   const { api, client } = await show(
     <>
-      <RoutineForm editId={null} forAgent={ATLAS_ID} />
+      <RoutineForm editId={null} begun={{ ...draftOf(undefined, "UTC"), agentId: ATLAS_ID }} />
       <PickerHost />
     </>,
     { state },
