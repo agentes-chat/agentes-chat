@@ -272,7 +272,7 @@ export async function checkCliReleases(
     deps.log?.warn(message, { cli, version });
   };
   // A failing or withdrawn release's alert: what a person can do about it on this server, and what that does.
-  const wayOut = `${settings.agentsFollow ? "CLI_RELEASES=off (this server has no operator API to hold it with)" : "Holding it"} takes the agents of system-mode computers off it at once, back to ${settings.agentsFollow ? "their computer's own copy" : "the release before or their computer's own copy"}, and stops it reaching more computers. A computer that installs its own CLIs keeps it.`;
+  const wayOut = `${settings.agentsFollow ? "CLI_RELEASES=off (this server has no operator API to hold it with)" : "Holding it"} takes the agents of system-mode computers off it at once, back to ${settings.agentsFollow ? "their computer's own copy" : "the release before or their computer's own copy"}, and stops it reaching more computers. A computer that installs its own CLIs keeps it, and so do the agents of a system-mode one with no usable copy of its own, unless the earlier version is still on its disk.`;
   const known = await db.select().from(schema.cliReleases);
 
   for (const cli of RELEASE_CLIS) {

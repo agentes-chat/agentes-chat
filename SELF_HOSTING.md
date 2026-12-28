@@ -1544,15 +1544,18 @@ party only when you turn that service on:
   the hour, each computer downloads it within 30 minutes (one that was asleep, once it is awake again), and its
   agents start with it from their next turn on.
 - *A person's own computer* runs its own copy of a CLI while that is as new, otherwise the runner's.
-- *An exception*: a version that needs a change in agentes.chat first (today OpenCode 2) goes to no `--system`
-  computer's agents until a server update has that change. Then they follow by themselves again.
+- *An exception*: a version that needs a change in agentes.chat first (today OpenCode 2). The agents of a `--system`
+  computer stay on the copy its setup installed until a server update has that change, then follow by themselves again.
+- *A `--system` computer whose setup installed no copy of a CLI*, or one too old to run turns: its agents run the
+  runner's download, each new version as it comes, OpenCode 2 included.
 
 What you can still do: `CLI_RELEASES=off` in `.env` and a restart stop it all, and the agents of `--system` computers go
 back to the copy their setup installed. To choose per CLI instead, set `OPERATOR_API_TOKEN` (the operator API, above):
 `PUT /clis/releases/{cli}/{version}/state` with `{"state":"held"}` takes those agents off one bad release, back to the
-one before (or their setup's copy), until the CLI's next. With that token set, a CLI none of your agents followed yet waits for you to send it
-once, with `{"state":"fleet"}`; those already followed go on by themselves. A person's own computer keeps a version it
-already runs either way.
+one before (or their setup's copy), until the CLI's next. With that token set, a CLI none of your agents followed yet
+waits for you to send it once, with `{"state":"fleet"}`; those already followed go on by themselves. A person's own
+computer keeps a version it already runs either way, and so do the agents of a `--system` computer with no copy from its
+setup to go back to, unless the earlier version is still on its disk (the runner keeps one for about a day).
 
 **Error reports (optional).** With `SENTRY_DSN` (a project's DSN on a Sentry-compatible server), the
 server reports its unexpected errors: crashes, requests that fail with a 500, background jobs that fail,

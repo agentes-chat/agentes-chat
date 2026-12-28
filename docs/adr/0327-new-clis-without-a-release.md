@@ -143,7 +143,8 @@ them, while the computer's list, and so `agent_runs.cli`, told root's version.
 - **With no operator API, by itself.** Naming a CLI takes `PUT …/state`, which needs `OPERATOR_API_TOKEN`, and most
   self-hosted servers don't set it. There the hourly job names each CLI by its newest `fleet` release
   (`CliReleaseSettings.agentsFollow`), also one sent before, so nobody has a step to take. A token set later takes no
-  agent back. What a person can still do there is `CLI_RELEASES=off`: the agents run the image's copies.
+  agent back. What a person can still do there is `CLI_RELEASES=off`: the agents run the image's copies,
+  where there are any (else as after a hold, below).
 - **Not a version the code isn't ready for.** `CLI_NOT_READY`, beside the pins, says from which version on a CLI needs a
   change of ours first (OpenCode 2). `effectivePins` names such a version for no agents, whoever sent it. The change
   that makes the code ready takes its line out, and the agents follow by themselves. Only moving the agents is held:

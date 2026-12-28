@@ -504,7 +504,8 @@ export const isNewerVersion = (version: string, than: string) =>
 /**
  * From which version on this server's code isn't ready for a CLI: no agent of a system-mode computer is moved to one,
  * whoever names it (`effectivePins`, ADR 0327 §5). The change that makes the code ready for it takes its line out, and
- * the agents follow by themselves.
+ * the agents follow by themselves. Until then they run their computer's own copy, not the last release the code is ready
+ * for: a line added for a CLI whose agents already follow its releases takes them back that far.
  */
 export const CLI_NOT_READY: Readonly<Partial<Record<PinCli, string>>> = {
   // `brain-opencode.ts` is written for 1.x's tools and conversations.

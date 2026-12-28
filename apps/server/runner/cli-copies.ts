@@ -307,6 +307,9 @@ export class CliCopies {
     const slept = this.fetchFrom > this.lookedAt && this.now() >= this.fetchFrom;
     const wait = slept ? 0 : (this.opts.jitterMs?.() ?? 0);
     this.fetchFrom = this.now() + wait;
+    // A look already running (the start's, as the list comes) may have passed the CLI that moved: only one that begins
+    // after this tells whether a download is left.
+    this.waits = true;
     void this.check();
     if (wait > 0) setTimeout(() => void this.check(), wait).unref?.();
   }

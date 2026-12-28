@@ -292,7 +292,7 @@ test("a vendor that goes back below what every computer is sent: one warning eac
   const back = await check(t0 + HOUR, {}, claudeAt("8.9.9"));
   expect(withdrawn(back)).toEqual([
     {
-      message: `claude's vendor went back to 8.9.9, and every computer is still sent ${NEW}. Holding it takes the agents of system-mode computers off it at once, back to the release before or their computer's own copy, and stops it reaching more computers. A computer that installs its own CLIs keeps it.`,
+      message: `claude's vendor went back to 8.9.9, and every computer is still sent ${NEW}. Holding it takes the agents of system-mode computers off it at once, back to the release before or their computer's own copy, and stops it reaching more computers. A computer that installs its own CLIs keeps it, and so do the agents of a system-mode one with no usable copy of its own, unless the earlier version is still on its disk.`,
       level: "warning",
       fingerprint: ["cli_release", "withdrawn", "claude", "warning", NEW],
       tags: { cli: "claude", cli_version: NEW, cli_stage: "withdrawn" },

@@ -572,14 +572,16 @@ test("a new pin's background fetch waits for this computer's moment, the same on
 /** A computer whose moment comes 25 minutes after a new pin, its clock moved by hand. */
 function sleeper() {
   const made = tarball("antigravity", "10.0.0");
-  const at = { now: 1_000_000, looks: 0, online: true };
+  const at = { now: 1_000_000, looks: 0, online: true, look: Promise.resolve() };
   const fetched: string[] = [];
   const { cli } = copies({
     jitterMs: () => 25 * 60_000,
     now: () => at.now,
     own: async (name) => {
-      if (name === "antigravity") at.looks++;
-      return null;
+      if (name === "devin") await at.look;
+      if (name !== "antigravity") return null;
+      at.looks++;
+      return { file: "agy", version: "9.9.9" };
     },
     fetch: (async (url: string) => {
       fetched.push(url);
@@ -592,7 +594,7 @@ function sleeper() {
     await cli.setPins(pinsFor(made, version));
     await (cli as unknown as { running: Promise<void> | null }).running;
   };
-  return { cli, at, fetched, sent };
+  return { cli, at, made, fetched, sent };
 }
 
 test("a computer that slept past its moment fetches when it is sent the same pins again; before it, it waits", async () => {
@@ -611,6 +613,24 @@ test("a computer that slept past its moment fetches when it is sent the same pin
   at.looks = 0;
   await sent("10.0.0");
   expect(at.looks).toBe(0);
+});
+
+test("pins that come while the start's look is running are due at the first wake past the moment", async () => {
+  const { cli, at, made, fetched, sent } = sleeper();
+  const held = Promise.withResolvers<void>();
+  at.look = held.promise;
+  const start = cli.check();
+  while (!at.looks) await Bun.sleep(1);
+  await cli.setPins(pinsFor(made, "10.0.0"));
+  held.resolve();
+  await start;
+  at.now += 5 * 60_000;
+  await sent("10.0.0");
+  expect(fetched).toEqual([]);
+
+  at.now += 8 * 3600_000;
+  await sent("10.0.0");
+  expect(fetched).toHaveLength(1);
 });
 
 test("a newer pin at each wake doesn't put off a computer that slept past its moment; an awake one waits anew", async () => {
