@@ -80,7 +80,7 @@ import { runnerUpdateWay } from "./runner-update";
 import type { SearchDeps } from "./search";
 import { pauseRefusal } from "./standing";
 import { autoThreadTitle, createThreadFromRange } from "./threads";
-import { createWikiPage } from "./wiki";
+import { createWikiPage, privateChannelAudience } from "./wiki";
 
 export { MISSION_LIMITS };
 
@@ -1915,6 +1915,7 @@ export async function concludeMission(
         title: `${row.title.replace(/[[\]|#/]/g, " ")}: decisions and lessons`.slice(0, 200),
         body: await lessonsPage(deps.db, row),
         note: "From the mission",
+        audience: await privateChannelAudience(deps.db, row.channelId),
         source: { type: "mission", id: row.id, channelId: row.channelId },
       },
       { allowDuplicate: true },

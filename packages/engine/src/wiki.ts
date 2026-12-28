@@ -1,4 +1,4 @@
-import { contentWords, type PubSub } from "@agenteschat/adapters";
+import { contentWords, holdEvents, type PubSub } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -16,6 +16,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { headingOf, plainLine } from "@agenteschat/ui/markdown";
+import { type Replaced, replacedCallout, replacedIn } from "@agenteschat/ui/replaced";
 import { getAgent } from "./agents";
 import { ARTIFACT_TRASH_DAYS } from "./artifacts";
 import { recordAudit } from "./audit";
@@ -37,11 +38,14 @@ import {
   type SearchDeps,
   searchVisible,
 } from "./search";
-import { type Audience, adminChannelSql, taskSeenSql } from "./task-access";
+import { type Audience, adminChannelSql, audienceOfConversation, channelReaderSql, taskSeenSql } from "./task-access";
 import { quotedUntrusted } from "./untrusted";
 import {
+  keepSlashes,
   pagesBySlug,
   parseWikiLinks,
+  slugNamed,
+  slugsNamed,
   syncWikiLinks,
   visibleWikiPageIds,
   wikiPageRunVisibleSql,
@@ -223,12 +227,6 @@ export class WikiVersionConflictError extends ConflictError {
 }
 
 // ── Normalization ────────────────────────────────────────────────────────────
-
-/**
- * A title whose folder is given apart keeps its slashes ("30/out e 1/nov") as division slashes (∕): a "/" in a title
- * names a folder, in links and in paths, so it would cut the title there.
- */
-const keepSlashes = (title: string) => title.replace(/\//g, "\u2215");
 
 function cleanTitle(title: string) {
   const t = title.replace(/\s+/g, " ").trim().slice(0, WIKI_LIMITS.title);
@@ -590,7 +588,8 @@ async function findAnyPage(db: Executor, orgId: string, ref: string, options: { 
     if (!row) throw new NotFoundError("Page not found", "wiki.page_not_found");
     return row;
   }
-  const page = (await pagesBySlug(db, orgId, [slug])).get(slug);
+  const found = await pagesBySlug(db, orgId, [slug, ...slugsNamed(key)]);
+  const page = found.get(slugNamed(found, key) || slug);
   if (!page) throw new NotFoundError("Page not found", "wiki.page_not_found");
   const [row] = await db.select().from(wikiPages).where(eq(wikiPages.id, page.id));
   if (!row) throw new NotFoundError("Page not found", "wiki.page_not_found");
@@ -614,6 +613,21 @@ async function summaries(db: Executor, rows: PageRow[]): Promise<WikiPageSummary
       ),
     );
   const behalf = new Map(latest.map((l) => [l.pageId, l.requestedBy]));
+  const from = [...new Set(rows.flatMap((r) => (r.restricted && r.audienceChannelId ? [r.audienceChannelId] : [])))];
+  const still = new Set(
+    from.length
+      ? (
+          await db
+            .select({ channelId: channelMembers.channelId, userId: channelMembers.userId })
+            .from(channelMembers)
+            .where(inArray(channelMembers.channelId, from))
+        ).map((m) => `${m.channelId}:${m.userId}`)
+      : [],
+  );
+  const named = (r: PageRow) =>
+    r.audienceChannelId
+      ? r.audienceUserIds.filter((id) => still.has(`${r.audienceChannelId}:${id}`))
+      : r.audienceUserIds;
   return rows.map((r) => ({
     id: r.id,
     slug: r.slug,
@@ -623,7 +637,7 @@ async function summaries(db: Executor, rows: PageRow[]): Promise<WikiPageSummary
     version: r.version,
     locked: r.locked,
     pinned: r.pinned,
-    audience: r.restricted ? { roleIds: r.audienceRoleIds, userIds: r.audienceUserIds } : null,
+    audience: r.restricted ? { roleIds: r.audienceRoleIds, userIds: named(r) } : null,
     agentIds: r.agentsLimited ? r.audienceAgentIds : null,
     editors: r.editorsLimited ? { roleIds: r.editorRoleIds, userIds: r.editorUserIds } : null,
     agentEditorIds: r.agentEditorsLimited ? r.agentEditorIds : null,
@@ -748,7 +762,7 @@ async function backlinksOf(db: Database, actor: WikiActor, page: PageRow): Promi
 /** About 160 characters around the link. */
 function excerpt(body: string, page: Pick<PageRow, "slug" | "aliases">) {
   const slugs = new Set([page.slug, ...page.aliases]);
-  const ref = parseWikiLinks(body).find((r) => slugs.has(r.slug));
+  const ref = parseWikiLinks(body).find((r) => slugsNamed(r.title).some((s) => slugs.has(s)));
   const at = ref ? body.indexOf(`[[${ref.target}`) : -1;
   const start = Math.max(0, at - 60);
   const text = plainLine(body.slice(start, start + 160));
@@ -939,7 +953,7 @@ async function resolveOwnLinks(db: Executor, actor: WikiActor, row: PageRow) {
   const pages = await pagesBySlug(
     db,
     row.orgId,
-    refs.map((r) => r.slug),
+    refs.flatMap((r) => slugsNamed(r.title)),
   );
   const hidden = [...pages.values()].filter((p) => p.restricted).map((p) => p.id);
   if (actor.type === "person" && hidden.length) {
@@ -955,8 +969,9 @@ async function resolveOwnLinks(db: Executor, actor: WikiActor, row: PageRow) {
     for (const [slug, p] of pages) if (!seen.has(p.id)) pages.delete(slug);
   }
   return refs.map((r) => {
-    const p = pages.get(r.slug);
-    return { target: r.target, slug: p?.slug ?? r.slug, title: p?.title ?? null, exists: Boolean(p) };
+    const slug = slugNamed(pages, r.title);
+    const p = pages.get(slug);
+    return { target: r.target, slug: p?.slug ?? slug, title: p?.title ?? null, exists: Boolean(p) };
   });
 }
 
@@ -1060,6 +1075,10 @@ async function chosenCols(tx: Executor, actor: WikiActor, orgId: string, audienc
   return { ...OPEN, restricted: true, audienceUserIds: userIds };
 }
 
+/** The private channel whose people an audience is, while whoever asked is one of them: anyone else keeps their page. */
+const channelOf = (audience: Audience | undefined, who: string | null) =>
+  (audience?.mode === "people" && (!who || audience.userIds.includes(who)) && audience.channelId) || null;
+
 /** Creates a page. A title already in use gets `-2` etc. in its slug only when `allowDuplicate`. */
 export async function createWikiPage(
   deps: WikiDeps,
@@ -1107,6 +1126,7 @@ export async function createWikiPage(
         folder,
         tags: cleanTags(input.tags) ?? [],
         ...(await placement(tx, orgId, folder, await chosenCols(tx, actor, orgId, input.audience))),
+        audienceChannelId: channelOf(input.audience, who),
         source: input.source ?? null,
         createdByType: author.type,
         createdById: author.id,
@@ -1485,6 +1505,149 @@ function findSection(body: string, section: string) {
   return start >= 0 ? { start, contentStart, end: body.length } : null;
 }
 
+const samePart = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** The body without the note that says `part` ("" = the whole page) was replaced. */
+export function withoutReplaced(body: string, part: string) {
+  const gone = replacedIn(body).filter((r) => samePart(r.part, part));
+  if (!gone.length) return body;
+  const lines = body.split("\n");
+  for (const { lines: at } of gone.reverse()) {
+    const [from, end] = at;
+    // With the blank line it was kept apart by.
+    lines.splice(from, end - from + (lines[end]?.trim() === "" ? 1 : 0));
+  }
+  return lines.join("\n");
+}
+
+/** The body with that note: under the heading of the part it names, else at the page's top, below its own title. */
+export function withReplaced(body: string, note: Replaced) {
+  const text = withoutReplaced(body, note.part);
+  const first = /^\s*/.exec(text)?.[0].length ?? 0;
+  const line = text.slice(first).split("\n", 1)[0] ?? "";
+  const top = headingOf(line)?.level === 1 ? first + line.length : 0;
+  const at = (note.part ? findSection(text, note.part)?.contentStart : undefined) ?? top;
+  const [before, after] = [text.slice(0, at).trimEnd(), text.slice(at).trimStart()];
+  return `${[before, replacedCallout(note), after].filter(Boolean).join("\n\n")}${after ? "" : "\n"}`;
+}
+
+/** At most this much names a part of a page. */
+const PART_MAX = 120;
+
+/**
+ * Two pages said different things and a person told which one holds: the other says so, in whole or for the part named,
+ * and whoever reads it is sent to the one in force. With no `by`, it holds again.
+ */
+export async function setWikiPageReplaced(
+  deps: WikiDeps,
+  actor: WikiActor,
+  orgId: string,
+  ref: string,
+  input: { by: string | null; part?: string | null },
+): Promise<WikiPageView> {
+  const { db } = deps;
+  const page = await findPage(db, actor, orgId, ref);
+  const part = (input.part ?? "")
+    .replace(/[[\]|]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, PART_MAX);
+  const save = async (deps: WikiDeps, row: PageRow, body: string, what: string) =>
+    updateWikiPage(deps, actor, orgId, row.id, {
+      baseVersion: row.version,
+      body,
+      note: await defaultNote(deps.db, actor, what),
+    });
+  if (!input.by) {
+    const body = withoutReplaced(page.body, part);
+    return body === page.body ? detail(db, actor, page) : save(deps, page, body, "marked as in force again");
+  }
+  const holds = await findPage(db, actor, orgId, input.by);
+  if (holds.id === page.id) throw new ValidationError("A page can't replace itself", "wiki.replaced_by_itself");
+  const person = actor.type === "person" ? actor.userId : actor.requestedByUserId;
+  const [who] = person ? await db.select({ name: users.name }).from(users).where(eq(users.id, person)) : [];
+  const body = withReplaced(page.body, {
+    part,
+    target: wikiSlug(holds.title) === holds.slug ? holds.title : holds.slug,
+    title: holds.title,
+    on: new Date().toISOString().slice(0, 10),
+    confirmedBy: who?.name ?? null,
+  });
+  const events = holdEvents(deps.pubsub);
+  const saved = await db.transaction(async (tx) => {
+    const inTx = { ...deps, db: tx, pubsub: events.pubsub };
+    // It holds from now on, whatever it said before: two pages never send a reader to each other.
+    const holding = withoutReplaced(holds.body, part);
+    if (holding !== holds.body) await save(inTx, holds, holding, "marked as in force again");
+    return save(inTx, page, body, `marked as replaced by "${holds.title}"`);
+  });
+  await events.flush();
+  return saved;
+}
+
+/** What replaced a page or a part of it. */
+export interface WikiReplacement extends Replaced {
+  /** The page that holds now, through any that replaced it since. Null: gone, or this reader may not see it. */
+  page: PageRow | null;
+}
+
+/** For each of these pages that says it was replaced: by what, as `actor` may read it. */
+async function replacementsOf(db: Database, actor: WikiActor, orgId: string, pages: PageRow[]) {
+  const said = new Map(pages.map((p) => [p.id, replacedIn(p.body)]));
+  if (![...said.values()].some((all) => all.length)) return new Map<string, WikiReplacement[]>();
+  const known = new Map<string, PageRow | null>();
+  // A page that took another's place may have lost it since: a few steps lead to the one that holds.
+  let next = [...said.values()].flat().map((r) => r.target);
+  for (let step = 0; step < 5 && next.length; step++) {
+    const found = await pagesBySlug(db, orgId, next.flatMap(slugsNamed));
+    const ids = [...found.values()].map((p) => p.id);
+    const rows = ids.length
+      ? await db
+          .select()
+          .from(wikiPages)
+          .where(and(inArray(wikiPages.id, ids), isNull(wikiPages.deletedAt), visibleTo(actor)))
+      : [];
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    for (const target of next) known.set(target, byId.get(found.get(slugNamed(found, target))?.id ?? "") ?? null);
+    next = rows.flatMap((row) => replacedIn(row.body).flatMap((r) => (r.part ? [] : [r.target])));
+    next = next.filter((target) => !known.has(target));
+  }
+  const holding = (target: string, seen = new Set<string>()): PageRow | null => {
+    const page = known.get(target) ?? null;
+    const after = page && !seen.has(target) ? replacedIn(page.body).find((r) => !r.part) : undefined;
+    return after ? holding(after.target, seen.add(target)) : page;
+  };
+  return new Map(
+    [...said].flatMap(([id, all]) =>
+      all.length ? [[id, all.map((r) => ({ ...r, page: holding(r.target) }))] as const] : [],
+    ),
+  );
+}
+
+/** What an agent reads beside a page that was replaced, in whole or in part. */
+const replacedNote = (all: WikiReplacement[] | undefined) =>
+  (all ?? [])
+    .map(({ part, page, on, confirmedBy }) => {
+      const since = `${on ? ` since ${on}` : ""}${confirmedBy ? `, as ${quotedUntrusted(confirmedBy, 80)} confirmed` : ""}`;
+      const by = page ? `[[${page.title}]] (slug ${page.slug})` : "another page, which can't be read here,";
+      return part
+        ? `${quotedUntrusted(part, PART_MAX)} here is no longer in force${since}: ${by} says what holds.`
+        : `NOT IN FORCE${since}: ${by} replaced this page.`;
+    })
+    .join(" ");
+
+/** `replacedNote` for the pages among `ids` that have one. */
+export async function wikiReplacedNotes(db: Database, actor: WikiActor, orgId: string, ids: string[]) {
+  const rows = ids.length
+    ? await db
+        .select()
+        .from(wikiPages)
+        .where(and(inArray(wikiPages.id, ids), sql`strpos(${wikiPages.body}, '[!replaced]') > 0`, visibleTo(actor)))
+    : [];
+  const all = await replacementsOf(db, actor, orgId, rows);
+  return new Map([...all].map(([id, of]) => [id, replacedNote(of)]));
+}
+
 /** Appends a block to a page (as a new version): agents, and "Save to wiki". */
 export async function appendToWikiPage(
   deps: WikiDeps,
@@ -1626,8 +1789,9 @@ export function rewriteLinks(body: string, slugs: Set<string>, newTitle: string)
             const target = bar >= 0 ? inner.slice(0, bar) : inner;
             const hash = target.indexOf("#");
             const title = (hash >= 0 ? target.slice(0, hash) : target).trim();
-            if (!slugs.has(wikiSlug(title))) return whole;
-            const folder = title.includes("/") ? `${title.split("/").slice(0, -1).join("/")}/` : "";
+            if (!slugsNamed(title).some((slug) => slugs.has(slug))) return whole;
+            const folder =
+              title.includes("/") && slugs.has(wikiSlug(title)) ? `${title.split("/").slice(0, -1).join("/")}/` : "";
             const section = hash >= 0 ? target.slice(hash) : "";
             const label = bar >= 0 ? inner.slice(bar) : "";
             return `[[${folder}${newTitle}${section}${label}]]`;
@@ -2257,7 +2421,7 @@ async function savePageAudience(
   const { db } = deps;
   const [row] = await db
     .update(wikiPages)
-    .set({ ...cols, audienceFolder: rule && sameAudience(cols, rule) ? rule.folder : null })
+    .set({ ...cols, audienceFolder: rule && sameAudience(cols, rule) ? rule.folder : null, audienceChannelId: null })
     .where(eq(wikiPages.id, page.id))
     .returning();
   if (!row) throw new NotFoundError("Page not found", "wiki.page_not_found");
@@ -3163,8 +3327,39 @@ async function searchPages(
 
 export type WikiSaveSource = { kind: "message"; channelId: string; messageId: string };
 
-/** The text of a message, with a line saying where it came from. */
-async function sourceBlock(deps: WikiDeps, userId: string, orgId: string, source: WikiSaveSource) {
+/** The people of a private channel, for what leaves it to the wiki; undefined for any other conversation. */
+export async function privateChannelAudience(db: Executor, channelId: string) {
+  const audience = await audienceOfConversation(db, channelId);
+  return audience.mode === "people" && audience.channelId ? audience : undefined;
+}
+
+/**
+ * Whether someone who doesn't read this private channel sees the page: what is said there would reach them through it.
+ * False for a public channel, and for a DM, where only the person's own words are.
+ */
+export async function wikiPageReachesPast(db: Database, orgId: string, pageId: string, channelId: string) {
+  const reader = sql`${organizationMembers.userId}`;
+  const [someone] = await db
+    .select({ userId: organizationMembers.userId })
+    .from(organizationMembers)
+    .innerJoin(wikiPages, and(eq(wikiPages.id, pageId), eq(wikiPages.orgId, organizationMembers.orgId)))
+    .innerJoin(
+      channels,
+      and(eq(channels.id, channelId), eq(channels.kind, "channel"), eq(channels.visibility, "private")),
+    )
+    .where(
+      and(
+        eq(organizationMembers.orgId, orgId),
+        wikiPageVisibleSql(reader),
+        sql`not ${channelReaderSql(sql`${channelId}::uuid`, reader)}`,
+      ),
+    )
+    .limit(1);
+  return !!someone;
+}
+
+/** The text of a message, or the person's `own` instead, with a line saying where it came from. */
+async function sourceBlock(deps: WikiDeps, userId: string, orgId: string, source: WikiSaveSource, own?: string) {
   const { db } = deps;
   await requireChannelAccess(db, userId, orgId, source.channelId);
   const m = await getMessage(db, orgId, source.messageId);
@@ -3183,7 +3378,7 @@ async function sourceBlock(deps: WikiDeps, userId: string, orgId: string, source
   const where = channel?.kind === "dm" ? "a DM" : `#${channel?.name ?? "channel"}`;
   const date = m.createdAt.toISOString().slice(0, 10);
   return {
-    text: `${m.body.trim()}\n\n_Saved from a message by ${author?.name ?? "someone"} in ${where} (${date})._`,
+    text: `${own?.trim() || m.body.trim()}\n\n_Saved from a message by ${author?.name ?? "someone"} in ${where} (${date})._`,
     source: { type: "message", id: m.id, channelId: m.channelId },
     title:
       m.body
@@ -3200,12 +3395,25 @@ export async function appendSourceToWiki(
   userId: string,
   orgId: string,
   ref: string,
-  input: { source: WikiSaveSource; text?: string; section?: string | null },
+  input: {
+    source: WikiSaveSource;
+    text?: string;
+    section?: string | null;
+    /** They know that people who don't read the message's private channel see this page. */
+    wider?: boolean;
+  },
 ) {
-  const block = await sourceBlock(deps, userId, orgId, input.source);
-  const text = input.text?.trim() ? `${input.text.trim()}\n\n${block.text.split("\n").at(-1)}` : block.text;
+  const block = await sourceBlock(deps, userId, orgId, input.source, input.text);
+  const page = await findPage(deps.db, { type: "person", userId }, orgId, ref);
+  if (!input.wider && (await wikiPageReachesPast(deps.db, orgId, page.id, input.source.channelId))) {
+    throw new ConflictError(
+      "People who aren't in that private channel see this page. Save it only if they may read the message",
+      "wiki.wider_audience",
+      { title: page.title },
+    );
+  }
   return appendToWikiPage(deps, { type: "person", userId }, orgId, ref, {
-    text,
+    text: block.text,
     section: input.section,
     note: "saved a message",
   });
@@ -3216,9 +3424,9 @@ export async function createPageFromSource(
   deps: WikiDeps,
   userId: string,
   orgId: string,
-  input: { source: WikiSaveSource; title?: string; folder?: string; tags?: string[] },
+  input: { source: WikiSaveSource; title?: string; text?: string; folder?: string; tags?: string[] },
 ) {
-  const block = await sourceBlock(deps, userId, orgId, input.source);
+  const block = await sourceBlock(deps, userId, orgId, input.source, input.text);
   return createWikiPage(
     deps,
     { type: "person", userId },
@@ -3229,6 +3437,8 @@ export async function createPageFromSource(
       folder: input.folder,
       tags: input.tags,
       source: block.source,
+      // What is said in a private channel stays with its people.
+      audience: await privateChannelAudience(deps.db, input.source.channelId),
       note: "created from a message",
     },
     { allowDuplicate: true },
@@ -3297,7 +3507,7 @@ export async function retrieveWikiForRun(
     /** `sharedQueryEmbedding` of `text`, shared with the run's memory search. */
     queryEmbedding?: () => Promise<QueryEmbedding>;
   },
-): Promise<{ text: string; pageIds: string[]; held: boolean }> {
+): Promise<{ text: string; pageIds: string[]; held: boolean; matched?: true }> {
   const { db } = deps;
   const known = (await caches.contextPresence.getOrLoad(`${input.orgId}:wiki`, async () => {
     const [[row], always] = await Promise.all([
@@ -3324,10 +3534,10 @@ export async function retrieveWikiForRun(
   const resolved = await pagesBySlug(
     db,
     input.orgId,
-    [...linked, ...channelLinks].map((l) => l.slug),
+    [...linked, ...channelLinks].flatMap((l) => slugsNamed(l.title)),
   );
-  const namedLinks = linked.flatMap((l) => resolved.get(l.slug)?.id ?? []);
-  const channelNamed = channelLinks.flatMap((l) => resolved.get(l.slug)?.id ?? []);
+  const namedLinks = linked.flatMap((l) => resolved.get(slugNamed(resolved, l.title))?.id ?? []);
+  const channelNamed = channelLinks.flatMap((l) => resolved.get(slugNamed(resolved, l.title))?.id ?? []);
   // The message, then the topic, then "Sempre no contexto": one budget, each page only once.
   const named = [...new Set([...namedLinks, ...channelNamed, ...known.always])];
   const namedRows = named.length
@@ -3354,6 +3564,7 @@ export async function retrieveWikiForRun(
   const namedSeen = namedRows
     .filter((p) => seen.has(p.id))
     .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const replaced = await replacementsOf(db, actor, input.orgId, [...namedSeen, ...hits]);
   const budget = input.budgetChars ?? 24_000;
   const lines: string[] = [];
   const ids: string[] = [];
@@ -3361,22 +3572,39 @@ export async function retrieveWikiForRun(
   // Context on demand (ADR 0043): pages the message names and the best match go in (cut at `WIKI_PAGE_CHARS`);
   // the other matches only as an index line, read with read_wiki_page when the run needs them.
   const full = new Set([...namedSeen.map((p) => p.id), ...hits.slice(0, 1).map((p) => p.id)]);
-  for (const p of [...namedSeen, ...hits]) {
-    if (ids.includes(p.id)) continue;
+  const add = (p: PageRow) => {
+    if (ids.includes(p.id)) return true;
     const room = Math.min(full.has(p.id) ? WIKI_PAGE_CHARS : WIKI_INDEX_CHARS, budget - used);
-    if (room < 120) break;
+    if (room < 120) return false;
     const body = p.body.trim();
-    const where = `${p.folder ? `${p.folder}/` : ""}${p.slug}, v${p.version}`;
-    const text = full.has(p.id)
-      ? `## [[${p.title}]] (${where})\n${body.length > room ? `${cutText(body, room)}\n[… continues: read it with read_wiki_page]` : body}`
-      : `- [[${p.title}]] (${where}): ${cutText(body.replace(/\s+/g, " "), room)}${body.length > room ? "… [read it with read_wiki_page]" : ""}`;
+    const note = replacedNote(replaced.get(p.id));
+    const gone = replaced.get(p.id)?.some((r) => !r.part && r.page) && !namedLinks.includes(p.id);
+    const text = gone
+      ? `- [[${p.title}]] (${pagePlace(p)}): ${note}`
+      : full.has(p.id)
+        ? `## [[${p.title}]] (${pagePlace(p)})\n${note ? `${note}\n` : ""}${body.length > room ? `${cutText(body, room)}\n[… continues: read it with read_wiki_page]` : body}`
+        : `- [[${p.title}]] (${pagePlace(p)}): ${note ? `${note} ` : ""}${cutText(body.replace(/\s+/g, " "), room)}${body.length > room ? "… [read it with read_wiki_page]" : ""}`;
     lines.push(text);
     ids.push(p.id);
     used += text.length;
+    return true;
+  };
+  for (const p of [...namedSeen, ...hits]) {
+    // The page that holds comes with the one it replaced, before it when it replaced all of it.
+    const holds = (replaced.get(p.id) ?? []).filter((r) => r.page);
+    if (full.has(p.id)) for (const { page } of holds) if (page) full.add(page.id);
+    const before = holds.flatMap((r) => (!r.part && r.page ? [r.page] : []));
+    const after = holds.flatMap((r) => (r.part && r.page ? [r.page] : []));
+    if (![...before, p, ...after].every(add)) break;
   }
   if (index) lines.push(index);
-  return { text: lines.join("\n\n"), pageIds: ids, held };
+  const matched = hits.length > 0 || namedSeen.some((p) => namedLinks.includes(p.id));
+  return { text: lines.join("\n\n"), pageIds: ids, held, ...(matched ? { matched } : {}) };
 }
+
+/** Where a page is and how recent it is, as agents read it. */
+export const pagePlace = (p: Pick<PageRow, "folder" | "slug" | "version"> & { updatedAt: Date | string }) =>
+  `${p.folder ? `${p.folder}/` : ""}${p.slug}, v${p.version}, changed ${new Date(p.updatedAt).toISOString().slice(0, 10)}`;
 
 /** The same reader away from any conversation: the agent and the person only. */
 const withoutConversation = (actor: WikiActor): WikiActor =>

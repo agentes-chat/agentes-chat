@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
+import { channels } from "./chat";
 import { connectorConnections } from "./connectors";
 import { organizations } from "./tenancy";
 
@@ -56,6 +57,11 @@ export const wikiPages = pgTable(
     agentEditorIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     /** The folder whose audience this page follows; null = its own audience, or open. */
     audienceFolder: text(),
+    /**
+     * The private channel it was made in, whose people `audienceUserIds` named, until someone chooses who sees it:
+     * whoever leaves the channel stops seeing the page too.
+     */
+    audienceChannelId: uuid().references(() => channels.id, { onDelete: "set null" }),
     /**
      * Where it came from: "Salvar na wiki" (`message`) or an import (`obsidian`, id = the vault's name, `importId` = the
      * run that brought it, the same across its batches and retries).

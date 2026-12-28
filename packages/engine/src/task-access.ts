@@ -5,7 +5,10 @@ import { maySql } from "./permissions";
 const { issues, issueAssignees, channels, channelMembers, agents, artifacts } = schema;
 
 /** Who a task or a wiki page is for (ADR 0151): "only me" is a list of one. Administrators always see it. */
-export type Audience = { mode: "everyone" } | { mode: "people"; userIds: string[] };
+export type Audience =
+  | { mode: "everyone" }
+  /** `channelId`: the private channel whose people these are. */
+  | { mode: "people"; userIds: string[]; channelId?: string };
 
 /** The most people a task's audience names. */
 export const AUDIENCE_MAX = 200;
@@ -155,7 +158,11 @@ export async function audienceOfConversation(db: Executor, channelId: string, de
     .from(channelMembers)
     .where(and(eq(channelMembers.channelId, channelId), isNotNull(channelMembers.userId)));
   return people.length
-    ? { mode: "people", userIds: people.flatMap((p) => (p.userId ? [p.userId] : [])) }
+    ? {
+        mode: "people",
+        userIds: people.flatMap((p) => (p.userId ? [p.userId] : [])),
+        ...(c.kind === "channel" ? { channelId } : {}),
+      }
     : { mode: "everyone" };
 }
 
