@@ -1,6 +1,7 @@
 import { usePauseAgents } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
 import { hiddenCount } from "@agenteschat/client/lib/task-manager";
+import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
@@ -12,6 +13,7 @@ import { useErrorToast, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useStopper, useTasksToday } from "./hooks";
+import { endedOf } from "./logic";
 import { AgentsPaused } from "./parts";
 import { TaskSections, useRowMotion } from "./rows";
 
@@ -46,6 +48,7 @@ function TaskManager() {
   const failed = useErrorToast();
   const setPaused = (on: boolean) => pause.mutate(on, { onError: failed });
   const view = tasks.data;
+  const ended = useMemo(() => endedOf(view), [view]);
   const listed = (view?.tasks.length ?? 0) + (view?.followUps?.length ?? 0);
   const hidden = hiddenCount(view?.hidden, null);
   // Undefined on an older server, which can't pause them.
@@ -99,7 +102,7 @@ function TaskManager() {
             <TaskSections
               tasks={view?.tasks ?? NONE}
               returns={view?.followUps ?? NONE}
-              ended={view?.ended ?? NONE}
+              ended={ended}
               canceled={view?.canceledFollowUps ?? NONE}
               computers={view?.computers ?? NONE}
               stopping={stopping}

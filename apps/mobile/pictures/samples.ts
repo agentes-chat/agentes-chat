@@ -1,4 +1,4 @@
-import type { ApiClient, ManagedTask, TaskManagerView } from "@agenteschat/client";
+import type { ApiClient, EndedTask, ManagedTask, TaskManagerView } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, NOW } from "../../web/test/fake-api";
 
 /**
@@ -33,6 +33,25 @@ const task = (over: Partial<ManagedTask>): ManagedTask => ({
   steps: 4,
   pendingMessageIds: [],
   canStop: true,
+  ...over,
+});
+
+const stopped = (over: Partial<EndedTask>): EndedTask => ({
+  runId: "e1",
+  agentId: ADA_ID,
+  channelId: ENG_ID,
+  channelKind: "channel",
+  channelName: "eng",
+  threadId: null,
+  status: "failed",
+  label: "Write the notes of release 2.15 for everyone in the workspace",
+  background: false,
+  routine: null,
+  startedAt: ago(50),
+  finishedAt: ago(41),
+  stoppedBy: null,
+  stopped: "credit",
+  canContinue: true,
   ...over,
 });
 
@@ -82,6 +101,21 @@ export const SAMPLES: Record<string, Sample> = {
           ? { ...a, status: "approved", decidedByUserId: "u-walter", decidedAt: ago(5), agentsPaused: true }
           : a,
       );
+    },
+  },
+  /** `/task-manager`, `/task-manager/e1`, `/agent-tasks/<Ada>`: what a lack of credit stopped, one of them days ago. */
+  "no-credit": {
+    state: (state) => {
+      state.taskManager = manager({
+        ended: [
+          stopped({}),
+          stopped({ runId: "e2", agentId: ATLAS_ID, label: "Update the dependencies" }),
+          stopped({ runId: "e3", label: "Send the weekly report", status: "done", stopped: null, canContinue: false }),
+        ],
+        stoppedEarlier: [
+          stopped({ runId: "e4", label: "Compare the plans", startedAt: ago(4400), finishedAt: ago(4300) }),
+        ],
+      });
     },
   },
 };

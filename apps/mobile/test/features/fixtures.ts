@@ -2,6 +2,7 @@ import type {
   Agent,
   AppNotification,
   Approval,
+  EndedTask,
   ManagedTask,
   Message,
   Mission,
@@ -213,6 +214,26 @@ export const longWork = (over: Partial<WorkView> = {}): WorkView => ({
 });
 
 /** A task an agent is at now, in the task manager. */
+/** A task a lack of credit stopped, which the reader may continue. */
+export const creditStop = (over: Partial<EndedTask> = {}): EndedTask => ({
+  runId: "e1",
+  agentId: "a1",
+  channelId: "c1",
+  channelKind: "channel",
+  channelName: "eng",
+  threadId: null,
+  status: "failed",
+  label: "Check the invoices",
+  background: false,
+  routine: null,
+  startedAt: new Date().toISOString(),
+  finishedAt: new Date().toISOString(),
+  stoppedBy: null,
+  stopped: "credit",
+  canContinue: true,
+  ...over,
+});
+
 /** What a task waits on while an admin has every agent paused. */
 export const pausedWithAllWait: TaskWait = {
   code: "agents_paused",

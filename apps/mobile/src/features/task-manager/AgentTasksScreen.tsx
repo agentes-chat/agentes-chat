@@ -12,7 +12,7 @@ import { agentLook } from "../shared/logic";
 import { PaperScreen } from "../shared/PaperScreen";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useAgentTasks, useStopper } from "./hooks";
-import type { Place } from "./logic";
+import { endedOf, type Place } from "./logic";
 import { TaskSections, useRowMotion } from "./rows";
 
 /**
@@ -44,10 +44,10 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
     () => ({
       tasks: (view?.rows ?? []).map((r) => r.task),
       returns: (data?.followUps ?? []).filter((r) => r.agentId === agentId),
-      ended: (data?.ended ?? []).filter((e) => e.agentId === agentId),
+      ended: endedOf(data).filter((e) => e.agentId === agentId),
       canceled: (data?.canceledFollowUps ?? []).filter((r) => r.agentId === agentId),
     }),
-    [view?.rows, data?.followUps, data?.ended, data?.canceledFollowUps, agentId],
+    [view?.rows, data, agentId],
   );
   const hidden = hiddenCount(data?.hidden, agentId);
   const stoppable = view?.stoppable ?? [];
