@@ -8,6 +8,7 @@ import { dockCorner } from "@/ui/dock-shape";
 import { type GlassBox, GlassShape } from "@/ui/GlassShape";
 import { withAlpha } from "@/ui/palette";
 import { SPACE } from "@/ui/rhythm";
+import { Paper } from "@/ui/theme";
 import { useLeaving } from "@/ui/useLeaving";
 import { type CreateItem, talkTargets } from "../new/logic";
 import { MakeGrid } from "../new/MakeGrid";
@@ -45,8 +46,8 @@ const VEIL = 0.66;
 /**
  * The glass at the tabs' foot (ADR 0339): the search's field, which grows into what there is to start as its "+" is
  * pressed, and back. The field stands on it and never moves, so nothing under the finger does. What is started in one
- * line is written in the glass itself (`useWriting`), in the field's place. On iOS 26 it is the system's Liquid Glass,
- * the list passing behind it; elsewhere the app's lifted fill.
+ * line is written in the glass itself (`useWriting`), in the field's place, in the colors it has on any page. On iOS 26
+ * it is the system's Liquid Glass, the list passing behind it; elsewhere the app's lifted fill.
  */
 export const BarGlass = memo(function BarGlass({
   control,
@@ -103,14 +104,16 @@ export const BarGlass = memo(function BarGlass({
         veiled={!all && shape?.veiled === true}
       >
         {all ? (
-          <Things
-            control={control}
-            write={writing.write}
-            onHeight={(height) => setTall((now) => (now[whose] === height ? now : { ...now, [whose]: height }))}
-          />
-        ) : (
-          (shape?.content ?? null)
-        )}
+          <Paper>
+            <Things
+              control={control}
+              write={writing.write}
+              onHeight={(height) => setTall((now) => (now[whose] === height ? now : { ...now, [whose]: height }))}
+            />
+          </Paper>
+        ) : shape ? (
+          <Paper>{shape.content}</Paper>
+        ) : null}
       </GlassShape>
       <BarField control={control} motion={motion} foot={parts.field} away={!all && shape !== null} />
     </>
