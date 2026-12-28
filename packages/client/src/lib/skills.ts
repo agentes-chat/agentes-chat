@@ -72,6 +72,24 @@ export const pickableCount = (choices: readonly { name: string }[]) => new Set(c
 /** A repository's link on GitHub, as the import reads it. */
 export const githubRepoLink = (fullName: string) => `https://github.com/${fullName}`;
 
+/** An address on GitHub among other words, down to where it ends: a space, a quote, a bracket or its query. */
+const GITHUB_ADDRESS = /(?:^|[^\w.-])(?:www\.)?github\.com\/([\w-]+\/[\w.-]+(?:\/[^\s"'<>()[\]?#]*)?)/i;
+
+/**
+ * The GitHub link in what was typed or pasted: with its `https://` or without, alone or in a sentence, or only a
+ * repository's name (`owner/repo`). Null when there is none.
+ */
+export function githubSkillLink(text: string): string | null {
+  const words = text.trim();
+  const at = GITHUB_ADDRESS.exec(words)?.[1];
+  if (!at) return /^[\w-]+\/[\w.-]+$/.test(words) ? githubRepoLink(words) : null;
+  // What closes the sentence isn't the link's.
+  let end = at.length;
+  while (".,;:!/".includes(at.charAt(end - 1))) end--;
+  const link = at.slice(0, end);
+  return link.includes("/") ? githubRepoLink(link) : null;
+}
+
 const ownerOf = (url: string) => /^https:\/\/github\.com\/([^/?#]+)/.exec(url.trim())?.[1] ?? "";
 
 /** "Lido pelo app do GitHub em acme.": which of the workspace's GitHub connections read a private link. */
@@ -109,9 +127,10 @@ export function hiddenRepoOf(error: unknown): HiddenRepo | null {
 }
 
 /**
- * What to say of a link none of the workspace's GitHub reads, and whether to offer "Conectar o GitHub": whenever no
- * connection works (none, or one GitHub refuses) and the person may connect it. A connection that works but can't
- * see the repository is given access on GitHub, never replaced from here (every agent uses its token).
+ * What to say of a link none of the workspace's GitHub reads (`text`: what it is, `lead`, then what to do, `next`), and
+ * whether to offer "Conectar o GitHub": whenever no connection works (none, or one GitHub refuses) and the person may
+ * connect it. A connection that works but can't see the repository is given access on GitHub, never replaced from here
+ * (every agent uses its token).
  */
 export function hiddenRepoText(t: TFunction, hidden: HiddenRepo, mayConnect: boolean) {
   const owner = hidden.repo.split("/")[0] ?? "";
@@ -124,10 +143,8 @@ export function hiddenRepoText(t: TFunction, hidden: HiddenRepo, mayConnect: boo
         : hidden.app
           ? t("skills.hidden.app", { owner })
           : t("skills.hidden.connect");
-  return {
-    text: `${t("skills.hidden.lead", { repo: hidden.repo })} ${next}`,
-    connect: mayConnect && hidden.connection !== "ok",
-  };
+  const lead = t("skills.hidden.lead", { repo: hidden.repo });
+  return { lead, next, text: `${lead} ${next}`, connect: mayConnect && hidden.connection !== "ok" };
 }
 
 /** Why updating a skill from its link failed, in the person's words (a hidden repository as `hiddenRepoText`). */

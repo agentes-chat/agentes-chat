@@ -8,6 +8,7 @@ import {
   changedByText,
   changesSinceLink,
   githubRepoLink,
+  githubSkillLink,
   hiddenRepoOf,
   hiddenRepoText,
   searchRepos,
@@ -170,6 +171,35 @@ describe("skills from a private repository (web and phone)", () => {
     expect(searchRepos(listing, "").map((a) => a.repositories.length)).toEqual([2, 1]);
     expect(searchRepos(undefined, "x")).toEqual([]);
     expect(githubRepoLink("contoso/skills")).toBe("https://github.com/contoso/skills");
+  });
+
+  test.each([
+    [
+      "the link as GitHub gives it",
+      "https://github.com/acme/skills/tree/main/pr-review",
+      "acme/skills/tree/main/pr-review",
+    ],
+    ["without its https", "github.com/acme/skills", "acme/skills"],
+    ["with www and a last slash", "http://www.github.com/acme/skills/", "acme/skills"],
+    ["with what a page put after it", "https://github.com/acme/skills?tab=readme-ov-file#install", "acme/skills"],
+    ["in a sentence", "Dá uma olhada em https://github.com/acme/skills.", "acme/skills"],
+    ["in a formatted link", "[Skills](https://github.com/acme/skills) da Acme", "acme/skills"],
+    ["only the repository's name", " acme/agent-skills ", "acme/agent-skills"],
+    ["a dot in the name", "github.com/acme/skills.js", "acme/skills.js"],
+  ])("a GitHub link in what was typed or pasted: %s", (_, typed, at) => {
+    expect(githubSkillLink(typed)).toBe(`https://github.com/${at}`);
+  });
+
+  test.each([
+    ["nothing", ""],
+    ["a name alone", "skills"],
+    ["an account alone", "https://github.com/acme"],
+    ["another site", "https://gitlab.com/acme/skills"],
+    ["a site that only ends like it", "https://notgithub.com/acme/skills"],
+    ["another of GitHub's sites", "https://docs.github.com/en/rest"],
+    ["words with a slash", "use a skill e/ou o agente"],
+  ])("no GitHub link in %s", (_, typed) => {
+    expect(githubSkillLink(typed)).toBeNull();
   });
 });
 
