@@ -45,6 +45,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note, openPage } from "../ai/parts";
+import { usePersonalView } from "../settings/hooks";
 import { Gap, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { copyText, MONO, tapHaptic } from "../shared/parts";
@@ -492,6 +493,7 @@ function RequestSteps({ card }: { card: "grok-bot" | "chatgpt-dots" | "other" })
  */
 export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string }) {
   const { t } = useTranslation();
+  const { solo } = usePersonalView();
   const planned = imp.planned;
   if (!planned) return null;
   const { bundle, items } = planned;
@@ -552,6 +554,9 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
           );
         })}
       </GroupedList>
+      {!solo && agents.some((a) => a.status === "create") ? (
+        <GroupedFooter>{t("onboarding.import.private")}</GroupedFooter>
+      ) : null}
 
       {groups.length > 0 ? (
         <>

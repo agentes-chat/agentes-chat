@@ -17,15 +17,17 @@ import {
 import {
   agentProposalEnd,
   agentProposalOf,
+  madeDraft,
   type ProposalLine,
   proposalLines,
   proposalStatus,
+  proposedAudience,
   routineLeft,
   settingKey,
   suggestedAiText,
 } from "@agenteschat/client/lib/action-cards";
 import { delegateLine, delegateUndoLine } from "@agenteschat/client/lib/approval-words";
-import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
+import { audiencePatch, createsRoutinesFor, startingAudience } from "@agenteschat/client/lib/audience";
 import { connectedItems, itemName } from "@agenteschat/client/lib/connected";
 import { can } from "@agenteschat/client/lib/permissions";
 import { sentToText, settingLineText } from "@agenteschat/client/lib/proposals";
@@ -47,12 +49,13 @@ import { proposedRoutineWhen } from "../routines/rule";
 import { useDirectory, useMeId, useWhen } from "../shared/hooks";
 import { showActionSheet } from "../shared/PickerSheet";
 import { fullLook } from "./edit";
+import { NewAudienceLine, usePickedAudience } from "./NewAudience";
 import { useDelegateUndoAction } from "./RightHandDelegate";
 
 /**
  * An agent's proposal of a new agent (ADR 0081): while it is open, the request card (the agent's reason, the draft
  * in the well with its role, and under "O que Ada recebe" the AI it would think with and what it gets, a line each with
- * who gives a line the viewer can't). Criar makes it as it is in one tap, Revisar opens "Criar agente" filled in with
+ * who gives a line the viewer can't, and who will talk to it, to change there). Criar makes it as it is in one tap, Revisar opens "Criar agente" filled in with
  * it, Recusar says no, for who may create agents. Then one line with what was decided; the lines it got stay under
  * "O que Ada recebe" and, once created, the way to the new agent's page.
  *
@@ -90,7 +93,9 @@ export function AgentProposalView({
   const roles = useRoles(orgId).data?.roles ?? [];
   const failed = useFailed();
   const asks = useAskStore();
-  const { draft, why } = card.params;
+  const { why } = card.params;
+  const draft = madeDraft(card);
+  const [picked, pickAudience] = usePickedAudience(messageId);
   const status = proposalStatus(card);
   const decides = status === "open" && can(org, "create_agents");
   const agent = proposerId ? dir.agentById.get(proposerId) : undefined;
@@ -110,7 +115,11 @@ export function AgentProposalView({
           card.askedAt,
         )
       : null;
-  const lines = proposalLines(card, { userId: meId ?? "", admin: can(org, "manage_agents") });
+  // Who talks to it is chosen on the card itself while the viewer decides, never said twice.
+  const lines = proposalLines(
+    { ...card, params: { ...card.params, draft } },
+    { userId: meId ?? "", admin: can(org, "manage_agents") },
+  ).filter((l) => !(decides && l.key === "setting:audience:"));
   // The right hand looked at it for the person it is for (ADR 0139): its line, Desfazer and "Por quê?".
   const delegate = card.delegate;
   const delegateUndo = useDelegateUndoAction(delegate, card.agentId);
@@ -134,7 +143,7 @@ export function AgentProposalView({
   const busy = create.isPending || deny.isPending;
   const createIt = () =>
     create.mutate(
-      { messageId, test },
+      { messageId, test, audience: picked && audiencePatch(picked) },
       {
         onSuccess: ({ agent: made, ai, testChannelId }) => {
           asks?.settle(messageId);
@@ -211,10 +220,21 @@ export function AgentProposalView({
         },
       }}
       body={
-        delegated && open ? (
-          <Text variant="footnote" tone="muted">
-            {delegated}
-          </Text>
+        decides || (delegated && open) ? (
+          <>
+            {decides ? (
+              <NewAudienceLine
+                value={picked ?? startingAudience(card, meId ?? "", proposedAudience(draft))}
+                onChange={pickAudience}
+                disabled={busy}
+              />
+            ) : null}
+            {delegated && open ? (
+              <Text variant="footnote" tone="muted">
+                {delegated}
+              </Text>
+            ) : null}
+          </>
         ) : undefined
       }
       menu={

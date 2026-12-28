@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentProposal } from "@agenteschat/client";
+import { PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import { IMPORT_AGENTS_HREF, IMPORT_PREVIEW_HREF } from "../../src/features/agents/import";
 import {
   flowDepth,
@@ -36,6 +37,7 @@ const START: NewAgentStart = {
   accountId: null,
   levels: {},
   mail: {},
+  audience: PRIVATE_AUDIENCE,
 };
 
 describe("Criar agente is real navigation: the list, its AI and apps, its card, each pushed over the one before", () => {

@@ -23,6 +23,7 @@ import { type Level, saveLevels } from "@agenteschat/client/lib/access-levels";
 import { draftLevels, draftMailLevels, proposedAudience, suggestedAiText } from "@agenteschat/client/lib/action-cards";
 import { newAgentStart, newAgentStartText } from "@agenteschat/client/lib/agent-setup";
 import { aiChoiceRows } from "@agenteschat/client/lib/ai-choice";
+import { audiencePatch, startingAudience } from "@agenteschat/client/lib/audience";
 import {
   brainPickOptions,
   newPlanAccountOption,
@@ -122,6 +123,7 @@ import { type FullLook, fullLook } from "./edit";
 import { ImportPicker, ImportPreview } from "./ImportAgents";
 import { arrivedAgents, IMPORT_PREVIEW_HREF, landingOf, reportCounts } from "./import";
 import { LookList } from "./LookPicker";
+import { useNewAudienceRow } from "./NewAudience";
 import {
   cardHandle,
   cardReady,
@@ -173,7 +175,7 @@ const WHAT_MAX = 500;
  * apps (who thinks, the apps it uses at their levels, where it works), then its card, each pushed over the one before
  * (the system's back, bar and edge swipe go back a step). Over every step the agent stands in its sky: on the card it
  * says who it is in a bubble, its name (its @ comes from it) and what it does in its own voice, then its look, its role
- * and how it works. Budget and who it answers start at the workspace's defaults and change on its page. Created, it
+ * and how it works, and who will talk to it. Its budget starts at the workspace's default and changes on its page. Created, it
  * opens the direct conversation with it, where its setup checklist takes the rest (ADR 0155 §2). Bringing agents from
  * another app lives in Configurações › Importar e exportar.
  *
@@ -260,6 +262,7 @@ function FlowStart({
       accountId,
       levels: proposed && can(org, "manage_agents") ? draftLevels(proposed) : {},
       mail: proposed && meId ? draftMailLevels(proposed, meId) : {},
+      audience: startingAudience(from ?? { forUserId: null }, meId ?? "", proposedAudience(proposed)),
     });
   });
   const d = useDraft() ?? first;
@@ -546,6 +549,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   const leaveFlow = useLeaveFlow();
   const { held, thinks, choice, hub, hubLoading, startsOn, thinksLabel, connect } = useNewAgentThinks(d);
   const [busy, setBusy] = useState(false);
+  const talksRow = useNewAudienceRow({ value: d.audience, onChange: (audience) => changeCard({ audience }) });
   const { from, pick, name, what, look, instructions, mailLevels, withRoutine } = d;
   const proposed = from?.params.draft;
   const role = roleOf(pick);
@@ -745,10 +749,9 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           apps: setupApps,
         },
         ownerUserId: meId ?? null,
-        // Who its proposal said may talk to it, from its first moment; else a personal workspace's new agent answers
-        // its owner only (ADR 0159 §3a): someone who joins later is not answered by every agent made while the person
-        // was alone.
-        audience: proposedAudience(from?.params.draft) ?? { mode: personal ? "owner" : "everyone", userIds: [] },
+        audience: audiencePatch(d.audience),
+        // Without it the server takes "everyone" from a phone for nobody's choice, as an older app sent it unasked.
+        audienceChosen: true,
         credentialId: thinks.credentialId,
         monthlyBudgetUsd: null,
         appearance: look,
@@ -1034,6 +1037,14 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       </GroupedList>
     </>
   ) : null;
+  const talks = talksRow ? (
+    <>
+      <View style={styles.gap} />
+      <GroupedList>
+        <GroupedRow {...talksRow} />
+      </GroupedList>
+    </>
+  ) : null;
   // On the card's step a button brings the field in (`howShown`): what it does, in the bubble, already says the job.
   const how = !howShown({ part, asked: howAsked, instructions }) ? (
     <View style={styles.howAsk}>
@@ -1151,6 +1162,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {bubble}
         {lookPart}
         {roleField}
+        {talks}
         {emailField}
         {how}
       </>
@@ -1159,6 +1171,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {bubble}
         {lookPart}
         {roleField}
+        {talks}
         {emailField}
         {uses}
         {how}
