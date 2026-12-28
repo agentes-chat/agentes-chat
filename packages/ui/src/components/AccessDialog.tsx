@@ -107,12 +107,14 @@ function AccessRow({
         <span className="ac-mediarow__end ac-access__level">{options.find((o) => o.value === value)?.label}</span>
       ) : (
         <span className="ac-mediarow__end">
-          {/* One level is no choice: its word, where the others' stand. */}
-          {options.length < 2 ? (
-            <span className="ac-access__only">{options.find((o) => o.value === value)?.label}</span>
-          ) : (
-            <Select size="sm" aria-label={label} value={value} onValueChange={onChange} options={options} />
-          )}
+          <Select
+            size="sm"
+            aria-label={label}
+            value={value}
+            onValueChange={onChange}
+            options={options}
+            disabled={options.length < 2}
+          />
           {onRemove ? (
             <CloseButton label={removeLabel} onClick={onRemove} />
           ) : (

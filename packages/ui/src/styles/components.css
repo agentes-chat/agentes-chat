@@ -13544,10 +13544,14 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 }
 /* A phone: the buttons take their own row under the title, as wide as it, without their keys. */
 @media (max-width: 760px) {
+  .ac-pagehead,
+  .ac-pagehead__title {
+    --pagehead-line: 36px;
+  }
   .ac-pagehead__label,
   .ac-pagehead__title {
     font-size: 24px;
-    line-height: 36px;
+    line-height: var(--pagehead-line);
   }
   .ac-pagehead__actions {
     flex-basis: 100%;
@@ -13566,7 +13570,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   /* A lone ⋯ too: alone on a row it reads as left behind. It centres on the title's own line, whatever goes under it. */
   .ac-pagehead__actions:has(> .ac-btn--icon:only-child) {
     flex-basis: auto;
-    margin-top: calc((36px - var(--control-h-md)) / 2);
+    margin-top: calc((var(--pagehead-line) - var(--control-h-md)) / 2);
   }
   .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon, .ac-btn--sm) {
     flex: 1 1 auto;
@@ -16767,16 +16771,9 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-access__row {
   padding-block: var(--row-py);
 }
-.ac-access__row .ac-select,
-.ac-access__only {
+.ac-access__row .ac-select {
   flex: none;
   width: 132px;
-}
-.ac-access__only {
-  box-sizing: border-box;
-  padding-inline-start: var(--control-px-sm);
-  color: var(--ink-muted);
-  font-size: var(--control-fs-sm);
 }
 /* Narrow: a short name's level stays on its line, a long name takes the line beside its face and the level goes under. */
 @container (max-width: 439px) {
