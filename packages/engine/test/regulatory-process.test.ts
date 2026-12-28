@@ -167,6 +167,24 @@ describe.skipIf(!hasOpenssl)("a client's documents of a month", () => {
     expect(p.browser.open.size).toBe(0);
   });
 
+  test("a browser that wasn't free as the agent's turn came: it is asked at the next go", async () => {
+    const renamed = "Certificate of taxes on services (PDF)";
+    p.portals.renamed.city = renamed;
+    p.agent((request) => handIn({ link: nthOf(request, renamed) }));
+    const { opens } = p.browser;
+    let goes = 0;
+    p.browser.opens = (...of) => {
+      opens(...of);
+      // The second go's browser is still closing as the agent's is asked for.
+      if (++goes === 2) p.browser.inUse = true;
+    };
+    await begin({ id: "laurel", papers: ["city"] });
+    await p.pass(DAY, () => {
+      p.browser.inUse = false;
+    });
+    expect(await stands("laurel")).toMatchObject({ state: "got", how: "agent" });
+  });
+
   test("a number the agent makes up leads nowhere", async () => {
     p.portals.renamed.city = "Another name";
     p.agent(() => handIn({ link: 57 }));

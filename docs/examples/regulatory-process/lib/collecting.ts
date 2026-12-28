@@ -213,7 +213,8 @@ export const paper = durable(
     for (let round = 1; ; round++) {
       const key = `${its.client} ${its.month} ${its.paper} ${turn}.${round}`;
       let got = await has(step, "visit", its, key);
-      if (got.is === "changed" && ++changes === CHANGED_TWICE) got = await has(step, "look", its, key);
+      // And at each later go, where no browser was free for the agent.
+      if (got.is === "changed" && ++changes >= CHANGED_TWICE) got = await has(step, "look", its, key);
       if (got.is === "asks") {
         got = await has(step, "desk", its, key);
         // Nobody came, or it asks again: another time, up to a point.

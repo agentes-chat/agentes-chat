@@ -86,6 +86,8 @@ test.skipIf(!canVisit)(
     expect(papers).toEqual({ city: "got: agent" });
     expect(p.portals.sent).toEqual([wordsOf("city", "birch", month)]);
   },
+  // Each go waits ten real seconds for a link that isn't there, and one that finds no browser free adds two.
+  120_000,
 );
 
 test.skipIf(!canVisit)("a password that the portal refuses is tried once, and left to a person", async () => {
