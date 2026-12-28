@@ -132,9 +132,9 @@ function StepMark({ state }: { state: Line["state"] }) {
 const startsWith = (messages: ChatMessage[]) =>
   t(messages.find((m) => m.sending === "now")?.meta.artifacts?.length ? "sending" : "thinking");
 
-/** One agent's work as it happens: the last things it did, then what it does now. */
-function Steps({ lines, start }: { lines: Line[]; start: string }) {
-  const shown = lines.slice(-6);
+/** One agent's work as it happens: the last things it did, then what it does now. `asks`: it waits for the person. */
+function Steps({ lines, start, asks }: { lines: Line[]; start: string; asks: boolean }) {
+  const shown = (asks ? lines.filter((line) => line.state !== "working") : lines).slice(-6);
   const now = shown.at(-1)?.state === "working";
   return (
     <ol className="steps" aria-live="polite">
@@ -146,8 +146,8 @@ function Steps({ lines, start }: { lines: Line[]; start: string }) {
       ))}
       {!now && (
         <li key="now" data-now>
-          <StepMark state="working" />
-          <span>{shown.length ? t("goingOn") : start}</span>
+          <StepMark state={asks ? "asked" : "working"} />
+          <span>{asks ? t("asked") : shown.length ? t("goingOn") : start}</span>
         </li>
       )}
     </ol>
@@ -348,7 +348,11 @@ function One({ agent, talk, messages }: { agent: BrowserAgent; talk: Talk; messa
       })}
       {working ? (
         <>
-          <Steps lines={linesOf(agent.id, chat, talk.view.recent)} start={startsWith(messages)} />
+          <Steps
+            lines={linesOf(agent.id, chat, talk.view.recent)}
+            start={startsWith(messages)}
+            asks={talk.view.prompt?.agentId === agent.id}
+          />
           <SeeTab agentId={agent.id} talk={talk} />
         </>
       ) : (
@@ -388,15 +392,16 @@ function Team({ talk }: { talk: Talk }) {
             const working = heard(copy) && next < 0 && (!!workingRun(chat) || copy.sending === "now");
             const line = linesOf(agent.id, chat, view.recent).at(-1);
             // What it did last gives way to what it says of it.
-            const doingNow = working && (!said.length || line?.state === "working");
+            const waits = working && view.prompt?.agentId === agent.id;
+            const doingNow = working && (waits || !said.length || line?.state === "working");
             return (
               <li key={agent.id}>
-                <Face agent={agent} state={working ? "thinking" : undefined} />
+                <Face agent={agent} state={working && !waits ? "thinking" : undefined} />
                 <div>
                   <b>{agent.name}</b>
                   {doingNow && (
                     <p className="now" aria-live="polite">
-                      {line?.text ?? startsWith(mine)}
+                      {waits ? t("asked") : (line?.text ?? startsWith(mine))}
                     </p>
                   )}
                   <Unsent message={copy} again={talk.again} />
@@ -819,7 +824,7 @@ export function ChatPanel({
                   ))}
                 </AvatarStack>
               ) : (
-                main && <Face agent={main} state={working.length ? "thinking" : undefined} />
+                main && <Face agent={main} state={working.length && !view.prompt ? "thinking" : undefined} />
               )}
               <span>
                 <b>

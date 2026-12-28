@@ -548,6 +548,43 @@ test("a new subject leaves behind what didn't go too, and the way back still has
   expect(panel.find("Send again")).toBeDefined();
 });
 
+/** An agent that asks its person for a site, on the card under the conversation. */
+const asksForSite = (agentId: string) =>
+  browser.state({
+    prompt: {
+      ...{ id: "site", agentId, expiresAt: Date.now() + HOUR, reason: "site" },
+      ...{ action: "navigate", origin: "https://shop.example.com" },
+    },
+  });
+const running = (): ChatPage => ({
+  ...{ channelId: "dm", approvals: [], unanswered: null },
+  messages: [message("person", "Compare the prices")],
+  runs: [{ runId: "run", status: "running" }],
+});
+
+test("an agent that asks for a site is waiting for its person, and thinks no more until it has the answer", async () => {
+  const panel = await start({ chats: { nina: running() } });
+  const now = () => panel.el.querySelector(".steps")?.textContent;
+  await until(() => now() === "Thinking", "it at work");
+  await asksForSite("nina");
+  expect(now()).toBe("Waiting for you");
+  await browser.state({ prompt: undefined });
+  expect(now()).toBe("Thinking");
+});
+
+test("of several at work, only the one that asks for a site waits for its person", async () => {
+  const { panel, row } = await both();
+  await panel.say("Compare the prices");
+  for (const id of ["nina", "dev"]) {
+    const chat = browser.chats[id];
+    if (chat) chat.runs = [{ runId: `run-${id}`, status: "running" }];
+    await browser.event(id, "agent.run");
+  }
+  await until(() => row("Dev") === "DevThinking" && row("Nina") === "NinaThinking", "both at work");
+  await asksForSite("dev");
+  expect([row("Nina"), row("Dev")]).toEqual(["NinaThinking", "DevWaiting for you"]);
+});
+
 test("of a request to several, the agent it didn't reach says so on its own row, and gets it again alone", async () => {
   const { panel, row } = await both();
   let refused = true;
