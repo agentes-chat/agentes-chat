@@ -275,3 +275,9 @@ Code: engine `sidebar-items.ts` (`hiddenAgents`, `SIDEBAR_HIDDEN_LIMIT`); server
 `lib/sidebar-view.ts` (`hideAgent`, `showAgent`); web `Sidebar.tsx` (`useChannelSections`), `hooks/useSidebarPins.ts`
 (`hiddenEntry`), `SidebarSetup.tsx`; phone `features/chats/logic.ts` (`onMyList`, `sectorSections`), `useMyList.ts`,
 `features/channel-sectors/PickSectorScreen.tsx`.
+
+## Addendum (2026-12-28): a long role is cut, not dropped
+
+Hidden whole, a role that didn't fit looked like an agent with no role. In the web's lists it now shows what fits and
+ends in "…", and the row's tip says it whole. The name still never gives way to it: it is cut only when it is longer
+than the line itself. Replaces the 2026-11-29 addendum's §6 for the web; the phone's lists are unchanged.

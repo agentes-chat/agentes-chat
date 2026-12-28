@@ -18,14 +18,16 @@ export function ListLines({ name, tag, time, line }: { name: string; tag?: strin
 }
 
 /**
- * A name and its tag (an agent's role) on one line, the tag right after the name. The tag shows whole or not at all:
- * short of room it wraps onto a line the box hides, so neither is ever cut by the other: the row's tip then says both.
+ * A name and its tag (an agent's role) on one line, the tag right after the name. Short of room the tag gives way and
+ * ends in "…", and the row's tip says it whole (`data-tip-whole`).
  */
 export function RowName({ name, tag }: { name: string; tag: string }) {
   return (
-    <span className="sidebar__who" data-tip-whole={`${name} · ${tag}`}>
+    <span className="sidebar__who">
       <RowLabel>{name}</RowLabel>
-      <span className="sidebar__kind">{tag}</span>
+      <span className="sidebar__kind" data-tip-whole="">
+        {tag}
+      </span>
     </span>
   );
 }

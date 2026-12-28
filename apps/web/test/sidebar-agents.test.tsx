@@ -152,7 +152,7 @@ describe("agents in Mensagens diretas", () => {
     const line = atlas.querySelector(".work-line");
     expect(line?.getAttribute("data-tip-whole")).toBe("Trabalhando · #general");
     expect(line?.hasAttribute("data-tip-cut")).toBe(true);
-    expect(atlas.querySelector(".sidebar__who")?.getAttribute("data-tip-whole")).toBe("Atlas · Ops");
+    expect(atlas.querySelector(".sidebar__kind")?.hasAttribute("data-tip-whole")).toBe(true);
   });
 
   test("an agent that doesn't talk to me shows once it writes me; no choice to show the rest, for anyone", async () => {
