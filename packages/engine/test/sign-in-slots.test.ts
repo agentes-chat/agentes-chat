@@ -115,7 +115,7 @@ describe("plan sign-in slots", () => {
     const first = await insertRun({ heartbeatAt: new Date() });
     expect(await roomGate(f.db, first, machineId, person(), slot(ACCOUNT))).toBeNull();
     const [row] = await f.db.select().from(agentRuns).where(eq(agentRuns.id, first.id));
-    expect((row?.transcript as { roomAsk?: { signIn?: string } } | undefined)?.roomAsk?.signIn).toBe(ACCOUNT);
+    expect((row?.state as { roomAsk?: { signIn?: string } } | undefined)?.roomAsk?.signIn).toBe(ACCOUNT);
     expect((await roomGate(f.db, newcomer(), machineId, person(), slot(ACCOUNT)))?.cause).toBe("sign_in");
   });
 
