@@ -373,7 +373,6 @@ function certificateBox({ field, hand, t }: FieldPart): ReactElement[] {
         icon="file"
         label={t("plugins.flow.chooseFile")}
         labelLines={0}
-        accent
         onPress={() => void pick()}
       />
     ),
@@ -425,9 +424,9 @@ function fieldRows({ field, hand, t, locale }: FieldPart & { locale: string }): 
       ? [
           <GroupedRow
             key={`${name} empty`}
+            icon="x"
             label={t("workspaceApps.accounts.clear")}
             labelLines={0}
-            accent
             onPress={() => hand.empty(name)}
           />,
         ]
@@ -464,7 +463,7 @@ function PickRow({
     const item = items.find(({ id }) => id === picked);
     if (item) onPick(item);
   };
-  return <GroupedRow icon="key" label={label} labelLines={0} accent onPress={() => void pick()} />;
+  return <GroupedRow icon="key" label={label} labelLines={0} onPress={() => void pick()} />;
 }
 
 const styles = StyleSheet.create({

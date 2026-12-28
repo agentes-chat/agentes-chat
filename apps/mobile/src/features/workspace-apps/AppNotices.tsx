@@ -1,14 +1,14 @@
 import { useAppNotices, useNotificationAction, useNotificationBulkPending } from "@agenteschat/client";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { Button, EmptyState, RefreshControl, SkeletonList } from "@/ui";
+import { Button, EmptyState, SkeletonList } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { ActivityRow } from "../activity/ActivityRow";
 import { notificationHref } from "../links/logic";
 import { useWarm } from "../links/warm";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId, usePullRefresh } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 
 /**
@@ -25,10 +25,7 @@ export function AppNoticesScreen({ app }: { app: string }) {
   const pull = usePullRefresh(refetch);
   const items = data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <PushedLargeTitle
-      title={items[0]?.source.label ?? t("workspaceApps.one")}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-    >
+    <PaperScreen title={items[0]?.source.label ?? t("workspaceApps.one")} pull={pull}>
       {isError && data ? <RetryLine onRetry={() => void refetch()} /> : null}
       {items.length > 0 ? (
         items.map((n, i) => (
@@ -61,7 +58,7 @@ export function AppNoticesScreen({ app }: { app: string }) {
           />
         </View>
       ) : null}
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

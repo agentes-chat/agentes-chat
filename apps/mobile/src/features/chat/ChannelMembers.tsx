@@ -41,7 +41,6 @@ import {
   GroupedRow,
   type IconName,
   Locked,
-  RefreshControl,
   SCREEN_X,
   SearchField,
   SkeletonList,
@@ -63,7 +62,7 @@ import {
   useOwnsAgent,
   usePullRefresh,
 } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { goBack, Loaded, successHaptic, tapHaptic, useLatest } from "../shared/parts";
 import { usePresenceOf } from "../status/hooks";
 import { AppsHere } from "../workspace-apps/AppsHere";
@@ -283,12 +282,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
   });
 
   return (
-    <PushedLargeTitle
-      title={t("shell.members")}
-      grouped
-      keyboard
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
-    >
+    <PaperScreen title={t("shell.members")} pull={pull}>
       {/* The settings pages' body (`SettingsPage`): their sides, and what was there as it opened doesn't fade in. */}
       <Locked when={removal.pending} style={styles.page}>
         <LayoutAnimationConfig skipEntering>
@@ -332,7 +326,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
               {groups.map((g) =>
                 g.rows.length > 0 ? (
                   <Fragment key={g.key}>
-                    <GroupedHeader>{`${label[g.key]} · ${g.count}`}</GroupedHeader>
+                    <GroupedHeader note={String(g.count)}>{label[g.key]}</GroupedHeader>
                     <GroupedList>
                       {g.rows.map((w) => {
                         const mine = w.kind === "person" && w.id === meId;
@@ -370,7 +364,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
           {editable ? null : <GroupedFooter>{t("channelMembers.readOnly")}</GroupedFooter>}
         </LayoutAnimationConfig>
       </Locked>
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

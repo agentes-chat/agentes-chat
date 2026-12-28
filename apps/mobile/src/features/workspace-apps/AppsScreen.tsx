@@ -10,7 +10,6 @@ import {
   GroupedHeader,
   GroupedList,
   GroupedRow,
-  RefreshControl,
   ROW_TILE,
   type RowMenuItem,
   SCREEN_X,
@@ -20,7 +19,7 @@ import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { LoadFailed, useEmptyLook } from "../shared/FirstUse";
 import { usePullRefresh } from "../shared/hooks";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { type MyApps, useAppStatus, useMyApps } from "./apps";
 
 /**
@@ -33,13 +32,12 @@ export function AppsScreen() {
   const { apps, builderCount, ask } = mine;
   const pull = usePullRefresh(mine.refetch);
   return (
-    <PushedLargeTitle
+    <PaperScreen
       title={t("settings.workspaceApps.title")}
-      grouped
       {...(apps.length > 0 && builderCount > 0
         ? { actions: [{ icon: "plus", sf: "plus", label: t("workspaceApps.ask"), onPress: () => void ask() }] }
         : {})}
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+      pull={pull}
     >
       <View style={styles.in}>
         {apps.length > 0 ? (
@@ -69,7 +67,7 @@ export function AppsScreen() {
           <NoApps mine={mine} />
         )}
       </View>
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

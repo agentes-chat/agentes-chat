@@ -108,11 +108,7 @@ export function AuditScreen({ agentId: first = null }: { agentId?: string | null
   useEffect(() => closeAgentPick, []);
 
   return (
-    <SettingsPage
-      title={t("settings.section.audit")}
-      largeTitle
-      {...(admin ? { onRefresh: () => audit.refetch() } : {})}
-    >
+    <SettingsPage title={t("settings.section.audit")} {...(admin ? { onRefresh: () => audit.refetch() } : {})}>
       {!admin ? (
         <ReadOnlyNote />
       ) : (

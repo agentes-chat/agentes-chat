@@ -190,10 +190,21 @@ function HaltedCalls({ hook }: Hooked) {
           />
         ))}
         {together && may.retries ? (
-          <GroupedRow label={words("retryAll")} accent disabled={isPending} onPress={() => decide({ act: "retry" })} />
+          <GroupedRow
+            icon="replay"
+            label={words("retryAll")}
+            disabled={isPending}
+            onPress={() => decide({ act: "retry" })}
+          />
         ) : null}
         {together && may.discards ? (
-          <GroupedRow label={words("discardAll")} danger disabled={isPending} onPress={() => drop(hook.halted.count)} />
+          <GroupedRow
+            icon="trash"
+            label={words("discardAll")}
+            danger
+            disabled={isPending}
+            onPress={() => drop(hook.halted.count)}
+          />
         ) : null}
       </GroupedList>
       {hasMoreHalted(hook) ? <GroupedFooter>{t("workspaceApps.webhooks.waits.more")}</GroupedFooter> : null}
@@ -219,8 +230,8 @@ function AddressAndCheck({ hook }: Hooked) {
           ) : (
             <GroupedList>
               <GroupedRow
+                icon="eye"
                 label={t("workspaceApps.webhooks.address.show")}
-                accent
                 disabled={isPending}
                 onPress={() => mutate("address", { onError: failed })}
               />
@@ -268,7 +279,7 @@ function MadeSecret({ hook }: Hooked) {
       <GroupedHeader>{t("workspaceApps.webhooks.check.secret")}</GroupedHeader>
       {webhookActs(hook).opens ? (
         <GroupedList>
-          <GroupedRow label={made.act} accent disabled={isPending} onPress={made.asks ? ask : make} />
+          <GroupedRow icon="key" label={made.act} disabled={isPending} onPress={made.asks ? ask : make} />
         </GroupedList>
       ) : null}
       <GroupedFooter>{made.text}</GroupedFooter>
@@ -337,8 +348,8 @@ function Allowed({ hook: { app, webhook, approvedAt, standing } }: Hooked) {
           />
         ) : (
           <GroupedRow
+            icon="send"
             label={t("workspaceApps.versions.ask")}
-            accent
             disabled={isPending}
             onPress={() => askAgain({ webhooksAgain: [webhook] })}
           />

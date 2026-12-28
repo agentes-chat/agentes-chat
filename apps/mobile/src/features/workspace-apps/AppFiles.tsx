@@ -62,9 +62,9 @@ export function FilesKept({
         ) : null}
         {files.count > 0 && zip?.files ? (
           <GroupedRow
+            icon="download"
             label={t("workspaceApps.manage.takeFiles.all")}
             labelLines={0}
-            accent
             disabled={making}
             onPress={() => ask(null)}
           />
@@ -262,9 +262,9 @@ export function DeletedFiles({ app, keeps }: { app: string; keeps: boolean }) {
             <GroupedList>
               {count > 1 ? (
                 <GroupedRow
+                  icon="undo"
                   label={t(`workspaceApps.manage.deleted.${searches ? "found" : "all"}`)}
                   labelLines={0}
-                  accent
                   disabled={late || restore.isPending}
                   onPress={() => askAll(head.asOf)}
                 />

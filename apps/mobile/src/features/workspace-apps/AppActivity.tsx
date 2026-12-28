@@ -160,8 +160,8 @@ function LiveActivity({ app }: { app: string }) {
                   <ExecutionRow key={line.id} app={data.app} line={line} />
                 ))}
                 <GroupedRow
+                  icon="list"
                   label={t("workspaceApps.activity.all")}
-                  accent
                   onPress={() => router.push(appExecutionsHref(handle))}
                 />
               </GroupedList>
@@ -242,8 +242,8 @@ function Audit({ app }: { app: string }) {
           ))}
           {audit.hasNextPage ? (
             <GroupedRow
+              icon="down"
               label={t("audit.loadMore")}
-              accent
               disabled={audit.isFetchingNextPage}
               onPress={() => void audit.fetchNextPage()}
             />

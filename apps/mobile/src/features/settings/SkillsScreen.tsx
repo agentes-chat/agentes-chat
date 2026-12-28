@@ -195,9 +195,7 @@ export function SkillsScreen() {
   return (
     <SettingsPage
       title={t("skills.title")}
-      largeTitle
-      // The search's results make room for the keyboard; a pull reads the library again.
-      keyboard={searchable}
+      // A pull reads the library again.
       onRefresh={() => Promise.allSettled([skills.refetch(), settings.refetch()])}
       // Installing lives in the bar, as every list's "+"; an empty list's own button says it there.
       {...(mayInstall && !unavailable && skills.isSuccess && !none
@@ -296,7 +294,7 @@ export function SkillsScreen() {
           {scope === "personal" && shown.length > 0 ? <GroupedFooter>{t("skills.personal.note")}</GroupedFooter> : null}
           {scope === "team" && others.length > 0 ? (
             <>
-              <GroupedHeader>{`${t("skills.personal.others")} · ${others.length}`}</GroupedHeader>
+              <GroupedHeader note={String(others.length)}>{t("skills.personal.others")}</GroupedHeader>
               <GroupedList>
                 {others.map((s) => (
                   <GroupedRow
@@ -1518,7 +1516,7 @@ function InstallSkill({
         <Segmented
           wide
           items={[
-            { key: "github", label: t("skills.tab.github") },
+            { key: "github", label: t("skills.source.github") },
             { key: "zip", label: t("skills.tab.zip") },
             { key: "write", label: t("skills.tab.write") },
           ]}

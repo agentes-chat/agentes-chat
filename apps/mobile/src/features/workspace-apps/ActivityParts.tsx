@@ -142,7 +142,7 @@ export function AppText({ text, cut, json }: { text: string; cut?: boolean; json
             {all ? whole : (head ?? whole)}
           </Text>
         </View>
-        {head !== null ? <GroupedRow label={more} accent onPress={() => setAll(!all)} /> : null}
+        {head !== null ? <GroupedRow icon={all ? "up" : "down"} label={more} onPress={() => setAll(!all)} /> : null}
       </GroupedList>
       {cut && (all || head === null) ? (
         <GroupedFooter>{t("workspaceApps.activity.execution.cut")}</GroupedFooter>

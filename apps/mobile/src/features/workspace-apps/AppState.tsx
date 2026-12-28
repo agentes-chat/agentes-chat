@@ -15,10 +15,18 @@ import {
 } from "@agenteschat/client/lib/workspace-app-states";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, type IconName, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
+
+/** What each thing done to an app is drawn as. */
+const ACT_ICONS: Record<WorkspaceAppStateAct, IconName> = {
+  pause: "pause",
+  resume: "play",
+  archive: "archive",
+  restore: "undo",
+};
 
 /** Pauses, resumes, archives or restores an app, as the web does. Archiving asks first. */
 export function useAppActs() {
@@ -86,6 +94,7 @@ export function Running({ app }: { app: ManagedWorkspaceApp }) {
         <GroupedList>
           {opens ? (
             <GroupedRow
+              icon="apps"
               label={t("workspaceApps.openApp")}
               chevron
               onPress={() => router.push(`/apps/${handle}` as never)}
@@ -94,14 +103,16 @@ export function Running({ app }: { app: ManagedWorkspaceApp }) {
           {acts.map((what) => (
             <GroupedRow
               key={what}
+              icon={ACT_ICONS[what]}
               label={t(`workspaceApps.act.${what}`)}
-              accent={what !== "archive"}
               danger={what === "archive"}
               disabled={isPending}
               onPress={() => act(app, what)}
             />
           ))}
-          {deletes ? <GroupedRow label={t("workspaceApps.act.delete")} danger onPress={() => remove(app)} /> : null}
+          {deletes ? (
+            <GroupedRow icon="trash" label={t("workspaceApps.act.delete")} danger onPress={() => remove(app)} />
+          ) : null}
         </GroupedList>
       ) : null}
       <GroupedFooter>{appRunsLine(t, app, { workspace: org?.name ?? "", locale: i18n.language })}</GroupedFooter>

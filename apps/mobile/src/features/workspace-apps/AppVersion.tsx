@@ -262,7 +262,7 @@ function Parts({
           />
         ))}
         {all ? (
-          <GroupedRow accent label={all.label} labelLines={0} onPress={() => onChoose?.(all.names, true)} />
+          <GroupedRow icon="check" label={all.label} labelLines={0} onPress={() => onChoose?.(all.names, true)} />
         ) : null}
         {key === "waits" && request ? (
           <GroupedRow
@@ -499,7 +499,7 @@ function Files({
           ? [
               <GroupedRow
                 key="all"
-                accent
+                icon="down"
                 label={t("workspaceApps.versions.showAll", { count: files.length })}
                 onPress={() => setAll(true)}
               />,

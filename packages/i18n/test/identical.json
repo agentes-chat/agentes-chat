@@ -5284,7 +5284,8 @@
       "connectors.title",
       "settings.section.connectors",
       "calendar.line",
-      "agent.computerLive"
+      "agent.computerLive",
+      "issues.show.team"
     ],
     "it": [
       "dashboards.example.rank3",
@@ -5455,7 +5456,9 @@
       "menu.title",
       "calendar.line",
       "phoneCall.camera",
-      "agent.computerLive"
+      "agent.computerLive",
+      "issues.show.team",
+      "routines.later"
     ],
     "ja": [
       "devices.os.android",

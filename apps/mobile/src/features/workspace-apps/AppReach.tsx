@@ -497,8 +497,8 @@ function WhoCanUse({ access, archived }: Section) {
         {rows.length === 0 ? <GroupedRow label={accessText(t, access, names)} labelLines={0} /> : null}
         {archived ? null : (
           <GroupedRow
+            icon="share"
             label={t("workspaceApps.share.open")}
-            accent
             chevron
             onPress={() => router.push(appAccessHref(access.app.id))}
           />
