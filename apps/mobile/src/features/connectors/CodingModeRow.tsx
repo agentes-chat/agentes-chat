@@ -3,7 +3,7 @@ import { CODING_MODES, type CodingMode, codingModeOf } from "@agenteschat/client
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, GroupedFooter, GroupedList, GroupedRow, Locked, SheetTitle, Text } from "@/ui";
+import { Button, GroupedFooter, GroupedList, GroupedRow, Locked, SheetFoot, SheetTitle, Text } from "@/ui";
 import { useOrgId } from "../shared/hooks";
 import { useSheet } from "../shared/SheetHost";
 
@@ -66,21 +66,17 @@ function CodingModeSheet({ server, saved }: { server: CustomServer; saved: Codin
         ) : null}
       </Locked>
       {confirming ? (
-        <Button
-          variant="text"
-          danger
-          wide
-          loading={set.isPending}
-          label={t("coding.mode.fullAction")}
-          onPress={() => save("full")}
-        />
+        <SheetFoot>
+          <Button
+            variant="secondary"
+            danger
+            wide
+            loading={set.isPending}
+            label={t("coding.mode.fullAction")}
+            onPress={() => save("full")}
+          />
+        </SheetFoot>
       ) : null}
-      <Button
-        variant="ghost"
-        wide
-        label={t(confirming ? "common.cancel" : "common.close")}
-        onPress={() => (confirming ? pick(null) : sheet.close())}
-      />
     </>
   );
 }
