@@ -7,8 +7,10 @@ import {
   isValidElement,
   type ReactNode,
   type Ref,
+  useCallback,
   useContext,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -122,6 +124,19 @@ const SheetInset = createContext<number | null>(null);
  */
 const WideLead = createContext(false);
 
+/** How a row of a list starts: with something before its words, with a face there (`wide`), moved in under another. */
+interface RowStart {
+  leads: boolean;
+  wide: boolean;
+  nest: number;
+}
+
+/**
+ * How its list takes a row to start, and how the row tells it of more than that. A list reads it off its children, and
+ * one that a component of its own draws (an agent's row, in "Who uses it") says nothing there.
+ */
+const StartsAs = createContext<{ taken: RowStart; tell: (start: RowStart) => void } | null>(null);
+
 /**
  * Lists inside a sheet, on both systems: no card in the tray, the rows lie straight on it. They reach past the body's
  * `inset` to the sheet's edges, so the finger and the light under it have the whole width, and their words stand on the
@@ -197,6 +212,29 @@ const nests = (props: unknown) => {
   return (p?.tree === "mid" || p?.tree === "end" ? NEST : 0) + (typeof p?.depth === "number" ? p.depth * NEST : 0);
 };
 
+/** What is read off a row's child and what the row told, together. */
+const joined = (a: RowStart, b: RowStart | undefined): RowStart =>
+  b ? { leads: a.leads || b.leads, wide: a.wide || b.wide, nest: Math.max(a.nest, b.nest) } : a;
+
+/** A row in its list, with how the list takes it to start (`StartsAs`). */
+function InList({
+  id,
+  start: { leads: led, wide, nest },
+  onTold,
+  children,
+}: {
+  id: string;
+  start: RowStart;
+  onTold: (id: string, start: RowStart) => void;
+  children: ReactNode;
+}) {
+  const value = useMemo(
+    () => ({ taken: { leads: led, wide, nest }, tell: (start: RowStart) => onTold(id, start) }),
+    [led, wide, nest, id, onTold],
+  );
+  return <StartsAs.Provider value={value}>{children}</StartsAs.Provider>;
+}
+
 /**
  * A group of rows (ADR 0339), the same on both systems: one soft card a step off the page, with no edge and no shadow,
  * its hairlines from the words' start to the card's own margin. On a sheet there is no card: the rows lie straight on it
@@ -207,9 +245,20 @@ export function GroupedList({ moves = false, children }: { moves?: boolean; chil
   const { colors: c, paper, reducedMotion, scheme } = useTheme();
   const bleed = useSheetBleed();
   const sides = useRowSides();
-  const items = Children.toArray(children).filter(isValidElement);
+  const [told, setTold] = useState<Readonly<Record<string, RowStart>>>({});
+  const onTold = useCallback(
+    (id: string, start: RowStart) => setTold((was) => ({ ...was, [id]: joined(start, was[id]) })),
+    [],
+  );
+  const items = Children.toArray(children)
+    .filter(isValidElement)
+    .map((child, i) => {
+      const id = String(child.key ?? i);
+      const read = { leads: leads(child.props), wide: leadsWide(child.props), nest: nests(child.props) };
+      return { id, child, start: joined(read, told[id]) };
+    });
   if (items.length === 0) return null;
-  const wide = items.some((child) => leadsWide(child.props));
+  const wide = items.some(({ start }) => start.wide);
   const words = sides + (wide ? LEAD : ICON_COLUMN) + LEAD_GAP;
   return (
     // The rows it opens with appear with the screen, and when the whole group goes its rows go with it: neither fades.
@@ -220,24 +269,23 @@ export function GroupedList({ moves = false, children }: { moves?: boolean; chil
             layout={moves && !reducedMotion ? MOVES_WITH : undefined}
             style={bleed ?? [styles.list, { backgroundColor: c.raised }, paper ? null : cardEdge(scheme)]}
           >
-            {items.map((child, i) => (
-              <Animated.View
-                key={child.key ?? i}
-                {...(reducedMotion ? {} : moves ? AMONG_OTHERS : { entering: ROW_IN })}
-              >
+            {items.map(({ id, child, start }, i) => (
+              <Animated.View key={id} {...(reducedMotion ? {} : moves ? AMONG_OTHERS : { entering: ROW_IN })}>
                 {i > 0 ? (
                   <View
                     style={[
                       styles.divider,
                       {
                         backgroundColor: c.separator,
-                        marginLeft: (leads(child.props) ? words : sides) + nests(child.props),
+                        marginLeft: (start.leads ? words : sides) + start.nest,
                         marginRight: sides,
                       },
                     ]}
                   />
                 ) : null}
-                {child}
+                <InList id={id} start={start} onTold={onTold}>
+                  {child}
+                </InList>
               </Animated.View>
             ))}
           </Animated.View>
@@ -779,6 +827,15 @@ function Row({
   useLayoutEffect(() => {
     tellLine?.(lineMiddle);
   }, [tellLine, lineMiddle]);
+  const startsAs = useContext(StartsAs);
+  const led = Boolean(glyph || leading);
+  const faced = Boolean(leading);
+  const nest = nests({ tree, depth });
+  useLayoutEffect(() => {
+    if (!startsAs) return;
+    const { taken, tell } = startsAs;
+    if ((led && !taken.leads) || (faced && !taken.wide) || nest > taken.nest) tell({ leads: led, wide: faced, nest });
+  }, [startsAs, led, faced, nest]);
   // A pressed row button: the sunken fill on iOS; Android's press is its ripple.
   const pressedFill = ANDROID ? null : { backgroundColor: c.sunken };
   // A level's guide runs down the middle of its row's lead.
