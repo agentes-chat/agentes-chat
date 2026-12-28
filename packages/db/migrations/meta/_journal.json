@@ -3596,29 +3596,15 @@
     {
       "idx": 559,
       "version": "7",
-      "when": 1798479272970,
-      "tag": "0559_wiki_folders",
+      "when": 1798477370377,
+      "tag": "0559_connection_coding_mode",
       "breakpoints": true
     },
     {
       "idx": 560,
       "version": "7",
-      "when": 1798479378689,
-      "tag": "0560_wiki_git_activity",
-      "breakpoints": true
-    },
-    {
-      "idx": 561,
-      "version": "7",
-      "when": 1798481330233,
-      "tag": "0561_wiki_git_folders",
-      "breakpoints": true
-    },
-    {
-      "idx": 562,
-      "version": "7",
-      "when": 1798482140012,
-      "tag": "0562_wiki_page_channel",
+      "when": 1798485834601,
+      "tag": "0560_wiki_folders_git_and_channel",
       "breakpoints": true
     }
   ]

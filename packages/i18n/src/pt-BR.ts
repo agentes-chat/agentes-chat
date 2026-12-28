@@ -14178,6 +14178,23 @@ export const ptBR = {
     autoApp: "Automático",
     autoHint: "{{agent}} escolhe entre os apps autorizados. Se quiser um em especial, é só pedir no chat.",
     preference: "App preferido",
+    /** A conexão de um app de programação: quanto o app faz sozinho numa sessão de um agente (ADR 0320, 2026-12-26). */
+    mode: {
+      title: "Permissão padrão das threads",
+      ask: { title: "Supervisionado", description: "Pergunta antes de rodar comandos e mudar arquivos." },
+      edits: { title: "Aceitar edições", description: "Aprova edições e pergunta antes das outras ações." },
+      auto: {
+        title: "Automático",
+        description:
+          "A IA aprova ações de rotina e pergunta sobre as arriscadas. Onde esse modo não está disponível, as threads rodam em Aceitar edições ou Supervisionado. O OpenCode sempre pergunta.",
+      },
+      full: { title: "Acesso total", description: "Roda comandos e muda arquivos sem perguntar." },
+      fullConfirm:
+        "As threads que os agentes abrirem por esta conexão vão mudar arquivos e rodar comandos sem perguntar a ninguém.",
+      fullAction: "Dar acesso total",
+      approvals:
+        "As aprovações do agentes.chat continuam valendo, e agentes em Sempre perguntar continuam pedindo aprovação.",
+    },
     storeT3: "Trabalhe nos seus projetos do T3 Code pelo chat.",
     storeOrca: "Trabalhe em repositórios locais no Orca pelo chat.",
     storeMaestri: "Peça alterações pelo chat aos agentes dos seus espaços de trabalho no Maestri.",
@@ -14228,7 +14245,7 @@ export const ptBR = {
     t3Setup:
       "No T3 Code, abra Settings → Sharing & access e copie a MCP URL. Se o computador estiver em uma rede privada, ative o T3 Connect.",
     t3Access:
-      "Conecte para a equipe e autorize o acesso supervisionado no T3 Code. Confira quais agentes podem usar a conexão e as ferramentas permitidas.",
+      "Conecte para a equipe e autorize o acesso no T3 Code. Confira quais agentes podem usar a conexão e as ferramentas permitidas.",
     t3AboveAccess:
       "O T3 Code recusou. Lá, a sessão tem mais acesso que o agentes.chat. Volte a sessão para Supervised ou responda no T3 Code.",
     askExample: "Use o {{app}} para corrigir o total do carrinho e testar o ajuste.",
@@ -14351,6 +14368,7 @@ export const ptBR = {
         "O T3 Code está sem modelo padrão para {{project}}. Qual modelo você quer usar nesta sessão? Você pode digitar provedor/modelo.",
       missingModel:
         "O {{app}} não iniciou a sessão porque falta um modelo padrão. Escolha um nas configurações do projeto e tente de novo.",
+      mode: "O {{app}} recusou a permissão das threads definida nesta conexão. Escolha outra na conexão, ou aprove mais acesso no {{app}}, e tente de novo.",
       parameters: "O {{app}} recusou os parâmetros da sessão. Confira a integração antes de tentar de novo.",
       unconfirmed: "O {{app}} não confirmou se a sessão começou. Confira no app antes de tentar de novo.",
     },
@@ -14366,6 +14384,7 @@ export const ptBR = {
     },
     audit: {
       destination_changed: "Mudou o app de programação ou o projeto do agente",
+      mode_changed: "Mudou as permissões no app de programação para {{mode}}",
       started: "Iniciou uma tarefa de programação",
       sent: "Enviou instruções para uma tarefa de programação",
       stopped: "Parou uma tarefa de programação",
@@ -27455,6 +27474,7 @@ export const ptBR = {
     aboutThis: "Sobre o que você clicou",
     aboutDrop: "Não enviar este trecho",
     attach: "Anexar foto ou vídeo",
+    drop: "Solte para anexar",
     filesHint: "Até {{images}} fotos de {{imageMb}} MB e um vídeo de {{videoMb}} MB, guardados por {{days}} dias.",
     removeFile: "Tirar {{name}}",
     uploading: "Enviando {{name}}",

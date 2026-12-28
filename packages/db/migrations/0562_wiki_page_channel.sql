@@ -1,2 +1,0 @@
-ALTER TABLE "wiki_pages" ADD COLUMN "audience_channel_id" uuid;--> statement-breakpoint
-ALTER TABLE "wiki_pages" ADD CONSTRAINT "wiki_pages_audience_channel_id_channels_id_fk" FOREIGN KEY ("audience_channel_id") REFERENCES "public"."channels"("id") ON DELETE set null ON UPDATE no action;

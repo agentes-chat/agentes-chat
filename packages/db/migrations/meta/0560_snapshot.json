@@ -1,6 +1,6 @@
 {
-  "id": "46eda5a6-3c68-42ad-b31e-e12728ecc8e5",
-  "prevId": "0d5c314c-d293-494d-b514-85df77b3653b",
+  "id": "e4661a07-a358-4f92-a74f-2d9f6e65dfaf",
+  "prevId": "d3641241-e21c-43f7-98bb-90f1c7708c42",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10844,6 +10844,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "coding_mode": {
+          "name": "coding_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
         },
         "status": {
           "name": "status",
@@ -37607,6 +37614,13 @@
           "notNull": true,
           "default": 0
         },
+        "moved": {
+          "name": "moved",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "conflicts": {
           "name": "conflicts",
           "type": "integer",
@@ -37964,6 +37978,20 @@
           "notNull": true,
           "default": "'wiki'"
         },
+        "folder": {
+          "name": "folder",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "shares_limited": {
+          "name": "shares_limited",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "enabled": {
           "name": "enabled",
           "type": "boolean",
@@ -38024,11 +38052,17 @@
         }
       },
       "indexes": {
-        "wiki_git_syncs_org": {
-          "name": "wiki_git_syncs_org",
+        "wiki_git_syncs_folder": {
+          "name": "wiki_git_syncs_folder",
           "columns": [
             {
               "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "folder",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -38737,6 +38771,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "audience_channel_id": {
+          "name": "audience_channel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "source": {
           "name": "source",
           "type": "jsonb",
@@ -38845,6 +38885,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "wiki_pages_audience_channel_id_channels_id_fk": {
+          "name": "wiki_pages_audience_channel_id_channels_id_fk",
+          "tableFrom": "wiki_pages",
+          "tableTo": "channels",
+          "columnsFrom": [
+            "audience_channel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

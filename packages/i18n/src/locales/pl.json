@@ -14277,7 +14277,7 @@
     "storeCanCode": "Prosić o zmiany w kodzie i uruchamiać testy",
     "storeCanFollow": "Śledzić postępy i wysyłać instrukcje",
     "t3Setup": "W T3 Code otwórz Settings → Sharing & access i skopiuj adres URL serwera MCP. Jeśli komputer jest w sieci prywatnej, włącz T3 Connect.",
-    "t3Access": "Połącz aplikację dla zespołu i zezwól na nadzorowany dostęp w T3 Code. Sprawdź, którzy agenci mogą korzystać z połączenia i jakie narzędzia są dozwolone.",
+    "t3Access": "Połącz aplikację dla zespołu i zezwól na dostęp w T3 Code. Sprawdź, którzy agenci mogą korzystać z połączenia i jakie narzędzia są dozwolone.",
     "t3AboveAccess": "T3 Code odrzucił to działanie. Sesja ma tam szerszy dostęp niż agentes.chat. Przywróć tryb Supervised albo odpowiedz w T3 Code.",
     "askExample": "Użyj {{app}}, aby poprawić sumę w koszyku i przetestować zmianę.",
     "askHint": "Przykładowa prośba na czacie",
@@ -14416,6 +14416,7 @@
       "worktree": "{{app}} nie może zacząć. Nie znaleziono gałęzi, od której ma pracować.",
       "chooseModel": "W T3 Code nie ustawiono domyślnego modelu dla projektu {{project}}. Którego modelu użyć w tej sesji? Możesz wpisać dostawca/model.",
       "missingModel": "Nie udało się rozpocząć sesji w {{app}}, bo brakuje modelu domyślnego. Wybierz go w ustawieniach projektu i spróbuj ponownie.",
+      "mode": "Uprawnienie wątków ustawione w tym połączeniu zostało odrzucone w {{app}}. Wybierz inne w połączeniu albo zatwierdź szerszy dostęp w {{app}} i spróbuj ponownie.",
       "parameters": "Odrzucono parametry sesji w {{app}}. Sprawdź integrację przed ponowną próbą.",
       "unconfirmed": "Brak potwierdzenia rozpoczęcia sesji w {{app}}. Sprawdź to w aplikacji przed ponowną próbą."
     },
@@ -14434,7 +14435,30 @@
       "started": "Rozpoczęto zadanie programistyczne",
       "sent": "Wysłano instrukcje do zadania programistycznego",
       "stopped": "Zatrzymano zadanie programistyczne",
-      "merged": "Scalono PR sesji kodowania"
+      "merged": "Scalono PR sesji kodowania",
+      "mode_changed": "Zmieniono uprawnienia aplikacji do programowania na {{mode}}"
+    },
+    "mode": {
+      "title": "Domyślne uprawnienie wątków",
+      "ask": {
+        "title": "Z nadzorem",
+        "description": "Pyta przed uruchomieniem poleceń i zmianą plików."
+      },
+      "edits": {
+        "title": "Akceptuj edycje",
+        "description": "Zatwierdza edycje i pyta przed innymi działaniami."
+      },
+      "auto": {
+        "title": "Automatycznie",
+        "description": "AI zatwierdza rutynowe działania i pyta o ryzykowne. Gdy ten tryb jest niedostępny, wątki działają w trybie Akceptuj edycje lub Z nadzorem. OpenCode zawsze pyta."
+      },
+      "full": {
+        "title": "Pełny dostęp",
+        "description": "Uruchamia polecenia i zmienia pliki bez pytania."
+      },
+      "fullConfirm": "Wątki, które agenci rozpoczną przez to połączenie, będą zmieniać pliki i uruchamiać polecenia, nie pytając nikogo.",
+      "fullAction": "Daj pełny dostęp",
+      "approvals": "Zgody w agentes.chat nadal obowiązują, a agenci z ustawieniem Zawsze pytaj nadal proszą o zgodę."
     }
   },
   "codeSessions": {
@@ -27473,6 +27497,7 @@
     "aboutThis": "O tym, co kliknięto",
     "aboutDrop": "Nie wysyłaj tego fragmentu",
     "attach": "Dodaj zdjęcie lub wideo",
+    "drop": "Upuść, aby dodać",
     "filesHint": "Do {{images}} zdjęć po {{imageMb}} MB i jedno wideo do {{videoMb}} MB, przechowywane przez {{days}} dni.",
     "removeFile": "Usuń {{name}}",
     "uploading": "Wysyłanie {{name}}",
