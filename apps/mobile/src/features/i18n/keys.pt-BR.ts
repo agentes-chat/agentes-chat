@@ -500,6 +500,7 @@ export const featureKeysPtBR = {
     copied: "Copiado",
     seeAgent: "Ver {{name}}",
     summaryMessage: "Resume a conversa para mim: o que aconteceu enquanto eu estava fora?",
+    summedUp: "{{name}} resumiu a conversa",
     noMission: "Esta conversa não tem missão.",
     missionDone: {
       pause: "Missão pausada",

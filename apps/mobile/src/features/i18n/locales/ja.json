@@ -444,6 +444,7 @@
     "copied": "コピーしました",
     "seeAgent": "{{name}}を見る",
     "summaryMessage": "チャットをまとめて。私がいない間に何がありましたか？",
+    "summedUp": "{{name}}がチャットをまとめました",
     "noMission": "このチャットにミッションはありません。",
     "missionDone": {
       "pause": "ミッションを一時停止しました",

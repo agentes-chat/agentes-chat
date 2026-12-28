@@ -460,6 +460,7 @@
     "copied": "Kopyalandı",
     "seeAgent": "{{name}} profilini gör",
     "summaryMessage": "Sohbeti benim için özetle: ben yokken neler oldu?",
+    "summedUp": "{{name}} sohbeti özetledi",
     "noMission": "Bu sohbette misyon yok.",
     "missionDone": {
       "pause": "Misyon duraklatıldı",

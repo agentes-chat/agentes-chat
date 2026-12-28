@@ -444,6 +444,7 @@
     "copied": "복사됨",
     "seeAgent": "{{name}} 보기",
     "summaryMessage": "채팅을 요약해 줘. 내가 없는 동안 무슨 일이 있었어?",
+    "summedUp": "{{name}} 님이 채팅을 요약했어요",
     "noMission": "이 채팅에는 미션이 없어요.",
     "missionDone": {
       "pause": "미션 일시 중지됨",

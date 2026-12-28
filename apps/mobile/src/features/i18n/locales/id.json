@@ -444,6 +444,7 @@
     "copied": "Disalin",
     "seeAgent": "Lihat {{name}}",
     "summaryMessage": "Rangkum obrolan ini untukku: apa yang terjadi selama aku pergi?",
+    "summedUp": "{{name}} merangkum obrolan",
     "noMission": "Obrolan ini tidak punya misi.",
     "missionDone": {
       "pause": "Misi dijeda",

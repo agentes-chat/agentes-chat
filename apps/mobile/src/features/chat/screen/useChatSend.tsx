@@ -72,6 +72,7 @@ import { VoiceSetupSheet } from "../../voice/VoiceSetupSheet";
 import { AttachmentStrip, MAX_PENDING, type PendingFile } from "../AttachmentStrip";
 import { useAttachLink } from "../attach/useAttachPanel";
 import { ChannelPicker } from "../ChannelPicker";
+import { ChatSummary } from "../ChatSummary";
 import { parseSlash, runInConversation } from "../logic";
 import { MediaPickerSheet } from "../MediaPickerSheet";
 import { MentionPicker } from "../MentionPicker";
@@ -368,8 +369,23 @@ export function useChatSend({
       datedBehind(list, ahead, waitingBehind.current),
     );
   const summarize = () => {
-    if (mission) sheet.push(<MissionSummaryView missionId={mission.id} />);
-    else sendText(t("mobile.chat.summaryMessage"));
+    if (mission) {
+      sheet.push(<MissionSummaryView missionId={mission.id} />);
+      return;
+    }
+    const open = () =>
+      sheet.push(
+        <ChatSummary
+          channelId={channelId}
+          threadId={threadId}
+          channelName={channel?.name}
+          dmAgentId={dmAgentId}
+          agentHere={dmAgentId ?? helloAgent?.id}
+        />,
+      );
+    // A model reads the conversation: it waits for the same yes as what I write to agents.
+    if (sharingAsks(qc)) sheet.close(() => void askSharing(true).then((allowed) => allowed && open()));
+    else open();
   };
 
   const askAboutKey = useKeyGuard(sheet);
@@ -819,8 +835,6 @@ export function useChatSend({
         openRemind();
         return;
       case "summary":
-        // A mission's summary is a sheet; elsewhere the summary is a message, and the conversation shows it.
-        if (!mission) sheet.close();
         summarize();
         return;
     }

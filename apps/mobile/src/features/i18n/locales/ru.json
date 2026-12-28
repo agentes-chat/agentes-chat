@@ -492,6 +492,8 @@
     "copied": "Скопировано",
     "seeAgent": "Открыть {{name}}",
     "summaryMessage": "Кратко перескажи чат: что произошло, пока меня не было?",
+    "summedUp": "{{name}} пересказал чат",
+    "summedUp_female": "{{name}} пересказала чат",
     "noMission": "В этом чате нет миссии.",
     "missionDone": {
       "pause": "Миссия на паузе",

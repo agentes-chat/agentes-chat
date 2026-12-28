@@ -476,6 +476,7 @@
     "copied": "Copiato",
     "seeAgent": "Vedi {{name}}",
     "summaryMessage": "Riassumimi la chat: cosa è successo mentre ero via?",
+    "summedUp": "{{name}} ha riassunto la chat",
     "noMission": "Questa chat non ha una missione.",
     "missionDone": {
       "pause": "Missione in pausa",

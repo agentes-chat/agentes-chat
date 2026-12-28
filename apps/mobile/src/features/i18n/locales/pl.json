@@ -492,6 +492,8 @@
     "copied": "Skopiowano",
     "seeAgent": "Zobacz: {{name}}",
     "summaryMessage": "Podsumuj mi czat: co się działo, gdy mnie nie było?",
+    "summedUp": "{{name}} podsumował czat",
+    "summedUp_female": "{{name}} podsumowała czat",
     "noMission": "Ten czat nie ma misji.",
     "missionDone": {
       "pause": "Misja wstrzymana",

@@ -531,6 +531,8 @@ export const featureKeysEn = {
     copied: "Copied",
     seeAgent: "See {{name}}",
     summaryMessage: "Sum up the chat for me: what happened while I was away?",
+    /** The head of the sheet with the summary, beside the agent's face. */
+    summedUp: "{{name}} summed up the chat",
     noMission: "This chat has no mission.",
     missionDone: {
       pause: "Mission paused",

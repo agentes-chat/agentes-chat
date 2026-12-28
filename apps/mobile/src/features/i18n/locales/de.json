@@ -460,6 +460,7 @@
     "copied": "Kopiert",
     "seeAgent": "{{name}} ansehen",
     "summaryMessage": "Fass mir den Chat zusammen: Was ist passiert, während ich weg war?",
+    "summedUp": "{{name}} hat den Chat zusammengefasst",
     "noMission": "Dieser Chat hat keine Mission.",
     "missionDone": {
       "pause": "Mission pausiert",

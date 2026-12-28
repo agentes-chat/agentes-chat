@@ -460,6 +460,7 @@
     "copied": "Gekopieerd",
     "seeAgent": "{{name}} bekijken",
     "summaryMessage": "Vat het gesprek voor me samen: wat is er gebeurd terwijl ik weg was?",
+    "summedUp": "{{name}} heeft het gesprek samengevat",
     "noMission": "Dit gesprek heeft geen missie.",
     "missionDone": {
       "pause": "Missie gepauzeerd",

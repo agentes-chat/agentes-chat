@@ -444,6 +444,7 @@
     "copied": "已复制",
     "seeAgent": "查看 {{name}}",
     "summaryMessage": "帮我总结一下聊天：我不在的时候发生了什么？",
+    "summedUp": "{{name}}总结了聊天",
     "noMission": "这个聊天没有专项任务。",
     "missionDone": {
       "pause": "专项任务已暂停",
