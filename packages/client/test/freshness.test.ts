@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
-import type { ApiClient, Message } from "../src/index";
+import type { ApiClient, Message, MessageChanges } from "../src/index";
 import {
   catchUpChannel,
   createHttpApi,
@@ -222,6 +222,60 @@ test("a list a screen kept current reads only what came after its newest message
   await read();
   expect(asked.at(-1)).toBeUndefined();
   again();
+});
+
+test("what the read of what is new says changed further up takes its place, never over what came live since it was asked for", async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const at = (min: number) => `2026-11-08T21:${String(min).padStart(2, "0")}:00.000Z`;
+  const line = (n: number, over: Partial<Message> = {}) =>
+    msg({ id: `m-${n}`, body: `${n}`, createdAt: at(n), ...over });
+  const edited = (n: number, body: string, min: number) => line(n, { body, editedAt: at(min) });
+  const page = [1, 2, 3, 4, 5, 6, 7, 8, 50].map((n) => line(n));
+  let changes: MessageChanges = { messages: [], gone: [] };
+  let meanwhile = () => {};
+  const asked: ("new" | "whole")[] = [];
+  const api = {
+    chat: {
+      messages: async (_o: string, _c: string, options: Parameters<ApiClient["chat"]["messages"]>[2] = {}) => {
+        asked.push(options.after ? "new" : "whole");
+        if (!options.after) return page;
+        await Promise.resolve();
+        meanwhile();
+        options.onChanges?.(changes);
+        return page.slice(-1);
+      },
+    },
+  } as unknown as ApiClient;
+  const key = keys.messages("o1", "c1");
+  const read = async () => {
+    const list = await qc.fetchQuery({ ...messagesQuery(api, "o1", "c1"), staleTime: 0 });
+    return list.map((m) => `${m.id} ${m.body}`);
+  };
+  const close = openConversation(qc, "o1", "c1");
+  page.splice(5, 1);
+  await read();
+  // m-6 is brought back; live, as the read is on its way: m-3 deleted, m-4 edited again, m-5 edited.
+  changes = {
+    messages: [edited(2, "dois", 51), edited(3, "três", 51), edited(4, "quatro", 51), line(6)],
+    gone: ["m-1", "m-5"],
+  };
+  meanwhile = () =>
+    qc.setQueryData<Message[]>(key, (list) =>
+      list?.flatMap((m) => {
+        if (m.id === "m-3") return [];
+        if (m.id === "m-4") return [edited(4, "4, ao vivo", 52)];
+        return [m.id === "m-5" ? edited(5, "5, ao vivo", 52) : m];
+      }),
+    );
+  expect(await read()).toEqual(["m-2 dois", "m-4 4, ao vivo", "m-5 5, ao vivo", "m-6 6", "m-7 7", "m-8 8", "m-50 50"]);
+  expect(asked).toEqual(["whole", "new"]);
+  // Before the first of a short list, only the whole page says what stands there.
+  meanwhile = () => {};
+  changes = { messages: [line(0)], gone: [] };
+  page.unshift(line(0));
+  expect((await read())[0]).toBe("m-0 0");
+  expect(asked).toEqual(["whole", "new", "new", "whole"]);
+  close();
 });
 
 test("closing one conversation only invalidates that channel's threads, never another channel's prefetched threads", () => {
