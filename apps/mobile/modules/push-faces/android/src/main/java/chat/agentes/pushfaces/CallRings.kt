@@ -100,7 +100,7 @@ internal object CallRings {
     /** Up as the service's own notification (`numberOf`), not under the ring's id. */
     var served = false
 
-    /** When it last went up (`elapsedRealtime`). */
+    /** When it last went up, or was asked to (`elapsedRealtime`). */
     var at = SystemClock.elapsedRealtime()
 
     /** Another sounded as it went up, and kept it mute: it had no sound to silence. Nor has one that isn't up yet. */
@@ -237,21 +237,18 @@ internal object CallRings {
     for ((id, it) in posted) {
       if (bookOf(context).isSilenced(id) || !isUp(context, id)) continue
       keep(context) { silenced(id) }
-      postQuiet(context, id, it)
+      it.sound = RingBook.Sound.UNSURE
+      // Before Android 16 an update stops the sound alone, never the vibration: only its going does both.
+      it.anew = it.served || Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH
+      if (it.anew) takeDown(context, id)
+      post(context, id)
     }
   }
 
-  private fun postQuiet(context: Context, id: String, it: Posted) {
-    it.sound = RingBook.Sound.UNSURE
-    // Before Android 16 an update stops the sound alone, never the vibration: only its going does both.
-    it.anew = it.served || Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH
-    if (it.anew) takeDown(context, id)
-    post(context, id)
-  }
-
   /**
-   * The full-screen page turned to this ring, whose banner Android would keep over it to the ring's end: posted again
-   * over its own page it asks for no full screen (`dress`), and the banner goes. Not one that `putAway` posted anew.
+   * The full-screen page turned to this ring as another ended. Android would keep its banner over that page to its end:
+   * posted again there it asks for no full screen (`dress`), and the banner goes, which an update without a sound leaves
+   * up. Nothing to do for one that `putAway` had posted anew by then.
    */
   fun turned(context: Context, id: String) {
     val then = SystemClock.elapsedRealtime()
@@ -259,8 +256,10 @@ internal object CallRings {
       synchronized(this) {
         val it = posted[id]?.takeIf { it.at < then } ?: return@postDelayed
         if ((overLock as? RingActivity)?.ring != id || !isUp(context, id)) return@postDelayed
-        markSilenced(context, only = id)
-        if (bookOf(context).isSilenced(id)) postQuiet(context, id, it) else show(context, id)
+        if (!bookOf(context).isSilenced(id)) return@postDelayed show(context, id)
+        it.anew = true
+        takeDown(context, id)
+        post(context, id)
       }
     }, RingBook.HUSH_MS)
   }
@@ -467,6 +466,7 @@ internal object CallRings {
   fun left(context: Context, id: String): Long = bookOf(context).left(id, now())
 
   private fun show(context: Context, id: String) {
+    posted[id]?.at = SystemClock.elapsedRealtime()
     val byService = RingBook.byService(Build.VERSION.SDK_INT, bookOf(context).goesByPushes(id)) && wanted(context)
     if (!byService || bookOf(context).isSilenced(id) || !RingService.start(context, id)) post(context, id)
   }

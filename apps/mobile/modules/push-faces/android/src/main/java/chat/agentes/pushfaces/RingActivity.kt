@@ -92,8 +92,15 @@ class RingActivity : Activity() {
 
   /** Its time as this page last knew it is past: pushed again since, it goes on. */
   private fun past() {
-    val left = ring?.let { CallRings.left(this, it) } ?: 0
-    if (left > 0) handler.postDelayed(::past, left) else over()
+    val id = ring
+    val left = id?.let { CallRings.left(this, it) } ?: 0
+    if (left > 0) {
+      handler.postDelayed(::past, left)
+      return
+    }
+    // Takes it down first, which turns this page to the next or closes it (`hear`).
+    CallRings.lapse(this)
+    if (ring == id && !isFinishing) over()
   }
 
   private fun take(intent: Intent) {
