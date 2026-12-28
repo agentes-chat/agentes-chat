@@ -175,6 +175,36 @@ const COMPARE_SCHEMA = {
   additionalProperties: false,
 };
 
+/** A break sends the change back with no way round it, so each is read once more: agents never do a thing twice alike. */
+const SECOND_LOOK = (language: string) =>
+  [
+    "A change to a skill that AI agents follow was tried on requests, and a first reader found that it breaks an agent's work on the ones below. Check each finding before the change is sent back to who made it.",
+    "`holds` is true only when all of this is so: with the change, the agent really leaves out, skips or gets wrong what the finding says; the words of the change lead any agent there, not only this one this time; an agent following the skill as it was wouldn't have done the same on this request; and it isn't what the change set out to do.",
+    "Agents never do the same request twice alike: another moment, order, length, wording or question isn't a break by itself. When you can't point to the words of the change that cause it, it doesn't hold.",
+    `\`why\`: one short plain sentence in ${language}, naming the agent, with no code and no field names. When it holds: what it stopped doing right and what in the change caused it, so whoever made the change can fix it. When it doesn't: only what the person who asked gets differently now because of the change, in at most 15 words, or that they get the same as before.`,
+    DATA,
+  ].join("\n");
+const SECOND_LOOK_SCHEMA = {
+  type: "object",
+  properties: {
+    results: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          request: { type: "integer", description: "The request's number." },
+          holds: { type: "boolean" },
+          why: { type: "string" },
+        },
+        required: ["request", "holds", "why"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["results"],
+  additionalProperties: false,
+};
+
 /** Rows of `{ [key]: number, … }` a model answered, by that number (1 is the first). */
 const numbered = (rows: unknown, key: string) =>
   new Map(
@@ -190,7 +220,8 @@ const SKILL_CHARS = 22_000;
 
 /**
  * Tries the change on its testers: four calls, whatever their number (the requests, the skill as it is, the skill with
- * the change, the comparison). `busy`: a plan is in a turn. Null: no AI finished it, so nothing is known.
+ * the change, the comparison), and one more over what the comparison says broke. `busy`: a plan is in a turn. Null: no
+ * AI finished it, so nothing is known.
  */
 export async function testSkillChange(
   context: ContextDeps,
@@ -248,28 +279,40 @@ export async function testSkillChange(
   const did = (from: typeof old, i: number) => line(from.get(i + 1)?.did, 1200);
   if (requests.some((_, i) => !did(old, i) || !did(now, i))) return null;
 
-  const compared = await ask(
-    {
-      system: COMPARE(`${localeInfo(input.locale).english} (${input.locale})`),
-      prompt:
-        block &&
-        `${block}\n\n${who}\n\n${requests
-          .map(
-            (r, i) =>
-              `<request number="${i + 1}" agent="${r.tester.name}">\n${r.ask}\n<before>\n${did(old, i)}\n</before>\n<after>\n${did(now, i)}\n</after>\n</request>`,
-          )
-          .join("\n\n")}`,
-      schema: COMPARE_SCHEMA,
-    },
-    1200,
+  const language = `${localeInfo(input.locale).english} (${input.locale})`;
+  const shown = (i: number, more = "") => {
+    const r = requests[i] as (typeof requests)[number];
+    return `<request number="${i + 1}" agent="${r.tester.name}">\n${r.ask}\n<before>\n${did(old, i)}\n</before>\n<after>\n${did(now, i)}\n</after>${more}\n</request>`;
+  };
+  const read = (system: string, schema: SkillAsk["schema"], rows: string[]) =>
+    ask({ system, prompt: block && `${block}\n\n${who}\n\n${rows.join("\n\n")}`, schema }, 1200);
+  const compared = await read(
+    COMPARE(language),
+    COMPARE_SCHEMA,
+    requests.map((_, i) => shown(i)),
   );
   if (compared === "busy") return "busy";
   const results = numbered(compared?.results, "request");
-  const tests = requests.map((r, i): SkillTest | null => {
+  const tests = requests.flatMap((r, i): SkillTest[] => {
     const result = results.get(i + 1);
-    if (typeof result?.works !== "boolean") return null;
+    if (typeof result?.works !== "boolean") return [];
     const why = line(result.why, 300);
-    return { agentId: r.tester.id, ask: r.ask, ok: result.works, ...(why ? { why } : {}) };
+    return [{ agentId: r.tester.id, ask: r.ask, ok: result.works, ...(why ? { why } : {}) }];
   });
-  return tests.every((t) => t !== null) ? tests : null;
+  if (tests.length < requests.length) return null;
+  const broke = tests.flatMap((t, i) => (t.ok ? [] : [i]));
+  if (broke.length === 0) return tests;
+  const again = await read(
+    SECOND_LOOK(language),
+    SECOND_LOOK_SCHEMA,
+    broke.map((i) => shown(i, `\n<finding>\n${tests[i]?.why ?? "It broke."}\n</finding>`)),
+  );
+  if (again === "busy") return "busy";
+  const looks = numbered(again?.results, "request");
+  return tests.map((t, i) => {
+    const look = t.ok ? undefined : looks.get(i + 1);
+    if (typeof look?.holds !== "boolean") return t;
+    const why = line(look.why, 300) || t.why;
+    return { agentId: t.agentId, ask: t.ask, ok: !look.holds, ...(why ? { why } : {}) };
+  });
 }

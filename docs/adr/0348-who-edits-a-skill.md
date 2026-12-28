@@ -67,9 +67,11 @@ The person responsible changes their skill at once: nobody checks it. Anyone els
 3. **The agents that use the skill** (`testSkillChange`): for each of up to four, those that use it the most first, the
    AI writes requests like the ones people make of it (at most six in all), does them as that agent with the skill as it
    is and with the change, and compares. It fails when the change makes an agent stop doing its work: a change made for
-   one agent that breaks another's is found here. Nothing runs, each says what it would do. Requests are written anew for
-   each change, from the agent's instructions and from what people asked it where every member reads. A private agent is
-   tried only when it is of who made the change or of the person responsible, the two who read the result.
+   one agent that breaks another's is found here. What it says broke is read once more before it counts: an agent never
+   does a request twice alike, and there is no way round a failure. Nothing runs, each says what it would do. Requests
+   are written anew for each change, from the agent's instructions and from what people asked it where every member
+   reads. A private agent is tried only when it is of who made the change or of the person responsible, the two who read
+   the result.
 
 **It fails**: the change is back with who made it (`returned`), with what broke and why. The person responsible isn't
 asked, and nobody else sees it. Its author fixes it and sends it again, or lets it go: there is no way to send a failed
@@ -150,7 +152,7 @@ write the level.
 ## Consequences
 
 - One model call per change by someone who isn't responsible, and four more when agents use the skill, whatever their
-  number, recorded with the workspace.
+  number, or five when one of them did worse, recorded with the workspace.
 - A person who manages agents no longer changes someone else's skill: they suggest, or make themselves responsible in
   sight of who was.
 - A test says what an agent would do, not what it did: a skill that depends on what an app answers is only read.

@@ -47,6 +47,8 @@ const BODY = ["1. Leia a planilha de vendas.", "2. Compare com a semana passada.
 let verdict: { ok: boolean; why: string };
 /** How each request the change is tried on came out, and what the agent asked says of it. */
 let tried: { works: boolean; why: string };
+/** What the second look says of a break; null: it answers nothing. */
+let look: { holds: boolean; why: string } | null;
 let opinion: { approve: boolean; why: string };
 /** The prompts of the last evaluation, by what they were for. */
 let prompts: { for: string; text: string }[];
@@ -64,6 +66,7 @@ function answers(system: string, text: string) {
     return said("try", { done: [{ request: 1, did: "Abri a planilha e listei os pedidos." }] });
   if (system.includes("A skill several AI agents follow is about to change"))
     return said("compare", { results: [{ request: 1, ...tried }] });
+  if (system.includes("Check each finding")) return said("look", { results: look ? [{ request: 1, ...look }] : [] });
   if (system.includes("Someone changed a skill")) return said("opinion", opinion);
   return { chunks: ["ok"] };
 }
@@ -92,6 +95,7 @@ const skillRow = async (id: string) => {
 async function marinasSkill(rafaMay: SkillLevel) {
   verdict = { ok: true, why: "Mostra a meta do mês." };
   tried = { works: true, why: "Nada muda para ele." };
+  look = null;
   opinion = { approve: true, why: "Eu deixaria entrar." };
   prompts = [];
   f = await baseSetup({ reply: (req) => answers(systemText(req.system), JSON.stringify(req.messages)) });
@@ -283,8 +287,11 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     const tries = prompts.filter((p) => p.for === "try").map((p) => p.text.includes("Mostre a meta"));
     expect(tries.sort()).toEqual([false, true]);
 
-    tried = { works: true, why: "Agora mostra a meta." };
+    // A break that a second look says isn't the change's doing holds nobody back.
+    look = { holds: false, why: "Agora mostra a meta." };
+    prompts = [];
     const fine = await save(rafa.id, skill.id, `${BODY}\n4. Mostre a meta.`);
+    expect(prompts.find((p) => p.for === "look")?.text).toContain("Deixa de listar os pedidos parados.");
     expect(fine).toMatchObject({ version: 2, change: null });
     const [line] = await skillHistory(f.db, fine, f.org.id);
     expect(line?.why).toBe("Mostra a meta do mês.");
