@@ -3,6 +3,10 @@ import { errorText, wikiGitError } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   gitAccountName,
+  REPOSITORY_ROOT,
+  type SyncTarget,
+  syncFolderNote,
+  syncFolders,
   syncIntervals,
   useWikiGitConflict,
   useWikiGitResolution,
@@ -211,27 +215,18 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
           />
         )}
       </GroupedList>
-      {!listed && form.account && (
-        <GroupedFooter>
-          {form.listing.isFetching ? t("common.loading") : t("wiki.gitSync.repositoryExample")}
-        </GroupedFooter>
+      {form.target.branches.isError ? (
+        <GroupedFooter>{errorText(t, form.target.branches.error)}</GroupedFooter>
+      ) : (
+        !listed &&
+        form.account && (
+          <GroupedFooter>
+            {form.listing.isFetching ? t("common.loading") : t("wiki.gitSync.repositoryExample")}
+          </GroupedFooter>
+        )
       )}
       <Gap />
-      <GroupedList>
-        <GroupedTextField
-          label={t("wiki.gitSync.branch")}
-          value={form.branch}
-          onChangeText={form.setBranch}
-          {...pathInput}
-        />
-        <GroupedTextField
-          label={t("wiki.gitSync.directory")}
-          value={form.directory}
-          onChangeText={form.setDirectory}
-          {...pathInput}
-        />
-      </GroupedList>
-      <GroupedFooter>{t("wiki.gitSync.directoryExample")}</GroupedFooter>
+      <Target key={form.input.repoPath} target={form.target} repository={form.input.repoPath} />
       <Gap />
       <GroupedList>
         <GroupedRow
@@ -243,6 +238,104 @@ function Setup({ orgId, busy, submit }: Controls & { orgId: string }) {
         />
       </GroupedList>
     </SettingsPage>
+  );
+}
+
+/** The branch and the folder, picked from what the repository has, or named when they are to be created. */
+function Target({ target, repository }: { target: SyncTarget; repository: string }) {
+  const { t, i18n } = useTranslation();
+  const [naming, setNaming] = useState({ branch: false, folder: false });
+  const { branch, known, folder, folders, branches } = target;
+  const listed = branches.isSuccess;
+  const waiting = branches.isFetching ? t("common.loading") : "";
+  const folderName = (path: string) => (path === REPOSITORY_ROOT ? t("wiki.gitSync.folderRoot") : path);
+  const NEW = "\0new";
+  const chooseBranch = async () => {
+    const section = (i: number) => t(i ? "wiki.gitSync.otherBranches" : "wiki.gitSync.defaultBranch");
+    const key = await pickOne({
+      title: t("wiki.gitSync.branch"),
+      value: branch,
+      options: [
+        ...known.map((name, i) => ({ key: name, label: name, section: section(i) })),
+        { key: NEW, label: t("wiki.gitSync.newBranch"), leading: { kind: "icon", name: "plus" }, section: "" },
+      ],
+    });
+    if (!key) return;
+    setNaming({ ...naming, branch: key === NEW });
+    target.setBranch(key === NEW ? "" : key);
+  };
+  const chooseFolder = async () => {
+    const key = await pickOne({
+      title: t("wiki.gitSync.directory"),
+      value: folder,
+      options: [
+        ...syncFolders(folders.data, folder).map((item) => {
+          const { note, tooMany } = syncFolderNote(t, i18n.language, item);
+          return { key: item.path, label: folderName(item.path), sub: note, disabled: tooMany };
+        }),
+        { key: NEW, label: t("wiki.gitSync.newFolder"), leading: { kind: "icon", name: "plus" } },
+      ],
+    });
+    if (!key) return;
+    setNaming({ ...naming, folder: key === NEW });
+    target.setFolder(key === NEW ? "" : key);
+  };
+  return (
+    <>
+      <GroupedList>
+        {naming.branch ? (
+          <GroupedTextField
+            label={t("wiki.gitSync.newBranch")}
+            value={branch}
+            onChangeText={target.setBranch}
+            autoFocus
+            {...pathInput}
+          />
+        ) : (
+          <GroupedRow
+            label={t("wiki.gitSync.branch")}
+            value={listed ? branch : waiting}
+            menu={listed}
+            disabled={!listed}
+            onPress={() => void chooseBranch()}
+          />
+        )}
+        {naming.folder ? (
+          <GroupedTextField
+            label={t("wiki.gitSync.newFolder")}
+            value={folder}
+            onChangeText={target.setFolder}
+            autoFocus
+            {...pathInput}
+          />
+        ) : (
+          <GroupedRow
+            label={t("wiki.gitSync.directory")}
+            value={listed ? folderName(folder) : waiting}
+            menu={listed}
+            disabled={!listed}
+            onPress={() => void chooseFolder()}
+          />
+        )}
+        {(naming.branch || naming.folder) && (
+          <GroupedRow
+            label={t("wiki.gitSync.chooseFromList")}
+            onPress={() => {
+              if (naming.branch) target.setBranch(undefined);
+              if (naming.folder) target.setFolder(undefined);
+              setNaming({ branch: false, folder: false });
+            }}
+          />
+        )}
+      </GroupedList>
+      {(target.newBranch || target.emptyRepository) && !!branch && (
+        <GroupedFooter>
+          {target.emptyRepository
+            ? t("wiki.gitSync.repositoryIsEmpty", { branch })
+            : t("wiki.gitSync.branchIsNew", { repository, branch, from: branches.data?.defaultBranch })}
+        </GroupedFooter>
+      )}
+    </>
   );
 }
 

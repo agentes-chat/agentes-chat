@@ -1,6 +1,14 @@
 import { expect, test } from "bun:test";
 import type { Connection, GitHostAccount } from "../src/api/types";
-import { gitAccountName, syncRepositories, teamGitAccounts } from "../src/lib/wiki-git-sync";
+import {
+  branchToCreate,
+  folderToCreate,
+  gitAccountName,
+  syncBranches,
+  syncFolders,
+  syncRepositories,
+  teamGitAccounts,
+} from "../src/lib/wiki-git-sync";
 
 function account(host: string | undefined, fullName: string): GitHostAccount {
   return {
@@ -51,4 +59,31 @@ test("only active team accounts appear, without duplicated labels", () => {
   ).toEqual([team]);
   expect(gitAccountName(team)).toBe("GitHub");
   expect(gitAccountName({ ...team, accountLabel: "workspace" })).toBe("GitHub · workspace");
+});
+
+test("the default branch leads the list, and only a name Git takes and nobody has can be created", () => {
+  expect(syncBranches({ defaultBranch: "trunk", branches: ["zeta", "alpha", "trunk"] })).toEqual([
+    "trunk",
+    "alpha",
+    "zeta",
+  ]);
+  expect(syncBranches({ defaultBranch: null, branches: [] })).toEqual([]);
+  expect(branchToCreate(" docs/wiki ", ["main"])).toBe("docs/wiki");
+  for (const typed of ["", "Main", "two words", "a..b", "-x", "/x", "x/", "x.lock", "HEAD", "refs/heads/x", "a\\b"]) {
+    expect(branchToCreate(typed, ["main"])).toBeUndefined();
+  }
+});
+
+test("a folder is created by its path, never a hidden one, and the chosen one is listed before it exists", () => {
+  expect(folderToCreate("/docs/team wiki/", ["docs"])).toBe("docs/team wiki");
+  for (const typed of ["", "/", "Docs", ".github", "docs/.hidden", "docs//wiki", "..", "a\\b"]) {
+    expect(folderToCreate(typed, ["docs"])).toBeUndefined();
+  }
+  const folders = [
+    { path: ".", notes: 3 },
+    { path: "docs", notes: 3 },
+  ];
+  expect(syncFolders(folders, "docs")).toEqual(folders);
+  expect(syncFolders(folders, "wiki")).toEqual([...folders, { path: "wiki", notes: 0, new: true }]);
+  expect(syncFolders(undefined, ".")).toEqual([{ path: ".", notes: 0 }]);
 });

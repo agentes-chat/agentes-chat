@@ -34025,6 +34025,66 @@
   "wiki.gitSync.choose": {
     "value": "Choose a repository"
   },
+  "wiki.gitSync.chooseBranch": {
+    "value": "Choose a branch"
+  },
+  "wiki.gitSync.searchBranch": {
+    "value": "Find or create a branch"
+  },
+  "wiki.gitSync.defaultBranch": {
+    "value": "Default branch"
+  },
+  "wiki.gitSync.otherBranches": {
+    "value": "Other branches"
+  },
+  "wiki.gitSync.createBranch": {
+    "value": "Create the branch {{branch}}"
+  },
+  "wiki.gitSync.newBranch": {
+    "value": "New branch"
+  },
+  "wiki.gitSync.branchIsNew": {
+    "value": "{{repository}} has no branch {{branch}} yet. It starts from {{from}} when you connect."
+  },
+  "wiki.gitSync.repositoryIsEmpty": {
+    "value": "This repository is empty. The branch {{branch}} starts with the first sync."
+  },
+  "wiki.gitSync.chooseFolder": {
+    "value": "Choose a folder"
+  },
+  "wiki.gitSync.searchFolder": {
+    "value": "Find or create a folder"
+  },
+  "wiki.gitSync.folderRoot": {
+    "value": "Root of the repository"
+  },
+  "wiki.gitSync.folderFiles": {
+    "value": {
+      "one": "{{count}} Markdown file",
+      "other": "{{count}} Markdown files"
+    }
+  },
+  "wiki.gitSync.folderNoFiles": {
+    "value": "No Markdown files"
+  },
+  "wiki.gitSync.folderTooMany": {
+    "value": "{{files}} files, over the limit of 2,000"
+  },
+  "wiki.gitSync.createFolder": {
+    "value": "Create the folder {{folder}}"
+  },
+  "wiki.gitSync.newFolder": {
+    "value": "New folder"
+  },
+  "wiki.gitSync.folderNew": {
+    "value": "New, created on the first sync"
+  },
+  "wiki.gitSync.branchMissing": {
+    "value": "This branch isn't in the repository. Choose another one or create it."
+  },
+  "wiki.gitSync.repositoryUnavailable": {
+    "value": "This repository didn't open. Check its path and what the Git account can reach."
+  },
   "wiki.how": {
     "value": "How the wiki works"
   },

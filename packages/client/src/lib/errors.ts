@@ -19,6 +19,7 @@ export const REAUTH_PASSWORD = "reauth.password";
 // Scheduled wiki runs store only the code. Use the same words as the API without needing request parameters.
 const WIKI_GIT_ERRORS = {
   "wiki.git_auth_required": "wiki.gitSync.noConnection",
+  "wiki.git_branch_missing": "wiki.gitSync.branchMissing",
   "wiki.git_conflict_changed": "wiki.gitSync.changed",
   "wiki.git_conflict_missing": "errors.said.gone",
   "wiki.git_connection_unavailable": "wiki.gitSync.noConnection",
@@ -33,6 +34,7 @@ const WIKI_GIT_ERRORS = {
   "wiki.git_operation_failed": "wiki.gitSync.syncFailed",
   "wiki.git_page_changed": "wiki.gitSync.changed",
   "wiki.git_push_failed": "wiki.gitSync.pushError",
+  "wiki.git_repository_unavailable": "wiki.gitSync.repositoryUnavailable",
   "wiki.git_sync_failed": "wiki.gitSync.syncFailed",
   "wiki.git_sync_missing": "errors.said.gone",
   "wiki.git_sync_reconfigure": "errors.said.changed",

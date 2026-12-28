@@ -378,6 +378,8 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
     },
     gitBranches: async (orgId, repository) => {
       log("wiki.gitBranches", orgId, repository);
+      if (ctx.gitBranches === null)
+        throw new ApiError(409, "wiki.git_repository_unavailable", "Repository didn't open");
       const branches = Object.keys(ctx.gitBranches ?? { main: [] });
       return { defaultBranch: branches[0] ?? null, branches };
     },

@@ -1,7 +1,13 @@
 import type { WikiGitConflictDetail, WikiGitResolution, WikiGitSync } from "@agenteschat/client";
 import { errorText, wikiGitError } from "@agenteschat/client/lib/errors";
 import {
+  branchToCreate,
+  folderToCreate,
   gitAccountName,
+  REPOSITORY_ROOT,
+  type SyncTarget,
+  syncFolderNote,
+  syncFolders,
   syncIntervals,
   useWikiGitConflict,
   useWikiGitResolution,
@@ -29,6 +35,7 @@ import {
   MoreMenu,
   SearchSelect,
   Select,
+  type SelectOption,
   Textarea,
 } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
@@ -256,6 +263,7 @@ function Setup({ orgId, busy, submit, back }: Controls & { orgId: string }) {
                 )
               }
               example={!choose && (form.listing.isFetching ? t("common.loading") : t("wiki.gitSync.repositoryExample"))}
+              error={form.target.branches.isError && errorText(t, form.target.branches.error)}
             >
               {choose ? (
                 <SearchSelect
@@ -297,24 +305,7 @@ function Setup({ orgId, busy, submit, back }: Controls & { orgId: string }) {
               )}
             </Field>
             {form.account?.connector === "github" && <AppOnlyRepos />}
-            <div className="wiki-git__pair">
-              <Field label={t("wiki.gitSync.branch")}>
-                <Input
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={form.branch}
-                  onChange={(event) => form.setBranch(event.target.value)}
-                />
-              </Field>
-              <Field label={t("wiki.gitSync.directory")} example={t("wiki.gitSync.directoryExample")}>
-                <Input
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={form.directory}
-                  onChange={(event) => form.setDirectory(event.target.value)}
-                />
-              </Field>
-            </div>
+            <Target target={form.target} repository={form.input.repoPath} />
             <Frequency minutes={form.interval} set={form.setInterval} manual />
           </FormStack>
         </Locked>
@@ -331,6 +322,89 @@ function Setup({ orgId, busy, submit, back }: Controls & { orgId: string }) {
           {t("wiki.gitSync.connect")}
         </Button>
       </DialogFooter>
+    </>
+  );
+}
+
+/** The branch and the folder, picked from what the repository has. A new name is offered as something to create. */
+function Target({ target, repository }: { target: SyncTarget; repository: string }) {
+  const { t, i18n } = useTranslation();
+  const { branch, known, folder, folders, branches } = target;
+  const listed = branches.isSuccess;
+  const waiting = branches.isFetching ? t("common.loading") : undefined;
+  const branchOption = (name: string): SelectOption => ({ value: name, label: name });
+  const branchOptions = known.map((name, i) => ({
+    ...branchOption(name),
+    group: known.length > 1 ? t(i ? "wiki.gitSync.otherBranches" : "wiki.gitSync.defaultBranch") : undefined,
+  }));
+  const folderName = (path: string) => (path === REPOSITORY_ROOT ? t("wiki.gitSync.folderRoot") : path);
+  const folderOptions = syncFolders(folders.data, folder).map((item): SelectOption => {
+    const { note, tooMany } = syncFolderNote(t, i18n.language, item);
+    return { value: item.path, label: folderName(item.path), description: note, disabled: tooMany };
+  });
+  const plus = <Icon name="plus" size={16} />;
+  return (
+    <>
+      <div className="wiki-git__pair">
+        <Field label={t("wiki.gitSync.branch")}>
+          <SearchSelect
+            disabled={!listed}
+            value={listed ? branch : undefined}
+            onValueChange={target.setBranch}
+            options={known.includes(branch) ? branchOptions : [...branchOptions, branchOption(branch)]}
+            create={(typed) => {
+              const name = branchToCreate(typed, [...known, branch]);
+              return name
+                ? { value: name, label: t("wiki.gitSync.createBranch", { branch: name }), leading: plus }
+                : undefined;
+            }}
+            placeholder={waiting ?? t("wiki.gitSync.chooseBranch")}
+            labels={{
+              search: t("wiki.gitSync.searchBranch"),
+              searchPlaceholder: t("wiki.gitSync.searchBranch"),
+              list: t("wiki.gitSync.branch"),
+            }}
+          />
+        </Field>
+        <Field label={t("wiki.gitSync.directory")}>
+          <SearchSelect
+            disabled={!listed}
+            value={listed ? folder : undefined}
+            onValueChange={target.setFolder}
+            options={folderOptions}
+            create={(typed) => {
+              const path = folderToCreate(
+                typed,
+                folderOptions.map((option) => option.value),
+              );
+              return path
+                ? {
+                    value: path,
+                    label: t("wiki.gitSync.createFolder", { folder: path }),
+                    description: t("wiki.gitSync.folderNew"),
+                    leading: plus,
+                  }
+                : undefined;
+            }}
+            placeholder={waiting ?? t("wiki.gitSync.chooseFolder")}
+            labels={{
+              search: t("wiki.gitSync.searchFolder"),
+              searchPlaceholder: t("wiki.gitSync.searchFolder"),
+              list: t("wiki.gitSync.directory"),
+            }}
+          />
+        </Field>
+      </div>
+      {(target.newBranch || target.emptyRepository) && (
+        <p className="muted wiki-git__new ac-iconline">
+          {plus}
+          <span>
+            {target.emptyRepository
+              ? t("wiki.gitSync.repositoryIsEmpty", { branch })
+              : t("wiki.gitSync.branchIsNew", { repository, branch, from: branches.data?.defaultBranch })}
+          </span>
+        </p>
+      )}
     </>
   );
 }

@@ -4,8 +4,8 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { ApiError, type WikiGitConflictDetail, type WikiGitSync } from "@agenteschat/client";
-import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { createFakeApi, meWithRole, ORG_ID, seedState } from "./fake-api";
+import { act, cleanup, fireEvent, waitFor, within } from "@testing-library/react";
+import { createFakeApi, type FakeState, meWithRole, ORG_ID, seedState } from "./fake-api";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -69,8 +69,15 @@ const conflict: WikiGitConflictDetail = {
   gitBody: "From Git",
   baseBody: "Base",
 };
-async function setup(sync: WikiGitSync | null = null, admin = true, withGitServer = false, appAlone = false) {
+async function setup(
+  sync: WikiGitSync | null = null,
+  admin = true,
+  withGitServer = false,
+  appAlone = false,
+  gitBranches?: FakeState["gitBranches"],
+) {
   const state = seedState({
+    gitBranches,
     gitSync: sync,
     gitConflict: conflict,
     githubRepos: { connected: true, truncated: false, accounts: [account] },
@@ -128,6 +135,77 @@ test("an existing wiki remains disconnected until a manager chooses a repository
   expect(dialog().queryByRole("button", { name: "Salvar" })).toBeNull();
 }, 20_000);
 
+const pickRepository = async () => {
+  await click(dialog().getByRole("combobox", { name: "Repositório" }));
+  await click(screen().getByRole("option", { name: "acme/handbook" }));
+  await settle(4);
+};
+const optionsOf = async (field: string, typed?: string) => {
+  await click(dialog().getByRole("combobox", { name: field }));
+  if (typed !== undefined) {
+    const search = screen().getByRole("combobox", { name: `Buscar ou criar ${field.toLowerCase()}` });
+    await act(async () => fireEvent.change(search, { target: { value: typed } }));
+  }
+  return screen()
+    .getAllByRole("option")
+    .map((option) => option.textContent);
+};
+
+test("the branch and the folder are picked from what the repository has, and the folders follow the branch", async () => {
+  const { calls } = await setup(null, true, false, false, {
+    trunk: [{ path: ".", notes: 0 }],
+    old: [{ path: ".", notes: 0 }],
+    "docs/next": [
+      { path: ".", notes: 2 },
+      { path: "assets", notes: 0 },
+      { path: "docs", notes: 1 },
+    ],
+  });
+  await open();
+  expect(dialog().getByRole("combobox", { name: "Branch" }).hasAttribute("disabled")).toBe(true);
+  await pickRepository();
+  expect(calls("gitBranches")).toHaveLength(1);
+  expect(await optionsOf("Branch")).toEqual(["trunk", "docs/next", "old"]);
+  await click(screen().getByRole("option", { name: "docs/next" }));
+  await settle(4);
+  expect(await optionsOf("Pasta")).toEqual([
+    "Raiz do repositório2 arquivos Markdown",
+    "assetsSem arquivos Markdown",
+    "docs1 arquivo Markdown",
+    "wikiNova, criada na primeira sincronização",
+  ]);
+  await click(screen().getByRole("option", { name: /^docs/ }));
+  await click(dialog().getByRole("button", { name: "Conectar e sincronizar" }));
+  const input = calls("configureGitSync")[0]?.args[1] as object;
+  expect(input).toMatchObject({ branch: "docs/next", directory: "docs" });
+  expect(input).not.toHaveProperty("createBranch");
+}, 20_000);
+
+test("a branch the repository doesn't have is created only by choosing to, and says where it starts", async () => {
+  const { calls } = await setup();
+  await open();
+  await pickRepository();
+  expect(await optionsOf("Branch", "MAIN")).toEqual(["main"]);
+  await click(screen().getByRole("option", { name: "main" }));
+  expect(await optionsOf("Branch", "wiki")).toEqual(["Criar a branch wiki"]);
+  await click(screen().getByRole("option", { name: "Criar a branch wiki" }));
+  expect(dialog().getByText(/ainda não tem a branch wiki\. Ela nasce de main/)).toBeTruthy();
+  await click(dialog().getByRole("button", { name: "Conectar e sincronizar" }));
+  expect(calls("configureGitSync")[0]?.args[1]).toMatchObject({ branch: "wiki", createBranch: true });
+}, 20_000);
+
+test("a repository that doesn't open says so in its field and can't be connected", async () => {
+  const { api, calls } = await setup();
+  api.wiki.gitBranches = async () => {
+    throw new ApiError(400, "wiki.git_repository_unavailable", "Out of reach");
+  };
+  await open();
+  await pickRepository();
+  expect(dialog().getByText(/Não deu para abrir este repositório/)).toBeTruthy();
+  expect(dialog().getByRole("button", { name: "Conectar e sincronizar" }).hasAttribute("disabled")).toBe(true);
+  expect(calls("configureGitSync")).toHaveLength(0);
+}, 20_000);
+
 test("GitHub through the app alone: the setup says why a repository is missing, for GitHub's account only", async () => {
   await setup(null, true, true, true);
   await open();
@@ -162,6 +240,10 @@ test("switching Git hosts clears the previous repository and allows manual paths
   await act(async () => fireEvent.change(path, { target: { value: "docs/team.git" } }));
   await enter(dialog().getByRole("combobox", { name: "Sincronização automática" }));
   await click(screen().getByRole("option", { name: "Somente manual" }));
+  // Nothing connects on a typed path until the repository answered.
+  expect(connect().hasAttribute("disabled")).toBe(true);
+  await waitFor(() => expect(connect().hasAttribute("disabled")).toBe(false), { timeout: 3000 });
+  expect(calls("gitBranches").at(-1)?.args[1]).toEqual({ connectionId: "conn-git", repoPath: "docs/team.git" });
   await click(connect());
   expect(calls("configureGitSync")[0]?.args[1]).toMatchObject({
     connectionId: "conn-git",

@@ -18,8 +18,11 @@ export interface MockContext {
   seed: boolean;
   gitSync?: WikiGitSync | null;
   gitConflict?: WikiGitConflictDetail;
-  /** Each branch of whatever repository is asked for, with its folders. The first one is the default. */
-  gitBranches?: Record<string, WikiGitFolder[]>;
+  /**
+   * Each branch of whatever repository is asked for, with its folders. The first one is the default, `{}` is an empty
+   * repository and null one that doesn't open.
+   */
+  gitBranches?: Record<string, WikiGitFolder[]> | null;
   now: () => Date;
   /** Real data the seeds attach to. */
   lookup: {
