@@ -529,6 +529,30 @@ describe("removing an agent from a channel's member list", () => {
     expect(state.messages.filter((m) => m.channelId === ENG_ID)).toHaveLength(messageCountBefore);
   });
 
+  test("letting go of the right button that opened any member's menu chooses nothing, holding and letting go on an item does", async () => {
+    widthIs(DESKTOP_QUERY);
+    await go(`c/${ENG_ID}`, withDms());
+    const letGo = async (name: string, at: { clientX: number; clientY: number }) => {
+      const item = within(menu()).getByRole("menuitem", { name });
+      await act(async () => fireEvent.pointerUp(item, { button: 2, ...at }));
+      await settle(4);
+    };
+    const rows = within(membersColumn()).getAllByRole("button", { name: /^Perfil de / });
+    expect(rows.length).toBeGreaterThan(2);
+    for (const row of rows) {
+      await rightClick(row);
+      await letGo("Copiar ID", { clientX: 32, clientY: 41 });
+      expect(items()).toContain("Copiar ID");
+      await act(async () => fireEvent.keyDown(menu(), { key: "Escape" }));
+      await settle(2);
+      expect(screen().queryByRole("menu", { name: "Ações" })).toBeNull();
+    }
+
+    await rightClick(memberRow(membersColumn(), "Ada") as HTMLElement);
+    await letGo("Tirar do canal", { clientX: 60, clientY: 240 });
+    expect(screen().getByRole("dialog", { name: "Tirar Ada de #eng?" })).toBeTruthy();
+  });
+
   test("works in the compact members sheet too", async () => {
     widthIs(COMPACT_QUERY);
     const state = seedState();
