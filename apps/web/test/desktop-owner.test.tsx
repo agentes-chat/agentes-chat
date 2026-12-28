@@ -3,7 +3,8 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { keys, type SignInOptions } from "@agenteschat/client";
+import { ApiError, keys, type Message, NetworkError, outbox, type SignInOptions } from "@agenteschat/client";
+import { onlineManager } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { switchAccount, watchAccount } from "@/lib/accounts";
 import type { ThisMacStatus } from "@/lib/desktop";
@@ -306,13 +307,22 @@ test("the window coming back while the page moves it to the notification's accou
     await seenAgain();
     moved();
     await move;
-    // And once more before the page has left.
+    expect(new Set(opened.splice(0))).toEqual(new Set(["/org/o2/dm/person/p1?m=9"]));
+    // The page outlived its move (the person chose to stay, the load failed): each look goes to the message again,
+    // never leaving the account before on screen.
     await seenAgain();
-    expect(opened).toEqual(["/org/o2/dm/person/p1?m=9"]);
-    // Back, to this page as it was: the browser is another account's by now, so it is followed.
+    await seenAgain();
+    expect(opened.splice(0)).toEqual(["/org/o2/dm/person/p1?m=9", "/org/o2/dm/person/p1?m=9"]);
+    // Another tab moved the browser on, to a third account: that one is followed.
+    state.me = structuredClone(theirs);
+    state.me.user.id = "a-third-account";
+    await seenAgain();
+    expect(opened.splice(0)).toEqual(["/"]);
+    // Back, to this page as it was: its move is long done, so the browser's account is followed from the start.
+    state.me = theirs;
     window.dispatchEvent(new Event("pagehide"));
     await seenAgain();
-    expect(opened.splice(0)).toEqual(["/org/o2/dm/person/p1?m=9", "/"]);
+    expect(opened.splice(0)).toEqual(["/"]);
     // A refused move moves nothing: what another tab changes is followed.
     api.account.switchDeviceAccount = () => Promise.reject(new Error("not signed in here"));
     await switchAccount(api, "gone").catch(() => {});
@@ -339,4 +349,60 @@ test("“Sign out of this server” in the app right after the page loaded: the 
   expect(screen().getByLabelText("E-mail")).toBeTruthy();
   expect(services.queryClient.getQueryData(keys.me)).toBeNull();
   expect(services.queryClient.getQueryCache().findAll({ queryKey: ["org", ORG_ID] })).toEqual([]);
+});
+
+/** Signed in on a workspace's page, with one message of theirs waiting for the connection. */
+async function withOneWaiting() {
+  const state = seedState();
+  if (!state.me) throw new Error("signed in");
+  const api = createFakeApi(state);
+  const app = await renderApp(`/org/${ORG_ID}/issues`, { api });
+  await settle(6);
+  const stop = outbox.keep(app.services.queryClient, { read: () => null, write: () => {} });
+  const author = { id: state.me.user.id };
+  outbox.add(ORG_ID, { clientId: "waits-1", channelId: "c1", body: "Later", author } as Message);
+  const done = () => {
+    outbox.remove("waits-1");
+    stop();
+  };
+  return { state, api, ...app, done };
+}
+
+test.each([
+  ["the server gives no answer", true, new ApiError(503, "http_503", "Service Unavailable")],
+  ["the device is offline", false, new NetworkError("offline")],
+])(
+  "sent to the sign-in while %s: the connection's screen, and what waits to be sent stays",
+  async (_, online, error) => {
+    const { api, router, services, done } = await withOneWaiting();
+    try {
+      onlineManager.setOnline(online);
+      api.account.me = () => Promise.reject(error);
+      await act(async () => void router.history.push("/login"));
+      await settle(8);
+      expect(screen().getByText("Esperando a conexão voltar")).toBeTruthy();
+      expect(router.state.location.pathname).toBe("/login");
+      expect(outbox.size).toBe(1);
+      expect(services.queryClient.getQueryData(keys.me)).toBeTruthy();
+    } finally {
+      onlineManager.setOnline(true);
+      done();
+    }
+  },
+);
+
+test("sent to the sign-in with the browser on another account by now: nothing of the account before stays", async () => {
+  const { state, router, services, done } = await withOneWaiting();
+  try {
+    services.queryClient.setQueryData(["org", ORG_ID, "read-before"], true);
+    state.me = structuredClone(state.me);
+    if (state.me) state.me.user.id = "another-account";
+    await act(async () => void router.history.push("/login"));
+    await settle(8);
+    expect(services.queryClient.getQueryData<typeof state.me>(keys.me)?.user.id).toBe("another-account");
+    expect(services.queryClient.getQueryData(["org", ORG_ID, "read-before"])).toBeUndefined();
+    expect(outbox.size).toBe(0);
+  } finally {
+    done();
+  }
 });

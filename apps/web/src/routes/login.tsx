@@ -1,4 +1,4 @@
-import { authConfigQuery, invitationQuery, keys, meQuery } from "@agenteschat/client";
+import { authConfigQuery, invitationQuery, meQuery } from "@agenteschat/client";
 import { safeRedirect, signInFor } from "@agenteschat/client/lib/guards";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { fallBackToAccount } from "@/lib/accounts";
@@ -20,9 +20,13 @@ export const Route = createFileRoute("/login")({
   beforeLoad: async ({ context, search }) => {
     const { queryClient, api } = context;
     // Someone in the cache is no proof of a session: the desktop app's "Sign out of this server" ends it outside the
-    // page, which hears of it only by being sent here. Asked again, and with nobody in, nothing read under it stays.
-    if (!search.add && queryClient.getQueryData(keys.me) && !(await api.account.me().catch(() => null))) {
-      queryClient.clear();
+    // page, which hears of it only by being sent here. Asked again, and unless it is still them, nothing read under it
+    // stays. No answer (offline too) says nothing about the session: it throws, for the connection's screen, and what
+    // waits to be sent stays.
+    const known = queryClient.getQueryData(meQuery(api).queryKey);
+    if (!search.add && known) {
+      const now = await queryClient.fetchQuery({ ...meQuery(api), staleTime: 0, networkMode: "always" });
+      if (now?.user.id !== known.user.id) queryClient.clear();
     }
     const goal = signInFor(search.redirect);
     const [me, config] = await Promise.all([

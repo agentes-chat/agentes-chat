@@ -41,16 +41,17 @@ export function followAccountChanges() {
   });
 }
 
-/** The account this page is moving the browser to, from the ask until the page leaves (or the move is refused). */
-let movingTo: string | null = null;
+/** Where this page is moving, and as whom: from the ask until the page leaves (or the move is refused). */
+let moving: { userId: string; to: string } | null = null;
 
 /** Moves this browser to `userId`, signed in on it already, and opens `to` as them. */
 export async function switchAccount(api: ApiClient, userId: string, to = "/") {
-  movingTo = userId;
+  const move = { userId, to };
+  moving = move;
   try {
     await api.account.switchDeviceAccount(userId);
   } catch (error) {
-    if (movingTo === userId) movingTo = null;
+    if (moving === move) moving = null;
     throw error;
   }
   loadAs(to);
@@ -69,14 +70,15 @@ export function leaveFor(pathname: string, search: string): string {
 /**
  * The browser's session can become another account's without this tab being told (a provider's sign-in coming back
  * in another tab, a notification opened as another account): when the tab is looked at again inside a workspace, it
- * asks who is signed in, and loads again from the start when it isn't who it opened as. Not while this page itself is
- * moving the browser (`switchAccount`): it is on its way to what it opens. `known`: who this tab holds.
+ * asks who is signed in, and loads again from the start when it isn't who it opened as. When that is this page's own
+ * move (`switchAccount`), it loads what the move opens: the answer can come before the move's, and a page can outlive
+ * its move (the person chose to stay, the load failed). `known`: who this tab holds.
  */
 export function watchAccount(api: ApiClient, known: () => string | null) {
   let asking = false;
   // Back brings this page as it was left, its move long done.
   window.addEventListener("pagehide", () => {
-    movingTo = null;
+    moving = null;
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || asking) return;
@@ -87,9 +89,9 @@ export function watchAccount(api: ApiClient, known: () => string | null) {
     void api.account
       .me()
       .then((me) => {
-        if (movingTo || !me || me.user.id === mine) return;
+        if (!me || me.user.id === mine) return;
         sessionStore.set(STORAGE_KEYS.accountMoved, "1");
-        window.location.assign("/");
+        window.location.assign(moving?.userId === me.user.id ? moving.to : "/");
       })
       .catch(() => {})
       .finally(() => {
