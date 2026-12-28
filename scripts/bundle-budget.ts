@@ -35,9 +35,10 @@ export const BUDGET = {
    * management, requests and accounts ask the server with is in `packages/client/src/api/workspace-app-*.ts`, which their
    * screens load; 245: the chat's page, now the biggest: a message reported and a person blocked, ADR 0347, and a quote
    * drawn in the message box as the card it is once sent, beside an app's posts, its cards and what a comment on its page
-   * is about, ADR 0409 §10 and 0412 §12).
+   * is about, ADR 0409 §10 and 0412 §12; 246: what others changed while the connection was lost, in the older pages of a
+   * conversation too, and its place kept on WebKit, a few lines on code that already filled 245).
    */
-  chunk: 245,
+  chunk: 246,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
