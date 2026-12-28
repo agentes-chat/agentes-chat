@@ -44,6 +44,7 @@ import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
 import { skillDeciders } from "./skill-access";
+import { type SkillCheck, skillFailure } from "./skill-check-result";
 import { adminChannelSql, fileConversationReaderSql, taskReaderSql, taskReadersAmong } from "./task-access";
 
 /**
@@ -1971,14 +1972,20 @@ const skillWaitingGroup = (skillId: string) => `skill_update:waiting:${skillId}:
 /**
  * An update of a skill from its link: applied (`updated`), waiting because it changes what runs (`waiting`, the files)
  * or would replace what agents changed (`latest.reason` `edited`),
- * or refused (`failed`, its code). Who hears it: `to` an update, who manages skills a waiting one, both a refusal
- * (`to` may have lost the right or left the workspace, which only who manages skills can fix). `edited`: an agent
+ * or refused (`failed`, its code). Who hears it: `to` an update, who decides (`skillDeciders`) a waiting one, who
+ * manages skills and `to` a refusal (`to` may have lost the right or left the workspace, which only who manages skills can fix). `edited`: an agent
  * changed a skill a person made ("Agentes melhoram as skills sozinhos"), told to `to` (its author) in one row per
  * skill that gathers the agents' changes while unread.
  */
 export async function notifySkillUpdate(
   deps: NotificationDeps,
-  skill: { id: string; orgId: string; name: string; ownerUserId?: string | null },
+  skill: {
+    id: string;
+    orgId: string;
+    name: string;
+    ownerUserId?: string | null;
+    responsibleUserId?: string | null;
+  },
   what:
     | { state: "updated"; version: number }
     | { state: "waiting"; hash: string; scripts: string[]; edited?: boolean }
@@ -1993,6 +2000,7 @@ export async function notifySkillUpdate(
         ? `skill_update:edited:${skill.id}`
         : `skill_update:${what.state}:${skill.id}:${what.state === "updated" ? what.version : what.reason}:${Date.now()}`;
   if (what.state === "edited" && !to) return;
+  const managers = () => adminsOf(deps, skill.orgId, "manage_agents");
   await notify(deps, {
     orgId: skill.orgId,
     ...(what.state === "edited" ? { actor: { type: "agent" as const, id: what.agentId } } : {}),
@@ -2001,7 +2009,9 @@ export async function notifySkillUpdate(
       ? [skill.ownerUserId]
       : to && (what.state === "updated" || what.state === "edited")
         ? [to]
-        : [...(await adminsOf(deps, skill.orgId, "manage_agents")), ...(to && what.state === "failed" ? [to] : [])],
+        : what.state === "waiting"
+          ? await skillDeciders({ ownerUserId: null, responsibleUserId: skill.responsibleUserId ?? null }, managers)
+          : [...(await managers()), ...(to ? [to] : [])],
     kind: "skill_update",
     groupKey: key,
     waiting: what.state === "waiting",
@@ -2019,14 +2029,15 @@ export async function notifySkillUpdate(
 export const resolveSkillWaiting = (deps: NotificationDeps, orgId: string, skillId: string) =>
   resolveNotifications(deps, orgId, { groupKeyPrefix: skillWaitingGroup(skillId) });
 
-const skillChangeGroup = (changeId: string) => `skill_change:waiting:${changeId}`;
+const skillChangeGroup = (changeId: string, state: "waiting" | "returned" = "waiting") =>
+  `skill_change:${state}:${changeId}`;
 
 /**
  * A change to a team skill by someone who doesn't answer for it (ADR 0348). `waiting`: who decides it is asked, until
  * someone does (`resolveSkillChange`). `live`: it passed its evaluation, and the person responsible hears it, one row
- * per skill while unread. `approved` and `refused` (with the word left, if any): its author hears how it ended. An
- * agent's own change has no author to tell. `statusTo` is the closest state builds from before this know, and `reason`
- * says which it is.
+ * per skill while unread. `returned`: it failed the evaluation, and only its author hears it, with why. `approved` and
+ * `refused` (with the word left, if any): its author hears how it ended. An agent's own change has no author to tell.
+ * `statusTo` is the closest state builds from before this know, and `reason` says which it is.
  */
 export async function notifySkillChange(
   deps: NotificationDeps,
@@ -2036,47 +2047,81 @@ export async function notifySkillChange(
     byUserId: string | null;
     byAgentId: string | null;
     decidedByUserId: string | null;
+    decidedByAgentId: string | null;
     words: string | null;
     note: string | null;
+    check: SkillCheck | null;
   },
-  state: "waiting" | "live" | "approved" | "refused",
+  state: "waiting" | "live" | "returned" | "approved" | "refused",
 ) {
   const decided = state === "approved" || state === "refused";
-  const to = decided
-    ? [change.byUserId]
-    : state === "live"
-      ? [skill.responsibleUserId]
-      : await skillDeciders(skill, () => adminsOf(deps, skill.orgId, "manage_agents"));
-  const by = decided ? change.decidedByUserId : change.byUserId;
-  const said = decided ? change.note : change.words;
+  const returned = state === "returned";
+  const to =
+    decided || returned
+      ? [change.byUserId]
+      : state === "live"
+        ? [skill.responsibleUserId]
+        : await skillDeciders(skill, () => adminsOf(deps, skill.orgId, "manage_agents"));
+  const [by, agent] = decided
+    ? [change.decidedByUserId, change.decidedByAgentId]
+    : returned
+      ? [null, null]
+      : [change.byUserId, change.byAgentId];
+  const said = decided ? change.note : returned ? skillFailure(change.check) : change.words;
   await notify(deps, {
     orgId: skill.orgId,
     ...(by
       ? { actor: { type: "user" as const, id: by } }
-      : change.byAgentId
-        ? { actor: { type: "agent" as const, id: change.byAgentId } }
+      : agent
+        ? { actor: { type: "agent" as const, id: agent } }
         : {}),
     userIds: to.filter((id): id is string => !!id),
     kind: "skill_update",
     groupKey:
-      state === "waiting"
-        ? skillChangeGroup(change.id)
+      state === "waiting" || state === "returned"
+        ? skillChangeGroup(change.id, state)
         : state === "live"
           ? `skill_update:edited:${skill.id}`
           : `skill_change:${state}:${change.id}`,
     waiting: state === "waiting",
     source: { skillId: skill.id, changeId: change.id, label: skill.name },
     latest: {
-      statusTo: { waiting: "waiting", live: "edited", approved: "updated", refused: "failed" }[state],
+      statusTo: { waiting: "waiting", live: "edited", approved: "updated", returned: "failed", refused: "failed" }[
+        state
+      ],
       reason: state === "waiting" ? "change" : state,
       ...(said ? { text: notificationSnippet(said) } : {}),
     },
   });
 }
 
-/** The change was decided, taken back or replaced: nobody is asked about it any more. */
-export const resolveSkillChange = (deps: NotificationDeps, orgId: string, changeId: string) =>
-  resolveNotifications(deps, orgId, { groupKey: skillChangeGroup(changeId) });
+/** The change was decided, taken back or replaced: nobody is asked about it, nor told to fix it, any more. */
+export async function resolveSkillChange(deps: NotificationDeps, orgId: string, changeId: string) {
+  for (const state of ["waiting", "returned"] as const)
+    await resolveNotifications(deps, orgId, { groupKey: skillChangeGroup(changeId, state) });
+}
+
+/**
+ * `actorId`, who isn't responsible for the skill, changed who sees and edits it, or made someone else responsible: the
+ * person who was hears it.
+ */
+export async function notifySkillAccess(
+  deps: NotificationDeps,
+  skill: { id: string; orgId: string; name: string; responsibleUserId: string | null },
+  actorId: string,
+  what: "access" | "taken",
+) {
+  if (!skill.responsibleUserId || skill.responsibleUserId === actorId) return;
+  await notify(deps, {
+    orgId: skill.orgId,
+    actor: { type: "user", id: actorId },
+    userIds: [skill.responsibleUserId],
+    kind: "skill_update",
+    groupKey: `skill_change:${what}:${skill.id}:${Date.now()}`,
+    source: { skillId: skill.id, label: skill.name },
+    latest: { statusTo: "updated", reason: what },
+  });
+}
 
 /** `actorId` made someone else the person responsible for a skill: they hear it. */
 export async function notifySkillGiven(
