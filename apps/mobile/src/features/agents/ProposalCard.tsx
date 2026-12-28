@@ -22,6 +22,7 @@ import {
   proposalLines,
   proposalStatus,
   proposedAudience,
+  proposedOwner,
   routineLeft,
   settingKey,
   suggestedAiText,
@@ -54,10 +55,11 @@ import { useDelegateUndoAction } from "./RightHandDelegate";
 
 /**
  * An agent's proposal of a new agent (ADR 0081): while it is open, the request card (the agent's reason, the draft
- * in the well with its role, and under "O que Ada recebe" the AI it would think with and what it gets, a line each with
- * who gives a line the viewer can't, and who will talk to it, to change there). Criar makes it as it is in one tap, Revisar opens "Criar agente" filled in with
- * it, Recusar says no, for who may create agents. Then one line with what was decided; the lines it got stay under
- * "O que Ada recebe" and, once created, the way to the new agent's page.
+ * in the well with their role, and under "O que Ada recebe" the AI they would think with and what they get, a line each
+ * with who gives a line the viewer can't, and who will talk to them, to change there). Criar makes them as drafted in
+ * one tap, Revisar opens "Criar agente" filled in with the draft and that pick, Recusar says no, for who may create
+ * agents. Then one line with what was decided; the lines they got stay under "O que Ada recebe" and, once created, the
+ * way to the new agent's page.
  *
  * The right hand's (ADR 0137) reads Criar e testar, full width, when it comes with a first task (created, the task goes
  * from the tapper in their DM with it, which opens), then Editar antes and Descartar; a newer one for the same agent
@@ -115,7 +117,7 @@ export function AgentProposalView({
           card.askedAt,
         )
       : null;
-  // Who talks to it is chosen on the card itself while the viewer decides, never said twice.
+  // Who talks to them is chosen on the card itself while the viewer decides, never said twice.
   const lines = proposalLines(
     { ...card, params: { ...card.params, draft } },
     { userId: meId ?? "", admin: can(org, "manage_agents") },
@@ -226,6 +228,7 @@ export function AgentProposalView({
               <NewAudienceLine
                 value={picked ?? startingAudience(card, meId ?? "", proposedAudience(draft))}
                 onChange={pickAudience}
+                owner={proposedOwner(draft, meId ?? "")}
                 disabled={busy}
               />
             ) : null}

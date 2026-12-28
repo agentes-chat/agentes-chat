@@ -18,10 +18,11 @@ import { useAgentCopy } from "../useAgentCopy";
 import { openAgentView } from "../view-link";
 
 /**
- * The "…" of an agent's page: what changes it as a whole, for whoever may (its form, its look, its voice, a copy of it,
- * its Advanced, taking it out of the team), and for everyone its link and, once they hid it from their own list, the way
- * back there. What changes one thing of it stands on the page, on that thing. The right hand's opens for everyone: each person has their own settings there (ADR 0137). `dress`:
- * opens its looks, over the page they show on.
+ * The "…" of an agent's page: what changes them as a whole, for whoever may (their form, their look, their voice, a
+ * copy of them, their Advanced, taking them out of the team), and for everyone their link and, for a person who hid them
+ * from their own list, the way back there. What changes one thing of an agent stands on the page, on that thing. The
+ * right hand's opens for everyone: each person has their own settings there (ADR 0137). `dress`: opens their looks, over
+ * the page they show on.
  */
 export function useAgentPageMenu(id: string, dress: (agent: Agent) => void): HeaderAction[] {
   const { t } = useTranslation();

@@ -76,8 +76,8 @@ export interface RowAction {
  * click; "Adicionar aos favoritos" or "Tirar dos favoritos" (a channel, an agent's or a person's DM), a channel's
  * "Mute" or "Unmute", who is in it ("Membros": its picture holds only four), its "Mover para a seção", the person's own
  * sections (ADR 0260), "Duplicar canal" for who manages it. An agent's, never the right hand's: its section in a team,
- * "Esconder desta lista" (or back on it once hidden), a copy of it for who may make one and, for who manages it, "Arquivar agente" (with Desfazer) and "Apagar
- * agente", as the web's right click. The same actions fill iOS's own menu under the conversation's preview.
+ * "Esconder desta lista" (or back on it once hidden), a copy of them for who may make one and, for who manages them,
+ * "Arquivar agente" (with Desfazer) and "Apagar agente", as the web's right click. The same actions fill iOS's own menu under the conversation's preview.
  */
 export function useRowMenus() {
   const { t } = useTranslation();

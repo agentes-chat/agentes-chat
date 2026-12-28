@@ -5,6 +5,7 @@ import { giveAdaApps } from "../../../web/test/fakes/agent-apps";
 import { ADA_ID, asked, controls, meWithRole, press, seedState, settle, show, words } from "../render";
 
 const { AgentProfileScreen } = await import("../../src/features/agents/AgentProfileScreen");
+const { AlwaysApproved } = await import("../../src/features/agents/AlwaysApproved");
 const { AccessView } = await import("../../src/features/agents/views/AccessView");
 const { SheetHostProvider } = await import("../../src/features/shared/SheetHost");
 
@@ -70,6 +71,25 @@ test("while one switch saves all of them wait, and a refusal puts it back and sa
   expect(words()).toContain("This one always asks.");
 });
 
+test("a refusal that comes once the sheet is gone is still said", async () => {
+  let letGo = () => {};
+  const { state, server } = await withApps({
+    server: (api) => {
+      api.approvals.addRule = async () => {
+        await new Promise<void>((go) => (letGo = go));
+        throw new ApiError(400, "rule.refused", "This one always asks.");
+      };
+    },
+  });
+  await show(page, { state, server });
+  await press(/^Slack/);
+  await press("Archive channel");
+  await press("Close");
+  letGo();
+  await settle();
+  expect(words()).toContain("This one always asks.");
+});
+
 test("rules that didn't load draw no switch and nothing is said to ask", async () => {
   const { state, server } = await withApps({
     server: (api) => {
@@ -98,7 +118,7 @@ test("an agent that always asks has the actions named with no switch, and a rule
   ]);
 });
 
-test("who decides nothing of hers reads the sheet", async () => {
+test("who decides nothing of an agent reads the sheet", async () => {
   const state = seedState();
   meWithRole(state, ["post", "dm_agents"]);
   Object.assign(state.agents.find((a) => a.id === ADA_ID) ?? {}, { ownerUserId: "u-joao", canManage: false });
@@ -114,7 +134,7 @@ test("who decides nothing of hers reads the sheet", async () => {
   ]);
 });
 
-test("what she runs in an app she uses is in its sheet alone, and what is left of one she stopped using is listed", async () => {
+test("what an agent runs in an app they use is in its sheet alone, and what is left of one they stopped using is listed", async () => {
   const { state, server } = await withApps();
   await show(
     <SheetHostProvider>
@@ -129,4 +149,26 @@ test("what she runs in an app she uses is in its sheet alone, and what is left o
   await settle();
   await press("Close");
   expect(words()).toContain("Always approved");
+});
+
+test("nothing an app's sheet holds shows in the list while the apps are still coming", async () => {
+  let letGo = () => {};
+  const { state, server } = await withApps({
+    server: (api) => {
+      const { get } = api.access;
+      api.access = {
+        ...api.access,
+        get: async (...args) => {
+          await new Promise<void>((go) => (letGo = go));
+          return get(...args);
+        },
+      };
+    },
+  });
+  await show(<AlwaysApproved agentId={ADA_ID} name="Ada" mayRemove />, { state, server });
+  expect(await tools(state)).toEqual(["send_message"]);
+  expect(words()).not.toContain("Always approved");
+  letGo();
+  await settle();
+  expect(words()).not.toContain("Always approved");
 });

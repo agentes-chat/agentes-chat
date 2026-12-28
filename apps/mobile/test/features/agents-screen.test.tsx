@@ -15,6 +15,7 @@ import {
   press,
   pull,
   seedState,
+  settle,
   show,
   toPress,
   until,
@@ -275,6 +276,30 @@ test("one alone that couldn't come back says why, and another word over the list
   await press("All");
   expect(words()).not.toContain("selected");
   expect(rows()).toContain("Ada");
+});
+
+test("archived ones let go while they come back are not picked again by an answer that comes late", async () => {
+  const state = team();
+  state.former = [{ id: "a-olga", name: "Olga", role: "Ops", appearance: null, deleted: false, canManage: true }];
+  let letGo = () => {};
+  await show(<AgentsScreen />, {
+    state,
+    server: (api) => {
+      api.agents.unarchive = async () => {
+        await new Promise<void>((go) => (letGo = go));
+        throw new ApiError(400, "agent.limit", "There is no room for one more.");
+      };
+    },
+  });
+  await choose("Archived · 1");
+  await choose("Select");
+  await press(/^Olga/);
+  await press("Restore");
+  await press("Cancel");
+  letGo();
+  await settle();
+  expect(words()).toContain("There is no room for one more.");
+  expect(words()).not.toContain("selected");
 });
 
 test("a team that didn't load says so and asks again, never that there is none", async () => {

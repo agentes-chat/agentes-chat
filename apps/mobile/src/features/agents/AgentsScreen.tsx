@@ -80,10 +80,10 @@ const LIST_OPTIONS = { headerShown: true };
  * own rows: who waits on you, the right hand, and the rest by department, by your latest conversation or by name. A row
  * says one thing of its agent and a press opens it: our conversation, or where it waits on you; its face opens its page,
  * and a hold its menu. Several are picked from the words' menu, to change their AI, department or owner together, or
- * the archived ones to bring them back. The
- * bar's "+" makes one. The list opens with a screen of rows and grows as its end comes near. On a large screen
- * (ADR 0212: the iPhone Duo's inner display) an agent's page opens beside the list instead (`AgentsSplit`), each pane
- * with its own bar: the tab's bar would stand over both. A compact window shows the list alone.
+ * the archived ones to bring them back. The bar's "+" makes one. The list opens with a screen of rows and grows as its
+ * end comes near. On a large screen (ADR 0212: the iPhone Duo's inner display) an agent's page opens beside the list
+ * instead (`AgentsSplit`), each pane with its own bar: the tab's bar would stand over both. A compact window shows the
+ * list alone.
  */
 export function AgentsScreen() {
   const wide = useWide();
@@ -139,7 +139,7 @@ function AgentsList() {
   // Several picked to change together: the ones I manage or answer for.
   const pickable = usePickable();
   const mayPick = useMemo(() => new Set(agents.filter(pickable).map((a) => a.id)), [agents, pickable]);
-  const { picks: allPicks, away, begin, end, pick } = usePicks(orgId);
+  const { picks: allPicks, away, begin, end, leave, pick } = usePicks(orgId);
   // Or archived ones, to come back together: the two never mix, and the words that leave the one end it.
   const back = away ? allPicks : null;
   const picks = away ? null : allPicks;
@@ -251,8 +251,7 @@ function AgentsList() {
       text: true,
       label: t("team.restore"),
       disabled: picked.length === 0 || bringBack.busy,
-      onPress: () =>
-        void bringBack.restore(picked).then((left) => (left.length > 0 ? begin(true, new Set(left)) : end())),
+      onPress: () => void bringBack.restore(picked).then((left) => leave(ids, left)),
     };
     const title = picked.length > 0 ? t("newChannel.selected", { count: picked.length }) : t("team.list.bulk.select");
     return { title, onClose: end, actions: [restore] };
@@ -399,11 +398,14 @@ function useKeptOrder() {
  */
 function usePicks(orgId: string) {
   const [held, setHeld] = useState<{ of: string; away: boolean; ids: ReadonlySet<string> } | null>(null);
-  const begin = useCallback(
-    (away = false, ids: ReadonlySet<string> = new Set()) => setHeld({ of: orgId, away, ids }),
-    [orgId],
-  );
+  const begin = useCallback((away = false) => setHeld({ of: orgId, away, ids: new Set() }), [orgId]);
   const end = useCallback(() => setHeld(null), []);
+  // An answer about `ids` keeps `left` picked, or ends it: nothing once they were let go or others are being picked.
+  const leave = useCallback(
+    (ids: ReadonlySet<string>, left: readonly string[]) =>
+      setHeld((now) => (now?.ids !== ids ? now : left.length > 0 ? { ...now, ids: new Set(left) } : null)),
+    [],
+  );
   const pick = useCallback(
     (id: string) =>
       setHeld((now) => {
@@ -415,7 +417,7 @@ function usePicks(orgId: string) {
     [],
   );
   const here = held?.of === orgId ? held : null;
-  return { picks: here?.ids ?? null, away: here?.away ?? false, begin, end, pick };
+  return { picks: here?.ids ?? null, away: here?.away ?? false, begin, end, leave, pick };
 }
 
 /** Android's back ends what is going on in the place before it leaves it, while the place is the one in front. */

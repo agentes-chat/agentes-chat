@@ -51,7 +51,10 @@ export type Talk = Extract<ConversationRow, { kind: "channel" | "dm" }>;
 export const talksOf = (rows: readonly ConversationRow[]): Talk[] =>
   rows.filter((r): r is Talk => r.kind === "channel" || r.kind === "dm");
 
-/** One the words found, and what they found it `by` when that isn't its name (a topic, an agent's role or department, a handle). */
+/**
+ * One the words found, and what they found it `by` when that isn't its name (a topic, an agent's role or department, a
+ * handle).
+ */
 export interface FoundTalk {
   row: Talk;
   by: string | null;
@@ -151,8 +154,8 @@ export function localSearchIndex(input: LocalInput) {
 
 /**
  * What the phone finds by itself: my conversations (`talks`, in the lists' order) by their names first, then by a
- * topic, an agent's role or department, or a handle; then the agents and the people no found conversation opens already; then the
- * actions one of whose words the words start.
+ * topic, an agent's role or department, or a handle; then the agents and the people no found conversation opens already;
+ * then the actions one of whose words the words start.
  */
 export function localResults(
   q: string,

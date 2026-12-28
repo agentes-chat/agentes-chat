@@ -60,7 +60,7 @@ export function useBringBack() {
 }
 
 /**
- * Them as a list: they have no page, so a press asks what to do with one, and a swipe to the right brings it back.
+ * Them as a list: they have no page, so a press asks what to do with one, and a swipe to the right brings them back.
  * `picks`: the ones picked to come back together, while they are being picked.
  */
 export function ArchivedAgents({

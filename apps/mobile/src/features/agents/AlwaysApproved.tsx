@@ -12,8 +12,8 @@ import { useAgentRights } from "./rights";
 /**
  * "Aprovado sempre", as on the web's Aplicativos: what the agent runs without asking, approved for good
  * from a request, by whom and when. Its owner and whoever decides approvals take one back with its ×, at once.
- * What it runs in an app it uses is in that app's own sheet, so here are the rest: commands on its computer, and what
- * was kept in an app it no longer uses. Shown only when there is something.
+ * What they run in an app they use is in that app's own sheet, so here are the rest: commands on their computer, and
+ * what was kept in an app they no longer use. Shown only when there is something.
  */
 export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; name: string; mayRemove: boolean }) {
   const { t } = useTranslation();
@@ -26,10 +26,11 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
   const rules = useApprovalRules(orgId, agentId);
   const remove = useRemoveApprovalRule(orgId, agentId);
   const { details } = useAgentRights(agentId);
-  const inApps = new Set(
-    usesOf(useAgentAccess(orgId, agentId, details).data).flatMap((line) => line.connectionId ?? []),
-  );
+  const access = useAgentAccess(orgId, agentId, details);
+  const inApps = new Set(usesOf(access.data).flatMap((line) => line.connectionId ?? []));
   const list = (rules.data ?? []).filter((rule) => !rule.connectionId || !inApps.has(rule.connectionId));
+  // Which apps they use is still coming: the ones with a sheet would show here and go.
+  if (access.isLoading) return null;
   if (list.length === 0)
     return rules.isError ? (
       <>

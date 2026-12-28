@@ -164,7 +164,7 @@ describe("what an agent may use, on its page", () => {
     expect(controls()).toEqual(["Close", "Access, Read and write (off)"]);
   });
 
-  test("my own app she uses says it is mine, and in its sheet that it works only when I ask", async () => {
+  test("my own app an agent uses says it is mine, and in its sheet that it works only when I ask", async () => {
     await draw(await connected({ uses: ["Stock"], mine: ["Notes"] }));
     expect(section()).toEqual(["Stock, Read and write", "Notes, Personal, Read and write", BUILTIN, "Add an app"]);
     await press(/^Notes/);

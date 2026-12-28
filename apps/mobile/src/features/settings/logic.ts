@@ -264,9 +264,9 @@ export const zoneLabel = (zone: string, locale: string) =>
 
 /**
  * What a row of an agent's access says besides its level, at the level it shows. Under the name (`line`): that the app
- * is the person's own, that something the level gives asks for approval
- * (never at the agent's "never", `approvals`, nor what one of its `rules` approves for good), and what running code leaves an agent that
- * thinks with a coding program (`runCodeNote`). Behind an ⓘ (`hint`): when a personal app works, or what
+ * is the person's own, that something the level gives asks for approval (never at the agent's "never", `approvals`, nor
+ * what one of their `rules` approves for good), and what running code leaves an agent that thinks with a coding program
+ * (`runCodeNote`). Behind an ⓘ (`hint`): when a personal app works, or what
  * "Personalizado" is.
  */
 export function accessFacts(

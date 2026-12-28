@@ -1,6 +1,7 @@
 import type { AgentAudience, AgentProposal } from "@agenteschat/client";
 import type { Level } from "@agenteschat/client/lib/access-levels";
 import type { AiChoice } from "@agenteschat/client/lib/ai-choice";
+import { PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import { BLANK_LOOK, ROLE_DEFAULTS } from "@agenteschat/client/lib/new-agent";
 import type { TFunction } from "i18next";
 import { useSyncExternalStore } from "react";
@@ -42,9 +43,9 @@ export interface NewAgentDraft {
   /** My own mailboxes a proposal asked for, at its level (only a mailbox's owner gives an agent access to it). */
   mailLevels: Record<string, Level>;
   withRoutine: boolean;
-  /** Its department; null: none. */
+  /** Their department; null: none. */
   groupId: string | null;
-  /** Who will talk to it: whom its proposal named, else only me until I pick others. */
+  /** Who will talk to them: whom their proposal named, else only me until I pick others. */
   audience: AgentAudience;
   /** Whether it gets an email address of its own; null: what the workspace gives new agents. */
   email: boolean | null;
@@ -159,6 +160,8 @@ export function pickNewAgent(pick: NewAgentPick, words: ReturnType<typeof pickWo
           role: null,
           apps: null,
           channelIds: null,
+          groupId: null,
+          audience: PRIVATE_AUDIENCE,
           touched: false,
         },
   );

@@ -127,7 +127,7 @@ import { type FullLook, fullLook } from "./edit";
 import { ImportPicker, ImportPreview } from "./ImportAgents";
 import { arrivedAgents, IMPORT_PREVIEW_HREF, landingOf, reportCounts } from "./import";
 import { LookList } from "./LookPicker";
-import { useNewAudienceRow } from "./NewAudience";
+import { pickedAudience, useNewAudienceRow } from "./NewAudience";
 import {
   cardHandle,
   cardReady,
@@ -177,11 +177,11 @@ const WHAT_MAX = 500;
  * "Criar agente" on the phone, the web's three steps (ADR 0164, addendum of 2026-12-13) on screens of the stack: how it
  * starts (the list: Novo agente first, then a personal workspace's starters or a team's ready-made roles), its AI and
  * apps (who thinks, the apps it uses at their levels, where it works), then its card, each pushed over the one before
- * (the system's back, bar and edge swipe go back a step). Over every step the agent stands in its sky: on the card it
- * says who it is in a bubble, its name (its @ comes from it) and what it does in its own voice, then its look, its role
- * and how it works, and who will talk to it. Its budget starts at the workspace's default and changes on its page. Created, it
- * opens the direct conversation with it, where its setup checklist takes the rest (ADR 0155 §2). Bringing agents from
- * another app lives in Configurações › Importar e exportar.
+ * (the system's back, bar and edge swipe go back a step). Over every step the agent stands in their sky: on the card
+ * they say who they are in a bubble, their name (their @ comes from it) and what they do in their own voice, then their
+ * look, their role and how they work, and who will talk to them. Their budget starts at the workspace's default and
+ * changes on their page. Created, the direct conversation with them opens, where their setup checklist takes the rest
+ * (ADR 0155 §2). Bringing agents from another app lives in Configurações › Importar e exportar.
  *
  * This is the flow's first screen (`/new-agent`): the list, or another step when its address starts it. `initialWhat`
  * (an example in the empty Conversas) starts from scratch with that sentence, at its AI and apps. `proposalId` (an
@@ -266,7 +266,10 @@ function FlowStart({
       accountId,
       levels: proposed && can(org, "manage_agents") ? draftLevels(proposed) : {},
       mail: proposed && meId ? draftMailLevels(proposed, meId) : {},
-      audience: startingAudience(from ?? { forUserId: null }, meId ?? "", proposedAudience(proposed)),
+      // The pick made on the proposal's card comes along, as on the web.
+      audience:
+        (from && pickedAudience(from.messageId)) ??
+        startingAudience(from ?? { forUserId: null }, meId ?? "", proposedAudience(proposed)),
     });
   });
   const d = useDraft() ?? first;
@@ -1067,7 +1070,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
     });
     if (key) changeCard({ groupId: key === NO_GROUP ? null : key });
   };
-  // Who talks to it, and its department, for who may put it in one and once there is one.
+  // Who talks to them, and their department, for who may put them in one and once there is one.
   const departmentRow = managesAgents && departments.length > 0;
   const place =
     talksRow || departmentRow ? (

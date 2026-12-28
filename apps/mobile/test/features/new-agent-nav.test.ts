@@ -153,7 +153,13 @@ describe("the draft the list and the card share", () => {
     const picked = newAgentNow();
     expect(picked && draftDirty(picked)).toBe(false);
     // Typed on the card, then back to the list and the same row: what was typed stays, its role too.
-    editNewAgent({ name: "Clarinha", role: "Secretária da casa", touched: true });
+    editNewAgent({
+      name: "Clarinha",
+      role: "Secretária da casa",
+      groupId: "g1",
+      audience: { ...PRIVATE_AUDIENCE, mode: "everyone" },
+      touched: true,
+    });
     pickNewAgent("clara", pickWords(t, "clara"));
     expect(newAgentNow()).toMatchObject({ name: "Clarinha", role: "Secretária da casa" });
     // Another row starts over from its own words; a team's role brings its agent and its instructions.
@@ -164,6 +170,9 @@ describe("the draft the list and the card share", () => {
       name: "Ada",
       what: t("newAgent.hello.dev"),
       instructions: t("newAgent.roles.dev.instructions"),
+      // Who talks to the other one and their department were picked for them alone.
+      groupId: null,
+      audience: PRIVATE_AUDIENCE,
       touched: false,
     });
     // From scratch: nothing filled in, the blank look.

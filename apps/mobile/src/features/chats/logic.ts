@@ -418,7 +418,7 @@ export const withoutQuietGeneral = (rows: ConversationRow[], hide: boolean) =>
 
 /**
  * The rows without the agents the person took off their list (`hidden`, ADR 0260's addendum), as on the web's sidebar:
- * one is back in its place while its DM has something unread, something there waits on the person, or it is the
+ * they are back in their place while their DM has something unread, something there waits on the person, or it is the
  * conversation `open` beside the list.
  */
 export const onMyList = (
@@ -694,7 +694,7 @@ export function sectorSections(
   // A section holds a channel by its id, an agent by its favorite's key.
   const byId = new Map<string, ConversationRow>();
   for (const r of [...starters, ...ordered]) byId.set(r.kind === "channel" ? r.channelId : (favoriteKeyOf(r) ?? ""), r);
-  // A favorite's conversation can stand apart from its agent's row to start.
+  // A favorite's conversation can stand apart from the agent's row to start.
   for (const f of favorites) byId.delete(favoriteKeyOf(f) ?? "");
   const placed = new Set<string>();
   const parts: HomeSectorSection[] = [{ key: "favorites", kind: "favorites", group: null, rows: [...favorites] }];

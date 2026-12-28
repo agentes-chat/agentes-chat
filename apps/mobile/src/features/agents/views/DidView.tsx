@@ -18,7 +18,7 @@ import { TabPage } from "./TabPage";
 
 /**
  * What an agent did for you, on its own screen: its month day by day in its own tones (the web's Activity tab), then
- * every line, how it does for who answers for it, and the way to its audit log for who may read one.
+ * every line, how they do for who answers for them, and the way to their audit log for who may read one.
  */
 export function DidView({ id }: { id: string }) {
   const { t } = useTranslation();
@@ -70,7 +70,7 @@ export function DidView({ id }: { id: string }) {
         <LoadFailed error={forYou.error} onRetry={() => void forYou.refetch()} />
       ) : null}
       <PerformanceSection orgId={orgId} agentId={id} enabled={decides} />
-      {/* What it did outside the conversation too, for who may read the audit log. */}
+      {/* What they did outside the conversation too, for who may read the audit log. */}
       {can(org, "view_audit") ? (
         <View style={styles.apart}>
           <GroupedList>

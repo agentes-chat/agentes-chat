@@ -37,14 +37,16 @@ const MODES: { mode: AudienceMode; icon: IconName }[] = [
 interface NewAudienceOf {
   value: AgentAudience;
   onChange: (next: AgentAudience) => void;
+  /** Who will answer for the agent, where a proposal names someone else (`proposedOwner`); left out: me. */
+  owner?: Pick<Agent, "ownerUserId" | "ownerRoleId">;
 }
 
 /**
- * Who will talk to an agent I am making, or to a team's, as the web's `NewAudience`: only me until I pick everyone, or
- * some people and roles on the screen that lists them. Whether other agents consult it for the rest starts off and is
- * its page's. Null for someone alone in a personal workspace, who has nobody else to pick.
+ * Who will talk to an agent I am making, or to a team's, as the web's `NewAudience`: only whoever answers for them until
+ * I pick everyone, or some people and roles on the screen that lists them. Whether other agents consult them for the
+ * rest starts off and is their page's. Null for someone alone in a personal workspace, who has nobody else to pick.
  */
-function useNewAudience({ value, onChange }: NewAudienceOf): { label: string; choose: () => void } | null {
+function useNewAudience({ value, onChange, owner }: NewAudienceOf): { label: string; choose: () => void } | null {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const meId = useMeId() ?? "";
@@ -52,12 +54,21 @@ function useNewAudience({ value, onChange }: NewAudienceOf): { label: string; ch
   const { solo } = usePersonalView();
   const roles = useRoles(orgId).data?.roles ?? [];
   if (solo && value.mode === "owner") return null;
-  const only = t("audience.onlyYouForNow");
+  const answers = owner ?? { ownerUserId: meId, ownerRoleId: null };
+  const summaryOf = (audience: AgentAudience) =>
+    audienceSummary(
+      t,
+      { audience, ...answers } as Agent,
+      (id) => dir.memberById.get(id)?.name,
+      (id) => roles.find((r) => r.id === id)?.name,
+      org,
+    );
+  const only = answers.ownerUserId === meId ? t("audience.onlyYouForNow") : summaryOf(PRIVATE_AUDIENCE);
   const some = value.mode === "people";
   const pickSome = () => {
     const picked = some ? value : PRIVATE_AUDIENCE;
     const offered = rolePicksInSight(org, roles, picked.roleIds ?? [])
-      ? sortRoles(roles.filter((r) => !isEveryone(r)))
+      ? sortRoles(roles.filter((r) => !isEveryone(r) && r.id !== answers.ownerRoleId))
       : [];
     const options: PickChoice[] = [
       ...offered.map((r) => ({
@@ -67,7 +78,7 @@ function useNewAudience({ value, onChange }: NewAudienceOf): { label: string; ch
         group: t("settings.section.roles"),
       })),
       ...[...dir.memberById.values()]
-        .filter((m) => m.userId !== meId)
+        .filter((m) => m.userId !== answers.ownerUserId)
         .map((m) => ({
           key: `person:${m.userId}`,
           label: m.name,
@@ -83,7 +94,7 @@ function useNewAudience({ value, onChange }: NewAudienceOf): { label: string; ch
       many: true,
       options,
       values: [...(picked.roleIds ?? []).map((id) => `role:${id}`), ...picked.userIds.map((id) => `person:${id}`)],
-      // With nobody checked it is mine alone, as it started.
+      // With nobody checked, only whoever answers for them, as it started.
       apply: (keys) =>
         onChange(
           keys.length === 0
@@ -113,16 +124,7 @@ function useNewAudience({ value, onChange }: NewAudienceOf): { label: string; ch
     else if (key === "everyone") onChange({ ...PRIVATE_AUDIENCE, mode: "everyone" });
   };
   return {
-    label:
-      value.mode === "owner"
-        ? only
-        : audienceSummary(
-            t,
-            { audience: value, ownerUserId: meId } as Agent,
-            (id) => dir.memberById.get(id)?.name,
-            (id) => roles.find((r) => r.id === id)?.name,
-            org,
-          ),
+    label: value.mode === "owner" ? only : summaryOf(value),
     choose: () => void choose(),
   };
 }
@@ -170,11 +172,16 @@ export function NewAudienceLine({ disabled = false, ...of }: NewAudienceOf & { d
   );
 }
 
-/** What was picked on each card, by its message: a card far up the list is drawn anew when it comes back. */
+/**
+ * What was picked on each card, by its message: a card far up the list is drawn anew when it comes back, and a
+ * proposal's review starts from it.
+ */
 const onCards = pickStore<ReadonlyMap<string, AgentAudience>>();
 
+export const pickedAudience = (messageId: string) => onCards.now()?.get(messageId);
+
 export function usePickedAudience(messageId: string) {
-  const picked = useSyncExternalStore(onCards.subscribe, () => onCards.now()?.get(messageId));
+  const picked = useSyncExternalStore(onCards.subscribe, () => pickedAudience(messageId));
   const pick = (next: AgentAudience) => onCards.open(new Map([...(onCards.now() ?? []), [messageId, next]]));
   return [picked, pick] as const;
 }

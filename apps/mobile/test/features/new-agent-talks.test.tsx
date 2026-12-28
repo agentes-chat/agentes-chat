@@ -18,9 +18,9 @@ import {
   words,
 } from "../render";
 
-const { chooseOption } = await import("../../src/features/dashboards/option-pick");
+const { chooseOption, optionPickNow } = await import("../../src/features/dashboards/option-pick");
 const { endNewAgent, newAgentNow, startNewAgent } = await import("../../src/features/agents/new-agent-flow");
-const { NewAgentCardScreen } = await import("../../src/features/agents/NewAgentScreen");
+const { NewAgentCardScreen, NewAgentScreen } = await import("../../src/features/agents/NewAgentScreen");
 const { AgentProposalView } = await import("../../src/features/agents/ProposalCard");
 const { ImportPreview } = await import("../../src/features/agents/ImportAgents");
 const { TeamCard } = await import("../../src/features/right-hand/TeamCard");
@@ -161,6 +161,31 @@ const plan: TeamProposalCard["params"] = {
   approvals: "",
   invite: [],
 };
+
+test("a pick made on a proposal's card is still there in its review", async () => {
+  const card = proposal();
+  await show(proposed(card, "m-5"));
+  await pickEveryone();
+  await show(<NewAgentScreen proposalId="m-5" />, {
+    server: (api) => {
+      api.agents.proposal = async () => ({ ...card, messageId: "m-5", canDecide: true }) as never;
+    },
+  });
+  expect(talks()).toBe("Who can talk, Everyone in the workspace");
+});
+
+test("a proposal that names who answers for the agent says them, never that it is only me", async () => {
+  const card = proposal();
+  card.params.draft.settings = [{ field: "owner", to: JOAO }];
+  await show(proposed(card, "m-6"));
+  expect(talks()).toBe("Who can talk, Only João");
+  await press(TALKS);
+  await press("Only some people or roles");
+  const { options } = optionPickNow() ?? { options: [] };
+  // João answers for them already, and I am one to pick.
+  expect(options.map((o) => o.key)).toContain("person:u-walter");
+  expect(options.map((o) => o.key)).not.toContain(`person:${JOAO}`);
+});
 
 test("a team's card and a template's page take one pick for all of their agents", async () => {
   const card: TeamProposalCard = {

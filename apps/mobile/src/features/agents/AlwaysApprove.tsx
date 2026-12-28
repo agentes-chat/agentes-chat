@@ -55,16 +55,14 @@ export function AlwaysApprove({
     const switches = may && Boolean(rule || (tool && asks === "risky"));
     const on = Boolean(rule) || (add.isPending && add.variables.tool === tool);
     const { connectionId } = r;
+    // Not `mutate`'s callbacks: they are dropped with a sheet flicked away while one saves.
     const flip = () => {
-      if (!on && tool && connectionId) add.mutate({ connectionId, tool }, { onError: refused });
+      if (!on && tool && connectionId) void add.mutateAsync({ connectionId, tool }).catch(refused);
       else if (rule)
-        remove.mutate(rule.id, {
-          onError: refused,
+        void remove.mutateAsync(rule.id).then(() => {
           // Its row goes with it, so the words say what happened; a tool's switch says it itself.
-          onSuccess: () => {
-            if (!tool) toast({ title: t("agentPage.access.always.removed", { name: agent?.name }), agentId });
-          },
-        });
+          if (!tool) toast({ title: t("agentPage.access.always.removed", { name: agent?.name }), agentId });
+        }, refused);
     };
     return (
       <GroupedRow

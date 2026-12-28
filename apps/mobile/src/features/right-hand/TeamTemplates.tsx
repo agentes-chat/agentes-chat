@@ -131,8 +131,8 @@ export function TeamTemplatesScreen() {
 
 /**
  * One template's team (`?id=`), pushed from its row: what it is for, its agents with their routines and skills, how many
- * of each, who will talk to them, and "Create the team" pinned under it. Made, the template's screens go and the person is back where the
- * list was opened (the right hand's DM, where its card lands); a step that failed says why and stays.
+ * of each, who will talk to them, and "Create the team" pinned under it. Made, the template's screens go and the person
+ * is back where the list was opened (the right hand's DM, where its card lands); a step that failed says why and stays.
  */
 export function TeamTemplateScreen({ id }: { id: string }) {
   const { t, i18n } = useTranslation();
