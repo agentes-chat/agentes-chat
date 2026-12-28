@@ -72,6 +72,7 @@ import {
 } from "./cli-releases";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
 import { openSecret, type SealedSecret, sealSecret, sha256 } from "./crypto";
+import { NEXT_TURN_AFTER } from "./cut-turn";
 import { internetSharedGroup, type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
 import { queueDiskFullEmail } from "./email";
 import { cutText, pgSafeJson } from "./format";
@@ -2695,11 +2696,11 @@ export function createMachineHub(deps: MachineHubDeps) {
   }
 
   async function savedTurn(machineId: string, runId: string, waitMs = 0) {
-    // What was asked before the run's last recorded end belongs to a turn that is over.
+    // What was asked before the run's last turn was over is that turn's, whether it finished or was cut.
     const [over] = await db
       .select({ at: agentRunSteps.createdAt })
       .from(agentRunSteps)
-      .where(and(eq(agentRunSteps.runId, runId), eq(agentRunSteps.kind, "model_call")))
+      .where(and(eq(agentRunSteps.runId, runId), NEXT_TURN_AFTER))
       .orderBy(desc(agentRunSteps.seq))
       .limit(1);
     for (const until = Date.now() + waitMs; ; await Bun.sleep(rpcPollMs)) {

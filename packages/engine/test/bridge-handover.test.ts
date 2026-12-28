@@ -1270,6 +1270,19 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       expect(await soon).toEqual({ runId, final: next } as never);
     });
 
+    test("a cut turn's late answer isn't the answer of the turn sent after it", async () => {
+      const { runId, turn, saved, ended } = await endedAlone();
+      await (await turn("a", true))({ ok: true, data: { runId, final } });
+      await ended(1);
+      await addRunStep(f.db, { id: runId, orgId: f.org.id }, "error", { reason: "recovered" });
+      const end = await turn("b", true);
+      expect(await saved(50)).toBeNull();
+      const next = { type: "done", text: "Said the second time." };
+      await end({ ok: true, data: { runId, final: next } });
+      await ended(2);
+      expect(await saved()).toEqual({ runId, final: next } as never);
+    });
+
     test("never an earlier turn's answer, nor a failed one", async () => {
       const { runId, turn, saved, ended } = await endedAlone();
       await (await turn("a"))({ ok: true, data: { runId, final } });

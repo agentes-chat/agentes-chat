@@ -345,7 +345,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
-import { outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
+import { NEXT_TURN_AFTER, outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
 import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
@@ -10614,16 +10614,10 @@ async function lastStepSeq(db: Executor, runId: string): Promise<number> {
 
 /** Where the run's unfinished turn began: after its last finished one, or the last time a cut one was sent again. */
 async function turnStartSeq(db: Executor, runId: string): Promise<number> {
-  const { seq, kind, data } = schema.agentRunSteps;
   const [row] = await db
-    .select({ seq: sql<number>`coalesce(max(${seq}), 0)` })
+    .select({ seq: sql<number>`coalesce(max(${schema.agentRunSteps.seq}), 0)` })
     .from(schema.agentRunSteps)
-    .where(
-      and(
-        eq(schema.agentRunSteps.runId, runId),
-        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'brain_interrupted', 'usage_wait')))`,
-      ),
-    );
+    .where(and(eq(schema.agentRunSteps.runId, runId), NEXT_TURN_AFTER));
   return Number(row?.seq ?? 0);
 }
 
