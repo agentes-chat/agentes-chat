@@ -116,10 +116,13 @@ export const iconOverWords = (width: number, fontScale: number) =>
 /** A count or "100%" fits by the chevron. A longer value like "14% used" needs the label's width at large sizes. */
 export const inlineFigure = (fullWidth: boolean, value: string | undefined) => !fullWidth || (value?.length ?? 0) <= 4;
 
-/** At accessibility sizes share the width vertically. Zero lines means no limit in React Native. */
+/**
+ * At accessibility sizes share the width vertically. Zero lines means no limit in React Native. What takes several
+ * lines keeps as many words in larger letters as at the default size.
+ */
 export function listTextLayout(fontScale: number, labelLines = 1, subLines = 1, hasSwitch = false) {
   const expanded = fontScale > CHROME_MAX_SCALE;
-  const lines = (n: number) => (expanded && n > 0 ? Math.max(3, n) : n);
+  const lines = (n: number) => (expanded && n > 0 ? Math.max(3, Math.ceil(n * fontScale)) : n);
   return {
     stacked: expanded,
     // A switch's label must tell the whole effect of changing the setting, even beside a hint.
