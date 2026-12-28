@@ -9,29 +9,47 @@ import {
 } from "@agenteschat/client/lib/markdown";
 import { type WikiFolder, wikiTree } from "@agenteschat/client/lib/wiki";
 import { type Inline, parseInline } from "../chat/logic";
-import { latestFirst } from "../chats/logic";
 
 /**
- * The wiki on the phone: the home's parts (Fixadas, Editadas recentemente, Pastas and the
- * pages at the root), a folder's own screen, the search, and a page's text split into blocks with its `[[links]]`
- * and tasks. Pure: the screens draw it.
+ * The wiki on the phone: its pages by folder, the search, and a page's text split into blocks with its `[[links]]` and
+ * tasks. Pure: the screens draw it.
  */
 
-/** Pages under "Editadas recentemente" on the home. */
-export const RECENT_COUNT = 5;
-
-export interface WikiHome {
-  pinned: WikiPageSummary[];
-  /** Only when the wiki has more pages than this list shows. */
-  recent: WikiPageSummary[];
-  folders: { name: string; path: string; count: number }[];
-  /** Pages with no folder. */
-  pages: WikiPageSummary[];
+/** Pages of the wiki's list that stand together. */
+export interface WikiGroup {
+  /**
+   * `pinned`: the ones the workspace pinned. `pages`: the ones right here, in no folder of their own. `folder`: what one
+   * of the folders here holds. `read`: the ones last opened on this phone. `found`: what the words typed find.
+   */
+  kind: "pinned" | "pages" | "folder" | "read" | "found";
+  /** The folder's path; the others have only their kind. */
+  key: string;
+  /** The folder's name, "" for the others. */
+  name: string;
+  /** How many pages there are in all, a folder's own folders' too. */
+  count: number;
+  items: WikiPageSummary[];
+  /** How many more a folder has than it shows here. */
+  more: number;
 }
 
-/** Pages in a folder and in every folder under it. */
-const countOf = (f: WikiFolder<WikiPageSummary>): number =>
-  f.pages.length + f.folders.reduce((n, sub) => n + countOf(sub), 0);
+/** As many of a folder's pages as stand under its name, among other folders. The folder itself has them all. */
+export const FOLDER_SHOWS = 5;
+
+/** As many letters as a page's title takes (the server's own limit). */
+export const WIKI_TITLE = { max: 200 };
+
+/** A title as typed, as the server keeps it: one space between words. */
+export const cleanTitle = (typed: string) => typed.replace(/\s+/g, " ").trim();
+
+/** Whether a title has what means something else in a link to it (`[[title#part|words]]`): the server refuses it. */
+export const brokenTitle = (title: string) => /[[\]|#]/.test(title);
+
+/** Whether a page may be called that. */
+export const goodTitle = (title: string) => title !== "" && title.length <= WIKI_TITLE.max && !brokenTitle(title);
+
+/** Every page of a folder: its own by name, then those of the folders in it, in the tree's order. */
+const allIn = (f: WikiFolder<WikiPageSummary>): WikiPageSummary[] => [...f.pages, ...f.folders.flatMap(allIn)];
 
 /** A folder of the tree by its path ("" = the root), or null when no page lives there any more. */
 function folderAt(pages: WikiPageSummary[], path: string): WikiFolder<WikiPageSummary> | null {
@@ -42,22 +60,107 @@ function folderAt(pages: WikiPageSummary[], path: string): WikiFolder<WikiPageSu
   return node ?? null;
 }
 
-/** The home, or a folder's screen (`folder`): its folders with how many pages each holds, then its pages. */
-export function wikiHome(pages: WikiPageSummary[], folder = ""): WikiHome | null {
-  if (!pages.length) return null;
-  const node = folderAt(pages, folder);
+/**
+ * The wiki's pages, or a folder's (`folder`), by where they are: the pinned ones, the pages right here, then each folder
+ * with the first of its pages, or with all of them (`whole`, by its path). Pages here that are more than a folder shows
+ * come after the folders, so none of these is far from the top. A pinned page isn't said again in its folder, unless
+ * the folder has no other. Null: no page is here any more.
+ */
+export function wikiGroups(
+  pages: WikiPageSummary[],
+  folder = "",
+  whole: (folder: string) => boolean = () => false,
+): WikiGroup[] | null {
+  const node = pages.length > 0 ? folderAt(pages, folder) : null;
   if (!node) return null;
-  const top = folder === "";
-  return {
-    pinned: top ? pages.filter((p) => p.pinned).sort(byTitle) : [],
-    recent:
-      top && pages.length > RECENT_COUNT
-        ? [...pages].sort((a, b) => latestFirst(a.updatedAt, b.updatedAt)).slice(0, RECENT_COUNT)
-        : [],
-    folders: node.folders.map((f) => ({ name: f.name, path: f.path, count: countOf(f) })),
-    pages: node.pages,
-  };
+  const pinned = folder ? [] : pages.filter((p) => p.pinned).sort(byTitle);
+  const said = new Set(pinned.map((p) => p.id));
+  const here = node.pages.filter((p) => !said.has(p.id));
+  const own = wholeGroup("pages", here);
+  const folders = node.folders.map((f): WikiGroup => {
+    const all = allIn(f);
+    const others = all.filter((p) => !said.has(p.id));
+    const its = others.length > 0 ? others : all;
+    const items = whole(f.path) ? its : its.slice(0, FOLDER_SHOWS);
+    return { kind: "folder", key: f.path, name: f.name, count: all.length, items, more: its.length - items.length };
+  });
+  return [wholeGroup("pinned", pinned), ...(here.length > FOLDER_SHOWS ? [...folders, own] : [own, ...folders])].filter(
+    (g) => g.items.length > 0,
+  );
 }
+
+const wholeGroup = (kind: Exclude<WikiGroup["kind"], "folder">, items: WikiPageSummary[]): WikiGroup => ({
+  kind,
+  key: kind,
+  name: "",
+  count: items.length,
+  items,
+  more: 0,
+});
+
+/** A wiki with more pages than this begins with the ones last read: in a smaller one they are in sight anyway. */
+const BIG = 12;
+
+/**
+ * What the wiki's list, or a folder's, shows: what the words typed (`q`) find there, else its pages by where they are
+ * (`wikiGroups`), a big wiki's after the ones last read on this phone (`read`: their slugs, newest first). Those are a
+ * short way back to them: they stand in their own group too. Empty: nothing was found.
+ */
+export function wikiList(
+  pages: WikiPageSummary[],
+  {
+    folder = "",
+    q = "",
+    read = [],
+    whole,
+  }: { folder?: string; q?: string; read?: string[]; whole?: (folder: string) => boolean },
+): WikiGroup[] | null {
+  const groups = wikiGroups(pages, folder, whole);
+  if (!groups) return null;
+  if (q.trim()) {
+    const found = searchWiki(
+      pages.filter((p) => inFolder(p, folder)),
+      q,
+    );
+    return found.length > 0 ? [wholeGroup("found", found)] : [];
+  }
+  const unpinned = !folder && pages.length > BIG ? pages.filter((p) => !p.pinned) : [];
+  const lately = continueReading(unpinned, read);
+  return lately.length > 0 ? [wholeGroup("read", lately), ...groups] : groups;
+}
+
+/** Whether a page is in a folder, or in one inside it. */
+export const inFolder = (p: Pick<WikiPageSummary, "folder">, folder: string) =>
+  folder === "" || p.folder === folder || p.folder.startsWith(`${folder}/`);
+
+/** Where a page is, seen from a list of `at`'s pages: "" for one right there. */
+export function elsewhere(p: Pick<WikiPageSummary, "folder">, at: string): string {
+  if (p.folder === at) return "";
+  return at && inFolder(p, at) ? p.folder.slice(at.length + 1) : p.folder;
+}
+
+/**
+ * Whether a page's own list of who edits it, if it has one, takes me: by name or by a role. Whoever administers the
+ * workspace edits every page, so that is asked apart.
+ */
+export const onEditors = (p: Pick<WikiPageSummary, "editors">, meId: string | null, roleIds: readonly string[]) =>
+  !p.editors ||
+  (meId !== null && p.editors.userIds.includes(meId)) ||
+  p.editors.roleIds.some((id) => roleIds.includes(id));
+
+/** A folder's path as it is read: "Processos/Vendas" → "Processos / Vendas". */
+export const pathSaid = (folder: string) => folder.split("/").filter(Boolean).join(" / ");
+
+/** A folder's name, without where it is. */
+export const folderName = (folder: string) => folder.split("/").pop() ?? folder;
+
+/** A folder as typed, as the server keeps it: one space between words, no empty level. */
+export const cleanFolder = (folder: string) =>
+  folder
+    .split("/")
+    .map((part) => part.replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .join("/");
 
 const byTitle = (a: WikiPageSummary, b: WikiPageSummary) => a.title.localeCompare(b.title);
 
@@ -227,9 +330,12 @@ export function wikiSlugOf(raw: unknown): string | null {
   }
 }
 
-/** The page's folders for "Nova página" and "Renomear ou mover": every folder path in use, sorted. */
-export const foldersIn = (pages: WikiPageSummary[]) =>
-  [...new Set(pages.map((p) => p.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+/** Every folder there is, as a tree read from its top: how deep each stands. A page's folder is picked from it. */
+export function folderOutline(pages: WikiPageSummary[]): { path: string; name: string; depth: number }[] {
+  const under = (f: WikiFolder<WikiPageSummary>, depth: number): ReturnType<typeof folderOutline> =>
+    f.folders.flatMap((sub) => [{ path: sub.path, name: sub.name, depth }, ...under(sub, depth + 1)]);
+  return under(wikiTree(pages), 0);
+}
 
 /** How many pages "Continuar lendo" shows, and how many this phone remembers per workspace. */
 export const CONTINUE_COUNT = 3;
