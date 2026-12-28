@@ -17,7 +17,6 @@ import {
   GroupedList,
   GroupedRow,
   SkeletonList,
-  Text,
   useTheme,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -221,11 +220,7 @@ export function TeamTemplateScreen({ id }: { id: string }) {
               </GroupedList>
             </>
           ) : null}
-          {refused ? (
-            <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite" style={styles.refused}>
-              {refused}
-            </Text>
-          ) : null}
+          {refused ? <GroupedFooter wrong>{refused}</GroupedFooter> : null}
         </>
       )}
     </SettingsPage>
@@ -237,6 +232,4 @@ const styles = StyleSheet.create({
   faces: { paddingTop: 6 },
   // The team inside the list's surface, at a card's padding.
   team: { padding: CARD_PAD },
-  // Under the footer's words, as far in.
-  refused: { paddingHorizontal: 16, paddingTop: 8 },
 });
