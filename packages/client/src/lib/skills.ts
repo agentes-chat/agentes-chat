@@ -301,6 +301,13 @@ export const skillScopes = ownerSplit;
 export const skillsToGive = <T extends Pick<Skill, "ownerUserId">>(skills: readonly T[], userId: string) =>
   skills.filter((s) => !s.ownerUserId || s.ownerUserId === userId);
 
+/** Its name for people, written when it was installed or made; its own name until then. */
+export const skillTitle = (s: Pick<Skill, "name" | "title">) => s.title?.trim() || s.name;
+
+/** When to use it, in one line: the line written for people, else the first line of its description. */
+export const skillLine = (s: Pick<Skill, "summary" | "description">) =>
+  s.summary?.trim() || s.description.split(/\n/)[0]?.trim() || "";
+
 /**
  * Of an agent's skills, those it has on when `userId` speaks to it: the team's and the person's own, whose own wins
  * over a team one of the same name (mirror of `usableInRun` in the engine).

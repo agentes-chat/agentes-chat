@@ -11,11 +11,13 @@ import {
   hiddenRepoText,
   searchRepos,
   skillBodyToRead,
+  skillLine,
   skillPendingViews,
   skillPickOf,
   skillRefusalText,
   skillSourceViaText,
   skillsInRun,
+  skillTitle,
   skillUpdateWords,
   skillViaText,
   skillWaitingChip,
@@ -42,6 +44,16 @@ test("an agent's skills for one person: those on, the team's and their own, whos
   ];
   expect(skillsInRun(list, "ana").map((s) => s.id)).toEqual(["mine", "deploy"]);
   expect(skillsInRun(list, "bob").map((s) => s.id)).toEqual(["team", "theirs", "deploy"]);
+});
+
+test("a skill for people: the name and the line written for them, its own name and its first line until then", () => {
+  const own = { name: "pr-review", description: "When asked to review a pull request.\nRead the whole diff." };
+  expect(skillTitle(own)).toBe("pr-review");
+  expect(skillLine(own)).toBe("When asked to review a pull request.");
+  const written = { ...own, title: " Review a pull request ", summary: "Reads the diff and says what to fix." };
+  expect(skillTitle(written)).toBe("Review a pull request");
+  expect(skillLine(written)).toBe("Reads the diff and says what to fix.");
+  expect(skillTitle({ ...own, title: "  " })).toBe("pr-review");
 });
 
 describe("skills from a private repository (web and phone)", () => {
