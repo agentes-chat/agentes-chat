@@ -688,7 +688,10 @@ export function copyText(
   );
 }
 
-/** Copies a text and says it went (`said`, where the system says nothing of its own), or that it couldn't. */
+/**
+ * Copies in the open a text and says it went (`said`, where the system says nothing of its own), or that it couldn't.
+ * Whoever asks for it calls it `copyText` too: `test/copy.test.tsx` lists what every call by that name copies.
+ */
 export function useCopyText(): (text: string, said: string) => void {
   const { t } = useTranslation();
   const toast = useToast();

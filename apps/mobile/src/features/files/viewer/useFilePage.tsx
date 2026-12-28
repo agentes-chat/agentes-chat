@@ -42,7 +42,7 @@ export function useFilePage(
   const { org } = useOrg();
   const dir = useDirectory();
   const me = useMeId() ?? "";
-  const copy = useCopyText();
+  const copyText = useCopyText();
   const lastChange = useLastChange();
   const file = useFileActions(detail);
   const arrange = useFolderActions();
@@ -58,7 +58,7 @@ export function useFilePage(
 
   const says: Partial<Record<FileActionKey, string | null>> = { share: whose, download: facts };
   const items = fileMenuOf(view, detail.inDrive !== false, {
-    copyText: text === undefined ? undefined : () => copy(text, t("contextMenu.textCopied")),
+    copyText: text === undefined ? undefined : () => copyText(text, t("contextMenu.textCopied")),
     download: () => void file.download(),
     drive: file.drive,
     share: file.shareSheet,

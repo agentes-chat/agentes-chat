@@ -49,7 +49,7 @@ export function useCellActs({
   onMade: (chosen: GridSelection, on: LiveLayout) => void;
 }): (chosen: GridSelection) => void {
   const { t } = useTranslation();
-  const copy = useCopyText();
+  const copyText = useCopyText();
   const attempt = useSheetAttempt();
 
   const run = (act: CellAct, { doc, engine, id }: OpenSheet, now: () => { layout: LiveLayout; on: GridSelection }) => {
@@ -90,7 +90,7 @@ export function useCellActs({
         const { r1, c1, r2, c2 } = now().on.box;
         const { tsv, cells } = copyRange(doc, { sheet: id, r1, c1, r2, c2 }, engine, locale);
         copied = { tsv, cells, source: { sheet: id, r1, c1 } };
-        copy(tsv, t("mobile.live.sheet.copied"));
+        copyText(tsv, t("mobile.live.sheet.copied"));
         return;
       }
       case "paste":
