@@ -4,17 +4,20 @@ import { ApiError } from "../src/api/http";
 import type { AppNotification, GitHubRepositories, SkillDetail } from "../src/api/types";
 import { openTarget, workspaceHeadline } from "../src/lib/notifications";
 import {
+  bySkillUse,
   changedByText,
   changesSinceLink,
   githubRepoLink,
   hiddenRepoOf,
   hiddenRepoText,
   searchRepos,
+  searchSkills,
   skillBodyToRead,
   skillLine,
   skillPendingViews,
   skillPickOf,
   skillRefusalText,
+  skillRepo,
   skillSourceViaText,
   skillsInRun,
   skillTitle,
@@ -54,6 +57,30 @@ test("a skill for people: the name and the line written for them, its own name a
   expect(skillTitle(written)).toBe("Review a pull request");
   expect(skillLine(written)).toBe("Reads the diff and says what to fix.");
   expect(skillTitle({ ...own, title: "  " })).toBe("pr-review");
+});
+
+test("the list of skills: the most used first, those of one repository together, found by any of their words", () => {
+  const skill = (name: string, more: object = {}) => ({
+    name,
+    description: "",
+    source: "manual" as const,
+    sourceUrl: null,
+    ...more,
+  });
+  const list = [
+    skill("deploy", { title: "Publicar" }),
+    skill("relatorio", { title: "Relatório semanal", weekUses: 2 }),
+    skill("ata", { title: "Ata de reunião", summary: "Escreve o que ficou decidido." }),
+  ];
+  expect([...list].sort(bySkillUse).map((s) => s.name)).toEqual(["relatorio", "ata", "deploy"]);
+  expect(searchSkills(list, " semanal relatorio ").map((s) => s.name)).toEqual(["relatorio"]);
+  expect(searchSkills(list, "decidido").map((s) => s.name)).toEqual(["ata"]);
+  expect(searchSkills(list, "deploy").map((s) => s.name)).toEqual(["deploy"]);
+  const from = (sourceUrl: string, source: "url" | "upload" = "url") => skillRepo({ source, sourceUrl });
+  expect(from("https://github.com/acme/skills/tree/main/deploy")).toBe("acme/skills");
+  expect(from("https://github.com/acme/skills.git")).toBe("acme/skills");
+  // Replaced by an upload since, it is no repository's any more.
+  expect(from("https://github.com/acme/skills", "upload")).toBeNull();
 });
 
 describe("skills from a private repository (web and phone)", () => {

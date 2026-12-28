@@ -1,3 +1,4 @@
+import { matchesWords } from "@agenteschat/ui/search";
 import type { TFunction } from "i18next";
 import { ApiError } from "../api/http";
 import type {
@@ -307,6 +308,25 @@ export const skillTitle = (s: Pick<Skill, "name" | "title">) => s.title?.trim() 
 /** When to use it, in one line: the line written for people, else the first line of its description. */
 export const skillLine = (s: Pick<Skill, "summary" | "description">) =>
   s.summary?.trim() || s.description.split(/\n/)[0]?.trim() || "";
+
+/** The GitHub repository a skill was installed from (`owner/repo`), which puts the skills of one together. */
+export function skillRepo(s: Pick<Skill, "source" | "sourceUrl">): string | null {
+  const repo = s.source === "url" ? /^https:\/\/github\.com\/([^/?#]+\/[^/?#]+)/i.exec(s.sourceUrl ?? "")?.[1] : null;
+  return repo?.replace(/\.git$/, "") ?? null;
+}
+
+/** The most used this week first, then by name. */
+export const bySkillUse = (
+  a: Pick<Skill, "name" | "title" | "weekUses">,
+  b: Pick<Skill, "name" | "title" | "weekUses">,
+) => (b.weekUses ?? 0) - (a.weekUses ?? 0) || skillTitle(a).localeCompare(skillTitle(b));
+
+/** The skills whose names, line or description hold every word looked for. */
+export const searchSkills = <S extends Pick<Skill, "name" | "title" | "summary" | "description">>(
+  skills: readonly S[],
+  query: string,
+): S[] =>
+  skills.filter((s) => matchesWords(`${skillTitle(s)} ${s.name} ${s.summary ?? ""} ${s.description}`, query.trim()));
 
 /**
  * Of an agent's skills, those it has on when `userId` speaks to it: the team's and the person's own, whose own wins
