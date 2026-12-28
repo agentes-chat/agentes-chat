@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { createMemoryPubSub } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
 import { createIssue, type TeamKnows } from "@agenteschat/engine";
 import { browserFixture, read } from "./browser-fixture";
@@ -33,7 +34,7 @@ test("beside a page the panel shows what the workspace says of it, as its owner 
   const body = "Padaria Modelo is about to close: https://crm.example.com/deals/7";
   await owner(`${api}/channels/${dm.channelId}/messages`, { json: { body } });
   const [me] = await t.db.select().from(schema.users);
-  await createIssue({ db: t.db, pubsub: t.pubsub }, { type: "person", userId: me?.id ?? "" }, orgId, {
+  await createIssue({ db: t.db, pubsub: createMemoryPubSub() }, { type: "person", userId: me?.id ?? "" }, orgId, {
     title: "Padaria Modelo owes us",
     channelId: dm.channelId,
   });
