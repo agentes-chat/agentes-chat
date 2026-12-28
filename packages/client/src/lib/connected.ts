@@ -1,3 +1,4 @@
+import { type MarkSurface, markQuery } from "@agenteschat/tokens/mark-surface";
 import type { TFunction } from "i18next";
 import type { Connection, ConnectOutcome, ConnectorDef, CustomServer } from "../api/types";
 import { exposedTools, sameServer, toolsToReview } from "./custom-tools";
@@ -14,6 +15,10 @@ export const OWN_MARK = /^\/brands\/(?:[a-z0-9-]+\.svg|(?:executor|maestri)\.png
 export const GITHUB_APP_AUTH = "github_app";
 /** A server's own icon, as the backend keeps and serves it behind the session (never the server's URL). */
 export const SERVER_ICON = /^\/api\/app\/connector-icons\/[0-9a-f-]+\/[0-9a-f-]+\/[0-9a-f]{16}\.(jpg|png|webp)$/;
+
+/** Its address, drawn to stand `on` a dark or a light surface; null for anything else. */
+export const serverIconPath = (image: string | null | undefined, on: MarkSurface): string | null =>
+  image && SERVER_ICON.test(image) ? `${image}?${markQuery(on)}` : null;
 
 /**
  * One row of "Conectados", whatever the kind: a catalog connection (GitHub
@@ -152,6 +157,10 @@ export const connectionReplaced = (
     (c) =>
       c.connector === connector && !c.revokedAt && c.authType !== GITHUB_APP_AUTH && (c.ownerUserId ?? null) === owner,
   ) ?? null;
+
+/** Whether the team's GitHub is connected through the agentes.chat app alone: it reaches only where that is installed. */
+export const githubAppAlone = (connections: Connection[] | undefined): boolean =>
+  connections?.find((c) => c.connector === "github" && !c.revokedAt && !c.ownerUserId)?.authType === GITHUB_APP_AUTH;
 
 /** What a new sign-in does to the one a connection has, by its account's name when it is known. */
 export const replacesText = (t: TFunction, account: string | null | undefined) =>

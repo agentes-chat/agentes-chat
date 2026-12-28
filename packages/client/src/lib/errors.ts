@@ -58,6 +58,8 @@ const KNOWN = {
   "plan_move.same": "errors.planMove.same",
   "plan_move.target_has_plan": "errors.planMove.targetHasPlan",
   "plan_move.target_deleting": "errors.planMove.targetDeleting",
+  "ai.sharing": "errors.aiSharing",
+  "dm.unavailable": "errors.dmUnavailable",
   // Calls with agents (ADR 0298).
   "call.ended": "errors.call.ended",
   "call.unavailable": "errors.call.unavailable",
@@ -66,6 +68,7 @@ const KNOWN = {
   "call.agent_not_here": "errors.call.agentNotHere",
   "call.agent_not_member": "errors.call.agentNotMember",
   "call.agent_not_in_call": "errors.said.gone",
+  "call.sharing_held": "errors.call.sharingHeld",
   "call.remove_forbidden": "errors.call.removeForbidden",
   "call.remove_self": "errors.call.removeSelf",
   "call.mute_forbidden": "errors.call.muteForbidden",
@@ -842,6 +845,7 @@ const KNOWN = {
   "maestri.unsupported": "coding.maestriUnsupported",
   "maestri.unavailable": "coding.maestriUnavailable",
   "maestri.failed": "coding.maestriFailed",
+  "coding.t3_above_access": "coding.t3AboveAccess",
   "url.not_found": "errors.said.hostNotFound",
   "database.too_long": "errors.said.tooLong",
   "device.description_too_long": "errors.said.tooLong",
@@ -1337,8 +1341,27 @@ export const hasWordsFor = (code: string) => Object.hasOwn(KNOWN, code);
 /** The server knows no session for this request (401): only signing in again helps. */
 export const sessionEnded = (error: unknown) => error instanceof ApiError && error.status === 401;
 
+/** Tasks a press continues in several calls, the server refusing one after `done` of its `total` went on: `cause` says why. */
+export class PartlyContinued extends Error {
+  constructor(
+    readonly done: number,
+    readonly total: number,
+    cause: unknown,
+  ) {
+    super(`${done} of ${total} tasks went on`, { cause });
+    this.name = "PartlyContinued";
+  }
+}
+
+/** How many went on, without why the others didn't (`errorText` says both). */
+export const partlyContinuedText = (t: TFunction, { done, total }: PartlyContinued) =>
+  t("errors.partlyContinued", { done, total });
+
 /** What the request named isn't there anymore (deleted, archived, or never this person's to see): trying again won't help. */
 export const isGone = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 410);
+
+/** The person may not see or do it (403): an answer, not a failure, so trying again won't help either. */
+export const isRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
 
 /**
  * `knownErrorText` for the person an invitation is for: a full workspace says whom to tell, never its numbers,
@@ -1595,6 +1618,8 @@ export function vaultConnectRefusal(t: TFunction, kind: string, error: unknown, 
  * `maxMb`: the most the caller's request may carry, said when the server or a proxy before it refuses its size.
  */
 export function errorText(t: TFunction, error: unknown, locale?: string, { maxMb }: { maxMb?: number } = {}): string {
+  if (error instanceof PartlyContinued)
+    return t("common.joinSentences", { a: partlyContinuedText(t, error), b: errorText(t, error.cause, locale) });
   if (error instanceof ApiError) {
     const known = knownErrorText(t, error, locale);
     if (known) return known;

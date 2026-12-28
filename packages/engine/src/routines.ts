@@ -11,6 +11,7 @@ import {
   lt,
   lte,
   ne,
+  or,
   rowsOf,
   schema,
   sql,
@@ -28,6 +29,7 @@ import {
   canTalkTo,
   managesRoutinesOf,
   managesRoutinesSql,
+  seesAgentDetailsSql,
   speakerFor,
   speakerOf,
 } from "./audience";
@@ -83,6 +85,7 @@ import { resolveRoutinePaused } from "./notification-producers";
 import { can, getMembership, requirePermission } from "./organizations";
 import { PermanentJobError } from "./outbox";
 import { maySql } from "./permissions";
+import { requireContact } from "./person-blocks";
 import { firstIn, productEvent } from "./product-events";
 import { isRightHand, thinkingAgent } from "./right-hand";
 import {
@@ -166,6 +169,7 @@ import {
   pauseContinuesPastPlan,
   USAGE_WAIT_CODES,
 } from "./usage-pause";
+import { WEB_USAGE_PROVIDER } from "./web-tools";
 
 export { startRoutineRun } from "./routine-room";
 
@@ -355,6 +359,8 @@ export interface RoutineRunView {
   weight?: number;
   /** The brain that ran it (`model`, `claude_code`, `codex`). */
   brain: string | null;
+  /** Actual agent models recorded for this run, only with current model and record access. */
+  models?: string[];
   /** The agent's message people saw (its report), for readers. */
   link: { channelId: string; threadId: string | null; messageId: string } | null;
   /** While it waits for a person: the approval it waits on, if any (readers only). */
@@ -699,7 +705,7 @@ function runStatus(run: RunRow, agentRun: AgentRunInfo | undefined): RoutineRunS
 /** What run views read besides the rows: agent runs, usage, linked messages, approvals, who stopped them. */
 interface RunDetails {
   agentRuns: Map<string, AgentRunInfo>;
-  usage: Map<string, { cost: number; tokens: number }>;
+  usage: Map<string, { cost: number; tokens: number; models: string[] }>;
   links: Map<string, { channelId: string; threadId: string | null }>;
   /** The pending approval each waiting agent run waits on. */
   approvals: Map<string, string>;
@@ -719,7 +725,7 @@ function lookup<T>(keys: readonly unknown[], query: () => PromiseLike<T[]>): Pro
   return keys.length === 0 ? Promise.resolve([]) : Promise.resolve(query());
 }
 
-async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<RunDetails> {
+async function runDetails(db: Database, orgId: string, runs: RunRow[], viewerId: string | null): Promise<RunDetails> {
   const ids = runs.flatMap((r) => (r.agentRunId ? [r.agentRunId] : []));
   const messageIds = runs.flatMap((r) => (r.messageId ? [r.messageId] : []));
   const [agentRows, usageRows, linkRows, refusedRows] = await Promise.all([
@@ -761,6 +767,15 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
           runId: usageRecords.runId,
           cost: sql<string>`coalesce(sum(${usageRecords.costNanoUsd}), 0)`,
           tokens: sql<string>`coalesce(sum(${TOKENS}), 0)`,
+          models: sql<string[]>`coalesce(array_agg(distinct ${usageRecords.model} order by ${usageRecords.model})
+            filter (where ${usageRecords.kind} = 'agent'
+              and ${usageRecords.provider} <> ${WEB_USAGE_PROVIDER}
+              and ${usageRecords.model} <> ${usageRecords.provider}
+              and ${usageRecords.model} !~* '^[[:space:]]*(unknown)?[[:space:]]*$'
+              and ${viewerId !== null}
+              and exists (select 1 from agents model_agent where model_agent.id = ${usageRecords.agentId}
+                and model_agent.org_id = ${orgId} and model_agent.archived_at is null
+                and ${seesAgentDetailsSql("model_agent", sql`${viewerId ?? ""}::text`)})), '{}')`,
         })
         .from(usageRecords)
         .where(and(eq(usageRecords.orgId, orgId), inArray(usageRecords.runId, ids)))
@@ -812,7 +827,9 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
   for (const a of approvalRows) if (a.runId && !pending.has(a.runId)) pending.set(a.runId, a.id);
   return {
     agentRuns: new Map(agentRows.map((a) => [a.id, a])),
-    usage: new Map(usageRows.map((u) => [u.runId ?? "", { cost: Number(u.cost), tokens: Number(u.tokens) }])),
+    usage: new Map(
+      usageRows.map((u) => [u.runId ?? "", { cost: Number(u.cost), tokens: Number(u.tokens), models: u.models }]),
+    ),
     links: new Map(linkRows.map((m) => [m.id, { channelId: m.channelId, threadId: m.threadId }])),
     approvals: pending,
     names: new Map(nameRows.map((u) => [u.id, u.name])),
@@ -821,9 +838,10 @@ async function runDetails(db: Database, orgId: string, runs: RunRow[]): Promise<
 }
 
 /** One run; `detailed`: the viewer reads the routine's records (else only its outcome). */
-function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRunView {
+function runView(run: RunRow, details: RunDetails, detailed: boolean, readsModels: boolean): RoutineRunView {
   const agentRun = run.agentRunId ? details.agentRuns.get(run.agentRunId) : undefined;
   const status = runStatus(run, agentRun);
+  const models = detailed && readsModels ? details.usage.get(run.agentRunId ?? "")?.models : undefined;
   // Stopped by a person: their name (the stop cancels the agent run in their name; a run that never
   // started keeps who stopped it on its row). A canceled run shows no text of its own.
   const stopper =
@@ -880,6 +898,7 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
           : {}),
     summary: detailed && run.status !== "canceled" ? run.summary : "",
     brain: run.brain,
+    ...(models?.length ? { models } : {}),
     link: link && run.messageId ? { ...link, messageId: run.messageId } : null,
     ...(status === "waiting" ? { approvalId } : {}),
     ...(status === "reported" && run.agentRunId && details.refused.has(run.agentRunId)
@@ -898,13 +917,13 @@ function runView(run: RunRow, details: RunDetails, detailed: boolean): RoutineRu
  * A routine's recent runs, each with its weight in the run strip: its cost as a share of the priciest
  * of them, or its tokens when none cost anything (a computer brain's plan pays).
  */
-function recentViews(runs: RunRow[], details: RunDetails, detailed: boolean): RoutineRunView[] {
+function recentViews(runs: RunRow[], details: RunDetails, detailed: boolean, readsModels: boolean): RoutineRunView[] {
   const used = (r: RunRow) => details.usage.get(r.agentRunId ?? "") ?? { cost: 0, tokens: 0 };
   const byCost = runs.some((r) => used(r).cost > 0);
   const amount = (r: RunRow) => (byCost ? used(r).cost : used(r).tokens);
   const max = Math.max(0, ...runs.map(amount));
   return runs.map((r) => {
-    const view = runView(r, details, detailed);
+    const view = runView(r, details, detailed, readsModels);
     return {
       ...view,
       summary: replyExcerpt(view.summary, RECORD_EXCERPT),
@@ -920,6 +939,7 @@ const conversationOf = (t: RoutineTarget) => (t.type === "channel" || t.type ===
 interface ViewerRights {
   /** Reads its prompt, records and reports: who manages it, its conversation's members. */
   reads: boolean;
+  readsModels: boolean;
   /**
    * Changes, pauses, stops or deletes it: its creator, and who manages the agent's routines (`managesRoutinesOf`, ADR
    * 0085 addendum of 2026-11-17: who edits the agent, and "Criar rotinas" only where it reaches).
@@ -957,7 +977,12 @@ async function viewerRights(
     ),
     lookup(viewerId ? agentIds : [], () =>
       db
-        .select({ id: agents.id, routines: managesRoutinesSql("agents", sql`${viewerId ?? ""}::text`) })
+        .select({
+          id: agents.id,
+          routines: managesRoutinesSql("agents", sql`${viewerId ?? ""}::text`),
+          models: sql<boolean>`${isNull(agents.archivedAt)} and
+            ${seesAgentDetailsSql("agents", sql`${viewerId ?? ""}::text`)}`,
+        })
         .from(agents)
         .where(and(eq(agents.orgId, orgId), inArray(agents.id, agentIds))),
     ),
@@ -981,6 +1006,7 @@ async function viewerRights(
     ),
   ]);
   const [me] = member;
+  const seesModelsOfAgent = new Set(perAgent.filter((a) => a.models === true).map((a) => a.id));
   const managesRoutinesOfAgent = new Set(perAgent.filter((a) => a.routines === true).map((a) => a.id));
   const publicChannels = new Set(
     channelRows.filter((c) => c.kind === "channel" && c.visibility === "public").map((c) => c.id),
@@ -993,6 +1019,7 @@ async function viewerRights(
     const manages = !!viewerId && (r.createdByUserId === viewerId || managesRoutinesOfAgent.has(r.agentId));
     out.set(r.id, {
       manages,
+      readsModels: manages && seesModelsOfAgent.has(r.agentId),
       reads: !viewerId || manages || (!!channelId && inChannel.has(channelId)),
       publicPrompt: !!channelId && publicChannels.has(channelId),
       cancelsAhead: manages || me?.approves === true,
@@ -1036,9 +1063,9 @@ async function views(
   rows: RoutineRow[],
   viewerId: string | null,
   hooks?: RoutineHookConfig,
-  now = new Date(),
-  model = false,
+  { model = false, editsWidget }: { model?: boolean; editsWidget?: (id: string) => boolean } = {},
 ): Promise<RoutineView[]> {
+  const now = new Date();
   const first = rows[0];
   if (!first) return [];
   const orgId = first.orgId;
@@ -1065,7 +1092,7 @@ async function views(
   const wantedHooks = [...new Set(rows.flatMap((r) => webhookOf(r) ?? []))];
   const [details, rights, watches, hookKeys, weekRows, usageRows, agentRows, hookRows, ahead, scripts] =
     await Promise.all([
-      runDetails(db, orgId, recentRows),
+      runDetails(db, orgId, recentRows, viewerId),
       viewerRights(db, orgId, rows, viewerId),
       watchesOf(
         db,
@@ -1220,7 +1247,9 @@ async function views(
   return rows.map((r): RoutineView => {
     const right = rights.get(r.id) as ViewerRights;
     const lastRuns = recent.get(r.id) ?? [];
-    const runs = recentViews(lastRuns, details, right.reads);
+    const widgetId = widgetIdOf(r);
+    const readsModels = right.readsModels && (!widgetId || editsWidget?.(widgetId) === true);
+    const runs = recentViews(lastRuns, details, right.reads, readsModels);
     // Its runs in progress: queued or being started (held emails are left out above), or whose agent run
     // still works or waits. A run that already handed off is not at work: its report is out and the turn
     // left of it (its own record) says nothing new for the routine, so only a wait of it shows.
@@ -1385,7 +1414,7 @@ export async function getRoutineView(
   await requirePermission(db, actorId, orgId, "read");
   const row = await loadRoutine(db, orgId, id);
   const widget = await requireRoutineReader(db, actorId, orgId, row);
-  const [view] = await views(db, [row], actorId, hooks);
+  const [view] = await views(db, [row], actorId, hooks, { editsWidget: () => widget?.edit === true });
   if (view && widget && !widget.edit) view.canManage = false;
   return view as RoutineView;
 }
@@ -1773,7 +1802,7 @@ export function ownActionsOf(list: readonly string[]): string[] {
 async function requireActionApprover(db: Database, actorId: string, orgId: string, owner: AgentOwnerFields) {
   if (await decidesAgentApprovals(db, orgId, actorId, owner)) return;
   throw new ForbiddenError(
-    "Only the agent's owner or someone who approves its actions can let a routine act on its own",
+    "Only the agent's owner or someone who approves the agent's actions can let a routine act on its own",
     "routine.actions_need_approver",
   );
 }
@@ -1945,7 +1974,7 @@ export async function listRoutines(db: Database, actorId: string, orgId: string,
   );
   const rights = new Map(widgets.map((w) => [w.id, widgetRights(w, w.board, viewer)]));
   const visible = listed.filter((r) => targetOf(r).type !== "widget" || rights.get(widgetIdOf(r))?.see);
-  const list = await views(db, visible, actorId, hooks);
+  const list = await views(db, visible, actorId, hooks, { editsWidget: (id) => rights.get(id)?.edit === true });
   for (const view of list) {
     if (view.target.type === "widget" && !rights.get(view.target.widgetId)?.edit) view.canManage = false;
   }
@@ -1953,28 +1982,75 @@ export async function listRoutines(db: Database, actorId: string, orgId: string,
 }
 
 /**
- * Whether `viewerId` sees a routine at all (its name, schedule, runs): its creator, who manages the agent's routines
- * (`managesRoutinesOf`: who edits the agent, "Criar rotinas" where it reaches) or who the agent answers. A private
- * agent's routines stay hidden from who merely holds "Criar rotinas" or "Editar qualquer agente" (ADR 0085 addendum
- * of 2026-11-17), so an agent hidden from someone doesn't show through its routines on Início, Rotinas or the calendar.
+ * The routines `viewerId` knows exist, as the list, a direct read, the calendar and an agent's answer show them: their
+ * own; those of an agent whose routines they manage (`managesRoutinesOf`: who edits the agent, "Criar rotinas" where it
+ * reaches); and, of an agent that answers them, those reporting where they may know of it. A routine's name often
+ * repeats what was asked for, so one reporting to a direct conversation or a private channel is known only to the people
+ * in it, as its instructions are (ADR 0053 §9). A private agent's routines stay hidden from who merely holds "Criar
+ * rotinas" or "Editar qualquer agente" (ADR 0085 addendum of 2026-11-17).
  */
 export async function routineSeer(
   db: Database,
   orgId: string,
   viewerId: string,
-): Promise<(r: Pick<RoutineRow, "agentId" | "createdByUserId">) => boolean> {
+): Promise<(r: Pick<RoutineRow, "agentId" | "createdByUserId" | "target">) => boolean> {
+  const [{ answers, manages }, conversations] = await Promise.all([
+    seerAgents(db, orgId, viewerId),
+    openConversations(db, orgId, viewerId),
+  ]);
+  return (r) => {
+    if (r.createdByUserId === viewerId || manages.has(r.agentId)) return true;
+    if (!answers.has(r.agentId)) return false;
+    const target = r.target as unknown as RoutineTarget;
+    // `dm` is the creator's own direct conversation with the agent.
+    if (target.type === "dm") return false;
+    const channelId = conversationOf(target);
+    return !channelId || conversations.has(channelId);
+  };
+}
+
+/** The agents `viewerId` sees at all: one that answers them, or whose routines they manage. */
+export async function agentSeer(db: Database, orgId: string, viewerId: string): Promise<(agentId: string) => boolean> {
+  const { answers, manages } = await seerAgents(db, orgId, viewerId);
+  return (agentId) => answers.has(agentId) || manages.has(agentId);
+}
+
+async function seerAgents(db: Database, orgId: string, viewerId: string) {
   const [membership, agentRows] = await Promise.all([
     getMembership(db, viewerId, orgId),
     // The same rows for every viewer, kept a moment (`caches.orgReads`): any change to an agent forgets them.
     caches.orgReads.getOrLoad(`${orgId}:seer`, () => seerRows(db, orgId)) as ReturnType<typeof seerRows>,
   ]);
   const talks = speakerOf(membership);
-  const listed = new Set(
-    agentRows
-      .filter((a) => canTalkTo(a, viewerId, talks) || managesRoutinesOf(a, viewerId, membership))
-      .map((a) => a.id),
-  );
-  return (r) => r.createdByUserId === viewerId || listed.has(r.agentId);
+  const ids = (rows: typeof agentRows) => new Set(rows.map((a) => a.id));
+  return {
+    answers: ids(agentRows.filter((a) => canTalkTo(a, viewerId, talks))),
+    manages: ids(agentRows.filter((a) => managesRoutinesOf(a, viewerId, membership))),
+  };
+}
+
+/** Of the conversations routines report to, those `viewerId` is in, and public channels. */
+async function openConversations(db: Database, orgId: string, viewerId: string) {
+  const rows = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .leftJoin(
+      channelMembers,
+      and(
+        eq(channelMembers.orgId, orgId),
+        eq(channelMembers.channelId, channels.id),
+        eq(channelMembers.userId, viewerId),
+      ),
+    )
+    .where(
+      and(
+        eq(channels.orgId, orgId),
+        sql`${channels.id} in (select (${routines.target}->>'channelId')::uuid from ${routines}
+          where ${routines.orgId} = ${orgId} and ${routines.target}->>'channelId' is not null)`,
+        or(isNotNull(channelMembers.id), and(eq(channels.kind, "channel"), eq(channels.visibility, "public"))),
+      ),
+    );
+  return new Set(rows.map((r) => r.id));
 }
 
 const seerRows = (db: Database, orgId: string) =>
@@ -1998,7 +2074,8 @@ const seerRows = (db: Database, orgId: string) =>
  * The org's routines for an agent's read tool (`list_routines` with `agent`):
  * no person check here, the caller is an agent of the org and filters what it
  * may show (audiences, private conversations). Optionally one agent's only.
- * With `viewerId` (the person behind the run), prompts and run records as that person sees them in Settings › Rotinas.
+ * With `viewerId` (the person behind the run), the routines, prompts and run records that person sees in Settings ›
+ * Rotinas.
  */
 export async function listOrgRoutines(
   db: Database,
@@ -2016,7 +2093,8 @@ export async function listOrgRoutines(
       ),
     )
     .orderBy(routines.createdAt);
-  return views(db, rows, options.viewerId ?? null, undefined, undefined, true);
+  const sees = options.viewerId ? await routineSeer(db, orgId, options.viewerId) : null;
+  return views(db, sees ? rows.filter(sees) : rows, options.viewerId ?? null, undefined, { model: true });
 }
 
 async function loadRoutine(db: Database, orgId: string, id: string, options: { deleted?: boolean } = {}) {
@@ -2836,7 +2914,7 @@ export async function listRoutineRuns(
 ): Promise<RoutineRunView[]> {
   await requirePermission(db, actorId, orgId, "read");
   const routine = await loadRoutine(db, orgId, id, { deleted: true });
-  await requireRoutineReader(db, actorId, orgId, routine);
+  const widget = await requireRoutineReader(db, actorId, orgId, routine);
   const [runs, rights] = await Promise.all([
     db
       .select()
@@ -2846,9 +2924,10 @@ export async function listRoutineRuns(
       .limit(100),
     viewerRights(db, orgId, [routine], actorId),
   ]);
-  const details = await runDetails(db, orgId, runs);
-  const reads = rights.get(routine.id)?.reads ?? false;
-  return runs.map((r) => runView(r, details, reads));
+  const details = await runDetails(db, orgId, runs, actorId);
+  const right = rights.get(routine.id);
+  const readsModels = right?.readsModels === true && (!widget || widget.edit);
+  return runs.map((r) => runView(r, details, right?.reads ?? false, readsModels));
 }
 
 /**
@@ -3439,6 +3518,7 @@ export async function createReminder(
   const message = input.message.trim().slice(0, 2000);
   if (!message) throw new ValidationError("Say what to remind", "reminder.text_required");
   if (input.forUserId && input.forUserId !== requesterId) {
+    await requireContact(db, orgId, requesterId, input.forUserId);
     const [member] = await db
       .select({ id: channelMembers.id })
       .from(channelMembers)

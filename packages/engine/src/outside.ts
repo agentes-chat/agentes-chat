@@ -1,4 +1,4 @@
-import { and, desc, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, inArray, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
 import { type AuthorityRun, fedByRoutine, type RunAuthority, runAuthority, transcriptKeys } from "./authority";
 import { caches, cachesEnabled } from "./cache";
 import { forwardedOf } from "./forwarded";
@@ -12,6 +12,17 @@ const { agentRuns, agentRunSteps, messages, routineRuns } = schema;
  * WebFetch and WebSearch, and a command that starts with curl, wget or gh.
  */
 const HARNESS_OUTSIDE = /^(?:WebFetch|WebSearch)\b|^\w+\(\s*(?:curl|wget|gh)\s/;
+/** `HARNESS_OUTSIDE` as Postgres writes it. */
+const HARNESS_OUTSIDE_SQL = "^(WebFetch|WebSearch)\\y|^\\w+\\(\\s*(curl|wget|gh)\\s";
+
+/**
+ * What a pruned transcript keeps of `harnessTried`: one line saying the run read from outside, with none of the
+ * commands, or nothing.
+ */
+export const prunedHarnessTried = (transcript: SQL) => sql`case when exists (
+    select 1 from jsonb_array_elements_text(case when jsonb_typeof(${transcript} -> 'harnessTried') = 'array'
+      then ${transcript} -> 'harnessTried' else '[]'::jsonb end) line where line ~ ${HARNESS_OUTSIDE_SQL})
+  then '{"harnessTried": ["WebFetch"]}'::jsonb else '{}'::jsonb end`;
 
 export type OutsideRun = AuthorityRun;
 
@@ -21,16 +32,17 @@ const CONVERSATION_WINDOW = 30;
 /**
  * A message that carries outside content: all of it (`meta.readOutside`), or someone else's words beside the person's
  * own (`meta.outsideContext`, the posts a message from a surface replied to or quoted, ADR 0322;
- * `meta.choiceReply.outside`, the question of the card it answers; `meta.forwarded`, a message passed on that carried
- * some, ADR 0337).
+ * `meta.pages`, the pages it was sent beside, ADR 0341; `meta.choiceReply.outside`, the question of the card it
+ * answers; `meta.forwarded`, a message passed on that carried some, ADR 0337).
  */
 export const carriesOutside = (meta: Record<string, unknown>) =>
   meta.readOutside === true ||
   meta.outsideContext !== undefined ||
+  meta.pages !== undefined ||
   cardReplyOf(meta)?.outside === true ||
   forwardedOf(meta)?.outside === true;
 const carriesOutsideSql = (meta: unknown) => sql`(${meta}->>'readOutside' = 'true' or ${meta} ? 'outsideContext'
-  or coalesce(${meta}->'choiceReply'->>'outside', '') = 'true'
+  or ${meta} ? 'pages' or coalesce(${meta}->'choiceReply'->>'outside', '') = 'true'
   or coalesce(${meta}->'forwarded'->>'outside', '') = 'true')`;
 
 /**

@@ -410,7 +410,11 @@ async function boot(
     // Product analytics' collector (ADR 0274): the apps' events and the workspaces' own, only with `ANALYTICS_API_URL`.
     productAnalytics: createProductAnalyticsSender(productAnalyticsOf(config)),
     // Calls with agents (ADR 0298), only with `VOICE_SERVICE_URL` and its token.
-    voice: createVoiceService({ url: config.VOICE_SERVICE_URL, token: config.VOICE_SERVICE_TOKEN }),
+    voice: createVoiceService({
+      url: config.VOICE_SERVICE_URL,
+      token: config.VOICE_SERVICE_TOKEN,
+      onFailure: (failure) => log.warn("voice service didn't answer", failure),
+    }),
   };
   // Product analytics is optional (ADR 0274 §5): a value it can't use is named here, never a refusal to start.
   const unusedAnalytics = unusedAnalyticsSettings(process.env, config);
@@ -836,8 +840,10 @@ async function boot(
         ping: database.ping,
         sockets: () => realtime.sockets(),
         limits: {
-          eventLoopMs: config.LOAD_SHED_EVENT_LOOP_MS,
-          dbWaitMs: config.LOAD_SHED_DB_WAIT_MS,
+          // The built-in desktop database (PGlite) runs on this same thread with a single local user: turning away
+          // reads and sockets during its own spikes only makes loading messages and switching accounts stall.
+          eventLoopMs: database.client ? config.LOAD_SHED_EVENT_LOOP_MS : 0,
+          dbWaitMs: database.client ? config.LOAD_SHED_DB_WAIT_MS : 0,
           sockets: config.LOAD_SHED_MAX_SOCKETS,
         },
         log,
@@ -859,6 +865,7 @@ async function boot(
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
+      warmWhileTyping: engine.warmWhileTyping,
       router: engine.router,
       jevKey: engine.jevKey,
       gifKey: gifKey ?? undefined,
@@ -1040,8 +1047,8 @@ async function boot(
     const drainMs =
       config.SHUTDOWN_RUN_DRAIN_MS ?? (config.INSTALL_MODE === "desktop" ? DESKTOP_RUN_DRAIN_MS : RUN_DRAIN_MS);
     // One by one, so no computer is away for more than its own dial. The runs go on meanwhile, so this comes out of
-    // their time to finish below. People's apps go one by one too, over all of that time: each reads what is on its
-    // screen again, and all of them at once would fill the next process's database pool.
+    // their time to finish below. People's apps go one by one too, over all of that time: an older one reads what is on
+    // its screen again, and all of them at once would fill the next process's database pool.
     const handingFrom = Date.now();
     const appsGone = handOverMs > 0 ? realtime.leaveOneByOne(drainMs) : undefined;
     if (handOverMs > 0) {

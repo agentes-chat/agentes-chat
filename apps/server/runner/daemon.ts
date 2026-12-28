@@ -84,7 +84,7 @@ import {
 } from "./account-check";
 import { AccountManager, grokSandboxFails, lchownTree, SYSTEM_ACCOUNTS_ROOT } from "./accounts";
 import { ActivityLog } from "./activity";
-import { agentsCopy, agentsReach, type RunAs } from "./agent-reach";
+import { agentsCopy, agentsProgram, agentsReach, type RunAs } from "./agent-reach";
 import {
   AccountUsers,
   type AgentUser,
@@ -104,6 +104,7 @@ import {
   systemLauncher,
   trustedNetworkLauncher,
 } from "./agent-users";
+import { AgySandbox, agySandboxFile, heldByAppArmor } from "./agy-sandbox";
 import { AppControl } from "./apps";
 import { BrainManager, readyRoom } from "./brain";
 import { CodexAppServers } from "./brain-codex-app";
@@ -187,12 +188,12 @@ import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
 import { type MachineDevice, machineDevice, machineModel } from "./model";
 import {
   AgentNetworks,
-  desktopUsesHostNetwork,
   type NetworkConfig,
   NetworkDrain,
   networkConfig,
   networkKey,
   PassProcesses,
+  processNetwork,
   readNetworkPins,
   readNetworkProcesses,
   readNetworkTransitions,
@@ -329,6 +330,8 @@ const STEP_GAP_MS = 2 * 60_000;
 
 /** How often the agents' browsers are looked at again for the app (one left idle stops counting as open). */
 const BROWSER_STATE_POLL_MS = 5000;
+/** How often a computer that held Gemini's commands is looked at for the profile its owner writes. */
+const AGY_ALLOWED_POLL_MS = 15_000;
 
 export function machineOs(): MachineOs {
   switch (process.platform) {
@@ -515,8 +518,12 @@ export interface DaemonOptions {
   /**
    * Tests (system mode): how agents' users are found and their workers started, and, when given, each agent's check:
    * at the runner's start (`prepareAgentsInBackground`) and as its worker starts unless that one passed (none otherwise).
+   * `procRoot`: a folder read as `/proc`, for whose processes run on which network (nobody's are looked at otherwise).
+   * `stopContainers`: an agent's containers service is told to end.
    */
   workers?: Pick<SupervisorOptions, "user" | "start"> & {
+    procRoot?: string;
+    stopContainers?: (uid: number) => void;
     check?: { background: (user: AgentUser, signal: AbortSignal) => Promise<void>; now: (user: AgentUser) => void };
   };
   /**
@@ -627,7 +634,7 @@ export class RunnerDaemon implements RequestObserver {
   private sentNetworkTransition = "";
   private readonly retiredNetworkAgents = new Set<string>();
   private readonly networkRetirementWarnings = new Set<string>();
-  private readonly networkProcesses = new PassProcesses();
+  private readonly networkProcesses = new PassProcesses(() => readNetworkProcesses(this.procRoot));
   private readonly jobs = new Map<string, ControlJob>();
   /** The agents' requests being answered now, jobs or not, and when the last one ended (`live`). */
   private readonly working = new Set<string>();
@@ -641,6 +648,7 @@ export class RunnerDaemon implements RequestObserver {
   private stopWatch: (() => void) | null = null;
   private stopStandbyWatch: (() => void) | null = null;
   private readonly timers: ReturnType<typeof setInterval>[] = [];
+  private readonly agySandbox: AgySandbox;
   /** The tasks' room last told to the server (`reportRoom`). */
   private roomSaid: { room: TaskRoomReport; at: number } | null = null;
   /** Protocol 22: how busy this computer got over the last day (rides on `pong`). */
@@ -757,7 +765,7 @@ export class RunnerDaemon implements RequestObserver {
   private toldDevice = "{}";
 
   constructor(private readonly opts: DaemonOptions) {
-    this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home));
+    this.uidNetworks = new AgentNetworks({}, readNetworkPins(opts.home), (uid) => this.endContainers(uid));
     this.networkDrain = new NetworkDrain(readNetworkTransitions(opts.home));
     this.activity = new ActivityLog(opts.home);
     this.now = opts.now ?? Date.now;
@@ -825,6 +833,8 @@ export class RunnerDaemon implements RequestObserver {
     // Grok Build's, Antigravity's, Cursor's and Devin's models as the accounts signed in here list them: the
     // computer's own `grok models`, `agy models` and `agent models` are signed out, and the computer's own Devin
     // thinks for no agent.
+    const agySandbox = new AgySandbox(agySandboxFile(opts.home));
+    this.agySandbox = agySandbox;
     this.localTools = new LocalToolsSeen(path.join(opts.home, "local-mcp-tools.json"));
     this.executors = () => {
       const found: NonNullable<RunnerInfo["executors"]> = { ...exec() };
@@ -838,6 +848,13 @@ export class RunnerDaemon implements RequestObserver {
       // Each family's variants stay here: the turns pick one (`devinTurnModel`).
       const devin = this.accounts?.listedModels("devin")?.map(({ variants: _v, ...m }) => m);
       if (found.devin && devin) found.devin = { ...found.devin, models: devin };
+      const agy = agySandbox.state;
+      if (found.antigravity && agy?.starts === false)
+        found.antigravity = {
+          ...found.antigravity,
+          sandbox: "none",
+          ...(agy.profile ? { path: agy.profile } : {}),
+        };
       if (found.codex && codexSandbox) found.codex = codexSandbox(found.codex, this.access().tools.codex);
       return found;
     };
@@ -909,6 +926,10 @@ export class RunnerDaemon implements RequestObserver {
         : {}),
       orgId: () => this.config?.orgId,
       log: opts.log,
+      agySandbox: (state) => {
+        agySandbox.keep(state);
+        this.executorsChanged();
+      },
       ...(opts.accountCommands ? { commands: opts.accountCommands } : {}),
       onChange: () => {
         this.queueStatus();
@@ -1213,6 +1234,15 @@ export class RunnerDaemon implements RequestObserver {
     }, EXECUTORS_TTL_MS);
     clis.unref?.();
     this.timers.push(clis);
+    // The owner ran the command that lets Gemini's CLI through: the computer's page stops asking for it.
+    let agyHeld = false;
+    const agy = setInterval(() => {
+      const held = this.agySandbox.state?.starts === false;
+      if (agyHeld && !held) this.executorsChanged();
+      agyHeld = held;
+    }, AGY_ALLOWED_POLL_MS);
+    agy.unref?.();
+    this.timers.push(agy);
     // Packages for the desktops installed (or removed) while the runner stays up: only `hello` carries them.
     const screens = setInterval(() => this.screensLook(), this.opts.screensLookMs ?? SCREENS_LOOK_MS);
     screens.unref?.();
@@ -1732,6 +1762,7 @@ export class RunnerDaemon implements RequestObserver {
       root: path.join(home, "brains"),
       mcp: mcpCommand,
       prefetchTools: (id) => bridge?.prefetch(id),
+      writing: (id, call) => bridge?.writing(id, call),
       runnerHome: home,
       idleMs: (config.brainIdleMinutes ?? DEFAULT_LIMITS.brainIdleMinutes) * 60_000,
       maxProcesses: config.brainMaxProcesses ?? DEFAULT_LIMITS.brainMaxProcesses,
@@ -1843,27 +1874,21 @@ export class RunnerDaemon implements RequestObserver {
         this.networkUsers.set(user.uid, user);
         const running = supervisor?.runningNetwork(user.id) != null;
         if (!running) this.refreshNetworkProcesses();
-        if (
-          !this.uidNetworks.has(user.uid) &&
-          this.networkProcesses.current === null &&
-          process.platform === "linux" &&
-          process.getuid?.() === 0 &&
-          !this.opts.workers
-        )
+        if (!this.uidNetworks.has(user.uid) && this.networkProcesses.current === null && this.seesProcesses)
           throw new Error(
             "Cannot determine the agent's existing network context; retry once process inspection is available",
           );
         if (!this.uidNetworks.has(user.uid)) {
           const desktop = this.desktops.processId(user.id);
-          const previous = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
-          if (
-            (desktop !== null && !desktopUsesHostNetwork(desktop)) ||
-            previous.some((proc) => !desktopUsesHostNetwork(proc.pid))
-          )
+          const listed = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
+          const previous = [...(desktop === null ? [] : [desktop]), ...listed.map((proc) => proc.pid)]
+            .map((pid) => processNetwork(pid, this.procRoot))
+            .filter((where) => where !== "ended");
+          if (previous.includes("other"))
             throw new Error(
               "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
             );
-          if (desktop !== null || previous.length > 0) this.uidNetworks.seed(user.uid, {});
+          if (previous.length > 0) this.uidNetworks.seed(user.uid, {});
         }
         const effective = this.uidNetworks.resolve(
           user.uid,
@@ -1963,9 +1988,6 @@ export class RunnerDaemon implements RequestObserver {
             }),
         ...(this.opts.workers && !check ? {} : { prepareAgain: prepareInBackground }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
-        ...(this.opts.workers || !rootlessContainers()
-          ? {}
-          : { stopContainers: (uid: number) => void stopContainers(uid) }),
         toolNotice: (agentId, notice) => accountBrains?.toolNotice(agentId, notice),
         taskStop: (agentId, taskId) => accountBrains?.stopTask(agentId, taskId),
         lend: (kind, accountId, uid) => this.accounts.lendTo(kind, accountId, uid),
@@ -1976,6 +1998,10 @@ export class RunnerDaemon implements RequestObserver {
             : this.accounts.noteRateLimit(accountId, info),
         codexAuth: (accountId, auth) => this.accounts.keepCodexAuth(accountId, auth),
         grokAuth: (accountId, auth) => this.accounts.keepGrokAuth(accountId, auth),
+        agySandbox: (starts, appArmor) =>
+          this.accounts.agySandbox(
+            starts ? { starts } : heldByAppArmor(appArmor ? agentsProgram(CLI_COMMAND.antigravity) : null),
+          ),
         desktop: (agent, use) => this.workerDesktop(agent, use),
         desktopViewers: (agentId) => this.desktops.status({ id: agentId }).streams,
         desktopInCall: (agentId) => this.desktops.inCall(agentId),
@@ -2234,7 +2260,6 @@ export class RunnerDaemon implements RequestObserver {
               upstream: () => this.customProxy,
             })
           : null;
-        if (this.egressRelay) this.writeEgressPolicy();
         this.borrowsLent = welcome.egressProxy;
         this.publicHost = welcome.publicHost;
         void this.chooseProxy(welcome.proxy);
@@ -2400,12 +2425,27 @@ export class RunnerDaemon implements RequestObserver {
       this.config?.networkRevision ||
       this.uidNetworks.snapshot().some((pin) => pin.networkLauncher || pin.networkMark || pin.networkRevision);
     if (!configured) this.networkProcesses.begin(false);
-    else if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
-      this.networkProcesses.begin(true);
+    else if (this.seesProcesses) this.networkProcesses.begin(true);
+  }
+
+  /** Every process on the computer can be read, with its network: root on Linux. */
+  private get seesProcesses() {
+    if (this.opts.workers) return this.opts.workers.procRoot !== undefined;
+    return process.platform === "linux" && process.getuid?.() === 0;
+  }
+
+  private get procRoot() {
+    return this.opts.workers?.procRoot ?? "/proc";
+  }
+
+  /** Its containers service (ADR 0169) outlives its worker, but not a network it is leaving. */
+  private endContainers(uid: number) {
+    if (this.opts.workers) this.opts.workers.stopContainers?.(uid);
+    else if (rootlessContainers()) stopContainers(uid);
   }
 
   private networkProcessesBusy(user: AgentUser): boolean {
-    if (process.platform !== "linux" || process.getuid?.() !== 0 || this.opts.workers) return false;
+    if (!this.seesProcesses) return false;
     return uidHasOtherProcesses(this.networkProcesses.current, user.uid, this.session?.supervisor?.runningPid(user.id));
   }
 
@@ -2485,6 +2525,8 @@ export class RunnerDaemon implements RequestObserver {
           }
         };
         try {
+          // It can be all that is left there, with no worker running.
+          this.endContainers(transition.uid);
           session.supervisor.retireNetworkAgent(transition.agentId, why);
           this.terminals.closeAgent(transition.agentId, why);
           // Ownership comes from the restored desktop registry, even when the current agent roster is missing.
@@ -2525,7 +2567,8 @@ export class RunnerDaemon implements RequestObserver {
       const existing = this.opts.workers?.user(agent) ?? known.get(agent.id);
       if (!existing || retiring.has(existing.uid)) continue;
       const pin = pins.get(existing.uid);
-      if (!pin && !this.opts.workers) continue;
+      // A pin stays while nothing of its agent's runs, which isn't woken for a look.
+      if ((!this.opts.workers || this.seesProcesses) && !(pin && this.networkUidBusy(existing.uid))) continue;
       user = { ...existing, ...networkConfig(pin ?? session.network) };
       break;
     }
@@ -2629,13 +2672,14 @@ export class RunnerDaemon implements RequestObserver {
   /** ADR 0262: the proxy its agents use now (`welcome.proxy`, `proxy.set`); null: none. */
   private async chooseProxy(url: string | null): Promise<boolean> {
     this.customProxy = url ? parseProxyUrl(url) : null;
+    if (this.egressRelay) this.writeEgressPolicy();
     return this.borrowEgress(this.borrowsLent);
   }
 
   /** The guard's file next to the relay socket (`EGRESS_RELAY_POLICY`): a failed write keeps the last one. */
   private writeEgressPolicy() {
     try {
-      writeEgressPolicy(this.opts.home, this.egressOnly);
+      writeEgressPolicy(this.opts.home, this.egressOnly, this.customProxy !== null);
     } catch (error) {
       this.opts.log(`Could not write the network guard's lent-internet policy: ${String(error)}`);
     }

@@ -801,6 +801,10 @@ export interface FakeState {
    * `unread`: its count (0 when unset); the last message is the channel's latest in `messages`. `everRead: false`:
    * never read by me yet (`dms.markRead` sets it).
    */
+  /** Whom I blocked here (ADR 0347), the latest first. */
+  personBlocks?: string[];
+  /** What reporting a message answers with, in place of taking it. */
+  reportError?: ApiError;
   dms: {
     channelId: string;
     with: { type: "person" | "agent"; id: string; name: string; handle: string | null };
@@ -876,6 +880,8 @@ export interface FakeState {
   messageVersions?: Record<string, MessageVersion[]>;
   /** What `chat.deleteMessage` took, for `chat.restoreMessage`. */
   deletedMessages?: Message[];
+  /** What `chat.summary` answers, or its refusal. */
+  summary?: { text: string; agentId: string | null } | Error;
   /** Make `chat.answerNow` fail with this error (`ai.still_missing`…). */
   answerNowError?: ApiError;
   /** What `chat.answerNow` says answers the message (default none). */
@@ -2233,6 +2239,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         socialProviders: { google: false, github: true },
         signupOpen: true,
         firstRun: false,
+        askedMeansApproved: false,
         ...(state.surface ? { surface: true } : {}),
         ...state.authConfig,
       }),
@@ -2269,6 +2276,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       setProductAnalytics: async (on) => {
         log("account.setProductAnalytics", on);
         if (state.me) Object.assign(state.me.user, { productAnalytics: on, productAnalyticsAsk: false });
+      },
+      setAiSharing: async (on) => {
+        log("account.setAiSharing", on);
+        if (state.me) state.me.user.aiSharing = on;
       },
       track: async (call, body) => {
         log("account.track", { call, body });
@@ -3771,7 +3782,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             approvalsLevelOwn: approvalsLevel !== null,
           });
         if (mailLossSeen && (state.mailLoss?.[agentId] ?? []).some((m) => !mailLossSeen.includes(m.accountId))) {
-          throw new ApiError(409, "agent.mail_loss_changed", "It holds a mailbox you weren't asked about");
+          throw new ApiError(409, "agent.mail_loss_changed", "The agent holds a mailbox you weren't asked about");
         }
         Object.assign(agent, fields);
         // "Who can edit" (ADR 0085 addendum of 2026-11-17): the whole lists, after the owner it has now.
@@ -4792,7 +4803,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       summary: async (orgId, channelId, threadId) => {
         log("chat.summary", orgId, channelId, threadId);
-        return { text: "", agentId: null };
+        if (state.summary instanceof Error) throw state.summary;
+        return state.summary ?? { text: "", agentId: null };
       },
       answerNow: async (orgId, messageId) => {
         log("chat.answerNow", orgId, messageId);
@@ -4960,6 +4972,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           if (passed.meta?.media) meta.media = structuredClone(passed.meta.media);
         }
         if (input.attachments?.length) meta.artifacts = input.attachments.map((a) => ({ id: a, version: 1 }));
+        // Like the server (ADR 0199): the part of the file it is about, with the file's kind and title.
+        if (input.liveRef) {
+          const { artifactId, selection } = input.liveRef;
+          const file = await state.drive?.get(orgId, artifactId).catch(() => null);
+          if (file)
+            meta.liveRef = { artifactId, kind: file.kind, title: file.title, ...(selection ? { selection } : {}) };
+        }
         if (input.untyped) meta.untyped = true;
         // Like the server (ADR 0091): a GIF looked up again (its size and title are the provider's), a sticker as sent.
         const media = input.media;
@@ -5361,7 +5380,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     },
     memory: {
       list: async (_orgId, agentId) => structuredClone(state.memories.filter((m) => m.agentId === agentId)),
-      listAll: async () => structuredClone(state.memories),
+      // As the server: what stands now, no archived one, and nothing on who may take a rule back.
+      listAll: async () =>
+        structuredClone(state.memories.filter((m) => !m.archived).map(({ removable: _, ...m }) => m)),
       edit: async (orgId, id, to) => patchMemory(orgId, id, to),
       setPinned: async (orgId, id, pinned) => patchMemory(orgId, id, { pinned }),
       setArchived: async (orgId, id, archived) => patchMemory(orgId, id, { archived }),
@@ -5397,6 +5418,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           [agentId]: { ...(state.notebooks?.[agentId] ?? NO_NOTEBOOK), [page]: saved },
         };
         return saved;
+      },
+    },
+    moderation: {
+      report: async (orgId, messageId, reason) => {
+        log("moderation.report", orgId, messageId, reason);
+        if (state.reportError) throw state.reportError;
+      },
+      blocks: async () => ({ userIds: [...(state.personBlocks ?? [])] }),
+      block: async (orgId, userId) => {
+        log("moderation.block", orgId, userId);
+        state.personBlocks = [userId, ...(state.personBlocks ?? []).filter((id) => id !== userId)];
+      },
+      unblock: async (orgId, userId) => {
+        log("moderation.unblock", orgId, userId);
+        state.personBlocks = (state.personBlocks ?? []).filter((id) => id !== userId);
       },
     },
     dms: {

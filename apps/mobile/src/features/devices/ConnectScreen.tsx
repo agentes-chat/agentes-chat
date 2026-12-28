@@ -6,11 +6,21 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, InkOrbit, Segmented } from "@/ui";
+import {
+  Button,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  InkOrbit,
+  RowBones,
+  Segmented,
+  UnderGroup,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note, Step, StepsCard } from "../ai/parts";
-import { RowBones } from "../roles/parts";
 import { CommandBlock, Gap, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
 import { useMeId } from "../shared/hooks";
 import { BrowserScreen } from "./BrowserScreen";
 import { openComputer, openThisPhone } from "./DevicesScreen";
@@ -86,6 +96,7 @@ export function ConnectScreen({
             icon="globe"
             label={t("devices.browser.extension")}
             sub={t("devices.browser.line")}
+            subLines={0}
             chevron
             onPress={() => openConnect("browser")}
           />
@@ -179,7 +190,9 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
           {other ? (
             <GroupedHeader>{t("devices.computer.title")}</GroupedHeader>
           ) : (
-            <Button variant="text" size="sm" label={t("devices.computer.title")} onPress={() => setOther(true)} />
+            <UnderGroup>
+              <Button variant="text" size="sm" label={t("devices.computer.title")} onPress={() => setOther(true)} />
+            </UnderGroup>
           )}
         </>
       ) : forOrca ? (
@@ -204,6 +217,8 @@ function AppFlow({ codingApp }: { codingApp?: string }) {
           <View style={styles.live}>
             {found ? (
               <Note icon="check">{t("mobile.devices.connect.appConnected", { name: found.name })}</Note>
+            ) : list.isError ? (
+              <LoadFailed size="inline" error={list.error} onRetry={() => void list.refetch()} />
             ) : (
               <Note icon={<InkOrbit size={15} />} live>
                 {t("mobile.devices.connect.appWaiting")}

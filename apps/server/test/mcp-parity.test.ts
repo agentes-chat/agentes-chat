@@ -412,6 +412,8 @@ const AGENTS_PAUSE =
 const BILLING = "payment and plan changes stay on the billing pages; workspace_admin billing_link opens them";
 const CODING =
   "a connected coding app can read a task, but choosing a destination and directly steering its sessions stay in chat (ADR 0320)";
+const CODING_MODE =
+  "how much a coding app does without asking, up to full access: a person alone sets it in the app (ADR 0320)";
 const EDITOR_HELP =
   "the editor's own help while typing: agentes.chat's model drafts, or links are checked as they are typed; an app writes the text itself and saves it with the same tools";
 const EMAIL_CODE = "needs a code sent by email to the person";
@@ -449,8 +451,14 @@ const GAP_STEP = "not in the MCP yet: this step";
 const GAP_THREADS = "not in the MCP yet: thread archive, close, move, reopen and return";
 const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
+const OWN_SAFETY = "the person's own word: their yes to AI, a report and a block, never said for them by an AI";
+
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  "PUT /api/app/me/ai-sharing": OWN_SAFETY,
+  "POST /messages/:messageId/report": OWN_SAFETY,
+  "PUT /me/blocks/:userId": OWN_SAFETY,
+  "DELETE /me/blocks/:userId": OWN_SAFETY,
   // A large file in parts (ADR 0328): bytes on their way from a device. An AI app sends its files with upload_file.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",
@@ -487,6 +495,7 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /tokens/:grantId": APPS_AND_TOKENS,
   // CODING
   "POST /agents/:agentId/approval-rules": APPROVED_AHEAD,
+  "PUT /connectors/custom/:serverId/coding-mode": CODING_MODE,
   "PUT /agents/:agentId/coding": CODING,
   "POST /agents/:agentId/coding/projects": CODING,
   "POST /coding-tasks/:id": CODING,
