@@ -23,6 +23,7 @@ import {
   useReducedMotion,
   weights,
 } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { useFailed } from "../routines/hooks";
 import { useColors, useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
@@ -247,7 +248,7 @@ const styles = StyleSheet.create({
   stack: { gap: 2, minWidth: 0 },
   // Under the state's words: past its mark's box and the row's gap.
   starts: { marginLeft: MARK + 4 + 6 },
-  paused: { marginHorizontal: SCREEN_X, marginBottom: 8 },
+  paused: { marginHorizontal: SCREEN_X, marginTop: SPACE[4] },
   strong: { fontWeight: weights.semibold },
   // Said once over the tasks it holds: a line on the 16 margin, never a plate.
   waitLine: { gap: 8, alignItems: "flex-start", paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 },
