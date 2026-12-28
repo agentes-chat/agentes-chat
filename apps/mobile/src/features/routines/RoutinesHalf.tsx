@@ -1,9 +1,9 @@
 import { type Routine, useRoutines } from "@agenteschat/client";
 import { plainInline } from "@agenteschat/client/lib/markdown";
 import { isInLine, routineStateTime, routineStateWords } from "@agenteschat/client/lib/routine-view";
-import { Fragment, memo, type Ref, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { Fragment, memo, type Ref, useDeferredValue, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { KeyboardAwareScrollView, type KeyboardAwareScrollViewRef } from "react-native-keyboard-controller";
 import { LayoutAnimationConfig } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +13,8 @@ import {
   LIST_PREVIEW,
   ListRow,
   RefreshControl,
+  RowMenu,
+  type RowMenuItem,
   SectionHeader,
   SkeletonList,
   Text,
@@ -22,6 +24,7 @@ import { DOCK, dockRoom } from "@/ui/dock-shape";
 import { router } from "@/ui/navigation";
 import { ReadableColumn, useReadableSide } from "@/ui/pane";
 import { useRowSize } from "@/ui/RoomyPage";
+import { SPACE } from "@/ui/rhythm";
 import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { closeWaitingRows } from "@/ui/swipe-open";
 import { os } from "@/ui/Text";
@@ -35,6 +38,7 @@ import { routineHref, widgetHref } from "../links/logic";
 import { Face } from "../shared/Face";
 import { FirstUse, LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useNow, useOrgId, usePullRefresh } from "../shared/hooks";
+import { PickMark } from "../shared/parts";
 import { usePageBar } from "../shared/usePageBar";
 import { useNextShort, useSay, useWhenText, useWorkingPoll } from "./hooks";
 import { isAtWork, isDoneOnce, isRunning, type RoutinePart, routineList, routineTitle } from "./logic";
@@ -60,7 +64,9 @@ const openRoutine = (r: Routine) =>
  * Rotinas, the calendar's other half: what the agents do by themselves, by when each one runs next, under a head that
  * stays where the other half's does and says how many are on. A row is a conversation's: its agent's face, its name, when
  * it repeats under it and its next run at the end; one that needs a look says what it needs in place of when it repeats.
- * What is off comes last, and the one-offs that already ran are folded after it.
+ * What is off comes last, and the one-offs that already ran are folded after it. "Select", in the menu at its head's
+ * end, turns the rows this person may change into choices, and the page's glass holds what is picked
+ * (`useRoutinePicks`).
  */
 export const RoutinesHalf = memo(function RoutinesHalf({
   aside,
@@ -70,6 +76,12 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   onNew,
   onMany,
   onClear,
+  showDone,
+  onDone,
+  picked,
+  picking,
+  onPick,
+  onSelect,
 }: {
   aside: boolean;
   /** What is looked for, in the place's own glass. */
@@ -80,6 +92,16 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   /** There are enough of them to look for one. */
   onMany: (many: boolean) => void;
   onClear: () => void;
+  /** The one-offs that already ran are unfolded. */
+  showDone: boolean;
+  onDone: (shown: boolean) => void;
+  /** The ones picked, while several are being picked: the rows are then those this person may change. */
+  picked: ReadonlySet<string> | null;
+  /** A change to the picked ones is on its way. */
+  picking: boolean;
+  onPick: (id: string) => void;
+  /** Starts the picking; null where there is nothing to pick. */
+  onSelect: (() => void) | null;
 }) {
   const { t } = useTranslation();
   const routines = useRoutines(useOrgId());
@@ -89,12 +111,19 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   const whenText = useWhenText();
   // The list follows the field a beat behind: a letter typed draws the field first.
   const query = useDeferredValue(q);
-  const [showDone, setShowDone] = useState(false);
   const all = useMemo(() => routines.data ?? [], [routines.data]);
-  const list = useMemo(() => routineList(all, query, whenText, new Date(now)), [all, query, whenText, now]);
+  const choosing = picked !== null;
+  const list = useMemo(
+    () => routineList(choosing ? all.filter((r) => r.canManage) : all, query, whenText, new Date(now)),
+    [all, choosing, query, whenText, now],
+  );
   useWorkingPoll(!aside && all.some(isAtWork), refetch);
   const many = all.length >= SEARCH_FROM;
   useEffect(() => onMany(many), [many, onMany]);
+
+  const menu: RowMenuItem[] = onSelect
+    ? [{ icon: "checkc", label: t("threads.pickShort"), section: "pick", onPress: onSelect }]
+    : [];
 
   const { bar } = usePageBar();
   const scale = Math.min(CHROME_MAX_SCALE, useFontScale());
@@ -104,6 +133,16 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   // A search opens what is folded: what it finds there is what one looks for.
   const doneShown = showDone || query.trim() !== "";
   let row = 0;
+  const rowOf = (r: Routine, live: boolean) => (
+    <RoutineRow
+      key={r.id}
+      routine={r}
+      now={now}
+      live={live}
+      whenText={whenText}
+      {...(picked ? { onPick, picked: picked.has(r.id), picking } : {})}
+    />
+  );
   return (
     <Half aside={aside}>
       <Comes fills>
@@ -141,9 +180,7 @@ export const RoutinesHalf = memo(function RoutinesHalf({
                       <SectionHeader title={t(PARTS[part.key] as "common.today")} count={part.items.length} />
                       {part.items.map((r) => {
                         row += 1;
-                        return (
-                          <RoutineRow key={r.id} routine={r} now={now} live={row <= LIVE_ROWS} whenText={whenText} />
-                        );
+                        return rowOf(r, row <= LIVE_ROWS);
                       })}
                     </Fragment>
                   ))}
@@ -151,11 +188,9 @@ export const RoutinesHalf = memo(function RoutinesHalf({
                     <CollapsibleSection
                       title={t("routines.done")}
                       collapsed={!doneShown}
-                      onToggle={() => setShowDone((v) => !v)}
+                      onToggle={() => onDone(!showDone)}
                     >
-                      {list.done.map((r) => (
-                        <RoutineRow key={r.id} routine={r} now={now} live={false} whenText={whenText} />
-                      ))}
+                      {list.done.map((r) => rowOf(r, false))}
                     </CollapsibleSection>
                   ) : null}
                 </>
@@ -170,6 +205,8 @@ export const RoutinesHalf = memo(function RoutinesHalf({
           <HeadTitle>
             {list.active > 0 ? t("mobile.routines.active", { count: list.active }) : t("routines.title")}
           </HeadTitle>
+          <View style={styles.rest} pointerEvents="none" />
+          {picked ? null : <RowMenu look="float" label={t("common.more")} items={menu} />}
         </HeadLine>
       </Comes>
     </Half>
@@ -185,11 +222,18 @@ const RoutineRow = memo(function RoutineRow({
   now,
   live,
   whenText,
+  onPick,
+  picked = false,
+  picking = false,
 }: {
   routine: Routine;
   now: number;
   live: boolean;
   whenText: ReturnType<typeof useWhenText>;
+  /** A press picks it instead of opening it, and its end says whether it is picked. */
+  onPick?: (id: string) => void;
+  picked?: boolean;
+  picking?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const dir = useRowDirectory();
@@ -222,8 +266,16 @@ const RoutineRow = memo(function RoutineRow({
           <CodeWords text={sub} />
         </Text>
       )}
-      onPress={() => openRoutine(r)}
-      accessibilityRole="button"
+      {...(onPick
+        ? {
+            onPress: () => onPick(r.id),
+            opens: false,
+            disabled: picking,
+            trailing: <PickMark on={picked} />,
+            accessibilityRole: "checkbox" as const,
+            accessibilityState: { checked: picked, disabled: picking },
+          }
+        : { onPress: () => openRoutine(r), accessibilityRole: "button" as const })}
       accessibilityLabel={[title, dir.nameOf({ type: "agent", id: r.agentId }), plainInline(sub), time]
         .filter(Boolean)
         .join(", ")}
@@ -231,4 +283,4 @@ const RoutineRow = memo(function RoutineRow({
   );
 });
 
-const styles = StyleSheet.create({ page: { flex: 1 } });
+const styles = StyleSheet.create({ page: { flex: 1 }, rest: { flex: 1, minWidth: SPACE[2] } });

@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import type { ApiClient, CalendarEvent, CalendarRange, Routine, RoutineRun } from "@agenteschat/client";
+import {
+  type ApiClient,
+  ApiError,
+  type CalendarEvent,
+  type CalendarRange,
+  type Routine,
+  type RoutineRun,
+} from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { fakeVoiceCalls } from "../../../web/test/fakes/calls";
@@ -496,4 +503,118 @@ test("a routine whose run waits its turn says so, never that it works", async ()
   });
   expect(rows(/^Digest/)[0]).toEndWith("Queued");
   expect(rows(/^Triage/)[0]).toEndWith("Now");
+});
+
+/** What was sent to change the routines, in order, and `refused` answered as the server refuses a change. */
+const changesOf = (refused?: string) => {
+  const sent: [string, string, unknown?][] = [];
+  const answer = (what: string) => async (_org: string, id: string, to?: unknown) => {
+    sent.push([what, id, ...(to === undefined ? [] : [to])] as [string, string, unknown?]);
+    if (id === refused) throw new ApiError(403, "forbidden", "Forbidden");
+    return {} as Routine;
+  };
+  const server = (api: ApiClient) => {
+    api.routines.setActive = answer("active") as ApiClient["routines"]["setActive"];
+    api.routines.remove = answer("remove") as unknown as ApiClient["routines"]["remove"];
+  };
+  return { sent, server };
+};
+const three = [
+  { name: "Digest" },
+  { name: "Triage", state: "running", recentRuns: [runOf({})] },
+  { name: "Not mine", canManage: false },
+  {
+    name: "Report once",
+    active: false,
+    trigger: { type: "once", at: ago(600), timezone: "UTC", description: "" },
+  },
+] satisfies Partial<Routine>[];
+
+test("several routines are picked together and paused, asked first when one of them is running", async () => {
+  const { sent, server } = changesOf();
+  const list = () =>
+    show(<CalendarPlace first="routines" />, {
+      server: (api) => {
+        routinesAre(...three)(api);
+        server(api);
+      },
+    });
+  await list();
+  await press("More options");
+  await press("Select");
+  // Only what this person may change is there to pick, and nothing opens.
+  expect(rows(/^(Digest|Triage|Not mine|Report)/)).toHaveLength(2);
+  expect(controls()).not.toContain("New routine");
+  await press(/^Digest/);
+  expect(words()).toContain("1 routine");
+  await press("Pause");
+  expect(sent).toEqual([["active", "r0", false]]);
+  // Done: the rows open their routines again.
+  expect(controls()).toContain("New routine");
+  await list();
+  await press("More options");
+  await press("Select");
+  await press("Select all");
+  expect(controls()).not.toContain("Select all");
+  await press("Pause");
+  expect(words()).toContain("Runs in progress stop too, and can't be continued.");
+  await press("Cancel");
+  expect(sent).toHaveLength(1);
+  await press("Pause");
+  await press("Pause");
+  expect(sent.slice(1)).toEqual([
+    ["active", "r0", false],
+    ["active", "r1", false],
+  ]);
+  expect(words()).toContain("2 routines paused.");
+  expect(words()).toContain("Runs in progress stopped too.");
+});
+
+test("routines deleted together are asked about once, and the ones that didn't go stay picked, with why", async () => {
+  const { sent, server } = changesOf("r1");
+  await show(<CalendarPlace first="routines" />, {
+    server: (api) => {
+      routinesAre(...three)(api);
+      server(api);
+    },
+  });
+  // One already done is there to pick once it is unfolded, and may only be deleted.
+  await press(/^Done/);
+  await press("More options");
+  await press("Select");
+  await press(/^Report once/);
+  expect(controls()).not.toContain("Pause");
+  await press("Select all");
+  await press("Delete");
+  expect(words()).toContain("Runs in progress stop too");
+  await press("Delete");
+  expect(sent).toEqual([
+    ["remove", "r0"],
+    ["remove", "r1"],
+    ["remove", "r3"],
+  ]);
+  expect(words()).toContain("1 routine didn't change.");
+  expect(words()).toContain("2 routines deleted. You don't have permission for this");
+  expect(words()).toContain("1 routine");
+  // Leaving the picking for the agenda ends it.
+  await press("Schedule");
+  await press("Routines");
+  expect(controls()).toContain("New routine");
+});
+
+test("paused routines picked together are resumed, and who changes none has nothing to pick", async () => {
+  const { sent, server } = changesOf();
+  await show(<CalendarPlace first="routines" />, {
+    server: (api) => {
+      routinesAre({ name: "Digest", active: false, state: "paused" })(api);
+      server(api);
+    },
+  });
+  await press("More options");
+  await press("Select");
+  await press(/^Digest/);
+  await press("Resume");
+  expect(sent).toEqual([["active", "r0", true]]);
+  await show(<CalendarPlace first="routines" />, { server: routinesAre({ name: "Digest", canManage: false }) });
+  expect(controls()).not.toContain("More options");
 });
