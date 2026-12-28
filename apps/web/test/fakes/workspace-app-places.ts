@@ -29,6 +29,12 @@ export const fakePlacePiece = (need: string, over: Partial<PlacePiece> = {}): Pl
   ...{ id: `place:${need}`, kind: "place", need, is: "channel", label: "The orders people write there", ...over },
 });
 
+type EmailsPiece = Extract<WorkspaceAppReachPiece, { kind: "emails" }>;
+/** The email addresses of a list of people, asked for beside it. */
+export const fakeEmailsPiece = (need: string, over: Partial<EmailsPiece> = {}): EmailsPiece => ({
+  ...{ id: `emails:${need}`, kind: "emails", need, label: "The orders people write there", hosts: [], ...over },
+});
+
 /** One place an app was given: a public channel, read since it was, where nothing is said of it. */
 export const fakeReadPlace = (need: string, over: Partial<WorkspaceAppReadPlace> = {}): WorkspaceAppReadPlace => ({
   ...{ need, is: "channel", label: "The orders people write there", place: { id: "ch-general", name: "general" } },
@@ -51,6 +57,17 @@ export function changeMakes(access: FakeAppAccess, change: WorkspaceAppAccessCha
   return again.map(({ what, label }) => ({ id: `makes:${what}`, kind: "makes" as const, what, label }));
 }
 
+/** What it does to the email addresses of the lists of people it reads. */
+function changeEmails(access: FakeAppAccess, change: WorkspaceAppAccessChange): WorkspaceAppReachPiece[] {
+  const out = access.places?.filter(({ need, emails }) => emails && change.emailsOut?.includes(need)) ?? [];
+  for (const one of out) one.emails = false;
+  const lost = out.map(({ need, label }) => ({ need, label: label ?? "", asked: false }));
+  access.emailsMissing = [...(access.emailsMissing ?? []), ...lost];
+  const again = access.emailsMissing.filter(({ need }) => change.emailsAgain?.includes(need));
+  for (const one of again) one.asked = true;
+  return again.map(({ need, label }) => fakeEmailsPiece(need, { label }));
+}
+
 /** What a change of an app's Reach does to its places: the pieces it asks for again. */
 export function changePlaces(access: FakeAppAccess, change: WorkspaceAppAccessChange): WorkspaceAppReachPiece[] {
   const out = access.places?.filter(({ need }) => change.placesOut?.includes(need)) ?? [];
@@ -65,7 +82,7 @@ export function changePlaces(access: FakeAppAccess, change: WorkspaceAppAccessCh
     if (change.placesOn?.includes(one.need)) Object.assign(one, { stopped: null, again: false });
   const again = missing.filter(({ need }) => change.placesAgain?.includes(need));
   for (const one of again) one.asked = true;
-  return again.map(({ need, is, label }) => fakePlacePiece(need, { is, label }));
+  return [...again.map(({ need, is, label }) => fakePlacePiece(need, { is, label })), ...changeEmails(access, change)];
 }
 
 export const createFakeAppPlaces = (

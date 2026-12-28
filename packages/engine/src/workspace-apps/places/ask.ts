@@ -29,7 +29,7 @@ import { piecesWhile } from "../while-allowed";
 import type { PlaceNeed } from "./approved";
 import { changesOf, sinceNow } from "./changes";
 import { countRead, IN_A_NAME } from "./counts";
-import { listedPeople, listPeople } from "./directory";
+import { emailsOf, hasEmails, listedPeople, listPeople } from "./directory";
 import { canSee, peopleOf } from "./people";
 import { listItems, packed, readPage, readsItem, shownIn, unpacked } from "./read";
 import { type AppPlace, type BoundPlace, HOLDS, type ItemKind, placeFor, placesNow } from "./readable";
@@ -114,6 +114,8 @@ const ASKS = {
     limit: z.number().int().min(1).max(APP_READ_ITEMS).optional(),
   }),
   listed: z.object({ need: needName, person: z.string().max(200) }),
+  "has-emails": z.object({ need: needName }),
+  emails: z.object({ need: needName, people: z.array(z.string().max(200)).max(APP_READ_ITEMS) }),
   chosen: z.object({ need: needName }),
   "can-see": z.object({
     person: z.string().max(200),
@@ -355,6 +357,17 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, asks: AppR
       // As of an empty page: that nobody is there isn't said of a list taken back in between.
       if (!found) await placeFor(db, app, declaredAs(need));
       return Response.json(found ?? null);
+    },
+    async "has-emails"({ need }) {
+      await directoryOf(need);
+      return Response.json(await hasEmails(db, app, declaredAs(need)));
+    },
+    async emails({ need, people }, whole) {
+      const declared = declaredAs(need);
+      const place = await directoryOf(need);
+      if (!declared.emails)
+        throw new NotTaken(`${need} asks for no email addresses: emails: true in its Need asks for them`);
+      return whole(async () => JSON.stringify(await emailsOf(db, app, { place, declared }, people)));
     },
     async chosen({ need }) {
       if (!asking.toCome?.includes(need)) throw refusal("not_bound", { what: need });

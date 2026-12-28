@@ -37,6 +37,7 @@ import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
 import { refusal } from "../database/answers";
 import { type AppRef, appItself } from "../database/records";
+import { hideEmails } from "../places/emails";
 import { createRenewal, type RenewalDeps } from "../sign-in/renew";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import { createSignInWire, type SignInWire } from "../sign-in/wire";
@@ -703,14 +704,14 @@ export function createAppAccounts({
     const { what, appCode, message, ...error } = answer.ok ? ({} as Partial<AppFailure>) : answer.error;
     const words = Object.entries({ what, appCode, message }).filter((one): one is [string, string] => !!one[1]);
     if (answer.logs.length === 0 && words.length === 0) return answer;
-    const text = await cleaner(app, asking).then(
-      ({ text }) => text,
-      () => null,
-    );
-    const logs = text ? answer.logs.map((line): AppLogLine => ({ ...line, text: text(line.text) })) : [];
+    const told = [...answer.logs.map(({ text }) => text), ...words.map(([, said]) => said)];
+    const fit = await cleaner(app, asking)
+      .then(({ text }) => hideEmails(db, app, told.map(text)))
+      .catch(() => null);
+    const logs = fit ? answer.logs.map((line, i): AppLogLine => ({ ...line, text: fit[i] ?? "" })) : [];
     if (answer.ok) return { ...answer, logs };
     const { code, retryable } = answer.error;
-    const own = text ? Object.fromEntries(words.map(([field, said]) => [field, text(said)])) : {};
+    const own = fit ? Object.fromEntries(words.map(([field], i) => [field, fit[logs.length + i]])) : {};
     return { ...answer, logs, error: { ...error, code, retryable, ...own } };
   }
 

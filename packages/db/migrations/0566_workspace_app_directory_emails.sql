@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_app_bound_places" ADD COLUMN "emails" boolean DEFAULT false NOT NULL;

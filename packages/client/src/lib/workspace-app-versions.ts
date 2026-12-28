@@ -187,6 +187,7 @@ export function pointOf(
     const { is, name, history = false, posts, reads: messages } = change;
     const far = { now: t("workspaceApps.reach.fromNow"), history: t("workspaceApps.reach.history") };
     const said = is === "channel" ? channelUse(t, { messages, history, posts }, far) : [];
+    if (change.emails) said.push(t("workspaceApps.versions.kind.emails"));
     return {
       key: `place ${name}`,
       text: named(t, is, name),

@@ -7,7 +7,7 @@ import type { AppNotification, WorkspaceAppReachRequest } from "@agenteschat/cli
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { DESKTOP_QUERY } from "@/components/NavDrawer";
 import { createFakeApi, ENG_ID, type FakeState, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
-import { fakeAppHere, fakeMakes, fakePlacePiece, fakeReadPlace } from "./fakes/workspace-app-places";
+import { fakeAppHere, fakeEmailsPiece, fakeMakes, fakePlacePiece, fakeReadPlace } from "./fakes/workspace-app-places";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools, fakeReachRequest } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -87,9 +87,27 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
   test("the list of people has nothing to pick: one press gives it, with what it holds said before", async () => {
     const { calls } = await inbox({ pieces: [fakePlacePiece("team", { is: "directory", label: "Escalar plantão" })] });
     expect(screen().queryByRole("combobox")).toBeNull();
-    expect(screen().getByText(/Nunca um endereço de e-mail/)).toBeTruthy();
+    expect(screen().getByText(/fuso horário de cada pessoa/)).toBeTruthy();
     await press("Aprovar");
     expect(calls("decideRequest")).toEqual([["ask-1", [{ id: "place:team" }]]]);
+  });
+
+  test("the email addresses of that list start unticked and name where they could go, and declined with it they aren't sent", async () => {
+    const team = fakePlacePiece("team", { is: "directory", label: "Plantão" });
+    const addresses = fakeEmailsPiece("team", { label: "Plantão", hosts: ["mail.example.com"] });
+    const { calls } = await inbox({ pieces: [team, addresses] });
+    const tick = (name: RegExp) => act(async () => fireEvent.click(box(name)));
+    const ticked = () =>
+      [/lista de pessoas/, /endereço de e-mail/].map((name) => box(name).getAttribute("aria-checked"));
+    expect(ticked()).toEqual(["true", "false"]);
+    expect(screen().getByText(/mandar os endereços para mail\.example\.com/)).toBeTruthy();
+    await tick(/endereço de e-mail/);
+    await tick(/lista de pessoas/);
+    expect(ticked()).toEqual(["false", "false"]);
+    await tick(/endereço de e-mail/);
+    expect(ticked()).toEqual(["true", "true"]);
+    await press("Aprovar 2");
+    expect(calls("decideRequest")).toEqual([["ask-1", [{ id: "place:team" }, { id: "emails:team" }]]]);
   });
 
   test("a private channel says who may come to see it before it is given, and its history is asked for by itself", async () => {
@@ -163,6 +181,22 @@ describe("the places an app was given, on its manage page (ADR 0409 §14)", () =
     );
     await press(/^Pedir aprovação/, section());
     expect(calls("changeAccess").at(-1)).toEqual(["app-orders", { placesAgain: ["room"] }]);
+  });
+
+  test("the email addresses of a list of people are taken back alone, and asked for again", async () => {
+    const team = { is: "directory", place: null, emails: true, label: "Plantão" } as const;
+    const { calls } = await manage({ places: [fakeReadPlace("team", team)] });
+    await press(/^Retirar.*Endereços de e-mail/, section());
+    const dialog = within(screen().getByRole("dialog"));
+    expect(dialog.getByText(/Tirar “Endereços de e-mail”/)).toBeTruthy();
+    await press("Retirar", dialog);
+    expect(section().getByText("Lista de pessoas")).toBeTruthy();
+    expect(section().getByText(/funciona sem eles/)).toBeTruthy();
+    await press(/^Pedir aprovação/, section());
+    expect(calls("changeAccess")).toEqual([
+      ["app-orders", { emailsOut: ["team"] }],
+      ["app-orders", { emailsAgain: ["team"] }],
+    ]);
   });
 
   test("one it posts in says so, and what becomes of its posts before it is taken back", async () => {

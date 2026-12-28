@@ -31,6 +31,7 @@ import { enqueueAppChanged } from "../database/changes";
 import { type AppRef, appItself } from "../database/records";
 import { holdApp, lockAccounts } from "../executions/state";
 import { listeners, oneLine } from "../listeners/state";
+import { hideEmails } from "../places/emails";
 import { isKeptSql } from "../seen";
 import {
   accountsToApprove,
@@ -184,13 +185,14 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     // A test's sign-in is the test's alone: nobody's account changed.
     if (app.test) return;
     const { name, handle } = await appNamed(tx, app);
+    const [said] = await hideEmails(tx, app, [key]);
     await recordAudit(tx, {
       orgId: app.orgId,
       actor: { type: "app", id: app.id },
       onBehalfOfUserId: by,
       action: `workspace_app.account_${what}`,
       target: { type: "workspace_app", id: app.id },
-      details: { app: name, handle, account, ...(key ? { key } : {}) },
+      details: { app: name, handle, account, ...(said ? { key: said } : {}) },
     });
   };
 

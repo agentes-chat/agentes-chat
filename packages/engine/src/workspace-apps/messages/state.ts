@@ -32,9 +32,14 @@ export type AppHearing = typeof hearing.$inferSelect;
 /** Whose view an app lost, as it is kept beside the Needs it lost: no Need's name has a colon in it. */
 const LOST_VIEW = "person:";
 export const lostView = (person: string) => `${LOST_VIEW}${person}`;
-/** Null: it is a Need's name. */
-export const whoseLost = (what: string): string | null =>
-  what.startsWith(LOST_VIEW) ? what.slice(LOST_VIEW.length) : null;
+/** Of the list of people it still has by this Need, their email addresses. */
+const LOST_EMAILS = "emails:";
+export const lostEmails = (need: string) => `${LOST_EMAILS}${need}`;
+/** What the app's code is told it lost, of what is kept. */
+export function lostOf(what: string): { need: string; emails?: true } | { person: string } {
+  if (what.startsWith(LOST_VIEW)) return { person: what.slice(LOST_VIEW.length) };
+  return what.startsWith(LOST_EMAILS) ? { need: what.slice(LOST_EMAILS.length), emails: true } : { need: what };
+}
 
 /**
  * Over a row `p` of the bound places: its Need hears now. Not while its channel is private or closed, nor while the app is
@@ -79,7 +84,7 @@ export const hearingSql = sql`(select p.app_id, p.channel_id from ${places} p
 export const isHeardSql = sql`exists (select 1 ${waysSql})`;
 
 /**
- * An app lost what it called these Needs, or whose view it was (`lostView`): its code is told, where the live Version has a handler for that (`taken-back.ts`),
+ * An app lost what it called these Needs, the addresses of one (`lostEmails`), or whose view it was (`lostView`): its code is told, where the live Version has a handler for that (`taken-back.ts`),
  * and nothing that it was to hear by them alone comes any more.
  */
 export async function losePlaces(tx: Executor, app: AppRef, needs: readonly string[]): Promise<void> {

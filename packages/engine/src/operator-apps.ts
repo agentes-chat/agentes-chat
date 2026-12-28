@@ -178,6 +178,7 @@ export const OPERATOR_APP_REACH = [
   "host",
   "web",
   "place",
+  "emails",
   "webhook",
   "listener",
   "view",
@@ -219,6 +220,8 @@ async function reachOf(
         from ${workspaceAppHosts} where ${workspaceAppHosts.appId} = ${appId} group by 1
       union all select 'place', count(*)::int from ${workspaceAppBoundPlaces}
         where ${workspaceAppBoundPlaces.appId} = ${appId}
+      union all select 'emails', count(*)::int from ${workspaceAppBoundPlaces}
+        where ${workspaceAppBoundPlaces.appId} = ${appId} and ${workspaceAppBoundPlaces.emails}
       union all select 'webhook', count(*)::int from ${workspaceAppWebhooks}
         where ${workspaceAppWebhooks.appId} = ${appId} and ${workspaceAppWebhooks.approvedAt} is not null
       union all select 'listener', count(*)::int from ${workspaceAppListenerReach}

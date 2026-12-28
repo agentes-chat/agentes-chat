@@ -156,6 +156,20 @@ const Piece = z
     z
       .object({
         ...Common,
+        kind: z.literal("emails"),
+        need: z.string().openapi({ description: "The list of people they are of, by its name in the app" }),
+        label: z.string().openapi({ description: "What the app says that list is for" }),
+        hosts: z
+          .array(z.string())
+          .openapi({ description: "The outside hosts the app may send them to; `*`: any public site" }),
+      })
+      .openapi({
+        description:
+          "The email addresses of the people in a list it reads. A person ticks it by itself, never without the list.",
+      }),
+    z
+      .object({
+        ...Common,
         kind: z.literal("view"),
         label: z.string().openapi({ description: "What the app says it is for" }),
       })
@@ -306,6 +320,7 @@ const Access = z
           messages: z.boolean().openapi({ description: "Of a channel: it reads it, and does not only post there" }),
           history: z.boolean().openapi({ description: "Of a channel: what was said before it was approved too" }),
           posts: z.boolean().openapi({ description: "Of a channel: it posts there" }),
+          emails: z.boolean().openapi({ description: "Of the list of people: it may read their email addresses too" }),
           hears: z.boolean().openapi({
             description:
               "Of a channel: its live Version is told of each message, or of the answers where it only posts",
@@ -328,6 +343,9 @@ const Access = z
       .openapi({
         description: "What its live Version reads and nobody gave it, or not all of, as with `hostsMissing`",
       }),
+    emailsMissing: z.array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() })).openapi({
+      description: "The lists of people it reads whose email addresses its live Version asks for and doesn't have",
+    }),
     view: z
       .object({
         label: z.string().nullable(),
@@ -564,6 +582,12 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   placesAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description: "Places to ask for again, each as `placesMissing` has it",
+                  }),
+                  emailsOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Lists of people whose email addresses it may read no more: it keeps the list itself",
+                  }),
+                  emailsAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Email addresses to ask for again, each as `emailsMissing` has it",
                   }),
                   agentsOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description:

@@ -222,8 +222,9 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     });
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host, account, webhook, listener, place, agentName, what } = row.details;
-    const is = row.details.kind === "view" ? "view" : (APP_PLACES.find((one) => one === row.details.is) ?? "folder");
+    const { app, tool, name, host, account, webhook, listener, place, agentName, what, kind } = row.details;
+    const is =
+      kind === "view" || kind === "emails" ? kind : (APP_PLACES.find((one) => one === row.details.is) ?? "folder");
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
@@ -236,9 +237,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       what: t(`audit.change.workspaceAppReach.places.${what === "pages" || what === "tasks" ? what : "folder"}`),
       place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
       // Of a person it may ask to come, none is chosen as it is asked for.
-      who:
-        auditStr(name) ??
-        t(row.details.kind === "person" ? "agentActions.someone" : "audit.change.workspaceAppReach.everyone"),
+      who: auditStr(name) ?? t(kind === "person" ? "agentActions.someone" : "audit.change.workspaceAppReach.everyone"),
     });
   }
   const sharing = FILE_SHARING.find(([action]) => action === row.action);
@@ -420,8 +419,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   if (details.kind === "makes")
     return Object.hasOwn(MAKES_CHANGES, action) ? MAKES_CHANGES[action as keyof typeof MAKES_CHANGES] : null;
-  // What it may ask of people reads as a place it is given: see `is` where the entry is said.
-  if (details.kind === "view")
+  // What it may ask of people, and their addresses, read as a place it is given: see `is` where the entry is said.
+  if (details.kind === "view" || details.kind === "emails")
     return action === "workspace_app.reach_approved"
       ? "placeApproved"
       : Object.hasOwn(PLACE_CHANGES, action)

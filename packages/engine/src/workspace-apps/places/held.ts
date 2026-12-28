@@ -23,6 +23,8 @@ export interface HeldPlace {
   history: boolean;
   /** Of a channel: it posts there. */
   posts: boolean;
+  /** Of the list of people: their email addresses too. */
+  emails: boolean;
   /** A channel that is private now. */
   private: boolean;
   /** The reader is a member of that channel. */
@@ -38,7 +40,7 @@ export async function heldPlaces(db: Executor, app: Pick<AppRef, "id" | "orgId">
   >(
     await db.execute(sql`select p.need, p.kind as "is", coalesce(c.id, f.id) as id, coalesce(c.name, f.name, '') as name,
         p.everywhere, ${readsHereSql} as messages, p.with_history as history,
-        ${postsHereSql} as posts, p.stopped, p.approved_at as at,
+        ${postsHereSql} as posts, p.emails, p.stopped, p.approved_at as at,
         coalesce(c.visibility = 'private', false) as private, m.id is not null as member,
         (c.id is null or c.visibility = 'public' or m.id is not null
           or ${maySql(sql`p.org_id`, userId, "administrator")}) as known

@@ -528,6 +528,11 @@ export type WorkspaceAppReachPiece = {
       adds?: ("read" | "history" | "post")[];
       now?: string;
     }
+  /**
+   * The email addresses of the people in a list it reads, which a person ticks by itself and never without that list.
+   * `hosts`: where it may send them, `*` any public site.
+   */
+  | { kind: "emails"; need: string; label: string; hosts: string[] }
   /** It may give work to an agent (ADR 0409 §12), which whoever approves it picks. `label`: what the app says it is for. */
   | { kind: "agent"; need: string; label: string }
   /**
@@ -666,6 +671,8 @@ export interface WorkspaceAppAccess {
   otherReads?: number[];
   /** What its live Version reads and nobody gave it, or not all of. */
   placesMissing?: { need: string; is: WorkspaceAppPlaceKind; label: string; asked: boolean }[];
+  /** The lists of people it reads without the email addresses that its live Version asks for. */
+  emailsMissing?: { need: string; label: string; asked: boolean }[];
   /**
    * It may ask people to let it read in their name. `lent`: how many do, whom nobody is told. `hears`: its code is told of
    * each message in the channels of whoever does. Absent from a server of before it could.
@@ -768,6 +775,8 @@ export interface WorkspaceAppReadPlace {
   history: boolean;
   /** Of a channel: it posts there, and reads the answers to that. */
   posts?: boolean;
+  /** Of the list of people: their email addresses too. */
+  emails?: boolean;
   /** Of a channel: its code is told of each message. Absent from a server of before it could be. */
   hears?: boolean;
   private: boolean;
@@ -812,7 +821,7 @@ export interface FileWorkspaceApp {
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
  * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
- * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `makesOut` and `makesAgain`: what it makes here.
+ * private, to read again. `emailsOut` and `emailsAgain`: the email addresses of a list of people, which it keeps without them. `viewOut` and `viewAgain`: asking people to let it read in their name. `makesOut` and `makesAgain`: what it makes here.
  * `agentsOut` and `agentsAgain`: the agents it gives work to. `browsersOut` and `browsersAgain`: the browsers it drives. `peopleOut` and `peopleAgain`: whom it asks to come to them. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
@@ -829,6 +838,8 @@ export interface WorkspaceAppAccessChange {
   placesOut?: string[];
   placesAgain?: string[];
   placesOn?: string[];
+  emailsOut?: string[];
+  emailsAgain?: string[];
   viewOut?: boolean;
   viewAgain?: boolean;
   agentsOut?: string[];
@@ -1929,6 +1940,7 @@ export type WorkspaceAppVersionChange =
       history?: true;
       posts?: true;
       reads?: false;
+      emails?: true;
     }
   /** Whether it asks people to let it read in their name. */
   | { what: "view"; change: "added" | "removed" }

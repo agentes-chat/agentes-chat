@@ -51362,6 +51362,9 @@
   "audit.change.workspaceAppReach.places.directory": {
     "value": "the list of people"
   },
+  "audit.change.workspaceAppReach.places.emails": {
+    "value": "people's email addresses"
+  },
   "audit.change.workspaceAppReach.places.view": {
     "value": "what people can see, in their name"
   },
@@ -72390,6 +72393,9 @@
   "workspaceApps.reads.missing": {
     "value": "The live Version needs it and nobody lets it."
   },
+  "workspaceApps.reads.emailsMissing": {
+    "value": "The live Version asks for them and runs without them."
+  },
   "workspaceApps.reads.here": {
     "value": "Apps here"
   },
@@ -72928,7 +72934,16 @@
     "value": "The pages everyone in the workspace can open."
   },
   "workspaceApps.reach.directoryLine": {
-    "value": "Everyone's name, @, roles and time zone. Never an email address."
+    "value": "Everyone's name, @, roles and time zone."
+  },
+  "workspaceApps.reach.emails": {
+    "value": "It can read everyone's email address for {{label}}"
+  },
+  "workspaceApps.reach.emailsLine": {
+    "value": "It can keep a copy of each address."
+  },
+  "workspaceApps.reach.emailsHosts": {
+    "value": "It could send them to {{hosts}}."
   },
   "workspaceApps.reach.view": {
     "value": "It can ask people to let it read in their name"
@@ -73541,6 +73556,9 @@
   },
   "workspaceApps.versions.kind.directory": {
     "value": "List of people"
+  },
+  "workspaceApps.versions.kind.emails": {
+    "value": "Email addresses"
   },
   "workspaceApps.versions.kind.view": {
     "value": "Reads in people's names"

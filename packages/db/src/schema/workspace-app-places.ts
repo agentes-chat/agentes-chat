@@ -59,6 +59,8 @@ export const workspaceAppBoundPlaces = pgTable(
     readsFrom: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** Of a channel: it posts there since then, and hears what was answered to its posts from then on. Null: it doesn't. */
     postsFrom: timestamp({ withTimezone: true }),
+    /** Of the list of people: their email addresses too, approved apart. */
+    emails: boolean().notNull().default(false),
     /** What was said there and never told to its code, for the app was stopped too long: it hears of that with the next message. */
     gap: boolean().notNull().default(false),
     /** Every transaction from here on saw this row, so what it changed was noted (`workspace_app_touched`). */

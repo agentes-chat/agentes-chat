@@ -19,7 +19,7 @@ import type {
   WorkspaceAppTool,
 } from "../api/types";
 import { joinNames, namesText } from "./format";
-import { listenerNotes } from "./workspace-app-listeners";
+import { hostsSaid, listenerNotes } from "./workspace-app-listeners";
 import { webhookNotes } from "./workspace-app-webhooks";
 
 type Pieces = readonly WorkspaceAppReachPiece[];
@@ -50,9 +50,11 @@ export const choosesHistory = ({ history, adds, now }: PlacePiece, picked: strin
 };
 /** Whom it opens to may come to see private channels, which whoever approves it is told of first. */
 const isPrivately = (piece: WorkspaceAppReachPiece) => piece.kind === "audience" && piece.privately !== undefined;
-/** What a person ticks by itself: it reaches anywhere, opens private channels to people, or waits for a place. */
-const byItself = (piece: WorkspaceAppReachPiece) =>
-  Boolean(piece.anywhere) || isPrivately(piece) || (isPickable(piece) && !nowOf(piece));
+/** What a person has to mean, also where it is all that is asked: it reaches anywhere, or shows people more of others. */
+const isMeant = (piece: WorkspaceAppReachPiece) =>
+  Boolean(piece.anywhere) || isPrivately(piece) || piece.kind === "emails";
+/** What a person ticks by itself: what they have to mean, and what waits for a place. */
+const byItself = (piece: WorkspaceAppReachPiece) => isMeant(piece) || (isPickable(piece) && !nowOf(piece));
 
 /** What starts ticked, and what "Tick all" ticks: everything but what a person ticks by itself. */
 export const ticksOf = (pieces: Pieces): Set<string> =>
@@ -71,6 +73,22 @@ export function sweep(pieces: Pieces, ticks: Ticks): Set<string> {
   return new Set([...ticks].filter((id) => !ids.has(id)));
 }
 
+/** The ticks after one is ticked or not. The email addresses of a list of people come with the list, and go with it. */
+export function tickOne(pieces: Pieces, ticks: Ticks, id: string, on: boolean): Set<string> {
+  const piece = pieces.find((one) => one.id === id);
+  const beside = pieces.filter(
+    (one) =>
+      (piece?.kind === "emails" && on && one.kind === "place" && one.need === piece.need) ||
+      (piece?.kind === "place" && !on && one.kind === "emails" && one.need === piece.need),
+  );
+  const next = new Set(ticks);
+  for (const one of [id, ...beside.map((one) => one.id)]) {
+    if (on) next.add(one);
+    else next.delete(one);
+  }
+  return next;
+}
+
 /** The headings of a long request, in order. */
 const GROUPS = {
   account: "account",
@@ -80,6 +98,7 @@ const GROUPS = {
   listener: "listener",
   webhook: "webhook",
   place: "place",
+  emails: "place",
   view: "place",
   makes: "place",
   audience: "audience",
@@ -116,7 +135,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   const now = state.id === id ? state : start;
   const choiceOf = (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice;
   // Only with its box can it be left out: one thing alone has none, unless a person has to mean it.
-  const boxed = pieces.length > 1 || pieces.some((piece) => piece.anywhere || isPrivately(piece));
+  const boxed = pieces.length > 1 || pieces.some(isMeant);
   /** Of a place or a computer, which one: picked, or the one it has already. Of an agent or a person, the one picked. */
   const pickOf = (piece: Pickable) => now.picks[piece.id] ?? nowOf(piece);
   /** How far an agent may go in its work: it only looks, until a person says more. */
@@ -144,12 +163,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     /** How the ticked tools ask. */
     toolChoices: (): Choice[] =>
       pieces.flatMap((piece) => (piece.kind === "tool" && now.ticks.has(piece.id) ? [choiceOf(piece)] : [])),
-    tick: (piece: string, on: boolean) => {
-      const ticks = new Set(now.ticks);
-      if (on) ticks.add(piece);
-      else ticks.delete(piece);
-      setState({ ...now, ticks });
-    },
+    tick: (piece: string, on: boolean) => setState({ ...now, ticks: tickOne(pieces, now.ticks, piece, on) }),
     sweep: (some: Pieces) => setState({ ...now, ticks: sweep(some, now.ticks) }),
     choose: (piece: string, choice: Choice) => setState({ ...now, choices: { ...now.choices, [piece]: choice } }),
     pickOf,
@@ -240,6 +254,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "agent") return t("workspaceApps.reach.agent", { label: fieldsSaid(t, [piece.label]) });
   if (piece.kind === "person") return t("workspaceApps.reach.person", { label: fieldsSaid(t, [piece.label]) });
   if (piece.kind === "makes") return makesTitle(t, piece.what);
+  if (piece.kind === "emails") return t("workspaceApps.reach.emails", { label: fieldsSaid(t, [piece.label]) });
   if (piece.kind === "browser")
     return t("workspaceApps.reach.browser", { hosts: joinNames(piece.adds?.length ? piece.adds : piece.sites, t) });
   if (piece.kind === "place")
@@ -272,6 +287,12 @@ function placeNotes(t: TFunction, { is, posts, reads, adds }: PlacePiece): strin
   ];
 }
 
+/** That it holds the addresses from then on, and the outside services it could send them to. */
+const emailsNotes = (t: TFunction, { hosts }: Extract<WorkspaceAppReachPiece, { kind: "emails" }>): string[] => [
+  t("workspaceApps.reach.emailsLine"),
+  ...(hosts.length > 0 ? [t("workspaceApps.reach.emailsHosts", { hosts: hostsSaid(t, hosts) })] : []),
+];
+
 /** What a person has to know of a piece before they tick it, under its title. */
 export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[] {
   if (piece.kind === "web") return [t("workspaceApps.reach.webLine")];
@@ -281,6 +302,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "webhook") return webhookNotes(t, piece);
   if (piece.kind === "listener") return listenerNotes(t, piece);
   if (piece.kind === "place") return placeNotes(t, piece);
+  if (piece.kind === "emails") return emailsNotes(t, piece);
   if (piece.kind === "agent") return [t("workspaceApps.reach.agentLine")];
   if (piece.kind === "person") return [t("workspaceApps.reach.personLine")];
   if (piece.kind === "browser") {

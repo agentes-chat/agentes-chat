@@ -31,13 +31,19 @@ import { failureLine, listenerHaltedWhy, logText } from "./workspace-app-activit
 
 /* Among what an app may reach. */
 
+/** Hosts inside a sentence, any public site among them. */
+export const hostsSaid = (t: TFunction, hosts: readonly string[]) =>
+  joinNames(
+    hosts.map((host) => (host === "*" ? t("audit.change.workspaceAppReach.anySite") : host)),
+    t,
+  );
+
 type ListenerPiece = Extract<WorkspaceAppReachPiece, { kind: "listener" }>;
 /** What a person has to know before they let one run: that it always does, and where it may hold a connection open. */
 export function listenerNotes(t: TFunction, { hosts }: Pick<ListenerPiece, "hosts">): string[] {
-  const said = hosts.map((host) => (host === "*" ? t("audit.change.workspaceAppReach.anySite") : host));
   return [
     t("workspaceApps.reach.listenerLine"),
-    ...(said.length > 0 ? [t("workspaceApps.reach.listenerHosts", { hosts: joinNames(said, t) })] : []),
+    ...(hosts.length > 0 ? [t("workspaceApps.reach.listenerHosts", { hosts: hostsSaid(t, hosts) })] : []),
   ];
 }
 

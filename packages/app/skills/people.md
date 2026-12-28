@@ -69,9 +69,46 @@ create table duty (day date primary key, person text not null);
 - `get(id)` is one person, or `null` for whoever isn't in the workspace now.
 - Each has `name`, `handle` (without the `@`, or `null`), `roles` by name with the highest first, `owner`, `timeZone`, and
   `outsideOf`: whom somebody from outside the workspace works for, or `null`.
-- **Nobody's email address, photo, status or presence.** A Version that says `emails: true` waits and doesn't go live. For an
-  address, ask the person for it, or let the app notify them (`notifications.md`).
-- Agents aren't in it.
+- **Nobody's photo, status or presence**, and no email address: those are asked for apart, below. Agents aren't in it.
+
+## Their email addresses
+
+Ask for them only where the app writes to people outside the chat. To tell somebody something, notify them (`notifications.md`).
+
+```ts
+import { defineApp, need, query, z } from "@agenteschat/app";
+
+export default defineApp({
+  name: "How to reach people",
+  description: "Says how to reach somebody of the workspace.",
+  language: "en",
+  needs: { team: need.directory({ label: "Write to whoever is on duty", emails: true }) },
+  tools: {
+    reach: query(
+      { description: "How to reach somebody: by email, or by name in the chat", input: z.object({ person: z.string() }) },
+      async (ctx, { person }) => {
+        const one = await ctx.needs.team.get(person);
+        if (!one) return null;
+        const inChat = { name: one.name, handle: one.handle };
+        if (!(await ctx.needs.team.hasEmails())) return { ...inChat, email: null };
+        const [theirs] = await ctx.needs.team.emails([person]);
+        return { ...inChat, email: theirs?.email ?? null };
+      },
+    ),
+  },
+});
+```
+
+- `emails: true` asks for them as a thing of its own beside the list. It starts unticked, and the request names every outside
+  service your app calls. **A person can give the list and not the addresses, and the app goes live all the same.**
+- So ask `hasEmails()` before you read one, and **have the app work without them**: show the name and the handle, so that
+  whoever reads it writes in the chat, notify who uses the app, or let each person type an address of their own. Say on the page
+  what is missing and that whoever manages apps can give it. Never stop at an error, and never guess an address.
+- `emails(ids)` takes 100 ids at most and leaves out whoever isn't in the list now. Without the approval it throws `not_bound`
+  with the reason `"emails"`, also in a call that was running as they were taken back.
+- They can be given later: `hasEmails()` is `true` from then on, with no new Version. Taken back alone, `on.takenBack` gets
+  `{ need, emails: true }` and the list stays: delete the addresses you kept, and nothing else.
+- Keep the id, and read the address as you send: people change it. In logs and errors an address reads `•••`.
 
 ## Keep the id, not the person
 

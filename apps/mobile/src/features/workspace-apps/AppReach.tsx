@@ -110,6 +110,7 @@ export function useChange(app: string) {
       | "webhooksAgain"
       | "listenersAgain"
       | "placesAgain"
+      | "emailsAgain"
       | "viewAgain"
       | "agentsAgain"
       | "makesAgain"

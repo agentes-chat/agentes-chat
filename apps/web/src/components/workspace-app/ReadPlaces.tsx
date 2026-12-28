@@ -62,7 +62,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
                 key={`missing ${row.need}`}
                 fit
                 title={softBreaks(row.title, "._")}
-                status={t("workspaceApps.reads.missing")}
+                status={row.line}
                 value={row.asked ? t("workspaceApps.share.waiting") : undefined}
               >
                 {!row.asked && !archived && (

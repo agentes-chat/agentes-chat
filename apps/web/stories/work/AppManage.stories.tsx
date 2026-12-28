@@ -185,6 +185,10 @@ const FAR_PLACES: Partial<FakeAppAccess> = {
     { need: "rules", is: "wiki", label: "The shop's rules", asked: true },
     { need: "team", is: "directory", label: LONG, asked: false },
   ],
+  emailsMissing: [
+    { need: "buyers", label: LONG, asked: false },
+    { need: "staff", label: "Say who is away", asked: true },
+  ],
   otherReads: Array.from({ length: 14 }, (_, day) => day * 3571),
 };
 /** The longest names there are, one address taken back and one asked for again, dozens behind "See all", and a request. */
@@ -324,13 +328,25 @@ const reads: Partial<FakeAppAccess> = {
     fakeReadPlace("room", { history: true, hears: true }),
     fakeReadPlace("notes", { is: "folder", label: "Delivery notes", place: null, everywhere: true }),
     fakeReadPlace("rules", { is: "wiki", label: "The shop's rules", place: null, reads: Array(14).fill(0) }),
-    fakeReadPlace("team", { is: "directory", label: "Choose who is on duty", place: null }),
+    fakeReadPlace("team", { is: "directory", label: "Choose who is on duty", place: null, emails: true }),
     fakeReadPlace("eng", { ...stopped, place: { id: "ch-eng", name: "eng" }, again: true }),
   ],
 };
 export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
-export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
-export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
+/** The list of people, and under it their email addresses. */
+export const ReadsAddresses = at({
+  access: reads,
+  play: scrolls('[role="tabpanel"] .ac-setrow:has(.ac-btn):last-child'),
+});
+/** The list of people, whose email addresses go with it. */
+export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
+/** Those alone: their row is under the list's. */
+export const TakingAddressesBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+/** The one row with two buttons: letting it back in is the first. */
+export const ReadingAPlaceAgain = at({
+  access: reads,
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn:has(+ .ac-btn)'),
+});
 
 /** The agents it may give work to: one that waits for its manager, one at work, a private one, and what nobody chose. */
 const LONG_WORK = `Reading each order of ${LONG} and saying what is missing from it`;

@@ -60,10 +60,13 @@ export interface FolderNeed extends Label {
 export interface WikiNeed extends Label {
   need: "wiki";
 }
-/** The people of the workspace: names, handles, roles and time zones, whoever of them uses the app. */
+/** The people of the workspace, whoever of them uses the app: names, handles, roles and time zones. */
 export interface DirectoryNeed extends Label {
   need: "directory";
-  /** This server gives nobody's email address yet: a Version that asks for them doesn't go live. */
+  /**
+   * It asks for their email addresses too. A person says yes to that apart, or doesn't, and the app is live without: ask
+   * `ctx.needs.<name>.hasEmails()` before each use.
+   */
   emails?: boolean;
 }
 export type Need = AgentNeed | ChannelNeed | PersonNeed | BrowserNeed | FolderNeed | WikiNeed | DirectoryNeed;
@@ -263,6 +266,16 @@ export interface DirectoryHandle {
   list(asked?: PageAsked): Promise<{ people: PersonListed[]; next: string | null }>;
   /** One of them. Null: nobody by that id is in the workspace now. */
   get(personId: string): Promise<PersonListed | null>;
+  /**
+   * Whether somebody gave the app their email addresses. False where the Need doesn't say `emails: true`, where nobody approved
+   * them yet, and once they were taken back.
+   */
+  hasEmails(): Promise<boolean>;
+  /**
+   * The email addresses of the ones of these who are in the list, 100 ids at most. Where the app wasn't given them it throws
+   * `not_bound` with the reason `"emails"`: none is ever missing without a word.
+   */
+  emails(personIds: readonly string[]): Promise<{ id: string; email: string }[]>;
 }
 
 /** An element of a page: a CSS selector, or its role with its exact name. The first one that shows is meant. */
@@ -754,9 +767,10 @@ export interface Handlers {
   message?(ctx: Ctx, message: Message): Promise<void> | void;
   /**
    * Runs once a person took a place back, or gave another for the same Need: delete what was copied of it. While the app is
-   * Paused it waits. `person`: it no longer reads in that person's name, whoever ended it.
+   * Paused it waits. `emails`: the app keeps that list of people and lost their email addresses alone. `person`: it no longer
+   * reads in that person's name, whoever ended it.
    */
-  takenBack?(ctx: Ctx, what: { need: string } | { person: string }): Promise<void> | void;
+  takenBack?(ctx: Ctx, what: { need: string; emails?: true } | { person: string }): Promise<void> | void;
 }
 
 // `ctx`: what the platform does for the code.

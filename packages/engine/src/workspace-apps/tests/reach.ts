@@ -82,6 +82,8 @@ export function askedInTest(db: Executor | undefined, app: AppRef, ask: AppCall[
     } catch (error) {
       if (!(error instanceof AppRefusal) || !REACH.has(error.failure.code)) throw error;
       const { code, what, reason } = error.failure;
+      // A Version waits for no yes to these, so they are none of what it lacks.
+      if (reason === "emails") throw new AppRefusal({ code: "needs_approval", what, reason, retryable: false });
       const { origin, pathname } = new URL(request.url);
       const kinds =
         origin !== PLATFORM_URL

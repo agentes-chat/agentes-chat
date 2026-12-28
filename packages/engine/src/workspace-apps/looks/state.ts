@@ -9,6 +9,7 @@ import { APP_LOOK_LIVES_MS, APP_PAGE_ERROR_CHARS, APP_PAGE_STACK_CHARS } from "@
 import { and, type Database, eq, gt, isNotNull, isNull, lt, schema, sql } from "@agenteschat/db";
 import { NotFoundError } from "../../errors";
 import { type AppPageAsking, type AppPageDeps, callFromPage, LOOK_ONLY, type OpenedApp, openAppPage } from "../page";
+import { hideEmails } from "../places/emails";
 
 const { organizations, users, workspaceAppLooks: looks } = schema;
 
@@ -125,11 +126,12 @@ export async function faultOfLook(
   key: string,
   { message, stack }: schema.WorkspaceAppLookFault,
 ): Promise<void> {
-  const { id } = await lookBy(db, key);
+  const { id, appId, orgId } = await lookBy(db, key);
+  const [said, trace] = await hideEmails(db, { id: appId, orgId }, [message, stack]);
   const clean = (text: string, most: number) => Buffer.from(text.slice(0, most).replaceAll("\0", "")).toString();
   const fault = {
-    message: clean(message, APP_PAGE_ERROR_CHARS),
-    ...(stack ? { stack: clean(stack, APP_PAGE_STACK_CHARS) } : {}),
+    message: clean(said ?? "", APP_PAGE_ERROR_CHARS),
+    ...(trace ? { stack: clean(trace, APP_PAGE_STACK_CHARS) } : {}),
   };
   await db
     .update(looks)

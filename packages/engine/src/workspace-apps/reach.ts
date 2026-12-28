@@ -24,8 +24,8 @@ import { listenerOf } from "./listeners/approved";
 import { approveMakes, type MakesAsk } from "./made/approved";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import { feedReach } from "./operator-feed";
-import type { PlaceToApprove } from "./places/approved";
-import { bindPlace, type PlaceChoice } from "./places/bind";
+import type { EmailsAsk, PlaceToApprove } from "./places/approved";
+import { bindPlace, giveEmails, type PlaceChoice } from "./places/bind";
 import { answersForPrivate } from "./places/held";
 import { endsDraft, trackReachApproved, trackShared } from "./product-events";
 import type { AppLevel } from "./seen";
@@ -33,7 +33,7 @@ import { type SignInClient, type SignInView, signInView } from "./sign-in/client
 import { withSignIn } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 import type { ViewAsk } from "./views/approved";
-import type { BrowserToApprove } from "./visits/approved";
+import { type BrowserToApprove, declaredBrowsers } from "./visits/approved";
 import { bindBrowser } from "./visits/bind";
 import { approvedWebhooks, type WebhookToApprove, webhookOf } from "./webhooks/approved";
 import { type AppWebhookCheck, checkOf } from "./webhooks/check";
@@ -101,6 +101,14 @@ export interface PlacePiece extends PlaceToApprove {
   id: string;
   kind: "place";
 }
+/**
+ * The app may read the email addresses of whoever is in a list of people (ADR 0409 §6). A person ticks it by itself, and never
+ * without the list, whose piece is `placeId` of the same Need. A Version goes live without it.
+ */
+export interface EmailsPiece extends EmailsAsk {
+  id: string;
+  kind: "emails";
+}
 /** The app may notify someone it isn't open to: they get its words and no way in (ADR 0409 §11). */
 export interface NotifyPiece {
   id: string;
@@ -164,6 +172,7 @@ export type ReachPiece = (
   | WebPiece
   | WebhookPiece
   | PlacePiece
+  | EmailsPiece
   | ListenerPiece
   | ViewPiece
   | AgentPiece
@@ -206,6 +215,10 @@ export interface AudiencePieceView extends AudiencePiece {
 export interface PlacePieceView extends PlacePiece {
   now?: string;
 }
+/** What of the email addresses their row shows: the outside hosts the app could send them to. `*`: any public site. */
+export interface EmailsPieceView extends EmailsPiece {
+  hosts: string[];
+}
 /** What of a browser its row shows. `now`: the id of the computer the app has already, which all of its browsers share. */
 export interface BrowserPieceView extends BrowserPiece {
   now?: string;
@@ -217,6 +230,7 @@ export interface ListenerPieceView extends ListenerPiece {
 export type ReachPieceView = (
   | AudiencePieceView
   | PlacePieceView
+  | EmailsPieceView
   | NotifyPiece
   | ToolPieceView
   | AccountPieceView
@@ -280,6 +294,13 @@ interface ReachKind<P extends ReachPiece> {
    */
   approve(tx: Executor, piece: P, approving: Approving): Promise<boolean | Record<string, unknown>>;
 }
+
+/** The hosts its code may send something to, those it signs in at among them. */
+const outsideOf = (declaration: Declaration) => [
+  ...new Set(
+    everyHost({ hosts: declaredHosts(declaration), accounts: declaredAccounts(declaration) }).map(({ host }) => host),
+  ),
+];
 
 /** Every kind of piece there is. */
 const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
@@ -385,6 +406,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       };
     },
   },
+  emails: {
+    view(piece, declaration) {
+      const sites = declaredBrowsers(declaration).flatMap((one) => one.sites);
+      return { ...piece, hosts: [...new Set([...outsideOf(declaration), ...sites])] };
+    },
+    approve: (tx, { need }, { app }) => giveEmails(tx, app, need),
+  },
   webhook: {
     view(piece, declaration) {
       const declared = webhookOf(declaration, piece.webhook);
@@ -408,16 +436,7 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
   },
   listener: {
     view: (piece, declaration) =>
-      listenerOf(declaration, piece.listener) && {
-        ...piece,
-        hosts: [
-          ...new Set(
-            everyHost({ hosts: declaredHosts(declaration), accounts: declaredAccounts(declaration) }).map(
-              ({ host }) => host,
-            ),
-          ),
-        ],
-      },
+      listenerOf(declaration, piece.listener) && { ...piece, hosts: outsideOf(declaration) },
     async approve(tx, { listener: name }, { app, by }) {
       await tx
         .insert(workspaceAppListenerReach)
@@ -609,7 +628,15 @@ export const makesPiece = (one: MakesAsk): MakesPiece => ({ id: `makes:${one.wha
 
 /* The places of the workspace. */
 
-export const placePiece = (one: PlaceToApprove): PlacePiece => ({ id: `place:${one.need}`, kind: "place", ...one });
+export const placeId = (need: string) => `place:${need}`;
+/** What it says nothing of: that the addresses are asked for too, which is a piece beside it. */
+export const placePiece = ({ emails: _, ...one }: PlaceToApprove): PlacePiece => ({
+  id: placeId(one.need),
+  kind: "place",
+  ...one,
+});
+export const emailsId = (need: string) => `emails:${need}`;
+export const emailsPiece = (one: EmailsAsk): EmailsPiece => ({ id: emailsId(one.need), kind: "emails", ...one });
 
 /* The outside hosts. */
 

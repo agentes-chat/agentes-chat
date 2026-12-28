@@ -87,9 +87,20 @@
   given is asked in the statement of each read, and a call that runs hears `not_bound` from then on. The id of whom a person
   chose for a `need.person` is told (`ctx.needs.<name>.id()`) only of somebody the app may know: who is behind the call,
   who is in its audience, or who is in a directory it was given. A page names the directory's people as it does the
-  audience's (`page-lookup.ts`). Not written: email addresses. A Version that asks for them (`emails: true`) waits and nobody
-  is asked, since that yes has no words and no piece yet. The Building guide's topic is `packages/app/skills/people.md`,
-  whose example a test builds. Tests: `packages/engine/test/workspace-app-directory.test.ts`.
+  audience's (`page-lookup.ts`). The Building guide's topic is `packages/app/skills/people.md`, whose examples a test builds.
+  Tests: `packages/engine/test/workspace-app-directory.test.ts`.
+- Code of the email addresses of those people (§6): a piece of its own, `emails` of `reach.ts`, that a Need asks for with
+  `emails: true`. It starts unticked, names the outside hosts the app may call, and no Version waits for it, as none waits for
+  a tool: the app goes live with the list alone, and its code asks `hasEmails()` before it reads one with `emails(ids)`. The
+  yes is a mark on the list's row (`workspace_app_bound_places.emails`), so it is never without the list and ends with it: the
+  list declined declines them. They are taken back alone with `emailsOut` of `changeAppAccess` and asked for again with
+  `emailsAgain`; a call that runs hears `not_bound` with the reason `emails`, and `on.takenBack` gets `{ need, emails: true }`.
+  An address is read in the statement that asks whether it is still given, only of people in the list: every member sees the
+  address of every other in the workspace's own list of members, so an app is given no more than that. What the server keeps
+  of the words of such an app's code (a log line, an error, what its page reported) has every address masked, one the app
+  stored earlier too, also once a later Version asks for them no more (`hideEmails` in `places/emails.ts`; words the server
+  writes down go through `fitLines` of `said.ts`), and so has the key of an account in the audit log. What the app itself
+  writes for people, as a post, a notice or an execution's title, is its own and stays as it wrote it (`fitWords`).
 - Code of posts (§10): `packages/engine/src/workspace-apps/posts/`. `ask.ts` answers `ctx.needs.<channel>.post`, `reply`,
   `edit` and `delete` (`packages/app/src/places.ts`), `post.ts` writes them, whole or not at all, `copies.ts` copies the files
   (ADR 0415 §7) and `author.ts` says whose a post is now, for every list of messages. The tables are

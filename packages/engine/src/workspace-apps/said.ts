@@ -1,6 +1,8 @@
 /** Words that an app's code wrote, made fit for the server to keep or to show (ADR 0408 §3, ADR 0406 §3). */
+import type { Executor } from "@agenteschat/db";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
 import type { AppRef } from "./database";
+import { hideEmails } from "./places/emails";
 import { withoutAddresses } from "./webhooks/address";
 
 export interface SaidDeps {
@@ -32,3 +34,11 @@ export async function fitWords(
   }
   return words.map((word) => (word === null || word === undefined ? undefined : fit.shift()));
 }
+
+/** The same for what the server itself writes down of what the code did, as a log's: without people's email addresses too. */
+export const fitLines = async (
+  deps: SaidDeps & { db: Executor },
+  app: AppRef,
+  asking: AccountsAsking,
+  words: readonly (string | null | undefined)[],
+): Promise<(string | undefined)[]> => hideEmails(deps.db, app, await fitWords(deps, app, asking, words));

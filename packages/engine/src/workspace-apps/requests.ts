@@ -40,8 +40,8 @@ import { approvedKeys, listenersToApprove } from "./listeners/approved";
 import { approvedMakes, dropMakes, MAKES, type Makes, makesToApprove } from "./made/approved";
 import { mayNotify } from "./notices/people";
 import { forgetAppGrants, offeredIn, offeredTools } from "./offers";
-import { declaredPlaces, placesToApprove } from "./places/approved";
-import { letReadAgain, takePlacesBack } from "./places/bind";
+import { declaredPlaces, emailsToApprove, placesToApprove } from "./places/approved";
+import { letReadAgain, takeEmailsBack, takePlacesBack } from "./places/bind";
 import { READS_SHOWN_DAYS, type ReadsOfPlace, readsOf } from "./places/counts";
 import { type HeldPlace, heldPlaces, moreWith, privateOnes } from "./places/held";
 import { publishVersion } from "./publish";
@@ -56,6 +56,9 @@ import {
   auditReach,
   type BrowserPiece,
   browserPiece,
+  type EmailsPiece,
+  emailsId,
+  emailsPiece,
   type HostPiece,
   hostPiece,
   hostPieces,
@@ -69,6 +72,7 @@ import {
   type PlacePiece,
   personPiece,
   personsViewPiece,
+  placeId,
   placePiece,
   type ReachActor,
   type ReachChoice,
@@ -318,6 +322,10 @@ export async function changeAppAccess(
     placesOut?: readonly string[];
     /** Places its live Version still reads and that were taken back, or are gone, to ask for again. */
     placesAgain?: readonly string[];
+    /** Lists of people whose email addresses it may read no more, each by its Need. It keeps the list. */
+    emailsOut?: readonly string[];
+    /** Those its live Version still asks for and that nobody gives it, to ask for, or for again. */
+    emailsAgain?: readonly string[];
     /** Places whose channel turned private: a member of it who manages the workspace's apps lets the app read there again. */
     placesOn?: readonly string[];
     /** Needs whose agents it may give work to no more: what they work on for it ends (ADR 0409 §13). */
@@ -358,6 +366,7 @@ export async function changeAppAccess(
         change.webhooksAgain?.length ||
         change.listenersAgain?.length ||
         change.placesAgain?.length ||
+        change.emailsAgain?.length ||
         change.agentsAgain?.length ||
         change.browsersAgain?.length ||
         change.peopleAgain?.length ||
@@ -443,13 +452,19 @@ export async function changeAppAccess(
       return auditReach(tx, app, what, placePiece({ need, is, label: "" }), by, said);
     };
     const placesOut = await takePlacesBack(tx, app, change.placesOut ?? []);
-    for (const { need, kind, withHistory, postsFrom } of placesOut)
+    for (const { need, kind, withHistory, postsFrom } of placesOut) {
       await auditPlace(
         "taken_back",
         need,
         kind,
         kind === "channel" ? { history: withHistory, posts: !!postsFrom } : {},
       );
+      // Its addresses are never asked for without it: they come back with it, below.
+      pieces.delete(emailsId(need));
+    }
+    const emailsOut = await takeEmailsBack(tx, app, change.emailsOut ?? []);
+    for (const need of [...placesOut.flatMap((one) => (one.emails ? [one.need] : [])), ...emailsOut])
+      await auditReach(tx, app, "taken_back", emailsPiece({ need, label: "" }), by, { label: undefined });
     const agentsOut = await takeAgentsBack(tx, app, change.agentsOut ?? []);
     for (const { need, agentId, agentName, level } of agentsOut)
       await auditReach(tx, app, "taken_back", agentPiece({ need, label: "" }), by, {
@@ -508,7 +523,13 @@ export async function changeAppAccess(
       await auditReach(tx, app, "taken_back", makesPiece({ what, label: "" }), by, { label: undefined });
     if (narrowed || makesOut.length > 0 || hostsOut.length + listenersOut.length > 0) await enqueueAppChanged(tx, app);
     if (
-      accountsOut.length + webhooksOut + placesOut.length + agentsOut.length + browsersOut.length + peopleOut.length >
+      accountsOut.length +
+        webhooksOut +
+        placesOut.length +
+        emailsOut.length +
+        agentsOut.length +
+        browsersOut.length +
+        peopleOut.length >
       0
     )
       await enqueueAppChanged(tx, app, { state: true });
@@ -546,20 +567,37 @@ export async function changeAppAccess(
           makesOut.length >
           0) &&
       version.id !== app.liveVersionId;
-    if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
+    if (asks || waits) {
+      const missing = await missingPieces(tx, version);
+      for (const piece of [...missing, ...besideList(await missingEmails(tx, version), missing)])
+        pieces.set(piece.id, piece);
+    }
     if (
       change.hostsAgain?.length ||
       change.accountsAgain?.length ||
       change.webhooksAgain?.length ||
       change.listenersAgain?.length ||
       change.placesAgain?.length ||
+      change.emailsAgain?.length ||
       change.agentsAgain?.length ||
       change.browsersAgain?.length ||
       change.peopleAgain?.length ||
       change.viewAgain ||
       change.makesAgain?.length
-    )
-      for (const piece of await lostPieces(tx, app)) if (isAskedAgain(piece, change)) pieces.set(piece.id, piece);
+    ) {
+      const lost = await lostPieces(tx, app);
+      // A list and its addresses are one ask, whichever of the two was named: the one never comes without the other.
+      const lists = lost.flatMap((piece) => (piece.kind === "place" ? [piece.need] : []));
+      const named = [...(change.placesAgain ?? []), ...(change.emailsAgain ?? [])].filter((need) =>
+        lists.includes(need),
+      );
+      const again = {
+        ...change,
+        placesAgain: [...(change.placesAgain ?? []), ...named],
+        emailsAgain: [...(change.emailsAgain ?? []), ...named],
+      };
+      for (const piece of lost) if (isAskedAgain(piece, again)) pieces.set(piece.id, piece);
+    }
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
     await askFor(tx, app, version.id, open, [...pieces.values()], { by, why, send });
@@ -584,7 +622,7 @@ async function takeWebhooksBack(tx: Transaction, app: App, names: readonly strin
 }
 
 const isAskedAgain = (
-  piece: DeclaredPiece,
+  piece: LostPiece,
   again: Pick<
     Parameters<typeof changeAppAccess>[2],
     | "hostsAgain"
@@ -592,6 +630,7 @@ const isAskedAgain = (
     | "webhooksAgain"
     | "listenersAgain"
     | "placesAgain"
+    | "emailsAgain"
     | "agentsAgain"
     | "browsersAgain"
     | "peopleAgain"
@@ -603,6 +642,7 @@ const isAskedAgain = (
   if (piece.kind === "webhook") return again.webhooksAgain?.includes(piece.webhook);
   if (piece.kind === "listener") return again.listenersAgain?.includes(piece.listener);
   if (piece.kind === "place") return again.placesAgain?.includes(piece.need);
+  if (piece.kind === "emails") return again.emailsAgain?.includes(piece.need);
   if (piece.kind === "agent") return again.agentsAgain?.includes(piece.need);
   if (piece.kind === "browser") return again.browsersAgain?.includes(piece.need);
   if (piece.kind === "person") return again.peopleAgain?.includes(piece.need);
@@ -630,6 +670,8 @@ type DeclaredPiece =
   | PersonPiece
   | ViewPiece
   | MakesPiece;
+/** What it goes live without, and is asked beside what it needs: the email addresses of a list of people. */
+type LostPiece = DeclaredPiece | EmailsPiece;
 async function unapproved(
   db: Executor,
   { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
@@ -657,13 +699,21 @@ async function missingPieces(
   const waits = waitsFor(version.declaration, await approvedReach(db, version.appId));
   return notAskable(waits).length > 0 ? [] : unapproved(db, version);
 }
+type Asks = Pick<AppVersion, "appId" | "declaration">;
+/** The addresses a Version asks for and nobody gives it, whether or not it has the list. */
+const missingEmails = async (db: Executor, { appId, declaration }: Asks): Promise<EmailsPiece[]> =>
+  emailsToApprove(declaredPlaces(declaration), (await approvedReach(db, appId)).places).map(emailsPiece);
+/** Of those, the ones whose list is among what is asked. */
+const besideList = (missing: readonly EmailsPiece[], asked: readonly ReachPiece[]): EmailsPiece[] =>
+  missing.filter(({ need }) => asked.some(({ id }) => id === placeId(need)));
 /**
- * What the app's live Version uses and nobody approves any more: such a call is refused, and the Version stays live. A
- * piece that was taken back is asked for again by a person, or by a later Version that waits for it.
+ * What the app's live Version uses and nobody approves any more, or never did where it is live without it: such a call is
+ * refused, and the Version stays live. A piece that was taken back is asked for again by a person, or by a later Version that
+ * waits for it.
  */
-async function lostPieces(db: Executor, app: App): Promise<DeclaredPiece[]> {
+async function lostPieces(db: Executor, app: App): Promise<LostPiece[]> {
   const live = app.liveVersionId ? await versionToAsk(db, app) : null;
-  return live ? unapproved(db, live) : [];
+  return live ? [...(await unapproved(db, live)), ...(await missingEmails(db, live))] : [];
 }
 /** What an app was as a Version of it came: the live Version's Declaration, and what was offered then. */
 interface AppBefore {
@@ -693,6 +743,30 @@ async function newTools(
   return toolPieces(version.declaration, (tool) => !offered.has(tool)).filter(
     ({ id, tool }) => wasAsked.has(id) || (isNew(tool) && !declined.has(id)),
   );
+}
+
+/**
+ * The addresses it asks for beside `asked`: with their list, where the app asks for them already, and where this Version is
+ * the first to ask for them. None that was declined for this very Version, unless the list is asked again.
+ */
+async function newEmails(
+  tx: Executor,
+  version: VersionAsking,
+  open: RequestRow | undefined,
+  before: Pick<AppBefore, "declaration">,
+  asked: readonly ReachPiece[] = [],
+): Promise<EmailsPiece[]> {
+  const missing = await missingEmails(tx, version);
+  if (missing.length === 0) return [];
+  const beside = besideList(missing, asked);
+  const wasAsked = new Set([...piecesOf(open), ...beside].map(({ id }) => id));
+  const had = new Set(
+    (before.declaration ? declaredPlaces(before.declaration) : [])
+      .filter(({ emails }) => emails)
+      .map(({ need }) => need),
+  );
+  const declined = await declinedOf(tx, version.id);
+  return missing.filter(({ id, need }) => wasAsked.has(id) || (!had.has(need) && !declined.has(id)));
 }
 
 /** What a person left out as they decided a request for this Version. */
@@ -732,16 +806,18 @@ async function askForVersion(
 }
 
 /**
- * A Version went live: its app's open request asks for what of its tools that Version has, and one is made where the app
- * offers agents tools and this Version brings one more, or one that came to do more. In the transaction that made it live,
- * after `settleAppOffers`.
+ * A Version went live: its app's open request asks for what of its tools and of people's email addresses that Version has,
+ * and one is made where the app offers agents tools and this Version brings one more, or one that came to do more, and where
+ * it is the first to ask for addresses. In the transaction that made it live, after `settleAppOffers`.
  */
 export async function askForNewTools(tx: Executor, app: App, version: VersionAsking, before: AppBefore): Promise<void> {
   const open = await openRequest(tx, app.id);
-  if (!open && (before.offered.size === 0 || !before.declaration)) return;
+  const emails = await newEmails(tx, version, open, before);
+  if (!open && emails.length === 0 && (before.offered.size === 0 || !before.declaration)) return;
   // It is about a Version that waits to go live after this one.
   if (await waitingVersion(tx, app, open)) return;
-  await askForVersion(tx, app, version, open, await newTools(tx, app, version, open, before));
+  const pieces = [...emails, ...(await newTools(tx, app, version, open, before))];
+  await askForVersion(tx, app, version, open, pieces);
 }
 
 /**
@@ -760,7 +836,12 @@ export async function askToGoLive(tx: Executor, app: App, version: VersionAsking
     declaration: live ? versionOf(live).declaration : null,
     offered: await offeredTools(tx, app.id),
   };
-  await askForVersion(tx, app, version, open, [...missing, ...(await newTools(tx, app, version, open, before))]);
+  const emails = await newEmails(tx, version, open, before, missing);
+  await askForVersion(tx, app, version, open, [
+    ...missing,
+    ...emails,
+    ...(await newTools(tx, app, version, open, before)),
+  ]);
 }
 
 /**
@@ -995,6 +1076,8 @@ export interface WorkspaceAppAccess {
   otherReads: number[];
   /** What its live Version reads and nobody gave it, or that is gone, or not all of. */
   placesMissing: { need: string; is: HeldPlace["is"]; label: string; asked: boolean }[];
+  /** The lists of people it was given whose email addresses its live Version asks for and nobody gives it. */
+  emailsMissing: { need: string; label: string; asked: boolean }[];
   /** The Listeners it may keep running. `used`: its live Version has it. `keys`: how many of it are started. */
   listeners: { listener: string; approvedAt: Date; used: boolean; keys: number }[];
   /** What its live Version has of Listeners and nobody approves any more. */
@@ -1193,6 +1276,12 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     placesMissing: missing.flatMap((one) =>
       one.kind === "place" ? [{ need: one.need, is: one.is, label: one.label, asked: isAsked(one.id) }] : [],
     ),
+    // Where the list is missing too, asking for that asks for them.
+    emailsMissing: missing.flatMap((one) =>
+      one.kind === "emails" && !missing.some(({ id }) => id === placeId(one.need))
+        ? [{ need: one.need, label: one.label, asked: isAsked(one.id) }]
+        : [],
+    ),
     listeners: listeners.map((one) => ({
       ...one,
       used: version !== null && Object.hasOwn(version.declaration.listeners, one.listener),
@@ -1337,9 +1426,12 @@ export async function decideReachRequest(
     const { declaration } = opens;
     const approved: string[] = [];
     // Whom it opens to first: of the private channels it reads already they are told, and a place of this very request says
-    // itself that whoever the app is open to may come to see it.
-    for (const piece of [...pieces.filter(ofPeople), ...pieces.filter((one) => !ofPeople(one))]) {
-      const choice = chosen.get(piece.id);
+    // itself that whoever the app is open to may come to see it. The addresses last: they go with their list.
+    const turn = (piece: ReachPiece) => (ofPeople(piece) ? 0 : piece.kind === "emails" ? 2 : 1);
+    for (const piece of [...pieces].sort((one, other) => turn(one) - turn(other))) {
+      const list = piece.kind === "emails" ? placeId(piece.need) : null;
+      const isListDeclined = pieces.some(({ id }) => id === list) && !approved.includes(list ?? "");
+      const choice = isListDeclined ? undefined : chosen.get(piece.id);
       if (!choice) {
         await auditReach(tx, app, "declined", piece, { userId });
         continue;

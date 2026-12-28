@@ -84,7 +84,7 @@ create table missing (id text primary key, who text not null, what text not null
 ## When a place is taken back
 
 - `on.takenBack` is called once for each Need that a person takes back, whatever it was: a channel, a folder or the wiki.
-  `need` is its name. **Delete there what the app copied of it.** What people were told is that copies may remain, and an
+  `need` is its name, with `emails: true` where only the email addresses of a list of people went (`people.md`). **Delete there what the app copied of it.** What people were told is that copies may remain, and an
   app that clears them is one they can trust.
 - For a person who no longer lets it read in their name it gets `{ person }`, whoever ended that. Delete what came through
   their view (`views.md`).

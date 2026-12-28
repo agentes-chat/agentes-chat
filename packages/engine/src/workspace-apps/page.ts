@@ -32,6 +32,7 @@ import { type AppRef, appItself } from "./database/records";
 import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
 import { requireAppSharing } from "./page-sharing";
+import { hideEmails } from "./places/emails";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { type AppStanding, type AppState, appHeld, isAppHeld, stateColumns, stateOf } from "./standing";
@@ -493,9 +494,10 @@ export async function reportPageError(
     .from(workspaceAppVersions)
     .where(and(eq(workspaceAppVersions.appId, app.id), eq(workspaceAppVersions.number, error.version)));
   if (!version) return false;
-  const message = clean(error.message.trim() || "The page threw nothing it can name", APP_PAGE_ERROR_CHARS);
-  const stack = error.stack ? clean(error.stack, APP_PAGE_STACK_CHARS) : null;
-  const route = clean(error.route, APP_PAGE_ERROR_CHARS);
+  const [said, trace, where] = await hideEmails(deps.db, app, [error.message.trim(), error.stack, error.route]);
+  const message = clean(said || "The page threw nothing it can name", APP_PAGE_ERROR_CHARS);
+  const stack = trace ? clean(trace, APP_PAGE_STACK_CHARS) : null;
+  const route = clean(where ?? "", APP_PAGE_ERROR_CHARS);
   const digest = createHash("sha256")
     .update(JSON.stringify([error.kind, message, stack]))
     .digest("hex");

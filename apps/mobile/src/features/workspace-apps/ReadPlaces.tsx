@@ -61,12 +61,12 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
         <EmptyState size="inline" title={t("workspaceApps.reads.none")} />
       ) : (
         <GroupedList>
-          {missing.map(({ need, title, asked, change }) => (
+          {missing.map(({ need, title, line, asked, change }) => (
             <GroupedRow
               key={`missing ${need}`}
               label={title}
               labelLines={0}
-              sub={t("workspaceApps.reads.missing")}
+              sub={line}
               subLines={0}
               {...(asked ? { belowText: t("workspaceApps.share.waiting") } : {})}
               {...(asked || archived

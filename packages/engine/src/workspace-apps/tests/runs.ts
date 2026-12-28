@@ -25,7 +25,7 @@ import { sendEvent, withExecution } from "../executions/events";
 import { type AppExecutionDeps, endOps, executions, steps } from "../executions/state";
 import { isUpdating, onceUpdated } from "../migrations";
 import type { AppOutbound } from "../outbound";
-import { fitWords } from "../said";
+import { fitLines } from "../said";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import { type AppVersion, refOf } from "../versions";
 import { weighAnswer } from "../webhooks/answer";
@@ -369,7 +369,7 @@ async function writeDown(
   // The answer went to whoever asked for it. What is kept of it holds no secret of the app's accounts.
   const asked = accountsAsked(version.declaration, { via: "page", person: { ...person, level: "edit" } });
   const words = [short(its), answer?.ok ? short(answer.value) : null];
-  const [did, value] = await fitWords(deps, app, asked, words);
+  const [did, value] = await fitLines(deps, app, asked, words);
   const said: RunSaid = {
     ...{ does: its.does, name: nameOfDrive(its), did, by: { userId: person.id, agentId: agent.id }, note, ms },
     ...(answer && { ...(answer.ok ? { value } : { error: answer.error }), logs: short(answer.logs) }),

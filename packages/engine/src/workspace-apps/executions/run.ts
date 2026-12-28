@@ -44,7 +44,7 @@ import { declaredHosts } from "../hosts";
 import { declaredMakes } from "../made/approved";
 import { isUpdating } from "../migrations";
 import { declaredPlaces } from "../places/approved";
-import { fitWords } from "../said";
+import { fitLines } from "../said";
 import { actsSql } from "../standing";
 import { appVersionProgram, processOf, refOf, testedAs, versionOf } from "../versions";
 import { declaredView } from "../views/approved";
@@ -377,7 +377,7 @@ async function handOver(deps: AppExecutionDeps, taken: Taken, step: ExecutionSte
 /** What the log tells of its commands: an element is what its code named it, whose secrets are taken out. */
 async function fitTargets(deps: AppExecutionDeps, app: AppRef, accounts: AccountsAsking, lines: VisitLine[]) {
   if (lines.length === 0) return lines;
-  const fit = await fitWords(
+  const fit = await fitLines(
     deps,
     app,
     accounts,

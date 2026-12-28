@@ -8,7 +8,7 @@ import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import type { AppRef } from "../database";
-import { dropUnheard, losePlaces } from "../messages/state";
+import { dropUnheard, losePlaces, lostEmails } from "../messages/state";
 import type { PlaceToApprove } from "./approved";
 
 const { channelMembers, channels, driveFolders, workspaceAppBoundPlaces: places, workspaceAppTouched } = schema;
@@ -144,6 +144,20 @@ export async function takePlacesBack(tx: Executor, app: AppRef, needs: readonly 
       app,
       gone.map(({ need }) => need),
     );
+  return gone;
+}
+
+/** Gives the app the email addresses of whoever is in a list of people it was given. False: it has no such list now. */
+export async function giveEmails(tx: Executor, app: AppRef, need: string): Promise<boolean> {
+  const its = and(eq(places.appId, app.id), eq(places.need, need), eq(places.kind, "directory"));
+  return (await tx.update(places).set({ emails: true }).where(its).returning()).length > 0;
+}
+/** Takes them back and leaves it the list. Answers with the Needs whose they were. */
+export async function takeEmailsBack(tx: Executor, app: AppRef, needs: readonly string[]): Promise<string[]> {
+  if (needs.length === 0) return [];
+  const its = and(eq(places.appId, app.id), inArray(places.need, [...needs]), eq(places.emails, true));
+  const gone = (await tx.update(places).set({ emails: false }).where(its).returning()).map(({ need }) => need);
+  if (gone.length > 0) await losePlaces(tx, app, gone.map(lostEmails));
   return gone;
 }
 
