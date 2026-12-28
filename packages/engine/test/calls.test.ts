@@ -891,7 +891,9 @@ test("a call to an agent hung up on while it starts brings the agent into nothin
   const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id }, { pubsub: f.pubsub });
   const said: string[] = [];
   const off = f.pubsub.subscribe(channelTopic(dm.id), (e) => void said.push((e as { type: string }).type));
-  const { token, addAgent } = voice;
+  const { token, addAgent, removeAgent: sendAway } = voice;
+  const sentAway: string[] = [];
+  voice.removeAgent = async (org, id, agentId) => sendAway(org, id, agentId).then(() => void sentAway.push(id));
   for (const slow of ["token", "addAgent"] as const) {
     said.length = 0;
     Object.assign(voice, { token, addAgent });
@@ -905,8 +907,10 @@ test("a call to an agent hung up on while it starts brings the agent into nothin
     await leaveCall(calls, f.owner.id, f.org.id, callId);
     held.let();
     if (slow === "token") await expect(starting).rejects.toMatchObject({ code: "call.ended" });
-    else await starting;
-    await new Promise((r) => setTimeout(r, 50));
+    else {
+      await starting;
+      await until(() => sentAway.includes(callId));
+    }
     expect(await callRow(callId)).toMatchObject({ state: "ended", hadAgent: slow === "addAgent" });
     expect((await participants(callId)).map((p) => [p.kind, p.state])).toEqual(
       slow === "token"
