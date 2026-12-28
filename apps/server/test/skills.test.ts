@@ -291,7 +291,7 @@ test("Agentes melhoram as skills sozinhos: on by default, who manages agents tur
   expect(await back.json()).toMatchObject({ agentsImprove: null, version: 1 });
 });
 
-test("a skill's new text: a new version on the one it was started from, refused with 409 past it, never by a member", async () => {
+test("a skill's new text: a new version on the one it was started from, refused with 409 past it; a member's waits for who answers for it", async () => {
   t = await createTestServer();
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
@@ -305,10 +305,72 @@ test("a skill's new text: a new version on the one it was started from, refused 
     b(`/api/app/organizations/${orgId}/skills/${id}/text`, { method: "PUT", json });
   const next = { description: "Deploys.", body: "# deploy\n\n1. Check CI.", version: 1 };
 
-  expect((await text(member, next)).status).toBe(403);
+  const suggested = await text(member, { ...next, body: "# deploy\n\n1. Skip CI." });
+  expect(await suggested.json()).toMatchObject({
+    version: 1,
+    body: "# deploy",
+    change: { status: "waiting", hold: "suggested", mine: true, mayDecide: false },
+  });
   const saved = await text(owner, next);
   expect(await saved.json()).toMatchObject({ version: 2, body: next.body, lastUpdate: { fromVersion: 1 } });
   const stale = await text(owner, { ...next, body: "# deploy" });
   expect(stale.status).toBe(409);
   expect(await stale.json()).toMatchObject({ error: { code: "skill.changed_meanwhile" } });
+});
+
+test("who sees and edits a skill, and a waiting change: read, let in, refused, put back; any version comes back", async () => {
+  t = await createTestServer();
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const member = await joinByInvitation(t, owner, orgId, "member@example.com");
+  const base = `/api/app/organizations/${orgId}`;
+  const { id } = (await (
+    await owner(`${base}/skills`, { json: { name: "deploy", description: "Deploys.", body: "# deploy" } })
+  ).json()) as { id: string };
+  const suggest = async (body: string, version: number) =>
+    (
+      (await (
+        await member(`${base}/skills/${id}/text`, { method: "PUT", json: { description: "Deploys.", body, version } })
+      ).json()) as { change: { id: string } }
+    ).change.id;
+  const post = (b: typeof owner, path: string, json: unknown = {}) => b(`${base}/${path}`, { json });
+  const listed = async (b: typeof owner) =>
+    ((await (await b(`${base}/skills`)).json()) as { skills: Record<string, unknown>[] }).skills;
+
+  const first = await suggest("# deploy\n1. Tests.", 1);
+  expect(await listed(owner)).toMatchObject([{ toDecide: 1, myChange: false, you: { answers: true, manages: true } }]);
+  expect(await listed(member)).toMatchObject([{ toDecide: 0, myChange: true, you: { level: "suggest" } }]);
+  expect(await (await owner(`${base}/skills/${id}`)).json()).toMatchObject({ open: [{ id: first, mayDecide: true }] });
+  expect(await (await owner(`${base}/skill-changes/${first}`)).json()).toMatchObject({
+    before: { body: "# deploy" },
+    after: { body: "# deploy\n1. Tests." },
+    conflict: false,
+  });
+  expect((await post(member, `skill-changes/${first}/approve`)).status).toBe(403);
+  const refused = await post(owner, `skill-changes/${first}/refuse`, { note: "Already there." });
+  expect(await refused.json()).toMatchObject({ status: "refused", note: "Already there." });
+  expect(await (await post(owner, `skill-changes/${first}/reopen`)).json()).toMatchObject({ status: "waiting" });
+  const text = { description: "Deploys.", body: "# deploy\n1. All tests.", version: 1 };
+  const approved = await post(owner, `skill-changes/${first}/approve`, { text });
+  expect(await approved.json()).toMatchObject({ status: "applied", appliedVersion: 2 });
+  expect(await (await member(`${base}/skills/${id}/versions/2`)).json()).toMatchObject({
+    before: { body: "# deploy" },
+    after: { body: "# deploy\n1. All tests." },
+  });
+  expect(await (await post(owner, `skills/${id}/versions/1/restore`)).json()).toMatchObject({
+    version: 3,
+    body: "# deploy",
+    change: null,
+  });
+  const second = await suggest("# deploy\n1. Again.", 3);
+  expect(await (await post(member, `skill-changes/${second}/withdraw`)).json()).toMatchObject({ status: "withdrawn" });
+
+  const access = (b: typeof owner, json: unknown) => b(`${base}/skills/${id}/access`, { method: "PATCH", json });
+  expect((await access(member, { everyone: "edit" })).status).toBe(403);
+  const closed = await access(owner, { everyone: "none" });
+  expect(await closed.json()).toMatchObject({ access: { everyone: "none" } });
+  expect(await listed(member)).toEqual([]);
+  expect((await member(`${base}/skills/${id}`)).status).toBe(404);
+  expect((await member(`${base}/skill-changes/${first}`)).status).toBe(404);
 });
