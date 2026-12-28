@@ -1,6 +1,6 @@
 {
-  "id": "93474e6b-bf38-431b-9590-83af66e67865",
-  "prevId": "352a4ce3-18c8-4c93-83ba-d8e58fdfd236",
+  "id": "0d5c314c-d293-494d-b514-85df77b3653b",
+  "prevId": "7ef1ac27-b1f9-4e6e-a479-a44bb2876805",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -12256,6 +12256,30 @@
         "status": {
           "name": "status",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_id": {
+          "name": "file_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_type": {
+          "name": "file_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_size": {
+          "name": "file_size",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
