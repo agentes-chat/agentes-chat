@@ -150,7 +150,7 @@ export function TeamTemplateScreen({ id }: { id: string }) {
   const create = () =>
     chosen &&
     use.mutate(
-      { templateId: chosen.id, locale: i18n.language, audience: audiencePatch(audience) },
+      { templateId: chosen.id, locale: i18n.language, audience: talks ? audiencePatch(audience) : undefined },
       {
         onSuccess: (out) => {
           if (out.state === "created") {

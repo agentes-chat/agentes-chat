@@ -679,6 +679,14 @@ export const useMaxFileBytes = () => useAuthConfig().data?.maxFileBytes ?? MAX_U
 /** Whether what a person asked for may go out without a card (`approvalsLevelText`); no until the server says. */
 export const useAskedMeansApproved = () => useAuthConfig().data?.askedMeansApproved === true;
 
+/**
+ * Whether the server starts a new agent private and takes who talks to the agents of a card, a template or a package:
+ * an older one opens them to everyone and drops the pick, or refuses it. No until the server says, by sending
+ * `askedMeansApproved` at all, on or off: it came right after, so every server that sends it does both, a build with
+ * no version of its own included.
+ */
+export const useNewAgentsStartPrivate = () => useAuthConfig().data?.askedMeansApproved !== undefined;
+
 /** Who I am to the support chat (`AuthConfig.supportChat`), read once per session: it only changes with who I am. */
 export function useSupportChatIdentity() {
   const api = useApi();

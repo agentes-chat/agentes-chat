@@ -12,6 +12,7 @@ import {
   useDenyAgentProposal,
   useMembers,
   useModelLabel,
+  useNewAgentsStartPrivate,
   useRoles,
 } from "@agenteschat/client";
 import {
@@ -98,6 +99,7 @@ export function AgentProposalView({
   const { why } = card.params;
   const draft = madeDraft(card);
   const [picked, pickAudience] = usePickedAudience(messageId);
+  const picksAudience = useNewAgentsStartPrivate();
   const status = proposalStatus(card);
   const decides = status === "open" && can(org, "create_agents");
   const agent = proposerId ? dir.agentById.get(proposerId) : undefined;
@@ -117,11 +119,12 @@ export function AgentProposalView({
           card.askedAt,
         )
       : null;
-  // Who talks to them is chosen on the card itself while the viewer decides, never said twice.
+  // Who talks to them is chosen on the card itself while the viewer decides, never said twice; an older server takes no
+  // choice there, so what the proposal says stays among the lines.
   const lines = proposalLines(
     { ...card, params: { ...card.params, draft } },
     { userId: meId ?? "", admin: can(org, "manage_agents") },
-  ).filter((l) => !(decides && l.key === "setting:audience:"));
+  ).filter((l) => !(decides && picksAudience && l.key === "setting:audience:"));
   // The right hand looked at it for the person it is for (ADR 0139): its line, Desfazer and "Por quê?".
   const delegate = card.delegate;
   const delegateUndo = useDelegateUndoAction(delegate, card.agentId);

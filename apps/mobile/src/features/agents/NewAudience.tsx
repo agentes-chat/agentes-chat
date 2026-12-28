@@ -1,5 +1,5 @@
 import type { Agent, AgentAudience, AudienceMode } from "@agenteschat/client";
-import { useRoles } from "@agenteschat/client";
+import { useNewAgentsStartPrivate, useRoles } from "@agenteschat/client";
 import { audienceModeKey, audienceSummary, PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import { rolePicksInSight } from "@agenteschat/client/lib/personal-view";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
@@ -39,21 +39,30 @@ interface NewAudienceOf {
   onChange: (next: AgentAudience) => void;
   /** Who will answer for the agent, where a proposal names someone else (`proposedOwner`); left out: me. */
   owner?: Pick<Agent, "ownerUserId" | "ownerRoleId">;
+  /** Sent with the agent's own form, which every server takes; left out: only one that takes it from a card. */
+  anyServer?: boolean;
 }
 
 /**
  * Who will talk to an agent I am making, or to a team's, as the web's `NewAudience`: only whoever answers for them until
  * I pick everyone, or some people and roles on the screen that lists them. Whether other agents consult them for the
- * rest starts off and is their page's. Null for someone alone in a personal workspace, who has nobody else to pick.
+ * rest starts off and is their page's. Null for someone alone in a personal workspace, who has nobody else to pick, and
+ * on an older server that would drop the pick.
  */
-function useNewAudience({ value, onChange, owner }: NewAudienceOf): { label: string; choose: () => void } | null {
+function useNewAudience({
+  value,
+  onChange,
+  owner,
+  anyServer,
+}: NewAudienceOf): { label: string; choose: () => void } | null {
   const { t } = useTranslation();
   const { orgId, org } = useOrg();
   const meId = useMeId() ?? "";
   const dir = useDirectory();
   const { solo } = usePersonalView();
   const roles = useRoles(orgId).data?.roles ?? [];
-  if (solo && value.mode === "owner") return null;
+  const taken = useNewAgentsStartPrivate();
+  if (!(taken || anyServer) || (solo && value.mode === "owner")) return null;
   const answers = owner ?? { ownerUserId: meId, ownerRoleId: null };
   const summaryOf = (audience: AgentAudience) =>
     audienceSummary(

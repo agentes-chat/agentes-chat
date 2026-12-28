@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import type { AgentProposalCard, ApiClient, Message, PackageCard, TeamProposalCard } from "@agenteschat/client";
 import { PRIVATE_AUDIENCE } from "@agenteschat/client/lib/audience";
 import type { AgentImport } from "../../src/features/agents/useAgentImport";
@@ -129,8 +129,9 @@ test("a proposal made for somebody else answers them too, by name", async () => 
   expect(talks()).toContain("João");
 });
 
-const message = (meta: object): Message => ({
-  id: "m-card",
+/** `id`: a pick is kept by its message, so a card that must start untouched has its own. */
+const message = (meta: object, id = "m-card"): Message => ({
+  id,
   channelId: ENG_ID,
   threadId: null,
   author: { type: "agent", id: ATLAS_ID },
@@ -187,17 +188,18 @@ test("a proposal that names who answers for the agent says them, never that it i
   expect(options.map((o) => o.key)).not.toContain(`person:${JOAO}`);
 });
 
+const teamProposal: TeamProposalCard = {
+  kind: "team_proposal",
+  forUserId: "u-walter",
+  params: plan,
+  state: "pending",
+  decidedByUserId: null,
+  decidedAt: null,
+  expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
+};
+
 test("a team's card and a template's page take one pick for all of their agents", async () => {
-  const card: TeamProposalCard = {
-    kind: "team_proposal",
-    forUserId: "u-walter",
-    params: plan,
-    state: "pending",
-    decidedByUserId: null,
-    decidedAt: null,
-    expiresAt: new Date(Date.now() + 86_400_000).toISOString(),
-  };
-  const team = await show(<TeamCard message={message({ actionCard: card })} />);
+  const team = await show(<TeamCard message={message({ actionCard: teamProposal })} />);
   await pickEveryone();
   await press("Create the team");
   expect(asked(team.state, "agents.createTeam").at(-1)?.[2]).toEqual(EVERYONE);
@@ -213,7 +215,8 @@ test("a team's card and a template's page take one pick for all of their agents"
   expect(asked(state, "agents.applyTeamTemplate").at(-1)?.[3]).toEqual(EVERYONE);
 });
 
-test("a package's card installs its agents for who was picked there", async () => {
+/** The package's card on screen, and what its install sent. */
+const showPackage = async (state = seedState(), id = "m-card") => {
   const card: PackageCard = {
     kind: "agent_package",
     forUserId: "u-walter",
@@ -231,9 +234,10 @@ test("a package's card installs its agents for who was picked there", async () =
   const decided: unknown[] = [];
   await show(
     <SheetHostProvider>
-      <AgentPackageCard message={message({ actionCard: card })} card={card} />
+      <AgentPackageCard message={message({ actionCard: card }, id)} card={card} />
     </SheetHostProvider>,
     {
+      state,
       server: (api) => {
         const decide = async (...[, , , , choices]: Parameters<NonNullable<ApiClient["agentPackages"]>["decide"]>) => {
           decided.push(choices);
@@ -243,34 +247,111 @@ test("a package's card installs its agents for who was picked there", async () =
       },
     },
   );
+  return decided;
+};
+
+test("a package's card installs its agents for who was picked there", async () => {
+  const decided = await showPackage();
   expect(talks()).toBe("Who can talk, Only you, for now");
   await pickEveryone();
   await press("Install package");
   expect(decided).toEqual([{ audience: EVERYONE }]);
 });
 
+const importPreview = (action: "create" | "update") => (
+  <ImportPreview
+    orgId={ORG_ID}
+    imp={
+      {
+        planned: {
+          bundle: { source: { kind: "agenteschat", name: "Export" }, agents: [], todo: [] },
+          items: [{ kind: "agent", key: "lia", label: "Lia", action }],
+        },
+        picks: [],
+        blocked: new Map(),
+        progress: null,
+      } as unknown as AgentImport
+    }
+  />
+);
+const IMPORT_PRIVATE = "New agents answer only you until you share each one on their page.";
+
 test("an import says its new agents start mine alone, not where none is new", async () => {
-  const preview = (action: "create" | "update") => (
-    <ImportPreview
-      orgId={ORG_ID}
-      imp={
-        {
-          planned: {
-            bundle: { source: { kind: "agenteschat", name: "Export" }, agents: [], todo: [] },
-            items: [{ kind: "agent", key: "lia", label: "Lia", action }],
-          },
-          picks: [],
-          blocked: new Map(),
-          progress: null,
-        } as unknown as AgentImport
-      }
-    />
-  );
-  const said = "New agents answer only you until you share each one on their page.";
-  await show(preview("create"));
-  expect(words()).toContain(said);
-  await show(preview("update"));
-  expect(words()).not.toContain(said);
+  await show(importPreview("create"));
+  expect(words()).toContain(IMPORT_PRIVATE);
+  await show(importPreview("update"));
+  expect(words()).not.toContain(IMPORT_PRIVATE);
+});
+
+describe("on an older server, which opens new agents to everyone and takes no pick from a card", () => {
+  const older = () => seedState({ authConfig: { askedMeansApproved: undefined } });
+
+  test("no card, template or package says who will talk to its agents, and none sends it", async () => {
+    const one = await show(proposed(proposal(), "m-old"), { state: older() });
+    expect(talks()).toBeUndefined();
+    await press("Create Grace");
+    expect(asked(one.state, "agents.createProposed").at(-1)?.[2]).not.toHaveProperty("audience.mode");
+
+    const card = message({ actionCard: teamProposal }, "m-old-team");
+    const team = await show(<TeamCard message={card} />, { state: older() });
+    expect(talks()).toBeUndefined();
+    await press("Create the team");
+    expect(asked(team.state, "agents.createTeam").at(-1)?.[2]).toBeUndefined();
+
+    const state = older();
+    state.teamTemplates = [{ id: "store", name: "Store", sub: "", description: "For a store", team: plan }];
+    await show(<TeamTemplateScreen id="store" />, { state });
+    expect(talks()).toBeUndefined();
+    await press("Create the team");
+    expect(asked(state, "agents.applyTeamTemplate").at(-1)?.[3]).toBeUndefined();
+
+    const decided = await showPackage(older(), "m-old-package");
+    expect(talks()).toBeUndefined();
+    await press("Install package");
+    expect(decided).toEqual([{}]);
+  });
+
+  test("an import doesn't say its new agents start mine alone", async () => {
+    await show(importPreview("create"), { state: older() });
+    expect(words()).not.toContain(IMPORT_PRIVATE);
+  });
+
+  test("whom a proposal says holds: read among its lines, asked in its review only when it says nobody", async () => {
+    const review = async (card: AgentProposalCard, id: string) =>
+      show(<NewAgentScreen proposalId={id} />, {
+        state: older(),
+        server: (api) => {
+          api.agents.proposal = async () => ({ ...card, messageId: id, canDecide: true }) as never;
+        },
+      });
+    await review(proposal(), "m-7");
+    expect(talks()).toBe("Who can talk, Only you, for now");
+
+    const card = proposal();
+    card.params.draft.settings = [{ field: "audience", to: EVERYONE }];
+    await review(card, "m-8");
+    expect(controls()).toContain("Create Grace");
+    expect(talks()).toBeUndefined();
+    await show(proposed(card, "m-8"), { state: older() });
+    expect(talks()).toBeUndefined();
+    await press(/What Grace gets$/);
+    expect(words()).toContain("Who can talk: Everyone");
+  });
+
+  test("a new agent's own form still asks", async () => {
+    startNewAgent({
+      what: "Answers customers",
+      suggested: "Lia",
+      from: null,
+      channelId: null,
+      accountId: null,
+      levels: {},
+      mail: {},
+      audience: PRIVATE_AUDIENCE,
+    });
+    await show(<NewAgentCardScreen />, { state: older() });
+    expect(talks()).toBe("Who can talk, Only you, for now");
+  });
 });
 
 test("an import says which department each new agent goes to", async () => {

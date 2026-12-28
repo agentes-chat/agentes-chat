@@ -560,9 +560,14 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
   const leaveFlow = useLeaveFlow();
   const { held, thinks, choice, hub, hubLoading, startsOn, thinksLabel, connect } = useNewAgentThinks(d);
   const [busy, setBusy] = useState(false);
-  const talksRow = useNewAudienceRow({ value: d.audience, onChange: (audience) => changeCard({ audience }) });
   const { from, pick, name, what, look, instructions, mailLevels, withRoutine } = d;
   const proposed = from?.params.draft;
+  const talksRow = useNewAudienceRow({
+    value: d.audience,
+    onChange: (audience) => changeCard({ audience }),
+    // An older server holds whom the proposal says over what the form sends.
+    anyServer: !proposedAudience(proposed),
+  });
   const role = roleOf(pick);
   const starter = starterOf(pick);
 

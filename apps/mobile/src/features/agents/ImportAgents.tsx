@@ -1,4 +1,4 @@
-import { type AgentGroup, useAgentGroups, useApps, useMe } from "@agenteschat/client";
+import { type AgentGroup, useAgentGroups, useApps, useMe, useNewAgentsStartPrivate } from "@agenteschat/client";
 import { aiAppImport } from "@agenteschat/client/lib/apps";
 import { stripCodeTags } from "@agenteschat/client/lib/format";
 import {
@@ -507,6 +507,7 @@ function GoesTo({ name, group }: { name: string; group: AgentGroup | undefined }
 export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string }) {
   const { t } = useTranslation();
   const { solo } = usePersonalView();
+  const startPrivate = useNewAgentsStartPrivate();
   const departments = useAgentGroups(orgId).data;
   const planned = imp.planned;
   if (!planned) return null;
@@ -574,7 +575,7 @@ export function ImportPreview({ imp, orgId }: { imp: AgentImport; orgId: string 
           );
         })}
       </GroupedList>
-      {!solo && agents.some((a) => a.status === "create") ? (
+      {!solo && startPrivate && agents.some((a) => a.status === "create") ? (
         <GroupedFooter>{t("onboarding.import.private")}</GroupedFooter>
       ) : null}
 
