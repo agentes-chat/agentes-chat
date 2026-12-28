@@ -10,6 +10,7 @@ import {
   listRowPlaces,
   pastTwoLines,
   ROOMY_ROW,
+  timeUnderTitle,
   valueUnder,
 } from "../src/ui/list-row";
 import { PAGE_X } from "../src/ui/page";
@@ -280,6 +281,13 @@ test("a name asked whole goes under its label once the row's end would wrap it, 
   expect(valueUnder(long, long, 1)).toBe(long);
   // Another account picked, or another width, is measured at the row's end anew.
   expect(valueUnder(long, "Conta do time", 1)).toBeNull();
+});
+
+test("only a long time leaves the title's line, and only at the largest letters", () => {
+  expect(timeUnderTitle(true, "Mon, 19 Oct")).toBe(true);
+  expect(timeUnderTitle(true, "13:04")).toBe(false);
+  expect(timeUnderTitle(true, undefined)).toBe(false);
+  expect(timeUnderTitle(false, "Mon, 19 Oct")).toBe(false);
 });
 
 test("a field's label whose word is longer than its column goes above the value", () => {

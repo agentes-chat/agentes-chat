@@ -86,6 +86,13 @@ export const listRowAccessories = (
   showChevron: os === "ios" && chevron,
 });
 
+/**
+ * At the largest letters a time of some length ("Mon, 19 Oct") leaves the title a word a line beside it: it then goes
+ * under the title. A short one ("13:04", "today") stays at the end of the title's line.
+ */
+export const timeUnderTitle = (fullWidth: boolean, time: string | null | undefined): boolean =>
+  fullWidth && (time ?? "").length > 8;
+
 /** The label's first line can align a row's icon or switch only when the two share a line. */
 export const alignToLabel = (multiline: boolean, separate: boolean) => multiline && !separate;
 

@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { type LayoutChangeEvent, Platform, type PressableProps, StyleSheet, type TextStyle, View } from "react-native";
 import { Icon } from "./Icon";
-import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW } from "./list-row";
+import { LIST_ROW, listRowAccessories, listRowBand, pastTwoLines, ROOMY_ROW, timeUnderTitle } from "./list-row";
 import { useRowSize } from "./RoomyPage";
 import { Disclosure } from "./RowMarks";
 import { RowPressable } from "./RowPressable";
@@ -166,6 +166,22 @@ export function ListRow({
   // A row with no second line has the dot on its title's line instead, before the time (a line of its own for it made
   // the row taller; after the time it moved that time off the list's right edge).
   const dotOnTitle = end === null ? dotMark : null;
+  const clock =
+    time && roomy ? (
+      <Text variant="footnote" tone={timeTone} style={LIST_TIME}>
+        {time}
+      </Text>
+    ) : time ? (
+      <Text
+        variant={TIME_VARIANT}
+        // The secondary ink on Android, as Material's trailing text; darker when unread on both.
+        tone={unread ? "ink2" : ANDROID ? "muted" : "faint"}
+        style={[LIST_TIME, ANDROID ? ANDROID_TIME : null, unread && styles.unreadTime]}
+      >
+        {time}
+      </Text>
+    ) : null;
+  const clockUnder = timeUnderTitle(fullWidth, time);
   // Read or not, a conversation's name keeps one weight: a list of bold and lighter names reads as noise.
   const name = roomy ? styles.roomyName : unread ? styles.unreadName : null;
   return (
@@ -204,27 +220,15 @@ export function ListRow({
             ) : (
               <View style={styles.shrink}>{title}</View>
             )}
-            {time || (pinMark && !roomy) || dotOnTitle ? (
+            {(clock && !clockUnder) || (pinMark && !roomy) || dotOnTitle ? (
               <View style={[styles.time, styles.timeRow, { minHeight: titleLine }]}>
                 {dotOnTitle}
                 {roomy ? null : pinMark}
-                {time && roomy ? (
-                  <Text variant="footnote" tone={timeTone} style={LIST_TIME}>
-                    {time}
-                  </Text>
-                ) : time ? (
-                  <Text
-                    variant={TIME_VARIANT}
-                    // The secondary ink on Android, as Material's trailing text; darker when unread on both.
-                    tone={unread ? "ink2" : ANDROID ? "muted" : "faint"}
-                    style={[LIST_TIME, ANDROID ? ANDROID_TIME : null, unread && styles.unreadTime]}
-                  >
-                    {time}
-                  </Text>
-                ) : null}
+                {clockUnder ? null : clock}
               </View>
             ) : null}
           </View>
+          {clockUnder ? clock : null}
           {over}
           {sub || end ? (
             <View style={styles.l2}>
