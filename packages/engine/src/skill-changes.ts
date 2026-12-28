@@ -1188,7 +1188,7 @@ const auditDecision = (db: Database, s: SkillRow, c: SkillChangeRow, actorId: st
  */
 export async function changeUndone(
   deps: SkillChangeDeps,
-  s: Pick<SkillRow, "id" | "orgId" | "name" | "ownerUserId" | "responsibleUserId">,
+  s: Pick<SkillRow, "id" | "orgId" | "name" | "title" | "ownerUserId" | "responsibleUserId">,
   changeId: string,
 ) {
   const [row] = await deps.db

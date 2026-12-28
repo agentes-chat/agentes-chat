@@ -1967,6 +1967,9 @@ export async function notifyPlatformAiRefused(
   return true;
 }
 
+/** What people call a skill: the title written or picked for it, else its file's name. */
+const skillLabel = (s: { name: string; title?: string | null }) => s.title?.trim() || s.name;
+
 const skillWaitingGroup = (skillId: string) => `skill_update:waiting:${skillId}:`;
 
 /**
@@ -1983,6 +1986,7 @@ export async function notifySkillUpdate(
     id: string;
     orgId: string;
     name: string;
+    title: string | null;
     ownerUserId?: string | null;
     responsibleUserId?: string | null;
   },
@@ -2015,7 +2019,7 @@ export async function notifySkillUpdate(
     kind: "skill_update",
     groupKey: key,
     waiting: what.state === "waiting",
-    source: { skillId: skill.id, label: skill.name },
+    source: { skillId: skill.id, label: skillLabel(skill) },
     latest: {
       statusTo: what.state,
       ...(what.state === "waiting" ? { title: what.scripts.join(", ") } : {}),
@@ -2041,7 +2045,14 @@ const skillChangeGroup = (changeId: string, state: "waiting" | "returned" = "wai
  */
 export async function notifySkillChange(
   deps: NotificationDeps,
-  skill: { id: string; orgId: string; name: string; ownerUserId: string | null; responsibleUserId: string | null },
+  skill: {
+    id: string;
+    orgId: string;
+    name: string;
+    title: string | null;
+    ownerUserId: string | null;
+    responsibleUserId: string | null;
+  },
   change: {
     id: string;
     byUserId: string | null;
@@ -2084,7 +2095,7 @@ export async function notifySkillChange(
           ? `skill_update:edited:${skill.id}`
           : `skill_change:${state}:${change.id}`,
     waiting: state === "waiting",
-    source: { skillId: skill.id, changeId: change.id, label: skill.name },
+    source: { skillId: skill.id, changeId: change.id, label: skillLabel(skill) },
     latest: {
       statusTo: { waiting: "waiting", live: "edited", approved: "updated", returned: "failed", refused: "failed" }[
         state
@@ -2107,7 +2118,7 @@ export async function resolveSkillChange(deps: NotificationDeps, orgId: string, 
  */
 export async function notifySkillAccess(
   deps: NotificationDeps,
-  skill: { id: string; orgId: string; name: string; responsibleUserId: string | null },
+  skill: { id: string; orgId: string; name: string; title: string | null; responsibleUserId: string | null },
   actorId: string,
   what: "access" | "taken",
 ) {
@@ -2118,7 +2129,7 @@ export async function notifySkillAccess(
     userIds: [skill.responsibleUserId],
     kind: "skill_update",
     groupKey: `skill_change:${what}:${skill.id}:${Date.now()}`,
-    source: { skillId: skill.id, label: skill.name },
+    source: { skillId: skill.id, label: skillLabel(skill) },
     latest: { statusTo: "updated", reason: what },
   });
 }
@@ -2126,7 +2137,7 @@ export async function notifySkillAccess(
 /** `actorId` made someone else the person responsible for a skill: they hear it. */
 export async function notifySkillGiven(
   deps: NotificationDeps,
-  skill: { id: string; orgId: string; name: string; responsibleUserId: string | null },
+  skill: { id: string; orgId: string; name: string; title: string | null; responsibleUserId: string | null },
   actorId: string,
 ) {
   if (!skill.responsibleUserId) return;
@@ -2136,7 +2147,7 @@ export async function notifySkillGiven(
     userIds: [skill.responsibleUserId],
     kind: "skill_update",
     groupKey: `skill_change:given:${skill.id}:${Date.now()}`,
-    source: { skillId: skill.id, label: skill.name },
+    source: { skillId: skill.id, label: skillLabel(skill) },
     latest: { statusTo: "updated", reason: "given" },
   });
 }

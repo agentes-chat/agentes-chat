@@ -132,6 +132,19 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     });
   });
 
+  test("what a person is told names the skill as its page does, not by its file's name", async () => {
+    const { marina, rafa, skill } = await marinasSkill("suggest");
+    await f.db.update(schema.skills).set({ title: "Relatório semanal" }).where(eq(schema.skills.id, skill.id));
+    await save(rafa.id, skill.id, `${BODY}\n4. Mostre a meta do mês.`);
+    await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, { responsibleUserId: rafa.id });
+    const told = await f.db
+      .select({ to: schema.notifications.userId, source: schema.notifications.source })
+      .from(schema.notifications)
+      .where(eq(schema.notifications.kind, "skill_update"));
+    expect(new Set(told.map((n) => n.to))).toEqual(new Set([marina.id, rafa.id]));
+    expect(new Set(told.map((n) => n.source.label))).toEqual(new Set(["Relatório semanal"]));
+  });
+
   test("the person responsible changes it at once, with nobody checking", async () => {
     const { marina, skill } = await marinasSkill("use");
     verdict = { ok: false, why: "nope" };
