@@ -1,6 +1,7 @@
 import type {
   AgentProposalCard,
   Message,
+  PackageCard,
   TeamAgentDraft,
   TeamProposalCard,
   WorkspaceActionCard,
@@ -20,7 +21,8 @@ export function ownList(state: FakeState) {
 
 /** Not decided yet. */
 const open = { state: "pending" as const, forUserId: "u-walter", decidedByUserId: null, decidedAt: null };
-const expiresAt = new Date(NOW.getTime() + 7 * 86_400_000).toISOString();
+/** By the phone's own clock, which decides whether a card still waits. */
+const expiresAt = new Date(Date.now() + 7 * 86_400_000).toISOString();
 
 /** A card of Ada's in #design. */
 const propose = (
@@ -42,8 +44,8 @@ const propose = (
   });
 
 /**
- * In #design, an agent and a team to make, each card with who will talk to them: also the review of the first
- * (`/new-agent?proposal=m-proposal`).
+ * In #design, an agent, a team and a package to make, each card with who will talk to them: also the review of the
+ * first (`/new-agent?proposal=m-proposal`) and a template's page (`/team-template?id=launch`).
  */
 export function proposals(state: FakeState) {
   propose(state, "m-proposal", 9, {
@@ -77,23 +79,48 @@ export function proposals(state: FakeState) {
     routines: [],
     firstTask: "",
   });
+  const team = {
+    lead: "Two agents for the launch, both in #design.",
+    agents: [
+      mate("Iris", "Copy", "Writes and checks every text of the launch.", "violet"),
+      mate("Otis", "Assets", "Keeps the pictures and their sizes in order.", "sky"),
+    ],
+    newChannels: [],
+    skills: [],
+    weekly: null,
+    approvals: "",
+    invite: [],
+  };
   propose(state, "m-team", 7, {
     ...open,
     expiresAt,
     kind: "team_proposal",
-    params: {
-      lead: "Two agents for the launch, both in #design.",
-      agents: [
-        mate("Iris", "Copy", "Writes and checks every text of the launch.", "violet"),
-        mate("Otis", "Assets", "Keeps the pictures and their sizes in order.", "sky"),
-      ],
-      newChannels: [],
-      skills: [],
-      weekly: null,
-      approvals: "",
-      invite: [],
-    },
+    params: team,
   } satisfies TeamProposalCard);
+  state.teamTemplates = [
+    { id: "launch", name: "Launch", sub: "Texts and pictures", description: "Two agents for a launch.", team },
+  ];
+  propose(state, "m-package", 6, {
+    ...open,
+    kind: "agent_package",
+    sourceMessageId: "m-package-file",
+    fileId: "file-package",
+    version: 1,
+    digest: "c".repeat(64),
+    name: "Photo studio",
+    description: "Sorts, names and resizes pictures.",
+    agents: [
+      {
+        name: "Luma",
+        handle: "luma",
+        role: "Pictures",
+        appearance: { color: "violet", eyes: "happy" },
+        skills: ["resize"],
+      },
+    ],
+    totals: { skills: 1, pages: 0, columns: 0, tasks: 0, routines: 0, scripts: 0 },
+    schedules: [],
+  } satisfies PackageCard);
 }
 
 /** Three agents out of the team, to bring back together from Agentes' "Arquivados". */

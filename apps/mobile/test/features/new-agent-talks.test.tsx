@@ -14,6 +14,7 @@ import {
   seedState,
   show,
   tell,
+  until,
   words,
 } from "../render";
 
@@ -63,6 +64,8 @@ const made = async (change: () => Promise<void>) => {
   expect(talks()).toBe("Who can talk, Only you, for now");
   await change();
   await press("Create Lia");
+  // Their conversation opens last, which must not land in the next one's screen.
+  await until(() => expect(phone.opened.at(-1)).toStartWith("/chat/"));
   return asked(state, "agents.create").at(-1)?.[1];
 };
 
