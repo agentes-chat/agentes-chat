@@ -9,9 +9,8 @@ import {
 import { isGone } from "@agenteschat/client/lib/errors";
 import { upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { can } from "@agenteschat/client/lib/permissions";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
-import { skillsSplit, skillTitle, waitingUpdate } from "@agenteschat/client/lib/skills";
+import { skillTitle, waitingUpdate } from "@agenteschat/client/lib/skills";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { memo, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -47,12 +46,16 @@ import { firstOf } from "../shared/logic";
 import { PaperScreen } from "../shared/PaperScreen";
 import { Loaded, useLatest } from "../shared/parts";
 import { useSearchDock } from "../shared/SearchDock";
-import { SheetHostProvider } from "../shared/SheetHost";
+import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { DRAFT_AGENTS, type Drafted, DraftTray } from "./DraftTray";
+import { installHref } from "./install";
+import { LinkTray } from "./LinkTray";
 import { knowersOf, SKILLS_INLINE, type SkillGroup, skillGroups, skillRowLine } from "./logic";
 import { SkillFace } from "./SkillFace";
-import { installSkillHref, skillHref, useSkillActs } from "./useSkillActs";
+import { usePickZip } from "./usePickZip";
+import { skillHref, useSkillActs } from "./useSkillActs";
 import { useWritesGlass } from "./useWritesGlass";
+import { useSkillScopes } from "./WhoseRow";
 
 /** The page's address, for a toast to lead back to it. */
 const PAGE = "/settings/skills";
@@ -87,14 +90,14 @@ function Skills() {
   const dir = useDirectory();
   const skills = useSkills(orgId);
   const all = skills.data;
-  const admin = can(org, "manage_agents");
+  const { splits, admin } = useSkillScopes();
   const settings = useSkillSettings(orgId, admin);
   const action = useSkillAction(orgId);
   const failed = useFailed();
+  const sheet = useSheet();
   const acts = useSkillActs();
   const pull = usePullRefresh(() => Promise.allSettled([skills.refetch(), ...(admin ? [settings.refetch()] : [])]));
   const some = (all ?? []).length > 0;
-  const splits = skillsSplit(dir.memberById.size, all ?? []);
   // The team's library is who manages agents'; anyone keeps skills of their own where the team's are apart.
   const mayTeach = (admin || splits) && !org?.deletion;
 
@@ -149,20 +152,15 @@ function Skills() {
       : (teach.shape ??
         teach.rest(finds ? <IconButton soft icon="search" label={t("skills.search")} onPress={search.open} /> : null));
 
+  const pickZip = usePickZip();
+  const fromZip = async () => {
+    const zip = await pickZip();
+    if (zip) router.push(installHref.zip({ zip }) as never);
+  };
   const add: HeaderMenuItem[] = [
     { icon: "bulb", sf: "lightbulb", label: t("skills.page.teachNew"), onPress: teachNew },
-    {
-      icon: "link",
-      sf: "link",
-      label: t("skills.page.fromLink"),
-      onPress: () => router.push(installSkillHref("link") as never),
-    },
-    {
-      icon: "upload",
-      sf: "arrow.up.doc",
-      label: t("skills.page.fromZip"),
-      onPress: () => router.push(installSkillHref("zip") as never),
-    },
+    { icon: "link", sf: "link", label: t("skills.page.fromLink"), onPress: () => sheet.open(<LinkTray />) },
+    { icon: "upload", sf: "arrow.up.doc", label: t("skills.page.fromZip"), onPress: () => void fromZip() },
   ];
 
   // The repositories one opened or folded: they come folded, unless there is nothing but one of them.

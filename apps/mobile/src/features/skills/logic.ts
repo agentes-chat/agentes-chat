@@ -7,9 +7,8 @@ import type { IconName } from "@/ui";
 
 /** Past this many skills the list has a search. */
 export const SKILLS_INLINE = 6;
-
-/** A link to a skill's folder on GitHub (the only link the import reads). */
-export const isGithubSkillLink = (url: string) => /^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/.test(url.trim());
+/** From this many on, the skills of one repository are a line that opens to them. Fewer would only be hidden by it. */
+const REPO_FOLDS = 4;
 
 /** The icons a skill may carry (`SKILL_ICONS` on the server), as the phone draws them. */
 const ICONS = {
@@ -65,9 +64,9 @@ export interface SkillGroup {
 }
 
 /**
- * The list of skills in its groups, each by use: the team's own, the reader's, those that came together from one
- * repository (so a library of twenty doesn't stand over what the team wrote) and other people's personal ones. What is
- * looked for stands among the team's or the reader's, wherever it came from.
+ * The list of skills in its groups, each by use: the team's own, the reader's, the many that came from one repository
+ * (so a library of twenty doesn't stand over what the team wrote) and other people's personal ones. What is looked for
+ * stands among the team's or the reader's, wherever it came from.
  */
 export function skillGroups(skills: readonly Skill[], me: string, q = ""): SkillGroup[] {
   const { team, mine, others } = skillScopes(searchSkills(skills, q).sort(bySkillUse), me);
@@ -76,7 +75,7 @@ export function skillGroups(skills: readonly Skill[], me: string, q = ""): Skill
     const repo = skillRepo(s);
     if (repo) repos.set(repo, [...(repos.get(repo) ?? []), s]);
   }
-  const together = [...repos].filter(([, items]) => items.length > 1);
+  const together = [...repos].filter(([, items]) => items.length >= REPO_FOLDS);
   const out = new Set(together.flatMap(([, items]) => items));
   const groups: SkillGroup[] = [
     { key: "team", items: team.filter((s) => !out.has(s)) },

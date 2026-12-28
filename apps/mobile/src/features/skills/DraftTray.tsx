@@ -12,7 +12,6 @@ import {
   Button,
   GroupedHeader,
   GroupedList,
-  GroupedRow,
   Locked,
   SHEET_PICTURE,
   SheetFoot,
@@ -32,13 +31,13 @@ import { AgentStrip } from "../shared/AgentStrip";
 import { AgentsTray } from "../shared/AgentsTray";
 import { useHoldWhileBusy } from "../shared/hold-screen";
 import { useDirectory, useOrgId } from "../shared/hooks";
-import { pickOne } from "../shared/PickerSheet";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { SkillMark } from "./SkillFace";
 import { useSecretGuard } from "./useSecretGuard";
 import { skillHref } from "./useSkillActs";
+import { WhoseRow } from "./WhoseRow";
 import { useWriting, writings } from "./writings";
 
 /** A skill as an agent wrote it from somebody's words, and what was chosen for it, until it is saved. */
@@ -97,17 +96,6 @@ export function DraftTray({ at, scopes }: { at: string; scopes: boolean }) {
     .map((app) => ({ ...app, missing: app.missing.filter((id) => who.includes(id)) }))
     .filter((app) => app.missing.length > 0);
 
-  const pickScope = async () => {
-    const picked = await pickOne({
-      title: t("skills.personal.forWhom"),
-      value: personal ? "me" : "team",
-      options: [
-        { key: "team", label: t("skills.teach.forTeam"), leading: { kind: "icon", name: "members" } },
-        { key: "me", label: t("skills.teach.forMe"), leading: { kind: "icon", name: "person" } },
-      ],
-    });
-    if (picked) change({ personal: picked === "me" });
-  };
   const adjust = async (words: string): Promise<boolean> => {
     const { name, description, body } = draft;
     try {
@@ -209,12 +197,7 @@ export function DraftTray({ at, scopes }: { at: string; scopes: boolean }) {
         })}
         {scopes ? (
           <GroupedList>
-            <GroupedRow
-              label={t("skills.personal.forWhom")}
-              value={t(personal ? "skills.teach.forMe" : "skills.teach.forTeam")}
-              menu
-              onPress={() => void pickScope()}
-            />
+            <WhoseRow personal={personal} onChange={(mine) => change({ personal: mine })} />
           </GroupedList>
         ) : null}
         <View>

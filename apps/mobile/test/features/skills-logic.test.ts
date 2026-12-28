@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Skill, SkillDetail } from "@agenteschat/client";
-import { isGithubSkillLink, skillGroups, skillHistory, skillRowLine } from "../../src/features/skills/logic";
+import { skillGroups, skillHistory, skillRowLine } from "../../src/features/skills/logic";
 import { translator } from "./fixtures";
 
 await import("../native");
@@ -23,14 +23,17 @@ describe("the skills list", () => {
     skill({ name: "Ana's notes", ownerUserId: "u-ana" }),
     from("acme/skills", "deploy", { weekUses: 1 }),
     from("acme/skills", "review", { weekUses: 5 }),
-    from("other/one", "alone", { weekUses: 4 }),
+    from("acme/skills", "triage"),
+    from("acme/skills", "release", { ownerUserId: ME }),
+    from("other/two", "alone", { weekUses: 4 }),
+    from("other/two", "beside", { weekUses: 3 }),
   ];
 
-  test("the team's own come first by use, then one's own, a repository's together, and others' last", () => {
+  test("the team's own come first by use, then one's own, a repository's many together, and others' last", () => {
     expect(shape(skillGroups(all, ME))).toEqual([
-      ["team", ["Refunds", "alone", "Weekly report"]],
+      ["team", ["Refunds", "alone", "beside", "Weekly report"]],
       ["mine", ["My tone"]],
-      ["acme/skills (repo)", ["review", "deploy"]],
+      ["acme/skills (repo)", ["review", "deploy", "release", "triage"]],
       ["others", ["Ana's notes"]],
     ]);
   });
@@ -80,12 +83,6 @@ describe("what changed in a skill, from a server that keeps no history", () => {
     ]);
     expect(told({ changes: [change("c1", 1, { undone: true })], lastUpdate: null })).toEqual([["c1", "agent", false]]);
   });
-});
-
-test("only a repository on GitHub is a link to bring skills from", () => {
-  expect(isGithubSkillLink(" https://github.com/acme/skills ")).toBe(true);
-  expect(isGithubSkillLink("https://github.com/acme")).toBe(false);
-  expect(isGithubSkillLink("https://gitlab.com/acme/skills")).toBe(false);
 });
 
 describe("what an agent is writing for somebody", () => {

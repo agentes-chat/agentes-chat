@@ -16,8 +16,6 @@ import { SkillTextTray } from "./SkillTextTray";
 const TITLE_MAX = 60;
 
 export const skillHref = (id: string) => `/settings/skills/${id}`;
-/** Bringing one that exists already: from a link on GitHub, or a .zip on the phone. */
-export const installSkillHref = (way: "link" | "zip") => `/settings/skills/new?way=${way}`;
 
 /**
  * What is done to a skill, the same from its row and from its page: who knows it, the name people see, its text, and
