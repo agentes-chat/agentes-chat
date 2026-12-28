@@ -2998,11 +2998,8 @@ export const featureKeysPtBR = {
     pinned: "Fixado no topo",
     unpinned: "Desafixado",
     widget: {
-      refreshing: "{{name}} está atualizando.",
-      scheduleSaved: "Agora atualiza {{schedule}}",
-      alertSaved: "Aviso salvo",
-      removed: "Widget tirado. A rotina parou.",
-      routine: "A rotina dele",
+      // When its numbers came, and when they come again ("há 2 min", "amanhã 08:00").
+      fresh: "Atualizado {{ago}}, de novo {{next}}",
       title: "Título",
       titlePlaceholder: "Um nome curto para o widget",
       screenAdd: "Adicionar à tela inicial",

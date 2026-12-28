@@ -2977,11 +2977,7 @@
     "pinned": "Fijado arriba",
     "unpinned": "Ya no está fijado",
     "widget": {
-      "refreshing": "{{name}} lo está actualizando.",
-      "scheduleSaved": "Ahora se actualiza {{schedule}}",
-      "alertSaved": "Alerta guardada",
-      "removed": "Widget quitado. Su rutina se detuvo.",
-      "routine": "Su rutina",
+      "fresh": "Actualizado {{ago}}, de nuevo {{next}}",
       "title": "Título",
       "titlePlaceholder": "Un nombre corto para el widget",
       "screenAdd": "Añadir a la pantalla de inicio",

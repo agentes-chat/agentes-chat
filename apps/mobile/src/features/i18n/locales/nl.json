@@ -2854,11 +2854,7 @@
     "pinned": "Bovenaan vastgezet",
     "unpinned": "Losgemaakt",
     "widget": {
-      "refreshing": "{{name}} werkt hem bij.",
-      "scheduleSaved": "Hij werkt nu {{schedule}} bij",
-      "alertSaved": "Melding opgeslagen",
-      "removed": "Widget verwijderd. Zijn routine is gestopt.",
-      "routine": "Zijn routine",
+      "fresh": "{{ago}} bijgewerkt, opnieuw {{next}}",
       "title": "Titel",
       "titlePlaceholder": "Een korte naam voor de widget",
       "screenAdd": "Voeg toe aan beginscherm",

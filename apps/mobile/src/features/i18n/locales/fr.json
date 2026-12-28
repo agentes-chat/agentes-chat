@@ -2977,11 +2977,7 @@
     "pinned": "Épinglé en haut",
     "unpinned": "Désépinglé",
     "widget": {
-      "refreshing": "{{name}} le met à jour.",
-      "scheduleSaved": "Il se met maintenant à jour {{schedule}}",
-      "alertSaved": "Alerte enregistrée",
-      "removed": "Widget retiré. Sa routine s'est arrêtée.",
-      "routine": "Sa routine",
+      "fresh": "Mis à jour {{ago}}, de nouveau {{next}}",
       "title": "Titre",
       "titlePlaceholder": "Un nom court pour le widget",
       "screenAdd": "Ajouter à l’écran d’accueil",

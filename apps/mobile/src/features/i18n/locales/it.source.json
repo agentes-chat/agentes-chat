@@ -6917,20 +6917,8 @@
   "dashboards.unpinned": {
     "value": "Unpinned"
   },
-  "dashboards.widget.refreshing": {
-    "value": "{{name}} is updating it."
-  },
-  "dashboards.widget.scheduleSaved": {
-    "value": "It updates {{schedule}} now"
-  },
-  "dashboards.widget.alertSaved": {
-    "value": "Alert saved"
-  },
-  "dashboards.widget.removed": {
-    "value": "Widget removed. Its routine stopped."
-  },
-  "dashboards.widget.routine": {
-    "value": "Its routine"
+  "dashboards.widget.fresh": {
+    "value": "Updated {{ago}}, again {{next}}"
   },
   "dashboards.widget.title": {
     "value": "Title"

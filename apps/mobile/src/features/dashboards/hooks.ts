@@ -1,9 +1,11 @@
 import {
   type Dashboard,
   frozenBoard,
+  keys,
   useDashboard,
   useHomeDashboard,
   useRoles,
+  useWidget,
   type Widget,
   widgetFailureText,
   widgetWaiting,
@@ -14,7 +16,8 @@ import { maySetAgentAi, noAiLockedLine, planKeyIntent } from "@agenteschat/clien
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import { createWidgetModes, widgetModeKey } from "@agenteschat/client/lib/widget-mode";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
-import { useCallback, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { usePlace } from "@/lib/server";
 import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
@@ -25,7 +28,7 @@ import { placesOf, withPlace } from "../me/logic";
 import { useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ownerNameIn } from "../shared/owner";
-import { HOME } from "./logic";
+import { HOME, heldWidget, type WidgetHere } from "./logic";
 
 const modes = createWidgetModes(
   () => readValueSync(STORED.colorfulWidgets),
@@ -60,6 +63,38 @@ export function useBoard(id: string | null): {
   return {
     board: q.data && frozenBoard(q.data, org),
     error: q.data ? null : q.error,
+    refetch: q.refetch,
+  };
+}
+
+/**
+ * One widget, for its own page: what the board it was opened from holds of it at once, then its own answer, with its
+ * updates. Taken out, it stays as it last was while the page leaves. It offers no change while it is a test nobody
+ * kept, and in a workspace being deleted. `error`: why its own answer didn't come, or that it is gone.
+ */
+export function useOneWidget(id: string): {
+  widget: WidgetHere | undefined;
+  error: unknown;
+  refetch: () => Promise<unknown>;
+} {
+  const { orgId, org } = useOrg();
+  const qc = useQueryClient();
+  const q = useWidget(orgId, id);
+  const [held] = useState(() =>
+    heldWidget(
+      [
+        qc.getQueryData<Dashboard>(keys.dashboardHome(orgId)),
+        ...qc.getQueriesData<Dashboard>({ queryKey: [...keys.dashboards(orgId), "one"] }).map(([, board]) => board),
+      ],
+      id,
+    ),
+  );
+  const last = useRef(held);
+  last.current = q.data ?? last.current;
+  const w = last.current;
+  return {
+    widget: w && (org?.deletion || w.draft) ? { ...w, canEdit: false } : w,
+    error: q.error,
     refetch: q.refetch,
   };
 }

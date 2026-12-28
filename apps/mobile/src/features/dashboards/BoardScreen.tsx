@@ -26,6 +26,7 @@ import { mosaicRuns, snapHeight } from "./kinds";
 import {
   boardChoices,
   boardKeeper,
+  boardRoute,
   boardToOpen,
   HOME,
   newWidgetHref,
@@ -80,8 +81,8 @@ function Boards({ first }: { first: string | null }) {
     page.current?.scrollTo({ y: 0, animated: false });
   };
 
-  const home = board ? board.kind === "home" : id === HOME;
-  const at = board ? (home ? HOME : board.id) : null;
+  const at = board ? boardRoute(board) : null;
+  const home = (at ?? id) === HOME;
   useEffect(() => {
     if (at) keepLastBoard(orgId, at);
   }, [orgId, at]);
@@ -196,9 +197,8 @@ function Boards({ first }: { first: string | null }) {
 const Shown = memo(function Shown({ board, onAdd }: { board: Dashboard; onAdd: () => void }) {
   const { t } = useTranslation();
   const reduced = useReducedMotion();
-  const { id, kind, canEdit, widgets, proposal } = board;
-  // One object while the board stays: each card is memoized on it.
-  const where = useMemo(() => (kind === "home" ? { id: HOME, home: true } : { id, home: false }), [id, kind]);
+  const { canEdit, widgets, proposal } = board;
+  const where = boardRoute(board);
   const runs = useMemo(
     () => mosaicRuns(widgetsInOrder(widgets).map((widget) => ({ w: widget.layout.w, widget }))),
     [widgets],
@@ -241,15 +241,7 @@ const GAP = SPACE[3];
  * match end on one line (their agent's feet side by side). Measured once as it is, then held at its step; measured
  * again when what it shows changes.
  */
-function MosaicCell({
-  widget: w,
-  board,
-  canEdit,
-}: {
-  widget: Widget;
-  board: { id: string; home: boolean };
-  canEdit: boolean;
-}) {
+function MosaicCell({ widget: w, board, canEdit }: { widget: Widget; board: string; canEdit: boolean }) {
   const { mode, setMode } = useWidgetMode(w.id);
   const key = `${mode}|${w.status}|${w.refreshedAt ?? ""}|${w.layout.w}|${w.layout.h}`;
   const [snap, setSnap] = useState<{ key: string; height: number } | null>(null);

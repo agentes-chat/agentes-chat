@@ -2721,11 +2721,7 @@
     "pinned": "上部に固定しました",
     "unpinned": "固定を解除しました",
     "widget": {
-      "refreshing": "{{name}}が更新しています。",
-      "scheduleSaved": "{{schedule}}更新するようにしました",
-      "alertSaved": "アラートを保存しました",
-      "removed": "ウィジェットを削除しました。ルーティンは停止しました。",
-      "routine": "ルーティン",
+      "fresh": "{{ago}}に更新、次は{{next}}",
       "title": "タイトル",
       "titlePlaceholder": "ウィジェットの短い名前",
       "screenAdd": "ホーム画面に追加",

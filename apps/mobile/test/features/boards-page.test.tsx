@@ -216,3 +216,25 @@ test("Organize puts a widget a step up and saves the new order with Done", async
   expect((layout as { widgets: { id: string }[] }).widgets.map((w) => w.id)).toEqual(["month", "today"]);
   expect(phone.back).toBe(1);
 });
+
+test("a widget taken out in Organize goes at once, and comes back to its place when the server keeps it", async () => {
+  const rows = () => controls().filter((name) => /^(Sold today|This month)/.test(name));
+  const state = await open(<OrganizeScreen id="sales" />);
+  const both = rows();
+  await pressAction("Sold today", "Remove");
+  await press("Remove");
+  expect(asked(state, "dashboards.removeWidget").at(-1)?.at(-1)).toBe("today");
+  expect(rows()).toEqual(both.filter((name) => name.startsWith("This month")));
+  await open(<OrganizeScreen id="sales" />, {
+    fill: (boards) => {
+      seeded(boards);
+      boards.client.removeWidget = async () => {
+        throw new ApiError(500, "internal", "Down");
+      };
+    },
+  });
+  await pressAction("Sold today", "Remove");
+  await press("Remove");
+  expect(words()).toContain("Something went wrong");
+  expect(rows()).toEqual(both);
+});

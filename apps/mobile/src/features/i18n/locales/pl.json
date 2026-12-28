@@ -3120,11 +3120,7 @@
     "pinned": "Przypięto na górze",
     "unpinned": "Odpięto",
     "widget": {
-      "refreshing": "{{name}} go aktualizuje.",
-      "scheduleSaved": "Teraz aktualizuje się {{schedule}}",
-      "alertSaved": "Zapisano alert",
-      "removed": "Usunięto widżet. Jego rutyna się zatrzymała.",
-      "routine": "Jego rutyna",
+      "fresh": "Zaktualizowano {{ago}}, znowu {{next}}",
       "title": "Tytuł",
       "titlePlaceholder": "Krótka nazwa widżetu",
       "screenAdd": "Dodaj do ekranu początkowego",

@@ -3225,11 +3225,8 @@ export const featureKeysEn = {
     pinned: "Pinned to the top",
     unpinned: "Unpinned",
     widget: {
-      refreshing: "{{name}} is updating it.",
-      scheduleSaved: "It updates {{schedule}} now",
-      alertSaved: "Alert saved",
-      removed: "Widget removed. Its routine stopped.",
-      routine: "Its routine",
+      // When its numbers came, and when they come again ("2 min ago", "tomorrow 8:00 AM").
+      fresh: "Updated {{ago}}, again {{next}}",
       title: "Title",
       titlePlaceholder: "A short name for the widget",
       screenAdd: "Add to Home Screen",

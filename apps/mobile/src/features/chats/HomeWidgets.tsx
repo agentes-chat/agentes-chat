@@ -1,6 +1,6 @@
 import { frozenBoard, homeDashboardPicker, useHomeBoard, useSetHomeDashboard, type Widget } from "@agenteschat/client";
 import { phoneSpan } from "@agenteschat/ui/widgets/spec";
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -56,17 +56,16 @@ export const HomeWidgets = memo(function HomeWidgets({
     home.list?.dashboards.find((b) => b.id === home.chosenId),
     home.list,
   );
-  // One object while the board stays: each card is memoized on it.
-  const where = useMemo(() => ({ id: home.chosenId ?? HOME, home: !home.chosenId }), [home.chosenId]);
+  const where = home.chosenId ?? HOME;
   const board = home.board && frozenBoard(home.board, org);
   const title = home.chosenId ? (board?.title ?? home.chosenTitle ?? "") : t("dashboards.home");
   const widgets: Widget[] = board ? widgetsInOrder(board.widgets) : [];
   const canAdd = Boolean(board?.canEdit);
   // Boards besides My Home: there is one to switch to.
   const several = (home.list?.dashboards.length ?? 0) > 0;
-  const add = () => router.push(newWidgetHref(home.chosenId ?? HOME));
+  const add = () => router.push(newWidgetHref(where));
   // The board it shows, whose page has the others on its title.
-  const seeAll = () => router.push(boardHref(home.chosenId ?? HOME));
+  const seeAll = () => router.push(boardHref(where));
   const switchBoard = async () => {
     if (!home.list || choose.isPending) return;
     const picker = homeDashboardPicker(t, home.list);

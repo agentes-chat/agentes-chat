@@ -4,7 +4,6 @@ import {
   type Dashboard,
   layoutOf,
   resizeItem,
-  useRemoveWidget,
   useSaveLayout,
   widgetSizeHint,
 } from "@agenteschat/client";
@@ -13,28 +12,19 @@ import { layoutToSize, sizeText, sizeToLayout, type WidgetSize } from "@agentesc
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import {
-  confirmAction,
-  EmptyState,
-  GROUPED_ROW,
-  GroupedList,
-  GroupedRow,
-  haptics,
-  Locked,
-  SCREEN_X,
-  useToast,
-} from "@/ui";
+import { EmptyState, GROUPED_ROW, GroupedList, GroupedRow, haptics, Locked, SCREEN_X, useToast } from "@/ui";
 import { ReorderList } from "@/ui/ReorderList";
 import { SPACE } from "@/ui/rhythm";
 import { useFailed } from "../routines/hooks";
 import { useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
-import { useDirectory, useOrgId } from "../shared/hooks";
+import { useOrgId } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { goBack, successHaptic } from "../shared/parts";
 import { useBoard } from "./hooks";
-import { layoutChanged, moveWidgetTo, shownWidgetTitle } from "./logic";
+import { boardRoute, layoutChanged, moveWidgetTo, shownWidgetTitle } from "./logic";
 import { MissingScreen, useSizePick } from "./parts";
+import { useWidgetActs } from "./useWidgetActs";
 
 type WidgetItem = Extract<BoardItem, { type: "widget" }>;
 
@@ -65,8 +55,7 @@ function Arrange({ board }: { board: Dashboard }) {
   const toast = useToast();
   const failed = useFailed();
   const save = useSaveLayout(orgId);
-  const remove = useRemoveWidget(orgId);
-  const dir = useDirectory();
+  const acts = useWidgetActs();
   const pickSize = useSizePick();
   const [before] = useState(() => boardItems(board.widgets, board.tiles));
   const [items, setItems] = useState<BoardItem[]>(before);
@@ -104,27 +93,15 @@ function Arrange({ board }: { board: Dashboard }) {
       },
     );
   };
-  // The same words as the web's confirmation (ADR 0135): its routine stops and its history goes.
-  const confirmRemove = (item: WidgetItem) =>
-    confirmAction({
-      title: t("widgets.removeConfirm.title", { title: titleOf(item) }),
-      text:
-        item.widget.schedule === "manual"
-          ? t("widgets.removeConfirm.textManual")
-          : t("widgets.removeConfirm.textRoutine", {
-              name: dir.anyAgent(item.widget.agentId)?.name ?? t("channel.unknownAgent"),
-            }),
-      action: t("widgets.removeConfirm.confirm"),
-      onConfirm: () =>
-        remove.mutate(item.id, {
-          onSuccess: () => {
-            successHaptic();
-            setItems((list) => list.filter((x) => x.id !== item.id));
-            toast({ title: t("mobile.dashboards.widget.removed") });
-          },
-          onError: failed,
-        }),
+  /** Its row goes as it is taken out. One the server keeps comes back to where it was. */
+  const takeOut = (item: WidgetItem) => {
+    const at = items.indexOf(item);
+    acts.remove(item.widget, {
+      board: boardRoute(board),
+      gone: () => setItems((list) => list.filter((x) => x.id !== item.id)),
+      kept: () => setItems((list) => [...list.slice(0, at), item, ...list.slice(at)]),
     });
+  };
 
   const row = (item: WidgetItem, at: number) => {
     const size = layoutToSize(item);
@@ -157,7 +134,7 @@ function Arrange({ board }: { board: Dashboard }) {
               label: t("widgets.organize.remove"),
               destructive: true,
               section: "out",
-              onPress: () => confirmRemove(item),
+              onPress: () => takeOut(item),
             },
           ],
         }}

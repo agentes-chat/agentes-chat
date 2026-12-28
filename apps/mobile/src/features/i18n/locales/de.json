@@ -2854,11 +2854,7 @@
     "pinned": "Oben angeheftet",
     "unpinned": "Gelöst",
     "widget": {
-      "refreshing": "{{name}} aktualisiert es.",
-      "scheduleSaved": "Es aktualisiert sich jetzt {{schedule}}",
-      "alertSaved": "Alarm gespeichert",
-      "removed": "Widget entfernt. Seine Routine wurde gestoppt.",
-      "routine": "Seine Routine",
+      "fresh": "Aktualisiert {{ago}}, wieder {{next}}",
       "title": "Titel",
       "titlePlaceholder": "Ein kurzer Name für das Widget",
       "screenAdd": "Zum Startbildschirm hinzufügen",

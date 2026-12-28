@@ -1,14 +1,17 @@
 import {
   type AppNotification,
+  type Dashboard,
   type DashboardList,
   type DashboardSummary,
   dashboardGroups,
   type NotificationKind,
   type OrgRole,
   type Widget,
+  type WidgetDetail,
   type WidgetFormat,
   type WidgetKind,
   type WidgetSpec,
+  type WidgetUpdate,
 } from "@agenteschat/client";
 import type { AgentColorName, SkyPair } from "@agenteschat/ui/agent/engine";
 import { chartAreaTones, chartInk } from "@agenteschat/ui/sky/chart";
@@ -485,6 +488,39 @@ export function boardKeeper(widgets: readonly Pick<Widget, "agentId">[]): string
   const [first] = widgets;
   return first && widgets.every((w) => w.agentId === first.agentId) ? first.agentId : null;
 }
+
+// ── One widget ───────────────────────────────────────────────────────────────
+
+/** A widget as its own page shows it. Its updates come with its own answer alone: null until then. */
+export type WidgetHere = Omit<WidgetDetail, "history"> & { history: readonly WidgetUpdate[] | null };
+
+/** A widget as the boards read so far hold it: the page opened from one of them stands at once. */
+export function heldWidget(boards: readonly (Dashboard | undefined)[], id: string): WidgetHere | undefined {
+  for (const board of boards) {
+    const widget = board?.widgets.find((w) => w.id === id);
+    if (!board || !widget) continue;
+    const { kind, title, canEdit } = board;
+    return { ...widget, dashboard: { id: board.id, kind, title }, canEdit, history: null };
+  }
+}
+
+/** The board of a widget in the phone's routes: `home` for My Home. */
+export const boardRoute = ({ id, kind }: Pick<WidgetDetail["dashboard"], "id" | "kind">) =>
+  kind === "home" ? HOME : id;
+
+/**
+ * Whether the page under a widget's own, by its route's name, is the board it stands on: then there is no way to it to
+ * offer. Dashboards shows the board `last` looked at here, whatever route it was opened by.
+ */
+export const overItsBoard = (under: string | undefined, board: string, last: string | null): boolean =>
+  (under === "dashboards" || under === "board/[id]") && last === board;
+
+/** The letters a row of a widget's updates shows for sure on a small phone: two lines of words, and one of notes. */
+const ROW_HOLDS = { words: 64, notes: 40 };
+
+/** Whether an update has more to say than its row shows. */
+export const updateRunsOn = (words: string, notes: string): boolean =>
+  words.length > ROW_HOLDS.words || notes.length > ROW_HOLDS.notes;
 
 // ── Test before creating ─────────────────────────────────────────────────────
 

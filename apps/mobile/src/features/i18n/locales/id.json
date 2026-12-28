@@ -2721,11 +2721,7 @@
     "pinned": "Disematkan di atas",
     "unpinned": "Sematan dilepas",
     "widget": {
-      "refreshing": "{{name}} sedang memperbaruinya.",
-      "scheduleSaved": "Sekarang diperbarui {{schedule}}",
-      "alertSaved": "Peringatan disimpan",
-      "removed": "Widget dihapus. Rutinitasnya berhenti.",
-      "routine": "Rutinitasnya",
+      "fresh": "Diperbarui {{ago}}, lagi {{next}}",
       "title": "Judul",
       "titlePlaceholder": "Nama singkat untuk widget",
       "screenAdd": "Tambahkan ke layar utama",

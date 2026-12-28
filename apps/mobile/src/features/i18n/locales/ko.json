@@ -2721,11 +2721,7 @@
     "pinned": "맨 위에 고정했어요",
     "unpinned": "고정을 해제했어요",
     "widget": {
-      "refreshing": "{{name}}이(가) 업데이트하고 있어요.",
-      "scheduleSaved": "이제 {{schedule}} 업데이트해요",
-      "alertSaved": "알림을 저장했어요",
-      "removed": "위젯을 제거했어요. 루틴이 멈췄어요.",
-      "routine": "루틴",
+      "fresh": "{{ago}} 업데이트됨, 다음은 {{next}}",
       "title": "제목",
       "titlePlaceholder": "위젯의 짧은 이름",
       "screenAdd": "홈 화면에 추가",

@@ -2854,11 +2854,7 @@
     "pinned": "En üste sabitlendi",
     "unpinned": "Sabitleme kaldırıldı",
     "widget": {
-      "refreshing": "{{name}} onu güncelliyor.",
-      "scheduleSaved": "Artık {{schedule}} güncelleniyor",
-      "alertSaved": "Uyarı kaydedildi",
-      "removed": "Widget kaldırıldı. Rutini durdu.",
-      "routine": "Rutini",
+      "fresh": "Güncellendi: {{ago}}, sıradaki: {{next}}",
       "title": "Başlık",
       "titlePlaceholder": "Widget için kısa bir ad",
       "screenAdd": "Ana ekrana ekle",

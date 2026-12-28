@@ -78,7 +78,7 @@ const SCREENS: [string, ReactNode, string][] = [
   ["a board", <BoardScreen key="" id="b1" />, "dashboards.get"],
   ["a board's order", <OrganizeScreen key="" id="b1" />, "dashboards.get"],
   ["a widget", <WidgetScreen key="" id="w1" />, "dashboards.widget"],
-  ["a widget's fields", <WidgetEditScreen key="" id="w1" field="title" />, "dashboards.widget"],
+  ["a widget's form", <WidgetEditScreen key="" id="w1" />, "dashboards.widget"],
   ["the Vault", <VaultScreen key="" />, "vault.overview"],
   ["a Vault item", <VaultItemScreen key="" id="i1" />, "vault.item"],
   ["who uses a Vault item", <VaultAccessScreen key="" itemId="i1" />, "vault.item"],

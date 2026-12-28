@@ -2721,11 +2721,7 @@
     "pinned": "已置顶",
     "unpinned": "已取消置顶",
     "widget": {
-      "refreshing": "{{name}} 正在更新。",
-      "scheduleSaved": "现在{{schedule}}更新",
-      "alertSaved": "提醒已保存",
-      "removed": "小组件已移除。它的例行工作已停止。",
-      "routine": "它的例行工作",
+      "fresh": "{{ago}}更新，下次{{next}}",
       "title": "标题",
       "titlePlaceholder": "小组件的简短名称",
       "screenAdd": "添加到主屏幕",
