@@ -54,14 +54,22 @@ interface ListedRun {
   status: string;
 }
 
+/** What the message lists say of a message, and the runs it was heard leaving. */
+interface SeededSteer {
+  channelId: string;
+  /** The runs it went into (agent from its receipts, when known). */
+  runs: { runId: string; agentId: string | null }[];
+  /** When the list that said so was asked for (one asked earlier can't undo it); 0 when none did yet. */
+  at: number;
+  /** The runs it left, by when that was heard: a list asked before still names it there. */
+  left?: Record<string, number>;
+}
+
 export interface SteerStoreState {
   /** From events, by message id: one per run it went into, the last heard of at the end. */
   live: Record<string, LiveSteer[]>;
-  /**
-   * From message lists: the runs each message went into (agent from its receipts, when known), as known `at` that
-   * moment (a list asked earlier can't undo it).
-   */
-  seeded: Record<string, { channelId: string; runs: { runId: string; agentId: string | null }[]; at: number }>;
+  /** From message lists, by message id. */
+  seeded: Record<string, SeededSteer>;
   /** The active runs of each channel as last listed, by run id. */
   active: Record<string, Record<string, ListedRun>>;
   /** Stopped replies someone continued ("Continuar"): message id → the new run. */
@@ -116,6 +124,10 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
 
 /** Final: nothing later about the same run takes it back. */
 const settled = (s: Pick<LiveSteer, "state">) => s.state === "read" || s.state === "resolved";
+
+/** Whether the message was heard leaving this run after `askedAt`: a list asked then is wrong about that run. */
+const leftSince = (state: SteerStoreState, messageId: string, runId: string, askedAt: number) =>
+  (state.seeded[messageId]?.left?.[runId] ?? 0) > askedAt;
 
 /** Rewrites the live entries (`fix` returns the entry itself to leave it). */
 function eachLive(state: SteerStoreState, fix: (s: LiveSteer, messageId: string) => LiveSteer): SteerStoreState {
@@ -231,13 +243,15 @@ export function applySteerEvent(state: SteerStoreState, event: SteerEvent, now =
       const e = event as Extract<SteerEvent, { type: "agent.run.released" }>;
       // Not for that agent after all (the triage): nothing about that run is said under it any more.
       const live = offRun(state.live, e.messageId, e.runId);
-      const listed = state.seeded[e.messageId];
-      const seeded = listed
-        ? {
-            ...state.seeded,
-            [e.messageId]: { ...listed, runs: listed.runs.filter((r) => r.runId !== e.runId), at: now },
-          }
-        : state.seeded;
+      const listed = state.seeded[e.messageId] ?? { channelId: e.channelId, runs: [], at: 0 };
+      const seeded = {
+        ...state.seeded,
+        [e.messageId]: {
+          ...listed,
+          runs: listed.runs.filter((r) => r.runId !== e.runId),
+          left: { ...listed.left, [e.runId]: now },
+        },
+      };
       const here = state.active[e.channelId];
       const run = here?.[e.runId];
       const active = run?.pending.includes(e.messageId)
@@ -246,9 +260,7 @@ export function applySteerEvent(state: SteerStoreState, event: SteerEvent, now =
             [e.channelId]: { ...here, [e.runId]: { ...run, pending: run.pending.filter((id) => id !== e.messageId) } },
           }
         : state.active;
-      return live === state.live && seeded === state.seeded && active === state.active
-        ? state
-        : { ...state, live, seeded, active };
+      return { ...state, live, seeded, active };
     }
     case "agent.run":
     case "agent.typing":
@@ -293,15 +305,13 @@ export function seedSteerMessages(
     const kept = seeded[m.id];
     if (m.author?.type === "person" && (kept ? askedAt >= kept.at : runIds.length > 0)) {
       const runs = runIds
-        .filter((id): id is string => typeof id === "string")
+        .filter((id): id is string => typeof id === "string" && !leftSince(state, m.id, id, askedAt))
         .map((runId) => ({
           runId,
           agentId: m.receipts?.handled.find((h) => h.runId === runId)?.agentId ?? null,
         }));
-      if (JSON.stringify(runs) !== JSON.stringify(kept?.runs)) {
-        if (seeded === state.seeded) seeded = { ...state.seeded };
-        seeded[m.id] = { channelId, runs, at: askedAt };
-      }
+      if (seeded === state.seeded) seeded = { ...state.seeded };
+      seeded[m.id] = { ...kept, channelId, runs, at: askedAt };
     }
     const next = continuedRunIdOf(m);
     if (next && continued[m.id] !== next) {
@@ -349,7 +359,7 @@ export function reconcileSteer(
   for (const r of runs) {
     active[r.runId] = {
       agentId: r.agentId,
-      pending: r.pendingMessageIds ?? [],
+      pending: (r.pendingMessageIds ?? []).filter((id) => !leftSince(state, id, r.runId, askedAt)),
       trigger: r.triggerMessageId ?? null,
       status: r.status,
     };
@@ -389,7 +399,7 @@ export function steerStateIn(state: SteerStoreState, messageId: string): SteerSt
   if (live) return { runId: live.runId, agentId: live.agentId, state: live.state };
   const seeded = state.seeded[messageId];
   const listed = seeded ? state.active[seeded.channelId] : undefined;
-  if (!seeded || !listed) return null;
+  if (!seeded?.runs.length || !listed) return null;
   const where = waitingIn(
     listed,
     messageId,
