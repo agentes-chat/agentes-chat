@@ -329,7 +329,7 @@ configs:
       .mark{position:absolute;top:24px;left:28px;width:28px;height:28px}
       html[data-desktop] .mark{top:56px}
       main{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,380px);margin:auto 0;text-align:center}
-      h1{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.03em;text-wrap:balance}
+      h1{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-0.01em;text-wrap:balance}
       p{margin:0;color:var(--muted);text-wrap:pretty}
       /* Lines end between words, not inside one, in the two languages where a browser breaks anywhere. */
       :lang(ja){word-break:auto-phrase}
@@ -371,6 +371,7 @@ configs:
       @media (max-width:639px){body{padding-top:72px}.mark{left:16px}.btn{align-self:stretch}}
       @media (max-width:359px),(max-height:759px){body{--u:3px}}
       @media (max-height:559px){body{--u:2px;padding-top:72px}}
+      @media (max-height:559px) and (min-width:640px){body{padding-top:24px}main{width:560px}}
       </style>
       <script>
       // Before the first paint, as index.html does. Mirrors the app's choices: STORAGE_KEYS.theme
@@ -378,13 +379,15 @@ configs:
       // (packages/i18n/src/locale.ts), plus the landing's agentes_locale cookie. index.html's boot box picks the same way, from the same 14 languages.
       (() => {
         const html = document.documentElement;
-        const saved = (key) => {
+        // Reading storage or a cookie throws in a sandboxed frame, storage also where the browser blocks it.
+        const read = (from) => {
           try {
-            return localStorage.getItem(key);
+            return from();
           } catch {
             return null;
           }
         };
+        const saved = (key) => read(() => localStorage.getItem(key));
         try {
           let theme = saved("agentes.theme");
           if (theme !== "light" && theme !== "dark") theme = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -399,7 +402,7 @@ configs:
         const lang = () => {
           const stored = saved("agentes.locale");
           if (stored && stored !== "auto" && known(stored)) return known(stored);
-          const cookie = /(?:^|;\s*)agentes_locale=([\w-]+)/.exec(document.cookie);
+          const cookie = /(?:^|;\s*)agentes_locale=([\w-]+)/.exec(read(() => document.cookie));
           if (stored !== "auto" && cookie && known(cookie[1])) return known(cookie[1]);
           const tags = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
           for (const tag of tags) if (known(tag)) return known(tag);
@@ -456,29 +459,49 @@ configs:
           });
         }
         if (location.pathname === "/done") byId("paid").hidden = false;
-        const target = location.pathname === "/unavailable.html" ? "/" : location.pathname + location.search;
+        // The whole address: a path that starts with two slashes, alone, would lead to another site.
+        const target = location.origin + (location.pathname === "/unavailable.html" ? "/" : location.pathname + location.search);
         const retry = byId("retry");
         retry.href = target;
         retry.addEventListener("click", (event) => {
           event.preventDefault();
+          if (retry.hasAttribute("aria-disabled")) return;
           retry.setAttribute("aria-disabled", "true");
+          // An address that is a download leaves this page here.
+          setTimeout(() => retry.removeAttribute("aria-disabled"), 10000);
           location.replace(target);
         });
-        let wait = 3000;
+        // An address can answer the question and still fail when it loads, which brings this page back. So each time the
+        // page opens the address by itself, the one that comes back within 5 minutes starts with a longer wait.
+        const OPENED = "agentes.away";
+        let first = 3000;
+        try {
+          const last = JSON.parse(sessionStorage.getItem(OPENED));
+          if (Date.now() - last.at < 300000) first = last.wait;
+        } catch {}
+        const longer = (ms) => Math.min(ms * 1.5, 30000);
+        const open = () => {
+          try {
+            sessionStorage.setItem(OPENED, JSON.stringify({ at: Date.now(), wait: longer(first) }));
+          } catch {}
+          location.replace(target);
+        };
+        let wait = first;
         let timer = 0;
         let asking = false;
         const later = () => {
           asking = false;
           clearTimeout(timer);
-          timer = setTimeout(ask, wait);
-          wait = Math.min(wait * 1.5, 30000);
+          // A quarter sooner or later, so tabs that got this page together don't all ask together.
+          timer = setTimeout(ask, wait * (0.75 + Math.random() / 2));
+          wait = longer(wait);
         };
         function ask() {
           clearTimeout(timer);
           if (asking || document.visibilityState === "hidden") return;
           asking = true;
           fetch(target, { method: "OPTIONS", redirect: "manual", cache: "no-store", credentials: "same-origin" }).then(
-            (res) => (MISS.includes(res.status) ? later() : location.replace(target)),
+            (res) => (MISS.includes(res.status) ? later() : open()),
             later,
           );
         }
