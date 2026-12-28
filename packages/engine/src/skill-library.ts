@@ -518,7 +518,10 @@ export async function skillHistory(
   for (const a of acts) {
     const before = (a.before as { body?: unknown } | null)?.body;
     const after = (a.after as { body?: unknown } | null)?.body;
-    const { said, ...made } = ofVersion((a.after as { version?: unknown } | null)?.version);
+    // One an agent made starts at its first version.
+    const { said, ...made } = ofVersion(
+      a.kind === "skill.created" ? 1 : (a.after as { version?: unknown } | null)?.version,
+    );
     if (a.kind === "skill.updated" && (a.params as { fromLink?: unknown }).fromLink) continue;
     events.push({
       id: `g${a.id}`,
