@@ -620,7 +620,6 @@ function AgentAiPage({ agentId }: { agentId: string }) {
               />
               {followUp && followUp.team.length > 0 ? (
                 <GroupedRow
-                  accent
                   label={t("agentPage.work.brain.v2.alsoSwitch")}
                   sub={t("agentPage.work.brain.v2.alsoUses", {
                     count: followUp.team.length,

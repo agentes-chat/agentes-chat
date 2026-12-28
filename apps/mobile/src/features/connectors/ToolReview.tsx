@@ -230,7 +230,6 @@ function ServerTools({
                   ? t("common.retry")
                   : t("toolReview.refresh")
             }
-            accent
             disabled={refresh.isPending}
             onPress={lookAgain}
           />
@@ -248,7 +247,7 @@ export function RefreshToolsRow({ server }: { server: CustomServer }) {
   return (
     <GroupedRow
       label={refresh.isPending ? t("mobile.connectors.review.refreshing") : t("mobile.connectors.readAgain")}
-      accent
+      icon="replay"
       disabled={refresh.isPending}
       onPress={() =>
         refresh.mutate(server.id, {

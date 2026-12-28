@@ -1001,7 +1001,6 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           <GroupedRow
             icon="plus"
             label={onCard.length > 0 ? t("newAgentCard.otherApp") : t("newAgentCard.chooseApps")}
-            accent
             onPress={() => void addApp()}
           />
         ) : null}

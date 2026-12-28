@@ -412,7 +412,7 @@ function Chat({
     pickFromPanel,
     plusAnchor,
     plusFromField,
-    quote,
+    answers,
     quoteInsert,
     quoteText,
     replyAt,
@@ -1249,7 +1249,7 @@ function Chat({
                   onFocusField={onFocusField}
                   orgId={orgId}
                   dmAgentId={dmAgentId}
-                  quote={quote}
+                  answers={answers}
                   voiceOn={voiceOn}
                   afterVoice={afterVoice}
                   voiceFromField={voiceFromField}
