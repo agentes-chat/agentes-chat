@@ -94,6 +94,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* In the list, why a row can't be picked is a sentence: on a narrow screen it wraps instead of being cut. */
+.aa-row__end .aa-room--why {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: normal;
+  text-align: end;
+}
 .aa-row__end > .ac-tz__check {
   margin-left: 0;
 }

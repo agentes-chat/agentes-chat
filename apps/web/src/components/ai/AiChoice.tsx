@@ -106,7 +106,7 @@ function rowMeta(t: TFunction, row: AiChoiceRow, withOwner: boolean): string {
 /** A row's end: why it can't be used, else its room (the window closest to its limit), or nothing. */
 function RowEnd({ row }: { row: AiChoiceRow }) {
   const { t } = useTranslation();
-  if (!row.usable) return <span className="aa-room">{reasonText(t, row)}</span>;
+  if (!row.usable) return <span className="aa-room aa-room--why">{reasonText(t, row)}</span>;
   return <PlanRoom usage={row.account?.usage} />;
 }
 
@@ -198,7 +198,7 @@ function ExtraOption({ extra }: { extra: AiChoiceExtra }) {
         )}
       </span>
       <span className="aa-row__end">
-        {extra.off ? <span className="aa-room">{extra.off}</span> : <PlanRoom usage={extra.usage} />}
+        {extra.off ? <span className="aa-room aa-room--why">{extra.off}</span> : <PlanRoom usage={extra.usage} />}
         <span className="ac-tz__check" aria-hidden="true" />
       </span>
     </>
