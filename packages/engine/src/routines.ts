@@ -98,6 +98,7 @@ import {
 } from "./routine-brief";
 import { enqueueRoutineJob, queueEventRun, startGatheredRun, wakeHeldRuns } from "./routine-events";
 import {
+  behindAsItStarts,
   claimRoutineRun,
   endAiWait,
   haltRoutineRuns,
@@ -121,6 +122,7 @@ import {
 } from "./routine-hooks";
 import { inboundOfRun } from "./routine-inbound";
 import { afterRoutineRunEnded, endRoutineRun, slotOf } from "./routine-ledger";
+import { wakeNextRoutine } from "./routine-line";
 import { normalizeRoutineModel, type RoutineModelView, routineModelShown, routineModelView } from "./routine-model";
 import { startRoutineRun } from "./routine-room";
 import { hasPreparedAction, scriptWork } from "./routine-scripts/guards";
@@ -155,6 +157,8 @@ import {
   assertCanWork,
   closedRefusal,
   deletionPending,
+  forgetStanding,
+  heldSlotSql,
   operatorRefusal,
   orgStanding,
   standingRefusal,
@@ -187,6 +191,7 @@ const {
   machines,
   messages,
   organizationMembers,
+  organizations,
   users,
   webhookEndpoints,
   dashboards,
@@ -2950,38 +2955,76 @@ const fireSpread = sql`case
 export const routineFiresAt = sql`${routines.nextRunAt} + ((hashtext(${routines.id}::text) & 2147483647) % ${fireSpread}) * interval '1 second'`;
 
 /**
+ * How long the slot of a routine whose agent may not work (`heldSlotSql`) stays due before the sweep passes it: a hold
+ * lifted moments after the slot costs no routine. Under every interval less its spread, so no other slot is due then.
+ */
+export const HELD_SLOT_MS = 5 * 60_000;
+
+/** Whether a routine is a plain reminder, in SQL (`fireClaimedRun`): no agent works on it. */
+const plainReminder = sql`coalesce(${routines.target}->>'type' = 'conversation' and ${routines.target}->>'reminder' = 'true', false)`;
+
+/**
  * Worker tick: fires every scheduled routine whose slot has come (`routineFiresAt`). Each
  * routine is taken with `FOR UPDATE SKIP LOCKED` and a transaction-level
  * advisory lock, and `(routine_id, at)` is unique, so two replicas never
  * fire the same slot. The next slot is computed from now: a routine that
  * missed several slots while the server was down runs once, not in a burst.
+ *
+ * A slot whose agent may not work passes here, as its job would pass it (`fireClaimedRun`, which still finds a hold put
+ * on after the slot was queued), and takes no turn in the jobs' line. Returns how many it fired.
  */
 export async function fireDueRoutines(deps: RoutineDeps, now = new Date()) {
   return deps.db.transaction(async (tx) => {
+    const at = sql`${now.toISOString()}::timestamptz`;
+    const held = heldSlotSql(plainReminder);
     const due = await tx
-      .select()
+      .select({ routine: routines, held })
       .from(routines)
+      .innerJoin(organizations, eq(organizations.id, routines.orgId))
+      .leftJoin(agents, eq(agents.id, routines.agentId))
       .where(
         and(
           eq(routines.active, true),
           inArray(routines.triggerType, ["schedule", "once"]),
           isNotNull(routines.nextRunAt),
           lte(routines.nextRunAt, now),
-          sql`${routineFiresAt} <= ${now.toISOString()}::timestamptz`,
+          sql`${routineFiresAt} <= ${at} - (case when ${held} is null then 0 else ${HELD_SLOT_MS}::int end) * interval '1 millisecond'`,
         ),
       )
       .orderBy(routineFiresAt)
       .limit(100)
-      .for("update", { skipLocked: true });
+      .for("update", { of: routines, skipLocked: true });
+    const nextOf = (r: RoutineRow) => (r.triggerType === "schedule" ? nextRoutineTime(r, now) : null);
+    const passed = due.filter((d) => d.held !== null);
+    if (passed.length > 0) {
+      const ids = passed.map((d) => d.routine.id);
+      const next = passed.map((d) => nextOf(d.routine)?.toISOString() ?? "NULL");
+      await tx.execute(sql`update ${routines} r set next_run_at = v.next::timestamptz, updated_at = ${at}
+        from unnest(${`{${ids.join(",")}}`}::text[], ${`{${next.join(",")}}`}::text[]) as v(id, next)
+        where r.id = v.id::uuid`);
+      const slots = passed.map(({ routine: r, held: code }) => ({
+        orgId: r.orgId,
+        routineId: r.id,
+        at: r.nextRunAt as Date,
+        trigger: "schedule",
+        status: "skipped",
+        code,
+        finishedAt: new Date(),
+      }));
+      await tx.insert(routineRuns).values(slots).onConflictDoNothing();
+    }
     let fired = 0;
-    for (const r of due) {
+    for (const { routine: r, held: code } of due) {
+      if (code !== null) continue;
       const lock = rowsOf<{ ok: boolean }>(
         await tx.execute(sql`select pg_try_advisory_xact_lock(hashtextextended(${`routine:${r.id}`}, 0)) as ok`),
       );
       if (lock[0]?.ok === false) continue;
       const slot = r.nextRunAt as Date;
-      const next = r.triggerType === "schedule" ? nextRoutineTime(r, now) : null;
-      await tx.update(routines).set({ nextRunAt: next, updatedAt: now }).where(eq(routines.id, r.id));
+      await tx
+        .update(routines)
+        .set({ nextRunAt: nextOf(r), updatedAt: now })
+        .where(eq(routines.id, r.id));
       const [run] = await tx
         .insert(routineRuns)
         .values({ orgId: r.orgId, routineId: r.id, at: slot, trigger: "schedule" })
@@ -3101,6 +3144,8 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
     // The emails it carried wait for the next run (§6.8), its webhook calls for their group's next call.
     if (skipped && run.event?.type === "email.received") await releaseRoutineEmails(deps, run.id);
     if (skipped && run.event?.type === WEBHOOK_EVENT) await releaseHookCalls(deps, run.id, skipped);
+    // It may have been the one its agent's line woke: the next one takes its turn.
+    if (skipped && routine && run.trigger === "schedule") await wakeNextRoutine(db, routine.orgId, routine.agentId);
     return skipped;
   };
   const [routine] = await db.select().from(routines).where(eq(routines.id, run.routineId));
@@ -3112,7 +3157,10 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   // keeps its schedule (`standing.ts`). A plain reminder is a person's own, no agent works on it: a pause of the agents
   // doesn't hold it.
   const reminder = target.type === "conversation" && target.reminder === true;
-  const refusal = await (reminder ? operatorRefusal : standingRefusal)(db, run.orgId, routine.agentId);
+  const refused = () => (reminder ? operatorRefusal : standingRefusal)(db, run.orgId, routine.agentId);
+  // The sweep fires a held slot as its hold lifts (`HELD_SLOT_MS`), within the time this process keeps what it read.
+  if (await refused()) forgetStanding(run.orgId, routine.agentId);
+  const refusal = await refused();
   if (refusal) return skip(refusal instanceof AgentsPausedError ? "org_paused" : refusal.code.replace(".", "_"));
   const asker = targetOf(routine).type === "widget" ? (widgetChangeOf(run.event)?.byUserId ?? null) : null;
   const ref = { orgId: routine.orgId, routineId: routine.id, routineRunId: run.id };
@@ -3305,17 +3353,21 @@ async function fireClaimedRun(deps: RoutineDeps, run: RunRow) {
   };
   // The widget shows it is being redone (its last data stays on screen).
   if (widget) await widgetRunStarting(deps, routine.orgId, widget.widgetId);
-  const started = await startRoutineRun(deps, {
-    orgId: routine.orgId,
-    agentId: agent.id,
-    brief,
-    // A widget's words and whose they are, read together (`widgetFiring`).
-    body: widget?.prompt?.trim() || routine.prompt,
-    brain: brainOf(agent.brain),
-  });
-  // Stopped while it was being started: nothing ran.
-  if (!started) return;
+  const started = await startRoutineRun(
+    deps,
+    {
+      orgId: routine.orgId,
+      agentId: agent.id,
+      brief,
+      // A widget's words and whose they are, read together (`widgetFiring`).
+      body: widget?.prompt?.trim() || routine.prompt,
+      brain: brainOf(agent.brain),
+    },
+    (tx) => behindAsItStarts(tx, routine, run),
+  );
   await publishRoutineRuns(deps.pubsub, routine.orgId, routine.id);
+  // Stopped while it was being started, or back in line: nothing ran.
+  if (!started) return;
   await ran();
 }
 

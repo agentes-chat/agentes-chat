@@ -11,6 +11,7 @@ import { UNREADABLE_KEY } from "./errors";
 import { cutText, pgSafeJson } from "./format";
 import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
+import { wakeNextRoutine } from "./routine-line";
 import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
 import { markSetupUsed } from "./setup-checklist";
 import { BILLING_HOLDS, standingErrorDetail, standingText } from "./standing";
@@ -875,6 +876,9 @@ export async function transitionRun(
   const ask = (row?.transcript as { roomAsk?: { machineId?: string; signIn?: string } } | null)?.roomAsk;
   if (row && from === "running" && ask?.machineId && ask.signIn)
     await kickSignInLine(db, ask.machineId, ask.signIn).catch(() => {});
+  // A routine's run no longer at work, ended or parked: its agent's next routine may start.
+  if (row?.background && (from === "queued" || from === "running") && to !== "running")
+    await wakeNextRoutine(db, row.orgId, row.agentId, now).catch(() => {});
   if (row && isTerminal(to)) {
     await recordRunFinished(
       db,
