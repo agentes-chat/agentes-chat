@@ -36,11 +36,21 @@ import { AccessButton } from "./WikiAccess";
 import { useWiki, WikiLink } from "./WikiActions";
 import { WikiBulkDeleteDialog } from "./WikiBulk";
 import { WikiPlaceDialog } from "./WikiFolders";
+import { HostMark } from "./WikiGitParts";
 import { FolderMark, PageMark } from "./WikiMark";
 import { AuthorAvatar } from "./WikiReader";
 
 /** The way to a folder or a page, each step a place to go. */
-export function WikiCrumbs({ folder }: { folder: string }) {
+export function WikiCrumbs({
+  folder,
+  over,
+  here,
+}: {
+  folder: string;
+  /** The place over this one, when it is no folder. */
+  over?: ReactNode;
+  here?: string;
+}) {
   const { t } = useTranslation();
   return (
     <nav className="wiki-crumbs" aria-label={t("drive.path")}>
@@ -55,6 +65,8 @@ export function WikiCrumbs({ folder }: { folder: string }) {
               <WikiLink to={{ at: "folder", folder: path }}>{folderName(path)}</WikiLink>
             </li>
           ))}
+        {over && <li>{over}</li>}
+        {here && <li aria-current="page">{here}</li>}
       </ol>
     </nav>
   );
@@ -482,9 +494,10 @@ function SubFolder({ folder }: { folder: WikiFolder<WikiPageSummary> }) {
 /** A folder's own page ("" = the pages in none): the folders in it, its pages and what is done with it. */
 export function WikiFolderPlace({ folder }: { folder: string }) {
   const { t } = useTranslation();
-  const { root, writes, folderMenu } = useWiki();
+  const { root, writes, folderMenu, syncs } = useWiki();
   const editor = useEditor();
   const when = useWhen();
+  const sync = folder ? syncs.find((one) => one.folder === folder) : undefined;
   const [sort, setSort] = useState<WikiSort>("recent");
   const here = folderAt(root, folder);
   const subs = folder ? (here?.folders ?? []) : [];
@@ -514,6 +527,12 @@ export function WikiFolderPlace({ folder }: { folder: string }) {
                 <AuthorAvatar a={newest.updatedBy} />
                 <span>{t("wiki.editorWhen", { name: editor(newest), when: when(newest) })}</span>
               </span>
+            )}
+            {sync && (
+              <WikiLink to={{ at: "git", sync: sync.id }} className="ac-link wiki-git-repo">
+                <HostMark host={sync.host} />
+                <span>{sync.repoPath}</span>
+              </WikiLink>
             )}
           </span>
         }

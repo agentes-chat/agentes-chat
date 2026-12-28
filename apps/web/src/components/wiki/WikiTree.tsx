@@ -103,7 +103,7 @@ export function WikiTree({
   query,
   onQuery,
   onImport,
-  onGitSync,
+  onConnect,
 }: {
   pages: WikiPageSummary[];
   loading: boolean;
@@ -115,7 +115,8 @@ export function WikiTree({
   query: string;
   onQuery: (query: string) => void;
   onImport: () => void;
-  onGitSync?: () => void;
+  /** Connecting it to Git, for whoever may. */
+  onConnect?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
@@ -308,7 +309,7 @@ export function WikiTree({
       </div>
       {writes && (
         <div className="wiki-tree__foot">
-          {onGitSync && <WikiGitSyncStatus orgId={org.id} onOpen={onGitSync} />}
+          {onConnect && <WikiGitSyncStatus on={place.at === "git"} onConnect={onConnect} />}
           <Row
             to={{ at: "trash" }}
             on={place.at === "trash"}

@@ -1,9 +1,10 @@
-import type { WikiFolderState, WikiPageSummary } from "@agenteschat/client";
+import type { WikiFolderState, WikiGitSync, WikiPageSummary } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
 import type { WikiFolder } from "@agenteschat/client/lib/wiki";
+import { useWikiGitSyncs } from "@agenteschat/client/lib/wiki-git-sync";
 import { folderAt, inFolder, pagesIn } from "@agenteschat/client/lib/wiki-places";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { type ComponentProps, createContext, type ReactNode, useContext, useMemo, useState } from "react";
+import { type ComponentProps, createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { copyText, type MenuEntry } from "@/lib/context-menu";
@@ -16,21 +17,25 @@ import { type Placing, WikiPlaceDialog } from "./WikiFolders";
 export type WikiPlace =
   | { at: "page"; slug: string }
   | { at: "folder"; folder: string }
+  /** The Git connections, or one of them. */
+  | { at: "git"; sync?: string }
   | { at: "home" | "all" | "graph" | "trash" | "new" };
 
 /** A place without a page of its own, in the address of `/wiki`. */
 const searchOf = (to: WikiPlace) =>
   to.at === "folder"
     ? { folder: to.folder }
-    : to.at === "all" || to.at === "graph" || to.at === "trash"
-      ? { view: to.at }
-      : {};
+    : to.at === "home" || to.at === "new" || to.at === "page"
+      ? {}
+      : { view: to.at, ...(to.at === "git" && to.sync ? { sync: to.sync } : {}) };
 
 type Open =
   | { what: "place"; placing: Placing }
   | { what: "access"; of: AccessOf }
   | { what: "delete"; folder: string }
   | { what: "delete-page"; page: WikiPageSummary };
+
+const NO_SYNCS: WikiGitSync[] = [];
 
 /** One dialog per place: from a page's to its folder's, it starts over. */
 const accessKey = (of: AccessOf) => ("page" in of ? of.page.id : "folder" in of ? `/${of.folder}` : "pages");
@@ -42,6 +47,8 @@ interface WikiActs {
   shares: boolean;
   folders: readonly WikiFolderState[];
   root: WikiFolder<WikiPageSummary>;
+  /** The folders with a Git repository of their own, for whoever may connect one. */
+  syncs: readonly WikiGitSync[];
   /** A new page being written, in `folder`; without one, where the person is. */
   newPage: (folder?: string) => void;
   /** Ends what is being written and closes the list over the page (a narrow window). */
@@ -67,9 +74,12 @@ export function WikiActions({
   place,
   newPage,
   leave,
+  onConnect,
   children,
 }: Pick<WikiActs, "folders" | "root" | "newPage" | "leave"> & {
   pages: WikiPageSummary[];
+  /** Connecting a folder to Git, for whoever may. */
+  onConnect?: (folder: string) => void;
   place: WikiPlace;
   children: ReactNode;
 }) {
@@ -80,15 +90,23 @@ export function WikiActions({
   const [open, setOpen] = useState<Open | null>(null);
   const writes = can(org, "edit_wiki");
   const shares = writes && can(org, "manage_roles");
+  const { data: syncs = NO_SYNCS } = useWikiGitSyncs(org.id, !!onConnect);
   const close = () => setOpen(null);
-  const go = (to: WikiPlace) =>
-    to.at === "page"
-      ? navigate({ to: "/org/$orgId/wiki/$slug", params: { orgId: org.id, slug: to.slug } })
-      : navigate({ to: "/org/$orgId/wiki", params: { orgId: org.id }, search: searchOf(to) });
+  const go = useCallback(
+    (to: WikiPlace) =>
+      to.at === "page"
+        ? navigate({ to: "/org/$orgId/wiki/$slug", params: { orgId: org.id, slug: to.slug } })
+        : navigate({ to: "/org/$orgId/wiki", params: { orgId: org.id }, search: searchOf(to) }),
+    [navigate, org.id],
+  );
 
   const acts = useMemo<WikiActs>(() => {
-    const item = (id: string, label: string, icon: "document" | "drive" | "edit" | "link", run: () => void) =>
-      ({ kind: "item", id, label, icon, run }) satisfies MenuEntry;
+    const item = (
+      id: string,
+      label: string,
+      icon: "document" | "drive" | "edit" | "link" | "gitPull",
+      run: () => void,
+    ) => ({ kind: "item", id, label, icon, run }) satisfies MenuEntry;
     const trash = (run: () => void) =>
       ({ kind: "item", id: "delete", label: t("wiki.delete"), icon: "trash", danger: true, run }) satisfies MenuEntry;
     const access = (of: AccessOf) =>
@@ -100,11 +118,17 @@ export function WikiActions({
         run: () => setOpen({ what: "access", of }),
       }) satisfies MenuEntry;
     const line = { kind: "separator" } satisfies MenuEntry;
+    const gitOf = (folder: string) => {
+      const sync = syncs.find((one) => one.folder === folder);
+      if (sync) return [item("git", t("wiki.gitSync.see"), "gitPull", () => void go({ at: "git", sync: sync.id }))];
+      return onConnect ? [item("git", t("wiki.gitSync.connectGit"), "gitPull", () => onConnect(folder))] : [];
+    };
     return {
       writes,
       shares,
       folders,
       root,
+      syncs,
       newPage,
       leave,
       open: setOpen,
@@ -120,6 +144,7 @@ export function WikiActions({
               item("move", t("wiki.renameOrMove"), "edit", () =>
                 setOpen({ what: "place", placing: { kind: "folder", folder } }),
               ),
+              ...gitOf(folder),
               line,
               trash(() => setOpen({ what: "delete", folder })),
             ]
@@ -143,7 +168,7 @@ export function WikiActions({
           : []),
       ],
     };
-  }, [writes, shares, folders, root, newPage, leave, t, toast]);
+  }, [writes, shares, folders, root, syncs, newPage, leave, onConnect, go, t, toast]);
 
   /** A deleted folder's place, or a page in it, is gone: one goes to the wiki's home. */
   const inside = (folder: string) =>

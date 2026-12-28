@@ -21,7 +21,8 @@ import { useOrg } from "@/components/org-context";
 import { WikiGraphView } from "@/components/WikiGraph";
 import { useWiki, WikiActions, type WikiPlace } from "@/components/wiki/WikiActions";
 import { WikiTrash } from "@/components/wiki/WikiBulk";
-import { WikiGitSyncDialog } from "@/components/wiki/WikiGitSync";
+import { WikiGitPage } from "@/components/wiki/WikiGitPage";
+import { WikiGitConnect } from "@/components/wiki/WikiGitSync";
 import { useVaultDrop, VaultDropOverlay, WikiImportDialog } from "@/components/wiki/WikiImport";
 import { WikiAllPages, WikiFolderPlace, WikiHome } from "@/components/wiki/WikiPlaces";
 import { WikiReader } from "@/components/wiki/WikiReader";
@@ -58,22 +59,26 @@ const NO_FOLDERS: WikiFolderState[] = [];
 
 /**
  * The org's wiki: its list on the left (search, pinned pages, folders, the Git sync and the trash) and one place in the
- * middle: the home, a folder, every page, a page, the graph or the trash. A vault dropped anywhere opens the import.
+ * middle: the home, a folder, every page, a page, the graph, the Git sync or the trash. A vault dropped anywhere opens the import.
  */
 export function WikiPage({
   slug,
   newTitle,
   view,
+  sync,
   folder,
 }: {
   slug?: string;
   newTitle?: string;
-  view?: "all" | "graph" | "trash";
+  view?: "all" | "graph" | "git" | "trash";
+  /** Which of the Git connections. */
+  sync?: string;
   /** A folder's own page; "" = the pages in none. */
   folder?: string;
 }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const navigate = useNavigate();
   const tree = useWikiTree(org.id);
   const made = useWikiFolders(org.id);
   const pages = tree.data ?? NO_PAGES;
@@ -81,7 +86,7 @@ export function WikiPage({
   const root = useMemo(() => wikiPlaces(pages, folders), [pages, folders]);
   const [writing, setWriting] = useState<{ title: string; folder: string } | null>(null);
   const [importing, setImporting] = useState<{ files?: Promise<VaultFile[]> } | null>(null);
-  const [gitSyncOpen, setGitSyncOpen] = useState(false);
+  const [connecting, setConnecting] = useState<{ folder?: string } | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [query, setQuery] = useState("");
   const current = pages.find((p) => p.slug === slug);
@@ -99,7 +104,7 @@ export function WikiPage({
     setNavOpen(false);
     const parts = newTitle?.split("/");
     setWriting(parts ? { title: parts.pop()?.trim() ?? "", folder: parts.join("/") } : null);
-  }, [newTitle, slug, view, folder]);
+  }, [newTitle, slug, view, sync, folder]);
   const leave = useCallback(() => {
     setWriting(null);
     setNavOpen(false);
@@ -107,6 +112,11 @@ export function WikiPage({
 
   // Writing the wiki is a key (`edit_wiki`, ADR 0085): without it, new pages and imports don't start.
   const writes = can(org, "edit_wiki");
+  const syncs = writes && can(org, "manage_connectors");
+  const connect = useCallback((folder?: string) => {
+    setNavOpen(false);
+    setConnecting({ folder });
+  }, []);
   const here = folder ?? current?.folder ?? "";
   const write = useCallback(
     (title: string, inFolder = here) => {
@@ -135,7 +145,9 @@ export function WikiPage({
     : slug
       ? { at: "page", slug }
       : view
-        ? { at: view }
+        ? view === "git"
+          ? { at: view, sync }
+          : { at: view }
         : folder === undefined
           ? { at: "home" }
           : { at: "folder", folder };
@@ -147,6 +159,7 @@ export function WikiPage({
     home: undefined,
     all: t("wiki.everyPage"),
     graph: t("wiki.graph"),
+    git: t("wiki.gitSync.page"),
     trash: t("wiki.trash.title"),
   }[place.at];
   usePageTitle([named, t("shell.wiki")]);
@@ -173,6 +186,7 @@ export function WikiPage({
   else if (view === "graph")
     center = <WikiGraphView onNew={() => newPage()} onImport={writes ? startImport : undefined} />;
   else if (view === "trash") center = <WikiTrash />;
+  else if (view === "git" && syncs) center = <WikiGitPage at={sync} onConnect={connect} />;
   else if (slug) center = <WikiReader slug={slug} pages={pages} onCreate={write} onTag={showTag} />;
   else if (tree.isLoading || made.isLoading)
     center = folder === undefined ? <LoadingCards count={4} /> : <LoadingList count={6} avatar={false} />;
@@ -182,10 +196,23 @@ export function WikiPage({
   else center = <WikiHome pages={pages} />;
 
   // Each place a scroll area of its own: a folder opened from far down the home starts at its title.
-  const at = place.at === "page" ? slug : place.at === "folder" ? `folder:${folder}` : place.at;
+  const at =
+    place.at === "page"
+      ? slug
+      : place.at === "folder"
+        ? `folder:${folder}`
+        : [place.at, sync].filter(Boolean).join(":");
   return (
     <div className="wiki" {...drop.props}>
-      <WikiActions pages={pages} folders={folders} root={root} place={place} newPage={newPage} leave={leave}>
+      <WikiActions
+        pages={pages}
+        folders={folders}
+        root={root}
+        place={place}
+        newPage={newPage}
+        leave={leave}
+        onConnect={syncs ? connect : undefined}
+      >
         <WikiTree
           pages={pages}
           loading={tree.isLoading}
@@ -195,14 +222,7 @@ export function WikiPage({
           query={query}
           onQuery={setQuery}
           onImport={startImport}
-          onGitSync={
-            can(org, "manage_connectors")
-              ? () => {
-                  setNavOpen(false);
-                  setGitSyncOpen(true);
-                }
-              : undefined
-          }
+          onConnect={syncs ? connect : undefined}
         />
         {navOpen && (
           <button
@@ -222,7 +242,18 @@ export function WikiPage({
       </WikiActions>
       {drop.over && <VaultDropOverlay />}
       {importing && <WikiImportDialog files={importing.files} onClose={() => setImporting(null)} />}
-      {gitSyncOpen && <WikiGitSyncDialog onClose={() => setGitSyncOpen(false)} />}
+      {connecting && (
+        <WikiGitConnect
+          folder={connecting.folder}
+          root={root}
+          folders={folders}
+          onClose={() => setConnecting(null)}
+          onDone={() => {
+            setConnecting(null);
+            void navigate({ to: "/org/$orgId/wiki", params: { orgId: org.id }, search: { view: "git" } });
+          }}
+        />
+      )}
     </div>
   );
 }

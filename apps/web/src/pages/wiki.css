@@ -761,6 +761,10 @@ html:not([data-pointer]) :is(.wiki-mini__row, .wiki-subfolder, .wiki-card__pages
   color: var(--ink);
   background: var(--plate);
 }
+.wiki-crumbs [aria-current] {
+  color: var(--ink);
+  font-weight: 500;
+}
 /* Over a place's title, as close as a caption. */
 .wiki-view > .wiki-crumbs {
   margin-block-end: calc(-1 * var(--space-3));
