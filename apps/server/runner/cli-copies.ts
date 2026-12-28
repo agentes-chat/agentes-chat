@@ -220,6 +220,9 @@ export class CliCopies {
   private readonly ran: Partial<CliPins>;
   /** Background fetches start no earlier than this (`jitterMs` after a new pin). */
   private fetchFrom = 0;
+  /** When the last look at every CLI began, and whether it left a wanted download for later (its moment, a failure). */
+  private lookedAt = 0;
+  private waits = false;
   /** The server's pins as it sent them, and of those the CLIs it named for the agents (`linkForAgents`). */
   private sent: { pins: Partial<CliPins>; agents: ReadonlySet<string> } | null = null;
   /** The version of the computer's own copy at the last look at it; undefined: none. */
@@ -281,7 +284,12 @@ export class CliCopies {
     const sent = [...(Array.isArray(released) ? released : []), ...theirs];
     const follow = new Set([...this.released, ...sent.filter(isPinCli)]);
     const samePins = JSON.stringify(next) === JSON.stringify(this.pins);
-    if (samePins && follow.size === this.released.size) return;
+    if (samePins && follow.size === this.released.size) {
+      // Sent again at each reconnect, so also as a computer wakes: a download whose moment passed meanwhile is due now,
+      // not at the next timed look, which a computer awake for a few minutes may never get to.
+      if (this.waits && this.now() >= this.fetchFrom) void this.check();
+      return;
+    }
     if (follow.size !== this.released.size) {
       this.released = follow;
       await writeFile(path.join(this.opts.home, RELEASED_FILE), JSON.stringify([...follow]), { mode: 0o600 }).catch(
@@ -294,7 +302,10 @@ export class CliCopies {
       await writeFile(path.join(this.opts.home, "cli-pins.json"), list, { mode: 0o600 }).catch(() => undefined);
     }
     // A copy already here is used at once; only a download waits for this computer's moment.
-    const wait = this.opts.jitterMs?.() ?? 0;
+    // One that slept through its moment for an earlier pin has none to wait for, or a newer pin at each wake would keep
+    // putting it off.
+    const slept = this.fetchFrom > this.lookedAt && this.now() >= this.fetchFrom;
+    const wait = slept ? 0 : (this.opts.jitterMs?.() ?? 0);
     this.fetchFrom = this.now() + wait;
     void this.check();
     if (wait > 0) setTimeout(() => void this.check(), wait).unref?.();
@@ -342,10 +353,13 @@ export class CliCopies {
   /** Every CLI looked at (cheap until a fetch is due); one look at a time, never throws. */
   check(): Promise<void> {
     this.running ??= (async () => {
+      this.lookedAt = this.now();
+      this.waits = false;
       for (const cli of PIN_CLIS) {
-        await this.look(cli).catch((err: unknown) =>
-          this.opts.log(`${cli}: ${err instanceof Error ? err.message : String(err)}`),
-        );
+        await this.look(cli).catch((err: unknown) => {
+          this.waits = true;
+          this.opts.log(`${cli}: ${err instanceof Error ? err.message : String(err)}`);
+        });
       }
       if (await this.linkForAgents()) this.opts.onChange();
     })().finally(() => {
@@ -365,8 +379,10 @@ export class CliCopies {
     const older = !!own || this.confined.has(cli);
     if ((!older || this.opts.preparedHome) && !this.opts.inUse(cli)) return;
     const failed = this.failedAt.get(cli);
-    if (failed && this.now() - failed < RETRY_MS) return;
-    if (this.now() < this.fetchFrom) return;
+    if ((failed && this.now() - failed < RETRY_MS) || this.now() < this.fetchFrom) {
+      this.waits = true;
+      return;
+    }
     await this.useFetched(cli, await this.fetchOnce(cli));
   }
 

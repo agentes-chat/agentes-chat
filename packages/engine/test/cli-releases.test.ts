@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { CLI_RELEASES_PROTOCOL, createErrorReporter, type ServerFrame } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { CLI_PINS } from "@agenteschat/providers/cli-pins";
+import { CLI_NOT_READY, CLI_PINS, codeReadyFor, type PinCli } from "@agenteschat/providers/cli-pins";
 import {
   CLI_RELEASES_EVENT,
   type CliReleaseSettings,
@@ -251,6 +251,8 @@ test("a release every computer has that then fails more: one error report tagged
     fingerprint: ["cli_release", "turn", "claude", "error", NEW],
     tags: { cli: "claude", cli_version: NEW, cli_stage: "turn" },
   });
+  // What a person can do about it here, and what that does.
+  expect(rise.alerts[0]).toContain("Holding it takes the agents of system-mode computers off it at once");
   expect(await release()).toMatchObject({ state: "fleet" });
   expect((await check(t0 + 3 * HOUR)).alerts).toEqual([]);
   // Past its 7 days it is no longer watched.
@@ -290,7 +292,7 @@ test("a vendor that goes back below what every computer is sent: one warning eac
   const back = await check(t0 + HOUR, {}, claudeAt("8.9.9"));
   expect(withdrawn(back)).toEqual([
     {
-      message: `claude's vendor went back to 8.9.9, and every computer is still sent ${NEW}. Holding it stops it reaching more; computers that have it keep it.`,
+      message: `claude's vendor went back to 8.9.9, and every computer is still sent ${NEW}. Holding it takes the agents of system-mode computers off it at once, back to the release before or their computer's own copy, and stops it reaching more computers. A computer that installs its own CLIs keeps it.`,
       level: "warning",
       fingerprint: ["cli_release", "withdrawn", "claude", "warning", NEW],
       tags: { cli: "claude", cli_version: NEW, cli_stage: "withdrawn" },
@@ -598,6 +600,67 @@ test("a person who names a release just as a newer one goes out has named the CL
   await setCliReleaseState({ db: f.db, pubsub: f.pubsub }, "claude", NEW, "fleet");
   const { agentClis } = effectivePins(await f.db.select().from(schema.cliReleases), settings());
   expect(agentClis).toEqual({ claude: "9.0.1" });
+});
+
+test("where nobody can name a CLI, what every computer has is the agents' too, also one sent before", async () => {
+  f = await setup();
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  const events: unknown[] = [];
+  f.pubsub.subscribe(MACHINE_CONTROL_TOPIC, (e) => events.push(e));
+  const agents = async () => effectivePins(await f.db.select().from(schema.cliReleases), settings()).agentClis;
+  await check(t0);
+  expect(await agents()).toEqual({});
+  expect(events).toHaveLength(1);
+
+  // Nothing new at the vendor: the release already sent goes to the agents, watched from now, and every hub hears it.
+  const at = new Date(t0 + HOUR);
+  await turns("2.1.0", 40, 2, t0);
+  expect(await check(t0 + HOUR, { agentsFollow: true })).toMatchObject({ found: [], fleet: [] });
+  expect(await agents()).toEqual({ claude: NEW });
+  expect(await release()).toMatchObject({ state: "fleet", agentsAt: at, stateAt: at });
+  expect(events).toHaveLength(2);
+  // Told once.
+  await check(t0 + 2 * HOUR, { agentsFollow: true });
+  expect(events).toHaveLength(2);
+
+  // One that fails: the alert says the way out this server has.
+  await turns(NEW, WATCH_TURNS, 10, t0 + 2 * HOUR);
+  const { alerts } = await check(t0 + 2 * HOUR, { agentsFollow: true });
+  expect(alerts).toHaveLength(1);
+  expect(alerts[0]).toContain("CLI_RELEASES=off (this server has no operator API to hold it with) takes the agents");
+
+  await check(t0 + 3 * HOUR, { agentsFollow: true }, claudeAt("9.0.1"));
+  expect(await agents()).toEqual({ claude: "9.0.1" });
+  // An operator API set up later takes no agent back: the CLI counts as named.
+  await check(t0 + 4 * HOUR, {}, claudeAt("9.0.2"));
+  expect(await agents()).toEqual({ claude: "9.0.2" });
+});
+
+test("a version this server's code isn't ready for goes to no agents, though its CLI is named", () => {
+  const at = new Date();
+  const sent = (cli: PinCli) => {
+    const row = {
+      cli,
+      version: "9999.0.0",
+      channel: "stable",
+      builds: CLI_PINS[cli].builds as Record<string, unknown>,
+      foundAt: at,
+      state: "fleet" as const,
+      stateAt: at,
+      confirmedAt: at,
+      reason: null,
+      alertedAt: null,
+      agentsAt: at,
+    };
+    const { pins, agentClis } = effectivePins([row], settings());
+    return { pin: pins[cli].version, agents: agentClis };
+  };
+  expect(sent("codex")).toEqual({ pin: "9999.0.0", agents: { codex: "9999.0.0" } });
+  for (const [cli, from] of Object.entries(CLI_NOT_READY) as [PinCli, string][]) {
+    expect(sent(cli)).toEqual({ pin: "9999.0.0", agents: {} });
+    expect(codeReadyFor(cli, from)).toBe(false);
+    expect(codeReadyFor(cli, "0.0.1")).toBe(true);
+  }
 });
 
 test("connected computers are sent their pins at hello, and again when a release changes state", async () => {

@@ -749,8 +749,9 @@ export const cliReleases = pgTable(
     stateAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /**
      * Since when the agents of system-mode computers run it too, past their image's copy: from when a person sent it to
-     * every computer, or from when it took over from one they already ran. Null: they run the image's. Any release of a
-     * CLI with it, one held since included, says a person named that CLI: its later releases are the agents' too.
+     * every computer (the job, on a server with no operator API to do so), or from when it took over from one they
+     * already ran. Null: they run the image's. Any release of a CLI with it, one held since included, says the CLI is
+     * named: its later releases are the agents' too.
      */
     agentsAt: timestamp({ withTimezone: true }),
     /**

@@ -569,6 +569,77 @@ test("a new pin's background fetch waits for this computer's moment, the same on
   expect(fetched).toHaveLength(1);
 });
 
+/** A computer whose moment comes 25 minutes after a new pin, its clock moved by hand. */
+function sleeper() {
+  const made = tarball("antigravity", "10.0.0");
+  const at = { now: 1_000_000, looks: 0, online: true };
+  const fetched: string[] = [];
+  const { cli } = copies({
+    jitterMs: () => 25 * 60_000,
+    now: () => at.now,
+    own: async (name) => {
+      if (name === "antigravity") at.looks++;
+      return null;
+    },
+    fetch: (async (url: string) => {
+      fetched.push(url);
+      if (!at.online) throw new TypeError("offline");
+      return new Response(made.bytes);
+    }) as unknown as typeof fetch,
+  });
+  /** The server's list, as each reconnect brings it, and what follows by itself. */
+  const sent = async (version: string) => {
+    await cli.setPins(pinsFor(made, version));
+    await (cli as unknown as { running: Promise<void> | null }).running;
+  };
+  return { cli, at, fetched, sent };
+}
+
+test("a computer that slept past its moment fetches when it is sent the same pins again; before it, it waits", async () => {
+  const { cli, at, fetched, sent } = sleeper();
+  await sent("10.0.0");
+  at.now += 5 * 60_000;
+  await sent("10.0.0");
+  expect(fetched).toEqual([]);
+
+  at.now += 8 * 3600_000;
+  await sent("10.0.0");
+  expect(fetched).toHaveLength(1);
+  expect(pickedCli("agy")).toBe(cli.file("antigravity") ?? undefined);
+
+  // With nothing left to fetch, a reconnect looks at no CLI.
+  at.looks = 0;
+  await sent("10.0.0");
+  expect(at.looks).toBe(0);
+});
+
+test("a newer pin at each wake doesn't put off a computer that slept past its moment; an awake one waits anew", async () => {
+  const { at, fetched, sent } = sleeper();
+  await sent("10.0.0");
+  at.now += 8 * 3600_000;
+  await sent("10.0.1");
+  expect(fetched).toHaveLength(1);
+
+  await sent("10.0.2");
+  expect(fetched).toHaveLength(1);
+});
+
+test("a fetch that failed before a computer slept is tried again as it wakes", async () => {
+  const { at, fetched, sent } = sleeper();
+  await sent("10.0.0");
+  at.online = false;
+  at.now += 8 * 3600_000;
+  await sent("10.0.0");
+  expect(fetched).toHaveLength(1);
+  at.online = true;
+  at.now += RETRY_MS / 2;
+  await sent("10.0.0");
+  expect(fetched).toHaveLength(1);
+  at.now += 8 * 3600_000;
+  await sent("10.0.0");
+  expect(fetched).toHaveLength(2);
+});
+
 test("a turn's CLI never waits for the moment: it is fetched at once", async () => {
   const made = tarball("antigravity", "10.0.0");
   const { cli, fetched } = copies({ jitterMs: () => PIN_JITTER_MS - 1, bytes: made.bytes, sha256: made.sha256 });

@@ -1,6 +1,13 @@
 import type { CliFetchFailure, ErrorReporter, PubSub, ReportedError } from "@agenteschat/adapters";
 import { and, type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
-import { CLI_PINS, type CliPin, type CliPins, type PinCli, parseCliPins } from "@agenteschat/providers/cli-pins";
+import {
+  CLI_PINS,
+  type CliPin,
+  type CliPins,
+  codeReadyFor,
+  type PinCli,
+  parseCliPins,
+} from "@agenteschat/providers/cli-pins";
 import {
   type CliChannel,
   type CliRelease,
@@ -18,12 +25,18 @@ import { claimSweep } from "./server-tasks";
  * known and, once its hashes are confirmed, sends it to every computer (`fleet`), with no canary or soak. A failure
  * anywhere on the way, and a rise in failed turns after, is an error report (`cli_stage`), and a person may hold it.
  * `effectivePins` is what a computer is sent: never older than the code's pins. A runner never takes a pin older than
- * the copy it has (`CLI_RELEASES_PROTOCOL`), so a hold or a lower pin only stops a release from spreading.
+ * the copy it has (`CLI_RELEASES_PROTOCOL`), so a hold or a lower pin only stops a release from spreading there; the
+ * agents of system-mode computers leave it at once (`agentClis`).
  */
 
 export interface CliReleaseSettings {
   on: boolean;
   channel: CliChannel;
+  /**
+   * Nobody can name a CLI on this server (no operator API, `setCliReleaseState`): what every computer is sent is the
+   * agents' of system-mode computers too, as if a person had named it.
+   */
+  agentsFollow?: boolean;
 }
 
 /** Git for Windows thinks for no agent: no turn could prove a release of it, so it stays on the code's pin. */
@@ -83,7 +96,7 @@ export const watchedReleases = (rows: readonly CliReleaseRow[], now = Date.now()
  *
  * `agentClis`: the CLIs whose newest `fleet` release is the agents' too, at the version of the pin sent: a person named
  * it or one before it for them (`agentsAt`), one held since included. None where that pin is the code's own and a
- * release held since: the agents run their image's copy.
+ * release held since, or one this server's code isn't ready for (`CLI_NOT_READY`): the agents run their image's copy.
  */
 export function effectivePins(
   rows: readonly CliReleaseRow[],
@@ -106,7 +119,8 @@ export function effectivePins(
     const { version } = pins[cli];
     const its = rows.filter((r) => r.cli === cli);
     const named = its.some((r) => r.agentsAt && !isNewerVersion(r.version, row.version));
-    if (named && !its.some((r) => r.version === version && r.state === "held")) agentClis[cli] = version;
+    const held = its.some((r) => r.version === version && r.state === "held");
+    if (named && !held && codeReadyFor(cli, version)) agentClis[cli] = version;
   }
   return { pins, released: [...released], agentClis };
 }
@@ -257,6 +271,8 @@ export async function checkCliReleases(
     reportCliFailure(deps.errors, stage, cli, version, message, level ? { level } : {});
     deps.log?.warn(message, { cli, version });
   };
+  // A failing or withdrawn release's alert: what a person can do about it on this server, and what that does.
+  const wayOut = `${settings.agentsFollow ? "CLI_RELEASES=off (this server has no operator API to hold it with)" : "Holding it"} takes the agents of system-mode computers off it at once, back to ${settings.agentsFollow ? "their computer's own copy" : "the release before or their computer's own copy"}, and stops it reaching more computers. A computer that installs its own CLIs keeps it.`;
   const known = await db.select().from(schema.cliReleases);
 
   for (const cli of RELEASE_CLIS) {
@@ -321,7 +337,7 @@ export async function checkCliReleases(
             "withdrawn",
             cli,
             sent.version,
-            `${cli}'s vendor went back to ${offered}, and every computer is still sent ${sent.version}. Holding it stops it reaching more; computers that have it keep it.`,
+            `${cli}'s vendor went back to ${offered}, and every computer is still sent ${sent.version}. ${wayOut}`,
             "warning",
           );
         }
@@ -449,6 +465,9 @@ export async function checkCliReleases(
         break;
       }
     }
+    const newest = settings.agentsFollow ? newestFleet(rows).get(cli) : undefined;
+    const theirs = { stateAt: at, agentsAt: at, reason: null, alertedAt: null };
+    if (newest && !newest.agentsAt && (await set(newest, theirs))) changed = true;
     // Those not above what every computer has now go to no computer, confirmed or not: they were replaced.
     const floor = floorOf();
     for (const row of rows) {
@@ -468,7 +487,7 @@ export async function checkCliReleases(
       "turn",
       fleet.cli,
       fleet.version,
-      `${fleet.cli} ${fleet.version} went to every computer and fails more often since: ${reason}. Computers keep it; holding it stops it reaching more.`,
+      `${fleet.cli} ${fleet.version} went to every computer and fails more often since: ${reason}. ${wayOut}`,
     );
   }
 
