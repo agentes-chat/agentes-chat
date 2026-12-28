@@ -618,3 +618,23 @@ test("paused routines picked together are resumed, and who changes none has noth
   await show(<CalendarPlace first="routines" />, { server: routinesAre({ name: "Digest", canManage: false }) });
   expect(controls()).not.toContain("More options");
 });
+
+test("a routine whose start can't reach it says why in the list, in place of when it starts", async () => {
+  const telegram = (lacks: "bot" | "access" | null) =>
+    ({ type: "event", event: "telegram.message", lacks }) satisfies Routine["trigger"];
+  await show(<CalendarPlace first="routines" />, {
+    server: routinesAre(
+      { name: "Digest", trigger: telegram("bot") },
+      { name: "Triage", trigger: telegram("access") },
+      { name: "Report", trigger: telegram(null) },
+      {
+        name: "Mail",
+        trigger: { type: "email", accountId: "a", folder: "INBOX", filter: {}, status: "needs_reconnect" },
+      },
+    ),
+  });
+  expect(rows(/^Digest/)[0]).toContain("Connect a Telegram bot first.");
+  expect(rows(/^Triage/)[0]).toContain("Ada can't read Telegram yet.");
+  expect(rows(/^Report/)[0]).toContain("When a Telegram message arrives");
+  expect(rows(/^Mail/)[0]).toContain("econnect");
+});

@@ -40,7 +40,7 @@ import { FirstUse, LoadFailed, NoMatch } from "../shared/FirstUse";
 import { useNow, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PickMark } from "../shared/parts";
 import { usePageBar } from "../shared/usePageBar";
-import { useNextShort, useSay, useWhenText, useWorkingPoll } from "./hooks";
+import { useNextShort, useSay, useTrouble, useWhenText, useWorkingPoll } from "./hooks";
 import { isAtWork, isDoneOnce, isRunning, type RoutinePart, routineList, routineTitle } from "./logic";
 
 /** From this many routines on, the list has its search. */
@@ -244,7 +244,9 @@ const RoutineRow = memo(function RoutineRow({
   // Something needs a look (a reason it paused, failures, waiting for a computer or a person): it says so in place of
   // when it runs, in the ink.
   const needsLook = !isDoneOnce(r) && state.tone === "waiting";
-  const sub = needsLook ? say(state) : whenText(r);
+  const trouble = useTrouble()(r);
+  const looks = needsLook || trouble !== null;
+  const sub = needsLook ? say(state) : (trouble ?? whenText(r));
   const time = nextShort(r, new Date(now));
   const title = routineTitle(r);
   return (
@@ -254,7 +256,7 @@ const RoutineRow = memo(function RoutineRow({
           who={{ type: "agent", id: r.agentId }}
           size={avatar}
           live={live}
-          mode={isRunning(r) && !isInLine(r) ? "run" : needsLook ? "rest" : "idle"}
+          mode={isRunning(r) && !isInLine(r) ? "run" : looks ? "rest" : "idle"}
         />
       }
       title={title}
@@ -262,7 +264,7 @@ const RoutineRow = memo(function RoutineRow({
       titleLines={useFontScale() > CHROME_MAX_SCALE ? 0 : 2}
       time={time}
       sub={(lines) => (
-        <Text variant="small" tone={needsLook ? "ink" : "muted"} numberOfLines={lines} style={LIST_PREVIEW}>
+        <Text variant="small" tone={looks ? "ink" : "muted"} numberOfLines={lines} style={LIST_PREVIEW}>
           <CodeWords text={sub} />
         </Text>
       )}

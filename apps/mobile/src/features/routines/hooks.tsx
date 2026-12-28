@@ -12,6 +12,7 @@ import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
 import { formatTime, upperFirst, whenAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
+import { telegramTrouble } from "@agenteschat/client/lib/routine-telegram";
 import {
   atWorkWords,
   isInLine,
@@ -21,7 +22,13 @@ import {
   WAITING_KEYS,
   type Words,
 } from "@agenteschat/client/lib/routine-view";
-import { browserTimezone, onceParts, routineHookUrl, routineZoneNote } from "@agenteschat/client/lib/routines";
+import {
+  browserTimezone,
+  onceParts,
+  routineHookUrl,
+  routineZoneNote,
+  TELEGRAM_EVENT,
+} from "@agenteschat/client/lib/routines";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -33,7 +40,7 @@ import { widgetHref } from "../links/logic";
 import { chooseAction } from "../settings/parts";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { copyText, errorHaptic, successHaptic, useLatest } from "../shared/parts";
-import { isAtWork, isInbox, nextLine, routineTitle, toastParts, zoneOf } from "./logic";
+import { isAtWork, isInbox, mailTrouble, nextLine, routineTitle, toastParts, zoneOf } from "./logic";
 import { nextLabel, scheduleSentence } from "./rule";
 
 /** Rotinas' words and actions, shared by the list, a routine's screen and the form. */
@@ -102,6 +109,7 @@ export function useWhenText() {
           ? t("mail.routine.whenFolder", { address, folder })
           : t("mail.routine.when", { address });
       }
+      if (r.trigger.type === "event" && r.trigger.event === TELEGRAM_EVENT) return t("routines.form.start.telegram");
       if (r.trigger.type === "event") return t(`routines.event.${r.trigger.event}`);
       if (r.trigger.type === "webhook") return t("routines.webhook.when");
       if (r.trigger.type === "connector") {
@@ -115,6 +123,23 @@ export function useWhenText() {
       return `${scheduleSentence(t, i18n.language, r.trigger, new Date(), false)}${zoneNote}`;
     },
     [t, i18n.language, mailboxes.data],
+  );
+}
+
+/** What keeps what a routine waits for from reaching it, in words: its mailbox, or its Telegram bot. Null: nothing. */
+export function useTrouble() {
+  const { t } = useTranslation();
+  const { agentById } = useDirectory();
+  return useCallback(
+    (r: Routine): string | null => {
+      const mail = mailTrouble(r);
+      if (mail) return t(mail === "error" ? "mail.routine.error" : "mail.routine.needsReconnect");
+      const telegram = telegramTrouble(r);
+      if (telegram === "bot") return t("routines.form.noTelegram");
+      const agent = agentGrammar(agentById.get(r.agentId)?.name ?? "");
+      return telegram ? t("mail.routine.connectorReadsNone", { ...agent, connector: "Telegram" }) : null;
+    },
+    [t, agentById],
   );
 }
 

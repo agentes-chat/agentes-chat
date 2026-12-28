@@ -18,6 +18,7 @@ import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { addDays, startOfDay } from "@agenteschat/client/lib/calendar";
 import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/client/lib/routine-github";
 import { doneByScript, habitShown } from "@agenteschat/client/lib/routine-script";
+import { hearsTelegram } from "@agenteschat/client/lib/routine-telegram";
 import {
   cronRule,
   hasFired,
@@ -26,7 +27,7 @@ import {
   pausedFix,
   type RoutineFix,
 } from "@agenteschat/client/lib/routine-view";
-import { type RoutineTriggerKind, zoneOf } from "@agenteschat/client/lib/routines";
+import { type RoutineTriggerKind, TELEGRAM_EVENT, zoneOf } from "@agenteschat/client/lib/routines";
 import type { IconName } from "@/ui";
 import { defaultRule, fromApiRule, onceAt, onceRule, type RecurrenceRule, toApiRule } from "./rule";
 
@@ -47,6 +48,7 @@ export { routineTitle } from "@agenteschat/client/lib/routines";
  * no i18n: the screens turn the answers into words.
  */
 
+/** The event list's choices. `TELEGRAM_EVENT` is a choice of "When" itself. */
 export const ROUTINE_EVENTS: RoutineEvent[] = [
   "sentry.issue_created",
   "github.pr_opened",
@@ -56,7 +58,6 @@ export const ROUTINE_EVENTS: RoutineEvent[] = [
   "issue.created",
   "issue.updated",
   "deploy.succeeded",
-  "telegram.message",
 ];
 
 /** An email routine whose mailbox needs reconnecting (or whose watch fails, or that MillionSend refused). */
@@ -320,8 +321,8 @@ export function draftOf(r: Routine | undefined, zone: string, today = new Date()
     target: targetChoice(r?.target),
     prompt: r?.prompt ?? "",
     name: r?.name ?? "",
-    kind: r && isEventDriven(r) ? (r.trigger.type as TriggerKind) : "schedule",
-    event: r?.trigger.type === "event" ? r.trigger.event : "sentry.issue_created",
+    kind: hearsTelegram(r) ? "telegram" : r && isEventDriven(r) ? (r.trigger.type as TriggerKind) : "schedule",
+    event: r?.trigger.type === "event" && !hearsTelegram(r) ? r.trigger.event : "sentry.issue_created",
     github: githubFilterOf(r?.trigger.type === "event" ? r.trigger.github : null),
     email: emailDraftOf(r),
     connector:
@@ -355,6 +356,7 @@ export function draftTrigger(
   if (d.kind === "connector") return connectorTrigger(d.connector);
   if (d.kind === "webhook") return { type: "webhook" };
   if (d.kind === "email") return emailTrigger(d.email);
+  if (d.kind === "telegram") return { type: "event", event: TELEGRAM_EVENT };
   if (d.kind === "event")
     return { type: "event", event: d.event, ...(isGitHubPrEvent(d.event) ? { github: d.github } : {}) };
   if (d.rule.freq === "once") return { type: "once", at: onceAt(d.rule), timezone: d.rule.timezone };
@@ -396,26 +398,28 @@ export function draftChanges(r: Routine, d: RoutineDraft, savedRule: string, rul
           JSON.stringify(connectorTrigger({ connectionId: r.trigger.connectionId, filter: r.trigger.filter }))
       : d.kind === "webhook"
         ? r.trigger.type !== "webhook"
-        : d.kind === "email"
-          ? r.trigger.type !== "email" ||
-            JSON.stringify(emailTrigger(d.email)) !==
-              JSON.stringify({
-                type: "email",
-                accountId: r.trigger.accountId,
-                folder: r.trigger.folder,
-                filter: cleanFilter(r.trigger.filter ?? {}),
-              })
-          : d.kind === "event"
-            ? r.trigger.type !== "event" ||
-              r.trigger.event !== d.event ||
-              (isGitHubPrEvent(d.event) && !sameGitHubFilter(d.github, githubFilterOf(r.trigger.github)))
-            : once
-              ? // To the minute, as the form shows it: the server's instant has seconds ("em 10 minutos"), and a
-                // one-off that already ran would be sent again as a time in the past.
-                r.trigger.type !== "once" || minuteOf(onceAt(d.rule)) !== minuteOf(r.trigger.at)
-              : r.trigger.type !== "schedule" ||
-                // The rule that stands in for a cron none fits must never replace it.
-                (isBareCron(r) ? ruleTyped : JSON.stringify(toApiRule(d.rule)) !== savedRule);
+        : d.kind === "telegram"
+          ? !hearsTelegram(r)
+          : d.kind === "email"
+            ? r.trigger.type !== "email" ||
+              JSON.stringify(emailTrigger(d.email)) !==
+                JSON.stringify({
+                  type: "email",
+                  accountId: r.trigger.accountId,
+                  folder: r.trigger.folder,
+                  filter: cleanFilter(r.trigger.filter ?? {}),
+                })
+            : d.kind === "event"
+              ? r.trigger.type !== "event" ||
+                r.trigger.event !== d.event ||
+                (isGitHubPrEvent(d.event) && !sameGitHubFilter(d.github, githubFilterOf(r.trigger.github)))
+              : once
+                ? // To the minute, as the form shows it: the server's instant has seconds ("em 10 minutos"), and a
+                  // one-off that already ran would be sent again as a time in the past.
+                  r.trigger.type !== "once" || minuteOf(onceAt(d.rule)) !== minuteOf(r.trigger.at)
+                : r.trigger.type !== "schedule" ||
+                  // The rule that stands in for a cron none fits must never replace it.
+                  (isBareCron(r) ? ruleTyped : JSON.stringify(toApiRule(d.rule)) !== savedRule);
   if (triggerChanged) patch.trigger = draftTrigger(d);
   if (d.active !== r.active) patch.active = d.active;
   if (d.report !== r.report) patch.report = d.report;
