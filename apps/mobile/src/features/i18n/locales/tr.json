@@ -25,6 +25,7 @@
   "sections": {
     "title": "Bölüm",
     "where": "#{{channel}} senin listende nerede",
+    "whereAgent": "{{name}} senin listende nerede",
     "whereHelp": "Yalnızca senin listen değişir. Herkes kendi bölümlerini düzenler.",
     "none": "Bölüm yok",
     "order": "Bölümdeki yeri",

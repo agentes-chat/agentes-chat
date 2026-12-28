@@ -25,6 +25,7 @@
   "sections": {
     "title": "分区",
     "where": "#{{channel}} 在你列表中的位置",
+    "whereAgent": "{{name}}在你列表中的位置",
     "whereHelp": "只改变你的列表。每个人整理自己的分区。",
     "none": "无分区",
     "order": "在分区中的位置",

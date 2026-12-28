@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sección",
     "where": "Dónde queda #{{channel}} para ti",
+    "whereAgent": "Dónde queda {{name}} para ti",
     "whereHelp": "Solo cambia tu lista. Cada persona ordena sus propias secciones.",
     "none": "Sin sección",
     "order": "Lugar en la sección",

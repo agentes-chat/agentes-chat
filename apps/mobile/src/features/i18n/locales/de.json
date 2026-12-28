@@ -25,6 +25,7 @@
   "sections": {
     "title": "Abschnitt",
     "where": "Wo #{{channel}} für dich steht",
+    "whereAgent": "Wo {{name}} für dich steht",
     "whereHelp": "Nur deine Liste ändert sich. Jede Person ordnet ihre eigenen Abschnitte.",
     "none": "Kein Abschnitt",
     "order": "Platz im Abschnitt",

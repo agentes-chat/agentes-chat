@@ -307,7 +307,10 @@ export interface AuthConfig {
   feedbackRelay?: boolean;
   /** The largest file the server takes, in bytes (ADR 0328); absent: a server from before, which takes 256 MB. */
   maxFileBytes?: number;
-  /** What a person asked for may go out without a card at the "risky" level (ADR 0338). Absent: no. */
+  /**
+   * What a person asked for may go out without a card at the "risky" level (ADR 0338). Absent: no, and a server from
+   * before new agents started private (`useNewAgentsStartPrivate`), so it is always sent.
+   */
   askedMeansApproved?: boolean;
   /** Every workspace gets a computer of its own (the Cloud); absent: a server too old to say. */
   workspaceComputer?: boolean;

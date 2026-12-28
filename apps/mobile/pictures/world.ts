@@ -3,6 +3,9 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
+import { giveAdaApps } from "../../web/test/fakes/agent-apps";
+import { archived, departments, ownList, proposals } from "./agents";
+import { messageChanges, messageChangesApi } from "./changes";
 import { demoGallery } from "./gallery";
 import {
   calendar,
@@ -63,20 +66,27 @@ export function current(): Built {
   // gestures and scripted walks independent.
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
+  if (interactive) messageChanges(state);
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   const api = createFakeApi(state);
   englishAnswers(api);
   pageCards(api);
   teamApi(api);
-  // The timing walks' home stays as it was measured before: one workspace, no Vault, the calendar as it was.
+  // The timing walks' home stays as it was measured before: one workspace, as the seed has it.
   if (!measuring) {
     northwind(state, api);
+    void giveAdaApps(api, "normal");
+    archived(state);
+    ownList(state);
+    proposals(state);
+    departments(state);
     vault(api);
     calendar(api);
   }
   if (interactive) {
     void demoAttachment(api);
     void demoGallery(api);
+    messageChangesApi(api);
   }
   const sockets = fakeSockets({ live: fakeLiveOf.get(api)?.server });
   built = { user: state.me?.user ?? null, api, sockets, ids: idsOf(firstFile(api)) };
