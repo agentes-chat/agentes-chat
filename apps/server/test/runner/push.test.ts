@@ -290,13 +290,14 @@ describe("parts straight to the server's bucket", () => {
     const calls: string[] = [];
     const stored: Uint8Array[] = [];
     const http: FetchLike = async (url, init) => {
-      if (url.startsWith(BUCKET)) {
+      if (new URL(url).origin === BUCKET) {
         calls.push(`${init.method} bucket`);
         expect(JSON.stringify([url, init.headers])).not.toContain("agm_x");
         const other = bucket(init.method ?? "");
         if (other) return other;
-        if (init.method === "PUT") stored.push((init.body as Uint8Array).slice());
-        return new Response(null, { status: init.method === "PUT" ? 200 : 403 });
+        if (init.method !== "PUT") return new Response(null, { status: 403 });
+        stored.push((init.body as Uint8Array).slice());
+        return new Response(null, { status: 200, headers: { etag: '"1"' } });
       }
       calls.push(`${init.method} ${url.split("/u1/")[1]}`);
       if (url.endsWith("/address")) {
@@ -365,6 +366,16 @@ describe("parts straight to the server's bucket", () => {
     await send(withDirectParts(midway.http));
     expect(midway.stored.map((b) => Buffer.from(b).toString())).toEqual(["0123"]);
     expect(Buffer.concat(midway.server.got).toString()).toBe("456789");
+  });
+
+  test("a page that says 200 in the bucket's place keeps nothing: every part goes through the server", async () => {
+    const w = world(() => new Response("<html>Blocked</html>", { status: 200 }));
+    const fetch = withDirectParts(w.http);
+    await send(fetch);
+    expect(w.calls.filter((c) => c === "PUT bucket")).toHaveLength(1);
+    expect(Buffer.concat(w.server.got).toString()).toBe("0123456789");
+    await send(fetch);
+    expect(w.calls.filter((c) => c.endsWith("bucket"))).toHaveLength(2);
   });
 
   test("a bucket that fails for a moment loses that part alone", async () => {

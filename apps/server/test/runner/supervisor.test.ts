@@ -2320,7 +2320,7 @@ test("push in parts: root itself sends a part to the server's bucket, and the wo
   const fetch: FetchLike = async (url, init) => {
     const token = JSON.stringify(init.headers ?? {}).includes("Bearer");
     sent.push(`${init.method} ${url}${token ? " with the token" : ""}`);
-    if (!url.endsWith("/address")) return new Response(null, { status: 200 });
+    if (!url.endsWith("/address")) return new Response(null, { status: 200, headers: { etag: '"1"' } });
     return Response.json({ address: { url: "https://files.example.com/k?partNumber=1", headers: {} } });
   };
   const t = setup({ fetch, server: "http://127.0.0.1:3000" });

@@ -160,7 +160,8 @@ export function withDirectParts(http: FetchLike, now: () => number = Date.now): 
         signal: within(BUCKET_PART_MS),
       });
       await res.body?.cancel();
-      if (res.ok) return true;
+      // A bucket names each part it keeps. A 200 with no name is something in between (a filter's page): nothing was kept.
+      if (res.ok && res.headers.has("etag")) return true;
       // 404: this upload is over, which the server says better. The bucket itself is fine.
       if (res.status === 404 || mayPass(res.status)) return false;
     } catch {

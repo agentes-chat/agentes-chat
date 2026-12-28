@@ -118,8 +118,7 @@ export function createFakeS3(options: {
     return `<?xml version="1.0"?><ListBucketResult>${contents.join("")}</ListBucketResult>`;
   }
 
-  // The quotes by number, as MinIO writes them; S3 writes `&quot;`.
-  const etagOf = (part: Uint8Array) => `&#34;${sha(part).slice(0, 32)}&#34;`;
+  const etagOf = (part: Uint8Array) => `"${sha(part).slice(0, 32)}"`;
 
   /** What one multipart upload answers: a part, its parts, finishing it or giving it up. */
   function multipart(
@@ -133,7 +132,7 @@ export function createFakeS3(options: {
     if (method === "PUT") {
       if (state.denyWrite) return xmlError(403, "AccessDenied", "Access Denied");
       upload.parts.set(Number(url.searchParams.get("partNumber")), body);
-      return new Response(null, { status: 200 });
+      return new Response(null, { status: 200, headers: { etag: etagOf(body) } });
     }
     const numbers = [...upload.parts.keys()].sort((a, b) => a - b);
     if (method === "GET") {
@@ -141,7 +140,9 @@ export function createFakeS3(options: {
       const page = left.slice(0, 2);
       const parts = page.map((n) => {
         const part = upload.parts.get(n) ?? new Uint8Array();
-        return `<Part><PartNumber>${n}</PartNumber><ETag>${etagOf(part)}</ETag><Size>${part.length}</Size></Part>`;
+        // The quotes by number, as MinIO writes them; S3 writes `&quot;`.
+        const etag = etagOf(part).replace(/"/g, "&#34;");
+        return `<Part><PartNumber>${n}</PartNumber><ETag>${etag}</ETag><Size>${part.length}</Size></Part>`;
       });
       const more = left.length > page.length;
       return new Response(
@@ -157,7 +158,7 @@ export function createFakeS3(options: {
     const named = [...xml.matchAll(/<PartNumber>(\d+)<\/PartNumber><ETag>([^<]*)<\/ETag>/g)];
     const whole = named.map(([, n, tag]) => {
       const part = upload.parts.get(Number(n));
-      return part && tag?.replace(/"/g, "&#34;") === etagOf(part) ? part : null;
+      return part && tag === etagOf(part) ? part : null;
     });
     // As S3 does: 200, with the failure in the body.
     if (whole.length === 0 || whole.includes(null))

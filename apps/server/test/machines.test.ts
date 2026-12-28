@@ -502,8 +502,9 @@ test("with a bucket, the runner sends the parts there itself; an address is for 
   server = listen(t);
   const calls: string[] = [];
   const http: FetchLike = (url, init) => {
-    calls.push(`${init.method} ${url.startsWith("https://s3.example.com") ? "bucket" : url.split("/").at(-1)}`);
-    return url.startsWith("https://s3.example.com") ? s3.fetch(url, init) : fetch(url, init);
+    const toBucket = new URL(url).origin === bucket.endpoint;
+    calls.push(`${init.method} ${toBucket ? "bucket" : url.split("/").at(-1)}`);
+    return toBucket ? s3.fetch(url, init) : fetch(url, init);
   };
   const ctx = {
     ...{ workspaceReal: realpathSync(ws), exec: false, token: a.token, server: `http://127.0.0.1:${server.port}` },
