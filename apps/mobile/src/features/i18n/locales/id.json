@@ -1250,8 +1250,6 @@
     "openImage": "Buka gambar",
     "imageOf": "Gambar {{index}} dari {{count}}",
     "place": "{{index}} dari {{count}}",
-    "previous": "Gambar sebelumnya",
-    "next": "Gambar berikutnya",
     "noPreviewTitle": "Tidak ada pratinjau",
     "noPreview": "File ini tidak bisa dibuka di aplikasi. Kirim ke aplikasi lain untuk membukanya.",
     "album": {

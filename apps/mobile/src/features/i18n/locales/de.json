@@ -1339,8 +1339,6 @@
     "openImage": "Bild öffnen",
     "imageOf": "Bild {{index}} von {{count}}",
     "place": "{{index}} von {{count}}",
-    "previous": "Vorheriges Bild",
-    "next": "Nächstes Bild",
     "noPreviewTitle": "Keine Vorschau",
     "noPreview": "Diese Datei öffnet sich nicht in der App. Sende sie an eine andere App, um sie zu öffnen.",
     "album": {

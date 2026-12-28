@@ -112,7 +112,7 @@ export const resized = (cam: Cam, was: PdfFrame, now: PdfFrame): Cam => {
 };
 
 /** The page at a height of the plane, half of the gap on either side of it its own. */
-export const pageFrom = (sheets: readonly PdfSheet[], y: number): number => {
+const pageFrom = (sheets: readonly PdfSheet[], y: number): number => {
   "worklet";
   let first = 0;
   let last = sheets.length - 1;

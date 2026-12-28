@@ -3284,12 +3284,6 @@
   "files.place": {
     "value": "{{index}} of {{count}}"
   },
-  "files.previous": {
-    "value": "Previous picture"
-  },
-  "files.next": {
-    "value": "Next picture"
-  },
   "files.noPreviewTitle": {
     "value": "No preview"
   },

@@ -1339,8 +1339,6 @@
     "openImage": "Görseli aç",
     "imageOf": "Görsel {{index}} / {{count}}",
     "place": "{{index}} / {{count}}",
-    "previous": "Önceki görsel",
-    "next": "Sonraki görsel",
     "noPreviewTitle": "Önizleme yok",
     "noPreview": "Bu dosya uygulamada açılmıyor. Açmak için başka bir uygulamaya gönderin.",
     "album": {
