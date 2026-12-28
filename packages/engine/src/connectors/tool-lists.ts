@@ -37,7 +37,7 @@ const GREET_EVERY_MS = 5 * 60_000;
 const RETRY_MS = 60_000;
 /** The process asking has this long before another may: longer than a request to a server may take. */
 const TURN_MS = 2 * 60_000;
-/** The soonest a server's word that its tools changed brings another listing. */
+/** The soonest a server's word that its tools changed, or a refused call, brings another listing. */
 const LISTINGS_APART_MS = 60_000;
 /** A server that fails this long after it last answered is taken as down: its tools are hidden. */
 export const STALE_MAX_MS = 10 * 60_000;
@@ -46,11 +46,13 @@ type Connection = Pick<ConnectorConnection, "id" | "orgId" | "updatedAt">;
 
 const { listing: _listing, orgId: _orgId, ...TIMES } = getTableColumns(lists);
 export type StoredList = Omit<typeof lists.$inferSelect, "listing" | "orgId">;
+type Row = typeof lists.$inferInsert;
+type Changes = { [K in keyof Row]?: Row[K] | SQL };
 
 const after = (ms: number) => new Date(Date.now() + ms);
 const stamp = (at: Date) => sql`${at.toISOString()}::timestamptz`;
 
-/** The row this very version of a connection was listed at. */
+/** The row of this very version of a connection. */
 const at = (c: Connection) =>
   and(eq(lists.connectionId, c.id), eq(lists.orgId, c.orgId), eq(lists.version, c.updatedAt));
 
@@ -78,89 +80,107 @@ export async function storedList(db: Database, c: Connection): Promise<StoredLis
   return row;
 }
 
-/** The listing itself, with the print of that very text; null once it is gone. */
+/** The listing itself, with the print of that very text; null while there is none. */
 export async function storedListing(
   db: Database,
   c: Connection,
 ): Promise<{ listing: ServerListing; print: string } | null> {
   const [row] = await db.select({ listing: lists.listing, print: lists.print }).from(lists).where(at(c));
-  return row ? { listing: JSON.parse(row.listing) as ServerListing, print: row.print } : null;
-}
-
-/** The row with this process's turn in it when it is the one to ask the server now: one is, however many look at once. */
-export async function takeTurn(db: Database, c: Connection): Promise<StoredList | undefined> {
-  const [taken] = await db
-    .update(lists)
-    .set({ checkAt: after(TURN_MS), turn: sql`${lists.turn} + 1` })
-    .where(and(at(c), lte(lists.checkAt, after(0))))
-    .returning(TIMES);
-  return taken;
-}
-
-/** Whether what `turn` just read is still news: the connection is as it was, and no later turn was answered. */
-export async function stillNews(db: Database, c: Connection, turn: number): Promise<boolean> {
-  const [row] = await db
-    .select({ answered: lists.answeredTurn })
-    .from(connections)
-    .leftJoin(lists, at(c))
-    .where(current(c));
-  return row !== undefined && (row.answered === null || row.answered < turn);
+  return row?.listing && row.print ? { listing: JSON.parse(row.listing) as ServerListing, print: row.print } : null;
 }
 
 /**
- * Keeps what the server just answered. `whole`: its list was asked for, not only a greeting. `before`: the row with
- * this turn, whose text isn't written twice; undefined at a connection's first listing.
+ * The row of a connection with none, or with another version's, before its server is asked: the turns are numbered from
+ * its very first list. They go on over a change of version, and one that isn't the connection's any more starts none.
+ */
+export async function startList(db: Database, c: Connection): Promise<void> {
+  const now = after(0);
+  const none = { version: c.updatedAt, askedAt: now, seenAt: now, checkAt: now, listAt: now };
+  await db
+    .insert(lists)
+    .values({ connectionId: c.id, orgId: c.orgId, ...none })
+    .onConflictDoUpdate({
+      target: lists.connectionId,
+      set: { ...none, listing: null, print: null, heard: false, mutedUntil: null, failing: false, down: false },
+      setWhere: and(ne(lists.version, c.updatedAt), sql`exists (select 1 from ${connections} where ${current(c)})`),
+    });
+}
+
+/**
+ * The row with this process's turn in it when it is the one to ask the server now: one is, however many look at once,
+ * and with no listing to share every one of them. `whole`: the server's whole list is due, not only a greeting.
+ */
+export async function takeTurn(db: Database, c: Connection): Promise<(StoredList & { whole: boolean }) | undefined> {
+  const now = after(0);
+  const whole = sql`${lists.print} is null or ${lists.down} or ${lists.listAt} <= ${stamp(now)}`;
+  const [taken] = await db
+    .update(lists)
+    .set({
+      checkAt: after(TURN_MS),
+      turn: sql`${lists.turn} + 1`,
+      askedAt: sql`case when ${whole} then ${stamp(now)} else ${lists.askedAt} end`,
+    })
+    .where(and(at(c), or(lte(lists.checkAt, now), isNull(lists.print))))
+    .returning(TIMES);
+  return taken && { ...taken, whole: taken.askedAt.getTime() === now.getTime() };
+}
+
+/**
+ * Whether what `turn` just read is still news: the connection is as it was, and no later turn was answered. With no
+ * listing to share, each process goes by its own.
+ */
+export async function stillNews(db: Database, c: Connection, turn: number): Promise<boolean> {
+  const rows = await db
+    .select({ id: lists.connectionId })
+    .from(connections)
+    .innerJoin(lists, at(c))
+    .where(and(current(c), or(lt(lists.answeredTurn, turn), isNull(lists.print))));
+  return rows.length > 0;
+}
+
+/**
+ * Keeps what the server just answered to `before`'s turn; false when a later turn's answer is kept already. `text`:
+ * null when it holds what we sign in with. `from`: the print of the listing a greeting began with; undefined for a
+ * whole list. `settled`: its tools have their levels; else it is listed again in a minute.
  */
 export async function keepListing(
   db: Database,
   c: Connection,
-  got: { text: string; print: string; serves: boolean },
-  { whole, before }: { whole: boolean; before: StoredList | undefined },
-): Promise<void> {
-  const turn = before?.turn ?? 0;
+  got: { text: string | null; print: string | null; serves: boolean; settled: boolean },
+  before: StoredList,
+  from: string | undefined,
+): Promise<boolean> {
+  const { turn } = before;
+  const now = after(0);
+  const words = { listing: got.text, print: got.print };
+  const write = async (set: Changes, only?: SQL) => {
+    const kept = await db
+      .update(lists)
+      .set({ seenAt: now, answeredTurn: turn, failing: false, down: false, ...set })
+      .where(and(unanswered(c, turn), only))
+      .returning({ id: lists.connectionId });
+    return kept.length > 0;
+  };
   // Whom a key serves decides what an agent may be given: asked as often as a process looks.
   const greetAt = after(got.serves ? RETRY_MS : GREET_EVERY_MS);
-  const now = after(0);
-  const same = got.print === before?.print;
-  const words = same ? {} : { listing: got.text, print: got.print };
-  const answered = { seenAt: now, answeredTurn: turn, failing: false, down: false };
-  if (!whole) {
-    // A whole listing that is due sooner isn't put off by a greeting.
+  if (from !== undefined) {
+    // A whole listing that is due sooner isn't put off by a greeting, nor one made meanwhile undone.
     const checkAt = ifLast(turn, sql`least(${stamp(greetAt)}, ${lists.listAt})`, sql`${lists.checkAt}`);
-    await db
-      .update(lists)
-      .set({ ...words, ...answered, checkAt })
-      .where(unanswered(c, turn));
-    return;
+    return write({ ...(got.print === from ? {} : words), checkAt }, eq(lists.print, from));
   }
+  const soon = after(LISTINGS_APART_MS);
   const listAt = after(LIST_TTL_MS * (1 + Math.random() / 5));
+  const times = {
+    // The server's word came while this list was on the way: it may be from before, so another one is due in a minute.
+    checkAt: ifLast(turn, stamp(got.settled ? greetAt : soon), sql`greatest(${lists.checkAt}, ${stamp(soon)})`),
+    listAt: ifLast(turn, stamp(got.settled ? listAt : soon), sql`greatest(${lists.listAt}, ${stamp(soon)})`),
+    heard: got.settled ? sql`${lists.heard} and ${lists.turn} <> ${turn}` : sql`${lists.heard}`,
+  };
   // Some servers say their tools changed in every session: once that word brought the same list, only the time counts.
-  const early = before !== undefined && before.listAt.getTime() - before.listedAt.getTime() < LIST_TTL_MS;
-  const row = { ...answered, listedAt: now, mutedUntil: same && early ? after(LIST_TTL_MS) : null };
-  const first = { ...row, version: c.updatedAt, checkAt: greetAt, listAt, listing: got.text, print: got.print };
-  if (!before) {
-    await db
-      .insert(lists)
-      .values({ connectionId: c.id, orgId: c.orgId, ...first })
-      .onConflictDoUpdate({
-        target: lists.connectionId,
-        set: { ...first, turn: 0 },
-        // Another version's row: replaced unless this one is the old one.
-        setWhere: and(ne(lists.version, c.updatedAt), sql`exists (select 1 from ${connections} where ${current(c)})`),
-      });
-    return;
-  }
-  // The server's word came while this list was on the way: it may be from before, so another one is due in a minute.
-  const soon = stamp(after(LISTINGS_APART_MS));
-  await db
-    .update(lists)
-    .set({
-      ...row,
-      ...words,
-      checkAt: ifLast(turn, stamp(greetAt), sql`greatest(${lists.checkAt}, ${soon})`),
-      listAt: ifLast(turn, stamp(listAt), sql`greatest(${lists.listAt}, ${soon})`),
-    })
-    .where(unanswered(c, turn));
+  const muted = before.heard && got.settled && got.print === before.print ? { mutedUntil: after(LIST_TTL_MS) } : {};
+  // The text goes to the database only when the row holds another one now, whatever it held when this turn began.
+  if (got.print && (await write({ ...times, ...muted }, eq(lists.print, got.print)))) return true;
+  return write({ ...times, ...words, mutedUntil: null });
 }
 
 /**
@@ -181,25 +201,23 @@ export async function keepFailure(db: Database, c: Connection, turn: number): Pr
   return row?.down ?? false;
 }
 
-export async function dropListing(db: Database, c: Connection): Promise<void> {
-  await db.delete(lists).where(at(c));
-}
-
 /**
- * The server's own word says its tools changed: its whole list is due now, not at its time. That word counts once a
- * minute at most, and not at all for a while after it brought the same list (`mutedUntil`). False when it doesn't count.
+ * The server's tools changed: its whole list is due now, not at its time, and a minute after the last time it was asked
+ * for at the soonest. `refused`: a call was; else the server only said so, which doesn't count for a while after that
+ * word brought the same list (`mutedUntil`). False when it doesn't count, or with no listing to share yet.
  */
-export async function askAgain(db: Database, c: Connection): Promise<boolean> {
+export async function askAgain(db: Database, c: Connection, refused: boolean): Promise<boolean> {
   const now = after(0);
-  const due = sql`greatest(${stamp(now)}, ${lists.listedAt} + ${`${LISTINGS_APART_MS} milliseconds`}::interval)`;
-  const asked = await db
+  const due = sql`greatest(${stamp(now)}, ${lists.askedAt} + ${`${LISTINGS_APART_MS} milliseconds`}::interval)`;
+  const [asked] = await db
     .update(lists)
     .set({
       listAt: sql`least(${lists.listAt}, ${due})`,
       checkAt: sql`least(${lists.checkAt}, ${due})`,
       turn: sql`${lists.turn} + 1`,
+      ...(refused ? {} : { heard: true }),
     })
-    .where(and(at(c), or(isNull(lists.mutedUntil), lte(lists.mutedUntil, now))))
-    .returning({ id: lists.connectionId });
-  return asked.length > 0;
+    .where(and(at(c), refused ? undefined : or(isNull(lists.mutedUntil), lte(lists.mutedUntil, now))))
+    .returning({ print: lists.print });
+  return Boolean(asked?.print);
 }

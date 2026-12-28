@@ -342,20 +342,26 @@ export const connectorToolLists = pgTable(
       .primaryKey()
       .references(() => connectorConnections.id, { onDelete: "cascade" }),
     orgId: uuid().notNull(),
-    /** The connection's `updated_at` this was listed at: a connection changed since is listed again. */
+    /** The connection's `updated_at` this is listed at: a connection changed since is listed again. */
     version: timestamp({ withTimezone: true }).notNull(),
-    /** The tools and the server's own words, as JSON text: `jsonb` would put a schema's fields in another order. */
-    listing: text().notNull(),
+    /**
+     * The tools and the server's own words, as JSON text: `jsonb` would put a schema's fields in another order. Null
+     * before its first list, and for a server that repeats what we sign in with: each process lists that one by itself.
+     */
+    listing: text(),
     /** sha256 of `listing`: a process that holds this very text doesn't read it again. */
-    print: text().notNull(),
-    listedAt: timestamp({ withTimezone: true }).notNull(),
-    /** When the server last answered, a whole listing or only the handshake. */
+    print: text(),
+    /** When its whole list was last asked for. */
+    askedAt: timestamp({ withTimezone: true }).notNull(),
+    /** When the server last answered, a whole listing or only the handshake; before that, when it was first asked. */
     seenAt: timestamp({ withTimezone: true }).notNull(),
     /** When it is asked next, by the process that takes the turn by moving this ahead. */
     checkAt: timestamp({ withTimezone: true }).notNull(),
     /** When its whole list is asked for next. */
     listAt: timestamp({ withTimezone: true }).notNull(),
-    /** Until then its word that its tools changed doesn't count: that word brought the same list. */
+    /** It said that its tools changed, and hasn't listed them since. */
+    heard: boolean().notNull().default(false),
+    /** Until then that word doesn't count: it brought the same list. A refused call still does. */
     mutedUntil: timestamp({ withTimezone: true }),
     /** Counts the times a process took the turn to ask, or the server said that its tools changed. */
     turn: integer().notNull().default(0),

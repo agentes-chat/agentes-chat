@@ -80,11 +80,11 @@ import { type ComposioWay, composioAction, presetOf } from "./presets";
 import type { McpServerInfo } from "./server-icon";
 import {
   askAgain,
-  dropListing,
   keepFailure,
   keepListing,
   listingPrint,
   STALE_MAX_MS,
+  startList,
   stillNews,
   storedList,
   storedListing,
@@ -808,8 +808,6 @@ export function createConnectorToolSource(
   const listing = new Map<string, Promise<Held>>();
   /** Connections this process listed, by the key last used: a changed one lists again instead of reading its pins. */
   const listedHere = new Map<string, string>();
-  /** How many times a listing found changed tools and worked out a custom server's levels again. */
-  let reclassified = 0;
   const github = { fetch: deps.http ?? fetch, apiUrl: "https://api.github.com", ...deps.githubApp?.http };
 
   /** A session with the connection's own sign-in, or `auth` when the call goes as someone else (the GitHub App). */
@@ -952,57 +950,54 @@ export function createConnectorToolSource(
     if (!shares(connection)) {
       const said = await readServer(connection, auth);
       await keepSaid(connection, said);
-      return heldNow(await pinnedNow(connection, said), null);
+      return heldNow((await pinnedNow(connection, said)).listing, null);
     }
 
-    let row = await storedList(deps.db, connection);
-    const stored =
-      row &&
-      (held?.print === row.print ? { listing: held, print: row.print } : await storedListing(deps.db, connection));
-    // Dropped between the two reads: nothing is stored.
-    if (!stored) row = undefined;
-    const known = row && stored && { ...heldNow(stored.listing, stored.print), seen: row.seenAt.getTime() };
-    if (row && known) {
-      const due = row.checkAt.getTime() <= Date.now();
-      // A process that just started has a list to work with: it asks the server behind its next use.
-      if (due && !held && Date.now() - known.seen < STALE_MAX_MS) return { ...known, at: 0 };
-      const mine = due ? await takeTurn(deps.db, connection) : undefined;
-      if (!mine) {
-        if (row.down) throw new Error("the server stopped answering");
-        return known;
-      }
-      row = mine;
+    const row = await storedList(deps.db, connection);
+    const same = held?.print && held.print === row?.print ? { listing: held, print: held.print } : undefined;
+    const stored = same ?? (row?.print ? await storedListing(deps.db, connection) : null);
+    const known = row && stored ? { ...heldNow(stored.listing, stored.print), seen: row.seenAt.getTime() } : undefined;
+    const due = !row || !known || row.checkAt.getTime() <= Date.now();
+    // A process that just started has a list to work with: it asks the server behind its next use.
+    if (known && due && !held && Date.now() - known.seen < STALE_MAX_MS) return { ...known, at: 0 };
+    if (!row) await startList(deps.db, connection);
+    const mine = due ? await takeTurn(deps.db, connection) : undefined;
+    if (!mine) {
+      if (known && row?.down) throw new Error("the server stopped answering");
+      return known ?? lastRead(connection);
     }
-    const turn = row?.turn ?? 0;
-    const greeted = row && row.listAt.getTime() > Date.now() && !row.down ? known : undefined;
+    const greeted = mine.whole ? undefined : known;
     try {
       const said = await readServer(connection, auth, greeted?.tools);
-      // Old before it came: it changes no tool's level, and what is kept now is served.
-      const isNews = () => stillNews(deps.db, connection, turn);
-      if (!(await isNews())) {
-        const kept = await storedListing(deps.db, connection);
-        return heldNow(kept?.listing ?? said.listing, kept?.print ?? null);
-      }
+      // Old before it came: it changes no tool's level.
+      const isNews = () => stillNews(deps.db, connection, mine.turn);
+      if (!(await isNews())) return await lastRead(connection, said.listing);
       await keepSaid(connection, said);
-      const listing = greeted ? said.listing : await pinnedNow(connection, said, isNews);
-      if (said.secret) {
-        await dropListing(deps.db, connection);
-        return heldNow(listing, null);
-      }
-      const text = JSON.stringify(listing);
-      const print = listingPrint(text);
-      await keepListing(
-        deps.db,
-        connection,
-        { text, print, serves: Boolean(listing.serves) },
-        { whole: !greeted, before: row },
-      );
-      return heldNow(listing, print);
+      const { listing, settled } = greeted
+        ? { listing: said.listing, settled: true }
+        : await pinnedNow(connection, said, isNews);
+      const text = said.secret ? null : JSON.stringify(listing);
+      const print = text && listingPrint(text);
+      const got = { text, print, serves: Boolean(listing.serves), settled };
+      if (await keepListing(deps.db, connection, got, mine, greeted?.print ?? undefined))
+        return heldNow(listing, print);
+      const newer = await storedListing(deps.db, connection);
+      return heldNow(newer?.listing ?? listing, newer?.print ?? null);
     } catch (error) {
-      const down = await keepFailure(deps.db, connection, turn).catch(() => true);
+      const down = await keepFailure(deps.db, connection, mine.turn).catch(() => true);
       if (known && !down) return known;
       throw error;
     }
+  }
+
+  /**
+   * What agents last read, where `said` came too late to be given its tools' levels: a custom server's is never served
+   * as it came, or a tool that turned destructive would run with the level it had. A catalog connector's levels are ours.
+   */
+  async function lastRead(connection: ConnectorConnection, said?: ServerListing): Promise<Held> {
+    const kept = (await pinnedListing(connection)) ?? (isCustom(connection) ? null : said);
+    if (!kept) throw new Error("the connection changed while its tools were listed");
+    return heldNow({ serves: said?.serves, ...kept }, null);
   }
 
   function heldNow(listing: ServerListing, print: string | null): Held {
@@ -1033,23 +1028,31 @@ export function createConnectorToolSource(
       auth,
     );
 
-  /** A whole list just read, as agents get it: its tools by their pins, those that changed given their levels again. */
+  /**
+   * A whole list just read, as agents get it: its tools by their pins, those that changed given their levels again.
+   * `settled`: that worked, else the changed ones stay as they were pinned.
+   */
   async function pinnedNow(
     connection: ConnectorConnection,
     { listing, info }: ServerRead,
     isNews = async () => true,
-  ): Promise<ServerListing> {
+  ): Promise<{ listing: ServerListing; settled: boolean }> {
+    let settled = true;
     const read = { listed: listing.tools, info, instructions: listing.instructions, account: null, isNews };
     const reclassify = isCustom(connection)
-      ? () => syncCustomTools({ ...deps, connect }, connection, read).finally(() => reclassified++)
+      ? async () => {
+          settled = false;
+          await syncCustomTools({ ...deps, connect }, connection, read);
+          settled = true;
+        }
       : undefined;
     const tools = await applyToolPins({ ...deps, reclassify }, connection, listing.tools, pinnedTool(connection));
-    return { ...listing, tools };
+    return { listing: { ...listing, tools }, settled };
   }
 
-  /** The server says its tools aren't the listed ones any more: listed again at once, behind the call that heard it. */
-  async function listChanged(connection: ConnectorConnection): Promise<void> {
-    if (!shares(connection) || !(await askAgain(deps.db, connection))) return;
+  /** The server's tools aren't the listed ones any more: listed again at once, behind the call that heard or met it. */
+  async function listChanged(connection: ConnectorConnection, refused: boolean): Promise<void> {
+    if (!shares(connection) || !(await askAgain(deps.db, connection, refused))) return;
     const key = keyOf(connection);
     // A look already on its way may have read the server before its word.
     await listing.get(key)?.catch(() => {});
@@ -1066,16 +1069,16 @@ export function createConnectorToolSource(
     withSession(
       connection,
       async (s) => {
-        let changed = false;
+        let refused = false;
         try {
           const answer = await s.callTool(name, args, meta);
-          changed = answer.isError && refusesTool(name, answer.content);
+          refused = answer.isError && refusesTool(name, answer.content);
           return answer;
         } catch (error) {
-          changed = error instanceof Error && refusesTool(name, error.message);
+          refused = error instanceof Error && refusesTool(name, error.message);
           throw error;
         } finally {
-          if (changed || s.toolsChanged?.()) void listChanged(connection).catch(() => {});
+          if (refused || s.toolsChanged?.()) void listChanged(connection, refused).catch(() => {});
         }
       },
       auth,
@@ -1237,9 +1240,7 @@ export function createConnectorToolSource(
       unlisted("sign_in");
       return [];
     }
-    let classified = await classifiedTools(deps.db, connection);
-    if (classified.length === 0) return [];
-    const before = reclassified;
+    if ((await classifiedTools(deps.db, connection)).length === 0) return [];
     let listed: ServerListing;
     try {
       listed = await serverTools(connection);
@@ -1247,8 +1248,8 @@ export function createConnectorToolSource(
       unlisted("unreachable");
       return [];
     }
-    // The listing found changed tools: their levels are the ones worked out from the new version.
-    if (reclassified !== before) classified = await classifiedTools(deps.db, connection);
+    // Read after the listing, whichever process made it: changed tools come with the levels worked out from them.
+    const classified = await classifiedTools(deps.db, connection);
     const byName = new Map(listed.tools.map((t) => [t.name, t]));
     // The same text on each of its tools: the run's prompt shows it once, for a connection it was granted tools of.
     // Turned off on the connection, agents get none of it.

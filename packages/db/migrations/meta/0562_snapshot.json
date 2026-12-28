@@ -1,5 +1,5 @@
 {
-  "id": "ffa8074c-d3f2-4f01-83b2-632a8f46f91d",
+  "id": "1053a15b-50f5-4792-a037-62a32445372e",
   "prevId": "d3641241-e21c-43f7-98bb-90f1c7708c42",
   "version": "7",
   "dialect": "postgresql",
@@ -11120,16 +11120,16 @@
           "name": "listing",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "print": {
           "name": "print",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
-        "listed_at": {
-          "name": "listed_at",
+        "asked_at": {
+          "name": "asked_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
@@ -11151,6 +11151,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
+        },
+        "heard": {
+          "name": "heard",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "muted_until": {
           "name": "muted_until",

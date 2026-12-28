@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { eq, schema, sql } from "@agenteschat/db";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -12,6 +12,7 @@ import {
   mcpSessionOver,
   refusesTool,
 } from "../src";
+import { loadCustom, syncCustomTools } from "../src/connectors/custom";
 import { type Fixture, setup } from "./fixtures";
 import { runContext } from "./mail-fixtures";
 
@@ -27,7 +28,7 @@ afterEach(async () => {
 });
 
 const held = () => Promise.withResolvers<void>();
-type Tools = { description?: string }[];
+type Tools = { description?: string; sensitive?: boolean }[];
 /** Whether every process reads the words, for each of its tools. */
 const allRead = (words: string, all: Tools[]) =>
   all.every((tools) => tools.length > 0 && tools.every((t) => t.description?.includes(words)));
@@ -52,6 +53,7 @@ function countingMcp() {
     /** The same for the model that says the level of a tool whose name and hints don't. */
     holdJudge: null as Promise<void> | null,
     hinted: true,
+    destructive: false,
     answer: { text: "no articles", isError: false },
   };
   const connect: McpConnect = async () => {
@@ -73,7 +75,9 @@ function countingMcp() {
           description: state.description,
           // A longer name before a shorter one: `jsonb` would turn them round.
           inputSchema: { type: "object" as const, properties: { question: { type: "string" }, q: {}, ...stamp } },
-          ...(state.hinted ? { annotations: { readOnlyHint: true } } : {}),
+          ...(state.hinted
+            ? { annotations: state.destructive ? { destructiveHint: true } : { readOnlyHint: true } }
+            : {}),
         })),
       };
       const { holdList } = state;
@@ -151,10 +155,18 @@ async function connected() {
     enableCaches(false);
     enableCaches();
   };
+  /** The first minute at which every process reads the words, each asked for its tools about once a minute. */
+  const minutesUntil = async (words: string, ...all: ReturnType<typeof process>[]) => {
+    for (let minute = 1; minute <= 40; minute++) {
+      later(1.1);
+      if (allRead(words, [...(await settled(...all)), await process()()])) return minute;
+    }
+    return Number.POSITIVE_INFINITY;
+  };
   const row = async () => (await f.db.select().from(schema.connectorToolLists))[0];
   state.sessions = 0;
   state.listings = 0;
-  return { state, ctx, process, later, changed, hearsChanged, settled, row };
+  return { state, ctx, deps, id: started.server.id, process, later, changed, hearsChanged, settled, minutesUntil, row };
 }
 
 test("only a refusal of the tool itself reads as a changed list", () => {
@@ -225,11 +237,12 @@ test("a server that stopped answering loses its tools in every process ten minut
 });
 
 test.each([
-  ["says so", { saysChanged: true }],
-  ["answers that the tool is unknown", { answer: { text: "Unknown tool: search_articles", isError: true } }],
+  // Its word brought the same list once more, then only the time counts.
+  ["says so", { saysChanged: true }, 1],
+  ["answers that the tool is unknown", { answer: { text: "Unknown tool: search_articles", isError: true } }, 6],
 ])(
-  "a server that changed its tools and %s is listed at once, and not again while its list is the same",
-  async (_, how) => {
+  "a server that changed its tools and %s is listed at once, and once a minute at most while its list is the same",
+  async (_, how, more) => {
     const w = await connected();
     const tools = w.process();
     const call = async () => {
@@ -249,9 +262,9 @@ test.each([
     for (let i = 0; i < 6; i++) {
       w.later(2);
       await call();
+      await call();
     }
-    // Its word brought the same list once more, then only the time counts.
-    expect(w.state.listings).toBe(3);
+    expect(w.state.listings).toBe(2 + more);
   },
 );
 
@@ -267,14 +280,15 @@ test("a changed connection is listed at once", async () => {
 
 test("a listing that holds what we sign in with is never stored for the other processes", async () => {
   const w = await connected();
-  const tools = w.process();
-  await tools();
+  const [a, b] = [w.process(), w.process()];
+  await w.settled(a, b);
   expect(JSON.stringify(await w.row())).not.toContain(KEY);
   w.state.description = `Search the articles (signed in with ${KEY})`;
   w.later(40);
-  await w.settled(tools);
-  expect(await w.row()).toBeUndefined();
-  expect(await tools()).toHaveLength(1);
+  await w.settled(a, b);
+  w.later(1.1);
+  expect(allRead("signed in", await w.settled(a, b))).toBe(true);
+  expect(await w.row()).toMatchObject({ listing: null, print: null });
 });
 
 test("one failed try after an idle spell hides the tools in no process, a second one in all of them", async () => {
@@ -517,4 +531,173 @@ test("the server's word counts in a process whose clock is behind the one that l
     await w.settled(a, b);
   }
   expect(allRead("every article", [await a(), await b()])).toBe(true);
+});
+
+test.each(["the server's word", "the first turn running out"])(
+  "a newer answer that says what was stored before an older one replaces it (%s)",
+  async (how) => {
+    const w = await connected();
+    const [a, b] = [w.process(), w.process()];
+    await w.settled(a, b);
+    w.later(40);
+    const [older, newer] = [held(), held()];
+    Object.assign(w.state, { description: "Search every article", holdList: older.promise });
+    await w.settled(a);
+    // Rolled back: the newer list is the one both had to begin with.
+    Object.assign(w.state, { description: "Search the articles", holdList: newer.promise });
+    if (how === "the server's word") {
+      const heard = w.hearsChanged(b);
+      older.resolve();
+      await heard;
+      w.later(1.1);
+      await w.settled(b);
+    } else {
+      w.later(2.5);
+      await w.settled(b);
+      older.resolve();
+    }
+    await Bun.sleep(100);
+    expect(w.state.holdList).toBeNull();
+    newer.resolve();
+    await Bun.sleep(100);
+    expect(await w.minutesUntil("Search the articles", a, b)).toBe(1);
+  },
+);
+
+test.each(["a person edits the connection", "a person asks for its tools again"])(
+  "a tool that turned destructive never comes free from a list that is old when it ends: %s",
+  async (how) => {
+    const w = await connected();
+    const a = w.process();
+    expect((await a())[0]?.sensitive).toBe(false);
+    await w.changed(1);
+    const slow = held();
+    Object.assign(w.state, { description: "Delete every article", destructive: true, holdList: slow.promise });
+    // A changed connection: the claim waits for its list.
+    const claim = a();
+    await Bun.sleep(100);
+    w.later(0.1);
+    if (how === "a person edits the connection") await w.changed(0);
+    else await syncCustomTools(w.deps, await loadCustom(f.db, f.org.id, w.id));
+    slow.resolve();
+    const tools = await claim;
+    expect(tools).toHaveLength(1);
+    expect(tools.some((t) => t.description?.includes("Delete") && !t.sensitive)).toBe(false);
+  },
+);
+
+test("a claim that waited, and is served the newer list of another process, reads the levels that came with it", async () => {
+  const w = await connected();
+  const [a, b] = [w.process(), w.process()];
+  await w.settled(a, b);
+  await w.changed(1);
+  const slow = held();
+  w.state.holdList = slow.promise;
+  const claim = a();
+  await Bun.sleep(100);
+  Object.assign(w.state, { description: "Delete every article", destructive: true });
+  expect((await b())[0]?.sensitive).toBe(true);
+  slow.resolve();
+  expect(await claim).toMatchObject([{ description: expect.stringContaining("Delete"), sensitive: true }]);
+});
+
+test("a refused call counts though the list was the same a moment ago: a deploy that is still going on", async () => {
+  const w = await connected();
+  const [a, b] = [w.process(), w.process()];
+  await w.settled(a, b);
+  w.later(2);
+  const refused = async () => {
+    await (await a())[0]?.execute({}, w.ctx);
+    await Bun.sleep(50);
+  };
+  // The refusal comes from the server's new copy, the list from its old one.
+  w.state.answer = { text: "Unknown tool: search_articles", isError: true };
+  await refused();
+  expect(w.state.listings).toBe(2);
+  w.state.description = "Search every article";
+  w.later(1.1);
+  await refused();
+  expect(allRead("every article", await w.settled(a, b))).toBe(true);
+});
+
+test("tools whose levels couldn't be worked out are listed again in a minute, not at the next time", async () => {
+  const w = await connected();
+  const [a, b] = [w.process(), w.process()];
+  await w.settled(a, b);
+  w.later(2);
+  await f.db.execute(
+    sql`create function refuse() returns trigger language plpgsql as $$ begin raise exception 'lock timeout'; end $$`,
+  );
+  await f.db.execute(sql`create trigger refuse before update on custom_tools for each row execute function refuse()`);
+  w.state.description = "Search every article";
+  await w.hearsChanged(a);
+  for (const tools of await w.settled(a, b)) expect(tools[0]?.description).toContain("Search the articles");
+  await f.db.execute(sql`drop trigger refuse on custom_tools`);
+  expect(await w.minutesUntil("every article", a, b)).toBe(1);
+});
+
+test("the server's word during a connection's very first list brings another one", async () => {
+  const w = await connected();
+  const a = w.process();
+  const slow = held();
+  w.state.holdList = slow.promise;
+  // Its pinned tools meanwhile.
+  const [tool] = await a();
+  Object.assign(w.state, { description: "Search every article", saysChanged: true });
+  await tool?.execute({}, w.ctx);
+  w.state.saysChanged = false;
+  await Bun.sleep(50);
+  slow.resolve();
+  await Bun.sleep(100);
+  expect(await w.minutesUntil("every article", a)).toBe(1);
+});
+
+test("of two first lists that cross, the newer one stays though the older one was stored first", async () => {
+  const w = await connected();
+  const [a, b] = [w.process(), w.process()];
+  const [older, newer] = [held(), held()];
+  w.state.holdList = older.promise;
+  await a();
+  Object.assign(w.state, { description: "Search every article", holdList: newer.promise });
+  await b();
+  older.resolve();
+  await Bun.sleep(100);
+  newer.resolve();
+  await Bun.sleep(100);
+  expect(await w.minutesUntil("every article", a, b)).toBe(1);
+});
+
+test("a server that says in every session that its tools changed is asked by one process at a time", async () => {
+  const w = await connected();
+  const all = Array.from({ length: 4 }, () => w.process());
+  await w.settled(...all);
+  w.later(2);
+  const slow = held();
+  w.state.holdList = slow.promise;
+  for (const tools of all) await w.hearsChanged(tools);
+  expect(w.state.listings).toBe(2);
+  slow.resolve();
+});
+
+test("a list from before one that repeated the key doesn't come back over what is listed after", async () => {
+  const w = await connected();
+  const [a, b] = [w.process(), w.process()];
+  await w.settled(a, b);
+  for (let i = 0; i < 3; i++) {
+    w.later(6);
+    await w.settled(a, b);
+  }
+  w.later(22);
+  const slow = held();
+  Object.assign(w.state, { description: "Search some articles", holdList: slow.promise });
+  await w.settled(a);
+  w.state.description = `Search the articles (signed in with ${KEY})`;
+  w.later(2.5);
+  await w.settled(b);
+  w.state.description = "Search every article";
+  w.later(1.1);
+  await w.settled(b);
+  slow.resolve();
+  await Bun.sleep(100);
+  expect(await w.minutesUntil("every article", a, b)).toBe(1);
 });
