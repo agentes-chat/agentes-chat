@@ -4,6 +4,8 @@ import { DESIGN_ID } from "./worlds";
 
 /** What one conversation shows as a person writes in it, reads it back or answers a card. */
 export function conversation(state: FakeState) {
+  // A server that says this one also takes "Ask once" (`useTakesBlocks`).
+  if (state.me) state.me.user.aiSharing = true;
   state.summary = {
     agentId: ADA_ID,
     text: "**While you were away**\n\n- The login fix is reviewed: tokens compare in seconds now.\n- João asked if it can ship today. Nobody answered yet.\n- The new cover has two versions, and the team prefers the blue one.\n\nWaiting for you: approve the deploy, or leave it for Monday.",

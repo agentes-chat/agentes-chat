@@ -95,7 +95,7 @@ export function ChatSummary({
                     variant="primary"
                     size="sm"
                     wrap
-                    label={t("common.askAgent", { name: asks.name })}
+                    label={t("common.askAgent", agentGrammar(asks.name))}
                     onPress={() => ask(asks.id)}
                   />
                 ),

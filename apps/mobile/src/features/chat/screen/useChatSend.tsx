@@ -1,6 +1,7 @@
 import {
   type Agent,
   type ArtifactRef,
+  ASK_ONCE,
   keys,
   type Message,
   type MessageMedia,
@@ -78,6 +79,7 @@ import { MediaPickerSheet } from "../MediaPickerSheet";
 import { MentionPicker } from "../MentionPicker";
 import { newMissionHref } from "../new-mission";
 import type { QuotedMessage } from "../OriginalCard";
+import { OutsideAgentLine } from "../OutsideAgentLine";
 import { ReplyQuote } from "../QuoteLine";
 import { uploadLocalFile } from "../send-files";
 import { datedBehind } from "../send-order";
@@ -245,6 +247,17 @@ export function useChatSend({
     forgetQuotes(quoteKey);
     return quotes.length > 0 ? { quotes } : {};
   };
+  // An agent picked with "@" that isn't in the channel: the one the line over the field is about, while the draft names
+  // them, and the ones the message being written asks once (`OutsideAgentLine`).
+  const [offer, setOffer] = useState<string | null>(null);
+  const [asks, setAsks] = useState<readonly string[]>([]);
+  const takeAsks = (): Record<string, unknown> => {
+    if (asks.length === 0) return {};
+    setAsks([]);
+    return { [ASK_ONCE]: asks };
+  };
+  // Words of mine on their way back to the field ask the same agents again.
+  const asksBack = useCallback((m: Message) => setAsks((m.meta?.[ASK_ONCE] as string[] | undefined) ?? []), []);
   // In a live file's conversation (ADR 0199), what the person had selected in the file (the quote over the field)
   // rides on the next message as `meta.liveRef`, once.
   const about = useTalkAbout(isThread ? channelId : "");
@@ -279,10 +292,11 @@ export function useChatSend({
       else if (sendNeedsEdit(m.sendFailure)) {
         qc.setQueryData<Message[]>(keys.messages(orgId, channelId), (list) => list?.filter((x) => x.id !== m.id));
         recallQuotes(quoteKey, m);
+        asksBack(m);
         setCaptionBack({ text: m.body, at: Date.now(), join: true });
       } else retryRef.current(m);
     },
-    [qc, voiceRefused, orgId, channelId, behindFiles, quoteKey],
+    [qc, voiceRefused, orgId, channelId, behindFiles, quoteKey, asksBack],
   );
   // "Try again" under a message no agent could answer: the agent answers that same message again; only when it
   // can't, the same words go again, here (the web's `resend`).
@@ -426,14 +440,14 @@ export function useChatSend({
     }
     // Photos or files waiting above the field: they go with the words, which are their caption (or with none).
     if (pending.length > 0) {
-      sendWithFiles(text, how);
+      sendWithFiles(text, how, pending, takeAsks());
       return;
     }
     if (!text) return;
     const cmd = parseSlash(text);
     if (!cmd) {
-      const quoted = takeQuotes(text);
-      const meta = quoted.quotes ? { ...takeQuote(), ...quoted } : takeQuote();
+      const own = { ...takeQuotes(text), ...takeAsks() };
+      const meta = Object.keys(own).length > 0 ? { ...takeQuote(), ...own } : takeQuote();
       sendText(text, how === "now" ? { ...meta, steer: "now" } : meta);
       toEnd();
       return;
@@ -678,7 +692,12 @@ export function useChatSend({
   // Sent with files, the message is in the conversation at once, its files drawn from the phone (`LocalFiles`), and
   // the field is free for the next one: they upload behind it, then it goes with them under the same `clientId`, so
   // the server's copy takes its place. One that can't go up turns "Not sent" with "Try again".
-  const sendWithFiles = (text: string, how: SendHow, files: readonly PendingFile[] = pending) => {
+  const sendWithFiles = (
+    text: string,
+    how: SendHow,
+    files: readonly PendingFile[],
+    asked: Record<string, unknown> = {},
+  ) => {
     if (files.length === 0) return;
     const replyTo = quote;
     if (replyTo) setQuote(null);
@@ -696,6 +715,7 @@ export function useChatSend({
         ...localMeta(replyTo, replyTo ? dir.nameOf(replyTo.author) : "", []),
         ...liveRef,
         ...takeQuotes(text),
+        ...asked,
         [LOCAL_FILES]: files.map(
           (f): LocalFile => ({
             uri: f.uri,
@@ -744,6 +764,7 @@ export function useChatSend({
         });
         setPending((now) => [...back, ...now].slice(0, MAX_PENDING));
         recallQuotes(quoteKey, local);
+        asksBack(local);
         if (local.body) setCaptionBack({ text: local.body, at: Date.now(), join: true });
         return;
       }
@@ -960,8 +981,12 @@ export function useChatSend({
       setLocked((before) =>
         before.length === next.length && before.every((a, i) => a.id === next[i]?.id) ? before : next,
       );
+      const names = (id: string) => mentionsHandle(text, dir.agentById.get(id)?.handle ?? "");
+      setOffer((id) => (id && names(id) ? id : (asks.findLast(names) ?? null)));
+      // The field empties before what was in it is sent: only other words let go of an ask.
+      if (text.trim()) setAsks((ids) => (ids.every(names) ? ids : ids.filter(names)));
     },
-    [dir.agents, talks],
+    [dir.agents, dir.agentById, talks, asks],
   );
   const reviewHeld = useLatest(() => {
     const go = held?.go;
@@ -971,15 +996,26 @@ export function useChatSend({
       go?.();
     });
   });
+  const outside = offer ? dir.agentById.get(offer) : undefined;
   const composerBanner = useMemo(
     () =>
-      locked.length > 0 || held ? (
+      locked.length > 0 || held || (outside && channel) ? (
         <>
+          {outside && channel ? (
+            <OutsideAgentLine
+              key={outside.id}
+              channel={channel}
+              agent={outside}
+              once={asks.includes(outside.id)}
+              onOnce={(once) => setAsks((ids) => (once ? [...ids, outside.id] : ids.filter((id) => id !== outside.id)))}
+              onDone={() => setOffer(asks.at(-1) ?? null)}
+            />
+          ) : null}
           {locked.length > 0 ? <TalkComposerHint agents={locked} /> : null}
           {held ? <HeldLine onReview={reviewHeld} /> : null}
         </>
       ) : undefined,
-    [locked, held, reviewHeld],
+    [locked, held, reviewHeld, outside, channel, asks],
   );
   const answers = useMemo(() => replyOf(localMeta(quote, quote ? dir.nameOf(quote.author) : "", [])), [quote, dir]);
   // What the next message answers, the field's own first row. `onJump` goes to it.
@@ -1012,7 +1048,10 @@ export function useChatSend({
           members={mentionMembers}
           peopleOnly={peopleOnly}
           everyone={everyoneOffered}
-          onAgent={(agentId) => sendIntent("mention", agentId)}
+          onAgent={(agentId, isOutside) => {
+            sendIntent("mention", agentId);
+            if (isOutside) setOffer(agentId);
+          }}
         />
       ),
     [channelId, mentionMembers, peopleOnly, everyoneOffered, sendIntent],

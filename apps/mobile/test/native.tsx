@@ -745,6 +745,8 @@ function PlainInput({ ref, value, defaultValue, onChangeText, onSubmitEditing, e
     autoFocus: p.autoFocus,
     disabled: !editable,
     onChange: (e: Any) => onChangeText?.(e.target.value),
+    onSelect: ({ currentTarget: { selectionStart: start, selectionEnd: end } }: Any) =>
+      p.onSelectionChange?.({ nativeEvent: { selection: { start, end } } }),
     onFocus: (e: Any) => {
       lastField = e.currentTarget;
       p.onFocus?.(press());

@@ -39,8 +39,8 @@ export function MentionPicker({
 }: {
   query: string;
   pick: (handle: string) => void;
-  /** An agent picked: its id. */
-  onAgent?: (agentId: string) => void;
+  /** An agent picked: its id, and whether it isn't in the channel. */
+  onAgent?: (agentId: string, outside: boolean) => void;
   channelId: string;
   /** The channel's members; null = no sections and no "Adicionar" (a DM). */
   members: ReadonlySet<string> | null;
@@ -114,7 +114,7 @@ export function MentionPicker({
             ) : null}
             <RowPressable
               onPress={() => {
-                if (o.type === "agent") onAgent?.(o.id);
+                if (o.type === "agent") onAgent?.(o.id, outside);
                 pick(o.handle);
               }}
               accessibilityRole="button"
