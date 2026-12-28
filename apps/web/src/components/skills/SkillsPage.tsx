@@ -133,7 +133,7 @@ export function SkillsPage({
   const guideShown =
     guide.data &&
     (!forAgent || guide.data.agentIds.includes(forAgent.id)) &&
-    matchesWords(`${t("skills.guide.title")} ${t("skills.guide.line")}`, q.trim())
+    matchesWords([t("skills.guide.title"), t("skills.guide.line")].join("\n"), q.trim())
       ? guide.data
       : null;
 
