@@ -39,7 +39,7 @@ A wiki page keeps its stricter rule (a run reads a page only if everyone in the 
 
 ### 4. Wiki pages
 
-The same three options on a page and on a new page, for anyone who edits it (`setWikiPageAudience` with `audience` alone). Choosing agents or editors still takes `manage_roles`, in the full Acesso dialog, a click away. A page is still kept inside its folder's audience. Administrators now always see a page; before, only owners did. An agent's page takes `audienceOfConversation`: the list of the people there from a DM or a private channel. It has no live link to the conversation, because a page outlives the talk it came from.
+The same three options on a page and on a new page, for anyone who edits it (`setWikiPageAudience` with `audience` alone). Choosing agents or editors still takes `manage_roles`, in the full Acesso dialog, a click away. A page is still kept inside its folder's audience. Administrators now always see a page; before, only owners did. An agent's page takes `audienceOfConversation`: the list of the people there from a DM or a private channel. It has no live link to the conversation, because a page outlives the talk it came from. Amended 2026-12-28: a routine writes in a room no person reads, and its page was everyone's even when it reports to a private channel, whose messages it reads. Such a page is now for that channel's people (`madeFrom` in `wiki-tools.ts`). One that reports to its creator's DM or to an open channel makes a page for everyone, as before, inside its folder's audience.
 
 ### 5. Administrators and channels
 

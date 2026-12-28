@@ -7,7 +7,14 @@ import { runAuthorityById } from "./authority";
 import { ForbiddenError, NotFoundError } from "./errors";
 import { cutText } from "./format";
 import { can, getMembership } from "./organizations";
-import { chosenAudience, personBehindCall, routineCreatorOfCall, visibleToField, wikiActorOfCall } from "./requester";
+import {
+  actingRoutineOfCall,
+  chosenAudience,
+  personBehindCall,
+  routineCreatorOfCall,
+  visibleToField,
+  wikiActorOfCall,
+} from "./requester";
 import { isRightHand } from "./right-hand";
 import { audienceOfConversation } from "./task-access";
 import { REFUSALS } from "./tools/run-policy";
@@ -92,6 +99,23 @@ const heldRun = (ctx: ToolContext) => ({
   runId: ctx.runId,
   triggerMessageId: ctx.triggerMessageId,
 });
+
+/**
+ * The conversation a new page is made from, whose readers it has. A routine writes in a room no person reads, with the
+ * channel it reports to before it: from a private one, its page is for that channel's people.
+ */
+async function madeFrom(ctx: ToolContext) {
+  const brief = await actingRoutineOfCall(ctx);
+  if (!brief || !(await agentRoom(ctx.db, ctx.orgId, ctx.channelId))) return ctx.channelId;
+  const { channels } = schema;
+  const [report] = await ctx.db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(
+      and(eq(channels.orgId, ctx.orgId), eq(channels.id, brief.deliverTo.channelId), eq(channels.kind, "channel")),
+    );
+  return report?.id ?? ctx.channelId;
+}
 
 /**
  * The org wiki for agents (ADR 0023): `search_wiki` and `read_wiki_page`
@@ -294,7 +318,8 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
         if (!actor) return { content: WIKI_WRITE_REFUSAL, isError: true };
         try {
           const audience =
-            (await chosenAudience(ctx, input.visible_to)) ?? (await audienceOfConversation(ctx.db, ctx.channelId));
+            (await chosenAudience(ctx, input.visible_to)) ??
+            (await audienceOfConversation(ctx.db, await madeFrom(ctx)));
           const p = await actWithUndo(
             ctx,
             (db) =>
