@@ -83,9 +83,12 @@ Nothing signs out when one is added or opened.
 
 - In the desktop app, an address of a server with `?as=` moves the window to that account of the person's own, a link
   in a chat included: it signs nobody in and shows nothing of another person. In a browser the name moves nothing.
-- "Sign out of this server" in the desktop app's Preferences ends every account the window has there.
+- "Sign out of this server" in the desktop app's Preferences ends every account the window has there. It ends the
+  session outside the page, so the sign-in the page is then sent to asks the server who is signed in, whatever the page
+  had read, and drops all of it when nobody is.
 - A tab can't be told of every way the browser's session changes (a provider's sign-in coming back in another tab):
-  inside a workspace it asks who is signed in when it is looked at again, and loads again when that changed.
+  inside a workspace it asks who is signed in when it is looked at again, and loads again when that changed. A move the
+  tab started itself is no such change: it goes on to what it opens (a notification's message).
 
 - Two accounts on one server stay signed in on the web, the desktop and the phone, one tap apart.
 - A shared computer keeps every account that didn't sign out reachable from the workspace menu: Sign out is per

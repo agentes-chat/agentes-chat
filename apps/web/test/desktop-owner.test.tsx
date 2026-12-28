@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { SignInOptions } from "@agenteschat/client";
+import { keys, type SignInOptions } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { switchAccount, watchAccount } from "@/lib/accounts";
 import type { ThisMacStatus } from "@/lib/desktop";
 import { createFakeApi, ORG_ID, seedState } from "./fake-api";
 import { createFakeAuth } from "./fake-auth";
@@ -279,4 +280,63 @@ test("a notification of another account of this server moves the open window to 
   await settle(4);
   expect(moves()).toHaveLength(1);
   expect(router.state.location.href).toBe(`/org/${ORG_ID}/notifications?filter=done`);
+});
+
+test("the window coming back while the page moves it to the notification's account: the message opens, never that account's home", async () => {
+  const opened: string[] = [];
+  const assign = spyOn(window.location, "assign").mockImplementation((to) => void opened.push(String(to)));
+  window.history.replaceState(null, "", `/org/${ORG_ID}/issues`);
+  const state = seedState();
+  if (!state.me) throw new Error("signed in");
+  const theirs = structuredClone(state.me);
+  theirs.user.id = "another-account";
+  const api = createFakeApi(state);
+  let mine: string | null = state.me.user.id;
+  watchAccount(api, () => mine);
+  const seenAgain = async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle(2);
+  };
+  try {
+    // The server moved the browser already and its answer to the move is on its way: who is signed in arrives first.
+    let moved = () => {};
+    api.account.switchDeviceAccount = () => new Promise((done) => (moved = done));
+    const move = switchAccount(api, theirs.user.id, "/org/o2/dm/person/p1?m=9");
+    state.me = theirs;
+    await seenAgain();
+    moved();
+    await move;
+    // And once more before the page has left.
+    await seenAgain();
+    expect(opened).toEqual(["/org/o2/dm/person/p1?m=9"]);
+    // Back, to this page as it was: the browser is another account's by now, so it is followed.
+    window.dispatchEvent(new Event("pagehide"));
+    await seenAgain();
+    expect(opened.splice(0)).toEqual(["/org/o2/dm/person/p1?m=9", "/"]);
+    // A refused move moves nothing: what another tab changes is followed.
+    api.account.switchDeviceAccount = () => Promise.reject(new Error("not signed in here"));
+    await switchAccount(api, "gone").catch(() => {});
+    await seenAgain();
+    expect(opened).toEqual(["/"]);
+  } finally {
+    mine = null;
+    assign.mockRestore();
+    window.history.replaceState(null, "", "/");
+    sessionStorage.removeItem("agentes.accountMoved");
+  }
+});
+
+test("“Sign out of this server” in the app right after the page loaded: the sign-in shows, and nothing read stays", async () => {
+  inTheApp({ orgs: [], agentsHere: true, local: false });
+  const state = seedState();
+  const { router, services } = await renderApp(`/org/${ORG_ID}/issues`, { api: createFakeApi(state) });
+  await settle(6);
+  // The app ended the session and dropped its cookies, then sends the open page to the sign-in.
+  state.me = null;
+  await act(async () => win().__agentesNavigate?.("/login"));
+  await settle(8);
+  expect(router.state.location.href).toBe("/login");
+  expect(screen().getByLabelText("E-mail")).toBeTruthy();
+  expect(services.queryClient.getQueryData(keys.me)).toBeNull();
+  expect(services.queryClient.getQueryCache().findAll({ queryKey: ["org", ORG_ID] })).toEqual([]);
 });

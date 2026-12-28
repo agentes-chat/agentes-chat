@@ -41,9 +41,18 @@ export function followAccountChanges() {
   });
 }
 
+/** The account this page is moving the browser to, from the ask until the page leaves (or the move is refused). */
+let movingTo: string | null = null;
+
 /** Moves this browser to `userId`, signed in on it already, and opens `to` as them. */
 export async function switchAccount(api: ApiClient, userId: string, to = "/") {
-  await api.account.switchDeviceAccount(userId);
+  movingTo = userId;
+  try {
+    await api.account.switchDeviceAccount(userId);
+  } catch (error) {
+    if (movingTo === userId) movingTo = null;
+    throw error;
+  }
   loadAs(to);
 }
 
@@ -60,10 +69,15 @@ export function leaveFor(pathname: string, search: string): string {
 /**
  * The browser's session can become another account's without this tab being told (a provider's sign-in coming back
  * in another tab, a notification opened as another account): when the tab is looked at again inside a workspace, it
- * asks who is signed in, and loads again from the start when it isn't who it opened as. `known`: who this tab holds.
+ * asks who is signed in, and loads again from the start when it isn't who it opened as. Not while this page itself is
+ * moving the browser (`switchAccount`): it is on its way to what it opens. `known`: who this tab holds.
  */
 export function watchAccount(api: ApiClient, known: () => string | null) {
   let asking = false;
+  // Back brings this page as it was left, its move long done.
+  window.addEventListener("pagehide", () => {
+    movingTo = null;
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible" || asking) return;
     if (!window.location.pathname.startsWith("/org/")) return;
@@ -73,7 +87,7 @@ export function watchAccount(api: ApiClient, known: () => string | null) {
     void api.account
       .me()
       .then((me) => {
-        if (!me || me.user.id === mine) return;
+        if (movingTo || !me || me.user.id === mine) return;
         sessionStore.set(STORAGE_KEYS.accountMoved, "1");
         window.location.assign("/");
       })
@@ -103,12 +117,10 @@ export async function fallBackToAccount(api: ApiClient, to: string): Promise<boo
   if (cameByMove) return false;
   const [other] = await api.account.deviceAccounts().catch(() => []);
   if (!other) return false;
-  const moved = await api.account.switchDeviceAccount(other.user.id).then(
+  return switchAccount(api, other.user.id, to).then(
     () => true,
     () => false,
   );
-  if (moved) loadAs(to);
-  return moved;
 }
 
 /** The account an address asks for (`?as=`), or null. */
