@@ -197,7 +197,7 @@ describe("a skill's files", () => {
 });
 
 describe("who had begun to read", () => {
-  test("a file on this server's storage finds it for an hour, a computer until it fetched it", async () => {
+  test("a computer about to fetch a file finds it where it was, however late, and the old copy goes after", async () => {
     const { machineId } = await pairMachine(f, f.owner.id, f.org.id);
     await save({ "a.md": "for the computer" });
     const [file] = await f.db.select().from(skillFiles);
