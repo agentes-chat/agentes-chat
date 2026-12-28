@@ -61,7 +61,10 @@ and says `call.ring_over` only then, so a join that ends no ring says nothing. A
 recap and the voice service, which may take seconds; only a recording is stopped first. Someone taken out of the
 workspace mid-ring hears no end, as their rows go with them: that ring stops at `endsAt`. An app that opened mid-ring, or
 holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
-whichever way it hears of it first, and stops it by itself at `endsAt`.
+whichever way it hears of it first, and stops it by itself at `endsAt`. On a phone that may be the press on the ring's
+notification (`ringOfPush` in the phone's `features/calls/push.ts`): the push says who calls, why and until when, so the
+ring's page has Decline and Answer before the server says a word, and closes if the call, read then, no longer rings
+them. A call the phone knows nothing of shows its page while it is read, with Close.
 
 **A call's pushes.** On a phone a ring, and that ring again, show under the ring's id (Android's `tag`, an iPhone's
 `collapseId`), and its missed call takes the same place (`line` in its push's data), so "is calling" goes away on apps
