@@ -4457,6 +4457,7 @@ export const useApprovalRules = (orgId: string, agentId: string) => {
   return useQuery({
     queryKey: keys.approvalRules(orgId, agentId),
     queryFn: () => api.approvals.rules(orgId, agentId),
+    enabled: agentId !== "",
     staleTime: 30_000,
   });
 };

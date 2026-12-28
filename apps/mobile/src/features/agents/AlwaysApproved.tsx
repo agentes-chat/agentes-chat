@@ -1,4 +1,4 @@
-import { useApprovalRules, useRemoveApprovalRule } from "@agenteschat/client";
+import { useAgentAccess, useApprovalRules, useRemoveApprovalRule } from "@agenteschat/client";
 import { approvalRuleServer, approvalRuleWords } from "@agenteschat/client/lib/approval-words";
 import { useTranslation } from "react-i18next";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
@@ -6,11 +6,14 @@ import { ConnectorIcon } from "../connectors/ConnectorIcon";
 import { useConnectedById } from "../settings/hooks";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useErrorToast, useOrgId, useWhen } from "../shared/hooks";
+import { usesOf } from "./logic";
+import { useAgentRights } from "./rights";
 
 /**
  * "Aprovado sempre", as on the web's Aplicativos: what the agent runs without asking, approved for good
  * from a request, by whom and when. Its owner and whoever decides approvals take one back with its ×, at once.
- * Shown only when there is something.
+ * What it runs in an app it uses is in that app's own sheet, so here are the rest: commands on its computer, and what
+ * was kept in an app it no longer uses. Shown only when there is something.
  */
 export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; name: string; mayRemove: boolean }) {
   const { t } = useTranslation();
@@ -22,7 +25,11 @@ export function AlwaysApproved({ agentId, name, mayRemove }: { agentId: string; 
   const connected = useConnectedById();
   const rules = useApprovalRules(orgId, agentId);
   const remove = useRemoveApprovalRule(orgId, agentId);
-  const list = rules.data ?? [];
+  const { details } = useAgentRights(agentId);
+  const inApps = new Set(
+    usesOf(useAgentAccess(orgId, agentId, details).data).flatMap((line) => line.connectionId ?? []),
+  );
+  const list = (rules.data ?? []).filter((rule) => !rule.connectionId || !inApps.has(rule.connectionId));
   if (list.length === 0)
     return rules.isError ? (
       <>

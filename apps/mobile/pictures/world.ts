@@ -3,6 +3,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
+import { giveAdaApps } from "../../web/test/fakes/agent-apps";
 import { archived, departments, ownList, proposals } from "./agents";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
@@ -61,6 +62,7 @@ export function current(): Built {
   // The timing walks' home stays as it was measured before: one workspace, as the seed has it.
   if (!measuring) {
     northwind(state, api);
+    void giveAdaApps(api, "normal");
     archived(state);
     ownList(state);
     proposals(state);
