@@ -29,6 +29,7 @@ import { resolveComment } from "../live/resolve";
 import { fileLink } from "../message-links";
 import {
   approveSkillChange,
+  askSkillOpinion,
   refuseSkillChange,
   reopenSkillChange,
   restoreSkillVersion,
@@ -212,13 +213,17 @@ export const KNOWLEDGE_FIELDS = z
         suggesters: PEOPLE,
         users: PEOPLE.describe("Who only sees and uses it, with everyone none"),
         agents: z.enum(["edit", "suggest", "use"]).nullable(),
+        approverAgentId: ID.nullable().describe("The agent that approves what others suggest; null: the person"),
         responsibleUserId: ID,
       })
       .partial()
       .strict()
       .optional(),
     change_id: ID.optional().describe("A change that waits (list_skills with skill)"),
-    decision: z.enum(["approve", "refuse", "withdraw", "reopen"]).optional(),
+    decision: z
+      .enum(["approve", "refuse", "withdraw", "reopen", "ask"])
+      .optional()
+      .describe("ask: agent, asked what it thinks of the change; list_skills with the skill shows its answer"),
     url: z.url().max(500).optional(),
     paths: z.array(z.string().max(500)).max(50).optional(),
     personal: z.boolean().optional(),
@@ -482,6 +487,8 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                 return data(await refuseSkillChange(s, p.userId, p.orgId, n.change_id, args.note));
               if (n.decision === "withdraw") return data(await withdrawSkillChange(s, p.userId, p.orgId, n.change_id));
               if (n.decision === "reopen") return data(await reopenSkillChange(s, p.userId, p.orgId, n.change_id));
+              if (n.decision === "ask")
+                return data(await askSkillOpinion(s, p.userId, p.orgId, n.change_id, needArgs(args, a, "agent").agent));
               const done = await approveSkillChange(s, p.userId, p.orgId, n.change_id);
               return data(skillChangeView(done.change, done.skill, null));
             }

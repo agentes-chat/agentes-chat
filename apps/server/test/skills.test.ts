@@ -8,6 +8,8 @@ afterEach(async () => {
   t = undefined;
 });
 
+/** The evaluation of a change to a skill passes it. */
+const passes = (kind: string, id: string) => (kind === "proposal_review" && id === "passes" ? 1 : undefined);
 const skill = (name: string) => `---\nname: ${name}\ndescription: Use for ${name}.\n---\n# ${name}`;
 
 /**
@@ -292,7 +294,7 @@ test("Agentes melhoram as skills sozinhos: on by default, who manages agents tur
 });
 
 test("a skill's new text: a new version on the one it was started from, refused with 409 past it; a member's waits for who answers for it", async () => {
-  t = await createTestServer();
+  t = await createTestServer({ judge: passes });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
   const { orgId } = await seedOrg(owner);
@@ -319,10 +321,10 @@ test("a skill's new text: a new version on the one it was started from, refused 
 });
 
 test("who sees and edits a skill, and a waiting change: read, let in, refused, put back; any version comes back", async () => {
-  t = await createTestServer();
+  t = await createTestServer({ judge: passes });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
-  const { orgId } = await seedOrg(owner);
+  const { orgId, agentId } = await seedOrg(owner);
   const member = await joinByInvitation(t, owner, orgId, "member@example.com");
   const base = `/api/app/organizations/${orgId}`;
   const { id } = (await (
@@ -339,8 +341,8 @@ test("who sees and edits a skill, and a waiting change: read, let in, refused, p
     ((await (await b(`${base}/skills`)).json()) as { skills: Record<string, unknown>[] }).skills;
 
   const first = await suggest("# deploy\n1. Tests.", 1);
-  expect(await listed(owner)).toMatchObject([{ toDecide: 1, myChange: false, you: { answers: true, manages: true } }]);
-  expect(await listed(member)).toMatchObject([{ toDecide: 0, myChange: true, you: { level: "suggest" } }]);
+  expect(await listed(owner)).toMatchObject([{ toDecide: 1, myChange: null, you: { answers: true, manages: true } }]);
+  expect(await listed(member)).toMatchObject([{ toDecide: 0, myChange: "waiting", you: { level: "suggest" } }]);
   expect(await (await owner(`${base}/skills/${id}`)).json()).toMatchObject({ open: [{ id: first, mayDecide: true }] });
   expect(await (await owner(`${base}/skill-changes/${first}`)).json()).toMatchObject({
     before: { body: "# deploy" },
@@ -351,6 +353,9 @@ test("who sees and edits a skill, and a waiting change: read, let in, refused, p
   const refused = await post(owner, `skill-changes/${first}/refuse`, { note: "Already there." });
   expect(await refused.json()).toMatchObject({ status: "refused", note: "Already there." });
   expect(await (await post(owner, `skill-changes/${first}/reopen`)).json()).toMatchObject({ status: "waiting" });
+  expect((await post(member, `skill-changes/${first}/opinion`, { agentId })).status).toBe(403);
+  const asked = await post(owner, `skill-changes/${first}/opinion`, { agentId });
+  expect(await asked.json()).toMatchObject({ opinions: [{ agentId, state: "reading" }] });
   const text = { description: "Deploys.", body: "# deploy\n1. All tests.", version: 1 };
   const approved = await post(owner, `skill-changes/${first}/approve`, { text });
   expect(await approved.json()).toMatchObject({ status: "applied", appliedVersion: 2 });

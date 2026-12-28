@@ -7,6 +7,7 @@ import {
   agentSkillSuggestions,
   approveSkillChange,
   approveSkillUpdate,
+  askSkillOpinion,
   changeSkillAccess,
   deleteSkill,
   dismissSkillUpdate,
@@ -87,33 +88,50 @@ const SkillAccess = z
         "What every member may do; the highest level a person gets, from here or a list, is theirs. `none`: only who is named sees it, and no agent uses it for anyone else.",
     }),
     editors: SkillPeople.openapi({ description: "Their change is live once it passes its evaluation, else it waits." }),
-    suggesters: SkillPeople.openapi({ description: "Their change always waits for the person responsible." }),
+    suggesters: SkillPeople.openapi({ description: "Their change waits for who approves, once it passes." }),
     users: SkillPeople.openapi({ description: "Who only sees and uses it, while `everyone` is `none`." }),
     agents: SkillLevel.nullable().openapi({
       description: "What the agents that have it on may do; null: the workspace's setting.",
+    }),
+    approverAgentId: z.uuid().nullable().openapi({
+      description:
+        "The agent that lets in what others suggest, once it passes; null: the person responsible does. What adds an address, a permission or a file that runs waits for the person either way.",
     }),
   })
   .openapi("SkillAccess");
 const SkillViewer = z
   .object({
     level: SkillLevel,
-    manages: z.boolean().openapi({ description: "Sets its levels, decides what waits, deletes it." }),
-    answers: z.boolean().openapi({ description: "Their own change is live at once." }),
+    manages: z.boolean().openapi({ description: "Sets its levels, passes it on, deletes it." }),
+    answers: z.boolean().openapi({ description: "Decides what waits, and their own change is live at once." }),
   })
   .openapi("SkillViewer");
+const SkillOpinion = z
+  .object({
+    agentId: z.uuid(),
+    askedByUserId: z.string().nullable().openapi({ description: "Who asked it; null: it approves this skill." }),
+    state: z.enum(["reading", "done", "failed"]),
+    ok: z.boolean().optional().openapi({ description: "Whether it would let the change in." }),
+    why: z.string().optional(),
+    locale: z.string().optional(),
+    at: z.string(),
+  })
+  .openapi("SkillOpinion");
 const SkillChange = z
   .object({
     id: z.uuid(),
     skillId: z.uuid(),
     number: z.number(),
     kind: z.enum(["edit", "rewrite", "upload", "restore", "agent"]),
-    status: z.enum(["checking", "waiting", "applied", "refused", "withdrawn", "replaced", "undone"]).openapi({
+    status: z
+      .enum(["checking", "returned", "waiting", "applied", "refused", "withdrawn", "replaced", "undone"])
+      .openapi({
+        description:
+          "`checking`: it is being evaluated; `returned`: it failed (`check`) and is back with its author, who alone reads it; `waiting`: someone decides it; `replaced`: its author's newer one took its place; `undone`: it was live and was taken back.",
+      }),
+    hold: z.enum(["suggested", "found", "unchecked", "outdated", "agent"]).nullable().openapi({
       description:
-        "`checking`: the evaluation is still reading it; `waiting`: someone decides it; `replaced`: its author's newer one took its place; `undone`: it was live and was taken back.",
-    }),
-    hold: z.enum(["suggested", "found", "unchecked", "outdated"]).nullable().openapi({
-      description:
-        "Why it waits: its author suggests; the evaluation found something (`check`); no AI could read it; the skill changed the same lines meanwhile.",
+        "Why it waits: its author suggests; the evaluation found something for a person to look at (`check`); no AI could read or try it; the skill changed the same lines meanwhile; the agent that approves left it to the person (`opinions`).",
     }),
     by: z.object({ type: z.enum(["person", "agent"]), id: z.string() }).nullable(),
     viaAgentId: z.uuid().nullable().openapi({ description: "The agent that wrote it for the person." }),
@@ -124,15 +142,22 @@ const SkillChange = z
         by: z.enum(["code", "ai"]),
         findings: z.array(
           z.object({
-            kind: z.enum(["address", "script", "permissions", "meaning"]).openapi({
+            kind: z.enum(["address", "script", "permissions", "meaning", "test"]).openapi({
               description:
-                "`address`: one the skill didn't have; `script`: a file that runs; `permissions`: words on what agents may do; `meaning`: the AI would have a person read it.",
+                "For a person to look at: `address`, one the skill didn't have; `script`, a file that runs; `permissions`, words on what agents may do. Failed: `meaning`, the AI didn't pass it; `test`, an agent no longer does its work with it (`tests`).",
             }),
             value: z.string().optional().openapi({ description: "The address or the file." }),
           }),
         ),
-        unchecked: z.boolean().optional().openapi({ description: "No AI could read it." }),
-        why: z.string().optional().openapi({ description: "One line on what it changes." }),
+        unchecked: z.boolean().optional().openapi({ description: "No AI could read it, or try it." }),
+        why: z.string().optional().openapi({ description: "One line on what it changes, or on what is wrong." }),
+        tests: z
+          .array(z.object({ agentId: z.uuid(), ask: z.string(), ok: z.boolean(), why: z.string().optional() }))
+          .optional()
+          .openapi({
+            description:
+              "Requests of the work of the agents that have the skill, each done with the skill as it was and with the change. Only for who made the change and who decides it.",
+          }),
         locale: z.string().optional().openapi({ description: "The language of `why`." }),
         at: z.string(),
       })
@@ -141,7 +166,11 @@ const SkillChange = z
     baseVersion: z.number(),
     fromVersion: z.number().nullable().openapi({ description: "The version it brings back." }),
     appliedVersion: z.number().nullable(),
+    opinions: z.array(SkillOpinion).openapi({
+      description: "What agents asked about it said. Only for who made the change and who decides it.",
+    }),
     decidedByUserId: z.string().nullable(),
+    decidedByAgentId: z.uuid().nullable().openapi({ description: "The agent that let it in, where one approves." }),
     decidedAt: z.string().nullable(),
     note: z.string().nullable().openapi({ description: "The word left with a refusal." }),
     createdAt: z.string(),
@@ -339,7 +368,10 @@ const SkillListItem = Skill.extend({
   weekUses: z.number().openapi({ description: "How many times agents loaded it in the last 7 days." }),
   you: SkillViewer,
   toDecide: z.number().openapi({ description: "Changes that wait for the reader, who answers for it." }),
-  myChange: z.boolean().openapi({ description: "A change of the reader's own is being checked or waits." }),
+  myChange: z
+    .enum(["checking", "returned", "waiting"])
+    .nullable()
+    .openapi({ description: "How a change of the reader's own stands: being checked, back to fix, or waiting." }),
 }).openapi("SkillListItem");
 const SkillUse = z
   .object({
@@ -370,6 +402,7 @@ const SkillEvent = z
     }),
     fromVersion: z.number().nullable().openapi({ description: "The version it brought back." }),
     approvedByUserId: z.string().nullable().openapi({ description: "Who approved it, when it had waited." }),
+    approvedByAgentId: z.uuid().nullable().openapi({ description: "The agent that let it in, where one approves." }),
     before: z.string().nullable(),
     after: z.string().nullable(),
     undoable: z.boolean().openapi({ description: "The newest change still in place: `…/update/undo` takes it back." }),
@@ -382,7 +415,9 @@ const SkillPage = SkillDetail.extend({
   uses: z.array(SkillUse).openapi({ description: "Its last uses, newest first." }),
   history: z.array(SkillEvent).openapi({ description: "What changed, newest first." }),
   you: SkillViewer,
-  open: z.array(SkillChange).openapi({ description: "The changes being checked or waiting, newest first." }),
+  open: z.array(SkillChange).openapi({
+    description: "The changes being checked or waiting, newest first, and the reader's own that came back.",
+  }),
 }).openapi("SkillPage");
 const SkillDraft = z
   .object({
@@ -474,7 +509,7 @@ export function skillRoutes(deps: AppDeps) {
       const skills = list.map((s) => ({
         ...s,
         toDecide: waiting.decide.get(s.id) ?? 0,
-        myChange: waiting.mine.has(s.id),
+        myChange: waiting.mine.get(s.id) ?? null,
       }));
       return c.json({ skills }, 200);
     },
@@ -1104,6 +1139,23 @@ export function skillRoutes(deps: AppDeps) {
         await refuseSkillChange(skills(), c.get("user").id, orgId, changeId, c.req.valid("json").note),
         200,
       );
+    },
+  );
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/skill-changes/{changeId}/opinion",
+      tags,
+      security,
+      summary:
+        "Ask an agent what it thinks of a waiting change (who decides it): it answers in a moment, in `opinions`",
+      request: { params: ChangeParams, body: body(z.object({ agentId: z.uuid() })) },
+      responses: { 200: json(SkillChange), ...errors },
+    }),
+    async (c) => {
+      const { orgId, changeId } = c.req.valid("param");
+      const { agentId } = c.req.valid("json");
+      return c.json(await askSkillOpinion(skills(), c.get("user").id, orgId, changeId, agentId), 200);
     },
   );
   app.openapi(

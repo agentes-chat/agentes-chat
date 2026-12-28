@@ -7,6 +7,7 @@ import { ValidationError } from "../errors";
 import { getMembership } from "../organizations";
 import { listRoutines } from "../routines";
 import { getSkillChange, openSkillChanges } from "../skill-changes";
+import { skillFailure } from "../skill-check-result";
 import { saveSkillText } from "../skill-library";
 import {
   getSkill,
@@ -142,6 +143,8 @@ export function registerManageTools(deps: AppsToolDeps, p: AppPrincipal, tool: R
                 by: c.by,
                 may_decide: c.mayDecide,
                 about: fenced(c.check?.why, 500),
+                ...(c.check?.tests ? { tests: asData(c.check.tests) } : {}),
+                ...(c.opinions.length ? { opinions: asData(c.opinions) } : {}),
               })),
             }
           : {}),
@@ -211,7 +214,7 @@ export function registerManageTools(deps: AppsToolDeps, p: AppPrincipal, tool: R
       scope: "manage",
       title: "Change a skill",
       description:
-        "Replaces the body, the description or both of a skill already installed in this workspace, as a new version. Its files stay. With version (from list_skills with skill), nothing is saved when the skill changed after it. When someone else is responsible for it, waiting: true means that person decides first.",
+        "Replaces the body, the description or both of a skill already installed in this workspace, as a new version. Its files stay. With version (from list_skills with skill), nothing is saved when the skill changed after it. When someone else is responsible for it, waiting: true means it is being checked or that person decides first, and failed says why it didn't pass its evaluation: fix that and send it again.",
       input: z
         .object({
           skill: text(64, 1).describe("The skill's id or name (from list_skills)"),
@@ -269,7 +272,11 @@ export function registerManageTools(deps: AppsToolDeps, p: AppPrincipal, tool: R
         id: found.id,
         name: skill.name,
         version: skill.version,
-        ...(skill.change ? { waiting: true } : {}),
+        ...(skill.change?.status === "returned"
+          ? { failed: fenced(skillFailure(skill.change.check) ?? "It didn't pass its evaluation.", 1000) }
+          : skill.change
+            ? { waiting: true }
+            : {}),
         url: `${base}/settings/skills`,
       };
     },

@@ -262,6 +262,7 @@ const COVERED: Record<string, string> = {
   "POST /skill-changes/:changeId/refuse": "knowledge.skill_change",
   "POST /skill-changes/:changeId/withdraw": "knowledge.skill_change",
   "POST /skill-changes/:changeId/reopen": "knowledge.skill_change",
+  "POST /skill-changes/:changeId/opinion": "knowledge.skill_change",
   "PUT /wiki/bulk/agents": "knowledge.wiki_agents",
   "POST /wiki/pages/:slug/append": "knowledge.wiki_append_message",
   "PUT /wiki/pages/:slug/audience": "knowledge.wiki_audience",

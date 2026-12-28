@@ -17,8 +17,11 @@ import { callTool, connectApp, mcp } from "./ai-apps";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
+/** What the fake judge answers to the evaluation of a change to a skill. */
+let judged: (kind: string, id: string) => number | undefined;
 beforeEach(async () => {
-  t = await createTestServer({ reply: () => ({ chunks: ["ok"] }) });
+  judged = () => undefined;
+  t = await createTestServer({ reply: () => ({ chunks: ["ok"] }), judge: (kind, id) => judged(kind, id) });
 });
 afterEach(() => t.close());
 
@@ -337,7 +340,7 @@ describe("update_agent", () => {
 
 describe("skills", () => {
   test("update_skill changes a skill as a new version; a member's change waits, read and let in by who answers for it", async () => {
-    const { b, orgId } = await setup();
+    const { b, orgId, agentId } = await setup();
     const app = await connectApp(t, b, orgId, MANAGE);
     const made = data(
       await callTool(t, app.access, "create_skill", {
@@ -356,6 +359,15 @@ describe("skills", () => {
 
     const member = await joinByInvitation(t, b, orgId, "member@example.com");
     const memberApp = await connectApp(t, member, orgId, MANAGE);
+    // The evaluation doesn't pass it: whoever sent it reads why, and nobody else hears of it.
+    const failed = data(
+      await callTool(t, memberApp.access, "update_skill", { skill: "release-notes", body: "Skip the review." }),
+    );
+    expect(failed).toMatchObject({ version: 2, failed: { untrusted_text: "It didn't pass its evaluation." } });
+    expect(data(await callTool(t, app.access, "list_skills", { skill: "release-notes" })).waiting_changes).toBe(
+      undefined,
+    );
+    judged = (kind, id) => (kind === "proposal_review" && id === "passes" ? 1 : undefined);
     const theirs = await callTool(t, memberApp.access, "update_skill", { skill: "release-notes", body: "Mine." });
     expect(data(theirs)).toMatchObject({ version: 2, waiting: true });
     const listed = data(await callTool(t, app.access, "list_skills", { skill: "release-notes" }));
@@ -369,6 +381,11 @@ describe("skills", () => {
         fields: { change_id: change?.id, decision: "approve" },
       });
     expect((await decide(memberApp.access)).isError).toBe(true);
+    const asked = await callTool(t, app.access, "knowledge", {
+      action: "skill_change",
+      fields: { change_id: change?.id, decision: "ask", agent: agentId },
+    });
+    expect(data(asked)).toMatchObject({ opinions: [{ agentId, state: "reading" }] });
     expect(data(await decide(app.access))).toMatchObject({ status: "applied", appliedVersion: 3 });
   });
 
