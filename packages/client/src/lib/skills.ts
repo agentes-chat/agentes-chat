@@ -72,8 +72,12 @@ export const pickableCount = (choices: readonly { name: string }[]) => new Set(c
 /** A repository's link on GitHub, as the import reads it. */
 export const githubRepoLink = (fullName: string) => `https://github.com/${fullName}`;
 
-/** An address on GitHub among other words, down to where it ends: a space, a quote, a bracket or its query. */
-const GITHUB_ADDRESS = /(?:^|[^\w.-])(?:www\.)?github\.com\/([\w-]+\/[\w.-]+(?:\/[^\s"'<>()[\]?#]*)?)/i;
+/**
+ * An address on GitHub among other words (a file's as its "Raw" button gives it, too), down to where it ends: a space,
+ * a quote, a bracket or its query.
+ */
+const GITHUB_ADDRESS =
+  /(?:^|[^\w.-])(?:www\.)?(github\.com|raw\.githubusercontent\.com)\/([\w-]+\/[\w.-]+(?:\/[^\s"'<>()[\]?#]*)?)/i;
 
 /**
  * The GitHub link in what was typed or pasted: with its `https://` or without, alone or in a sentence, or only a
@@ -81,13 +85,13 @@ const GITHUB_ADDRESS = /(?:^|[^\w.-])(?:www\.)?github\.com\/([\w-]+\/[\w.-]+(?:\
  */
 export function githubSkillLink(text: string): string | null {
   const words = text.trim();
-  const at = GITHUB_ADDRESS.exec(words)?.[1];
+  const [, host = "", at = ""] = GITHUB_ADDRESS.exec(words) ?? [];
   if (!at) return /^[\w-]+\/[\w.-]+$/.test(words) ? githubRepoLink(words) : null;
   // What closes the sentence isn't the link's.
   let end = at.length;
   while (".,;:!/".includes(at.charAt(end - 1))) end--;
   const link = at.slice(0, end);
-  return link.includes("/") ? githubRepoLink(link) : null;
+  return link.includes("/") ? `https://${host.toLowerCase()}/${link}` : null;
 }
 
 const ownerOf = (url: string) => /^https:\/\/github\.com\/([^/?#]+)/.exec(url.trim())?.[1] ?? "";
@@ -328,8 +332,9 @@ export const skillLine = (s: Pick<Skill, "summary" | "description">) =>
 
 /** The GitHub repository a skill was installed from (`owner/repo`), which puts the skills of one together. */
 export function skillRepo(s: Pick<Skill, "source" | "sourceUrl">): string | null {
-  const repo = s.source === "url" ? /^https:\/\/github\.com\/([^/?#]+\/[^/?#]+)/i.exec(s.sourceUrl ?? "")?.[1] : null;
-  return repo?.replace(/\.git$/, "") ?? null;
+  if (s.source !== "url") return null;
+  const at = /^https:\/\/(?:github|raw\.githubusercontent)\.com\/([^/?#]+\/[^/?#]+)/i.exec(s.sourceUrl ?? "")?.[1];
+  return at?.replace(/\.git$/, "") ?? null;
 }
 
 /** The most used this week first, then by name. */

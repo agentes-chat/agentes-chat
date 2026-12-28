@@ -80,6 +80,7 @@ test("the list of skills: the most used first, those of one repository together,
   const from = (sourceUrl: string, source: "url" | "upload" = "url") => skillRepo({ source, sourceUrl });
   expect(from("https://github.com/acme/skills/tree/main/deploy")).toBe("acme/skills");
   expect(from("https://github.com/acme/skills.git")).toBe("acme/skills");
+  expect(from("https://raw.githubusercontent.com/acme/skills/main/deploy/SKILL.md")).toBe("acme/skills");
   // Replaced by an upload since, it is no repository's any more.
   expect(from("https://github.com/acme/skills", "upload")).toBeNull();
 });
@@ -188,6 +189,11 @@ describe("skills from a private repository (web and phone)", () => {
     ["a dot in the name", "github.com/acme/skills.js", "acme/skills.js"],
   ])("a GitHub link in what was typed or pasted: %s", (_, typed, at) => {
     expect(githubSkillLink(typed)).toBe(`https://github.com/${at}`);
+  });
+
+  test("a file's link as GitHub's Raw button gives it is one too", () => {
+    const raw = "https://raw.githubusercontent.com/acme/skills/main/pr-review/SKILL.md";
+    expect(githubSkillLink(raw)).toBe(raw);
   });
 
   test.each([
