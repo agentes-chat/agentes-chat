@@ -325,6 +325,38 @@ export const connectorToolPins = pgTable(
 );
 
 /**
+ * What a connection's MCP server last listed, for every process of the server: one of them asks and the others read it
+ * here (`connectors/tool-lists.ts`). Never holds a header, a key or a token: only what the server said of its tools.
+ */
+export const connectorToolLists = pgTable(
+  "connector_tool_lists",
+  {
+    connectionId: uuid()
+      .primaryKey()
+      .references(() => connectorConnections.id, { onDelete: "cascade" }),
+    orgId: uuid().notNull(),
+    /** The connection's `updated_at` this was listed at: a connection changed since is listed again. */
+    version: timestamp({ withTimezone: true }).notNull(),
+    /** The tools and the server's own words, as JSON text: `jsonb` would put a schema's fields in another order. */
+    listing: text().notNull(),
+    /** sha256 of `listing`: a process that holds this very text doesn't read it again. */
+    print: text().notNull(),
+    listedAt: timestamp({ withTimezone: true }).notNull(),
+    /** When the server last answered, a whole listing or only the handshake. */
+    seenAt: timestamp({ withTimezone: true }).notNull(),
+    /** When it is asked next, by the process that takes the turn by moving this ahead. */
+    checkAt: timestamp({ withTimezone: true }).notNull(),
+    /** When its whole list is asked for next. */
+    listAt: timestamp({ withTimezone: true }).notNull(),
+    /** Its word that its tools changed counts from here on: later than now once that word brought the same list. */
+    hintsFrom: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** The last try failed. */
+    failing: boolean().notNull().default(false),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
+/**
  * Composio tool calls per workspace and calendar month (UTC, `2026-11`), counted before each call (ADR 0107 §7):
  * every workspace shares this server's Composio project and its bill. `capped_at`: when it reached
  * `COMPOSIO_CALLS_PER_MONTH` (its admins were told).

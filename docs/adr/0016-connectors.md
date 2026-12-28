@@ -177,3 +177,15 @@ A result is cut at `MAX_RESULT_CHARS`, so a file sent inside one reached the age
 - **Limits.** An answer's first ten files are read and kept. The Drive's file size and the workspace's storage limits hold: a file they refuse is still read, and the agent is told why it wasn't kept.
 - **Reach.** The conversation the agent works in, like any by-product of a run.
 - **Nothing is kept** of an answer that failed, of one a routine's script reads (it gets the answer as written), of one a widget's refresh reads (its number is read from the JSON by its path, ADR 0308), or of a confidential one (ADR 0190).
+
+## Addendum (2026-12-28): one listing for every process
+
+Each server process listed every connected server again a minute after the last time, and some servers' lists weigh megabytes. Worse, a server that writes something new in its schemas at each listing (a time stamp) was listed again by every run: the listing that found the change gave the tools their levels again, that listed the server a second time and moved the connection's `updated_at`, and `updated_at` keys the listing, so every process took the connection for a changed one.
+
+- **Shared.** What a server listed is kept in `connector_tool_lists`, one row a connection (`connectors/tool-lists.ts`), and every process reads it there. One process asks the server for all of them: it takes the turn by moving `check_at` ahead in one statement. A process that starts has the tools at once, with the server not asked. The listing is kept as text, in the server's own order, so a run's prompt reads the same in every process.
+- **How often.** The whole list every 30 to 36 minutes, while agents use the connection. In between the server is greeted every five minutes (`initialize` alone, a few KB): that is what says it is down or refuses the sign-in, and brings its new `instructions` and the agents a key serves (every minute for a server that names them). All of it runs behind a claim, which is served what is stored.
+- **At once** when the connection is made or changed, a person asks for its tools again, a session hears `notifications/tools/list_changed`, or a call's refusal says the tool is unknown or of another version (`refusesTool`). The server's word counts once a minute at most, and not at all for half an hour once it brought the same list: some servers say it in every session.
+- **Down.** Ten minutes after a server last answered, as before, its tools are hidden in every process (`STALE_MAX_MS`, a value of its own now).
+- **Levels.** A listing that finds changed tools gives them their levels from what it just read, and no longer moves `updated_at`.
+- **Nothing secret.** The row holds what the server says of its tools and itself. A listing that repeats a value we sign in with is not stored: that connection is listed by each process, as before.
+- **Not done.** `If-None-Match` has nothing to match: `tools/list` is a JSON-RPC `POST` with no validator. Compression needs a bound on what is unpacked from an address anybody may type, for the little that is left to save.
