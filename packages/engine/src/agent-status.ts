@@ -651,8 +651,9 @@ export async function statusCandidates(
     out.push({ kind: "mission", subject: mission.title, text: `Working on the mission "${mission.title}"` });
   }
   const routine = (trigger?.meta as { routine?: { name?: unknown } } | undefined)?.routine;
-  // A Drive file's or a widget's routine reports to no conversation anyone chose: it is named as in Rotinas.
-  const named = brief?.toDrive || brief?.widget || publicChannels.has(reportsTo);
+  // A widget's routine carries the widget's title, and its board or draft may be closed to who reads the line: never
+  // named. A Drive file's reports to no conversation anyone chose: it is named as in Rotinas.
+  const named = !brief?.widget && (brief?.toDrive || publicChannels.has(reportsTo));
   if (named && typeof routine?.name === "string" && routine.name) {
     out.push({ kind: "routine", subject: routine.name, text: `Running the routine "${routine.name}"` });
   }

@@ -310,11 +310,12 @@ test("the run's line names a routine only when everyone may see where it reports
   expect(await fired(f.general.id)).toBe(true);
   expect(await fired(dm.id)).toBe(false);
   expect(await fired(secret?.id ?? "")).toBe(false);
-  // A Drive file's or a widget's routine reports to its creator's DM only for want of a conversation.
+  // A Drive file's routine reports to its creator's DM only for want of a conversation.
   expect(await fired(dm.id, { toDrive: true })).toBe(true);
-  expect(await fired(dm.id, { widget: { widgetId: crypto.randomUUID(), dashboardId: crypto.randomUUID() } })).toBe(
-    true,
-  );
+  // A widget's routine is named by the widget's title, which may sit on a board closed to who reads the line.
+  const widget = { widgetId: crypto.randomUUID(), dashboardId: crypto.randomUUID() };
+  expect(await fired(dm.id, { widget })).toBe(false);
+  expect(await fired(f.general.id, { widget })).toBe(false);
   // Called by a message the routine tagged: that conversation is where it reports.
   expect(await named(f.general.id, { routine: tag })).toBe(true);
   expect(await named(dm.id, { routine: tag })).toBe(false);
