@@ -32,6 +32,7 @@ import {
   type ToolContext,
   undoAgentAction,
 } from "../src";
+import { insertReplyWithOffers } from "../src/offer-cards";
 import { toolKind } from "../src/tools/run-policy";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -58,7 +59,7 @@ async function runFor(fx: Fixture, userId: string, body: string, channelId = fx.
       triggerMessageId: trigger.id,
       trigger: "mention",
       hop: 1,
-      status: "running",
+      status: "queued",
     })
     .returning();
   if (!run) throw new Error("no run");
@@ -795,12 +796,22 @@ describe("a consulted agent's cards", () => {
         chain: [lia.id],
         expiresAt: new Date(Date.now() + 15 * 60_000),
       });
-    return { ctx, dm, ask };
+    /** @lia answers the person: the cards held for that answer go under it. */
+    const answer = () =>
+      fx.db.transaction((tx) =>
+        insertReplyWithOffers(tx, {
+          orgId: fx.org.id,
+          channelId: fx.general.id,
+          author: { type: "agent", agentId: lia.id, runId: askerRun.id, hop: 1 },
+          body: "Aqui está.",
+        }),
+      );
+    return { ctx, dm, ask, answer };
   }
 
   test("go where the person asked, never into the agents' DM; with nobody behind it, nothing is posted", async () => {
     f = await setup();
-    const { ctx, dm, ask } = await consulted(f, f.owner.id);
+    const { ctx, dm, ask, answer } = await consulted(f, f.owner.id);
     // A note that isn't a row (nobody to trace it to): the card would reach nobody.
     const lost = await call(f, ctx, "offer_connect_app", { app: "linear", why: "Para ler as tarefas." });
     expect(lost).toMatchObject({
@@ -816,8 +827,11 @@ describe("a consulted agent's cards", () => {
     ] as const) {
       expect((await call(f, ctx, name, input)).isError).toBeUndefined();
     }
+    expect(await cards(f)).toEqual([]);
+    const answered = await answer();
     const posted = await cards(f);
     expect(posted).toHaveLength(3);
+    expect(posted.every((m) => m.meta.mediaAfter === answered.id)).toBe(true);
     for (const card of posted)
       expect({ channelId: card.channelId, threadId: card.threadId }).toEqual({
         channelId: f.general.id,
@@ -829,13 +843,14 @@ describe("a consulted agent's cards", () => {
   test("who may act is read where the card goes: a member's request in a public channel reaches an admin there", async () => {
     f = await setup();
     const bia = await addMember(f.db, f.org.id, "member", "bia");
-    const { ctx, ask } = await consulted(f, bia.id);
+    const { ctx, ask, answer } = await consulted(f, bia.id);
     await ask();
     const out = await call(f, ctx, "offer_connect_app", { app: "linear", why: "Para ler as tarefas." });
     expect(out.isError).toBeUndefined();
     // She may connect her own; the team's is an admin's, from the same card.
     expect(out.content).toContain("connects it as their own");
     expect(out.content).toContain("Connecting it for the whole team is an admin's");
+    await answer();
     expect((await cards(f)).map((m) => m.channelId)).toEqual([f.general.id]);
   });
 });

@@ -16,10 +16,12 @@ import {
   insertMessage,
   isThreadArchived,
   messageView,
+  type NewMessage,
   unreachedAgents,
   unreachedNote,
   unreachedPeople,
 } from "./messages";
+import { insertReplyWithOffers } from "./offer-cards";
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
 import { readThreadOf } from "./outsider";
@@ -509,7 +511,7 @@ export function createChatToolSource(deps: {
             body: text,
           });
           const missed = await unreachedPeople(ctx.db, { orgId: ctx.orgId, channelId: channel.id, body: text });
-          const message = await insertMessage(ctx.db, {
+          const words: NewMessage = {
             orgId: ctx.orgId,
             channelId: channel.id,
             threadId,
@@ -524,7 +526,10 @@ export function createChatToolSource(deps: {
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
               ...((await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId)) ? { readOutside: true } : {}),
             },
-          });
+          };
+          const message = asReply
+            ? await ctx.db.transaction((tx) => insertReplyWithOffers(tx, words))
+            : await insertMessage(ctx.db, words);
           if (asReply) {
             if (deps.pubsub) {
               const [view] = await withWikiLinks(ctx.db, ctx.orgId, [messageView(message)]);

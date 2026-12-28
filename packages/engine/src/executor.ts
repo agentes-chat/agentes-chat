@@ -436,6 +436,7 @@ import {
   notifyPlanResetUnknown,
   resolveRunFailed,
 } from "./notification-producers";
+import { insertReplyWithOffers } from "./offer-cards";
 import { openRequestNudge, openRequestsOf, WITHDRAW_REQUEST_TOOL } from "./open-requests";
 import { forgetRunReads, holdsRunReads } from "./outbound";
 import { enqueue, jobsOfRun, PermanentJobError } from "./outbox";
@@ -3557,9 +3558,11 @@ async function executeRunInner(
     note = false,
   ) => {
     // A report that goes by itself (ADR 0160 §12) is queued with the message that says so, never kept on it.
-    const { [FEEDBACK_SEND]: feedbackSend, ...shown } = (meta ?? {}) as Record<string, unknown> & {
-      [FEEDBACK_SEND]?: { key: string; feedback: Feedback };
-    };
+    const {
+      [FEEDBACK_SEND]: feedbackSend,
+      [TAKES_OFFERS]: takesOffers,
+      ...shown
+    } = (meta ?? {}) as Record<string, unknown> & { [FEEDBACK_SEND]?: { key: string; feedback: Feedback } };
     // The caller read where the run answers before its last tool call may have moved it.
     followThread();
     if (ctx.confidential && threadId === null) threadId = replyThreadId;
@@ -3700,6 +3703,8 @@ async function executeRunInner(
         ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
       },
       createdAt,
+      // Only a call offers one: a reply that called nothing asks the database for none.
+      typeof takesOffers === "boolean" ? takesOffers : tools.length > 0,
     );
     for (const f of handed) filesCarried.add(f.id);
     if (firstDelivery && !note) await welcomeSent(tx, { orgId: run.orgId, runId: run.id, agentId: run.agentId });
@@ -5501,7 +5506,9 @@ async function executeRunInner(
     const held = t.held || t.heldWording;
     const posted = await db.transaction(async (tx) => {
       const thread = await workThread(tx);
-      const lead = held ? await post(tx, thread, held, withFallback(t, takeMemoryUpdates(t))) : null;
+      const lead = held
+        ? await post(tx, thread, held, withFallback(t, { ...takeMemoryUpdates(t), [TAKES_OFFERS]: false }))
+        : null;
       if (lead) {
         t.postedCount++;
         await addRunStep(tx, run, "message", { messageId: lead.id, held: true });
@@ -5512,7 +5519,10 @@ async function executeRunInner(
         text,
         withFallback(
           t,
-          withCode({ ...takeMemoryUpdates(t), ...meta, ...workEnd(unfinished) }, code ? bodyCode(code) : undefined),
+          withCode(
+            { ...takeMemoryUpdates(t), ...meta, ...workEnd(unfinished), ...(lead ? { [TAKES_OFFERS]: true } : {}) },
+            code ? bodyCode(code) : undefined,
+          ),
         ),
       );
       t.postedUpTo = t.messages.length;
@@ -5655,13 +5665,16 @@ async function executeRunInner(
     delete t.heldWording;
     let leadMessage: Message | null = null;
     const pause = await db.transaction(async (tx) => {
-      leadMessage = lead ? await post(tx, replyThreadId, lead, withFallback(t, takeMemoryUpdates(t))) : null;
+      leadMessage = lead
+        ? await post(tx, replyThreadId, lead, withFallback(t, { ...takeMemoryUpdates(t), [TAKES_OFFERS]: false }))
+        : null;
       if (leadMessage) await addRunStep(tx, run, "message", { messageId: leadMessage.id });
-      const posted = await postPauseCards(tx, run, {
-        approvals: [],
-        questions: [{ id: questionId, toolUseId, text, choices: null }],
-        secretRequestIds: [],
-      });
+      const posted = await postPauseCards(
+        tx,
+        run,
+        { approvals: [], questions: [{ id: questionId, toolUseId, text, choices: null }], secretRequestIds: [] },
+        leadMessage,
+      );
       t.postedUpTo = t.messages.length;
       t.postedCount += (leadMessage ? 1 : 0) + posted.messages.length;
       await saveTranscript(tx, t);
@@ -9150,14 +9163,16 @@ async function executeRunInner(
             if (await isCut(tx, run.id)) return null;
           }
           const lead = said
-            ? await post(tx, replyThreadId, said, withFallback(t, { ...takeMemoryUpdates(t), ...mark }))
+            ? await post(
+                tx,
+                replyThreadId,
+                said,
+                withFallback(t, { ...takeMemoryUpdates(t), ...mark, [TAKES_OFFERS]: false }),
+              )
             : null;
           // The cards, the same way a computer brain's bridged call posts them (`postPauseCards`).
-          const pause = await postPauseCards(tx, run, {
-            approvals: waiting,
-            questions: asks,
-            secretRequestIds: secretAsks,
-          });
+          const requests = { approvals: waiting, questions: asks, secretRequestIds: secretAsks };
+          const pause = await postPauseCards(tx, run, requests, lead);
           t.postedUpTo = t.messages.length;
           t.postedCount += (lead ? 1 : 0) + pause.messages.length;
           await saveTranscript(tx, t);
@@ -10944,8 +10959,10 @@ function postAgentMessage(
   body: string,
   meta?: Record<string, unknown>,
   createdAt?: Date,
+  /** Its held cards (`offer-cards.ts`) go right under it. */
+  withOffers = false,
 ) {
-  return insertMessage(tx, {
+  return (withOffers ? insertReplyWithOffers : insertMessage)(tx, {
     orgId: run.orgId,
     channelId: run.channelId,
     threadId,
@@ -11119,6 +11136,11 @@ function createTurnText(
 
 /** Where `takeMemoryUpdates` hands `post` the email of a report that goes by itself: never saved on the message. */
 const FEEDBACK_SEND = "feedbackSend";
+/**
+ * Whether the cards the run holds (`offer-cards.ts`) go under this message, never saved on it: not under words that lead
+ * to its next message in the same transaction, which takes them.
+ */
+const TAKES_OFFERS = "takesOffers";
 
 /**
  * Moves pending memory updates, artifacts, a proposed mission's link, a suggested code session, the

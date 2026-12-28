@@ -9,6 +9,7 @@ import { BRAIN_NAMES, type ComputerBrainKind, planName, SYSTEM_REFUSED } from ".
 import { kickSignInLine } from "./computer-queue";
 import { UNREADABLE_KEY } from "./errors";
 import { cutText, pgSafeJson } from "./format";
+import { wakeOffers } from "./held-offers";
 import { queueTaskWorkEnded } from "./issue-work";
 import { recordRunFinished } from "./operator-events";
 import { AGENTS_PAUSED_WAIT, runState } from "./run-state";
@@ -875,6 +876,8 @@ export async function transitionRun(
   const ask = (row?.transcript as { roomAsk?: { machineId?: string; signIn?: string } } | null)?.roomAsk;
   if (row && from === "running" && ask?.machineId && ask.signIn)
     await kickSignInLine(db, ask.machineId, ask.signIn).catch(() => {});
+  // Its held cards had no reply to go under: a reply takes them with it, in its own transaction.
+  if (row && from === "running" && !(to === "done" && set.replyMessageId)) await wakeOffers(db, runId);
   if (row && isTerminal(to)) {
     await recordRunFinished(
       db,

@@ -3396,15 +3396,16 @@ async function stopUnwantedRun(
  * Where people see a consulted run's cards: the conversation of the run that
  * started the chain of questions and hand-offs (the agents' DM has no person
  * in it), or where the routine reports when a routine's run asked (nobody
- * reads its room). Null when the run answers neither.
+ * reads its room). Null when the run answers neither. `runId`: the run that replies there; none for a routine's, whose
+ * report is posted apart.
  */
 export async function consultationOrigin(
   db: Executor,
   orgId: string,
   runId: string,
-): Promise<{ channelId: string; threadRootId: string; threadId: string | null } | null> {
+): Promise<{ channelId: string; threadRootId: string; threadId: string | null; runId?: string } | null> {
   let current = runId;
-  let origin: { channelId: string; threadRootId: string; threadId: string | null } | null = null;
+  let origin: { channelId: string; threadRootId: string; threadId: string | null; runId: string } | null = null;
   for (let depth = 0; depth < MAX_HANDOFF_LINKS; depth++) {
     const [row] = await db
       .select({ askerRunId: agentConsultations.askerRunId })
@@ -3435,7 +3436,12 @@ export async function consultationOrigin(
         threadId: report.threadId,
       };
     }
-    origin = { channelId: asker.channelId, threadRootId: asker.threadRootId, threadId: replyThreadOf(asker) };
+    origin = {
+      channelId: asker.channelId,
+      threadRootId: asker.threadRootId,
+      threadId: replyThreadOf(asker),
+      runId: row.askerRunId,
+    };
     current = row.askerRunId;
   }
   if (origin && (await answersAgentsOnly(db, orgId, runId))) return null;
