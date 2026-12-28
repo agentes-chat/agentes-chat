@@ -106,7 +106,7 @@ function Trash() {
         count: chosen.length,
         said: t("wiki.bulk.selected", { count: chosen.length }),
         hint: t("wiki.bulk.select"),
-        act: { label: t("artifacts.restore"), onPress: () => restore(chosen, none) },
+        act: { label: t("artifacts.restore"), onPress: () => restore(chosen, (left) => setPicks(new Set(left))) },
         others: [{ icon: "trash", label: t("drive.purge"), onPress: () => purge(chosen.length, chosen) }],
         busy,
         onClose: none,

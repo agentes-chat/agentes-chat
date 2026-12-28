@@ -1,12 +1,15 @@
 import {
+  ApiError,
   keys,
   useApi,
   useWikiAction,
   useWikiBulk,
+  type WikiBulkFailed,
   type WikiBulkTarget,
   type WikiPage,
   type WikiPageSummary,
 } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { can } from "@agenteschat/client/lib/permissions";
 import { wikiImportOf } from "@agenteschat/client/lib/wiki";
 import { useQueryClient } from "@tanstack/react-query";
@@ -181,12 +184,36 @@ export function useWikiActs() {
 }
 
 /**
+ * What a change of many pages says once it is answered: how many changed (`done`) and why the others stayed as they
+ * were, or that alone when none did.
+ */
+export function useBulkSaid() {
+  const { t, i18n } = useTranslation();
+  const toast = useToast();
+  return ({ count, kept, failed }: { count: number; kept: number; failed: WikiBulkFailed }, done: string) => {
+    const [first] = failed;
+    const why = first
+      ? errorText(t, new ApiError(409, first.code, ""), i18n.language)
+      : kept > 0
+        ? t("wiki.bulk.kept", { count: kept })
+        : "";
+    if (count > 0) {
+      successHaptic();
+      toast({ title: done, ...(why ? { subtitle: why } : {}) });
+    } else {
+      errorHaptic();
+      toast({ title: why || t("mobile.app.failed"), icon: "x" });
+    }
+  };
+}
+
+/**
  * Many pages to the trash at once (a folder, an import, the ones picked): asked first, with how many they are and where
  * they go (`title` is the question). What this person couldn't take out stays, and is said.
  */
 export function useWikiBulkDelete() {
   const { t } = useTranslation();
-  const toast = useToast();
+  const said = useBulkSaid();
   const failed = useFailed();
   const bulk = useWikiBulk(useOrgId());
   const ask = (target: WikiBulkTarget, count: number, title: string, onDone?: () => void) =>
@@ -196,37 +223,26 @@ export function useWikiBulkDelete() {
       action: t("wiki.bulk.deleteGo", { count }),
       onConfirm: () =>
         void bulk.mutateAsync({ type: "delete", target }).then((r) => {
-          successHaptic();
-          toast({
-            title: t("wiki.bulk.deleted", { count: r.count }),
-            ...(r.kept ? { subtitle: t("wiki.bulk.kept", { count: r.kept }) } : {}),
-          });
+          said(r, t("wiki.bulk.deleted", { count: r.count }));
           onDone?.();
         }, failed),
     });
   return { ask, pending: bulk.isPending };
 }
 
-/** Brings pages back from the trash. One whose address another page took meanwhile stays there, and that is said. */
+/**
+ * Brings pages back from the trash. One whose address another page took meanwhile stays there, and that is said:
+ * `onDone` gets the ones that stayed.
+ */
 export function useWikiRestore() {
   const { t } = useTranslation();
-  const toast = useToast();
+  const said = useBulkSaid();
   const failed = useFailed();
   const bulk = useWikiBulk(useOrgId());
-  const restore = (ids: string[], onDone?: () => void) =>
+  const restore = (ids: string[], onDone?: (left: string[]) => void) =>
     void bulk.mutateAsync({ type: "restore", ids }).then((r) => {
-      const why = r.failed.some((f) => f.code === "wiki.restore_slug_taken")
-        ? t("errors.wiki.restoreSlugTaken")
-        : r.kept || r.failed.length > 0
-          ? t("wiki.bulk.kept", { count: r.kept || r.failed.length })
-          : undefined;
-      if (why) errorHaptic();
-      else successHaptic();
-      toast({
-        title: r.count > 0 ? t("wiki.trash.restored", { count: r.count }) : (why ?? t("mobile.app.failed")),
-        ...(why ? { icon: "x" as const, ...(r.count > 0 ? { subtitle: why } : {}) } : {}),
-      });
-      onDone?.();
+      said(r, t("wiki.trash.restored", { count: r.count }));
+      onDone?.(r.failed.map((p) => p.id));
     }, failed);
   return { restore, restoring: bulk.isPending };
 }

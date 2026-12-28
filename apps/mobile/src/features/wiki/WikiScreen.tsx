@@ -249,7 +249,14 @@ function Pages({ folder }: { folder: string }) {
           ? {
               act: {
                 label: t("wiki.bulk.agents"),
-                onPress: () => sheet.open(<WikiAgentsTray ids={chosen.map((p) => p.id)} onSaved={stop} />),
+                onPress: () =>
+                  sheet.open(
+                    <WikiAgentsTray
+                      ids={chosen.map((p) => p.id)}
+                      // What couldn't be changed stays picked, so one sees which it was.
+                      onSaved={(left) => setPicks(left.length > 0 ? new Set(left) : null)}
+                    />,
+                  ),
               },
               others: [{ icon: "trash" as const, label: t("wiki.bulk.delete"), onPress: trash }],
             }
