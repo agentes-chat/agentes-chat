@@ -11393,14 +11393,21 @@ export function useStopTasks(orgId: string) {
   });
 }
 
+/** The server takes this many runs a call, and a workspace out of credit for days has more to continue. */
+const CONTINUED_AT_ONCE = 100;
+
 /** Continues runs paused near a limit (the task manager's line over them) or stopped for lack of credit. */
 export function useContinueTasks(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (runIds: string[]) => {
-      if (!api.working?.continueTasks) throw new Error("This server can't continue tasks yet");
-      return api.working.continueTasks(orgId, runIds);
+    mutationFn: async (runIds: string[]) => {
+      const { working } = api;
+      if (!working?.continueTasks) throw new Error("This server can't continue tasks yet");
+      let continued = 0;
+      for (let i = 0; i < runIds.length; i += CONTINUED_AT_ONCE)
+        continued += (await working.continueTasks(orgId, runIds.slice(i, i + CONTINUED_AT_ONCE))).continued;
+      return { continued };
     },
     onSettled: () => {
       readList(qc, `${orgId}:task-manager`, { queryKey: keys.taskManager(orgId) });

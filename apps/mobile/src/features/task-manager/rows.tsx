@@ -127,6 +127,7 @@ export function TaskSections({
   computers,
   stopping,
   faces,
+  most,
 }: {
   tasks: readonly ManagedTask[];
   returns: readonly PendingReturn[];
@@ -137,6 +138,8 @@ export function TaskSections({
   /** Tasks being stopped from here or their screens read "Parando…". */
   stopping: ReadonlySet<string>;
   faces: boolean;
+  /** How many of what ended are drawn so far (`useGrowingList`): days with no credit leave hundreds. */
+  most: number;
 }) {
   const { t, i18n } = useTranslation();
   const meId = useMeId();
@@ -251,7 +254,7 @@ export function TaskSections({
                 />
               </View>
             ) : null}
-            {endedRows.map((e, i) => (
+            {endedRows.slice(0, most).map((e, i) => (
               <Animated.View key={e.key} {...fade} layout={layout}>
                 {e.task ? (
                   <EndedRow

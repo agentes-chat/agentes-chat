@@ -56,6 +56,20 @@ test("a single one continues alone, with no Continue all, and while it goes noth
   done();
 });
 
+test("hundreds of them are drawn a few at a time, and all of them go on in as many calls as the server takes", async () => {
+  const state = workspace(
+    [],
+    Array.from({ length: 230 }, (_, i) => stop({ runId: `e${i}`, label: `Task ${i}` })),
+  );
+  await show(<TaskManagerScreen />, { state });
+  const drawn = controls().filter((name) => name.startsWith("Task ")).length;
+  expect(drawn).toBeGreaterThan(5);
+  expect(drawn).toBeLessThan(40);
+  await press("Continue all (230)");
+  expect(continued(state).map((ids) => ids.length)).toEqual([100, 100, 30]);
+  expect(new Set(continued(state).flat()).size).toBe(230);
+});
+
 test("a list with nothing to continue stays folded", async () => {
   await show(<TaskManagerScreen />, {
     state: workspace([stop({ status: "done", stopped: null, canContinue: false })]),

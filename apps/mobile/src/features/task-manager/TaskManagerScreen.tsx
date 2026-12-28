@@ -7,9 +7,10 @@ import { StyleSheet } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
 import { useOrg } from "@/providers/org";
 import { EmptyState, SCREEN_X, SkeletonList, Text } from "@/ui";
+import { LIST_FIRST } from "../chats/logic";
 import { moreAction } from "../settings/parts";
 import { LoadFailed, useEmptyLook } from "../shared/FirstUse";
-import { useErrorToast, useOrgId, usePullRefresh } from "../shared/hooks";
+import { useErrorToast, useGrowingList, useOrgId, usePullRefresh } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useStopper, useTasksToday } from "./hooks";
@@ -50,6 +51,7 @@ function TaskManager() {
   const setPaused = (on: boolean) => void pause.mutateAsync(on).catch(failed);
   const view = tasks.data;
   const ended = useMemo(() => endedOf(view), [view]);
+  const { rows, more: grow } = useGrowingList("ended", LIST_FIRST);
   const listed = (view?.tasks.length ?? 0) + (view?.followUps?.length ?? 0);
   const hidden = hiddenCount(view?.hidden, null);
   // Undefined on an older server, which can't pause them.
@@ -69,7 +71,12 @@ function TaskManager() {
     { label: t("common.more"), cancel: t("common.cancel") },
   );
   return (
-    <PaperScreen title={t("mobile.taskManager.title")} pull={pull} {...(more ? { actions: [more] } : {})}>
+    <PaperScreen
+      title={t("mobile.taskManager.title")}
+      pull={pull}
+      grows={{ of: "ended", more: grow }}
+      {...(more ? { actions: [more] } : {})}
+    >
       {tasks.isLoading ? (
         // Loading: the rows' own shape, never a spinner.
         <SkeletonList rows={4} />
@@ -107,6 +114,7 @@ function TaskManager() {
               canceled={view?.canceledFollowUps ?? NONE}
               computers={view?.computers ?? NONE}
               stopping={stopping}
+              most={rows}
               faces
             />
           </LayoutAnimationConfig>
