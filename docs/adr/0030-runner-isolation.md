@@ -114,12 +114,13 @@ Existing desktops and terminals keep running. The root service atomically writes
 in its runner home (0600): version 1, PID and Linux `/proc` start ticks, observation time, active
 `networkLauncher`/`networkMark` (null when absent), `pendingUids` for old workers and tracked scopes, and
 `uidNetworks` pins saved before launch. A pin on the active network stays while nothing of its UID runs, since a
-service just launched can show its first process much later; one on an earlier network goes once nothing holds it.
+service just launched can show its first process much later. One on an earlier network goes once nothing holds it, and
+the agent's containers service (ADR 0169) is told to end then, in case it is still starting there.
 The observation is bounded to 4 MiB; an oversized new launch is refused before creating a process.
 Pins survive a daemon restart while its desktops remain. Existing processes
 without a saved pin are adopted only after proving they share the runner's host namespace; otherwise new work
 waits for those old processes to end. The runner ends one kind itself, the agent's containers service (ADR 0169),
-told by its unit, when nothing else of the agent's is in the way: the next launch starts it on the active network.
+told by its unit, when nothing else of the agent's runs on any network: the next launch starts it on the active one.
 Every directory containing this root observation must be root controlled.
 An integrator must verify process identity, root ownership, the actual firewall rule, and live process namespace
 membership before declaring a migration complete; the file describes launch defaults, not proof that every

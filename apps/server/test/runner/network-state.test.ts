@@ -63,6 +63,21 @@ test("UID drain keeps daemonized and child services, excluding only the trusted 
   expect(uidHasOtherProcesses(null, 21000, 10)).toBe(true);
 });
 
+test("a UID that leaves an earlier network is told once, whether a look or its next launch sees it", () => {
+  const left: number[] = [];
+  const saved = [21000, 21001, 21002].map((uid) => ({ uid, networkRevision: 1 }));
+  const pins = new AgentNetworks({ networkRevision: 2 }, saved, (uid) => void left.push(uid));
+  expect(pins.resolve(21000, false)).toEqual({ networkRevision: 2 });
+  expect(pins.resolve(21001, true)).toEqual({ networkRevision: 1 });
+  expect(left).toEqual([21000]);
+  pins.pending((uid) => uid === 21001);
+  expect(left).toEqual([21000, 21002]);
+  pins.resolve(21000, false);
+  pins.resolve(21002, false);
+  pins.pending((uid) => uid === 21001);
+  expect(left).toEqual([21000, 21002]);
+});
+
 test("a pin on the current network outlives a moment with no process, one on an earlier network doesn't", () => {
   const network = { networkLauncher: "/root/net", networkMark: 0x08000000, networkRevision: 1 };
   const pins = new AgentNetworks(network);

@@ -102,9 +102,11 @@ export function readNetworkTransitions(home: string): NetworkTransition[] {
 /** Each UID's network: the one its launches take until its worker, desktop, terminals and other processes have drained. */
 export class AgentNetworks {
   private readonly pins = new Map<number, NetworkConfig>();
+  /** `left`: a UID leaves an earlier network because nothing that shows holds it: what may still be starting there ends. */
   constructor(
     private current: NetworkConfig,
     saved: UidNetwork[] = [],
+    private readonly left: (uid: number) => void = () => {},
   ) {
     this.current = networkConfig(current);
     for (const row of saved) this.pins.set(row.uid, networkConfig(row));
@@ -116,6 +118,7 @@ export class AgentNetworks {
     const old = this.pins.get(uid);
     const next = old && held ? old : this.current;
     this.pins.set(uid, next);
+    if (old && networkKey(old) !== networkKey(next)) this.left(uid);
     return next;
   }
   seed(uid: number, value: NetworkConfig) {
@@ -138,7 +141,10 @@ export class AgentNetworks {
     for (const [uid, value] of this.pins) {
       if (networkKey(value) === current) continue;
       if (held(uid)) pending.push(uid);
-      else this.pins.delete(uid);
+      else {
+        this.pins.delete(uid);
+        this.left(uid);
+      }
     }
     return pending;
   }
