@@ -90,6 +90,8 @@ const ICON_RIPPLE = { borderless: true, radius: 20 } as const;
  */
 const LABEL_SLACK = ANDROID ? "\u200A" : "";
 const LABEL_GAP = ANDROID ? INFO_GAP - 2 : INFO_GAP;
+/** The same for a value at a row's end, whose box is its words' own width: a short one lost its last letter ("Ve"). */
+const VALUE_SLACK = LABEL_SLACK;
 
 /** The lines under a row's label: 13/18 in the quiet ink, Material's 14/20 on Android. */
 const SMALL_TEXT = { variant: ANDROID ? "subhead" : "footnote", tone: "muted" } as const;
@@ -949,6 +951,7 @@ function Row({
           {value ? (
             <Text variant="subhead" {...endLines} style={[styles.shrink, { color: valueColor }]}>
               {value}
+              {VALUE_SLACK}
             </Text>
           ) : null}
           {valueNote ? (
@@ -961,6 +964,7 @@ function Row({
         <View style={[styles.value, line ? { minHeight: line.height, justifyContent: "center" } : null]}>
           <Text variant="subhead" {...endLines} style={[styles.shrink, { color: valueColor }]}>
             {value}
+            {VALUE_SLACK}
           </Text>
         </View>
       ) : null}
