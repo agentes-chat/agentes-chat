@@ -964,8 +964,8 @@
       "plan_lent_other": "{{names}} 님이 내 {{plan}} 플랜을 {{agent}}에 연결했어요",
       "plan_lent_female_other": "{{names}} 님이 내 {{plan}} 플랜을 {{agent}}에 연결했어요",
       "plan_serves_other": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
-      "plan_near_limit": "{{plan}}이(가) 한도의 {{percent}}%를 사용했어요",
       "plan_model_dropped_other": "{{model}} 모델이 {{plan}}에서 빠졌어요. {{names}}은(는) 당분간 {{runs}}을(를) 써요",
+      "plan_near_limit": "{{plan}}이(가) 한도의 {{percent}}%를 사용했어요",
       "audience_narrowed_other": "이제 {{names}}와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌어요",
       "computer_disk_full_other": "컴퓨터 디스크가 거의 찼어요",
       "computer_no_chrome_other": "컴퓨터에 Google Chrome이 필요해요. google.com/chrome에서 받으세요",
@@ -1125,6 +1125,7 @@
     "off": "꺼짐",
     "notificationsPhone": "이 휴대폰의 알림",
     "chatOpenAtHelp": "읽다 멈춘 곳에 “새 메시지” 줄이 생겨 그 뒤에 온 메시지를 표시해요.",
+    "linksNone": "여기에는 계정에 연결할 것이 없어요.",
     "notificationsOnHint": "브라우저와 데스크톱 앱에서 알림을 켜 두었다면 그곳에도 도착해요.",
     "notificationsOffHint": "여기서 알림을 받으려면 켜 주세요. 아래 종류는 모든 기기에 적용돼요.",
     "notificationsKindsHint": "활동에는 모든 게 남아요. 이 설정은 이 워크스페이스의 모든 기기에 적용돼요.",
@@ -1280,9 +1281,15 @@
     "viewBoard": "보드",
     "search": "작업 검색",
     "ask": "팀에 부탁하기",
+    "show": {
+      "team": "팀",
+      "all": "전체",
+      "mine": "내 작업",
+      "done": "완료"
+    },
     "list": {
-      "in_progress": "진행 중",
       "in_review": "검토 중",
+      "in_progress": "진행 중",
       "todo": "할 일",
       "doneToday": "오늘 완료",
       "doneBefore": "이전에 완료"
@@ -1350,12 +1357,6 @@
         "nextWeek": "일주일 후"
       },
       "created": "작업 #{{number}}을(를) 만들었어요"
-    },
-    "show": {
-      "team": "팀",
-      "all": "전체",
-      "mine": "내 작업",
-      "done": "완료"
     }
   },
   "drive": {

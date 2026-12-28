@@ -1042,9 +1042,9 @@
       "plan_lent_female_other": "{{names}} hebben je {{plan}}-abonnement aan {{agent}} gekoppeld",
       "plan_serves_one": "Je {{plan}} bedient nu de hele workspace",
       "plan_serves_other": "Je {{plan}} bedient nu de hele workspace",
-      "plan_near_limit": "{{plan}} heeft {{percent}}% van de limiet gebruikt",
       "plan_model_dropped_one": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "plan_model_dropped_other": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
+      "plan_near_limit": "{{plan}} heeft {{percent}}% van de limiet gebruikt",
       "audience_narrowed_one": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",
       "audience_narrowed_other": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",
       "computer_disk_full_one": "De schijf van een computer is bijna vol",
@@ -1211,6 +1211,7 @@
     "off": "Uit",
     "notificationsPhone": "Meldingen op deze telefoon",
     "chatOpenAtHelp": "Waar je gebleven was, markeert een regel “Nieuw” wat daarna kwam.",
+    "linksNone": "Hier is niets om aan je account te koppelen.",
     "notificationsOnHint": "Ze komen ook binnen in de browser en de desktop-app, als ze daar aan staan.",
     "notificationsOffHint": "Zet ze aan om hier meldingen te krijgen. De soorten hieronder gelden voor al je apparaten.",
     "notificationsKindsHint": "Activiteit bewaart alles. Dit geldt voor deze werkruimte, op al je apparaten.",
@@ -1373,9 +1374,15 @@
     "viewBoard": "Bord",
     "search": "Taken zoeken",
     "ask": "Vraag het team iets",
+    "show": {
+      "team": "Team",
+      "all": "Alle",
+      "mine": "Voor mij",
+      "done": "Klaar"
+    },
     "list": {
-      "in_progress": "Bezig",
       "in_review": "Ter beoordeling",
+      "in_progress": "Bezig",
       "todo": "Te doen",
       "doneToday": "Vandaag afgerond",
       "doneBefore": "Eerder afgerond"
@@ -1444,12 +1451,6 @@
         "nextWeek": "Over een week"
       },
       "created": "Taak #{{number}} aangemaakt"
-    },
-    "show": {
-      "team": "Team",
-      "all": "Alle",
-      "mine": "Voor mij",
-      "done": "Klaar"
     }
   },
   "drive": {

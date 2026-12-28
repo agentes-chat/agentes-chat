@@ -964,8 +964,8 @@
       "plan_lent_other": "{{names}} menghubungkan paket {{plan}} kamu ke {{agent}}",
       "plan_lent_female_other": "{{names}} menghubungkan paket {{plan}} kamu ke {{agent}}",
       "plan_serves_other": "{{plan}} kamu sekarang melayani seluruh workspace",
-      "plan_near_limit": "{{plan}} sudah memakai {{percent}}% dari batasnya",
       "plan_model_dropped_other": "{{model}} keluar dari {{plan}}. {{names}} memakai {{runs}} untuk sementara",
+      "plan_near_limit": "{{plan}} sudah memakai {{percent}}% dari batasnya",
       "audience_narrowed_other": "Sekarang hanya kamu yang bisa bicara dengan {{names}}: paket milik orang lain sudah dilepas",
       "computer_disk_full_other": "Disk komputer hampir penuh",
       "computer_no_chrome_other": "Komputer memerlukan Google Chrome. Unduh di google.com/chrome",
@@ -1125,6 +1125,7 @@
     "off": "Mati",
     "notificationsPhone": "Notifikasi di ponsel ini",
     "chatOpenAtHelp": "Di tempat terakhir kamu berhenti, garis “Baru” menandai pesan yang datang sesudahnya.",
+    "linksNone": "Tidak ada yang bisa ditautkan ke akunmu di sini.",
     "notificationsOnHint": "Notifikasi juga masuk ke browser dan aplikasi desktop, jika diaktifkan di sana.",
     "notificationsOffHint": "Aktifkan untuk menerima notifikasi di sini. Jenis di bawah berlaku untuk semua perangkatmu.",
     "notificationsKindsHint": "Aktivitas menyimpan semuanya. Ini berlaku untuk ruang kerja ini, di semua perangkatmu.",
@@ -1280,9 +1281,15 @@
     "viewBoard": "Papan",
     "search": "Cari tugas",
     "ask": "Minta sesuatu ke tim",
+    "show": {
+      "team": "Tim",
+      "all": "Semua",
+      "mine": "Untukku",
+      "done": "Selesai"
+    },
     "list": {
-      "in_progress": "Sedang dikerjakan",
       "in_review": "Sedang ditinjau",
+      "in_progress": "Sedang dikerjakan",
       "todo": "Akan dikerjakan",
       "doneToday": "Selesai hari ini",
       "doneBefore": "Selesai sebelumnya"
@@ -1350,12 +1357,6 @@
         "nextWeek": "Dalam seminggu"
       },
       "created": "Tugas #{{number}} dibuat"
-    },
-    "show": {
-      "team": "Tim",
-      "all": "Semua",
-      "mine": "Untukku",
-      "done": "Selesai"
     }
   },
   "drive": {

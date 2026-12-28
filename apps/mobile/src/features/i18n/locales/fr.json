@@ -1120,10 +1120,10 @@
       "plan_serves_one": "Votre {{plan}} sert désormais tout le workspace",
       "plan_serves_many": "Votre {{plan}} sert désormais tout le workspace",
       "plan_serves_other": "Votre {{plan}} sert désormais tout le workspace",
-      "plan_near_limit": "{{plan}} a utilisé {{percent}} % de sa limite",
       "plan_model_dropped_one": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_many": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_other": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
+      "plan_near_limit": "{{plan}} a utilisé {{percent}} % de sa limite",
       "audience_narrowed_one": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
       "audience_narrowed_many": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
       "audience_narrowed_other": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
@@ -1297,6 +1297,7 @@
     "off": "Désactivé",
     "notificationsPhone": "Notifications sur ce téléphone",
     "chatOpenAtHelp": "Là où vous vous êtes arrêté, une ligne « Nouveau » marque ce qui est arrivé ensuite.",
+    "linksNone": "Rien à lier à votre compte ici.",
     "notificationsOnHint": "Elles arrivent aussi dans le navigateur et l'app de bureau, si elles y sont activées.",
     "notificationsOffHint": "Activez-les pour recevoir les notifications ici. Les types ci-dessous s'appliquent à tous vos appareils.",
     "notificationsKindsHint": "L'activité garde tout. Ceci s'applique à cet espace de travail, sur tous vos appareils.",
@@ -1463,9 +1464,15 @@
     "viewBoard": "Tableau",
     "search": "Rechercher des tâches",
     "ask": "Demander quelque chose à l'équipe",
+    "show": {
+      "team": "Équipe",
+      "all": "Toutes",
+      "mine": "Pour moi",
+      "done": "Terminées"
+    },
     "list": {
-      "in_progress": "En cours",
       "in_review": "En revue",
+      "in_progress": "En cours",
       "todo": "À faire",
       "doneToday": "Terminées aujourd'hui",
       "doneBefore": "Terminées avant"
@@ -1535,12 +1542,6 @@
         "nextWeek": "Dans une semaine"
       },
       "created": "Tâche #{{number}} créée"
-    },
-    "show": {
-      "team": "Équipe",
-      "all": "Toutes",
-      "mine": "Pour moi",
-      "done": "Terminées"
     }
   },
   "drive": {

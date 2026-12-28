@@ -1042,9 +1042,9 @@
       "plan_lent_female_other": "{{names}} haben dein {{plan}}-Abo mit {{agent}} verbunden",
       "plan_serves_one": "Dein {{plan}} dient jetzt dem ganzen Workspace",
       "plan_serves_other": "Dein {{plan}} dient jetzt dem ganzen Workspace",
-      "plan_near_limit": "{{plan}} hat {{percent}} % des Limits verbraucht",
       "plan_model_dropped_one": "{{model}} ist nicht mehr bei {{plan}}. {{names}} nutzt vorerst {{runs}}",
       "plan_model_dropped_other": "{{model}} ist nicht mehr bei {{plan}}. {{names}} nutzt vorerst {{runs}}",
+      "plan_near_limit": "{{plan}} hat {{percent}} % des Limits verbraucht",
       "audience_narrowed_one": "Nur du kannst jetzt mit {{names}} sprechen: Der Tarif einer anderen Person ist weg",
       "audience_narrowed_other": "Nur du kannst jetzt mit {{names}} sprechen: Der Tarif einer anderen Person ist weg",
       "computer_disk_full_one": "Die Festplatte eines Computers ist fast voll",
@@ -1211,6 +1211,7 @@
     "off": "Aus",
     "notificationsPhone": "Benachrichtigungen auf diesem Handy",
     "chatOpenAtHelp": "Wo du aufgehört hast, markiert eine Linie „Neu“, was danach kam.",
+    "linksNone": "Hier gibt es nichts mit deinem Konto zu verknüpfen.",
     "notificationsOnHint": "Sie kommen auch im Browser und in der Desktop-App an, wenn sie dort eingeschaltet sind.",
     "notificationsOffHint": "Schalte sie ein, um hier Benachrichtigungen zu bekommen. Die Arten unten gelten für alle deine Geräte.",
     "notificationsKindsHint": "In der Aktivität bleibt alles. Das gilt für diesen Workspace, auf all deinen Geräten.",
@@ -1373,9 +1374,15 @@
     "viewBoard": "Board",
     "search": "Aufgaben suchen",
     "ask": "Das Team um etwas bitten",
+    "show": {
+      "team": "Team",
+      "all": "Alle",
+      "mine": "Für mich",
+      "done": "Erledigt"
+    },
     "list": {
-      "in_progress": "In Arbeit",
       "in_review": "In Prüfung",
+      "in_progress": "In Arbeit",
       "todo": "Zu erledigen",
       "doneToday": "Heute erledigt",
       "doneBefore": "Früher erledigt"
@@ -1444,12 +1451,6 @@
         "nextWeek": "In einer Woche"
       },
       "created": "Aufgabe #{{number}} erstellt"
-    },
-    "show": {
-      "team": "Team",
-      "all": "Alle",
-      "mine": "Für mich",
-      "done": "Erledigt"
     }
   },
   "drive": {

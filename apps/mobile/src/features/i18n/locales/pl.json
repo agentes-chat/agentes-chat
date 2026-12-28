@@ -1198,11 +1198,11 @@
       "plan_serves_few": "Twój {{plan}} obsługuje teraz cały workspace",
       "plan_serves_many": "Twój {{plan}} obsługuje teraz cały workspace",
       "plan_serves_other": "Twój {{plan}} obsługuje teraz cały workspace",
-      "plan_near_limit": "{{plan}}: wykorzystano {{percent}}% limitu",
       "plan_model_dropped_one": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_few": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_many": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_other": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
+      "plan_near_limit": "{{plan}}: wykorzystano {{percent}}% limitu",
       "audience_narrowed_one": "Teraz tylko ty możesz rozmawiać z {{names}}: plan innej osoby został odłączony",
       "audience_narrowed_few": "Teraz tylko ty możesz rozmawiać z {{names}}: plan innej osoby został odłączony",
       "audience_narrowed_many": "Teraz tylko ty możesz rozmawiać z {{names}}: plan innej osoby został odłączony",
@@ -1383,6 +1383,7 @@
     "off": "Wył.",
     "notificationsPhone": "Powiadomienia na tym telefonie",
     "chatOpenAtHelp": "Linia „Nowe” oddziela przeczytane od tego, co przyszło później.",
+    "linksNone": "Nie ma tu nic do połączenia z twoim kontem.",
     "notificationsOnHint": "Przychodzą też w przeglądarce i aplikacji na komputer, jeśli są tam włączone.",
     "notificationsOffHint": "Włącz je, żeby dostawać tu powiadomienia. Rodzaje poniżej dotyczą wszystkich twoich urządzeń.",
     "notificationsKindsHint": "Aktywność zachowuje wszystko. To ustawienie dotyczy tej przestrzeni roboczej na wszystkich twoich urządzeniach.",
@@ -1559,9 +1560,15 @@
     "viewBoard": "Tablica",
     "search": "Szukaj zadań",
     "ask": "Poproś zespół o coś",
+    "show": {
+      "team": "Zespołu",
+      "all": "Wszystkie",
+      "mine": "Dla mnie",
+      "done": "Gotowe"
+    },
     "list": {
-      "in_progress": "W toku",
       "in_review": "Do przeglądu",
+      "in_progress": "W toku",
       "todo": "Do zrobienia",
       "doneToday": "Gotowe dzisiaj",
       "doneBefore": "Gotowe wcześniej"
@@ -1632,12 +1639,6 @@
         "nextWeek": "Za tydzień"
       },
       "created": "Utworzono zadanie #{{number}}"
-    },
-    "show": {
-      "team": "Zespołu",
-      "all": "Wszystkie",
-      "mine": "Dla mnie",
-      "done": "Gotowe"
     }
   },
   "drive": {

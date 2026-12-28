@@ -1042,9 +1042,9 @@
       "plan_lent_female_other": "{{names}}, {{plan}} planını {{agent}} ajanına bağladı",
       "plan_serves_one": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "plan_serves_other": "{{plan}} artık tüm workspace'e hizmet ediyor",
-      "plan_near_limit": "{{plan}} limitinin %{{percent}} kadarını kullandı",
       "plan_model_dropped_one": "{{model}}, {{plan}} listesinden çıktı. {{names}} şimdilik {{runs}} kullanıyor",
       "plan_model_dropped_other": "{{model}}, {{plan}} listesinden çıktı. {{names}} şimdilik {{runs}} kullanıyor",
+      "plan_near_limit": "{{plan}} limitinin %{{percent}} kadarını kullandı",
       "audience_narrowed_one": "Artık {{names}} ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı",
       "audience_narrowed_other": "Artık {{names}} ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı",
       "computer_disk_full_one": "Bir bilgisayarın diski neredeyse dolu",
@@ -1211,6 +1211,7 @@
     "off": "Kapalı",
     "notificationsPhone": "Bu telefondaki bildirimler",
     "chatOpenAtHelp": "Kaldığınız yerde bir “Yeni” çizgisi sonradan geleni işaretler.",
+    "linksNone": "Burada hesabınıza bağlanacak bir şey yok.",
     "notificationsOnHint": "Açıksa tarayıcıya ve masaüstü uygulamasına da gelir.",
     "notificationsOffHint": "Burada bildirim almak için açın. Aşağıdaki türler tüm cihazlarınız için geçerlidir.",
     "notificationsKindsHint": "Etkinlik her şeyi tutar. Bu ayar, tüm cihazlarınızda bu çalışma alanı için geçerlidir.",
@@ -1373,9 +1374,15 @@
     "viewBoard": "Pano",
     "search": "Görevlerde ara",
     "ask": "Ekipten bir şey iste",
+    "show": {
+      "team": "Ekip",
+      "all": "Tümü",
+      "mine": "Benim için",
+      "done": "Tamamlananlar"
+    },
     "list": {
-      "in_progress": "Devam ediyor",
       "in_review": "İncelemede",
+      "in_progress": "Devam ediyor",
       "todo": "Yapılacak",
       "doneToday": "Bugün tamamlananlar",
       "doneBefore": "Daha önce tamamlananlar"
@@ -1444,12 +1451,6 @@
         "nextWeek": "Bir hafta sonra"
       },
       "created": "#{{number}} numaralı görev oluşturuldu"
-    },
-    "show": {
-      "team": "Ekip",
-      "all": "Tümü",
-      "mine": "Benim için",
-      "done": "Tamamlananlar"
     }
   },
   "drive": {

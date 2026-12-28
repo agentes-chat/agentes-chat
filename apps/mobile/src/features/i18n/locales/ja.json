@@ -964,8 +964,8 @@
       "plan_lent_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_lent_female_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_serves_other": "あなたの{{plan}}は workspace 全体で使えるようになりました",
-      "plan_near_limit": "{{plan}}が上限の{{percent}}%を使いました",
       "plan_model_dropped_other": "{{model}}が{{plan}}から外れました。{{names}}は当面{{runs}}を使います",
+      "plan_near_limit": "{{plan}}が上限の{{percent}}%を使いました",
       "audience_narrowed_other": "{{names}} と話せるのは今はあなただけです。ほかの人のプランが外れました",
       "computer_disk_full_other": "コンピューターのディスクがほぼいっぱいです",
       "computer_no_chrome_other": "コンピューターにGoogle Chromeが必要です。google.com/chromeからダウンロードしてください",
@@ -1125,6 +1125,7 @@
     "off": "オフ",
     "notificationsPhone": "このスマートフォンの通知",
     "chatOpenAtHelp": "前回読んだところに「新着」の線が入り、そのあとに届いたものがわかります。",
+    "linksNone": "ここにはアカウントに連携できるものがありません。",
     "notificationsOnHint": "ブラウザやデスクトップアプリでもオンにしていれば、そちらにも届きます。",
     "notificationsOffHint": "ここで通知を受け取るにはオンにしてください。下の種類はすべてのデバイスに適用されます。",
     "notificationsKindsHint": "アクティビティにはすべてが残ります。この設定はこのワークスペースの、すべてのデバイスに適用されます。",
@@ -1280,9 +1281,15 @@
     "viewBoard": "ボード",
     "search": "タスクを検索",
     "ask": "チームに頼む",
+    "show": {
+      "team": "チーム",
+      "all": "すべて",
+      "mine": "自分",
+      "done": "完了"
+    },
     "list": {
-      "in_progress": "進行中",
       "in_review": "レビュー中",
+      "in_progress": "進行中",
       "todo": "未着手",
       "doneToday": "今日完了",
       "doneBefore": "以前に完了"
@@ -1350,12 +1357,6 @@
         "nextWeek": "1週間後"
       },
       "created": "タスク#{{number}}を作成しました"
-    },
-    "show": {
-      "team": "チーム",
-      "all": "すべて",
-      "mine": "自分",
-      "done": "完了"
     }
   },
   "drive": {

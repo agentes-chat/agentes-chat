@@ -1120,10 +1120,10 @@
       "plan_serves_one": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_many": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_other": "Il tuo {{plan}} ora serve tutto il workspace",
-      "plan_near_limit": "{{plan}} ha usato il {{percent}}% del suo limite",
       "plan_model_dropped_one": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_many": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_other": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
+      "plan_near_limit": "{{plan}} ha usato il {{percent}}% del suo limite",
       "audience_narrowed_one": "Ora solo tu puoi parlare con {{names}}: il piano di un'altra persona non c'è più",
       "audience_narrowed_many": "Ora solo tu puoi parlare con {{names}}: il piano di un'altra persona non c'è più",
       "audience_narrowed_other": "Ora solo tu puoi parlare con {{names}}: il piano di un'altra persona non c'è più",
@@ -1297,6 +1297,7 @@
     "off": "Disattivate",
     "notificationsPhone": "Notifiche su questo telefono",
     "chatOpenAtHelp": "Dove eri rimasto, una riga “Nuovi” segna cosa è arrivato dopo.",
+    "linksNone": "Qui non c'è nulla da collegare al tuo account.",
     "notificationsOnHint": "Arrivano anche nel browser e nell'app desktop, se lì sono attive.",
     "notificationsOffHint": "Attivale per ricevere notifiche qui. I tipi qui sotto valgono per tutti i tuoi dispositivi.",
     "notificationsKindsHint": "Attività recenti tiene tutto. Vale per questo spazio di lavoro, su tutti i tuoi dispositivi.",
@@ -1463,9 +1464,15 @@
     "viewBoard": "Bacheca",
     "search": "Cerca attività",
     "ask": "Chiedi qualcosa al team",
+    "show": {
+      "team": "Del team",
+      "all": "Tutte",
+      "mine": "Per me",
+      "done": "Completate"
+    },
     "list": {
-      "in_progress": "In corso",
       "in_review": "In revisione",
+      "in_progress": "In corso",
       "todo": "Da fare",
       "doneToday": "Completate oggi",
       "doneBefore": "Completate prima"
@@ -1535,12 +1542,6 @@
         "nextWeek": "Tra una settimana"
       },
       "created": "Attività #{{number}} creata"
-    },
-    "show": {
-      "team": "Del team",
-      "all": "Tutte",
-      "mine": "Per me",
-      "done": "Completate"
     }
   },
   "drive": {

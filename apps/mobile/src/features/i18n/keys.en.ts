@@ -1353,6 +1353,8 @@ export const featureKeysEn = {
     notificationsPhone: "Notifications on this phone",
     /** Conversa, under "When opening a conversation": what the last-read choice shows. */
     chatOpenAtHelp: "A “New” line marks where you left off.",
+    /** Linked accounts, opened by a link where this server offers none. */
+    linksNone: "Nothing to link to your account here.",
     notificationsOnHint: "They also arrive in the browser and the desktop app, if they're on there.",
     notificationsOffHint: "Turn them on to get notifications here. The kinds below apply to all your devices.",
     notificationsKindsHint: "Inbox keeps everything. This applies to this workspace, on all your devices.",
