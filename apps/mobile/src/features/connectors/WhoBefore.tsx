@@ -13,9 +13,9 @@ import type { CodingTile } from "./plugins";
 
 /**
  * Who a team app is for, chosen on its page before it is connected (ADR 0016): every agent, less the ones taken off
- * there. `giveTo`: who is left once one was, sent with the connect. Null where nobody is picked before: an app that
- * needs another one first, one of the person's own, GitHub's app (installed on GitHub, which carries no pick) and
- * whoever manages none of the agents.
+ * there. `giveTo`: who is left once one was, sent with the connect. Null where nobody is picked before: an app
+ * whose agents are chosen later (`needsApp`), one of the person's own, GitHub's app (installed on GitHub, which carries
+ * no pick) and whoever manages none of the agents.
  */
 export function useWhoBefore(
   def: ConnectorDef | CodingTile,
