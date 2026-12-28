@@ -26,6 +26,7 @@ import {
   ownServerUrl,
   sameServer,
 } from "@agenteschat/client/lib/custom-tools";
+import { useHeldWhile } from "@agenteschat/client/lib/hold";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   BLANK_HEADER,
@@ -232,14 +233,19 @@ function Form({
   const serverUrl = fixed ?? ownUrl ?? def?.serverUrl ?? "";
   // The connection keeps the one-click server it is, so its tools are classed as that server's there too.
   const preset = ownUrl ? def?.id : item?.server?.preset;
+  // Until the screen leaves: what it connected reaches the list first, and is no sign-in it replaces.
+  const [sent, setSent] = useState(false);
+  const busy = actions.busy || sent;
   // The sign-in a new one takes the place of: the account's own again, or the one a catalog service keeps.
   const connections = useConnections(orgId);
-  const replaced =
+  const replaced = useHeldWhile(
     mode === "reconnect" && item?.server
       ? item.server
       : byAddress
         ? null
-        : connectionReplaced(connections.data, def?.id, own ? userId : null);
+        : connectionReplaced(connections.data, def?.id, own ? userId : null),
+    busy,
+  );
   const listed =
     fixed === null ? def : (catalog.find((d) => d.kind === "remote_mcp" && sameServer(d.serverUrl, fixed)) ?? null);
   const name = def ? connectorName(t, def) : item ? itemName(t, item) : (serverUrl.split("/")[2] ?? serverUrl);
@@ -334,11 +340,14 @@ function Form({
       router.dismissTo(connectorsHref(`/${encodeURIComponent(id)}`) as never);
     },
   };
-  const ended = (end: ConnectEnd) => {
+  const ended = async (going: Promise<ConnectEnd>) => {
+    setSent(true);
+    const end = await going;
     if (end.kind === "done") {
       if (!moved) goBack();
       return;
     }
+    setSent(false);
     if (end.kind === "closed") return;
     if (end.kind === "needsKey") {
       setNeeds(end.needs);
@@ -366,17 +375,14 @@ function Form({
   const signIn = async () => {
     setError(null);
     setRefused(null);
-    if (viaApp) return ended(await actions.installApp());
+    if (viaApp) return ended(actions.installApp());
     if (ownAddress && !ownUrl) return oops(t("connectors.serverUrlInvalid"));
     if (byAddress) {
       return ended(
-        await actions.byAddress(
-          { serverUrl, name, label, connectionId, headers, own, initialAgentIds, preset },
-          landing,
-        ),
+        actions.byAddress({ serverUrl, name, label, connectionId, headers, own, initialAgentIds, preset }, landing),
       );
     }
-    if (def) ended(await actions.signIn(def, own, landing));
+    if (def) return ended(actions.signIn(def, own, landing));
   };
   const submitKey = async () => {
     // Headers alone connect, and an account's saved ones are removed with no key: with none typed there is none to
@@ -391,21 +397,20 @@ function Form({
     if (key.trim().length < 8) return oops(t("mobile.connectors.keyShort"));
     if (byAddress) {
       return ended(
-        await actions.byAddress(
+        actions.byAddress(
           { serverUrl, name, label, apiKey: key.trim(), connectionId, headers, own, initialAgentIds, preset },
           landing,
         ),
       );
     }
     if (!def) return;
-    ended(
-      await actions.signInWithKey(
+    return ended(
+      actions.signInWithKey(
         { def, apiKey: key.trim(), serverUrl: typedAddress, own, again: mode === "reconnect" },
         landing,
       ),
     );
   };
-  const busy = actions.busy;
   // The one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const guide = listed?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
   // The chosen way's fields: under "Como entrar" while the advanced settings show, else in sight on their own.

@@ -330,18 +330,15 @@ export async function pdfCopy(api: ApiClient, orgId: string, a: ArtifactDetail):
 type LocalCopy = Awaited<ReturnType<typeof localCopy>>;
 
 /**
- * A zip the server makes as it is asked for, under the name it gives it. The one before it leaves the cache. An older
- * server's export is a .json: Android would add ".zip" to its name for a zip's type.
+ * A zip the server makes as it is asked for, under the name it gives it, where the system's picker takes files from
+ * (`FileExport`: the cache's `files`). The one before it leaves the cache. An older server's export is a .json: Android
+ * would add ".zip" to its name for a zip's type.
  */
 export async function zipCopy({ url, name }: { url: string; name: string }): Promise<LocalCopy> {
-  const dir = new Directory(Paths.cache, "zip");
+  const dir = new Directory(Paths.cache, "files", "zip");
   if (dir.exists) dir.delete();
-  dir.create({ intermediates: true, idempotent: true });
-  const file = new File(dir, safeFileName(name));
-  const headers = appHeaders(await readCookie());
-  const done = await File.downloadFileAsync(url, file, { headers, idempotent: true });
   const mime = name.endsWith(".json") ? "application/json" : "application/zip";
-  return { uri: done.uri, source: { from: "download", name, mime } };
+  return { uri: await madeFrom(url, name, dir), source: { from: "download", name, mime } };
 }
 
 /** Save a copy under its real name. The system asks where to put it and handles any name conflict. */
@@ -364,8 +361,7 @@ export function madeFile(name: string, content: string | Uint8Array): string {
 }
 
 /** What the server makes at an address of its own (a workspace's export, a skill's .zip), as a file under this name. */
-export async function madeFrom(url: string, name: string): Promise<string> {
-  const dir = new Directory(Paths.cache, "made");
+export async function madeFrom(url: string, name: string, dir = new Directory(Paths.cache, "made")): Promise<string> {
   dir.create({ intermediates: true, idempotent: true });
   const file = new File(dir, safeFileName(name));
   if (file.exists) file.delete();

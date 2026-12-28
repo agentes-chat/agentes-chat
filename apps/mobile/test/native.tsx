@@ -1864,9 +1864,17 @@ standIn("react-native-screens/experimental", () => ({ ScrollToTopGuard: View }))
 
 // ---------------------------------------------------------------- the phone's own services
 
+/** The system's "Save to", which refuses what isn't in the cache's `files`, as `modules/file-export` does. */
+const FILE_EXPORT = {
+  save: async (uri: string) => {
+    if (!uri.startsWith("cache/files/")) throw new Error("ERR_EXPORT_SOURCE");
+    phone.shared.push(uri);
+    return true;
+  },
+};
+const NATIVE: Record<string, unknown> = { FingerMenu: FINGER_MENU, EdgeGrip: {}, FileExport: FILE_EXPORT };
 standIn("expo", () => ({
-  requireOptionalNativeModule: (name: string) =>
-    name === "FingerMenu" ? FINGER_MENU : name === "EdgeGrip" ? {} : null,
+  requireOptionalNativeModule: (name: string) => NATIVE[name] ?? null,
   // What Android's way back leaves alone is told from any other view: nothing of it is seen.
   requireNativeView: (name: string) => (name === "EdgeGrip" ? () => <i data-testid="edge-grip" /> : View),
   useEventListener: noop,

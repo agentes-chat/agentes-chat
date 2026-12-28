@@ -71,6 +71,25 @@ describe("who uses an app, before it is connected", () => {
     expect(wentToPick()).toBe(false);
   });
 
+  test("a server that takes no pick gave it to every agent: who uses it is asked at the end", async () => {
+    await page("stripe", seedState(), false, true, (api) => {
+      const every = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
+      const { connect } = api.customConnectors;
+      api.customConnectors.connect = async (org, request) => {
+        const made = await connect(org, request);
+        if (made.status === "connected")
+          await api.access.set(ORG_ID, ADA_ID, { ...every, connectors: { [made.server.id]: true } });
+        return made;
+      };
+    });
+    await press(WHO);
+    await press("Ada");
+    await press("Done");
+    await press("Connect");
+    await until(() => expect(wentToPick()).toBe(true));
+    expect(words()).not.toMatch(/can use it/);
+  });
+
   test("nobody taken off, it connects for every agent and asks at its end, as before", async () => {
     const { sent } = await page("stripe");
     await press(WHO);
@@ -144,6 +163,31 @@ describe("who uses an app, before it is connected", () => {
     await press("Connect");
     const given = off[0] === "Select all" ? [] : others;
     expect(asked(state, "connectors.connectWithKey").at(-1)?.at(-1)).toMatchObject({ initialAgentIds: given });
+  });
+
+  test("connected, the form stays as it was sent until it leaves", async () => {
+    let answer = () => {};
+    const waits = new Promise<void>((resolve) => (answer = resolve));
+    const state = seedState();
+    await show(<ConnectFormScreen params={{ def: "sentry", giveTo: ATLAS_ID }} />, {
+      state,
+      server: (api) => {
+        const { get } = api.access;
+        api.access.get = async (org, agent) => {
+          await waits;
+          return get(org, agent);
+        };
+      },
+    });
+    await type(/ key$/, "made-up-key");
+    await press("Connect");
+    await until(() => expect(state.connections.some((c) => c.connector === "sentry")).toBe(true));
+    await tell(() => {});
+    expect(words()).not.toContain("Replaces");
+    expect(pressable("Connect")).toBeNull();
+    expect(phone.back).toBe(0);
+    await tell(() => answer());
+    await until(() => expect(phone.back).toBe(1));
   });
 
   test("an app that can't be connected yet has nobody to choose", async () => {

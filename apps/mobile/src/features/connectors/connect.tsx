@@ -19,6 +19,8 @@ import {
   useStartMeetingGoogle,
   useStartOAuth,
 } from "@agenteschat/client";
+import { levelIn } from "@agenteschat/client/lib/access-levels";
+import { managesAgent } from "@agenteschat/client/lib/audience";
 import {
   connectRoutineAgents,
   connectRoutineInput,
@@ -283,14 +285,25 @@ export function useAnnounceConnected() {
     successHaptic();
     const now = justConnected(id);
     if (outcome === "connected") {
-      if (landing.giveTo) {
+      const { giveTo } = landing;
+      if (giveTo) {
         // One's own connection goes on for one's own agents alone.
         const could = agents.filter((a) => !now?.ownerUserId || a.ownerUserId === now.ownerUserId);
-        await say(id, landing, {
-          agents: could.filter((a) => landing.giveTo?.includes(a.id)),
-          total: could.length,
-        });
-        return;
+        // An older server gives it to every agent, whoever was picked: then it is asked at the end, as with no pick.
+        const left = could.find((a) => managesAgent(a) && !giveTo.includes(a.id));
+        const access =
+          left &&
+          (await qc
+            .fetchQuery({
+              queryKey: keys.agentAccess(orgId, left.id),
+              queryFn: () => api.access.get(orgId, left.id),
+              staleTime: 0,
+            })
+            .catch(() => undefined));
+        if (levelIn(access, `connector:${id}`) === "none") {
+          await say(id, landing, { agents: could.filter((a) => giveTo.includes(a.id)), total: could.length });
+          return;
+        }
       }
       const asks =
         now &&
