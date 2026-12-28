@@ -43,8 +43,8 @@ export interface ListRowProps extends Omit<PressableProps, "style" | "children">
    * Unsaid, its page's (`RoomyPage`).
    */
   roomy?: boolean;
-  /** The avatar column's content. */
-  leading: ReactNode;
+  /** The avatar column's content. None: no column, the words start at the list's edge (the tasks of the agent named above). */
+  leading?: ReactNode;
   /**
    * How tall `leading` is when it isn't a face of the column's 40 (a 30 tile, a task's check): the row keeps it on the
    * title's first line by it (`listRowBand`).
@@ -195,9 +195,9 @@ export function ListRow({
             {leading}
             {showChevron ? <Disclosure /> : null}
           </View>
-        ) : (
+        ) : leading ? (
           <View style={[styles.avatar, { width: size.avatar }, band]}>{leading}</View>
-        )}
+        ) : null}
         <View style={separate ? styles.wideText : styles.tx} {...measure}>
           <View style={styles.l1}>
             {typeof title === "string" && titleAside ? (
