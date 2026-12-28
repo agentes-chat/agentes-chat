@@ -12,6 +12,7 @@ import { useToast } from "@/lib/toast";
 import { type AccessOf, WikiAccessDialog } from "./WikiAccess";
 import { WikiBulkDeleteDialog } from "./WikiBulk";
 import { type Placing, WikiPlaceDialog } from "./WikiFolders";
+import { WikiReplaceDialog } from "./WikiReplace";
 
 /** Where one is in the wiki: a page, a folder ("" = the pages in none), a view, or a page not saved yet. */
 export type WikiPlace =
@@ -32,6 +33,7 @@ const searchOf = (to: WikiPlace) =>
 type Open =
   | { what: "place"; placing: Placing }
   | { what: "access"; of: AccessOf }
+  | { what: "replace"; page: WikiPageSummary }
   | { what: "delete"; folder: string }
   | { what: "delete-page"; page: WikiPageSummary };
 
@@ -104,7 +106,7 @@ export function WikiActions({
     const item = (
       id: string,
       label: string,
-      icon: "document" | "drive" | "edit" | "link" | "gitPull",
+      icon: "document" | "drive" | "edit" | "link" | "gitPull" | "swap",
       run: () => void,
     ) => ({ kind: "item", id, label, icon, run }) satisfies MenuEntry;
     const trash = (run: () => void) =>
@@ -162,6 +164,7 @@ export function WikiActions({
               item("move", t("wiki.renameOrMove"), "edit", () =>
                 setOpen({ what: "place", placing: { kind: "page", page } }),
               ),
+              item("replace", t("wiki.replaced.menu"), "swap", () => setOpen({ what: "replace", page })),
               line,
               trash(() => setOpen({ what: "delete-page", page })),
             ]
@@ -191,6 +194,9 @@ export function WikiActions({
         />
       )}
       {open?.what === "access" && <WikiAccessDialog key={accessKey(open.of)} of={open.of} onClose={close} />}
+      {open?.what === "replace" && (
+        <WikiReplaceDialog key={open.page.id} page={open.page} pages={pages} onClose={close} />
+      )}
       {open?.what === "delete" && (
         <WikiBulkDeleteDialog
           target={{ folder: open.folder }}

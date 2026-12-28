@@ -706,6 +706,17 @@ export function WikiReader({
     }
   };
 
+  /** The page, or the part of it, that another one had replaced. */
+  const holdsAgain = (part: string) =>
+    p &&
+    action.mutate(
+      { type: "replaced", slug: p.slug, by: null, part: part || undefined },
+      {
+        onSuccess: () => toast.show(t("wiki.replaced.undone")),
+        onError: (e) => toast.show(errorText(t, e, i18n.language), "error"),
+      },
+    );
+
   if (!isNew && page.isLoading) return <LoadingPage rows={4} />;
   if (!isNew && !p) {
     if (page.error instanceof ApiError && page.error.code === "wiki.no_access") {
@@ -766,6 +777,13 @@ export function WikiReader({
             label: t("wiki.renameOrMove"),
             icon: "edit",
             run: () => act({ what: "place", placing: { kind: "page", page: p } }),
+          },
+          {
+            kind: "item",
+            id: "replace",
+            label: t("wiki.replaced.menu"),
+            icon: "swap",
+            run: () => act({ what: "replace", page: p }),
           },
           {
             kind: "item",
@@ -967,6 +985,7 @@ export function WikiReader({
                     idRef={renderIdRef}
                     title={p.title}
                     autoDrawDiagrams
+                    onHolds={writes && (!p.locked || admin) ? holdsAgain : undefined}
                   />
                 ) : (
                   <p className="muted">{t("wiki.emptyPage")}</p>

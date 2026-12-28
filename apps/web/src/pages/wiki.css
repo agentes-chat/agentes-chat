@@ -1010,6 +1010,12 @@ html:not([data-pointer]) button.wiki-chip:focus-visible {
 .md__callout-title {
   color: var(--ink);
 }
+/* Another page holds: who confirmed it and when, under the words. */
+.md__callout-when {
+  display: block;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
 
 /* Attachments (`![[foto.png]]`) */
 .wiki-embed {
