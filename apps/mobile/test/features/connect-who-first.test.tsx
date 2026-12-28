@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ApiClient } from "@agenteschat/client";
+import { hearRelay, type RelayDone } from "@agenteschat/client/lib/relay";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -13,25 +14,34 @@ import {
   pressable,
   seedState,
   show,
+  tell,
   type,
   until,
   words,
 } from "../render";
 
 const { ServicePage } = await import("../../src/features/connectors/ServicePage");
+const { ComputerHandoffScreen } = await import("../../src/features/connectors/ComputerHandoff");
 const { ConnectFormScreen } = await import("../../src/features/connectors/ConnectForm");
 const { WhoScreen } = await import("../../src/features/connectors/Access");
 
 type Request = Parameters<ApiClient["customConnectors"]["connect"]>[1];
 
 /** A service's page, and what its Connect sent when it is a server by address. */
-async function page(id: string, state: FakeState = seedState(), personal = false, installs = true) {
+async function page(
+  id: string,
+  state: FakeState = seedState(),
+  personal = false,
+  installs = true,
+  also?: (api: ApiClient) => void,
+) {
   const sent: Request[] = [];
   await show(<ServicePage id={id} personal={personal} />, {
     state,
     server: (api) => {
       const { info } = api.githubApp;
       api.githubApp.info = async (org) => ({ ...(await info(org)), installable: installs });
+      also?.(api);
       const { connect } = api.customConnectors;
       api.customConnectors = {
         ...api.customConnectors,
@@ -81,6 +91,36 @@ describe("who uses an app, before it is connected", () => {
     await press("Done");
     await press("Connect");
     expect(asked(state, "connectors.startOAuth")[0]?.at(-1)).toMatchObject({ initialAgentIds: [] });
+  });
+
+  test("handed to a computer it keeps the pick: connected there, the phone says who can use it and asks nothing", async () => {
+    const start = async () => ({
+      authorizeUrl: "https://provider.example.com/a?state=s",
+      via: "computer",
+      pendingId: "p1",
+    });
+    await page("github", seedState({ connections: [] }), false, false, (api) => {
+      api.connectors.startOAuth = start as never;
+    });
+    await press(WHO);
+    await press("Ada");
+    await press("Done");
+    await press("Connect");
+    expect(phone.opened.join()).toContain("/connectors/computer?pending=p1");
+    await show([
+      <ServicePage key="under" id="github" personal={false} />,
+      <ComputerHandoffScreen key="over" pendingId="p1" name="GitHub" service="github" />,
+    ]);
+    await tell(() =>
+      hearRelay({
+        type: "connector.relay.done",
+        pendingId: "p1",
+        connectionId: "conn-gh",
+        outcome: "connected",
+      } as RelayDone),
+    );
+    await until(() => expect(words()).toMatch(/Atlas can use it/));
+    expect(wentToPick()).toBe(false);
   });
 
   test("GitHub's own app, installed on GitHub, asks at its end alone", async () => {
