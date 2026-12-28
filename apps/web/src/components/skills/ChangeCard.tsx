@@ -1,9 +1,8 @@
 import type { SkillChange, SkillDetail } from "@agenteschat/client";
 import { useDecideSkillChange, useSkillAction } from "@agenteschat/client";
-import { relativeTime } from "@agenteschat/client/lib/format";
 import {
   type SkillReviewLine,
-  skillChangeSays,
+  skillChangeLine,
   skillChangeTitle,
   skillReaders,
   skillReview,
@@ -164,7 +163,7 @@ export function ChangeCard({
     <SkillStrip
       lead={<ByFace by={c.by} size="md" />}
       title={title}
-      line={[skillChangeSays(t, c), relativeTime(t, i18n.language, c.createdAt)].filter(Boolean).join(" · ")}
+      line={skillChangeLine(t, i18n.language, c)}
       actions={actions}
     >
       <ul className="sk-review" aria-live="polite">

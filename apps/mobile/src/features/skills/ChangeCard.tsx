@@ -1,9 +1,8 @@
 import type { SkillChange, SkillDetail } from "@agenteschat/client";
 import { useDecideSkillChange } from "@agenteschat/client";
-import { relativeTime } from "@agenteschat/client/lib/format";
 import {
   type SkillReviewLine,
-  skillChangeSays,
+  skillChangeLine,
   skillChangeTitle,
   skillReaders,
   skillReview,
@@ -109,7 +108,7 @@ export function ChangeCard({
     <SkillCard
       lead={<ByFace by={c.by} />}
       title={skillChangeTitle(t, s, c, names)}
-      line={[skillChangeSays(t, c), relativeTime(t, i18n.language, c.createdAt)].filter(Boolean).join(" · ")}
+      line={skillChangeLine(t, i18n.language, c)}
     >
       {skillReview(t, c, names).map((line) => (
         <ReviewRow key={line.id} line={line} />

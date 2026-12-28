@@ -1,12 +1,11 @@
 import type { Skill, SkillChange } from "@agenteschat/client";
 import { useAgentSkills, useSkillAction, useSkillSettings, useSkills } from "@agenteschat/client";
 import { cardInstallAgent, cardInstallOf } from "@agenteschat/client/lib/action-cards";
-import { relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   myChangeText,
-  skillChangeSays,
+  skillChangeLine,
   skillReview,
   skillsToDecide,
   skillViewer,
@@ -194,9 +193,7 @@ export function SkillsPage({
                   skill: skillTitle(s),
                 })}
           </Link>
-          <small>
-            {[found ?? skillChangeSays(t, c), relativeTime(t, i18n.language, c.createdAt)].filter(Boolean).join(" · ")}
-          </small>
+          <small>{skillChangeLine(t, i18n.language, c, found)}</small>
         </span>
         <span className="sk-row__end">
           <Button asChild size="sm">

@@ -7,6 +7,7 @@ import {
   openSkillChanges,
   skillAccessPatch,
   skillAccessRows,
+  skillChangeLine,
   skillChangeTitle,
   skillLevelOf,
   skillReaders,
@@ -196,6 +197,13 @@ describe("what was found about it", () => {
       ["busy", "Bento is reading it", null],
     ]);
   });
+});
+
+test("the line under a change's title: when, then its summary, which a list trades for what there is to look at", () => {
+  const c = change({ createdAt: new Date().toISOString() });
+  expect(skillChangeLine(t, "en", c)).toBe("Now · Posts earlier");
+  expect(skillChangeLine(t, "en", c, "New address")).toBe("Now · New address");
+  expect(skillChangeLine(t, "en", change({ createdAt: c.createdAt, check: null }))).toBe("Now");
 });
 
 test("who to ask: the agents that use it first, never its author nor one that already answered", () => {

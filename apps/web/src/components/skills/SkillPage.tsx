@@ -8,7 +8,7 @@ import {
   useSkillVersion,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
-import { relativeTime } from "@agenteschat/client/lib/format";
+import { relativeTime, upperFirst } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   openSkillChanges,
@@ -338,7 +338,7 @@ function Skill({
         line={
           version.version
             ? skillVersionLine(t, i18n.language, version.event, names)
-            : relativeTime(t, i18n.language, version.event.at)
+            : upperFirst(relativeTime(t, i18n.language, version.event.at))
         }
         actions={
           <>

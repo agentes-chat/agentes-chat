@@ -1,4 +1,5 @@
 import { type SkillDetail, useDecideSkillChange, useSkill, useSkillVersion } from "@agenteschat/client";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   type SkillVersionRow,
@@ -127,7 +128,7 @@ function Version({ s, r, pull }: { s: SkillDetail; r: SkillVersionRow; pull: Ret
       <SkillCard
         lead={<ByFace by={by} />}
         title={skillEventText(t, r.event, names)}
-        line={skillVersionFacts(t, i18n.language, r.event, names)}
+        line={upperFirst(skillVersionFacts(t, i18n.language, r.event, names))}
       />
       {r.version !== null && kept.isPending && kept.fetchStatus !== "idle" ? (
         <TextWaits />

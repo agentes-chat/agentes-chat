@@ -13,7 +13,7 @@ import type {
   SkillVersion,
   SkillViewer,
 } from "../api/types";
-import { joinNames, relativeTime } from "./format";
+import { joinNames, relativeTime, upperFirst } from "./format";
 import { agentGrammar } from "./grammar";
 
 /*
@@ -300,21 +300,31 @@ export function skillVersionText(
   return { before, after, files: kept?.files ?? [] };
 }
 
-/** What is known of a version past who did it: what it changed, who let it in, and when. */
+/** The line under a change's title: when, then what it is for. The short part first, so no line starts with the dot. */
+export const skillChangeLine = (
+  t: TFunction,
+  lang: string,
+  c: SkillChange,
+  says: string | null | undefined = skillChangeSays(t, c),
+): string => [upperFirst(relativeTime(t, lang, c.createdAt)), says].filter(Boolean).join(" · ");
+
+/** What is known of a version past who did it: when, what it changed and who let it in. */
 export function skillVersionFacts(t: TFunction, lang: string, e: SkillEvent, names: SkillNames): string {
   const approved = e.approvedByUserId
     ? names.person(e.approvedByUserId)
     : e.approvedByAgentId
       ? names.agent(e.approvedByAgentId)
       : null;
-  return [e.why, approved && t("skills.versions.approvedBy", { name: approved }), relativeTime(t, lang, e.at)]
+  return [relativeTime(t, lang, e.at), e.why, approved && t("skills.versions.approvedBy", { name: approved })]
     .filter(Boolean)
     .join(" · ");
 }
 
-/** The line under a version's name: what it did, who let it in, and when. */
+/** The line under a version's name: what it did, when, and who let it in. */
 export const skillVersionLine = (t: TFunction, lang: string, e: SkillEvent, names: SkillNames): string =>
-  [e.why ? null : skillEventText(t, e, names), skillVersionFacts(t, lang, e, names)].filter(Boolean).join(" · ");
+  upperFirst(
+    [e.why ? null : skillEventText(t, e, names), skillVersionFacts(t, lang, e, names)].filter(Boolean).join(" · "),
+  );
 
 // ── Access ───────────────────────────────────────────────────────────────────
 
