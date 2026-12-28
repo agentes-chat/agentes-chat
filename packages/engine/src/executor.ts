@@ -1231,8 +1231,9 @@ export interface Transcript {
   /** What the computer brain's turn under way was asked: a turn cut by a crash is sent again with it. */
   turnPrompt?: string;
   /**
-   * The computer brain's turn under way: an answer kept where nobody heard it counts for the turn that has this id
-   * alone (`savedTurn`). None once a person decided what the turn waited for: its answer only says that it waits.
+   * The computer brain's turn under way, until its end is heard: an answer kept where nobody heard it counts for the
+   * turn that has this id alone (`savedTurn`). None either once a person decided what the turn waited for: its answer
+   * only says that it waits.
    */
   turnId?: string;
   /**
@@ -8209,6 +8210,7 @@ async function executeRunInner(
           delete transcript.interruptedTurn;
           delete transcript.cutSaid;
           delete transcript.reattach;
+          delete transcript.turnId;
           delete transcript.aiWait;
           taking = false;
           delete transcript.roomWaitSince;

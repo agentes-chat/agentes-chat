@@ -1052,6 +1052,10 @@ test("a server stopping politely hands its computer turn back to be taken over: 
   const [row] = await f.db.select().from(schema.agentRuns);
   expect(row?.status).toBe("done");
   expect(row?.transcript).not.toHaveProperty("reattach");
+  // The same turn in both servers' hands, and none under way once its end is heard.
+  expect(run.transcript).toMatchObject({ turnId: seen[0]?.turnId as string });
+  expect(seen[1]?.turnId).toBe(seen[0]?.turnId as string);
+  expect(row?.transcript).not.toHaveProperty("turnId");
   expect((await timeline(f)).at(-1)?.body).toBe("Build pronto.");
 });
 
