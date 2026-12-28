@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { cp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { codexAuthOf } from "./accounts";
+import { readCodexAuth } from "./accounts";
 import { awakeClock } from "./awake";
 
 /**
@@ -192,7 +192,7 @@ export function fnv1a64(text: string): string {
  */
 export function emptyDirectory(home: string, now = Date.now()) {
   try {
-    const auth = codexAuthOf(readFileSync(path.join(home, "auth.json"), "utf8"));
+    const auth = readCodexAuth(home);
     if (!auth?.accountId) return;
     const { tokens } = JSON.parse(auth.text) as { tokens: { id_token?: unknown } };
     const claims = JSON.parse(Buffer.from(String(tokens.id_token).split(".")[1] ?? "", "base64url").toString("utf8"));
