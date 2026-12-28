@@ -245,8 +245,9 @@ function ReorderRow({
       transform: [{ translateY: held ? rows.at.get() : withSpring(stands.get().off[row] ?? 0, motion.sheet) }],
     };
   });
+  // At once under the finger, or a quick drag would show the words of two rows in one place.
   const lifted = useAnimatedStyle(() => ({
-    opacity: withTiming(rows.held.get() === row ? 1 : 0, { duration: motion.fast }),
+    opacity: rows.held.get() === row ? 1 : withTiming(0, { duration: motion.fast }),
   }));
   // The hairline over a row, as a grouped list's rows have: the first one has none, nor one that is held.
   const parted = useAnimatedStyle(() => ({
