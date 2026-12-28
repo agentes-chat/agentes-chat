@@ -55,12 +55,12 @@ import {
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
 import { chatHref } from "../links/logic";
-import { agentOptions } from "../shared/agent-options";
 import { Face } from "../shared/Face";
 import { LoadFailed, NoResults, useEmptyLook } from "../shared/FirstUse";
 import { useColors, useDirectory, useWhen } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { copyText } from "../shared/parts";
+import { agentOptions } from "../shared/pick-options";
 import { Gap, ReadOnlyNote, SettingsPage } from "./parts";
 
 /*
