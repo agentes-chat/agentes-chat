@@ -92,6 +92,8 @@ import {
   agentGid,
   agentTmpMemoryBytes,
   authEgressPrefix,
+  CONTAINERS_STOP_S,
+  containersUnit,
   denySchedulers,
   ensureGitCacheUser,
   GIT_CACHE_DIR,
@@ -188,12 +190,13 @@ import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
 import { type MachineDevice, machineDevice, machineModel } from "./model";
 import {
   AgentNetworks,
-  desktopUsesHostNetwork,
   type NetworkConfig,
   NetworkDrain,
   networkConfig,
   networkKey,
   PassProcesses,
+  processInUnit,
+  processNetwork,
   readNetworkPins,
   readNetworkProcesses,
   readNetworkTransitions,
@@ -518,8 +521,10 @@ export interface DaemonOptions {
   /**
    * Tests (system mode): how agents' users are found and their workers started, and, when given, each agent's check:
    * at the runner's start (`prepareAgentsInBackground`) and as its worker starts unless that one passed (none otherwise).
+   * `procRoot`: a folder read as `/proc`, for whose processes run on which network (nobody's are looked at otherwise).
    */
-  workers?: Pick<SupervisorOptions, "user" | "start"> & {
+  workers?: Pick<SupervisorOptions, "user" | "start" | "stopContainers"> & {
+    procRoot?: string;
     check?: { background: (user: AgentUser, signal: AbortSignal) => Promise<void>; now: (user: AgentUser) => void };
   };
   /**
@@ -630,7 +635,7 @@ export class RunnerDaemon implements RequestObserver {
   private sentNetworkTransition = "";
   private readonly retiredNetworkAgents = new Set<string>();
   private readonly networkRetirementWarnings = new Set<string>();
-  private readonly networkProcesses = new PassProcesses();
+  private readonly networkProcesses = new PassProcesses(() => readNetworkProcesses(this.procRoot));
   private readonly jobs = new Map<string, ControlJob>();
   /** The agents' requests being answered now, jobs or not, and when the last one ended (`live`). */
   private readonly working = new Set<string>();
@@ -1870,27 +1875,30 @@ export class RunnerDaemon implements RequestObserver {
         this.networkUsers.set(user.uid, user);
         const running = supervisor?.runningNetwork(user.id) != null;
         if (!running) this.refreshNetworkProcesses();
-        if (
-          !this.uidNetworks.has(user.uid) &&
-          this.networkProcesses.current === null &&
-          process.platform === "linux" &&
-          process.getuid?.() === 0 &&
-          !this.opts.workers
-        )
+        if (!this.uidNetworks.has(user.uid) && this.networkProcesses.current === null && this.seesProcesses)
           throw new Error(
             "Cannot determine the agent's existing network context; retry once process inspection is available",
           );
         if (!this.uidNetworks.has(user.uid)) {
           const desktop = this.desktops.processId(user.id);
-          const previous = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
-          if (
-            (desktop !== null && !desktopUsesHostNetwork(desktop)) ||
-            previous.some((proc) => !desktopUsesHostNetwork(proc.pid))
-          )
-            throw new Error(
-              "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
-            );
-          if (desktop !== null || previous.length > 0) this.uidNetworks.seed(user.uid, {});
+          const listed = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
+          const previous = [...(desktop === null ? [] : [desktop]), ...listed.map((proc) => proc.pid)]
+            .map((pid) => ({ pid, network: processNetwork(pid, this.procRoot) }))
+            .filter((proc) => proc.network !== "ended");
+          const unknown = previous.filter((proc) => proc.network === "other");
+          if (unknown.length > 0) {
+            const unit = containersUnit(user.uid);
+            if (!unknown.every((proc) => processInUnit(proc.pid, unit, this.procRoot)))
+              throw new Error(
+                "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
+              );
+            // The runner's own service for it, started on a network nothing recorded: it ends rather than be trusted,
+            // and the agent's next launch starts it again on the current one.
+            log(`[${user.user}] stopping its containers service: which network it started on is unknown`);
+            (this.opts.workers?.stopContainers ?? stopContainers)(user.uid);
+            throw new NetworkChangingError(CONTAINERS_STOP_S);
+          }
+          if (previous.length > 0) this.uidNetworks.seed(user.uid, {});
         }
         const effective = this.uidNetworks.resolve(
           user.uid,
@@ -2430,12 +2438,21 @@ export class RunnerDaemon implements RequestObserver {
       this.config?.networkRevision ||
       this.uidNetworks.snapshot().some((pin) => pin.networkLauncher || pin.networkMark || pin.networkRevision);
     if (!configured) this.networkProcesses.begin(false);
-    else if (process.platform === "linux" && process.getuid?.() === 0 && !this.opts.workers)
-      this.networkProcesses.begin(true);
+    else if (this.seesProcesses) this.networkProcesses.begin(true);
+  }
+
+  /** Every process on the computer can be read, with its network: root on Linux. */
+  private get seesProcesses() {
+    if (this.opts.workers) return this.opts.workers.procRoot !== undefined;
+    return process.platform === "linux" && process.getuid?.() === 0;
+  }
+
+  private get procRoot() {
+    return this.opts.workers?.procRoot ?? "/proc";
   }
 
   private networkProcessesBusy(user: AgentUser): boolean {
-    if (process.platform !== "linux" || process.getuid?.() !== 0 || this.opts.workers) return false;
+    if (!this.seesProcesses) return false;
     return uidHasOtherProcesses(this.networkProcesses.current, user.uid, this.session?.supervisor?.runningPid(user.id));
   }
 
@@ -2555,7 +2572,7 @@ export class RunnerDaemon implements RequestObserver {
       const existing = this.opts.workers?.user(agent) ?? known.get(agent.id);
       if (!existing || retiring.has(existing.uid)) continue;
       const pin = pins.get(existing.uid);
-      if (!pin && !this.opts.workers) continue;
+      if (!this.opts.workers && !(pin && this.networkUidBusy(existing.uid))) continue;
       user = { ...existing, ...networkConfig(pin ?? session.network) };
       break;
     }

@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   AgentNetworks,
@@ -7,6 +7,8 @@ import {
   networkConfig,
   networkKey,
   PassProcesses,
+  processInUnit,
+  processNetwork,
   processStartTicks,
   readNetworkProcesses,
   uidHasOtherProcesses,
@@ -38,7 +40,7 @@ test("a UID keeps one network while a worker, opening desktop or terminal holds 
   expect(pins.resolve(21000, true)).toEqual({});
   expect(pins.resolve(21001, true)).toEqual(namespaced);
   expect(pins.pending((uid) => uid === 21000)).toEqual([21000]);
-  expect(pins.snapshot()).toEqual([{ uid: 21000 }]);
+  expect(pins.snapshot()).toEqual([{ uid: 21000 }, { uid: 21001, ...namespaced }]);
   const restored = new AgentNetworks(namespaced, pins.snapshot());
   expect(restored.resolve(21000, true)).toEqual({});
   expect(restored.resolve(21000, false)).toEqual(namespaced);
@@ -59,6 +61,17 @@ test("UID drain keeps daemonized and child services, excluding only the trusted 
   expect(uidHasOtherProcesses([root, { pid: 14, ppid: 1, uids: [21001] }], 21000)).toBe(false);
   expect(uidHasOtherProcesses([root, worker], 21000, 99)).toBe(true);
   expect(uidHasOtherProcesses(null, 21000, 10)).toBe(true);
+});
+
+test("a pin on the current network outlives a moment with no process, one on an earlier network doesn't", () => {
+  const network = { networkLauncher: "/root/net", networkMark: 0x08000000, networkRevision: 1 };
+  const pins = new AgentNetworks(network);
+  pins.resolve(21000, false);
+  expect(pins.pending(() => false)).toEqual([]);
+  expect(pins.has(21000)).toBe(true);
+  pins.set({ ...network, networkRevision: 2 });
+  expect(pins.pending(() => false)).toEqual([]);
+  expect(pins.has(21000)).toBe(false);
 });
 
 const processDirs: string[] = [];
@@ -82,6 +95,31 @@ test("process observation uses kernel UIDs, ignores zombies and exits, and refus
   ]);
   writeFileSync(path.join(root, "2", "status"), "State:\tS (sleeping)\n");
   expect(readNetworkProcesses(root)).toBeNull();
+});
+
+test("a process's network: the runner's own, another, or none once it ended; its unit whole, never a part of a name", () => {
+  const root = tempDir("network-proc-");
+  processDirs.push(root);
+  const run = (pid: number, net: string) => {
+    mkdirSync(path.join(root, String(pid), "ns"), { recursive: true });
+    symlinkSync(net, path.join(root, String(pid), "ns/net"));
+  };
+  run(process.pid, "net:[1]");
+  run(process.pid + 1, "net:[1]");
+  run(process.pid + 2, "net:[2]");
+  mkdirSync(path.join(root, String(process.pid + 4), "ns/net"), { recursive: true });
+  expect(processNetwork(process.pid + 1, root)).toBe("host");
+  expect(processNetwork(process.pid + 2, root)).toBe("other");
+  expect(processNetwork(process.pid + 3, root)).toBe("ended");
+  // What can't be told is never taken for ended, nor for the runner's own.
+  expect(processNetwork(process.pid + 4, root)).toBe("other");
+  rmSync(path.join(root, String(process.pid)), { recursive: true });
+  expect(processNetwork(process.pid + 1, root)).toBe("other");
+  const cgroup = "0::/agents.slice/agents-21000.slice/agentes-containers-21000.service/app.slice/docker.service\n";
+  writeFileSync(path.join(root, String(process.pid + 1), "cgroup"), cgroup);
+  expect(processInUnit(process.pid + 1, "agentes-containers-21000.service", root)).toBe(true);
+  expect(processInUnit(process.pid + 1, "agentes-containers-2100.service", root)).toBe(false);
+  expect(processInUnit(process.pid + 3, "agentes-containers-21000.service", root)).toBe(false);
 });
 
 test("a pass reads the processes only when it asks, once, and never uses an earlier pass's list", () => {

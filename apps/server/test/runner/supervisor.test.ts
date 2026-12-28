@@ -9,6 +9,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -27,7 +28,7 @@ import { sealSecret, secretAad, vaultAad } from "@agenteschat/adapters/secret-bo
 import { AccountBrains, type AccountBrainsOptions } from "../../runner/account-brains";
 import { SELF_CHECK_DEFERRED, SELF_CHECK_EVERY_MS } from "../../runner/account-check";
 import { AccountManager } from "../../runner/accounts";
-import { AGENT_USERS_FILE, type AgentUser, systemLauncher } from "../../runner/agent-users";
+import { AGENT_USERS_FILE, type AgentUser, containersUnit, systemLauncher } from "../../runner/agent-users";
 import { AGY_SIGN_IN_FILE } from "../../runner/agy-home";
 import { BrainManager, PERSONAL_MCP_REFUSED } from "../../runner/brain";
 import { BrowserManager } from "../../runner/browser";
@@ -533,6 +534,18 @@ test("a worker that ends twice before its hello can't start, with its last words
   await sleep(20);
   expect(t.sup.workersFailed()).toEqual([]);
 }, 30_000);
+
+test("an agent whose network is changing over as the runner starts isn't told as one that can't start", () => {
+  const t = setup({
+    prepareExisting: (_users, _signal, onFailed) => {
+      onFailed(ANA.id, new NetworkChangingError(15));
+      onFailed(BIA.id, new Error("Failed to listen at ::1"));
+      return async () => {};
+    },
+  });
+  t.sup.boot();
+  expect(t.sup.workersFailed().map((f) => f.agentId)).toEqual([BIA.id]);
+});
 
 test("an agent that can't start is tried again by itself: fixed there, it stops being told, and its idle worker ends", async () => {
   let broken = true;
@@ -6003,3 +6016,143 @@ test.if(posix)(
     brains.brains.close();
   },
 );
+
+/**
+ * A system runner whose agents' network goes through a launcher, reading `procs` as the computer's processes: `run`
+ * shows one of an agent's, on the launcher's network or the runner's own, in a unit of its slice.
+ */
+function launchedNetwork() {
+  const home = newHome();
+  const ws = tempDir("launched-network-");
+  const procRoot = tempDir("launched-network-proc-");
+  dirs.push(ws, procRoot);
+  const network = { networkLauncher: "/root/network-launcher", networkMark: 0x08000000, networkRevision: 2 };
+  writeConfig(
+    {
+      server: "https://agentes.test",
+      machineId: "m1",
+      name: "box",
+      token: "agm_test_only",
+      workspace: ws,
+      exec: true,
+      mode: "system",
+      agentUidRange: [21000, 21099],
+      ...network,
+    },
+    home,
+  );
+  const run = (pid: number, uid: number, unit: string, net = `net:[agentes-${uid}]`) => {
+    const dir = path.join(procRoot, String(pid));
+    mkdirSync(path.join(dir, "ns"), { recursive: true });
+    symlinkSync(net, path.join(dir, "ns/net"));
+    writeFileSync(path.join(dir, "cgroup"), `0::/agents.slice/agents-${uid}.slice/${unit}/init.scope\n`);
+    writeFileSync(path.join(dir, "status"), `State:\tS (sleeping)\nPPid:\t1\nUid:\t${`${uid}\t`.repeat(4)}\n`);
+  };
+  const end = (pid: number) => rmSync(path.join(procRoot, String(pid)), { recursive: true });
+  run(process.pid, 0, "agentes-runner.service", "net:[host]");
+  const workers: FakeWorker[] = [];
+  const sockets: FakeSocket[] = [];
+  const stopped: number[] = [];
+  const daemon = new RunnerDaemon({
+    home,
+    mode: "start",
+    log: () => {},
+    watch: false,
+    executors: () => ({}),
+    caffeinate: false,
+    self: { command: ["/opt/agentes-runner/agentes-runner"], compiled: true },
+    fetch: async () => new Response("", { status: 404 }),
+    probeEgress: async () => null,
+    workers: {
+      user: userOf,
+      start: (user) => {
+        const w = new FakeWorker(user);
+        workers.push(w);
+        return w;
+      },
+      procRoot,
+      stopContainers: (uid) => void stopped.push(uid),
+    },
+    dial: (_url, handlers) => {
+      const s = new FakeSocket(handlers);
+      sockets.push(s);
+      return s;
+    },
+  });
+  const connect = async () => {
+    daemon.start();
+    await waitFor(() => sockets.length === 1);
+    const socket = sockets[0] as FakeSocket;
+    socket.handlers.onOpen();
+    socket.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25000 });
+    socket.frame({ type: "agents", agents: [ANA, BIA] });
+    return socket;
+  };
+  return { daemon, network, connect, run, end, workers, stopped };
+}
+
+test("an agent's service whose first process shows late, with nothing else of the agent's left, keeps its network known", async () => {
+  const t = launchedNetwork();
+  try {
+    const socket = await t.connect();
+    // The first ask starts the agent's containers service and ends while that one still waits for the launcher: root's
+    // steps alone run, no process of the agent's.
+    socket.frame({ type: "request", id: "early", ...exec(ANA) });
+    await waitFor(() => t.workers.length === 1);
+    const first = t.workers[0] as FakeWorker;
+    expect(first.user).toMatchObject(t.network);
+    first.hello();
+    await requestOn(first);
+    first.crash(1);
+    await waitFor(() => socket.of("result").some((r) => r.id === "early"));
+    // Another agent's launch looks at who holds which network meanwhile.
+    socket.frame({ type: "request", id: "other", ...exec(BIA) });
+    await waitFor(() => t.workers.length === 2);
+    t.run(501, 21000, containersUnit(21000));
+
+    socket.frame({ type: "request", id: "later", ...exec(ANA) });
+    await waitFor(() => t.workers.length === 3 || socket.of("result").some((r) => r.id === "later"), 5000);
+    expect(socket.of("result").find((r) => r.id === "later")).toBeUndefined();
+    expect(t.workers[2]?.user).toMatchObject({ uid: 21000, ...t.network });
+    expect(t.stopped).toEqual([]);
+  } finally {
+    await t.daemon.stop();
+  }
+});
+
+test("an agent's containers service on a network nobody recorded ends, and the agent's work starts after it", async () => {
+  const t = launchedNetwork();
+  t.run(501, 21000, containersUnit(21000));
+  try {
+    const socket = await t.connect();
+    socket.frame({ type: "request", id: "work", ...exec(ANA) });
+    await waitFor(() => t.stopped.length > 0);
+    expect(new Set(t.stopped)).toEqual(new Set([21000]));
+    await new Promise((r) => setTimeout(r, 700));
+    // Nothing of the agent's starts beside it, and its wait is no failure.
+    expect(t.workers).toHaveLength(0);
+    expect(socket.of("result")).toEqual([]);
+    expect(socket.of("workers.changed").flatMap((frame) => frame.failed)).toEqual([]);
+    t.end(501);
+    await waitFor(() => t.workers.length === 1, 5000);
+    expect(t.workers[0]?.user).toMatchObject({ uid: 21000, ...t.network });
+  } finally {
+    await t.daemon.stop();
+  }
+});
+
+test("any other process of an agent's on a network nobody recorded still refuses its work, and isn't ended", async () => {
+  const t = launchedNetwork();
+  t.run(501, 21000, containersUnit(21000));
+  t.run(502, 21000, "run-r1.scope");
+  try {
+    const socket = await t.connect();
+    socket.frame({ type: "request", id: "work", ...exec(ANA) });
+    await waitFor(() => socket.of("result").some((r) => r.id === "work"));
+    expect(JSON.stringify(socket.of("result")[0])).toContain("no trusted network context");
+    expect(t.workers).toHaveLength(0);
+    expect(t.stopped).toEqual([]);
+  } finally {
+    await t.daemon.stop();
+  }
+});
