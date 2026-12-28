@@ -1,4 +1,4 @@
-import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Executor, eq, gt, inArray, schema } from "@agenteschat/db";
 import { isDeviceWaitId } from "./device-waits";
 import type { StoredTranscript } from "./run-resume";
 import { AGENTS_PAUSED_WAIT } from "./run-state";
@@ -12,10 +12,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * Whether a run waits on something a new message can't move: an approval, a secret, a mission's own
  * wait (a blocking decision, a review). Such a run takes no new messages: the decision may take hours and
  * the agent stays responsive meanwhile, so whatever arrives (another agent's question, a notice, a
- * person's message) gets a run of its own. A run waiting on a question to people, another agent's answer,
- * help in its browser or its computer still takes them (the message answers, wakes or resumes it), unless the
- * question is for one person and `from`, the person or other agent writing, is someone else: their message answers
- * nothing here. Not so for what `steer_work` passes on to a background work: that only joins its inbox, read once the
+ * person's message) gets a run of its own. So does what `from`, a person or another agent, writes to a run whose
+ * question is still open: the words that answer a question close it as they are written (`insertMessageWithRuns`), so
+ * these answered nothing, whatever the reason (two turns each asked, it quotes something else, it was sent before the
+ * card), and would wait unread for hours. What the system brings (`from` null) waits for the answer with the run. A run
+ * waiting on another agent's answer, help in its browser or its computer still takes them (the message wakes or
+ * resumes it). Not so for what `steer_work` passes on to a background work: that only joins its inbox, read once the
  * wait is settled (`workHold`, `works.ts`).
  * `transcript` left out: read here when it matters (only for `waiting_input`).
  */
@@ -47,13 +49,21 @@ export async function holdsMessages(
   if (calls.some((c) => c.approvalId || c.secretRequestId)) return true;
   const asked = from ? calls.flatMap((c) => (c.questionId ? [c.questionId] : [])) : [];
   if (asked.length > 0) {
-    const open = await db
-      .select({ forUserId: agentQuestions.requestedForUserId })
+    // A message that answers a question closes it as it is written, so one still open is not answered by this one. Past
+    // its deadline it closes within a minute, and the run reads the message then.
+    const [open] = await db
+      .select({ id: agentQuestions.id })
       .from(agentQuestions)
       .where(
-        and(eq(agentQuestions.orgId, run.orgId), inArray(agentQuestions.id, asked), eq(agentQuestions.status, "open")),
-      );
-    if (open.length > 0 && open.every((q) => q.forUserId && q.forUserId !== from)) return true;
+        and(
+          eq(agentQuestions.orgId, run.orgId),
+          inArray(agentQuestions.id, asked),
+          eq(agentQuestions.status, "open"),
+          gt(agentQuestions.expiresAt, new Date()),
+        ),
+      )
+      .limit(1);
+    if (open) return true;
   }
   // A call's `waitId` (not a question's): a browser handoff, an `ask_agent` consultation, else a mission's own wait. A
   // wait for a device takes messages: "use the other phone" moves it on (`onMessageWhileWaiting`).

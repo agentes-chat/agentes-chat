@@ -88,7 +88,7 @@ export async function markPassedOn(tx: Executor, orgId: string, id: string, work
 
 /**
  * Why a run's unread messages were handed on (kept on the run's trail). `held`: the run waits on
- * something a message can't move (an approval, a secret, a mission's decision: `holdsMessages`).
+ * something a message can't move (an approval, a secret, a mission's decision, its own question: `holdsMessages`).
  */
 export const RELEASE_REASONS = ["done", "failed", "canceled", "interrupted", "swept", "held"] as const;
 export type ReleaseReason = (typeof RELEASE_REASONS)[number];
@@ -369,7 +369,7 @@ export async function releaseInbox(
 
 /**
  * Some messages queued on a run that holds them (`holdsMessages`: it waits on an approval, a secret, a
- * mission's decision) leave its inbox and get a run of their own, like an ending's (`releaseInbox`): the
+ * mission's decision, a question they didn't answer) leave its inbox and get a run of their own, like an ending's (`releaseInbox`): the
  * agent answers now, the held run still waits for its decision. Those no longer queued there (read, or
  * already handed on) are left alone.
  */
@@ -428,7 +428,8 @@ async function takeToHandOn(db: Database, run: Pick<AgentRun, "id" | "orgId">, o
 
 /**
  * The run just paused on something a message can't move (`holdsMessages`): what it hadn't read yet gets
- * a run of its own instead of waiting behind the decision. On a question for one person, only what others wrote does.
+ * a run of its own instead of waiting behind the decision. On a question of its own, what people and other agents
+ * wrote does (`notForItsQuestion`).
  * A no-op for any other pause. What was passed on to its background work stays: the work reads it once the decision
  * comes, or its end takes it (`endWork`).
  */
@@ -452,8 +453,8 @@ export async function releaseHeldInbox(db: Database, pubsub: PubSub | undefined,
 }
 
 /**
- * What a run waiting on a question for one person hasn't read from anyone else, as a message sent now would be judged
- * (`startOrJoinRun`). A notice stays: it is this run's to read.
+ * What a run waiting on a question of its own hasn't read from people and other agents, as a message sent now would be
+ * judged (`startOrJoinRun`): sent before the card, it answers nothing. A notice stays: it is this run's to read.
  */
 async function notForItsQuestion(db: Database, run: AgentRun) {
   if (run.status !== "waiting_input") return [];
