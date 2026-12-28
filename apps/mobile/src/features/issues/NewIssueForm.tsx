@@ -18,6 +18,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { wholeOf } from "../new/written";
 import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
@@ -41,7 +42,7 @@ const close = () => goBack("/issues");
  * (several at once, ADR 0188; the first agent picked is asked right away, as on the web: it starts and the status moves
  * on its own), its project, the priority, the due date and who sees it, each picked where it is pressed. From a board
  * column's "+" (`column`), it goes in that column; from a project's tasks (`project`), it starts in that project; from
- * an agent (`agent`), with them on the task.
+ * an agent (`agent`), with them on the task; from the line it was begun in (`written`), it goes on with what was there.
  */
 export function NewIssueForm() {
   return (
@@ -65,19 +66,20 @@ function TaskForm() {
   const ai = useAiStatus(orgId);
   const columns = useIssueColumns(orgId);
   const columnLabel = useColumnLabel();
-  const from = useLocalSearchParams<{ column?: string; project?: string; agent?: string }>();
+  const from = useLocalSearchParams<{ column?: string; project?: string; agent?: string; written?: string }>();
+  const [begun] = useState(() => wholeOf("task", from.written));
   const projects = pickableProjects(useIssueProjects(orgId).data?.projects ?? []);
-  const [projectId, setProjectId] = useState<string | null>(from.project ?? null);
+  const [projectId, setProjectId] = useState<string | null>(begun?.projectId ?? from.project ?? null);
   const project = projects.find((p) => p.id === projectId) ?? null;
   const column = from.column ? columns.data?.find((c) => c.id === from.column) : undefined;
-  const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
+  const [title, setTitle] = useState(begun?.title ?? "");
+  const [text, setText] = useState(begun?.description ?? "");
   // Until somebody is picked, the agent it was begun from, once the workspace's agents are known.
-  const [picked, setPicked] = useState<Actor[] | null>(null);
+  const [picked, setPicked] = useState<Actor[] | null>(begun?.who ?? null);
   const who: Actor[] =
     picked ?? (from.agent && dir.agentById.has(from.agent) ? [{ type: "agent", id: from.agent }] : []);
-  const [priority, setPriority] = useState<IssuePriority>("normal");
-  const [due, setDue] = useState<string | null>(null);
+  const [priority, setPriority] = useState<IssuePriority>(begun?.priority ?? "normal");
+  const [due, setDue] = useState<string | null>(begun?.due ?? null);
   const [audience, setAudience] = useState<AudienceChoice>(EVERYONE);
   const seesLabel = useWhoSeesLabel();
   const { pickWho, pickProject } = useTaskPicks();

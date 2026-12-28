@@ -474,7 +474,7 @@ test("a new routine is read as a sentence while it is made, and sent whole", asy
   const made: unknown[] = [];
   const form = (
     <>
-      <RoutineForm editId={null} forAgent={ATLAS_ID} />
+      <RoutineForm editId={null} />
       <PickerHost />
     </>
   );
@@ -487,8 +487,9 @@ test("a new routine is read as a sentence while it is made, and sent whole", asy
       };
     },
   });
-  expect(controls()).toContain("Who does it, Atlas");
   expect(controls()).toContain("Create (off)");
+  await press("Who does it");
+  await press(/^Atlas/);
   await press("When");
   await press("Every day");
   await press("Time");

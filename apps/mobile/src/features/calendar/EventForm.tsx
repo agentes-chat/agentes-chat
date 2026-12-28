@@ -50,6 +50,7 @@ import { goBack } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { useCallsAvailable, useMeetingWays } from "../calls/queries";
 import { ZoneSheet } from "../me/AccountPage";
+import { wholeOf } from "../new/written";
 import { HALF_HOURS } from "../routines/rule";
 import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
@@ -62,17 +63,7 @@ import { overLimit, TextArea } from "../shared/TextArea";
 import { pickDay } from "./DayPick";
 import { useCallPlaces, useListedEvent } from "./hooks";
 import { KindIcon } from "./KindIcon";
-import {
-  dayOfYmd,
-  isSeries,
-  minutesOf,
-  newEventFields,
-  offersLodi,
-  repeatWord,
-  seriesOf,
-  shortDate,
-  whereText,
-} from "./logic";
+import { dayOfYmd, isSeries, newEventFields, offersLodi, repeatWord, seriesOf, shortDate, whereText } from "./logic";
 import { useGuestsPick } from "./useGuestsPick";
 
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.eventDescription };
@@ -80,10 +71,11 @@ const BACK = "/calendar";
 /** The icon of where it is held. */
 const ICON = 22;
 
-/** "Novo evento", from the calendar's "+" (`?day=`: the day in sight) or an hour of it held (`?at=`: "09:30"). */
+/** "Novo evento", whole: blank, or going on with what was written of it in one line (`?written=`). */
 export function NewEventRoute() {
-  const { day, at } = useLocalSearchParams<{ day?: string; at?: string }>();
-  return <EventForm event={null} day={dayOfYmd(day) ?? new Date()} at={minutesOf(at)} />;
+  const { written } = useLocalSearchParams<{ written?: string }>();
+  const [begun] = useState(() => wholeOf("event", written));
+  return <EventForm event={null} begun={begun} day={new Date()} />;
 }
 
 /** "Editar evento", pushed from an event's page: the event read from the list's range (`key`, `from`, `to`). */
@@ -112,13 +104,13 @@ export function EditEventRoute() {
  */
 export function EventForm({
   event,
+  begun = null,
   day,
-  at = null,
 }: {
   event: CalendarEvent | null;
+  /** A new one that has something already. */
+  begun?: EventFields | null;
   day: Date;
-  /** The minutes of the day a new one starts at, when they were chosen already. */
-  at?: number | null;
 }) {
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
@@ -129,10 +121,11 @@ export function EventForm({
   const meId = useMeId();
   const { orgId, org } = useOrg();
   const action = useCalendarAction(orgId);
-  const [fields, setFields] = useState(() => {
+  const [saved] = useState(() => {
     const zone = browserTimezone() || (meId && dir.memberById.get(meId)?.timezone) || "UTC";
-    return event ? eventFields(event, zone) : newEventFields({ day, at, zone });
+    return event ? eventFields(event, zone) : newEventFields({ day, zone });
   });
+  const [fields, setFields] = useState(begun ?? saved);
   const set = (patch: Partial<EventFields>) => setFields((prev) => ({ ...prev, ...patch }));
   const { title, location, description, allDay, startDay, endDay, startTime, endTime, people, callIn } = fields;
   const [showZone, setShowZone] = useState(false);
@@ -157,8 +150,7 @@ export function EventForm({
   const { duration } = eventRange(fields);
   const ready =
     title.trim().length > 0 && duration > 0 && !overLimit(description, DESCRIPTION_LIMIT) && !action.isPending;
-  const [opened] = useState(() => JSON.stringify(fields));
-  const leave = useUnsavedGuard(JSON.stringify(fields) !== opened);
+  const leave = useUnsavedGuard(JSON.stringify(fields) !== JSON.stringify(saved));
 
   const submit = () => {
     if (!ready) return;
