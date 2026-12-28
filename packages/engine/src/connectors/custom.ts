@@ -839,27 +839,34 @@ export class ToolsUnreadable extends Error {}
  * (before levels came on arrival) takes one the same way. A tool that turns out
  * sensitive can't stay free: its read/write decision becomes approval. A level
  * nobody set by hand follows a stricter suggestion (a read that became a write);
- * no level ever gets looser here.
+ * no level ever gets looser here. `read`: what a listing just made found, so the server isn't asked for it twice, and
+ * whether it still is the newest one kept (`isNews`): an old one touches no tool.
  */
-export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) {
+export async function syncCustomTools(
+  deps: CustomDeps,
+  c: ConnectorConnection,
+  read?: Awaited<ReturnType<typeof readServer>> & { isNews: () => Promise<boolean> },
+) {
   const preset = presetOf(c);
-  const { listed, info, instructions, account } = await readServer(deps, c).catch(async (error: unknown) => {
-    const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
-    deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
-    // A connection marked to reconnect keeps its own reason, and one signed in again meanwhile has none: a Reconnect
-    // changes `updatedAt`, a token refresh doesn't. In milliseconds, as `c` has it: the column keeps microseconds.
-    await deps.db
-      .update(connectorConnections)
-      .set({ lastError: reason })
-      .where(
-        and(
-          eq(connectorConnections.id, c.id),
-          eq(connectorConnections.status, "active"),
-          sql`date_trunc('milliseconds', ${connectorConnections.updatedAt}) = ${c.updatedAt.toISOString()}::timestamptz`,
-        ),
-      );
-    throw new ToolsUnreadable(reason, { cause: error });
-  });
+  const { listed, info, instructions, account } =
+    read ??
+    (await readServer(deps, c).catch(async (error: unknown) => {
+      const reason = oneLine(error instanceof Error ? error.message : String(error), 200) || "failed";
+      deps.log?.warn("custom connector tools unreadable", { orgId: c.orgId, connectionId: c.id, reason });
+      // A connection marked to reconnect keeps its own reason, and one signed in again meanwhile has none: a Reconnect
+      // changes `updatedAt`, a token refresh doesn't. In milliseconds, as `c` has it: the column keeps microseconds.
+      await deps.db
+        .update(connectorConnections)
+        .set({ lastError: reason })
+        .where(
+          and(
+            eq(connectorConnections.id, c.id),
+            eq(connectorConnections.status, "active"),
+            sql`date_trunc('milliseconds', ${connectorConnections.updatedAt}) = ${c.updatedAt.toISOString()}::timestamptz`,
+          ),
+        );
+      throw new ToolsUnreadable(reason, { cause: error });
+    }));
   if (account) await keepAccount(deps.db, c, account);
   const composio = composioServiceOf(c.serverUrl);
   if (!composio) await seedToolPins(deps.db, c, listed);
@@ -891,6 +898,8 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
     askTools: preset?.askTools,
     cached,
   });
+  // The judge may take seconds.
+  if (read && !(await read.isNews())) throw new Error("a newer listing was kept meanwhile");
   const seen = new Set<string>();
   for (const tool of listed) {
     seen.add(tool.name);
@@ -957,7 +966,9 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection) 
   await deps.db
     .update(connectorConnections)
     .set({
-      updatedAt: new Date(),
+      // It keys the listing agents read: moved by that very listing, a server whose schemas are never twice the same
+      // would be listed again by every run.
+      ...(read ? {} : { updatedAt: new Date() }),
       instructions,
       ...(c.status === "needs_reconnect" ? {} : { lastError: null }),
     })

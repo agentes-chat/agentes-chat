@@ -86,6 +86,7 @@ export const RESET_KEEPS = [
   "browser_devices",
   "connector_connections",
   "connector_tool_pins",
+  "connector_tool_lists",
   // Kept connectors' tool names in a language: words, never anything made in the workspace.
   "tool_label_words",
   "custom_tools",
