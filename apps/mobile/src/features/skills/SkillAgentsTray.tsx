@@ -1,12 +1,18 @@
 import type { Skill } from "@agenteschat/client";
 import { useSkillAction, useSkills } from "@agenteschat/client";
 import { skillTitle } from "@agenteschat/client/lib/skills";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFailed } from "../routines/hooks";
 import { AgentsTray } from "../shared/AgentsTray";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { useKnowers } from "./useKnowers";
+
+/**
+ * By workspace and skill, what is still being saved: one after another, also by a tray closed and opened again meanwhile,
+ * so an agent touched twice ends as they were touched last.
+ */
+const saves = new Map<string, Promise<void>>();
 
 /** Which agents know a skill, each touch saved: on, they use it whenever the work asks for it. */
 export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | "title" | "agentIds"> }) {
@@ -20,11 +26,10 @@ export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | 
   const known = useKnowers(now).map((a) => a.id);
   // What was touched here stands from that moment, before the library is read again.
   const [touched, setTouched] = useState<ReadonlyMap<string, boolean>>(new Map());
-  // One save after another, so an agent touched twice ends as they were touched last.
-  const saves = useRef<Promise<unknown>>(Promise.resolve());
+  const key = `${orgId}:${skill.id}`;
   const save = (agentIds: string[], enabled: boolean) => {
     setTouched((all) => new Map([...all, ...agentIds.map((id) => [id, enabled] as const)]));
-    saves.current = saves.current.then(async () => {
+    const saving = (saves.get(key) ?? Promise.resolve()).then(async () => {
       let refusal: unknown;
       for (const agentId of agentIds)
         try {
@@ -36,7 +41,9 @@ export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | 
         }
       // Said once, however many of them it refused.
       if (refusal !== undefined) failed(refusal);
+      if (saves.get(key) === saving) saves.delete(key);
     });
+    saves.set(key, saving);
   };
   return (
     <AgentsTray

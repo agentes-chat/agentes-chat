@@ -4,6 +4,7 @@ import { withRightHand } from "../../../web/test/fake-api";
 import { skillJustInstalled } from "../../pictures/skills";
 import {
   ADA_ID,
+  ATLAS_ID,
   asked,
   controls,
   meWithRole,
@@ -222,6 +223,36 @@ describe("a skill's page", () => {
     await settle(3);
     expect(words()).not.toContain(WHO);
     expect(controls()).toContain("Save");
+  });
+
+  test("a tray opened again while everyone is still being saved keeps the order of the touches", async () => {
+    let first = () => {};
+    const held = new Promise<void>((done) => {
+      first = done;
+    });
+    const atlas: boolean[] = [];
+    await page("Relatório semanal", {
+      teach: true,
+      server: (api) => {
+        const { setForAgent } = api.skills;
+        api.skills.setForAgent = async (orgId, agentId, skills) => {
+          if (agentId === ATLAS_ID) atlas.push(skills[0]?.enabled === true);
+          else await held;
+          return setForAgent(orgId, agentId, skills);
+        };
+      },
+    });
+    await press("All agents");
+    await press("Close");
+    await press("Choose agents");
+    await press(/^Atlas/);
+    await press(/^Atlas/);
+    await tell(() => first());
+    await settle(5);
+    expect(atlas).toEqual([true, true, false]);
+    const chosen = [...document.querySelectorAll("[aria-selected=true]")].map((el) => el.getAttribute("aria-label"));
+    expect(chosen).toContain("Ada, Dev");
+    expect(chosen).not.toContain("Atlas, Ops");
   });
 
   test("everyone refused is said once", async () => {
