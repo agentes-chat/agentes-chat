@@ -4,8 +4,8 @@
 // env that matters to $FAKE_OPENCODE_LOG (one JSON line), and so does each request it gets.
 //
 // Sessions are kept in its data folder (`XDG_DATA_HOME`), as OpenCode's are: one that isn't there fails
-// `session/resume`. What the prompt says decides the turn: by default a paragraph, a shell call of its own (none with `*`
-// denied: OpenCode hides its tools then), a call to
+// `session/resume`. What the prompt says decides the turn: by default a paragraph, a shell call of its own (none when
+// its shell is denied: OpenCode hides it then), a call to
 // our bridge and the answer, with tokens. "LIMIT": a provider's limit; "BADKEY": a refused key; "SILENT": no answer at
 // all; "SLEEP": a tool that runs until `session/cancel`; "OWNTOOL": a tool of its own that waits to be stopped; "ASK":
 // a permission request (2.x then ends the turn, 1.x goes on); "STEER": a tool running until `_session/steering` (2.x)
@@ -67,7 +67,7 @@ const keep = (id, model) => {
 };
 
 const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}");
-const locked = config.permission?.["*"] === "deny";
+const locked = config.permission?.["*"] === "deny" && config.permission.bash !== "allow";
 let askId = 0;
 let lingerMs = 0;
 let stuck = false;
@@ -194,7 +194,7 @@ async function prompt(id, params) {
   });
   if (said.includes("SLOW")) return;
   if (said.includes("WORDS")) return done("end_turn");
-  // With `*` denied OpenCode offers the model none of its own tools: only ours.
+  // With its shell denied too, OpenCode offers the model only our tools.
   if (!locked) {
     update(sid, {
       sessionUpdate: "tool_call",

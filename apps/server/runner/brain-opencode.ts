@@ -46,21 +46,29 @@ import { turnZoneEnv } from "./turn-zone";
  *   folder and bridge name (`opencodeSessionKey`). A stored one is resumed (`session/resume`, no history replayed);
  *   one OpenCode no longer has answers with an error, and a new session starts with the engine's context leading its
  *   first prompt (ACP has no system prompt). Nothing is created silently in its place, so the context is never lost.
+ * - The two versions share one database but not a conversation: 2.x copies 1.x's the first time it runs over it, and
+ *   from then on neither sees what the other adds (run on 1.19.3 and 2.6.7, 2026-12-28). So each session is kept with the
+ *   version that last ran it (`<id> 1`, `<id> 2`) once 2.x ran in that data folder (`opencode2Key`), and one the other
+ *   version went on with starts over too. One kept without a version is 1.x's from before, which 2.x copied whole.
  * - The model: `session/set_config_option` (`model`), the protocol's own way that both versions list; the config
  *   names it too, so a new session starts with it.
  * - Our MCP server goes with each session (`mcpServers`): stdio `agentes-runner mcp --run <run>` with the token, socket
  *   and home in its env, or the bridge's URL with the token as a bearer. OpenCode puts the server's name before each
  *   tool's, and model APIs refuse a name over 64 characters: our process offers the longer ones shortened.
- * - Everything else rides on `OPENCODE_CONFIG_CONTENT`: the permissions (ADR 0053 §3), no sharing, no self-update, the
- *   account's key, the free tier's one provider. OpenCode merges it over the other configs it reads and joins their
- *   plugin lists, so it removes nothing they add: those configs are kept empty instead. `OPENCODE_DISABLE_PROJECT_CONFIG`:
- *   no project `opencode.json` or `.opencode/`. Its global config folder (`XDG_CONFIG_HOME`, `OPENCODE_CONFIG_DIR`) is
- *   `<runner home>/brain/opencode-config`, emptied of everything but OpenCode's own packages before each turn. A
- *   `~/.opencode` with settings, plugins, agents, modes or tools refuses the turn (OpenCode always reads it, and only a
- *   person should remove it). `OPENCODE_PERMISSION`, `OPENCODE_CONFIG` and `OPENCODE_CONFIG_DIR` aren't inherited.
- * - Permissions never ask: every rule allows or denies, since OpenCode 2.x ends the whole turn when a request is
- *   refused over ACP. One that asks anyway (a rule a computer's managed config adds) is refused, and the turn says so.
- *   `execute` is denied so our bridge's tools are called by name, not through OpenCode 2's code mode.
+ * - Everything else rides on `OPENCODE_CONFIG_CONTENT`: the permissions (ADR 0053 §3), no sharing, no self-update, no
+ *   automations, the account's key, the free tier's one provider. OpenCode merges it over the other configs it reads
+ *   and joins their plugin lists, so it removes nothing they add: those configs are kept empty instead.
+ *   `OPENCODE_DISABLE_PROJECT_CONFIG`: no project `opencode.json` or `.opencode/`. Its global config folder
+ *   (`XDG_CONFIG_HOME`, `OPENCODE_CONFIG_DIR`) is `<runner home>/brain/opencode-config`, emptied of everything but
+ *   OpenCode's own packages before each turn. A `~/.opencode` with settings, plugins, agents, modes or tools refuses the turn
+ *   (OpenCode always reads it, and only a person should remove it). `OPENCODE_PERMISSION`, `OPENCODE_CONFIG` and
+ *   `OPENCODE_CONFIG_DIR` aren't inherited.
+ * - Permissions deny what they don't name, so a tool a new version brings waits for a rule of ours, and never ask: every
+ *   rule allows or denies, since OpenCode 2.x ends the whole turn when a request is refused over ACP. One that asks
+ *   anyway (a rule a computer's managed config adds) is refused, and the turn says so.
+ * - With a key, OpenCode 2.x asks its Console for the workspace's settings, instructions and skills at every start, and
+ *   waits up to 5 seconds for it. There is no switch: its plugin docs name the Console among the two that can't be turned
+ *   off. Those settings load below ours, so a rule there that isn't for one agent of OpenCode's opens no tool.
  * - The free tier (`freeTier`: no account, a computer nobody connected): no stray key in the env and
  *   `enabled_providers: ["opencode"]`, so no key the runner or the computer holds thinks for anyone's agent.
  * - Events: `agent_message_chunk` streams the text; a tool call of OpenCode's own, once it ended, is an executed
@@ -167,23 +175,45 @@ const BRIDGE_PREFIX = `${OPENCODE_MCP_SERVER}_`;
 export const OPENCODE_NAME_MAX = TOOL_NAME_MAX - BRIDGE_PREFIX.length;
 
 /**
- * OpenCode's permissions for a profile (ADR 0053 §3): `plan` reads only; nothing reaches outside the turn's folder.
- * Every action allows or denies (see the header); `question` is denied (nobody answers mid-turn: the agent asks in its
- * reply), and `execute` (OpenCode 2's code mode) so our bridge's tools are called by name.
- */
-export function opencodePermissions(profile: CommandProfile): Record<string, string> {
-  const always = { external_directory: "deny", question: "deny", execute: "deny" };
-  return profile === "plan"
-    ? { "*": "allow", edit: "deny", bash: "deny", task: "deny", ...always }
-    : { "*": "allow", ...always };
-}
-
-/**
  * A `chat` turn's permissions (protocol 41, the team's right hand): every tool denied by `*`, ours (`<server>_<tool>`)
  * allowed. OpenCode leaves out of the model's request every tool whose last matching rule denies it, so a tool a new
  * version adds is left out too.
  */
 export const OPENCODE_CHAT_PERMISSION: Record<string, string> = { "*": "deny", [`${BRIDGE_PREFIX}*`]: "allow" };
+
+/**
+ * What OpenCode may do by itself in every other turn. `invalid` is where 1.x sends a call to a tool that doesn't exist,
+ * and `doom_loop` what it asks when a call repeats. 1.x takes a rule named exactly `todowrite` or `task` as leave for
+ * its subagents to use that tool too, which they may not: `?` allows it to the turn's own agent alone.
+ */
+const OPENCODE_READS = [
+  "read",
+  "glob",
+  "grep",
+  "lsp",
+  "skill",
+  "todowrit?",
+  "webfetch",
+  "websearch",
+  "invalid",
+  "doom_loop",
+];
+/**
+ * What changes things: a `work` turn's alone. 2.x reads `bash` as its `shell`. Its `subagent`, in place of 1.x's `task`,
+ * stays denied: it always works in the background, and what it was doing dies unsaid with the turn that started it.
+ */
+const OPENCODE_WORK = ["edit", "bash", "tas?"];
+
+/**
+ * OpenCode's permissions for a profile (ADR 0053 §3): the tools named above and our bridge's, `plan` reading only.
+ * Everything else is denied: the folders outside the turn's (`external_directory`), `question` (nobody answers
+ * mid-turn: the agent asks in its reply), `execute` (OpenCode 2's code mode, so our bridge's tools are called by name),
+ * and whatever else a version brings of its own (2.x: automations, sessions, worktrees, media, background subagents).
+ */
+export const opencodePermissions = (profile: CommandProfile): Record<string, string> => ({
+  ...OPENCODE_CHAT_PERMISSION,
+  ...Object.fromEntries([...OPENCODE_READS, ...(profile === "plan" ? [] : OPENCODE_WORK)].map((t) => [t, "allow"])),
+});
 
 /** The turn's `OPENCODE_CONFIG_CONTENT`: the permissions, the model, the account's key, the free tier's provider. */
 export function opencodeConfig(input: {
@@ -212,6 +242,13 @@ export function opencodeConfig(input: {
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
     share: "disabled",
     autoupdate: false,
+    // The rest is OpenCode 2's (1.x leaves them out). An automation, whoever made it, would run inside whatever turn is
+    // open when it is due, unseen by us.
+    automations: false,
+    // Its session and worktree tools: removing a worktree goes by `edit`, so the permissions alone would offer it.
+    plugins: ["-opencode.tools"],
+    // Without a provider chosen, a search asks a person which one, and nobody answers mid-turn.
+    websearch: { provider: "exa" },
     ...(input.key ? { provider: { opencode: { options: { apiKey: `{env:${OPENCODE_KEY_ENV}}` } } } } : {}),
     ...(input.freeTier ? { enabled_providers: ["opencode"] } : {}),
   });
@@ -512,6 +549,9 @@ export interface OpencodeTurnOptions {
 export const opencodeSessionKey = (sessionId: string, account: string | undefined, cwd: string) =>
   `${codexThreadKey(sessionId, account)}|${cwd}|${OPENCODE_MCP_SERVER}`;
 
+/** Set once OpenCode 2 ran in an account's data folder (none: the computer's own). */
+const opencode2Key = (account: string | undefined) => `${account ?? ""}|opencode2`;
+
 /** The env one turn's `opencode acp` runs with (see the header). */
 export function opencodeTurnEnv(input: {
   inherited: NodeJS.ProcessEnv;
@@ -671,6 +711,8 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
     killTimer: undefined as ReturnType<typeof setTimeout> | undefined,
     /** OpenCode 2.x (its `initialize` says so): its silence is no limit (see the header). */
     opencode2: false,
+    /** The version kept with the session (see the header); none for 1.x where 2.x never ran. */
+    ranBy: "" as "" | "1" | "2",
   };
   /** Messages handed with `brain.steer` and not read yet, with the step they were handed at. */
   const steered: { uuids: string[]; step: number }[] = [];
@@ -684,7 +726,7 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
   const admit = () => {
     if (s.admitted || !s.sessionId) return;
     s.admitted = true;
-    opts.sessions.set(sessionKey, s.sessionId);
+    opts.sessions.set(sessionKey, s.ranBy ? `${s.sessionId} ${s.ranBy}` : s.sessionId);
   };
 
   const conn = new AcpConnection(
@@ -810,8 +852,16 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
 
     const mcpServers = input.spoken ? [] : [bridge];
 
-    // A stored session is resumed; one OpenCode no longer has (or can't resume) starts over, with the context.
-    const stored = opts.sessions.get(sessionKey);
+    const ran2 = opencode2Key(input.account?.id);
+    if (s.opencode2 || opts.sessions.get(ran2)) {
+      s.ranBy = s.opencode2 ? "2" : "1";
+      // A new value each turn keeps it among the last ones remembered, after this folder's sessions.
+      opts.sessions.set(ran2, input.runId);
+    }
+    // A stored session is resumed; one OpenCode no longer has (or can't resume), or that the other version went on
+    // with, starts over with the context.
+    const [kept, ranBy] = (opts.sessions.get(sessionKey) ?? "").split(" ");
+    const stored = kept && (!ranBy || ranBy === s.ranBy) ? kept : undefined;
     let opened: Record<string, unknown> | null = null;
     const resume = isRecord(sessionCaps.resume) ? "session/resume" : caps.loadSession === true ? "session/load" : null;
     if (stored && resume && !s.stopping) {
@@ -829,12 +879,12 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
       );
       if (opened) {
         s.sessionId = stored;
-        s.admitted = true;
+        admit();
       } else {
         s.sessionId = null;
         opts.sessions.delete(sessionKey);
       }
-    } else if (stored) opts.sessions.delete(sessionKey);
+    } else opts.sessions.delete(sessionKey);
     const fresh = !opened;
     if (fresh && !s.stopping) {
       opened = await setup(conn.request<Record<string, unknown> | null>("session/new", { cwd: input.cwd, mcpServers }));

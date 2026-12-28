@@ -60,20 +60,73 @@ const VERSIONS = ["1", "2"] as const;
 
 // ── What a turn sends ──────────────────────────────────────────────────────────
 
-test("the turn's config: each profile's rules allow or deny, never ask; the chat lock; the model, the key, the free tier", () => {
+/**
+ * The tools OpenCode puts in the model's request under `permission`: the last rule that matches a tool decides, as both
+ * versions read it. 2.x reads the rules for `bash` and `task` as `shell`'s and `subagent`'s, and asks for `write` by
+ * `edit`.
+ */
+function offered(permission: Record<string, string>, tools: string[], v2 = false) {
+  const rename: Record<string, string> = v2 ? { bash: "shell", task: "subagent" } : {};
+  const rules = Object.entries(permission).map(([name, effect]) => ({
+    match: new RegExp(`^${(rename[name] ?? name).replaceAll("*", ".*").replaceAll("?", ".")}$`),
+    effect,
+  }));
+  return tools.filter((t) => rules.findLast((r) => r.match.test(t === "write" ? "edit" : t))?.effect === "allow");
+}
+const READS = [`${BRIDGE}post`, "read", "glob", "grep", "skill", "webfetch", "websearch"];
+/** Each version's own tools (1.19.3 and 2.6.7, on a model of OpenCode's). */
+const OWN = ["edit", "write", "question", "execute", "external_directory"];
+const V1_TOOLS = [...READS, "todowrite", "invalid", "bash", "task", ...OWN];
+const V2_TOOLS = [
+  ...READS,
+  ...OWN,
+  "shell",
+  "subagent",
+  "automation_create",
+  "automation_list",
+  "opencode_session_create",
+  "opencode_session_prompt",
+  "opencode_worktree_create",
+  "generate_image",
+  "generate_video",
+  "classify",
+  "a_tool_of_the_next_version",
+];
+
+test("a turn's tools: the known ones by profile, ours, and nothing else a version brings", () => {
+  const rules = (input: Parameters<typeof opencodeConfig>[0]) => JSON.parse(opencodeConfig(input)).permission;
+  const work = rules({ profile: "work" });
+  const plan = rules({ profile: "plan" });
+  expect(offered(work, V1_TOOLS)).toEqual([...READS, "todowrite", "invalid", "bash", "task", "edit", "write"]);
+  expect(offered(plan, V1_TOOLS)).toEqual([...READS, "todowrite", "invalid"]);
+  expect(offered(work, V2_TOOLS, true)).toEqual([...READS, "edit", "write", "shell"]);
+  expect(offered(plan, V2_TOOLS, true)).toEqual(READS);
+  // OpenCode 1 lets its subagents start subagents of their own once a rule names `task`.
+  expect(Object.keys(work)).not.toContain("task");
+  expect(Object.keys(work)).not.toContain("todowrite");
+  for (const permission of [work, plan, OPENCODE_CHAT_PERMISSION]) {
+    // Never `ask`: OpenCode 2 ends the turn when a request is refused.
+    expect(Object.values(permission).every((v) => v === "allow" || v === "deny")).toBe(true);
+  }
+  expect(offered(rules({ profile: "work", chat: true }), V2_TOOLS, true)).toEqual([`${BRIDGE}post`]);
+  expect(offered(rules({ profile: "work", mute: true }), V2_TOOLS, true)).toEqual([]);
+});
+
+test("the turn's config: no automation runs in any turn; the model, the key, the free tier", () => {
+  for (const turn of [{}, { chat: true }, { mute: true }]) {
+    expect(JSON.parse(opencodeConfig({ profile: "work", ...turn }))).toMatchObject({
+      share: "disabled",
+      autoupdate: false,
+      automations: false,
+    });
+  }
   const work = JSON.parse(opencodeConfig({ profile: "work" }));
-  expect(work.permission).toEqual({ "*": "allow", external_directory: "deny", question: "deny", execute: "deny" });
-  expect(work).toMatchObject({ share: "disabled", autoupdate: false });
   // Our bridge goes with the session, never in the config.
   expect(work.mcp).toBeUndefined();
   expect(work.model).toBeUndefined();
-  const plan = opencodePermissions("plan");
-  expect(plan).toMatchObject({ "*": "allow", edit: "deny", bash: "deny", task: "deny", execute: "deny" });
-  for (const rules of [work.permission, plan, OPENCODE_CHAT_PERMISSION]) {
-    expect(Object.values(rules).every((v) => v === "allow" || v === "deny")).toBe(true);
-  }
+  // OpenCode 1 refuses to start on a config with OpenCode 2's own list of rules.
+  expect(work.permissions).toBeUndefined();
   const chat = JSON.parse(opencodeConfig({ profile: "work", chat: true, model: "opencode/glm-5.3" }));
-  expect(chat.permission).toEqual({ "*": "deny", [`${BRIDGE}*`]: "allow" });
   expect(chat).toMatchObject({ model: "opencode/glm-5.3", small_model: "opencode/glm-5.3" });
   const keyed = JSON.parse(opencodeConfig({ profile: "work", key: true }));
   expect(keyed.provider.opencode.options.apiKey).toBe("{env:OPENCODE_API_KEY}");
@@ -438,6 +491,49 @@ async function runTurn(ctx: object, req: MachineRequest, signal = new AbortContr
   return { final: reply.final, events };
 }
 
+/** The OpenCode sessions kept for `SESSION` in the folder `ws`. */
+const sessionsOf = (home: string, ws: string) =>
+  Object.entries(JSON.parse(readFileSync(opencodeSessionsFile(home), "utf8")) as Record<string, string>)
+    .filter(([key]) => key.startsWith(`${SESSION}|${ws}`))
+    .map(([, kept]) => kept.split(" ")[0]);
+
+test.skipIf(!posix)(
+  "a conversation OpenCode 2 went on with starts over on OpenCode 1, and the other way round after that; the rest go on",
+  async () => {
+    const root = tempDir("brain-opencode-");
+    dirs.push(root);
+    const { ctx } = turnContext(root);
+    const log = path.join(root, "opencode.log");
+    process.env.FAKE_OPENCODE_LOG = log;
+    const OTHER = SESSION.replace(/1$/, "2");
+    let n = 0;
+    /** One turn of a conversation on a version: whether OpenCode's session went on, or started over with the context. */
+    const on = async (version: (typeof VERSIONS)[number], id = SESSION) => {
+      process.env.FAKE_OPENCODE_VERSION = version;
+      const req = turn({
+        runId: run(++n),
+        session: { id, resume: true },
+        prompt: "and now?",
+        promptFresh: "all of it",
+      });
+      const { final, events } = await runTurn(ctx, req);
+      expect(final).toMatchObject({ type: "done" });
+      const fresh = events.some((e) => e.type === "session_fresh");
+      expect(prompts(log).at(-1)).toBe(fresh ? "You are Dev, the team's developer.\n\nall of it" : "and now?");
+      return fresh ? "over" : "on";
+    };
+    expect([await on("1"), await on("1", OTHER)]).toEqual(["over", "over"]);
+    // The new version takes the old one's conversation along.
+    expect([await on("2"), await on("2")]).toEqual(["on", "on"]);
+    // Back on the old one: what was said on the new one isn't in its session. A conversation only it ran goes on.
+    expect([await on("1"), await on("1")]).toEqual(["over", "on"]);
+    expect(await on("1", OTHER)).toBe("on");
+    // Forward again: OpenCode 2 took its copy the first time, without what the old one ran since.
+    expect([await on("2"), await on("2", OTHER), await on("2", OTHER)]).toEqual(["over", "over", "on"]);
+  },
+  30_000,
+);
+
 for (const version of VERSIONS) {
   test.skipIf(!posix)(
     `OpenCode ${version}: the first turn starts a session with the context and our bridge in it; the next resumes it`,
@@ -487,9 +583,7 @@ for (const version of VERSIONS) {
         ],
       });
       expect(prompts(log)).toEqual(["You are Dev, the team's developer.\n\nrun the tests"]);
-      const stored = JSON.parse(readFileSync(opencodeSessionsFile(home), "utf8")) as Record<string, string>;
-      expect(Object.values(stored)).toEqual(["ses_fake0001"]);
-      expect(Object.keys(stored)[0]).toStartWith(`${SESSION}|${ws}`);
+      expect(sessionsOf(home, ws)).toEqual(["ses_fake0001"]);
 
       // The next turn resumes it: no context again, no new session.
       expect((await runTurn(ctx, turn({ runId: run(2), prompt: "and now?" }))).final).toMatchObject({ type: "done" });
@@ -531,7 +625,7 @@ for (const version of VERSIONS) {
       expect((await runTurn(ctx, turn({ prompt: "and now?" }))).final).toMatchObject({ type: "done" });
       expect(methods(log)).toEqual(["initialize", "session/resume", "session/new", "session/prompt"]);
       expect(prompts(log)).toEqual(["You are Dev, the team's developer.\n\nand now?"]);
-      expect(JSON.parse(readFileSync(opencodeSessionsFile(home), "utf8"))).toEqual({ [key]: "ses_fake0001" });
+      expect(sessionsOf(home, ws)).toEqual(["ses_fake0001"]);
     },
     20_000,
   );
