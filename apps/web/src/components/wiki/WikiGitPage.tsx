@@ -526,7 +526,9 @@ function Run({ run, sync }: { run: WikiGitRun; sync: WikiGitSync }) {
     >
       {run.error ? (
         <p className="wiki-git-note">
-          {t("wiki.gitSync.tries", { count: run.times, first: clock(run.at), last: clock(run.lastAt) })}
+          {run.times > 1
+            ? t("wiki.gitSync.tries", { count: run.times, first: clock(run.at), last: clock(run.lastAt) })
+            : clock(run.at)}
         </p>
       ) : (
         <ul className="wiki-git-files">

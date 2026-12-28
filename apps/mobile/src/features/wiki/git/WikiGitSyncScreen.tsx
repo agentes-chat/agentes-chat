@@ -448,7 +448,11 @@ function Ran({ run, sync }: { run: WikiGitRun; sync: WikiGitSync }) {
       <>
         <SheetTitle
           title={t("wiki.gitSync.failedRuns", { count: run.times })}
-          subtitle={t("wiki.gitSync.tries", { count: run.times, first: clock(run.at), last: clock(run.lastAt) })}
+          subtitle={
+            run.times > 1
+              ? t("wiki.gitSync.tries", { count: run.times, first: clock(run.at), last: clock(run.lastAt) })
+              : clock(run.at)
+          }
         />
         <Text variant="body">{wikiGitError(t, run.error)}</Text>
       </>
