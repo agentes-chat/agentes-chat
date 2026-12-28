@@ -3,7 +3,14 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, type CallAgentAi, type CallRecapCard, type Message, type SocketFactory } from "@agenteschat/client";
+import {
+  ApiError,
+  type CallAgentAi,
+  type CallRecapCard,
+  type CallView,
+  type Message,
+  type SocketFactory,
+} from "@agenteschat/client";
 import { formatTime } from "@agenteschat/client/lib/format";
 import { type SoundName, setSoundPlayer } from "@agenteschat/client/lib/sounds";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -492,6 +499,55 @@ describe("calls in a conversation", () => {
     await settle(6);
     expect(screen().getByText("A chamada terminou.")).toBeTruthy();
     expect(state.calls.some((c) => c.method === "calls.leave")).toBe(false);
+  });
+
+  test("a direct call is over for both as either hangs up: told to the one left, and nothing to join for the one who left", async () => {
+    const state = seedState();
+    const channelId = seedDm(state, { type: "person", id: "u-joao" });
+    const live = (): CallView => ({
+      id: "call-dm",
+      channelId,
+      kind: "dm",
+      state: "live",
+      startedAt: NOW.toISOString(),
+      endedAt: null,
+      endReason: null,
+      participants: [{ kind: "person", id: "u-joao", state: "in", voice: null }],
+    });
+    state.voiceCalls = fakeVoiceCalls({ live: [live()] });
+    const api = createFakeApi(state);
+    // The server never says anything of my leaving here: what shows is this device's own.
+    api.calls.leave = () => new Promise(() => {});
+    const { sockets } = await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
+    await settle(6);
+    const socket = sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? sockets.last();
+    await act(async () => socket.open());
+    const join = () => click(screen().getAllByRole("button", { name: "Entrar" })[0] as HTMLElement);
+    const nothingToJoin = () => {
+      expect(screen().queryByRole("button", { name: "Entrar" })).toBeNull();
+      expect(document.body.textContent).not.toContain("Chamada em andamento");
+    };
+    await join();
+    const [call] = state.voiceCalls.live;
+    if (!call) throw new Error("no call");
+    const ended = { ...call, state: "ended" as const, endedAt: NOW.toISOString(), endReason: "empty" as const };
+    state.voiceCalls.live = [];
+    await act(async () =>
+      socket.push({ type: "event", channelId, event: { type: "call.ended", channelId, call: ended } }),
+    );
+    await settle(6);
+    expect(screen().getByText("A chamada terminou.")).toBeTruthy();
+    nothingToJoin();
+
+    state.voiceCalls.live = [{ ...live(), id: "call-dm-2" }];
+    await act(async () => socket.push({ type: "event", scope: "org", event: { type: "calls.changed" } }));
+    await settle(8);
+    await join();
+    await click(screen().getAllByRole("button", { name: "Sair" })[0] as HTMLElement);
+    await act(async () => socket.push({ type: "event", scope: "org", event: { type: "calls.changed" } }));
+    await settle(8);
+    expect(state.voiceCalls.live[0]?.participants).toHaveLength(2);
+    nothingToJoin();
   });
 
   test("an agent's camera is on by default in its room; its tile's right click turns it off and back on", async () => {
@@ -2012,6 +2068,61 @@ describe("calls in a conversation", () => {
     expect(document.querySelector("main.call-page")).toBeNull();
   });
 
+  test("a direct call rings before the server's answer: leaving or calling elsewhere hangs up at once, and one declined meanwhile says it is over", async () => {
+    const state = seedState();
+    const channelId = seedDm(state, { type: "person", id: "u-joao" });
+    state.voiceCalls = fakeVoiceCalls();
+    const api = createFakeApi(state);
+    let fail: (error: Error) => void = () => {};
+    api.calls.start = () => new Promise((_, reject) => (fail = reject));
+    const { router, sockets } = await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
+    await settle(6);
+    const socket = sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? sockets.last();
+    await act(async () => socket.open());
+    const call: CallView = {
+      id: "call-dm",
+      channelId,
+      kind: "dm",
+      state: "live",
+      startedAt: NOW.toISOString(),
+      endedAt: null,
+      endReason: null,
+      participants: [
+        { kind: "person", id: state.me?.user.id ?? "", state: "joining", voice: null },
+        { kind: "person", id: "u-joao", state: "ringing", voice: null },
+      ],
+    };
+    const press = async () => {
+      await click(screen().getAllByRole("button", { name: /^Ligar para/ })[0] as HTMLElement);
+      state.voiceCalls = fakeVoiceCalls({ live: [call] });
+      await act(async () =>
+        socket.push({ type: "event", channelId, event: { type: "call.started", channelId, call } }),
+      );
+      await settle(4);
+    };
+    await press();
+    const left = () => state.calls.filter((c) => c.method === "calls.leave").map((c) => c.args);
+    await click(screen().getAllByRole("button", { name: "Sair" })[0] as HTMLElement);
+    expect(left()).toEqual([["call-dm"]]);
+
+    state.voiceCalls = fakeVoiceCalls();
+    await press();
+    await act(async () => router.history.push(`/org/${ORG_ID}/c/${ENG_ID}`));
+    await settle(6);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    expect(left()).toEqual([["call-dm"], ["call-dm"]]);
+    await act(async () => router.history.push(`/org/${ORG_ID}/dm/person/u-joao`));
+    await settle(6);
+
+    state.voiceCalls = fakeVoiceCalls();
+    await press();
+    state.voiceCalls = fakeVoiceCalls();
+    await act(async () => fail(new ApiError(409, "call.ended", "This call has ended")));
+    await settle(6);
+    expect(screen().getByText("A chamada terminou.")).toBeTruthy();
+    expect(screen().queryByRole("alert")).toBeNull();
+  });
+
   test("my microphone opens while the server starts the call, and closes at once when that fails or I leave", async () => {
     const devices = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
     const peer = Object.getOwnPropertyDescriptor(window, "RTCPeerConnection");
@@ -2057,7 +2168,8 @@ describe("calls in a conversation", () => {
     await open(state);
     await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
     expect(screen().getByRole("alert").textContent).toContain("Abrir no navegador");
-    expect(state.calls.some((c) => c.method === "calls.leave")).toBe(true);
+    // As a seat given back: nobody hung up on whoever else is in it.
+    expect(state.calls.find((c) => c.method === "calls.leave")?.args[1]).toBe("failed");
   });
 
   test("my other device is in the call: this one failing to connect leaves the call with it, never takes it away", async () => {

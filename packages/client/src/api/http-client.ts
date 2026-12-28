@@ -224,6 +224,7 @@ import type {
   Message,
   MessageCard,
   MessageCards,
+  MessageChanges,
   MessagePin,
   MessageVersion,
   Mission,
@@ -878,6 +879,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         }),
       updateMe: (input) => request<void>("/api/app/me", { method: "PATCH", json: input }),
       setWorkArea: (area) => request<void>("/api/app/me/work-area", { method: "PUT", json: { area } }),
+      setAiSharing: (on) => request<void>("/api/app/me/ai-sharing", { method: "PUT", json: { on } }),
       setProductAnalytics: (on) => request<void>("/api/app/me/product-analytics", { method: "PUT", json: { on } }),
       track: (call, body) => request<unknown>(`/api/app/t/${call}`, { json: body, keepalive: true }),
       phoneSignIn: () => request<PhoneSignIn>("/api/app/phone-sign-in", { json: {} }),
@@ -1465,6 +1467,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.attachments?.length) form.set("attachments", JSON.stringify(input.attachments));
         if (input.liveRef) form.set("liveRef", JSON.stringify(input.liveRef));
         if (input.openThread) form.set("openThread", "true");
+        if (input.quotes?.length) form.set("quotes", JSON.stringify(input.quotes));
         return files.upload<{ clipId: string }>(`${org(orgId)}/channels/${enc(channelId)}/voice`, form);
       },
     },
@@ -1561,18 +1564,26 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         })) ?? null,
       messages: async (orgId, channelId, options = {}) => {
         const path = `${org(orgId)}/channels/${enc(channelId)}/messages`;
-        const { threadId, before, after, around, limit, onCards } = options;
-        const query = { threadId, before, after, around, limit, include: onCards ? "cards" : undefined };
+        const { threadId, before, after, around, limit, onCards, onChanges } = options;
+        const include = [onCards && "cards", onChanges && "changes"].filter(Boolean).join(",") || undefined;
+        const query = { threadId, before, after, around, limit, include };
         const asked = performance.now();
-        const { messages, cards } = await request<{ messages: Message[]; cards?: MessageCards }>(path, { query });
+        const askedAt = Date.now();
+        const { messages, cards, changed } = await request<{
+          messages: Message[];
+          cards?: MessageCards;
+          changed?: MessageChanges;
+        }>(path, { query });
         if (before && !threadId) sampleVital("historyPageMs", performance.now() - asked);
-        steerStore.seed(channelId, messages);
+        steerStore.seed(channelId, messages, askedAt);
         if (cards) onCards?.(cards);
+        if (changed) onChanges?.(changed);
         return messages;
       },
       post: async (orgId, channelId, input) => {
+        const askedAt = Date.now();
         const message = await request<Message>(`${org(orgId)}/channels/${enc(channelId)}/messages`, { json: input });
-        steerStore.seed(channelId, [message]);
+        steerStore.seed(channelId, [message], askedAt);
         return message;
       },
     },
@@ -1711,6 +1722,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: { page, content },
         }),
+    },
+    moderation: {
+      report: (orgId, messageId, reason) =>
+        request<void>(`${org(orgId)}/messages/${enc(messageId)}/report`, { json: { reason } }),
+      blocks: (orgId) => request<{ userIds: string[] }>(`${org(orgId)}/me/blocks`),
+      block: (orgId, userId) => request<void>(`${org(orgId)}/me/blocks/${enc(userId)}`, { method: "PUT", json: {} }),
+      unblock: (orgId, userId) => request<void>(`${org(orgId)}/me/blocks/${enc(userId)}`, { method: "DELETE" }),
     },
     dms: {
       list: async (orgId) => (await request<{ dms: DirectMessage[] }>(`${org(orgId)}/dms`)).dms,
@@ -2570,6 +2588,11 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<CustomServer>(`${org(orgId)}/connectors/custom/${enc(serverId)}/tools`, {
           method: "PUT",
           json: input,
+        }),
+      setCodingMode: (orgId, serverId, mode) =>
+        request<CustomServer>(`${org(orgId)}/connectors/custom/${enc(serverId)}/coding-mode`, {
+          method: "PUT",
+          json: { mode },
         }),
       disconnect: (orgId, serverId) =>
         request<void>(`${org(orgId)}/connectors/custom/${enc(serverId)}`, { method: "DELETE" }),

@@ -77,6 +77,7 @@ import {
   placeAgySignIn,
   writeAgySettings,
 } from "./agy-home";
+import type { AgySandboxState } from "./agy-sandbox";
 import { withGitBash } from "./cli-install";
 import { codexLoginStatusOf } from "./codex-sign-in";
 import { ConsoleDecoder } from "./console-text";
@@ -900,6 +901,8 @@ export interface AccountFolders {
   codexAuth?(id: string, auth: string): void;
   /** System mode, in a worker: a refreshed Grok Build sign-in root keeps goes back to root (`watchGrokAuth`). */
   grokAuth?(id: string, auth: string): void;
+  /** Linux: whether the Antigravity CLI's terminal sandbox starts here, as a turn's own CLI said (`AgySandbox`). */
+  agySandbox?(state: AgySandboxState): void;
 }
 
 /** What a CLI signs in with on an account: the folder that is its home, and what root handed over for it. */
@@ -992,7 +995,7 @@ export function withSignIn(secrets: TaskSecrets | null | undefined, signIn: Acco
   };
 }
 
-const API_ANTHROPIC = "https://api.anthropic.com";
+export const API_ANTHROPIC = "https://api.anthropic.com";
 
 /** What sends requests elsewhere besides the base URL: proxies and the certificates trusted on the way. */
 export const NETWORK_ENV = [
@@ -1011,7 +1014,7 @@ export const NETWORK_ENV = [
 ] as const;
 
 /** Claude Code's switches to another company's cloud. */
-const CLOUD_ENV = ["CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"] as const;
+export const CLOUD_ENV = ["CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY"] as const;
 
 /**
  * Claude Code's `cleanupPeriodDays` in the `--settings` of a sign-in the runner keeps (an account folder, or the one
@@ -1645,6 +1648,8 @@ export interface AccountManagerOptions {
   grokRoot?: string;
   /** System mode: whether Grok Build's sandbox starts for an agent's user above a folder (`grokSandboxFails`). */
   grokSandbox?: (dir: string) => string | null;
+  /** Whether the Antigravity CLI's terminal sandbox starts here, as a turn's CLI said. */
+  agySandbox?: (state: AgySandboxState) => void;
   /** Tests: the platform (the Antigravity CLI signs in on Linux and macOS here). */
   platform?: NodeJS.Platform;
   /**
@@ -1756,6 +1761,10 @@ export class AccountManager {
   constructor(private readonly opts: AccountManagerOptions) {
     this.log = opts.log ?? (() => {});
     if (opts.lending && opts.grokRoot) this.moveGrokFolders(opts.grokRoot);
+  }
+
+  agySandbox(state: AgySandboxState) {
+    this.opts.agySandbox?.(state);
   }
 
   /**

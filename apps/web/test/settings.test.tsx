@@ -7,6 +7,7 @@ setupDom();
 import { localeInfo } from "@agenteschat/i18n/locale";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { detectedLocale } from "@/i18n";
+import { applyDesktopDevice } from "@/lib/desktop";
 import { setNavigateAway } from "@/lib/navigate";
 import { addKey, chooseAi } from "./ai-picker";
 import { aiRows, rowState, rowSub, rowTitle } from "./ai-rows";
@@ -227,6 +228,27 @@ describe("Configurações do workspace", () => {
     }
   });
 
+  test("Notificações: in the app on Windows, the computer's row says This PC", async () => {
+    const win = window as { __agentesDesktop?: unknown; __TAURI_INTERNALS__?: unknown };
+    win.__agentesDesktop = { version: "0.20.0", platform: "windows", settings: 1 };
+    win.__TAURI_INTERNALS__ = {
+      invoke: async (_cmd: string, args: { request?: Record<string, unknown> }) =>
+        args.request?.kind === "status" ? { orgs: [] } : {},
+    };
+    try {
+      const { services } = await go(seedState(), "settings/notifications");
+      // main.tsx names the device in the app; here the language's change redraws the page with it.
+      applyDesktopDevice(services.i18n, "windows");
+      await showIn(services, "en");
+      await showIn(services, "pt-BR");
+      const row = document.getElementById("notice-mac-help")?.closest(".ac-setrow");
+      expect(row?.querySelector(".ac-setrow__title")?.textContent).toBe("Este PC");
+    } finally {
+      delete win.__agentesDesktop;
+      delete win.__TAURI_INTERNALS__;
+    }
+  });
+
   test("connected connectors are listed; disconnect asks first", async () => {
     const { state } = await go(
       seedState({ githubApp: { installable: true, installations: [] } }),
@@ -276,6 +298,12 @@ describe("Configurações do workspace", () => {
     expect((document.querySelector(".store") as HTMLElement).textContent).toContain("Conecte os apps do seu time");
   });
 
+  test("a missing agent leaves the connected apps unfiltered", async () => {
+    await go(seedState(), "settings/connectors?for=missing-agent");
+    expect(connectedNames()).toContain("GitHub");
+    expect(screen().queryByRole("button", { name: /^Limpar / })).toBeNull();
+  });
+
   test("add a connector from the searchable store with an API key, then see what it does", async () => {
     const { state } = await go(seedState(), "settings/connectors");
     const store = await openStore();
@@ -313,6 +341,8 @@ describe("Configurações do workspace", () => {
     await click(within(store).getByRole("link", { name: "Gerenciar aplicativos" }));
     await settle(6);
     expect(connectedNames()).toContain("Sentry");
+    expect(connectedNames()).toContain("GitHub");
+    expect(screen().queryByRole("button", { name: /^Limpar / })).toBeNull();
   });
 
   test("Google Drive connects through Composio: straight to its page, no address or key of ours", async () => {

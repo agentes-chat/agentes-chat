@@ -35,10 +35,20 @@ import {
   unreachableWhy,
   viaAgent,
 } from "./audience";
-import { mailFed, messagePrincipal, runAuthorityById, runChain, runPrincipal } from "./authority";
+import {
+  authorityOfRun,
+  mailFed,
+  messagePrincipal,
+  runAuthority,
+  runAuthorityById,
+  runChain,
+  runPrincipal,
+} from "./authority";
 import { routineBriefOfRun } from "./background";
 import { BRAIN_PLAN_NAMES, isComputerBrain } from "./brains/types";
 import { type BrakeOutcome, brakeWakes, callableAgents, endsAsking, LATER_JOB, notCallableText } from "./brakes";
+import { sharedRequest } from "./browser/device-parts";
+import { PERSONAL_BROWSER } from "./browser/types";
 import { canceledBy, stopRun } from "./cancel";
 import { isConfidential, isConfidentialRun, threadIsConfidential } from "./confidential";
 import { getChannelCached } from "./context";
@@ -934,8 +944,19 @@ async function dropWake(db: Executor, row: Pick<AgentConsultationRow, "orgId" | 
  * asker's trigger message, or still working in the asker's thread. Active →
  * "it's on it, wait". For a finished run, share its reply and where it was posted if one is visible.
  * A failed or canceled run is no reason not to ask. Null when there is none.
+ *
+ * Sent to both from the browser's panel (ADR 0341 §7), each has it in a conversation of its own and they share a page:
+ * there the other one hears it with its next answer, while what came back from here would start a turn that has no
+ * request of the person's and so no browser.
  */
 async function sameRequestRun(db: Database, ctx: ToolContext, targetAgentId: string): Promise<ToolOutput | null> {
+  const mate = (await sharedRequest(ctx))?.team.find(({ id }) => id === targetAgentId);
+  if (mate) {
+    const [name] = mate.name.split(" ");
+    return {
+      content: `Nothing was sent: ${mate.name} got this same request and is on the same page as you, where they hear you at once. Tell them there, with the line say ${name}: WHAT THEY NEED TO KNOW in your next ${PERSONAL_BROWSER} call. If they ended already its answer says so, and then it is yours to do.`,
+    };
+  }
   const [run] = await db
     .select({
       id: agentRuns.id,
@@ -2588,19 +2609,65 @@ export async function consultationsIn(db: Executor, orgId: string, channelId: st
   const hidden = new Set<string>();
   if (uniqueTargetIds.length > 0) {
     const targetAgents = await db
-      .select({ id: agentRuns.id, agent: agents })
+      .select({
+        id: agentRuns.id,
+        orgId: agentRuns.orgId,
+        triggerMessageId: agentRuns.triggerMessageId,
+        background: agentRuns.background,
+        state: agentRuns.state,
+        agent: agents,
+      })
       .from(agentRuns)
       .innerJoin(agents, eq(agents.id, agentRuns.agentId))
       .where(and(eq(agentRuns.orgId, orgId), inArray(agentRuns.id, uniqueTargetIds)));
     const restricted = targetAgents.filter((t) => t.agent.audienceMode !== "everyone");
     if (restricted.length > 0) {
-      await Promise.all(
-        restricted.map(async ({ id, agent }) => {
-          const authority = await runAuthorityById(db, orgId, id);
-          const person = authority.kind === "person" ? authority.personId : routineCreatorOf(authority);
-          if (person && !canTalkTo(agent, person, await speakerFor(db, orgId, person))) hidden.add(id);
-        }),
-      );
+      const triggerIds = [...new Set(restricted.map((t) => t.triggerMessageId))];
+      const triggerRows = await db
+        .select({
+          id: messages.id,
+          authorType: messages.authorType,
+          authorUserId: messages.authorUserId,
+          agentRunId: messages.agentRunId,
+          meta: messages.meta,
+          origin: messages.origin,
+          channelId: messages.channelId,
+          threadId: messages.threadId,
+        })
+        .from(messages)
+        .where(and(eq(messages.orgId, orgId), inArray(messages.id, triggerIds)));
+      const triggerOf = new Map(triggerRows.map((m) => [m.id, m]));
+      const speakers = new Map<string, ReturnType<typeof speakerFor>>();
+      const speakerOf = (person: string) => {
+        let p = speakers.get(person);
+        if (!p) {
+          p = speakerFor(db, orgId, person);
+          speakers.set(person, p);
+        }
+        return p;
+      };
+      const check = async ({ agent, ...run }: (typeof restricted)[number]) => {
+        // With its state copy and its trigger already read, `runAuthority` starts from them; who a run works for is
+        // still its rule alone.
+        const authority =
+          run.state === null
+            ? await authorityOfRun(db, run)
+            : await runAuthority(db, run, triggerOf.get(run.triggerMessageId));
+        const person = authority.kind === "person" ? authority.personId : routineCreatorOf(authority);
+        if (person && !canTalkTo(agent, person, await speakerOf(person))) hidden.add(run.id);
+      };
+      // A handful of runs asked most of them, and the message each one's chain roots in is kept once read
+      // (`messageRoots`): one consultation of each asker first, then the rest, which don't walk it again.
+      const askers = new Set<string>();
+      const [first, rest] = [[] as typeof restricted, [] as typeof restricted];
+      for (const target of restricted) {
+        const asker = triggerOf.get(target.triggerMessageId)?.agentRunId;
+        if (asker && askers.has(asker)) rest.push(target);
+        else first.push(target);
+        if (asker) askers.add(asker);
+      }
+      await Promise.all(first.map(check));
+      await Promise.all(rest.map(check));
     }
   }
   return rows.map((r) => {

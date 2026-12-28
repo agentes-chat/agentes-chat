@@ -283,6 +283,13 @@ separate acknowledgement is empty for greetings, unclear requests and quick answ
 
 If the first turn is still running after six seconds and the draft is ready, the executor sends it through
 `say_now`. That tool checks eligibility and holds the run lock. The draft may only open the conversation, never
-take a correction or post progress. The agent's own opening takes precedence if it arrived first. The task
-still owes its answer. A fast turn cancels the timer. With no small model or no usable draft the agent retains
-its usual ability to speak for itself. No fixed message is supplied in the agent's voice.
+take a correction, post progress or follow something the run already posted. The agent's own opening takes
+precedence if it arrived first. The task still owes its answer. A fast turn cancels the timer. With no small
+model or no usable draft the agent retains its usual ability to speak for itself. No fixed message is supplied in
+the agent's voice.
+
+## Addendum 2026-12-27. No first line before one plain order
+
+GPT models read "before work that takes more than a few seconds" to the letter and said a line before creating a
+single task or reminder: a model call of its own, two to four seconds, to announce what was done right after it. The
+rule (`SAY_NOW_LINE`) now names those orders (a task, a reminder, a note) beside the quick answer: no line first.

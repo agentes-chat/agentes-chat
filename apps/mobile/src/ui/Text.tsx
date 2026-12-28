@@ -43,6 +43,8 @@ const DEFAULT_TONE: Record<TextVariant, TextTone> = {
   caption: "faint",
   cardTitle: "ink",
   cardKind: "muted",
+  section: "ink",
+  sheetTitle: "ink",
 };
 
 export const os: OS = Platform.OS === "android" ? "android" : "ios";
@@ -60,12 +62,18 @@ export function systemText(style: TypeStyle, fontWeight?: Weight): TextStyle {
 }
 
 /**
+ * Android's text field sets its words 4 points in from its own sides, which put them out of line with the label over
+ * them. A field with sides of its own says them after its type.
+ */
+const FIELD_SIDES: TextStyle | null = os === "android" ? { paddingHorizontal: 0 } : null;
+
+/**
  * The same for a one-line `TextInput`: no line height, which iOS adds under the text of a one-line field
  * (it sits lower than a label beside it). Multi-line fields keep `systemText`.
  */
 export function fieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
   const { lineHeight: _drop, ...rest } = typeStyle(os, style, fontWeight);
-  return rest;
+  return { ...rest, ...FIELD_SIDES };
 }
 
 /**
@@ -81,7 +89,7 @@ export function useSystemText(style: TypeStyle, fontWeight?: Weight): TextStyle 
 /** `useSystemText` for a one-line field: no line height, as `fieldText`. */
 export function useFieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
   const { lineHeight: _drop, ...rest } = useSystemText(style, fontWeight);
-  return rest;
+  return { ...rest, ...FIELD_SIDES };
 }
 
 /**
@@ -96,15 +104,20 @@ export function useFieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
  * is, over its title (13 semibold, muted: "Mission", "Approval"; label medium 12/16 on Android); `cardTitle` its title
  * (15 semibold, ink; title small 14/20); `small` its own text (15); `footnote` what supports it (its state, a time, a
  * count, a detail: 13, the state's word semibold in the state's color); `label` an action said as a word (13 semibold).
+ *
+ * On a screen's paper (ADR 0339), `section` is a group's name over its card (15 semibold, ink; title small 14/20) and
+ * `sheetTitle` what a sheet is about, over it (22/28 bold on both systems).
  */
 export function variantStyle(variant: TextVariant): TextStyle {
   return variantMetrics(os, variant);
 }
 
 /** Variants that are chrome (timestamps, meta) or already big grow less with the text size setting. */
-const MAX_SCALE: Partial<Record<TextVariant, number>> = {
+export const MAX_SCALE: Partial<Record<TextVariant, number>> = {
   display: CHROME_MAX_SCALE,
   display2: CHROME_MAX_SCALE,
+  // Pinned over the sheet's content: at twice its size it left the content no room.
+  sheetTitle: CHROME_MAX_SCALE,
   caption: CHROME_MAX_SCALE,
 };
 

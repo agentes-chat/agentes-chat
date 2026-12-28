@@ -61,6 +61,12 @@ import {
 } from "@agenteschat/client/lib/routine-model";
 import { useRoutineSchedule } from "@agenteschat/client/lib/routine-schedule";
 import {
+  hearsTelegram,
+  TELEGRAM_APP,
+  telegramTrouble,
+  useTelegramLacks,
+} from "@agenteschat/client/lib/routine-telegram";
+import {
   blankLeft,
   ownWords,
   type RoutineTemplateOption,
@@ -86,7 +92,9 @@ import {
   routineChannelOf,
   routineStateTime,
   routineStateWords,
+  runAtWork,
   runMessageLink,
+  runModels,
   runOutcome,
   runPixelStatus,
   runPixels,
@@ -192,7 +200,7 @@ import { RoutineHabitPermission, RoutineScriptRecord, RunScriptLine } from "@/co
 import { RoutineTemplateSelect } from "@/components/RoutineTemplates";
 import { useStopRoutine } from "@/components/StopRoutineDialog";
 import { SurfaceMark } from "@/components/SurfaceLink";
-import { TELEGRAM_APP, TelegramTriggerNote, useTelegramLacks } from "@/components/TelegramTrigger";
+import { TelegramTriggerNote } from "@/components/TelegramTrigger";
 import { useComputerEdition, useNamesComputers } from "@/components/WorkspaceComputer";
 import { ZoneSelect } from "@/components/ZoneSelect";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -237,11 +245,6 @@ const mailTrouble = (r: Routine) =>
   (r.trigger.type === "email" || r.trigger.type === "connector") && r.trigger.status && r.trigger.status !== "active"
     ? r.trigger.status
     : null;
-
-const hearsTelegram = (r: Routine | undefined) => r?.trigger.type === "event" && r.trigger.event === TELEGRAM_EVENT;
-
-/** What keeps a routine that waits on Telegram from starting. */
-const telegramTrouble = (r: Routine) => (r.active && r.trigger.type === "event" && r.trigger.lacks) || null;
 
 /** A run of it is working, not just in line: only then does its agent's face show it running. */
 const isWorking = (r: Routine) => isRunning(r) && !isInLine(r);
@@ -861,7 +864,7 @@ function useRoutineMenu(r: Routine, onDeleted?: () => void) {
   const controls = useRoutineControls(r);
   const action = controls.action;
   // The oldest at work: one queued behind it doesn't take its place in the question.
-  const atWork = r.recentRuns.findLast((x) => isRunAtWork(x.status, x.code))?.id ?? "";
+  const atWork = runAtWork(r) ?? "";
   const { askStop, dialog: stopDialog } = useStopRoutine(isStoppable(r) ? atWork : null);
   const [deleting, setDeleting] = useState(false);
   const openWidget = useOpenWidget();
@@ -1921,6 +1924,7 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
   const pixel = runPixelStatus(x.status);
   // A run in line is drawn as waiting: only one at work gets the running mark.
   const atWork = isRunAtWork(x.status, x.code) && x.status !== "queued";
+  const models = r.canSeeDetails ? runModels(x) : "";
   const outcome = say(runOutcome(x, (id) => actors.dir.memberById.get(id)?.name ?? null));
   const words = r.canSeeDetails && (x.status === "reported" || x.status === "silent") ? x.summary.trim() : "";
   return (
@@ -1945,7 +1949,15 @@ function RunItem({ run: x, routine: r }: { run: RoutineRun; routine: Routine }) 
         <RunChatLink run={x} />
         {r.canManage && x.calls ? <RunCalls routine={r} run={x} count={x.calls} /> : null}
       </div>
-      <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      {models ? (
+        <Tip tip={models} look="ac-msg__tip" align="end" tabIndex={0} aria-description={models}>
+          <time className="routine-runs__model-time" dateTime={x.at}>
+            {whenAt(t, i18n.language, x.at)}
+          </time>
+        </Tip>
+      ) : (
+        <time dateTime={x.at}>{whenAt(t, i18n.language, x.at)}</time>
+      )}
     </li>
   );
 }
@@ -2507,11 +2519,7 @@ export function RoutineDialog({
         ? "telegram"
         : routine.trigger.type,
   );
-  const theirs = routine !== undefined && routine.createdByUserId !== me.user.id;
-  const lacksNow = useTelegramLacks(org.id, agentId, { picked: kind === "telegram", theirs });
-  // Someone else's own bot isn't listed here: what their saved routine lacks is the server's word.
-  const telegramLacks =
-    theirs && routine.trigger.type === "event" && hearsTelegram(routine) ? (routine.trigger.lacks ?? null) : lacksNow;
+  const telegramLacks = useTelegramLacks(org.id, agentId, { picked: kind === "telegram", routine, me: me.user.id });
   const openStore = useOpenAppStore();
   const pickKind = (next: RoutineTriggerKind) => {
     setKind(next);

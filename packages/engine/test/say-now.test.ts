@@ -1026,3 +1026,37 @@ test("a quick DM answer cancels its pending opening", async () => {
   await Bun.sleep(180);
   expect(await agentSaid(dm.id)).toEqual([BUILT]);
 });
+
+test("beside a page a slow first turn gets no opening: they watch the agent begin there", async () => {
+  // Longer than the opening waits.
+  f = await setup({ sayNow: true, openingLineMs: 10, reply: () => ({ chunks: [BUILT], hold: Bun.sleep(200) }) });
+  const opening = { line: "conferindo o build", acknowledgement: LINE };
+  f.context.intents = { write: async ({ direct }) => (direct ? opening : opening.line) };
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  const ask = async (body: string, meta: Record<string, unknown> = {}) => {
+    await postPersonMessage(deps(), f.owner.id, f.org.id, dm.id, { body, meta });
+    await drainOutbox(f.db, f.handlers);
+    return agentSaid(dm.id);
+  };
+  expect(await ask("roda o build")).toEqual([LINE, BUILT]);
+  const pages = [{ url: "https://build.example.com/", title: "Build", tab: "1" }];
+  expect(await ask("e roda o desta página", { pages })).toEqual([LINE, BUILT, BUILT]);
+});
+
+test("the opening line is dropped once the run has posted, as an answer that went out while it was on its way", async () => {
+  f = await setup({ sayNow: true });
+  const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+  const run = await runOver(dm.id);
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    author: { type: "agent", agentId: f.agent.id, runId: run.id, hop: run.hop },
+    body: BUILT,
+  });
+  await tools().invoke(
+    { ...ctxOf(run), openingLine: true },
+    { toolUseId: `opening_${run.id}`, name: SAY_NOW_TOOL, input: { text: LINE } },
+  );
+  expect(await lines()).toEqual([]);
+  expect(await agentSaid(dm.id)).toEqual([BUILT]);
+});
