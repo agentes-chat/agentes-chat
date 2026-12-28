@@ -6,7 +6,7 @@ import { deliverNotice } from "../src/delivery";
 import { UNHEARD_NOTE } from "../src/executor";
 import { UNPOSTED_ASK } from "../src/hand-off";
 import type { Judge } from "../src/judge";
-import { closeWorlds, type Turn, type World, world } from "./autonomy/harness";
+import { closeWorlds, type Script, type Turn, type World, world } from "./autonomy/harness";
 import { assertInvariants } from "./autonomy/invariants";
 import { ALL_GITHUB_SCOPES, fakeGithub } from "./tool-fixtures";
 
@@ -219,6 +219,104 @@ for (const [rule, verdict, draft] of [
     expect(posts[1]?.threadId).toBe(posts[0]?.threadId);
     await assertInvariants(w);
   });
+
+describe("a held promise worked on and ended without a word", () => {
+  const PROMISE = "A exportação do Sul saiu; agora rodo a do Norte e mando os totais.";
+  const AGAIN = "O Norte está quase; junto os dois e mando os totais em seguida.";
+  const REPORT = "Totais: Sul, 120 linhas; Norte, 80 linhas.";
+  const MORE = { calls: [{ name: "remember", input: { content: "O Norte fecha às quintas.", kind: "fact" } }] };
+  const START = {
+    calls: [{ name: "work_in_background", input: { title: "Os totais", say: "Vou exportar os dois." } }],
+  };
+  const start = (rui: Script, workTools: boolean) =>
+    world({
+      agents: ["rui"],
+      ...(workTools ? { dmWith: "rui" } : {}),
+      setup: { workTools },
+      judge: {
+        followThrough: (s) => (s.reply === PROMISE || s.reply === AGAIN ? "continue" : "done"),
+        heldReply: () => "reply",
+      },
+      script: { rui },
+    });
+  const work = async (rui: Turn[]) => {
+    const w = await start([START, ...rui], true);
+    await w.say("Exporta o Sul e o Norte e me diz os totais");
+    await w.settle();
+    return w;
+  };
+  const call = async (rui: Turn[]) => {
+    const w = await start(rui, false);
+    await askInCall(w, "Quais os totais do Sul e do Norte?");
+    await w.settle();
+    return w;
+  };
+  const bodies = async (w: World) => (await w.posts("rui")).map((p) => p.body);
+
+  test("background work is asked once for its report, never ended on the promise in its draft", async () => {
+    const w = await work([LOOKED, { text: PROMISE }, MORE, { text: "" }, { text: REPORT }]);
+    expect(await bodies(w)).toEqual(["Vou exportar os dois.", REPORT]);
+    expect([await nudges(w, "promise"), await nudges(w, "owed")]).toEqual([1, 1]);
+    await assertInvariants(w);
+  });
+
+  test("background work that promised twice and then wrote nothing: neither promise is its report", async () => {
+    const w = await work([LOOKED, { text: PROMISE }, MORE, { text: AGAIN }, { text: "" }, { text: REPORT }]);
+    expect(await bodies(w)).toEqual(["Vou exportar os dois.", REPORT]);
+    expect([await nudges(w, "promise"), await nudges(w, "owed")]).toEqual([2, 1]);
+    await assertInvariants(w);
+  });
+
+  test("background work that still writes nothing but changed something: its receipts go out, not its promise", async () => {
+    const issue = { calls: [{ name: "create_issue", input: { title: "Exportação do Norte" } }] };
+    const w = await work([LOOKED, { text: PROMISE }, issue, { text: "" }, { text: "" }]);
+    const posts = await w.posts("rui");
+    expect(posts.map((p) => p.body)).not.toContain(PROMISE);
+    expect(posts.at(-1)?.meta).toMatchObject({ bodyCode: "no_reply" });
+    expect((await w.runs()).at(-1)?.status).toBe("done");
+  });
+
+  test("background work that still writes nothing failed, and its promise is never sent as the report", async () => {
+    const w = await work([LOOKED, { text: PROMISE }, MORE, { text: "" }, { text: "" }]);
+    expect(await bodies(w)).not.toContain(PROMISE);
+    expect((await w.runs()).map((r) => [r.status, r.error])).toContainEqual(["failed", "empty_reply"]);
+    expect(await nudges(w, "owed")).toBe(1);
+  });
+
+  test("an ask in a call is asked once for its answer, never ended on the promise it held", async () => {
+    const w = await call([LOOKED, { text: PROMISE }, MORE, { text: "" }, { text: REPORT }]);
+    expect(await bodies(w)).toEqual([REPORT]);
+    expect(await nudges(w, "owed")).toBe(1);
+    await assertInvariants(w);
+  });
+
+  test("a person writes while it works past the promise it held: that promise is no answer to them either", async () => {
+    const w: World = await start(({ n }) => {
+      if (n === 1) return LOOKED;
+      if (n === 2) return { text: PROMISE };
+      if (n === 3) return { ...MORE, hold: w.say("@rui e o do Leste?") };
+      return { text: n === 4 ? "" : REPORT };
+    }, false);
+    await askInCall(w, "Quais os totais do Sul e do Norte?");
+    await w.settle();
+    expect(await w.runs("rui")).toHaveLength(1);
+    expect(await bodies(w)).toEqual([REPORT]);
+    expect(await nudges(w, "owed")).toBe(1);
+  });
+
+  test("an ask in a call that still gets nothing failed, and its promise is never said as the answer", async () => {
+    const w = await call([LOOKED, { text: PROMISE }, MORE, { text: "" }, { text: "" }]);
+    expect(await bodies(w)).not.toContain(PROMISE);
+    expect((await w.runs()).map((r) => [r.status, r.error])).toEqual([["failed", "empty_reply"]]);
+  });
+
+  test("no work since the promise: background work was told that ending sends its draft, and it does", async () => {
+    const w = await work([LOOKED, { text: PROMISE }, { text: "" }]);
+    expect(await bodies(w)).toEqual(["Vou exportar os dois.", PROMISE]);
+    expect(await nudges(w, "owed")).toBe(0);
+    await assertInvariants(w);
+  });
+});
 
 test("work asked out loud in a call: a reply judged untried is held back, and only the answer goes out", async () => {
   const GIVE_UP = "Não tenho como ver o relatório de vendas daqui.";
