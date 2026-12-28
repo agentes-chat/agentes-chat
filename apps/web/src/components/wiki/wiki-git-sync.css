@@ -34,6 +34,11 @@
 .wiki-git-plan {
   margin-inline: calc(-1 * var(--space-4));
 }
+/* No line between them: it would run past the words above and the buttons under. */
+.wiki-git-plan > * {
+  border: 0;
+  border-radius: var(--radius-lg);
+}
 .wiki-git-tile {
   display: grid;
   place-items: center;
@@ -150,7 +155,8 @@
   min-width: 0;
   padding: var(--space-4);
   border-radius: var(--radius-lg);
-  background: var(--sunken);
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .wiki-git-side > header {
   display: flex;
