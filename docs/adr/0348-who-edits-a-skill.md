@@ -71,10 +71,12 @@ The person responsible changes their skill at once: nobody checks it. Anyone els
    does a request twice alike, and there is no way round a failure. Nothing runs, each says what it would do. Requests
    are written anew for each change, from the agent's instructions and from what people asked it where every member
    reads, and ask what people ask in a normal week, never a case made up to break the change. What counts as a break: a
-   check, a limit or an approval skipped, a wrong result, work of another agent undone, or a text the agent can't follow.
-   What the change itself asks for never does, less detail in fewer lines or a new value for a limit included: that is
-   for whoever decides. A private agent is tried only when it is of who made the change or of the person responsible, the two who read
-   the result.
+   check, a limit or an approval skipped, a wrong result, work of another agent undone, or a text the agent can't
+   follow. What the change itself asks for never does, less detail in fewer lines or a new value for a limit included:
+   that is for whoever decides. Nor does an answer with less in it, or with a date or a name the try made up because it
+   had none at hand: the second reading says which kind of difference each one is, and only a break of those four kinds
+   sends a change back. A private agent is tried only when it is of who made the change or of the person responsible,
+   the two who read the result.
 
 **It fails**: the change is back with who made it (`returned`), with what broke and why. The person responsible isn't
 asked, and nobody else sees it. Its author fixes it and sends it again, or lets it go: there is no way to send a failed
