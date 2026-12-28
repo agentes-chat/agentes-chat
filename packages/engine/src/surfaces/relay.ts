@@ -4,9 +4,9 @@ import type { AppLocale } from "@agenteschat/i18n/locale";
 import { can, getMembership } from "../organizations";
 import { personLocale } from "../requester";
 import { lodiFor } from "../right-hand-proactive";
-import { surfaceAllowed, surfaceOn } from "./config";
+import { surfaceAllowed } from "./config";
 import { insertReply } from "./deliveries";
-import { activeLinkOf } from "./links";
+import { activeLinkOf, type SurfaceLinkRow } from "./links";
 import { NUDGE_RECENT_MS } from "./nudge";
 
 /**
@@ -31,6 +31,30 @@ export type RelayRefusal = "unlinked" | "requester" | "pair_limit" | "recipient_
 export type RelayPlan = { linkId: string; locale: AppLocale } | { refused: RelayRefusal; locale: AppLocale };
 
 /**
+ * How the person's own outside chat stands for the right hand of a workspace: `ready` (it may write there now),
+ * `silent` (linked, but not written from within `NUDGE_RECENT_MS`, as nudges require), `none` (no active link) or
+ * `closed` (their account may not use the surface, or this right hand may not talk to them).
+ */
+export async function outsideChatOf(
+  db: Database,
+  orgId: string,
+  userId: string,
+): Promise<{ state: "ready" | "silent" | "none" | "closed"; link: SurfaceLinkRow | null }> {
+  const [person] = await db.select({ email: users.email }).from(users).where(eq(users.id, userId));
+  if (
+    !person ||
+    !surfaceAllowed(person.email) ||
+    !(await getMembership(db, userId, orgId)) ||
+    !(await lodiFor(db, orgId, userId))
+  )
+    return { state: "closed", link: null };
+  const link = await activeLinkOf(db, userId);
+  if (!link) return { state: "none", link: null };
+  const recent = link.lastSeenAt !== null && link.lastSeenAt.getTime() > Date.now() - NUDGE_RECENT_MS;
+  return { state: recent ? "ready" : "silent", link };
+}
+
+/**
  * Whether a message from `requesterId` to `recipientId` may also go to the recipient's outside chat: their active link
  * on an account allowed to use the surface, the right hand allowed to talk to them, the requester one who may write
  * to them in the app, and the day's limits not reached. Every refusal leaves the message in the app, as without it.
@@ -44,22 +68,10 @@ export async function planSurfaceRelay(
 ): Promise<RelayPlan> {
   const locale = await personLocale(db, input.recipientId);
   const refused = (why: RelayRefusal): RelayPlan => ({ refused: why, locale });
-  const link = surfaceOn() ? await activeLinkOf(db, input.recipientId) : null;
-  const [person] = link
-    ? await db.select({ email: users.email }).from(users).where(eq(users.id, input.recipientId))
-    : [];
   const requester = await getMembership(db, input.requesterId, input.orgId);
   if (!requester || !can(requester, "post")) return refused("requester");
-  if (
-    !link?.lastSeenAt ||
-    link.lastSeenAt.getTime() <= Date.now() - NUDGE_RECENT_MS ||
-    !person ||
-    !surfaceAllowed(person.email) ||
-    !(await getMembership(db, input.recipientId, input.orgId)) ||
-    !(await lodiFor(db, input.orgId, input.recipientId))
-  ) {
-    return refused("unlinked");
-  }
+  const { state, link } = await outsideChatOf(db, input.orgId, input.recipientId);
+  if (state !== "ready" || !link) return refused("unlinked");
   const over = await relayLimit(db, link, input.recipientId, input.requesterId);
   return over ? refused(over) : { linkId: link.id, locale };
 }

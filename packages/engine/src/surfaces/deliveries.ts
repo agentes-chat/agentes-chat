@@ -321,6 +321,8 @@ export async function queueSurfaceDelivery(db: Database, orgId: string, messageI
   // A message asked for the outside chat goes there only as its relay, whose row `queueSurfaceRelay` wrote: the app
   // hears of it only if it isn't sent. One refused has no row and stays in the app, wherever the DM's talk was.
   if (message.meta.surfaceRelay) {
+    // Asked to go there beside the app (`queueToldThere`), which tells it as always.
+    if (alsoInApp(message.meta)) return false;
     const [row] = await db
       .select({ id: surfaceDeliveries.id })
       .from(surfaceDeliveries)
@@ -620,10 +622,16 @@ async function close(db: Executor, ids: string[], outcome: Outcome): Promise<Clo
     });
 }
 
+/** A message the app told already, sent to the outside chat besides (`queueToldThere`). */
+const alsoInApp = (meta: Record<string, unknown>) =>
+  (meta.surfaceRelay as { also?: unknown } | undefined)?.also === true;
+
 /** The person hears of the reply in the app, as if there were no surface. A `linked` row has nothing to tell. */
 async function notifyInApp(deps: DeliveryDeps, rows: Closed[]) {
   for (const row of rows) {
     if (row.kind === "reply" && row.messageId) {
+      const message = await messageOf(deps.db, row.orgId, row.messageId, row.messageCreatedAt);
+      if (message && alsoInApp(message.meta)) continue;
       await notifyMessage({ db: deps.db, pubsub: deps.pubsub }, row.orgId, row.messageId);
     }
   }
@@ -671,7 +679,8 @@ const openSince = () => new Date(Date.now() - SURFACE_FALLBACK_MS);
 
 /**
  * SQL: the delivery is an unprompted reply, one that answers no message and whose message a run posted
- * (`insertReply`). The message is read in its own millisecond, so the partitioned table opens one month (ADR 0009).
+ * (`insertReply`), or one the person asked to be told there, which a routine or a reminder may post with no run. The
+ * message is read in its own millisecond, so the partitioned table opens one month (ADR 0009).
  */
 const unpromptedRow = sql`(${surfaceDeliveries.kind} = 'reply' and ${surfaceDeliveries.inReplyTo} is null and exists (
   select 1 from ${messages}
@@ -679,7 +688,7 @@ const unpromptedRow = sql`(${surfaceDeliveries.kind} = 'reply' and ${surfaceDeli
     and ${messages.id} = ${surfaceDeliveries.messageId}
     and ${messages.createdAt} >= ${surfaceDeliveries.messageCreatedAt}
     and ${messages.createdAt} < ${surfaceDeliveries.messageCreatedAt} + interval '1 millisecond'
-    and ${messages.agentRunId} is not null))`;
+    and (${messages.agentRunId} is not null or ${messages.meta} ? 'surfaceRelay')))`;
 
 /**
  * What the service should send now, oldest first: open rows younger than `SURFACE_FALLBACK_MS`. Each is checked
@@ -749,7 +758,8 @@ export async function listSurfaceDeliveries(
       continue;
     }
     // An answer by a run always names the message it answers (`queueSurfaceDelivery`).
-    const unprompted = row.kind === "reply" && row.inReplyTo === null && Boolean(message?.agentRunId);
+    const relay = row.kind === "reply" && row.inReplyTo === null && message ? relayOf(message.meta.surfaceRelay) : null;
+    const unprompted = row.kind === "reply" && row.inReplyTo === null && Boolean(message?.agentRunId || relay);
     // Left open: its fallback job hands it to the app, as one that was never taken.
     if (unprompted && !options.unprompted) continue;
     const base = {
@@ -794,22 +804,20 @@ export async function listSurfaceDeliveries(
       });
       continue;
     }
-    const relay = unprompted && message ? relayOf(message.meta.surfaceRelay) : null;
-    out.push(
-      message
-        ? {
-            ...base,
-            ...(await contentOf(deps, row.orgId, message, link, base.locale, {
-              membership,
-              plans: options.plans === true,
-              secrets: options.secrets === true,
-              pages: options.pages === true,
-              relay: relay !== null,
-            })),
-            ...(relay ? { kind: "relay" as const, relay } : {}),
-          }
-        : { ...base, ...NO_CONTENT },
-    );
+    const content = message
+      ? await contentOf(deps, row.orgId, message, link, base.locale, {
+          membership,
+          plans: options.plans === true,
+          secrets: options.secrets === true,
+          pages: options.pages === true,
+          relay: relay !== null,
+        })
+      : NO_CONTENT;
+    out.push({
+      ...base,
+      ...content,
+      ...(message && relay ? { kind: "relay" as const, relay, text: toldText(message.meta, content.text) } : {}),
+    });
   }
   return out;
 }
@@ -828,6 +836,16 @@ const NO_CONTENT = {
   nudge: null,
   relay: null,
 };
+
+/**
+ * A relay's text as the chat reads it: a reminder's own words, without the mention and the label the app draws, and
+ * under its agent's name when that isn't the one the person talks to there.
+ */
+function toldText(meta: Record<string, unknown>, text: string): string {
+  if (typeof meta.reminderText === "string") return meta.reminderText;
+  const by = meta.surfaceRelay as { signed?: unknown; name?: unknown } | undefined;
+  return by?.signed === true ? `**${by.name}**\n\n${text}` : text;
+}
 
 /** Who asked for a relay (`meta.surfaceRelay`), by the name its message's line carries; null for any other message. */
 const relayOf = (mark: unknown): { from: string } | null => {

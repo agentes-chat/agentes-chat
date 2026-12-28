@@ -32,6 +32,8 @@ import type { ArtifactLink } from "./run-tools";
 import { replyThreadOf } from "./runs";
 import { accountInUse } from "./standing";
 import { surfaceOn } from "./surfaces/config";
+import { surfaceOfRun } from "./surfaces/deliveries";
+import { promptName } from "./surfaces/outside-posts";
 import {
   planSurfaceRelay,
   queueSurfaceRelay,
@@ -43,6 +45,7 @@ import {
   relayLine,
   relayOutcome,
 } from "./surfaces/relay";
+import { askedForOwnChat } from "./surfaces/told-there";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
 import { movableRun, moveRun } from "./works";
@@ -84,6 +87,18 @@ export const dmOrigin = (
 /** How long `send_dm` waits for the outside chat's service to take a relay: it polls about once a second. */
 const RELAY_WAIT_MS = 15_000;
 
+/** What `send_dm` tells the agent when the person's own chat can't take it: nothing was sent, as they are right here. */
+function ownChatRefusal(relay: RelayPlan | null): string {
+  const chat = promptName(surfaceOn()?.name ?? "the outside chat");
+  if (!relay)
+    return `Not sent: only what they ask you themselves, in their own words, goes to their ${chat}. Just reply here.`;
+  const why =
+    "refused" in relay && relay.refused !== "unlinked" && relay.refused !== "requester"
+      ? "the day's limit there is reached, and it opens again tomorrow"
+      : `they have no ${chat} you can write to now ("Their ${chat}" under # Where you are says why and what to do)`;
+  return `Not sent to their ${chat}: ${why}. Say so and give it in your reply here.`;
+}
+
 /** What `send_dm` tells the agent became of `outside_chat`, so it tells the person who asked the truth. */
 function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome | null): string {
   const chat = `${name}'s ${surfaceOn()?.name ?? "outside"} chat`;
@@ -114,8 +129,10 @@ async function relayAsked(
   ctx: ToolContext,
   requester: string,
   readOutside: boolean,
-  to: { name: string; handle: string | null; email: string },
+  to: { userId: string; name: string; handle: string | null; email: string },
 ): Promise<boolean> {
+  // To themselves: nobody names themselves when they ask.
+  if (to.userId === requester) return askedForOwnChat(ctx, requester);
   const surface = surfaceOn();
   const asked = surface ? await triggerPerson(ctx) : null;
   if (!surface || asked?.id !== requester) return false;
@@ -131,7 +148,7 @@ const withOutsideChat = (tool: ToolDefinition, surface: string): ToolDefinition 
       ...(tool.inputSchema.properties as Record<string, unknown>),
       outside_chat: {
         type: "boolean",
-        description: `true only when the person asked in so many words to reach them on ${surface} ("send it to her ${surface}"): it also goes to their linked ${surface} chat, under a line in their language saying who asked, so write only what to say. Never from habit or a guess. The result says where it went: tell the person exactly that.`,
+        description: `true only when the person asked in so many words to reach them on ${surface} ("send it to her ${surface}"): it also goes to their linked ${surface} chat, under a line in their language saying who asked, so write only what to say. Asked to send something to their own ("send it to my ${surface}"), \`person\` is them. Never from habit or a guess. The result says where it went: tell the person exactly that.`,
       },
     },
   },
@@ -617,7 +634,22 @@ export function createChatToolSource(deps: {
           const spent = await dmsSpent(ctx);
           if (spent) return spent;
           const dm = await openPersonAgentDm(ctx.db, ctx.orgId, to.userId, ctx.agentId);
-          if (dm.id === ctx.channelId) return { content: SAME_CONVERSATION, isError: true };
+          const here = dm.id === ctx.channelId;
+          const own = requester === to.userId;
+          // In this conversation there is nothing to send but to their outside chat, and only while they read this here.
+          if (here && (input.outside_chat !== true || !own || (await surfaceOfRun(ctx.db, ctx.orgId, ctx.runId))))
+            return { content: SAME_CONVERSATION, isError: true };
+          const readOutside = await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId);
+          // Asked to reach them on the outside chat (ADR 0187 §13): only the right hand, only in the person's own words
+          // (`relayAsked`), so a page, an email, a forwarded message or another agent can't send it there.
+          const relay: RelayPlan | null =
+            input.outside_chat === true &&
+            requester &&
+            (await relayAsked(ctx, requester, readOutside, to)) &&
+            (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
+              ? await planSurfaceRelay(ctx.db, { orgId: ctx.orgId, requesterId: requester, recipientId: to.userId })
+              : null;
+          if (here && !(relay && "linkId" in relay)) return { content: ownChatRefusal(relay), isError: true };
           // Found before any file is copied or anything is sent, as post_message finds its GIF.
           let gif: GifMedia | null = null;
           if (gifAsked) {
@@ -659,36 +691,31 @@ export function createChatToolSource(deps: {
             body: text,
           });
           const missed = await unreachedPeople(ctx.db, { orgId: ctx.orgId, channelId: dm.id, body: text });
-          const readOutside = await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId);
-          // Asked to reach them on the outside chat (ADR 0187 §13): only the right hand, only in the person's own words
-          // (`relayAsked`), so a page, an email, a forwarded message or another agent can't send it there.
-          const relay: RelayPlan | null =
-            input.outside_chat === true &&
-            requester &&
-            (await relayAsked(ctx, requester, readOutside, to)) &&
-            (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
-              ? await planSurfaceRelay(ctx.db, { orgId: ctx.orgId, requesterId: requester, recipientId: to.userId })
-              : null;
-          const [asker] =
-            relay && requester
+          // Named by who asked, or by the agent itself when they asked for it on their own chat.
+          const [asker] = !(relay && requester)
+            ? []
+            : own
               ? await ctx.db
+                  .select({ name: schema.agents.name })
+                  .from(schema.agents)
+                  .where(eq(schema.agents.id, ctx.agentId))
+              : await ctx.db
                   .select({ name: schema.users.name })
                   .from(schema.users)
-                  .where(eq(schema.users.id, requester))
-              : [];
+                  .where(eq(schema.users.id, requester));
           const message = await insertMessage(ctx.db, {
             orgId: ctx.orgId,
             channelId: dm.id,
             threadId: null,
             author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: run?.hop ?? 0 },
-            body: relay && asker ? `${relayLine(relay.locale, asker.name)}${text ? `\n\n${text}` : ""}` : text,
+            body: relay && asker && !own ? `${relayLine(relay.locale, asker.name)}${text ? `\n\n${text}` : ""}` : text,
             // Started by the agent on someone's behalf: the person is notified (an agent's reply isn't).
             meta: {
               ...(files.length > 0 ? { artifacts: files } : {}),
               // Kept as `send_gif` keeps it: no URL, and its title never reaches the model (ADR 0091 §6).
               ...(gif ? { media: gif } : {}),
               // Sent to the person who asked: nobody else to name.
-              agentDm: dmOrigin(ctx, requester === to.userId ? null : requester),
+              ...(here ? {} : { agentDm: dmOrigin(ctx, own ? null : requester) }),
               ...(unreached.length > 0 ? { unreachedAgents: unreached } : {}),
               ...(missed.length > 0 ? { unreachedPeople: missed } : {}),
               ...(readOutside ? { readOutside: true } : {}),
@@ -700,6 +727,7 @@ export function createChatToolSource(deps: {
                     surfaceRelay: {
                       byUserId: requester,
                       ...(relay && "linkId" in relay && asker ? { name: asker.name } : {}),
+                      ...(own ? { own: true } : {}),
                     },
                   }
                 : {}),
@@ -753,6 +781,11 @@ export function createChatToolSource(deps: {
                   deliveryId ? await relayOutcome(ctx.db, deliveryId, deps.relayWaitMs ?? RELAY_WAIT_MS) : null,
                 )
               : "";
+          if (here)
+            return {
+              content: `Posted in this conversation.${outside} Say in one line where it is, without repeating it.`,
+              data: { message: { id: message.id, channelId: dm.id } },
+            };
           return {
             content: `Sent to ${to.name} in your DM with them${gif ? " with a GIF" : ""}${files.length > 0 ? ` with ${files.length} file(s)` : ""}: ${messageLink(ctx.orgId, message)}.${outside} Tell the person who asked.${note ? ` ${note}` : ""}`,
             data: { message: { id: message.id, channelId: dm.id } },

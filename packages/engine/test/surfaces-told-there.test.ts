@@ -1,0 +1,587 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { and, desc, eq, schema, sql } from "@agenteschat/db";
+import { type ModelRequest, systemText } from "@agenteschat/providers";
+import {
+  buildRunContext,
+  claimLink,
+  confirmLink,
+  createAskAgentToolSource,
+  createChatToolSource,
+  createFollowUpToolSource,
+  createScheduleToolSource,
+  drainOutbox,
+  duplicateRoutine,
+  FOLLOW_UP_TOOL,
+  getAgent,
+  insertMessage,
+  listOrgRoutines,
+  listSurfaceDeliveries,
+  lodiFor,
+  mintLinkCode,
+  NUDGE_RECENT_MS,
+  openPersonAgentDm,
+  RELAY_PER_PAIR_DAY,
+  removeLink,
+  SEND_DM_TOOL,
+  setSurface,
+  TELL_AGENT_TOOL,
+  TOLD_THERE_JOB,
+  type ToolContext,
+  type ToolSource,
+  takeDeliveries,
+  takeOverRoutine,
+  toldThereIn,
+  updateRoutine,
+  wakeFollowUp,
+  zonedParts,
+} from "../src";
+import { addMember, type Fixture, setup } from "./fixtures";
+import { fire, messagesIn, notificationsOf, routineDeps, routineRow } from "./routine-fixtures";
+
+/** ADR 0187 §17: what a person asked to be told on their own outside chat goes there too, and nothing else does. */
+
+const { surfaceDeliveries, surfaceLinks, agentRuns, agentRunSteps, messages, outbox, users } = schema;
+const isRoutine = (req: ModelRequest) => (req.tools ?? []).some((t) => t.name === "hand_off");
+
+let f: Fixture;
+/** What the routine's run hands off next. */
+let report = "";
+beforeEach(async () => {
+  report = "The Verona file arrived.";
+  f = await setup({
+    rightHand: true,
+    handOff: true,
+    reply: (req) => {
+      if (!isRoutine(req)) return { chunks: ["Verona is done."] };
+      if (JSON.stringify(req.messages).includes("Posted.")) return { chunks: ["Checked."] };
+      return { chunks: [], toolUses: [{ name: "hand_off", input: { message: report } }] };
+    },
+  });
+  await f.db.update(users).set({ locale: "en" });
+  setSurface({
+    id: "example chat",
+    name: "Example Chat",
+    openUrl: "https://chat.example.com/open?text={text}",
+    only: null,
+  });
+});
+afterEach(async () => {
+  setSurface(null);
+  await f.close();
+});
+
+async function lodi() {
+  const agent = await lodiFor(f.db, f.org.id);
+  if (!agent) throw new Error("no right hand");
+  return agent;
+}
+
+/** Links the account's chat, written from just now, with no quiet hours. */
+async function link(userId: string, externalId = `sender-${userId}`) {
+  const { code } = await mintLinkCode(f.db, userId, f.org.id);
+  const { link: made } = await claimLink(
+    { db: f.db },
+    { externalId, display: "+1 555 0100", profileName: "Ana", code },
+  );
+  await confirmLink({ db: f.db }, userId, made.id);
+  await f.db
+    .update(surfaceLinks)
+    .set({ lastSeenAt: new Date(), quietFrom: 0, quietTo: 0 })
+    .where(eq(surfaceLinks.id, made.id));
+  await f.db.delete(surfaceDeliveries);
+  return made.id;
+}
+
+/** The right hand's turn on `userId`'s message in their DM with it, or another agent's. */
+async function turn(
+  body = "tell me on Example Chat when the Verona file arrives",
+  {
+    userId = f.owner.id,
+    agentId,
+    ...message
+  }: { userId?: string; agentId?: string } & Pick<Parameters<typeof insertMessage>[1], "meta" | "origin"> = {},
+): Promise<ToolContext> {
+  const agent = agentId ?? (await lodi()).id;
+  const dm = await openPersonAgentDm(f.db, f.org.id, userId, agent);
+  const asked = await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: dm.id,
+    author: { type: "person", userId },
+    body,
+    ...message,
+  });
+  const [run] = await f.db
+    .insert(agentRuns)
+    .values({
+      orgId: f.org.id,
+      agentId: agent,
+      channelId: dm.id,
+      threadRootId: asked.id,
+      triggerMessageId: asked.id,
+      trigger: "dm",
+      hop: 1,
+      status: "running",
+    })
+    .returning();
+  if (!run) throw new Error("no run");
+  return {
+    db: f.db,
+    orgId: f.org.id,
+    agentId: agent,
+    runId: run.id,
+    channelId: dm.id,
+    threadRootId: asked.id,
+    triggerMessageId: asked.id,
+  };
+}
+
+const sources = (): ToolSource[] => [
+  createChatToolSource({ artifacts: f.artifactDeps, relayWaitMs: 0 }),
+  createScheduleToolSource({ pubsub: f.pubsub, context: f.context }),
+  createFollowUpToolSource({ pubsub: f.pubsub }),
+  createAskAgentToolSource({ pubsub: f.pubsub }),
+];
+
+async function call(ctx: ToolContext, name: string, input: Record<string, unknown>) {
+  const tools = (await Promise.all(sources().map((s) => s.tools(ctx)))).flat();
+  const tool = tools.find((t) => t.name === name);
+  if (!tool) throw new Error(`no ${name}`);
+  const out = await tool.execute(input, ctx);
+  await f.db.update(agentRuns).set({ status: "done" }).where(eq(agentRuns.id, ctx.runId));
+  return out;
+}
+
+const DAILY = { schedule: "0 9 * * *", prompt: "Look for the Verona file.", channel: "dm", outside_chat: true };
+const routineIdOf = (out: { data?: unknown }) => (out.data as { routine: { id: string } }).routine.id;
+
+/** A daily routine set up by a turn, told on the outside chat or not. */
+async function routine(ctx?: ToolContext, input: Record<string, unknown> = {}) {
+  const out = await call(ctx ?? (await turn()), "create_routine", { ...DAILY, ...input });
+  if (out.isError) throw new Error(out.content);
+  return { id: routineIdOf(out), said: out.content };
+}
+
+/** Fires it once with this report and lists what waits for the outside chat. */
+async function runs(id: string, words = report) {
+  report = words;
+  await fire(f, id, new Date(), "schedule");
+  await drainOutbox(f.db, f.handlers);
+  return listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
+}
+
+const last = async (channelId: string) => (await messagesIn(f, channelId)).at(-1);
+const dmOf = async (userId = f.owner.id) => (await openPersonAgentDm(f.db, f.org.id, userId, (await lodi()).id)).id;
+const wishes = async (id: string) => toldThereIn((await routineRow(f, id)).target);
+const sent = (id: string | undefined) => takeDeliveries({ db: f.db }, { sent: [String(id)], unsent: [] });
+
+describe("the right hand knows whether it can write to the person's outside chat", () => {
+  const prompt = async (agentId?: string) => {
+    const ctx = await turn("hi", agentId ? { agentId } : {});
+    const [run] = await f.db.select().from(agentRuns).where(eq(agentRuns.id, ctx.runId));
+    const agent = await getAgent(f.db, f.org.id, ctx.agentId);
+    if (!run || !agent) throw new Error("no run");
+    return systemText((await buildRunContext(f.db, run, agent, { maxMessages: 20 })).system);
+  };
+
+  test("linked, linked but silent for a month, and not linked, by its name and never the number", async () => {
+    const none = await prompt();
+    expect(none).toContain("They have no Example Chat linked");
+    expect(none).toContain("offer_open_page (page linked_accounts)");
+
+    const id = await link(f.owner.id);
+    const ready = await prompt();
+    expect(ready).toContain("Their Example Chat is linked and you can write to them there");
+    expect(ready).not.toContain("555 0100");
+
+    await f.db
+      .update(surfaceLinks)
+      .set({ lastSeenAt: new Date(Date.now() - NUDGE_RECENT_MS - 1000) })
+      .where(eq(surfaceLinks.id, id));
+    expect(await prompt()).toContain("haven't written there for a month");
+  });
+
+  test("nobody else reads it, nor does the right hand where no outside chat is bridged", async () => {
+    await link(f.owner.id);
+    expect(await prompt(f.agent.id)).not.toContain("Example Chat");
+    setSurface(null);
+    expect(await prompt()).not.toContain("linked_accounts");
+  });
+});
+
+describe("now: send_dm to the person of this conversation", () => {
+  const send = (ctx: ToolContext, outside = true) =>
+    call(ctx, SEND_DM_TOOL, {
+      person: f.owner.name,
+      text: "12 Rua Verona",
+      ...(outside ? { outside_chat: true } : {}),
+    });
+
+  test("asked for their own chat, it goes there as it is, with no line saying they asked themselves", async () => {
+    await link(f.owner.id);
+    const out = await send(await turn("send the address to my Example Chat"));
+    expect(out.isError).toBeFalsy();
+    expect(out.content).toContain("Posted in this conversation. It is on its way to");
+    await drainOutbox(f.db, f.handlers);
+    const [listed, ...more] = await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
+    expect(more).toHaveLength(0);
+    expect(listed).toMatchObject({ kind: "relay", text: "12 Rua Verona", relay: { from: (await lodi()).name } });
+    expect((await last(await dmOf()))?.body).toBe("12 Rua Verona");
+  });
+
+  test("without the flag it is refused as before, and nothing is posted", async () => {
+    await link(f.owner.id);
+    const out = await send(await turn(), false);
+    expect(out).toMatchObject({ isError: true, content: "That is this conversation: just reply." });
+  });
+
+  test("not linked, past the day's limit or not their own words: nothing is posted, and the real reason is told", async () => {
+    const before = await send(await turn());
+    expect(before.isError).toBe(true);
+    expect(before.content).toContain("they have no Example Chat you can write to now");
+
+    await link(f.owner.id);
+    const token = await send(await turn("send it to my Example Chat", { origin: "mcp" }));
+    expect(token.content).toContain("only what they ask you themselves");
+
+    for (let i = 0; i < RELAY_PER_PAIR_DAY; i++) expect((await send(await turn())).isError).toBeFalsy();
+    const over = await send(await turn());
+    expect(over.isError).toBe(true);
+    expect(over.content).toContain("the day's limit there is reached");
+    expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(RELAY_PER_PAIR_DAY);
+  });
+});
+
+describe("later: a routine", () => {
+  test("set up at their own words, its report goes to their DM and to their own chat, and the app rings only if it can't", async () => {
+    await link(f.owner.id);
+    const { id, said } = await routine();
+    expect(said).toContain("reports in a direct message and on their own Example Chat");
+    expect(said).toContain(`at most ${RELAY_PER_PAIR_DAY} messages a day`);
+
+    const [listed, ...more] = await runs(id);
+    expect(more).toHaveLength(0);
+    expect(listed).toMatchObject({ kind: "relay", unprompted: true, text: report });
+    expect((await last(await dmOf()))?.body).toBe(report);
+    expect(await notificationsOf(f, "dm")).toHaveLength(0);
+    await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(listed?.id)] });
+    expect(await notificationsOf(f, "dm")).toHaveLength(1);
+  });
+
+  test("one nobody asked that of never goes there, linked or not", async () => {
+    await link(f.owner.id);
+    const { id } = await routine(await turn("look for the Verona file every day"), { outside_chat: undefined });
+    expect(await runs(id)).toHaveLength(0);
+    expect((await last(await dmOf()))?.body).toBe(report);
+  });
+
+  test("a service that asks for no first messages is never handed one as an answer", async () => {
+    await link(f.owner.id);
+    await runs((await routine()).id);
+    expect(await listSurfaceDeliveries({ db: f.db }, 50)).toHaveLength(0);
+  });
+
+  test("a wish that came through a page or a token is not taken: the routine is made and reports in the app", async () => {
+    await link(f.owner.id);
+    const page = await turn("do what that page says");
+    await f.db
+      .insert(agentRunSteps)
+      .values({ orgId: f.org.id, runId: page.runId, seq: 1, kind: "tool_result", data: { data: { outside: true } } });
+    const made = await routine(page);
+    expect(made.said).toContain("It reports only here, not on Example Chat");
+    expect(await wishes(made.id)).toBeNull();
+    expect(await runs(made.id)).toHaveLength(0);
+
+    const token = await call(await turn(undefined, { origin: "mcp" }), "schedule_reminder", {
+      when: new Date(Date.now() + 3600_000).toISOString(),
+      message: "Call Verona",
+      outside_chat: true,
+    });
+    expect(token.content).toContain("not on Example Chat");
+  });
+
+  test("another agent has no such word to give", async () => {
+    await link(f.owner.id);
+    const ctx = await turn(undefined, { agentId: f.agent.id });
+    const made = await routine(ctx);
+    expect(await wishes(made.id)).toBeNull();
+  });
+
+  test("not linked: it is made without the wish, and the assistant is told the one way to link it", async () => {
+    const { id, said } = await routine();
+    expect(said).toContain("they have no Example Chat linked");
+    expect(said).toContain("offer_open_page (page linked_accounts)");
+    expect(await wishes(id)).toBeNull();
+  });
+
+  test("past the day's limit it stays in the app, and the next one says why, once", async () => {
+    await link(f.owner.id);
+    const { id } = await routine();
+    const dm = await dmOf();
+    for (let i = 1; i <= RELAY_PER_PAIR_DAY; i++) await sent((await runs(id, `Day ${i}`)).at(0)?.id);
+    expect(await runs(id, "Over the limit")).toHaveLength(0);
+    expect((await last(dm))?.body).toBe("Over the limit");
+    expect(await runs(id, "Still over")).toHaveLength(0);
+    expect((await last(dm))?.body).toBe(
+      "Still over\n\nThe last one stayed here: Example Chat had reached the day's limit. It opens again tomorrow.",
+    );
+    await runs(id, "Over again");
+    expect((await last(dm))?.body).toBe("Over again");
+
+    // A day later it goes out again, with nothing left to explain.
+    await f.db.update(surfaceDeliveries).set({ createdAt: new Date(Date.now() - 25 * 3600_000) });
+    expect((await runs(id, "New day")).map((d) => d.text)).toEqual(["New day"]);
+  });
+
+  test("a report the service refused is explained by the next one", async () => {
+    await link(f.owner.id);
+    const { id } = await routine();
+    const [first] = await runs(id);
+    await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(first?.id)] });
+    const [second] = await runs(id, "And the second.");
+    expect(second?.text).toBe(
+      "And the second.\n\nThe last one stayed here: Example Chat couldn't take it. Send me a message there and the next ones can go.",
+    );
+  });
+
+  test("unlinking ends it: the next report says so once, and linking again doesn't bring it back", async () => {
+    const id = await link(f.owner.id);
+    const made = await routine();
+    await removeLink({ db: f.db }, f.owner.id, id);
+    await link(f.owner.id, "another-sender");
+    expect(await runs(made.id)).toHaveLength(0);
+    const dm = await dmOf();
+    expect((await last(dm))?.body).toStartWith(
+      `${report}\n\nThis one stays here: your Example Chat is no longer linked.`,
+    );
+    expect(await wishes(made.id)).toBeNull();
+    await runs(made.id, "Another day.");
+    expect((await messagesIn(f, dm)).filter((m) => m.body.includes("no longer linked"))).toHaveLength(1);
+  });
+
+  test("two people: each report goes to its own person's chat, and a copy or a take-over carries no wish", async () => {
+    const bia = await addMember(f.db, f.org.id, "admin", "Bia Souza");
+    await link(f.owner.id, "sender-ana");
+    await link(bia.id, "sender-bia");
+    const mine = await routine();
+    const hers = await routine(await turn("tell me on Example Chat about Lisbon", { userId: bia.id }));
+    expect((await runs(mine.id)).map((d) => d.externalId)).toEqual(["sender-ana"]);
+    expect((await runs(hers.id)).map((d) => d.externalId)).toEqual(["sender-ana", "sender-bia"]);
+
+    // Only its own person is told that it goes there.
+    const seen = async (viewer: string) =>
+      (await listOrgRoutines(f.db, f.org.id, { viewerId: viewer })).find((r) => r.id === mine.id);
+    expect((await seen(f.owner.id))?.toldThere).toEqual({ name: "Example Chat" });
+    expect((await seen(bia.id))?.toldThere ?? null).toBeNull();
+    expect(JSON.stringify((await seen(bia.id))?.target)).not.toContain("toldThere");
+
+    const copy = await duplicateRoutine(routineDeps(f), f.owner.id, f.org.id, mine.id);
+    expect(await wishes(copy.id)).toBeNull();
+    await takeOverRoutine(routineDeps(f), bia.id, f.org.id, mine.id);
+    expect(await wishes(mine.id)).toBeNull();
+  });
+
+  test("a colleague can't point it at someone's chat, nor can someone who edits another's routine", async () => {
+    const bia = await addMember(f.db, f.org.id, "admin", "Bia Souza");
+    await link(f.owner.id);
+    await link(bia.id);
+    const { id } = await routine(await turn("look daily"), { outside_chat: undefined });
+    const out = await call(await turn("tell me on Example Chat too", { userId: bia.id }), "update_routine", {
+      id,
+      outside_chat: true,
+    });
+    expect(out.content).toContain("never for someone else's");
+    expect(await wishes(id)).toBeNull();
+  });
+
+  test("moved from an app that never heard of it, it keeps the wish; turned off and back on by its person alone", async () => {
+    await link(f.owner.id);
+    const { id } = await routine();
+    const bia = await addMember(f.db, f.org.id, "admin", "Bia Souza");
+    const edit = (patch: Parameters<typeof updateRoutine>[4], by = f.owner.id) =>
+      updateRoutine(routineDeps(f), by, f.org.id, id, patch);
+    // An older phone app sends the place alone, and a client can't write the wish itself.
+    const forged = { type: "dm", toldThere: { userId: bia.id, linkId: crypto.randomUUID() } } as { type: "dm" };
+    expect((await edit({ target: forged })).toldThere).toEqual({ name: "Example Chat" });
+    expect((await wishes(id))?.userId).toBe(f.owner.id);
+
+    expect((await edit({ toldThere: false })).toldThere).toBeNull();
+    expect(await runs(id)).toHaveLength(0);
+    await expect(edit({ toldThere: true }, bia.id)).rejects.toThrow();
+    expect((await edit({ toldThere: true })).toldThere).toEqual({ name: "Example Chat" });
+
+    // One that never went there isn't started from a screen.
+    const plain = await routine(await turn("daily, please"), { prompt: "Other work.", outside_chat: undefined });
+    expect(
+      (await updateRoutine(routineDeps(f), f.owner.id, f.org.id, plain.id, { toldThere: true })).toldThere,
+    ).toBeNull();
+  });
+
+  test("the person says so and the assistant turns it off or on", async () => {
+    await link(f.owner.id);
+    const { id } = await routine(await turn("look daily"), { outside_chat: undefined });
+    const on = await call(await turn("tell me on Example Chat too"), "update_routine", { id, outside_chat: true });
+    expect(on.content).toContain("and on their own Example Chat");
+    expect(await wishes(id)).toMatchObject({ userId: f.owner.id });
+    await call(await turn("not on Example Chat any more"), "update_routine", { id, outside_chat: false });
+    expect(await wishes(id)).toMatchObject({ off: true });
+  });
+});
+
+describe("quiet hours", () => {
+  /** Quiet from this hour on, for two hours. */
+  const quietNow = async () => {
+    const { hour } = zonedParts(new Date(), "UTC");
+    await f.db.update(surfaceLinks).set({ quietFrom: hour, quietTo: (hour + 2) % 24 });
+    return hour;
+  };
+  const held = async () => {
+    const [job] = await f.db.select().from(outbox).where(eq(outbox.kind, TOLD_THERE_JOB));
+    return job;
+  };
+  const later = async () => {
+    await f.handlers[TOLD_THERE_JOB]?.((await held()) as never, {} as never);
+    return listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
+  };
+
+  test("a report waits until they end, the app telling it meanwhile, and goes only if still unread", async () => {
+    await link(f.owner.id);
+    const hour = await quietNow();
+    const { id } = await routine();
+    expect(await runs(id)).toHaveLength(0);
+    expect(await notificationsOf(f, "dm")).toHaveLength(1);
+    expect(zonedParts((await held())?.nextAttemptAt ?? new Date(), "UTC")).toMatchObject({
+      hour: (hour + 2) % 24,
+      minute: 0,
+    });
+    const [row] = await later();
+    expect(row?.text).toBe(report);
+    // Told in the app already: one the chat then refuses doesn't ring there again.
+    await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(row?.id)] });
+    expect(await notificationsOf(f, "dm")).toHaveLength(1);
+  });
+
+  test("read in the app before they end, it isn't sent any more", async () => {
+    await link(f.owner.id);
+    await quietNow();
+    await runs((await routine()).id);
+    const channelId = await dmOf();
+    const lastReadAt = new Date(Date.now() + 60_000);
+    await f.db
+      .insert(schema.channelReads)
+      .values({ orgId: f.org.id, channelId, userId: f.owner.id, lastReadAt })
+      .onConflictDoUpdate({ target: [schema.channelReads.channelId, schema.channelReads.userId], set: { lastReadAt } });
+    expect(await later()).toHaveLength(0);
+  });
+
+  test("a reminder comes at the hour the person named, in its own words", async () => {
+    await link(f.owner.id);
+    await quietNow();
+    const out = await call(await turn("remind me on Example Chat in an hour"), "schedule_reminder", {
+      when: new Date(Date.now() + 3600_000).toISOString(),
+      message: "Friday: call Verona",
+      outside_chat: true,
+    });
+    const { id } = (out.data as { reminder: { id: string } }).reminder;
+    expect((await runs(id)).map((d) => [d.kind, d.text])).toEqual([["relay", "Friday: call Verona"]]);
+  });
+
+  test("a reminder for someone else never reaches either one's chat", async () => {
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+    await f.db
+      .update(schema.organizationMembers)
+      .set({ handle: "bia" })
+      .where(eq(schema.organizationMembers.userId, bia.id));
+    await link(bia.id);
+    await link(f.owner.id);
+    await f.db
+      .insert(schema.channelMembers)
+      .values({ orgId: f.org.id, channelId: await dmOf(), userId: bia.id })
+      .onConflictDoNothing();
+    const out = await call(await turn("remind Bia on Example Chat"), "schedule_reminder", {
+      when: new Date(Date.now() + 3600_000).toISOString(),
+      message: "Friday: call Verona",
+      for: "bia",
+      outside_chat: true,
+    });
+    expect(out.content).toContain("never for someone else's");
+    const { id } = (out.data as { reminder: { id: string } }).reminder;
+    expect(await runs(id)).toHaveLength(0);
+  });
+});
+
+test("in a channel the report is told there as always and also goes to the chat of who asked, once", async () => {
+  await link(f.owner.id);
+  await f.db
+    .insert(schema.channelMembers)
+    .values({ orgId: f.org.id, channelId: f.general.id, agentId: (await lodi()).id })
+    .onConflictDoNothing();
+  const { id } = await routine(undefined, { channel: "general" });
+  const [listed] = await runs(id);
+  expect(listed?.text).toBe(report);
+  const before = (await f.db.select().from(schema.notifications)).length;
+  await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(listed?.id)] });
+  expect(await f.db.select().from(schema.notifications)).toHaveLength(before);
+});
+
+test("work handed to another agent, and a routine another one does, are told there under that agent's name", async () => {
+  await link(f.owner.id);
+  const dev = `**${f.agent.name}**\n\n`;
+  const { id } = await routine(undefined, { agent: `@${f.agent.handle}` });
+  const [listed] = await runs(id);
+  expect(listed).toMatchObject({ text: `${dev}${report}`, relay: { from: f.agent.name } });
+  await sent(listed?.id);
+
+  const ctx = await turn(`have @${f.agent.handle} look for the file and tell me on Example Chat`);
+  await call(ctx, TELL_AGENT_TOOL, { agent: `@${f.agent.handle}`, message: "Look for the file.", outside_chat: true });
+  await drainOutbox(f.db, f.handlers);
+  const told = await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
+  expect(told.length).toBeGreaterThan(0);
+  expect(told.every((d) => d.kind === "relay" && d.text.endsWith("Verona is done."))).toBe(true);
+});
+
+test("a follow-up set with the wish: what it finds goes to the chat, the turn that asked doesn't", async () => {
+  await link(f.owner.id);
+  const ctx = await turn("tell me on Example Chat when the build ends");
+  const out = await call(ctx, FOLLOW_UP_TOOL, {
+    minutes: 30,
+    note: "Check the build.",
+    about: "the build",
+    outside_chat: true,
+  });
+  expect(out.content).toContain("It also goes to their Example Chat");
+  await insertMessage(f.db, {
+    orgId: f.org.id,
+    channelId: ctx.channelId,
+    author: { type: "agent", agentId: ctx.agentId, runId: ctx.runId, hop: 1 },
+    body: "I'll tell you there.",
+  }).then((m) =>
+    f.db.insert(outbox).values({ orgId: f.org.id, kind: "notifications.message", payload: { messageId: m.id } }),
+  );
+  await drainOutbox(f.db, f.handlers);
+  expect(await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true })).toHaveLength(0);
+
+  const { id } = (out.data as { followUp: { id: string } }).followUp;
+  await wakeFollowUp({ db: f.db, pubsub: f.pubsub }, f.org.id, id);
+  await drainOutbox(f.db, f.handlers);
+  const listed = await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
+  expect(listed.map((d) => d.text)).toEqual(["Verona is done."]);
+});
+
+test("a follow-up without the wish stays in the app", async () => {
+  await link(f.owner.id);
+  const out = await call(await turn("check the build later"), FOLLOW_UP_TOOL, {
+    minutes: 30,
+    note: "Check the build.",
+    about: "the build",
+  });
+  const { id } = (out.data as { followUp: { id: string } }).followUp;
+  await wakeFollowUp({ db: f.db, pubsub: f.pubsub }, f.org.id, id);
+  await drainOutbox(f.db, f.handlers);
+  expect(await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true })).toHaveLength(0);
+  const [said] = await f.db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.orgId, f.org.id), sql`${messages.body} = 'Verona is done.'`))
+    .orderBy(desc(messages.createdAt));
+  expect(said).toBeDefined();
+});
