@@ -10,6 +10,7 @@ import type {
   SkillLevel,
   SkillPeople,
   SkillTest,
+  SkillVersion,
   SkillViewer,
 } from "../api/types";
 import { joinNames, relativeTime } from "./format";
@@ -207,6 +208,12 @@ export function openSkillChanges(s: Pick<SkillDetail, "open">) {
   };
 }
 
+/** The skills with a change that waits for the reader, the one that waits the longest first. */
+export const skillsToDecide = <S extends Pick<Skill, "nextToDecide">>(skills: readonly S[]) =>
+  skills
+    .flatMap((skill) => (skill.nextToDecide ? [{ skill, change: skill.nextToDecide }] : []))
+    .sort((a, b) => a.change.createdAt.localeCompare(b.change.createdAt));
+
 // ── Versions ─────────────────────────────────────────────────────────────────
 
 /** A line of "Versões": what changed the skill, the newest first. */
@@ -256,6 +263,20 @@ export function skillVersionRows(
       readable: version !== null || (e.before !== null && e.after !== null && e.before !== e.after),
     };
   });
+}
+
+/**
+ * What a version changed: its text and the one before it, as they are kept, else the two its line has. `before` null:
+ * what came before is gone, so its text alone.
+ */
+export function skillVersionText(
+  s: Pick<SkillDetail, "description" | "body">,
+  e: Pick<SkillEvent, "before" | "after">,
+  kept: Pick<SkillVersion, "before" | "after" | "files"> | null | undefined,
+): Pick<SkillVersion, "before" | "after" | "files"> {
+  const after = kept?.after ?? { description: s.description, body: e.after ?? s.body };
+  const before = kept?.before ?? (e.before !== null ? { description: after.description, body: e.before } : null);
+  return { before, after, files: kept?.files ?? [] };
 }
 
 /** The line under a version's name: what it did, who let it in, and when. */
