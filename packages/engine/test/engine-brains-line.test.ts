@@ -331,7 +331,10 @@ async function roomSince(fx: Fixture, runId: string, since: number) {
 const askAgain = (fx: Fixture, handlers: ReturnType<typeof createJobHandlers>) =>
   drainOutbox(fx.db, handlers, { now: new Date(Date.now() + COMPUTER_BUSY_RETRY_MS + 1_000), maxBatches: 3 });
 
-/** Another agent's turn went to this computer a moment ago (still running). */
+/**
+ * Another agent's turn went to this computer a moment ago (still running). A minute ahead, so that its moment
+ * (`ROOM_ASK_SPACING_MS`, 3 s) isn't over before a slow machine is through the test.
+ */
 async function askedJustNow(fx: Fixture, machineId: string) {
   const id = Bun.randomUUIDv7();
   await fx.db.insert(schema.agentRuns).values({
@@ -344,7 +347,7 @@ async function askedJustNow(fx: Fixture, machineId: string) {
     hop: 2,
     status: "running",
     heartbeatAt: new Date(),
-    transcript: { roomAsk: { machineId, at: Date.now() } },
+    transcript: { roomAsk: { machineId, at: Date.now() + 60_000 } },
   });
 }
 
