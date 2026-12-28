@@ -305,9 +305,12 @@ export const skillDeciders = (
   return one ? Promise.resolve([one]) : managers();
 };
 
-/** The person leaves the workspace: `heir` answers for their skills, and they leave every skill's lists. */
+/**
+ * The person leaves the workspace: `heir` answers for their skills, and they leave every skill's lists. Answers with the
+ * skills passed on, whose waiting changes the heir is asked about once this is saved (`reaskSkillChanges`).
+ */
 export async function passSkillsOn(db: Pick<Database, "update">, orgId: string, userId: string, heir: string | null) {
-  await db
+  const passed = await db
     .update(skills)
     .set({
       responsibleUserId: heir,
@@ -320,7 +323,8 @@ export async function passSkillsOn(db: Pick<Database, "update">, orgId: string, 
           }
         : {}),
     })
-    .where(and(eq(skills.orgId, orgId), eq(skills.responsibleUserId, userId)));
+    .where(and(eq(skills.orgId, orgId), eq(skills.responsibleUserId, userId)))
+    .returning({ id: skills.id });
   await db
     .update(skills)
     .set({
@@ -334,4 +338,5 @@ export async function passSkillsOn(db: Pick<Database, "update">, orgId: string, 
         sql`${userId}::text = any(${skills.editorUserIds} || ${skills.suggesterUserIds} || ${skills.viewerUserIds})`,
       ),
     );
+  return passed.map((s) => s.id);
 }

@@ -4,7 +4,9 @@ import { editsAgentSql } from "./audience";
 import { recordAudit } from "./audit";
 import { looksLikeSecret } from "./context/items";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError } from "./errors";
+import { resolveSkillChange } from "./notification-producers";
 import { requirePermission } from "./organizations";
+import { dropChangeFiles, type SkillChangeDeps } from "./skill-changes";
 import { queueSkillDescribe } from "./skill-library";
 import { NEW_ACCESS } from "./skills";
 import type { ToolContext } from "./tools/types";
@@ -58,11 +60,12 @@ export async function changeSkillScope(
   expected: { id: string; version: number },
   scope: SkillScope,
   askedAt?: Date,
+  deps: Pick<SkillChangeDeps, "blobs" | "pubsub"> = {},
 ) {
   const { orgId } = ctx;
   const owner = scope === "personal" ? person : null;
   try {
-    return await ctx.db.transaction(async (tx) => {
+    const { waited, ...moved } = await ctx.db.transaction(async (tx) => {
       const db = tx as unknown as Database;
       await requirePermission(db, person, orgId, "read");
       const [s] = await db
@@ -71,7 +74,7 @@ export async function changeSkillScope(
         .where(and(ownedSkill(orgId, person), eq(skills.id, expected.id)))
         .for("update");
       if (!s) throw missing();
-      if (s.ownerUserId === owner) return { skill: s, changed: false };
+      if (s.ownerUserId === owner) return { skill: s, changed: false, waited: [] };
       if (s.version !== expected.version || (askedAt && s.updatedAt > askedAt))
         throw new ConflictError(
           "The skill changed after the question. Nothing moved. Have the author review the new version first.",
@@ -114,7 +117,10 @@ export async function changeSkillScope(
         .returning();
       if (!skill) throw new NotFoundError("Skill not found");
       await db.delete(skillVersions).where(eq(skillVersions.skillId, s.id));
-      await db.delete(skillChanges).where(eq(skillChanges.skillId, s.id));
+      const waited = await db
+        .delete(skillChanges)
+        .where(eq(skillChanges.skillId, s.id))
+        .returning({ id: skillChanges.id });
       // The previous version is no longer readable. Keep the existing rows so a move never bills another upload.
       await db
         .update(skillFiles)
@@ -145,8 +151,14 @@ export async function changeSkillScope(
           final: true,
         },
       ]);
-      return { skill, changed: true };
+      return { skill, changed: true, waited };
     });
+    if (waited.length > 0) {
+      const at = { ...deps, db: ctx.db };
+      await dropChangeFiles(at, moved.skill).catch(() => {});
+      for (const c of waited) await resolveSkillChange(at, orgId, c.id).catch(() => {});
+    }
+    return moved;
   } catch (error) {
     // The partial unique indexes also protect a removed name and a destination created concurrently.
     if (isUniqueViolation(error))

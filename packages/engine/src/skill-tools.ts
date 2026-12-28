@@ -800,7 +800,7 @@ export function createSkillToolSource(
           ) {
             return askSkillAudience(ctx, person, owned.name);
           }
-          const { skill, changed } = await changeSkillScope(ctx, person, owned, scope, answer?.askedAt);
+          const { skill, changed } = await changeSkillScope(ctx, person, owned, scope, answer?.askedAt, deps);
           if (changed) await publishAgentsChanged(deps.pubsub, ctx.orgId);
           return {
             content: `The skill ${skill.name} and its current files are ${changed ? "now" : "already"} ${target}. No additional agents were enabled.`,

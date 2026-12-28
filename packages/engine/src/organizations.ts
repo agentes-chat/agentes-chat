@@ -1463,7 +1463,7 @@ async function takeOut(
   const { dropPersonalConnections, forgetConnectionCaches } = await import("./connectors/connections");
   const { removeSeat } = await import("./right-hand-seats");
   const { dropMemberDashboards } = await import("./dashboards/service");
-  const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks } = await db.transaction(
+  const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks, passed } = await db.transaction(
     async (tx) => {
       await lockOrgMembers(tx, orgId);
       const outsideOf = await outsideOfMember(tx, orgId, targetUserId);
@@ -1578,7 +1578,7 @@ async function takeOut(
             .returning()
         : [];
       // The skills they answered for go the same way (ADR 0348).
-      await passSkillsOn(tx, orgId, targetUserId, heir);
+      const passed = await passSkillsOn(tx, orgId, targetUserId, heir);
       await dropAgentRules(
         tx,
         orgId,
@@ -1613,7 +1613,7 @@ async function takeOut(
       const toApi = await offPlansNotOwners(tx, orgId, touched);
       const changed = [...new Set([...touched, ...released.agents.flatMap((a) => a.agentIds)])];
       await followOwner(tx, orgId);
-      return { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks };
+      return { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks, passed };
     },
   );
   forgetConnectionCaches(orgId);
@@ -1643,6 +1643,8 @@ async function takeOut(
       );
     }
   }
+  const { reaskSkillChanges } = await import("./skill-changes");
+  await reaskSkillChanges({ db, pubsub: options.pubsub }, orgId, passed).catch(() => {});
   await announceReleasedAccounts({ db, pubsub: options.pubsub }, released);
   const by = remover ? { type: "person" as const, id: remover } : SYSTEM;
   for (const { computer, freed } of removed) {

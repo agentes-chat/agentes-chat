@@ -38,6 +38,7 @@ import { connectionToken } from "./git/branches";
 import { appTokenForRepo, boundInstallations, type GitHubAppConfig, type GitHubHttp } from "./git/github-app";
 import { assertStorageRoom } from "./limits";
 import { assertPublicHttpsUrl, type ResolveHost } from "./net-guard";
+import { notifySkillGiven } from "./notification-producers";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
@@ -59,7 +60,7 @@ import {
   skillViewer,
   workspaceAgentsImprove,
 } from "./skill-access";
-import { closeSkillChanges, submitSkillChange } from "./skill-changes";
+import { closeSkillChanges, reaskSkillChanges, type SkillChangeView, submitSkillChange } from "./skill-changes";
 import {
   agentSkillUses,
   describedHashOf,
@@ -406,6 +407,8 @@ export interface SkillDetail extends SkillView {
     files: { path: string; before: string | null; after: string | null; large: boolean }[];
   } | null;
   changes: SkillAgentChange[];
+  /** After a save by someone who doesn't answer for it: their change, while it isn't live (ADR 0348). */
+  change?: SkillChangeView | null;
 }
 
 const view = (s: SkillRow): SkillView => ({
@@ -2179,7 +2182,7 @@ export async function updateSkill(
   id: string,
   input: { description?: string; body?: string; defaultForNewAgents?: boolean },
 ) {
-  const s = await skillFor(deps.db, actorId, orgId, id, input.defaultForNewAgents === undefined ? "change" : "manage");
+  const s = await skillFor(deps.db, actorId, orgId, id, input.defaultForNewAgents === undefined ? "suggest" : "manage");
   const text = input.description !== undefined || input.body !== undefined;
   const answers = answersForSkill(s, actorId, await requirePermission(deps.db, actorId, orgId, "read"));
   if (input.defaultForNewAgents !== undefined && !(text && answers)) {
@@ -2209,12 +2212,12 @@ export async function updateSkill(
   });
 }
 
-export async function deleteSkill(db: Database, actorId: string, orgId: string, id: string) {
+export async function deleteSkill(db: Database, actorId: string, orgId: string, id: string, pubsub?: PubSub) {
   const s = await skillFor(db, actorId, orgId, id, "remove");
   // Soft delete: agents stop seeing it at once. Their assignments come back when it is restored or saved again under
   // its name, except by an install from a link (`saveSkill`).
   await db.update(skills).set({ deletedAt: new Date() }).where(sameSkillScope(s));
-  await closeSkillChanges({ db }, s);
+  await closeSkillChanges({ db, pubsub }, s);
   await recordAudit(db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -2324,16 +2327,27 @@ export async function setSkillSettings(
   return { agentsImprove: input.agentsImprove };
 }
 
-/** Saves who edits a skill, and who answers for it ("Quem pode editar", ADR 0348). */
+/**
+ * Saves who sees and edits a skill, and who answers for it ("Quem pode editar", ADR 0348). Someone made responsible by
+ * another person hears it, and is asked about what waits on it.
+ */
 export async function changeSkillAccess(
   db: Database,
   actorId: string,
   orgId: string,
   id: string,
   input: SkillAccessInput,
+  pubsub?: PubSub,
 ) {
   const s = await skillFor(db, actorId, orgId, id, "manage");
-  return skillDetail(db, await setSkillAccess(db, actorId, s, input));
+  const row = await setSkillAccess(db, actorId, s, input);
+  if (row.responsibleUserId !== s.responsibleUserId) {
+    await notifySkillGiven({ db, pubsub }, row, actorId).catch(() => {});
+    await reaskSkillChanges({ db, pubsub }, orgId, [row.id]).catch(() => {});
+  }
+  // Open screens read the skill again.
+  await publishAgentsChanged(pubsub, orgId);
+  return skillDetail(db, row);
 }
 
 /** The same for its agents alone, as apps from before the levels send it; null follows the workspace again. */

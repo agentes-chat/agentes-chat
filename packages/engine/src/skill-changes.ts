@@ -187,14 +187,21 @@ const shown = (path: string, file: { data: Uint8Array } | undefined) => {
 };
 
 /** The files a change would leave different from version `against` of the skill, with both texts. */
-async function changedFiles(
-  deps: SkillChangeDeps,
-  s: SkillRow,
-  c: SkillChangeRow,
-  against = s.version,
-): Promise<SkillFileChange[]> {
-  if (!deps.blobs || (c.files === "none" && c.kind !== "restore")) return [];
+async function changedFiles(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, against = s.version) {
+  if (c.files === "none" && c.kind !== "restore") return [];
   const after = c.kind === "restore" ? (c.fromVersion ?? against) : heldVersion(c);
+  return filesBetween(deps, s, against, after, c.files === "patch");
+}
+
+/** The files that differ between two sets the skill keeps; `patch`: the second holds only the ones it writes. */
+async function filesBetween(
+  deps: SkillChangeDeps,
+  s: Pick<SkillRow, "id" | "orgId">,
+  against: number,
+  after: number,
+  patch = false,
+): Promise<SkillFileChange[]> {
+  if (!deps.blobs) return [];
   const rowsAt = (version: number) =>
     deps.db
       .select({ path: skillFiles.path, blobKey: skillFiles.blobKey, size: skillFiles.size })
@@ -203,7 +210,7 @@ async function changedFiles(
   const [was, now] = await Promise.all([rowsAt(against), rowsAt(after)]);
   const old = new Map(was.map((f) => [f.path, f]));
   const next = new Map(now.map((f) => [f.path, f]));
-  const gone = c.files === "patch" ? [] : was.filter((f) => !next.has(f.path));
+  const gone = patch ? [] : was.filter((f) => !next.has(f.path));
   // Versions share the bytes of the files they carry over: the same key is the same file, unread.
   const paths = [
     ...now.filter((f) => !f.blobKey || old.get(f.path)?.blobKey !== f.blobKey).map((f) => f.path),
@@ -767,9 +774,14 @@ async function changeFor(db: Database, actorId: string, orgId: string, changeId:
 }
 
 /** The changes of a skill that wait or are being checked, newest first, for whoever sees it. */
-export async function openSkillChanges(db: Database, actorId: string, s: SkillRow): Promise<SkillChangeView[]> {
-  const membership = await membershipOf(db, actorId, s.orgId);
-  if (s.ownerUserId || !seesSkill(s, actorId, membership)) return [];
+export async function openSkillChanges(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  id: string,
+): Promise<SkillChangeView[]> {
+  const s = await skillFor(db, actorId, orgId, id, "read");
+  const membership = await membershipOf(db, actorId, orgId);
   const rows = await db
     .select()
     .from(skillChanges)
@@ -782,7 +794,8 @@ export async function openSkillChanges(db: Database, actorId: string, s: SkillRo
  * How many changes of each skill wait for `actorId` to decide (`decide`), and which skills hold one of their own
  * (`mine`): what the list of skills puts first.
  */
-export async function waitingSkillChanges(db: Database, actorId: string, orgId: string, membership: Membership) {
+export async function waitingSkillChanges(db: Database, actorId: string, orgId: string) {
+  const membership = await membershipOf(db, actorId, orgId);
   const rows = await db
     .select({ change: skillChanges, skill: skills })
     .from(skillChanges)
@@ -824,6 +837,34 @@ export async function getSkillChange(
     after,
     files: await changedFiles(deps, s, c, before.version),
     conflict: open && !joined,
+  };
+}
+
+/** A version the skill has or had, with the one before it (null: no longer kept) and the files that changed between. */
+export interface SkillVersionDetail {
+  version: number;
+  before: { description: string; body: string } | null;
+  after: { description: string; body: string };
+  files: SkillFileChange[];
+}
+
+/** "Ver mudança" on a line of a skill's history: what that version changed. */
+export async function getSkillVersion(
+  deps: SkillChangeDeps,
+  actorId: string,
+  orgId: string,
+  id: string,
+  version: number,
+): Promise<SkillVersionDetail> {
+  const s = await skillFor(deps.db, actorId, orgId, id, "read");
+  const at = await skillTextAt(deps.db, s, version);
+  if (!at) throw new NotFoundError("This version is no longer kept", "skill.version_gone");
+  const was = await skillTextAt(deps.db, s, version - 1);
+  return {
+    version,
+    before: was && { description: was.description, body: was.body },
+    after: { description: at.description, body: at.body },
+    files: was ? await filesBetween(deps, s, version - 1, version) : [],
   };
 }
 
@@ -976,6 +1017,28 @@ export async function changeRedone(db: Database, changeId: string, version: numb
     .update(skillChanges)
     .set({ status: "applied", appliedVersion: version, decidedAt: new Date() })
     .where(and(eq(skillChanges.id, changeId), inArray(skillChanges.status, ["undone", "waiting"])));
+}
+
+/** Someone else answers for these skills now: they are asked about what waits there, and who was asked before isn't. */
+export async function reaskSkillChanges(deps: SkillChangeDeps, orgId: string, skillIds: string[]) {
+  if (skillIds.length === 0) return;
+  const rows = await deps.db
+    .select({ change: skillChanges, skill: skills })
+    .from(skillChanges)
+    .innerJoin(skills, eq(skills.id, skillChanges.skillId))
+    .where(
+      and(
+        eq(skillChanges.orgId, orgId),
+        inArray(skillChanges.skillId, skillIds),
+        eq(skillChanges.status, "waiting"),
+        isNull(skills.deletedAt),
+      ),
+    )
+    .orderBy(skillChanges.createdAt);
+  for (const { change, skill } of rows) {
+    await resolveSkillChange(deps, orgId, change.id).catch(() => {});
+    await notifySkillChange(deps, skill, change, "waiting").catch(() => {});
+  }
 }
 
 /** The skill was deleted: nothing waits on it, and nobody is asked about it. Call it with the delete. */

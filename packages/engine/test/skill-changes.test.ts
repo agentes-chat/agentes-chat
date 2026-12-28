@@ -8,8 +8,10 @@ import {
   deleteSkill,
   getSkill,
   getSkillChange,
+  getSkillVersion,
   openSkillChanges,
   refuseSkillChange,
+  removeMember,
   reopenSkillChange,
   restoreSkillVersion,
   SKILL_CHECK_JOB,
@@ -18,11 +20,13 @@ import {
   saveSkill,
   saveSkillText,
   settleSkillChange,
-  skillFor,
   skillHistory,
+  type ToolContext,
   undoSkillUpdate,
+  waitingSkillChanges,
   withdrawSkillChange,
 } from "../src";
+import { changeSkillScope } from "../src/skill-scope";
 import { addMember, setup as baseSetup, type Fixture } from "./fixtures";
 
 let f: Fixture;
@@ -140,9 +144,7 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     await undoSkillUpdate(deps(), marina.id, f.org.id, skill.id);
     expect((await notices(marina.id)).filter((n) => !n.resolved)).toEqual([{ reason: "change", resolved: false }]);
     expect((await read(marina.id, skill.id)).body).toBe(BODY);
-    expect(
-      (await openSkillChanges(f.db, marina.id, await skillFor(f.db, marina.id, f.org.id, skill.id, "read")))[0],
-    ).toMatchObject({
+    expect((await openSkillChanges(f.db, marina.id, f.org.id, skill.id))[0]).toMatchObject({
       id,
       status: "waiting",
       mayDecide: true,
@@ -154,7 +156,7 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     const first = await save(rafa.id, skill.id, `${BODY}\n4. Um.`);
     expect(first.change).toMatchObject({ status: "waiting", hold: "suggested" });
     const second = await save(rafa.id, skill.id, `${BODY}\n4. Dois.`);
-    const open = await openSkillChanges(f.db, marina.id, await skillFor(f.db, marina.id, f.org.id, skill.id, "read"));
+    const open = await openSkillChanges(f.db, marina.id, f.org.id, skill.id);
     expect(open.map((c) => c.id)).toEqual([second.change?.id as string]);
     // Its evaluation comes later, for who decides to read beside it.
     const jobs = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, SKILL_CHECK_JOB));
@@ -270,6 +272,71 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     await expect(restoreSkillVersion(deps(), marina.id, f.org.id, skill.id, 99)).rejects.toMatchObject({
       code: "skill.version_gone",
     });
+  });
+
+  test("each version kept shows what it changed, its files too, to who sees the skill", async () => {
+    const { marina, rafa, skill } = await marinasSkill("use");
+    await saveSkill(deps(), marina.id, f.org.id, {
+      name: skill.name,
+      description: DESCRIPTION,
+      body: "Método novo.",
+      metadata: {},
+      source: "upload",
+      files: [{ path: "references/metas.md", data: new TextEncoder().encode("Março: 50") }],
+    });
+    expect(await getSkillVersion(deps(), rafa.id, f.org.id, skill.id, 2)).toMatchObject({
+      before: { body: BODY },
+      after: { body: "Método novo." },
+      files: [{ path: "references/metas.md", before: "Março: 40", after: "Março: 50", runs: false }],
+    });
+    expect((await getSkillVersion(deps(), rafa.id, f.org.id, skill.id, 1)).before).toBeNull();
+    await expect(getSkillVersion(deps(), rafa.id, f.org.id, skill.id, 7)).rejects.toMatchObject({
+      code: "skill.version_gone",
+    });
+  });
+
+  test("someone else answers for it: they are asked about what waits, and who was asked isn't any more", async () => {
+    const { marina, rafa, skill } = await marinasSkill("suggest");
+    await save(rafa.id, skill.id, `${BODY}\n4. Um.`);
+    const luz = await addMember(f.db, f.org.id, "member", "luz");
+    await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, { responsibleUserId: luz.id }, f.pubsub);
+    expect(await notices(marina.id)).toEqual([{ reason: "change", resolved: true }]);
+    expect((await notices(luz.id)).sort((a, b) => String(a.reason).localeCompare(String(b.reason)))).toEqual([
+      { reason: "change", resolved: false },
+      { reason: "given", resolved: false },
+    ]);
+    expect((await waitingSkillChanges(f.db, luz.id, f.org.id)).decide.get(skill.id)).toBe(1);
+    // Luz leaves: the change isn't left with nobody asked.
+    await removeMember(f.db, f.owner.id, f.org.id, luz.id, { pubsub: f.pubsub });
+    const heir = (await read(f.owner.id, skill.id)).responsibleUserId as string;
+    expect((await notices(heir)).filter((n) => !n.resolved)).toEqual([{ reason: "change", resolved: false }]);
+  });
+
+  test("made personal, a team skill takes with it nothing that others had sent", async () => {
+    const { marina, rafa, skill } = await marinasSkill("edit");
+    const { change } = (await saveSkill(deps(), rafa.id, f.org.id, {
+      name: skill.name,
+      description: DESCRIPTION,
+      body: BODY,
+      metadata: {},
+      source: "upload",
+      files: [{ path: "scripts/soma.sh", data: new TextEncoder().encode("echo 1") }],
+    })) as SkillSaved;
+    expect(change?.status).toBe("waiting");
+    const at = {
+      db: f.db,
+      orgId: f.org.id,
+      agentId: f.agent.id,
+      runId: null,
+      channelId: f.general.id,
+      threadRootId: null,
+      triggerMessageId: null,
+    } as unknown as ToolContext;
+    await changeSkillScope(at, marina.id, { id: skill.id, version: 1 }, "personal", undefined, deps());
+    expect(await f.db.select().from(schema.skillChanges)).toEqual([]);
+    const files = await f.db.select().from(schema.skillFiles).where(eq(schema.skillFiles.skillId, skill.id));
+    expect(files.filter((x) => x.version < 0)).toEqual([]);
+    expect((await notices(marina.id)).filter((n) => !n.resolved)).toEqual([]);
   });
 
   test("a deleted skill leaves nothing waiting on anyone", async () => {
