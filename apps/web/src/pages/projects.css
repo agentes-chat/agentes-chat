@@ -1,40 +1,9 @@
-/* The projects page (ADR 0269): one row per project in a card, a hairline between rows. It sits in the page frame of
-   the other lists (`page page--list`); the rows keep the kit's spacing tokens, and under 640px of card each project
-   reads as a MediaRow does (name and menu on its first line, the rest under it), by the card's width and not the
-   window's, so a side panel counts as narrow too. */
+/* The projects page (ADR 0269): one row per project, in the table People and the team's list use (`pu-table`, its
+   hairlines and its scroll with it). It sits in the page frame of the other lists (`page page--list`), and under 640px
+   of card each project reads as a MediaRow does (name and menu on its first line, the rest under it), by the card's
+   width and not the window's, so a side panel counts as narrow too. */
 .projects-card {
-  padding: 0;
-  overflow-x: auto;
   container-type: inline-size;
-}
-.projects-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.projects-table th {
-  padding: var(--row-py) var(--space-2);
-  text-align: left;
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--muted);
-  white-space: nowrap;
-  border-bottom: 1px solid var(--line);
-}
-.projects-table td {
-  padding: var(--row-py) var(--space-2);
-  vertical-align: middle;
-  border-bottom: 1px solid var(--line);
-}
-.projects-table th:first-child,
-.projects-table td:first-child {
-  padding-left: var(--card-pad);
-}
-.projects-table th:last-child,
-.projects-table td:last-child {
-  padding-right: var(--card-pad);
-}
-.projects-table tr:last-child td {
-  border-bottom: 0;
 }
 /* The name and its dot on one line (the dot on the first line's capitals when the name wraps); the description wraps
    under it, never cut. */
@@ -88,30 +57,26 @@
    menu on top, the repository under them, then the three small facts side by side with their label above. The header
    row stays for screen readers only; the labels come from each cell's `data-label`. */
 @container (max-width: 640px) {
-  .projects-table,
-  .projects-table tbody {
+  .pu-table.projects-table,
+  .pu-table.projects-table tbody {
     display: block;
   }
-  .projects-table thead {
+  .pu-table.projects-table thead {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  .projects-table tr {
+  .pu-table.projects-table tr {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--space-2) var(--space-3);
     padding: var(--row-py) var(--card-pad);
-    border-bottom: 1px solid var(--line);
   }
-  .projects-table tr:last-child {
-    border-bottom: 0;
-  }
-  .projects-table td,
-  .projects-table td:first-child,
-  .projects-table td:last-child {
+  .pu-table.projects-table td,
+  .pu-table.projects-table td:first-child,
+  .pu-table.projects-table td:last-child {
     display: block;
     width: auto;
     padding: 0;
@@ -120,7 +85,7 @@
   }
   /* The name's cell dissolves into the row's grid: the name on the first line beside the menu, the description under
      them at the row's full width, never in a column the menu leaves half empty (the kit's MediaRow). */
-  .projects-table td:first-child {
+  .pu-table.projects-table td:first-child {
     display: contents;
   }
   .projects-name {
@@ -130,19 +95,19 @@
     grid-column: 1 / -1;
     margin: 0;
   }
-  .projects-table td.projects-actions-col {
+  .pu-table.projects-table td.projects-actions-col {
     grid-column: 3;
     grid-row: 1;
     justify-self: end;
   }
-  .projects-table td.projects-repo-cell {
+  .pu-table.projects-table td.projects-repo-cell {
     grid-column: 1 / -1;
   }
   /* No repository: nothing to say on its own line (the desktop's "None" has a column header, this would have none). */
-  .projects-table td.projects-repo-cell--empty {
+  .pu-table.projects-table td.projects-repo-cell--empty {
     display: none;
   }
-  .projects-table td[data-label]::before {
+  .pu-table.projects-table td[data-label]::before {
     content: attr(data-label);
     display: block;
     color: var(--muted);

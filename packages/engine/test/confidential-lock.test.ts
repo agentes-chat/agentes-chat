@@ -121,6 +121,7 @@ const KEPT = [
   "list_files",
   "list_issue_columns",
   "list_issues",
+  "list_projects",
   "list_reminders",
   "list_routines",
   "list_wiki_pages",

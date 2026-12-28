@@ -402,7 +402,7 @@ describe("list_projects (ADR 0269)", () => {
   test("it sits under the issues read scope, so an agent that can read tasks can read projects, and its words are listed", async () => {
     // Every test here closes its own fixture in afterEach, so this one opens one too.
     f = await setup();
-    expect(BUILTIN_TOOLS["issues:read"]).toEqual(["list_issues", "list_projects"]);
+    expect(BUILTIN_TOOLS["issues:read"]).toEqual(["list_issues", "list_issue_columns", "list_projects"]);
     expect(BUILTIN_TOOLS["issues:write"]).not.toContain("list_projects");
     expect(BUILTIN_TOOL_INFO.list_projects?.label).toBe("View projects");
   });

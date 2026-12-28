@@ -12,9 +12,9 @@ import {
   EmptyState,
   type IconName,
   InfoHint,
-  Menu,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   PageHeader,
   ProviderLogo,
 } from "@agenteschat/ui";
@@ -23,7 +23,9 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { usePageTitle } from "@/lib/page-title";
 import { DeleteProjectDialog, ProjectDialog } from "./IssueProjects";
+import "@/components/people-usage.css";
 import "./projects.css";
 
 /** A state is said with an icon and a word (the kit's Chip). */
@@ -42,6 +44,7 @@ type Dialog = { kind: "new" } | { kind: "edit" | "delete"; project: IssueProject
 export function ProjectsPage() {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  usePageTitle([t("projectsPage.title")]);
   const query = useIssueProjects(org.id);
   const action = useIssueProjectAction(org.id);
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -80,8 +83,8 @@ export function ProjectsPage() {
         </EmptyState>
       )}
       {projects.length > 0 && (
-        <Card className="projects-card">
-          <table className="projects-table">
+        <Card className="pu-table-card projects-card">
+          <table className="pu-table projects-table">
             <thead>
               <tr>
                 <th>{t("projectsPage.columns.project")}</th>
@@ -155,18 +158,7 @@ export function ProjectsPage() {
                     </td>
                     {posts && (
                       <td className="projects-actions-col">
-                        <Menu
-                          align="end"
-                          label={t("projectsPage.rowActions", { name: p.name })}
-                          trigger={
-                            <Button
-                              size="sm"
-                              iconOnly
-                              icon="more"
-                              aria-label={t("projectsPage.rowActions", { name: p.name })}
-                            />
-                          }
-                        >
+                        <MoreMenu label={t("projectsPage.rowActions", { name: p.name })}>
                           <MenuItem icon="edit" onSelect={() => setDialog({ kind: "edit", project: p })}>
                             {t("issues.projects.edit")}
                           </MenuItem>
@@ -181,7 +173,7 @@ export function ProjectsPage() {
                           <MenuItem icon="trash" danger onSelect={() => setDialog({ kind: "delete", project: p })}>
                             {t("issues.projects.delete")}
                           </MenuItem>
-                        </Menu>
+                        </MoreMenu>
                       </td>
                     )}
                   </tr>
