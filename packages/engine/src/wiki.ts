@@ -670,6 +670,8 @@ export function plainExcerpt(body: string, title = "", max = 220) {
     .replace(/\[\[([^\]\n]+)\]\]/g, (_, t: string) => t.split("#")[0]?.split("/").pop() ?? t)
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/^\s*>\s*\[![\w-]+\][+-]?\s*/gm, "")
+    // A table's rule and a divider say nothing.
+    .replace(/^[ \t|:-]+$/gm, "")
     .replace(/^\s*(#{1,6}|>|[-*+]\s+\[[ xX]\]|[-*+]|\d+[.)])\s*/gm, "")
     .replace(/[*_`~|]/g, "")
     .replace(/\s+/g, " ")
