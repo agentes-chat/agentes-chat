@@ -366,6 +366,7 @@ const SkillListItem = Skill.extend({
   agentsCount: z.number().openapi({ description: "Active agents with this skill turned on." }),
   agentIds: z.array(z.uuid()).openapi({ description: "Those agents, by name." }),
   weekUses: z.number().openapi({ description: "How many times agents loaded it in the last 7 days." }),
+  weekByAgent: z.record(z.string(), z.number()).openapi({ description: "Those times by agent, each by its id." }),
   you: SkillViewer,
   toDecide: z.number().openapi({ description: "Changes that wait for the reader, who answers for it." }),
   myChange: z
@@ -412,6 +413,7 @@ const SkillEvent = z
 const SkillPage = SkillDetail.extend({
   agentIds: z.array(z.uuid()).openapi({ description: "Active agents with it on." }),
   weekUses: z.number(),
+  weekByAgent: z.record(z.string(), z.number()).openapi({ description: "The week's uses by agent, each by its id." }),
   uses: z.array(SkillUse).openapi({ description: "Its last uses, newest first." }),
   history: z.array(SkillEvent).openapi({ description: "What changed, newest first." }),
   you: SkillViewer,
@@ -743,6 +745,7 @@ export function skillRoutes(deps: AppDeps) {
           ...detail,
           agentIds: listed?.agentIds ?? [],
           weekUses: listed?.weekUses ?? 0,
+          weekByAgent: listed?.weekByAgent ?? {},
           uses: await skillRecentUses(db, actor, orgId, skillId),
           history: await skillHistory(db, detail, orgId),
           you: await viewerOfSkill(db, actor, orgId, detail),

@@ -136,7 +136,7 @@ describe("the skill library as people read it (ADR 0020, amendment of 2026-11-25
     await recordSkillUse(f.db, ctx, skill.id);
 
     const [listed] = await listSkills(f.db, f.owner.id, f.org.id);
-    expect(listed).toMatchObject({ id: skill.id, weekUses: 2, agentIds: [f.agent.id] });
+    expect(listed).toMatchObject({ id: skill.id, weekUses: 2, weekByAgent: { [f.agent.id]: 2 }, agentIds: [f.agent.id] });
     const mine = (await agentSkillList(f.db, f.owner.id, f.org.id, f.agent.id)).find((s) => s.id === skill.id);
     expect(mine).toMatchObject({ enabled: true, agentWeekUses: 2 });
     const [last] = await skillRecentUses(f.db, f.owner.id, f.org.id, skill.id);

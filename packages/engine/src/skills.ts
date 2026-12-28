@@ -2156,6 +2156,7 @@ async function skillsWithCounts(db: Database, actorId: string, orgId: string, me
     agentsCount: byId.get(r.id)?.length ?? 0,
     agentIds: byId.get(r.id) ?? [],
     weekUses: week.get(r.id)?.uses ?? 0,
+    weekByAgent: seesSkill(r, actorId, membership) ? Object.fromEntries(week.get(r.id)?.byAgent ?? []) : {},
   }));
 }
 

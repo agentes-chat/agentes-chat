@@ -6525,6 +6525,8 @@ export interface Skill {
   agentIds?: string[];
   /** The library's list: how many times agents loaded it in the last 7 days. */
   weekUses?: number;
+  /** Those times by agent, each by its id. */
+  weekByAgent?: Record<string, number>;
   createdAt: string;
   updatedAt: string;
 }
