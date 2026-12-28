@@ -34,7 +34,10 @@ internal fun Activity.edgeToEdge() {
 class RingActivity : Activity() {
   private val handler = Handler(Looper.getMainLooper())
   private var data: Map<String, String> = emptyMap()
-  private val hear: (String) -> Unit = { id -> if (id == CallRings.idOf(data)) runOnUiThread { over() } }
+
+  /** The ring it shows. */
+  internal val ring get() = CallRings.idOf(data)
+  private val hear: (String) -> Unit = { id -> if (id == ring) runOnUiThread { over() } }
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
@@ -86,13 +89,13 @@ class RingActivity : Activity() {
 
   /** Its time as this page last knew it is past: pushed again since, it goes on. */
   private fun past() {
-    val left = CallRings.idOf(data)?.let { CallRings.left(this, it) } ?: 0
+    val left = ring?.let { CallRings.left(this, it) } ?: 0
     if (left > 0) handler.postDelayed(::past, left) else over()
   }
 
   private fun take(intent: Intent) {
     data = CallRings.dataOf(intent.extras)
-    val id = CallRings.idOf(data)
+    val id = ring
     val left = if (id == null) 0L else CallRings.left(this, id)
     if (left <= 0) return finishAndRemoveTask()
     handler.removeCallbacksAndMessages(null)

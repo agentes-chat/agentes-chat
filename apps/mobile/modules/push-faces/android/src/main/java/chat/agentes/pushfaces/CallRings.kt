@@ -260,12 +260,12 @@ internal object CallRings {
    * The phone was unlocked at `then`, and what rang while it was locked comes up over what is there: Android showed it
    * on the lock screen at most. A ring that sounds for sure is posted again, which leaves its sound as it is. Any other,
    * silenced or on a silent phone, is left alone, and a second notification without a sound comes up for it
-   * (`BANNER_MS`): a phone that vibrates goes on, and one silenced stays so. Not where it rings over the lock screen, nor
-   * over the app's own ring screen or an Answer already pressed.
+   * (`BANNER_MS`): a phone that vibrates goes on, and one silenced stays so. Not over the ring's own page, nor the app's
+   * own ring screen, nor an Answer already pressed.
    */
   @Synchronized
   fun unlocked(context: Context, then: Long) {
-    if (mayRingOverLock(context) && !fullScreenHeld(context) || overLock != null || inFront()) return
+    if (overLock != null || inFront()) return
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val channel = notices(context).getNotificationChannel(CHANNEL) ?: return
     if (channel.importance < NotificationManager.IMPORTANCE_HIGH) return
@@ -445,8 +445,7 @@ internal object CallRings {
   fun left(context: Context, id: String): Long = bookOf(context).left(id, now())
 
   private fun show(context: Context, id: String) {
-    val byService =
-      RingBook.byService(Build.VERSION.SDK_INT, asksFullScreen(context), bookOf(context).goesByPushes(id)) && wanted(context)
+    val byService = RingBook.byService(Build.VERSION.SDK_INT, bookOf(context).goesByPushes(id)) && wanted(context)
     if (!byService || bookOf(context).isSilenced(id) || !RingService.start(context, id)) post(context, id)
   }
 
@@ -516,7 +515,9 @@ internal object CallRings {
   private fun dress(context: Context, id: String, it: Posted, plain: Boolean, served: Boolean = false): Notification {
     val silenced = bookOf(context).isSilenced(id)
     val hidden = hiddenWhenLocked(context)
-    val full = hidden == null && !it.anew && mayRingOverLock(context)
+    // Over its own page, one that asks for full screen stays to the ring's end as a banner.
+    val onPage = (overLock as? RingActivity)?.ring == id
+    val full = hidden == null && !it.anew && !onPage && mayRingOverLock(context)
     val hushed = notices(context).currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
     val rings = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
     val face = Faces.kept(context, it.from)
@@ -636,8 +637,8 @@ internal object CallRings {
    * Answer, from a ring over the lock screen or its notification. Locked, the call alone goes over the lock screen
    * (`LockedCallActivity`); anything else is the app's, which opens on the call as from any notification's button, once
    * the phone is unlocked. Until then it rings on. Also where the microphone isn't allowed yet: only the app asks. And
-   * with no full screen, where nothing rings over the lock screen: Android has the phone unlocked before the
-   * notification's Answer comes here, and for a moment still calls it locked.
+   * with no full screen, which the build doesn't ask for or the phone withholds: nothing rings over the lock screen then,
+   * and Android has the phone unlocked before the notification's Answer comes here, and for a moment still calls it locked.
    */
   fun answer(activity: Activity, data: Map<String, String>) {
     val id = idOf(data) ?: return
@@ -800,7 +801,12 @@ internal object CallRings {
         ?.contains(Manifest.permission.USE_FULL_SCREEN_INTENT) == true
     }.getOrDefault(false)
 
-  private fun mayRingOverLock(context: Context) = RingBook.overLock(Build.VERSION.SDK_INT, asksFullScreen(context))
+  /**
+   * Withheld, it isn't asked for either: Android keeps the banner of a ring that did for a minute, on the lock screen
+   * too, and Android 17 has what comes up as the phone is unlocked (`raise`) wait behind it.
+   */
+  private fun mayRingOverLock(context: Context) =
+    RingBook.overLock(Build.VERSION.SDK_INT, asksFullScreen(context)) && !fullScreenHeld(context)
 
   /** This build asks for it and the phone withholds it, which only its settings change (from Android 14). */
   fun fullScreenHeld(context: Context): Boolean =
