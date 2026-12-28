@@ -18,15 +18,15 @@ links, versions, audiences and trash continue to work independently. There is no
 
 A workspace member with both `edit_wiki` and `manage_connectors` opens **Wiki → More → Git sync**. They choose
 a team account, repository, branch, folder and interval, then select **Connect and sync**. Repository discovery
-uses the connected host when it supports listing. The path can also be entered by hand. One workspace can have one
-destination. The branch and the folder are picked from what the repository has (see the addendum of 2026-12-28): the
+uses the connected host when it supports listing. The path can also be entered by hand. Each wiki folder can have a
+destination of its own (the last addendum of 2026-12-28). The branch and the folder are picked from what the repository has (see the addendum of 2026-12-28): the
 default branch and `wiki/` come chosen, and `.` is the repository root. An empty repository can start on the selected
 branch.
 
 The selected folder is on the Git side. The first sync can publish **all eligible pages in the wiki** and import
 all eligible Markdown files in that folder. Review who can read the repository before connecting. Changes to
-repository access are managed on the Git host. Disconnect before changing the target to avoid carrying common
-versions to an unrelated repository.
+repository access are managed on the Git host. Disconnect before choosing another repository, to avoid carrying common
+versions to an unrelated one. Its branch and folder change in place (the addendum of 2026-12-28 on planning).
 
 Because the repository can have a different audience, a manager controls publication in the app. Connecting,
 changing the schedule, disconnecting, running a manual sync and resolving conflicts stay out of MCP and Lodi's
@@ -38,7 +38,8 @@ tools. Scheduled runs use the permissions of the member who configured sync.
   applying edits, returning conflicts and before publishing. Skip imports into folders that would restrict the new
   page. Restricting an already published page stops future updates. Its earlier Git history remains on the host.
 - Only regular UTF-8 `.md` and `.markdown` files travel. Hidden paths, symbolic links, submodules and other files
-  stay out. Sync preserves frontmatter as text. It does not copy attachments, permissions or structured metadata.
+  stay out. It does not copy attachments or permissions. What a file's header carries is in the addendum of
+  2026-12-28 on the files.
 - A file's initial path supplies its folder and title. A new wiki page gets a path from its folder and title.
   Store that path against the page ID, so a later title change keeps the file stable. A Git rename appears as a
   new file and a missing old path. The old page needs review.
@@ -106,6 +107,54 @@ Both were text fields. A name typed wrong was saved, and the mistake showed only
   to refuse if the name has appeared meanwhile (`--force-with-lease` with an empty expected value), so it never moves a
   branch someone else made.
 - A repository the account can't open answers `wiki.git_repository_unavailable`, beside the field that names it.
+
+## Addendum of 2026-12-28: what a page's file looks like
+
+A page came out as its text alone. Its tags stayed behind, a title changed in the wiki never reached the file, a file's
+own header showed as text at the top of its page, and `[[links]]` opened nothing on the Git host.
+
+- **The header carries the title and the tags.** `title`, `tags` and `aliases` are read from a file's YAML header and
+  written there, and the header stays off the page's text. Every other key, the order of the lines and how they end are
+  kept as written. A file with no header stays without one while its name says the title and the page has no tags.
+- **Links read on both sides.** `[[Page]]` becomes `[Page](../Folder/page.md)` in the file and comes back as `[[Page]]`,
+  labels and sections included. A link the file already had stays as it was written, a name in `[[ ]]` finds its file as
+  Obsidian finds it, and links in code are only text. What isn't known to be a page or a file is left alone.
+- **The two forms are one text.** Pages and files are compared and merged in a form in between, so a header or a link
+  written the other way is never a difference to review.
+
+## Addendum of 2026-12-28: a run is a plan, then its writing
+
+- **Plan, then apply.** A run compares both sides into a plan (what comes in, what goes out, what merges, what waits for
+  a choice, what leaves) and then applies it. `POST …/wiki/git-sync/preview` answers that same plan and writes nothing,
+  so the numbers shown before connecting are the ones the first run has.
+- **The branch and the folder change in place.** The pages keep their files' paths, and the first run there meets each
+  one again with no common base: equal texts join, different ones wait for a choice. What was in the old place stays.
+- **What it did is kept.** `wiki_git_runs` holds a line for each run that changed something or failed: its counts, its
+  files (100 at most), the commit and who changed each file, from the last 50 commits, joined to the member with that
+  email. The same failure over and over is one line that says since when. 200 lines a connection, deleted with it.
+- **Choosing.** A conflict says who changed each side and when, and both versions come as the wiki writes them. The
+  person joins them part by part, and may still write the text.
+
+## Addendum of 2026-12-28: each folder its own repository
+
+One destination for a whole wiki put marketing's pages in the engineers' repository, or kept the wiki out of Git.
+
+- **A connection carries one folder and everything under it, or the whole wiki** (`wiki_git_syncs.folder`, "" for all of
+  it, one per folder). The closest connected folder over a page takes it, so a page goes to one repository and no
+  other. Files are named from that folder down, so a folder's name isn't repeated in its repository.
+- **A page that changes hands goes on both ends.** Once the new repository has it, its file leaves the old one, in a
+  commit there. Until then it stays, so a page is never in neither.
+- **Two folders never share a place.** The same branch of the same repository with one folder inside the other is
+  refused with `wiki.git_directory_taken`, since each would bring the other's files in as its own.
+- **A limited folder goes only when someone agrees.** The pages of a folder only part of the workspace sees stay in the
+  wiki until the request says `shareLimited`, which the apps send after saying that whoever reads the repository reads
+  these pages. The folder's own access is all that was agreed to: a page narrower than its folder stays in the wiki, and
+  so do the pages of a folder limited later. A file that comes in takes the folder's access.
+- **Who doesn't see a folder learns nothing of it.** Its connection, conflicts and activity are left out of every answer
+  to them, and a request for one by its id answers as if it weren't there. Managing one takes seeing the folder besides
+  `edit_wiki` and `manage_connectors`.
+- **Apps from before.** Every route without an id means the whole wiki's connection, the only one they know.
+- A folder renamed or moved keeps its connection, and one deleted takes it along. The repository keeps what it has.
 
 ## References
 
