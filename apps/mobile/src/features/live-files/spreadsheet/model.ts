@@ -24,6 +24,7 @@ import {
   type SheetLocale,
   sheetIds,
   sheetName,
+  toTsv,
   type WorkbookData,
 } from "@agenteschat/live/spreadsheet";
 import type * as Y from "yjs";
@@ -375,6 +376,30 @@ export function dataGridSource(sheet: SheetData, locale: SheetLocale, key: strin
     },
     value: (row, col) => cellValue(byKey.get(`${row}:${col}`)),
   };
+}
+
+/** Past this many cells a sheet isn't copied whole: it would hold the phone for a second and more. */
+const COPY_MAX_CELLS = 50_000;
+
+/**
+ * Cells of such a sheet as text another spreadsheet takes, as they read here and as far as anything is written in them
+ * (a whole column of a long sheet is mostly empty). Null for more than a phone copies at once.
+ */
+export function sheetText({ cells }: SheetData, source: Pick<GridSource, "cells">, box: GridBox): string | null {
+  const { r1, c1 } = box;
+  let [r2, c2] = [r1, c1];
+  for (const { r, c, v, f, e, t } of cells) {
+    if ((v === undefined && !f && !e && !t) || r < r1 || r > box.r2 || c < c1 || c > box.c2) continue;
+    r2 = Math.max(r2, r);
+    c2 = Math.max(c2, c);
+  }
+  if ((r2 - r1 + 1) * (c2 - c1 + 1) > COPY_MAX_CELLS) return null;
+  const rows = Array.from({ length: r2 - r1 + 1 }, () => Array.from({ length: c2 - c1 + 1 }, () => ""));
+  for (const { r, c, text } of source.cells({ r1, c1, r2, c2 })) {
+    const row = rows[r - r1];
+    if (row) row[c - c1] = text;
+  }
+  return toTsv(rows);
 }
 
 /** A column of numbers, amounts or percentages lines up on the right. */
