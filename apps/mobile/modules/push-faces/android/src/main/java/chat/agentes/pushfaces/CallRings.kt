@@ -63,6 +63,12 @@ internal object CallRings {
   private const val BACK_CHANNEL = "calls_back"
   private const val BACK_MS = 5_000L
 
+  /** What brings a ring up as the phone is unlocked where its own notification can't be (`unlocked`): without a sound. */
+  private const val BANNER_CHANNEL = "calls_banner"
+
+  /** Android keeps a banner up for some 5 s. */
+  const val BANNER_MS = 8_000L
+
   /** The channel the app makes for calls pushed again and again (`ensureCallsChannel`), and its sound there. */
   private const val OLD_CHANNEL = "calls"
   private const val ANSWER = "answer"
@@ -232,6 +238,56 @@ internal object CallRings {
     }
   }
 
+  /**
+   * The phone was unlocked at `then`, and what rang while it was locked comes up over what is there: Android showed it
+   * on the lock screen at most. A ring that sounds is posted again, which leaves its sound as it is. Any other, silenced
+   * or on a silent phone, is left alone, and a second notification without a sound comes up for it (`BANNER_MS`): a
+   * phone that vibrates goes on, and one silenced stays so. Not where it rings over the lock screen, nor over the app's
+   * own ring screen or an Answer already pressed.
+   */
+  @Synchronized
+  fun unlocked(context: Context, then: Long) {
+    if (mayRingOverLock(context) && !fullScreenHeld(context) || overLock != null || inFront()) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    val channel = notices(context).getNotificationChannel(CHANNEL) ?: return
+    if (channel.importance < NotificationManager.IMPORTANCE_HIGH) return
+    val sounds = sounds(context.getSystemService(AudioManager::class.java))
+    val ids = bookOf(context).showing(now()).filter { isUp(context, it) }
+    for (id in ids) {
+      val it = posted[id] ?: continue
+      if (it.at > then) continue
+      val since = SystemClock.elapsedRealtime() - maxOf(it.at, saidAt)
+      val on = sounds && !bookOf(context).isSilenced(id)
+      if (RingBook.comesUpAgain(Build.VERSION.SDK_INT, on, ids.size, since)) show(context, id) else raise(context, id, it)
+    }
+  }
+
+  @RequiresApi(Build.VERSION_CODES.O)
+  private fun raise(context: Context, id: String, it: Posted) {
+    val name = context.getString(androidx.core.R.string.call_notification_incoming_text)
+    val channel = NotificationChannel(BANNER_CHANNEL, name, NotificationManager.IMPORTANCE_HIGH)
+    channel.setSound(null, null)
+    channel.enableVibration(false)
+    notices(context).createNotificationChannel(channel)
+    val banner = Notification.Builder.recoverBuilder(context, dress(context, id, it, plain = true))
+      .setChannelId(BANNER_CHANNEL)
+      .setGroup(bannerOf(id))
+      .setGroupAlertBehavior(Notification.GROUP_ALERT_ALL)
+      .setOnlyAlertOnce(false)
+      .setLocalOnly(true)
+      .build()
+    banner.flags = banner.flags and Notification.FLAG_INSISTENT.inv()
+    notices(context).notify(bannerOf(id), 0, banner)
+  }
+
+  /** The rings alone stay, in the notifications. */
+  @Synchronized
+  fun lower(context: Context) {
+    for (id in posted.keys) notices(context).cancel(bannerOf(id), 0)
+  }
+
+  private fun bannerOf(id: String) = "$id:banner"
+
   /** A ringtone sounds on this phone. */
   @RequiresApi(Build.VERSION_CODES.O)
   fun sounds(audio: AudioManager) =
@@ -264,6 +320,7 @@ internal object CallRings {
     RingService.drop(id)
     notices(context).cancel(numberOf(id))
     notices(context).cancel(id, 0)
+    notices(context).cancel(bannerOf(id), 0)
   }
 
   /** Another call that rings here, for the full-screen ring to show once its own ended. */

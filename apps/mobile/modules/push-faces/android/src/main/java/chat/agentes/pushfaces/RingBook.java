@@ -256,6 +256,20 @@ public final class RingBook {
   }
 
   /**
+   * Whether a ring can come up over a phone just unlocked by being posted again, its sound going on through it. Not up
+   * to Android 12, which ends or restarts it. Not while silent: Android doesn't tell whether a volume key did that, and
+   * would sound it again. Not one of two, as Android doesn't tell which of them sounds, nor within the second in which
+   * it mutes what is posted twice.
+   *
+   * @param sounds a ringtone sounds, and nothing silenced this ring here
+   * @param rings how many ring
+   * @param since how long ago this one went up, or anything else of the app's (ms)
+   */
+  static boolean comesUpAgain(int sdk, boolean sounds, int rings, long since) {
+    return sdk >= 33 && sounds && rings == 1 && since >= HUSH_MS;
+  }
+
+  /**
    * Whether a ring with no call style is a message of its caller's conversation: from Android 15, for 2 min after a
    * restart, a change of user or the end of airplane mode, a notification that is neither has no banner and no sound.
    */

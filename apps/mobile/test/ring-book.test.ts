@@ -238,6 +238,15 @@ rings("it waits out the second in which Android mutes what follows the app's las
   expect(story("waits 0", "waits 400", "waits 1500", "waits 90000")).toEqual(["1500", "1100", "0", "0"]);
 });
 
+rings("a phone unlocked posts again only a ring whose sound that leaves as it is", () => {
+  const steps = ["34 sounds 1 5000", "37 sounds 1 1500", "36 sounds 1 1400", "36 silent 1 5000", "36 sounds 2 5000"];
+  const old = ["32 sounds 1 5000", "29 sounds 1 5000"];
+  expect(story(...[...steps, ...old].map((s) => `comesUpAgain ${s}`))).toEqual([
+    ...["true", "true", "false", "false", "false"],
+    ...["false", "false"],
+  ]);
+});
+
 rings("with no call style a ring is a conversation's message, which Android 15 doesn't hush", () => {
   expect(story("asConversation 36", "asConversation 35", "asConversation 34")).toEqual(["true", "true", "false"]);
 });

@@ -143,6 +143,16 @@ Two calls at once: from Android 11 a ring posted while another sounds is mute, a
 posted. So once the first is over, what rang after it is posted anew. What rang before it isn't: that had its sound, and
 Android doesn't tell of a volume key that ended it.
 
+A phone unlocked while it rings: without full screen the ring was a notification alone, which some phones show on the
+lock screen as a small icon, and Android brings one up over the screen only as it is posted. `RingService` hears the
+unlocking (`ACTION_USER_PRESENT`), and the ring comes up with Decline and Answer (`CallRings.unlocked`), the same as the
+screen comes on where a phone has no lock screen. A ring that sounds is posted again, which from Android 13 leaves its
+sound as it is. Any other would then ring or vibrate anew, since Android doesn't tell whether a volume key silenced it,
+and up to Android 12, or with two calls at once, the sound would start over or end. So that one is left as it is, and a
+second notification of it, on a channel with no sound (`calls_banner`), comes up and goes 8 s later. Nothing comes up
+over the app itself, which has its own ring screen, nor once Answer was pressed on the lock screen, nor where the person
+turned calls down. In Do Not Disturb Android says whether it does, as on an unlocked phone.
+
 Where Android refuses the service (a push it didn't take as urgent, an app the person restricted) the ring is a plain
 notification with the same two buttons, from Android 15 a message of its caller's conversation: for 2 min after a
 restart, a change of user or the end of airplane mode Android lets such a message be heard and shown, and no plain one.

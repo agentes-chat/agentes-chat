@@ -62,6 +62,12 @@ final class RingBookCheck {
         case "overLock":
           said.add("" + RingBook.overLock(Integer.parseInt(s[1]), s[2].equals("asked")));
           break;
+        case "comesUpAgain":
+          said.add(
+              ""
+                  + RingBook.comesUpAgain(
+                      Integer.parseInt(s[1]), s[2].equals("sounds"), Integer.parseInt(s[3]), at(s[4])));
+          break;
         case "look":
           said.add("" + RingBook.look(s[1].equals("locked") ? -1 : at(s[1]), at(s[2])));
           break;
