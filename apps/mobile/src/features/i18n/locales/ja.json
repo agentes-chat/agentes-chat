@@ -1503,6 +1503,7 @@
     "task": "タスク",
     "conversation": "会話",
     "deleteAsk": "この予定を削除しますか？",
+    "cancelReminderAsk": "このリマインダーをキャンセルしますか？",
     "starts": "開始",
     "ends": "終了",
     "addPeople": "人またはエージェントを追加"

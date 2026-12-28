@@ -11,12 +11,11 @@ import {
   parseEnvFile,
   savedKeyNames,
 } from "@agenteschat/client/lib/vault";
-import * as DocumentPicker from "expo-document-picker";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
-import { readPickedSecret } from "@/lib/picked-secret";
+import { pickSecretFile } from "@/lib/picked-secret";
 import { fieldText, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
@@ -54,15 +53,11 @@ export function VaultEnvScreen({ scope: asked }: { scope: VaultScope }) {
     router.push(vaultHref.envReview as never);
   };
   const pick = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
-    const picked = res.canceled ? null : res.assets[0];
-    if (!picked) return;
     try {
-      const text = await readPickedSecret(picked.uri, (file) =>
-        (picked.size ?? file.size) > ENV_MAX_BYTES ? null : file.text(),
-      );
-      if (text === null) return setError(t("vault.env.tooLarge"));
-      review(text);
+      await pickSecretFile(async (file, _name, size) => {
+        if (size > ENV_MAX_BYTES) return setError(t("vault.env.tooLarge"));
+        review(await file.text());
+      });
     } catch {
       setError(t("vault.import.unreadable"));
     }

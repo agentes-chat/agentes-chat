@@ -10,6 +10,7 @@ import {
 import { errorText } from "@agenteschat/client/lib/errors";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
+import { useIsFocused } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -94,7 +95,7 @@ export const AgendaHalf = memo(function AgendaHalf({
   const { from, to } = useMemo(() => readRange(month), [month]);
   const range = useCalendar(orgId, from, to);
   const ownBounds = useMemo(() => ownRange({ from, to }), [from, to]);
-  const own = useExternalCalendar(orgId, ownBounds.from, ownBounds.to).data;
+  const { data: own, refetch: readOwn } = useExternalCalendar(orgId, ownBounds.from, ownBounds.to);
   // What the last answer covers: what is asked for now may still be on its way, with that one in its place.
   const covered = useRef({ from, to });
   if (range.data && !range.isPlaceholderData) covered.current = { from, to };
@@ -303,9 +304,24 @@ export const AgendaHalf = memo(function AgendaHalf({
         onToday={onToday}
       />
       <BackClears filtered={unfolded !== null && !aside} onWhole={close} />
+      <OnReturn run={readOwn} />
     </Half>
   );
 });
+
+/**
+ * Runs each time the screens over this one go: the calendar stays mounted under them, and one's own Google Calendar may
+ * have been signed in to again, or disconnected, there. A part of its own, so the day isn't drawn again for it.
+ */
+function OnReturn({ run }: { run: () => unknown }) {
+  const focused = useIsFocused();
+  const was = useRef(focused);
+  useEffect(() => {
+    if (focused && !was.current) void run();
+    was.current = focused;
+  }, [focused, run]);
+  return null;
+}
 
 /** Opens what a thing of the calendar is: a task's page, or an event or a reminder in a tray over the day. */
 function openItem(it: CalItem, from: string, to: string) {

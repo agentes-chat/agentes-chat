@@ -3934,6 +3934,9 @@
   "calendar.deleteAsk": {
     "value": "Delete this event?"
   },
+  "calendar.cancelReminderAsk": {
+    "value": "Cancel this reminder?"
+  },
   "calendar.starts": {
     "value": "Starts"
   },

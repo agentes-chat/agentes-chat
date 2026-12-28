@@ -1688,6 +1688,7 @@ export const featureKeysPtBR = {
     task: "Tarefa",
     conversation: "Conversa",
     deleteAsk: "Apagar este evento?",
+    cancelReminderAsk: "Cancelar este lembrete?",
     // Novo evento.
     starts: "Começa",
     ends: "Termina",

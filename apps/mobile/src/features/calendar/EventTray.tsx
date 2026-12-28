@@ -8,7 +8,7 @@ import {
   useChannels,
   useIssues,
 } from "@agenteschat/client";
-import { canEditEvent, eventZoneNote, myRsvp, toItems } from "@agenteschat/client/lib/calendar";
+import { type CalItem, canEditEvent, eventZoneNote, myRsvp, toItems } from "@agenteschat/client/lib/calendar";
 import { itemKind } from "@agenteschat/client/lib/calendar-kind";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames, toYmd } from "@agenteschat/client/lib/format";
@@ -82,15 +82,18 @@ function ListedTray() {
   const { range, event, bounds } = useListedEvent(key, from, to);
   // Deleted from here, it is off the calendar at once: the tray goes with what it had.
   const [leaves, setLeaves] = useState<CalendarEvent | null>(null);
+  const [cancelled, setCancelled] = useState<CalItem | null>(null);
   const shown = leaves ?? event;
   const Shown = shown?.issueId ? EventOfTask : Event;
-  const reminder = shown ? undefined : toItems(range.data).find((it) => it.kind === "reminder" && it.key === key);
+  const reminder = shown
+    ? undefined
+    : (cancelled ?? toItems(range.data).find((it) => it.kind === "reminder" && it.key === key));
   return (
     <Tray query={range}>
       {shown ? (
         <Shown event={shown} edit={listedParams(key ?? "", bounds.from, bounds.to)} onLeave={setLeaves} />
       ) : reminder ? (
-        <ReminderWords item={reminder} />
+        <ReminderWords item={reminder} onLeave={setCancelled} />
       ) : null}
     </Tray>
   );
@@ -178,10 +181,10 @@ function Event({ event, edit, onLeave, task = null }: EventProps & { task?: Issu
   const remove = () => {
     const run = (scope?: SeriesScope) => {
       onLeave(event);
-      action.mutate(
-        { type: "remove", id: event.id, ...(scope ? { series: seriesOf(event, scope) } : {}) },
-        { onError },
-      );
+      // The promise's own answer: a mutation's callbacks go with the tray, which leaves before the server answers.
+      action
+        .mutateAsync({ type: "remove", id: event.id, ...(scope ? { series: seriesOf(event, scope) } : {}) })
+        .catch(onError);
       close?.();
     };
     if (isSeries(event)) askScope(t("calendar.series.deleteTitle"), run, true);
@@ -192,7 +195,7 @@ function Event({ event, edit, onLeave, task = null }: EventProps & { task?: Issu
   const waits = mine === "needs_action" && !over;
   const answer = (status: "accepted" | "declined") => {
     if (status === mine) return;
-    action.mutate({ type: "respond", id: event.id, status }, { onError });
+    action.mutateAsync({ type: "respond", id: event.id, status }).catch(onError);
     successHaptic();
     // The one thing it asked: said, the tray goes.
     if (!waits) return;

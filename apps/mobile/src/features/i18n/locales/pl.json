@@ -1809,6 +1809,7 @@
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteAsk": "Usunąć to wydarzenie?",
+    "cancelReminderAsk": "Anulować to przypomnienie?",
     "starts": "Początek",
     "ends": "Koniec",
     "addPeople": "Dodaj osobę lub agenta"

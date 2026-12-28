@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ApiClient, VaultItem, VaultItemInput, VaultItemPatch } from "@agenteschat/client";
 import { CERTIFICATE_MAX_BYTES } from "@agenteschat/client/lib/vault";
 import { disk } from "../disk";
-import { controls, field, phone, press, show, type, words } from "../render";
+import { controls, field, phone, press, pressable, show, tell, type, words } from "../render";
 
 const { VaultNewScreen } = await import("../../src/features/vault/VaultNewScreen");
 const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScreen");
@@ -115,4 +115,18 @@ test("a saved certificate shows its kind, file and variable, and takes a new fil
   expect(words()).toContain("renewed.p12");
   await press("Save");
   expect(changed).toEqual([{ certificate: { fileName: "renewed.p12", file: "YWJj" } }]);
+});
+
+test("one picker at a time, and on an iPhone no copy beyond the one it makes itself", async () => {
+  await show(<VaultNewScreen scope="team" />, { server });
+  await press(/^Certificate/);
+  picked("acme.pem");
+  const file = pressable(/^Certificate file/) as HTMLElement;
+  await tell(() => {
+    file.click();
+    file.click();
+  });
+  expect(phone.pickerAsked).toEqual([{ copyToCacheDirectory: false, multiple: false }]);
+  await press(/^Certificate file/);
+  expect(phone.pickerAsked).toHaveLength(2);
 });

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import type { ApiClient, CalendarEvent, CalendarRange, ExternalCalendar, ExternalEvent } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
+import { useState } from "react";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { fakeVoiceCalls } from "../../../web/test/fakes/calls";
-import { pressBack } from "../native";
+import { goTo, pressBack } from "../native";
 import {
   ADA_ID,
   asked,
@@ -17,6 +18,7 @@ import {
   press,
   seedState,
   settle,
+  tell,
   type,
   words,
 } from "../render";
@@ -366,6 +368,88 @@ test("a reminder that hasn't come yet opens with all its words, their link, and 
   expect(words()).toContain("Set by João");
   await press("Posts in #eng");
   expect(phone.opened.at(-1)).toContain(ENG_ID);
+});
+
+test("my Google Calendar signed in to again on the screen over the calendar: back on it, its events are there", async () => {
+  let external: ExternalCalendar = { events: [], reconnectId: "conn-1" };
+  await agenda({
+    server: (api) => {
+      calendarIs([])(api);
+      api.calendar.external = async () => external;
+    },
+  });
+  expect(controls()).toContain("Reconnect Google Calendar");
+  await tell(() => goTo({ focused: false }));
+  external = { events: [own()], reconnectId: null };
+  await tell(() => goTo({ focused: true }));
+  expect(controls()).not.toContain("Reconnect Google Calendar");
+  expect(said("Call with a supplier")).not.toBeNull();
+});
+
+/** The tray, until `trayGoes`: a phone's leaves a moment after it is told to. */
+let trayGoes = () => {};
+function LeavingTray() {
+  const [up, setUp] = useState(true);
+  trayGoes = () => setUp(false);
+  return up ? <EventTray /> : null;
+}
+
+test("an event's Delete that the server refuses once the tray left is said over the day", async () => {
+  let refuse = (_why: Error) => {};
+  const server = (api: ApiClient) => {
+    calendarIs([event({})])(api);
+    api.calendar.remove = () => new Promise((_, no) => (refuse = no));
+  };
+  await show(<LeavingTray />, { server, params: { key: "ev" } });
+  await press("More options");
+  await press("Delete");
+  await press("Delete");
+  await tell(trayGoes);
+  await tell(() => refuse(new Error("offline")));
+  expect(words()).toContain("Something went wrong");
+});
+
+test("a reminder is cancelled from its tray, asked first; a refusal is said after the tray left; not by who may not", async () => {
+  const reminder = {
+    id: "r1",
+    message: "Send the report",
+    at: ago(-60),
+    forUserId: "u-walter",
+    channelId: ENG_ID,
+    threadId: null,
+    agentId: ADA_ID,
+    createdBy: "u-walter",
+    canCancel: true,
+  };
+  const cancelled: string[] = [];
+  let answer = { refuse: (_why: Error) => {} };
+  const server = (mine: boolean) => (api: ApiClient) => {
+    calendarIs([], { reminders: [{ ...reminder, canCancel: mine }] } as never)(api);
+    api.reminders = {
+      ...api.reminders,
+      cancel: (_org: string, id: string) => {
+        cancelled.push(id);
+        return new Promise((_, refuse) => (answer = { refuse }));
+      },
+    } as never;
+  };
+  await show(<LeavingTray />, { server: server(true), params: { key: "reminder-r1" } });
+  await press("More options");
+  await press("Cancel reminder");
+  expect(words()).not.toContain("Reminder cancelled");
+  expect(cancelled).toEqual([]);
+  await press("Cancel reminder");
+  expect(cancelled).toEqual(["r1"]);
+  // Off the calendar at once: the tray goes with its words still in it.
+  expect(phone.back).toBe(1);
+  expect(words()).toContain("Send the report");
+  await tell(trayGoes);
+  await tell(() => answer.refuse(new Error("offline")));
+  expect(words()).toContain("Something went wrong");
+
+  await show(<EventTray />, { server: server(false), params: { key: "reminder-r1" } });
+  expect(words()).toContain("Send the report");
+  expect(controls()).not.toContain("More options");
 });
 
 test("Lodi joins: a switch on a meeting's page that sends the whole guest list, with or without it", async () => {

@@ -1,24 +1,15 @@
 import { useRoles, type VaultAccess, type VaultScope } from "@agenteschat/client";
 import { bytesToBase64 } from "@agenteschat/client/lib/secret-box";
 import { type CertificateDraft, certificateFileProblem } from "@agenteschat/client/lib/vault";
-import * as DocumentPicker from "expo-document-picker";
 import { type ReactNode, type Ref, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
-import { readPickedSecret } from "@/lib/picked-secret";
-import {
-  fieldText,
-  GROUPED_ROW,
-  GroupedField,
-  GroupedFooter,
-  GroupedHeader,
-  GroupedList,
-  GroupedRow,
-  SecretInput,
-  Text,
-} from "@/ui";
+import { pickSecretFile } from "@/lib/picked-secret";
+import { fieldText, GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, GroupedRow, SecretInput, Text } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
+import { Note } from "../ai/parts";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
 import { MONO } from "../shared/parts";
 import { agentsSummary, type Names, peopleSummary } from "./logic";
@@ -299,17 +290,14 @@ export function CertificateFields({
   const { t } = useTranslation();
   const [refused, setRefused] = useState<string | null>(null);
   const pick = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
-    const picked = res.canceled ? null : res.assets[0];
-    if (!picked) return;
     try {
-      const [problem, file] = await readPickedSecret(picked.uri, async (copy) => {
-        // Android may give no size: the copy's own says it.
-        const problem = certificateFileProblem(picked.name, picked.size ?? copy.size);
-        return [problem, problem ? "" : bytesToBase64(await copy.bytes())] as const;
+      await pickSecretFile(async (copy, fileName, size) => {
+        const problem = certificateFileProblem(fileName, size);
+        if (problem) return setRefused(problem);
+        const file = bytesToBase64(await copy.bytes());
+        setRefused(null);
+        onChange({ ...value, fileName, file });
       });
-      setRefused(problem);
-      if (!problem) onChange({ ...value, fileName: picked.name, file });
     } catch {
       setRefused("vault.import.unreadable");
     }
@@ -340,7 +328,13 @@ export function CertificateFields({
           />
         ) : null}
       </GroupedList>
-      {refused ? <GroupedFooter>{t(refused)}</GroupedFooter> : null}
+      {refused ? (
+        <View style={styles.refused}>
+          <Note icon="x" live>
+            {t(refused)}
+          </Note>
+        </View>
+      ) : null}
     </>
   );
 }
@@ -372,6 +366,7 @@ const styles = StyleSheet.create({
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   readOnly: { paddingVertical: 12 },
   mono: { fontFamily: MONO },
+  refused: { paddingHorizontal: SPACE[1], paddingTop: SPACE[3] },
   grow: { flex: 1, minWidth: 0 },
   valueRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: GROUPED_ROW.minHeight },
 });

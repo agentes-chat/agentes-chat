@@ -1831,6 +1831,7 @@ export const featureKeysEn = {
     /** The conversation an event was made in. */
     conversation: "Conversation",
     deleteAsk: "Delete this event?",
+    cancelReminderAsk: "Cancel this reminder?",
     /** New event: when it starts and ends, each with its day and its hour. */
     starts: "Starts",
     ends: "Ends",

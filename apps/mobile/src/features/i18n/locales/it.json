@@ -1703,6 +1703,7 @@
     "task": "Attività",
     "conversation": "Conversazione",
     "deleteAsk": "Eliminare questo evento?",
+    "cancelReminderAsk": "Annullare questo promemoria?",
     "starts": "Inizia",
     "ends": "Finisce",
     "addPeople": "Aggiungi persona o agente"

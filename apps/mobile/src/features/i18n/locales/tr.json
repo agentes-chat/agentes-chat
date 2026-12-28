@@ -1605,6 +1605,7 @@
     "task": "Görev",
     "conversation": "Sohbet",
     "deleteAsk": "Bu etkinlik silinsin mi?",
+    "cancelReminderAsk": "Bu hatırlatıcı iptal edilsin mi?",
     "starts": "Başlar",
     "ends": "Biter",
     "addPeople": "Kişi veya ajan ekle"

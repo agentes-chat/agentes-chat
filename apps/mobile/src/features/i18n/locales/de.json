@@ -1605,6 +1605,7 @@
     "task": "Aufgabe",
     "conversation": "Unterhaltung",
     "deleteAsk": "Diesen Termin löschen?",
+    "cancelReminderAsk": "Diese Erinnerung abbrechen?",
     "starts": "Beginnt",
     "ends": "Endet",
     "addPeople": "Person oder Agent hinzufügen"

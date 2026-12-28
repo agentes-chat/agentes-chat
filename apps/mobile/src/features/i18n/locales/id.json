@@ -1503,6 +1503,7 @@
     "task": "Tugas",
     "conversation": "Percakapan",
     "deleteAsk": "Hapus acara ini?",
+    "cancelReminderAsk": "Batalkan pengingat ini?",
     "starts": "Mulai",
     "ends": "Selesai",
     "addPeople": "Tambah orang atau agen"

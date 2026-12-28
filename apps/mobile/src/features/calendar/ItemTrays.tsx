@@ -1,16 +1,28 @@
-import type { ExternalEvent } from "@agenteschat/client";
+import { type ExternalEvent, useReminderAction } from "@agenteschat/client";
 import { type CalItem, eventLink, GOOGLE_CALENDAR, itemWhen } from "@agenteschat/client/lib/calendar";
 import { type CalKind, itemKind } from "@agenteschat/client/lib/calendar-kind";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Button, GROUPED_ROW, GroupedList, GroupedRow, SheetFoot, SheetTitle } from "@/ui";
+import {
+  Button,
+  confirmAction,
+  GROUPED_ROW,
+  GroupedList,
+  GroupedRow,
+  IconButton,
+  SheetFoot,
+  SheetTitle,
+  useSheetWay,
+  useToast,
+} from "@/ui";
 import { ROW_ICON } from "@/ui/Grouped";
 import { router } from "@/ui/navigation";
 import { MessageText } from "../chat/MessageText";
 import { chatHref } from "../links/logic";
 import { openLink } from "../links/open-link";
+import { chooseAction } from "../settings/parts";
 import { Face } from "../shared/Face";
-import { useDirectory, useNow } from "../shared/hooks";
+import { useDirectory, useErrorToast, useNow, useOrgId } from "../shared/hooks";
 import { useCallPlaces, useJoin } from "./hooks";
 import { KindIcon } from "./KindIcon";
 import { eventTimes, joinsNow, whereText } from "./logic";
@@ -68,18 +80,66 @@ export function OwnEvent({ event }: { event: ExternalEvent }) {
   );
 }
 
-/** A reminder that hasn't come yet: all its words, when, whose it is, and the conversation it is posted in. */
-export function ReminderWords({ item }: { item: CalItem }) {
+/**
+ * A reminder that hasn't come yet: all its words, when, whose it is, and the conversation it is posted in. Who may
+ * cancel it has that behind its ⋯, asked first. `onLeave`: before it is taken off the calendar, the tray leaves with
+ * it as it is.
+ */
+export function ReminderWords({ item, onLeave }: { item: CalItem; onLeave: (item: CalItem) => void }) {
   const { t, i18n } = useTranslation();
   const now = new Date(useNow(60_000));
   const dir = useDirectory();
   const placeOf = useCallPlaces();
-  const { owner, setBy, target } = item;
+  const toast = useToast();
+  const onError = useErrorToast();
+  const action = useReminderAction(useOrgId());
+  const { close } = useSheetWay();
+  const { owner, setBy, target, reminderId } = item;
   const at = target?.type === "conversation" ? target : null;
   const place = placeOf(at?.channelId);
+  const cancelIt = (id: string) =>
+    confirmAction({
+      title: t("mobile.calendar.cancelReminderAsk"),
+      action: t("calendar.cancelReminder"),
+      cancels: true,
+      onConfirm: () => {
+        onLeave(item);
+        // The promise's own answer: a mutation's callbacks go with the tray, which leaves before the server answers.
+        action
+          .mutateAsync({ type: "cancel", id })
+          .then(() => toast({ title: t("calendar.reminderCancelled"), icon: "check" }))
+          .catch(onError);
+        close?.();
+      },
+    });
   return (
     <>
-      <SheetTitle title={t("channel.reminder")} />
+      <SheetTitle
+        title={t("channel.reminder")}
+        trailing={
+          reminderId && item.canCancel ? (
+            <IconButton
+              soft
+              icon="more"
+              label={t("common.more")}
+              onPress={() =>
+                chooseAction(
+                  t("channel.reminder"),
+                  [
+                    {
+                      label: t("calendar.cancelReminder"),
+                      icon: "trash",
+                      destructive: true,
+                      onPress: () => cancelIt(reminderId),
+                    },
+                  ],
+                  t("common.cancel"),
+                )
+              }
+            />
+          ) : undefined
+        }
+      />
       <MessageText body={item.title} />
       <GroupedList>
         <GroupedRow key="when" icon="clock" label={itemWhen(t, i18n.language, item, now)} labelLines={0} />
