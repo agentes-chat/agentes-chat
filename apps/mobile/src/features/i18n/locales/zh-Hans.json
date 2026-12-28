@@ -25,6 +25,7 @@
   "sections": {
     "title": "分区",
     "where": "#{{channel}} 在你列表中的位置",
+    "whereAgent": "{{name}}在你列表中的位置",
     "whereHelp": "只改变你的列表。每个人整理自己的分区。",
     "none": "无分区",
     "order": "在分区中的位置",
@@ -444,6 +445,7 @@
     "copied": "已复制",
     "seeAgent": "查看 {{name}}",
     "summaryMessage": "帮我总结一下聊天：我不在的时候发生了什么？",
+    "summedUp": "{{name}}总结了聊天",
     "noMission": "这个聊天没有专项任务。",
     "missionDone": {
       "pause": "专项任务已暂停",
@@ -965,7 +967,6 @@
       "plan_lent_female_other": "{{names}} 把你的 {{plan}} 套餐连接到了 {{agent}}",
       "plan_serves_other": "你的 {{plan}} 现在服务整个 workspace",
       "plan_model_dropped_other": "{{model}} 已从 {{plan}} 下架。{{names}} 暂时使用 {{runs}}",
-      "plan_near_limit": "{{plan}} 已用掉额度的 {{percent}}%",
       "audience_narrowed_other": "现在只有你能和 {{names}} 对话：其他人的套餐已移除",
       "computer_disk_full_other": "一台电脑的磁盘快满了",
       "computer_no_chrome_other": "电脑需要 Google Chrome。请在 google.com/chrome 下载",
@@ -1508,6 +1509,7 @@
     "task": "任务",
     "conversation": "对话",
     "deleteAsk": "删除此活动？",
+    "cancelReminderAsk": "取消此提醒？",
     "starts": "开始",
     "ends": "结束",
     "addPeople": "添加人员或智能体"
@@ -1558,8 +1560,7 @@
     "progress": "进度",
     "allSteps_other": "查看全部 {{count}} 个步骤",
     "stopAll_other": "停止全部 {{count}} 个任务",
-    "request": "请求",
-    "stopTitle": "停止“{{title}}”？"
+    "request": "请求"
   },
   "homeNow": {
     "working_other": "{{count}} 个工作中",
@@ -2508,11 +2509,6 @@
       "personal": "个人",
       "connections": "连接"
     },
-    "kind": {
-      "login": "登录信息",
-      "key": "密钥",
-      "contact": "联系信息"
-    },
     "kinds": {
       "all": "全部",
       "login": "登录信息",
@@ -2702,30 +2698,29 @@
   "dashboards": {
     "create": "创建",
     "routineTarget": "它的小组件",
+    "ask": "问问这些数字",
+    "askAbout": "关于仪表盘“{{name}}”：{{text}}",
+    "publish": {
+      "workspace": "将此仪表盘发布给整个工作区？",
+      "roles": "将此仪表盘展示给{{roles}}？",
+      "now": "目前只有你能看到。",
+      "act": "发布",
+      "show": "展示"
+    },
     "pin": {
       "which": "哪个图表"
     },
     "organize": {
-      "holdHint": "按住并拖动即可移动。",
       "up": "上移",
       "down": "下移",
-      "position": "第 {{at}} 个，共 {{count}} 个",
       "saved": "仪表盘已整理"
-    },
-    "edit": {
-      "saved": "仪表盘已保存"
     },
     "pinned": "已置顶",
     "unpinned": "已取消置顶",
     "widget": {
-      "refreshing": "{{name}} 正在更新。",
-      "scheduleSaved": "现在{{schedule}}更新",
-      "alertSaved": "提醒已保存",
-      "removed": "小组件已移除。它的例行工作已停止。",
-      "routine": "它的例行工作",
+      "fresh": "{{ago}}更新，下次{{next}}",
       "title": "标题",
       "titlePlaceholder": "小组件的简短名称",
-      "titleSaved": "标题已保存",
       "screenAdd": "添加到主屏幕",
       "screenTitle": "主屏幕小组件",
       "screenPrivacy": "此小组件将出现在手机的小组件库中。任何能看到主屏幕的人都能读到其中的数据。",
@@ -2769,12 +2764,6 @@
       "testReal": "用真实数据测试",
       "addHome": "添加到首页",
       "addTo": "添加到{{where}}"
-    },
-    "agentPick": {
-      "search": "搜索智能体",
-      "note": "每个智能体只读取它有权访问的应用。",
-      "reads": "读取 {{apps}}",
-      "noApps": "没有已连接的应用"
     },
     "notice": {
       "widget_alert_other": "{{names}} 对一个小组件发出了提醒",

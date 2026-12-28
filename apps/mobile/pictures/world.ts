@@ -3,9 +3,26 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
+import { giveAdaApps } from "../../web/test/fakes/agent-apps";
+import { archived, departments, ownList, proposals } from "./agents";
+import { messageChanges, messageChangesApi } from "./changes";
+import { conversation, conversationApi } from "./conversation";
 import { archivedChannels, emailWithFiles, endedLink, mixedLevels, onlyTheApp, someonesComputer } from "./files";
 import { demoGallery } from "./gallery";
-import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
+import { SAMPLES } from "./samples";
+import {
+  calendar,
+  DM_ADA_ID,
+  demoAttachment,
+  firstFile,
+  northwind,
+  pageCards,
+  routines,
+  team,
+  teamApi,
+  timingDm,
+  vault,
+} from "./worlds";
 
 /** The workspace's fixed ids (`firstFile`) both ways, once known: until then a call waits for `ready`. */
 type Ids = { ready: Promise<void>; known: boolean; in: Map<string, string>; out: Map<string, string> };
@@ -53,6 +70,12 @@ export function current(): Built {
   // gestures and scripted walks independent.
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
+  if (interactive) conversation(state);
+  if (interactive) messageChanges(state);
+  if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
+  const named = Platform.OS === "ios" ? Settings.get("sample") : null;
+  const sample = typeof named === "string" ? SAMPLES[named] : undefined;
+  sample?.state?.(state);
   // The timing walks keep the seed's own requests.
   if (!tour) {
     emailWithFiles(state);
@@ -60,21 +83,33 @@ export function current(): Built {
     // Elsewhere GitHub has the account whose sign-in a new one replaces.
     if (measuring && String(Settings.get("perfOpen")).includes("/agent-merge/")) onlyTheApp(state);
   }
-  if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   const api = createFakeApi(state);
   englishAnswers(api);
   pageCards(api);
   teamApi(api);
+  sample?.server?.(api);
+  // The timing walks' home stays as it was measured before: one workspace, as the seed has it.
+  if (!measuring) {
+    northwind(state, api);
+    void giveAdaApps(api, "normal");
+    archived(state);
+    ownList(state);
+    proposals(state);
+    departments(state);
+    vault(api);
+    calendar(api);
+    routines(state, api);
+  }
   endedLink(api);
   if (!tour) {
     mixedLevels(api);
     someonesComputer(api);
   }
-  // The timing walks' home stays as it was measured before: one workspace.
-  if (!measuring) northwind(state, api);
   if (interactive) {
     void demoAttachment(api);
     void demoGallery(api);
+    messageChangesApi(api);
+    conversationApi(api);
   }
   const sockets = fakeSockets({ live: fakeLiveOf.get(api)?.server });
   built = { user: state.me?.user ?? null, api, sockets, ids: idsOf(firstFile(api)) };

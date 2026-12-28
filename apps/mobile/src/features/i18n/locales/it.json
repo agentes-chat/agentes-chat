@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sezione",
     "where": "Dove sta #{{channel}} per te",
+    "whereAgent": "Dove sta {{name}} per te",
     "whereHelp": "Cambia solo la tua lista. Ognuno ordina le proprie sezioni.",
     "none": "Nessuna sezione",
     "order": "Posto nella sezione",
@@ -476,6 +477,7 @@
     "copied": "Copiato",
     "seeAgent": "Vedi {{name}}",
     "summaryMessage": "Riassumimi la chat: cosa è successo mentre ero via?",
+    "summedUp": "{{name}} ha riassunto la chat",
     "noMission": "Questa chat non ha una missione.",
     "missionDone": {
       "pause": "Missione in pausa",
@@ -1123,7 +1125,6 @@
       "plan_model_dropped_one": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_many": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_other": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
-      "plan_near_limit": "{{plan}} ha usato il {{percent}}% del suo limite",
       "audience_narrowed_one": "Ora solo tu puoi parlare con {{names}}: il piano di un'altra persona non c'è più",
       "audience_narrowed_many": "Ora solo tu puoi parlare con {{names}}: il piano di un'altra persona non c'è più",
       "audience_narrowed_other": "Ora solo tu puoi parlare con {{names}}: il piano di un'altra persona non c'è più",
@@ -1710,6 +1711,7 @@
     "task": "Attività",
     "conversation": "Conversazione",
     "deleteAsk": "Eliminare questo evento?",
+    "cancelReminderAsk": "Annullare questo promemoria?",
     "starts": "Inizia",
     "ends": "Finisce",
     "addPeople": "Aggiungi persona o agente"
@@ -1764,8 +1766,7 @@
     "stopAll_one": "Ferma l’attività",
     "stopAll_many": "Ferma le {{count}} attività",
     "stopAll_other": "Ferma le {{count}} attività",
-    "request": "Richiesta",
-    "stopTitle": "Fermare “{{title}}”?"
+    "request": "Richiesta"
   },
   "homeNow": {
     "working_one": "{{count}} al lavoro",
@@ -2758,11 +2759,6 @@
       "personal": "Personale",
       "connections": "Collegamenti"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Chiave",
-      "contact": "Contatto"
-    },
     "kinds": {
       "all": "Tutti",
       "login": "Login",
@@ -2958,30 +2954,29 @@
   "dashboards": {
     "create": "Crea",
     "routineTarget": "il suo widget",
+    "ask": "Fai una domanda sui numeri",
+    "askAbout": "Sulla dashboard “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Pubblicare questa dashboard per tutto lo spazio di lavoro?",
+      "roles": "Mostrare questa dashboard a {{roles}}?",
+      "now": "Oggi la vedi solo tu.",
+      "act": "Pubblica",
+      "show": "Mostra"
+    },
     "pin": {
       "which": "Quale grafico"
     },
     "organize": {
-      "holdHint": "Tieni premuto e trascina per spostarlo.",
       "up": "Sposta su",
       "down": "Sposta giù",
-      "position": "{{at}} di {{count}}",
       "saved": "Dashboard organizzata"
-    },
-    "edit": {
-      "saved": "Dashboard salvata"
     },
     "pinned": "Fissata in alto",
     "unpinned": "Rimossa dai fissati",
     "widget": {
-      "refreshing": "{{name}} lo sta aggiornando.",
-      "scheduleSaved": "Ora si aggiorna {{schedule}}",
-      "alertSaved": "Avviso salvato",
-      "removed": "Widget rimosso. La sua routine si è fermata.",
-      "routine": "La sua routine",
+      "fresh": "Aggiornato {{ago}}, di nuovo {{next}}",
       "title": "Titolo",
       "titlePlaceholder": "Un nome breve per il widget",
-      "titleSaved": "Titolo salvato",
       "screenAdd": "Aggiungi alla schermata Home",
       "screenTitle": "Widget della schermata Home",
       "screenPrivacy": "Questo widget apparirà nella galleria dei widget del telefono. Chi vede la schermata Home potrà leggerne i dati.",
@@ -3025,12 +3020,6 @@
       "testReal": "Prova con dati reali",
       "addHome": "Aggiungi alla Home",
       "addTo": "Aggiungi a {{where}}"
-    },
-    "agentPick": {
-      "search": "Cerca agenti",
-      "note": "Ogni agente legge solo le app a cui ha accesso.",
-      "reads": "Legge {{apps}}",
-      "noApps": "Nessuna app collegata"
     },
     "notice": {
       "widget_alert_one": "{{names}} ha segnalato un widget",

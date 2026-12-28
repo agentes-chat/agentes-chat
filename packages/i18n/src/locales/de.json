@@ -2848,7 +2848,7 @@
       "responsible": "Verantwortlich: {{names}}",
       "lodi": "begleitet alles mit dir",
       "supervisor": "Supervisor: {{name}}",
-      "dragSector": "Auf einen Agenten ziehen, damit die Agenten dieses Bereichs ihm berichten"
+      "dragSector": "Auf einen Agenten ziehen, damit die Agenten dieser Abteilung ihm berichten"
     },
     "map": {
       "lodi": "Organisiert das Team mit dir",
@@ -13966,11 +13966,6 @@
     "next": "Weiter",
     "change": "Aussehen ändern",
     "parts": "Teile des Aussehens",
-    "use": "Dieses Aussehen verwenden",
-    "inUse": "In Verwendung",
-    "position": "{{n}} von {{total}}",
-    "previousOne": "Zurück",
-    "nextOne": "Weiter",
     "color": "Farbe",
     "eyes": "Augen",
     "accessory": "Accessoire",
@@ -18455,6 +18450,7 @@
   "errors": {
     "aiSharing": "Erlaube zuerst das Senden an KI, in deinem Konto in der App auf dem Handy.",
     "dmUnavailable": "Du kannst diese Person hier gerade nicht erreichen.",
+    "partlyContinued": "Nur {{done}} von {{total}} Aufgaben gehen weiter.",
     "planMove": {
       "notPayer": "Nur die Person, die den Tarif bezahlt, kann ihn verschieben.",
       "same": "Wähle einen anderen Workspace, in den der Tarif soll.",
@@ -21594,8 +21590,6 @@
     "about": "Du siehst, wie viel jede Person nutzt und mit welchen Agenten. Was in privaten Unterhaltungen steht, erscheint hier nie.",
     "sub_one": "{{month}} · {{count}} Person · {{amount}} für KI",
     "sub_other": "{{month}} · {{count}} Personen · {{amount}} für KI",
-    "subPlans_one": "{{month}} · {{count}} Person · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} Personen · {{amount}}",
     "periodLabel": "Zeitraum",
     "period": {
       "month": "Dieser Monat",
@@ -21639,9 +21633,7 @@
       "of": "von {{limit}}",
       "noLimit": "· ohne Limit",
       "ofLimit": "<b>{{percent}}</b> des Limits",
-      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs",
-      "estimate": "≈ {{amount}} zu API-Preisen",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs"
     },
     "live": {
       "title": "Jetzt",
@@ -21767,9 +21759,6 @@
     "usesNow": "nutzt es gerade",
     "monthTokens": "{{tokens}} Tokens diesen Monat",
     "tokens": "{{tokens}} Tokens",
-    "equivalent": "≈ {{amount}} zu API-Preisen",
-    "apiPrice": "den API-Preis",
-    "apiPriceHint": "Wenn Agenten Abos nutzen, zahlt niemand nach Nutzung. Dieser Betrag ist das, was dieselbe Nutzung über die API kosten würde.",
     "moreAgents_one": "+{{count}} Agent",
     "moreAgents_other": "+{{count}} Agenten",
     "paid": "{{amount}} bezahlt",
@@ -21794,7 +21783,6 @@
       "removedPart": "{{percent}} über ein entferntes Konto",
       "oldPart": "{{percent}} über {{brand}}, aus der Zeit vor den Konten",
       "apiPart": "{{percent}} über die API",
-      "equivalent": "Zu API-Preisen wären das ≈ {{amount}}.",
       "daysLabel": "Tokens pro Tag im {{month}}",
       "now": "Jetzt",
       "sharedWith": "geteilt mit {{names}}",

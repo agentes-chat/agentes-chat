@@ -880,6 +880,8 @@ export interface FakeState {
   messageVersions?: Record<string, MessageVersion[]>;
   /** What `chat.deleteMessage` took, for `chat.restoreMessage`. */
   deletedMessages?: Message[];
+  /** What `chat.summary` answers, or its refusal. */
+  summary?: { text: string; agentId: string | null } | Error;
   /** Make `chat.answerNow` fail with this error (`ai.still_missing`…). */
   answerNowError?: ApiError;
   /** What `chat.answerNow` says answers the message (default none). */
@@ -4801,7 +4803,8 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       },
       summary: async (orgId, channelId, threadId) => {
         log("chat.summary", orgId, channelId, threadId);
-        return { text: "", agentId: null };
+        if (state.summary instanceof Error) throw state.summary;
+        return state.summary ?? { text: "", agentId: null };
       },
       answerNow: async (orgId, messageId) => {
         log("chat.answerNow", orgId, messageId);

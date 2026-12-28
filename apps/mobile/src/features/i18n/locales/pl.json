@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sekcja",
     "where": "Gdzie #{{channel}} jest dla ciebie",
+    "whereAgent": "Gdzie {{name}} jest dla ciebie",
     "whereHelp": "Zmienia się tylko twoja lista. Każdy układa własne sekcje.",
     "none": "Bez sekcji",
     "order": "Miejsce w sekcji",
@@ -492,6 +493,8 @@
     "copied": "Skopiowano",
     "seeAgent": "Zobacz: {{name}}",
     "summaryMessage": "Podsumuj mi czat: co się działo, gdy mnie nie było?",
+    "summedUp": "{{name}} podsumował czat",
+    "summedUp_female": "{{name}} podsumowała czat",
     "noMission": "Ten czat nie ma misji.",
     "missionDone": {
       "pause": "Misja wstrzymana",
@@ -1202,7 +1205,6 @@
       "plan_model_dropped_few": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_many": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_other": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
-      "plan_near_limit": "{{plan}}: wykorzystano {{percent}}% limitu",
       "audience_narrowed_one": "Teraz tylko ty możesz rozmawiać z {{names}}: plan innej osoby został odłączony",
       "audience_narrowed_few": "Teraz tylko ty możesz rozmawiać z {{names}}: plan innej osoby został odłączony",
       "audience_narrowed_many": "Teraz tylko ty możesz rozmawiać z {{names}}: plan innej osoby został odłączony",
@@ -1817,6 +1819,7 @@
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteAsk": "Usunąć to wydarzenie?",
+    "cancelReminderAsk": "Anulować to przypomnienie?",
     "starts": "Początek",
     "ends": "Koniec",
     "addPeople": "Dodaj osobę lub agenta"
@@ -1873,8 +1876,7 @@
     "stopAll_few": "Zatrzymaj {{count}} zadania",
     "stopAll_many": "Zatrzymaj {{count}} zadań",
     "stopAll_other": "Zatrzymaj {{count}} zadania",
-    "request": "Prośba",
-    "stopTitle": "Zatrzymać „{{title}}”?"
+    "request": "Prośba"
   },
   "homeNow": {
     "working_one": "{{count}} pracuje",
@@ -2889,11 +2891,6 @@
       "personal": "Osobiste",
       "connections": "Połączenia"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Klucz",
-      "contact": "Kontakt"
-    },
     "kinds": {
       "all": "Wszystkie",
       "login": "Loginy",
@@ -3101,30 +3098,29 @@
   "dashboards": {
     "create": "Utwórz",
     "routineTarget": "jego widżet",
+    "ask": "Zapytaj o liczby",
+    "askAbout": "O dashboardzie „{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Opublikować ten dashboard w całej przestrzeni roboczej?",
+      "roles": "Pokazać ten dashboard rolom: {{roles}}?",
+      "now": "Dziś widzisz go tylko ty.",
+      "act": "Opublikuj",
+      "show": "Pokaż"
+    },
     "pin": {
       "which": "Który wykres"
     },
     "organize": {
-      "holdHint": "Przytrzymaj i przeciągnij, żeby go przenieść.",
       "up": "Przenieś wyżej",
       "down": "Przenieś niżej",
-      "position": "{{at}} z {{count}}",
       "saved": "Uporządkowano dashboard"
-    },
-    "edit": {
-      "saved": "Zapisano dashboard"
     },
     "pinned": "Przypięto na górze",
     "unpinned": "Odpięto",
     "widget": {
-      "refreshing": "{{name}} go aktualizuje.",
-      "scheduleSaved": "Teraz aktualizuje się {{schedule}}",
-      "alertSaved": "Zapisano alert",
-      "removed": "Usunięto widżet. Jego rutyna się zatrzymała.",
-      "routine": "Jego rutyna",
+      "fresh": "Zaktualizowano {{ago}}, znowu {{next}}",
       "title": "Tytuł",
       "titlePlaceholder": "Krótka nazwa widżetu",
-      "titleSaved": "Zapisano tytuł",
       "screenAdd": "Dodaj do ekranu początkowego",
       "screenTitle": "Widżet na ekranie początkowym",
       "screenPrivacy": "Ten widżet pojawi się w galerii widżetów telefonu. Każdy, kto widzi ekran początkowy, może odczytać jego dane.",
@@ -3168,12 +3164,6 @@
       "testReal": "Testuj na prawdziwych danych",
       "addHome": "Dodaj do Startu",
       "addTo": "Dodaj do: {{where}}"
-    },
-    "agentPick": {
-      "search": "Szukaj agentów",
-      "note": "Każdy agent czyta tylko aplikacje, do których ma dostęp.",
-      "reads": "Czyta: {{apps}}",
-      "noApps": "Brak połączonych aplikacji"
     },
     "notice": {
       "widget_alert_one": "{{names}} zgłasza alert widżetu",

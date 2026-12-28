@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sectie",
     "where": "Waar #{{channel}} voor jou staat",
+    "whereAgent": "Waar {{name}} voor jou staat",
     "whereHelp": "Alleen jouw lijst verandert. Iedereen ordent zijn eigen secties.",
     "none": "Geen sectie",
     "order": "Plek in de sectie",
@@ -460,6 +461,7 @@
     "copied": "Gekopieerd",
     "seeAgent": "{{name}} bekijken",
     "summaryMessage": "Vat het gesprek voor me samen: wat is er gebeurd terwijl ik weg was?",
+    "summedUp": "{{name}} heeft het gesprek samengevat",
     "noMission": "Dit gesprek heeft geen missie.",
     "missionDone": {
       "pause": "Missie gepauzeerd",
@@ -1044,7 +1046,6 @@
       "plan_serves_other": "Je {{plan}} bedient nu de hele workspace",
       "plan_model_dropped_one": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "plan_model_dropped_other": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
-      "plan_near_limit": "{{plan}} heeft {{percent}}% van de limiet gebruikt",
       "audience_narrowed_one": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",
       "audience_narrowed_other": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",
       "computer_disk_full_one": "De schijf van een computer is bijna vol",
@@ -1611,6 +1612,7 @@
     "task": "Taak",
     "conversation": "Gesprek",
     "deleteAsk": "Deze afspraak verwijderen?",
+    "cancelReminderAsk": "Deze herinnering annuleren?",
     "starts": "Begint",
     "ends": "Eindigt",
     "addPeople": "Persoon of agent toevoegen"
@@ -1663,8 +1665,7 @@
     "allSteps_other": "Alle {{count}} stappen bekijken",
     "stopAll_one": "De taak stoppen",
     "stopAll_other": "Alle {{count}} taken stoppen",
-    "request": "Verzoek",
-    "stopTitle": "“{{title}}” stoppen?"
+    "request": "Verzoek"
   },
   "homeNow": {
     "working_one": "{{count}} aan het werk",
@@ -2635,11 +2636,6 @@
       "personal": "Persoonlijk",
       "connections": "Koppelingen"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Sleutel",
-      "contact": "Contact"
-    },
     "kinds": {
       "all": "Alles",
       "login": "Logins",
@@ -2835,30 +2831,29 @@
   "dashboards": {
     "create": "Maken",
     "routineTarget": "zijn widget",
+    "ask": "Vraag naar de cijfers",
+    "askAbout": "Over het dashboard “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Dit dashboard in de hele werkruimte publiceren?",
+      "roles": "Dit dashboard aan {{roles}} tonen?",
+      "now": "Vandaag zie alleen jij het.",
+      "act": "Publiceren",
+      "show": "Tonen"
+    },
     "pin": {
       "which": "Welke grafiek"
     },
     "organize": {
-      "holdHint": "Vasthouden en slepen om hem te verplaatsen.",
       "up": "Omhoog",
       "down": "Omlaag",
-      "position": "{{at}} van {{count}}",
       "saved": "Dashboard geordend"
-    },
-    "edit": {
-      "saved": "Dashboard opgeslagen"
     },
     "pinned": "Bovenaan vastgezet",
     "unpinned": "Losgemaakt",
     "widget": {
-      "refreshing": "{{name}} werkt hem bij.",
-      "scheduleSaved": "Hij werkt nu {{schedule}} bij",
-      "alertSaved": "Melding opgeslagen",
-      "removed": "Widget verwijderd. Zijn routine is gestopt.",
-      "routine": "Zijn routine",
+      "fresh": "{{ago}} bijgewerkt, opnieuw {{next}}",
       "title": "Titel",
       "titlePlaceholder": "Een korte naam voor de widget",
-      "titleSaved": "Titel opgeslagen",
       "screenAdd": "Voeg toe aan beginscherm",
       "screenTitle": "Widget op het beginscherm",
       "screenPrivacy": "Deze widget komt in de widgetgalerie van je telefoon. Iedereen die je beginscherm ziet, kan de gegevens lezen.",
@@ -2902,12 +2897,6 @@
       "testReal": "Testen met echte gegevens",
       "addHome": "Toevoegen aan Start",
       "addTo": "Toevoegen aan {{where}}"
-    },
-    "agentPick": {
-      "search": "Agents zoeken",
-      "note": "Elke agent leest alleen de apps waar hij toegang toe heeft.",
-      "reads": "Leest {{apps}}",
-      "noApps": "Geen gekoppelde apps"
     },
     "notice": {
       "widget_alert_one": "{{names}} heeft een widget gemarkeerd",

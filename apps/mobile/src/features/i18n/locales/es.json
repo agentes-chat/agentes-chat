@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sección",
     "where": "Dónde queda #{{channel}} para ti",
+    "whereAgent": "Dónde queda {{name}} para ti",
     "whereHelp": "Solo cambia tu lista. Cada persona ordena sus propias secciones.",
     "none": "Sin sección",
     "order": "Lugar en la sección",
@@ -476,6 +477,7 @@
     "copied": "Copiado",
     "seeAgent": "Ver a {{name}}",
     "summaryMessage": "Resúmeme el chat: ¿qué pasó mientras no estaba?",
+    "summedUp": "{{name}} resumió el chat",
     "noMission": "Este chat no tiene misión.",
     "missionDone": {
       "pause": "Misión en pausa",
@@ -1123,7 +1125,6 @@
       "plan_model_dropped_one": "{{model}} salió de {{plan}}. {{names}} usa {{runs}} por ahora",
       "plan_model_dropped_many": "{{model}} salió de {{plan}}. {{names}} usa {{runs}} por ahora",
       "plan_model_dropped_other": "{{model}} salió de {{plan}}. {{names}} usa {{runs}} por ahora",
-      "plan_near_limit": "{{plan}} usó el {{percent}} % de su límite",
       "audience_narrowed_one": "Ahora solo tú puedes hablar con {{names}}: el plan de otra persona dejó de usarse",
       "audience_narrowed_many": "Ahora solo tú puedes hablar con {{names}}: el plan de otra persona dejó de usarse",
       "audience_narrowed_other": "Ahora solo tú puedes hablar con {{names}}: el plan de otra persona dejó de usarse",
@@ -1710,6 +1711,7 @@
     "task": "Tarea",
     "conversation": "Conversación",
     "deleteAsk": "¿Eliminar este evento?",
+    "cancelReminderAsk": "¿Cancelar este recordatorio?",
     "starts": "Empieza",
     "ends": "Termina",
     "addPeople": "Añadir persona o agente"
@@ -1764,8 +1766,7 @@
     "stopAll_one": "Detener la tarea",
     "stopAll_many": "Detener las {{count}} tareas",
     "stopAll_other": "Detener las {{count}} tareas",
-    "request": "Pedido",
-    "stopTitle": "¿Detener “{{title}}”?"
+    "request": "Pedido"
   },
   "homeNow": {
     "working_one": "{{count}} trabajando",
@@ -2758,11 +2759,6 @@
       "personal": "Personal",
       "connections": "Conexiones"
     },
-    "kind": {
-      "login": "Inicio de sesión",
-      "key": "Clave",
-      "contact": "Contacto"
-    },
     "kinds": {
       "all": "Todos",
       "login": "Inicios de sesión",
@@ -2958,30 +2954,29 @@
   "dashboards": {
     "create": "Crear",
     "routineTarget": "su widget",
+    "ask": "Preguntar por los números",
+    "askAbout": "Sobre el panel “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "¿Publicar este panel para todo el espacio de trabajo?",
+      "roles": "¿Mostrar este panel a {{roles}}?",
+      "now": "Hoy solo tú lo ves.",
+      "act": "Publicar",
+      "show": "Mostrar"
+    },
     "pin": {
       "which": "Qué gráfico"
     },
     "organize": {
-      "holdHint": "Mantén presionado y arrastra para moverlo.",
       "up": "Subir",
       "down": "Bajar",
-      "position": "{{at}} de {{count}}",
       "saved": "Panel organizado"
-    },
-    "edit": {
-      "saved": "Panel guardado"
     },
     "pinned": "Fijado arriba",
     "unpinned": "Ya no está fijado",
     "widget": {
-      "refreshing": "{{name}} lo está actualizando.",
-      "scheduleSaved": "Ahora se actualiza {{schedule}}",
-      "alertSaved": "Alerta guardada",
-      "removed": "Widget quitado. Su rutina se detuvo.",
-      "routine": "Su rutina",
+      "fresh": "Actualizado {{ago}}, de nuevo {{next}}",
       "title": "Título",
       "titlePlaceholder": "Un nombre corto para el widget",
-      "titleSaved": "Título guardado",
       "screenAdd": "Añadir a la pantalla de inicio",
       "screenTitle": "Widget de la pantalla de inicio",
       "screenPrivacy": "Este widget aparecerá en la galería de widgets del teléfono. Quien vea tu pantalla de inicio podrá leer sus datos.",
@@ -3025,12 +3020,6 @@
       "testReal": "Probar con datos reales",
       "addHome": "Agregar a Inicio",
       "addTo": "Agregar a {{where}}"
-    },
-    "agentPick": {
-      "search": "Buscar agentes",
-      "note": "Cada agente lee solo las apps a las que tiene acceso.",
-      "reads": "Lee {{apps}}",
-      "noApps": "Ninguna app conectada"
     },
     "notice": {
       "widget_alert_one": "{{names}} marcó un widget",

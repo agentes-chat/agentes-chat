@@ -25,6 +25,7 @@
   "sections": {
     "title": "섹션",
     "where": "내 목록에서 #{{channel}}의 위치",
+    "whereAgent": "내 목록에서 {{name}}의 위치",
     "whereHelp": "내 목록만 바뀝니다. 섹션은 각자 정리합니다.",
     "none": "섹션 없음",
     "order": "섹션 안의 위치",
@@ -444,6 +445,7 @@
     "copied": "복사됨",
     "seeAgent": "{{name}} 보기",
     "summaryMessage": "채팅을 요약해 줘. 내가 없는 동안 무슨 일이 있었어?",
+    "summedUp": "{{name}} 님이 채팅을 요약했어요",
     "noMission": "이 채팅에는 미션이 없어요.",
     "missionDone": {
       "pause": "미션 일시 중지됨",
@@ -965,7 +967,6 @@
       "plan_lent_female_other": "{{names}} 님이 내 {{plan}} 플랜을 {{agent}}에 연결했어요",
       "plan_serves_other": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
       "plan_model_dropped_other": "{{model}} 모델이 {{plan}}에서 빠졌어요. {{names}}은(는) 당분간 {{runs}}을(를) 써요",
-      "plan_near_limit": "{{plan}}이(가) 한도의 {{percent}}%를 사용했어요",
       "audience_narrowed_other": "이제 {{names}}와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌어요",
       "computer_disk_full_other": "컴퓨터 디스크가 거의 찼어요",
       "computer_no_chrome_other": "컴퓨터에 Google Chrome이 필요해요. google.com/chrome에서 받으세요",
@@ -1508,6 +1509,7 @@
     "task": "작업",
     "conversation": "대화",
     "deleteAsk": "이 일정을 삭제할까요?",
+    "cancelReminderAsk": "이 리마인더를 취소할까요?",
     "starts": "시작",
     "ends": "종료",
     "addPeople": "사람 또는 에이전트 추가"
@@ -1558,8 +1560,7 @@
     "progress": "진행 상황",
     "allSteps_other": "단계 {{count}}개 모두 보기",
     "stopAll_other": "작업 {{count}}개 모두 중지",
-    "request": "요청",
-    "stopTitle": "“{{title}}”을(를) 중지할까요?"
+    "request": "요청"
   },
   "homeNow": {
     "working_other": "{{count}}명 작업 중",
@@ -2508,11 +2509,6 @@
       "personal": "개인",
       "connections": "연결"
     },
-    "kind": {
-      "login": "로그인",
-      "key": "키",
-      "contact": "연락처"
-    },
     "kinds": {
       "all": "전체",
       "login": "로그인",
@@ -2702,30 +2698,29 @@
   "dashboards": {
     "create": "만들기",
     "routineTarget": "해당 위젯",
+    "ask": "숫자에 대해 묻기",
+    "askAbout": "대시보드 “{{name}}”에 대해: {{text}}",
+    "publish": {
+      "workspace": "이 대시보드를 워크스페이스 전체에 게시할까요?",
+      "roles": "이 대시보드를 {{roles}}에게 보여 줄까요?",
+      "now": "지금은 나만 볼 수 있어요.",
+      "act": "게시",
+      "show": "보여 주기"
+    },
     "pin": {
       "which": "어떤 차트"
     },
     "organize": {
-      "holdHint": "길게 눌러 끌면 옮길 수 있어요.",
       "up": "위로 이동",
       "down": "아래로 이동",
-      "position": "{{count}}개 중 {{at}}번째",
       "saved": "대시보드를 정리했어요"
-    },
-    "edit": {
-      "saved": "대시보드를 저장했어요"
     },
     "pinned": "맨 위에 고정했어요",
     "unpinned": "고정을 해제했어요",
     "widget": {
-      "refreshing": "{{name}}이(가) 업데이트하고 있어요.",
-      "scheduleSaved": "이제 {{schedule}} 업데이트해요",
-      "alertSaved": "알림을 저장했어요",
-      "removed": "위젯을 제거했어요. 루틴이 멈췄어요.",
-      "routine": "루틴",
+      "fresh": "{{ago}} 업데이트됨, 다음은 {{next}}",
       "title": "제목",
       "titlePlaceholder": "위젯의 짧은 이름",
-      "titleSaved": "제목을 저장했어요",
       "screenAdd": "홈 화면에 추가",
       "screenTitle": "홈 화면 위젯",
       "screenPrivacy": "이 위젯이 휴대폰의 위젯 갤러리에 표시돼요. 홈 화면을 보는 사람은 누구나 데이터를 읽을 수 있어요.",
@@ -2769,12 +2764,6 @@
       "testReal": "실제 데이터로 테스트",
       "addHome": "홈에 추가",
       "addTo": "{{where}}에 추가"
-    },
-    "agentPick": {
-      "search": "에이전트 검색",
-      "note": "각 에이전트는 접근 권한이 있는 앱만 읽어요.",
-      "reads": "{{apps}}을(를) 읽어요",
-      "noApps": "연결된 앱 없음"
     },
     "notice": {
       "widget_alert_other": "{{names}}이(가) 위젯에 알림을 보냈어요",

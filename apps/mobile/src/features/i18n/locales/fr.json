@@ -25,6 +25,7 @@
   "sections": {
     "title": "Section",
     "where": "Où #{{channel}} se trouve pour vous",
+    "whereAgent": "Où {{name}} se trouve pour vous",
     "whereHelp": "Seule votre liste change. Chacun range ses propres sections.",
     "none": "Aucune section",
     "order": "Place dans la section",
@@ -476,6 +477,7 @@
     "copied": "Copié",
     "seeAgent": "Voir {{name}}",
     "summaryMessage": "Résume-moi la discussion : que s'est-il passé pendant mon absence ?",
+    "summedUp": "{{name}} a résumé la discussion",
     "noMission": "Cette discussion n'a pas de mission.",
     "missionDone": {
       "pause": "Mission en pause",
@@ -1123,7 +1125,6 @@
       "plan_model_dropped_one": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_many": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_other": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
-      "plan_near_limit": "{{plan}} a utilisé {{percent}} % de sa limite",
       "audience_narrowed_one": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
       "audience_narrowed_many": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
       "audience_narrowed_other": "Vous êtes désormais seul à pouvoir parler à {{names}} : le forfait d'une autre personne a été retiré",
@@ -1710,6 +1711,7 @@
     "task": "Tâche",
     "conversation": "Conversation",
     "deleteAsk": "Supprimer cet événement ?",
+    "cancelReminderAsk": "Annuler ce rappel ?",
     "starts": "Début",
     "ends": "Fin",
     "addPeople": "Ajouter une personne ou un agent"
@@ -1764,8 +1766,7 @@
     "stopAll_one": "Arrêter la tâche",
     "stopAll_many": "Arrêter les {{count}} tâches",
     "stopAll_other": "Arrêter les {{count}} tâches",
-    "request": "Demande",
-    "stopTitle": "Arrêter « {{title}} » ?"
+    "request": "Demande"
   },
   "homeNow": {
     "working_one": "{{count}} au travail",
@@ -2758,11 +2759,6 @@
       "personal": "Personnel",
       "connections": "Connexions"
     },
-    "kind": {
-      "login": "Identifiant",
-      "key": "Clé",
-      "contact": "Coordonnées"
-    },
     "kinds": {
       "all": "Tout",
       "login": "Identifiants",
@@ -2958,30 +2954,29 @@
   "dashboards": {
     "create": "Créer",
     "routineTarget": "son widget",
+    "ask": "Une question sur les chiffres ?",
+    "askAbout": "À propos du tableau de bord « {{name}} » : {{text}}",
+    "publish": {
+      "workspace": "Publier ce tableau de bord pour tout l'espace de travail ?",
+      "roles": "Montrer ce tableau de bord à {{roles}} ?",
+      "now": "Vous seul le voyez aujourd'hui.",
+      "act": "Publier",
+      "show": "Montrer"
+    },
     "pin": {
       "which": "Quel graphique"
     },
     "organize": {
-      "holdHint": "Maintenez appuyé et faites glisser pour le déplacer.",
       "up": "Monter",
       "down": "Descendre",
-      "position": "{{at}} sur {{count}}",
       "saved": "Tableau de bord organisé"
-    },
-    "edit": {
-      "saved": "Tableau de bord enregistré"
     },
     "pinned": "Épinglé en haut",
     "unpinned": "Désépinglé",
     "widget": {
-      "refreshing": "{{name}} le met à jour.",
-      "scheduleSaved": "Il se met maintenant à jour {{schedule}}",
-      "alertSaved": "Alerte enregistrée",
-      "removed": "Widget retiré. Sa routine s'est arrêtée.",
-      "routine": "Sa routine",
+      "fresh": "Mis à jour {{ago}}, de nouveau {{next}}",
       "title": "Titre",
       "titlePlaceholder": "Un nom court pour le widget",
-      "titleSaved": "Titre enregistré",
       "screenAdd": "Ajouter à l’écran d’accueil",
       "screenTitle": "Widget de l’écran d’accueil",
       "screenPrivacy": "Ce widget apparaîtra dans la galerie de widgets du téléphone. Toute personne qui voit votre écran d’accueil pourra lire ses données.",
@@ -3025,12 +3020,6 @@
       "testReal": "Tester avec de vraies données",
       "addHome": "Ajouter à l’accueil",
       "addTo": "Ajouter à {{where}}"
-    },
-    "agentPick": {
-      "search": "Rechercher des agents",
-      "note": "Chaque agent ne lit que les apps auxquelles il a accès.",
-      "reads": "Lit {{apps}}",
-      "noApps": "Aucune app connectée"
     },
     "notice": {
       "widget_alert_one": "{{names}} a signalé un widget",

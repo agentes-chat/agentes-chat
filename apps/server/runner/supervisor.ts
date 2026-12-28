@@ -257,8 +257,8 @@ export interface BrainReclaimed {
 export type WorkerLinkFrame =
   /** To the worker. */
   | ({ type: "worker.state" } & WorkerState)
-  /** To the worker: its session ends (the server's did); it dials again and says hello. */
-  | { type: "worker.close" }
+  /** To the worker: its session ends (the server's did, `serverLeft`: by its own doing); it dials again and says hello. */
+  | { type: "worker.close"; serverLeft?: true }
   /** To the worker: a person takes control of its agent's desktop, which root sees and the worker's input doesn't. */
   | { type: "desktop.taken" }
   /** To the worker: how its upload went (the server's status and body), or why it didn't go. */
@@ -437,8 +437,6 @@ export interface SupervisorOptions {
   grant?: (kind: AccountKind, accountId: string) => Promise<AccountGrant | null>;
   /** What root launched for this agent on a sign-in with its own user: no stop by uid reaches it. */
   stopAccountScopes?: (uid: number) => void;
-  /** Its containers service (ADR 0169), which outlives its worker but not a network it is leaving. */
-  stopContainers?: (uid: number) => void;
   /** A turn's plan usage, for its account (`AccountManager.noteRateLimit`, `noteCodexRateLimits`). */
   usage?: (kind: AccountKind, accountId: string, info: unknown) => void;
   /** A refreshed ChatGPT sign-in root keeps for all agents (`AccountManager.keepCodexAuth`). */
@@ -949,12 +947,12 @@ export class Supervisor {
   }
 
   /** The server's socket is gone: the workers' sessions end too. */
-  detach() {
+  detach(serverLeft = false) {
     this.online = false;
     this.handoffs.clear();
     for (const w of this.workers.values()) {
       if (!w.ready) continue;
-      this.send(w, { type: "worker.close" });
+      this.send(w, { type: "worker.close", ...(serverLeft ? { serverLeft: true } : {}) });
       w.ready = false;
       this.endSession(w, "The computer lost its connection to agentes.chat");
     }
@@ -1106,17 +1104,9 @@ export class Supervisor {
   drainNetwork(): number[] {
     const pending: number[] = [];
     for (const w of this.workers.values()) {
-      if (networkKey(w.user) === networkKey(this.network)) continue;
-      if (!w.proc) {
-        try {
-          w.user = this.withNetwork(w.user);
-        } catch {
-          // No process of this worker holds the old network (a held uid is reported by its pins), and its next
-          // start resolves the network again and fails that work with the reason. Waiting here would hold every
-          // agent's new work behind a launch that can't succeed.
-        }
-        continue;
-      }
+      // One that isn't running holds no network (a held uid is reported by its pins), and its next start resolves it.
+      // Resolved here, the pin saved would claim for the new network what of the agent's still runs on the old one.
+      if (!w.proc || networkKey(w.user) === networkKey(this.network)) continue;
       pending.push(w.user.uid);
       if (this.busy(w)) continue;
       this.retireIdle(w, w.proc, "applying network settings after its work finished");
@@ -1163,7 +1153,6 @@ export class Supervisor {
     w.networkRetiring = true;
     w.ready = false;
     this.opts.stopAccountScopes?.(w.user.uid);
-    this.opts.stopContainers?.(w.user.uid);
     this.endSession(w, why, true);
     this.endShows(w, why);
     for (const waiter of [...w.waiters]) waiter.reject(new RunnerError("dropped", why));

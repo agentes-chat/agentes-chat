@@ -36,6 +36,7 @@ export const featureKeysEn = {
   sections: {
     title: "Section",
     where: "Where #{{channel}} sits for you",
+    whereAgent: "Where {{name}} sits for you",
     whereHelp: "Only your list changes. Each person arranges their own sections.",
     none: "No section",
     order: "Place in the section",
@@ -256,7 +257,7 @@ export const featureKeysEn = {
     view: {
       title: "Show chats",
       sections: "Sections",
-      sectors: "Sectors",
+      sectors: "Departments",
       dms: "Direct messages",
       channels: "Channels",
     },
@@ -531,6 +532,8 @@ export const featureKeysEn = {
     copied: "Copied",
     seeAgent: "See {{name}}",
     summaryMessage: "Sum up the chat for me: what happened while I was away?",
+    /** The head of the sheet with the summary, beside the agent's face. */
+    summedUp: "{{name}} summed up the chat",
     noMission: "This chat has no mission.",
     missionDone: {
       pause: "Mission paused",
@@ -1168,8 +1171,6 @@ export const featureKeysEn = {
       /** An agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       plan_model_dropped_one: "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
       plan_model_dropped_other: "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
-      /** A plan almost at its weekly or monthly limit (`plan_near_limit`). */
-      plan_near_limit: "{{plan}} used {{percent}}% of its limit",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audience_narrowed_one: "Only you can talk to {{names}} now: they no longer use someone else's plan",
       audience_narrowed_other: "Only you can talk to {{names}} now: they no longer use someone else's plan",
@@ -1840,6 +1841,7 @@ export const featureKeysEn = {
     /** The conversation an event was made in. */
     conversation: "Conversation",
     deleteAsk: "Delete this event?",
+    cancelReminderAsk: "Cancel this reminder?",
     /** New event: when it starts and ends, each with its day and its hour. */
     starts: "Starts",
     ends: "Ends",
@@ -1924,8 +1926,6 @@ export const featureKeysEn = {
     stopAll_other: "Stop all {{count}} tasks",
     /** The group over who asked for the task, on its screen. */
     request: "Request",
-    /** The question before stopping a routine's run. */
-    stopTitle: "Stop “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -3002,11 +3002,6 @@ export const featureKeysEn = {
       personal: "Personal",
       connections: "Connections",
     },
-    kind: {
-      login: "Login",
-      key: "Key",
-      contact: "Contact",
-    },
     kinds: {
       all: "All",
       login: "Logins",
@@ -3206,30 +3201,31 @@ export const featureKeysEn = {
   dashboards: {
     create: "Create",
     routineTarget: "its widget",
+    ask: "Ask about the numbers",
+    askAbout: "About the dashboard “{{name}}”: {{text}}",
+    // An agent's ask to show a board it made to more people than who asked for it.
+    publish: {
+      workspace: "Publish this dashboard to the whole workspace?",
+      roles: "Show this dashboard to {{roles}}?",
+      now: "Only you see it for now.",
+      act: "Publish",
+      show: "Show",
+    },
     pin: {
       which: "Which chart",
     },
     organize: {
-      holdHint: "Hold and drag to move it.",
       up: "Move up",
       down: "Move down",
-      position: "{{at}} of {{count}}",
       saved: "Dashboard organized",
-    },
-    edit: {
-      saved: "Dashboard saved",
     },
     pinned: "Pinned to the top",
     unpinned: "Unpinned",
     widget: {
-      refreshing: "{{name}} is updating it.",
-      scheduleSaved: "It updates {{schedule}} now",
-      alertSaved: "Alert saved",
-      removed: "Widget removed. Its routine stopped.",
-      routine: "Its routine",
+      // When its numbers came, and when they come again ("2 min ago", "tomorrow 8:00 AM").
+      fresh: "Updated {{ago}}, again {{next}}",
       title: "Title",
       titlePlaceholder: "A short name for the widget",
-      titleSaved: "Title saved",
       screenAdd: "Add to Home Screen",
       screenTitle: "Home Screen widget",
       screenPrivacy:
@@ -3282,13 +3278,6 @@ export const featureKeysEn = {
       testReal: "Test with real data",
       addHome: "Add to Home",
       addTo: "Add to {{where}}",
-    },
-    /** "Who looks after it", pushed from New widget's card. */
-    agentPick: {
-      search: "Search agents",
-      note: "Each agent reads only the apps they were given access to.",
-      reads: "Reads {{apps}}",
-      noApps: "No connected apps",
     },
     notice: {
       widget_alert_one: "{{names}} flagged a widget",

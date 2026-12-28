@@ -2844,7 +2844,7 @@
       "responsible": "Sorumlular: {{names}}",
       "lodi": "her şeyi seninle takip eder",
       "supervisor": "Yönetici: {{name}}",
-      "dragSector": "Bu sektörün ajanları ona rapor versin diye bir ajanın üstüne sürükle"
+      "dragSector": "Bu departmanın ajanları ona rapor versin diye bir ajanın üstüne sürükle"
     },
     "map": {
       "lodi": "Ekibi sizinle düzenler",
@@ -13897,11 +13897,6 @@
     "next": "Sonraki",
     "change": "Görünümü değiştir",
     "parts": "Görünüm parçaları",
-    "use": "Bu görünümü kullan",
-    "inUse": "Kullanımda",
-    "position": "{{n}} / {{total}}",
-    "previousOne": "Önceki",
-    "nextOne": "Sonraki",
     "color": "Renk",
     "eyes": "Gözler",
     "accessory": "Aksesuar",
@@ -18380,6 +18375,7 @@
   "errors": {
     "aiSharing": "Önce telefondaki uygulamada, hesabınızdan yapay zekaya göndermeye izin verin.",
     "dmUnavailable": "Şu anda bu kişiye buradan ulaşamazsınız.",
+    "partlyContinued": "{{total}} görevden yalnızca {{done}} tanesi devam etti.",
     "planMove": {
       "notPayer": "Planı yalnızca planın ödemesini yapan kişi taşıyabilir.",
       "same": "Planı taşımak için başka bir çalışma alanı seç.",
@@ -21519,8 +21515,6 @@
     "about": "Her kişinin ne kadar ve hangi ajanlarla kullandığını görürsün. Özel konuşmaların içeriği burada asla görünmez.",
     "sub_one": "{{month}} · {{count}} kişi · {{amount}} yapay zekâ",
     "sub_other": "{{month}} · {{count}} kişi · {{amount}} yapay zekâ",
-    "subPlans_one": "{{month}} · {{count}} kişi · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} kişi · {{amount}}",
     "periodLabel": "Dönem",
     "period": {
       "month": "Bu ay",
@@ -21564,9 +21558,7 @@
       "of": "/ {{limit}}",
       "noLimit": "· limitsiz",
       "ofLimit": "Limitin <b>{{percent}}</b> kadarı",
-      "ofTotal": "Toplamın <b>{{percent}}</b> kadarı",
-      "estimate": "API fiyatıyla ≈ {{amount}}",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "Toplamın <b>{{percent}}</b> kadarı"
     },
     "live": {
       "title": "Şimdi",
@@ -21692,9 +21684,6 @@
     "usesNow": "şu anda kullanıyor",
     "monthTokens": "Bu ay {{tokens}} token",
     "tokens": "{{tokens}} token",
-    "equivalent": "API fiyatıyla ≈ {{amount}}",
-    "apiPrice": "API fiyatı",
-    "apiPriceHint": "Ajanlar plan kullandığında kimse kullanım başına ödeme yapmaz. Bu tutar, aynı kullanımın API üzerinden ne kadar tutacağıdır.",
     "moreAgents_one": "+{{count}} ajan",
     "moreAgents_other": "+{{count}} ajan",
     "paid": "{{amount}} ödendi",
@@ -21717,7 +21706,6 @@
       "removedPart": "{{percent}} kaldırılmış bir hesapta",
       "oldPart": "{{percent}} {{brand}} üzerinde, hesaplardan önce",
       "apiPart": "{{percent}} API üzerinden",
-      "equivalent": "API fiyatlarıyla bu ≈ {{amount}} olurdu.",
       "daysLabel": "{{month}} ayında günlük token",
       "now": "Şimdi",
       "sharedWith": "{{names}} ile paylaşılıyor",
