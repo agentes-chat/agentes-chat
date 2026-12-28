@@ -720,9 +720,12 @@ export async function saveSkill(
     defaultForNewAgents?: boolean;
     /** A personal skill's person (only that person saves it); null or absent: the team's. */
     owner?: string | null;
+    /** Who answers for a new team skill; absent: who saves it. */
+    responsibleUserId?: string;
   },
 ): Promise<SkillDetail> {
   const owner = input.owner ?? null;
+  const responsibleUserId = owner ? null : (input.responsibleUserId ?? actorId);
   if (owner && owner !== actorId) throw new ForbiddenError("Only its person changes a personal skill");
   const membership = await requirePermission(deps.db, actorId, orgId, "read");
   const [existing] = await deps.db
@@ -793,7 +796,7 @@ export async function saveSkill(
           ? { defaultForNewAgents: input.defaultForNewAgents }
           : {}),
         // One that comes back answers to who brought it, with the levels a new one has.
-        ...(existing.deletedAt && !owner ? { ...NEW_ACCESS, responsibleUserId: actorId } : {}),
+        ...(existing.deletedAt && !owner ? { ...NEW_ACCESS, responsibleUserId } : {}),
         deletedAt: null,
         editedSinceSource: false,
         linkBase: null,
@@ -823,7 +826,7 @@ export async function saveSkill(
         defaultForNewAgents: owner ? false : (input.defaultForNewAgents ?? false),
         createdByUserId: actorId,
         ownerUserId: owner,
-        responsibleUserId: owner ? null : actorId,
+        responsibleUserId,
       })
       .returning();
     if (!created) throw new Error("skill insert returned nothing");
