@@ -10,6 +10,7 @@ import {
   type RefObject,
   useCallback,
   useLayoutEffect,
+  useMemo,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
@@ -155,7 +156,7 @@ export function ChatDock({
   onFocusField,
   orgId,
   dmAgentId,
-  quote,
+  answers,
   voiceOn,
   afterVoice,
   voiceFromField,
@@ -221,7 +222,7 @@ export function ChatDock({
     | "onType"
     | "onText"
     | "onFocusField"
-    | "quote"
+    | "answers"
     | "voiceOn"
     | "afterVoice"
     | "voiceFromField"
@@ -273,6 +274,7 @@ export function ChatDock({
     (draft) => <ComposerQuotes {...draft} onSource={onQuote} />,
     [onQuote],
   );
+  const answered = useMemo(() => composerQuote(onQuote), [composerQuote, onQuote]);
   const room = useFoldRoom();
   // A request waiting out of view, or one that waits elsewhere: a pill over the field, whose place the dock takes back
   // as it starts to fade.
@@ -448,7 +450,7 @@ export function ChatDock({
               quotes={composerQuotes}
               focusAt={replyAt}
               banner={composerBanner}
-              quote={composerQuote}
+              quote={answered}
               attachments={composerAttachments}
               sendEmpty={pending.length > 0}
               {...(canAttach ? { onLongAsFile: longFromField } : {})}
@@ -460,7 +462,7 @@ export function ChatDock({
               channelId={channelId}
               threadId={threadId}
               agentId={dmAgentId}
-              replyTo={quote?.id ?? null}
+              replyTo={answers}
               authorId={meId ?? ""}
               voiceOn={voiceOn}
               onVoiceSent={afterVoice}
