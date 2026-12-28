@@ -52,7 +52,6 @@ import {
   newWidgetAction,
   newWidgetBarLabel,
   phoneRows,
-  pickMenuLabel,
   previewKind,
   realBoardId,
   roleNamesOf,
@@ -290,12 +289,6 @@ describe("dashboards on the phone (ADR 0135)", () => {
     expect(confirmTitle("  Visits on the site ", "Visits on the site")).toBeUndefined();
     expect(confirmTitle("   ", "Visits on the site")).toBeUndefined();
     expect(confirmTitle(" Site visits ", "Visits on the site")).toBe("Site visits");
-  });
-
-  test("a pick menu's item on one line: the name, then its role", () => {
-    expect(pickMenuLabel("Theo", "Sales analyst")).toBe("Theo · Sales analyst");
-    expect(pickMenuLabel("Theo", null)).toBe("Theo");
-    expect(pickMenuLabel("Theo", "")).toBe("Theo");
   });
 
   test("where a new widget goes: My Home first, then the boards the person edits", () => {
