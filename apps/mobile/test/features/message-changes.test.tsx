@@ -162,12 +162,14 @@ describe("editing", () => {
     await press("Save");
     await pass();
     expect(pressable("Save")).toBeNull();
+    expect(pressable("Cancel")).toBeNull();
     await type(EDITING, "typed too late");
     expect(written()).toBe("see you at three");
     await act(async () => refuse());
     await pass();
     expect([written(), asks]).toEqual(["see you at three", 1]);
     expect(pressable("Save")).not.toBeNull();
+    expect(pressable("Cancel")).not.toBeNull();
     expect(on().queryByText("see you at two")).not.toBeNull();
   });
 
@@ -183,7 +185,6 @@ describe("editing", () => {
     await type(EDITING, "see you at three");
     await press("Save");
     expect(pressable(/^Quote 1/)).toBeNull();
-    expect(pressable("Cancel")).not.toBeNull();
   });
 
   test("a key in the new words asks first, and what is taken out of them is taken out here", async () => {

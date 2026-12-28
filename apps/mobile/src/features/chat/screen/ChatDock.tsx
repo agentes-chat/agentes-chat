@@ -20,6 +20,7 @@ import { markChatOpening, PERF_BENCH } from "@/lib/perf-bench";
 import {
   Button,
   type ComposerProps,
+  Locked,
   liquidHere,
   motion,
   padPastFold,
@@ -459,7 +460,14 @@ export function ChatDock({
                 focusAt={EDIT_FOCUS}
                 banner={composerBanner}
                 quote={
-                  <ComposerQuote title={t("channel.editing")} cancelLabel={t("common.cancel")} onCancel={cancelEdit} />
+                  // The save can't be called back once asked.
+                  <Locked when={editing.saving} keepKeyboard>
+                    <ComposerQuote
+                      title={t("channel.editing")}
+                      cancelLabel={t("common.cancel")}
+                      onCancel={cancelEdit}
+                    />
+                  </Locked>
                 }
                 sendEmpty={editing.sendEmpty}
               />
