@@ -164,8 +164,8 @@ holds the service alone, since the others may be mute behind one yet to sound: a
 without which any message would end the new one's sound.
 
 Two calls on the full-screen page: Android shows the second as a banner over the first one's page, which is the
-second's once the first is over. Posted anew then, it asks for no full screen over its own page: with it, its banner
-would stay there to the ring's end.
+second's once the first is over. It is posted anew then, also where it sounds already or was silenced, and asks for no
+full screen over its own page: with it, its banner would stay there to the ring's end.
 
 A phone unlocked while it rings: without full screen, or with its page left by Back, the ring is a notification alone,
 which some phones show on the lock screen as a small icon, and Android brings one up over the screen only as it is

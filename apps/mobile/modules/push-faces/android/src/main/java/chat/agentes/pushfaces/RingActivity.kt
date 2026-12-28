@@ -87,6 +87,7 @@ class RingActivity : Activity() {
     // Kept as the page's own: Android makes it anew from there, as the phone turns dark for one.
     intent = Intent().putExtras(CallRings.bundleOf(next))
     take(intent)
+    ring?.let { CallRings.turned(this, it) }
   }
 
   /** Its time as this page last knew it is past: pushed again since, it goes on. */

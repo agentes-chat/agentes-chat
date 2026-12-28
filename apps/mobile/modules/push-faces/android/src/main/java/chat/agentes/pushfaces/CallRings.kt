@@ -237,12 +237,32 @@ internal object CallRings {
     for ((id, it) in posted) {
       if (bookOf(context).isSilenced(id) || !isUp(context, id)) continue
       keep(context) { silenced(id) }
-      it.sound = RingBook.Sound.UNSURE
-      // Before Android 16 an update stops the sound alone, never the vibration: only its going does both.
-      it.anew = it.served || Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH
-      if (it.anew) takeDown(context, id)
-      post(context, id)
+      postQuiet(context, id, it)
     }
+  }
+
+  private fun postQuiet(context: Context, id: String, it: Posted) {
+    it.sound = RingBook.Sound.UNSURE
+    // Before Android 16 an update stops the sound alone, never the vibration: only its going does both.
+    it.anew = it.served || Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH
+    if (it.anew) takeDown(context, id)
+    post(context, id)
+  }
+
+  /**
+   * The full-screen page turned to this ring, whose banner Android would keep over it to the ring's end: posted again
+   * over its own page it asks for no full screen (`dress`), and the banner goes. Not one that `putAway` posted anew.
+   */
+  fun turned(context: Context, id: String) {
+    val then = SystemClock.elapsedRealtime()
+    Handler(Looper.getMainLooper()).postDelayed({
+      synchronized(this) {
+        val it = posted[id]?.takeIf { it.at < then } ?: return@postDelayed
+        if ((overLock as? RingActivity)?.ring != id || !isUp(context, id)) return@postDelayed
+        markSilenced(context, only = id)
+        if (bookOf(context).isSilenced(id)) postQuiet(context, id, it) else show(context, id)
+      }
+    }, RingBook.HUSH_MS)
   }
 
   /**
@@ -372,8 +392,10 @@ internal object CallRings {
   private fun putAway(context: Context, ids: List<String>, declined: Boolean = false) {
     // One that is gone already took its sound with it: that nothing plays says no more then.
     if (ids.any { isUp(context, it) }) markSilenced(context, declined)
-    val since = ids.minOfOrNull { posted.remove(it)?.at ?: 0 } ?: return
+    // One the book alone knows of, from before the app's process went, kept nothing mute.
+    val since = ids.mapNotNull { posted.remove(it)?.at ?: if (isUp(context, it)) 0L else null }.minOrNull()
     for (id in ids) takeDown(context, id)
+    if (since == null) return
     if (posted.none { (id, it) -> it.at >= since && !bookOf(context).isSilenced(id) }) return
     val then = SystemClock.elapsedRealtime()
     hushedAt = then
