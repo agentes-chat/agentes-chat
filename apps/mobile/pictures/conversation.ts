@@ -1,11 +1,14 @@
 import { type ApiClient, ApiError } from "@agenteschat/client";
-import { ADA_ID, type FakeState } from "../../web/test/fake-api";
+import { ADA_ID, ATLAS_ID, type FakeState, seedDm } from "../../web/test/fake-api";
 import { DESIGN_ID } from "./worlds";
 
 /** What one conversation shows as a person writes in it, reads it back or answers a card. */
 export function conversation(state: FakeState) {
   // A server that says this one also takes "Ask once" (`useTakesBlocks`).
   if (state.me) state.me.user.aiSharing = true;
+  // A chat with an agent where nobody wrote yet.
+  const empty = seedDm(state, { type: "agent", id: ATLAS_ID });
+  state.messages = state.messages.filter((m) => m.channelId !== empty);
   state.summary = {
     agentId: ADA_ID,
     text: "**While you were away**\n\n- The login fix is reviewed: tokens compare in seconds now.\n- João asked if it can ship today. Nobody answered yet.\n- The new cover has two versions, and the team prefers the blue one.\n\nWaiting for you: approve the deploy, or leave it for Monday.",
