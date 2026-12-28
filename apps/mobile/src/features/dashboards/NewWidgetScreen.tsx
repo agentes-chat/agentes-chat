@@ -32,13 +32,14 @@ import {
   LIST_TIME,
   LineIcon,
   Locked,
-  PressScale,
+  PageChip,
   systemText,
   Text,
   useTheme,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { boardHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -374,19 +375,12 @@ export function NewWidgetScreen({ dashboardId }: { dashboardId: string }) {
         {!text.trim() && phase === "untested" && suggestionList.length > 0 ? (
           <View style={styles.suggestions}>
             {suggestionList.map((s) => (
-              <PressScale
+              <PageChip
                 key={s.title}
+                label={s.title}
+                leading={<KindGlyph kind={s.kind} size={16} color={c.muted} />}
                 onPress={() => suggest(s)}
-                accessibilityRole="button"
-                fill={false}
-                style={styles.suggestionWrap}
-                contentStyle={[styles.suggestion, { backgroundColor: c.chip }]}
-              >
-                <KindGlyph kind={s.kind} size={13} color={c.muted} />
-                <Text variant="footnote" numberOfLines={1} style={[styles.semibold, { color: c.ink2 }]}>
-                  {s.title}
-                </Text>
-              </PressScale>
+              />
             ))}
           </View>
         ) : null}
@@ -591,18 +585,8 @@ const styles = StyleSheet.create({
   head: { flexDirection: "row", alignItems: "center", gap: 8, minWidth: 0 },
   titleInput: { flex: 1, minWidth: 0, paddingVertical: 4, ...fieldText("footnote", "600") },
   okBadge: { width: 22, height: 22, borderRadius: 6, alignItems: "center", justifyContent: "center" },
-  ask: { minHeight: 56, paddingTop: 4, paddingBottom: 2, ...systemText("body", "500") },
-  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  suggestionWrap: { maxWidth: "100%" },
-  suggestion: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    minHeight: 30,
-    maxWidth: "100%",
-    paddingHorizontal: 10,
-    borderRadius: 15,
-  },
+  ask: { minHeight: 56, paddingHorizontal: 0, paddingTop: 4, paddingBottom: 2, ...systemText("body", "500") },
+  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: SPACE[2] },
   asked: { flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0, paddingVertical: 4 },
   staleData: { opacity: 0.38 },
   failed: { gap: 10, alignItems: "flex-start" },

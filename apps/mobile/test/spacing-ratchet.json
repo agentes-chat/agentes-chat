@@ -85,7 +85,7 @@
   "src/features/connectors/RequestHeaders.tsx": 2,
   "src/features/connectors/ServicePage.tsx": 7,
   "src/features/constellation/Constellation.tsx": 4,
-  "src/features/dashboards/NewWidgetScreen.tsx": 7,
+  "src/features/dashboards/NewWidgetScreen.tsx": 4,
   "src/features/dashboards/WidgetKinds.tsx": 13,
   "src/features/dashboards/WidgetView.tsx": 14,
   "src/features/devices/AndroidSetupScreen.tsx": 1,
