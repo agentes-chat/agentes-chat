@@ -540,9 +540,12 @@ export function Composer({
   };
 
   const prefillAt = prefill?.at;
+  const handedAt = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per request (its time), whatever the text
   useEffect(() => {
-    if (!prefill) return;
+    // Of its two senders (the screen, words that came back), the older one shows again once the newer is taken.
+    if (!prefill || prefill.at <= handedAt.current) return;
+    handedAt.current = prefill.at;
     const handed = prefill.text;
     const current = textRef.current;
     const next = prefill.join ? joinDrafts(handed, current) : current.trim() ? current : handed;

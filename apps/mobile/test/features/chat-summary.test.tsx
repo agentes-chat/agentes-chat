@@ -2,10 +2,23 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { seedDm } from "../../../web/test/fake-api";
 import { draft, openChat, pass, say } from "../chat";
-import { ADA_ID, asked, ENG_ID, type FakeState, ORG_ID, phone, press, pressable, seedState, words } from "../render";
+import {
+  ADA_ID,
+  asked,
+  ENG_ID,
+  type FakeState,
+  ORG_ID,
+  phone,
+  press,
+  pressable,
+  seedState,
+  type,
+  words,
+} from "../render";
 
 const { currentComposerRequest, takeComposerRequest } = await import("../../src/features/chat/composer-request");
 
+const FIELD = /^(Message|Reply)/;
 const QUESTION = "Sum up the chat for me: what happened while I was away?";
 const noKey = (agentId: string | null) =>
   new ApiError(409, "summary.no_model", "This workspace has no API key a summary can use", { agentId });
@@ -66,6 +79,9 @@ describe("Sum up the chat", () => {
       expect(request).toMatchObject({ channelId: dm, text: `${QUESTION} #eng` });
       if (request) takeComposerRequest(request.at);
       expect(phone.opened).toContainEqual(expect.stringContaining(dm));
+      // The sheet is gone, and the conversation it was asked in is still there to go back to.
+      expect(pressable("Ask Ada")).toBeNull();
+      expect(phone.back).toBe(0);
       expect(asked(state, "chat.post")).toEqual([]);
     });
 
@@ -77,6 +93,47 @@ describe("Sum up the chat", () => {
     await pass();
     expect(draft()).toBe(QUESTION);
     expect(asked(state, "chat.post")).toEqual([]);
+  });
+
+  test("words already in that field stay, under the question", async () => {
+    const state = withSummary(noKey(ADA_ID));
+    const dm = seedDm(state, { type: "agent", id: ADA_ID });
+    await openChat({ state, channelId: dm });
+    await type(FIELD, "and the invoice");
+    await press("Attach and more");
+    await pass();
+    await press("Sum up the chat");
+    await pass();
+    await press("Ask Ada");
+    await pass();
+    expect(draft()).toBe(`${QUESTION}\n\nand the invoice`);
+  });
+
+  test("words that came back to that field before don't come again with it", async () => {
+    const state = withSummary(noKey(ADA_ID));
+    const dm = seedDm(state, { type: "agent", id: ADA_ID });
+    await openChat({ state, channelId: dm });
+    state.failPosts = new ApiError(413, "message.too_long", "Too long");
+    await say("all of the report");
+    state.failPosts = false;
+    await press("Edit");
+    await pass();
+    await say("half of the report");
+    await press("Attach and more");
+    await pass();
+    await press("Sum up the chat");
+    await pass();
+    await press("Ask Ada");
+    await pass();
+    expect(draft()).toBe(QUESTION);
+  });
+
+  test("on a server from before this, a chat with no agent says the server is old, with nothing to try again", async () => {
+    const state = withSummary(older);
+    const dm = seedDm(state, { type: "person", id: "u-joao" });
+    await sumUp(state, { channelId: dm });
+    expect(words()).toContain("needs an update to work with this app.");
+    expect(pressable("Try again")).toBeNull();
   });
 
   test("with no key and no agent here, it says what is missing", async () => {

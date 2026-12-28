@@ -3,6 +3,7 @@ import { writesDm } from "@agenteschat/client/lib/audience";
 import { errorCode, errorText, isGone } from "@agenteschat/client/lib/errors";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { messagePath } from "@agenteschat/client/lib/message-links";
+import { serverHost } from "@agenteschat/client/lib/server";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
@@ -66,28 +67,35 @@ export function ChatSummary({
   const named = noModel ? (error as ApiError).params?.agentId : agentHere;
   const agent = noModel || isGone(error) ? dir.agentById.get(String(named)) : undefined;
   const asks = agent && writesDm(org, agent) ? agent : undefined;
-  const ask = (agentId: string) => {
-    const question = t("mobile.chat.summaryMessage");
-    if (agentId === dmAgentId) {
-      sheet.close();
-      requestComposerText(channelId, question);
-      return;
-    }
-    // Which conversation, for an agent asked somewhere else.
-    const where = threadId
-      ? `${serverUrl()}${messagePath(orgId, { id: threadId, channelId, threadId: null })}`
-      : `#${channelName}`;
-    void openDm({ agentId }, { compose: true, text: `${question} ${where}` });
-  };
+  // Once the sheet is gone: it is this screen's, and the other conversation opens over it or in its place.
+  const ask = (agentId: string) =>
+    sheet.close(() => {
+      const question = t("mobile.chat.summaryMessage");
+      if (agentId === dmAgentId) {
+        requestComposerText(channelId, question, true);
+        return;
+      }
+      // Which conversation, for an agent asked somewhere else.
+      const where = threadId
+        ? `${serverUrl()}${messagePath(orgId, { id: threadId, channelId, threadId: null })}`
+        : `#${channelName}`;
+      void openDm({ agentId }, { compose: true, text: `${question} ${where}`, join: true, push: true });
+    });
   return (
     <>
       <SheetTitle title={t("mobile.plus.summary")} />
       {!isError ? (
         <SkeletonList rows={3} />
-      ) : asks || noModel || errorCode(error) === "summary.nothing" ? (
+      ) : noModel || isGone(error) || errorCode(error) === "summary.nothing" ? (
         <EmptyState
           size="inline"
-          title={isGone(error) ? t("mobile.chat.summaryMessage") : errorText(t, error, i18n.language)}
+          title={
+            !isGone(error)
+              ? errorText(t, error, i18n.language)
+              : asks
+                ? t("mobile.chat.summaryMessage")
+                : t("mobile.auth.server.serverTooOld", { host: serverHost(serverUrl()) })
+          }
           {...(asks
             ? {
                 action: (
@@ -103,7 +111,7 @@ export function ChatSummary({
             : {})}
         />
       ) : (
-        <LoadFailed {...(isGone(error) ? {} : { error })} onRetry={() => mutate()} />
+        <LoadFailed error={error} onRetry={() => mutate()} />
       )}
     </>
   );
