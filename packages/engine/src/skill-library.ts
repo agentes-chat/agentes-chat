@@ -401,6 +401,8 @@ export interface SkillEvent {
   fromVersion: number | null;
   /** The person who approved it, when it had waited (ADR 0348). */
   approvedByUserId: string | null;
+  /** The agent that let it in, where one approves. */
+  approvedByAgentId: string | null;
   /** The text before and after, when kept (an agent's change, a change asked in words). */
   before: string | null;
   after: string | null;
@@ -470,6 +472,7 @@ export async function skillHistory(
       words: schema.skillChanges.words,
       check: schema.skillChanges.check,
       approvedBy: schema.skillChanges.decidedByUserId,
+      approvedByAgent: schema.skillChanges.decidedByAgentId,
     })
     .from(schema.skillChanges)
     .where(and(eq(schema.skillChanges.skillId, s.id), eq(schema.skillChanges.status, "applied")));
@@ -482,6 +485,7 @@ export async function skillHistory(
       restorable: v !== null && kept.has(v),
       why: change?.check?.why ?? null,
       approvedByUserId: change?.approvedBy ?? null,
+      approvedByAgentId: change?.approvedByAgent ?? null,
       said: change?.words ?? null,
     };
   };
@@ -656,14 +660,37 @@ export async function keyedModel(
     .where(and(eq(agents.orgId, orgId), inArray(agents.id, ids)));
   for (const id of ids) {
     const agent = rows.find((r) => r.id === id);
-    if (!agent) continue;
-    const line = isAutoModel(agent.model) ? await autoLine(deps.db, { orgId, ...agent }).catch(() => null) : null;
-    const model = isAutoModel(agent.model)
-      ? line && autoModelFor(line.provider, "small", undefined, line.endpoint)
-      : agent.model;
-    if (await reachable(model ?? null)) return model;
+    const model = agent ? await modelNamed(deps, orgId, agent) : null;
+    if (await reachable(model)) return model;
   }
   return null;
+}
+
+/** The model an agent thinks with (`auto`: its line's small one). */
+async function modelNamed(
+  deps: ContextDeps,
+  orgId: string,
+  agent: { id: string; model: string; credentialId: string | null },
+): Promise<string | null> {
+  if (!isAutoModel(agent.model)) return agent.model;
+  const line = await autoLine(deps.db, { orgId, ...agent }).catch(() => null);
+  return (line && autoModelFor(line.provider, "small", undefined, line.endpoint)) || null;
+}
+
+/**
+ * The model of an agent that thinks with a key, null in it where no key reaches that model. Null: it thinks with a
+ * computer's plan, or is gone.
+ */
+export async function agentModel(deps: ContextDeps, orgId: string, agentId: string) {
+  const [agent] = await deps.db
+    .select({ id: agents.id, model: agents.model, credentialId: agents.credentialId, brain: agents.brain })
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), eq(agents.id, agentId)));
+  if (agent?.brain !== "model") return null;
+  const model = await modelNamed(deps, orgId, agent);
+  const reached =
+    model !== null && (await deps.gateway.hasModelCredential({ orgId, model, credentialId: null }).catch(() => false));
+  return { model: reached ? model : null };
 }
 
 /**
