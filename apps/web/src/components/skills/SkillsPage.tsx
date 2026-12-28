@@ -175,7 +175,9 @@ export function SkillsPage({
   );
   /** A change that waits for the person: whose, what for or what its evaluation found, and the way to it. */
   const waitRow = ({ skill: s, change: c }: { skill: Skill; change: SkillChange }) => {
-    const found = skillReview(t, c, names).find((l) => l.tone === "look")?.text;
+    const found = skillReview(t, c, names)
+      .find((l) => l.tone === "look")
+      ?.text?.replace(/\.$/, "");
     const count = s.toDecide ?? 1;
     const to = { to: "/org/$orgId/skills/$skillId", params: { orgId: org.id, skillId: s.id } } as const;
     return (

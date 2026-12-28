@@ -196,9 +196,10 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   .sk-row__name {
     grid-row: 1;
   }
-  .sk-row__name {
+  .sk-row > .sk-row__text > .sk-row__name {
     grid-column: 2;
-    align-self: start;
+    align-self: center;
+    margin-block: 0;
   }
   .sk-row > .sk-row__end {
     grid-row: 1;
@@ -231,6 +232,11 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   font-weight: 400;
   white-space: normal;
   color: var(--ink2);
+}
+/* What it is about is read whole: it is what one decides whether to open. */
+.sk-wait__row > .sk-row__text > small {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .sk-wait__link b {
   font-weight: 600;
