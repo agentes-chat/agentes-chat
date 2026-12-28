@@ -240,12 +240,49 @@ pub fn window_in_use() -> isize {
 pub fn show_behind(window: &tauri::Window) {
     use gtk::prelude::*;
     let Ok(native) = window.gtk_window() else { return };
+    without_keyboard(&native, || {
+        native.show_all();
+        if let Some(surface) = native.window() {
+            surface.lower();
+        }
+    });
+}
+
+/// `without_keyboard` was the window's last showing.
+#[cfg(target_os = "linux")]
+static ASKED_FOR_NONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Linux: `show` puts the window on screen asking for no keyboard, as X11 has it. On the main thread.
+#[cfg(target_os = "linux")]
+pub fn without_keyboard(native: &gtk::ApplicationWindow, show: impl FnOnce()) {
+    use gtk::prelude::*;
     native.set_focus_on_map(false);
-    native.show_all();
-    if let Some(surface) = native.window() {
-        surface.lower();
-    }
+    show();
     native.set_focus_on_map(true);
+    ASKED_FOR_NONE.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Linux: the window is about to show for the person, with the keyboard. GTK keeps `without_keyboard`'s word on it, a
+/// user time of 0, until something is typed or clicked in it, and Xfce's window manager goes by it.
+#[cfg(target_os = "linux")]
+pub fn with_keyboard(window: &tauri::Window) {
+    use gtk::glib::translate::ToGlibPtr;
+    use gtk::prelude::*;
+    extern "C" {
+        /// libgdk-3's.
+        fn gdk_x11_window_set_user_time(window: *mut gtk::gdk::ffi::GdkWindow, time: u32);
+    }
+    if !ASKED_FOR_NONE.swap(false, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    let ours = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let Some(surface) = ours.gtk_window().ok().and_then(|native| native.window()) else { return };
+        if surface.display().type_().name().contains("X11") {
+            // SAFETY: on the main thread, a live X11 window. Any time but 0: GDK puts the last input's as it shows.
+            unsafe { gdk_x11_window_set_user_time(surface.to_glib_none().0, 1) };
+        }
+    });
 }
 
 /// Windows shows a new window over the others, and a maximized one is activated as it shows: ours goes under the rest,

@@ -256,7 +256,8 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   the keyboard, so it stays where it is. On X11 the order of the windows isn't kept: a window that was behind others goes
   below them all when the ring ends, and stays in front after Decline.
   *Amended 2026-12-28:* on X11 the window asks to go over the window on top, by name: Xfce's window manager answers a
-  plain raise with the keyboard too. On GNOME's X11 it stays where it is, as on Wayland: mutter keeps it under the window
+  plain raise with the keyboard too. The person's next opening of the window has the keyboard again
+  (`comeback::with_keyboard`): GTK would keep asking for none. On GNOME's X11 it stays where it is, as on Wayland: mutter keeps it under the window
   in use, and GNOME Shell makes a notification of its own of the attempt.
 - **When it doesn't come,** and the ring keeps its sound, notification and icon: the app's notifications are off, its
   settings cover the page, the window is full screen on another desktop or floats for another call, or the system says

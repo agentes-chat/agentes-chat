@@ -1269,6 +1269,8 @@ pub fn front(app: &AppHandle) -> Result<(), String> {
     crate::local_server::no_notice_click();
     crate::ring::taken(app);
     crate::background::showing(app);
+    #[cfg(target_os = "linux")]
+    crate::comeback::with_keyboard(&window);
     let _ = window.unminimize();
     window.show().map_err(|e| e.to_string())?;
     OPENED.store(true, Ordering::Relaxed);

@@ -642,24 +642,24 @@ mod system {
         if !native.display().type_().name().contains("X11") || crate::dock::on_gnome() {
             return None;
         }
-        native.set_focus_on_map(false);
-        // Mapped anew: only as it appears does a window say that it wants no focus.
-        if was == Was::Minimized {
-            native.hide();
-            native.deiconify();
-        }
-        if was != Was::Behind {
-            native.show_all();
-        }
-        if let Some(surface) = native.window() {
-            // Over the window on top, by name: a plain raise asks for the top alone, and Xfce's window manager answers
-            // it with the keyboard too.
-            match surface.screen().window_stack().last() {
-                Some(top) => surface.restack(Some(top), true),
-                None => surface.raise(),
+        crate::comeback::without_keyboard(&native, || {
+            // Mapped anew: only as it appears does a window say that it wants no focus.
+            if was == Was::Minimized {
+                native.hide();
+                native.deiconify();
             }
-        }
-        native.set_focus_on_map(true);
+            if was != Was::Behind {
+                native.show_all();
+            }
+            if let Some(surface) = native.window() {
+                // Over the window on top, by name: a plain raise asks for the top alone, and Xfce's window manager
+                // answers it with the keyboard too.
+                match surface.screen().window_stack().last() {
+                    Some(top) => surface.restack(Some(top), true),
+                    None => surface.raise(),
+                }
+            }
+        });
         Some(Before)
     }
 
