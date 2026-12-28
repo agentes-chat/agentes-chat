@@ -4,6 +4,7 @@ import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { headlineName, isCardAsk, restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifications";
+import { usageWhen } from "@agenteschat/client/lib/plan-usage";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -39,6 +40,17 @@ function cardAskLine(t: TFunction, n: AppNotification): string | null {
         ? t("notifications.what.adminAskConnector", { name, service: label })
         : t("notifications.what.changeRequestSkill", { name, skill: label });
   return sentence.replace(/<\/?b>/g, "");
+}
+
+/** The routines that wait on one plan and when it comes back. Null without a reset still to come. */
+function planWaitLine(t: TFunction, locale: string, n: AppNotification): string | null {
+  const { plan, resetsAt } = n.latest;
+  if (n.kind !== "routine_waiting_plan" || !plan || !resetsAt || Date.parse(resetsAt) <= Date.now()) return null;
+  return t("notifications.what.routineWaitingPlanAt", {
+    count: n.count,
+    plan,
+    when: usageWhen(t, locale, resetsAt),
+  });
 }
 
 /**
@@ -89,6 +101,7 @@ export function useNoticeTitle(n: AppNotification) {
   const said =
     problem ??
     cardAskLine(t, n) ??
+    planWaitLine(t, i18n.language, n) ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
       : n.kind === "new_sign_in"

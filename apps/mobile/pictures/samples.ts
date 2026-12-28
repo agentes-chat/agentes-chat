@@ -1,5 +1,6 @@
 import type { ApiClient, EndedTask, ManagedTask, TaskManagerView } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, NOW } from "../../web/test/fake-api";
+import { notification } from "../../web/test/fakes/notifications";
 
 /**
  * States of the made-up workspace a picture is taken of, one at a time: a manual launch names the one it opens with
@@ -54,6 +55,21 @@ const stopped = (over: Partial<EndedTask>): EndedTask => ({
   canContinue: true,
   ...over,
 });
+
+const ahead = (hours: number) => new Date(Math.max(NOW.getTime(), Date.now()) + hours * 3_600_000).toISOString();
+
+/** A card an agent posted in #eng, waiting to be answered. */
+const offer = (action: string, label: string | undefined, text: string, minutes: number) =>
+  notification({
+    id: `n-${action}`,
+    kind: "change_request",
+    waiting: true,
+    actors: [{ type: "agent", id: ADA_ID }],
+    source: { channelId: ENG_ID, messageId: "m-2", agentId: ADA_ID, action, ...(label ? { label } : {}) },
+    latest: { text, ...(label ? {} : { agents: 4 }) },
+    createdAt: ago(minutes),
+    updatedAt: ago(minutes),
+  });
 
 const manager = (view: Partial<TaskManagerView>): TaskManagerView => ({
   tasks: [],
@@ -116,6 +132,43 @@ export const SAMPLES: Record<string, Sample> = {
           stopped({ runId: "e4", label: "Compare the plans", startedAt: ago(4400), finishedAt: ago(4300) }),
         ],
       });
+    },
+  },
+  /** `/activity`: a team, an app and a skill to answer, a plan almost at its limit, routines that wait for one. */
+  "inbox-plans": {
+    state: (state) => {
+      state.notifications = [
+        offer("team_proposal", undefined, "One agent for each part of the release, so nobody waits for the others.", 3),
+        offer("connect_app", "Notion", "The meeting notes you asked for are kept there.", 8),
+        offer("install_skill", "release-notes", "It writes every release in the same shape.", 15),
+        ...["seven_day", "seven_day_opus"].map((window, i) =>
+          notification({
+            id: `n-${window}`,
+            kind: "plan_near_limit",
+            actors: [],
+            source: {},
+            latest: {
+              plan: i ? "walter@example.com · Max" : "ChatGPT Pro",
+              provider: i ? "claude_code" : "codex",
+              percent: 91,
+              window,
+              resetsAt: ahead(60),
+            },
+            createdAt: ago(40 + i),
+            updatedAt: ago(40 + i),
+          }),
+        ),
+        notification({
+          id: "n-routines",
+          kind: "routine_waiting_plan",
+          actors: [{ type: "agent", id: ATLAS_ID }],
+          count: 3,
+          source: { routineId: "r-backup", label: "Nightly backup" },
+          latest: { title: "Nightly backup", plan: "Claude", resetsAt: ahead(30) },
+          createdAt: ago(70),
+          updatedAt: ago(70),
+        }),
+      ];
     },
   },
 };
