@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { ADA_ID, controls, meWithRole, seedState, show, words } from "../render";
+import { ADA_ID, controls, meWithRole, seedState, show, until, words } from "../render";
 
 const { AppOnlyRepos } = await import("../../src/features/connectors/AppOnlyRepos");
 const { ConnectFormScreen } = await import("../../src/features/connectors/ConnectForm");
 const { ConnectionScreen } = await import("../../src/features/connectors/ConnectionScreen");
+const { EventWebhookSetup } = await import("../../src/features/routines/EventWebhookSetup");
 const { MergeReposScreen } = await import("../../src/features/agents/MergeReposSection");
 
 /** The workspace with its GitHub connected this way. */
@@ -47,6 +48,11 @@ describe("why some repositories are missing", () => {
     await show(<AppOnlyRepos />, { state });
     expect(words()).toContain("ask whoever manages apps");
     expect(controls()).toEqual([]);
+  });
+
+  test("GitHub's webhook steps say it under their repositories too", async () => {
+    await show(<EventWebhookSetup provider="github" />, { state: github(APP) });
+    await until(() => expect(words()).toContain("only repositories where the agentes.chat app is installed show here"));
   });
 
   test("with an account connected there is nothing to say", async () => {

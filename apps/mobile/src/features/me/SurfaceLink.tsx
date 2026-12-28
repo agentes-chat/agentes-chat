@@ -13,7 +13,7 @@ import {
   useSetSurfaceWorkspace,
   useSurfaceLinks,
 } from "@agenteschat/client";
-import { errorCode, errorText } from "@agenteschat/client/lib/errors";
+import { errorCode, errorText, isGone } from "@agenteschat/client/lib/errors";
 import { rightHandName, rightHandSays } from "@agenteschat/client/lib/right-hand";
 import {
   codeDeadline,
@@ -94,16 +94,16 @@ export function LinkedAccountsPage() {
   return (
     <Page title={t("settings.section.links")}>
       <Gap />
-      {links.data ? (
-        surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
-      ) : links.isError ? (
+      {links.isError && !links.data ? (
         <LoadFailed error={links.error} onRetry={() => void links.refetch()} />
       ) : shown === undefined ? (
         <SkeletonList rows={3} />
-      ) : null}
+      ) : (
+        surfacesOf(links.data).map((entry) => <SurfaceLinkRow key={entry.id} entry={entry} />)
+      )}
       <MeetingGoogleRow />
       {/* You has no way in while there is nothing to link, but a link or a restored app still opens the page. */}
-      {shown !== false || links.isError ? null : google.isError ? (
+      {shown !== false ? null : google.isError && !isGone(google.error) ? (
         <LoadFailed error={google.error} onRetry={() => void google.refetch()} />
       ) : (
         <EmptyState size="page" icon="link" title={t("mobile.me.linksNone")} />

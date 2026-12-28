@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { type ApiClient, ApiError, type DriveFolder } from "@agenteschat/client";
 import { files } from "../native";
-import { asked, controls, meWithRole, ORG_ID, phone, press, seedState, show, until, words } from "../render";
+import { asked, controls, meWithRole, ORG_ID, phone, press, seedState, show, tell, until, words } from "../render";
 
 const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
+const { zipCopy } = await import("../../src/features/files/source");
 const { ImportScreen } = await import("../../src/features/settings/ImportScreen");
 
 const REPORTS: DriveFolder = {
@@ -19,7 +20,11 @@ const ZIP = `/api/app/organizations/${ORG_ID}/drive-zip?folders=reports`;
 /** The Drive's top, or the folder itself, on a server that makes its zip or `refuses` to. */
 async function drive(
   folderId?: string,
-  { state = seedState(), refuses }: { state?: ReturnType<typeof seedState>; refuses?: ApiError } = {},
+  {
+    state = seedState(),
+    refuses,
+    waits,
+  }: { state?: ReturnType<typeof seedState>; refuses?: ApiError; waits?: Promise<void> } = {},
 ) {
   const picked: unknown[] = [];
   await show(<DriveScreen folderId={folderId} />, {
@@ -29,6 +34,7 @@ async function drive(
       api.artifacts.folders = async () => [REPORTS];
       api.artifacts.zip = async (_org, what) => {
         picked.push(what);
+        await waits;
         if (refuses) throw refuses;
         return { url: ZIP, name: "Reports.zip", files: 2, bytes: 10 };
       };
@@ -57,6 +63,18 @@ describe("a folder as one zip", () => {
     expect(picked).toEqual([{ folders: ["reports"] }]);
   });
 
+  test("while one is on its way it isn't asked for again", async () => {
+    let answer = () => {};
+    const picked = await drive("reports", { waits: new Promise<void>((resolve) => (answer = resolve)) });
+    await press("More actions for Reports");
+    await press("Download");
+    await press("More actions for Reports");
+    expect(controls()).toContain("Download (off)");
+    await tell(() => answer());
+    await until(() => expect(out()).toHaveLength(1));
+    expect(picked).toHaveLength(1);
+  });
+
   test("from its own page, and what the server refuses is said", async () => {
     await drive("reports", { refuses: new ApiError(400, "drive.zip_too_big", "Too much for one download") });
     await press("More actions for Reports");
@@ -64,6 +82,12 @@ describe("a folder as one zip", () => {
     await until(() => expect(words()).toMatch(/too (big|large|much)/i));
     expect(out()).toEqual([]);
   });
+});
+
+test("a server's file is saved as what its name says it is", async () => {
+  const kind = async (name: string) => (await zipCopy({ url: ZIP, name })).source.mime;
+  expect(await kind("Reports.zip")).toBe("application/zip");
+  expect(await kind("agentes-chat-2026-12-25.json")).toBe("application/json");
 });
 
 describe("the workspace as a file", () => {

@@ -273,9 +273,9 @@ function AgentLevelRow({
  * cover: "All agents", which gives every agent listed the connection's whole level, or "Specific agents", which opens
  * "Pick agents"; the one checked is what the agents have now (`whoShown`: all only while each has the whole level).
  * Under "Specific agents" every agent that has it, each with its level ("Read", "Read and write") picked in its row,
- * one level for all of them in the row over theirs, then the way to pick again. Each change is saved as it is made (no Save). With one agent to give it to, there is no
- * "all" to choose: that agent's row alone, its level picked there as a mailbox's agent's (no access too), or its check
- * when the connection has one level only.
+ * one level for all of them in the row over theirs, then the way to pick again. Each change is saved as it is made (no
+ * Save). With one agent to give it to, there is no "all" to choose: that agent's row alone, its level picked there as a
+ * mailbox's agent's (no access too), or its check when the connection has one level only.
  */
 export function WhoScreen({ connectionId }: { connectionId: string }) {
   const { t } = useTranslation();

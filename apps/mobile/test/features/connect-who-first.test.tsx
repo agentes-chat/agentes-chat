@@ -146,6 +146,18 @@ describe("who uses an app, before it is connected", () => {
     expect(asked(state, "connectors.connectWithKey").at(-1)?.at(-1)).toMatchObject({ initialAgentIds: given });
   });
 
+  test("an app that can't be connected yet has nobody to choose", async () => {
+    await page("stripe", seedState(), false, true, (api) => {
+      const { catalog } = api.connectors;
+      api.connectors.catalog = async () => {
+        const list = await catalog();
+        return { ...list, connectors: list.connectors.map((c) => (c.id === "stripe" ? { ...c, soon: true } : c)) };
+      };
+    });
+    expect(words()).toContain(WHO);
+    expect(pressable(new RegExp(`^${WHO}`))).toBeNull();
+  });
+
   test("a member's own connection has nobody to choose", async () => {
     const state = seedState();
     meWithRole(state, []);

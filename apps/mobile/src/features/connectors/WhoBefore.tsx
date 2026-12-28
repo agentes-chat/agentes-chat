@@ -14,8 +14,8 @@ import type { CodingTile } from "./plugins";
 /**
  * Who a team app is for, chosen on its page before it is connected (ADR 0016): every agent, less the ones taken off
  * there. `giveTo`: who is left once one was, sent with the connect. Null where nobody is picked before: an app
- * whose agents are chosen later (`needsApp`), one of the person's own, GitHub's app (installed on GitHub, which carries
- * no pick) and whoever manages none of the agents.
+ * that can't be connected yet or whose agents are chosen later (`needsApp`), one of the person's own, GitHub's app
+ * (installed on GitHub, which carries no pick) and whoever manages none of the agents.
  */
 export function useWhoBefore(
   def: ConnectorDef | CodingTile,
@@ -28,8 +28,8 @@ export function useWhoBefore(
   const github = useGitHubApp(useOrgId(), def.id === "github").data;
   const [off, setOff] = useState<readonly string[]>([]);
   const mine = agents.filter(managesAgent);
-  if ("provider" in def || def.needsApp || connected || !manages || personal || frozen || mine.length === 0)
-    return null;
+  if ("provider" in def || def.needsApp || !def.available || def.soon || connected) return null;
+  if (!manages || personal || frozen || mine.length === 0) return null;
   if (def.id === "github" && github?.installable !== false) return null;
   const using = agents.filter((a) => !off.includes(a.id));
   return {

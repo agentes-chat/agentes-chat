@@ -35,8 +35,9 @@ export function DeleteByName({
 }) {
   const { t, i18n } = useTranslation();
   const [typed, setTyped] = useState("");
-  // A channel's may be typed with its "#", as it is read.
-  const ready = matchesName(typed.replace(/^#/, ""), name) && !remove.isPending;
+  // A channel's may be typed with its "#", as it is read. An agent's own name may start with one.
+  const named = matchesName(typed, name) || matchesName(typed.replace(/^#/, ""), name);
+  const ready = named && !remove.isPending;
   const confirm = () => {
     if (ready) onConfirm(typed);
   };

@@ -1,7 +1,21 @@
 import { expect, test } from "bun:test";
 import type { ReactNode } from "react";
-import { asked, controls, field, meWithRole, ORG_ID, phone, press, seedState, show, type, words } from "../render";
+import {
+  ADA_ID,
+  asked,
+  controls,
+  field,
+  meWithRole,
+  ORG_ID,
+  phone,
+  press,
+  seedState,
+  show,
+  type,
+  words,
+} from "../render";
 
+const { DeleteAgentScreen } = await import("../../src/features/agents/DeleteAgentScreen");
 const { ArchivedChannelsScreen } = await import("../../src/features/chats/ArchivedChannelsScreen");
 const { DeleteChannelScreen } = await import("../../src/features/chats/DeleteChannelScreen");
 const { DeleteAccountScreen } = await import("../../src/features/me/DeleteAccountScreen");
@@ -46,4 +60,14 @@ test("an archived channel is deleted for good by who manages channels, once its 
   await show(<ArchivedChannelsScreen />, { state: member });
   expect(words()).toContain("old-launch");
   expect(words() + controls().join()).not.toContain("Delete #old-launch");
+});
+
+test("an agent whose own name starts with # is deleted by typing it whole", async () => {
+  const state = seedState();
+  state.agents = state.agents.map((a) => (a.id === ADA_ID ? { ...a, name: "#1 Support" } : a));
+  await show(<DeleteAgentScreen id={ADA_ID} />, { state });
+  await type("Type #1 Support to confirm", "1 Support");
+  expect(controls()).toContain("Delete (off)");
+  await type("Type #1 Support to confirm", "#1 support");
+  expect(controls()).toContain("Delete");
 });

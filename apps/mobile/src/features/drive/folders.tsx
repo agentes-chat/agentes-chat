@@ -189,6 +189,7 @@ export function useFolderActions() {
     icon: "download",
     sf: "arrow.down.to.line",
     section: "folder",
+    disabled: zip.busy,
     onPress: () => void zip.download(() => api.artifacts.zip(orgId, { folders: [f.id] })),
   });
 
