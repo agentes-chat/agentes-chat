@@ -256,9 +256,22 @@ static ASKED_FOR_NONE: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 #[cfg(target_os = "linux")]
 pub fn without_keyboard(native: &gtk::ApplicationWindow, show: impl FnOnce()) {
     use gtk::prelude::*;
+    let there = native
+        .window()
+        .is_some_and(|surface| surface.is_visible() && !surface.state().contains(gtk::gdk::WindowState::ICONIFIED));
+    // GNOME's window manager marks one that comes so over or under the window in use as calling, and its shell makes a
+    // notification of the mark (`dock::call`), but not for a window that is in no taskbar as it comes.
+    let unlisted = !there && crate::dock::on_gnome();
+    if unlisted {
+        native.set_skip_taskbar_hint(true);
+    }
     native.set_focus_on_map(false);
     show();
     native.set_focus_on_map(true);
+    if unlisted {
+        let native = native.clone();
+        gtk::glib::timeout_add_local_once(Duration::from_secs(2), move || native.set_skip_taskbar_hint(false));
+    }
     ASKED_FOR_NONE.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 
