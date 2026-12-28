@@ -227,7 +227,7 @@ export const agentRuns = pgTable(
     /**
      * `heartbeatAt` as written by a worker that takes `bridge`. A server from before the column beats without it, and
      * reads what the bridge kept in the transcript: while the two differ, the `agent_runs_bridge` trigger moves it there
-     * (`bridgeCalls`, `bridgeEffects`; migration 0557).
+     * (`bridgeCalls`, `bridgeEffects`; migration 0559).
      */
     bridgeBeat: timestamp({ withTimezone: true }),
     /**
