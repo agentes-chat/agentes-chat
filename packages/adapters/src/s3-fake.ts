@@ -116,7 +116,8 @@ export function createFakeS3(options: {
     return `<?xml version="1.0"?><ListBucketResult>${contents.join("")}</ListBucketResult>`;
   }
 
-  const etagOf = (part: Uint8Array) => `&quot;${sha(part).slice(0, 32)}&quot;`;
+  // The quotes by number, as MinIO writes them; S3 writes `&quot;`.
+  const etagOf = (part: Uint8Array) => `&#34;${sha(part).slice(0, 32)}&#34;`;
 
   /** What one multipart upload answers: a part, its parts, finishing it or giving it up. */
   function multipart(
@@ -154,7 +155,7 @@ export function createFakeS3(options: {
     const named = [...xml.matchAll(/<PartNumber>(\d+)<\/PartNumber><ETag>([^<]*)<\/ETag>/g)];
     const whole = named.map(([, n, tag]) => {
       const part = upload.parts.get(Number(n));
-      return part && tag?.replace(/"/g, "&quot;") === etagOf(part) ? part : null;
+      return part && tag?.replace(/"/g, "&#34;") === etagOf(part) ? part : null;
     });
     // As S3 does: 200, with the failure in the body.
     if (whole.length === 0 || whole.includes(null))

@@ -91,6 +91,10 @@ function decodeXml(s: string) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
+    // MinIO writes its quotes by number, in the parts' tags among others.
+    .replace(/&#(?:x([0-9a-f]{1,5})|(\d{1,6}));/gi, (_, hex, dec) =>
+      String.fromCodePoint(hex ? Number.parseInt(hex, 16) : Number(dec)),
+    )
     .replace(/&amp;/g, "&");
 }
 
