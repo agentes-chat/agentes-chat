@@ -14,6 +14,7 @@ import {
   EmptyState,
   FacePile,
   GroupedFooter,
+  GroupedHeader,
   GroupedList,
   GroupedRow,
   SkeletonList,
@@ -62,12 +63,12 @@ export function TeamTemplatesScreen() {
   const name = useReviewer();
   const list = useTeamTemplates(orgId, i18n.language);
   return (
-    <SettingsPage title={t(modeKey(org, "teamPlan.templates.title"))}>
-      {/* What the list is for, said once over it. */}
-      <GroupedFooter>
-        {held ? t(modeKey(org, "teamPlan.templates.heldLead")) : t(modeKey(org, "teamPlan.templates.lead"), { name })}
-      </GroupedFooter>
-      {/* The lead stands apart from the list it introduces, as a header does. */}
+    <SettingsPage
+      title={t(modeKey(org, "teamPlan.templates.title"))}
+      subtitle={
+        held ? t(modeKey(org, "teamPlan.templates.heldLead")) : t(modeKey(org, "teamPlan.templates.lead"), { name })
+      }
+    >
       <Gap />
       {list.isPending ? <SkeletonList rows={3} /> : null}
       {list.isError && !list.data ? (
@@ -167,6 +168,7 @@ export function TeamTemplateScreen({ id }: { id: string }) {
   return (
     <SettingsPage
       title={chosen?.name ?? t(modeKey(org, "teamPlan.templates.title"))}
+      subtitle={chosen?.description || undefined}
       locked={use.isPending}
       {...(chosen
         ? {
@@ -201,16 +203,13 @@ export function TeamTemplateScreen({ id }: { id: string }) {
         />
       ) : (
         <>
-          <GroupedFooter>{chosen.description}</GroupedFooter>
-          <Gap />
+          <GroupedHeader>{countsText(t, chosen.team, personal)}</GroupedHeader>
           {/* The team on the list's own surface, as its card draws it in the conversation. */}
           <GroupedList>
             <View style={styles.team}>
               <TeamRows plan={chosen.team} reviewer={name} personal={personal} />
             </View>
           </GroupedList>
-          {/* The counts, then what comes after as a sentence of its own: one dot chain wrapped with a lone word. */}
-          <GroupedFooter>{countsText(t, chosen.team, personal)}</GroupedFooter>
           {held ? null : <GroupedFooter>{t(modeKey(org, "teamPlan.templates.tailor"))}</GroupedFooter>}
           {talks ? (
             <>
