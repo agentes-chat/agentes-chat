@@ -127,8 +127,8 @@ export function folderAccess(folders: readonly WikiFolderState[], folder: string
   return folder ? accessOver(folders, folder) : { access: OPEN_WIKI_ACCESS, from: null };
 }
 
-/** What a page in `folder` has when it follows it. */
-const inherited = (folders: readonly WikiFolderState[], folder: string): WikiAccessFrom => {
+/** What is in `folder` has when it follows it, and the folder ("" = the wiki) that decides it. */
+export const accessIn = (folders: readonly WikiFolderState[], folder: string): WikiAccessFrom & { from: string } => {
   const { access, from } = folderAccess(folders, folder);
   return { access, from: from ?? folder };
 };
@@ -137,7 +137,7 @@ const inherited = (folders: readonly WikiFolderState[], folder: string): WikiAcc
 export function pageAccess(page: WikiPageSummary, folders: readonly WikiFolderState[]): WikiAccessFrom {
   const access = lists(page);
   if (page.audienceFolder !== null && page.audienceFolder !== undefined) return { access, from: page.audienceFolder };
-  return wikiAccessLimited(access) ? { access, from: null } : inherited(folders, page.folder);
+  return wikiAccessLimited(access) ? { access, from: null } : accessIn(folders, page.folder);
 }
 
 export interface WikiTeam {

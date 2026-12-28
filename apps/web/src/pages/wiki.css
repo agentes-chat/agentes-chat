@@ -246,37 +246,14 @@ html:not([data-pointer]) :is(.wiki-tree__row, .wiki-tree__name):focus-visible {
 .wiki-tree__outline {
   padding-inline-start: calc(var(--space-6) + var(--depth) * var(--space-4));
 }
-/* A row of "Quem vê": who, and what they may do. */
-.wiki-access-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.wiki-access-row .scope-row {
-  flex: 1;
-  min-width: 0;
-}
-.wiki-bulk-agents {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 320px;
-  overflow-y: auto;
-}
-.wiki-bulk-agents__row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 36px;
-  padding: 0 4px;
-  font-size: var(--text-md);
-  cursor: pointer;
-}
-.wiki-bulk-agents__row[data-off] {
-  color: var(--muted);
-}
 .obsidian-mark {
   flex: none;
+}
+/* Who opens it, at an access's foot. */
+.wiki-reach {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
 }
 /* A name and a place (WikiPlaceDialog). */
 .wiki-place {
@@ -826,12 +803,6 @@ html:not([data-pointer]) :is(.wiki-mini__row, .wiki-subfolder, .wiki-card__pages
   margin: 16px 0 26px;
   color: var(--muted);
   font-size: var(--text-sm);
-}
-.wiki-meta__access {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
 }
 /* "editou ontem": opens the history. */
 .wiki-meta__when {
@@ -1787,6 +1758,18 @@ html:not([data-pointer]) .wiki-graph__node:focus-visible {
   .wiki-top__status-text,
   .wiki-top__md {
     display: none;
+  }
+  /* Reading, the trail has a row of its own over the page's buttons, which start on the title's edge. */
+  .wiki-doc:not([data-editing]) .wiki-top {
+    flex-wrap: wrap;
+    row-gap: var(--space-1);
+  }
+  .wiki-doc:not([data-editing]) .wiki-top .wiki-crumbs,
+  .wiki-doc:not([data-editing]) .wiki-top__acts {
+    flex: 0 0 100%;
+  }
+  .wiki-doc:not([data-editing]) .wiki-top__acts > :last-child {
+    margin-inline-start: auto;
   }
   .wiki-about {
     grid-template-columns: minmax(0, 1fr);

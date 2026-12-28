@@ -1,18 +1,16 @@
-import { useWikiBulk, useWikiTrash, type WikiBulkFailed, type WikiBulkTarget } from "@agenteschat/client";
+import { ApiError, useWikiBulk, useWikiTrash, type WikiBulkFailed, type WikiBulkTarget } from "@agenteschat/client";
 import { purgeAtOf } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { formatShortDate, relativeTime } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { pathSaid } from "@agenteschat/client/lib/wiki-places";
-import { Button, Checkbox, Dialog, DialogBody, DialogFooter, EmptyState, Icon, PageHeader } from "@agenteschat/ui";
+import { Button, Dialog, DialogFooter, EmptyState, PageHeader } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AgentAvatar } from "@/components/AgentAvatar";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { TrashList } from "@/components/TrashList";
-import { useDirectory } from "@/hooks/useDirectory";
 import { useToast } from "@/lib/toast";
 
 /** What a bulk delete reaches, for its confirmation: a folder, an import or a selection. */
@@ -34,9 +32,7 @@ const failedLine = (t: TFunction, failed: WikiBulkFailed) =>
           .slice(0, 4)
           .map((f) => f.title)
           .join(", "),
-        reason: t(
-          failed[0]?.code === "wiki.restore_slug_taken" ? "errors.wiki.restoreSlugTaken" : "common.unknownError",
-        ),
+        reason: errorText(t, new ApiError(409, failed[0]?.code ?? "", t("common.unknownError"))),
       })
     : "";
 
@@ -123,91 +119,6 @@ export function WikiBulkDeleteDialog({
             : what.kind === "page"
               ? t("wiki.delete")
               : t("wiki.bulk.deleteGo", { count })}
-        </Button>
-      </DialogFooter>
-    </Dialog>
-  );
-}
-
-/** Which agents read the chosen pages: all of them, or only some (none is a choice too). People's access stays. */
-export function WikiBulkAgentsDialog({
-  ids,
-  onClose,
-  onDone,
-}: {
-  ids: string[];
-  onClose: () => void;
-  onDone?: () => void;
-}) {
-  const { t, i18n } = useTranslation();
-  const { org } = useOrg();
-  const dir = useDirectory(org.id);
-  const toast = useToast();
-  const bulk = useWikiBulk(org.id);
-  const [all, setAll] = useState(true);
-  const uid = useId();
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && !bulk.isPending && onClose()}
-      title={t("wiki.bulk.agentsTitle", { count: ids.length })}
-      description={t("wiki.bulk.agentsText")}
-      closeLabel={t("common.close")}
-      size="sm"
-    >
-      <DialogBody>
-        <div className="wiki-bulk-agents">
-          <label className="wiki-bulk-agents__row" htmlFor={`${uid}-all`}>
-            <Checkbox id={`${uid}-all`} checked={all} disabled={bulk.isPending} onCheckedChange={setAll} />
-            <Icon name="agent" size={16} />
-            <span>{t("wiki.audienceAgentsAll")}</span>
-          </label>
-          {dir.agents.map((a) => (
-            <label key={a.id} className="wiki-bulk-agents__row" data-off={all || undefined} htmlFor={`${uid}-${a.id}`}>
-              <Checkbox
-                id={`${uid}-${a.id}`}
-                checked={all || picked.has(a.id)}
-                disabled={all || bulk.isPending}
-                onCheckedChange={(on) => {
-                  const next = new Set(picked);
-                  if (on) next.add(a.id);
-                  else next.delete(a.id);
-                  setPicked(next);
-                }}
-              />
-              <AgentAvatar agentId={a.id} name={a.name} size="sm" />
-              <span>{a.name}</span>
-            </label>
-          ))}
-        </div>
-      </DialogBody>
-      <DialogFooter>
-        <Button disabled={bulk.isPending} onClick={onClose}>
-          {t("common.cancel")}
-        </Button>
-        <Button
-          variant="primary"
-          loading={bulk.isPending}
-          disabled={bulk.isPending}
-          onClick={() =>
-            bulk.mutate(
-              { type: "agents", ids, agentIds: all ? null : [...picked] },
-              {
-                onSuccess: (r) => {
-                  toast.show(
-                    [t("wiki.bulk.agentsSaved", { count: r.count }), failedLine(t, r.failed)].filter(Boolean).join(" "),
-                    r.failed.length ? "error" : undefined,
-                  );
-                  onDone?.();
-                  onClose();
-                },
-                onError: (e) => toast.show(errorText(t, e, i18n.language), "error"),
-              },
-            )
-          }
-        >
-          {t("common.save")}
         </Button>
       </DialogFooter>
     </Dialog>

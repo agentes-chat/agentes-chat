@@ -32,6 +32,7 @@ import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 import { entityMenu } from "@/lib/entity-menu";
 import { workArea } from "@/lib/work-area";
+import { AccessButton } from "./WikiAccess";
 import { useWiki, WikiLink } from "./WikiActions";
 import { WikiBulkDeleteDialog } from "./WikiBulk";
 import { WikiPlaceDialog } from "./WikiFolders";
@@ -124,7 +125,7 @@ function Sort({
  */
 function PageList({ pages, sort, where = false }: { pages: WikiPageSummary[]; sort: WikiSort; where?: boolean }) {
   const { t } = useTranslation();
-  const { writes, pageMenu } = useWiki();
+  const { writes, shares, pageMenu, open } = useWiki();
   const editor = useEditor();
   const editorAt = useEditorAt();
   const when = useWhen();
@@ -206,6 +207,16 @@ function PageList({ pages, sort, where = false }: { pages: WikiPageSummary[]; so
           <Button size="sm" variant="ghost" icon="drive" onClick={() => setDoing("move")}>
             {t("wiki.move")}
           </Button>
+          {shares && (
+            <Button
+              size="sm"
+              variant="ghost"
+              icon="audiencePeople"
+              onClick={() => open({ what: "access", of: { pages: picked, done: picks.clear } })}
+            >
+              {t("wiki.audience")}
+            </Button>
+          )}
           <Button size="sm" variant="ghost" icon="trash" className="ac-btn--danger" onClick={() => setDoing("delete")}>
             {t("wiki.delete")}
           </Button>
@@ -507,16 +518,15 @@ export function WikiFolderPlace({ folder }: { folder: string }) {
           </span>
         }
         actions={
-          writes && (
-            <>
-              <NewPage folder={folder} />
-              {folder && (
-                <MoreMenu plain label={t("artifacts.more", { title: here.name })} title={t("wiki.more")}>
-                  <MenuEntries entries={folderMenu(folder)} />
-                </MoreMenu>
-              )}
-            </>
-          )
+          <>
+            {folder && <AccessButton of={{ folder }} />}
+            <NewPage folder={folder} />
+            {folder && writes && (
+              <MoreMenu plain label={t("artifacts.more", { title: here.name })} title={t("wiki.more")}>
+                <MenuEntries entries={folderMenu(folder)} />
+              </MoreMenu>
+            )}
+          </>
         }
       />
       <div className="ac-groups">

@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { copyText, type MenuEntry } from "@/lib/context-menu";
 import { useToast } from "@/lib/toast";
-import { WikiAudienceDialog } from "./WikiAudience";
+import { type AccessOf, WikiAccessDialog } from "./WikiAccess";
 import { WikiBulkDeleteDialog } from "./WikiBulk";
 import { type Placing, WikiPlaceDialog } from "./WikiFolders";
 
@@ -28,9 +28,12 @@ const searchOf = (to: WikiPlace) =>
 
 type Open =
   | { what: "place"; placing: Placing }
-  | { what: "access"; folder: string }
+  | { what: "access"; of: AccessOf }
   | { what: "delete"; folder: string }
   | { what: "delete-page"; page: WikiPageSummary };
+
+/** One dialog per place: from a page's to its folder's, it starts over. */
+const accessKey = (of: AccessOf) => ("page" in of ? of.page.id : "folder" in of ? `/${of.folder}` : "pages");
 
 interface WikiActs {
   /** Whether this person writes the wiki (`edit_wiki`, ADR 0085): makes, moves and deletes pages and folders. */
@@ -88,6 +91,14 @@ export function WikiActions({
       ({ kind: "item", id, label, icon, run }) satisfies MenuEntry;
     const trash = (run: () => void) =>
       ({ kind: "item", id: "delete", label: t("wiki.delete"), icon: "trash", danger: true, run }) satisfies MenuEntry;
+    const access = (of: AccessOf) =>
+      ({
+        kind: "item",
+        id: "access",
+        label: t("wiki.audience"),
+        icon: "audiencePeople",
+        run: () => setOpen({ what: "access", of }),
+      }) satisfies MenuEntry;
     const line = { kind: "separator" } satisfies MenuEntry;
     return {
       writes,
@@ -105,17 +116,7 @@ export function WikiActions({
                 setOpen({ what: "place", placing: { kind: "new", parent: folder } }),
               ),
               line,
-              ...(shares
-                ? [
-                    {
-                      kind: "item",
-                      id: "access",
-                      label: t("wiki.audience"),
-                      icon: "audiencePeople",
-                      run: () => setOpen({ what: "access", folder }),
-                    } satisfies MenuEntry,
-                  ]
-                : []),
+              ...(shares ? [access({ folder })] : []),
               item("move", t("wiki.renameOrMove"), "edit", () =>
                 setOpen({ what: "place", placing: { kind: "folder", folder } }),
               ),
@@ -132,6 +133,7 @@ export function WikiActions({
         ),
         ...(writes
           ? [
+              ...(shares ? [access({ page })] : []),
               item("move", t("wiki.renameOrMove"), "edit", () =>
                 setOpen({ what: "place", placing: { kind: "page", page } }),
               ),
@@ -163,7 +165,7 @@ export function WikiActions({
           onClose={close}
         />
       )}
-      {open?.what === "access" && <WikiAudienceDialog folder={open.folder} onClose={close} />}
+      {open?.what === "access" && <WikiAccessDialog key={accessKey(open.of)} of={open.of} onClose={close} />}
       {open?.what === "delete" && (
         <WikiBulkDeleteDialog
           target={{ folder: open.folder }}

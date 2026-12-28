@@ -209,7 +209,7 @@ export function WikiTree({
                 {t("wiki.import.cta")}
               </MenuItem>
               {shares && (
-                <MenuItem icon="audiencePeople" onSelect={() => act({ what: "access", folder: "" })}>
+                <MenuItem icon="audiencePeople" onSelect={() => act({ what: "access", of: { folder: "" } })}>
                   {t("wiki.audienceRootTitle")}
                 </MenuItem>
               )}

@@ -1,10 +1,14 @@
 import { useWikiAction, useWikiBulk, useWikiFolderAction, type WikiPageSummary } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { sameWikiAccess, wikiAccessDraft } from "@agenteschat/client/lib/wiki";
 import {
+  accessIn,
   cleanFolder,
+  folderAccess,
   folderName,
   foldersIn,
   inFolder,
+  pageAccess,
   parentFolder,
   pathSaid,
 } from "@agenteschat/client/lib/wiki-places";
@@ -24,6 +28,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
+import { useAccessSaid } from "./WikiAccess";
 import { useWiki, type WikiPlace } from "./WikiActions";
 import { bulkLine } from "./WikiBulk";
 
@@ -43,6 +48,7 @@ function FolderSelect({
   onChange,
   none,
   without,
+  note,
 }: {
   value: string | undefined;
   onChange: (folder: string) => void;
@@ -50,6 +56,8 @@ function FolderSelect({
   none: string;
   /** A folder that can't go into itself nor into one of its own. */
   without?: string;
+  /** What changes with the place. */
+  note?: string;
 }) {
   const { t } = useTranslation();
   const { root } = useWiki();
@@ -64,7 +72,7 @@ function FolderSelect({
   const label = t("wiki.where");
   const search = t("wiki.whereSearch");
   return (
-    <Field label={label}>
+    <Field label={label} example={note}>
       <SearchSelect
         value={value === undefined ? undefined : value || NONE}
         onValueChange={(next) => onChange(next === NONE ? "" : next)}
@@ -93,6 +101,25 @@ function FolderSelect({
 /** The folder every one of these pages is in; undefined when they are in several. */
 const commonFolder = (pages: WikiPageSummary[]) =>
   pages.every((p) => p.folder === pages[0]?.folder) ? pages[0]?.folder : undefined;
+
+/** Who opens it after the move, in two words, when that changes: one that follows its folder follows the next one. */
+function useAccessThere(placing: Placing) {
+  const { folders } = useWiki();
+  const said = useAccessSaid();
+  const now =
+    placing.kind === "new"
+      ? []
+      : placing.kind === "folder"
+        ? [folderAccess(folders, placing.folder)]
+        : (placing.kind === "page" ? [placing.page] : placing.pages).map((p) => pageAccess(p, folders));
+  return (folder: string | undefined) => {
+    if (folder === undefined) return undefined;
+    const { access } = accessIn(folders, folder);
+    const there = wikiAccessDraft(access);
+    const changes = now.some((a) => a.from !== null && !sameWikiAccess(wikiAccessDraft(a.access), there));
+    return changes ? said(access) : undefined;
+  };
+}
 
 /**
  * A name and a place, for all that has them: a new folder, a folder or a page renamed or moved, and many pages moved at
@@ -131,6 +158,7 @@ export function WikiPlaceDialog({
   const typed = name.trim();
   const ready = was.name === null ? folder !== was.folder : typed && (typed !== was.name || folder !== was.folder);
   const at = (path: string) => pathSaid(path) || t("wiki.outside");
+  const who = useAccessThere(placing)(folder);
 
   const save = async () => {
     if (placing.kind === "new") {
@@ -224,6 +252,7 @@ export function WikiPlaceDialog({
                 }}
                 none={isFolder ? t("wiki.title") : t("wiki.outside")}
                 without={placing.kind === "folder" ? placing.folder : undefined}
+                note={who && t("wiki.placeAccess", { who })}
               />
               {was.name === null && failed !== null && (
                 <p className="ac-field__error">{errorText(t, failed, i18n.language)}</p>
