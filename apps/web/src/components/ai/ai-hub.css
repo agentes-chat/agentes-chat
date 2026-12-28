@@ -32,6 +32,10 @@
 .aa-limits > .plan-models {
   margin-top: 0;
 }
+/* A long line under its name (its computer's) wraps beside the ⋯, which keeps its place by the close. */
+.aa-detail .ac-dialog__head .ac-dialog__titles {
+  flex: 1 1 0%;
+}
 
 .ac-dialog.aa-order .plan-order {
   border: 1px solid var(--line);
