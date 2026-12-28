@@ -1,9 +1,10 @@
+import { useWorkspaceApprovalsLevel } from "@agenteschat/client";
 import { brandLook } from "@agenteschat/client/lib/brand-look";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { PLUGIN_OTHER, pluginCapabilities, pluginName, pluginWords } from "@agenteschat/client/lib/plugins";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import { useHeaderHeight } from "expo-router/react-navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -23,20 +24,19 @@ import {
   useTheme,
 } from "@/ui";
 import { CoverBarBackdrop, CoverParallax, useCoverScroll } from "@/ui/cover";
-import { router } from "@/ui/navigation";
-import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useDirectory } from "../shared/hooks";
+import { useDirectory, useOrgId } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
 import { PushedHeader } from "../shared/parts";
+import { agentOptions } from "../shared/pick-options";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
-import { ConnectorIcon } from "./ConnectorIcon";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { openService, useGallery } from "./ConnectorsScreen";
 import { KindTag } from "./KindTag";
 import { noticeIcon, PluginSheet } from "./PluginFlow";
 import { defaultPluginAgent, type PluginTile, pluginAgents } from "./plugins";
-import { MARK_SHADOW } from "./ServicePage";
 
 /** The page's brand art, behind the bar and the mark, going into the page under it (a service page's). */
 const SKY = 300;
@@ -46,9 +46,10 @@ const MARK = 100;
 /**
  * A plugin of the store (ADR 0280) on a page of its own, as a service's page and the web's plugin dialog: its mark on
  * its brand's art, its name with "Plugin" beside it, what it does; then the agent it goes on ("On ● <agent> ›", one
- * without it first, picked on the agents' own screen) and "Install on <agent>", which opens the install's sheet. Under
- * them what to know first (it isn't the service's own app; the person's account pays) with the store's other way to
- * the service, what the agent could do, and what it needs. Who manages connectors installs plugins; anyone else reads who does.
+ * without it first, and any other a press away) and "Install on <agent>", which opens the install's sheet. Under them
+ * what to know first (it isn't the service's own app; the person's account pays) with the store's other way to the
+ * service, what the agent could do, and what it needs. Who manages connectors installs plugins; anyone else reads who
+ * does.
  */
 export function PluginPage({ id }: { id: string }) {
   return (
@@ -75,7 +76,7 @@ function Plugin({ id }: { id: string }) {
         ) : g.pluginCatalog.isLoading || g.installs.isLoading ? (
           <SkeletonList rows={4} />
         ) : g.pluginCatalog.isError ? (
-          <LoadFailed onRetry={() => void g.pluginCatalog.refetch()} />
+          <LoadFailed error={g.pluginCatalog.error} onRetry={() => void g.pluginCatalog.refetch()} />
         ) : (
           <EmptyState size="inline" title={t("plugins.error.not_found")} />
         )}
@@ -96,21 +97,16 @@ function Page({ plugin, g }: { plugin: PluginTile; g: ReturnType<typeof useGalle
   const [picked, setPicked] = useState<string | null>(null);
   const agent = defaultPluginAgent(agents, plugin.on, picked);
   const grammar = agent ? agentGrammar(agent.name) : null;
-  const caps = pluginCapabilities(t, (k) => i18n.exists(k), recipe.id);
+  const level = useWorkspaceApprovalsLevel(useOrgId());
+  const caps = pluginCapabilities(t, (k) => i18n.exists(k), recipe.id, level);
   // The store's other way to its service, when it opens here (WhatsApp Business, the X connector).
   const otherId = PLUGIN_OTHER[recipe.id];
   const other = otherId ? g.list.find((d) => d.id === otherId && d.available) : undefined;
   const notice = recipe.notice && (words === "whatsapp" || words === "xApi") ? recipe.notice : null;
-  useEffect(() => () => closeAgentChoose(), []);
-  const choose = () => {
+  const choose = async () => {
     if (!agent) return;
-    openAgentChoose({
-      title: t("plugins.agentLabel"),
-      ids: agents.map((a) => a.id),
-      picked: [agent.id],
-      apply: ([id]) => setPicked(id ?? null),
-    });
-    router.push("/agent-choose");
+    const id = await pickOne({ title: t("plugins.agentLabel"), options: agentOptions(agents), value: agent.id });
+    if (id) setPicked(id);
   };
   const install = () => agent && g.sheet.open(<PluginSheet plugin={recipe.id} agentId={agent.id} />);
   const { y, onScroll } = useCoverScroll();
@@ -154,7 +150,7 @@ function Page({ plugin, g }: { plugin: PluginTile; g: ReturnType<typeof useGalle
               {agent && grammar ? (
                 <>
                   <RowPressable
-                    onPress={choose}
+                    onPress={() => void choose()}
                     accessibilityRole="button"
                     accessibilityLabel={`${t("plugins.on")} ${agent.name}`}
                     accessibilityHint={t("plugins.agentLabel")}
@@ -195,7 +191,7 @@ function Page({ plugin, g }: { plugin: PluginTile; g: ReturnType<typeof useGalle
               />
               {other ? (
                 <GroupedRow
-                  leading={<ConnectorIcon def={other} label="" size={30} />}
+                  logo={<ConnectorIcon def={other} label="" size="row" />}
                   label={t(`plugins.${words}.notice.other`)}
                   labelLines={0}
                   chevron
