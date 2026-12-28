@@ -227,7 +227,8 @@ export function SkillsPage({
             )}
             {notesOf(s).map((note) => (
               <span key={note} className="sk-by">
-                · {note}
+                <i>·</i>
+                {note}
               </span>
             ))}
           </span>
@@ -311,7 +312,10 @@ export function SkillsPage({
         <span className="sk-row__text">
           <span className="sk-row__name ac-captop">
             <b>{repo}</b>
-            <span className="sk-by">· {t("skills.page.inRepo", { count: skills.length })}</span>
+            <span className="sk-by">
+              <i>·</i>
+              {t("skills.page.inRepo", { count: skills.length })}
+            </span>
           </span>
           <small>{skills.map(skillTitle).join(", ")}</small>
         </span>

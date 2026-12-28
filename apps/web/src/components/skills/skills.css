@@ -122,6 +122,9 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   color: var(--ink-muted);
   white-space: nowrap;
 }
+.sk-by > i {
+  font-style: normal;
+}
 .sk-num {
   font-size: var(--text-base);
   color: var(--ink2);
@@ -198,8 +201,24 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   }
   .sk-row > .sk-row__text > .sk-row__name {
     grid-column: 2;
+    align-self: start;
+  }
+  .sk-row > .sk-row__text > .sk-row__name:not(:has(> .sk-by)) {
     align-self: center;
     margin-block: 0;
+  }
+  /* What is said of it takes the line under the name, which rises to the tile's top. */
+  .sk-row__name:has(> .sk-by) > :first-child {
+    flex: 0 0 100%;
+  }
+  .sk-by:nth-child(2) {
+    display: inline-block;
+  }
+  .sk-by:nth-child(2)::first-letter {
+    text-transform: uppercase;
+  }
+  .sk-by:nth-child(2) > i {
+    display: none;
   }
   .sk-row > .sk-row__end {
     grid-row: 1;
