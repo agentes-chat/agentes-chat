@@ -366,6 +366,13 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   z-index: 3;
   margin-top: calc(-1 * var(--page-top));
   padding: var(--page-top) 0 var(--space-2);
+}
+/* What it hides goes out of sight a little past its own edges, a focus ring too. */
+.sk-one__top::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(-1 * var(--space-2));
   background: var(--pane);
 }
 /* The way back's glyph stands on the page's edge, its plate past it. */
@@ -623,7 +630,8 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-review__mark {
   flex: none;
   width: 24px;
-  height: 24px;
+  height: 20px;
+  translate: 0 2px;
   display: grid;
   place-items: center;
   color: var(--ok);

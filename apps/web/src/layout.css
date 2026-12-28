@@ -4879,6 +4879,10 @@ html:not([data-pointer]) .settings__link:focus-visible {
   font-weight: 600;
   cursor: pointer;
 }
+/* With a line under its name, the face stays on the name's own. */
+.cflow-agents > .cflow-agent:has(> .cflow-agent__name > :nth-child(2)) > :is(.ac-avatar, .cflow-agent__all-icon) {
+  align-self: flex-start;
+}
 .cflow-agent:has(.ac-switch:disabled) .cflow-agent__name {
   cursor: default;
 }
