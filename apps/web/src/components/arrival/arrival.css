@@ -795,11 +795,9 @@ html:not([data-pointer]) .arrival-have__link:focus-visible {
   min-height: 112px;
 }
 
-/* Files dragged over the form: one layer over its body (the form itself has no box in a dialog) says they are added
-   on release, as the new task's dialog does; 8 from the body's edges, with the dialog's radius less that gap. */
-.arrival-feedback__body {
-  position: relative;
-}
+/* Files dragged over the dialog: one layer over the whole card says they are added on release. It is a child of the
+   card, not of the scrolling body, so a long or scrolled form never cuts it; 8 from the card's edges, with the
+   dialog's radius less that gap. */
 .arrival-feedback__drop {
   position: absolute;
   inset: var(--space-2);

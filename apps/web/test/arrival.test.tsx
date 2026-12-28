@@ -420,7 +420,7 @@ describe("feedback about what was clicked", () => {
 
   test("a picture dragged from the computer onto the form is added as one picked or pasted", async () => {
     const { state } = await open(seedState({ authConfig: { feedback: true } }));
-    await click(screen().getByRole("button", { name: "Enviar feedback" }));
+    await openFeedbackForm();
     const form = screen().getByRole("dialog", { name: "O que faltou, quebrou ou incomodou?" });
     const box = within(form).getByRole("textbox");
     const shot = new File(["x"], "captura.png", { type: "image/png" });
@@ -449,9 +449,35 @@ describe("feedback about what was clicked", () => {
     expect(fireEvent.dragOver(box, { dataTransfer: { types: ["text/plain"], files: [] } })).toBe(true);
   });
 
+  test("the whole card takes a dragged picture, with the layer outside the scrolling body", async () => {
+    const { state } = await open(seedState({ authConfig: { feedback: true } }));
+    await openFeedbackForm();
+    const form = screen().getByRole("dialog", { name: "O que faltou, quebrou ou incomodou?" });
+    const top = form.querySelector(".arrival-hero") as HTMLElement;
+    const lede = form.querySelector(".arrival-lede") as HTMLElement;
+    const shot = new File(["x"], "captura.png", { type: "image/png" });
+    const carrying = { dataTransfer: { types: ["Files"], files: [shot], dropEffect: "none" } };
+    await act(async () => fireEvent.dragEnter(top, carrying));
+    // The body scrolls, so a layer inside it would be cut on a long form.
+    expect(form.querySelector(".arrival-feedback__drop")?.closest(".ac-dialog__body")).toBeNull();
+    // From one part of the card to the next it stays; off the card it goes.
+    await act(async () => fireEvent.dragEnter(lede, carrying));
+    await act(async () => fireEvent.dragLeave(top, carrying));
+    expect(form.querySelector(".arrival-feedback__drop")).toBeTruthy();
+    await act(async () => fireEvent.dragLeave(lede, carrying));
+    expect(form.querySelector(".arrival-feedback__drop")).toBeNull();
+    await act(async () => fireEvent.dragEnter(top, carrying));
+    await act(async () => {
+      expect(fireEvent.drop(top, carrying)).toBe(false);
+    });
+    await settle(4);
+    expect(within(form).getByText("captura.png")).toBeTruthy();
+    expect(state.calls.filter((c) => c.method === "system.uploadFeedbackFile")).toHaveLength(1);
+  });
+
   test("where it goes to the agentes.chat team, a dragged video is refused and the layer says photos", async () => {
     const { state } = await open(seedState({ authConfig: { feedback: true, feedbackRelay: true } }));
-    await click(screen().getByRole("button", { name: "Enviar feedback" }));
+    await openFeedbackForm();
     const form = screen().getByRole("dialog", { name: "O que faltou, quebrou ou incomodou?" });
     const box = within(form).getByRole("textbox");
     const video = new File(["x"], "tela.mp4", { type: "video/mp4" });

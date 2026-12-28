@@ -21,9 +21,9 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
-import { useFileDrop } from "@/components/drive/DriveUploads";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { useFileDrop } from "@/hooks/useFileDrop";
 import { matchesNow, TOUCH } from "@/hooks/useMatchMedia";
 import { useTextLimit } from "@/hooks/useTextLimit";
 import { contextMenusOn, keepsSystemMenu, openContextMenu, selectedTextAt, setMenuReporter } from "@/lib/context-menu";
@@ -273,7 +273,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
       unsaved={!sent && (text.trim() !== "" || files.length > 0)}
       className="arrival arrival-feedback"
     >
-      <div className="arrival-hero">
+      <div className="arrival-hero" {...drop.props}>
         <TeamScene
           agents={lead ? [lead] : []}
           lead={lead?.id}
@@ -284,7 +284,7 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
         </TeamScene>
         <CloseButton glass className="arrival-hero__close" onClick={onClose} />
       </div>
-      <div className="arrival-lede" aria-live="polite">
+      <div className="arrival-lede" aria-live="polite" {...drop.props}>
         <p className="arrival-lede__title" aria-hidden="true">
           {title}
         </p>
@@ -320,25 +320,25 @@ export function FeedbackDialog({ reported, onClose }: { reported: Reported | nul
           }}
           {...drop.props}
         >
-          <DialogBody className="arrival-feedback__body">
-            {drop.over && (
-              <div className="arrival-feedback__drop" aria-hidden="true">
-                <span className="arrival-feedback__drop-in">
-                  <Icon name="upload" />
-                  <b>{t("feedback.drop")}</b>
-                  <span>
-                    {relay
-                      ? t("feedback.photosHint", { images: FILE_LIMITS.images, imageMb: FILE_LIMITS.imageMb })
-                      : t("feedback.filesHint", {
-                          images: FILE_LIMITS.images,
-                          imageMb: FILE_LIMITS.imageMb,
-                          videoMb: FILE_LIMITS.videoMb,
-                          days: FILE_LIMITS.days,
-                        })}
-                  </span>
+          {drop.over && (
+            <div className="arrival-feedback__drop" aria-hidden="true">
+              <span className="arrival-feedback__drop-in">
+                <Icon name="upload" />
+                <b>{t("feedback.drop")}</b>
+                <span>
+                  {relay
+                    ? t("feedback.photosHint", { images: FILE_LIMITS.images, imageMb: FILE_LIMITS.imageMb })
+                    : t("feedback.filesHint", {
+                        images: FILE_LIMITS.images,
+                        imageMb: FILE_LIMITS.imageMb,
+                        videoMb: FILE_LIMITS.videoMb,
+                        days: FILE_LIMITS.days,
+                      })}
                 </span>
-              </div>
-            )}
+              </span>
+            </div>
+          )}
+          <DialogBody>
             {about && (
               <div className="arrival-about">
                 <span className="arrival-about__title">
