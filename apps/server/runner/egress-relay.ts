@@ -6,6 +6,7 @@ import { createServer, isIP, isIPv6, type Server, type Socket, connect as tcpCon
 import path from "node:path";
 import {
   EGRESS_DIRECT_HOSTS,
+  EGRESS_DOWNLOAD_HOSTS,
   EGRESS_SHARE,
   isEgressHost,
   isEgressTarget,
@@ -25,18 +26,26 @@ import type { DataSocket } from "./streams";
 export const EGRESS_RELAY_SOCKET = "egress-relay.sock";
 /**
  * Next to the socket, what the guard reads before it asks (ADR 0237, amendment 2026-11-27 c): `direct`, the names a
- * TLS connection keeps its usual way (`EGRESS_DIRECT_HOSTS`), and `only`: the workspace uses only the lending
+ * TLS connection keeps its usual way (`EGRESS_DIRECT_HOSTS` and `keptDirect`), and `only`: the workspace uses only the lending
  * computer's internet, so nothing is kept direct and a lent connection that fails is never sent the usual way.
  * `proxy`: the workspace chose a proxy (ADR 0262), so what this socket didn't carry, away or not up yet, goes nowhere.
  */
 export const EGRESS_RELAY_POLICY = "egress-relay.json";
 
-/** Writes `EGRESS_RELAY_POLICY` in `home` whole (the guard may read it at any moment). */
-export function writeEgressPolicy(home: string, only: boolean, proxy = false) {
+/**
+ * What a borrowing computer reaches its usual way beside `EGRESS_DIRECT_HOSTS`: this server (`own`) and the public
+ * downloads. A workspace that uses only lent internet, or chose a proxy (ADR 0262), chose the address its agents'
+ * downloads come from too, so those are left out.
+ */
+export const keptDirect = (own: readonly string[], only: boolean, proxy: boolean): string[] => [
+  ...new Set([...own, ...(only || proxy ? [] : EGRESS_DOWNLOAD_HOSTS)]),
+];
+
+/** Writes `EGRESS_RELAY_POLICY` in `home` whole (the guard may read it at any moment). `own`: this server's hosts. */
+export function writeEgressPolicy(home: string, only: boolean, proxy = false, own: readonly string[] = []) {
   const file = path.join(home, EGRESS_RELAY_POLICY);
-  writeFileSync(`${file}.tmp`, `${JSON.stringify({ only, direct: only ? [] : EGRESS_DIRECT_HOSTS, proxy })}\n`, {
-    mode: 0o644,
-  });
+  const direct = only ? [] : [...EGRESS_DIRECT_HOSTS, ...keptDirect(own, only, proxy)];
+  writeFileSync(`${file}.tmp`, `${JSON.stringify({ only, direct, proxy })}\n`, { mode: 0o644 });
   renameSync(`${file}.tmp`, file);
 }
 
