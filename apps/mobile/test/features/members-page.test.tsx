@@ -20,7 +20,7 @@ const { MembersPage } = await import("../../src/features/members/MembersPage");
 function mayNotInvite(): FakeState {
   const state = seedState();
   meWithRole(state, []);
-  for (const role of state.roles) role.permissions = role.permissions.filter((key) => key !== "invite_people");
+  for (const role of state.roles ?? []) role.permissions = role.permissions.filter((key) => key !== "invite_people");
   return state;
 }
 
