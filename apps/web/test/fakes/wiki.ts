@@ -9,6 +9,7 @@ import type {
   WikiAuthor,
   WikiBacklink,
   WikiFolderState,
+  WikiGitSync,
   WikiPage,
   WikiPageSummary,
   WikiVersion,
@@ -28,6 +29,10 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
   const trashed = perOrg(async (): Promise<Stored[]> => []);
   /** What the server keeps of folders: the ones made by hand and the ones with an access of their own. */
   const folders = perOrg(async (): Promise<WikiFolderState[]> => clone(ctx.wikiFolders ?? []));
+  const changeSync = (id: string, change: Partial<WikiGitSync>) => {
+    ctx.gitSyncs = ctx.gitSyncs?.map((sync) => (sync.id === id ? { ...sync, ...change } : sync));
+    return ctx.gitSyncs?.find((sync) => sync.id === id) ?? null;
+  };
   const store = perOrg(async (orgId) => {
     const list: Stored[] = [];
     if (!ctx.seed) return list;
@@ -446,9 +451,9 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
       }
       return { created, skipped, failed: [] };
     },
-    gitSync: async (orgId) => {
-      log("wiki.gitSync", orgId);
-      return ctx.gitSync ?? null;
+    gitSyncs: async (orgId) => {
+      log("wiki.gitSyncs", orgId);
+      return ctx.gitSyncs ?? [];
     },
     gitBranches: async (orgId, repository) => {
       log("wiki.gitBranches", orgId, repository);
@@ -461,52 +466,74 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
       log("wiki.gitFolders", orgId, repository, branch);
       return ctx.gitBranches?.[branch] ?? [{ path: ".", notes: 0 }];
     },
-    configureGitSync: async (orgId, { createBranch, ...input }) => {
-      log("wiki.configureGitSync", orgId, createBranch ? { ...input, createBranch } : input);
-      ctx.gitSync = {
+    previewGitSync: async (orgId, target) => {
+      log("wiki.previewGitSync", orgId, target);
+      const none = { count: 0, some: [] };
+      return ctx.gitPreview ?? { sent: none, received: none, differ: none, kept: none, leaves: null, limited: false };
+    },
+    gitActivity: async (orgId, syncId, options = {}) => {
+      log("wiki.gitActivity", orgId, syncId, options);
+      return { runs: (ctx.gitRuns ?? []).filter((run) => !options.failed || run.error), nextCursor: null };
+    },
+    configureGitSync: async (orgId, { createBranch, shareLimited, ...input }) => {
+      log("wiki.configureGitSync", orgId, {
+        ...input,
+        ...(createBranch ? { createBranch } : {}),
+        ...(shareLimited ? { shareLimited } : {}),
+      });
+      const folder = input.folder ?? "";
+      const all = ctx.gitSyncs ?? [];
+      const before = all.find((sync) => sync.folder === folder);
+      const sync: WikiGitSync = {
         id: mockId("sync"),
+        limited: !!shareLimited,
         host: "github",
         running: false,
+        url: `https://github.com/${input.repoPath}`,
         lastSyncedAt: null,
+        nextSyncAt: null,
         lastCommit: null,
         lastError: null,
+        failingSince: null,
         conflicts: [],
         pendingCount: 0,
         pending: [],
         directory: "wiki",
         intervalMinutes: 5,
         enabled: true,
-        ...ctx.gitSync,
+        ...before,
         ...input,
+        folder,
+        sharesLimited: !!shareLimited,
       };
-      return ctx.gitSync;
+      ctx.gitSyncs = before ? all.map((one) => (one === before ? sync : one)) : [...all, sync];
+      return sync;
     },
-    runGitSync: async (orgId) => {
-      log("wiki.runGitSync", orgId);
-      const pushed = ctx.gitSync?.pendingCount ?? 0;
-      if (ctx.gitSync)
-        ctx.gitSync = {
-          ...ctx.gitSync,
-          pending: [],
-          pendingCount: 0,
-          lastSyncedAt: ctx.now().toISOString(),
-          lastError: null,
-        };
+    runGitSync: async (orgId, syncId) => {
+      log("wiki.runGitSync", orgId, syncId);
+      const sync = ctx.gitSyncs?.find(({ id }) => id === syncId);
+      changeSync(syncId, {
+        pending: [],
+        pendingCount: 0,
+        lastSyncedAt: ctx.now().toISOString(),
+        lastError: null,
+        failingSince: null,
+      });
       return {
         pulled: 0,
-        pushed,
-        conflicts: ctx.gitSync?.conflicts.length ?? 0,
-        lastCommit: ctx.gitSync?.lastCommit ?? null,
+        pushed: sync?.pendingCount ?? 0,
+        moved: 0,
+        conflicts: sync?.conflicts.length ?? 0,
+        lastCommit: sync?.lastCommit ?? null,
       };
     },
-    setGitSyncEnabled: async (orgId, enabled) => {
-      log("wiki.setGitSyncEnabled", orgId, enabled);
-      if (ctx.gitSync) ctx.gitSync = { ...ctx.gitSync, enabled };
-      return ctx.gitSync ?? null;
+    setGitSyncEnabled: async (orgId, syncId, enabled) => {
+      log("wiki.setGitSyncEnabled", orgId, syncId, enabled);
+      return changeSync(syncId, { enabled });
     },
-    removeGitSync: async (orgId) => {
-      log("wiki.removeGitSync", orgId);
-      ctx.gitSync = null;
+    removeGitSync: async (orgId, syncId) => {
+      log("wiki.removeGitSync", orgId, syncId);
+      ctx.gitSyncs = ctx.gitSyncs?.filter(({ id }) => id !== syncId);
     },
     gitConflict: async (orgId, id) => {
       log("wiki.gitConflict", orgId, id);
@@ -516,9 +543,8 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
     },
     resolveGitConflict: async (orgId, id, resolution) => {
       log("wiki.resolveGitConflict", orgId, id, resolution);
-      if (ctx.gitSync)
-        ctx.gitSync = { ...ctx.gitSync, conflicts: ctx.gitSync.conflicts.filter((conflict) => conflict.id !== id) };
-      return ctx.gitSync ?? null;
+      const sync = ctx.gitSyncs?.find(({ conflicts }) => conflicts.some((conflict) => conflict.id === id));
+      return sync ? changeSync(sync.id, { conflicts: sync.conflicts.filter((conflict) => conflict.id !== id) }) : null;
     },
     append: async (orgId, slug, input) => {
       log("wiki.append", orgId, slug, input);

@@ -580,8 +580,10 @@ const NO_NOTEBOOK = { shared: EMPTY_PAGE, mine: EMPTY_PAGE };
 
 export interface FakeState {
   me: Me | null;
-  gitSync?: WikiGitSync | null;
+  gitSyncs?: WikiGitSync[];
   gitConflict?: WikiGitConflictDetail;
+  gitPreview?: MockContext["gitPreview"];
+  gitRuns?: MockContext["gitRuns"];
   gitBranches?: MockContext["gitBranches"];
   wikiFolders?: MockContext["wikiFolders"];
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
@@ -5882,8 +5884,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
   const http = createFakeHttpApi(state);
   const ctx: MockContext = {
     seed: options.seed ?? true,
-    gitSync: state.gitSync,
+    gitSyncs: state.gitSyncs,
     gitConflict: state.gitConflict,
+    gitPreview: state.gitPreview,
+    gitRuns: state.gitRuns,
     gitBranches: state.gitBranches,
     wikiFolders: state.wikiFolders,
     now: () => new Date(),

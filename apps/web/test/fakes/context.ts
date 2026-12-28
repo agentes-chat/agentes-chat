@@ -12,13 +12,17 @@ import type {
   WikiFolderState,
   WikiGitConflictDetail,
   WikiGitFolder,
+  WikiGitPreview,
+  WikiGitRun,
   WikiGitSync,
 } from "@agenteschat/client";
 
 export interface MockContext {
   seed: boolean;
-  gitSync?: WikiGitSync | null;
+  gitSyncs?: WikiGitSync[];
   gitConflict?: WikiGitConflictDetail;
+  gitPreview?: WikiGitPreview;
+  gitRuns?: WikiGitRun[];
   /**
    * Each branch of whatever repository is asked for, with its folders. The first one is the default, `{}` is an empty
    * repository and null one that doesn't open.
