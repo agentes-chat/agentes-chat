@@ -18,6 +18,7 @@ import {
   withoutModel,
   withTypedModel,
 } from "@agenteschat/client/lib/endpoints";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,9 +35,9 @@ import {
   Locked,
   SearchField,
   Segmented,
-  Text,
   useTheme,
 } from "@/ui";
+import { useUnsavedGuard } from "../settings/parts";
 import { Note } from "./parts";
 
 /**
@@ -64,6 +65,7 @@ export function EndpointForm({
   const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState<{ key: Credential; checks: EndpointCheck[] } | null>(null);
   const [closing, setClosing] = useState(false);
+  useUnsavedGuard(!saved && (typed.trim() !== "" || JSON.stringify(draft) !== JSON.stringify(emptyEndpointDraft())));
   const [query, setQuery] = useState("");
   const [pinned, setPinned] = useState<ReadonlySet<string>>(new Set());
   const search = (next: string) => {
@@ -90,7 +92,7 @@ export function EndpointForm({
       setDraft((d) => ({ ...withListedModels(d, r.models), baseURL: r.baseURL }));
       setListError(r.error ?? null);
     } catch (error) {
-      setListError(error instanceof Error ? error.message : String(error));
+      setListError(errorText(t, error));
     } finally {
       setListing(false);
     }
@@ -260,13 +262,7 @@ export function EndpointForm({
           </GroupedField>
         </GroupedList>
         {/* Under the field, on the footers' edge: what it said about what was typed. */}
-        {typedWrong ? (
-          <GroupedFooter>
-            <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">
-              {t("endpoint.modelInvalid")}
-            </Text>
-          </GroupedFooter>
-        ) : null}
+        {typedWrong ? <GroupedFooter wrong>{t("endpoint.modelInvalid")}</GroupedFooter> : null}
         {listError ? (
           <Note icon="x" inset>
             {t("endpoint.listFailed", { error: listError })}
@@ -281,11 +277,10 @@ export function EndpointForm({
                 onChangeText={search}
                 placeholder={t("endpoint.search")}
                 accessibilityLabel={t("endpoint.search")}
-                raised
               />
             ) : null}
             {shown.length === 0 ? (
-              <GroupedFooter>{t("endpoint.noMatch", { query: query.trim() })}</GroupedFooter>
+              <GroupedFooter>{t("common.noMatch", { q: query.trim() })}</GroupedFooter>
             ) : (
               <GroupedList>
                 {shown.map((m) => (
@@ -329,12 +324,19 @@ export function EndpointForm({
                           style={input}
                         />
                       </GroupedField>
+                      <GroupedRow
+                        label={t("endpoint.images")}
+                        hint={{
+                          name: t("common.about", { label: t("endpoint.images") }),
+                          text: t("endpoint.imagesHelp"),
+                        }}
+                        toggle={m.images}
+                        onPress={() => setModel(m.id, { images: !m.images })}
+                      />
                     </GroupedList>
                     {problem ? (
-                      <GroupedFooter>
-                        <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">
-                          {t(problem === "both" ? "endpoint.priceBoth" : "endpoint.priceInvalid")}
-                        </Text>
+                      <GroupedFooter wrong>
+                        {t(problem === "both" ? "endpoint.priceBoth" : "endpoint.priceInvalid")}
                       </GroupedFooter>
                     ) : null}
                   </View>
