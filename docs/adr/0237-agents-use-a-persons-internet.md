@@ -349,9 +349,11 @@ any visitor gets the same bytes from any address, so lending gains it nothing an
 its way.
 
 1. **A second list.** `EGRESS_DOWNLOAD_HOSTS` (`machine-protocol.ts`), beside `EGRESS_DIRECT_HOSTS`. A host belongs
-   there only when it serves downloads with no sign-in and never judges a visitor by the address. Where the page or
-   the registry in front is a place people sign in (`github.com`, `huggingface.co`, `pypi.org`, `ghcr.io`) or limits
-   by address (Docker Hub's registry), only the host its files come from is listed.
+   there only when anyone may download from it without an account, it never judges a visitor by the address, and
+   people don't sign in there. Where the page or the registry in front is a place people sign in (`github.com`,
+   `huggingface.co`, `pypi.org`, `ghcr.io`) or limits by address (Docker Hub's registry), only the host its files come
+   from is listed. The one exception is npm's registry, under both its names: it serves its packages from the host
+   that `npm login` and private packages' tokens use, so those go direct too. It is listed for its weight, and is no precedent.
 2. **Where.** In the managed computer's `egress-relay.json`, whose guard matches a TLS connection's server name, so no
    guard changes; and in a self-hosted borrower's `NO_PROXY` and Chrome's bypass list. A mirror asked over plain http
    (port 80) carries no TLS name and stays lent on a managed computer.

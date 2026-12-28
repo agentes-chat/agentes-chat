@@ -1302,11 +1302,12 @@ export const EGRESS_DIRECT_HOSTS = [
 /**
  * Public downloads a borrowing computer's agents fetch their own way too: package registries, container images' files,
  * toolchains, test browsers, models. They are large, any visitor gets the same bytes, and every
- * lent byte crosses this server twice and a person's connection both ways. A host belongs here only when it serves
- * downloads with no sign-in and never judges a visitor by the address: so not `github.com`, `huggingface.co`,
- * `pypi.org`, `ghcr.io` or `quay.io` (people sign in there), nor Docker Hub's own registry (it limits pulls by
- * address), only the hosts their files come from. Left lent where the workspace uses only lent internet, or a proxy it
- * chose (ADR 0262).
+ * lent byte crosses this server twice and a person's connection both ways. A host belongs here only when anyone may
+ * download from it without an account, it never judges a visitor by the address, and people don't sign in there: so not
+ * `github.com`, `huggingface.co`, `pypi.org`, `ghcr.io` or `quay.io`, nor Docker Hub's own registry (it limits pulls by
+ * address), only the hosts their files come from. The one exception is npm's registry, under both its names: it serves
+ * its packages itself, and `npm login` and private packages' tokens go there too. It is listed for its weight, and is no
+ * precedent for another host. Left lent where the workspace uses only lent internet, or a proxy it chose (ADR 0262).
  */
 export const EGRESS_DOWNLOAD_HOSTS = [
   // Packages

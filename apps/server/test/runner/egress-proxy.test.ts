@@ -308,7 +308,7 @@ test("lent only: nothing goes the computer's own way but after the server's \"no
   expect(egressProxyChromeArgs().find((a) => a.startsWith("--proxy-bypass-list="))).not.toContain("anthropic");
 });
 
-test("public downloads keep the computer's own way: only hosts that serve files, never where people sign in or are limited by address", () => {
+test("public downloads keep the computer's own way: hosts that serve files, and but for npm's registry never where people sign in or are limited by address", () => {
   // As the Cloud's guard reads a name, and as `NO_PROXY` does.
   const direct = (name: string) =>
     EGRESS_DOWNLOAD_HOSTS.some((h) => name === h || (h.startsWith(".") ? name.endsWith(h) : name.endsWith(`.${h}`)));
