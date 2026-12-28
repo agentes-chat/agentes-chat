@@ -5,7 +5,9 @@ import { PAGE_X } from "@/ui";
 import { PaperList } from "../../shared/PaperList";
 import { type DocBlock, docBlocks } from "../../wiki/logic";
 import { BLOCK_GAP, WikiBlock } from "../../wiki/WikiDoc";
+import { readsAsPage } from "../document-preview";
 import { TextComing, useFileText } from "./file-text";
+import { TextFile } from "./TextFile";
 import { useFilePage } from "./useFilePage";
 
 const NONE: DocBlock[] = [];
@@ -14,7 +16,9 @@ const NONE: DocBlock[] = [];
 export function MarkdownFile({ detail }: { detail: ArtifactDetail }) {
   const text = useFileText(detail);
   const [page] = useFilePage(detail, { text: text.data });
-  const blocks = useMemo(() => (text.data === undefined ? NONE : docBlocks(text.data)), [text.data]);
+  const long = text.data !== undefined && !readsAsPage(text.data);
+  const blocks = useMemo(() => (text.data === undefined || long ? NONE : docBlocks(text.data)), [text.data, long]);
+  if (long) return <TextFile detail={detail} />;
   return (
     <PaperList
       {...page}

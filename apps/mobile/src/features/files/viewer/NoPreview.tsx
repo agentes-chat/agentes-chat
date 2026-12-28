@@ -7,9 +7,10 @@ import { useFilePage } from "./useFilePage";
 
 /** A file the phone doesn't draw: it opens in another app. `tooLarge`: it would, were it not for its size. */
 export function NoPreview({ detail, tooLarge = false }: { detail: ArtifactDetail; tooLarge?: boolean }) {
-  const [page, file] = useFilePage(detail);
+  const [{ actions, ...page }, file] = useFilePage(detail);
   return (
-    <PaperScreen {...page}>
+    // The page's own button sends a copy: its bar has no second one.
+    <PaperScreen {...page} actions={tooLarge ? actions : actions.filter(({ icon }) => icon !== "share")}>
       <NothingToShow file={file} tooLarge={tooLarge} />
     </PaperScreen>
   );
