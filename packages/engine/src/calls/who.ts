@@ -6,7 +6,7 @@ import type { JudgeAnswer, JudgeQuestion } from "../judge";
  * deciders read the same rules and examples: the own AI of an agent of the call (`decideOnOwnAi`), or, where the voice
  * service's switch leaves the workspace out (`VOICE_WHO_MODEL`), the calls' reply model, both asked for a short JSON
  * list (`whoPrompt`, `parseWho`), or the router's fast judge, as one choice (`whoQuestion`, `whoAnswer`). The voice
- * service acts on the answer; when it fails or is slow, nobody answers.
+ * service acts on the answer; when it fails or is slow, only the agent the line names answers (`namedAgents`).
  *
  * What stays the same through a call comes first and is cached: the instructions, then the agents and the people.
  * Only the recent lines and the turn change per turn.
@@ -239,25 +239,34 @@ export function whoPrompt(input: WhoInput) {
   return { call, turn, keys };
 }
 
-/** The reply's first `{...}`, or its first list where it has none. */
+/** The reply's first `{...}`, or its list where it has none: two lists that differ are a model thinking aloud. */
 function repliedOf(text: string): { answer?: unknown; aside?: unknown } {
-  try {
-    const value = JSON.parse((text.match(/\{[^{}]*\}/) ?? text.match(/\[[^[\]]*\]/))?.[0] ?? "{}");
-    return Array.isArray(value) ? { answer: value, aside: value.includes(ASIDE_KEY) } : value;
-  } catch {
-    return {};
-  }
+  const json = (raw: string) => {
+    try {
+      return [JSON.parse(raw)];
+    } catch {
+      return [];
+    }
+  };
+  const object = text.match(/\{[^{}]*\}/);
+  if (object) return json(object[0])[0] ?? {};
+  const [list, ...more] = (text.match(/\[[^[\]]*\]/g) ?? []).flatMap(json);
+  if (!list || more.some((other) => String(other) !== String(list))) return {};
+  return { answer: list, aside: list.includes(ASIDE_KEY) };
 }
 
-/** The agents in the reply, in order, known ids only; anything unreadable is nobody. */
-export function parseWho(text: string, keys: Map<string, string>): string[] {
+/**
+ * The agents in the reply, in order, known ids only; empty: it says nobody. Null: it can't be read (no list, or a list
+ * of none of the call's agents), which is no decision.
+ */
+export function parseWho(text: string, keys: Map<string, string>): string[] | null {
   const { answer } = repliedOf(text);
-  if (!Array.isArray(answer)) return [];
+  if (!Array.isArray(answer)) return null;
   const ids = answer.flatMap((key) => {
     const id = typeof key === "string" ? keys.get(key) : undefined;
     return id ? [id] : [];
   });
-  return [...new Set(ids)];
+  return ids.length || !answer.length ? [...new Set(ids)] : null;
 }
 
 /** Whether the reply says the agents keep out (`"aside": true`, or `["aside"]`). */
@@ -269,25 +278,40 @@ export interface WhoDecision {
   reason: string;
   /** Nobody, and the agents keep out until one is called by name (the voice service holds that). */
   aside?: boolean;
+  /** Why no AI decided it, for logs. */
+  failed?: string;
 }
+
+/** A decision that failed: its message goes to the log, so it never holds words of the call. */
+export class WhoFailed extends Error {}
+
+/** A reply that can't be read: its size and how it ended tell an empty, a cut and a chatty one apart. */
+export const unreadableWho = (reply: { text: string; stopReason?: string }) =>
+  new WhoFailed(["unreadable", reply.text.length, reply.stopReason].filter((v) => v !== undefined).join(" "));
 
 /** Where a line says a name as words of its own; -1: it doesn't. */
 export const nameAt = (turn: string, name: string) =>
   turn.search(new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(name.trim())}(?![\\p{L}\\p{N}])`, "iu"));
 
+/** The agents a line names, in the order it says them, then the one the voice service heard in it. */
+export function namedAgents({ turn, agents, possiblySaid }: Pick<WhoInput, "turn" | "agents" | "possiblySaid">) {
+  const said = agents
+    .map(({ agentId, name }) => ({ agentId, at: nameAt(turn, name) }))
+    .filter((a) => a.at >= 0)
+    .sort((a, b) => a.at - b.at);
+  const heard = agents.filter((a) => a.name === possiblySaid);
+  return [...new Set([...said, ...heard].map((a) => a.agentId))];
+}
+
 /**
  * One agent with no model asked: the one the line names, else the one whose words came last, else the only one there.
  * It may still keep quiet: its answer's own prompt lets it.
  */
-export function whoByRule({ turn, recent, agents, possiblySaid }: WhoInput): WhoDecision {
-  const [named] = agents
-    .map((a) => ({ ...a, at: nameAt(turn, a.name) }))
-    .filter((a) => a.at >= 0)
-    .sort((a, b) => a.at - b.at);
-  const byName = (name: string | undefined) => agents.find((a) => a.name === name);
-  const spoke = recent.filter((r) => byName(r.from)).at(-1)?.from;
-  const pick = named ?? byName(possiblySaid) ?? byName(spoke) ?? (agents.length === 1 ? agents[0] : undefined);
-  return { answer: pick ? [pick.agentId] : [], reason: "rule" };
+export function whoByRule(input: WhoInput): WhoDecision {
+  const { recent, agents } = input;
+  const spoke = recent.flatMap((r) => agents.find((a) => a.name === r.from) ?? []).at(-1);
+  const pick = namedAgents(input)[0] ?? (spoke ?? (agents.length === 1 ? agents[0] : undefined))?.agentId;
+  return { answer: pick ? [pick] : [], reason: "rule" };
 }
 
 /** The judge's state and question for a turn, and which agent each of the question's options stands for. */

@@ -79,21 +79,26 @@ test("a name the service heard in the turn, misheard or not, is a hint in the tu
   expect(WHO_SYSTEM).toContain('"a da did the refund go out" → {"answer":["a1"]}');
 });
 
-test("the reply is read from its first {...}: known agents only, in order, once each; anything else is nobody", () => {
+test("the reply is read from its first {...}: known agents only, in order, once each; anything else is no decision", () => {
   const { keys } = whoPrompt(input);
   expect(parseWho('{"answer": ["a2", "a1"]}', keys)).toEqual(["id-bruno", "id-ada"]);
   expect(parseWho('Sure. {"answer": ["a1", "a1", "a9", 3]} and {"answer": ["a2"]}', keys)).toEqual(["id-ada"]);
   expect(parseWho('For [Ada]: {"answer": ["a1"]}', keys)).toEqual(["id-ada"]);
   expect(parseWho('{"answer": []}', keys)).toEqual([]);
   for (const bad of ["", "Ada should answer", '{"answer": "a1"}', '{"answer": [a1]}', '{"who": ["a1"]}'])
-    expect(parseWho(bad, keys)).toEqual([]);
+    expect(parseWho(bad, keys)).toBeNull();
 });
 
-test("a bare list reads the same: known agents only, in order; aside; a stray word around it; anything else is nobody", () => {
+test("a bare list reads the same: known agents only, in order; aside; a stray word around it; anything else is no decision", () => {
   const { keys } = whoPrompt(input);
   expect(parseWho('["a2", "a1", "a9"]', keys)).toEqual(["id-bruno", "id-ada"]);
   expect(parseWho('Sure: ["a1"] as it names her', keys)).toEqual(["id-ada"]);
-  for (const none of ["[]", "a1", "[a1]", '["Ada"]', '["aside"]']) expect(parseWho(none, keys)).toEqual([]);
+  expect(parseWho('[Ada] is named: ["a1"]', keys)).toEqual(["id-ada"]);
+  expect(parseWho('```json\n["a1"]\n```\nSo ["a1"].', keys)).toEqual(["id-ada"]);
+  expect(parseWho("[]", keys)).toEqual([]);
+  // Thinking aloud, it gives more than one answer: the first is not the decision.
+  for (const bad of ["a1", "[a1]", '["Ada"]', 'A remark would be [], but it asks her: ["a1"]'])
+    expect(parseWho(bad, keys)).toBeNull();
   expect(parseAside('["aside"]')).toBe(true);
   for (const no of ["[]", '["a1"]', "aside"]) expect(parseAside(no)).toBe(false);
 });

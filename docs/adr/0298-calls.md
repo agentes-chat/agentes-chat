@@ -376,7 +376,10 @@ any agent gets exactly one; "go on" right after an agent spoke gives it the floo
 is theirs; a line that names an agent of the call and gives it something to do is for that agent, also when it sounds
 like an aside; a line said to a name that isn't in the call is for nobody. Recorded as usage kind `router` with the workspace and the agent the service expected, within the
 workspace's standing. The server waits 2.8 s, the service 3.5 s (a live call's judge took up to 2.5 s end to end); no
-answer in time, or an error, means nobody answers that turn (logged). When the
+answer in time, an error, or a reply that can't be read is a decision that failed, never "nobody": the agent the turn
+names answers it (its name in the words, or the one the service heard), since its own prompt still lets it keep quiet,
+and with none named nobody does. Each pick is logged ("voice who") with its time and whether the turn names an agent, and
+a failed one with why (`failed`), never with words of the call. When the
 service hangs up on the request, the model call stops with it. The service decides alone only for the app's "talk to"
 pick and one person alone with one agent. It asks early, at the first pause inside a turn, and once more at a later
 pause only after about six more words of speech; it uses that answer when the turn ends with the same words and

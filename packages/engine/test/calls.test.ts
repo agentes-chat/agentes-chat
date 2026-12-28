@@ -2616,11 +2616,18 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
   whoReply = () => ({ chunks: ['{"answer": []}'] });
   expect((await ask("kkk")).answer).toEqual([]);
 
-  // A failing or slow model: a conflict, and the service has nobody answer.
-  whoReply = () => new Error("provider down");
-  await expect(ask("max o site caiu")).rejects.toMatchObject({ code: "call.who_failed" });
-  whoReply = () => ({ chunks: ['{"answer": ', '["a2"]}'], hold: Bun.sleep(WHO_TIMEOUT_MS + 300) });
-  await expect(ask("max o site caiu")).rejects.toMatchObject({ code: "call.who_failed" });
+  // A failing or slow model, or one that says no list: the agent the line names answers. None named: a conflict, and the
+  // service has nobody answer.
+  for (const reply of [
+    () => new Error("provider down"),
+    () => ({ chunks: ["Max should answer."] }),
+    () => ({ chunks: ['{"answer": ', '["a1"]}'], hold: Bun.sleep(WHO_TIMEOUT_MS + 300) }),
+  ]) {
+    whoReply = reply;
+    const [named, unnamed] = await Promise.allSettled([ask("max o site caiu"), ask("o site caiu")]);
+    expect(named).toMatchObject({ value: { answer: [max], reason: "named", failed: expect.any(String) } });
+    expect(unnamed).toMatchObject({ reason: { code: "call.who_failed" } });
+  }
   // The service hung up: the model call is aborted with it, though its answer would have come in time.
   whoReply = () => ({ chunks: ['{"answer": ', '["a2"]}'], hold: Bun.sleep(200) });
   expect((await ask("max o site caiu")).answer).toEqual([max]);

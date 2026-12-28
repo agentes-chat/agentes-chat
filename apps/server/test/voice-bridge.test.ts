@@ -537,7 +537,8 @@ test("who answers a turn: the router's judge, when chosen, picks among the agent
   // Each pick is logged with its reason and time, never the turn's words: a turn nobody answered can be traced here.
   const picks = logged.filter((l) => l.msg === "voice who").map((l) => l.fields);
   expect(picks.at(-2)).toMatchObject({ callId, answer: [org.agentId], reason: expect.stringMatching(/^agent /) });
-  expect(picks.at(-1)).toMatchObject({ callId, answer: [], reason: expect.stringMatching(/^nobody /) });
+  expect(picks.at(-1)).toMatchObject({ callId, answer: [], reason: expect.stringMatching(/^nobody /), named: true });
+  expect(picks.at(-1)?.failed).toBeUndefined();
   expect(typeof picks.at(-1)?.ms).toBe("number");
   expect(JSON.stringify(picks)).not.toContain("privado");
   expect(await answer("Bom dia, pessoal!")).toEqual([org.agentId, other]);
@@ -559,6 +560,17 @@ test("who answers a turn: the router's judge, when chosen, picks among the agent
   const slow = await who("slow");
   expect(slow.status).toBe(409);
   expect(((await slow.json()) as { error: { code: string } }).error.code).toBe("call.who_failed");
+  const last = () => logged.filter((l) => l.msg === "voice who").at(-1)?.fields;
+  expect(last()).toMatchObject({
+    callId,
+    answer: [],
+    named: false,
+    failed: expect.any(String),
+    ms: expect.any(Number),
+  });
+  // One it names answers all the same, and only the log says the decision failed.
+  expect(await (await who("slow", org.agentId, "Dev")).json()).toEqual({ answer: [org.agentId], reason: "named" });
+  expect(last()).toMatchObject({ answer: [org.agentId], reason: "named", named: true, failed: expect.any(String) });
   expect((await who("Bom dia, pessoal!", other)).status).toBe(403);
   // A turn keeping the agents out: nobody answers, and the service is told to hold them out until one is named.
   const out = (await (await who("essa parte a gente resolve sozinho")).json()) as { answer: string[]; aside?: boolean };
