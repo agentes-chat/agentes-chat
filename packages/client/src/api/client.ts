@@ -461,14 +461,23 @@ import type {
   WikiBulkFailed,
   WikiBulkTarget,
   WikiFolderAudience,
+  WikiFolderState,
+  WikiFollow,
+  WikiGitBranches,
   WikiGitConflictDetail,
+  WikiGitFolder,
+  WikiGitPreview,
+  WikiGitRepository,
   WikiGitResolution,
+  WikiGitRuns,
   WikiGitSync,
   WikiGitSyncInput,
   WikiGitSyncResult,
+  WikiGitTarget,
   WikiGraph,
   WikiImportInput,
   WikiImportResult,
+  WikiMessageSource,
   WikiPage,
   WikiPageInput,
   WikiPageSummary,
@@ -2377,6 +2386,17 @@ export interface ApiClient {
     graph(orgId: string): Promise<WikiGraph>;
     /** Moves a page to another folder ("" = the root). */
     move(orgId: string, slug: string, folder: string): Promise<WikiPage>;
+    /** The folders someone made and the ones with an access of their own; the pages say the rest. */
+    folders(orgId: string): Promise<WikiFolderState[]>;
+    /** A folder with no page yet (its whole path). */
+    createFolder(orgId: string, folder: string): Promise<{ folder: string }>;
+    /** Renames a folder or puts it in another, with what is in it. `kept`: pages this person may not change. */
+    moveFolder(orgId: string, from: string, to: string): Promise<{ folder: string; moved: number; kept: number }>;
+    moveMany(
+      orgId: string,
+      ids: string[],
+      folder: string,
+    ): Promise<{ moved: number; kept: number; failed: WikiBulkFailed }>;
     /** Admins: only admins edit a locked page. */
     lock(orgId: string, slug: string, locked: boolean): Promise<WikiPage>;
     /** "Fixadas": at the top of the wiki for everyone. */
@@ -2386,8 +2406,14 @@ export interface ApiClient {
     audience(
       orgId: string,
       slug: string,
-      access: Partial<WikiAccess> & Pick<WikiAccess, "audience">,
+      access: (Partial<WikiAccess> & Pick<WikiAccess, "audience">) | WikiFollow,
     ): Promise<WikiPage>;
+    /** One access for many pages, or each one's folder's. */
+    setAudienceMany(
+      orgId: string,
+      ids: string[],
+      access: WikiAccess | WikiFollow,
+    ): Promise<{ changed: number; kept: number; failed: WikiBulkFailed }>;
     /** A folder's audience, the closest limited folder above it and the agent that wrote most of its pages. */
     folderAudience(
       orgId: string,
@@ -2418,11 +2444,17 @@ export interface ApiClient {
     import(orgId: string, input: WikiImportInput): Promise<WikiImportResult>;
     /** The Markdown notes behind a GitHub link and the files they may embed, as a zip (nothing is saved). */
     githubNotes(orgId: string, url: string): Promise<Blob>;
-    gitSync(orgId: string): Promise<WikiGitSync | null>;
+    /** The folders with a repository that the person sees, the whole wiki's first. */
+    gitSyncs(orgId: string): Promise<WikiGitSync[]>;
+    gitBranches(orgId: string, repository: WikiGitRepository): Promise<WikiGitBranches>;
+    gitFolders(orgId: string, repository: WikiGitRepository, branch: string): Promise<WikiGitFolder[]>;
+    /** What a sync to there would do. It writes nothing on either side. */
+    previewGitSync(orgId: string, target: WikiGitTarget): Promise<WikiGitPreview>;
+    gitActivity(orgId: string, syncId: string, options?: { failed?: boolean; cursor?: string }): Promise<WikiGitRuns>;
     configureGitSync(orgId: string, input: WikiGitSyncInput): Promise<WikiGitSync>;
-    runGitSync(orgId: string): Promise<WikiGitSyncResult>;
-    setGitSyncEnabled(orgId: string, enabled: boolean): Promise<WikiGitSync | null>;
-    removeGitSync(orgId: string): Promise<void>;
+    runGitSync(orgId: string, syncId: string): Promise<WikiGitSyncResult>;
+    setGitSyncEnabled(orgId: string, syncId: string, enabled: boolean): Promise<WikiGitSync | null>;
+    removeGitSync(orgId: string, syncId: string): Promise<void>;
     gitConflict(orgId: string, conflictId: string): Promise<WikiGitConflictDetail>;
     resolveGitConflict(orgId: string, conflictId: string, resolution: WikiGitResolution): Promise<WikiGitSync | null>;
     /** Appends a block (e.g. a chat message) with a link back to where it came from. */
@@ -2431,9 +2463,15 @@ export interface ApiClient {
       slug: string,
       input: {
         text: string;
-        source: { kind: "message"; channelId: string; messageId: string };
+        source: WikiMessageSource;
+        /** From a private channel, into a page that people outside it read: they may read this too. */
+        wider?: boolean;
       },
     ): Promise<WikiPage>;
+    /** A new page from a message. One from a private channel is seen by its people only. */
+    save(orgId: string, input: { title: string; text: string; source: WikiMessageSource }): Promise<WikiPage>;
+    /** The page, or a part of it, gives way to the one that holds. `by` null: it holds again. */
+    replaced(orgId: string, slug: string, input: { by: string | null; part?: string }): Promise<WikiPage>;
   };
   /** My inbox in this organization: mentions, replies, what waits on me. */
   notifications: {

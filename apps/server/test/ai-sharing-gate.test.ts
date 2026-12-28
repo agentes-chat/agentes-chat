@@ -225,7 +225,7 @@ const NOT_HELD: [RegExp, string][] = [
     "keys and settings: no model reads them",
   ],
   [
-    / \/(mail|email)\/|\/mail\/|\/email\/settings|agent-prox|own-mcp|git-sync$/,
+    / \/(mail|email)\/|\/mail\/|\/email\/settings|agent-prox|own-mcp|git-sync(\/preview)?$/,
     "keys and settings: no model reads them",
   ],
   [/ \/(vault|secret-requests)\//, "secrets: no model reads them"],
@@ -251,7 +251,7 @@ const NOT_HELD: [RegExp, string][] = [
   [/ \/dashboards\/\{dashboardId\}\/widgets\/pin$/, "pins what an agent made"],
   [/ \/routines\/\{routineId\}\/hook\/secret$/, "a signing secret"],
   [
-    /\/(rename|move|duplicate)$| \/drive-folders| \/threads| \/agent-groups| \/(code-sessions\/\{sessionId\}|code-sessions\/\{sessionId\}\/conversations\/\{rootId\}|artifacts\/\{artifactId\})$/,
+    /\/(rename|move|duplicate)$| \/(drive-folders|wiki\/folders)| \/threads| \/agent-groups| \/(code-sessions\/\{sessionId\}|code-sessions\/\{sessionId\}\/conversations\/\{rootId\}|artifacts\/\{artifactId\})$/,
     "the name or the place of what is already there",
   ],
 ];

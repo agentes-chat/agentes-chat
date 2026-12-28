@@ -340,7 +340,12 @@ import type {
   WebhookSetup,
   WifiIphones,
   WifiPairing,
+  WikiFolderState,
+  WikiGitBranches,
   WikiGitConflictDetail,
+  WikiGitFolder,
+  WikiGitPreview,
+  WikiGitRuns,
   WikiGitSync,
   WikiGitSyncInput,
   WikiGitSyncResult,
@@ -2482,12 +2487,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       graph: (orgId) => request<WikiGraph>(`${org(orgId)}/wiki/graph`),
       move: (orgId, slug, folder) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/move`, { json: { folder } }),
+      folders: async (orgId) => (await request<{ folders: WikiFolderState[] }>(`${org(orgId)}/wiki/folders`)).folders,
+      createFolder: (orgId, folder) => request(`${org(orgId)}/wiki/folders`, { json: { folder } }),
+      moveFolder: (orgId, from, to) => request(`${org(orgId)}/wiki/folders/move`, { json: { from, to } }),
+      moveMany: (orgId, ids, folder) => request(`${org(orgId)}/wiki/bulk/move`, { json: { ids, folder } }),
       lock: (orgId, slug, locked) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/lock`, { json: { locked } }),
       pin: (orgId, slug, pinned) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/pin`, { json: { pinned } }),
       audience: (orgId, slug, access) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/audience`, { method: "PUT", json: access }),
+      setAudienceMany: (orgId, ids, access) =>
+        request(`${org(orgId)}/wiki/bulk/audience`, { method: "PUT", json: { ids, ...access } }),
       folderAudience: (orgId, folder) => request(`${org(orgId)}/wiki/folder-audience?folder=${enc(folder)}`),
       setFolderAudience: (orgId, folder, access) =>
         request(`${org(orgId)}/wiki/folder-audience`, { method: "PUT", json: { folder, ...access } }),
@@ -2506,19 +2517,34 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       reads: (orgId) => request<WikiTopRead[]>(`${org(orgId)}/wiki/reads`),
       import: (orgId, input) => request<WikiImportResult>(`${org(orgId)}/wiki/import`, { json: input }),
       githubNotes: (orgId, url) => files.blob(`${org(orgId)}/wiki/import/github?url=${enc(url)}`),
-      gitSync: async (orgId) => (await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`)).sync,
+      gitSyncs: async (orgId) => (await request<{ syncs: WikiGitSync[] }>(`${org(orgId)}/wiki/git-sync`)).syncs,
+      gitBranches: (orgId, repository) =>
+        request<WikiGitBranches>(`${org(orgId)}/wiki/git-sync/branches`, { query: { ...repository } }),
+      gitFolders: async (orgId, repository, branch) =>
+        (
+          await request<{ folders: WikiGitFolder[] }>(`${org(orgId)}/wiki/git-sync/folders`, {
+            query: { ...repository, branch },
+          })
+        ).folders,
+      previewGitSync: (orgId, target) =>
+        request<WikiGitPreview>(`${org(orgId)}/wiki/git-sync/preview`, { json: target }),
+      gitActivity: (orgId, syncId, { failed, cursor } = {}) =>
+        request<WikiGitRuns>(`${org(orgId)}/wiki/git-sync/activity`, {
+          query: { syncId, failed: failed ? "true" : undefined, cursor },
+        }),
       configureGitSync: async (orgId, input: WikiGitSyncInput) =>
         (await request<{ sync: WikiGitSync }>(`${org(orgId)}/wiki/git-sync`, { method: "PUT", json: input })).sync,
-      runGitSync: (orgId) => request<WikiGitSyncResult>(`${org(orgId)}/wiki/git-sync/run`, { json: {} }),
-      setGitSyncEnabled: async (orgId, enabled) =>
+      runGitSync: (orgId, syncId) =>
+        request<WikiGitSyncResult>(`${org(orgId)}/wiki/git-sync/run`, { json: { syncId } }),
+      setGitSyncEnabled: async (orgId, syncId, enabled) =>
         (
           await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`, {
             method: "PATCH",
-            json: { enabled },
+            json: { enabled, syncId },
           })
         ).sync,
-      removeGitSync: async (orgId) => {
-        await request<void>(`${org(orgId)}/wiki/git-sync`, { method: "DELETE" });
+      removeGitSync: async (orgId, syncId) => {
+        await request<void>(`${org(orgId)}/wiki/git-sync`, { method: "DELETE", query: { syncId } });
       },
       gitConflict: (orgId, conflictId) =>
         request<WikiGitConflictDetail>(`${org(orgId)}/wiki/git-sync/conflicts/${enc(conflictId)}`),
@@ -2530,6 +2556,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ).sync,
       append: (orgId, slug, input) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/append`, { json: input }),
+      save: (orgId, input) => request<WikiPage>(`${org(orgId)}/wiki/save`, { json: input }),
+      replaced: (orgId, slug, input) =>
+        request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/replaced`, { method: "PUT", json: input }),
     },
     notifications: {
       list: (orgId, query = {}) =>

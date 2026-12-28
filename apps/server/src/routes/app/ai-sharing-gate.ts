@@ -121,6 +121,7 @@ export const HELD: Record<string, Held> = {
   "POST /wiki/pages": true,
   "PUT /wiki/pages/{slug}": true,
   "POST /wiki/pages/{slug}/append": true,
+  "PUT /wiki/pages/{slug}/replaced": says("part"),
   "POST /wiki/save": true,
   "POST /wiki/import": true,
   "POST /wiki/git-sync/conflicts/{conflictId}": says("body"),

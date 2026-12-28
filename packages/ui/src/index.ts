@@ -86,6 +86,7 @@ export {
 } from "./camera/catalog";
 export { channelQuery, insertChannelRef } from "./channel-refs";
 export {
+  type AccessAlways,
   type AccessBase,
   AccessDialog,
   type AccessDialogLabels,

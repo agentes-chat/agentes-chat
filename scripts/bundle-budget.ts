@@ -61,9 +61,10 @@ export const BUDGET = {
    * the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320; 403: the folders of an agent's
    * email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 410: the questions before a
    * run stops, who sees a new dashboard, and the choices the message box and the Vault gained, on words that already
-   * filled 403.
+   * filled 403; 411: the wiki's folders, its one access, each folder's own Git repository and the page that holds, on
+   * words that already filled 410, ADR 0023 and 0319.
    */
-  locale: 410,
+  locale: 411,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

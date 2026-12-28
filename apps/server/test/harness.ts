@@ -41,6 +41,7 @@ import {
   type McpConnect,
   type ResolveHost,
   type ToolSource,
+  type WikiGitSyncDeps,
 } from "@agenteschat/engine";
 import { PROVIDER_IDS } from "@agenteschat/providers";
 import { createFakeEmbeddings, createFakeProvider } from "@agenteschat/providers/testing";
@@ -84,6 +85,9 @@ export async function createTestServer(
     /** Fake S3 server and DNS for org buckets. */
     s3Fetch?: S3Fetch;
     resolveHost?: ResolveHost;
+    /** A fake Git host for the wiki's sync settings. */
+    wikiGitRemote?: WikiGitSyncDeps["remote"];
+    wikiGitRepository?: WikiGitSyncDeps["withRepository"];
     /** Fake GitHub (git smart HTTP and REST) for the git proxy. */
     github?: { gitUrl: string; apiUrl: string; fetch: typeof fetch };
     /** The working line's first words at a run's start (`intent-line.ts`). Default: none. */
@@ -249,6 +253,8 @@ export async function createTestServer(
       http: options.http,
       mcpConnect: options.mcpConnect,
       resolveHost: options.resolveHost,
+      wikiGitRemote: options.wikiGitRemote,
+      wikiGitRepository: options.wikiGitRepository,
       embed: engine.gateway.embed,
       storage: engine.storage,
       artifacts: engine.artifacts,

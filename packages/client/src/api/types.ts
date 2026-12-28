@@ -7387,6 +7387,21 @@ export interface WikiFolderAudience {
   agentEditorIds: string[] | null;
 }
 
+/** What the pages don't say of a folder (`GET …/wiki/folders`): any other one is the path they carry. */
+export interface WikiFolderState {
+  /** "" = the wiki's root, there only when its access is limited. */
+  folder: string;
+  /** Made by a person: it stays with no page in it. */
+  made: boolean;
+  /** The access set on it; null = the folder above's. */
+  access: WikiFolderAudience | null;
+}
+
+/** An access that is the folder's, whatever it is and becomes. */
+export interface WikiFollow {
+  follow: true;
+}
+
 export interface WikiPageSummary {
   id: string;
   /** URL key ("processos/onboarding"); changes when the page is renamed. */
@@ -7483,8 +7498,13 @@ export interface WikiGitConflict {
   id: string;
   path: string;
   pageId: string;
+  title: string;
   kind: string;
   at: string;
+  /** Who changed the page last, and when. */
+  wikiBy: { type: "person" | "agent"; id: string; at: string };
+  /** Who changed the file last, as its commit says. Null when the recent history doesn't. */
+  gitBy: { name: string; at: string; userId?: string } | null;
 }
 export interface WikiGitConflictDetail extends WikiGitConflict {
   revision: string;
@@ -7495,32 +7515,114 @@ export interface WikiGitConflictDetail extends WikiGitConflict {
 export type WikiGitResolution = { revision: string } & ({ choice: "wiki" | "git" } | { choice: "merge"; body: string });
 export interface WikiGitSync {
   id: string;
+  /** The wiki folder it carries, with its subfolders. "": the whole wiki. */
+  folder: string;
+  /** Only part of the workspace sees that folder. */
+  limited: boolean;
+  /** Someone agreed to send a limited folder's pages: whoever reads the repository reads them. */
+  sharesLimited: boolean;
   connectionId: string;
   host: WikiGitHost;
   repoPath: string;
+  /** The repository's page on its host. Null for a server that has none we know. */
+  url: string | null;
   branch: string;
   directory: string;
   enabled: boolean;
   intervalMinutes: number;
   lastSyncedAt: string | null;
+  nextSyncAt: string | null;
   lastCommit: string | null;
   lastError: string | null;
+  failingSince: string | null;
   running: boolean;
   pendingCount: number;
   pending: { id: string; title: string; folder: string }[];
   conflicts: WikiGitConflict[];
 }
-export interface WikiGitSyncInput {
+/** A repository someone is choosing for the wiki, before it is connected. */
+export interface WikiGitRepository {
   connectionId: string;
   repoPath: string;
+}
+export interface WikiGitBranches {
+  /** The branch a clone opens on. Null for a repository with no commit yet. */
+  defaultBranch: string | null;
+  branches: string[];
+}
+export interface WikiGitFolder {
+  /** `.` is the repository's root. */
+  path: string;
+  /** The Markdown files a sync would read there, its subfolders' too. */
+  notes: number;
+}
+export interface WikiGitSyncInput extends WikiGitRepository {
   branch: string;
+  /** Make the branch, from the default one, when the repository doesn't have it. */
+  createBranch?: boolean;
   directory?: string;
+  /** The wiki folder that goes there. Left out: the whole wiki. */
+  folder?: string;
+  /** Yes to sending a folder that only part of the workspace sees. */
+  shareLimited?: boolean;
   intervalMinutes?: number;
   enabled?: boolean;
+}
+/** Where a sync would go: a repository, one of its branches and a folder there. */
+export type WikiGitTarget = Pick<
+  WikiGitSyncInput,
+  "connectionId" | "repoPath" | "branch" | "createBranch" | "directory" | "folder"
+>;
+/** How many pages or files, and the first of them. */
+export interface WikiGitSome {
+  count: number;
+  some: { path: string; title: string }[];
+}
+/** What a sync would do, with nothing done yet. */
+export interface WikiGitPreview {
+  sent: WikiGitSome;
+  received: WikiGitSome;
+  differ: WikiGitSome;
+  /** Locked pages and those narrower than the folder, which stay. Their `path` is their folder. */
+  kept: WikiGitSome;
+  /** The repository some of its pages are in now, which they leave once they arrive. */
+  leaves: { repoPath: string; count: number } | null;
+  /** Only part of the workspace sees this folder: it goes only with `shareLimited`. */
+  limited: boolean;
+}
+export interface WikiGitRunFile {
+  /** `moved`: another folder's repository has it now. */
+  way: "in" | "out" | "differs" | "moved";
+  path: string;
+  /** Its page now. Null once the page is gone. */
+  slug: string | null;
+  title: string | null;
+  by: { type: "person" | "agent"; id: string } | { type: "git"; name: string } | null;
+}
+/** One sync that did something, or the same failure for as long as it lasted. */
+export interface WikiGitRun {
+  id: string;
+  at: string;
+  lastAt: string;
+  times: number;
+  /** Who asked for it. Null when it ran by itself. */
+  userId: string | null;
+  pulled: number;
+  pushed: number;
+  moved: number;
+  conflicts: number;
+  commit: string | null;
+  error: string | null;
+  files: WikiGitRunFile[];
+}
+export interface WikiGitRuns {
+  runs: WikiGitRun[];
+  nextCursor: string | null;
 }
 export interface WikiGitSyncResult {
   pulled: number;
   pushed: number;
+  moved: number;
   conflicts: number;
   lastCommit: string | null;
 }
@@ -7749,6 +7851,13 @@ export interface WikiPage extends WikiPageSummary {
   reads?: WikiAgentReads & {
     last: { agentId: string; channelId: string | null; channelName: string | null; at: string } | null;
   };
+}
+
+/** The message a page's words come from. */
+export interface WikiMessageSource {
+  kind: "message";
+  channelId: string;
+  messageId: string;
 }
 
 export interface WikiVersion {

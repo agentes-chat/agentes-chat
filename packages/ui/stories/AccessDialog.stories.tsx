@@ -2,6 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { AccessDialog, type AccessLevel, type AccessSubject } from "../src/components/AccessDialog";
 import { Avatar } from "../src/components/Avatar";
+import { Button } from "../src/components/Button";
+import { Segmented } from "../src/components/Segmented";
+import { Icon } from "../src/icons/Icon";
 
 const levels: AccessLevel[] = [
   { value: "view", label: "Can view" },
@@ -118,4 +121,78 @@ export const LongNames: Story = {
     ],
     levelOf: (s) => (s.id === "long" ? "edit" : undefined),
   },
+};
+
+const where = (value: "above" | "own") => (
+  <Segmented
+    block
+    label="Where the access comes from"
+    value={value}
+    onValueChange={fn()}
+    options={[
+      { value: "above", label: "Same as Finance" },
+      { value: "own", label: "Only this page" },
+    ]}
+  />
+);
+const everyone = (level: string, closed?: string) =>
+  [
+    { id: "people", name: "Everyone", detail: "12 in the workspace", icon: "audienceEveryone" as const },
+    { id: "agents", name: "All agents", detail: "5 in the workspace", icon: "agent" as const },
+  ].map(({ icon, ...row }) => ({
+    ...row,
+    lead: <Icon name={icon} size={16} />,
+    level,
+    levels: [{ value: "none", label: "No access" }, ...levels.map((l) => ({ ...l, closed }))],
+    onChange: fn(),
+  }));
+const sections = {
+  title: "Who has access",
+  always: [
+    {
+      id: "administrators",
+      name: "Administrators",
+      detail: "Walter and Rita",
+      lead: <Icon name="crown" size={16} />,
+      level: "Can edit",
+      hint: { name: "About Administrators", text: "Whoever administers the workspace edits everything." },
+    },
+  ],
+};
+export const Sections: Story = {
+  name: "In sections, with levels a folder closes",
+  args: {
+    title: "Access to Refunds",
+    source: where("own"),
+    sections,
+    base: everyone("none", "Finance is limited to less than this"),
+    footerStart: "5 of 12 people and 1 of 5 agents open it",
+  },
+};
+export const SectionsDecided: Story = {
+  name: "In sections, decided somewhere else",
+  args: {
+    title: "Access to Refunds",
+    source: where("above"),
+    sections,
+    base: everyone("none"),
+    readOnly: "list",
+    footerStart: "5 of 12 people and 1 of 5 agents open it",
+    actions: <Button>Change it in Finance</Button>,
+  },
+};
+export const SectionsAlone: Story = {
+  name: "In sections, open to everyone",
+  args: {
+    title: "Access to Refunds",
+    source: where("own"),
+    sections: { ...sections, alone: true },
+    base: everyone("edit"),
+    footerStart: "The whole workspace opens and edits it",
+  },
+};
+export const SectionsLongNames: Story = {
+  ...LongNames,
+  name: "In sections, long names",
+  args: { ...LongNames.args, sections, source: where("own"), base: everyone("none") },
 };
