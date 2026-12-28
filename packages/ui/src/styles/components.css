@@ -5449,6 +5449,20 @@ html:not([data-pointer]) .ac-back:focus-visible {
   background: var(--tray, var(--surface-sunken));
 }
 
+/* The whole text as it reads, each change on its tint where it is: the unchanged words keep the page's own edge, and a
+   changed run's stay on it too, its tint going 12 past them on each side. */
+.ac-marked > .ac-diff__block {
+  padding: 0;
+}
+.ac-marked > .ac-diff__block + .ac-diff__block {
+  margin-top: var(--space-2);
+}
+.ac-marked > :is(.ac-diff__block--add, .ac-diff__block--del) {
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
 /* Words read in one flow, what changed marked in place: the rows' tints and strike, on the words alone. */
 .ac-diffwords {
   white-space: pre-wrap;
@@ -16750,9 +16764,16 @@ html:not([data-pointer]) .ac-carousel__arrow:focus-visible {
 .ac-access__row {
   padding-block: var(--row-py);
 }
-.ac-access__row .ac-select {
+.ac-access__row .ac-select,
+.ac-access__only {
   flex: none;
   width: 132px;
+}
+.ac-access__only {
+  box-sizing: border-box;
+  padding-inline-start: var(--control-px-sm);
+  color: var(--ink-muted);
+  font-size: var(--control-fs-sm);
 }
 /* Narrow: a short name's level stays on its line, a long name takes the line beside its face and the level goes under. */
 @container (max-width: 439px) {

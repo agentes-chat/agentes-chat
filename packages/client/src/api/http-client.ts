@@ -2047,8 +2047,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<SkillSettings>(`${org(orgId)}/skill-settings`, { method: "PUT", json: input }),
       draft: (orgId, input) => request<SkillDraft>(`${org(orgId)}/skills/draft`, { json: input }),
       saveDraft: (orgId, input) => request<SkillDetail>(`${org(orgId)}/skills/drafted`, { json: input }),
-      propose: (orgId, id, words) =>
-        request<SkillProposal>(`${org(orgId)}/skills/${enc(id)}/proposal`, { json: { words } }),
+      propose: (orgId, id, words, text) =>
+        request<SkillProposal>(`${org(orgId)}/skills/${enc(id)}/proposal`, {
+          json: { words, ...(text ? { text } : {}) },
+        }),
       saveText: (orgId, id, input) =>
         request<SkillDetail>(`${org(orgId)}/skills/${enc(id)}/text`, { method: "PUT", json: input }),
       suggestions: async (orgId, agentId) =>
@@ -2071,6 +2073,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       withdrawChange: (orgId, id) =>
         request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/withdraw`, { json: {} }),
       reopenChange: (orgId, id) => request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/reopen`, { json: {} }),
+      askOpinion: (orgId, id, agentId) =>
+        request<SkillChange>(`${org(orgId)}/skill-changes/${enc(id)}/opinion`, { json: { agentId } }),
       zipUrl: (orgId, id) => `${base}${org(orgId)}/skills/${enc(id)}/download`,
     },
     access: {

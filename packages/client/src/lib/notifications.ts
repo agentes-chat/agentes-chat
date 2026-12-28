@@ -229,6 +229,9 @@ export const askersOf = (n: Pick<AppNotification, "count" | "latest">) => ({
 export const headlineName = (n: Pick<AppNotification, "kind" | "source" | "latest">) =>
   n.kind === "mail_domain" ? n.latest.title : n.source.label;
 
+/** What someone did to a skill (ADR 0348), as its notice's reason says it; any other `skill_update` is about its link. */
+const SKILL_CHANGE_NOTICES = ["change", "live", "approved", "refused", "returned", "given", "taken", "access"] as const;
+
 /**
  * What the workspace itself tells, with nobody behind it (its computer is ready, its standing changed, one of its
  * agents was held): its headline's key, what `headlineName` gives as `name`; null for what someone did.
@@ -256,7 +259,7 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "skill_update") {
     const to = n.latest.statusTo;
     // A change someone made to it (ADR 0348) says which by its reason; the rest is about its link.
-    const change = (["change", "live", "approved", "refused", "given"] as const).find((r) => r === n.latest.reason);
+    const change = SKILL_CHANGE_NOTICES.find((r) => r === n.latest.reason);
     if (change) return `skills.notice.${change}` as const;
     return to === "waiting"
       ? n.latest.reason === "edited" && !n.latest.title

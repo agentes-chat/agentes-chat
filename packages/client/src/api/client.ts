@@ -1918,7 +1918,7 @@ export interface ApiClient {
       input: Omit<SkillDraft, "apps"> & { agentIds: string[]; personal?: boolean; defaultForNewAgents?: boolean },
     ): Promise<SkillDetail>;
     /** A change asked in words, written by Lodi and nothing saved: what to show as a diff before applying it. */
-    propose?(orgId: string, id: string, words: string): Promise<SkillProposal>;
+    propose?(orgId: string, id: string, words: string, text?: SkillText): Promise<SkillProposal>;
     /** New text as a new version, with undo; refused (`skill.changed_meanwhile`) when the skill moved past `version`. */
     saveText?(
       orgId: string,
@@ -1940,6 +1940,8 @@ export interface ApiClient {
     withdrawChange?(orgId: string, changeId: string): Promise<SkillChange>;
     /** Undo of a refusal, or of taking one's own back. */
     reopenChange?(orgId: string, changeId: string): Promise<SkillChange>;
+    /** Asks an agent to read a waiting change and say whether it would approve it. */
+    askOpinion?(orgId: string, changeId: string, agentId: string): Promise<SkillChange>;
     /** The library's skills that would help an agent, from its last week. */
     suggestions?(orgId: string, agentId: string): Promise<SkillSuggestion[]>;
     /** Whether the agent learns skills on its own. */

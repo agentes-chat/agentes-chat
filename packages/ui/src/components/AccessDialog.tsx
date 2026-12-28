@@ -57,6 +57,8 @@ export interface AccessDialogProps<L extends string = string> {
   levelOf: (subject: AccessSubject) => L | undefined;
   /** The levels a subject may get; none = they can't be added, and aren't shown. */
   levelsFor: (subject: AccessSubject) => AccessLevel<L>[];
+  /** The level someone gets as they are added; by default the last of theirs. */
+  firstLevel?: (subject: AccessSubject) => L;
   /** A subject's new level; null = taken out. */
   onLevelChange: (subject: AccessSubject, level: L | null) => void;
   labels: AccessDialogLabels;
@@ -105,14 +107,12 @@ function AccessRow({
         <span className="ac-mediarow__end ac-access__level">{options.find((o) => o.value === value)?.label}</span>
       ) : (
         <span className="ac-mediarow__end">
-          <Select
-            size="sm"
-            aria-label={label}
-            value={value}
-            onValueChange={onChange}
-            options={options}
-            disabled={options.length < 2}
-          />
+          {/* One level is no choice: its word, where the others' stand. */}
+          {options.length < 2 ? (
+            <span className="ac-access__only">{options.find((o) => o.value === value)?.label}</span>
+          ) : (
+            <Select size="sm" aria-label={label} value={value} onValueChange={onChange} options={options} />
+          )}
           {onRemove ? (
             <CloseButton label={removeLabel} onClick={onRemove} />
           ) : (
@@ -137,6 +137,7 @@ export function AccessDialog<L extends string = string>({
   subjects,
   levelOf,
   levelsFor,
+  firstLevel,
   onLevelChange,
   labels,
   footerStart,
@@ -182,8 +183,8 @@ export function AccessDialog<L extends string = string>({
               }
               onValueChange={(id) => {
                 const subject = addable.find((s) => s.id === id);
-                const level = subject && levelsFor(subject).at(-1);
-                if (subject && level) onLevelChange(subject, level.value);
+                const level = subject && (firstLevel?.(subject) ?? levelsFor(subject).at(-1)?.value);
+                if (subject && level) onLevelChange(subject, level);
               }}
             />
           )}

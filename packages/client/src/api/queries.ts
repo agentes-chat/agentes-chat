@@ -8725,14 +8725,17 @@ export function useSaveDraftedSkill(orgId: string) {
   });
 }
 
-/** "Pedir ao Lodi": the change written as the person asks, nothing saved until they apply it (`useSaveSkillText`). */
+/**
+ * "Pedir ao Lodi": the change written as the person asks, on the text the editor holds (`text`) or else the skill's own.
+ * Nothing is saved until they apply it (`useSaveSkillText`).
+ */
 export function useProposeSkillChange(orgId: string, id: string) {
   const api = useApi();
   return useMutation({
     meta: { silent: true },
-    mutationFn: (words: string) => {
+    mutationFn: ({ words, text }: { words: string; text?: SkillText }) => {
       if (!api.skills.propose) throw new Error("not supported");
-      return api.skills.propose(orgId, id, words);
+      return api.skills.propose(orgId, id, words, text);
     },
   });
 }
@@ -8783,8 +8786,9 @@ export const useSkillChange = (orgId: string, changeId: string | null) => {
     queryFn: () => api.skills.change?.(orgId, changeId ?? "") ?? Promise.reject(new Error("not supported")),
     enabled: !!changeId && !!api.skills.change,
     retry: false,
-    // Still being read by its evaluation: how it ends shows without a reload where no event tells it.
-    refetchInterval: (q) => (q.state.data?.status === "checking" ? 3000 : false),
+    // Still being read by its evaluation or by an agent: how it ends shows without a reload where no event tells it.
+    refetchInterval: (q) =>
+      q.state.data?.status === "checking" || q.state.data?.opinions?.some((o) => o.state === "reading") ? 3000 : false,
   });
 };
 
@@ -8826,6 +8830,7 @@ export type SkillDecision =
   | { type: "refuse"; changeId: string; note?: string }
   | { type: "withdraw"; changeId: string }
   | { type: "reopen"; changeId: string }
+  | { type: "ask"; changeId: string; agentId: string }
   | { type: "restore"; id: string; version: number };
 
 /** `silent`: the screen says every refusal itself (the skill moved, someone decided first). */
@@ -8845,7 +8850,9 @@ export function useDecideSkillChange(orgId: string, { silent = false } = {}) {
               ? s.withdrawChange?.(orgId, d.changeId)
               : d.type === "reopen"
                 ? s.reopenChange?.(orgId, d.changeId)
-                : s.restoreVersion?.(orgId, d.id, d.version);
+                : d.type === "ask"
+                  ? s.askOpinion?.(orgId, d.changeId, d.agentId)
+                  : s.restoreVersion?.(orgId, d.id, d.version);
       if (!sent) throw new Error("not supported");
       return sent;
     },

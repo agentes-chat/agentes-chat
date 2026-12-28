@@ -21,8 +21,8 @@ read every team skill whole, whatever it held: only a personal skill was closed,
 ### 1. Every team skill has a person responsible
 
 `skills.responsible_user_id`: who installed or wrote it, who asked an agent to make it, and for one an agent learned by
-itself, that agent's owner. One that comes with a ready-made agent (an agent package) is
-the workspace owner's. They, or who manages agents, pass it on. When they leave the workspace it goes where their agents
+itself, that agent's owner. One that comes with a ready-made agent, from
+an agent package, is the workspace owner's. They, or who manages agents, pass it on. When they leave the workspace it goes where their agents
 go (`heirOf`). With nobody responsible, who manages agents looks after it. A personal skill (`owner_user_id`)
 stays its person's alone and none of this applies to it, but how its agents change it.
 
@@ -52,7 +52,7 @@ finds its name there and may only turn it off, as with someone else's personal s
 skill. Opening it to everyone again clears the list.
 
 Deciding what waits, choosing whether it updates by itself from its link and undoing what others changed are the person
-responsible's. Installing a team skill, and choosing whether new agents get it, still take `manage_agents`.
+responsible's. Whether new agents get it goes with the levels. Installing a team skill still takes `manage_agents`.
 
 ### 3. The evaluation
 
