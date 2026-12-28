@@ -3,7 +3,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
-import { emailWithFiles, endedLink } from "./files";
+import { emailWithFiles, endedLink, mixedLevels, someonesComputer } from "./files";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
@@ -61,6 +61,10 @@ export function current(): Built {
   pageCards(api);
   teamApi(api);
   endedLink(api);
+  if (!tour) {
+    mixedLevels(api);
+    someonesComputer(api);
+  }
   // The timing walks' home stays as it was measured before: one workspace.
   if (!measuring) northwind(state, api);
   if (interactive) {

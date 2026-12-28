@@ -1,5 +1,5 @@
 import type { ApiClient } from "@agenteschat/client";
-import { ADA_ID, ENG_ID, type FakeState } from "../../web/test/fake-api";
+import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, ORG_ID } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
 import { emailToReadFirst } from "../../web/test/fakes/read-first-sample";
 import { FIRST_FILE_ID, firstFile } from "./worlds";
@@ -40,3 +40,14 @@ export function endedLink(api: ApiClient) {
     return ended ? { ...found, ended: { reason: "Terms 5: pretends to be another company", cloud: true } } : found;
   };
 }
+
+/** Two agents that use GitHub, each at a level of their own (`/connectors/who?id=conn-gh`). */
+export function mixedLevels(api: ApiClient) {
+  const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
+  void api.access.set(ORG_ID, ADA_ID, { ...none, connectors: { "conn-gh": true } });
+  void api.access.set(ORG_ID, ATLAS_ID, { ...none, scopes: [{ connectionId: "conn-gh", scope: "github:repo.read" }] });
+}
+
+/** João's computer, which I may see but not manage (`/settings/devices/pc-joao`). */
+export const someonesComputer = (api: ApiClient) =>
+  void fakeMachinesOf.get(api)?.pair({ id: "pc-joao", name: "João's MacBook", canManage: false });

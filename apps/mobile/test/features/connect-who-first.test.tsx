@@ -1,0 +1,134 @@
+import { describe, expect, test } from "bun:test";
+import type { ApiClient } from "@agenteschat/client";
+import {
+  ADA_ID,
+  ATLAS_ID,
+  asked,
+  controls,
+  type FakeState,
+  meWithRole,
+  ORG_ID,
+  phone,
+  press,
+  pressable,
+  seedState,
+  show,
+  type,
+  until,
+  words,
+} from "../render";
+
+const { ServicePage } = await import("../../src/features/connectors/ServicePage");
+const { ConnectFormScreen } = await import("../../src/features/connectors/ConnectForm");
+const { WhoScreen } = await import("../../src/features/connectors/Access");
+
+type Request = Parameters<ApiClient["customConnectors"]["connect"]>[1];
+
+/** A service's page, and what its Connect sent when it is a server by address. */
+async function page(id: string, state: FakeState = seedState(), personal = false, installs = true) {
+  const sent: Request[] = [];
+  await show(<ServicePage id={id} personal={personal} />, {
+    state,
+    server: (api) => {
+      const { info } = api.githubApp;
+      api.githubApp.info = async (org) => ({ ...(await info(org)), installable: installs });
+      const { connect } = api.customConnectors;
+      api.customConnectors = {
+        ...api.customConnectors,
+        connect: async (org, request) => {
+          sent.push(request);
+          return connect(org, { ...request, apiKey: "made-up-key" });
+        },
+      };
+    },
+  });
+  return { sent, others: state.agents.filter((a) => a.id !== ADA_ID).map((a) => a.id) };
+}
+const WHO = "Who uses it";
+const wentToPick = () => phone.opened.some((to) => String(to).includes("who-pick"));
+
+describe("who uses an app, before it is connected", () => {
+  test("the agents left on its page are the ones it connects for, and nothing asks again", async () => {
+    const { sent, others } = await page("stripe");
+    await press(WHO);
+    expect(controls().at(-1)).toBe("Done");
+    await press("Ada");
+    await press("Done");
+    expect(words()).not.toContain("Every agent");
+    await press("Connect");
+    expect(sent).toMatchObject([{ initialAgentIds: others }]);
+    await until(() => expect(words()).toMatch(/can use it/));
+    expect(wentToPick()).toBe(false);
+  });
+
+  test("nobody taken off, it connects for every agent and asks at its end, as before", async () => {
+    const { sent } = await page("stripe");
+    await press(WHO);
+    await press("Ada");
+    await press("Ada");
+    await press("Done");
+    await press("Connect");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).not.toHaveProperty("initialAgentIds");
+    await until(() => expect(wentToPick()).toBe(true));
+  });
+
+  test("a sign-in page takes the pick with it, nobody included", async () => {
+    const state = seedState({ connections: [] });
+    await page("github", state, false, false);
+    await press(WHO);
+    await press("Select all");
+    await press("Done");
+    await press("Connect");
+    expect(asked(state, "connectors.startOAuth")[0]?.at(-1)).toMatchObject({ initialAgentIds: [] });
+  });
+
+  test("GitHub's own app, installed on GitHub, asks at its end alone", async () => {
+    await page("github", seedState({ connections: [] }));
+    expect(pressable(new RegExp(`^${WHO}`))).toBeNull();
+  });
+
+  test.each([
+    ["some", ["Ada"]],
+    ["nobody", ["Select all"]],
+  ])("the form where a key is typed keeps the pick (%s), and the key connects for them alone", async (_, off) => {
+    const state = seedState();
+    const { others } = await page("sentry", state);
+    await press(WHO);
+    for (const name of off) await press(name);
+    await press("Done");
+    await press("Advanced settings");
+    const { searchParams } = new URL(String(phone.opened.at(-1)), "https://app.example.com");
+    await show(<ConnectFormScreen params={Object.fromEntries(searchParams)} />, { state });
+    await type(/ key$/, "made-up-key");
+    await press("Connect");
+    const given = off[0] === "Select all" ? [] : others;
+    expect(asked(state, "connectors.connectWithKey").at(-1)?.at(-1)).toMatchObject({ initialAgentIds: given });
+  });
+
+  test("a member's own connection has nobody to choose", async () => {
+    const state = seedState();
+    meWithRole(state, []);
+    for (const role of state.roles ?? []) role.permissions = role.permissions.filter((p) => p !== "manage_connectors");
+    await page("stripe", state, true);
+    expect(pressable(new RegExp(`^${WHO}`))).toBeNull();
+  });
+});
+
+test("one level for every agent picked on a connection, from the row over theirs", async () => {
+  const none = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
+  await show(<WhoScreen connectionId="conn-gh" />, {
+    server: (api) => {
+      void api.access.set(ORG_ID, ADA_ID, { ...none, connectors: { "conn-gh": true } });
+      void api.access.set(ORG_ID, ATLAS_ID, {
+        ...none,
+        scopes: [{ connectionId: "conn-gh", scope: "github:repo.read" }],
+      });
+    },
+  });
+  expect(controls()).toEqual(expect.arrayContaining(["All, Mixed"]));
+  await press("All");
+  await press("Read");
+  await until(() => expect(controls()).toContain("All, Read"));
+  expect(controls().filter((name) => /^(Ada|Atlas).*Read$/.test(name))).toHaveLength(2);
+});

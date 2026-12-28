@@ -63,7 +63,7 @@ import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
-import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
+import { type ConnectEnd, type NeedsKey, NOBODY, useConnectActions } from "./connect";
 import {
   type ConnectTarget,
   connectHow,
@@ -82,6 +82,8 @@ import { RequestHeaders } from "./RequestHeaders";
 export interface ConnectFormParams {
   def?: string;
   initialAgentIds?: string;
+  /** The agents picked before connecting, or `NOBODY`. */
+  giveTo?: string;
   packagePath?: string;
   mcpUrl?: string;
   id?: string;
@@ -161,6 +163,7 @@ export function ConnectFormScreen({ params }: { params: ConnectFormParams }) {
         account: params.account === "1",
         personal: !!initialAgentIds || params.personal === "1",
         initialAgentIds,
+        giveTo: params.giveTo?.split(",").filter((id) => id !== NOBODY),
         packagePath: initialAgentIds ? params.packagePath : undefined,
         mcpUrl: initialAgentIds && !def ? params.mcpUrl : undefined,
       }}
@@ -308,6 +311,7 @@ function Form({
   const landing = {
     item,
     fromPackage: !!initialAgentIds,
+    giveTo: target.giveTo,
     packagePath: target.packagePath,
     onMoved: (id: string) => {
       moved = true;
