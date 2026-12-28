@@ -2695,13 +2695,19 @@ export function createMachineHub(deps: MachineHubDeps) {
   }
 
   async function savedTurn(machineId: string, runId: string, waitMs = 0) {
+    // What was asked before the run's last recorded end belongs to a turn that is over.
+    const [over] = await db
+      .select({ at: agentRunSteps.createdAt })
+      .from(agentRunSteps)
+      .where(and(eq(agentRunSteps.runId, runId), eq(agentRunSteps.kind, "model_call")))
+      .orderBy(desc(agentRunSteps.seq))
+      .limit(1);
     for (const until = Date.now() + waitMs; ; await Bun.sleep(rpcPollMs)) {
       const rows = await db
         .select({
           status: machineRpc.status,
           reply: machineRpc.reply,
           reattach: sql<string | null>`${machineRpc.request}->>'reattach'`,
-          at: machineRpc.createdAt,
         })
         .from(machineRpc)
         .where(
@@ -2709,32 +2715,20 @@ export function createMachineHub(deps: MachineHubDeps) {
             eq(machineRpc.machineId, machineId),
             sql`${machineRpc.request}->>'op' = 'brain.turn'`,
             sql`${machineRpc.request}->>'runId' = ${runId}`,
+            over ? gt(machineRpc.createdAt, over.at) : undefined,
           ),
         )
         .orderBy(desc(machineRpc.createdAt))
         .limit(SAVED_TURN_ROWS);
-      // The ask that started the last turn, and those that took it over since: an earlier turn's answer is not this one's.
+      // The ask that started the last turn, and those that took it over since: an earlier turn's answer is not this
+      // one's. A turn the process with the socket asked for itself left no row of its start, only the take-overs'.
       const first = rows.findIndex((r) => r.reattach === null);
-      if (first === -1) return null;
-      const last = rows.slice(0, first + 1).filter((r) => r.reattach !== "stop");
+      const last = (first === -1 ? rows : rows.slice(0, first + 1)).filter((r) => r.reattach !== "stop");
       const reply = last
         .map((r) => (r.status === "done" ? (r.reply as RpcReply | null) : null))
         .flatMap((r) => (r?.ok ? [r.data as MachineReplies["brain.turn"]] : []))
         .find((data) => (data?.final as { type?: string } | undefined)?.type === "done");
-      if (reply) {
-        const [used] = await db
-          .select({ id: agentRunSteps.id })
-          .from(agentRunSteps)
-          .where(
-            and(
-              eq(agentRunSteps.runId, runId),
-              eq(agentRunSteps.kind, "model_call"),
-              gt(agentRunSteps.createdAt, rows[first]?.at as Date),
-            ),
-          )
-          .limit(1);
-        return used ? null : reply;
-      }
+      if (reply) return reply;
       if (Date.now() >= until || !last.some((r) => r.status === "running")) return null;
     }
   }

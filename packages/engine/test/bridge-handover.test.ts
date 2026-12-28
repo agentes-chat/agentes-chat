@@ -1254,6 +1254,22 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       expect(await saved()).toBeNull();
     });
 
+    test("a turn the process with the socket asked for itself, which leaves no row: each take-over's answer counts for its own turn", async () => {
+      const { runId, turn, saved, ended } = await endedAlone();
+      await (await turn("a", true))({ ok: true, data: { runId, final } });
+      await ended(1);
+      expect(await saved()).toEqual({ runId, final } as never);
+      await addRunStep(f.db, { id: runId, orgId: f.org.id }, "model_call", {});
+      expect(await saved()).toBeNull();
+      // Its next turn, begun and taken over the same way.
+      const end = await turn("b", true);
+      const soon = saved(5_000);
+      await Bun.sleep(100);
+      const next = { type: "done", text: "And the rest." };
+      await end({ ok: true, data: { runId, final: next } });
+      expect(await soon).toEqual({ runId, final: next } as never);
+    });
+
     test("never an earlier turn's answer, nor a failed one", async () => {
       const { runId, turn, saved, ended } = await endedAlone();
       await (await turn("a"))({ ok: true, data: { runId, final } });
