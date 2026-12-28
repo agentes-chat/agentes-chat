@@ -485,7 +485,7 @@ function RowBody({
   // Another's message it passes on (ADR 0337): its words a part of this one's, on a plate; a photo or a GIF alone is
   // this message's own, under whose it was.
   const passedOn = forwardedOf(meta);
-  const passedWords = passedOn?.body.trim() ? passedOn : null;
+  const passedWords = passedOn?.deleted || passedOn?.body.trim() ? passedOn : null;
   const passedFrom = passedOn && !passedWords ? passedOn : null;
   const choiceReply = meta?.choiceReply && body ? <ChoiceReply body={body} meta={meta} /> : null;
   const consulted = isAgent && m.author.id ? consultationsOf(meta) : [];

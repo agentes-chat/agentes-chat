@@ -341,3 +341,45 @@ test("a delete refused in an older page puts the message back where it was", asy
   expect(said.indexOf("line 5 of")).toBeGreaterThan(said.indexOf("line 4 of"));
   expect(said.indexOf("line 5 of")).toBeLessThan(said.indexOf("line 6 of"));
 });
+
+describe("what a deleted message leaves in what copied it", () => {
+  const passed = (over: Record<string, unknown> = {}) => ({
+    forwarded: {
+      messageId: "m-away",
+      author: { type: "agent", id: ADA_ID },
+      authorName: "Ada",
+      body: "The build is green again.",
+      createdAt: "2026-10-14T13:05:00.000Z",
+      ...over,
+    },
+  });
+  const gone = passed({ author: { type: "agent", id: null }, authorName: "", body: "", createdAt: "", deleted: true });
+  const now = (m: Message, meta: Message["meta"]) =>
+    live(ENG_ID, {
+      type: "message.created",
+      channelId: ENG_ID,
+      messageId: m.id,
+      changedMessage: { ...m, meta },
+    } as ChannelEvent);
+
+  test("a forward keeps its card and what was said over it, with no words, name or time, until Undo", async () => {
+    const m = mine({ body: "good news", meta: passed() });
+    await open([m]);
+    expect(words()).toContain("The build is green again.");
+    await now(m, gone);
+    expect(words()).toContain("good news");
+    expect(words()).toContain("Original message deleted");
+    expect(words()).not.toContain("The build is green again.");
+    expect(words()).not.toContain("Forwarded from");
+    await now(m, passed());
+    expect(words()).toContain("The build is green again.");
+    expect(words()).not.toContain("Original message deleted");
+  });
+
+  test("a forward with nothing left offers neither its words nor another forward", async () => {
+    await open([mine({ body: "", meta: gone })]);
+    const names = await menuOf("Original message deleted");
+    expect(names).toContain("Delete message");
+    for (const name of ["Edit message", "Forward", "Copy", "Select text"]) expect(names).not.toContain(name);
+  });
+});
