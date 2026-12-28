@@ -2,6 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
   ACCOUNTS_PROTOCOL,
   BROWSER_PROTOCOL,
+  type BrainTurnRequest,
   type BrowserHandoffInfo,
   brainTopic,
   CLAUDE_SHARED_PROTOCOL,
@@ -72,7 +73,6 @@ import {
 } from "./cli-releases";
 import { noticeComputerBack, queueDownChecks } from "./computer-down";
 import { openSecret, type SealedSecret, sealSecret, sha256 } from "./crypto";
-import { NEXT_TURN_AFTER } from "./cut-turn";
 import { internetSharedGroup, type MachinePhoneRow, publishDevicesChanged, syncMachinePhones } from "./devices";
 import { queueDiskFullEmail } from "./email";
 import { cutText, pgSafeJson } from "./format";
@@ -303,7 +303,11 @@ export interface MachineCaller {
    * How the run's last turn there ended, when the process that asked for it was gone by then and nobody used it: the
    * process holding the socket kept the answer in its row. `waitMs`: how long to wait for one just being written.
    */
-  savedTurn?(machineId: string, runId: string, waitMs?: number): Promise<MachineReplies["brain.turn"] | null>;
+  savedTurn?(
+    machineId: string,
+    turn: Pick<BrainTurnRequest, "runId" | "turnId">,
+    waitMs?: number,
+  ): Promise<MachineReplies["brain.turn"] | null>;
   /** Who a workspace's computers serve changed (a new seat of the right hand): they are told before this resolves. */
   agentsChanged?(orgId: string): Promise<void>;
   /**
@@ -2695,20 +2699,18 @@ export function createMachineHub(deps: MachineHubDeps) {
     }
   }
 
-  async function savedTurn(machineId: string, runId: string, waitMs = 0) {
-    // What was asked before the run's last turn was over is that turn's, whether it finished or was cut.
-    const [over] = await db
-      .select({ at: agentRunSteps.createdAt, seq: agentRunSteps.seq })
-      .from(agentRunSteps)
-      .where(and(eq(agentRunSteps.runId, runId), NEXT_TURN_AFTER))
-      .orderBy(desc(agentRunSteps.seq))
-      .limit(1);
+  async function savedTurn(
+    machineId: string,
+    { runId, turnId }: Pick<BrainTurnRequest, "runId" | "turnId">,
+    waitMs = 0,
+  ) {
     for (const until = Date.now() + waitMs; ; await Bun.sleep(rpcPollMs)) {
       const rows = await db
         .select({
           status: machineRpc.status,
           reply: machineRpc.reply,
           reattach: sql<string | null>`${machineRpc.request}->>'reattach'`,
+          at: machineRpc.createdAt,
         })
         .from(machineRpc)
         .where(
@@ -2716,35 +2718,34 @@ export function createMachineHub(deps: MachineHubDeps) {
             eq(machineRpc.machineId, machineId),
             sql`${machineRpc.request}->>'op' = 'brain.turn'`,
             sql`${machineRpc.request}->>'runId' = ${runId}`,
-            over ? gt(machineRpc.createdAt, over.at) : undefined,
+            sql`${machineRpc.request}->>'turnId' is not distinct from ${turnId ?? null}`,
           ),
         )
         .orderBy(desc(machineRpc.createdAt))
         .limit(SAVED_TURN_ROWS);
-      // The ask that started the last turn, and those that took it over since: an earlier turn's answer is not this
-      // one's. A turn the process with the socket asked for itself left no row of its start, only the take-overs'.
-      const first = rows.findIndex((r) => r.reattach === null);
-      const last = (first === -1 ? rows : rows.slice(0, first + 1)).filter((r) => r.reattach !== "stop");
+      // A server from before `turnId` named no turn. Of its asks, the one that started the last turn, and those that
+      // took it over since: an earlier turn's answer is not this one's.
+      const first = turnId ? rows.length - 1 : rows.findIndex((r) => r.reattach === null);
+      if (first === -1) return null;
+      const last = rows.slice(0, first + 1).filter((r) => r.reattach !== "stop");
       const reply = last
         .map((r) => (r.status === "done" ? (r.reply as RpcReply | null) : null))
         .flatMap((r) => (r?.ok ? [r.data as MachineReplies["brain.turn"]] : []))
         .find((data) => (data?.final as { type?: string } | undefined)?.type === "done");
-      if (reply && first !== -1) return reply;
+      if (reply && turnId) return reply;
       if (reply) {
-        // It waited for a person who has decided since: taken for the run's next words, the decision would go unread.
-        const [decided] = await db
+        const [used] = await db
           .select({ id: agentRunSteps.id })
           .from(agentRunSteps)
           .where(
             and(
               eq(agentRunSteps.runId, runId),
-              eq(agentRunSteps.kind, "context"),
-              gt(agentRunSteps.seq, over?.seq ?? 0),
-              sql`${agentRunSteps.data} ? 'decided'`,
+              eq(agentRunSteps.kind, "model_call"),
+              gt(agentRunSteps.createdAt, rows[first]?.at as Date),
             ),
           )
           .limit(1);
-        return decided ? null : reply;
+        return used ? null : reply;
       }
       if (Date.now() >= until || !last.some((r) => r.status === "running")) return null;
     }

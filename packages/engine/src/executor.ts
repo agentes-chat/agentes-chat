@@ -345,7 +345,7 @@ import {
 } from "./continuation";
 import { modelInfoFor } from "./credentials";
 import { sha256 } from "./crypto";
-import { NEXT_TURN_AFTER, outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
+import { outcomeUnknown, ranAs, unansweredCalls } from "./cut-turn";
 import { tryWidgetRead } from "./dashboards/recipe-run";
 import { widgetRunWaitChanged } from "./dashboards/refresh-fire";
 import { WIDGET_FAILURES } from "./dashboards/types";
@@ -1230,6 +1230,11 @@ export interface Transcript {
   cutSaid?: string;
   /** What the computer brain's turn under way was asked: a turn cut by a crash is sent again with it. */
   turnPrompt?: string;
+  /**
+   * The computer brain's turn under way: an answer kept where nobody heard it counts for the turn that has this id
+   * alone (`savedTurn`). None once a person decided what the turn waited for: its answer only says that it waits.
+   */
+  turnId?: string;
   /**
    * The computer turn under way outlived its worker (`takeOverTurn`): this claim's first turn takes it over on that
    * computer instead of starting one. `beat`: the dead worker's last beat, put back if the turn isn't there any more.
@@ -4709,10 +4714,8 @@ async function executeRunInner(
     if (byPerson) delete transcript.continuation;
     // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
     if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
-    // Nobody recorded the end of the turn that asked: should it turn up, it only says that it waits (`savedTurn`).
-    if (transcript.reattach || transcript.pending.calls.some((c) => c.inTurn))
-      await addRunStep(db, run, "context", { decided: true });
     delete transcript.pending;
+    delete transcript.turnId;
     await saveTranscript(db, transcript);
     // What it starts from here counts from zero.
     if (byPerson) await rerootRun(db, run, Bun.randomUUIDv7());
@@ -7765,6 +7768,7 @@ async function executeRunInner(
           runId: run.id,
         });
         transcript.turnPrompt = prompt;
+        if (!taking) transcript.turnId = Bun.randomUUIDv7();
         await saveTranscript(db, transcript);
         if (admitted && !admitted.fromLine) await publishQueueChanged(deps.pubsub, run.orgId, admitted.machineId);
       }
@@ -10288,6 +10292,7 @@ function brainTurnOf(
     ...(model ? { model } : {}),
     ...(plan.session ? { session: sessionSent(plan.session, t.sessionLost) } : {}),
     ...(options.reattach ? { reattach: true as const } : {}),
+    ...(t.turnId ? { turnId: t.turnId } : {}),
     ...(plan.account ? { account: plan.account } : {}),
     ...(plan.effort ? { effort: plan.effort } : {}),
     ...(actsFirst(plan) ? { thinking: plan.thinking } : {}),
@@ -10617,10 +10622,16 @@ async function lastStepSeq(db: Executor, runId: string): Promise<number> {
 
 /** Where the run's unfinished turn began: after its last finished one, or the last time a cut one was sent again. */
 async function turnStartSeq(db: Executor, runId: string): Promise<number> {
+  const { seq, kind, data } = schema.agentRunSteps;
   const [row] = await db
-    .select({ seq: sql<number>`coalesce(max(${schema.agentRunSteps.seq}), 0)` })
+    .select({ seq: sql<number>`coalesce(max(${seq}), 0)` })
     .from(schema.agentRunSteps)
-    .where(and(eq(schema.agentRunSteps.runId, runId), NEXT_TURN_AFTER));
+    .where(
+      and(
+        eq(schema.agentRunSteps.runId, runId),
+        sql`(${kind} = 'model_call' or (${kind} = 'error' and ${data}->>'reason' in ('recovered', 'brain_dropped', 'brain_interrupted', 'usage_wait')))`,
+      ),
+    );
   return Number(row?.seq ?? 0);
 }
 

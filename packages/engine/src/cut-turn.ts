@@ -1,19 +1,8 @@
-import { and, eq, inArray, or, schema, sql } from "@agenteschat/db";
-
 /** A run's step, as what is left of a cut turn is read from it. */
 export type Step = { kind: string; data: Record<string, unknown>; at: Date };
 
 /** The errors a computer turn cut short leaves, sent again after: the run is past what it had open. */
-const TURN_CUT = ["brain_dropped", "brain_interrupted", "usage_wait"];
-
-/** The steps a run's next turn begins after: a finished turn's end, or where a cut one was sent again. */
-export const NEXT_TURN_AFTER = or(
-  eq(schema.agentRunSteps.kind, "model_call"),
-  and(
-    eq(schema.agentRunSteps.kind, "error"),
-    inArray(sql`${schema.agentRunSteps.data}->>'reason'`, ["recovered", ...TURN_CUT]),
-  ),
-);
+const TURN_CUT = new Set<unknown>(["brain_dropped", "brain_interrupted", "usage_wait"]);
 
 /**
  * The run's calls with no result (its steps, newest first). `passed`: its unfinished turn went past the call, which may
@@ -32,8 +21,7 @@ export function unansweredCalls(steps: Step[], onComputer: boolean) {
     const id = String(s.data.toolUseId);
     // The turn finished, or an earlier sweep sent it again and told it of these calls.
     if (s.kind === "model_call" || (s.kind === "error" && s.data.reason === "recovered")) calls.clear();
-    else if (s.kind === "error" && TURN_CUT.includes(String(s.data.reason)))
-      for (const c of calls.values()) c.passed = true;
+    else if (s.kind === "error" && TURN_CUT.has(s.data.reason)) for (const c of calls.values()) c.passed = true;
     else if (s.kind === "tool_call") {
       if (onComputer && !s.data.byScript) for (const c of calls.values()) c.passed ||= c.laterAnswered;
       began.set(id, n);

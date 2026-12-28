@@ -1077,7 +1077,7 @@ test("a turn handed back by a stopping server and gone from its computer is sent
 
 /**
  * A computer turn asks a person something in the turn number `asks`, and every server that runs it stops before it ends,
- * that one too. Answered then: what each later turn gets is `then`, in order. How many decisions are on record.
+ * that one too. Answered then: what each later turn gets is `then`, in order.
  */
 async function answeredAfterTheStop(fx: Fixture, asks: number, then: BrainEvent[]) {
   const machineId = await computerAgent(fx);
@@ -1111,34 +1111,37 @@ async function answeredAfterTheStop(fx: Fixture, asks: number, then: BrainEvent[
   for (let n = 0; n < asks; n++) await drainOutbox(fx.db, handlers, { maxBatches: 1 });
   await drainOutbox(fx.db, handlers);
   expect((await fx.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
-  const decisions = async () =>
-    (await fx.db.select().from(schema.agentRunSteps)).filter((s) => s.kind === "context" && "decided" in s.data).length;
-  expect(await decisions()).toBe(0);
   const [asked] = await fx.db.select().from(schema.agentQuestions);
   await answerQuestion(fx.jobDeps, fx.owner.id, fx.org.id, asked?.id ?? "", { text: "azul" });
   await drainOutbox(fx.db, handlers);
-  return { seen, handlers, decisions };
+  return { seen, handlers };
 }
 
-test("decided after the server of the turn that asked stopped: on record, and the next turn reads the decision", async () => {
+test("decided after the server of the turn that asked stopped: the next turn has an id of its own and reads the decision", async () => {
   f = await setup({ askUser: true });
-  const { seen, decisions } = await answeredAfterTheStop(f, 0, [{ type: "done", text: "Usei azul." }]);
-  expect(await decisions()).toBe(1);
+  const { seen } = await answeredAfterTheStop(f, 0, [{ type: "done", text: "Usei azul." }]);
   expect(seen.map((t) => t.reattach ?? false)).toEqual([false, false]);
+  expect(seen[0]?.turnId).toBeString();
+  expect(seen[1]?.turnId).toBeString();
+  expect(seen[1]?.turnId).not.toBe(seen[0]?.turnId as string);
   expect(seen[1]?.trigger).toContain("azul");
   expect((await timeline(f)).at(-1)?.body).toBe("Usei azul.");
 });
 
-test("decided while the turn that asked was left on its computer: on record, and the turn sent after it reads the decision", async () => {
+test("decided while the turn that asked was left on its computer: its kept answer, which only waits, is not looked for, and the turn sent after it reads the decision", async () => {
   f = await setup({ askUser: true });
-  const { seen, handlers, decisions } = await answeredAfterTheStop(f, 1, [
+  const { seen, handlers } = await answeredAfterTheStop(f, 1, [
     { type: "error", code: "turn_gone", message: "The turn stopped on the computer.", retryable: false },
     { type: "done", text: "Usei azul." },
   ]);
-  expect(await decisions()).toBe(1);
   expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).resumed).toHaveLength(1);
   await drainOutbox(f.db, handlers);
   expect(seen.map((t) => t.reattach ?? false)).toEqual([false, true, true, false]);
+  // The same turn in both servers' hands; taken over once more after the decision, it has no id to look by.
+  expect(seen[0]?.turnId).toBeString();
+  expect(seen.map((t) => t.turnId === seen[0]?.turnId)).toEqual([true, true, false, false]);
+  expect(seen[2]?.turnId).toBeUndefined();
+  expect(seen[3]?.turnId).toBeString();
   expect(seen[3]?.trigger).toContain("azul");
   expect((await timeline(f)).at(-1)?.body).toBe("Usei azul.");
 });
