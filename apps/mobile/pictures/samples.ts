@@ -171,4 +171,35 @@ export const SAMPLES: Record<string, Sample> = {
       ];
     },
   },
+  /** `/issues` as a list and as the board, and `/issues/129`: tasks nobody touched for weeks, and a merge by somebody
+   * with no account here. */
+  "idle-tasks": {
+    server: ({ issues }) => {
+      const list = issues.list.bind(issues);
+      const old = (n: number) => n % 3 === 0;
+      const read: typeof list = async (orgId, { idle, ...filters } = {}) =>
+        (await list(orgId, filters))
+          .map((i) =>
+            old(i.number) && i.status !== "done"
+              ? { ...i, work: null, blocked: null, idleSince: ago((31 + (i.number % 60)) * 1440) }
+              : i,
+          )
+          .filter((i) => !idle || i.idleSince);
+      issues.list = read;
+      issues.idleCount = async (orgId, projectId) =>
+        (await read(orgId, { idle: true, ...(projectId ? { projectId } : {}) })).length;
+      issues.activity = async () => [
+        {
+          id: "merged",
+          kind: "event",
+          event: "pr_merged",
+          author: { type: "person", id: "u-joao" },
+          text: "merged PR #42",
+          textCode: "pr_merged",
+          textParams: { login: "octo-dev", number: "42" },
+          createdAt: ago(90),
+        },
+      ];
+    },
+  },
 };
