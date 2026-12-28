@@ -1,22 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
-import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { GENERAL_ID, meWithRole, seedDm } from "../../../web/test/fake-api";
-import { attach, draft, holdUploads, live, lockTake, openChat, pass, record, say, withVoice } from "../chat";
+import { attach, draft, holdUploads, live, lockTake, openChat, pass, pickAtlas, record, say, withVoice } from "../chat";
 import { audio } from "../native";
-import {
-  ADA_ID,
-  ATLAS_ID,
-  asked,
-  type FakeState,
-  field,
-  ORG_ID,
-  press,
-  pressable,
-  seedState,
-  type,
-  words,
-} from "../render";
+import { ADA_ID, ATLAS_ID, asked, type FakeState, ORG_ID, press, pressable, seedState, type, words } from "../render";
 
 const OFFER = "Atlas isn't in the channel.";
 const ONCE = "Atlas will answer this message only.";
@@ -32,19 +19,9 @@ function world() {
   if (state.me) state.me.user.aiSharing = true;
   return state;
 }
-/** Picks Atlas from the "@" list. */
-async function pick() {
-  const box = field(FIELD);
-  await act(async () => box.focus());
-  await type(FIELD, "@atl");
-  // The phone tells where the caret went after the words.
-  await act(async () => void fireEvent.select(box));
-  await press("Atlas, @atlas");
-  await pass();
-}
 async function mention(state: FakeState, props: Parameters<typeof openChat>[0] = {}) {
   await openChat({ state, channelId: GENERAL_ID, ...props });
-  await pick();
+  await pickAtlas();
 }
 
 describe("an agent named from outside the channel", () => {
@@ -130,7 +107,7 @@ describe("an agent named from outside the channel", () => {
     state.failPosts = new ApiError(413, "message.too_long", "Too long");
     await say("the numbers of the week");
     state.failPosts = false;
-    await pick();
+    await pickAtlas();
     await press("Ask once");
     await press("Edit");
     await pass();
@@ -139,6 +116,46 @@ describe("an agent named from outside the channel", () => {
     await press("Send");
     await pass();
     expect(posts(state).at(-1)).toMatchObject({ askOnce: [ATLAS_ID] });
+  });
+
+  test("the choice waits with the words while another conversation is open", async () => {
+    const state = world();
+    await mention(state);
+    await press("Ask once");
+    await type(FIELD, "@atlas why is it slow?");
+    const agents = Promise.withResolvers<void>();
+    await openChat({
+      state,
+      channelId: GENERAL_ID,
+      keepWords: true,
+      server: (api) => {
+        const { list } = api.agents;
+        api.agents.list = async (...args) => {
+          await agents.promise;
+          return list(...args);
+        };
+      },
+    });
+    agents.resolve();
+    await pass();
+    expect(draft()).toBe("@atlas why is it slow?");
+    expect(words()).toContain(ONCE);
+    await press("Send");
+    await pass();
+    expect(posts(state)).toMatchObject([{ body: "@atlas why is it slow?", askOnce: [ATLAS_ID] }]);
+    await openChat({ state, channelId: GENERAL_ID, keepWords: true });
+    await say("@atlas and now?");
+    expect(posts(state)[1]).not.toHaveProperty("askOnce");
+  });
+
+  test("a choice whose words were erased is not there on the way back", async () => {
+    const state = world();
+    await mention(state);
+    await press("Ask once");
+    await type(FIELD, "");
+    await openChat({ state, channelId: GENERAL_ID, keepWords: true });
+    await say("@atlas why is it slow?");
+    expect(posts(state)[0]).not.toHaveProperty("askOnce");
   });
 
   test("once somebody else added them, there is nothing to ask", async () => {
@@ -161,10 +178,28 @@ describe("an agent named from outside the channel", () => {
     await lockTake();
     await press("Pause");
     await pass();
-    await pick();
+    await pickAtlas();
     expect(words()).toContain(OFFER);
     expect(pressable("Add to channel")).not.toBeNull();
     expect(pressable("Ask once")).toBeNull();
+  });
+
+  test("Not now beside a recording takes back an Ask once chosen before it", async () => {
+    const state = world();
+    await withVoice({ state, channelId: GENERAL_ID });
+    await pickAtlas();
+    await press("Ask once");
+    Object.assign(audio, { ms: 3000, joins: true });
+    // Cut from the field, which shows the microphone again, and pasted beside the recording.
+    await type(FIELD, "");
+    await record();
+    await lockTake();
+    await press("Pause");
+    await pass();
+    await type(FIELD, "@atlas why is it slow?");
+    expect(words()).toContain(OFFER);
+    await press("Not now");
+    expect(words()).not.toContain(OFFER);
   });
 
   test("who can't add them may only ask an admin, once", async () => {

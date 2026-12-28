@@ -63,17 +63,19 @@ export function MentionPicker({
   if (options.length === 0 && !all) return null;
 
   const addAndPick = (o: MentionOption) =>
-    add.mutate(
-      { channelId, member: { agentId: o.id } },
-      {
-        onSuccess: () => {
-          void qc.invalidateQueries({ queryKey: keys.roster(orgId, channelId) });
-          // No toast: the conversation's own line says who joined, for everyone.
-          pick(o.handle);
+    // A refusal is said also once the list is gone, where `mutate`'s own `onError` isn't called.
+    void add
+      .mutateAsync(
+        { channelId, member: { agentId: o.id } },
+        {
+          onSuccess: () => {
+            void qc.invalidateQueries({ queryKey: keys.roster(orgId, channelId) });
+            // No toast: the conversation's own line says who joined, for everyone.
+            pick(o.handle);
+          },
         },
-        onError: failed,
-      },
-    );
+      )
+      .catch(failed);
 
   return (
     <ComposerPopover label={t("mobile.mention.list")}>

@@ -50,6 +50,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";
+import { drafts } from "@/lib/drafts";
 import { usePlace } from "@/lib/server";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
@@ -64,7 +65,7 @@ import { dropTalkAbout, useTalkAbout } from "../../live-files/talk/store";
 import { RemindSheet } from "../../reminders/RemindSheet";
 import { takeShareHandoff, useShareHandoff } from "../../share/handoff";
 import { suggestAgent } from "../../share/suggestions";
-import type { useDirectory } from "../../shared/hooks";
+import { type useDirectory, useErrorToast } from "../../shared/hooks";
 import { agentLook } from "../../shared/logic";
 import type { useSheet } from "../../shared/SheetHost";
 import { discardVoice, retryVoice, type VoiceSend } from "../../voice/outbox";
@@ -250,7 +251,12 @@ export function useChatSend({
   // An agent picked with "@" that isn't in the channel: the one the line over the field is about, while the draft names
   // them, and the ones the message being written asks once (`OutsideAgentLine`).
   const [offer, setOffer] = useState<string | null>(null);
-  const [asks, setAsks] = useState<readonly string[]>([]);
+  // Kept beside the draft, as its files are, and read back only with words: the field empties before what was in it goes.
+  const asksKey = `asks:${quoteKey}`;
+  const [asks, setAsks] = useState<readonly string[]>(() =>
+    drafts.get(quoteKey) ? JSON.parse(drafts.get(asksKey) || "[]") : [],
+  );
+  useEffect(() => drafts.set(asksKey, asks.length > 0 ? JSON.stringify(asks) : ""), [asksKey, asks]);
   const takeAsks = (): Record<string, unknown> => {
     if (asks.length === 0) return {};
     setAsks([]);
@@ -313,6 +319,7 @@ export function useChatSend({
       }).catch((error) => toast({ title: errorText(t, error), icon: "x" })),
     [api, orgId, threadId, toEnd, toast, t],
   );
+  const failed = useErrorToast();
   const control = useMissionControl(orgId);
   const createMission = useCreateMission(orgId);
   const channelAgents = (roster.data ?? []).filter((r) => r.type === "agent").map((r) => r.id);
@@ -458,19 +465,21 @@ export function useChatSend({
     switch (cmd.command) {
       case "mission":
         if (cmd.arg && soleAgent && !mission)
-          createMission.mutate(
-            { agentId: soleAgent, goal: cmd.arg, ...(threadId ? { threadId } : { channelId }) },
-            {
-              onSuccess: (m) => {
-                toast({
-                  title: t("mobile.newMission.created", { name: dir.agentById.get(soleAgent)?.name ?? "" }),
-                  agentId: m.agentId,
-                });
-                if (m.threadId !== threadId) router.push(chatHref(m.channelId, m.threadId));
+          // Refused after I left the conversation, it is still said; only here does the new mission open.
+          void createMission
+            .mutateAsync(
+              { agentId: soleAgent, goal: cmd.arg, ...(threadId ? { threadId } : { channelId }) },
+              {
+                onSuccess: (m) => {
+                  toast({
+                    title: t("mobile.newMission.created", { name: dir.agentById.get(soleAgent)?.name ?? "" }),
+                    agentId: m.agentId,
+                  });
+                  if (m.threadId !== threadId) router.push(chatHref(m.channelId, m.threadId));
+                },
               },
-              onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
-            },
-          );
+            )
+            .catch(failed);
         else openNewMission(cmd.arg);
         return;
       case "summary":
@@ -489,13 +498,9 @@ export function useChatSend({
           return;
         }
         const action = cmd.command;
-        control.mutate(
-          { missionId: mission.id, action },
-          {
-            onSuccess: () => toast({ title: t(`mobile.chat.missionDone.${action}`), agentId: mission.agentId }),
-            onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
-          },
-        );
+        void control
+          .mutateAsync({ missionId: mission.id, action })
+          .then(() => toast({ title: t(`mobile.chat.missionDone.${action}`), agentId: mission.agentId }), failed);
       }
     }
   };
@@ -994,8 +999,8 @@ export function useChatSend({
       );
       const names = (id: string) => mentionsHandle(text, dir.agentById.get(id)?.handle ?? "");
       setOffer((id) => (id && names(id) ? id : (asks.findLast(names) ?? null)));
-      // The field empties before what was in it is sent: only other words let go of an ask.
-      if (text.trim()) setAsks((ids) => (ids.every(names) ? ids : ids.filter(names)));
+      // The field empties before what was in it is sent: only other words let go of an ask, once the agents are read.
+      if (text.trim() && dir.agents.length > 0) setAsks((ids) => (ids.every(names) ? ids : ids.filter(names)));
     },
     [dir.agents, dir.agentById, talks, asks],
   );
@@ -1020,7 +1025,11 @@ export function useChatSend({
               agent={outside}
               once={asks.includes(outside.id)}
               onOnce={(once) => setAsks((ids) => (once ? [...ids, outside.id] : ids.filter((id) => id !== outside.id)))}
-              onDone={() => setOffer(asks.at(-1) ?? null)}
+              onDone={() => {
+                const others = asks.filter((id) => id !== outside.id);
+                setAsks(others);
+                setOffer(others.at(-1) ?? null);
+              }}
             />
           ) : null}
           {locked.length > 0 ? <TalkComposerHint agents={locked} /> : null}

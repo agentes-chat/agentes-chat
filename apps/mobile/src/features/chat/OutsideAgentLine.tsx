@@ -77,17 +77,19 @@ export function OutsideAgentLine({
                   label={t("mentions.add")}
                   disabled={add.isPending}
                   onPress={() =>
-                    add.mutate(
-                      { channelId: channel.id, member: { agentId: agent.id } },
-                      {
-                        // No toast: the conversation's own line says who joined, for everyone.
-                        onSuccess: () => {
-                          void qc.invalidateQueries({ queryKey: keys.roster(orgId, channel.id) });
-                          onDone();
+                    // A refusal is said also once the line is gone, where `mutate`'s own `onError` isn't called.
+                    void add
+                      .mutateAsync(
+                        { channelId: channel.id, member: { agentId: agent.id } },
+                        {
+                          // No toast: the conversation's own line says who joined, for everyone.
+                          onSuccess: () => {
+                            void qc.invalidateQueries({ queryKey: keys.roster(orgId, channel.id) });
+                            onDone();
+                          },
                         },
-                        onError: failed,
-                      },
-                    )
+                      )
+                      .catch(failed)
                   }
                 />
               </>
