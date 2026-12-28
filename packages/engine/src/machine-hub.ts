@@ -2708,6 +2708,7 @@ export function createMachineHub(deps: MachineHubDeps) {
         .select({
           status: machineRpc.status,
           reply: machineRpc.reply,
+          repliedAt: machineRpc.repliedAt,
           reattach: sql<string | null>`${machineRpc.request}->>'reattach'`,
         })
         .from(machineRpc)
@@ -2725,11 +2726,28 @@ export function createMachineHub(deps: MachineHubDeps) {
       // one's. A turn the process with the socket asked for itself left no row of its start, only the take-overs'.
       const first = rows.findIndex((r) => r.reattach === null);
       const last = (first === -1 ? rows : rows.slice(0, first + 1)).filter((r) => r.reattach !== "stop");
-      const reply = last
-        .map((r) => (r.status === "done" ? (r.reply as RpcReply | null) : null))
-        .flatMap((r) => (r?.ok ? [r.data as MachineReplies["brain.turn"]] : []))
-        .find((data) => (data?.final as { type?: string } | undefined)?.type === "done");
-      if (reply) return reply;
+      const [answer] = last.flatMap((r) => {
+        const reply = r.status === "done" ? (r.reply as RpcReply | null) : null;
+        const data = reply?.ok ? (reply.data as MachineReplies["brain.turn"]) : undefined;
+        return (data?.final as { type?: string } | undefined)?.type === "done" ? [{ data, at: r.repliedAt }] : [];
+      });
+      if (answer) {
+        if (first !== -1 || !answer.at) return answer.data ?? null;
+        // A call's result written after it is what a person decided on a call the turn left open: the answer only says
+        // that it waits, and the agent would never read the decision.
+        const [decided] = await db
+          .select({ id: agentRunSteps.id })
+          .from(agentRunSteps)
+          .where(
+            and(
+              eq(agentRunSteps.runId, runId),
+              eq(agentRunSteps.kind, "tool_result"),
+              gt(agentRunSteps.createdAt, answer.at),
+            ),
+          )
+          .limit(1);
+        return decided ? null : (answer.data ?? null);
+      }
       if (Date.now() >= until || !last.some((r) => r.status === "running")) return null;
     }
   }

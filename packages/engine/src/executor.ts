@@ -1253,11 +1253,6 @@ export interface Transcript {
    * (the model brain reads it at the end of `messages`). Taken by the first turn.
    */
   continued?: { prompt: string };
-  /**
-   * What a person decided on the calls of a turn left running on its computer (`reattach`): the agent reads it in the
-   * turn after that one.
-   */
-  afterTaken?: string;
   /** It goes on from another run's conversation, which had worked before this one's first step (`didWork`). */
   goesOn?: true;
   /** The GitHub repository this run last worked in (`owner/name`), for "Trabalhando em" and Atividade. */
@@ -4715,8 +4710,6 @@ async function executeRunInner(
     // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
     if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
     delete transcript.pending;
-    if (transcript.reattach && resumeText)
-      transcript.afterTaken = [transcript.afterTaken, resumeText].filter(Boolean).join("\n\n");
     await saveTranscript(db, transcript);
     // What it starts from here counts from zero.
     if (byPerson) await rerootRun(db, run, Bun.randomUUIDv7());
@@ -5387,10 +5380,6 @@ async function executeRunInner(
   let triggerText = trigger?.body ?? topTrigger?.body ?? "";
   if (plan.kind !== "model" && !triggerText) {
     triggerText = (await getMessage(db, run.orgId, run.triggerMessageId))?.body ?? "";
-  }
-  if (!taking && transcript.afterTaken) {
-    resumeText = [transcript.afterTaken, resumeText].filter(Boolean).join("\n\n");
-    delete transcript.afterTaken;
   }
   /** What a computer brain reads next when it isn't the trigger: results after a pause, new messages. */
   // A prompt saved by a claim that parked before its turn already holds the cut turn's words and the trigger.
@@ -8905,14 +8894,6 @@ async function executeRunInner(
       if (aborted()) {
         await saveTranscript(db, transcript);
         return stopCanceled("");
-      }
-      // The turn taken over ended on what a person has decided since: its last words say it waits, and go nowhere.
-      if (transcript.afterTaken) {
-        nextPrompt = transcript.afterTaken;
-        delete transcript.afterTaken;
-        transcript.postedUpTo = transcript.messages.length;
-        await saveTranscript(db, transcript);
-        continue;
       }
       const toolUses = result.toolCalls;
       // Cut mid-call: its input is partial, so it never runs. Left without a result, the next call is refused for the

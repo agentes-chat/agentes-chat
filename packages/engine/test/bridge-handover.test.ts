@@ -1283,6 +1283,21 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
       expect(await saved()).toEqual({ runId, final: next } as never);
     });
 
+    test("a turn that only waited for a person isn't the answer once they decided", async () => {
+      const { runId, turn, saved, ended } = await endedAlone();
+      const result = (id: string) =>
+        addRunStep(f.db, { id: runId, orgId: f.org.id }, "tool_result", { toolUseId: id, name: "ask_user" });
+      const end = await turn("a", true);
+      await result("before-its-end");
+      await Bun.sleep(5);
+      await end({ ok: true, data: { runId, final } });
+      await ended(1);
+      expect(await saved()).toEqual({ runId, final } as never);
+      await Bun.sleep(5);
+      await result("the-decision");
+      expect(await saved()).toBeNull();
+    });
+
     test("never an earlier turn's answer, nor a failed one", async () => {
       const { runId, turn, saved, ended } = await endedAlone();
       await (await turn("a"))({ ok: true, data: { runId, final } });
