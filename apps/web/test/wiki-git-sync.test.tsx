@@ -23,10 +23,9 @@ const enter = async (element: HTMLElement) => {
 };
 const dialog = () => within(screen().getByRole("dialog"));
 const menuItem = (name: string) => within(screen().getByRole("menu")).getByRole("menuitem", { name });
-const header = () => within(document.querySelector(".ac-pagehead") as HTMLElement);
 const open = async () => {
-  await enter(header().getByRole("button", { name: "Mais opções" }));
-  await click(menuItem("Sincronização com Git"));
+  const list = within(screen().getByRole("complementary", { name: "Navegação da wiki" }));
+  await click(list.getByRole("button", { name: /^Conectar ao Git|acme\/handbook/ }));
   await settle(5);
 };
 const account = {
@@ -331,8 +330,8 @@ test("a newer deletion never inherits a decision to keep a repository edit", asy
 
 test("a wiki editor who cannot manage connectors sees no Git actions and makes no sync requests", async () => {
   const { calls } = await setup(configured, false);
-  await enter(header().getByRole("button", { name: "Mais opções" }));
+  await enter(screen().getByRole("button", { name: "Mais ações: Wiki" }));
   expect(menuItem("Importar")).toBeTruthy();
-  expect(screen().queryByRole("menuitem", { name: "Sincronização com Git" })).toBeNull();
+  expect(screen().queryByRole("button", { name: /Conectar ao Git|acme\/handbook/ })).toBeNull();
   expect(calls("gitSync")).toHaveLength(0);
 }, 20_000);
