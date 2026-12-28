@@ -722,7 +722,8 @@ function Row({
     plain &&
     iconOverWords(width, fontScale) &&
     (toggle !== undefined ? Boolean(glyph || leading) : (chevron || menu) && Boolean(glyph));
-  const separate = leadOver || (plain && fullWidth && toggle !== undefined);
+  const switchUnder = plain && fullWidth && toggle !== undefined && !leadOver;
+  const separate = leadOver || switchUnder;
   const hasUnder = Boolean(summary || sub || below || belowText);
   // How many lines the label, the value under it and the small line took as laid out: one each until their text says
   // otherwise.
@@ -782,8 +783,8 @@ function Row({
   const tellLine = useContext(RowFirstLine);
   const tallPad = onSheet ? SHEET_ROW.tallPadY : GROUPED_ROW.tallPadY;
   const lineMiddle =
-    tellLine && (tall || headFirst)
-      ? (tall ? tallPad : GROUPED_ROW.padY) + (line ?? textLineOf("body", fontScale)).middle
+    tellLine && (tall || headFirst || switchUnder)
+      ? (tall && !switchUnder ? tallPad : GROUPED_ROW.padY) + textLineOf("body", fontScale).middle
       : null;
   useLayoutEffect(() => {
     tellLine?.(lineMiddle);

@@ -1,5 +1,5 @@
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
-import { type LayoutChangeEvent, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
   type SharedValue,
@@ -43,6 +43,7 @@ export function ReorderList<T>({
   canMove,
   onMove,
   disabled = false,
+  bare = false,
   handleLabel,
   renderItem,
 }: {
@@ -54,6 +55,8 @@ export function ReorderList<T>({
   canMove?: (item: T) => boolean;
   onMove: (from: number, to: number) => void;
   disabled?: boolean;
+  /** Its rows are words alone, with nothing before them. */
+  bare?: boolean;
   /** What VoiceOver says the handle is for that row ("Mover Trabalho"). */
   handleLabel: (item: T) => string;
   renderItem: (item: T, index: number) => ReactNode;
@@ -96,7 +99,7 @@ export function ReorderList<T>({
           disabled={disabled}
           label={handleLabel(item)}
           onDrop={move}
-          divider={i > 0}
+          divider={i === 0 ? null : bare ? styles.divider : styles.dividerLed}
         >
           {renderItem(item, i)}
         </ReorderRow>
@@ -123,8 +126,8 @@ function ReorderRow({
   disabled: boolean;
   label: string;
   onDrop: (from: number, to: number) => void;
-  /** The hairline above it, as a grouped list's rows have, from where the words start. */
-  divider: boolean;
+  /** The hairline above it, as a grouped list's rows have, from where the words start. The first row has none. */
+  divider: ViewStyle | null;
   children: ReactNode;
 }) {
   const { colors, shadows } = useTheme();
@@ -184,7 +187,7 @@ function ReorderRow({
   });
   return (
     <Animated.View onLayout={onLayout} style={[style, styles.held]}>
-      {divider ? <View style={[styles.divider, { backgroundColor: colors.separator }]} /> : null}
+      {divider ? <View style={[divider, { backgroundColor: colors.separator }]} /> : null}
       <View style={styles.row}>
         <RowFirstLine.Provider value={setLineAt}>
           <View style={styles.grow}>{children}</View>
@@ -210,10 +213,11 @@ function ReorderRow({
 const styles = StyleSheet.create({
   held: { borderCurve: "continuous" },
   row: { flexDirection: "row", alignItems: "center" },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: GROUPED_ROW.padX },
   // A row with a leading column (its number): the hairline starts at the words, as `GroupedList` draws it.
-  divider: {
+  dividerLed: {
     height: StyleSheet.hairlineWidth,
-    marginLeft: GROUPED_ROW.padX + GROUPED_ROW.lead + 12,
+    marginLeft: GROUPED_ROW.padX + GROUPED_ROW.lead + GROUPED_ROW.gap,
     marginRight: GROUPED_ROW.padX,
   },
   grow: { flex: 1, minWidth: 0 },
