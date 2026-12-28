@@ -71,8 +71,8 @@ function Letter({ email, whole }: { email: NonNullable<ChatApproval["email"]>; w
 const address = (url: string) => url.replace(/^https?:\/\//, "");
 
 /**
- * What the agent stopped for, decided here as in the app. All that a yes rests on is on the card: what is long scrolls
- * in its place. Decided, it is one line.
+ * What the agent stopped for. All that a yes rests on is on the card: what is long scrolls in its place. A yes to more
+ * than this browser would do is given in the app (`inApp`). Decided, it is one line.
  */
 export function Card({
   ask,
@@ -81,8 +81,7 @@ export function Card({
   see,
 }: {
   ask: ChatApproval;
-  /** `files`: the names of the email's files were on the card. */
-  decide: (decision: Decision, files: boolean) => Promise<void>;
+  decide: (decision: Decision) => Promise<void>;
   /** Opens the conversation in the app. */
   open: () => void;
   see: ReactNode;
@@ -108,7 +107,7 @@ export function Card({
     setIssue(undefined);
     setSending(decision);
     try {
-      await decide(decision, !!email?.files?.length);
+      await decide(decision);
     } catch (error) {
       setIssue(error instanceof Problem ? error.issue : "offline");
     }
@@ -170,7 +169,7 @@ export function Card({
               </Button>
             ) : (
               <Button variant="primary" loading={sending === "approve"} onClick={() => void press("approve")}>
-                {t(!email ? "approve" : email.verb === "draft" ? "saveDraft" : "sendMail")}
+                {t("approve")}
               </Button>
             )}
           </BusyRow>

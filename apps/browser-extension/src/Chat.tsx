@@ -233,7 +233,7 @@ type Talk = {
   agents: BrowserAgent[];
   chats: Record<string, Chat>;
   view: View;
-  decide: (id: string, approvalId: string, decision: Decision, files: boolean) => Promise<void>;
+  decide: (id: string, approvalId: string, decision: Decision) => Promise<void>;
   /** The conversation with one of them, in the app. */
   open: (id: string) => void;
   /** A message that didn't go, by its `clientId`. */

@@ -46,7 +46,7 @@ export interface ChatApproval {
   params: { snapshot?: { id?: string; site?: string; link?: string; value?: string; beside?: string }; body?: string };
   why: string | null;
   canDecide: boolean;
-  /** Only the app shows all that a yes rests on. */
+  /** Only the app takes a yes to it. */
   inApp: boolean;
   /** The command it would run, whole. */
   code: string | null;
@@ -414,10 +414,10 @@ export function useChats(credential: Credential | undefined, ids: string[]) {
     [api, chats, made, soon],
   );
   const decide = useCallback(
-    async (id: string, approvalId: string, decision: "approve" | "refuse", files: boolean) => {
+    async (id: string, approvalId: string, decision: "approve" | "refuse") => {
       if (!api) return;
       try {
-        await api.decide(id, approvalId, decision, files);
+        await api.decide(id, approvalId, decision);
       } catch (error) {
         // Decided somewhere else or over by now, its card says that. Else it still waits, and says why it does.
         await load(id);

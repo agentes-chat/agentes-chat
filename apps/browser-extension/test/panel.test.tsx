@@ -18,8 +18,9 @@ const asked = async (request: Parameters<typeof waiting>[0]) => {
 };
 
 test("an email's card names who it is from, who gets it and its files, and holds its words as they leave", async () => {
-  const { panel, card, decisions } = await asked({
+  const { card } = await asked({
     words: "Send an email to bia@example.com and 2 more",
+    inApp: true,
     email: {
       from: "sales@example.com",
       to: ["bia@example.com"],
@@ -37,38 +38,28 @@ test("an email's card names who it is from, who gets it and its files, and holds
   ]);
   expect(card.textContent).toContain("Hi Bia,\nit is [here](https://files.example.com/a).");
   expect(card.textContent).toContain("proposal.pdf");
-  await panel.press("Send");
-  // The files' names were in front of whoever said yes.
-  expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve", files: true }]);
 });
 
-test("an email's card names the message that goes along with it, or that it answers", async () => {
-  const original = { subject: "Budget", from: "rui@example.com" };
-  const email = { to: ["bia@example.com"], subject: "Fwd: Budget", body: "See below.", original };
-  const forward = await asked({ words: "Forward an email", email: { ...email, verb: "forward" } });
-  expect(forward.card.textContent).toContain("Forwards“Budget”, from rui@example.com");
-  const reply = await asked({ words: "Reply by email", email: { ...email, verb: "reply" } });
-  expect(reply.card.textContent).toContain("Answers“Budget”, from rui@example.com");
-});
+for (const [verb, says] of [
+  ["forward", "Forwards"],
+  ["reply", "Answers"],
+] as const)
+  test(`the card of a ${verb} names the message it is of`, async () => {
+    const original = { subject: "Budget", from: "rui@example.com" };
+    const email = { verb, to: ["bia@example.com"], subject: "Budget", body: "See below.", original };
+    const { card } = await asked({ words: "Send an email", inApp: true, email });
+    expect(card.textContent).toContain(`${says}“Budget”, from rui@example.com`);
+  });
 
 test("a long email is on its card to the last word", async () => {
   const body = `${"One more line of the proposal.\n".repeat(80)}The final price is $30.`;
   const { card } = await asked({
     words: "Send an email to bia@example.com",
+    inApp: true,
     email: { to: ["bia@example.com"], subject: "The proposal", body: `${body.slice(0, 1500)}\n[…]` },
     params: { body },
   });
   expect(card.textContent).toContain(body);
-});
-
-test("a yes to a draft never says that the email leaves", async () => {
-  const { panel, card, decisions } = await asked({
-    words: "Save a draft reply to bia@example.com",
-    email: { verb: "draft", to: ["bia@example.com"], subject: "Re: The proposal", body: "Hi Bia" },
-  });
-  expect(card.textContent).not.toContain("Send");
-  await panel.press("Save draft");
-  expect(decisions()).toEqual([{ approvalId: "ask", decision: "approve" }]);
 });
 
 test("a command is on its card whole, and every other value it would run with by its name", async () => {
@@ -100,7 +91,7 @@ test("a click held on a page says which row it is in, what would be typed and wh
     expect(card.textContent).toContain(said);
 });
 
-test("what has to be read in the app is approved there, and can be refused here", async () => {
+test("what only the app takes a yes to is approved there, and can be refused here", async () => {
   const { panel, card, decisions } = await asked({ words: "Run a command", inApp: true });
   expect(card.textContent).not.toContain("Approve");
   await panel.press("Open in the app");
@@ -122,12 +113,12 @@ test("a decision the server didn't take leaves the card waiting, with why, and i
   expect(decisions()).toHaveLength(2);
 });
 
-test("a request the server wants read whole goes on in the app", async () => {
+test("a request the server takes no yes to from here goes on in the app", async () => {
   const { panel } = await asked({ words: "Run a command" });
   browser.on("POST chat/nina/decide", () => refusal(409, "Read all of it", "approval.read_first"));
   await panel.press("Approve");
   await until(() => panel.find("Open in the app"), "the way to the app");
-  expect(panel.text()).toContain("Read it all in the app to approve.");
+  expect(panel.text()).toContain("To approve, open the app.");
   expect(panel.find("Approve")).toBeUndefined();
 });
 
