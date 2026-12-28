@@ -3,7 +3,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { publicProject } from "../src/coding/projects";
-import { CodingLaunchRejected, type CodingSession } from "../src/coding/provider";
+import { CodingLaunchRejected, CodingRefused, type CodingSession } from "../src/coding/provider";
 import { t3Provider } from "../src/coding/t3";
 import { chosenT3Model, parseT3Model, t3Models } from "../src/coding/t3-models";
 import { type McpCallResult, mcpSessionOver } from "../src/connectors/mcp";
@@ -461,6 +461,31 @@ test("stop requests an interrupt and confirms the outcome even if the final answ
   expect((await provider.stop(session)).state).toBe("stopped");
   expect(calls[0]).toEqual(["t3_thread_interrupt", { threadId, stop: true }]);
   expect(await provider.stop(session)).toMatchObject({ state: "completed", prUrl });
+});
+
+test("a thread raised above our access says so for a message, an answer and a stop, without T3's own text", async () => {
+  const failure = {
+    _tag: "OrchestratorMcpFailure",
+    code: "runtime_mode_escalation_denied",
+    message: `Thread "${threadId}" runs in full-access/default, above this caller's approval-required/default limit.`,
+  };
+  const raised = { isError: true, content: JSON.stringify(failure) };
+  const { provider } = fixture(
+    raised,
+    raised,
+    ok({ requestId: "asked", questions: [{ id: "name", question: "Name?" }] }),
+    raised,
+  );
+  const asked: CodingSession = { ...session, state: "waiting", cursor: JSON.stringify(["asked", "name"]) };
+  for (const attempt of [
+    () => provider.send(session, "Go on", "req2"),
+    () => provider.stop(session),
+    () => provider.send(asked, "Demo", "req3"),
+  ]) {
+    const error = await attempt().catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(CodingRefused);
+    expect(String(error)).not.toContain(threadId);
+  }
 });
 
 test("reject malformed and cross-thread responses, hide refusal details and discard unsafe links", async () => {

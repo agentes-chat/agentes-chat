@@ -7,6 +7,7 @@ import {
   type CodingMcpCall,
   type CodingProject,
   type CodingProvider,
+  CodingRefused,
   type CodingSession,
   type CodingStep,
   codingBranch,
@@ -214,6 +215,12 @@ function checkLaunchRejection(error: unknown, text: string) {
     throw new CodingLaunchRejected(/\bbase ?ref\b/i.test(invalid?.message ?? text) ? "worktree" : "parameters");
 }
 
+// T3 takes no message, answer or stop for a thread that runs with more access than the caller was granted, which
+// happens once someone raises it there. It names the thread's mode and ours in the text, never needed here.
+const aboveAccess = z.object({ code: z.literal("runtime_mode_escalation_denied") });
+const ABOVE_ACCESS =
+  "T3 Code refused, and nothing changed there. Someone gave this session more access in T3 Code (such as Full access) than agentes.chat has, so trying or asking for approval again ends the same way. The person can set the session back to Supervised in T3 Code, or write to it there.";
+
 const listed = z.object({
   threads: z.array(
     standing.extend({
@@ -279,6 +286,7 @@ async function t3Call<T>(
   // A refusal or a malformed result may echo credentials or a private prompt.
   if (result.isError) {
     if (name === t3Adapter.actions.start) checkLaunchRejection(data, result.content);
+    if (aboveAccess.safeParse(data).success) throw new CodingRefused(ABOVE_ACCESS, "coding.t3_above_access");
     throw new Error(`T3 Code refused ${name}`);
   }
   const parsed = schema.safeParse(data);
