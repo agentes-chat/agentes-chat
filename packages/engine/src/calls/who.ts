@@ -6,7 +6,7 @@ import type { JudgeAnswer, JudgeQuestion } from "../judge";
  * deciders read the same rules and examples: the own AI of an agent of the call (`decideOnOwnAi`), or, where the voice
  * service's switch leaves the workspace out (`VOICE_WHO_MODEL`), the calls' reply model, both asked for a short JSON
  * list (`whoPrompt`, `parseWho`), or the router's fast judge, as one choice (`whoQuestion`, `whoAnswer`). The voice
- * service acts on the answer; when it fails or is slow, only the agent the line names answers (`namedAgents`).
+ * service acts on the answer; when it fails or is slow, only the agent the line calls answers (`calledAgent`).
  *
  * What stays the same through a call comes first and is cached: the instructions, then the agents and the people.
  * Only the recent lines and the turn change per turn.
@@ -202,19 +202,21 @@ export interface WhoInput {
   possiblySaid?: string;
 }
 
+/** Whether a line calls a name, set off by the punctuation the hearing writes ("Ada, stop.", "Thanks, Ada."). */
+function setOff(line: string, name: string) {
+  const n = escapeRegExp(name.trim());
+  return !!n && new RegExp(`(?:^|[.!?]\\s+)${n}\\s*[,.!?]|,\\s*${n}\\s*[.!?]*$`, "iu").test(line.trim());
+}
+
 /**
  * The one agent the speaker called in their own line right before, with nobody heard since: a pause splits one breath in
- * two ("Ada, forget it." "Just tell me the total."), and the second piece names nobody. Called means its name set off by
- * the punctuation the hearing writes ("Ada, stop.", "Thanks, Ada."): a line that only mentions an agent ("did Ada send
- * it?") counts for nothing, and even named with a caveat it pulls the model to that agent.
+ * two ("Ada, forget it." "Just tell me the total."), and the second piece names nobody. A line that only mentions an
+ * agent ("did Ada send it?") counts for nothing, and even named with a caveat it pulls the model to that agent.
  */
 function stillTalkingTo(input: WhoInput): string | undefined {
   const last = input.recent.at(-1);
   if (last?.from !== input.speaker) return undefined;
-  const called = input.agents.filter(({ name }) => {
-    const n = escapeRegExp(name.trim());
-    return n && new RegExp(`(?:^|[.!?]\\s+)${n}\\s*[,.!?]|,\\s*${n}\\s*[.!?]*$`, "iu").test(last.text.trim());
-  });
+  const called = input.agents.filter(({ name }) => setOff(last.text, name));
   return called.length === 1 ? called[0]?.name : undefined;
 }
 
@@ -304,13 +306,39 @@ export function namedAgents({ turn, agents, possiblySaid }: Pick<WhoInput, "turn
 }
 
 /**
- * One agent with no model asked: the one the line names, else the one whose words came last, else the only one there.
- * It may still keep quiet: its answer's own prompt lets it.
+ * The one agent a line is for as far as its names tell, for a line no AI decided. By its last sentence that calls or
+ * asks somebody: a name set off by punctuation ("Ada, stop."), else one that opens the sentence or a clause of it ("ada
+ * is it out"), else one in a question ("did Ada send it?"), else, in a question, the name the voice service heard. Two
+ * names there, or a person's, who may share the agent's, tell nothing, nor does a name a statement only mentions.
+ */
+export function calledAgent({ turn, agents, people, speaker, possiblySaid }: WhoInput): string | undefined {
+  const everyone: { agentId?: string; names: string[] }[] = [
+    ...agents.map(({ agentId, name }) => ({ agentId, names: [name] })),
+    ...people.filter((p) => p !== speaker).map((p) => ({ names: [p, p.trim().split(/\s+/)[0] ?? ""] })),
+  ];
+  const sentences = turn.split(/(?<=[.!?…？؟])\s+/).reverse();
+  const asks = (sentence: string) => /[?？؟]/.test(sentence);
+  for (const sentence of sentences) {
+    const opens = (name: string) =>
+      new RegExp(`(?:^|[,;:]\\s*)[¿¡]?${escapeRegExp(name.trim())}(?![\\p{L}\\p{N}])`, "iu").test(sentence.trim());
+    const mentions = (name: string) => asks(sentence) && nameAt(sentence, name) >= 0;
+    for (const says of [(name: string) => setOff(sentence, name), opens, mentions]) {
+      const said = everyone.filter(({ names }) => names.some((name) => name.trim() && says(name)));
+      if (said.length) return said.length === 1 ? said[0]?.agentId : undefined;
+    }
+  }
+  return asks(turn) ? agents.find((a) => a.name === possiblySaid)?.agentId : undefined;
+}
+
+/**
+ * One agent with no model asked: the one the line calls, else the first it names, else the one whose words came last,
+ * else the only one there. It may still keep quiet: its answer's own prompt lets it.
  */
 export function whoByRule(input: WhoInput): WhoDecision {
   const { recent, agents } = input;
   const spoke = recent.flatMap((r) => agents.find((a) => a.name === r.from) ?? []).at(-1);
-  const pick = namedAgents(input)[0] ?? (spoke ?? (agents.length === 1 ? agents[0] : undefined))?.agentId;
+  const pick =
+    calledAgent(input) ?? namedAgents(input)[0] ?? (spoke ?? (agents.length === 1 ? agents[0] : undefined))?.agentId;
   return { answer: pick ? [pick] : [], reason: "rule" };
 }
 
@@ -340,14 +368,19 @@ export function whoQuestion(input: WhoInput) {
   return { state, questions: { to: question }, keys };
 }
 
-/** The judge's pick as the agents that answer. */
-export function whoAnswer(answer: JudgeAnswer | undefined, keys: Map<string, string>, agentIds: string[]): WhoDecision {
+/** The judge's pick as the agents that answer. Null: no pick, or none of the options, which is no decision. */
+export function whoAnswer(
+  answer: JudgeAnswer | undefined,
+  keys: Map<string, string>,
+  agentIds: string[],
+): WhoDecision | null {
   const pick = answer?.choice;
   const p = answer?.probabilities ?? {};
   if (pick === EVERYONE_KEY) return { answer: agentIds, reason: `everyone ${round(p[EVERYONE_KEY])}` };
   if (pick === ASIDE_KEY) return { answer: [], aside: true, reason: `aside ${round(p[ASIDE_KEY])}` };
-  const first = pick ? keys.get(pick) : undefined;
-  if (!pick || !first) return { answer: [], reason: `nobody ${round(p[NOBODY_KEY])}` };
+  if (pick === NOBODY_KEY) return { answer: [], reason: `nobody ${round(p[NOBODY_KEY])}` };
+  const first = pick && keys.get(pick);
+  if (!first) return null;
   const also = [...keys]
     .filter(([key, id]) => id !== first && (p[key] ?? 0) >= WHO_SECOND_AGENT_P)
     .sort(([a], [b]) => (p[b] ?? 0) - (p[a] ?? 0))

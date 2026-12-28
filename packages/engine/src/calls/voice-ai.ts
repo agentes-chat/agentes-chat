@@ -1379,6 +1379,7 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, call.id), isNotNull(callParticipants.agentId), here))
     .orderBy(asc(callParticipants.joinedAt), asc(callParticipants.id));
+  const alone = seats.length === 1;
   for (const { agentId, invitedByUserId } of seats) {
     if (!agentId || gone(call.id, agentId)) continue;
     const s = seenOf(call.id, agentId);
@@ -1391,13 +1392,13 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
       const agent = { ...ai.agent, model: model ?? ai.agent.model };
       // A line with no small model of its own decides on the one it speaks with.
       const small = await deps.gateway.hasModelCredential(agent, true);
-      return { agentId, s, ai: { ...ai, agent: small ? agent : ai.agent } };
+      return { agentId, s, alone, ai: { ...ai, agent: small ? agent : ai.agent } };
     }
     if (ai?.on !== "computer" || !staysOpen(ai.plan) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
-    return { agentId, s, ai: { ...ai, plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan } };
+    return { agentId, s, alone, ai: { ...ai, plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan } };
   }
   return null;
 }
@@ -1420,7 +1421,8 @@ async function openDecider(deps: VoiceAiDeps, call: CallRow) {
 /**
  * Who answers a person's line, on the agents' own AI (`decider`), never the server's key: a rule where none can decide
  * now, or the one asked refuses. Too slow, an answer that can't be read, or `hungUp`: it throws. What fails here says
- * nothing of the agent's own answers, so its seat shows nothing of it; another agent decides the next lines meanwhile.
+ * nothing of the agent's own answers, so its seat shows nothing of it. Another agent decides for a while after one
+ * refusal, or two failures in a row.
  */
 export async function decideOnOwnAi(
   deps: VoiceAiDeps,
@@ -1445,13 +1447,16 @@ export async function decideOnOwnAi(
       s.deciding = { ...s.deciding, misses: 0, until: Date.now() + ms };
       void openDecider(deps, call).catch(() => {});
     };
+    const missed = () => {
+      if (++s.deciding.misses > 1) passOver(REFUSED_MS);
+    };
     const { call: roster, turn, keys } = whoPrompt(input);
     const told = await askWho(deps, call, by.agentId, ai, roster, turn, signal);
     if (signal.aborted) {
       // Lines asked at once wait on one process: they are late together, for one slow moment.
       if (!hungUp?.aborted && startedAt >= s.deciding.missedAt) {
         s.deciding.missedAt = Date.now();
-        if (++s.deciding.misses > 1) passOver(REFUSED_MS);
+        missed();
       }
       return whoByRule(input);
     }
@@ -1462,11 +1467,16 @@ export async function decideOnOwnAi(
       passOver(code === "busy" || code === "machine_offline" ? CALL_READY_EVERY_MS : REFUSED_MS);
       return { ...whoByRule(input), failed: code };
     }
+    const aside = parseAside(told.text);
+    const answer = aside ? [] : parseWho(told.text, keys);
+    if (!answer) {
+      // With no other agent to ask, the rule would give it every line.
+      if (!by.alone) missed();
+      throw unreadableWho(told);
+    }
     s.deciding.misses = 0;
     const on = ai.on === "computer" ? "plan" : "key";
-    if (parseAside(told.text)) return { answer: [], aside: true, reason: `${on} aside` };
-    const answer = parseWho(told.text, keys);
-    if (!answer) throw unreadableWho(told);
+    if (aside) return { answer, aside, reason: `${on} aside` };
     return { answer, reason: `${on} ${answer.length}` };
   };
   return Promise.race([decided(), over]);

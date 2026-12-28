@@ -36,6 +36,7 @@ import {
   inviteAgent,
   invitePerson,
   JOIN_GRACE_MS,
+  type JudgeAnswer,
   leaveCall,
   liveCalls,
   makeRecapTasks,
@@ -2575,8 +2576,12 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
   const { call } = await startOrJoinCall(deps, f.owner.id, f.org.id, room.id);
   await inviteAgent(deps, f.owner.id, f.org.id, call.id, f.agent.id);
   const max = crypto.randomUUID();
-  const ask = (turn: string, more: Partial<Parameters<typeof voiceWho>[1]> = {}) =>
-    voiceWho(deps, {
+  const ask = (
+    turn: string,
+    more: Partial<Parameters<typeof voiceWho>[1]> = {},
+    on: Parameters<typeof voiceWho>[0] = deps,
+  ) =>
+    voiceWho(on, {
       callId: call.id,
       agentId: f.agent.id,
       speaker: "Walter Demo",
@@ -2618,14 +2623,15 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
 
   // A failing or slow model, or one that says no list: the agent the line names answers. None named: a conflict, and the
   // service has nobody answer.
-  for (const reply of [
-    () => new Error("provider down"),
-    () => ({ chunks: ["Max should answer."] }),
-    () => ({ chunks: ['{"answer": ', '["a1"]}'], hold: Bun.sleep(WHO_TIMEOUT_MS + 300) }),
-  ]) {
+  const replies: [string | RegExp, typeof whoReply][] = [
+    [/^(?!late)/, () => new Error("provider down")],
+    [/^unreadable 18/, () => ({ chunks: ["Max should answer."] })],
+    ["late", () => ({ chunks: ['{"answer": ', '["a1"]}'], hold: Bun.sleep(WHO_TIMEOUT_MS + 300) })],
+  ];
+  for (const [failed, reply] of replies) {
     whoReply = reply;
     const [named, unnamed] = await Promise.allSettled([ask("max o site caiu"), ask("o site caiu")]);
-    expect(named).toMatchObject({ value: { answer: [max], reason: "named", failed: expect.any(String) } });
+    expect(named).toMatchObject({ value: { answer: [max], reason: "named", failed: expect.stringMatching(failed) } });
     expect(unnamed).toMatchObject({ reason: { code: "call.who_failed" } });
   }
   // The service hung up: the model call is aborted with it, though its answer would have come in time.
@@ -2649,6 +2655,16 @@ test("who answers a turn on the calls' reply model by default: a short JSON list
   await expect(voiceWho({ ...deps, whoModel: "router" }, { ...(await whoInput(call.id)) })).rejects.toMatchObject({
     code: "call.who_off",
   });
+  // One that gives no pick decided nothing, and one past its time is told apart from one that is down.
+  const judged = (answer: () => Promise<Record<string, JudgeAnswer>>) =>
+    ask("max o site caiu", {}, { ...deps, whoModel: "router", judge: { ask: answer } });
+  expect(await judged(async () => ({ to: { choice: "Max" } }))).toMatchObject({ answer: [max], reason: "agent 0.00" });
+  expect(await judged(async () => ({}))).toEqual({ answer: [max], reason: "named", failed: "unreadable" });
+  const down = async () => {
+    throw new Error("The judge didn't answer");
+  };
+  expect((await judged(down)).failed).toBe("Error");
+  expect((await judged(() => Bun.sleep(WHO_TIMEOUT_MS + 50).then(down))).failed).toBe("late");
   await endCall(deps, call.id, "empty");
 });
 

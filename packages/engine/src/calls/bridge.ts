@@ -127,6 +127,7 @@ import {
 } from "./voice-ai";
 import { callWorkWait, callWorkWaits, ownZone, runWaitNow, waitLine, waitNote } from "./waits";
 import {
+  calledAgent,
   namedAgents,
   parseAside,
   parseWho,
@@ -1104,9 +1105,11 @@ export function withScreen(
  * `VOICE_REPLY_*` one, else the workspace's small model) through the Model Gateway, or the router's calibrated judge.
  * Either of those is recorded as `router` usage with the workspace and `agentId` (the agent the service expects to
  * answer), within the workspace's standing. No answer within `WHO_TIMEOUT_MS`, or none that can be read, is no word on
- * whom the line is for: the agent it names answers (its own prompt lets it keep quiet), and with none it is a conflict,
- * and nobody does. `signal`: the service gave up on the answer (it hung up), so the model call stops and bills no more.
- * An agent that can't answer the speaker now is left out, unless the line says its name: called, it says why.
+ * whom the line is for: the one agent it calls or asks answers (`calledAgent`; its own prompt lets it keep quiet), and
+ * with none it is a conflict, and nobody does. Nor does anyone in an outside meeting, where an agent that cuts in on
+ * outsiders is worse than one asked twice. `signal`: the service gave up on the answer (it hung up), so the model call
+ * stops and bills no more. An agent that can't answer the speaker now is left out, unless the line says its name:
+ * called, it says why.
  */
 export async function voiceWho(
   deps: BridgeDeps,
@@ -1115,10 +1118,11 @@ export async function voiceWho(
   const { call } = await liveCallWith(deps, input.callId, input.agentId);
   const named = namedAgents(input);
   const unable = unableToAnswer(deps, call, input).catch(() => new Set<string>());
-  const who = await decideWho(deps, call, input).catch((error: ConflictError): WhoDecision => {
-    const [first] = named;
-    if (!first || error.code !== "call.who_failed" || input.signal?.aborted) throw error;
-    return { answer: [first], reason: "named", failed: String(error.params?.why) };
+  const who = await decideWho(deps, call, input).catch(async (error: ConflictError): Promise<WhoDecision> => {
+    const agentId = calledAgent(input);
+    if (!agentId || error.code !== "call.who_failed" || input.signal?.aborted) throw error;
+    if (await outsideMeetingOf(deps.db, call)) throw error;
+    return { answer: [agentId], reason: "named", failed: String(error.params?.why) };
   });
   // Named agents are never left out: they don't wait for how the others' AIs are.
   if (who.answer.every((id) => named.includes(id))) return who;
@@ -1131,8 +1135,11 @@ async function decideWho(
   call: CallRow,
   input: WhoInput & { agentId: string; signal?: AbortSignal },
 ): Promise<WhoDecision> {
+  const late = AbortSignal.timeout(WHO_TIMEOUT_MS);
   // No key, a timeout, the platform cap: expected, and answered as a conflict, not logged as a server error.
-  const failed = (error: unknown): never => {
+  const failed = (cause: unknown): never => {
+    const timedOut = late.aborted && !input.signal?.aborted && !(cause instanceof WhoFailed);
+    const error = timedOut ? new WhoFailed("late") : cause;
     const { message, name, code, status } = error as Error & { code?: string; status?: number };
     // A provider's own message may repeat what was said: it stays out of the log.
     const why = error instanceof WhoFailed ? message : [code ?? name, status].filter(Boolean).join(" ");
@@ -1164,9 +1171,7 @@ async function decideWho(
         ],
         // A workspace model that can't turn thinking off thinks before the JSON: room for that, as the judge has.
         maxTokens: server || modelInfo(model)?.leastThinking === "off" ? WHO_MAX_TOKENS : 2048,
-        signal: input.signal
-          ? AbortSignal.any([AbortSignal.timeout(WHO_TIMEOUT_MS), input.signal])
-          : AbortSignal.timeout(WHO_TIMEOUT_MS),
+        signal: input.signal ? AbortSignal.any([late, input.signal]) : late,
       })
       .catch(failed);
     if (parseAside(result.text)) return { answer: [], aside: true, reason: "reply aside" };
@@ -1187,11 +1192,8 @@ async function decideWho(
       timeoutMs: WHO_TIMEOUT_MS,
     })
     .catch(failed);
-  return whoAnswer(
-    answers.to,
-    keys,
-    input.agents.map((a) => a.agentId),
-  );
+  const ids = input.agents.map((a) => a.agentId);
+  return whoAnswer(answers.to, keys, ids) ?? failed(new WhoFailed("unreadable"));
 }
 
 /**
