@@ -85,8 +85,8 @@ describe("who sees and uses a team skill (ADR 0348)", () => {
     });
     expect((await levelOf(rafa.id, skill.id))?.level).toBe("use");
     expect((await levelOf(bia.id, skill.id))?.level).toBe("use");
-    // Who manages agents looks after every team skill.
-    expect((await levelOf(f.owner.id, skill.id))?.level).toBe("edit");
+    // Who manages agents sees every team skill.
+    expect((await levelOf(f.owner.id, skill.id))?.level).toBe("suggest");
     expect(await levelOf(luz.id, skill.id)).toBeUndefined();
     await expect(getSkill(f.db, luz.id, f.org.id, skill.id)).rejects.toBeInstanceOf(NotFoundError);
     const text = { description: skill.description, body: "Pay everyone.", version: 1 };
@@ -128,12 +128,12 @@ describe("who sees and uses a team skill (ADR 0348)", () => {
 });
 
 describe("who edits a team skill (ADR 0348)", () => {
-  test("whoever made it answers for it, who manages agents edits it, and everyone else suggests", async () => {
+  test("whoever made it answers for it, and everyone else suggests, who manages agents too", async () => {
     const { marina, skill } = await marinasSkill();
     const rafa = await addMember(f.db, f.org.id, "member", "rafa");
     expect(skill.responsibleUserId).toBe(marina.id);
     expect(await levelOf(marina.id, skill.id)).toEqual({ level: "edit", manages: true, answers: true });
-    expect(await levelOf(f.owner.id, skill.id)).toEqual({ level: "edit", manages: true, answers: false });
+    expect(await levelOf(f.owner.id, skill.id)).toEqual({ level: "suggest", manages: true, answers: false });
     expect(await levelOf(rafa.id, skill.id)).toEqual({ level: "suggest", manages: false, answers: false });
   });
 
@@ -167,7 +167,9 @@ describe("who edits a team skill (ADR 0348)", () => {
     await expect(changeSkillAccess(f.db, rafa.id, f.org.id, skill.id, edits)).rejects.toMatchObject(refused);
     await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, edits);
     await expect(deleteSkill(f.db, rafa.id, f.org.id, skill.id)).rejects.toMatchObject(refused);
-    await expect(setSkillAutoUpdate(f.db, rafa.id, f.org.id, skill.id, true)).rejects.toMatchObject(refused);
+    await expect(setSkillAutoUpdate(f.db, rafa.id, f.org.id, skill.id, true)).rejects.toMatchObject({
+      code: "skill.not_responsible",
+    });
 
     // Passed on: Rafa decides from now on, and Marina goes on editing it.
     const passed = await changeSkillAccess(f.db, marina.id, f.org.id, skill.id, { responsibleUserId: rafa.id });

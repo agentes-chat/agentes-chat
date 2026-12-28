@@ -38,7 +38,7 @@ import { connectionToken } from "./git/branches";
 import { appTokenForRepo, boundInstallations, type GitHubAppConfig, type GitHubHttp } from "./git/github-app";
 import { assertStorageRoom } from "./limits";
 import { assertPublicHttpsUrl, type ResolveHost } from "./net-guard";
-import { notifySkillGiven } from "./notification-producers";
+import { notifySkillAccess, notifySkillGiven } from "./notification-producers";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
@@ -549,17 +549,18 @@ export const skillsOf = (owner: string | null): SQL =>
  * Who may do what with a skill (the Vault's split, ADR 0144). A personal skill is its person's alone: only they read
  * or change it. Who manages agents may remove it without reading it, and turn it off for an agent (`setAgentSkills`).
  * A team skill (ADR 0348): `personSkillLevel` says who reads it (every member, unless it is only of who is named), who
- * suggests and who changes it, and `managesSkill` who decides about it.
+ * suggests and who changes it, `answersForSkill` who decides what goes in, and `managesSkill` who sets the levels.
  */
 export function maySkill(s: SkillRow, actorId: string, membership: Membership, act: SkillAct) {
   if (s.ownerUserId) return s.ownerUserId === actorId || (act === "remove" && can(membership, "manage_agents"));
   if (act === "manage" || act === "remove") return managesSkill(s, actorId, membership);
+  if (act === "decide") return answersForSkill(s, actorId, membership);
   const level = personSkillLevel(s, actorId, membership);
   if (act === "read") return level !== null;
   return level === "edit" || (act === "suggest" && level === "suggest");
 }
 
-export type SkillAct = "read" | "suggest" | "change" | "manage" | "remove";
+export type SkillAct = "read" | "suggest" | "change" | "decide" | "manage" | "remove";
 
 /** The skill, refused as `maySkill` says: one the person doesn't see reads as missing, so its name isn't told. */
 export async function skillFor(db: Database, actorId: string, orgId: string, id: string, act: SkillAct) {
@@ -568,7 +569,7 @@ export async function skillFor(db: Database, actorId: string, orgId: string, id:
   if (maySkill(s, actorId, membership, act)) return s;
   if (!maySkill(s, actorId, membership, "read") && !(s.ownerUserId && act === "remove"))
     throw new NotFoundError("Skill not found");
-  throw skillRefusal(act === "suggest" || act === "change" ? act : "manage");
+  throw skillRefusal(act === "suggest" || act === "change" || act === "decide" ? act : "manage");
 }
 
 /**
@@ -691,6 +692,7 @@ export const NEW_ACCESS = {
   viewerUserIds: [],
   viewerRoleIds: [],
   agentsLevel: null,
+  approverAgentId: null,
 } satisfies Partial<SkillRow>;
 
 /**
@@ -741,7 +743,7 @@ export async function saveSkill(
       const change = await submitSkillChange(
         deps,
         existing,
-        { userId: actorId, level: "edit" },
+        { userId: actorId, level: personSkillLevel(existing, actorId, membership) === "edit" ? "edit" : "suggest" },
         {
           kind: source === "manual" ? "edit" : "upload",
           baseVersion: existing.version,
@@ -2341,10 +2343,13 @@ export async function changeSkillAccess(
 ) {
   const s = await skillFor(db, actorId, orgId, id, "manage");
   const row = await setSkillAccess(db, actorId, s, input);
-  if (row.responsibleUserId !== s.responsibleUserId) {
+  const passed = row.responsibleUserId !== s.responsibleUserId;
+  if (passed) {
     await notifySkillGiven({ db, pubsub }, row, actorId).catch(() => {});
     await reaskSkillChanges({ db, pubsub }, orgId, [row.id]).catch(() => {});
   }
+  if (passed || JSON.stringify(skillAccessOf(row)) !== JSON.stringify(skillAccessOf(s)))
+    await notifySkillAccess({ db, pubsub }, s, actorId, passed ? "taken" : "access").catch(() => {});
   // Open screens read the skill again.
   await publishAgentsChanged(pubsub, orgId);
   return skillDetail(db, row);

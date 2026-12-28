@@ -1,10 +1,10 @@
-import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { can, type Membership } from "./organizations";
 import type { SkillRow } from "./skills";
 
-const { skills, organizationMembers, orgRoles } = schema;
+const { agents, skills, organizationMembers, orgRoles } = schema;
 
 /*
  * Who sees and edits a team skill (ADR 0348): its person responsible, then three levels (edits, suggests, only uses)
@@ -63,19 +63,24 @@ export interface SkillAccess {
   users: SkillPeople;
   /** What the agents that have it on may do; null: the workspace's "Agentes melhoram as skills sozinhos". */
   agents: SkillLevel | null;
+  /** The agent that lets in what others suggest once it passes; null: the person responsible does. */
+  approverAgentId: string | null;
 }
 
-export const skillAccessOf = (s: SkillAccessFields & Pick<SkillRow, "agentsLevel">): SkillAccess => ({
+export const skillAccessOf = (
+  s: SkillAccessFields & Pick<SkillRow, "agentsLevel" | "approverAgentId">,
+): SkillAccess => ({
   everyone: s.everyoneLevel,
   editors: { userIds: s.editorUserIds, roleIds: s.editorRoleIds },
   suggesters: { userIds: s.suggesterUserIds, roleIds: s.suggesterRoleIds },
   users: { userIds: s.viewerUserIds, roleIds: s.viewerRoleIds },
   agents: s.agentsLevel,
+  approverAgentId: s.approverAgentId,
 });
 
 /**
- * Whether the person answers for the skill: their own change to it is live at once. A personal skill's person, a team
- * skill's person responsible, or who manages agents when nobody is.
+ * Whether the person answers for the skill: their own change to it is live at once, and they decide what waits. A
+ * personal skill's person, a team skill's person responsible, or who manages agents when nobody is.
  */
 export const answersForSkill = (s: SkillAccessFields, userId: string, membership: Viewer) =>
   !!membership &&
@@ -85,7 +90,10 @@ export const answersForSkill = (s: SkillAccessFields, userId: string, membership
       ? s.responsibleUserId === userId
       : can(membership, "manage_agents"));
 
-/** Who sets its levels, decides what waits, deletes it: who answers for it, and who manages agents on a team skill. */
+/**
+ * Who sets its levels, passes it on or deletes it: who answers for it, and who manages agents on a team skill. Managing
+ * agents alone changes no word of it (ADR 0348 §2): past that they suggest, or make themselves responsible first.
+ */
 export const managesSkill = (s: SkillAccessFields, userId: string, membership: Viewer) =>
   answersForSkill(s, userId, membership) || (!s.ownerUserId && can(membership, "manage_agents"));
 
@@ -95,9 +103,14 @@ export function personSkillLevel(s: SkillAccessFields, userId: string, membershi
   if (s.ownerUserId) return s.ownerUserId === userId ? "edit" : null;
   const named = (userIds: string[], roleIds: string[]) =>
     userIds.includes(userId) || roleIds.some((id) => membership.roleIds.includes(id));
-  if (managesSkill(s, userId, membership) || s.everyoneLevel === "edit" || named(s.editorUserIds, s.editorRoleIds))
+  if (answersForSkill(s, userId, membership) || s.everyoneLevel === "edit" || named(s.editorUserIds, s.editorRoleIds))
     return "edit";
-  if (s.everyoneLevel === "suggest" || named(s.suggesterUserIds, s.suggesterRoleIds)) return "suggest";
+  if (
+    s.everyoneLevel === "suggest" ||
+    named(s.suggesterUserIds, s.suggesterRoleIds) ||
+    managesSkill(s, userId, membership)
+  )
+    return "suggest";
   return s.everyoneLevel === "use" || named(s.viewerUserIds, s.viewerRoleIds) ? "use" : null;
 }
 
@@ -112,14 +125,14 @@ export const isRestricted = (s: Pick<SkillRow, "ownerUserId" | "everyoneLevel">)
 /** What the person reading a skill may do with it, for the apps. */
 export interface SkillViewer {
   level: SkillLevel;
-  /** Sets its levels, decides what waits, deletes it (`managesSkill`). */
+  /** Sets its levels, passes it on, deletes it (`managesSkill`). */
   manages: boolean;
-  /** Their own change is live at once (`answersForSkill`). */
+  /** Decides what waits, and their own change is live at once (`answersForSkill`). */
   answers: boolean;
 }
 
 export function skillViewer(
-  s: { ownerUserId: string | null; responsibleUserId: string | null; access: SkillAccess },
+  s: { ownerUserId: string | null; responsibleUserId: string | null; access: Omit<SkillAccess, "approverAgentId"> },
   userId: string,
   membership: Viewer,
 ): SkillViewer {
@@ -156,6 +169,17 @@ export async function workspaceAgentsImprove(db: Database, orgId: string) {
   return row?.on ?? true;
 }
 
+/** The workspace's owner, who answers for a skill nobody else does. */
+export async function workspaceOwnerId(db: Executor, orgId: string) {
+  const [row] = await db
+    .select({ userId: organizationMembers.userId })
+    .from(organizationMembers)
+    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.role, "owner")))
+    .orderBy(asc(organizationMembers.createdAt))
+    .limit(1);
+  return row?.userId ?? null;
+}
+
 /** What each named list holds at most. */
 const MAX_PEOPLE = 500;
 const MAX_ROLES = 100;
@@ -178,10 +202,10 @@ export async function setSkillAccess(
   input: SkillAccessInput,
 ): Promise<SkillRow> {
   if (s.ownerUserId) {
-    const { agents, ...people } = input;
+    const { agents: level, ...people } = input;
     if (Object.values(people).some((v) => v !== undefined))
       throw new ValidationError("A personal skill is its person's alone", "skill.personal_access");
-    if (agents === undefined) return s;
+    if (level === undefined) return s;
   }
   return db.transaction(async (tx) => {
     const [now] = await tx
@@ -249,9 +273,20 @@ export async function setSkillAccess(
         .where(and(eq(orgRoles.orgId, s.orgId), eq(orgRoles.kind, "custom"), inArray(orgRoles.id, roles)));
       if (known.length !== roles.length) throw new ValidationError("Every role must be one of the workspace's");
     }
+    const approver = input.approverAgentId === undefined ? was.approverAgentId : input.approverAgentId;
+    if (approver && approver !== was.approverAgentId) {
+      const [agent] = await tx
+        .select({ id: agents.id })
+        .from(agents)
+        .where(
+          and(eq(agents.id, approver), eq(agents.orgId, s.orgId), isNull(agents.archivedAt), isNull(agents.deletedAt)),
+        );
+      if (!agent) throw new ValidationError("This agent isn't in the workspace", "skill.approver_not_here");
+    }
     const [row] = await tx
       .update(skills)
       .set({
+        approverAgentId: approver,
         responsibleUserId: responsible,
         everyoneLevel: everyone,
         editorUserIds: editorIds,
@@ -281,7 +316,9 @@ export async function setSkillAccess(
 }
 
 /** Refused, in words for whoever asked: they may not `act` on this team skill. */
-export function skillRefusal(act: "suggest" | "change" | "manage") {
+export function skillRefusal(act: "suggest" | "change" | "decide" | "manage") {
+  if (act === "decide")
+    return new ForbiddenError("Only the person responsible for this skill can do this", "skill.not_responsible");
   if (act === "manage")
     return new ForbiddenError(
       "Only the person responsible for this skill or who manages agents can do this",
@@ -295,7 +332,7 @@ export function skillRefusal(act: "suggest" | "change" | "manage") {
 
 /**
  * Who decides what waits on a skill, as member ids: its person (personal), its person responsible, else who manages
- * agents. Whoever manages agents may decide too, but only these are told.
+ * agents (`answersForSkill`).
  */
 export const skillDeciders = (
   s: Pick<SkillRow, "ownerUserId" | "responsibleUserId">,
