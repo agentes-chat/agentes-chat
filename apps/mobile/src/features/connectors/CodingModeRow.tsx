@@ -37,6 +37,10 @@ function CodingModeSheet({ server, saved }: { server: CustomServer; saved: Codin
   const shown = picked ?? (set.isPending ? set.variables?.mode : undefined) ?? saved;
   const confirming = picked === "full" && saved !== "full";
   const save = (mode: CodingMode) => set.mutate({ id: server.id, mode }, { onSuccess: () => sheet.close() });
+  const choose = (mode: CodingMode) => {
+    pick(mode === "full" ? mode : null);
+    if (mode !== "full") save(mode);
+  };
   return (
     <>
       <SheetTitle title={t("coding.mode.title")} />
@@ -49,7 +53,7 @@ function CodingModeSheet({ server, saved }: { server: CustomServer; saved: Codin
               sub={t(`coding.mode.${mode}.description`)}
               subLines={0}
               checked={shown === mode}
-              onPress={() => (mode === "full" ? pick(mode) : save(mode))}
+              onPress={() => choose(mode)}
             />
           ))}
         </GroupedList>

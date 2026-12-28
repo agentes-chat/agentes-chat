@@ -6,8 +6,8 @@ import { controls, ORG_ID, press, show, words } from "../render";
 const { CodingModeRow } = await import("../../src/features/connectors/CodingModeRow");
 const { SheetHostProvider } = await import("../../src/features/shared/SheetHost");
 
-/** A T3 Code connection's row, its sheet open, and each mode saved from it. */
-async function sheet() {
+/** A T3 Code connection's row, its sheet open, and each mode saved from it. `holds`: a save never comes back. */
+async function sheet({ holds = false } = {}) {
   const saved: CodingMode[] = [];
   const server = {
     id: "srv-t3",
@@ -27,6 +27,7 @@ async function sheet() {
           setCodingMode: async (org, id, mode) => {
             expect([org, id]).toEqual([ORG_ID, server.id]);
             saved.push(mode);
+            if (holds) await new Promise(() => {});
             return { ...server, codingMode: mode };
           },
         };
@@ -53,4 +54,14 @@ test("Full access saves nothing until its one button is pressed", async () => {
   await press("Give full access");
   expect(saved).toEqual(["full"]);
   expect(words()).not.toContain("Give full access");
+});
+
+test("another mode takes Full access's confirmation back, also while it saves", async () => {
+  const saved = await sheet({ holds: true });
+  await press(/^Full access/);
+  expect(controls()).toContain("Give full access");
+  await press(/^Supervised/);
+  expect(saved).toEqual(["ask"]);
+  // Still open and saving: its × is all there is to press.
+  expect(controls()).toEqual(["Close"]);
 });
