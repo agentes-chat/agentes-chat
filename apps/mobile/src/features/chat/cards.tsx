@@ -685,7 +685,7 @@ export function ApprovalAsk({
 }
 
 /**
- * Asks the agent in the request's conversation, mentioning it (`body`), as the web's `AskAgentButton`: "Ask me" on a
+ * Asks the agent in the request's conversation, mentioning them (`body`), as the web's `AskAgentButton`: "Ask me" on a
  * request only its asker decides, "Ask again" on a secret's that ran out of time. Once sent it stays off.
  */
 function AskAgentButton({

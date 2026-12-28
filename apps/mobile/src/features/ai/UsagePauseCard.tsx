@@ -102,11 +102,12 @@ export function AnswerAnywayButton({
   const { orgId } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
+  const owns = useOwnsAgent();
   const failed = useFailed();
   const [pending, setPending] = useState(false);
   if (!answerAnywayOpen(closed)) return null;
   const agent = dir.agentById.get(agentId ?? "");
-  const may = mayAnswerAnyway(closed, meId, agent?.ownerUserId, managesAgent(agent));
+  const may = mayAnswerAnyway(closed, meId, owns(agent) ? meId : null, managesAgent(agent));
   return (
     <Button
       variant="text"
@@ -130,8 +131,8 @@ export function AnswerAnywayButton({
 
 /**
  * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, the waiting square and who waits
- * until when, everything else behind its ⋯: the way out for whoever may take it (one more account, or another AI it
- * has), "Ver fila" and "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo assim" until
+ * until when, everything else behind its ⋯: the way out for whoever may take it (one more account, or another AI
+ * they have), "Ver fila" and "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo assim" until
  * someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
@@ -215,6 +216,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
   const { orgId } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
+  const owns = useOwnsAgent();
   const failed = useFailed();
   const [pending, setPending] = useState(false);
   const card = usagePauseCardOf(m.meta);
@@ -223,7 +225,7 @@ export function UsagePauseCard({ message: m }: { message: Message }) {
   const agent = dir.agentById.get(card.agentId);
   const name = agent?.name ?? t("channel.unknownAgent");
   const { title, line } = usagePauseText(t, i18n.language, card, name);
-  const may = mayContinueUsage(card, meId, agent?.ownerUserId, managesAgent(agent));
+  const may = mayContinueUsage(card, meId, owns(agent) ? meId : null, managesAgent(agent));
   const by = card.continuedByUserId;
   const time = card.continuedAt ? clockAt(i18n.language, card.continuedAt) : "";
   const go = async () => {
