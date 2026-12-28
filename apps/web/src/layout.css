@@ -4883,6 +4883,9 @@ html:not([data-pointer]) .settings__link:focus-visible {
 .cflow-agents > .cflow-agent:has(> .cflow-agent__name > :nth-child(2)) > :is(.ac-avatar, .cflow-agent__all-icon) {
   align-self: flex-start;
 }
+.cflow-agents > .cflow-agent > .cflow-agent__name:has(> :nth-child(2)) > :first-child {
+  line-height: 24px;
+}
 .cflow-agent:has(.ac-switch:disabled) .cflow-agent__name {
   cursor: default;
 }
