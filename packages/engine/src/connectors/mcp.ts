@@ -472,7 +472,8 @@ export async function mcpSessionOver(transport: Transport): Promise<McpSession> 
         cursor = res.nextCursor;
         if (!cursor) break;
       }
-      return tools;
+      // A name listed twice is one tool, the last.
+      return [...new Map(tools.map((t) => [t.name, t])).values()];
     },
     async callTool(name, args, meta) {
       const res = (await client.callTool({ name, arguments: args, ...(meta ? { _meta: meta } : {}) })) as {

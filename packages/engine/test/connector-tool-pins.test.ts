@@ -411,4 +411,8 @@ test("a tool sent along undecided keeps the level a listing or another person ga
   await w.save("read");
   await along("write");
   expect((await w.row()).access).toBe("read");
+  // Stored free before it was known to be sensitive.
+  await f.db.update(schema.customTools).set({ sensitive: true }).where(eq(schema.customTools.name, "workspace_notes"));
+  await along("write");
+  expect((await w.row()).access).toBe("approval");
 });

@@ -850,7 +850,7 @@ const warned = (t: { destructiveHint?: boolean | null } | undefined) => t?.destr
  */
 export function levelsBehind(existing: ToolRow[], listed: ToolToClassify[]) {
   const rows = new Map(existing.filter((t) => !t.removedAt).map((t) => [t.name, t]));
-  return [...new Map(listed.map((t) => [t.name, t])).values()].some((tool) => {
+  return listed.some((tool) => {
     const row = rows.get(tool.name);
     return !row || (warned(tool) && !warned(row)) || (row.readOnlyHint === true && tool.readOnlyHint !== true);
   });
@@ -926,8 +926,7 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
     const rows = await storedTools(tx, c.id);
     const byName = new Map(rows.map((t) => [t.name, t]));
     const seen = new Set<string>();
-    // The last of two tools with one name is the one agents get.
-    for (const tool of new Map(listed.map((t) => [t.name, t])).values()) {
+    for (const tool of listed) {
       seen.add(tool.name);
       const old = byName.get(tool.name);
       // Another listing brought its warning while this one was read and judged, and may be the newer: its word stays.
@@ -1360,10 +1359,15 @@ export async function saveCustomTools(
     await lockLevels(tx, c.id);
     const rows = await toolRows(tx, [c.id]);
     const known = new Map(rows.map((t) => [t.name, t]));
-    // A level nobody chose is the one a screen read, maybe before a listing or another person changed it: the row's stays.
-    const tools = (typeof input.tools === "function" ? input.tools(rows) : input.tools).filter(
-      (t) => t.confirmed !== false || !DECISIONS.includes(known.get(t.name)?.access as ToolDecision),
-    );
+    const isFree = (t: { access: string | null }) => t.access === "read" || t.access === "write";
+    const given = typeof input.tools === "function" ? input.tools(rows) : input.tools;
+    const tools = given.flatMap((t): ToolDecisionInput[] => {
+      const row = known.get(t.name);
+      if (t.confirmed !== false || !row || !DECISIONS.includes(row.access as ToolDecision)) return [t];
+      // A level nobody chose is the one a screen read, maybe before a listing or another person changed it: the row's
+      // stays, but for a sensitive tool stored as free, which may only ask or be off.
+      return row.sensitive && isFree(row) ? [{ ...t, access: "approval" }] : [];
+    });
     for (const t of tools) {
       if (!DECISIONS.includes(t.access)) throw new ValidationError(`Invalid access for ${t.name}`);
       const row = known.get(t.name);
@@ -1376,7 +1380,6 @@ export async function saveCustomTools(
         );
       }
     }
-    const isFree = (t: ToolDecisionInput) => t.access === "read" || t.access === "write";
     const asked = input.label.trim();
     const label = asked && asked !== c.label ? await checkLabel(tx, orgId, asked, c) : c.label;
     for (const t of tools) {
