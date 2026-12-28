@@ -513,8 +513,11 @@ export function AccountOrderScreen() {
   };
   const groups = order.data?.groups ?? [];
   return (
-    <SettingsPage title={t("mobile.aiHub.order")} onRefresh={() => order.refetch()}>
-      <GroupedFooter>{t("mobile.aiHub.orderSub")}</GroupedFooter>
+    <SettingsPage
+      title={t("mobile.aiHub.order")}
+      subtitle={t("mobile.aiHub.orderSub")}
+      onRefresh={() => order.refetch()}
+    >
       {order.isPending ? <SkeletonList rows={3} /> : null}
       {order.isError && !order.data ? <LoadFailed error={order.error} onRetry={() => void order.refetch()} /> : null}
       {order.isSuccess && !hasOrder(groups) ? <GroupedFooter>{t("aiHub.order.none")}</GroupedFooter> : null}
