@@ -38,6 +38,7 @@ import { joinNames } from "@agenteschat/client/lib/format";
 import { hostOf } from "@agenteschat/client/lib/import/shared";
 import { can } from "@agenteschat/client/lib/permissions";
 import { connectorName } from "@agenteschat/client/lib/scopes";
+import { skillTitle } from "@agenteschat/client/lib/skills";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -252,7 +253,7 @@ function UpdateSkills({ card, postedAt }: { card: Extract<Card, { kind: "update_
   const skills = useSkills(orgId, true);
   const rows = card.skillIds.map((id) => {
     const skill = skills.data?.find((s) => s.id === id);
-    return { id, name: skill?.name ?? "", state: skillUpdateState(skill, postedAt) };
+    return { id, name: skill ? skillTitle(skill) : "", state: skillUpdateState(skill, postedAt) };
   });
   const next = rows.find((r) => r.state === "waiting") ?? rows.find((r) => r.state === "open");
   const names = rows
