@@ -214,7 +214,7 @@ function OneSkill({ id, teach, change }: { id: string; teach: boolean; change: s
     <PaperScreen
       title={title}
       subtitle={excerpt(skillLine(s), LINE)}
-      chips={<Chips s={s} />}
+      chips={hasChips(s, meId) ? <Chips s={s} /> : undefined}
       pull={pull}
       {...(mayChange && !open.mine && skill.data
         ? {
@@ -269,6 +269,10 @@ function useFollowed(id: string, s: SkillDetail | undefined, checking: string | 
     says(s, now);
   });
 }
+
+/** A team's own skill has none: its page leaves no room for them. */
+const hasChips = (s: Skill, meId: string) =>
+  Boolean((s.ownerUserId && s.ownerUserId === meId) || (skillRepo(s) && s.sourceUrl));
 
 /** Whether it is one's own, and the repository it came from. */
 function Chips({ s }: { s: Skill }) {
