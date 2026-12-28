@@ -465,11 +465,14 @@ import type {
   WikiGitBranches,
   WikiGitConflictDetail,
   WikiGitFolder,
+  WikiGitPreview,
   WikiGitRepository,
   WikiGitResolution,
+  WikiGitRuns,
   WikiGitSync,
   WikiGitSyncInput,
   WikiGitSyncResult,
+  WikiGitTarget,
   WikiGraph,
   WikiImportInput,
   WikiImportResult,
@@ -2437,13 +2440,17 @@ export interface ApiClient {
     import(orgId: string, input: WikiImportInput): Promise<WikiImportResult>;
     /** The Markdown notes behind a GitHub link and the files they may embed, as a zip (nothing is saved). */
     githubNotes(orgId: string, url: string): Promise<Blob>;
-    gitSync(orgId: string): Promise<WikiGitSync | null>;
+    /** The folders with a repository that the person sees, the whole wiki's first. */
+    gitSyncs(orgId: string): Promise<WikiGitSync[]>;
     gitBranches(orgId: string, repository: WikiGitRepository): Promise<WikiGitBranches>;
     gitFolders(orgId: string, repository: WikiGitRepository, branch: string): Promise<WikiGitFolder[]>;
+    /** What a sync to there would do. It writes nothing on either side. */
+    previewGitSync(orgId: string, target: WikiGitTarget): Promise<WikiGitPreview>;
+    gitActivity(orgId: string, syncId: string, options?: { failed?: boolean; cursor?: string }): Promise<WikiGitRuns>;
     configureGitSync(orgId: string, input: WikiGitSyncInput): Promise<WikiGitSync>;
-    runGitSync(orgId: string): Promise<WikiGitSyncResult>;
-    setGitSyncEnabled(orgId: string, enabled: boolean): Promise<WikiGitSync | null>;
-    removeGitSync(orgId: string): Promise<void>;
+    runGitSync(orgId: string, syncId: string): Promise<WikiGitSyncResult>;
+    setGitSyncEnabled(orgId: string, syncId: string, enabled: boolean): Promise<WikiGitSync | null>;
+    removeGitSync(orgId: string, syncId: string): Promise<void>;
     gitConflict(orgId: string, conflictId: string): Promise<WikiGitConflictDetail>;
     resolveGitConflict(orgId: string, conflictId: string, resolution: WikiGitResolution): Promise<WikiGitSync | null>;
     /** Appends a block (e.g. a chat message) with a link back to where it came from. */

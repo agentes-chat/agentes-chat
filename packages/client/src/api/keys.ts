@@ -281,6 +281,10 @@ export const keys = {
     ["org", orgId, "wiki-git-branches", connectionId, repoPath] as const,
   wikiGitFolders: (orgId: string, connectionId: string, repoPath: string, branch: string) =>
     ["org", orgId, "wiki-git-folders", connectionId, repoPath, branch] as const,
+  wikiGitPreview: (orgId: string, target: object) => ["org", orgId, "wiki-git-preview", target] as const,
+  /** Under the sync, so whatever refreshes it refreshes what it did. */
+  wikiGitActivity: (orgId: string, syncId: string, failed: boolean) =>
+    ["org", orgId, "wiki", "git-sync", "activity", syncId, failed] as const,
   wikiGitConflict: (orgId: string, id: string) => ["org", orgId, "wiki-git-conflict", id] as const,
   wikiTree: (orgId: string) => ["org", orgId, "wiki", "tree"] as const,
   wikiFolders: (orgId: string) => ["org", orgId, "wiki", "folders"] as const,

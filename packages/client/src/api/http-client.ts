@@ -344,6 +344,8 @@ import type {
   WikiGitBranches,
   WikiGitConflictDetail,
   WikiGitFolder,
+  WikiGitPreview,
+  WikiGitRuns,
   WikiGitSync,
   WikiGitSyncInput,
   WikiGitSyncResult,
@@ -2515,7 +2517,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       reads: (orgId) => request<WikiTopRead[]>(`${org(orgId)}/wiki/reads`),
       import: (orgId, input) => request<WikiImportResult>(`${org(orgId)}/wiki/import`, { json: input }),
       githubNotes: (orgId, url) => files.blob(`${org(orgId)}/wiki/import/github?url=${enc(url)}`),
-      gitSync: async (orgId) => (await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`)).sync,
+      gitSyncs: async (orgId) => (await request<{ syncs: WikiGitSync[] }>(`${org(orgId)}/wiki/git-sync`)).syncs,
       gitBranches: (orgId, repository) =>
         request<WikiGitBranches>(`${org(orgId)}/wiki/git-sync/branches`, { query: { ...repository } }),
       gitFolders: async (orgId, repository, branch) =>
@@ -2524,18 +2526,25 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             query: { ...repository, branch },
           })
         ).folders,
+      previewGitSync: (orgId, target) =>
+        request<WikiGitPreview>(`${org(orgId)}/wiki/git-sync/preview`, { json: target }),
+      gitActivity: (orgId, syncId, { failed, cursor } = {}) =>
+        request<WikiGitRuns>(`${org(orgId)}/wiki/git-sync/activity`, {
+          query: { syncId, failed: failed ? "true" : undefined, cursor },
+        }),
       configureGitSync: async (orgId, input: WikiGitSyncInput) =>
         (await request<{ sync: WikiGitSync }>(`${org(orgId)}/wiki/git-sync`, { method: "PUT", json: input })).sync,
-      runGitSync: (orgId) => request<WikiGitSyncResult>(`${org(orgId)}/wiki/git-sync/run`, { json: {} }),
-      setGitSyncEnabled: async (orgId, enabled) =>
+      runGitSync: (orgId, syncId) =>
+        request<WikiGitSyncResult>(`${org(orgId)}/wiki/git-sync/run`, { json: { syncId } }),
+      setGitSyncEnabled: async (orgId, syncId, enabled) =>
         (
           await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`, {
             method: "PATCH",
-            json: { enabled },
+            json: { enabled, syncId },
           })
         ).sync,
-      removeGitSync: async (orgId) => {
-        await request<void>(`${org(orgId)}/wiki/git-sync`, { method: "DELETE" });
+      removeGitSync: async (orgId, syncId) => {
+        await request<void>(`${org(orgId)}/wiki/git-sync`, { method: "DELETE", query: { syncId } });
       },
       gitConflict: (orgId, conflictId) =>
         request<WikiGitConflictDetail>(`${org(orgId)}/wiki/git-sync/conflicts/${enc(conflictId)}`),

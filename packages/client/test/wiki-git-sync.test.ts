@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { Connection, GitHostAccount } from "../src/api/types";
+import type { Connection, GitHostAccount, WikiGitSync } from "../src/api/types";
 import {
   branchToCreate,
   folderToCreate,
@@ -7,6 +7,7 @@ import {
   syncBranches,
   syncFolders,
   syncRepositories,
+  syncState,
   teamGitAccounts,
 } from "../src/lib/wiki-git-sync";
 
@@ -86,4 +87,19 @@ test("a folder is created by its path, never a hidden one, and the chosen one is
   expect(syncFolders(folders, "docs")).toEqual(folders);
   expect(syncFolders(folders, "wiki")).toEqual([...folders, { path: "wiki", notes: 0, new: true }]);
   expect(syncFolders(undefined, ".")).toEqual([{ path: ".", notes: 0 }]);
+});
+
+test("a limited folder waits for a yes, unless something went wrong first or someone agreed", () => {
+  const sync = {
+    running: false,
+    lastError: null,
+    conflicts: [],
+    limited: true,
+    sharesLimited: false,
+    enabled: true,
+    pendingCount: 2,
+  } as unknown as WikiGitSync;
+  expect(syncState(sync)).toBe("held");
+  expect(syncState({ ...sync, sharesLimited: true })).toBe("pending");
+  expect(syncState({ ...sync, lastError: "wiki.git_push_failed" })).toBe("failed");
 });
