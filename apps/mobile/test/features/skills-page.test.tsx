@@ -116,6 +116,8 @@ describe("teaching something new", () => {
     expect(asked(state, "skills.draft").at(-1)?.[1]).toMatchObject({ words: "Refunds go back within 7 days" });
     expect(words()).toContain("Quando chegar um pedido de reembolso.");
     expect(words()).toContain("Confira se o pedido está dentro de 7 dias.");
+    // Its name heads the text too: said once.
+    expect(words().match(/Reembolsos/g)).toHaveLength(1);
     // What it needs that whoever is picked doesn't have yet.
     expect(words()).not.toContain("use E-mail yet");
     await press("Ada");

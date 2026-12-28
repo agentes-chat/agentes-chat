@@ -3,6 +3,7 @@ import { opensDetails } from "@agenteschat/client/lib/audience";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
+import { skillBodyToRead } from "@agenteschat/client/lib/skills";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -135,6 +136,7 @@ export function DraftTray({ at, scopes }: { at: string; scopes: boolean }) {
     }
   };
   const texts = [draft.title, draft.summary, draft.description, draft.body].join("\n");
+  const steps = skillBodyToRead(draft.body, draft.title);
   const hand = rightHandOf(dir.agents)?.name ?? RIGHT_HAND_DEFAULT.name;
   return (
     <>
@@ -203,9 +205,9 @@ export function DraftTray({ at, scopes }: { at: string; scopes: boolean }) {
         <View>
           <GroupedHeader>{t("skills.one.how")}</GroupedHeader>
           {write.isPending ? (
-            <Rewritten body={draft.body} said={t("skills.teach.writing", agentGrammar(hand))} />
+            <Rewritten body={steps} said={t("skills.teach.writing", agentGrammar(hand))} />
           ) : (
-            <MessageText body={draft.body} />
+            <MessageText body={steps} />
           )}
         </View>
       </Locked>
