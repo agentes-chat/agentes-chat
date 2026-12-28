@@ -38,7 +38,8 @@ export interface PaperScreenProps extends PaperBarEnd {
   grows?: Grows;
   /** The page's one action, at its foot over the keyboard (`PageFoot`). */
   foot?: ReactNode;
-  /** The glass at the page's foot (`Dock`), and the room the page keeps for it: 0 while it says no shape. */
+  /** The glass at the page's foot (`Dock`), and the room the page and a field it writes in keep for it: 0 while it says
+   * no shape. */
   dock?: ReactNode;
   dockHeight?: number;
   /** A form of several fields: iOS's ‹ › and Done over the keyboard (`KeyboardBar`). `done`: Done alone, for one field
@@ -108,7 +109,7 @@ export function PaperScreen({
           }}
           onScrollEndDrag={onScrollEnd}
           onMomentumScrollEnd={onScrollEnd}
-          bottomOffset={keys + (foot ? footHeight : 0) + FIELD_CLEARANCE}
+          bottomOffset={keys + stands + FIELD_CLEARANCE}
           extraKeyboardSpace={keys}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={DRAG_DISMISS}
