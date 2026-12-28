@@ -468,12 +468,6 @@ export function shareSource(a: Pick<ArtifactDetail, "kind" | "title" | "content"
   }
 }
 
-/** The picture `by` away in the viewer, which doesn't wrap round: its index, or null past the first or the last. */
-export function pageStep(index: number, by: -1 | 1, count: number): number | null {
-  const to = index + by;
-  return to >= 0 && to < count ? to : null;
-}
-
 interface ViewerControls {
   zoomed: boolean;
   chrome: boolean;
@@ -509,17 +503,6 @@ export const BAR_TAP_MS = 600;
  */
 export const barsTookTap = (now: number, barsTouchedAt: number | null) =>
   barsTouchedAt !== null && now - barsTouchedAt <= BAR_TAP_MS;
-
-/** Keep the arrow positions stable across digit changes. Leave 72 points for a conversation with an unread
- * badge when possible. The PDF reader already has Send a copy in its native header. */
-export function viewerToolbar(width: number, touch: number, position: string, scale: number, sendCopy = true) {
-  const room = width - (sendCopy ? touch + 8 : 0) - (position ? 2 * touch + 8 : 0);
-  const minTalk = Math.max(touch, Math.min(72, room - 32));
-  const counter = position ? Math.max(0, Math.min(room - minTalk, Math.ceil(position.length * 8 * scale))) : 0;
-  const talkWidth = room - counter;
-  const talk = talkWidth >= 224 * scale ? "preview" : talkWidth >= 120 * scale ? "label" : "icon";
-  return { counter, talk } as const;
-}
 
 /** The sender identifies a picture or video. Keep filenames (including generated ones) whole in More. */
 export function viewerHeading(author: string, name: string, date: string, audience: string | null) {

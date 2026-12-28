@@ -312,7 +312,7 @@ export async function localCopy(
 }
 
 /**
- * A PDF's copy in the cache for the system's renderer, which reads a file, never a link (`PdfPages`): one per version,
+ * A PDF's copy in the cache for the system's renderer, which reads a file, never a link (`PdfFile`): one per version,
  * kept while the cache keeps it, so the PDF opens again without downloading it.
  */
 export async function pdfCopy(api: ApiClient, orgId: string, a: ArtifactDetail): Promise<string> {
