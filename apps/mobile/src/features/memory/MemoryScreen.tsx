@@ -258,7 +258,9 @@ function Memories({ first }: { first?: string | undefined }) {
       }
       actions={
         !picked
-          ? menu && [menu]
+          ? menu
+            ? [menu]
+            : []
           : chosen.length < pickable.length
             ? [
                 {
