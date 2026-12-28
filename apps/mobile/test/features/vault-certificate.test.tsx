@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { ApiClient, VaultItem, VaultItemInput, VaultItemPatch } from "@agenteschat/client";
 import { CERTIFICATE_MAX_BYTES } from "@agenteschat/client/lib/vault";
 import { disk } from "../disk";
-import { controls, field, phone, press, pressable, show, tell, type, words } from "../render";
+import { controls, field, phone, press, pressable, seedState, show, tell, type, words } from "../render";
 
 const { VaultNewScreen } = await import("../../src/features/vault/VaultNewScreen");
 const { VaultItemScreen } = await import("../../src/features/vault/VaultItemScreen");
@@ -80,6 +80,15 @@ test("a new certificate: its file names the variable, and it is saved for every 
       access: { everyone: true, roleIds: [], userIds: [], allAgents: true, agentIds: [] },
     },
   ]);
+});
+
+test("a server too old to take a certificate is offered none", async () => {
+  await show(<VaultNewScreen scope="team" />, {
+    server,
+    state: seedState({ authConfig: { askedMeansApproved: undefined } }),
+  });
+  expect(pressable(/^Login/)).not.toBeNull();
+  expect(pressable(/^Certificate/)).toBeNull();
 });
 
 test("a file that can't be a certificate says why, and a typed variable stays when the file changes", async () => {

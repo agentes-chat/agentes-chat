@@ -1,4 +1,5 @@
 import {
+  useAuthConfig,
   useCreateVaultItem,
   useVault,
   type VaultAccess,
@@ -55,6 +56,8 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
   const vault = useVault(orgId);
   const create = useCreateVaultItem(orgId);
   const canTeam = vault.data?.canManageTeam ?? false;
+  // An older server refuses a certificate. Every server that sends this field at all, on or off, takes one.
+  const certificates = useAuthConfig().data?.askedMeansApproved !== undefined;
   // A key the chat caught on its way out (`key-guard.ts`): the form opens on it, and saving goes back to the chat.
   const [handed] = useState(takeKeyForVault);
   const [form, setForm] = useState<VaultForm>(() =>
@@ -126,7 +129,7 @@ export function VaultNewScreen({ scope: asked }: { scope: VaultScope }) {
     >
       <GroupedHeader>{t("mobile.vault.kindTitle")}</GroupedHeader>
       <GroupedList>
-        {VAULT_KINDS.map((kind) => (
+        {VAULT_KINDS.filter((kind) => kind !== "certificate" || certificates).map((kind) => (
           <GroupedRow
             key={kind}
             icon={KIND_ICON[kind]}
