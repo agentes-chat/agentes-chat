@@ -1,4 +1,4 @@
-import type { ApiClient, Approval, DriveFolder } from "@agenteschat/client";
+import type { ApiClient, Approval, DriveFolder, Routine, RoutineInput, RoutineRun } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, NOW, ORG_ID, seedDm } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
 
@@ -223,4 +223,138 @@ export function teamApi(api: ApiClient) {
   void (
     api.threads as ApiClient["threads"] & { openByReply(o: string, t: string, at: string): Promise<void> }
   ).openByReply(ORG_ID, "m-1", ago(50));
+}
+
+const run = (over: Partial<RoutineRun>): RoutineRun => ({
+  id: "run-now",
+  at: ago(2),
+  status: "running",
+  code: null,
+  summary: "",
+  brain: "model",
+  link: null,
+  finishedAt: null,
+  ...over,
+});
+const used = (tokens: number, runs = 7): Routine["usage"] => ({ runs, tokens, costNanoUsd: 0, billedTo: "plan" });
+const daily: RoutineInput["trigger"] = {
+  type: "schedule",
+  rule: { freq: "daily", interval: 1, times: ["08:00"], timezone: "America/Sao_Paulo" },
+};
+const telegram: RoutineInput["trigger"] = { type: "event", event: "telegram.message" };
+
+/**
+ * One routine for each state its row, its page and the questions before it stops tell apart: at work, in line behind
+ * another, two that hear no Telegram bot (none connected, their agent can't read it), one waiting for its agent's AI,
+ * one its agent ended, one paused, one somebody else's and a one-off already done.
+ */
+const ROUTINES: { name: string; prompt: string; trigger: RoutineInput["trigger"]; over: Partial<Routine> }[] = [
+  {
+    name: "Morning digest",
+    prompt: "Sum up what came in overnight and say what needs an answer today.",
+    trigger: daily,
+    over: { state: "running", recentRuns: [run({})], usage: used(182_000) },
+  },
+  {
+    name: "Order check",
+    prompt: "Look for orders that are late and say which carrier to ask.",
+    trigger: daily,
+    over: { state: "running", recentRuns: [run({ id: "run-line", status: "queued" })], usage: used(64_000) },
+  },
+  {
+    name: "Front desk",
+    prompt: "Answer who writes, and pass on what you can't answer.",
+    trigger: telegram,
+    over: { trigger: { type: "event", event: "telegram.message", lacks: "bot" } },
+  },
+  {
+    name: "Night desk",
+    prompt: "Answer who writes after hours.",
+    trigger: telegram,
+    over: { trigger: { type: "event", event: "telegram.message", lacks: "access" }, usage: used(9_400, 3) },
+  },
+  {
+    name: "Weekly numbers",
+    prompt: "Compare this week's numbers with the last one's.",
+    trigger: daily,
+    over: {
+      recentRuns: [
+        run({ id: "run-late", status: "queued", code: "waiting_ai_back" }),
+        run({ id: "run-failed", status: "failed", code: "no_ai", at: ago(600), finishedAt: ago(599) }),
+      ],
+      usage: used(41_000, 1),
+    },
+  },
+  {
+    name: "Domain transfer",
+    prompt: "Check whether the domain moved, and say so once it did.",
+    trigger: daily,
+    over: { active: false, state: "paused", pausedReason: "done", nextRunAt: null, usage: used(3_100) },
+  },
+  {
+    name: "Competitor prices",
+    prompt: "Read the price pages and say what changed.",
+    trigger: daily,
+    over: { active: false, state: "paused", nextRunAt: null },
+  },
+  { name: "Team birthdays", prompt: "Say whose day it is.", trigger: daily, over: { canManage: false } },
+  {
+    name: "Launch reminder",
+    prompt: "Remind the team that the launch is today.",
+    trigger: { type: "once", at: ago(-60) },
+    over: { active: false, state: "active", nextRunAt: null },
+  },
+];
+
+/** The routines of `ROUTINES` beside the seed's, and Ada's message that ended one, with its Undo. */
+export function routines(state: FakeState, api: ApiClient) {
+  const part = api.routines;
+  const { list, runs, create, setActive } = part;
+  const overs = new Map<string, Partial<Routine>>();
+  let made: Promise<unknown> | null = null;
+  const make = async () => {
+    for (const [i, { name, prompt, trigger, over }] of ROUTINES.entries()) {
+      const agentId = i % 2 === 0 ? ADA_ID : ATLAS_ID;
+      const target = { type: "channel", channelId: ENG_ID } as const;
+      const { id } = await create(ORG_ID, { name, prompt, agentId, trigger, target });
+      if (over.active === false) await setActive(ORG_ID, id, false);
+      overs.set(id, over);
+    }
+  };
+  part.list = async (orgId) => {
+    made ??= make();
+    await made;
+    return (await list(orgId)).map((r) => {
+      const over = overs.get(r.id);
+      // One paused or resumed here goes on as the fake keeps it.
+      return over && (over.active ?? true) === r.active ? { ...r, ...over } : r;
+    });
+  };
+  part.runs = async (orgId, id) => overs.get(id)?.recentRuns ?? runs(orgId, id);
+  state.messages.push({
+    id: "m-ended",
+    channelId: DM_ADA_ID,
+    threadId: null,
+    author: { type: "agent", id: ADA_ID },
+    body: "The domain moved this morning, so I stopped checking.",
+    mentionedAgentIds: [],
+    agentRunId: "r-ended",
+    createdAt: ago(3),
+    actions: [
+      {
+        id: "act-ended",
+        kind: "routine.updated",
+        agentId: ADA_ID,
+        messageId: "m-ended",
+        requestedByUserId: "u-walter",
+        target: { type: "routine", id: "rt-ended", title: "Domain transfer" },
+        params: { name: "Domain transfer", fields: ["active"], active: false, ended: true },
+        createdAt: ago(3),
+        undoableUntil: ago(-7 * 24 * 60),
+        undoneAt: null,
+        undoneByUserId: null,
+        redoneAt: null,
+      },
+    ],
+  });
 }
