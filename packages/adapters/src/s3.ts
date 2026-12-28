@@ -87,16 +87,18 @@ function locate(s: S3Settings, key: string) {
 }
 
 function decodeXml(s: string) {
-  return s
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;/g, "'")
-    // MinIO writes its quotes by number, in the parts' tags among others.
-    .replace(/&#(?:x([0-9a-f]{1,5})|(\d{1,6}));/gi, (_, hex, dec) =>
-      String.fromCodePoint(hex ? Number.parseInt(hex, 16) : Number(dec)),
-    )
-    .replace(/&amp;/g, "&");
+  return (
+    s
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'")
+      // MinIO writes its quotes by number, in the parts' tags among others.
+      .replace(/&#(?:x([0-9a-f]{1,5})|(\d{1,6}));/gi, (_, hex, dec) =>
+        String.fromCodePoint(hex ? Number.parseInt(hex, 16) : Number(dec)),
+      )
+      .replace(/&amp;/g, "&")
+  );
 }
 
 const encodeXml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
