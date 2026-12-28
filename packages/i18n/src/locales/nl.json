@@ -12196,10 +12196,14 @@
       "files": "Bestanden die draaien",
       "newFile": "nieuw",
       "changedFile": "gewijzigd",
+      "goneFile": "verwijderd",
+      "tooLarge": "Te groot om hier te tonen.",
+      "fromLink": "De link",
       "unavailable": "Gebruik Bijwerken vanaf link om te zien wat er verandert."
     },
     "pending": {
       "title": "De update vanaf de link wijzigt bestanden die worden uitgevoerd: {{files}}",
+      "titleText": "De link van deze skill heeft een nieuwe versie",
       "lead": "Pas het alleen toe als je deze bestanden vertrouwt. Agents voeren ze uit op hun computers.",
       "edited": "De link heeft een nieuwe versie, en agents hebben deze skill ook gewijzigd",
       "editedLead": "Kies welke versie blijft. Je kunt het daarna ongedaan maken.",
@@ -12238,7 +12242,115 @@
       "live": "{{name}} is gewijzigd en al in gebruik",
       "approved": "Je wijziging in {{name}} is goedgekeurd",
       "refused": "Je wijziging in {{name}} is geweigerd",
-      "given": "Je bent nu verantwoordelijk voor {{name}}"
+      "given": "Je bent nu verantwoordelijk voor {{name}}",
+      "returned": "Je wijziging in {{name}} is teruggekomen",
+      "taken": "Voor {{name}} is nu iemand anders verantwoordelijk",
+      "access": "Wie {{name}} kan bewerken, is veranderd"
+    },
+    "change": {
+      "title": "{{name}} wil deze skill wijzigen",
+      "titleBack": "{{name}} wil terug naar versie {{version}}",
+      "mine": {
+        "checking": "Je wijziging wordt gecontroleerd",
+        "returned": "Je wijziging is teruggekomen",
+        "waiting": "Je wijziging wacht op goedkeuring van {{name}}",
+        "waitingAny": "Je wijziging wacht op goedkeuring"
+      },
+      "more": "Wachten ook",
+      "marked": "Wat er verandert",
+      "marksAdded": "Toegevoegd",
+      "marksRemoved": "Verwijderd",
+      "suggest": "Een wijziging voorstellen",
+      "sendSuggestion": "Voorstel versturen",
+      "approve": "Goedkeuren",
+      "refuse": "Weigeren",
+      "withdraw": "Intrekken",
+      "approved": "{{name}} staat op versie {{version}}.",
+      "refused": "Wijziging geweigerd.",
+      "withdrawn": "Je hebt je wijziging ingetrokken.",
+      "live": "Controle doorstaan. {{name}} staat op versie {{version}}.",
+      "savesNow": "Geldt voor {{agents}} zodra je opslaat.",
+      "savesNobody": "Nog geen agent gebruikt hem.",
+      "savesChecked": "Geldt zodra de controle is doorstaan.",
+      "savesWaiting": "{{name}} keurt het goed voordat het geldt.",
+      "savesWaitingAny": "Iemand keurt het goed voordat het geldt.",
+      "savesTheirs": "Met de wijziging van {{name}}. Opslaan keurt hem goed.",
+      "checking": "Wordt gecontroleerd",
+      "checkingText": "We proberen hem uit met wat mensen de agents vragen.",
+      "passed": "Controle doorstaan",
+      "passedText": "Adressen, rechten en bestanden blijven hetzelfde.",
+      "tested": "Uitgeprobeerd met wat mensen {{names}} vragen, en het ging net zo goed als eerst.",
+      "found": "De controle heeft iets gevonden",
+      "failed": "Controle niet doorstaan",
+      "testFailed": "{{name}} deed het er slechter mee",
+      "testOk": "Net zo goed als eerst.",
+      "tests": "Tests bekijken",
+      "testsHide": "Tests verbergen",
+      "finding": {
+        "address": "Nieuw adres: {{value}}.",
+        "script": "Een bestand dat agents uitvoeren: {{value}}.",
+        "permissions": "Het gaat over wat agents mogen doen."
+      },
+      "unchecked": "Geen AI kon het controleren",
+      "uncheckedText": "Lees het voordat je het goedkeurt.",
+      "outdated": "De skill is op dezelfde plek gewijzigd",
+      "outdatedText": "Bewerk de wijziging om hem goed te keuren.",
+      "ask": "Een agent om zijn mening vragen",
+      "askAnother": "Nog een mening vragen",
+      "askOf": "Vraag de mening van",
+      "uses": "Gebruikt deze skill",
+      "opinion": {
+        "reading": "{{name}} leest het nu",
+        "ok": "{{name}} zou het goedkeuren",
+        "no": "{{name}} zou het niet goedkeuren",
+        "left": "{{name}} laat het aan jou over",
+        "failed": "{{name}} kon het niet lezen"
+      }
+    },
+    "access": {
+      "title": "Toegang",
+      "dialogTitle": "Toegang tot {{name}}",
+      "edits": "Wie bewerkt, wijzigt hem meteen na de controle. Wie voorstelt, wacht op goedkeuring van {{name}}.",
+      "editsYou": "Wie bewerkt, wijzigt hem meteen na de controle. Wie voorstelt, wacht op jouw goedkeuring.",
+      "editsAny": "Wie bewerkt, wijzigt hem meteen na de controle. Wie voorstelt, wacht op goedkeuring van iemand die agents beheert.",
+      "closed": "Alleen wie op de lijst staat, ziet de skill. Een agent gebruikt hem alleen als een van deze mensen erom vraagt.",
+      "level": {
+        "owner": "Verantwoordelijk",
+        "edit": "Bewerkt",
+        "suggest": "Stelt voor",
+        "use": "Gebruikt alleen",
+        "none": "Ziet hem niet",
+        "approves": "Keurt goed"
+      },
+      "onlyYou": "Alleen jij ziet hem",
+      "you": "Jij",
+      "managers": "Wie agents beheert",
+      "everyone": "Iedereen",
+      "agents": "Agents met deze skill",
+      "roleDetail_one": "Rol · {{count}} persoon",
+      "roleDetail_other": "Rol · {{count}} mensen",
+      "people": "Mensen",
+      "roles": "Rollen",
+      "add": "Persoon of rol toevoegen",
+      "addSearch": "Mensen en rollen zoeken",
+      "levelOf": "Wat {{name}} kan doen",
+      "approver": "Wie voorstellen goedkeurt",
+      "approverHint": "Een nieuw adres, een bestand dat wordt uitgevoerd of een recht wacht altijd op een persoon.",
+      "more_one": "En nog {{count}}",
+      "more_other": "En nog {{count}}",
+      "saved": "Toegang opgeslagen.",
+      "passed": "{{name}} is nu verantwoordelijk voor {{skill}}."
+    },
+    "versions": {
+      "title": "Versies",
+      "name": "Versie {{version}}",
+      "nameCurrent": "Versie {{version}}, in gebruik",
+      "current": "in gebruik",
+      "approvedBy": "goedgekeurd door {{name}}",
+      "use": "Deze versie gebruiken",
+      "suggest": "Deze versie voorstellen",
+      "used": "{{name}} heeft weer de tekst van versie {{version}}.",
+      "more": "Oudere bekijken"
     },
     "remove": "Verwijderen",
     "removeTitle": "{{name}} verwijderen?",
@@ -12275,7 +12387,18 @@
       "knows": "Kan het al",
       "teach": "Aanleren",
       "taught": "{{name}} kent nu {{skill}}.",
-      "taught_female": "{{name}} kent nu {{skill}}."
+      "taught_female": "{{name}} kent nu {{skill}}.",
+      "waiting": "Wacht op jou",
+      "wants": "<b>{{name}}</b> wil <b>{{skill}}</b> wijzigen",
+      "waits_one": "Voor <b>{{skill}}</b> wacht {{count}} wijziging",
+      "waits_other": "Voor <b>{{skill}}</b> wachten {{count}} wijzigingen",
+      "review": "Bekijken",
+      "colAgents": "Agents",
+      "responsible": "Van mij",
+      "few": "alleen gekozen mensen zien hem",
+      "mine_checking": "je wijziging wordt gecontroleerd",
+      "mine_returned": "je wijziging is teruggekomen",
+      "mine_waiting": "je wijziging wacht op goedkeuring"
     },
     "teach": {
       "ask": "Wat moet het team kunnen?",
@@ -12334,8 +12457,23 @@
       "somewhere": "{{name}} in een gesprek",
       "changes": "Wijzigingen",
       "goneTitle": "Deze skill is er niet",
-      "gone": "Hij is verwijderd, of het is de persoonlijke skill van iemand anders.",
+      "gone": "Hij is verwijderd, of alleen andere mensen hebben er toegang toe.",
+      "askInEditor": "Zeg tegen {{name}} wat er anders moet",
+      "askHint": "Zeg tegen {{name}} wat er anders moet. Bijv.: schrijf hooguit 8 regels",
+      "askDone": "{{name}} heeft het gewijzigd. Lees het voordat je opslaat.",
+      "result": "Zo wordt het",
+      "agents": "Agents",
+      "agentsText": "Wie {{name}} kan.",
+      "newAgents": "Nieuwe agents",
+      "newAgentsText": "Kunnen het vanaf het begin",
+      "agentsSaved": "Agents opgeslagen.",
+      "weekTimes_one": "{{count}} keer deze week",
+      "weekTimes_other": "{{count}} keer deze week",
+      "notYet": "Nog niet gebruikt",
+      "timesOf": "Laatste keren van {{name}}",
+      "noTimes": "Nog geen",
       "event": {
+        "back": "{{name}} heeft versie {{version}} teruggezet",
         "created": "{{name}} heeft hem gemaakt",
         "installed": "{{name}} heeft hem geïnstalleerd",
         "edited": "{{name}} heeft de tekst bewerkt",
@@ -13297,6 +13435,28 @@
     "autoApp": "Automatisch",
     "autoHint": "{{agent}} kiest uit de toegestane apps. Wil je een specifieke app gebruiken? Vraag er dan om in de chat.",
     "preference": "Voorkeursapp",
+    "mode": {
+      "title": "Standaardrecht van threads",
+      "ask": {
+        "title": "Onder toezicht",
+        "description": "Vraagt voordat het commando’s uitvoert en bestanden wijzigt."
+      },
+      "edits": {
+        "title": "Wijzigingen accepteren",
+        "description": "Keurt wijzigingen goed en vraagt vóór andere acties."
+      },
+      "auto": {
+        "title": "Automatisch",
+        "description": "De AI keurt routineacties goed en vraagt bij riskante. Waar deze modus niet beschikbaar is, gebruiken threads Wijzigingen accepteren of Onder toezicht. OpenCode vraagt altijd."
+      },
+      "full": {
+        "title": "Volledige toegang",
+        "description": "Voert commando’s uit en wijzigt bestanden zonder te vragen."
+      },
+      "fullConfirm": "Threads die agenten via deze verbinding starten, wijzigen bestanden en voeren commando’s uit zonder iemand te vragen.",
+      "fullAction": "Volledige toegang geven",
+      "approvals": "Goedkeuringen in agentes.chat gelden nog steeds, en agenten op Altijd vragen vragen nog steeds om goedkeuring."
+    },
     "storeT3": "Vraag een agent in de chat om aan je T3 Code-projecten te werken.",
     "storeOrca": "Werk vanuit de chat aan lokale repository’s in Orca.",
     "storeMaestri": "Vraag de agents in je Maestri-werkruimtes via de chat om code te schrijven.",
@@ -13472,33 +13632,11 @@
     },
     "audit": {
       "destination_changed": "Heeft de programmeerapp of het project van de agent gewijzigd",
+      "mode_changed": "Heeft de rechten van de programmeerapp op {{mode}} gezet",
       "started": "Heeft een programmeertaak gestart",
       "sent": "Heeft instructies gestuurd voor een programmeertaak",
       "stopped": "Heeft een programmeertaak gestopt",
-      "merged": "Voegde de PR van een codesessie samen",
-      "mode_changed": "Heeft de rechten van de programmeerapp op {{mode}} gezet"
-    },
-    "mode": {
-      "title": "Standaardrecht van threads",
-      "ask": {
-        "title": "Onder toezicht",
-        "description": "Vraagt voordat het commando’s uitvoert en bestanden wijzigt."
-      },
-      "edits": {
-        "title": "Wijzigingen accepteren",
-        "description": "Keurt wijzigingen goed en vraagt vóór andere acties."
-      },
-      "auto": {
-        "title": "Automatisch",
-        "description": "De AI keurt routineacties goed en vraagt bij riskante. Waar deze modus niet beschikbaar is, gebruiken threads Wijzigingen accepteren of Onder toezicht. OpenCode vraagt altijd."
-      },
-      "full": {
-        "title": "Volledige toegang",
-        "description": "Voert commando’s uit en wijzigt bestanden zonder te vragen."
-      },
-      "fullConfirm": "Threads die agenten via deze verbinding starten, wijzigen bestanden en voeren commando’s uit zonder iemand te vragen.",
-      "fullAction": "Volledige toegang geven",
-      "approvals": "Goedkeuringen in agentes.chat gelden nog steeds, en agenten op Altijd vragen vragen nog steeds om goedkeuring."
+      "merged": "Voegde de PR van een codesessie samen"
     }
   },
   "codeSessions": {
@@ -19053,6 +19191,20 @@
       "draftFailed": "De skill kon niet worden geschreven. Probeer het opnieuw.",
       "draftEmpty": "Vertel hoe het werk gedaan wordt.",
       "changeEmpty": "Zeg wat er anders moet.",
+      "notResponsible": "Alleen wie verantwoordelijk is voor deze skill kan dit doen.",
+      "notManager": "Alleen wie verantwoordelijk is voor deze skill of wie agents beheert, kan dit doen.",
+      "notDecider": "Alleen wie verantwoordelijk is voor deze skill beslist over de wijzigingen.",
+      "ownChange": "Iemand anders keurt je eigen wijziging goed.",
+      "notEditor": "Je kunt een wijziging in deze skill voorstellen, maar hem niet bewerken.",
+      "notSuggester": "Je kunt deze skill gebruiken, maar niet wijzigen.",
+      "approverNotHere": "Deze agent is niet meer in de werkruimte. Kies een andere.",
+      "tooManyOpinions": "Genoeg agents hebben deze wijziging gelezen.",
+      "opinionOwn": "Deze agent heeft de wijziging gemaakt. Vraag een andere.",
+      "changeDecided": "Over deze wijziging is al beslist.",
+      "changeConflict": "De skill is op dezelfde plek gewijzigd. Bewerk de wijziging voordat je hem goedkeurt.",
+      "tooManyWaiting": "Er wachten te veel wijzigingen op deze skill. Wacht tot er over een paar is beslist.",
+      "versionGone": "Deze versie wordt niet meer bewaard.",
+      "responsibleNotMember": "Alleen iemand uit de werkruimte kan verantwoordelijk zijn voor een skill.",
       "changedMeanwhile": "Deze skill is intussen gewijzigd. Bekijk wat er anders is bij Wijzigingen en probeer het opnieuw.",
       "secret": "Dit lijkt op een wachtwoord of sleutel, en dat kan niet in een skill.",
       "permissions": "Een skill kan geen rechten of goedkeuringen wijzigen."

@@ -12091,10 +12091,14 @@
       "files": "Çalışan dosyalar",
       "newFile": "yeni",
       "changedFile": "değişti",
+      "goneFile": "silindi",
+      "tooLarge": "Burada gösterilemeyecek kadar büyük.",
+      "fromLink": "Bağlantısı",
       "unavailable": "Neyin değiştiğini görmek için Bağlantıdan güncelle'yi kullan."
     },
     "pending": {
       "title": "Bağlantısından gelen güncelleme çalışan dosyaları değiştiriyor: {{files}}",
+      "titleText": "Bu becerinin bağlantısında yeni bir sürüm var",
       "lead": "Yalnızca bu dosyalara güveniyorsanız uygulayın. Ajanlar bunları kendi bilgisayarlarında çalıştırır.",
       "edited": "Bağlantıda yeni bir sürüm var ve ajanlar da bu beceriyi değiştirdi",
       "editedLead": "Hangi sürümün kalacağını seç. Sonra geri alabilirsin.",
@@ -12133,7 +12137,115 @@
       "live": "{{name}} değişti ve şimdiden kullanılıyor",
       "approved": "{{name}} için yaptığınız değişiklik onaylandı",
       "refused": "{{name}} için yaptığınız değişiklik reddedildi",
-      "given": "Artık {{name}} becerisinden siz sorumlusunuz"
+      "given": "Artık {{name}} becerisinden siz sorumlusunuz",
+      "returned": "{{name}} için değişikliğiniz geri döndü",
+      "taken": "{{name}} becerisinden artık başka biri sorumlu",
+      "access": "{{name}} becerisini düzenleyebilenler değişti"
+    },
+    "change": {
+      "title": "{{name}} bu beceriyi değiştirmek istiyor",
+      "titleBack": "{{name}}, {{version}}. sürüme dönmek istiyor",
+      "mine": {
+        "checking": "Değişikliğiniz denetleniyor",
+        "returned": "Değişikliğiniz geri döndü",
+        "waiting": "Değişikliğiniz {{name}} onayını bekliyor",
+        "waitingAny": "Değişikliğiniz onay bekliyor"
+      },
+      "more": "Bunlar da bekliyor",
+      "marked": "Neler değişiyor",
+      "marksAdded": "Eklendi",
+      "marksRemoved": "Kaldırıldı",
+      "suggest": "Değişiklik öner",
+      "sendSuggestion": "Öneriyi gönder",
+      "approve": "Onayla",
+      "refuse": "Reddet",
+      "withdraw": "Geri çek",
+      "approved": "{{name}} artık {{version}}. sürümde.",
+      "refused": "Değişiklik reddedildi.",
+      "withdrawn": "Değişikliğinizi geri çektiniz.",
+      "live": "Denetimden geçti. {{name}} artık {{version}}. sürümde.",
+      "savesNow": "Kaydettiğiniz anda {{agents}} için geçerli olur.",
+      "savesNobody": "Henüz hiçbir ajan kullanmıyor.",
+      "savesChecked": "Denetimden geçer geçmez geçerli olur.",
+      "savesWaiting": "Geçerli olmadan önce {{name}} onaylar.",
+      "savesWaitingAny": "Geçerli olmadan önce biri onaylar.",
+      "savesTheirs": "{{name}} tarafından yapılan değişiklikle. Kaydetmek onaylar.",
+      "checking": "Denetleniyor",
+      "checkingText": "İnsanların ajanlardan istedikleriyle deneniyor.",
+      "passed": "Denetimden geçti",
+      "passedText": "Adresler, izinler ve dosyalar aynı kalıyor.",
+      "tested": "{{names}} için gelen isteklerle denendi ve eskisi kadar iyi oldu.",
+      "found": "Denetim bir şey buldu",
+      "failed": "Denetimden geçmedi",
+      "testFailed": "{{name}} bununla daha kötü sonuç verdi",
+      "testOk": "Eskisi kadar iyi.",
+      "tests": "Testleri gör",
+      "testsHide": "Testleri gizle",
+      "finding": {
+        "address": "Yeni adres: {{value}}.",
+        "script": "Ajanların çalıştırdığı bir dosya: {{value}}.",
+        "permissions": "Ajanların neler yapabileceğinden söz ediyor."
+      },
+      "unchecked": "Hiçbir yapay zekâ denetleyemedi",
+      "uncheckedText": "Onaylamadan önce okuyun.",
+      "outdated": "Beceri aynı yerde değişti",
+      "outdatedText": "Onaylamak için değişikliği düzenleyin.",
+      "ask": "Bir ajanın görüşünü sor",
+      "askAnother": "Başka bir görüş sor",
+      "askOf": "Görüşünü sorun:",
+      "uses": "Bu beceriyi kullanıyor",
+      "opinion": {
+        "reading": "{{name}} okuyor",
+        "ok": "{{name}} onaylardı",
+        "no": "{{name}} onaylamazdı",
+        "left": "{{name}} kararı size bıraktı",
+        "failed": "{{name}} okuyamadı"
+      }
+    },
+    "access": {
+      "title": "Erişim",
+      "dialogTitle": "{{name}} erişimi",
+      "edits": "Düzenleyenler, denetimden sonra hemen değiştirir. Önerenler {{name}} onayını bekler.",
+      "editsYou": "Düzenleyenler, denetimden sonra hemen değiştirir. Önerenler sizin onayınızı bekler.",
+      "editsAny": "Düzenleyenler, denetimden sonra hemen değiştirir. Önerenler ajanları yöneten birinin onayını bekler.",
+      "closed": "Beceriyi yalnızca listedekiler görür. Bir ajan onu yalnızca bu kişilerden biri istediğinde kullanır.",
+      "level": {
+        "owner": "Sorumlu",
+        "edit": "Düzenler",
+        "suggest": "Önerir",
+        "use": "Yalnızca kullanır",
+        "none": "Görmez",
+        "approves": "Onaylar"
+      },
+      "onlyYou": "Yalnızca siz görürsünüz",
+      "you": "Siz",
+      "managers": "Ajanları yönetenler",
+      "everyone": "Herkes",
+      "agents": "Bu beceriye sahip ajanlar",
+      "roleDetail_one": "Rol · {{count}} kişi",
+      "roleDetail_other": "Rol · {{count}} kişi",
+      "people": "Kişiler",
+      "roles": "Roller",
+      "add": "Kişi veya rol ekle",
+      "addSearch": "Kişi ve rol ara",
+      "levelOf": "{{name}} neler yapabilir",
+      "approver": "Önerileri kim onaylar",
+      "approverHint": "Yeni bir adres, çalışan bir dosya veya bir izin her zaman bir kişiyi bekler.",
+      "more_one": "Ve {{count}} tane daha",
+      "more_other": "Ve {{count}} tane daha",
+      "saved": "Erişim kaydedildi.",
+      "passed": "{{skill}} becerisinden artık {{name}} sorumlu."
+    },
+    "versions": {
+      "title": "Sürümler",
+      "name": "Sürüm {{version}}",
+      "nameCurrent": "Sürüm {{version}}, kullanımda",
+      "current": "kullanımda",
+      "approvedBy": "{{name}} onayladı",
+      "use": "Bu sürümü kullan",
+      "suggest": "Bu sürümü öner",
+      "used": "{{name}}, {{version}}. sürümün metnine döndü.",
+      "more": "Daha eskileri gör"
     },
     "remove": "Kaldır",
     "removeTitle": "{{name}} kaldırılsın mı?",
@@ -12170,7 +12282,18 @@
       "knows": "Zaten biliyor",
       "teach": "Öğret",
       "taught": "{{name}} artık {{skill}} becerisini biliyor.",
-      "taught_female": "{{name}} artık {{skill}} becerisini biliyor."
+      "taught_female": "{{name}} artık {{skill}} becerisini biliyor.",
+      "waiting": "Sizi bekleyenler",
+      "wants": "<b>{{name}}</b>, <b>{{skill}}</b> becerisini değiştirmek istiyor",
+      "waits_one": "<b>{{skill}}</b> için {{count}} değişiklik bekliyor",
+      "waits_other": "<b>{{skill}}</b> için {{count}} değişiklik bekliyor",
+      "review": "İncele",
+      "colAgents": "Ajanlar",
+      "responsible": "Benimkiler",
+      "few": "yalnızca seçilen kişiler görür",
+      "mine_checking": "değişikliğiniz denetleniyor",
+      "mine_returned": "değişikliğiniz geri döndü",
+      "mine_waiting": "değişikliğiniz onay bekliyor"
     },
     "teach": {
       "ask": "Ekibin neyi yapabilmesi gerekiyor?",
@@ -12229,8 +12352,23 @@
       "somewhere": "{{name}}, bir sohbette",
       "changes": "Değişiklikler",
       "goneTitle": "Bu beceri burada değil",
-      "gone": "Kaldırıldı ya da başka birinin kişisel becerisi.",
+      "gone": "Kaldırıldı ya da yalnızca başka kişilerin erişimi var.",
+      "askInEditor": "{{name}} için neyin değişeceğini yazın",
+      "askHint": "{{name}} için neyin değişeceğini yazın. Örn.: en fazla 8 satır yaz",
+      "askDone": "{{name}} değiştirdi. Kaydetmeden önce okuyun.",
+      "result": "Son hâli",
+      "agents": "Ajanlar",
+      "agentsText": "{{name}} becerisini bilenler.",
+      "newAgents": "Yeni ajanlar",
+      "newAgentsText": "Baştan bilerek başlar",
+      "agentsSaved": "Ajanlar kaydedildi.",
+      "weekTimes_one": "Bu hafta {{count}} kez",
+      "weekTimes_other": "Bu hafta {{count}} kez",
+      "notYet": "Henüz kullanmadı",
+      "timesOf": "{{name}} son kullanımları",
+      "noTimes": "Henüz yok",
       "event": {
+        "back": "{{name}}, {{version}}. sürümü geri getirdi",
         "created": "{{name}} oluşturdu",
         "installed": "{{name}} yükledi",
         "edited": "{{name}} metni düzenledi",
@@ -13162,6 +13300,28 @@
     "autoApp": "Otomatik",
     "autoHint": "{{agent}} izin verilen uygulamalar arasından seçim yapar. Belirli bir uygulama istiyorsanız sohbette belirtmeniz yeterli.",
     "preference": "Tercih edilen uygulama",
+    "mode": {
+      "title": "Varsayılan ileti dizisi izni",
+      "ask": {
+        "title": "Denetimli",
+        "description": "Komut çalıştırmadan ve dosya değiştirmeden önce sorar."
+      },
+      "edits": {
+        "title": "Düzenlemeleri kabul et",
+        "description": "Düzenlemeleri onaylar, diğer işlemlerden önce sorar."
+      },
+      "auto": {
+        "title": "Otomatik",
+        "description": "Yapay zekâ rutin işlemleri onaylar, riskli olanları sorar. Bu modun kullanılamadığı yerlerde ileti dizileri Düzenlemeleri kabul et veya Denetimli modunda çalışır. OpenCode her zaman sorar."
+      },
+      "full": {
+        "title": "Tam erişim",
+        "description": "Sormadan komut çalıştırır ve dosya değiştirir."
+      },
+      "fullConfirm": "Ajanların bu bağlantı üzerinden başlattığı ileti dizileri kimseye sormadan dosyaları değiştirecek ve komut çalıştıracak.",
+      "fullAction": "Tam erişim ver",
+      "approvals": "agentes.chat onayları yine geçerlidir ve Her zaman sor ayarlı ajanlar onay istemeye devam eder."
+    },
     "storeT3": "Sohbette bir ajandan T3 Code projelerinizde çalışmasını isteyin.",
     "storeOrca": "Sohbetten Orca’daki yerel depolarınızda çalışın.",
     "storeMaestri": "Sohbetten Maestri çalışma alanlarınızdaki ajanlardan kod yazmalarını isteyin.",
@@ -13337,33 +13497,11 @@
     },
     "audit": {
       "destination_changed": "Ajanın kodlama uygulamasını veya projesini değiştirdi",
+      "mode_changed": "Kodlama uygulamasının izinlerini {{mode}} olarak değiştirdi",
       "started": "Kodlama görevi başlattı",
       "sent": "Kodlama görevine talimat gönderdi",
       "stopped": "Kodlama görevini durdurdu",
-      "merged": "Bir kodlama oturumunun PR'ını birleştirdi",
-      "mode_changed": "Kodlama uygulamasının izinlerini {{mode}} olarak değiştirdi"
-    },
-    "mode": {
-      "title": "Varsayılan ileti dizisi izni",
-      "ask": {
-        "title": "Denetimli",
-        "description": "Komut çalıştırmadan ve dosya değiştirmeden önce sorar."
-      },
-      "edits": {
-        "title": "Düzenlemeleri kabul et",
-        "description": "Düzenlemeleri onaylar, diğer işlemlerden önce sorar."
-      },
-      "auto": {
-        "title": "Otomatik",
-        "description": "Yapay zekâ rutin işlemleri onaylar, riskli olanları sorar. Bu modun kullanılamadığı yerlerde ileti dizileri Düzenlemeleri kabul et veya Denetimli modunda çalışır. OpenCode her zaman sorar."
-      },
-      "full": {
-        "title": "Tam erişim",
-        "description": "Sormadan komut çalıştırır ve dosya değiştirir."
-      },
-      "fullConfirm": "Ajanların bu bağlantı üzerinden başlattığı ileti dizileri kimseye sormadan dosyaları değiştirecek ve komut çalıştıracak.",
-      "fullAction": "Tam erişim ver",
-      "approvals": "agentes.chat onayları yine geçerlidir ve Her zaman sor ayarlı ajanlar onay istemeye devam eder."
+      "merged": "Bir kodlama oturumunun PR'ını birleştirdi"
     }
   },
   "codeSessions": {
@@ -18915,6 +19053,20 @@
       "draftFailed": "Beceri yazılamadı. Tekrar deneyin.",
       "draftEmpty": "İşin nasıl yapıldığını anlatın.",
       "changeEmpty": "Neyin değişeceğini yazın.",
+      "notResponsible": "Bunu yalnızca bu beceriden sorumlu kişi yapabilir.",
+      "notManager": "Bunu yalnızca bu beceriden sorumlu kişi veya ajanları yöneten biri yapabilir.",
+      "notDecider": "Bu becerideki değişikliklere yalnızca sorumlu kişi karar verir.",
+      "ownChange": "Kendi değişikliğinizi başka biri onaylar.",
+      "notEditor": "Bu beceri için değişiklik önerebilirsiniz ama onu düzenleyemezsiniz.",
+      "notSuggester": "Bu beceriyi kullanabilirsiniz ama değiştiremezsiniz.",
+      "approverNotHere": "Bu ajan artık çalışma alanında değil. Başka birini seçin.",
+      "tooManyOpinions": "Bu değişikliği yeterince ajan okudu.",
+      "opinionOwn": "Bu değişikliği bu ajan yaptı. Başka birine sorun.",
+      "changeDecided": "Bu değişikliğe zaten karar verildi.",
+      "changeConflict": "Beceri aynı yerde değişti. Onaylamadan önce değişikliği düzenleyin.",
+      "tooManyWaiting": "Bu beceride çok fazla değişiklik bekliyor. Bazılarına karar verilmesini bekleyin.",
+      "versionGone": "Bu sürüm artık saklanmıyor.",
+      "responsibleNotMember": "Bir beceriden yalnızca çalışma alanındaki biri sorumlu olabilir.",
       "changedMeanwhile": "Bu beceri bu arada değişti. Neyin değiştiğine Değişiklikler'den bakıp tekrar deneyin.",
       "secret": "Bu bir parola ya da anahtar gibi görünüyor ve bir beceriye eklenemez.",
       "permissions": "Bir beceri izinleri veya onayları değiştiremez."

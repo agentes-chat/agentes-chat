@@ -12630,10 +12630,14 @@
       "files": "File che vengono eseguiti",
       "newFile": "nuovo",
       "changedFile": "cambiato",
+      "goneFile": "rimosso",
+      "tooLarge": "Troppo grande per mostrarlo qui.",
+      "fromLink": "Il suo link",
       "unavailable": "Usa Aggiorna dal link per vedere cosa cambia."
     },
     "pending": {
       "title": "L'aggiornamento dal suo link cambia file che vengono eseguiti: {{files}}",
+      "titleText": "Il link di questa skill ha una nuova versione",
       "lead": "Applicalo solo se ti fidi di questi file. Gli agenti li eseguono sui loro computer.",
       "edited": "Il link ha una nuova versione, e anche gli agenti hanno cambiato questa skill",
       "editedLead": "Scegli quale versione resta. Puoi annullare dopo.",
@@ -12672,7 +12676,117 @@
       "live": "{{name}} è cambiata ed è già in uso",
       "approved": "La tua modifica a {{name}} è stata approvata",
       "refused": "La tua modifica a {{name}} è stata rifiutata",
-      "given": "Ora sei responsabile di {{name}}"
+      "given": "Ora sei responsabile di {{name}}",
+      "returned": "La tua modifica a {{name}} è tornata indietro",
+      "taken": "{{name}} ora ha un'altra persona responsabile",
+      "access": "È cambiato chi può modificare {{name}}"
+    },
+    "change": {
+      "title": "{{name}} vuole modificare questa skill",
+      "titleBack": "{{name}} vuole tornare alla versione {{version}}",
+      "mine": {
+        "checking": "Controllo della tua modifica in corso",
+        "returned": "La tua modifica è tornata indietro",
+        "waiting": "La tua modifica aspetta l'approvazione di {{name}}",
+        "waitingAny": "La tua modifica aspetta un'approvazione"
+      },
+      "more": "In attesa anche",
+      "marked": "Cosa cambia",
+      "marksAdded": "Aggiunto",
+      "marksRemoved": "Rimosso",
+      "suggest": "Suggerisci una modifica",
+      "sendSuggestion": "Invia il suggerimento",
+      "approve": "Approva",
+      "refuse": "Rifiuta",
+      "withdraw": "Ritira",
+      "approved": "{{name}} è alla versione {{version}}.",
+      "refused": "Modifica rifiutata.",
+      "withdrawn": "Hai ritirato la tua modifica.",
+      "live": "Controllo superato. {{name}} è alla versione {{version}}.",
+      "savesNow": "Vale per {{agents}} appena salvi.",
+      "savesNobody": "Nessun agente la usa ancora.",
+      "savesChecked": "Vale appena supera il controllo.",
+      "savesWaiting": "{{name}} la approva prima che valga.",
+      "savesWaitingAny": "Qualcuno la approva prima che valga.",
+      "savesTheirs": "Con la modifica di {{name}}. Salvando la approvi.",
+      "checking": "Controllo in corso",
+      "checkingText": "La proviamo con ciò che le persone chiedono agli agenti.",
+      "passed": "Controllo superato",
+      "passedText": "Indirizzi, permessi e file restano gli stessi.",
+      "tested": "Provata con ciò che chiedono a {{names}}, ed è andata bene come prima.",
+      "found": "Il controllo ha trovato qualcosa",
+      "failed": "Controllo non superato",
+      "testFailed": "{{name}} ha fatto peggio con questa modifica",
+      "testOk": "Bene come prima.",
+      "tests": "Vedi i test",
+      "testsHide": "Nascondi i test",
+      "finding": {
+        "address": "Nuovo indirizzo: {{value}}.",
+        "script": "Un file che gli agenti eseguono: {{value}}.",
+        "permissions": "Parla di cosa possono fare gli agenti."
+      },
+      "unchecked": "Nessuna IA è riuscita a controllarla",
+      "uncheckedText": "Leggila prima di approvare.",
+      "outdated": "La skill è cambiata nello stesso punto",
+      "outdatedText": "Ritocca la modifica per approvarla.",
+      "ask": "Chiedi il parere di un agente",
+      "askAnother": "Chiedi un altro parere",
+      "askOf": "Chiedi il parere di",
+      "uses": "Usa questa skill",
+      "opinion": {
+        "reading": "{{name}} sta leggendo",
+        "ok": "{{name}} approverebbe",
+        "no": "{{name}} non approverebbe",
+        "left": "{{name}} lascia decidere a te",
+        "failed": "{{name}} non ha potuto leggerla"
+      }
+    },
+    "access": {
+      "title": "Accesso",
+      "dialogTitle": "Accesso a {{name}}",
+      "edits": "Chi modifica la cambia subito, dopo il controllo. Chi suggerisce aspetta l'approvazione di {{name}}.",
+      "editsYou": "Chi modifica la cambia subito, dopo il controllo. Chi suggerisce aspetta la tua approvazione.",
+      "editsAny": "Chi modifica la cambia subito, dopo il controllo. Chi suggerisce aspetta l'approvazione di chi gestisce gli agenti.",
+      "closed": "Solo chi è nell'elenco vede la skill. Un agente la usa solo quando lo chiede una di queste persone.",
+      "level": {
+        "owner": "Responsabile",
+        "edit": "Modifica",
+        "suggest": "Suggerisce",
+        "use": "Usa soltanto",
+        "none": "Non la vede",
+        "approves": "Approva"
+      },
+      "onlyYou": "La vedi solo tu",
+      "you": "Tu",
+      "managers": "Chi gestisce gli agenti",
+      "everyone": "Tutti",
+      "agents": "Agenti con questa skill",
+      "roleDetail_one": "Ruolo · {{count}} persona",
+      "roleDetail_many": "Ruolo · {{count}} di persone",
+      "roleDetail_other": "Ruolo · {{count}} persone",
+      "people": "Persone",
+      "roles": "Ruoli",
+      "add": "Aggiungi una persona o un ruolo",
+      "addSearch": "Cerca persone e ruoli",
+      "levelOf": "Cosa può fare {{name}}",
+      "approver": "Chi approva i suggerimenti",
+      "approverHint": "Un nuovo indirizzo, un file eseguito o un permesso aspetta sempre una persona.",
+      "more_one": "E un altro ({{count}})",
+      "more_many": "E altri {{count}}",
+      "more_other": "E altri {{count}}",
+      "saved": "Accesso salvato.",
+      "passed": "{{name}} ora è responsabile di {{skill}}."
+    },
+    "versions": {
+      "title": "Versioni",
+      "name": "Versione {{version}}",
+      "nameCurrent": "Versione {{version}}, in uso",
+      "current": "in uso",
+      "approvedBy": "approvata da {{name}}",
+      "use": "Usa questa versione",
+      "suggest": "Suggerisci questa versione",
+      "used": "Il testo di {{name}} è di nuovo quello della versione {{version}}.",
+      "more": "Vedi le più vecchie"
     },
     "remove": "Rimuovi",
     "removeTitle": "Rimuovere {{name}}?",
@@ -12711,7 +12825,19 @@
       "knows": "La conosce già",
       "teach": "Insegna",
       "taught": "Ora {{name}} conosce {{skill}}.",
-      "taught_female": "Ora {{name}} conosce {{skill}}."
+      "taught_female": "Ora {{name}} conosce {{skill}}.",
+      "waiting": "In attesa di te",
+      "wants": "<b>{{name}}</b> vuole modificare <b>{{skill}}</b>",
+      "waits_one": "<b>{{skill}}</b> ha {{count}} modifica in attesa",
+      "waits_many": "<b>{{skill}}</b> ha {{count}} di modifiche in attesa",
+      "waits_other": "<b>{{skill}}</b> ha {{count}} modifiche in attesa",
+      "review": "Esamina",
+      "colAgents": "Agenti",
+      "responsible": "Mie",
+      "few": "la vedono solo le persone scelte",
+      "mine_checking": "la tua modifica è in fase di controllo",
+      "mine_returned": "la tua modifica è tornata indietro",
+      "mine_waiting": "la tua modifica aspetta un'approvazione"
     },
     "teach": {
       "ask": "Cosa deve saper fare il team?",
@@ -12773,8 +12899,24 @@
       "somewhere": "{{name}} in una conversazione",
       "changes": "Modifiche",
       "goneTitle": "Questa skill non è qui",
-      "gone": "È stata rimossa, oppure è la skill personale di qualcun altro.",
+      "gone": "È stata rimossa, oppure solo altre persone vi hanno accesso.",
+      "askInEditor": "Di' a {{name}} cosa cambiare",
+      "askHint": "Di' a {{name}} cosa cambiare. Es.: scrivi al massimo 8 righe",
+      "askDone": "{{name}} ha fatto la modifica. Leggila prima di salvare.",
+      "result": "Come diventa",
+      "agents": "Agenti",
+      "agentsText": "Chi sa fare {{name}}.",
+      "newAgents": "Nuovi agenti",
+      "newAgentsText": "La conoscono fin dall'inizio",
+      "agentsSaved": "Agenti salvati.",
+      "weekTimes_one": "{{count}} volta questa settimana",
+      "weekTimes_many": "{{count}} di volte questa settimana",
+      "weekTimes_other": "{{count}} volte questa settimana",
+      "notYet": "Non ancora usata",
+      "timesOf": "Ultime volte di {{name}}",
+      "noTimes": "Ancora nessuna",
       "event": {
+        "back": "{{name}} ha ripristinato la versione {{version}}",
         "created": "{{name}} l'ha creata",
         "installed": "{{name}} l'ha installata",
         "edited": "{{name}} ha modificato il testo",
@@ -13754,6 +13896,28 @@
     "autoApp": "Automatico",
     "autoHint": "{{agent}} sceglie tra le app autorizzate. Se ne preferisci una in particolare, basta chiederlo in chat.",
     "preference": "App preferita",
+    "mode": {
+      "title": "Permesso predefinito dei thread",
+      "ask": {
+        "title": "Supervisionato",
+        "description": "Chiede prima di eseguire comandi e modificare file."
+      },
+      "edits": {
+        "title": "Accetta modifiche",
+        "description": "Approva le modifiche e chiede prima delle altre azioni."
+      },
+      "auto": {
+        "title": "Automatico",
+        "description": "L’IA approva le azioni di routine e chiede per quelle rischiose. Dove questa modalità non è disponibile, i thread usano Accetta modifiche o Supervisionato. OpenCode chiede sempre."
+      },
+      "full": {
+        "title": "Accesso completo",
+        "description": "Esegue comandi e modifica file senza chiedere."
+      },
+      "fullConfirm": "I thread che gli agenti aprono tramite questa connessione modificheranno file ed eseguiranno comandi senza chiedere a nessuno.",
+      "fullAction": "Dai accesso completo",
+      "approvals": "Le approvazioni di agentes.chat valgono ancora, e gli agenti su Chiedere sempre continuano a chiedere approvazione."
+    },
     "storeT3": "Chiedi a un agente in chat di lavorare ai tuoi progetti T3 Code.",
     "storeOrca": "Lavora sui repository locali in Orca dalla chat.",
     "storeMaestri": "Chiedi in chat agli agenti dei tuoi spazi di lavoro Maestri di scrivere codice.",
@@ -13939,33 +14103,11 @@
     },
     "audit": {
       "destination_changed": "Ha cambiato l’app di programmazione o il progetto dell’agente",
+      "mode_changed": "Ha impostato i permessi dell’app di programmazione su {{mode}}",
       "started": "Ha avviato un’attività di programmazione",
       "sent": "Ha inviato istruzioni per un’attività di programmazione",
       "stopped": "Ha interrotto un’attività di programmazione",
-      "merged": "Ha integrato la PR di una sessione di codice",
-      "mode_changed": "Ha impostato i permessi dell’app di programmazione su {{mode}}"
-    },
-    "mode": {
-      "title": "Permesso predefinito dei thread",
-      "ask": {
-        "title": "Supervisionato",
-        "description": "Chiede prima di eseguire comandi e modificare file."
-      },
-      "edits": {
-        "title": "Accetta modifiche",
-        "description": "Approva le modifiche e chiede prima delle altre azioni."
-      },
-      "auto": {
-        "title": "Automatico",
-        "description": "L’IA approva le azioni di routine e chiede per quelle rischiose. Dove questa modalità non è disponibile, i thread usano Accetta modifiche o Supervisionato. OpenCode chiede sempre."
-      },
-      "full": {
-        "title": "Accesso completo",
-        "description": "Esegue comandi e modifica file senza chiedere."
-      },
-      "fullConfirm": "I thread che gli agenti aprono tramite questa connessione modificheranno file ed eseguiranno comandi senza chiedere a nessuno.",
-      "fullAction": "Dai accesso completo",
-      "approvals": "Le approvazioni di agentes.chat valgono ancora, e gli agenti su Chiedere sempre continuano a chiedere approvazione."
+      "merged": "Ha integrato la PR di una sessione di codice"
     }
   },
   "codeSessions": {
@@ -19640,6 +19782,20 @@
       "draftFailed": "Non è stato possibile scrivere la skill. Riprova.",
       "draftEmpty": "Racconta come si fa il lavoro.",
       "changeEmpty": "Di' cosa cambiare.",
+      "notResponsible": "Solo la persona responsabile di questa skill può farlo.",
+      "notManager": "Solo la persona responsabile di questa skill o chi gestisce gli agenti può farlo.",
+      "notDecider": "Solo la persona responsabile di questa skill decide sulle sue modifiche.",
+      "ownChange": "La tua modifica la approva un'altra persona.",
+      "notEditor": "Puoi suggerire una modifica a questa skill, ma non modificarla.",
+      "notSuggester": "Puoi usare questa skill, ma non modificarla.",
+      "approverNotHere": "Questo agente non è più nello spazio di lavoro. Scegline un altro.",
+      "tooManyOpinions": "Abbastanza agenti hanno letto questa modifica.",
+      "opinionOwn": "Questo agente ha fatto la modifica. Chiedi a un altro.",
+      "changeDecided": "Su questa modifica è già stata presa una decisione.",
+      "changeConflict": "La skill è cambiata nello stesso punto. Ritocca la modifica prima di approvarla.",
+      "tooManyWaiting": "Ci sono troppe modifiche in attesa su questa skill. Aspetta che ne venga decisa qualcuna.",
+      "versionGone": "Questa versione non è più conservata.",
+      "responsibleNotMember": "Solo qualcuno dello spazio di lavoro può essere responsabile di una skill.",
       "changedMeanwhile": "Questa skill è cambiata nel frattempo. Guarda cosa è cambiato in Modifiche e riprova.",
       "secret": "Sembra una password o una chiave, e non può stare in una skill.",
       "permissions": "Una skill non può cambiare permessi né approvazioni."

@@ -8717,6 +8717,12 @@
   "rightHand.action.set_notifications_off": {
     "value": "Turn off your notifications for <b>{{category}}</b>"
   },
+  "rightHand.action.set_notifications_calls_on": {
+    "value": "Let agents call you <b>when it's urgent</b>"
+  },
+  "rightHand.action.set_notifications_calls_off": {
+    "value": "Let agents call you <b>only when you ask</b>"
+  },
   "rightHand.action.set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
   },
@@ -11195,6 +11201,12 @@
   "brakes.otherProjects": {
     "value": "May call agents of other projects"
   },
+  "brakes.callPeople": {
+    "value": "Can call people when it's urgent"
+  },
+  "brakes.callPeopleHelp": {
+    "value": "Off: the agent calls someone only when asked to."
+  },
   "brakes.peopleNote": {
     "value": "These limits never hold what a person asks for."
   },
@@ -11953,6 +11965,12 @@
   },
   "agentActions.workspace.changed_set_notifications_off": {
     "value": "Turned off your notifications for <b>{{category}}</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_on": {
+    "value": "Agents can now call you <b>when it's urgent</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_off": {
+    "value": "Agents now call you <b>only when you ask</b>"
   },
   "agentActions.workspace.changed_set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
@@ -13285,6 +13303,9 @@
   },
   "accountSwitch.not_shared": {
     "value": "Went on with the <to/> account because the <from/> account doesn't answer the person who asked"
+  },
+  "accountSwitch.wentOn": {
+    "value": "Went on with <to></to>"
   },
   "channelRefs.list": {
     "value": "Channels"
@@ -16226,17 +16247,17 @@
   "notifications.what.planLent": {
     "value": "<b>{{name}}</b> connected your {{plan}} plan to <b>{{agent}}</b>"
   },
-  "notifications.what.planNearWeekly": {
-    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
-  },
-  "notifications.what.planNearMonthly": {
-    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
-  },
   "notifications.what.planServes": {
     "value": "Your {{plan}} now serves the whole workspace"
   },
   "notifications.what.planModelDropped": {
     "value": "{{model}} left {{plan}}. <b>{{name}}</b> is using {{runs}} until you choose another model."
+  },
+  "notifications.what.planNearWeekly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
+  },
+  "notifications.what.planNearMonthly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
   },
   "notifications.what.audienceNarrowed": {
     "value": "Only you can talk to <b>{{name}}</b> now: they no longer use someone else's plan, and your own answers only you."
@@ -17731,6 +17752,9 @@
   },
   "agentPage.work.brain.limit.waitsNow": {
     "value": "Waits for it to reset."
+  },
+  "agentPage.work.brain.limit.otherMaker": {
+    "value": "{{account}} ({{maker}})"
   },
   "agentPage.work.brain.limit.ownFirst": {
     "value": "Use this computer's account first"
@@ -23773,9 +23797,6 @@
   "issues.work.label": {
     "value": "{{name}}'s work"
   },
-  "issues.work.downstream": {
-    "value": "Delegated work"
-  },
   "issues.work.runningTitle": {
     "value": "{{name}} is working on it"
   },
@@ -23793,6 +23814,9 @@
   },
   "issues.work.stalledTitle": {
     "value": "{{name}} stopped {{when}}"
+  },
+  "issues.work.downstream": {
+    "value": "Delegated work"
   },
   "issues.work.stalledText": {
     "value": "The task is still with {{name}}, but nothing is running."
@@ -29510,11 +29534,23 @@
   "skills.diff.changedFile": {
     "value": "changed"
   },
+  "skills.diff.goneFile": {
+    "value": "removed"
+  },
+  "skills.diff.tooLarge": {
+    "value": "Too large to show here."
+  },
+  "skills.diff.fromLink": {
+    "value": "Its link"
+  },
   "skills.diff.unavailable": {
     "value": "Use Update from link to see what changes."
   },
   "skills.pending.title": {
     "value": "The update from its link changes files that run: {{files}}"
+  },
+  "skills.pending.titleText": {
+    "value": "This skill's link has a new version"
   },
   "skills.pending.lead": {
     "value": "Apply it only if you trust these files. Agents run them on their computers."
@@ -29605,6 +29641,303 @@
   },
   "skills.notice.edited": {
     "value": "Agents improved {{name}}"
+  },
+  "skills.notice.change": {
+    "value": "A change to {{name}} is waiting for you"
+  },
+  "skills.notice.live": {
+    "value": "{{name}} changed and is already in use"
+  },
+  "skills.notice.approved": {
+    "value": "Your change to {{name}} was approved"
+  },
+  "skills.notice.refused": {
+    "value": "Your change to {{name}} was declined"
+  },
+  "skills.notice.given": {
+    "value": "You're now responsible for {{name}}"
+  },
+  "skills.notice.returned": {
+    "value": "Your change to {{name}} came back"
+  },
+  "skills.notice.taken": {
+    "value": "{{name}} now has someone else responsible"
+  },
+  "skills.notice.access": {
+    "value": "Who can edit {{name}} changed"
+  },
+  "skills.change.title": {
+    "value": "{{name}} wants to change this skill"
+  },
+  "skills.change.titleBack": {
+    "value": "{{name}} wants to go back to version {{version}}"
+  },
+  "skills.change.mine.checking": {
+    "value": "Checking your change"
+  },
+  "skills.change.mine.returned": {
+    "value": "Your change came back"
+  },
+  "skills.change.mine.waiting": {
+    "value": "Your change is waiting for {{name}}"
+  },
+  "skills.change.mine.waitingAny": {
+    "value": "Your change is waiting for approval"
+  },
+  "skills.change.more": {
+    "value": "Also waiting"
+  },
+  "skills.change.marked": {
+    "value": "What changes"
+  },
+  "skills.change.marksAdded": {
+    "value": "Added"
+  },
+  "skills.change.marksRemoved": {
+    "value": "Removed"
+  },
+  "skills.change.suggest": {
+    "value": "Suggest a change"
+  },
+  "skills.change.sendSuggestion": {
+    "value": "Send suggestion"
+  },
+  "skills.change.approve": {
+    "value": "Approve"
+  },
+  "skills.change.refuse": {
+    "value": "Decline"
+  },
+  "skills.change.withdraw": {
+    "value": "Take back"
+  },
+  "skills.change.approved": {
+    "value": "{{name}} is on version {{version}}."
+  },
+  "skills.change.refused": {
+    "value": "Change declined."
+  },
+  "skills.change.withdrawn": {
+    "value": "You took your change back."
+  },
+  "skills.change.live": {
+    "value": "It passed. {{name}} is on version {{version}}."
+  },
+  "skills.change.savesNow": {
+    "value": "In use by {{agents}} as soon as you save."
+  },
+  "skills.change.savesNobody": {
+    "value": "No agent uses it yet."
+  },
+  "skills.change.savesChecked": {
+    "value": "In use as soon as it passes the check."
+  },
+  "skills.change.savesWaiting": {
+    "value": "{{name}} approves it before it's in use."
+  },
+  "skills.change.savesWaitingAny": {
+    "value": "Someone approves it before it's in use."
+  },
+  "skills.change.savesTheirs": {
+    "value": "With the change from {{name}}. Saving approves it."
+  },
+  "skills.change.checking": {
+    "value": "Being checked"
+  },
+  "skills.change.checkingText": {
+    "value": "Trying it on what people ask the agents."
+  },
+  "skills.change.passed": {
+    "value": "It passed the check"
+  },
+  "skills.change.passedText": {
+    "value": "Addresses, permissions and files stay the same."
+  },
+  "skills.change.tested": {
+    "value": "Tried on what people ask {{names}}, and it went as well as before."
+  },
+  "skills.change.found": {
+    "value": "The check found something"
+  },
+  "skills.change.failed": {
+    "value": "It didn't pass the check"
+  },
+  "skills.change.testFailed": {
+    "value": "{{name}} did worse with it"
+  },
+  "skills.change.testOk": {
+    "value": "As good as before."
+  },
+  "skills.change.tests": {
+    "value": "See the tests"
+  },
+  "skills.change.testsHide": {
+    "value": "Hide the tests"
+  },
+  "skills.change.finding.address": {
+    "value": "New address: {{value}}."
+  },
+  "skills.change.finding.script": {
+    "value": "A file that agents run: {{value}}."
+  },
+  "skills.change.finding.permissions": {
+    "value": "It talks about what agents may do."
+  },
+  "skills.change.unchecked": {
+    "value": "No AI could check it"
+  },
+  "skills.change.uncheckedText": {
+    "value": "Read it before you approve."
+  },
+  "skills.change.outdated": {
+    "value": "The skill changed in the same place"
+  },
+  "skills.change.outdatedText": {
+    "value": "Edit the change to approve it."
+  },
+  "skills.change.ask": {
+    "value": "Ask an agent's opinion"
+  },
+  "skills.change.askAnother": {
+    "value": "Ask another opinion"
+  },
+  "skills.change.askOf": {
+    "value": "Ask the opinion of"
+  },
+  "skills.change.uses": {
+    "value": "Uses this skill"
+  },
+  "skills.change.opinion.reading": {
+    "value": "{{name}} is reading it"
+  },
+  "skills.change.opinion.ok": {
+    "value": "{{name}} would approve"
+  },
+  "skills.change.opinion.no": {
+    "value": "{{name}} wouldn't approve"
+  },
+  "skills.change.opinion.left": {
+    "value": "{{name}} left it for you"
+  },
+  "skills.change.opinion.failed": {
+    "value": "{{name}} couldn't read it"
+  },
+  "skills.access.title": {
+    "value": "Access"
+  },
+  "skills.access.dialogTitle": {
+    "value": "Access to {{name}}"
+  },
+  "skills.access.edits": {
+    "value": "Who edits changes it at once, after the check. Who suggests waits for {{name}} to approve."
+  },
+  "skills.access.editsYou": {
+    "value": "Who edits changes it at once, after the check. Who suggests waits for you to approve."
+  },
+  "skills.access.editsAny": {
+    "value": "Who edits changes it at once, after the check. Who suggests waits for someone who manages agents."
+  },
+  "skills.access.closed": {
+    "value": "Only who is on the list sees it. An agent uses it only when one of these people asks."
+  },
+  "skills.access.level.owner": {
+    "value": "Responsible"
+  },
+  "skills.access.level.edit": {
+    "value": "Edits"
+  },
+  "skills.access.level.suggest": {
+    "value": "Suggests"
+  },
+  "skills.access.level.use": {
+    "value": "Only uses"
+  },
+  "skills.access.level.none": {
+    "value": "Doesn't see it"
+  },
+  "skills.access.level.approves": {
+    "value": "Approves"
+  },
+  "skills.access.onlyYou": {
+    "value": "Only you see it"
+  },
+  "skills.access.you": {
+    "value": "You"
+  },
+  "skills.access.managers": {
+    "value": "Who manages agents"
+  },
+  "skills.access.everyone": {
+    "value": "Everyone"
+  },
+  "skills.access.agents": {
+    "value": "Agents with this skill"
+  },
+  "skills.access.roleDetail": {
+    "value": {
+      "one": "Role · {{count}} person",
+      "other": "Role · {{count}} people"
+    }
+  },
+  "skills.access.people": {
+    "value": "People"
+  },
+  "skills.access.roles": {
+    "value": "Roles"
+  },
+  "skills.access.add": {
+    "value": "Add a person or a role"
+  },
+  "skills.access.addSearch": {
+    "value": "Search people and roles"
+  },
+  "skills.access.levelOf": {
+    "value": "What {{name}} can do"
+  },
+  "skills.access.approver": {
+    "value": "Who approves suggestions"
+  },
+  "skills.access.approverHint": {
+    "value": "A new address, a file that runs or a permission always waits for a person."
+  },
+  "skills.access.more": {
+    "value": {
+      "one": "And {{count}} more",
+      "other": "And {{count}} more"
+    }
+  },
+  "skills.access.saved": {
+    "value": "Access saved."
+  },
+  "skills.access.passed": {
+    "value": "{{name}} is now responsible for {{skill}}."
+  },
+  "skills.versions.title": {
+    "value": "Versions"
+  },
+  "skills.versions.name": {
+    "value": "Version {{version}}"
+  },
+  "skills.versions.nameCurrent": {
+    "value": "Version {{version}}, in use"
+  },
+  "skills.versions.current": {
+    "value": "in use"
+  },
+  "skills.versions.approvedBy": {
+    "value": "approved by {{name}}"
+  },
+  "skills.versions.use": {
+    "value": "Use this version"
+  },
+  "skills.versions.suggest": {
+    "value": "Suggest this version"
+  },
+  "skills.versions.used": {
+    "value": "{{name}} is back to the text of version {{version}}."
+  },
+  "skills.versions.more": {
+    "value": "See older ones"
   },
   "skills.remove": {
     "value": "Remove"
@@ -29701,6 +30034,39 @@
   },
   "skills.page.taught": {
     "value": "{{name}} knows {{skill}} now."
+  },
+  "skills.page.waiting": {
+    "value": "Waiting for you"
+  },
+  "skills.page.wants": {
+    "value": "<b>{{name}}</b> wants to change <b>{{skill}}</b>"
+  },
+  "skills.page.waits": {
+    "value": {
+      "one": "<b>{{skill}}</b> has {{count}} change waiting",
+      "other": "<b>{{skill}}</b> has {{count}} changes waiting"
+    }
+  },
+  "skills.page.review": {
+    "value": "Review"
+  },
+  "skills.page.colAgents": {
+    "value": "Agents"
+  },
+  "skills.page.responsible": {
+    "value": "Mine"
+  },
+  "skills.page.few": {
+    "value": "only chosen people see it"
+  },
+  "skills.page.mine_checking": {
+    "value": "your change is being checked"
+  },
+  "skills.page.mine_returned": {
+    "value": "your change came back"
+  },
+  "skills.page.mine_waiting": {
+    "value": "your change is waiting"
   },
   "skills.teach.ask": {
     "value": "What does the team need to know how to do?"
@@ -29859,7 +30225,52 @@
     "value": "This skill isn't here"
   },
   "skills.one.gone": {
-    "value": "It was removed, or it's someone else's personal skill."
+    "value": "It was removed, or only other people have access to it."
+  },
+  "skills.one.askInEditor": {
+    "value": "Tell {{name}} what to change"
+  },
+  "skills.one.askHint": {
+    "value": "Tell {{name}} what to change. E.g.: write at most 8 lines"
+  },
+  "skills.one.askDone": {
+    "value": "{{name}} changed it. Read it before saving."
+  },
+  "skills.one.result": {
+    "value": "How it will read"
+  },
+  "skills.one.agents": {
+    "value": "Agents"
+  },
+  "skills.one.agentsText": {
+    "value": "Who knows how to do {{name}}."
+  },
+  "skills.one.newAgents": {
+    "value": "New agents"
+  },
+  "skills.one.newAgentsText": {
+    "value": "Start out knowing it"
+  },
+  "skills.one.agentsSaved": {
+    "value": "Agents saved."
+  },
+  "skills.one.weekTimes": {
+    "value": {
+      "one": "{{count}} time this week",
+      "other": "{{count}} times this week"
+    }
+  },
+  "skills.one.notYet": {
+    "value": "Not used yet"
+  },
+  "skills.one.timesOf": {
+    "value": "Recent uses by {{name}}"
+  },
+  "skills.one.noTimes": {
+    "value": "None yet"
+  },
+  "skills.one.event.back": {
+    "value": "{{name}} brought back version {{version}}"
   },
   "skills.one.event.created": {
     "value": "{{name}} made it"
@@ -30247,6 +30658,12 @@
   },
   "aiHub.order.group": {
     "value": "{{maker}} · {{computer}}"
+  },
+  "aiHub.order.allMakers": {
+    "value": "All providers"
+  },
+  "aiHub.order.allMakersHint": {
+    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
   },
   "aiHub.order.signedOut": {
     "value": "Signed out · skipped"
@@ -32081,6 +32498,42 @@
   "coding.preference": {
     "value": "Preferred app"
   },
+  "coding.mode.title": {
+    "value": "Default thread permission"
+  },
+  "coding.mode.ask.title": {
+    "value": "Supervised"
+  },
+  "coding.mode.ask.description": {
+    "value": "Asks before running commands and changing files."
+  },
+  "coding.mode.edits.title": {
+    "value": "Auto-accept edits"
+  },
+  "coding.mode.edits.description": {
+    "value": "Approves edits and asks before other actions."
+  },
+  "coding.mode.auto.title": {
+    "value": "Auto"
+  },
+  "coding.mode.auto.description": {
+    "value": "The AI approves routine actions and asks about risky ones. Where Auto isn't available, threads run in Auto-accept edits or Supervised. OpenCode always asks."
+  },
+  "coding.mode.full.title": {
+    "value": "Full access"
+  },
+  "coding.mode.full.description": {
+    "value": "Runs commands and changes files without asking."
+  },
+  "coding.mode.fullConfirm": {
+    "value": "Threads agents start through this connection will change files and run commands without asking anyone."
+  },
+  "coding.mode.fullAction": {
+    "value": "Give full access"
+  },
+  "coding.mode.approvals": {
+    "value": "Approvals in agentes.chat still apply, and agents set to Always ask still ask for approval."
+  },
   "coding.storeT3": {
     "value": "Ask an agent to work on your T3 Code projects from chat."
   },
@@ -32513,6 +32966,9 @@
   "coding.launch.missingModel": {
     "value": "{{app}} couldn't start the session without a default model. Choose one in the project settings and try again."
   },
+  "coding.launch.mode": {
+    "value": "{{app}} refused the thread permission set on this connection. Choose another one in the connection, or approve more access in {{app}}, and try again."
+  },
   "coding.launch.parameters": {
     "value": "{{app}} rejected the session parameters. Check the integration before trying again."
   },
@@ -32539,6 +32995,9 @@
   },
   "coding.audit.destination_changed": {
     "value": "Changed the agent's coding app or project"
+  },
+  "coding.audit.mode_changed": {
+    "value": "Set the coding app's permissions to {{mode}}"
   },
   "coding.audit.started": {
     "value": "Started a coding task"
@@ -33797,14 +34256,14 @@
   "orgAccent.suggested": {
     "value": "Suggested colors"
   },
+  "orgAccent.reset": {
+    "value": "Back to the default color."
+  },
   "orgAccent.sampleMention": {
     "value": "@Agent"
   },
   "orgAccent.sampleLink": {
     "value": "A link"
-  },
-  "orgAccent.reset": {
-    "value": "Back to the default color."
   },
   "look.previous": {
     "value": "Previous"
@@ -46130,6 +46589,48 @@
   "errors.skill.changeEmpty": {
     "value": "Say what to change."
   },
+  "errors.skill.notResponsible": {
+    "value": "Only the person responsible for this skill can do this."
+  },
+  "errors.skill.notManager": {
+    "value": "Only the person responsible for this skill or someone who manages agents can do this."
+  },
+  "errors.skill.notDecider": {
+    "value": "Only the person responsible for this skill decides its changes."
+  },
+  "errors.skill.ownChange": {
+    "value": "Someone else approves your own change."
+  },
+  "errors.skill.notEditor": {
+    "value": "You can suggest a change to this skill, not edit it."
+  },
+  "errors.skill.notSuggester": {
+    "value": "You can use this skill, not change it."
+  },
+  "errors.skill.approverNotHere": {
+    "value": "This agent isn't in the workspace anymore. Choose another."
+  },
+  "errors.skill.tooManyOpinions": {
+    "value": "Enough agents have read this change."
+  },
+  "errors.skill.opinionOwn": {
+    "value": "This agent made the change. Ask another."
+  },
+  "errors.skill.changeDecided": {
+    "value": "This change was already decided."
+  },
+  "errors.skill.changeConflict": {
+    "value": "The skill changed in the same place. Edit the change before approving."
+  },
+  "errors.skill.tooManyWaiting": {
+    "value": "Too many changes are waiting on this skill. Wait for some to be decided."
+  },
+  "errors.skill.versionGone": {
+    "value": "This version is no longer kept."
+  },
+  "errors.skill.responsibleNotMember": {
+    "value": "Only someone in the workspace can be responsible for a skill."
+  },
   "errors.skill.changedMeanwhile": {
     "value": "This skill changed meanwhile. See what changed under Changes and try again."
   },
@@ -50416,6 +50917,24 @@
   },
   "audit.change.apps.message_sent": {
     "value": "Sent a message through {{app}}"
+  },
+  "audit.change.skill.access_changed": {
+    "value": "Changed who can see and edit a skill"
+  },
+  "audit.change.skill.responsible_changed": {
+    "value": "Changed who is responsible for a skill"
+  },
+  "audit.change.skill.change_approved": {
+    "value": "Approved a change to a skill"
+  },
+  "audit.change.skill.change_refused": {
+    "value": "Declined a change to a skill"
+  },
+  "audit.change.skill.change_withdrawn": {
+    "value": "Took back their change to a skill"
+  },
+  "audit.change.skill.change_reopened": {
+    "value": "Put a change to a skill back to wait"
   },
   "audit.change.vault.item_created": {
     "value": "Saved an item to the Vault"
@@ -55216,6 +55735,9 @@
   },
   "chat.body.call_missed": {
     "value": "Missed call"
+  },
+  "chat.body.call_answered": {
+    "value": "Answered call"
   },
   "chat.body.routine_declined": {
     "value": "Ok, I won't run it this time. It runs again {{when}}."
@@ -60210,12 +60732,6 @@
     "value": {
       "one": "{{count}} person",
       "other": "{{count}} people"
-    }
-  },
-  "dashboards.edit.manyRoles": {
-    "value": {
-      "one": "{{count}} role",
-      "other": "{{count}} roles"
     }
   },
   "dashboards.meta.by": {
@@ -67478,6 +67994,24 @@
   "call.missed.callBack": {
     "value": "Call back"
   },
+  "call.missed.declined": {
+    "value": "Declined call"
+  },
+  "call.missed.why": {
+    "value": "{{said}}. {{reason}}"
+  },
+  "call.missed.asked": {
+    "value": "You asked: “{{words}}”"
+  },
+  "call.dontCall.ask": {
+    "value": "Don't call me for this"
+  },
+  "call.dontCall.done": {
+    "value": "No more calls about this"
+  },
+  "call.dontCall.undo": {
+    "value": "Undo"
+  },
   "call.problem.micBlocked": {
     "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."
   },
@@ -67990,98 +68524,5 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
-  },
-  "rightHand.action.set_notifications_calls_on": {
-    "value": "Let agents call you <b>when it's urgent</b>"
-  },
-  "rightHand.action.set_notifications_calls_off": {
-    "value": "Let agents call you <b>only when you ask</b>"
-  },
-  "brakes.callPeople": {
-    "value": "Can call people when it's urgent"
-  },
-  "brakes.callPeopleHelp": {
-    "value": "Off: the agent calls someone only when asked to."
-  },
-  "agentActions.workspace.changed_set_notifications_calls_on": {
-    "value": "Agents can now call you <b>when it's urgent</b>"
-  },
-  "agentActions.workspace.changed_set_notifications_calls_off": {
-    "value": "Agents now call you <b>only when you ask</b>"
-  },
-  "call.missed.declined": {
-    "value": "Declined call"
-  },
-  "call.missed.why": {
-    "value": "{{said}}. {{reason}}"
-  },
-  "call.missed.asked": {
-    "value": "You asked: “{{words}}”"
-  },
-  "call.dontCall.ask": {
-    "value": "Don't call me for this"
-  },
-  "call.dontCall.done": {
-    "value": "No more calls about this"
-  },
-  "call.dontCall.undo": {
-    "value": "Undo"
-  },
-  "chat.body.call_answered": {
-    "value": "Answered call"
-  },
-  "aiHub.order.allMakers": {
-    "value": "All providers"
-  },
-  "aiHub.order.allMakersHint": {
-    "value": "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it."
-  },
-  "agentPage.work.brain.limit.otherMaker": {
-    "value": "{{account}} ({{maker}})"
-  },
-  "accountSwitch.wentOn": {
-    "value": "Went on with <to></to>"
-  },
-  "coding.launch.mode": {
-    "value": "{{app}} refused the thread permission set on this connection. Choose another one in the connection, or approve more access in {{app}}, and try again."
-  },
-  "coding.mode.title": {
-    "value": "Default thread permission"
-  },
-  "coding.mode.ask.title": {
-    "value": "Supervised"
-  },
-  "coding.mode.ask.description": {
-    "value": "Asks before running commands and changing files."
-  },
-  "coding.mode.auto.title": {
-    "value": "Auto"
-  },
-  "coding.mode.auto.description": {
-    "value": "The AI approves routine actions and asks about risky ones. Where Auto isn't available, threads run in Auto-accept edits or Supervised. OpenCode always asks."
-  },
-  "coding.mode.full.title": {
-    "value": "Full access"
-  },
-  "coding.mode.full.description": {
-    "value": "Runs commands and changes files without asking."
-  },
-  "coding.mode.fullConfirm": {
-    "value": "Threads agents start through this connection will change files and run commands without asking anyone."
-  },
-  "coding.mode.fullAction": {
-    "value": "Give full access"
-  },
-  "coding.mode.approvals": {
-    "value": "Approvals in agentes.chat still apply, and agents set to Always ask still ask for approval."
-  },
-  "coding.audit.mode_changed": {
-    "value": "Set the coding app's permissions to {{mode}}"
-  },
-  "coding.mode.edits.title": {
-    "value": "Auto-accept edits"
-  },
-  "coding.mode.edits.description": {
-    "value": "Approves edits and asks before other actions."
   }
 }

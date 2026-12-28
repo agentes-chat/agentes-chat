@@ -13061,10 +13061,14 @@
       "files": "Pliki, które są uruchamiane",
       "newFile": "nowy",
       "changedFile": "zmieniony",
+      "goneFile": "usunięto",
+      "tooLarge": "Za duże, żeby to tu pokazać.",
+      "fromLink": "Jej link",
       "unavailable": "Użyj Aktualizuj z linku, aby zobaczyć, co się zmienia."
     },
     "pending": {
       "title": "Aktualizacja z linku zmienia uruchamiane pliki: {{files}}",
+      "titleText": "Link tej umiejętności ma nową wersję",
       "lead": "Zastosuj ją tylko wtedy, gdy ufasz tym plikom. Agenci uruchamiają je na swoich komputerach.",
       "edited": "Link ma nową wersję, a agenci też zmienili tę umiejętność",
       "editedLead": "Wybierz, która wersja zostaje. Potem możesz to cofnąć.",
@@ -13105,7 +13109,119 @@
       "live": "{{name}}: zmiana już działa",
       "approved": "Twoja zmiana w {{name}} została zatwierdzona",
       "refused": "Twoja zmiana w {{name}} została odrzucona",
-      "given": "Odpowiadasz teraz za {{name}}"
+      "given": "Odpowiadasz teraz za {{name}}",
+      "returned": "Twoja zmiana w {{name}} wróciła",
+      "taken": "Za {{name}} odpowiada teraz ktoś inny",
+      "access": "Zmieniło się, kto może edytować {{name}}"
+    },
+    "change": {
+      "title": "{{name}} chce zmienić tę umiejętność",
+      "titleBack": "{{name}} chce wrócić do wersji {{version}}",
+      "mine": {
+        "checking": "Sprawdzamy twoją zmianę",
+        "returned": "Twoja zmiana wróciła",
+        "waiting": "Twoja zmiana czeka na zatwierdzenie przez {{name}}",
+        "waitingAny": "Twoja zmiana czeka na zatwierdzenie"
+      },
+      "more": "Czekają też",
+      "marked": "Co się zmienia",
+      "marksAdded": "Dodane",
+      "marksRemoved": "Usunięte",
+      "suggest": "Zaproponuj zmianę",
+      "sendSuggestion": "Wyślij propozycję",
+      "approve": "Zatwierdź",
+      "refuse": "Odrzuć",
+      "withdraw": "Wycofaj",
+      "approved": "{{name}} ma teraz wersję {{version}}.",
+      "refused": "Zmiana odrzucona.",
+      "withdrawn": "Zmiana wycofana.",
+      "live": "Sprawdzenie zaliczone. {{name}} ma teraz wersję {{version}}.",
+      "savesNow": "Obowiązuje dla {{agents}} od razu po zapisaniu.",
+      "savesNobody": "Żaden agent jeszcze jej nie używa.",
+      "savesChecked": "Obowiązuje, gdy tylko przejdzie sprawdzenie.",
+      "savesWaiting": "Zanim zacznie obowiązywać, zatwierdza ją {{name}}.",
+      "savesWaitingAny": "Zanim zacznie obowiązywać, ktoś ją zatwierdza.",
+      "savesTheirs": "Ze zmianą od {{name}}. Zapisanie ją zatwierdza.",
+      "checking": "W trakcie sprawdzania",
+      "checkingText": "Próba na tym, o co ludzie proszą agentów.",
+      "passed": "Sprawdzenie zaliczone",
+      "passedText": "Adresy, uprawnienia i pliki się nie zmieniają.",
+      "tested": "Próba na tym, o co ludzie proszą {{names}}, wypadła tak dobrze jak wcześniej.",
+      "found": "Sprawdzenie coś znalazło",
+      "failed": "Sprawdzenie niezaliczone",
+      "testFailed": "{{name}} radzi sobie z nią gorzej",
+      "testOk": "Tak dobrze jak wcześniej.",
+      "tests": "Zobacz testy",
+      "testsHide": "Ukryj testy",
+      "finding": {
+        "address": "Nowy adres: {{value}}.",
+        "script": "Plik, który uruchamiają agenci: {{value}}.",
+        "permissions": "Mówi o tym, co mogą robić agenci."
+      },
+      "unchecked": "Żadna AI nie mogła jej sprawdzić",
+      "uncheckedText": "Przeczytaj, zanim zatwierdzisz.",
+      "outdated": "Umiejętność zmieniła się w tym samym miejscu",
+      "outdatedText": "Popraw zmianę, żeby ją zatwierdzić.",
+      "ask": "Poproś agenta o opinię",
+      "askAnother": "Poproś o kolejną opinię",
+      "askOf": "Poproś o opinię",
+      "uses": "Używa tej umiejętności",
+      "opinion": {
+        "reading": "{{name}} czyta",
+        "ok": "{{name}} jest za zatwierdzeniem",
+        "no": "{{name}} jest przeciw zatwierdzeniu",
+        "left": "{{name}} zostawia decyzję tobie",
+        "failed": "{{name}} nie może tego przeczytać"
+      }
+    },
+    "access": {
+      "title": "Dostęp",
+      "dialogTitle": "Dostęp do {{name}}",
+      "edits": "Kto edytuje, zmienia ją od razu po sprawdzeniu. Kto proponuje, czeka na zatwierdzenie przez {{name}}.",
+      "editsYou": "Kto edytuje, zmienia ją od razu po sprawdzeniu. Kto proponuje, czeka na twoje zatwierdzenie.",
+      "editsAny": "Kto edytuje, zmienia ją od razu po sprawdzeniu. Kto proponuje, czeka na zatwierdzenie przez kogoś, kto zarządza agentami.",
+      "closed": "Umiejętność widzą tylko osoby z listy. Agent używa jej tylko wtedy, gdy prosi o to jedna z nich.",
+      "level": {
+        "owner": "Odpowiada",
+        "edit": "Edytuje",
+        "suggest": "Proponuje",
+        "use": "Tylko używa",
+        "none": "Nie widzi",
+        "approves": "Zatwierdza"
+      },
+      "onlyYou": "Widzisz ją tylko ty",
+      "you": "Ty",
+      "managers": "Kto zarządza agentami",
+      "everyone": "Wszyscy",
+      "agents": "Agenci z tą umiejętnością",
+      "roleDetail_one": "Rola · {{count}} osoba",
+      "roleDetail_few": "Rola · {{count}} osoby",
+      "roleDetail_many": "Rola · {{count}} osób",
+      "roleDetail_other": "Rola · {{count}} osoby",
+      "people": "Osoby",
+      "roles": "Role",
+      "add": "Dodaj osobę lub rolę",
+      "addSearch": "Szukaj osób i ról",
+      "levelOf": "Co może {{name}}",
+      "approver": "Kto zatwierdza propozycje",
+      "approverHint": "Nowy adres, uruchamiany plik lub uprawnienie zawsze czeka na człowieka.",
+      "more_one": "I jeszcze {{count}}",
+      "more_few": "I jeszcze {{count}}",
+      "more_many": "I jeszcze {{count}}",
+      "more_other": "I jeszcze {{count}}",
+      "saved": "Dostęp zapisany.",
+      "passed": "Za {{skill}} odpowiada teraz {{name}}."
+    },
+    "versions": {
+      "title": "Wersje",
+      "name": "Wersja {{version}}",
+      "nameCurrent": "Wersja {{version}}, w użyciu",
+      "current": "w użyciu",
+      "approvedBy": "zatwierdzona przez {{name}}",
+      "use": "Użyj tej wersji",
+      "suggest": "Zaproponuj tę wersję",
+      "used": "{{name}} ma znów tekst z wersji {{version}}.",
+      "more": "Zobacz starsze"
     },
     "remove": "Usuń",
     "removeTitle": "Usunąć {{name}}?",
@@ -13146,7 +13262,20 @@
       "knows": "Już zna",
       "teach": "Naucz",
       "taught": "{{name}} zna teraz {{skill}}.",
-      "taught_female": "{{name}} zna teraz {{skill}}."
+      "taught_female": "{{name}} zna teraz {{skill}}.",
+      "waiting": "Czeka na ciebie",
+      "wants": "<b>{{name}}</b> chce zmienić <b>{{skill}}</b>",
+      "waits_one": "<b>{{skill}}</b>: czeka {{count}} zmiana",
+      "waits_few": "<b>{{skill}}</b>: czekają {{count}} zmiany",
+      "waits_many": "<b>{{skill}}</b>: czeka {{count}} zmian",
+      "waits_other": "<b>{{skill}}</b>: czeka {{count}} zmiany",
+      "review": "Przejrzyj",
+      "colAgents": "Agenci",
+      "responsible": "Moje",
+      "few": "widzą ją tylko wybrane osoby",
+      "mine_checking": "sprawdzamy twoją zmianę",
+      "mine_returned": "twoja zmiana wróciła",
+      "mine_waiting": "twoja zmiana czeka na zatwierdzenie"
     },
     "teach": {
       "ask": "Co zespół musi umieć?",
@@ -13211,8 +13340,25 @@
       "somewhere": "{{name}} w rozmowie",
       "changes": "Zmiany",
       "goneTitle": "Tej umiejętności tu nie ma",
-      "gone": "Została usunięta albo to osobista umiejętność kogoś innego.",
+      "gone": "Została usunięta albo dostęp do niej mają tylko inne osoby.",
+      "askInEditor": "Powiedz {{name}}, co zmienić",
+      "askHint": "Powiedz {{name}}, co zmienić. Np.: pisz najwyżej 8 linijek",
+      "askDone": "Zmiana gotowa: {{name}}. Przeczytaj przed zapisaniem.",
+      "result": "Jak to będzie wyglądać",
+      "agents": "Agenci",
+      "agentsText": "Kto umie {{name}}.",
+      "newAgents": "Nowi agenci",
+      "newAgentsText": "Znają ją od początku",
+      "agentsSaved": "Agenci zapisani.",
+      "weekTimes_one": "{{count}} raz w tym tygodniu",
+      "weekTimes_few": "{{count}} razy w tym tygodniu",
+      "weekTimes_many": "{{count}} razy w tym tygodniu",
+      "weekTimes_other": "{{count}} razy w tym tygodniu",
+      "notYet": "Jeszcze nie używa",
+      "timesOf": "Ostatnie użycia: {{name}}",
+      "noTimes": "Jeszcze żadnego",
       "event": {
+        "back": "Wersja {{version}} przywrócona przez {{name}}",
         "created": "Utworzona przez {{name}}",
         "installed": "Zainstalowana przez {{name}}",
         "edited": "Tekst edytowany przez {{name}}",
@@ -14207,6 +14353,28 @@
     "autoApp": "Automatycznie",
     "autoHint": "{{agent}} wybiera spośród dozwolonych aplikacji. Jeśli chcesz użyć konkretnej aplikacji, poproś o to na czacie.",
     "preference": "Preferowana aplikacja",
+    "mode": {
+      "title": "Domyślne uprawnienie wątków",
+      "ask": {
+        "title": "Z nadzorem",
+        "description": "Pyta przed uruchomieniem poleceń i zmianą plików."
+      },
+      "edits": {
+        "title": "Akceptuj edycje",
+        "description": "Zatwierdza edycje i pyta przed innymi działaniami."
+      },
+      "auto": {
+        "title": "Automatycznie",
+        "description": "AI zatwierdza rutynowe działania i pyta o ryzykowne. Gdy ten tryb jest niedostępny, wątki działają w trybie Akceptuj edycje lub Z nadzorem. OpenCode zawsze pyta."
+      },
+      "full": {
+        "title": "Pełny dostęp",
+        "description": "Uruchamia polecenia i zmienia pliki bez pytania."
+      },
+      "fullConfirm": "Wątki, które agenci rozpoczną przez to połączenie, będą zmieniać pliki i uruchamiać polecenia, nie pytając nikogo.",
+      "fullAction": "Daj pełny dostęp",
+      "approvals": "Zgody w agentes.chat nadal obowiązują, a agenci z ustawieniem Zawsze pytaj nadal proszą o zgodę."
+    },
     "storeT3": "Poproś agenta na czacie o pracę nad projektami w T3 Code.",
     "storeOrca": "Pracuj nad lokalnymi repozytoriami w Orca z poziomu czatu.",
     "storeMaestri": "Poproś na czacie agentów z obszarów roboczych Maestri o napisanie kodu.",
@@ -14402,33 +14570,11 @@
     },
     "audit": {
       "destination_changed": "Zmieniono aplikację do programowania lub projekt agenta",
+      "mode_changed": "Zmieniono uprawnienia aplikacji do programowania na {{mode}}",
       "started": "Rozpoczęto zadanie programistyczne",
       "sent": "Wysłano instrukcje do zadania programistycznego",
       "stopped": "Zatrzymano zadanie programistyczne",
-      "merged": "Scalono PR sesji kodowania",
-      "mode_changed": "Zmieniono uprawnienia aplikacji do programowania na {{mode}}"
-    },
-    "mode": {
-      "title": "Domyślne uprawnienie wątków",
-      "ask": {
-        "title": "Z nadzorem",
-        "description": "Pyta przed uruchomieniem poleceń i zmianą plików."
-      },
-      "edits": {
-        "title": "Akceptuj edycje",
-        "description": "Zatwierdza edycje i pyta przed innymi działaniami."
-      },
-      "auto": {
-        "title": "Automatycznie",
-        "description": "AI zatwierdza rutynowe działania i pyta o ryzykowne. Gdy ten tryb jest niedostępny, wątki działają w trybie Akceptuj edycje lub Z nadzorem. OpenCode zawsze pyta."
-      },
-      "full": {
-        "title": "Pełny dostęp",
-        "description": "Uruchamia polecenia i zmienia pliki bez pytania."
-      },
-      "fullConfirm": "Wątki, które agenci rozpoczną przez to połączenie, będą zmieniać pliki i uruchamiać polecenia, nie pytając nikogo.",
-      "fullAction": "Daj pełny dostęp",
-      "approvals": "Zgody w agentes.chat nadal obowiązują, a agenci z ustawieniem Zawsze pytaj nadal proszą o zgodę."
+      "merged": "Scalono PR sesji kodowania"
     }
   },
   "codeSessions": {
@@ -20282,6 +20428,20 @@
       "draftFailed": "Nie udało się napisać umiejętności. Spróbuj ponownie.",
       "draftEmpty": "Opisz, jak wykonuje się tę pracę.",
       "changeEmpty": "Napisz, co zmienić.",
+      "notResponsible": "Może to zrobić tylko osoba odpowiedzialna za tę umiejętność.",
+      "notManager": "Może to zrobić tylko osoba odpowiedzialna za tę umiejętność lub ktoś, kto zarządza agentami.",
+      "notDecider": "O zmianach w tej umiejętności decyduje tylko osoba za nią odpowiedzialna.",
+      "ownChange": "Twoją własną zmianę zatwierdza ktoś inny.",
+      "notEditor": "Możesz zaproponować zmianę w tej umiejętności, ale nie możesz jej edytować.",
+      "notSuggester": "Możesz używać tej umiejętności, ale nie możesz jej zmieniać.",
+      "approverNotHere": "Tego agenta nie ma już w przestrzeni roboczej. Wybierz innego.",
+      "tooManyOpinions": "Tę zmianę przeczytało już wystarczająco wielu agentów.",
+      "opinionOwn": "Tę zmianę zrobił ten agent. Zapytaj innego.",
+      "changeDecided": "W sprawie tej zmiany już zapadła decyzja.",
+      "changeConflict": "Umiejętność zmieniła się w tym samym miejscu. Popraw zmianę, zanim ją zatwierdzisz.",
+      "tooManyWaiting": "Na tę umiejętność czeka zbyt wiele zmian. Poczekaj na decyzję w sprawie kilku z nich.",
+      "versionGone": "Ta wersja nie jest już przechowywana.",
+      "responsibleNotMember": "Za umiejętność może odpowiadać tylko ktoś z przestrzeni roboczej.",
       "changedMeanwhile": "Ta umiejętność zmieniła się w międzyczasie. Zobacz, co się zmieniło, w sekcji Zmiany i spróbuj ponownie.",
       "secret": "To wygląda na hasło lub klucz i nie może trafić do umiejętności.",
       "permissions": "Umiejętność nie może zmieniać uprawnień ani zatwierdzeń."

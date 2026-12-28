@@ -11697,10 +11697,14 @@
       "files": "会运行的文件",
       "newFile": "新增",
       "changedFile": "有修改",
+      "goneFile": "已删除",
+      "tooLarge": "内容太大，无法在此显示。",
+      "fromLink": "链接内容",
       "unavailable": "用“从链接更新”看看会改什么。"
     },
     "pending": {
       "title": "来自链接的更新会修改会运行的文件：{{files}}",
+      "titleText": "此技能的链接有新版本",
       "lead": "只有在你信任这些文件时才应用。智能体会在它们的电脑上运行这些文件。",
       "edited": "链接有新版本，智能体也改过这个技能",
       "editedLead": "选择保留哪个版本。之后可以撤销。",
@@ -11738,7 +11742,113 @@
       "live": "{{name}} 已更改，并已投入使用",
       "approved": "你对 {{name}} 的更改已获批准",
       "refused": "你对 {{name}} 的更改被拒绝",
-      "given": "你现在负责 {{name}}"
+      "given": "你现在负责 {{name}}",
+      "returned": "你对 {{name}} 的更改被退回了",
+      "taken": "{{name}} 现在由其他人负责",
+      "access": "可以编辑 {{name}} 的人变了"
+    },
+    "change": {
+      "title": "{{name}} 想更改此技能",
+      "titleBack": "{{name}} 想恢复到版本 {{version}}",
+      "mine": {
+        "checking": "正在检查你的更改",
+        "returned": "你的更改被退回了",
+        "waiting": "你的更改正在等待 {{name}} 批准",
+        "waitingAny": "你的更改正在等待批准"
+      },
+      "more": "也在等待",
+      "marked": "更改内容",
+      "marksAdded": "新增",
+      "marksRemoved": "删除",
+      "suggest": "建议更改",
+      "sendSuggestion": "发送建议",
+      "approve": "批准",
+      "refuse": "拒绝",
+      "withdraw": "撤回",
+      "approved": "{{name}} 现在是版本 {{version}}。",
+      "refused": "已拒绝更改。",
+      "withdrawn": "你撤回了更改。",
+      "live": "检查通过。{{name}} 现在是版本 {{version}}。",
+      "savesNow": "保存后立即对 {{agents}} 生效。",
+      "savesNobody": "还没有智能体使用它。",
+      "savesChecked": "检查通过后立即生效。",
+      "savesWaiting": "{{name}} 批准后才会生效。",
+      "savesWaitingAny": "有人批准后才会生效。",
+      "savesTheirs": "包含 {{name}} 的更改。保存即批准。",
+      "checking": "正在检查",
+      "checkingText": "正在用大家向智能体提出的请求进行测试。",
+      "passed": "检查通过",
+      "passedText": "地址、权限和文件保持不变。",
+      "tested": "已用大家向 {{names}} 提出的请求测试，效果和以前一样好。",
+      "found": "检查发现了一些问题",
+      "failed": "检查未通过",
+      "testFailed": "{{name}} 的表现变差了",
+      "testOk": "和以前一样好。",
+      "tests": "查看测试",
+      "testsHide": "隐藏测试",
+      "finding": {
+        "address": "新地址：{{value}}。",
+        "script": "智能体会运行的文件：{{value}}。",
+        "permissions": "涉及智能体可以做什么。"
+      },
+      "unchecked": "没有 AI 能检查它",
+      "uncheckedText": "请先阅读再批准。",
+      "outdated": "技能的同一处已被更改",
+      "outdatedText": "编辑此更改后即可批准。",
+      "ask": "询问智能体的意见",
+      "askAnother": "再问一个意见",
+      "askOf": "询问谁的意见",
+      "uses": "使用此技能",
+      "opinion": {
+        "reading": "{{name}} 正在阅读",
+        "ok": "{{name}} 赞成批准",
+        "no": "{{name}} 不赞成批准",
+        "left": "{{name}} 留给你决定",
+        "failed": "{{name}} 无法阅读"
+      }
+    },
+    "access": {
+      "title": "访问权限",
+      "dialogTitle": "{{name}} 的访问权限",
+      "edits": "可编辑的人的更改在检查后立即生效。可建议的人需要等待 {{name}} 批准。",
+      "editsYou": "可编辑的人的更改在检查后立即生效。可建议的人需要等待你批准。",
+      "editsAny": "可编辑的人的更改在检查后立即生效。可建议的人需要等待管理智能体的人批准。",
+      "closed": "只有名单上的人能看到此技能。只有他们提出请求时，智能体才会使用它。",
+      "level": {
+        "owner": "负责人",
+        "edit": "可编辑",
+        "suggest": "可建议",
+        "use": "仅使用",
+        "none": "看不到",
+        "approves": "审批"
+      },
+      "onlyYou": "仅你可见",
+      "you": "你",
+      "managers": "管理智能体的人",
+      "everyone": "所有人",
+      "agents": "拥有此技能的智能体",
+      "roleDetail_other": "角色 · {{count}} 人",
+      "people": "成员",
+      "roles": "角色",
+      "add": "添加成员或角色",
+      "addSearch": "搜索成员和角色",
+      "levelOf": "{{name}} 可以做什么",
+      "approver": "谁来批准建议",
+      "approverHint": "新地址、会运行的文件或权限始终需要由人决定。",
+      "more_other": "还有 {{count}} 个",
+      "saved": "访问权限已保存。",
+      "passed": "{{name}} 现在负责 {{skill}}。"
+    },
+    "versions": {
+      "title": "版本",
+      "name": "版本 {{version}}",
+      "nameCurrent": "版本 {{version}}，使用中",
+      "current": "使用中",
+      "approvedBy": "由 {{name}} 批准",
+      "use": "使用此版本",
+      "suggest": "建议此版本",
+      "used": "{{name}} 已恢复为版本 {{version}} 的文本。",
+      "more": "查看更早的版本"
     },
     "remove": "移除",
     "removeTitle": "移除 {{name}}？",
@@ -11773,7 +11883,17 @@
       "knows": "已会",
       "teach": "教它",
       "taught": "{{name}} 现在会 {{skill}} 了。",
-      "taught_female": "{{name}} 现在会 {{skill}} 了。"
+      "taught_female": "{{name}} 现在会 {{skill}} 了。",
+      "waiting": "等待你处理",
+      "wants": "<b>{{name}}</b> 想更改 <b>{{skill}}</b>",
+      "waits_other": "<b>{{skill}}</b> 有 {{count}} 项更改在等待",
+      "review": "查看",
+      "colAgents": "智能体",
+      "responsible": "我负责的",
+      "few": "仅选定的人可见",
+      "mine_checking": "你的更改正在检查",
+      "mine_returned": "你的更改被退回了",
+      "mine_waiting": "你的更改正在等待批准"
     },
     "teach": {
       "ask": "团队需要会做什么？",
@@ -11829,8 +11949,22 @@
       "somewhere": "{{name}} 在对话中",
       "changes": "更改记录",
       "goneTitle": "这个技能不在这里",
-      "gone": "它已被删除，或者是别人的个人技能。",
+      "gone": "它已被删除，或者只有其他人有访问权限。",
+      "askInEditor": "告诉 {{name}} 要改什么",
+      "askHint": "告诉 {{name}} 要改什么。例如：最多写 8 行",
+      "askDone": "{{name}} 已更改。保存前请先阅读。",
+      "result": "最终效果",
+      "agents": "智能体",
+      "agentsText": "会做 {{name}} 的智能体。",
+      "newAgents": "新智能体",
+      "newAgentsText": "一开始就会",
+      "agentsSaved": "智能体已保存。",
+      "weekTimes_other": "本周 {{count}} 次",
+      "notYet": "尚未使用",
+      "timesOf": "{{name}} 最近的使用",
+      "noTimes": "还没有",
       "event": {
+        "back": "{{name}} 恢复了版本 {{version}}",
         "created": "{{name}} 创建了它",
         "installed": "{{name}} 安装了它",
         "edited": "{{name}} 编辑了文本",
@@ -12773,6 +12907,28 @@
     "autoApp": "自动",
     "autoHint": "{{agent}} 会从已授权的应用中选择。如果想用特定的应用，在聊天中直接说明即可。",
     "preference": "首选应用",
+    "mode": {
+      "title": "话题的默认权限",
+      "ask": {
+        "title": "受监督",
+        "description": "运行命令和更改文件前先询问。"
+      },
+      "edits": {
+        "title": "自动接受编辑",
+        "description": "批准编辑，执行其他操作前先询问。"
+      },
+      "auto": {
+        "title": "自动",
+        "description": "AI 会批准常规操作，遇到有风险的操作会询问。无法使用此模式时，话题会以“自动接受编辑”或“受监督”运行。OpenCode 始终会询问。"
+      },
+      "full": {
+        "title": "完全访问",
+        "description": "不经询问即可运行命令并更改文件。"
+      },
+      "fullConfirm": "智能体通过此连接开启的话题将在不询问任何人的情况下修改文件并运行命令。",
+      "fullAction": "授予完全访问",
+      "approvals": "agentes.chat 的审批仍然适用，设为“始终询问”的智能体仍会请求批准。"
+    },
     "storeT3": "在聊天中请智能体处理你的 T3 Code 项目。",
     "storeOrca": "通过聊天处理 Orca 中的本地仓库。",
     "storeMaestri": "在聊天中请 Maestri 工作区的智能体编写代码。",
@@ -12938,33 +13094,11 @@
     },
     "audit": {
       "destination_changed": "更改了智能体的编程应用或项目",
+      "mode_changed": "已将编程应用的权限设为 {{mode}}",
       "started": "开始了编程任务",
       "sent": "向编程任务发送了指示",
       "stopped": "停止了编程任务",
-      "merged": "合并了代码会话的 PR",
-      "mode_changed": "已将编程应用的权限设为 {{mode}}"
-    },
-    "mode": {
-      "title": "话题的默认权限",
-      "ask": {
-        "title": "受监督",
-        "description": "运行命令和更改文件前先询问。"
-      },
-      "edits": {
-        "title": "自动接受编辑",
-        "description": "批准编辑，执行其他操作前先询问。"
-      },
-      "auto": {
-        "title": "自动",
-        "description": "AI 会批准常规操作，遇到有风险的操作会询问。无法使用此模式时，话题会以“自动接受编辑”或“受监督”运行。OpenCode 始终会询问。"
-      },
-      "full": {
-        "title": "完全访问",
-        "description": "不经询问即可运行命令并更改文件。"
-      },
-      "fullConfirm": "智能体通过此连接开启的话题将在不询问任何人的情况下修改文件并运行命令。",
-      "fullAction": "授予完全访问",
-      "approvals": "agentes.chat 的审批仍然适用，设为“始终询问”的智能体仍会请求批准。"
+      "merged": "合并了代码会话的 PR"
     }
   },
   "codeSessions": {
@@ -18369,6 +18503,20 @@
       "draftFailed": "没能写出这个技能。请再试一次。",
       "draftEmpty": "说说这项工作是怎么做的。",
       "changeEmpty": "说说要改什么。",
+      "notResponsible": "只有此技能的负责人可以这样做。",
+      "notManager": "只有此技能的负责人或管理智能体的人可以这样做。",
+      "notDecider": "只有此技能的负责人可以决定它的更改。",
+      "ownChange": "你自己的更改需要由其他人批准。",
+      "notEditor": "你可以对此技能提出更改建议，但不能编辑。",
+      "notSuggester": "你可以使用此技能，但不能更改。",
+      "approverNotHere": "此智能体已不在工作区中。请选择其他智能体。",
+      "tooManyOpinions": "已有足够多的智能体阅读了此更改。",
+      "opinionOwn": "此更改就是这个智能体做的。请询问其他智能体。",
+      "changeDecided": "此更改已有决定。",
+      "changeConflict": "技能的同一处已被更改。请先编辑此更改再批准。",
+      "tooManyWaiting": "此技能有太多更改在等待。请等其中一些有了决定。",
+      "versionGone": "此版本已不再保留。",
+      "responsibleNotMember": "只有工作区中的成员可以负责技能。",
       "changedMeanwhile": "这个技能在此期间被改动了。到更改记录里看看改了什么，然后再试一次。",
       "secret": "这看起来像密码或密钥，不能放进技能。",
       "permissions": "技能不能更改权限或审批。"
