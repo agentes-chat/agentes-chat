@@ -1379,6 +1379,11 @@ const NOTE_PATTERNS: [RegExp, string, string[]][] = [
   [/^saved a message$/, "saved_message", []],
   [/^created from a message$/, "created_from_message", []],
   [/^imported from "(.*)"$/, "imported", ["source"]],
+  [/^marked as replaced by "(.*)"$/, "replaced", ["title"]],
+  [/^marked as in force again$/, "in_force", []],
+  [/^Synced from Git$/, "git_synced", []],
+  [/^Imported from Git$/, "git_imported", []],
+  [/^Resolved Git conflict$/, "git_resolved", []],
 ];
 
 /** `noteCode`/`noteParams` of a version note the server wrote; nothing for a person's own note. */
