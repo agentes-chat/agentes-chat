@@ -3840,6 +3840,40 @@ describe("a command whose computer dropped mid-way (HELD_EXEC_PROTOCOL)", () => 
     }
   }, 20_000);
 
+  test("before: a turn canceled over a link that was dead already worked on there; now the computer, back, is told", async () => {
+    const c = await computer();
+    const worker = createMachineHub({ db: f.db, pubsub: f.pubsub, replicaId: "worker", rpcPollMs: 10 });
+    hubs.push(worker);
+    const turns = (runner: Awaited<ReturnType<typeof c.link>>) =>
+      runner.sent.filter((s) => s.type === "request" && s.op === "brain.turn") as Request[];
+    for (const hub of [c.hub, worker])
+      for (const heard of [false, true]) {
+        const first = await c.link();
+        const stop = new AbortController();
+        const turn = brainTurn();
+        const run = said(hub.call(c.id, turn, { signal: stop.signal }));
+        await until(() => turns(first).length === 1, "the turn");
+        stop.abort(new Error("run canceled"));
+        expect(await run).toBe("canceled");
+        const id = turns(first)[0]?.id;
+        await until(() => first.sent.some((s) => s.type === "cancel" && s.id === id), "the cancel");
+        // Its runner answers a cancel it heard.
+        if (heard)
+          await first.frame({ type: "result", id, ok: false, error: { code: "internal", message: "Canceled" } });
+        await first.disconnect({ code: 1006, reason: "" });
+        const second = await c.link();
+        if (heard) await Bun.sleep(1_500);
+        else await until(() => turns(second).length === 1, "the stop");
+        expect(turns(second).map((r) => r.op === "brain.turn" && [r.runId, r.reattach])).toEqual(
+          heard ? [] : [[turn.runId, "stop"]],
+        );
+        // Unanswered, it would be asked again over the next link.
+        const told = turns(second)[0]?.id;
+        if (told) await second.frame({ type: "result", id: told, ok: false, error: { code: "internal", message: "" } });
+        await second.disconnect();
+      }
+  }, 20_000);
+
   test("canceled while the link is down: canceled at once, and the computer, back by itself, is told to stop it", async () => {
     const c = await computer();
     const first = await c.link();
