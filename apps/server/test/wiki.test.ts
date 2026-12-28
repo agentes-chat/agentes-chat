@@ -313,3 +313,36 @@ test("folders over HTTP: made empty, listed with their access, renamed whole, an
   const follows = await api("/pages/modelo/audience", { method: "PUT", json: { follow: true } });
   expect(((await follows.json()) as { audienceFolder: string }).audienceFolder).toBe("Comercial");
 });
+
+test("wiki API: the page that holds, and what a private channel says", async () => {
+  const owner = browser(t);
+  await signUp(owner, "owner@example.com");
+  const { orgId } = await seedOrg(owner);
+  const api = (path: string, init?: Parameters<typeof owner>[1]) =>
+    owner(`/api/app/organizations/${orgId}${path}`, init);
+  const bia = await joinByInvitation(t, owner, orgId, "bia@example.com");
+  for (const title of ["Ata de 05/12", "Ata de 12/12"])
+    expect((await api("/wiki/pages", { json: { title, body: "Prazo.", folder: "Atas" } })).status).toBe(201);
+
+  const replaced = (init: object) => api("/wiki/pages/ata-de-05-12/replaced", { method: "PUT", json: init });
+  expect(((await (await replaced({ by: "ata-de-12-12" })).json()) as Page).body).toContain("[!replaced]");
+  expect(((await (await replaced({ by: null })).json()) as Page).body).toBe("Prazo.");
+  expect((await replaced({ by: "ata-de-05-12" })).status).toBe(400);
+
+  const room = (await (await api("/channels", { json: { name: "socios", visibility: "private" } })).json()) as {
+    id: string;
+  };
+  const said = (await (await api(`/channels/${room.id}/messages`, { json: { body: "São 90 dias" } })).json()) as {
+    id: string;
+  };
+  const source = { kind: "message", channelId: room.id, messageId: said.id };
+  const wide = await api("/wiki/pages/ata-de-12-12/append", { json: { source } });
+  expect(wide.status).toBe(409);
+  expect(JSON.stringify(await wide.json())).toContain("wiki.wider_audience");
+  expect((await api("/wiki/pages/ata-de-12-12/append", { json: { source, wider: true } })).status).toBe(200);
+
+  const saved = await api("/wiki/save", { json: { source, title: "Prazo real", text: "90 dias, disse a Ana" } });
+  expect(saved.status).toBe(201);
+  expect(((await saved.json()) as Page).body).toStartWith("90 dias, disse a Ana");
+  expect((await bia(`/api/app/organizations/${orgId}/wiki/pages/prazo-real`)).status).toBe(403);
+});

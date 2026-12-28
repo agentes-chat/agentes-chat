@@ -42,6 +42,7 @@ import {
   setWikiPageAudience,
   setWikiPageLock,
   setWikiPagePinned,
+  setWikiPageReplaced,
   setWikiPagesAgents,
   setWikiPagesAudience,
   suggestWikiPages,
@@ -202,12 +203,15 @@ const Version = z
   })
   .openapi("WikiVersion");
 const Source = z.object({ kind: z.literal("message"), channelId: z.uuid(), messageId: z.uuid() }).openapi("WikiSource");
+const OwnText = z.string().max(200_000).openapi({ description: "Your own text instead of the source's." });
 const Title = z.string().trim().min(1).max(200);
 const Folder = z.string().max(200);
 const Tags = z.array(z.string().max(40)).max(20);
 const PageParams = OrgParams.extend({ slug: z.string().min(1).max(200) });
 const folderTaken = errorResponse("`wiki.folder_exists`: a folder is already there");
-const conflict = errorResponse("`version_conflict`: someone saved first; `slug_taken`: the name is in use");
+const conflict = errorResponse(
+  "`version_conflict`: someone saved first; `slug_taken`: the name is in use; `wiki.wider_audience`: people outside the message's private channel read the page",
+);
 
 /**
  * The org wiki (ADR 0023): pages every member reads and edits (admins can lock
@@ -809,7 +813,13 @@ export function wikiRoutes(deps: AppDeps) {
       request: {
         params: OrgParams,
         body: body(
-          z.object({ source: Source, title: Title.optional(), folder: Folder.optional(), tags: Tags.optional() }),
+          z.object({
+            source: Source,
+            title: Title.optional(),
+            text: OwnText.optional(),
+            folder: Folder.optional(),
+            tags: Tags.optional(),
+          }),
         ),
       },
       responses: { 201: json(Page, "Created"), ...errors },
@@ -875,17 +885,48 @@ export function wikiRoutes(deps: AppDeps) {
         params: PageParams,
         body: body(
           z.object({
-            text: z.string().max(200_000).optional().openapi({ description: "Your own text instead of the source's." }),
+            text: OwnText.optional(),
             source: Source,
             section: z.string().max(200).optional(),
+            wider: z.boolean().optional().openapi({
+              description: "From a private channel, into a page that people outside it read: they may read this too",
+            }),
           }),
         ),
       },
-      responses: { 200: json(Page), ...errors },
+      responses: { 200: json(Page), ...errors, 409: conflict },
     }),
     async (c) => {
       const { orgId, slug } = c.req.valid("param");
       return c.json(await appendSourceToWiki(wiki(), c.get("user").id, orgId, slug, c.req.valid("json")), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/wiki/pages/{slug}/replaced",
+      tags,
+      security,
+      summary: "Two pages disagree: this one, or a part of it, gives way to the page that holds",
+      request: {
+        params: PageParams,
+        body: body(
+          z.object({
+            by: z
+              .string()
+              .max(300)
+              .nullable()
+              .openapi({ description: "The page that holds. Null: this one does, again" }),
+            part: z.string().max(120).optional().openapi({ description: "The part it settles. None: the whole page" }),
+          }),
+        ),
+      },
+      responses: { 200: json(Page), ...errors, 409: conflict },
+    }),
+    async (c) => {
+      const { orgId, slug } = c.req.valid("param");
+      return c.json(await setWikiPageReplaced(wiki(), person(c.get("user").id), orgId, slug, c.req.valid("json")), 200);
     },
   );
 

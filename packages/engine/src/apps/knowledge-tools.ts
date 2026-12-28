@@ -66,6 +66,7 @@ import {
   setWikiPageAudience,
   setWikiPageLock,
   setWikiPagePinned,
+  setWikiPageReplaced,
   setWikiPagesAgents,
   setWikiPagesAudience,
   WIKI_IMPORT_SOURCES,
@@ -100,6 +101,7 @@ const ACTIONS = [
   "wiki_folder_move",
   "wiki_save_message",
   "wiki_append_message",
+  "wiki_replaced",
   "wiki_import",
   "skill_edit",
   "skill_delete",
@@ -169,7 +171,13 @@ export const KNOWLEDGE_FIELDS = z
     slugs: IDS.optional(),
     title: z.string().min(1).max(200).optional(),
     folder: z.string().max(200).optional(),
-    to: z.string().max(200).optional().describe("wiki_folder_move: the folder's new path, whole"),
+    to: z
+      .string()
+      .max(200)
+      .optional()
+      .describe(
+        "wiki_folder_move: the folder's new path, whole. wiki_replaced: the page that holds instead (none: slug holds again)",
+      ),
     follow: z.boolean().optional().describe("wiki_audience: take the folder's access and no other"),
     on: z.boolean().optional(),
     everyone: z.boolean().optional().describe("Who sees: every member, or else role_ids and user_ids"),
@@ -412,9 +420,17 @@ export function registerKnowledgeTools(deps: AppsToolDeps, p: AppPrincipal, tool
                   source: { kind: "message", channelId: n.channel_id, messageId: n.message_id },
                   text: args.text,
                   section: args.section ?? null,
+                  wider: args.confirm === true,
                 }),
               );
             }
+            case "wiki_replaced":
+              return data(
+                await setWikiPageReplaced(svc().wiki, { type: "person", userId: p.userId }, p.orgId, slug(), {
+                  by: args.to ?? null,
+                  part: args.section ?? null,
+                }),
+              );
             case "wiki_import": {
               const n = needArgs(args, a, "pages", "source");
               return data(
