@@ -81,7 +81,9 @@ evaluation and how it ended.
   be approving their own change past the evaluation that held it.
 - **Approve**, as it is or edited first; **refuse**, with a word on why or none. Its author hears either. Undo on an
   approval brings the choice back.
-- Its author can take it back. A new one from the same author on the same skill takes the place of the one waiting.
+- Its author can take it back. A new one from the same person on the same skill takes the place of the one waiting.
+- When someone else becomes responsible, by choice or because the one before left, they are asked about what waits.
+- A skill made personal takes nothing others had sent with it: its waiting changes and their files are deleted.
 - When the skill changed meanwhile, the two are joined line by line. Where both touched the same lines nothing is
   overwritten: the change waits, and who decides edits it.
 
@@ -90,18 +92,23 @@ sees them, and nothing that reads a skill's version does.
 
 ### 5. Agents
 
-- An agent that edits: its change is evaluated in the call, then live with its receipt, as before.
-- One that suggests: it waits, and the agent is told who for.
-- Asked by a person in their own words, the change is that person's, with their level: the person responsible at once,
-  also past the agents' level.
-- Files that run and what an agent writes after reading outside content keep the review of ADR 0219. A file that runs is
-  no longer applied by it: once the review finds it makes sense, it waits for the person responsible, unless they were
-  the one who asked.
+An agent's change to a team skill goes through the same evaluation and the same queue as a person's. The proposals of
+ADR 0219 stay for personal skills, and for what was already waiting there.
+
+- An agent that edits: its change is evaluated in the call, then live with its receipt, as before. A file that runs waits
+  apart from the rest, so it holds nothing else back.
+- One that suggests: it waits, and the agent is told who for. One that only uses the skill is refused.
+- Asked by a person in their own words, the higher of the two levels counts, and when that is the person's the change is
+  theirs. The person responsible asking has it at once, files that run included, whatever the agents' level.
+- After reading outside content, code alone never lets an agent's change in: without an AI to read it, it waits.
+- An agent changes another agent's skill only by suggesting, unless the person who asked edits it.
+- A fix to a skill the agent made itself tells nobody: its page has it.
 
 ### 6. Versions are kept
 
-`skill_versions` keeps the text each new version replaced (the last 50), so the skill goes back to any of them, files
-included. Going back is a change like another.
+`skill_versions` keeps the text each new version replaced (the last 50), so each one shows what it changed and the skill
+goes back to any of them, files included. Going back is a change like another. An agent always follows the version in
+use: to keep an old one for one agent, the skill is copied.
 
 ### What doesn't change
 
@@ -109,6 +116,11 @@ included. Going back is a change like another.
   person responsible.
 - **Which agents have a skill** is who edits the agent (ADR 0085).
 - **A workspace of one person**: they are responsible for every skill.
+
+### 7. AI apps connected to the workspace
+
+They act as the person (ADR 0119), so they read what waits (`list_skills`), and `knowledge` decides it, sets who sees and
+edits a skill and brings a version back, with that person's level. `update_skill` says when a change isn't live.
 
 ## Existing skills
 
