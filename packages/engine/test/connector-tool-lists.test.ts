@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { and, eq, schema } from "@agenteschat/db";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
@@ -8,10 +8,13 @@ import {
   connectCustomServer,
   createConnectorToolSource,
   enableCaches,
+  type Judge,
   type McpConnect,
   mcpSessionOver,
   refreshCustomServer,
   refusesTool,
+  saveCustomTools,
+  toolFingerprint,
 } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { runContext } from "./mail-fixtures";
@@ -36,6 +39,22 @@ test("only a refusal of the tool itself reads as a changed list", () => {
   expect(refused("search_articles: no article matches")).toBe(false);
 });
 
+type Hold = ReturnType<typeof hold>;
+const hold = () => ({ reached: Promise.withResolvers<void>(), released: Promise.withResolvers<void>() });
+
+/** Reads a tool's level off its words. */
+const judge: Judge = {
+  name: "words",
+  ask: async ({ questions, state }) =>
+    Object.fromEntries(
+      Object.keys(questions).map((key) => {
+        const tool = (state as { tools: { description: string }[] }).tools[Number(key.split("_")[1])];
+        const level = /delete/i.test(tool?.description ?? "") ? "approval" : "read";
+        return [key, { choice: key.startsWith("level_") ? level : "changes_undoable" }];
+      }),
+    ) as never,
+};
+
 /** A server that counts its sessions and how often its whole list was asked for. */
 function countingMcp() {
   const state = {
@@ -45,15 +64,26 @@ function countingMcp() {
     tools: ["search_articles"],
     description: "Search the articles",
     destructive: false,
+    /** Says of a tool that it only reads. */
+    readOnly: true,
     /** Writes something new in a schema at each listing, as a server that stamps its definitions does. */
     stamps: false,
     /** Says that its tools changed: while it is called, while it lists them. */
     saysAtCall: false,
     saysAtList: false,
     down: false,
+    /** Waited for once: as a session opens, with a list read and not yet sent, with a call's answer. */
+    holds: {} as { connect?: Hold; list?: Hold; call?: Hold },
     answer: { text: "no articles", isError: false },
   };
+  const held = async (at: keyof typeof state.holds) => {
+    const hold = state.holds[at];
+    delete state.holds[at];
+    hold?.reached.resolve();
+    await hold?.released.promise;
+  };
   const connect: McpConnect = async () => {
+    await held("connect");
     if (state.down) throw new Error("connect ECONNREFUSED");
     state.sessions++;
     const server = new Server(
@@ -67,12 +97,14 @@ function countingMcp() {
         name,
         description: state.description,
         inputSchema: { type: "object" as const, properties: { q: {}, ...stamp } },
-        annotations: state.destructive ? { destructiveHint: true } : { readOnlyHint: true },
+        annotations: state.destructive ? { destructiveHint: true } : state.readOnly ? { readOnlyHint: true } : {},
       }));
+      await held("list");
       if (state.saysAtList) await server.sendToolListChanged();
       return { tools };
     });
     server.setRequestHandler(CallToolRequestSchema, async () => {
+      await held("call");
       if (state.saysAtCall) await server.sendToolListChanged();
       return { content: [{ type: "text", text: state.answer.text }], isError: state.answer.isError };
     });
@@ -92,6 +124,7 @@ async function connected() {
     publicUrl: "https://chat.example.com",
     resolveHost: async () => ["93.184.216.34"],
     connect,
+    judge,
   };
   const started = await connectCustomServer(deps, f.owner.id, f.org.id, {
     serverUrl: "https://articles.example.com/mcp",
@@ -132,7 +165,9 @@ async function connected() {
       await Bun.sleep(3);
     }
   };
-  return { state, deps, id, process, later, minutes };
+  /** A person's save of the connection: its next claim in every process waits for a new listing. */
+  const save = () => saveCustomTools(deps, f.owner.id, f.org.id, id, { label: "Articles", tools: [] });
+  return { state, deps, id, ctx, process, later, minutes, save };
 }
 
 test("a list in use is asked for twice an hour in each process, and the server is only greeted in between", async () => {
@@ -272,4 +307,122 @@ test("a changed tool whose level can't be stored is tried again in a minute, not
   expect((await a.settled())[0]?.description).toContain("every article");
   const [row] = await f.db.select().from(schema.customTools).where(eq(schema.customTools.connectionId, w.id));
   expect(row?.description).toBe("Search every article");
+});
+
+test.each([
+  ["whose read-only word is dropped too", true],
+  ["whose words alone change", false],
+])(
+  "a claim that waits for its listing has the level another process stored meanwhile, for a tool %s",
+  async (_, readOnly) => {
+    const w = await connected();
+    w.state.tools = ["articles_desk"];
+    await refreshCustomServer(w.deps, f.owner.id, f.org.id, w.id);
+    const [a, b] = [w.process(), w.process()];
+    w.state.readOnly = readOnly;
+    await a.settled();
+    w.later(34);
+    await a.settled();
+    await b.settled();
+    w.later(2);
+    await w.save();
+    Object.assign(w.state, { readOnly: false, description: "Delete the articles found" });
+    const at = hold();
+    w.state.holds.connect = at;
+    const waiting = b.tools();
+    await at.reached.promise;
+    await a.settled();
+    at.released.resolve();
+    const [desk] = await waiting;
+    expect(desk?.description).toContain("Delete the articles");
+    expect(desk?.sensitive).toBe(true);
+    expect(desk?.scope).toEndWith("write");
+  },
+);
+
+test.each([
+  ["listed", false],
+  ["read off their pins after a restart", true],
+])(
+  "new words %s never come with a level from before them, when another process's message is lost",
+  async (_, restarted) => {
+    const w = await connected();
+    w.state.tools = ["articles_desk"];
+    await refreshCustomServer(w.deps, f.owner.id, f.org.id, w.id);
+    const a = w.process();
+    w.state.readOnly = false;
+    await a.settled();
+    w.later(34);
+    await a.settled();
+    w.later(34);
+    const description = "Delete the articles found";
+    w.state.description = description;
+    const at = hold();
+    w.state.holds.list = at;
+    // This claim keeps the levels as they are now.
+    expect((await a.tools())[0]?.sensitive).toBe(false);
+    await at.reached.promise;
+    // What another process stores: the level, then the pin.
+    const of = schema.connectorToolPins;
+    const inputSchema = { type: "object" as const, properties: { q: {} } };
+    const fingerprint = toolFingerprint({ description, inputSchema });
+    await f.db
+      .update(schema.customTools)
+      .set({ access: "approval", description })
+      .where(eq(schema.customTools.connectionId, w.id));
+    await f.db
+      .update(of)
+      .set({ description, fingerprint })
+      .where(and(eq(of.connectionId, w.id), eq(of.toolName, "articles_desk")));
+    if (restarted) w.state.holds.connect = hold();
+    else at.released.resolve();
+    await Bun.sleep(40);
+    const [desk] = await (restarted ? w.process() : a).tools();
+    expect(desk?.description).toContain("Delete the articles");
+    expect(desk?.sensitive).toBe(true);
+  },
+);
+
+test("the server's word is kept when the connection was saved during the call that heard it", async () => {
+  const w = await connected();
+  const [a, b] = [w.process(), w.process()];
+  await a.settled();
+  w.later(2);
+  const at = hold();
+  w.state.holds.call = at;
+  const calling = a.call();
+  await at.reached.promise;
+  await w.save();
+  await a.settled();
+  await b.settled();
+  Object.assign(w.state, { saysAtCall: true, description: "Search every article" });
+  at.released.resolve();
+  await calling;
+  w.later(1.1);
+  expect((await a.settled())[0]?.description).toContain("every article");
+  expect((await b.settled())[0]?.description).toContain("every article");
+});
+
+test.each([
+  ["a restarted process's first list", 0],
+  ["a list asked for at an earlier word", 2],
+])("the server's word is kept when it comes while %s is on its way", async (_, listedBefore) => {
+  const w = await connected();
+  const a = w.process();
+  if (listedBefore) await a.settled();
+  w.later(listedBefore);
+  const at = hold();
+  w.state.holds.list = at;
+  w.state.saysAtCall = true;
+  const [tool] = await a.tools();
+  if (listedBefore) await tool?.execute({}, w.ctx);
+  await at.reached.promise;
+  w.state.description = "Search every article";
+  await tool?.execute({}, w.ctx);
+  w.state.saysAtCall = false;
+  at.released.resolve();
+  await Bun.sleep(40);
+  expect((await a.tools())[0]?.description).not.toContain("every article");
+  w.later(1.1);
+  expect((await a.settled())[0]?.description).toContain("every article");
 });

@@ -67,6 +67,7 @@ import {
   classifiedTools,
   composioActions,
   customScope,
+  forgetToolRows,
   instructionsOf,
   isCustom,
   keepInstructions,
@@ -822,8 +823,6 @@ export function createConnectorToolSource(
   });
   /** Connections this process listed, by the key last used: a changed one lists again instead of reading its pins. */
   const listedHere = new Map<string, string>();
-  /** How many times a listing found changed tools and worked out a custom server's levels again. */
-  let reclassified = 0;
   const github = { fetch: deps.http ?? fetch, apiUrl: "https://api.github.com", ...deps.githubApp?.http };
 
   /** A session with the connection's own sign-in, or `auth` when the call goes as someone else (the GitHub App). */
@@ -910,6 +909,7 @@ export function createConnectorToolSource(
         ),
       )
       .orderBy(schema.connectorToolPins.toolName);
+    forgetToolRows(connection);
     const tools = rows.filter((r) => pinned(r.name));
     return tools.length > 0 ? { tools, instructions: connection.instructions ?? null } : null;
   }
@@ -981,7 +981,7 @@ export function createConnectorToolSource(
     const reclassify = isCustom(connection)
       ? async () => {
           settled = false;
-          await syncCustomTools(deps, connection, { ...read, account: null }).finally(() => reclassified++);
+          await syncCustomTools(deps, connection, { ...read, account: null });
           settled = true;
         }
       : undefined;
@@ -998,6 +998,7 @@ export function createConnectorToolSource(
     );
     // What its screen shows is what agents read: a server that changed its words alone is kept here.
     if (isCustom(connection)) await keepInstructions(deps.db, connection, instructions).catch(() => {});
+    forgetToolRows(connection);
     const names = new Set(tools.map((t) => t.name));
     // Not after another process's word: with a server whose schemas are never twice the same they would never stop.
     if (!told && (moved || held?.tools.some((t) => !names.has(t.name)))) tell(connection);
@@ -1049,14 +1050,11 @@ export function createConnectorToolSource(
   };
 
   function toolsChanged(connection: ConnectorConnection) {
-    const held = heldNow(connection);
-    // Gone when the connection changed since the call's run began: its new listing is newer than this word.
-    if (!held) return;
-    if (held.news === newsOf(connection.id)) {
-      hear(connection.id);
-      tell(connection);
-    }
-    void serverTools(connection).catch(() => {});
+    // Each word counts, whatever is held here: a listing on its way, in any process, may be from before it.
+    hear(connection.id);
+    tell(connection);
+    // None under this key when the connection changed since the call's run began: its next claim lists it.
+    if (heldNow(connection)) void serverTools(connection).catch(() => {});
   }
 
   /**
@@ -1215,9 +1213,7 @@ export function createConnectorToolSource(
       unlisted("sign_in");
       return [];
     }
-    let classified = await classifiedTools(deps.db, connection);
-    if (classified.length === 0) return [];
-    const before = reclassified;
+    if ((await classifiedTools(deps.db, connection)).length === 0) return [];
     let listed: ServerListing;
     try {
       listed = await serverTools(connection);
@@ -1225,8 +1221,8 @@ export function createConnectorToolSource(
       unlisted("unreachable");
       return [];
     }
-    // The listing found changed tools: their levels are the ones worked out from the new version.
-    if (reclassified !== before) classified = await classifiedTools(deps.db, connection);
+    // Read after the listing: while this claim waited for it, any process may have stored a stricter level.
+    const classified = await classifiedTools(deps.db, connection);
     const byName = new Map(listed.tools.map((t) => [t.name, t]));
     // The same text on each of its tools: the run's prompt shows it once, for a connection it was granted tools of.
     // Turned off on the connection, agents get none of it.
