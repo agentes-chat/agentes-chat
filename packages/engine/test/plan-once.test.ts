@@ -143,6 +143,15 @@ test("a read planned once a connection has the same text in a small workspace an
       // Another version of it, which a message may name without there being one.
       if (content.kind === "poll") artifacts.push({ id: a.id, version: n + 1, title: a.title });
     }
+    // One of them a Workspace app made.
+    const [app] = await db
+      .insert(schema.workspaceApps)
+      .values({ orgId: org, handle: `orders-${n}`, name: "Orders", ownerUserId: me })
+      .returning();
+    await db
+      .update(schema.artifacts)
+      .set({ createdByType: "app", createdById: app?.id as string })
+      .where(eq(schema.artifacts.id, artifacts.at(-1)?.id as string));
     const vote = { artifactId: artifacts[0]?.id as string, orgId: org };
     await db.insert(schema.polls).values({ ...vote, runId: crypto.randomUUID(), closesAt: soon });
     await db.insert(schema.pollVotes).values({ ...vote, userId: me, option: 0 });
