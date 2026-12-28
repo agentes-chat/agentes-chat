@@ -103,11 +103,14 @@ began is told by the same task: a seat it asked for is given back, a ring still 
 activities alone: the ring's, and `LockedCallActivity`, a root with the answered call and nothing else. The app's own
 activity never does, so Android keeps the rest behind the lock. React Native isn't told of the locked call's activity,
 so the app behind it stays in the background: it marks nothing read, opens no socket, shows no dialog there, and loses
-none of its open sheets as the call ends. The ring over the lock screen is the open app's ring screen (`RingPage`) drawn
-again in Android's views (`RingScene`), as none of the app's code runs yet: the same sky, face, sizes and icons. What it
-can't work out there the app saves ahead beside the push faces: an agent's drawings, as numbers for the drawer the app's
-faces use, the app's own light or dark, and its words in its language. Why an agent calls shows there only where the
-phone lets notifications show what they say on the lock screen. The answered call keeps that sky, face and name, and the
+none of its open sheets as the call ends. Nor does Reanimated know that window: it mounts what waits as it hears of an
+event, but not while the app's own window is drawn. So an icon tells its size once the drawing is over
+(`patches/react-native-svg@15.16.0.patch`), or it would take views away from under it, which closes the app. The ring
+over the lock screen is the open app's ring screen (`RingPage`) drawn again in Android's views (`RingScene`), as none of
+the app's code runs yet: the same sky, face, sizes and icons. What it can't work out there the app saves ahead beside
+the push faces: an agent's drawings, as numbers for the drawer the app's faces use, the app's own light or dark, and its
+words in its language. Why an agent calls shows there only where the phone lets notifications show what they say on the
+lock screen. The answered call keeps that sky, face and name, and the
 app's code draws only what is under them: what happens to the call, or its clock, or that the caller speaks or thinks,
 the workspace and how many are in it, never who. Once the phone is unlocked with that page in front, and the call
 connected, the app's own page of the call takes over. The swipe that unlocks a phone puts that page away first, and
