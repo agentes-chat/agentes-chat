@@ -1,4 +1,5 @@
 import { type Message, useMessageVersions } from "@agenteschat/client";
+import { isGone } from "@agenteschat/client/lib/errors";
 import { dayAndTime } from "@agenteschat/client/lib/format";
 import { namedMentions } from "@agenteschat/client/lib/markdown";
 import { foldedChange, versionLines } from "@agenteschat/client/lib/message-history";
@@ -65,7 +66,7 @@ export function MessageHistorySheet({ message }: { message: Message }) {
           {dir.nameOf(message.author) || t("mobile.chat.someone")}
         </Text>
       </View>
-      {versions.data ? (
+      {versions.data && !isGone(versions.error) ? (
         list.map((v, i) => (
           <View key={v.at} style={styles.version}>
             <Text variant="footnote" tone="muted">

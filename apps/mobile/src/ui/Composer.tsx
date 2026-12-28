@@ -856,7 +856,11 @@ export function Composer({
               {quote}
             </View>
           ) : null}
-          {prefix ? <View style={styles.ownRow}>{quotes?.({ slices, onChange: put })}</View> : null}
+          {prefix ? (
+            <View collapsable={false} pointerEvents={saves?.busy ? "none" : "auto"} style={styles.ownRow}>
+              {quotes?.({ slices, onChange: put })}
+            </View>
+          ) : null}
           {attachments ? <View style={styles.ownRow}>{attachments}</View> : null}
           <RNText
             pointerEvents="none"
@@ -1169,7 +1173,8 @@ const SendButton = memo(function SendButton({
           hitSlop={INSET}
           // Android: Material's state layer in the glyph's color, on the ink (the theme's ripple vanishes on it).
           android_ripple={rippleOf(withAlpha(onFill, 0.2), { foreground: true })}
-          style={[styles.send, { backgroundColor: fill }]}
+          needsOffscreenAlphaCompositing={disabled}
+          style={[styles.send, { backgroundColor: fill }, disabled && styles.off]}
         >
           {glyphs}
         </PressScale>
@@ -1474,6 +1479,7 @@ const styles = StyleSheet.create({
   micBox: { position: "absolute", end: INSET, bottom: INSET, width: SEND, height: SEND, zIndex: 2 },
   // Android: the press's ripple stays in the circle.
   send: { width: SEND, height: SEND, borderRadius: SEND / 2, ...(ANDROID ? { overflow: "hidden" as const } : null) },
+  off: { opacity: 0.4 },
   media: { width: SEND, height: SEND, borderRadius: SEND / 2 },
   glyph: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
 });

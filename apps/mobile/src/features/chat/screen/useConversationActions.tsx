@@ -8,6 +8,7 @@ import {
   type useApi,
   useBlockedDm,
   useSetWorkThread,
+  useTakesMessageChanges,
 } from "@agenteschat/client";
 import { canTalk, planKeepsOut, writesDm } from "@agenteschat/client/lib/audience";
 import { DEFAULT_TEXT_SIZE } from "@agenteschat/client/lib/chat-look";
@@ -163,10 +164,15 @@ export function useConversationActions({
     channel?.can?.post !== false &&
     (!dmAgent || canTalk(dmAgent));
   // Editing needs the field here, deleting only a place that is open: the server's rules (ADR 0336).
-  const open = !org?.deletion && (!isThread || thread.data?.state !== "archived");
+  const takes = useTakesMessageChanges();
+  const open = takes && !org?.deletion && (!isThread || thread.data?.state !== "archived");
   const blocked = useBlockedDm(orgId, channelId) !== null;
   const canEdit =
-    canReply && can(org, "post") && !blocked && (!dmAgent || (writesDm(org, dmAgent) && !planKeepsOut(dmAgent)));
+    takes &&
+    canReply &&
+    can(org, "post") &&
+    !blocked &&
+    (!dmAgent || (writesDm(org, dmAgent) && !planKeepsOut(dmAgent)));
   const canDelete = open && (member || admin);
   const kind = thread.data?.channelKind ?? (channel ? "channel" : "dm");
   const changes = useMemo<MessageChanges>(

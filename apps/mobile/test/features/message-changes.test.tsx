@@ -2,7 +2,19 @@ import { describe, expect, test } from "bun:test";
 import { type ApiClient, ApiError, type ChannelEvent, type Message } from "@agenteschat/client";
 import { act } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { seedDm } from "../../../web/test/fake-api";
-import { attach, holdMessage, live, lockTake, message, more, openChat, pass, record, withVoice } from "../chat";
+import {
+  attach,
+  holdMessage,
+  leaveChat,
+  live,
+  lockTake,
+  message,
+  more,
+  openChat,
+  pass,
+  record,
+  withVoice,
+} from "../chat";
 import { chatList } from "../native";
 import {
   ADA_ID,
@@ -28,6 +40,7 @@ const EDITING = "Editing message";
 
 async function open(messages: Message[], options: Parameters<typeof openChat>[0] = {}) {
   const state = options.state ?? seedState();
+  if (state.me) state.me.user.aiSharing ??= true;
   state.messages = messages;
   await openChat({ ...options, state, over: <HoldMenu /> });
   return state;
@@ -62,10 +75,10 @@ describe("the menu", () => {
   test("my message has both; a person's or an agent's, neither", async () => {
     const state = seedState();
     meWithRole(state, []);
-    await open([mine({ body: "my words" }), message({ body: "their words" }), agents("its words")], { state });
+    await open([mine({ body: "my words" }), message({ body: "their words" }), agents("agent words")], { state });
     expect(await menuOf("my words")).toEqual(expect.arrayContaining(["Edit message", "Delete message"]));
     await openChat({ state, over: <HoldMenu /> });
-    for (const text of ["their words", "its words"]) {
+    for (const text of ["their words", "agent words"]) {
       const names = await menuOf(text);
       expect(names).toContain("Copy message link");
       expect(names).not.toContain("Edit message");
@@ -83,6 +96,16 @@ describe("the menu", () => {
     expect(names).not.toContain("Edit message");
     expect(names).not.toContain("Delete message");
   });
+});
+
+test("a server from before edits and deletes offers neither", async () => {
+  const state = seedState();
+  state.messages = [mine({ body: "my words" })];
+  await openChat({ state, over: <HoldMenu /> });
+  const names = await menuOf("my words");
+  expect(names).toContain("Copy message link");
+  expect(names).not.toContain("Edit message");
+  expect(names).not.toContain("Delete message");
 });
 
 const agents = (body: string, over: Partial<Message> = {}) =>
@@ -148,6 +171,21 @@ describe("editing", () => {
     expect(on().queryByText("see you at two")).not.toBeNull();
   });
 
+  test("while it saves, a passage it quotes can't be taken out", async () => {
+    const quotes = [{ text: "The old plan.", source: null }];
+    await open([mine({ body: "> The old plan.\n\nsee you at two", meta: { quotes } })], {
+      server: (api: ApiClient) => {
+        api.chat.editMessage = () => new Promise(() => {});
+      },
+    });
+    await edit("see you at two");
+    expect(pressable(/^Quote 1/)).not.toBeNull();
+    await type(EDITING, "see you at three");
+    await press("Save");
+    expect(pressable(/^Quote 1/)).toBeNull();
+    expect(pressable("Cancel")).not.toBeNull();
+  });
+
   test("a key in the new words asks first, and what is taken out of them is taken out here", async () => {
     const state = await open([mine({ body: "the login" })]);
     await edit("the login");
@@ -177,6 +215,7 @@ describe("editing", () => {
 
   test("never offered over a recording under way, which it would cover", async () => {
     const state = seedState();
+    if (state.me) state.me.user.aiSharing = true;
     state.messages = [mine({ body: "my words" })];
     await withVoice({ state, over: <HoldMenu /> });
     await record();
@@ -184,6 +223,40 @@ describe("editing", () => {
     const names = await menuOf("my words");
     expect(names).toContain("Delete message");
     expect(names).not.toContain("Edit message");
+  });
+
+  test("refused once the conversation was left, the person hears it", async () => {
+    let refuse = () => {};
+    await open([mine({ body: "see you at two" })], {
+      server: (api: ApiClient) => {
+        api.chat.editMessage = () =>
+          new Promise((_, no) => {
+            refuse = () => no(new ApiError(409, "thread.archived", "No"));
+          });
+      },
+    });
+    await edit("see you at two");
+    await type(EDITING, "see you at three");
+    await press("Save");
+    await leaveChat();
+    expect(words()).not.toContain("archived");
+    await act(async () => refuse());
+    await pass(300);
+    expect(words()).toContain("archived");
+  });
+
+  test("whom the draft under it names isn't said over it", async () => {
+    const state = seedState();
+    const ada = state.agents.find((a) => a.id === ADA_ID);
+    if (ada) Object.assign(ada, { ownerUserId: "u-joao", audience: { mode: "people", userIds: ["u-joao"] } });
+    await open([mine({ body: "my words" })], { state });
+    await type(/^Message/, `@${ada?.handle} look at this`);
+    const hint = /doesn't answer you yet/;
+    expect(on().queryByText(hint)).not.toBeNull();
+    await edit("my words");
+    expect(on().queryByText(hint)).toBeNull();
+    await press("Cancel");
+    expect(on().queryByText(hint)).not.toBeNull();
   });
 
   test("deleted elsewhere, it ends", async () => {
@@ -200,7 +273,7 @@ describe("an edited message", () => {
     const m = mine({ body: "see you at three", editedAt: "2026-10-14T18:00:00.000Z" });
     const state = seedState();
     state.messageVersions = { [m.id]: [{ body: "see you at two", at: m.createdAt }] };
-    await open([m, agents("its report", { editedAt: "2026-10-14T18:00:00.000Z" })], { state });
+    await open([m, agents("agent report", { editedAt: "2026-10-14T18:00:00.000Z" })], { state });
     await press("Edited. Edit history");
     await pass();
     const sheet = words();
@@ -209,6 +282,30 @@ describe("an edited message", () => {
     expect(sheet.indexOf("Original")).toBeGreaterThan(sheet.indexOf("see you at twothree"));
     expect(on().getByLabelText("see you at Removed: two Added: three", { exact: false })).toBeTruthy();
   });
+});
+
+test("the history open on a message shows none of its words once it is deleted", async () => {
+  const m = mine({ body: "see you at three", editedAt: "2026-10-14T18:00:00.000Z" });
+  let there = true;
+  await open([m], {
+    server: (api: ApiClient) => {
+      api.chat.messageVersions = async () => {
+        if (!there) throw new ApiError(404, "not_found", "Message not found");
+        return [
+          { body: "see you at three", at: "2026-10-14T18:00:00.000Z" },
+          { body: "see you at two", at: m.createdAt },
+        ];
+      };
+    },
+  });
+  await press("Edited. Edit history");
+  await pass();
+  expect(words()).toContain("Original");
+  there = false;
+  await live(ENG_ID, deleted(m));
+  await pass(300);
+  expect(words()).toContain("Edit history");
+  expect(words()).not.toContain("see you at");
 });
 
 describe("deleting", () => {
@@ -236,6 +333,31 @@ describe("deleting", () => {
     await pass();
     expect(asked(state, "chat.restoreMessage").map((args) => args[1])).toEqual([m.id]);
     expect(words()).toContain("my words");
+  });
+
+  test("alone in its thread, open on it, an Undo brings it back there", async () => {
+    const m = mine({ body: "my words\n\nand a second line" });
+    await open([m], { threadId: m.id });
+    await remove("and a second line");
+    expect(on().queryByText("and a second line")).toBeNull();
+    await press("Undo");
+    await pass();
+    expect(on().queryByText("and a second line")).not.toBeNull();
+  });
+
+  test("an Undo refused once the conversation was left says so", async () => {
+    await open([mine({ body: "my words" })], {
+      server: (api: ApiClient) => {
+        api.chat.restoreMessage = async () => {
+          throw new ApiError(404, "message.erased", "No");
+        };
+      },
+    });
+    await remove("my words");
+    await leaveChat();
+    await press("Undo");
+    await pass(600);
+    expect(words()).toContain("This can't be undone anymore");
   });
 
   test("refused, it is back with why, and a reply to it later doesn't show it deleted", async () => {
@@ -282,8 +404,8 @@ describe("deleting", () => {
   });
 
   test("an administrator deletes in a channel what anyone wrote, never in a DM, and edits none of it", async () => {
-    const state = await open([message({ body: "their words" }), agents("its words")]);
-    for (const text of ["their words", "its words"]) {
+    const state = await open([message({ body: "their words" }), agents("agent words")]);
+    for (const text of ["their words", "agent words"]) {
       const names = await menuOf(text);
       expect(names).toContain("Delete message");
       expect(names).not.toContain("Edit message");
@@ -376,7 +498,7 @@ describe("what a deleted message leaves in what copied it", () => {
     expect(words()).not.toContain("Original message deleted");
   });
 
-  test("a forward with nothing left offers neither its words nor another forward", async () => {
+  test("a forward with nothing left offers neither agent words nor another forward", async () => {
     await open([mine({ body: "", meta: gone })]);
     const names = await menuOf("Original message deleted");
     expect(names).toContain("Delete message");

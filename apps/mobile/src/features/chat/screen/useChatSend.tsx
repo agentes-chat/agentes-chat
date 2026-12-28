@@ -976,15 +976,17 @@ export function useChatSend({
       go?.();
     });
   });
+  // Whom the draft names: an edit calls nobody.
+  const namesLocked = locked.length > 0 && !editedId;
   const composerBanner = useMemo(
     () =>
-      locked.length > 0 || held ? (
+      namesLocked || held ? (
         <>
-          {locked.length > 0 ? <TalkComposerHint agents={locked} /> : null}
+          {namesLocked ? <TalkComposerHint agents={locked} /> : null}
           {held ? <HeldLine onReview={reviewHeld} /> : null}
         </>
       ) : undefined,
-    [locked, held, reviewHeld],
+    [namesLocked, locked, held, reviewHeld],
   );
   // With what it says now.
   const answered = useMemo(() => quote && (list.find((m) => m.id === quote.id) ?? quote), [quote, list]);

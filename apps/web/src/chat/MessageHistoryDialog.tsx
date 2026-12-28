@@ -1,4 +1,5 @@
 import { type Message, useMessageVersions } from "@agenteschat/client";
+import { isGone } from "@agenteschat/client/lib/errors";
 import { dayAndTime } from "@agenteschat/client/lib/format";
 import { namedMentions } from "@agenteschat/client/lib/markdown";
 import { foldedChange, versionLines } from "@agenteschat/client/lib/message-history";
@@ -59,7 +60,7 @@ export function MessageHistoryDialog({ message, onClose }: { message: Message; o
               <span>{name}</span>
             </p>
           )}
-          {versions.data ? (
+          {versions.data && !isGone(versions.error) ? (
             <ol className="msg-history__list">
               {list.map((v, i) => (
                 <li key={v.at}>

@@ -384,6 +384,20 @@ test("a right click inside a message's history is not the message's: its menu st
   expect(screen().queryByRole("menu")).toBeNull();
 });
 
+test("the history open on a message shows none of its words once it is deleted, its place kept", async () => {
+  const { api, hear, state } = await open();
+  const m = state.messages.find((x) => x.id === "many") as Message;
+  await click(within(row("many")).getByRole("button", { name: "Editada" }));
+  await settle(6);
+  expect(screen().getByRole("dialog").textContent).toContain("Release");
+  api.chat.messageVersions = async () => {
+    throw new ApiError(404, "not_found", "Message not found");
+  };
+  const tombstone = { ...m, body: "Message deleted", meta: {}, editedAt: null, deleted: true as const };
+  await hear({ type: "message.deleted", channelId: ENG_ID, threadId: null, messageId: "many", tombstone });
+  await waitFor(() => expect(screen().queryByRole("dialog")?.textContent ?? "").not.toContain("Release"));
+});
+
 test("two messages deleted in a row: each has its own Undo", async () => {
   const { state } = await open((s) => {
     s.messages.push({ ...(s.messages.find((m) => m.id === "mine") as Message), id: "mine2", body: "And the notes." });

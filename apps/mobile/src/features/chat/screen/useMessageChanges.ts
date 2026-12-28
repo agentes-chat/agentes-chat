@@ -57,7 +57,7 @@ export function useMessageChanges({
   const failed = useErrorToast();
   const edit = useEditMessage(orgId);
   const remove = useDeleteMessage(orgId).mutateAsync;
-  const restore = useRestoreMessage(orgId).mutate;
+  const restore = useRestoreMessage(orgId).mutateAsync;
   const [message, setMessage] = useState<Message | null>(null);
   const [insert, setInsert] = useState<ComposerProps["insert"]>(null);
   /** The words each draft here started from: a message changed since starts over. */
@@ -110,17 +110,12 @@ export function useMessageChanges({
       });
       return;
     }
-    edit.mutate(
-      { messageId: id, body: text },
-      {
-        onSuccess: (now) => {
-          changeOlder(now, false);
-          forget(id);
-          setMessage((m) => (m?.id === id ? null : m));
-        },
-        onError: failed,
-      },
-    );
+    // A promise, not the mutation's callbacks: those are never called once the conversation is left.
+    edit.mutateAsync({ messageId: id, body: text }).then((now) => {
+      changeOlder(now, false);
+      forget(id);
+      setMessage((m) => (m?.id === id ? null : m));
+    }, failed);
   });
 
   const gone = useLatest((id: string) => {
@@ -146,7 +141,7 @@ export function useMessageChanges({
           icon: "trash",
           action: {
             label: t("channelCategories.undo"),
-            onPress: () => restore(m.id, { onSuccess: (now) => changeOlder(now), onError: failed }),
+            onPress: () => void restore(m.id).then((now) => changeOlder(now), failed),
           },
         }),
       (error: unknown) => {

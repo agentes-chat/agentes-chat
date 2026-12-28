@@ -9,6 +9,8 @@ import { openThreads, withMessageChanges } from "../../web/test/fakes/message-ch
 export const RELEASES_ID = "00000000-0000-4000-8000-0000000000c4";
 
 export function messageChanges(state: FakeState) {
+  // A server that says this one also takes edits and deletes (`useTakesMessageChanges`).
+  if (state.me) state.me.user.aiSharing = true;
   const { messages, messageVersions } = withMessageChanges(seedState());
   state.channels.push({
     id: RELEASES_ID,

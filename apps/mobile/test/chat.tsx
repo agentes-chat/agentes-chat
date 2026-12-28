@@ -89,6 +89,18 @@ export function Before({ set }: { set: () => void }) {
   return null;
 }
 
+let leave = () => {};
+/** The person goes to another screen, and the conversation's is gone. */
+export async function leaveChat() {
+  await act(async () => leave());
+  await pass();
+}
+function Conversation(props: Parameters<typeof ChatScreen>[0]) {
+  const [here, setHere] = useState(true);
+  leave = () => setHere(false);
+  return here ? <ChatScreen {...props} /> : null;
+}
+
 /** `over`: what the app keeps over every screen. `keepFiles`: the files left unsent there stay. */
 type Options = NonNullable<Parameters<typeof show>[1]> &
   Partial<Parameters<typeof ChatScreen>[0]> & { over?: ReactNode; keepFiles?: boolean };
@@ -107,7 +119,7 @@ export async function openChat({
   sockets.length = 0;
   const drawn = await show(
     <RealtimeProvider>
-      <ChatScreen channelId={channelId} {...props} />
+      <Conversation channelId={channelId} {...props} />
       {over}
     </RealtimeProvider>,
     { state: state ?? seedState(), ...(server ? { server } : {}), ...(params ? { params } : {}), seed: seed ?? true },
