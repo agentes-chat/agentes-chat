@@ -2777,6 +2777,11 @@ export function createSandboxToolSource(
 
   return {
     name: "sandbox",
+    // Not `request_secret` and `start_task`: the browser and an open mission give tools of the same names.
+    serves: [
+      ...baseTools(false, 60).flatMap((t) => (t.name === REQUEST_SECRET_TOOL ? [] : t.name)),
+      ...["list_tasks", "task_status", "cancel_task", "request_folder_access", "keep_running"],
+    ],
     async tools(ctx, run) {
       // Agents without the grant: the gateway hides these anyway; skip the settings lookup.
       const keys = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
@@ -2826,9 +2831,11 @@ export function createSandboxToolSource(
         await deviceRoster(ctx.db, ctx.orgId),
         computer.kind === "machine" ? computer.machineId : null,
       );
-      const holds = keepsRunning(computer)
-        ? await holdsText({ db: ctx.db, ...(deps.pubsub ? { pubsub: deps.pubsub } : {}) }, ctx.orgId, ctx.agentId)
-        : "";
+      // Words of a description alone: a call reads none.
+      const holds =
+        !run?.calling && keepsRunning(computer)
+          ? await holdsText({ db: ctx.db, ...(deps.pubsub ? { pubsub: deps.pubsub } : {}) }, ctx.orgId, ctx.agentId)
+          : "";
       const tools = keep(
         build(settings.requireApproval, settings.execTimeoutSeconds, computer, ctx.threadRootId, devices, holds),
       );
