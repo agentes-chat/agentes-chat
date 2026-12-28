@@ -15,7 +15,6 @@ import {
   hasOrder,
   orderAcrossMakers,
   orderDrop,
-  orderSkipText,
   orderStep,
   signInNote,
 } from "@agenteschat/client/lib/ai-accounts";
@@ -66,12 +65,12 @@ import {
   AUDIENCE_MODES,
   audienceLabel,
   audienceOf,
-  hubState,
   hubTitle,
   mayChange,
   type OrderRow,
   orderDropOf,
   orderRows,
+  orderState,
   PERMISSIONS,
   type Permission,
   type StateTone,
@@ -619,9 +618,7 @@ function OrderAccountRow({
 }) {
   const { t } = useTranslation();
   const a = row.account;
-  const state = hubState(t, locale, a);
-  const skipped = row.place === null;
-  const stateText = skipped ? orderSkipText(t, a) : state?.text;
+  const state = orderState(t, locale, row);
   const place = (
     <Text variant="callout" tone="muted" style={styles.place}>
       {row.place ?? ""}
@@ -645,10 +642,10 @@ function OrderAccountRow({
       leadingSaid={row.place?.toString()}
       label={hubTitle(t, a)}
       labelLines={0}
-      faint={skipped}
+      faint={row.place === null}
       sub={accountFacts(t, a, false)}
       subLines={0}
-      {...(stateText ? { below: <StateLine text={stateText} tone={state?.tone ?? "muted"} /> } : {})}
+      {...(state ? { below: <StateLine {...state} /> } : {})}
       disabled={disabled || steps.length === 0}
       {...(steps.length > 0 ? { onPress: () => void pickSteps(hubTitle(t, a), steps) } : {})}
     />
