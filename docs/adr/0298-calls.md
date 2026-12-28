@@ -110,18 +110,18 @@ over the lock screen is the open app's ring screen (`RingPage`) drawn again in A
 the app's code runs yet: the same sky, face, sizes and icons. What it can't work out there the app saves ahead beside
 the push faces: an agent's drawings, as numbers for the drawer the app's faces use, the app's own light or dark, and its
 words in its language. Why an agent calls shows there only where the phone lets notifications show what they say on the
-lock screen. The answered call keeps that sky, face and name, and the
-app's code draws only what is under them: what happens to the call, or its clock, or that the caller speaks or thinks,
-the workspace and how many are in it, never who. Once the phone is unlocked with that page in front, and the call
-connected, the app's own page of the call takes over. The swipe that unlocks a phone puts that page away first, and
-Android lets no app out of sight open a screen, nor one still in view once its launcher has said the person goes home
-(`stopAppSwitches`, which One UI's does on that swipe and the Home button everywhere). What the system itself opens is
-never refused: so as the page is swiped away on a locked phone, a notification with no sound asks for it full screen
-(`CallRings.comeBack`), and it waits behind the lock for 15 s, in front if the phone is unlocked by then. Left for
-longer, or by Back or the Home button, nothing comes up. Where Android may not open it (no full screen for the app, that
-notification's channel turned down, Do Not Disturb) the page starts itself as well, which some phones allow. Where they
-don't, the way back is the call's ongoing notification, as in any calling app. The open app is told that a call records
-on its connection, which the lock closes: there the call is asked every 10 s. Full screen needs
+lock screen. The answered call keeps that sky, face and name, and the app's code draws only what is under them: what
+happens to the call, or its clock, or that the caller speaks or thinks, the workspace and how many are in it, never who.
+Once the phone is unlocked with that page in front, and the call connected, the app's own page of the call takes over.
+The swipe that unlocks a phone puts that page away first, and Android lets no app out of sight open a screen, nor one
+still in view once its launcher has said the person goes home (`stopAppSwitches`, which One UI's does on that swipe and
+the Home button everywhere). What the system itself opens is never refused: so as the page is swiped away on a locked
+phone, a notification with no sound asks for it full screen (`CallRings.comeBack`), and it waits behind the lock for 15
+s, in front if the phone is unlocked by then. Left for longer, or by Back or the Home button, nothing comes up. Where
+Android may not open it (no full screen for the app, that notification's channel turned down, Do Not Disturb) the page
+starts itself as well, which some phones allow. Where they don't, the way back is the call's ongoing notification, as in
+any calling app. The open app is told that a call records on its connection, which the lock closes: there the call is
+asked every 10 s. Full screen needs
 `USE_FULL_SCREEN_INTENT`, which Google Play wants declared by each Play account for its own app and then grants at
 install. Every build asks for it, but one made with `RINGS_FULL_SCREEN=0` (`app.config.ts`). From Android 14 the person
 or the phone may withhold it: the ring is then a notification alone and asks for none, as in a build that never asks,
@@ -153,15 +153,16 @@ its last sound is muted: a ring waits that second out. Up to Android 10 any noti
 
 Two calls at once: from Android 11 a ring posted while another sounds is mute, and Android decides again only as it is
 posted. So once the first is over, what rang after it is posted anew. What rang before it isn't, as that had its sound,
-nor what the person silenced. From Android 11 no app is told of the volume key, nor of the opened shade, which silences
-a notification too. So as a ring ends the app looks: with nothing playing on a phone that isn't on silent or vibrate,
-every ring up for 5 s was silenced, and stays so. It doesn't judge while it has rings to post anew, 1.5 s after it took
-one down: nothing plays then because of the app itself. One is spared: a ring still mute behind the first as the person
-declines that, which is done from the shade. A ring counts as behind another that sounds, or that went up within the
-last 5 s: a sound takes a moment to start. In vibrate mode there is nothing to look at: a second call silenced
-there buzzes again once the first is over. From Android 16 the app looks as another ring comes, too, at the one that
-holds the service alone, since the others may be mute behind one yet to sound: a silenced one gives the service up,
-without which any message would end the new one's sound.
+nor what the person silenced. One that sounds as the service takes it over goes down first, or its own sound would keep
+it mute. From Android 11 no app is told of the volume key, nor of the opened shade, which silences a notification too.
+So as a ring ends the app looks: with nothing playing on a phone that isn't on silent or vibrate, every ring up for 5 s
+was silenced, and stays so. It doesn't judge while it has rings to post anew, 1.5 s after it took one down: nothing
+plays then because of the app itself. One is spared: a ring still mute behind the first as the person declines that,
+which is done from the shade. A ring counts as behind another that sounds, or that went up within the last 5 s: a sound
+takes a moment to start. In vibrate mode there is nothing to look at: a second call silenced there buzzes again once the
+first is over. From Android 16 the app looks as another ring comes, too, at the one that holds the service alone, since
+the others may be mute behind one yet to sound: a silenced one gives the service up, without which any message would end
+the new one's sound.
 
 Two calls on the full-screen page: Android shows the second as a banner over the first one's page, which is the
 second's once the first is over. It is posted anew then, also where it sounds already or was silenced, and asks for no
