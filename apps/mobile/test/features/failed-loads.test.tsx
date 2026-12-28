@@ -8,15 +8,11 @@ const { ActivityScreen } = await import("../../src/features/activity/ActivityScr
 const { ConversationListScreen } = await import("../../src/features/chats/ConversationListScreen");
 const { ThreadsScreen } = await import("../../src/features/chats/ThreadsScreen");
 const { BoardScreen } = await import("../../src/features/dashboards/BoardScreen");
-const { BoardEditScreen } = await import("../../src/features/dashboards/BoardEditScreen");
-const { ShareScreen } = await import("../../src/features/dashboards/ShareScreen");
 const { OrganizeScreen } = await import("../../src/features/dashboards/OrganizeScreen");
 const { WidgetScreen } = await import("../../src/features/dashboards/WidgetScreen");
 const { WidgetEditScreen } = await import("../../src/features/dashboards/WidgetEditScreen");
 const { DriveScreen } = await import("../../src/features/drive/DriveScreen");
 const { IssuesScreen } = await import("../../src/features/issues/IssuesScreen");
-const { openTaskPick } = await import("../../src/features/issues/pick");
-const { TaskPickScreen } = await import("../../src/features/issues/TaskPickScreen");
 const { VoicePickScreen } = await import("../../src/features/calls/VoiceSection");
 const { HowItLearns } = await import("../../src/features/memory/HowItLearns");
 const { MemoryScreen } = await import("../../src/features/memory/MemoryScreen");
@@ -42,11 +38,6 @@ const { ConversationSwitcher } = await import("../../src/features/chat/Conversat
 const { FolderScreen } = await import("../../src/features/coding/FolderScreen");
 const { PeopleScreen } = await import("../../src/features/coding/PeopleScreen");
 const { ChannelWhoScreen } = await import("../../src/features/roles/ChannelsScreen");
-
-function ProjectsPicked() {
-  openTaskPick({ what: "project", value: null, apply: () => {} });
-  return <TaskPickScreen />;
-}
 
 /** Each screen, and what it reads that didn't answer. */
 const SCREENS: [string, ReactNode, string][] = [
@@ -74,15 +65,12 @@ const SCREENS: [string, ReactNode, string][] = [
   ["routines", <CalendarPlace key="" first="routines" />, "routines.list"],
   ["Drive", <DriveScreen key="" />, "artifacts.page"],
   ["the wiki", <WikiScreen key="" />, "wiki.tree"],
-  ["the projects of a task", <ProjectsPicked key="" />, "issues.projects"],
   ["the voices of an agent", <VoicePickScreen key="" agentId={ADA_ID} />, "calls.voices"],
   ["the memory", <MemoryScreen key="" />, "memory.listAll"],
   ["a board", <BoardScreen key="" id="b1" />, "dashboards.get"],
-  ["a board's name", <BoardEditScreen key="" id="b1" />, "dashboards.get"],
-  ["who sees a board", <ShareScreen key="" id="b1" />, "dashboards.get"],
   ["a board's order", <OrganizeScreen key="" id="b1" />, "dashboards.get"],
   ["a widget", <WidgetScreen key="" id="w1" />, "dashboards.widget"],
-  ["a widget's fields", <WidgetEditScreen key="" id="w1" field="title" />, "dashboards.widget"],
+  ["a widget's form", <WidgetEditScreen key="" id="w1" />, "dashboards.widget"],
   ["the Vault", <VaultScreen key="" />, "vault.overview"],
   ["a Vault item", <VaultItemScreen key="" id="i1" />, "vault.item"],
   ["who uses a Vault item", <VaultAccessScreen key="" itemId="i1" />, "vault.item"],
@@ -152,7 +140,7 @@ test.each(PARTS)(
 );
 
 test("sharing a board without the roles says they didn't load, under who else may see it", async () => {
-  await show(<ShareScreen id="b1" />, {
+  await show(<BoardScreen id="b1" />, {
     server: (api) => {
       fakeDashboardsOf.get(api)?.addBoard({ id: "b1", title: "Sales" });
       api.roles.list = async () => {
@@ -160,6 +148,8 @@ test("sharing a board without the roles says they didn't load, under who else ma
       };
     },
   });
+  await press("More");
+  await press("Share");
   expect(words()).toContain("Everyone in the workspace");
   expect(words()).toContain("Couldn't load this");
 });
