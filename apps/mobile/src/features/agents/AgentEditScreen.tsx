@@ -190,7 +190,7 @@ function EditForm({ id }: { id: string }) {
       onError: failed,
     });
   };
-  const field = [styles.field, fieldText("body"), { color: c.ink }];
+  const field = [fieldText("body"), styles.field, { color: c.ink }];
   // What only an admin changes, read where its field would be.
   const readOnly = (label: string, value: string) => (
     <>

@@ -1,12 +1,4 @@
-import {
-  type BoardItem,
-  boardItems,
-  type Dashboard,
-  layoutOf,
-  resizeItem,
-  useSaveLayout,
-  widgetSizeHint,
-} from "@agenteschat/client";
+import { type BoardItem, boardItems, type Dashboard, layoutOf, resizeItem, useSaveLayout } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { layoutToSize, sizeText, sizeToLayout, type WidgetSize } from "@agenteschat/ui/widgets/spec";
 import { useState } from "react";
@@ -110,8 +102,7 @@ function Arrange({ board }: { board: Dashboard }) {
       <GroupedRow
         leading={<AgentFace agentId={item.widget.agentId} size={GROUPED_ROW.lead} live={false} />}
         label={title}
-        sub={`${sizeText(size)} · ${widgetSizeHint(t, size)}`}
-        subLines={0}
+        sub={sizeText(size)}
         onPress={() => pickSize(size, (next) => resize(item.id, next))}
         actions={{
           label: `${title}, ${t("widgets.menu.label")}`,
