@@ -4710,6 +4710,8 @@ async function executeRunInner(
     // As a person's message does (`oweAnswer`): what they decided may be what it lacked, unless it is already ending.
     if (byPerson && transcript.stuck?.endAt === undefined) delete transcript.stuck;
     delete transcript.pending;
+    // The turn that asked is still to be taken over: its end only says that it waits (`savedTurn`).
+    if (transcript.reattach) await addRunStep(db, run, "context", { decided: true });
     await saveTranscript(db, transcript);
     // What it starts from here counts from zero.
     if (byPerson) await rerootRun(db, run, Bun.randomUUIDv7());

@@ -1285,17 +1285,19 @@ describe("a turn's tools are served by the process running it (ADR 0032)", () =>
 
     test("a turn that only waited for a person isn't the answer once they decided", async () => {
       const { runId, turn, saved, ended } = await endedAlone();
-      const result = (id: string) =>
-        addRunStep(f.db, { id: runId, orgId: f.org.id }, "tool_result", { toolUseId: id, name: "ask_user" });
-      const end = await turn("a", true);
-      await result("before-its-end");
-      await Bun.sleep(5);
-      await end({ ok: true, data: { runId, final } });
+      const step = (kind: "tool_result" | "context" | "model_call", data: Record<string, unknown>) =>
+        addRunStep(f.db, { id: runId, orgId: f.org.id }, kind, data);
+      await (await turn("a", true))({ ok: true, data: { runId, final } });
       await ended(1);
+      await step("tool_result", { toolUseId: "late", name: "run_code" });
       expect(await saved()).toEqual({ runId, final } as never);
-      await Bun.sleep(5);
-      await result("the-decision");
+      await step("context", { decided: true });
       expect(await saved()).toBeNull();
+      // Its next turn is another one.
+      await step("model_call", {});
+      await (await turn("b", true))({ ok: true, data: { runId, final } });
+      await ended(2);
+      expect(await saved()).toEqual({ runId, final } as never);
     });
 
     test("never an earlier turn's answer, nor a failed one", async () => {

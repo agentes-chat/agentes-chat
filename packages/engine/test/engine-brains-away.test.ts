@@ -1075,6 +1075,56 @@ test("a turn handed back by a stopping server and gone from its computer is sent
   expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
 });
 
+test("decided while the turn that asked was left on its computer: on record, and the turn sent after it reads the decision", async () => {
+  f = await setup({ askUser: true });
+  const machineId = await computerAgent(f);
+  await f.db
+    .update(schema.machines)
+    .set({ online: true, lastSeenAt: new Date(), protocol: HELD_TURN_PROTOCOL, connectedReplica: "web" })
+    .where(eq(schema.machines.id, machineId));
+  const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
+    if (n === 1) {
+      await executeToolForRun(
+        f.jobDeps,
+        { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId },
+        {
+          id: "ask-1",
+          name: "ask_user",
+          input: { why: "Only you can choose it: the rest of the work follows it.", question: "Qual cor eu uso?" },
+        },
+      );
+    }
+    if (n < 2) {
+      void drainLocalRuns(0, { graceMs: 0 });
+      yield { type: "error", code: "turn_left", message: "The turn goes on on the computer.", retryable: true };
+    } else if (n === 2)
+      yield { type: "error", code: "turn_gone", message: "The turn stopped on the computer.", retryable: false };
+    else yield { type: "done", text: "Usei azul." };
+  });
+  const handlers = createJobHandlers({
+    ...f.jobDeps,
+    brains: { claude_code: () => brain },
+    machines: { status: async (id) => statusOf(id) },
+  });
+  await post(f, "@dev pinta a placa");
+  await drainOutbox(f.db, handlers, { maxBatches: 1 });
+  await drainOutbox(f.db, handlers);
+  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
+  const decisions = async () =>
+    (await f.db.select().from(schema.agentRunSteps)).filter((s) => s.kind === "context" && "decided" in s.data).length;
+  expect(await decisions()).toBe(0);
+
+  const [asked] = await f.db.select().from(schema.agentQuestions);
+  await answerQuestion(f.jobDeps, f.owner.id, f.org.id, asked?.id ?? "", { text: "azul" });
+  await drainOutbox(f.db, handlers);
+  expect(await decisions()).toBe(1);
+  expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).resumed).toHaveLength(1);
+  await drainOutbox(f.db, handlers);
+  expect(seen.map((t) => t.reattach ?? false)).toEqual([false, true, true, false]);
+  expect(seen[3]?.trigger).toContain("azul");
+  expect((await timeline(f)).at(-1)?.body).toBe("Usei azul.");
+});
+
 test("a stopping worker ends only once the turns it left on their computers are back in the queue", async () => {
   f = await setup();
   await computerAgent(f);
