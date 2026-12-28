@@ -50,6 +50,7 @@ import { goBack } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { useCallsAvailable, useMeetingWays } from "../calls/queries";
 import { ZoneSheet } from "../me/AccountPage";
+import { NAME_MOST } from "../new/write";
 import { wholeOf } from "../new/written";
 import { HALF_HOURS } from "../routines/rule";
 import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -60,12 +61,14 @@ import { pickOne } from "../shared/PickerSheet";
 import { successHaptic } from "../shared/parts";
 import { sameActor } from "../shared/pick-options";
 import { overLimit, TextArea } from "../shared/TextArea";
+import { TitleArea } from "../shared/TitleArea";
 import { pickDay } from "./DayPick";
 import { useCallPlaces, useListedEvent } from "./hooks";
 import { KindIcon } from "./KindIcon";
 import { dayOfYmd, isSeries, newEventFields, offersLodi, repeatWord, seriesOf, shortDate, whereText } from "./logic";
 import { useGuestsPick } from "./useGuestsPick";
 
+const TITLE_LIMIT = { max: NAME_MOST.event };
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.eventDescription };
 const BACK = "/calendar";
 /** The icon of where it is held. */
@@ -149,7 +152,11 @@ export function EventForm({
       : null;
   const { duration } = eventRange(fields);
   const ready =
-    title.trim().length > 0 && duration > 0 && !overLimit(description, DESCRIPTION_LIMIT) && !action.isPending;
+    title.trim().length > 0 &&
+    duration > 0 &&
+    !overLimit(title, TITLE_LIMIT) &&
+    !overLimit(description, DESCRIPTION_LIMIT) &&
+    !action.isPending;
   const leave = useUnsavedGuard(JSON.stringify(fields) !== JSON.stringify(saved));
 
   const submit = () => {
@@ -290,17 +297,14 @@ export function EventForm({
     >
       <View style={styles.fields}>
         <GroupedList>
-          <TextArea
+          <TitleArea
             key="title"
-            value={title}
-            onChangeText={(title) => set({ title })}
+            title={title}
+            onTitle={(title) => set({ title })}
             placeholder={t("calendar.form.title")}
             accessibilityLabel={t("calendar.form.title")}
-            multiline={false}
-            minHeight={52}
-            maxLength={200}
+            limit={TITLE_LIMIT}
             style={[styles.inGroup, titleText]}
-            {...NEXT_FIELD}
           />
         </GroupedList>
         <View>

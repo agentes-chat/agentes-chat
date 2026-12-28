@@ -18,13 +18,15 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { GROUPED_ROW, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { NAME_MOST } from "../new/write";
 import { wholeOf } from "../new/written";
-import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
+import { chooseAction, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { overLimit, TextArea } from "../shared/TextArea";
+import { TitleArea } from "../shared/TitleArea";
 import { useWhoSeesLabel, WhoWillSeeTray } from "../shared/WhoSees";
 import { columnOfIssue } from "./logic";
 import { ProjectDot, useColumnLabel } from "./parts";
@@ -32,6 +34,7 @@ import { pickDue } from "./pick-due";
 import { useStartAgent } from "./useStartAgent";
 import { useTaskPicks } from "./useTaskPicks";
 
+const TITLE_LIMIT = { max: NAME_MOST.task };
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.issueDescription };
 const close = () => goBack("/issues");
 
@@ -83,7 +86,11 @@ function TaskForm() {
   const [audience, setAudience] = useState<AudienceChoice>(EVERYONE);
   const seesLabel = useWhoSeesLabel();
   const { pickWho, pickProject } = useTaskPicks();
-  const ready = title.trim().length > 0 && !overLimit(text, DESCRIPTION_LIMIT) && !action.isPending;
+  const ready =
+    title.trim().length > 0 &&
+    !overLimit(title, TITLE_LIMIT) &&
+    !overLimit(text, DESCRIPTION_LIMIT) &&
+    !action.isPending;
   // A back swipe with a task half written asks first, as the web's dialog keeps it from a stray click.
   const leave = useUnsavedGuard(title.trim() !== "" || text.trim() !== "");
   const whoName = (a: Actor | null) =>
@@ -151,15 +158,12 @@ function TaskForm() {
       toolbar
     >
       <View style={styles.fields}>
-        <TextArea
-          value={title}
-          onChangeText={setTitle}
+        <TitleArea
+          title={title}
+          onTitle={setTitle}
           placeholder={t("mobile.issues.form.titlePlaceholder")}
           accessibilityLabel={t("issues.form.title")}
-          multiline={false}
-          minHeight={50}
-          maxLength={300}
-          {...NEXT_FIELD}
+          limit={TITLE_LIMIT}
         />
         <TextArea
           value={text}

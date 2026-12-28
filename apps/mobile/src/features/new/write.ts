@@ -210,7 +210,7 @@ export const platesOf = (kind: WriteKind, reading: Reading, picks: WritePicks): 
   );
 
 /** The most a name takes on the server. A routine's words are its instructions, which it is named after there. */
-const NAME_MOST = { task: 300, event: 200 } as const;
+export const NAME_MOST = { task: 300, event: 200 } as const;
 
 /**
  * What it is called and the rest of what was written, its description: the first line without what the chips say of it at
