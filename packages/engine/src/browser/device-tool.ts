@@ -34,6 +34,15 @@ const types = new Set<unknown>(["fill", "set", "add", "replace"]);
 /** What it was asked, as a script. A call kept from before scripts (an approval's) says it as steps. */
 const textOf = (input: Record<string, unknown>) => (typeof input.do === "string" ? input.do : scriptOf(input));
 
+/**
+ * The browser an approved call acts in, as `execute` picks it: the one that held its step, the one its first line names,
+ * else the one the request was sent from (`sentFrom`). None: nothing in the call says which.
+ */
+export function browserOfCall(params: Record<string, unknown>, sentFrom: string | null) {
+  const held = params.snapshot as Partial<Snapshot> | undefined;
+  return held ? held.deviceId : (readScript(textOf(params)).browser ?? sentFrom ?? undefined);
+}
+
 /** A script's steps, each name of a list a step of its own, up to the first that nobody can run and why. */
 function runnable({ steps, bad }: BrowserScript, domains: string[] | null): { steps: PlanStep[]; stop?: string } {
   const all = spelledOut(steps);

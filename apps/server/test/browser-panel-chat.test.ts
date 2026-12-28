@@ -1,6 +1,6 @@
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { listenResumedTopic } from "@agenteschat/adapters";
-import { and, eq, schema } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import {
   attachedLine,
   type MessageView,
@@ -377,6 +377,7 @@ test("a card in the panel shows all a yes rests on, and only what this browser w
   const sent = await say("Clean this up");
   const { channelId } = await chat();
   if (!channelId) throw new Error("no conversation");
+  const [run] = await t.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.triggerMessageId, sent.id));
   const [me] = await t.db.select().from(schema.users);
   const ask = async (input: Partial<typeof schema.approvals.$inferInsert>) => {
     const [row] = await t.db
@@ -387,6 +388,7 @@ test("a card in the panel shows all a yes rests on, and only what this browser w
         channelId,
         threadRootId: sent.id,
         messageId: sent.id,
+        runId: run?.id,
         toolUseId: crypto.randomUUID(),
         tool: "run_code",
         scope: "sandbox:run",
@@ -402,7 +404,12 @@ test("a card in the panel shows all a yes rests on, and only what this browser w
   };
   await t.db
     .update(schema.messages)
-    .set({ authorType: "agent", authorAgentId: agentId, authorUserId: null, meta: { approvalId: crypto.randomUUID() } })
+    .set({
+      authorType: "agent",
+      authorAgentId: agentId,
+      authorUserId: null,
+      meta: { ...sent.meta, approvalId: crypto.randomUUID() },
+    })
     .where(eq(schema.messages.id, sent.id));
   const long = `rm -rf ~/projects\n${"echo done\n".repeat(200)}echo last`;
   const command = await ask({
@@ -456,4 +463,62 @@ test("a card in the panel shows all a yes rests on, and only what this browser w
     expect(await decide(id, "refuse")).toBe(200);
   }
   expect(await decide(script, "approve")).toBe(200);
+});
+
+test("a browser says yes to none of what another one of theirs would do", async () => {
+  const { owner, api, agentId, paired, token, working, poll, answer, chat, extension, speakFrom } = await setup();
+  const agentIds = [agentId];
+  const { code } = await read<{ code: string }>(await owner(`${api}/devices/browsers`, { json: { agentIds } }), 201);
+  const home = await read<{ token: string; browser: { id: string } }>(await extension("pair", { code, name: "Home" }));
+  const approve = async (approvalId: string) =>
+    (await extension(`chat/${agentId}/decide`, { approvalId, decision: "approve" })).status;
+  const { approvals } = schema;
+
+  // Asked from Work, held in Home: with Work's credential, whoever has it would buy with Home's signed-in account.
+  speakFrom(home.token);
+  await poll();
+  speakFrom(token);
+  const { ctx, invoke } = await working();
+  const asked = invoke({ do: `browser ${home.browser.id}\nrisk payment The cart is ready\nclick Pay now` });
+  speakFrom(home.token);
+  const [offer] = (await poll({ wait: true })).offers;
+  const about = { risk: "payment", site: "https://shop.example.com", target: "Pay now" };
+  const hold = { id: "h1", ...about, step: 0, tab: "a1b2c3d4" };
+  expect((await answer(offer?.id ?? "", { ok: false, text: "Held.", hold })).status).toBe(204);
+  expect(await asked).toMatchObject({ type: "approval" });
+  // The agent's message draws the card. Here the person's own stands for it.
+  const messageId = ctx.triggerMessageId ?? "";
+  const drawn = sql`${schema.messages.meta} || ${JSON.stringify({ approvalId: messageId })}::jsonb`;
+  await t.db.update(schema.messages).set({ meta: drawn }).where(eq(schema.messages.id, messageId));
+  const [held] = await t.db.update(approvals).set({ messageId }).where(eq(approvals.runId, ctx.runId)).returning();
+  if (!held) throw new Error("no card");
+
+  // Whole scripts, for an agent that asks before everything: the one its first line names, else the one asked from.
+  const script = async (lines: string) => {
+    const { id: _, ...rest } = held;
+    const own = { toolUseId: crypto.randomUUID(), actionHash: crypto.randomUUID(), params: { do: lines } };
+    const [row] = await t.db
+      .insert(approvals)
+      .values({ ...rest, ...own })
+      .returning({ id: approvals.id });
+    return row?.id ?? "";
+  };
+  const named = await script(`browser ${home.browser.id}\nclick Delete all my orders`);
+  const askedFrom = await script("click Delete all my orders");
+  const back = await script(`browser ${paired.id}\nclick Delete all my orders`);
+  const inApp = async () => Object.fromEntries((await chat()).approvals.map((a) => [a.id, a.inApp]));
+
+  const ofHome = { [held.id]: false, [named]: false, [askedFrom]: true, [back]: true };
+  expect(await inApp()).toEqual(ofHome);
+  expect(await approve(askedFrom)).toBe(409);
+  expect(await approve(back)).toBe(409);
+  speakFrom(token);
+  expect(await inApp()).toEqual(Object.fromEntries(Object.entries(ofHome).map(([id, app]) => [id, !app])));
+  expect(await approve(held.id)).toBe(409);
+  expect(await approve(named)).toBe(409);
+  expect(await approve(askedFrom)).toBe(200);
+  expect(await approve(back)).toBe(200);
+  // What Home holds is Home's to say yes to.
+  speakFrom(home.token);
+  expect(await approve(held.id)).toBe(200);
 });

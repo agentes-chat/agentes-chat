@@ -1,6 +1,6 @@
 import { channelTopic, listenResumedTopic, orgTopic, type PubSub, userTopic } from "@agenteschat/adapters";
 import type { PageRef } from "@agenteschat/adapters/browser-device";
-import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Database, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { approvalTitleIn } from "../approval-wording";
 import { type ApprovalView, decideApproval, listApprovals } from "../approvals";
@@ -19,6 +19,7 @@ import type { TypingWhere } from "../typing-warm";
 import { keepReading } from "./device-link";
 import { openingFor } from "./device-opening";
 import { divideRequest } from "./device-split";
+import { browserOfCall } from "./device-tool";
 import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
 import { cleanPages } from "./page-ref";
 import { PERSONAL_BROWSER } from "./types";
@@ -28,7 +29,7 @@ import { PERSONAL_BROWSER } from "./types";
  * gave this browser, the same one the app shows. Every call here checks that grant again, and reaches nothing else: no
  * channel, no other DM, no thread of another conversation.
  */
-const { agentRuns, agents: allAgents, approvals, channels } = schema;
+const { agentRuns, agents: allAgents, approvals, channels, messages: sent } = schema;
 
 export interface PanelChatView {
   /** Null until the first message: the panel opens no conversation by looking. */
@@ -36,7 +37,7 @@ export interface PanelChatView {
   messages: MessageView[];
   /**
    * What the cards on these messages ask, as this person may decide them. `words`: the title in their language. `inApp`:
-   * only the app takes a yes to it (`onlyInApp`).
+   * only the app takes a yes to it (`requestsOf`).
    */
   approvals: (ApprovalView & { words: string; inApp: boolean })[];
   /** Work this conversation shows, never a routine's in the background. */
@@ -92,11 +93,30 @@ function unansweredBy({ id, name }: { id: string; name: string }, messages: Mess
 }
 
 /**
- * The browser's credential says yes only to what this browser does (ADR 0341 §5). Whoever took it could ask an agent
- * for a command or an email as its owner, and approve that too. `readFirst`: somebody outside led to the request.
+ * This conversation's requests, and whether each is for this browser (`here`). Its credential says yes only to what this
+ * browser does (ADR 0341 §5): whoever took it could ask an agent, as its owner, for a command, an email or a step in
+ * another of their browsers, and approve that too.
  */
-const isOfBrowser = (a: { tool: string }) => a.tool === PERSONAL_BROWSER;
-const onlyInApp = (a: Pick<ApprovalView, "readFirst" | "tool">) => a.readFirst || !isOfBrowser(a);
+async function requestsOf(db: Database, device: BrowserDeviceRow, channelId: string, which: SQL) {
+  const rows = await db
+    .select({
+      id: approvals.id,
+      tool: approvals.tool,
+      params: approvals.params,
+      sentFrom: sql<string | null>`${sent.meta} ->> 'browser'`,
+    })
+    .from(approvals)
+    .leftJoin(agentRuns, and(eq(agentRuns.orgId, device.orgId), eq(agentRuns.id, approvals.runId)))
+    .leftJoin(
+      sent,
+      and(eq(sent.orgId, device.orgId), eq(sent.channelId, channelId), eq(sent.id, agentRuns.triggerMessageId)),
+    )
+    .where(and(eq(approvals.orgId, device.orgId), eq(approvals.channelId, channelId), which));
+  return rows.map(({ id, tool, params, sentFrom }) => ({
+    id,
+    here: tool === PERSONAL_BROWSER && browserOfCall(params, sentFrom) === device.id,
+  }));
+}
 
 /** One page of the conversation's main timeline, newest last. */
 export async function readPanelChat(
@@ -117,18 +137,19 @@ export async function readPanelChat(
   const messages = all.filter((m) => shown(m.meta) && !m.deleted);
   // By the card's message: a request made while a card waits joins it (`openApprovalCard`).
   const cards = messages.filter((m) => typeof m.meta?.approvalId === "string").map((m) => m.id);
-  const asked = cards.length
-    ? await db
-        .select({ id: approvals.id })
-        .from(approvals)
-        .where(and(eq(approvals.orgId, orgId), inArray(approvals.messageId, cards)))
-    : [];
+  const asked = cards.length ? await requestsOf(db, device, channelId, inArray(approvals.messageId, cards)) : [];
+  const here = new Set(asked.filter((a) => a.here).map((a) => a.id));
   const asks = await listApprovals(db, ownerUserId, orgId, { ids: asked.map((a) => a.id) });
   const runs = active
     .filter((r) => !r.background && r.agentId === agentId)
     .map(({ runId, status, startedAt, pendingMessageIds }) => ({ runId, status, startedAt, pendingMessageIds }));
   const { locale = "en" } = options;
-  const worded = asks.map((a) => ({ ...a, words: approvalTitleIn(locale, a), inApp: onlyInApp(a) }));
+  // `readFirst`: somebody outside led to the request.
+  const worded = asks.map((a) => ({
+    ...a,
+    words: approvalTitleIn(locale, a),
+    inApp: a.readFirst || !here.has(a.id),
+  }));
   // What comes before a page says nothing of the last message.
   const unanswered = agent && !options.before ? unansweredBy(agent, messages) : null;
   return { channelId, messages, approvals: worded, runs, unanswered };
@@ -286,12 +307,9 @@ export async function decidePanelApproval(
   input: { decision: "approve" | "refuse"; reason?: string },
 ) {
   const channelId = await requireDm(deps.db, device, agentId);
-  const [asked] = await deps.db
-    .select({ tool: approvals.tool })
-    .from(approvals)
-    .where(and(eq(approvals.orgId, device.orgId), eq(approvals.id, approvalId), eq(approvals.channelId, channelId)));
+  const [asked] = await requestsOf(deps.db, device, channelId, eq(approvals.id, approvalId));
   if (!asked) throw new NotFoundError("Approval not found");
-  if (input.decision === "approve" && !isOfBrowser(asked))
+  if (input.decision === "approve" && !asked.here)
     throw new ConflictError("Open this request in agentes.chat to approve it", "approval.read_first");
   return decideApproval(deps, device.ownerUserId, device.orgId, approvalId, input);
 }

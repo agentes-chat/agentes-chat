@@ -102,10 +102,12 @@ The card says all that a yes rests on: the site, the control, what it stands bes
 ("Delete" in the row "Invoice 3 $30"), and each value whole. An email is there as it leaves, in plain text: drawn as
 Markdown, a link would hide where it goes.
 
-The panel approves only what this browser would do. A command, a deploy, a payment by another tool or an email shows
-there whole and can be refused, and is approved in the app or on the phone, where the panel takes the person. The panel
-also writes as its owner, so whoever took the credential could otherwise ask an agent for any of these and then say yes
-to it. A request that somebody outside led to is approved in the app too.
+The panel approves only what this browser would do. A command, a deploy, a payment by another tool, an email or a step
+in another browser of the same person shows there whole and can be refused, and is approved in the app or on the phone,
+where the panel takes the person. Which browser a request is for is the one that held its step, the one its first line
+names, or else the one the person asked from. The panel also writes as its owner, so whoever took the credential could
+otherwise ask an agent for any of these and then say yes to it. A request that somebody outside led to is approved in
+the app too.
 
 A site the browser itself keeps from the extension still needs the click in the panel, which the browser requires.
 
