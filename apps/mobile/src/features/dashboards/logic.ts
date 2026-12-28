@@ -333,6 +333,9 @@ export function boardMenuKeys(
 
 // ── New widget ───────────────────────────────────────────────────────────────
 
+/** "New widget" for a board (`home` for My Home). */
+export const newWidgetHref = (dashboardId: string) => `/widget-new?dashboardId=${dashboardId}` as const;
+
 /** The example words of a preview, in the reader's language (`widgets.example.*`). */
 export function exampleWordsOf(say: (key: string) => string): ExampleWords {
   return {

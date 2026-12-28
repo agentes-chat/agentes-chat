@@ -23,7 +23,16 @@ import { useSayToAgent } from "../shared/useSayToAgent";
 import { BoardProposal } from "./BoardProposal";
 import { keepLastBoard, lastBoardOf, useBoard, useWidgetMode } from "./hooks";
 import { mosaicRuns, snapHeight } from "./kinds";
-import { boardChoices, boardKeeper, boardToOpen, HOME, SEEN_ICON, stripCardHeight, widgetsInOrder } from "./logic";
+import {
+  boardChoices,
+  boardKeeper,
+  boardToOpen,
+  HOME,
+  newWidgetHref,
+  SEEN_ICON,
+  stripCardHeight,
+  widgetsInOrder,
+} from "./logic";
 import { useBoardMenu } from "./menu";
 import { NewBoardTray } from "./NewBoardTray";
 import { WidgetPeek } from "./WidgetPeek";
@@ -31,9 +40,6 @@ import { WIDGET_CORNERS } from "./WidgetView";
 
 /** While a widget is being built or updated, the board is asked again this often (events usually come first). */
 const BUSY_POLL_MS = 15_000;
-
-/** "New widget" for a board (`home` for My Home). */
-export const newWidgetHref = (dashboardId: string) => `/widget-new?dashboardId=${dashboardId}` as const;
 
 /** What comes after the boards in that list. */
 const NEW = "new";
