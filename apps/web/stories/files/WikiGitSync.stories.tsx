@@ -1,6 +1,6 @@
-import type { WikiGitConflictDetail, WikiGitSync } from "@agenteschat/client";
+import type { WikiGitConflictDetail, WikiGitFolder, WikiGitSync } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { userEvent, waitFor, within } from "storybook/test";
 import { ORG_ID } from "../../test/fake-api";
 import { storyI18n } from "../app";
 import { filesScreen as screen } from "./page";
@@ -46,14 +46,76 @@ const active: WikiGitSync = {
   conflicts: [],
 };
 
-function flow(
-  sync: WikiGitSync | null,
-  step?: "app" | "repositories" | "review" | "menu" | "disconnect" | "merge",
-): StoryObj {
+/** What acme/handbook has, its default branch first. */
+const branches: Record<string, WikiGitFolder[]> = {
+  main: [
+    { path: ".", notes: 214 },
+    { path: "docs", notes: 143 },
+    { path: "docs/wiki", notes: 86 },
+    { path: "docs/wiki/processes", notes: 31 },
+    { path: "examples", notes: 2480 },
+    { path: "src", notes: 0 },
+  ],
+  "docs/wiki-review": [{ path: ".", notes: 12 }],
+  "release/2026-12": [{ path: ".", notes: 214 }],
+};
+
+type Step =
+  | "app"
+  | "repositories"
+  | "branches"
+  | "newBranch"
+  | "folders"
+  | "newFolder"
+  | "emptyRepository"
+  | "noRepository"
+  | "review"
+  | "menu"
+  | "disconnect"
+  | "merge";
+
+/** The setup's own moments: the repository picked, then what each list says. */
+async function setup(step: Step | undefined, t: ReturnType<typeof storyI18n>["t"], dialog: ReturnType<typeof within>) {
+  const body = within(document.body);
+  const wait = { timeout: 8000 };
+  const repository = await dialog.findByRole("combobox", { name: t("wiki.gitSync.repository") }, wait);
+  if (step === "app") await dialog.findByRole("button", { name: t("githubApp.connectAccount") }, wait);
+  if (!step || step === "app") return;
+  await userEvent.click(repository);
+  const handbook = await body.findByRole("option", { name: "acme/handbook" }, wait);
+  if (step === "repositories") return;
+  await userEvent.click(handbook);
+  if (step === "noRepository") {
+    await dialog.findByText(t("wiki.gitSync.repositoryUnavailable"), undefined, wait);
+    return;
+  }
+  const branch = dialog.getByRole("combobox", { name: t("wiki.gitSync.branch") });
+  await waitFor(() => {
+    if (!branch.textContent?.includes("main")) throw new Error("the branches are still loading");
+  }, wait);
+  if (step === "emptyRepository") return;
+  const folder = step === "folders" || step === "newFolder";
+  await userEvent.click(folder ? dialog.getByRole("combobox", { name: t("wiki.gitSync.directory") }) : branch);
+  if (step === "folders") await body.findByRole("option", { name: /docs\/wiki\/processes/ }, wait);
+  if (step === "newBranch" || step === "newFolder") {
+    const name = folder ? "docs/handbook" : "wiki";
+    const search = t(folder ? "wiki.gitSync.searchFolder" : "wiki.gitSync.searchBranch");
+    await userEvent.type(await body.findByRole("combobox", { name: search }, wait), name);
+    const create = t(folder ? "wiki.gitSync.createFolder" : "wiki.gitSync.createBranch", {
+      folder: name,
+      branch: name,
+    });
+    const option = await body.findByRole("option", { name: new RegExp(create) }, wait);
+    if (step === "newBranch") await userEvent.click(option);
+  }
+}
+
+function flow(sync: WikiGitSync | null, step?: Step): StoryObj {
   return screen(`/org/${ORG_ID}/wiki`, {
     state: (state) => {
       state.gitSync = sync;
       state.gitConflict = conflict;
+      state.gitBranches = step === "noRepository" ? null : step === "emptyRepository" ? {} : branches;
       const github = state.connections.find((c) => c.connector === "github");
       if (step === "app" && github) github.authType = "github_app";
       state.githubRepos = {
@@ -91,12 +153,7 @@ function flow(
         await body.findByRole("dialog", { name: t(sync ? "wiki.gitSync.open" : "wiki.gitSync.title") }, wait),
       );
       if (!sync) {
-        const repos = await dialog.findByRole("combobox", { name: t("wiki.gitSync.repository") }, wait);
-        if (step === "repositories") {
-          await userEvent.click(repos);
-          await body.findByRole("option", { name: "acme/handbook" }, wait);
-        }
-        if (step === "app") await dialog.findByRole("button", { name: t("githubApp.connectAccount") }, wait);
+        await setup(step, t, dialog);
         return;
       }
       await dialog.findByRole("button", { name: t("wiki.gitSync.syncNow") }, wait);
@@ -122,6 +179,15 @@ function flow(
 }
 export const Setup = flow(null);
 export const Repositories = flow(null, "repositories");
+/** The branches the repository has, its default one first. */
+export const Branches = flow(null, "branches");
+/** A name the repository doesn't have: the form says where the branch starts. */
+export const NewBranch: StoryObj = { ...flow(null, "newBranch"), tags: ["narrow", "long-text"] };
+/** The folders of the branch, each with the files that would come in. One over the limit can't be picked. */
+export const Folders = flow(null, "folders");
+export const NewFolder = flow(null, "newFolder");
+export const EmptyRepository = flow(null, "emptyRepository");
+export const RepositoryUnavailable = flow(null, "noRepository");
 /** GitHub through the app alone: why others are missing, and the way to an account that has them. */
 export const ThroughTheApp = flow(null, "app");
 export const ActiveSync = flow(active);
