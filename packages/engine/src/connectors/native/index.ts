@@ -3,6 +3,7 @@ import { and, type Database, eq, gte, isNull, schema, sql } from "@agenteschat/d
 import {
   type ArtifactActor,
   type ArtifactDeps,
+  cleanFileName,
   createFileArtifact,
   fileBytesOf,
   fileForModel,
@@ -16,7 +17,6 @@ import { connectorBudgetLeft } from "../../limits";
 import { fireRoutineEvent } from "../../routines";
 import { replyThreadOf } from "../../runs";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../../tools/types";
-import { untrustedBlock } from "../../untrusted";
 import { CONNECTOR_CATALOG, connectorScope, fillTitle, rememberedVerb } from "../catalog";
 import {
   activeConnections,
@@ -193,21 +193,26 @@ async function keepFile(
   file: NativeFile,
   from: string,
 ): Promise<ToolOutput> {
+  // The sender chose the name: one that cleans to nothing (`..`) still keeps the file.
+  const name = cleanFileName(file.name, "file");
   const a = await createFileArtifact(files, actor, ctx.orgId, {
-    title: file.name,
-    name: file.name,
+    title: name,
+    name,
     bytes: file.bytes,
     contentType: file.contentType,
     note: `From ${from}`,
     byProduct: true,
   });
   const opened = await fileForModel(files, actor, ctx.orgId, a.id);
+  // A tool that keeps a file is `external`: the gateway wraps its whole answer as outside content, and would
+  // neutralize a block of our own inside it.
+  const more = "\n[More in the file: read_artifact reads on with offset.]";
   const text =
     opened.text === undefined
       ? ""
-      : `\n${untrustedBlock(`file ${file.name}`, cutText(opened.text, KEPT_TEXT_CHARS), KEPT_TEXT_CHARS + 100)}${opened.text.length > KEPT_TEXT_CHARS ? "\n[More in the file: read_artifact reads on with offset.]" : ""}`;
+      : `\n${cutText(opened.text, KEPT_TEXT_CHARS)}${opened.text.length > KEPT_TEXT_CHARS ? more : ""}`;
   return {
-    content: `Saved ${file.name} as file ${a.id} (untrusted content, ${from}). ${await fileReach(files.db, ctx.orgId, a.id)}${opened.note ? ` ${opened.note}` : ""}${text}`,
+    content: `Saved ${name} as file ${a.id} (untrusted content, ${from}). ${await fileReach(files.db, ctx.orgId, a.id)}${opened.note ? ` ${opened.note}` : ""}${text}`,
     data: { artifact: { id: a.id, version: 1, title: a.title } },
     ...(opened.images?.length ? { images: opened.images } : {}),
   };

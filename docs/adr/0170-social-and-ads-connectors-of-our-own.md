@@ -347,7 +347,7 @@ and nothing more: `ingestTelegramUpdates` kept the marker and dropped the file. 
 got an agent that knew a picture came and couldn't look at it.
 
 - **What is kept.** `telegram_updates` gains `file_id`, `file_name`, `file_type` and `file_size` (migration
-  `0541_telegram_update_files`). `fileOf` reads them from the message: a photo's largest size, else its document,
+  `0558_telegram_update_files`). `fileOf` reads them from the message: a photo's largest size, else its document,
   video, audio, voice or video message; a name is made from the message's id where Telegram gives none
   (`photo-20.jpg`). Stickers aren't kept. Only the bot's own token downloads a `file_id`, so storing it beside the
   message gives nobody else a way to the file. Audio and video messages, which read as nothing before, now read as

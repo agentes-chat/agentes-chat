@@ -550,6 +550,62 @@ test("a file sent to the bot is kept with its message, and download_file brings 
   expect(files).toHaveLength(1);
 });
 
+test("a text document comes back as its words, cut, inside one outside-content block", async () => {
+  const long = `Acme quarterly notes\n${"line of the report\n".repeat(2_000)}`;
+  const documents: Record<string, { path: string; body: string }> = {
+    short: { path: "documents/short.txt", body: "Acme meets Northwind on Friday." },
+    long: { path: "documents/long.txt", body: long },
+  };
+  const tg = fakeTelegram({
+    getFile: (body) => ({ file_id: body.file_id, file_path: documents[String(body.file_id)]?.path }),
+  });
+  const http = (async (url: string | URL | Request, init?: RequestInit) => {
+    if (!String(url).includes("/file/bot")) return tg.http(url, init);
+    const found = Object.values(documents).find((d) => String(url).endsWith(d.path));
+    return new Response(found?.body, { headers: { "content-type": "text/plain" } });
+  }) as typeof fetch;
+  f = await setup({
+    toolSources: [
+      {
+        name: "native",
+        tools: (ctx) => createNativeConnectorToolSource({ ...deps(http), artifacts: f.artifactDeps }).tools(ctx),
+      },
+    ],
+  });
+  const ctx = await runContext(f);
+  const row = await createApiKeyConnection(deps(http), f.owner.id, f.org.id, { connector: "telegram", apiKey: TOKEN });
+  const secret = String(tg.calls.find((c) => c.method === "setWebhook")?.body.secret_token);
+  const sent = (id: number, fileId: string, fileName: string) =>
+    JSON.stringify({
+      update_id: id,
+      message: {
+        message_id: id,
+        date: 1,
+        chat: { id: 5150, type: "private", first_name: "Ada" },
+        from: { id: 5150, first_name: "Ada" },
+        document: { file_id: fileId, file_name: fileName, mime_type: "text/plain" },
+      },
+    });
+  // The second name cleans to nothing: the file is kept all the same.
+  for (const raw of [sent(30, "short", "notes.txt"), sent(31, "long", "..")])
+    await handleTelegramWebhook(deps(http), row.id, secret, raw);
+
+  const short = await call(ctx, "telegram_download_file", { chat_id: "5150", message_id: 30 });
+  expect(short.isError).toBeFalsy();
+  expect(short.content).toContain("Saved notes.txt as file ");
+  expect(short.content).toContain("Acme meets Northwind on Friday.");
+  expect(short.content).not.toContain("[marker removed]");
+  expect(short.content).not.toContain("[More in the file");
+
+  const cut = await call(ctx, "telegram_download_file", { chat_id: "5150", message_id: 31 });
+  expect(cut.isError).toBeFalsy();
+  expect(cut.content).toContain("Saved file as file ");
+  expect(cut.content).toContain("Acme quarterly notes");
+  expect(cut.content).toContain("[More in the file: read_artifact reads on with offset.]");
+  expect(cut.content).not.toContain("[marker removed]");
+  expect(cut.content.length).toBeLessThan(long.length);
+});
+
 test("a server the internet doesn't reach polls its bots instead", async () => {
   const tg = fakeTelegram({ getUpdates: () => [privateMessage(10, "Olá")] });
   await world(tg.http, "http://localhost:3000");
