@@ -114,7 +114,7 @@ html[data-desktop=mac] .strip{display:block}
 // Until the server answers again, this page asks for the address it stands in for, and loads it as soon as the
 // answer isn't a proxy's error (Caddy's 502 to 504, Cloudflare's 52x). One question at a time: the proxy may hold it
 // while the server restarts. The question is an OPTIONS, which runs none of the address's handlers, so a link that
-// works once (a sign-in's return, a billing link) is still unused when the page opens it. Never HEAD: servers answer
+// works once (a sign-in's return, a connector's) is still unused when the page opens it. Never HEAD: servers answer
 // it with GET's handler. It follows no redirect, which to another site or to an app's own link would fail it.
 // location.replace is a GET without the hash, so a form is never sent again.
 (() => {
