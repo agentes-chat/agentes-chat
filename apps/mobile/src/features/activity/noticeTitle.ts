@@ -42,6 +42,13 @@ function cardAskLine(t: TFunction, n: AppNotification): string | null {
   return sentence.replace(/<\/?b>/g, "");
 }
 
+/** A plan almost at its weekly or monthly limit, in the web's own sentence. */
+const planNearLine = (t: TFunction, { window, plan = "", percent = 0 }: AppNotification["latest"]) =>
+  t(window === "monthly" ? "notifications.what.planNearMonthly" : "notifications.what.planNearWeekly", {
+    plan,
+    percent: Math.round(percent),
+  }).replace(/<\/?b>/g, "");
+
 /** The routines that wait on one plan and when it comes back. Null without a reset still to come. */
 function planWaitLine(t: TFunction, locale: string, n: AppNotification): string | null {
   const { plan, resetsAt } = n.latest;
@@ -102,6 +109,7 @@ export function useNoticeTitle(n: AppNotification) {
     problem ??
     cardAskLine(t, n) ??
     planWaitLine(t, i18n.language, n) ??
+    (n.kind === "plan_near_limit" ? planNearLine(t, n.latest) : null) ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
       : n.kind === "new_sign_in"
@@ -141,12 +149,9 @@ export function useNoticeTitle(n: AppNotification) {
                   names: NAMES,
                   // `catch_up_closed`: the conversations it skipped; `proposal_applied`: the changes applied.
                   count: n.kind === "catch_up_closed" || n.kind === "proposal_applied" ? n.count : who.total,
-                  // `plan_reset_unknown`: the plan's name (`plan_lent`, `plan_model_dropped`, `plan_near_limit`: in `plan`).
+                  // `plan_reset_unknown`: the plan's name (`plan_lent`, `plan_model_dropped`: in `plan`).
                   plan:
-                    (n.kind === "plan_lent" ||
-                    n.kind === "plan_serves" ||
-                    n.kind === "plan_model_dropped" ||
-                    n.kind === "plan_near_limit"
+                    (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_model_dropped"
                       ? n.latest.plan
                       : n.latest.title) ?? "",
                   // `plan_model_dropped`: the model that left the plan's list and what runs now.

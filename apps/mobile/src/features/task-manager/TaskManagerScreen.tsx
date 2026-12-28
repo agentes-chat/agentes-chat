@@ -24,8 +24,8 @@ const NONE: never[] = [];
  * The task manager (ADR 0128), pushed from Agentes under its large title "Em andamento": the tasks by how each stands
  * (`TaskSections`), what waits on you first, then what works, what comes later and what ended today, each a two-line
  * row that opens its own screen, where it is said whole and where it is stopped. The tasks the viewer may not see are
- * counted in one faint line; with nothing on, the empty state says so. Admins pause every agent from the bar's "…" (ADR
- * 0340); while they are paused, who did it leads the page, with Resume for admins.
+ * counted in one faint line; with nothing on, the empty state says so. Admins pause every agent from the bar's "…"
+ * (ADR 0340); while they are paused, who did it leads the page, with Resume for admins.
  */
 export function TaskManagerScreen() {
   return (
@@ -46,7 +46,8 @@ function TaskManager() {
   const admin = can(useOrg().org, "administrator");
   const pause = usePauseAgents(useOrgId());
   const failed = useErrorToast();
-  const setPaused = (on: boolean) => pause.mutate(on, { onError: failed });
+  // Not `mutate`'s own callback: left before the reply, the screen would never say that the agents weren't paused.
+  const setPaused = (on: boolean) => void pause.mutateAsync(on).catch(failed);
   const view = tasks.data;
   const ended = useMemo(() => endedOf(view), [view]);
   const listed = (view?.tasks.length ?? 0) + (view?.followUps?.length ?? 0);

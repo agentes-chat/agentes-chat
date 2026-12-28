@@ -1168,8 +1168,6 @@ export const featureKeysEn = {
       /** An agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       plan_model_dropped_one: "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
       plan_model_dropped_other: "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
-      /** A plan almost at its weekly or monthly limit (`plan_near_limit`). */
-      plan_near_limit: "{{plan}} used {{percent}}% of its limit",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audience_narrowed_one: "Only you can talk to {{names}} now: they no longer use someone else's plan",
       audience_narrowed_other: "Only you can talk to {{names}} now: they no longer use someone else's plan",

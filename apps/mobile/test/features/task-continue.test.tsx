@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import type { EndedTask } from "@agenteschat/client";
-import { ADA_ID, asked, controls, ENG_ID, phone, press, seedState, show, words } from "../render";
+import type { ApiClient, EndedTask } from "@agenteschat/client";
+import { now } from "../native";
+import { ADA_ID, asked, controls, ENG_ID, leavable, phone, press, pull, seedState, show, tell, words } from "../render";
 import { creditStop } from "./fixtures";
 
 const { AgentTasksScreen } = await import("../../src/features/task-manager/AgentTasksScreen");
@@ -71,6 +72,56 @@ test("its own screen, from before today too, continues it and gives way to the l
   await press("Continue");
   expect(continued(state)).toEqual([["e1"]]);
   expect(phone.back).toBe(before + 1);
+});
+
+/** A server that answers Continue only when told to, well or not. */
+function slowly() {
+  const reply = { ok: () => {}, no: () => {} };
+  const server = (api: ApiClient) => {
+    if (!api.working?.continueTasks) return;
+    const { continueTasks } = api.working;
+    api.working.continueTasks = async (...args) => {
+      await new Promise<void>((resolve, reject) => {
+        reply.ok = resolve;
+        reply.no = () => reject(new Error("no"));
+      });
+      return continueTasks(...args);
+    };
+  };
+  return { reply, server };
+}
+
+test("its screen gives way also when the list lost the task before the answer came", async () => {
+  const state = workspace([stop()]);
+  const { reply, server } = slowly();
+  await show(<TaskScreen runId="e1" />, { state, server });
+  await press("Continue");
+  if (state.taskManager) state.taskManager.ended = [];
+  await pull();
+  expect(words()).not.toContain("Stopped, no credit");
+  const before = phone.back;
+  await tell(() => reply.ok());
+  expect(phone.back).toBe(before + 1);
+});
+
+test("a person who went on to another screen meanwhile isn't taken back from it", async () => {
+  const { reply, server } = slowly();
+  await show(<TaskScreen runId="e1" />, { state: workspace([stop()]), server });
+  await press("Continue");
+  const before = phone.back;
+  now.focused = false;
+  await tell(() => reply.ok());
+  expect(phone.back).toBe(before);
+});
+
+test("one refused once the person left the list says so all the same", async () => {
+  const { reply, server } = slowly();
+  const tasks = leavable(<TaskManagerScreen />);
+  await show(tasks.place, { state: workspace([stop()]), server });
+  await press("Continue");
+  await tasks.go();
+  await tell(() => reply.no());
+  expect(words()).toContain("Something went wrong");
 });
 
 test("one the server refuses says why and stays", async () => {

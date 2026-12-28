@@ -178,7 +178,7 @@ function WaitLine({ group, now }: { group: TaskWaitGroup; now: number }) {
           size="sm"
           label={t("usageCard.continue")}
           loading={go.isPending}
-          onPress={() => go.mutate(group.continuable, { onError: failed })}
+          onPress={() => void go.mutateAsync(group.continuable).catch(failed)}
         />
       ) : null}
     </View>

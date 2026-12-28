@@ -50,9 +50,9 @@ const VIEW = "tasks-view";
 
 /**
  * Tasks, from the menu (ADR 0339): one page with the words over it that say which ones it shows (everyone's, mine, the
- * ones nobody touched for a month while there are any, the ones done), then the tasks by state, each as a conversation is in Conversas: who has it, how it stands in a sentence,
- * when it is for. Its glass asks the right hand for something without leaving the page, and holds the search, which
- * looks in every task.
+ * ones nobody touched for a month while there are any, the ones done), then the tasks by state, each as a conversation
+ * is in Conversas: who has it, how it stands in a sentence, when it is for. Its glass asks the right hand for something
+ * without leaving the page, and holds the search, which looks in every task.
  *
  * The menu at the words' end turns the list into the board, whose stages take the words' place and are swiped one at a
  * time, and picks a project: the page then shows that project's tasks alone (or those with none), which the server

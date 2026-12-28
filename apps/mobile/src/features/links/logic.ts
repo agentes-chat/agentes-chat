@@ -330,8 +330,7 @@ export function notificationHref(
   // An agent paused on its budget: its page, where its budget is raised.
   if (n.kind === "budget_paused") return isSafeId(s.agentId) ? `/agent/${s.agentId}` : "/usage";
   // Someone gave an agent the person's plan, or one is almost at its limit: their AI accounts, each with its use and
-  // the agents on it.
-  // Whom a plan serves is the account's own: AI accounts too, where each account opens its usage.
+  // the agents on it. Whom a plan serves is the account's own: AI accounts too, where each account opens its usage.
   if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_near_limit") return "/ai-accounts";
   // What the right hand found (ADR 0177 §1) opens where it is fixed: the AI accounts, the agent whose budget it is,
   // the computer, the connections. A database is reconnected on the web alone, and a cause this build doesn't know

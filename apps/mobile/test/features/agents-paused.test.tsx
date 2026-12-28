@@ -5,12 +5,14 @@ import {
   asked,
   controls,
   ENG_ID,
+  leavable,
   meWithRole,
   press,
   pressable,
   seedState,
   settle,
   show,
+  tell,
   toPress,
   words,
 } from "../render";
@@ -62,6 +64,26 @@ test("a pause the server refuses says why and leaves the agents at work", async 
   expect(words()).not.toContain(PAUSED);
 });
 
+test("a pause refused once the admin left the page still says that the agents weren't paused", async () => {
+  let refuse = () => {};
+  const tasks = leavable(<TaskManagerScreen />);
+  await show(tasks.place, {
+    state: workspace(null),
+    server: (api) => {
+      if (api.working)
+        api.working.pauseAgents = () =>
+          new Promise((_, reject) => {
+            refuse = () => reject(new Error("The server is busy"));
+          });
+    },
+  });
+  await press("More options");
+  await press("Pause all agents and routines");
+  await tasks.go();
+  await tell(() => refuse());
+  expect(words()).toContain("Something went wrong");
+});
+
 test("anyone else reads who paused them and since when, with nothing to press", async () => {
   await show(<TaskManagerScreen />, { state: workspace({ at: ago(3), by: BEA }, true) });
   expect(words()).toContain("Bea Lima paused them · 3");
@@ -109,6 +131,27 @@ test("a request approved during the pause waits in line and says why, in its car
   await show(<ActivityScreen />, { state, params: { filter: "requests" } });
   await settle();
   expect(words()).toContain("In line");
+});
+
+test("one approved ahead says when it goes out, not that the pause holds it", async () => {
+  const state = seedState();
+  const ahead = approval({
+    id: "post",
+    agentId: ADA_ID,
+    channelId: ENG_ID,
+    status: "approved",
+    decidedByUserId: "u-walter",
+    decidedAt: ago(5),
+    runAt: new Date(Date.now() + 3_600_000).toISOString(),
+    agentsPaused: true,
+  });
+  state.approvals = [ahead];
+  await show(<ApprovalInline approvalId="post" messageId={ahead.messageId ?? ""} />, { state });
+  expect(words()).toContain("Scheduled");
+  expect(words()).not.toContain("An admin paused all agents.");
+  await show(<ActivityScreen />, { state, params: { filter: "requests" } });
+  await settle();
+  expect(words()).not.toContain("In line");
 });
 
 test("approving one meanwhile doesn't say its agent is on it", async () => {

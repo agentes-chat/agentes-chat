@@ -55,8 +55,8 @@ export function useDayPlan(view: UsageOverview) {
 
 /**
  * The period's days as columns of squares, each a round number of tokens (ADR 0296, addendum of 2026-12-23): by who
- * used them, or one of them alone lit over the rest. The record day carries the face or the mark that used it most; a finger on a
- * day fades the others, and the page's number becomes that day's.
+ * used them, or one of them alone lit over the rest. The record day carries the face or the mark that used it most; a
+ * finger on a day fades the others, and the page's number becomes that day's.
  */
 export function DayChart({
   view,

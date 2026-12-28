@@ -25,8 +25,11 @@ test("a plan almost at its limit says when it resets, after the model it is of, 
       source: {},
       latest: { plan: "Claude Max", provider: "claude_code", percent: 90, window: "seven_day", ...latest },
     });
-  expect(await row(near({ resetsAt: from(3 * DAY) }))).toMatch(/^Claude Max used 90% of its limit, Resets .+ at .+, /);
+  expect(await row(near({ resetsAt: from(3 * DAY) }))).toMatch(
+    /^Claude Max used 90% of its weekly limit, Resets .+ at .+, /,
+  );
   expect(await row(near({ resetsAt: from(3 * DAY), window: "seven_day_opus" }))).toContain(", Opus · Resets ");
+  expect(await row(near({ resetsAt: from(3 * DAY), window: "monthly" }))).toContain("90% of its monthly limit");
   // Once it has reset there is nothing more to say.
   expect(await row(near({ resetsAt: from(-DAY) }))).not.toContain("Resets");
   await press(/^Claude Max used/);

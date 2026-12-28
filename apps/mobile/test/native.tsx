@@ -1233,7 +1233,7 @@ export const navigation = only("navigation", {
   goBack: router.back,
   getParent: () => undefined,
   getState: () => ({ routes: [{ key: "under", name: "under" }], index: 0 }),
-  isFocused: () => true,
+  isFocused: () => now.focused,
   canGoBack: () => true,
 });
 standIn("expo-router", () => ({

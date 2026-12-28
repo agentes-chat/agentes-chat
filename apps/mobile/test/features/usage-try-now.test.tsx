@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { ApiError, type Message } from "@agenteschat/client";
 import { message } from "../chat";
-import { ATLAS_ID, asked, controls, meWithRole, press, seedState, show, tell, words } from "../render";
+import { ATLAS_ID, asked, controls, leavable, meWithRole, press, seedState, show, tell, words } from "../render";
 
 const { UsageWaitCancel } = await import("../../src/features/ai/UsagePauseCard");
 
@@ -49,6 +49,24 @@ test("a plan that could charge its owner isn't asked, and the press says why", a
   await show(<UsageWaitCancel message={note("plan_limit_wait")} />, { state });
   await press("More options");
   await press("Try now");
+  expect(words()).toContain("Trying now could use the plan owner's paid usage");
+});
+
+test("one not tried says why also once the conversation was left", async () => {
+  let refuse = () => {};
+  const chat = leavable(<UsageWaitCancel message={note("plan_limit_wait")} />);
+  await show(chat.place, {
+    server: (api) => {
+      api.agents.retryUsageQueue = () =>
+        new Promise((_, reject) => {
+          refuse = () => reject(new ApiError(409, "run.retry_may_charge", "It could be charged"));
+        });
+    },
+  });
+  await press("More options");
+  await press("Try now");
+  await chat.go();
+  await tell(() => refuse());
   expect(words()).toContain("Trying now could use the plan owner's paid usage");
 });
 

@@ -213,7 +213,6 @@ export const longWork = (over: Partial<WorkView> = {}): WorkView => ({
   ...over,
 });
 
-/** A task an agent is at now, in the task manager. */
 /** A task a lack of credit stopped, which the reader may continue. */
 export const creditStop = (over: Partial<EndedTask> = {}): EndedTask => ({
   runId: "e1",
@@ -247,6 +246,7 @@ export const pausedWithAllWait: TaskWait = {
   canContinue: false,
 };
 
+/** A task an agent is at now, in the task manager. */
 export const managedTask = (over: Partial<ManagedTask> = {}): ManagedTask => ({
   runId: "r1",
   agentId: "a1",

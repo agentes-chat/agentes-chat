@@ -46,8 +46,8 @@ const DAY_PARTS = 3;
 
 /**
  * The period, as the web's (ADR 0296, addendum of 2026-12-23): its number, its days and who used them, by agent, by
- * department, by model or by account, a tap leaving one of them alone on the page; then its numbers, its hours and what the tokens
- * were.
+ * department, by model or by account, a tap leaving one of them alone on the page; then its numbers, its hours and what
+ * the tokens were.
  */
 export function Period({
   view,

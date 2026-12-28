@@ -51,6 +51,7 @@ import { listRowBand } from "@/ui/list-row";
 import { router } from "@/ui/navigation";
 import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
+import { CHROME_MAX_SCALE } from "@/ui/type-scale";
 import { approvalHeadline } from "../approvals/parts";
 import { CollapsibleSection, useCollapsedSections } from "../chats/HomeSection";
 import { latestFirst } from "../chats/logic";
@@ -179,7 +180,8 @@ export function TaskSections({
   };
   const continueEnded = (runIds: string[]) => {
     setEndedChoice(true);
-    goOn.mutate(runIds, { onError: failed });
+    // Not `mutate`'s own callback: it says nothing once the person left the list.
+    void goOn.mutateAsync(runIds).catch(failed);
   };
   const rowNow = (task: ManagedTask) => (showsSeconds(task, now) ? now : minuteNow);
   const rows = (list: ManagedTask[]) =>
@@ -336,7 +338,7 @@ function TwoLineRow({
   divider: boolean;
   /** It opens a screen of its own (a task's); a return's row opens its sheet. */
   chevron?: boolean;
-  /** Its button at the row's end, in the chevron's place. */
+  /** Its button at the row's end, in the chevron's place, or under the words when the letters are large. */
   action?: ReactNode;
   onPress: () => void;
   /** What VoiceOver reads for the row. */
@@ -362,7 +364,7 @@ function TwoLineRow({
       {...(chevron ? {} : { onLongPress: onPress })}
       accessibilityRole="button"
       accessibilityLabel={said}
-      style={[styles.row, face ? null : styles.bare, action ? styles.beside : null]}
+      style={[styles.row, face ? null : styles.bare, action && fontScale <= CHROME_MAX_SCALE ? styles.beside : null]}
     >
       {divider ? (
         <View style={[styles.divider, face ? styles.faceDivider : null, { backgroundColor: c.separator }]} />
@@ -391,7 +393,8 @@ function TwoLineRow({
             {mark}
             <Text
               variant="small"
-              numberOfLines={1}
+              // Beside a button they have less room, and end with when it stopped.
+              numberOfLines={action ? 2 : 1}
               {...(color === "amber" ? {} : { tone: color })}
               style={[LIST_PREVIEW, styles.shrink, color === "amber" ? { color: c.amber } : null]}
             >
@@ -403,7 +406,13 @@ function TwoLineRow({
     </RowPressable>
   );
   if (!action) return row;
-  return (
+  // Beside large letters the button would leave the title a few of them: it goes under the words.
+  return fontScale > CHROME_MAX_SCALE ? (
+    <View>
+      {row}
+      <View style={[styles.actionUnder, face ? styles.faceUnder : null]}>{action}</View>
+    </View>
+  ) : (
     <View style={styles.withAction}>
       {row}
       {action}
@@ -729,6 +738,8 @@ const styles = StyleSheet.create({
   // A row and the button at its end, which stands on the 16 margin.
   withAction: { flexDirection: "row", alignItems: "center", paddingRight: 16 },
   beside: { flex: 1, minWidth: 0, paddingRight: 12 },
+  actionUnder: { alignItems: "flex-start", paddingHorizontal: 16, paddingBottom: 12 },
+  faceUnder: { paddingLeft: 16 + FACE + 12 },
   // "Continue all", over the rows it takes on.
   all: { alignItems: "flex-start", paddingHorizontal: 16, paddingBottom: 8 },
   // The face and the words, as tall as the taller of them, centred in the row; the words centred in it.

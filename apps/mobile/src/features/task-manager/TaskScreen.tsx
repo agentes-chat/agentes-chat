@@ -5,6 +5,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { endedState, endedText, linePlace, taskTitle } from "@agenteschat/client/lib/task-manager";
 import { formatDuration, toolPhrase } from "@agenteschat/client/lib/work";
 import type { AgentColorName } from "@agenteschat/ui/agent/engine";
+import { useNavigation } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type LayoutChangeEvent, Platform, StyleSheet, View } from "react-native";
@@ -182,6 +183,13 @@ function Ended({ task }: { task: EndedTask }) {
   const title = taskTitle(t, task);
   const goOn = useContinueTasks(useOrgId());
   const failed = useErrorToast();
+  const navigation = useNavigation();
+  // Not `mutate`'s own callbacks: once the list is read without this task they never run, and the person would stay on
+  // a page that says it is gone. One who went on to another screen isn't taken back from there.
+  const goesOn = () =>
+    void goOn.mutateAsync([task.runId]).then(() => {
+      if (navigation.isFocused()) router.back();
+    }, failed);
   const took = Date.parse(task.finishedAt) - Date.parse(task.startedAt ?? task.finishedAt);
   return (
     <Page
@@ -214,13 +222,7 @@ function Ended({ task }: { task: EndedTask }) {
       ask={
         task.canContinue ? (
           <View style={styles.apart}>
-            <Button
-              variant="primary"
-              wide
-              label={t("common.continue")}
-              loading={goOn.isPending}
-              onPress={() => goOn.mutate([task.runId], { onSuccess: () => router.back(), onError: failed })}
-            />
+            <Button variant="primary" wide label={t("common.continue")} loading={goOn.isPending} onPress={goesOn} />
           </View>
         ) : null
       }

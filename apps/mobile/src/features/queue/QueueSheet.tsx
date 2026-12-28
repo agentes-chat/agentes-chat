@@ -135,8 +135,8 @@ export function DmQueueButton({ agentId, ...props }: { agentId: string; queue: C
 /**
  * A computer's line, as on the web's dialog: how full it is and when the next starts, "Working now" (every turn
  * running: what for, where, for how long, the time left) and "In line" (the order, who asked, the estimated start;
- * my own request marked, "You go first" at the head of the line), and the rule that keeps it. What a turn is for, never its content; a row
- * opens its task and stops it for who may.
+ * my own request marked, "You go first" at the head of the line), and the rule that keeps it. What a turn is for,
+ * never its content; a row opens its task and stops it for who may.
  */
 export function QueueSheet({ machineId, computer }: { machineId: string; computer?: OpenComputerProps }) {
   const { t } = useTranslation();
@@ -452,8 +452,8 @@ function WaitingRow({
 
 /**
  * One turn, two lines: the agent's face and name, its place in line ("1º") and the time, then what for and where
- * (wrapping). `mine` highlights my own request; `first` (a person waits on it, at the head of the line) also says "You go first".
- * `working`: the turn the computer runs now, its face in its aura (ADR 0084 §26).
+ * (wrapping). `mine` highlights my own request; `first` (a person waits on it, at the head of the line) also says "You
+ * go first". `working`: the turn the computer runs now, its face in its aura (ADR 0084 §26).
  */
 export function QueueLine({
   agentId,

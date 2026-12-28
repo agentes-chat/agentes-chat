@@ -215,7 +215,7 @@ function Now({
   );
 }
 
-/** The month by account (at phone width the web drops the bars: the name, then the tokens and what the API keys charged). */
+/** The month by account (at phone width the web drops the bars: the name, the tokens and what the API keys charged). */
 function BySource({
   data,
   name,

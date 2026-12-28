@@ -132,8 +132,8 @@ export function AnswerAnywayButton({
 /**
  * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, the waiting square and who waits
  * until when, everything else behind its ⋯: "Try now" at a plan's limit, which asks the plan again, the way out for
- * whoever may take it, "Ver fila" and "Não rodar". Once the
- * catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
+ * whoever may take it, "Ver fila" and "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo
+ * assim" until someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -183,13 +183,11 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   };
   const may = !dontRun.pending && !retry.isPending && mayContinueUsage(wait, meId, owner, admin);
   // Refused again it looks as before, so the toast says the press was heard. Not tried at all, the error says why.
+  // Also once the note scrolled away or the conversation was left, where `mutate`'s own callbacks say nothing.
   const tryNow = () =>
-    retry.mutate(undefined, {
-      onSuccess: ({ resumed }) => {
-        if (resumed > 0) toast({ title: t("usageCard.trying"), agentId });
-      },
-      onError: failed,
-    });
+    void retry.mutateAsync().then(({ resumed }) => {
+      if (resumed > 0) toast({ title: t("usageCard.trying"), agentId });
+    }, failed);
   return (
     <AskWaiting
       forMe={!!fix}
