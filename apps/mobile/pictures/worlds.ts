@@ -270,6 +270,58 @@ export function vault(api: ApiClient) {
   } as unknown as NonNullable<ApiClient["vault"]>;
 }
 
+/**
+ * The calendar's day as it is where it is opened: a long reminder at 15:00, and two events of the person's own Google
+ * Calendar, one held in a Meet with a room. In Northwind that calendar needs its sign-in again.
+ */
+export function calendar(api: ApiClient) {
+  const today = (hour: number, minute = 0) => new Date(new Date().setHours(hour, minute, 0, 0)).toISOString();
+  const own = (id: string, title: string, start: string, end: string) => ({
+    id,
+    title,
+    start,
+    end,
+    allDay: false,
+    startDate: null,
+    endDate: null,
+    location: null as string | null,
+    meetUrl: null as string | null,
+    url: "https://calendar.google.com/calendar",
+  });
+  const range = api.calendar.range.bind(api.calendar);
+  api.calendar.range = async (...asked) => ({
+    ...(await range(...asked)),
+    reminders: [
+      {
+        id: "reminder-notes",
+        message:
+          "Compare this month's report with the last one and write what changed.\n\nThe template is at https://example.com/reports/monthly\n\n1. Note the total of each category.\n2. Mark whatever rose more than ten percent, with the likely cause.\n3. Write five lines for the team, no table.\n\nIf the report isn't ready yet, ask in the channel who has it.",
+        at: today(15),
+        forUserId: "u-walter",
+        channelId: ENG_ID,
+        threadId: null,
+        agentId: ADA_ID,
+        createdBy: "u-walter",
+        canCancel: true,
+      },
+    ],
+  });
+  api.calendar.external = async (orgId) =>
+    orgId === NORTH_ID
+      ? { events: [], reconnectId: "conn-calendar" }
+      : {
+          events: [
+            {
+              ...own("supplier", "Call with a supplier", today(10), today(10, 45)),
+              location: "Room 2",
+              meetUrl: "https://meet.google.com/abc-defg-hij",
+            },
+            { ...own("lunch", "Lunch with João", today(12), today(13)), location: "Corner bakery" },
+          ],
+          reconnectId: null,
+        };
+}
+
 /** The team's api: the Drive's folders, and #eng's thread kept as the server keeps one a reply opened. */
 export function teamApi(api: ApiClient) {
   drive(api);

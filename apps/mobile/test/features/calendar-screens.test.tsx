@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
-import type { ApiClient, CalendarEvent, CalendarRange } from "@agenteschat/client";
+import type { ApiClient, CalendarEvent, CalendarRange, ExternalCalendar, ExternalEvent } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { fakeVoiceCalls } from "../../../web/test/fakes/calls";
@@ -294,6 +294,78 @@ test("an event's tray: when, where with who is in, Join, and Edit and Delete beh
   expect(words()).not.toContain("in the call");
   await press("More options");
   expect(controls()).toEqual(expect.arrayContaining(["Edit", "Delete"]));
+});
+
+const own = (): ExternalEvent => ({
+  id: "g1",
+  title: "Call with a supplier",
+  start: ago(5),
+  end: ago(-40),
+  allDay: false,
+  startDate: null,
+  endDate: null,
+  location: "Room 2",
+  meetUrl: MEET,
+  url: "https://calendar.google.com/event?eid=g1",
+});
+/** The person's own Google Calendar, from a server that reads 63 days of it at most. */
+const googleIs = (external: ExternalCalendar) => (api: ApiClient) => {
+  calendarIs([])(api);
+  api.calendar.external = async (_org, from, to) => {
+    if (Date.parse(to) - Date.parse(from) > 63 * 24 * 60 * MIN) throw new Error("The range is too long");
+    return external;
+  };
+};
+
+test("my own Google Calendar: an event among the day's, and its tray with the way in, the room and Google's page", async () => {
+  const server = googleIs({ events: [own()], reconnectId: null });
+  await agenda({ server });
+  await press(/Call with a supplier/);
+  expect(phone.opened).toHaveLength(1);
+  const params = Object.fromEntries(new URL(String(phone.opened[0]), "https://example.com").searchParams);
+  expect(params.key).toBe("google-g1");
+  await show(<EventTray />, { server, params });
+  expect(words()).toContain("Call with a supplier");
+  expect(words()).toContain("Google Meet");
+  expect(words()).toContain("Room 2");
+  await press("Join");
+  expect(phone.links).toEqual([MEET]);
+  await press("Open in Google Calendar");
+  expect(phone.links.at(-1)).toBe("https://calendar.google.com/event?eid=g1");
+});
+
+test("my Google Calendar's sign-in stopped working: today has the way to its connection, another day doesn't", async () => {
+  await agenda({ server: googleIs({ events: [], reconnectId: "conn-1" }) });
+  await press("Reconnect Google Calendar");
+  expect(phone.opened).toEqual(["/connectors/conn-1"]);
+  await press("Friday, November 20");
+  expect(controls()).not.toContain("Reconnect Google Calendar");
+});
+
+test("a reminder that hasn't come yet opens with all its words, their link, and the conversation it is posted in", async () => {
+  const message = `Compare the two reports.\n\nThe template is at https://example.com/reports\n\n${"One more line of notes. ".repeat(12)}The end.`;
+  const reminder = {
+    id: "r1",
+    message,
+    at: ago(-60),
+    forUserId: "u-walter",
+    channelId: ENG_ID,
+    threadId: null,
+    agentId: ADA_ID,
+    createdBy: "u-joao",
+    canCancel: true,
+  };
+  const server = calendarIs([], { reminders: [reminder] } as never);
+  await agenda({ server });
+  await press(/Compare the two reports/);
+  const params = Object.fromEntries(new URL(String(phone.opened[0]), "https://example.com").searchParams);
+  await show(<EventTray />, { server, params });
+  expect(words()).toContain("The end.");
+  expect(words()).toContain("Today, 1 PM");
+  expect(words()).toContain("Ada");
+  expect(words()).toContain("Set by João");
+  await press("Posts in #eng");
+  expect(phone.opened.at(-1)).toContain(ENG_ID);
 });
 
 test("Lodi joins: a switch on a meeting's page that sends the whole guest list, with or without it", async () => {

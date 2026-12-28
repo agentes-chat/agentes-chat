@@ -22,8 +22,7 @@ import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { os } from "@/ui/Text";
 import { useFontScale } from "@/ui/text-scale";
 import { CONTENT_MAX_SCALE } from "@/ui/type-scale";
-import { chatHref } from "../links/logic";
-import { openLink } from "../links/open-link";
+import { openConnection } from "../connectors/connect";
 import { BackClears } from "../shared/BackClears";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId, useNow, useOrgId } from "../shared/hooks";
@@ -50,8 +49,11 @@ import {
   dayLane,
   HOUR,
   monthStartOf,
+  ownRange,
   pagerMonths,
+  RECONNECT,
   readRange,
+  reconnectItem,
 } from "./logic";
 
 /**
@@ -91,12 +93,12 @@ export const AgendaHalf = memo(function AgendaHalf({
 
   const { from, to } = useMemo(() => readRange(month), [month]);
   const range = useCalendar(orgId, from, to);
-  const external = useExternalCalendar(orgId, from, to);
+  const ownBounds = useMemo(() => ownRange({ from, to }), [from, to]);
+  const own = useExternalCalendar(orgId, ownBounds.from, ownBounds.to).data;
   // What the last answer covers: what is asked for now may still be on its way, with that one in its place.
   const covered = useRef({ from, to });
   if (range.data && !range.isPlaceholderData) covered.current = { from, to };
   const known = range.data ? covered.current : null;
-  const own = external.isPlaceholderData ? undefined : external.data;
   const items = useMemo(() => toItems(range.data, own), [range.data, own]);
   const proposals = useMemo(() => range.data?.proposals ?? [], [range.data?.proposals]);
   const kinds = useMemo(() => dayKinds(items, proposals, span.first, dayAt(span, span.days)), [items, proposals, span]);
@@ -127,7 +129,12 @@ export const AgendaHalf = memo(function AgendaHalf({
       return there;
     };
   }, [span, isKnown, items, proposals, hour]);
-  const lane = useMemo(() => dayLane(items, day), [items, day]);
+  // One's own Google Calendar needs its sign-in again: today says so, first among what has no hour.
+  const reconnectId = own?.reconnectId ?? null;
+  const lane = useMemo(() => {
+    const held = dayLane(items, day);
+    return reconnectId && sameDay(day, today) ? [reconnectItem(t, today), ...held] : held;
+  }, [items, day, today, reconnectId, t]);
 
   const placeOf = useCallPlaces();
   const { joinFor, pending: joining } = useJoin();
@@ -165,6 +172,7 @@ export const AgendaHalf = memo(function AgendaHalf({
       onOpen: (it) => {
         const asked = proposals.find((p) => it.key === `p-${p.id}`);
         if (asked) askProposal(asked, made);
+        else if (it.key === RECONNECT && reconnectId) openConnection(reconnectId);
         else openItem(it, from, to);
       },
       busy,
@@ -184,6 +192,7 @@ export const AgendaHalf = memo(function AgendaHalf({
     joins,
     joining,
     proposals,
+    reconnectId,
     from,
     to,
     busy,
@@ -298,14 +307,10 @@ export const AgendaHalf = memo(function AgendaHalf({
   );
 });
 
-/** Opens what a thing of the calendar is: an event's own page over this one, a task, a conversation, Google's page. */
+/** Opens what a thing of the calendar is: a task's page, or an event or a reminder in a tray over the day. */
 function openItem(it: CalItem, from: string, to: string) {
-  if (it.source === "google") {
-    if (it.url) openLink(it.url);
-  } else if (it.kind === "event") router.push(`/calendar/event?${listedParams(it.key, from, to)}` as never);
-  else if (it.kind === "reminder" && it.target && "channelId" in it.target)
-    router.push(chatHref(it.target.channelId, "threadId" in it.target ? it.target.threadId : null) as never);
-  else if (it.kind === "deadline" && it.issueNumber) router.push(`/issues/${it.issueNumber}` as never);
+  if (it.kind !== "deadline") router.push(`/calendar/event?${listedParams(it.key, from, to)}` as never);
+  else if (it.issueNumber) router.push(`/issues/${it.issueNumber}` as never);
 }
 
 const styles = StyleSheet.create({ page: { position: "absolute", top: 0, bottom: 0 } });
