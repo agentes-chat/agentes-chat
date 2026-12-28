@@ -121,35 +121,47 @@ function Mention({ of: b, page }: { of: WikiBacklink; page: WikiPageSummary | un
   const dir = useDirectory();
   const when = useWhen();
   const { avatar, portrait } = useRowSize();
-  if (b.kind === "page")
-    return (
-      <ListRow
-        leading={<WikiThumb title={b.title} excerpt={page?.excerpt} size={avatar} radius={portrait.borderRadius} />}
-        title={b.title}
-        titleLines={2}
-        {...(b.excerpt ? { sub: plainLine(b.excerpt, SAID) } : {})}
-        onPress={() => openWikiPage(b.slug)}
-      />
-    );
-  if (b.kind === "issue")
-    return (
-      <ListRow
-        leading={<Tile icon="checkc" size={avatar} />}
-        title={b.title}
-        titleLines={2}
-        sub={`#${b.number}`}
-        onPress={() => router.push(`/issues/${b.number}`)}
-      />
-    );
+  const says = () => {
+    switch (b.kind) {
+      case "page":
+        return {
+          leading: <WikiThumb title={b.title} excerpt={page?.excerpt} size={avatar} radius={portrait.borderRadius} />,
+          title: b.title,
+          time: "",
+          line: plainLine(b.excerpt ?? "", SAID),
+          open: () => openWikiPage(b.slug),
+        };
+      case "issue":
+        return {
+          leading: <Tile icon="checkc" size={avatar} />,
+          title: plainLine(b.title, SAID),
+          time: "",
+          line: `#${b.number}`,
+          open: () => router.push(`/issues/${b.number}`),
+        };
+      default:
+        return {
+          leading: b.dm ? <Face who={b.dm} size={avatar} live={false} /> : <Tile icon="chat" size={avatar} />,
+          title: b.dm
+            ? t("wiki.backlinkDm", { name: dir.nameOf(b.dm) || t("wiki.backlinkDmSomeone") })
+            : `#${b.channelName}`,
+          time: when.short(b.at),
+          line: plainLine(b.excerpt, SAID),
+          open: () => router.push(chatHref(b.channelId) as never),
+        };
+    }
+  };
+  const { leading, title, time, line, open } = says();
   return (
     <ListRow
-      leading={b.dm ? <Face who={b.dm} size={avatar} live={false} /> : <Tile icon="chat" size={avatar} />}
-      title={
-        b.dm ? t("wiki.backlinkDm", { name: dir.nameOf(b.dm) || t("wiki.backlinkDmSomeone") }) : `#${b.channelName}`
-      }
-      time={when.short(b.at)}
-      sub={plainLine(b.excerpt, SAID)}
-      onPress={() => router.push(chatHref(b.channelId) as never)}
+      leading={leading}
+      title={title}
+      titleLines={2}
+      {...(time ? { time } : {})}
+      {...(line ? { sub: line } : {})}
+      accessibilityRole="button"
+      accessibilityLabel={[title, time, line].filter(Boolean).join(", ")}
+      onPress={open}
     />
   );
 }

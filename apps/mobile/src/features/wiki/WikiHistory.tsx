@@ -62,15 +62,18 @@ function Versions({ slug }: { slug: string }) {
       ) : (
         all.slice(0, rows).map((v) => {
           const { who, did } = says(v);
+          const time = when.short(v.at);
           return (
             <ListRow
               key={v.version}
               leading={<Face who={v.author} size={avatar} live={false} />}
               title={who}
               titleLines={2}
-              time={when.short(v.at)}
+              time={time}
               sub={did}
               opens={false}
+              accessibilityRole="button"
+              accessibilityLabel={[who, time, did].join(", ")}
               onPress={() => sheet.open(<VersionTray slug={slug} version={v} />)}
             />
           );
