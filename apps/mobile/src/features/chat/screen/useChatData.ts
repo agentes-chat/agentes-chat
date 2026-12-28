@@ -1,14 +1,18 @@
 import {
   type Channel,
   cardsInto,
+  changeMessage,
   channelsQuery,
   type DirectMessage,
   dmsQuery,
   heldTakeoversHere,
   inMainTimeline,
   type LiveRun,
+  leftPlace,
   MESSAGES_PAGE,
   type Message,
+  rememberPlace,
+  repliedThread,
   replyingUnder,
   useAgentsBrowserHandoffs,
   type useApi,
@@ -31,7 +35,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { isRightHand } from "@agenteschat/client/lib/right-hand";
 import { seenMessageId } from "@agenteschat/client/lib/seen";
 import { makingImage } from "@agenteschat/client/lib/work";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIsFocused, useIsPreview } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { frameClock } from "@/agent/clock";
@@ -57,8 +61,10 @@ import {
   newerLanded,
   type Older,
   olderBefore,
+  olderChanged,
   olderLanded,
   olderView,
+  olderWithout,
   pinnedAsListed,
   quietInset,
   replyingKeyOf,
@@ -75,6 +81,15 @@ const HELD_RECENT_MS = 12 * 60 * 60_000;
 
 /** No agent replying under a message (a thread's own screen, or none at work): one map, so what reads it keeps. */
 const NO_REPLYING = new Map<string, string[]>();
+
+/** The conversations whose latest page was a whole one, per query client: it stays one when a row of it is deleted. */
+const fullPages = new WeakMap<QueryClient, Set<string>>();
+function wasFull(qc: QueryClient, channelId: string, latest: readonly Message[] | undefined): boolean {
+  const full = fullPages.get(qc) ?? new Set<string>();
+  fullPages.set(qc, full);
+  if ((latest?.length ?? 0) >= MESSAGES_PAGE) full.add(channelId);
+  return full.has(channelId);
+}
 
 /**
  * What the conversation shows, read and derived: its row in the lists and its look, its messages and older pages, the
@@ -171,10 +186,13 @@ export function useChatData({
     setOlder((o) => latestReplaced(o, latestWas, top.data));
   }
   const latestStart = latestStartOf(top.data);
-  const { gap, above } = useMemo(() => olderView(older, latestStart), [older, latestStart]);
+  const { gap, above } = useMemo(
+    () => olderView(older, latestStart, (id) => leftPlace(qc, id) !== undefined),
+    [older, latestStart, qc],
+  );
   // Where scrolling up reads from. None: the conversation's first message is loaded (a thread loads whole), and what
   // sits above it can show.
-  const before = isThread ? undefined : olderBefore(older, above, top.data, MESSAGES_PAGE);
+  const before = isThread ? undefined : olderBefore(older, above, top.data, wasFull(qc, channelId, top.data));
   const atStart = before === undefined;
   // Something is pinned here: its lines wait above the first message (`PinnedLines`). Older pages take their pins from
   // it (`pinnedAsListed`): no cache update reaches them.
@@ -408,6 +426,53 @@ export function useChatData({
         fetchingNewer.current = false;
       });
   }, [api, qc, orgId, channelId, gap, older, top.data]);
+  const gapNow = useRef(gap);
+  gapNow.current = gap;
+  /** What a message above the latest page says now (`olderChanged`): no cache update reaches it there. */
+  const changeOlder = useCallback(
+    (message: Message, back = true) => setOlder((o) => olderChanged(o, message, gapNow.current, back)),
+    [],
+  );
+  const olderNow = useRef(older);
+  olderNow.current = older;
+  /** A message above the latest page is deleted (`olderWithout`); what this gives back puts the pages as they were. */
+  const leaveOlder = useCallback(
+    (gone: Parameters<typeof olderWithout>[1]) => {
+      const was = olderNow.current;
+      const held = was.rows.find((m) => m.id === gone.messageId);
+      if (held) rememberPlace(qc, held);
+      setOlder((o) => olderWithout(o, gone, gapNow.current));
+      return () => setOlder((o) => (o.epoch === was.epoch ? { ...o, rows: mergeTimeline(o.rows, [was.rows]) } : o));
+    },
+    [qc],
+  );
+  // Edits, deletes and Undo of others in the pages above, live. After `useChatLive` has told the caches.
+  const holdsOlder = older.rows.length > 0;
+  useEffect(() => {
+    if (!connection || !readable || !holdsOlder) return;
+    return connection.subscribe(channelId, (event) => {
+      if (event.type === "message.deleted") {
+        leaveOlder(event);
+        return;
+      }
+      if (event.type !== "message.created") return;
+      if (event.changedMessage) changeOlder(event.changedMessage);
+      // Too long for its event: read alone, as only the latest page is read again for it.
+      else if (event.changed && !event.message && !event.threadId)
+        void api.chat
+          .messages(orgId, channelId, { around: event.messageId, limit: 1 })
+          .then((page) => {
+            const now = page.find((m) => m.id === event.messageId);
+            if (!now) return;
+            changeMessage(qc, orgId, now);
+            changeOlder(now);
+          })
+          .catch(() => undefined);
+      const threadId = repliedThread(event);
+      const place = threadId ? leftPlace(qc, threadId) : undefined;
+      if (place) changeOlder(place);
+    });
+  }, [connection, readable, holdsOlder, channelId, orgId, api, qc, changeOlder, leaveOlder]);
   // The round button while apart: the latest page alone; a page still on its way for the rows there is dropped.
   const toLatest = useCallback(() => setOlder(latestOnly), []);
   // The workspace's plan holding its agents: the no-AI banner and the key guard read it.
@@ -432,9 +497,11 @@ export function useChatData({
     gap,
     held,
     captchas,
+    changeOlder,
     isThread,
     join,
     keepShown,
+    leaveOlder,
     lineStop,
     linkThreads,
     list,

@@ -3211,9 +3211,15 @@ export function deletedAs(qc: QueryClient, orgId: string, m: Message): Omit<Mess
 export function useDeleteMessage(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
+  const leaves = optimistic(qc, (m: Message) => deletedEdits(orgId, deletedAs(qc, orgId, m)));
   return useMutation({
     mutationFn: ({ id }: Message) => api.chat.deleteMessage(orgId, id),
-    ...optimistic(qc, (m: Message) => deletedEdits(orgId, deletedAs(qc, orgId, m))),
+    ...leaves,
+    onError: (error, m, context) => {
+      // Kept, a reply to the message that stayed would show it deleted.
+      leftPlaces.get(qc)?.delete(m.id);
+      leaves.onError(error, m, context);
+    },
     onSuccess: (_v, { id, channelId }) => rereadAround(qc, orgId, { channelId, messageId: id }),
   });
 }
