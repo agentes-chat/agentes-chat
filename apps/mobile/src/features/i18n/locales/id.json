@@ -25,6 +25,7 @@
   "sections": {
     "title": "Bagian",
     "where": "Tempat #{{channel}} untuk Anda",
+    "whereAgent": "Tempat {{name}} untuk Anda",
     "whereHelp": "Hanya daftar Anda yang berubah. Setiap orang mengatur bagiannya sendiri.",
     "none": "Tanpa bagian",
     "order": "Posisi di bagian",
@@ -964,7 +965,6 @@
       "plan_lent_other": "{{names}} menghubungkan paket {{plan}} kamu ke {{agent}}",
       "plan_lent_female_other": "{{names}} menghubungkan paket {{plan}} kamu ke {{agent}}",
       "plan_serves_other": "{{plan}} kamu sekarang melayani seluruh workspace",
-      "plan_near_limit": "{{plan}} sudah memakai {{percent}}% dari batasnya",
       "plan_model_dropped_other": "{{model}} keluar dari {{plan}}. {{names}} memakai {{runs}} untuk sementara",
       "audience_narrowed_other": "Sekarang hanya kamu yang bisa bicara dengan {{names}}: paket milik orang lain sudah dilepas",
       "computer_disk_full_other": "Disk komputer hampir penuh",
@@ -1410,6 +1410,10 @@
     "forgetTitle": "Lupakan memori ini?",
     "forgetText": "{{name}} berhenti memakai ini di percakapan berikutnya."
   },
+  "skills": {
+    "linkOrName": "Tautan atau nama repositori",
+    "installMany_other": "Pasang {{count}} skill"
+  },
   "proposals": {
     "title": "Perbaikan agen",
     "emptyTitle": "Belum ada yang berubah",
@@ -1503,6 +1507,7 @@
     "task": "Tugas",
     "conversation": "Percakapan",
     "deleteAsk": "Hapus acara ini?",
+    "cancelReminderAsk": "Batalkan pengingat ini?",
     "starts": "Mulai",
     "ends": "Selesai",
     "addPeople": "Tambah orang atau agen"
@@ -2502,11 +2507,6 @@
       "personal": "Pribadi",
       "connections": "Koneksi"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Kunci",
-      "contact": "Kontak"
-    },
     "kinds": {
       "all": "Semua",
       "login": "Login",
@@ -2696,30 +2696,29 @@
   "dashboards": {
     "create": "Buat",
     "routineTarget": "widget-nya",
+    "ask": "Tanya soal angkanya",
+    "askAbout": "Tentang dasbor “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Publikasikan dasbor ini ke seluruh ruang kerja?",
+      "roles": "Tampilkan dasbor ini ke {{roles}}?",
+      "now": "Saat ini hanya kamu yang melihatnya.",
+      "act": "Publikasikan",
+      "show": "Tampilkan"
+    },
     "pin": {
       "which": "Grafik yang mana"
     },
     "organize": {
-      "holdHint": "Tahan dan seret untuk memindahkannya.",
       "up": "Pindah ke atas",
       "down": "Pindah ke bawah",
-      "position": "{{at}} dari {{count}}",
       "saved": "Dasbor sudah diatur"
-    },
-    "edit": {
-      "saved": "Dasbor disimpan"
     },
     "pinned": "Disematkan di atas",
     "unpinned": "Sematan dilepas",
     "widget": {
-      "refreshing": "{{name}} sedang memperbaruinya.",
-      "scheduleSaved": "Sekarang diperbarui {{schedule}}",
-      "alertSaved": "Peringatan disimpan",
-      "removed": "Widget dihapus. Rutinitasnya berhenti.",
-      "routine": "Rutinitasnya",
+      "fresh": "Diperbarui {{ago}}, lagi {{next}}",
       "title": "Judul",
       "titlePlaceholder": "Nama singkat untuk widget",
-      "titleSaved": "Judul disimpan",
       "screenAdd": "Tambahkan ke layar utama",
       "screenTitle": "Widget layar utama",
       "screenPrivacy": "Widget ini akan muncul di galeri widget ponsel. Siapa pun yang melihat layar utama Anda dapat membaca datanya.",
@@ -2763,12 +2762,6 @@
       "testReal": "Uji dengan data sungguhan",
       "addHome": "Tambah ke Beranda",
       "addTo": "Tambah ke {{where}}"
-    },
-    "agentPick": {
-      "search": "Cari agen",
-      "note": "Setiap agen hanya membaca aplikasi yang boleh ia akses.",
-      "reads": "Membaca {{apps}}",
-      "noApps": "Tidak ada aplikasi terhubung"
     },
     "notice": {
       "widget_alert_other": "{{names}} menandai sebuah widget",

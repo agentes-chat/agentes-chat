@@ -25,6 +25,7 @@
   "sections": {
     "title": "Section",
     "where": "Où #{{channel}} se trouve pour vous",
+    "whereAgent": "Où {{name}} se trouve pour vous",
     "whereHelp": "Seule votre liste change. Chacun range ses propres sections.",
     "none": "Aucune section",
     "order": "Place dans la section",
@@ -1120,7 +1121,6 @@
       "plan_serves_one": "Votre {{plan}} sert désormais tout le workspace",
       "plan_serves_many": "Votre {{plan}} sert désormais tout le workspace",
       "plan_serves_other": "Votre {{plan}} sert désormais tout le workspace",
-      "plan_near_limit": "{{plan}} a utilisé {{percent}} % de sa limite",
       "plan_model_dropped_one": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_many": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_other": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
@@ -1601,6 +1601,12 @@
     "forgetTitle": "Oublier ce souvenir ?",
     "forgetText": "{{name}} cessera de l'utiliser dans les prochaines conversations."
   },
+  "skills": {
+    "linkOrName": "Lien ou nom du dépôt",
+    "installMany_one": "Installer {{count}} compétence",
+    "installMany_many": "Installer {{count}} compétences",
+    "installMany_other": "Installer {{count}} compétences"
+  },
   "proposals": {
     "title": "Améliorations des agents",
     "emptyTitle": "Rien n'a encore changé",
@@ -1703,6 +1709,7 @@
     "task": "Tâche",
     "conversation": "Conversation",
     "deleteAsk": "Supprimer cet événement ?",
+    "cancelReminderAsk": "Annuler ce rappel ?",
     "starts": "Début",
     "ends": "Fin",
     "addPeople": "Ajouter une personne ou un agent"
@@ -2750,11 +2757,6 @@
       "personal": "Personnel",
       "connections": "Connexions"
     },
-    "kind": {
-      "login": "Identifiant",
-      "key": "Clé",
-      "contact": "Coordonnées"
-    },
     "kinds": {
       "all": "Tout",
       "login": "Identifiants",
@@ -2950,30 +2952,29 @@
   "dashboards": {
     "create": "Créer",
     "routineTarget": "son widget",
+    "ask": "Une question sur les chiffres ?",
+    "askAbout": "À propos du tableau de bord « {{name}} » : {{text}}",
+    "publish": {
+      "workspace": "Publier ce tableau de bord pour tout l'espace de travail ?",
+      "roles": "Montrer ce tableau de bord à {{roles}} ?",
+      "now": "Vous seul le voyez aujourd'hui.",
+      "act": "Publier",
+      "show": "Montrer"
+    },
     "pin": {
       "which": "Quel graphique"
     },
     "organize": {
-      "holdHint": "Maintenez appuyé et faites glisser pour le déplacer.",
       "up": "Monter",
       "down": "Descendre",
-      "position": "{{at}} sur {{count}}",
       "saved": "Tableau de bord organisé"
-    },
-    "edit": {
-      "saved": "Tableau de bord enregistré"
     },
     "pinned": "Épinglé en haut",
     "unpinned": "Désépinglé",
     "widget": {
-      "refreshing": "{{name}} le met à jour.",
-      "scheduleSaved": "Il se met maintenant à jour {{schedule}}",
-      "alertSaved": "Alerte enregistrée",
-      "removed": "Widget retiré. Sa routine s'est arrêtée.",
-      "routine": "Sa routine",
+      "fresh": "Mis à jour {{ago}}, de nouveau {{next}}",
       "title": "Titre",
       "titlePlaceholder": "Un nom court pour le widget",
-      "titleSaved": "Titre enregistré",
       "screenAdd": "Ajouter à l’écran d’accueil",
       "screenTitle": "Widget de l’écran d’accueil",
       "screenPrivacy": "Ce widget apparaîtra dans la galerie de widgets du téléphone. Toute personne qui voit votre écran d’accueil pourra lire ses données.",
@@ -3017,12 +3018,6 @@
       "testReal": "Tester avec de vraies données",
       "addHome": "Ajouter à l’accueil",
       "addTo": "Ajouter à {{where}}"
-    },
-    "agentPick": {
-      "search": "Rechercher des agents",
-      "note": "Chaque agent ne lit que les apps auxquelles il a accès.",
-      "reads": "Lit {{apps}}",
-      "noApps": "Aucune app connectée"
     },
     "notice": {
       "widget_alert_one": "{{names}} a signalé un widget",

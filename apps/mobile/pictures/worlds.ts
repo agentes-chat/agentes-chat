@@ -1,4 +1,12 @@
-import type { ApiClient, Approval, DriveFolder, Routine, RoutineInput, RoutineRun } from "@agenteschat/client";
+import type {
+  ApiClient,
+  Approval,
+  DriveFolder,
+  Routine,
+  RoutineInput,
+  RoutineRun,
+  VaultItem,
+} from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, NOW, ORG_ID, seedDm } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
 
@@ -215,6 +223,111 @@ export function northwind(state: FakeState, api: ApiClient) {
     return orgId === NORTH_ID && first ? [{ ...first, id: LAUNCH_ID, name: "launch", topic: "" }] : all;
   };
   dms.list = async (orgId, ...rest) => (orgId === NORTH_ID ? [] : dmsOf(orgId, ...rest));
+}
+
+/**
+ * The Vault with a certificate beside a login and a key: `/settings/vault`, its page at
+ * `/settings/vault-item?id=vault-certificate`, and a new one at `/settings/vault-new?scope=team`.
+ */
+export function vault(api: ApiClient) {
+  const item = (own: Pick<VaultItem, "id" | "kind" | "title"> & Partial<VaultItem>): VaultItem => ({
+    scope: "team",
+    ownerUserId: null,
+    description: "",
+    website: null,
+    match: "site",
+    username: null,
+    keyName: null,
+    keyHint: null,
+    hasSecret: true,
+    contact: null,
+    connectionId: null,
+    sourceName: null,
+    accessFromConnection: false,
+    access: { everyone: true, roleIds: [], userIds: [], allAgents: true, agentIds: [] },
+    missing: false,
+    createdByUserId: "u-walter",
+    createdByAgentId: null,
+    lastUsedAt: null,
+    createdAt: ago(9000),
+    updatedAt: ago(9000),
+    can: { edit: true, delete: true },
+    ...own,
+  });
+  const items = [
+    item({
+      id: "vault-certificate",
+      kind: "certificate",
+      title: "Company certificate",
+      keyName: "ACME_SIGNING",
+      keyHint: "acme-signing.pfx",
+      description: "Signs the desktop app before a release",
+    }),
+    item({ id: "vault-key", kind: "key", title: "Payments", keyName: "ACME_API_KEY", description: "Test mode" }),
+    item({
+      id: "vault-login",
+      kind: "login",
+      title: "Acme mail",
+      website: "https://mail.example.com",
+      username: "walter@example.com",
+    }),
+  ];
+  api.vault = {
+    overview: async () => ({ items, connections: [], sources: [], canManageTeam: true }),
+    item: async (_org: string, id: string) => ({ ...items.find((i) => i.id === id), uses: [] }),
+  } as unknown as NonNullable<ApiClient["vault"]>;
+}
+
+/**
+ * The calendar's day as it is where it is opened: a long reminder at 15:00, and two events of the person's own Google
+ * Calendar, one held in a Meet with a room. In Northwind that calendar needs its sign-in again.
+ */
+export function calendar(api: ApiClient) {
+  const today = (hour: number, minute = 0) => new Date(new Date().setHours(hour, minute, 0, 0)).toISOString();
+  const own = (id: string, title: string, start: string, end: string) => ({
+    id,
+    title,
+    start,
+    end,
+    allDay: false,
+    startDate: null,
+    endDate: null,
+    location: null as string | null,
+    meetUrl: null as string | null,
+    url: "https://calendar.google.com/calendar",
+  });
+  const range = api.calendar.range.bind(api.calendar);
+  api.calendar.range = async (...asked) => ({
+    ...(await range(...asked)),
+    reminders: [
+      {
+        id: "reminder-notes",
+        message:
+          "Compare this month's report with the last one and write what changed.\n\nThe template is at https://example.com/reports/monthly\n\n1. Note the total of each category.\n2. Mark whatever rose more than ten percent, with the likely cause.\n3. Write five lines for the team, no table.\n\nIf the report isn't ready yet, ask in the channel who has it.",
+        at: today(15),
+        forUserId: "u-walter",
+        channelId: ENG_ID,
+        threadId: null,
+        agentId: ADA_ID,
+        createdBy: "u-walter",
+        canCancel: true,
+      },
+    ],
+  });
+  api.calendar.external = async (orgId) =>
+    orgId === NORTH_ID
+      ? { events: [], reconnectId: "conn-calendar" }
+      : {
+          events: [
+            {
+              ...own("supplier", "Call with a supplier", today(10), today(10, 45)),
+              location: "Room 2",
+              meetUrl: "https://meet.google.com/abc-defg-hij",
+            },
+            { ...own("lunch", "Lunch with João", today(12), today(13)), location: "Corner bakery" },
+          ],
+          reconnectId: null,
+        };
 }
 
 /** The team's api: the Drive's folders, and #eng's thread kept as the server keeps one a reply opened. */

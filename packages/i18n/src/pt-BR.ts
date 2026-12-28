@@ -6906,6 +6906,16 @@ export const ptBR = {
         draft: "Salvar um rascunho",
       },
       deleteNamed: "Apagar {{target}}",
+      personal_browser: {
+        payment: "Confirmar este pagamento",
+        paymentNamed: "Confirmar “{{target}}”",
+        access: "Mudar quem tem acesso",
+        accessNamed: "Mudar o acesso em “{{target}}”",
+        destruction: "Apagar de vez",
+        destructionNamed: "Confirmar “{{target}}”, sem como desfazer",
+        disclosure: "Enviar dados privados",
+        disclosureNamed: "Enviar dados privados em “{{target}}”",
+      },
       replaceNamed: "Substituir {{target}}",
       replaceNamedWith: "Substituir {{target}} por {{source}}",
       replaceWith: "Substituir um arquivo por {{source}}",
@@ -14978,11 +14988,6 @@ export const ptBR = {
     next: "Próximos",
     change: "Mudar aparência",
     parts: "Partes da aparência",
-    use: "Usar esta aparência",
-    inUse: "Em uso",
-    position: "{{n}} de {{total}}",
-    previousOne: "Anterior",
-    nextOne: "Próximo",
     color: "Cor",
     eyes: "Olhos",
     accessory: "Acessório",
@@ -19284,6 +19289,8 @@ export const ptBR = {
   errors: {
     aiSharing: "Permita o envio para a IA antes, na sua Conta, no app do celular.",
     dmUnavailable: "Não é possível falar com esta pessoa aqui agora.",
+    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
+    partlyContinued: "Só {{done}} de {{total}} tarefas continuaram.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Só quem paga o plano pode mover.",
@@ -22607,8 +22614,6 @@ export const ptBR = {
     about: "Você vê quanto cada pessoa usa e com quais agentes. O conteúdo das conversas privadas não aparece aqui.",
     sub_one: "{{month}} · {{count}} pessoa · {{amount}} de IA",
     sub_other: "{{month}} · {{count}} pessoas · {{amount}} de IA",
-    subPlans_one: "{{month}} · {{count}} pessoa · {{amount}}",
-    subPlans_other: "{{month}} · {{count}} pessoas · {{amount}}",
     periodLabel: "Período",
     period: { month: "Este mês", last7: "Últimos 7 dias", last30: "Últimos 30 dias", lastMonth: "Mês passado" },
     role: "Cargo",
@@ -22645,8 +22650,6 @@ export const ptBR = {
       /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
       ofLimit: "<b>{{percent}}</b> do limite",
       ofTotal: "<b>{{percent}}</b> do total",
-      estimate: "≈ {{amount}} pelo preço da API",
-      approx: "≈ {{amount}}",
     },
     live: { title: "Agora", routineOf: "Rotina de {{name}}" },
     from: {
@@ -22773,10 +22776,6 @@ export const ptBR = {
     usesNow: "usa agora",
     monthTokens: "{{tokens}} tokens este mês",
     tokens: "{{tokens}} tokens",
-    equivalent: "≈ {{amount}} pelo preço da API",
-    apiPrice: "o preço da API",
-    apiPriceHint:
-      "Quando os agentes usam planos, ninguém paga por uso. Este valor é o que o mesmo uso custaria pela API.",
     moreAgents_one: "+{{count}} agente",
     moreAgents_other: "+{{count}} agentes",
     paid: "{{amount}} pagos",
@@ -22804,7 +22803,6 @@ export const ptBR = {
       removedPart: "{{percent}} numa conta removida",
       oldPart: "{{percent}} no {{brand}}, de antes das contas",
       apiPart: "{{percent}} pela API",
-      equivalent: "Pelo preço da API, seria ≈ {{amount}}.",
       daysLabel: "Tokens por dia em {{month}}",
       now: "Agora",
       sharedWith: "divide com {{names}}",
@@ -23419,6 +23417,7 @@ export const ptBR = {
         why: {
           app: "uma mensagem de uma integração iniciou esta execução",
           webhook: "uma chamada de webhook iniciou esta execução",
+          watch: "uma página que o navegador vigia iniciou esta execução",
           notLent: "a rotina não empresta {{keys}}",
           computer: "o computador não recebeu as chaves do Cofre",
           vaultOff: "Ver o Cofre está desligado para este agente",

@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sectie",
     "where": "Waar #{{channel}} voor jou staat",
+    "whereAgent": "Waar {{name}} voor jou staat",
     "whereHelp": "Alleen jouw lijst verandert. Iedereen ordent zijn eigen secties.",
     "none": "Geen sectie",
     "order": "Plek in de sectie",
@@ -1042,7 +1043,6 @@
       "plan_lent_female_other": "{{names}} hebben je {{plan}}-abonnement aan {{agent}} gekoppeld",
       "plan_serves_one": "Je {{plan}} bedient nu de hele workspace",
       "plan_serves_other": "Je {{plan}} bedient nu de hele workspace",
-      "plan_near_limit": "{{plan}} heeft {{percent}}% van de limiet gebruikt",
       "plan_model_dropped_one": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "plan_model_dropped_other": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "audience_narrowed_one": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",
@@ -1507,6 +1507,11 @@
     "forgetTitle": "Deze herinnering vergeten?",
     "forgetText": "{{name}} gebruikt dit niet meer in toekomstige gesprekken."
   },
+  "skills": {
+    "linkOrName": "Link of naam van de repository",
+    "installMany_one": "{{count}} skill installeren",
+    "installMany_other": "{{count}} skills installeren"
+  },
   "proposals": {
     "title": "Verbeteringen van agents",
     "emptyTitle": "Nog niets veranderd",
@@ -1605,6 +1610,7 @@
     "task": "Taak",
     "conversation": "Gesprek",
     "deleteAsk": "Deze afspraak verwijderen?",
+    "cancelReminderAsk": "Deze herinnering annuleren?",
     "starts": "Begint",
     "ends": "Eindigt",
     "addPeople": "Persoon of agent toevoegen"
@@ -2628,11 +2634,6 @@
       "personal": "Persoonlijk",
       "connections": "Koppelingen"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Sleutel",
-      "contact": "Contact"
-    },
     "kinds": {
       "all": "Alles",
       "login": "Logins",
@@ -2828,30 +2829,29 @@
   "dashboards": {
     "create": "Maken",
     "routineTarget": "zijn widget",
+    "ask": "Vraag naar de cijfers",
+    "askAbout": "Over het dashboard “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Dit dashboard in de hele werkruimte publiceren?",
+      "roles": "Dit dashboard aan {{roles}} tonen?",
+      "now": "Vandaag zie alleen jij het.",
+      "act": "Publiceren",
+      "show": "Tonen"
+    },
     "pin": {
       "which": "Welke grafiek"
     },
     "organize": {
-      "holdHint": "Vasthouden en slepen om hem te verplaatsen.",
       "up": "Omhoog",
       "down": "Omlaag",
-      "position": "{{at}} van {{count}}",
       "saved": "Dashboard geordend"
-    },
-    "edit": {
-      "saved": "Dashboard opgeslagen"
     },
     "pinned": "Bovenaan vastgezet",
     "unpinned": "Losgemaakt",
     "widget": {
-      "refreshing": "{{name}} werkt hem bij.",
-      "scheduleSaved": "Hij werkt nu {{schedule}} bij",
-      "alertSaved": "Melding opgeslagen",
-      "removed": "Widget verwijderd. Zijn routine is gestopt.",
-      "routine": "Zijn routine",
+      "fresh": "{{ago}} bijgewerkt, opnieuw {{next}}",
       "title": "Titel",
       "titlePlaceholder": "Een korte naam voor de widget",
-      "titleSaved": "Titel opgeslagen",
       "screenAdd": "Voeg toe aan beginscherm",
       "screenTitle": "Widget op het beginscherm",
       "screenPrivacy": "Deze widget komt in de widgetgalerie van je telefoon. Iedereen die je beginscherm ziet, kan de gegevens lezen.",
@@ -2895,12 +2895,6 @@
       "testReal": "Testen met echte gegevens",
       "addHome": "Toevoegen aan Start",
       "addTo": "Toevoegen aan {{where}}"
-    },
-    "agentPick": {
-      "search": "Agents zoeken",
-      "note": "Elke agent leest alleen de apps waar hij toegang toe heeft.",
-      "reads": "Leest {{apps}}",
-      "noApps": "Geen gekoppelde apps"
     },
     "notice": {
       "widget_alert_one": "{{names}} heeft een widget gemarkeerd",

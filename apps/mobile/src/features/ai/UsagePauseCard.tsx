@@ -1,4 +1,4 @@
-import { type CatchUpClosed, keys, type Message, useApi } from "@agenteschat/client";
+import { type CatchUpClosed, keys, type Message, useApi, useRetryUsageQueue } from "@agenteschat/client";
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { clockAt } from "@agenteschat/client/lib/format";
 import { planOfKind } from "@agenteschat/client/lib/no-ai";
@@ -6,6 +6,7 @@ import {
   answerAnywayOpen,
   mayAnswerAnyway,
   mayContinueUsage,
+  planLimitNote,
   usagePauseCardOf,
   usagePauseText,
   usageWaitFix,
@@ -17,7 +18,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, confirmAction, EventPillAction, EventPillText, Text } from "@/ui";
+import { Button, confirmAction, EventPillAction, EventPillText, Text, useToast } from "@/ui";
 import { openAgentEdit } from "../agents/AgentEditScreen";
 import { AskDone, AskWaiting } from "../chat/asks";
 import { UsageQueueSheet } from "../queue/UsageQueueSheet";
@@ -130,8 +131,9 @@ export function AnswerAnywayButton({
 
 /**
  * Under an agent's "I'll answer when the plan resets" (the web's): one waiting pill, the waiting square and who waits
- * until when, everything else behind its ⋯: the way out for whoever may take it, "Ver fila" and "Não rodar". Once the
- * catch-up was skipped as already handled, "Responder mesmo assim" until someone presses it.
+ * until when, everything else behind its ⋯: "Try now" at a plan's limit, which asks the plan again, the way out for
+ * whoever may take it, "Ver fila" and "Não rodar". Once the catch-up was skipped as already handled, "Responder mesmo
+ * assim" until someone presses it.
  */
 export function UsageWaitCancel({ message: m }: { message: Message }) {
   const { t, i18n } = useTranslation();
@@ -141,6 +143,9 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
   const now = useNow(60_000);
   const wait = m.author.type === "agent" ? usageWaitOf(m.meta) : null;
   const dontRun = useDontRun(wait?.runId ?? null);
+  const retry = useRetryUsageQueue(useOrg().orgId, m.author.id ?? "");
+  const toast = useToast();
+  const failed = useFailed();
   const skipped = wait?.closed && !wait.continuedByUserId ? wait.closed : null;
   if (!wait || (!skipped && (wait.canceled || wait.ended))) return null;
   const agentId = m.author.id ?? "";
@@ -176,16 +181,23 @@ export function UsageWaitCancel({ message: m }: { message: Message }) {
     if (fix === "addAccount") openConnectAi({ add: "1", agentId, ...(plan ? { plan: planOfKind(plan) } : {}) });
     else (fix === "raiseBudget" ? openAgentEdit : openAgentAi)(agentId);
   };
-  const mayStop = !!wait.runId && !dontRun.pending && mayContinueUsage(wait, meId, owner, admin);
+  const may = !dontRun.pending && !retry.isPending && mayContinueUsage(wait, meId, owner, admin);
+  // Refused again it looks as before, so the toast says the press was heard. Not tried at all, the error says why.
+  // Also once the note scrolled away or the conversation was left, where `mutate`'s own callbacks say nothing.
+  const tryNow = () =>
+    void retry.mutateAsync().then(({ resumed }) => {
+      if (resumed > 0) toast({ title: t("usageCard.trying"), agentId });
+    }, failed);
   return (
     <AskWaiting
       forMe={!!fix}
       mark="square"
       words={usageWaitTitle(t, i18n.language, m.meta, wait, author?.name ?? t("channel.unknownAgent"), new Date(now))}
       more={[
+        ...(may && planLimitNote(m.meta) ? [{ label: t("usageCard.tryNow"), onPress: tryNow }] : []),
         ...(fix ? [{ label: t(`usageCard.${fix}`), onPress: openFix }] : []),
         ...(openQueue ? [{ label: t("queue.see"), onPress: openQueue }] : []),
-        ...(mayStop
+        ...(may && wait.runId
           ? [
               {
                 label: wait.count > 1 ? t("usageCard.dontRunThese", { count: wait.count }) : t("usageCard.dontRun"),

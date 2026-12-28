@@ -126,6 +126,8 @@ export const phone = {
   noMenus: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
+  /** What the app asked of the picker of files, each time. */
+  pickerAsked: [] as unknown[],
   /** The rows a list was told to go to by itself (`scrollToIndex`), in order. */
   rows: [] as number[],
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
@@ -287,6 +289,7 @@ export function resetPhone() {
     noSheets: false,
     noMenus: false,
     picks: [],
+    pickerAsked: [],
     rows: [],
     width: 390,
     height: 844,
@@ -1233,7 +1236,7 @@ export const navigation = only("navigation", {
   goBack: router.back,
   getParent: () => undefined,
   getState: () => ({ routes: [{ key: "under", name: "under" }], index: 0 }),
-  isFocused: () => true,
+  isFocused: () => now.focused,
   canGoBack: () => true,
 });
 standIn("expo-router", () => ({
@@ -2185,6 +2188,7 @@ class File {
   write = (what: string | Uint8Array) =>
     void files.set(this.uri, typeof what === "string" ? what : String.fromCharCode(...what));
   textSync = () => files.get(this.uri) ?? "";
+  base64 = async () => btoa(this.textSync());
   bytes = async () => {
     const all = Uint8Array.from(this.textSync(), (letter) => letter.charCodeAt(0));
     await audio.reads;
@@ -2207,7 +2211,10 @@ standIn("expo-sharing", () => ({
   shareAsync: async (uri: string) => void phone.shared.push(uri),
 }));
 standIn("expo-document-picker", () => ({
-  getDocumentAsync: async () => ({ canceled: phone.picks.length === 0, assets: phone.picks }),
+  getDocumentAsync: async (asked: unknown) => {
+    phone.pickerAsked.push(asked);
+    return { canceled: phone.picks.length === 0, assets: phone.picks };
+  },
 }));
 standIn("expo-media-library", () => ({ usePermissions: () => [null, unasked, unasked] }));
 standIn("expo-camera", () => ({ useCameraPermissions: () => [null, unasked, unasked], CameraView: nothing }));

@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sezione",
     "where": "Dove sta #{{channel}} per te",
+    "whereAgent": "Dove sta {{name}} per te",
     "whereHelp": "Cambia solo la tua lista. Ognuno ordina le proprie sezioni.",
     "none": "Nessuna sezione",
     "order": "Posto nella sezione",
@@ -1120,7 +1121,6 @@
       "plan_serves_one": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_many": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_other": "Il tuo {{plan}} ora serve tutto il workspace",
-      "plan_near_limit": "{{plan}} ha usato il {{percent}}% del suo limite",
       "plan_model_dropped_one": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_many": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_other": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
@@ -1601,6 +1601,12 @@
     "forgetTitle": "Dimenticare questo ricordo?",
     "forgetText": "{{name}} smette di usarlo nelle prossime conversazioni."
   },
+  "skills": {
+    "linkOrName": "Link o nome del repository",
+    "installMany_one": "Installa {{count}} skill",
+    "installMany_many": "Installa {{count}} skill",
+    "installMany_other": "Installa {{count}} skill"
+  },
   "proposals": {
     "title": "Miglioramenti degli agenti",
     "emptyTitle": "Ancora nessuna modifica",
@@ -1703,6 +1709,7 @@
     "task": "Attività",
     "conversation": "Conversazione",
     "deleteAsk": "Eliminare questo evento?",
+    "cancelReminderAsk": "Annullare questo promemoria?",
     "starts": "Inizia",
     "ends": "Finisce",
     "addPeople": "Aggiungi persona o agente"
@@ -2750,11 +2757,6 @@
       "personal": "Personale",
       "connections": "Collegamenti"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Chiave",
-      "contact": "Contatto"
-    },
     "kinds": {
       "all": "Tutti",
       "login": "Login",
@@ -2950,30 +2952,29 @@
   "dashboards": {
     "create": "Crea",
     "routineTarget": "il suo widget",
+    "ask": "Fai una domanda sui numeri",
+    "askAbout": "Sulla dashboard “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Pubblicare questa dashboard per tutto lo spazio di lavoro?",
+      "roles": "Mostrare questa dashboard a {{roles}}?",
+      "now": "Oggi la vedi solo tu.",
+      "act": "Pubblica",
+      "show": "Mostra"
+    },
     "pin": {
       "which": "Quale grafico"
     },
     "organize": {
-      "holdHint": "Tieni premuto e trascina per spostarlo.",
       "up": "Sposta su",
       "down": "Sposta giù",
-      "position": "{{at}} di {{count}}",
       "saved": "Dashboard organizzata"
-    },
-    "edit": {
-      "saved": "Dashboard salvata"
     },
     "pinned": "Fissata in alto",
     "unpinned": "Rimossa dai fissati",
     "widget": {
-      "refreshing": "{{name}} lo sta aggiornando.",
-      "scheduleSaved": "Ora si aggiorna {{schedule}}",
-      "alertSaved": "Avviso salvato",
-      "removed": "Widget rimosso. La sua routine si è fermata.",
-      "routine": "La sua routine",
+      "fresh": "Aggiornato {{ago}}, di nuovo {{next}}",
       "title": "Titolo",
       "titlePlaceholder": "Un nome breve per il widget",
-      "titleSaved": "Titolo salvato",
       "screenAdd": "Aggiungi alla schermata Home",
       "screenTitle": "Widget della schermata Home",
       "screenPrivacy": "Questo widget apparirà nella galleria dei widget del telefono. Chi vede la schermata Home potrà leggerne i dati.",
@@ -3017,12 +3018,6 @@
       "testReal": "Prova con dati reali",
       "addHome": "Aggiungi alla Home",
       "addTo": "Aggiungi a {{where}}"
-    },
-    "agentPick": {
-      "search": "Cerca agenti",
-      "note": "Ogni agente legge solo le app a cui ha accesso.",
-      "reads": "Legge {{apps}}",
-      "noApps": "Nessuna app collegata"
     },
     "notice": {
       "widget_alert_one": "{{names}} ha segnalato un widget",

@@ -25,6 +25,7 @@
   "sections": {
     "title": "Bölüm",
     "where": "#{{channel}} senin listende nerede",
+    "whereAgent": "{{name}} senin listende nerede",
     "whereHelp": "Yalnızca senin listen değişir. Herkes kendi bölümlerini düzenler.",
     "none": "Bölüm yok",
     "order": "Bölümdeki yeri",
@@ -1042,7 +1043,6 @@
       "plan_lent_female_other": "{{names}}, {{plan}} planını {{agent}} ajanına bağladı",
       "plan_serves_one": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "plan_serves_other": "{{plan}} artık tüm workspace'e hizmet ediyor",
-      "plan_near_limit": "{{plan}} limitinin %{{percent}} kadarını kullandı",
       "plan_model_dropped_one": "{{model}}, {{plan}} listesinden çıktı. {{names}} şimdilik {{runs}} kullanıyor",
       "plan_model_dropped_other": "{{model}}, {{plan}} listesinden çıktı. {{names}} şimdilik {{runs}} kullanıyor",
       "audience_narrowed_one": "Artık {{names}} ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı",
@@ -1507,6 +1507,11 @@
     "forgetTitle": "Bu bellek kaydı unutulsun mu?",
     "forgetText": "{{name}} sonraki sohbetlerde bunu kullanmayı bırakır."
   },
+  "skills": {
+    "linkOrName": "Bağlantı veya depo adı",
+    "installMany_one": "{{count}} beceriyi yükle",
+    "installMany_other": "{{count}} beceriyi yükle"
+  },
   "proposals": {
     "title": "Ajan iyileştirmeleri",
     "emptyTitle": "Henüz hiçbir şey değişmedi",
@@ -1605,6 +1610,7 @@
     "task": "Görev",
     "conversation": "Sohbet",
     "deleteAsk": "Bu etkinlik silinsin mi?",
+    "cancelReminderAsk": "Bu hatırlatıcı iptal edilsin mi?",
     "starts": "Başlar",
     "ends": "Biter",
     "addPeople": "Kişi veya ajan ekle"
@@ -2628,11 +2634,6 @@
       "personal": "Kişisel",
       "connections": "Bağlantılar"
     },
-    "kind": {
-      "login": "Giriş bilgisi",
-      "key": "Anahtar",
-      "contact": "İletişim"
-    },
     "kinds": {
       "all": "Tümü",
       "login": "Giriş bilgileri",
@@ -2828,30 +2829,29 @@
   "dashboards": {
     "create": "Oluştur",
     "routineTarget": "widget'ı",
+    "ask": "Sayılar hakkında soru sor",
+    "askAbout": "“{{name}}” panosu hakkında: {{text}}",
+    "publish": {
+      "workspace": "Bu pano tüm çalışma alanında yayımlansın mı?",
+      "roles": "Bu pano {{roles}} ile paylaşılsın mı?",
+      "now": "Bugün yalnızca siz görüyorsunuz.",
+      "act": "Yayımla",
+      "show": "Paylaş"
+    },
     "pin": {
       "which": "Hangi grafik"
     },
     "organize": {
-      "holdHint": "Taşımak için basılı tutup sürükleyin.",
       "up": "Yukarı taşı",
       "down": "Aşağı taşı",
-      "position": "{{at}}/{{count}}",
       "saved": "Pano düzenlendi"
-    },
-    "edit": {
-      "saved": "Pano kaydedildi"
     },
     "pinned": "En üste sabitlendi",
     "unpinned": "Sabitleme kaldırıldı",
     "widget": {
-      "refreshing": "{{name}} onu güncelliyor.",
-      "scheduleSaved": "Artık {{schedule}} güncelleniyor",
-      "alertSaved": "Uyarı kaydedildi",
-      "removed": "Widget kaldırıldı. Rutini durdu.",
-      "routine": "Rutini",
+      "fresh": "Güncellendi: {{ago}}, sıradaki: {{next}}",
       "title": "Başlık",
       "titlePlaceholder": "Widget için kısa bir ad",
-      "titleSaved": "Başlık kaydedildi",
       "screenAdd": "Ana ekrana ekle",
       "screenTitle": "Ana ekran araç takımı",
       "screenPrivacy": "Bu araç takımı telefonunun araç takımı galerisinde görünecek. Ana ekranını gören herkes verileri okuyabilir.",
@@ -2895,12 +2895,6 @@
       "testReal": "Gerçek verilerle test et",
       "addHome": "Ana sayfaya ekle",
       "addTo": "Şuraya ekle: {{where}}"
-    },
-    "agentPick": {
-      "search": "Ajan ara",
-      "note": "Her ajan yalnızca erişim verilen uygulamaları okur.",
-      "reads": "{{apps}} okur",
-      "noApps": "Bağlı uygulama yok"
     },
     "notice": {
       "widget_alert_one": "{{names}} bir widget için uyardı",

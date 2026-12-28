@@ -4,13 +4,16 @@ import {
   ApiError,
   type CalendarEvent,
   type CalendarRange,
+  type ExternalCalendar,
+  type ExternalEvent,
   type Routine,
   type RoutineRun,
 } from "@agenteschat/client";
 import { toYmd } from "@agenteschat/client/lib/format";
+import { useState } from "react";
 import { LODI_ID, withRightHand } from "../../../web/test/fake-api";
 import { fakeVoiceCalls } from "../../../web/test/fakes/calls";
-import { pressBack } from "../native";
+import { goTo, pressBack } from "../native";
 import {
   ADA_ID,
   asked,
@@ -24,6 +27,7 @@ import {
   press,
   seedState,
   settle,
+  tell,
   type,
   words,
 } from "../render";
@@ -303,6 +307,160 @@ test("an event's tray: when, where with who is in, Join, and Edit and Delete beh
   expect(controls()).toEqual(expect.arrayContaining(["Edit", "Delete"]));
 });
 
+const own = (): ExternalEvent => ({
+  id: "g1",
+  title: "Call with a supplier",
+  start: ago(5),
+  end: ago(-40),
+  allDay: false,
+  startDate: null,
+  endDate: null,
+  location: "Room 2",
+  meetUrl: MEET,
+  url: "https://calendar.google.com/event?eid=g1",
+});
+/** The person's own Google Calendar, from a server that reads 63 days of it at most. */
+const googleIs = (external: ExternalCalendar) => (api: ApiClient) => {
+  calendarIs([])(api);
+  api.calendar.external = async (_org, from, to) => {
+    if (Date.parse(to) - Date.parse(from) > 63 * 24 * 60 * MIN) throw new Error("The range is too long");
+    return external;
+  };
+};
+
+test("my own Google Calendar: an event among the day's, and its tray with the way in, the room and Google's page", async () => {
+  const server = googleIs({ events: [own()], reconnectId: null });
+  await agenda({ server });
+  await press(/Call with a supplier/);
+  expect(phone.opened).toHaveLength(1);
+  const params = Object.fromEntries(new URL(String(phone.opened[0]), "https://example.com").searchParams);
+  expect(params.key).toBe("google-g1");
+  await show(<EventTray />, { server, params });
+  expect(words()).toContain("Call with a supplier");
+  expect(words()).toContain("Google Meet");
+  expect(words()).toContain("Room 2");
+  await press("Join");
+  expect(phone.links).toEqual([MEET]);
+  await press("Open in Google Calendar");
+  expect(phone.links.at(-1)).toBe("https://calendar.google.com/event?eid=g1");
+});
+
+test("my Google Calendar's sign-in stopped working: today has the way to its connection, another day doesn't", async () => {
+  await agenda({ server: googleIs({ events: [], reconnectId: "conn-1" }) });
+  await press("Reconnect Google Calendar");
+  expect(phone.opened).toEqual(["/connectors/conn-1"]);
+  await press("Friday, November 20");
+  expect(controls()).not.toContain("Reconnect Google Calendar");
+});
+
+test("a reminder that hasn't come yet opens with all its words, their link, and the conversation it is posted in", async () => {
+  const message = `Compare the two reports.\n\nThe template is at https://example.com/reports\n\n${"One more line of notes. ".repeat(12)}The end.`;
+  const reminder = {
+    id: "r1",
+    message,
+    at: ago(-60),
+    forUserId: "u-walter",
+    channelId: ENG_ID,
+    threadId: null,
+    agentId: ADA_ID,
+    createdBy: "u-joao",
+    canCancel: true,
+  };
+  const server = calendarIs([], { reminders: [reminder] } as never);
+  await agenda({ server });
+  await press(/Compare the two reports/);
+  const params = Object.fromEntries(new URL(String(phone.opened[0]), "https://example.com").searchParams);
+  await show(<EventTray />, { server, params });
+  expect(words()).toContain("The end.");
+  expect(words()).toContain("Today, 1 PM");
+  expect(words()).toContain("Ada");
+  expect(words()).toContain("Set by João");
+  await press("Posts in #eng");
+  expect(phone.opened.at(-1)).toContain(ENG_ID);
+});
+
+test("my Google Calendar signed in to again on the screen over the calendar: back on it, its events are there", async () => {
+  let external: ExternalCalendar = { events: [], reconnectId: "conn-1" };
+  await agenda({
+    server: (api) => {
+      calendarIs([])(api);
+      api.calendar.external = async () => external;
+    },
+  });
+  expect(controls()).toContain("Reconnect Google Calendar");
+  await tell(() => goTo({ focused: false }));
+  external = { events: [own()], reconnectId: null };
+  await tell(() => goTo({ focused: true }));
+  expect(controls()).not.toContain("Reconnect Google Calendar");
+  expect(said("Call with a supplier")).not.toBeNull();
+});
+
+/** The tray, until `trayGoes`: a phone's leaves a moment after it is told to. */
+let trayGoes = () => {};
+function LeavingTray() {
+  const [up, setUp] = useState(true);
+  trayGoes = () => setUp(false);
+  return up ? <EventTray /> : null;
+}
+
+test("an event's Delete that the server refuses once the tray left is said over the day", async () => {
+  let refuse = (_why: Error) => {};
+  const server = (api: ApiClient) => {
+    calendarIs([event({})])(api);
+    api.calendar.remove = () => new Promise((_, no) => (refuse = no));
+  };
+  await show(<LeavingTray />, { server, params: { key: "ev" } });
+  await press("More options");
+  await press("Delete");
+  await press("Delete");
+  await tell(trayGoes);
+  await tell(() => refuse(new Error("offline")));
+  expect(words()).toContain("Something went wrong");
+});
+
+test("a reminder is cancelled from its tray, asked first; a refusal is said after the tray left; not by who may not", async () => {
+  const reminder = {
+    id: "r1",
+    message: "Send the report",
+    at: ago(-60),
+    forUserId: "u-walter",
+    channelId: ENG_ID,
+    threadId: null,
+    agentId: ADA_ID,
+    createdBy: "u-walter",
+    canCancel: true,
+  };
+  const cancelled: string[] = [];
+  let answer = { refuse: (_why: Error) => {} };
+  const server = (mine: boolean) => (api: ApiClient) => {
+    calendarIs([], { reminders: [{ ...reminder, canCancel: mine }] } as never)(api);
+    api.reminders = {
+      ...api.reminders,
+      cancel: (_org: string, id: string) => {
+        cancelled.push(id);
+        return new Promise((_, refuse) => (answer = { refuse }));
+      },
+    } as never;
+  };
+  await show(<LeavingTray />, { server: server(true), params: { key: "reminder-r1" } });
+  await press("More options");
+  await press("Cancel reminder");
+  expect(words()).not.toContain("Reminder cancelled");
+  expect(cancelled).toEqual([]);
+  await press("Cancel reminder");
+  expect(cancelled).toEqual(["r1"]);
+  // Off the calendar at once: the tray goes with its words still in it.
+  expect(phone.back).toBe(1);
+  expect(words()).toContain("Send the report");
+  await tell(trayGoes);
+  await tell(() => answer.refuse(new Error("offline")));
+  expect(words()).toContain("Something went wrong");
+
+  await show(<EventTray />, { server: server(false), params: { key: "reminder-r1" } });
+  expect(words()).toContain("Send the report");
+  expect(controls()).not.toContain("More options");
+});
+
 test("Lodi joins: a switch on a meeting's page that sends the whole guest list, with or without it", async () => {
   const state = withCalls(withRightHand(seedState()), { meetings: {} });
   await eventPage(state, event({ location: MEET, participants: [walter, joao] }));
@@ -423,6 +581,23 @@ test("create a call in a channel, only where there are calls", async () => {
 
   await create(seedState());
   expect(controls()).not.toContain("Call in a channel");
+});
+
+test("who goes is picked from the people and the agents at once, whoever makes the event left out", async () => {
+  const state = seedState();
+  await create(state);
+  await type("Title", "Daily");
+  await press("Add a person or agent");
+  expect(controls().filter((name) => name.startsWith("Walter"))).toEqual([]);
+  await press(/^João/);
+  await press(/^Ada/);
+  await press("Close");
+  expect(words()).toMatch(/João.*Ada/s);
+  await press("Create");
+  const ada = { type: "agent", id: ADA_ID };
+  expect(asked(state, "calendar.create")).toEqual([
+    [expect.objectContaining({ title: "Daily", participants: [walter, joao, ada] })],
+  ]);
 });
 
 test("what the first look leaves out is one press away, open when the event uses it", async () => {

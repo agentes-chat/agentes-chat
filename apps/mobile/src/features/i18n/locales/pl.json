@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sekcja",
     "where": "Gdzie #{{channel}} jest dla ciebie",
+    "whereAgent": "Gdzie {{name}} jest dla ciebie",
     "whereHelp": "Zmienia się tylko twoja lista. Każdy układa własne sekcje.",
     "none": "Bez sekcji",
     "order": "Miejsce w sekcji",
@@ -1198,7 +1199,6 @@
       "plan_serves_few": "Twój {{plan}} obsługuje teraz cały workspace",
       "plan_serves_many": "Twój {{plan}} obsługuje teraz cały workspace",
       "plan_serves_other": "Twój {{plan}} obsługuje teraz cały workspace",
-      "plan_near_limit": "{{plan}}: wykorzystano {{percent}}% limitu",
       "plan_model_dropped_one": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_few": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_many": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
@@ -1701,6 +1701,13 @@
     "forgetTitle": "Zapomnieć to wspomnienie?",
     "forgetText": "{{name}} przestanie tego używać w kolejnych rozmowach."
   },
+  "skills": {
+    "linkOrName": "Link lub nazwa repozytorium",
+    "installMany_one": "Zainstaluj {{count}} umiejętność",
+    "installMany_few": "Zainstaluj {{count}} umiejętności",
+    "installMany_many": "Zainstaluj {{count}} umiejętności",
+    "installMany_other": "Zainstaluj {{count}} umiejętności"
+  },
   "proposals": {
     "title": "Ulepszenia agentów",
     "emptyTitle": "Jeszcze nic się nie zmieniło",
@@ -1809,6 +1816,7 @@
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteAsk": "Usunąć to wydarzenie?",
+    "cancelReminderAsk": "Anulować to przypomnienie?",
     "starts": "Początek",
     "ends": "Koniec",
     "addPeople": "Dodaj osobę lub agenta"
@@ -2880,11 +2888,6 @@
       "personal": "Osobiste",
       "connections": "Połączenia"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Klucz",
-      "contact": "Kontakt"
-    },
     "kinds": {
       "all": "Wszystkie",
       "login": "Loginy",
@@ -3092,30 +3095,29 @@
   "dashboards": {
     "create": "Utwórz",
     "routineTarget": "jego widżet",
+    "ask": "Zapytaj o liczby",
+    "askAbout": "O dashboardzie „{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Opublikować ten dashboard w całej przestrzeni roboczej?",
+      "roles": "Pokazać ten dashboard rolom: {{roles}}?",
+      "now": "Dziś widzisz go tylko ty.",
+      "act": "Opublikuj",
+      "show": "Pokaż"
+    },
     "pin": {
       "which": "Który wykres"
     },
     "organize": {
-      "holdHint": "Przytrzymaj i przeciągnij, żeby go przenieść.",
       "up": "Przenieś wyżej",
       "down": "Przenieś niżej",
-      "position": "{{at}} z {{count}}",
       "saved": "Uporządkowano dashboard"
-    },
-    "edit": {
-      "saved": "Zapisano dashboard"
     },
     "pinned": "Przypięto na górze",
     "unpinned": "Odpięto",
     "widget": {
-      "refreshing": "{{name}} go aktualizuje.",
-      "scheduleSaved": "Teraz aktualizuje się {{schedule}}",
-      "alertSaved": "Zapisano alert",
-      "removed": "Usunięto widżet. Jego rutyna się zatrzymała.",
-      "routine": "Jego rutyna",
+      "fresh": "Zaktualizowano {{ago}}, znowu {{next}}",
       "title": "Tytuł",
       "titlePlaceholder": "Krótka nazwa widżetu",
-      "titleSaved": "Zapisano tytuł",
       "screenAdd": "Dodaj do ekranu początkowego",
       "screenTitle": "Widżet na ekranie początkowym",
       "screenPrivacy": "Ten widżet pojawi się w galerii widżetów telefonu. Każdy, kto widzi ekran początkowy, może odczytać jego dane.",
@@ -3159,12 +3161,6 @@
       "testReal": "Testuj na prawdziwych danych",
       "addHome": "Dodaj do Startu",
       "addTo": "Dodaj do: {{where}}"
-    },
-    "agentPick": {
-      "search": "Szukaj agentów",
-      "note": "Każdy agent czyta tylko aplikacje, do których ma dostęp.",
-      "reads": "Czyta: {{apps}}",
-      "noApps": "Brak połączonych aplikacji"
     },
     "notice": {
       "widget_alert_one": "{{names}} zgłasza alert widżetu",
