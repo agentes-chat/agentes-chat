@@ -80,13 +80,19 @@ private final class MenuAnchor: UIButton {
 /// the app's own, a keyboard that is up is then nobody's, so it drops the words it suggests, and what stands on it moves
 /// down and back. This one is never the key window, so the field and its keyboard hear of nothing.
 private final class MenuWindow: UIWindow {
-  /// What it shows nothing of, turned as the app's own is.
+  /// Clear, and turned as the app's own is. What the menu leaves of the window: a finger on it closes the menu.
   private final class Stage: UIViewController {
     weak var app: UIViewController?
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
       app?.supportedInterfaceOrientations ?? super.supportedInterfaceOrientations
     }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+      (view.window as? MenuWindow)?.anchor?.contextMenuInteraction?.dismissMenu()
+    }
   }
+
+  /// The button its menu opens from.
+  weak var anchor: MenuAnchor?
 
   static func over(_ screen: UIViewController) -> MenuWindow? {
     guard let app = screen.view.window, let scene = app.windowScene else { return nil }
@@ -105,10 +111,12 @@ private final class MenuWindow: UIWindow {
 
   override var canBecomeKey: Bool { false }
 
-  /// Only a menu that is up takes a finger here.
+  /// As in the app's own window, every finger is the menu's while it is up: one outside it closes it and presses
+  /// nothing. Before it shows and on its way out, each goes to what is under this window.
   override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+    guard let anchor, anchor.shown, !anchor.leaving else { return nil }
     let hit = super.hitTest(point, with: event)
-    return hit === self || hit === rootViewController?.view || hit is MenuAnchor ? nil : hit
+    return hit === anchor ? rootViewController?.view : hit
   }
 }
 
@@ -176,6 +184,7 @@ public final class FingerMenuModule: Module {
     if ask.overKeys, !UIAccessibility.isVoiceOverRunning, let ground = MenuWindow.over(front),
       let stage = ground.rootViewController?.view
     {
+      ground.anchor = button
       button.ground = ground
       host = stage
     }
