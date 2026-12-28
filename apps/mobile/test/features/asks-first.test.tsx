@@ -25,6 +25,7 @@ import {
   on,
   press,
   seedState,
+  settle,
   show,
   words,
 } from "../render";
@@ -591,6 +592,7 @@ test("agreeing to stop a routine's run that ended meanwhile stops nothing", asyn
       ],
     };
     await act(async () => void (await client.invalidateQueries()));
+    await settle();
     await press("Stop");
     expect(asked(state, "routines.stop")).toEqual([]);
   }

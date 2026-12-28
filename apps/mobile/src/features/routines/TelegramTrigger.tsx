@@ -19,7 +19,7 @@ export function useOpenTelegram() {
 
 /** Leading a list's row. */
 export const TelegramMark = () => (
-  <ConnectorIcon def={{ iconUrl: surfaceMarkUrl(TELEGRAM_APP), brandColor: null }} label="Telegram" size="row" />
+  <ConnectorIcon def={{ iconUrl: surfaceMarkUrl(TELEGRAM_APP), brandColor: null }} label={TELEGRAM_APP} size="row" />
 );
 
 /** What a routine that waits on a Telegram message lacks to be saved (`useTelegramLacks`), with the way to it. */
