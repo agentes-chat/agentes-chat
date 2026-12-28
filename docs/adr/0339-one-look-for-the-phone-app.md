@@ -4,7 +4,7 @@
 - Date: 2026-12-27
 - Amends, on the phone: 0035 (its look), 0273 and 0277 (a request's sheet, which buttons are capsules), 0218 §6, 0148
   §3, 0128 §5, 0135 §8, §15 and §16, 0196 §5 and §9, 0199 §9, 0200 §5, 0016 (the app store, addenda of 2026-12-13 and
-  2026-12-17), 0280 §11.
+  2026-12-17), 0280 §11, 0023 (the wiki's pages).
   On every app: 0199 §3 and 0276 §5
 - Code: under `apps/mobile/src`: the kit `ui/{palette,rhythm,radius,type-scale,entrances}.ts`, `ui/Dock.tsx` over
   `ui/dock-shape.ts`, `ui/PageChip.tsx`, `ui/Glass.tsx`, `ui/GlassTabs.tsx`, `ui/SheetHead.tsx`, `ui/tray.ts`,
@@ -55,7 +55,10 @@ now only the small ones inside a conversation keep their corner of 30%.
 - **A place of two halves** (`CalendarPlace`: the agenda and the routines) has their names in its bar, as one capsule in
   the title's place, and each half stays where one left it. The agenda is a day on its hours under a head that stays:
   its week, which unfolds into the month under the finger, and what the day has with no hour. The hours never move as
-  the head changes. An event opens in a tray over its day, and a time an agent proposes is answered among the hours.
+  the head changes. An event opens in a tray over its day, one of the person's own Google Calendar and a reminder that
+  hasn't come yet too, and a time an agent proposes is answered among the hours.
+  What acts on the whole list of routines (its order, picking several) is in a menu at its head's end: the bar has room
+  for one button beside the two names.
 - **A routine reads as one sentence** (`RoutineSentence`): when it runs, who does it, where it delivers and when it
   posts. Each of those parts is pressed to change it, and its page saves it as it is picked. What a pick can't hold (an
   event and its filters, words of one's own) goes on in the form, which is the same sentence over what isn't saved yet.
@@ -77,6 +80,15 @@ now only the small ones inside a conversation keep their corner of 30%.
   when the next ones do, then what came of the last times. Its glass asks its agent for a change, which shows on that
   page and in no conversation. Held, its card opens what can be done to it. A new widget is still the card one writes on,
   and what else it needs (its agent, its format, its size, how often, its board) is picked where it is pressed.
+- **The wiki** (`features/wiki`) is found by place: the pages pinned in it, then each folder under its name with how
+  many pages it holds and the first ones of them. A page is there to be read. Who wrote it last, who sees it when that
+  isn't everybody and the agents that use it are its chips, a task is ticked where it is read, and what links to it
+  stands under its words. Its glass asks whichever agent writes it for a change, or, for who only reads it, about it.
+- **A long text** (`MarkdownPage`: a wiki page's, a task's description) is written on a page that grows with it, its
+  title going up with the words. The signs it takes are the glass at its foot, which grows into the pages one may link
+  to as `[[` is typed. How it will read is a look away, with the words still there. When somebody saved the page
+  meanwhile, a tray shows where the two differ and one picks which stays. A name the server refuses is asked for again
+  there. Nothing written is lost.
 - **An agent's page** (`SkyPage`): the agent on its sky, what it does now and its computer, what waits, what it does by
   itself, what it uses, its month. Each thing is said once and changed where it is said. It has no message field.
 - **A sheet**: one head with its title and its ×, one foot. A foot has one button, or two side by side with the main

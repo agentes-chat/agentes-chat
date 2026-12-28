@@ -5,6 +5,7 @@ import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { routineReachWarnings } from "@agenteschat/client/lib/reach";
 import { isGitHubPrEvent } from "@agenteschat/client/lib/routine-github";
 import { useRoutineSchedule } from "@agenteschat/client/lib/routine-schedule";
+import { hearsTelegram, useTelegramLacks } from "@agenteschat/client/lib/routine-telegram";
 import {
   blankLeft,
   ownWords,
@@ -29,6 +30,7 @@ import {
   PAGE_X,
   SCREEN_X,
   Text,
+  UnderGroup,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -46,7 +48,7 @@ import { goBack, successHaptic, useLatest } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { EventWebhookSetup } from "./EventWebhookSetup";
 import { GitHubFilterFields } from "./GitHubFilterFields";
-import { useFailed, useMyZone, useSay } from "./hooks";
+import { askToPause, useFailed, useMyZone, useSay } from "./hooks";
 import {
   type ConnectorDraft,
   draftChanges,
@@ -69,6 +71,7 @@ import { EmailTriggerFields, MillionSendTriggerFields } from "./MailTrigger";
 import { RoutineHabitPermission } from "./RoutineScript";
 import { RoutineSentence } from "./RoutineSentence";
 import { nextLabel, presetOf, runLabel, toApiRule } from "./rule";
+import { TelegramTriggerNote, useOpenTelegram } from "./TelegramTrigger";
 import { TemplatePicker } from "./TemplatePicker";
 import { useRoutineSentence, type WhenWay } from "./useRoutineSentence";
 import { setRoutineZone, useRoutineZone } from "./zone";
@@ -167,6 +170,8 @@ function Form({
   // What the routine had, to tell whether "when" changed.
   const [savedRule] = useState(() => JSON.stringify(toApiRule(ruleOf(routine, startZone))));
 
+  const telegramLacks = useTelegramLacks(orgId, d.agentId, { picked: d.kind === "telegram", routine, me: useMeId() });
+  const openTelegram = useOpenTelegram();
   const sentence = useRoutineSentence({
     routine,
     draft: d,
@@ -181,6 +186,7 @@ function Form({
       set(patch);
     },
     onWay: (way) => {
+      if (way === "telegram" && telegramLacks === "bot") openTelegram();
       setWriting(way === "write");
       set({ kind: way === "write" ? "schedule" : way });
     },
@@ -234,7 +240,10 @@ function Form({
         ? Boolean(d.email.accountId) && filtersOk
         : d.kind === "connector"
           ? Boolean(d.connector.connectionId) && filtersOk
-          : !github || filtersOk;
+          : d.kind === "telegram"
+            ? // One that already waits on Telegram keeps what it lacks: the rest of it is still changed.
+              !telegramLacks || (hearsTelegram(routine) && d.agentId === routine?.agentId)
+            : !github || filtersOk;
   const promptHidden = routine !== undefined && routine.prompt === null;
   const [template, setTemplate] = useState<RoutineTemplateOption>();
   const unfilled = blankLeft(d.prompt, template);
@@ -298,28 +307,31 @@ function Form({
       );
     const patch = draftChanges(routine, d, savedRule, Boolean(written) || picked);
     if (Object.keys(patch).length === 0) return done(routine);
-    action.mutate(
-      { type: "update", id: routine.id, patch },
-      {
-        onSuccess: (answer) => {
-          const saved = answer as Routine | undefined;
-          const next = saved?.nextRunAt;
-          successHaptic();
-          toast({
-            ...toastParts(
-              next
-                ? t("routines.form.saved", {
-                    next: t("routines.next", { when: nextLabel(i18n.language, next, zoneOf(saved)) }),
-                  })
-                : t("routines.form.savedNoNext"),
-            ),
-            agentId: d.agentId,
-          });
-          done(saved);
+    const save = () =>
+      action.mutate(
+        { type: "update", id: routine.id, patch },
+        {
+          onSuccess: (answer) => {
+            const saved = answer as Routine | undefined;
+            const next = saved?.nextRunAt;
+            successHaptic();
+            toast({
+              ...toastParts(
+                next
+                  ? t("routines.form.saved", {
+                      next: t("routines.next", { when: nextLabel(i18n.language, next, zoneOf(saved)) }),
+                    })
+                  : t("routines.form.savedNoNext"),
+              ),
+              agentId: d.agentId,
+            });
+            done(saved);
+          },
+          onError: failed,
         },
-        onError: failed,
-      },
-    );
+      );
+    if (patch.active === false) askToPause(t, routine, save);
+    else save();
   };
 
   return (
@@ -368,15 +380,11 @@ function Form({
             returnKeyType="done"
             maxLength={300}
           />
-          {preview.error ? (
-            <Text variant="footnote" tone="danger" style={styles.under} accessibilityLiveRegion="polite">
-              {preview.error}
-            </Text>
-          ) : null}
+          {preview.error ? <GroupedFooter wrong>{preview.error}</GroupedFooter> : null}
           {preview.retry ? (
-            <View style={styles.under}>
+            <UnderGroup>
               <Button size="sm" variant="secondary" label={t("common.retry")} onPress={preview.retry} />
-            </View>
+            </UnderGroup>
           ) : null}
         </>
       ) : null}
@@ -391,6 +399,8 @@ function Form({
           onChange={setConnector}
           onValid={setFiltersOk}
         />
+      ) : d.kind === "telegram" && telegramLacks ? (
+        <TelegramTriggerNote lacks={telegramLacks} agentId={d.agentId} />
       ) : null}
 
       <GroupedHeader>{t("routines.form.what")}</GroupedHeader>
@@ -489,7 +499,7 @@ function WhenNote({
   if (d.kind !== "schedule")
     lines.push(
       t(
-        d.kind === "event"
+        d.kind === "event" || d.kind === "telegram"
           ? "routines.panel.eventEvery"
           : d.kind === "webhook"
             ? "routines.webhook.newNote"
@@ -625,7 +635,6 @@ const WHAT_LEAST = SPACE[8] * 4;
 const styles = StyleSheet.create({
   // On the title's own edge: the page gives its cards the rest.
   says: { paddingHorizontal: PAGE_X - SCREEN_X, paddingTop: SPACE[2], gap: SPACE[4], alignItems: "flex-start" },
-  under: { paddingTop: SPACE[2], paddingHorizontal: GROUPED_ROW.padX },
   bold: { fontWeight: weights.semibold },
-  warning: { paddingTop: SPACE[2], paddingHorizontal: GROUPED_ROW.padX, gap: SPACE[2], alignItems: "flex-start" },
+  warning: { paddingTop: SPACE[2], paddingHorizontal: SPACE[1], gap: SPACE[2], alignItems: "flex-start" },
 });

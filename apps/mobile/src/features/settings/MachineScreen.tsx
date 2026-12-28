@@ -239,6 +239,8 @@ function MachinePage({ machineId }: { machineId: string }) {
   const pausedNow = isPaused(m);
   // Pause from here: whoever connected it and admins, while it's online; never the workspace's own computer.
   const pausable = m.canManage && m.online && !managed;
+  // The server gives the details of a connected computer to who manages it alone.
+  const detailed = m.canManage || managed;
 
   // What we do to it (ADR 0257): away, said instead of offline; its line and details under the computer's row.
   const told = maintenanceOf(m);
@@ -317,8 +319,7 @@ function MachinePage({ machineId }: { machineId: string }) {
           label={state.label}
           labelTone={state.tone}
           {...(what ? { sub: what } : {})}
-          chevron
-          onPress={() => open("/settings/computers/details")}
+          {...(detailed ? { chevron: true, onPress: () => open("/settings/computers/details") } : {})}
         />
       </GroupedList>
       {notes.length > 0 ? <GroupedFooter>{notes.join(" ")}</GroupedFooter> : null}
@@ -1500,11 +1501,7 @@ export function RenameMachineScreen({ machineId }: { machineId: string }) {
         onSubmitEditing={save}
         accessibilityLabel={t("machines.name")}
       />
-      {error ? (
-        <Text variant="footnote" tone="danger" style={styles.error} accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      {error ? <GroupedFooter wrong>{error}</GroupedFooter> : null}
     </SettingsPage>
   );
 }
@@ -1512,5 +1509,4 @@ export function RenameMachineScreen({ machineId }: { machineId: string }) {
 const styles = StyleSheet.create({
   oneClicks: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   missing: { paddingTop: 40 },
-  error: { paddingTop: 8, paddingHorizontal: 16 },
 });

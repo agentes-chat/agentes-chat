@@ -1,3 +1,4 @@
+import { type Routine, useRoutines } from "@agenteschat/client";
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { sameDay, startOfDay } from "@agenteschat/client/lib/calendar";
 import { dateFormat, toYmd, upperFirst } from "@agenteschat/client/lib/format";
@@ -16,9 +17,10 @@ import { RoomyPage } from "@/ui/RoomyPage";
 import { useTransitionDone } from "@/ui/transition";
 import { mayCreate } from "../new/logic";
 import { RoutinesHalf } from "../routines/RoutinesHalf";
+import { useRoutinePicks } from "../routines/useRoutinePicks";
 import { useAskGlass } from "../shared/AskGlass";
 import { BarTabs } from "../shared/BarTabs";
-import { useDirectory } from "../shared/hooks";
+import { useDirectory, useOrgId } from "../shared/hooks";
 import { FocusLive, PushedHeader } from "../shared/parts";
 import { useSearchDock } from "../shared/SearchDock";
 import { SheetHostProvider } from "../shared/SheetHost";
@@ -27,6 +29,7 @@ import { AgendaHalf } from "./AgendaHalf";
 import { dayOfYmd } from "./logic";
 
 type CalendarHalf = "agenda" | "routines";
+const NONE: Routine[] = [];
 
 /** How long after the page is in its place the half that isn't shown is made, so the first touch on it finds it. */
 const OTHER_HALF_MS = 1000;
@@ -50,7 +53,7 @@ export function CalendarPlace({ first }: { first: CalendarHalf }) {
 function Place({ first }: { first: CalendarHalf }) {
   const { t, i18n } = useTranslation();
   const { colors } = useTheme();
-  const { org } = useOrg();
+  const { org, orgId } = useOrg();
   const dir = useDirectory();
   const { day: linked } = useLocalSearchParams<{ day?: string }>();
   const [half, setHalf] = useState(first);
@@ -66,6 +69,9 @@ function Place({ first }: { first: CalendarHalf }) {
     }
   }
 
+  const [showDone, setShowDone] = useState(false);
+  const picks = useRoutinePicks(useRoutines(useOrgId()).data ?? NONE, showDone);
+
   const slid = useTransitionDone();
   const [both, setBoth] = useState(false);
   useEffect(() => {
@@ -76,6 +82,7 @@ function Place({ first }: { first: CalendarHalf }) {
   const see = (next: CalendarHalf) => {
     Keyboard.dismiss();
     setBoth(true);
+    picks.stop();
     setHalf(next);
   };
 
@@ -96,25 +103,26 @@ function Place({ first }: { first: CalendarHalf }) {
           dateFormat(i18n.language, { weekday: "long", day: "numeric", month: "long" }).format(day),
           i18n.language,
         ),
-    keep: "ask:calendar",
+    keep: `ask:calendar:${orgId}`,
     send: (words, about) => say(hand?.id ?? "", about ? `${about}: ${words}` : words),
   });
   const askRoutine = useAskGlass({
     agent: hand,
     hint: t("mobile.routines.ask", named),
-    keep: "ask:routines",
+    keep: `ask:routines:${orgId}`,
     send: (words) => say(hand?.id ?? "", words),
   });
   const finds = many || search.on ? search.shape : null;
   const glass =
     half === "agenda"
       ? askTime && (askTime.shape ?? askTime.rest())
-      : search.on || !askRoutine
-        ? finds
-        : (askRoutine.shape ??
-          askRoutine.rest(
-            finds ? <IconButton soft icon="search" label={t("routines.search")} onPress={search.open} /> : null,
-          ));
+      : (picks.shape ??
+        (search.on || !askRoutine
+          ? finds
+          : (askRoutine.shape ??
+            askRoutine.rest(
+              finds ? <IconButton soft icon="search" label={t("routines.search")} onPress={search.open} /> : null,
+            ))));
 
   const mayRoutine = mayCreate(org, "routine", { createsRoutines: dir.agents.some((a) => createsRoutinesFor(a)) });
   const newRoutine = useCallback(() => router.push("/routines/new"), []);
@@ -128,9 +136,17 @@ function Place({ first }: { first: CalendarHalf }) {
             onPress: () => router.push(`/calendar/new?day=${toYmd(day)}` as never),
           }
         : null
-      : mayRoutine
-        ? { icon: "plus", sf: "plus", label: t("routines.new"), onPress: newRoutine }
-        : null;
+      : picks.picked
+        ? picks.all && {
+            icon: "checks",
+            sf: "checkmark.circle",
+            label: t("mobile.picks.all"),
+            disabled: picks.busy,
+            onPress: picks.all,
+          }
+        : mayRoutine
+          ? { icon: "plus", sf: "plus", label: t("routines.new"), onPress: newRoutine }
+          : null;
   return (
     <View style={[styles.page, { backgroundColor: colors.bg }]}>
       <PushedHeader
@@ -159,6 +175,13 @@ function Place({ first }: { first: CalendarHalf }) {
             onNew={newRoutine}
             onMany={setMany}
             onClear={search.clear}
+            showDone={showDone}
+            onDone={setShowDone}
+            picked={picks.picked}
+            picking={picks.busy}
+            onPick={picks.toggle}
+            // What is looked for is in the glass, which picking takes.
+            onSelect={picks.may && !search.on ? picks.start : null}
           />
         ) : null}
       </FocusLive>
