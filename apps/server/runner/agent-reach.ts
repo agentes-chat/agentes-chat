@@ -4,7 +4,8 @@ import path from "node:path";
 import { CLI_HOME_ONLY, CLI_NAMES, type RunnerInfo } from "@agenteschat/adapters/machine-protocol";
 import { AGENT_PATH, type AgentUser, PROBE_AGENT_UID, readAgentUsers, SETPRIV, systemLauncher } from "./agent-users";
 import { CLI_COMMAND } from "./cli-copies";
-import { execResult, isExecutable, pickedCommand, type RunResult, versionLine } from "./executors";
+import { execResult, isExecutable, pickedCli, pickedCodex, type RunResult, versionLine } from "./executors";
+import { AGENT_CLIS } from "./service";
 
 type Executors = NonNullable<RunnerInfo["executors"]>;
 
@@ -13,14 +14,20 @@ type Executors = NonNullable<RunnerInfo["executors"]>;
  * reach. Each CLI root found is run again (`<command> --version`) the way an agent starts it: first as a stand-in
  * agent (no groups, the PATH every agent shares), which every agent can do at least as well; only when that misses,
  * as each agent's own user through its launcher (its groups, its PATH with its own `~/.local/bin`). One that some agent
- * can't start isn't the computer's for its agents: `CLI_HOME_ONLY`, never ready.
+ * can't start isn't the computer's for its agents: `CLI_HOME_ONLY`, never ready. The version the computer tells is the
+ * one that run answered, not root's: root may run a newer copy of its own (`CliCopies`), which the agents don't have.
  */
 
 /** Runs `argv` with exactly `env`; the result as a look reads it. */
 export type RunAs = (argv: string[], env: Record<string, string>) => Promise<RunResult>;
 
 const STAND_IN = [SETPRIV, `--reuid=${PROBE_AGENT_UID}`, `--regid=${PROBE_AGENT_UID}`, "--clear-groups", "--"];
-const STAND_IN_ENV = { PATH: AGENT_PATH, HOME: "/", LANG: "C.UTF-8" };
+const STAND_IN_ENV = { PATH: `${AGENT_CLIS}:${AGENT_PATH}`, HOME: "/", LANG: "C.UTF-8" };
+/** Without the runner's own copies the agents run: what the computer itself has for them. */
+const withoutPicks = (env: Record<string, string>) => ({
+  ...env,
+  PATH: (env.PATH ?? "").replace(`${AGENT_CLIS}:`, ""),
+});
 
 /**
  * `setpriv` found nothing this user may run by that name (127), or one it may not run (126). A launch that failed
@@ -40,30 +47,44 @@ export async function agentsVersion(
   command: string,
   users: readonly AgentUser[],
   run: RunAs = execAs,
+  envOf: (env: Record<string, string>) => Record<string, string> = (env) => env,
 ): Promise<RunResult> {
-  const first = await run([...STAND_IN, command, "--version"], STAND_IN_ENV);
+  const first = await run([...STAND_IN, command, "--version"], envOf(STAND_IN_ENV));
   if (!unreached(first) || users.length === 0) return first;
   let last = first;
   for (const u of users) {
     const l = systemLauncher(u, false);
-    last = await run([...l.prefix, command, "--version"], l.env);
+    last = await run([...l.prefix, command, "--version"], envOf(l.env));
     if (unreached(last)) return last;
   }
   return last;
 }
 
-/** The version line every agent starts `command` at; null when one of them can't (or it said nothing for sure). */
+/**
+ * The version line every agent starts the computer's own `command` at, the runner's copies left out; null when one of
+ * them can't (or it said nothing for sure).
+ */
 export async function agentsCopy(command: string, home: string, run?: RunAs): Promise<string | null> {
-  const r = await agentsVersion(command, readAgentUsers(home), run);
+  const r = await agentsVersion(command, readAgentUsers(home), run, withoutPicks);
   return r.status === 0 && !r.error ? versionLine(r) : null;
 }
 
+/** Whether an agent's user can start the copy at `file`: it answers its version. */
+export async function agentsStart(file: string, run?: RunAs): Promise<boolean> {
+  const r = await agentsVersion(file, [], run);
+  return r.status === 0 && !r.error;
+}
+
 /**
- * The file the agents start `command` at, by root's own look and never by an agent's word: the copy the runner picked,
- * else the one on the PATH every agent shares. Null when only an agent's own folders have it.
+ * The file the agents start `command` at, by root's own look and never by an agent's word: the one on the PATH every
+ * agent shares. Null when only an agent's own folders have it.
  */
-export function agentsProgram(command: string, dirs: readonly string[] = AGENT_PATH.split(":")): string | null {
-  const file = pickedCommand(command) ?? dirs.map((dir) => path.join(dir, command)).find(isExecutable);
+export const agentsFile = (command: string, dirs: readonly string[] = STAND_IN_ENV.PATH.split(":")): string | null =>
+  dirs.map((dir) => path.join(dir, command)).find(isExecutable) ?? null;
+
+/** The program behind it (`agentsFile`), its links followed. */
+export function agentsProgram(command: string, dirs?: readonly string[]): string | null {
+  const file = agentsFile(command, dirs);
   try {
     return file ? realpathSync(file) : null;
   } catch {
@@ -72,19 +93,32 @@ export function agentsProgram(command: string, dirs: readonly string[] = AGENT_P
 }
 
 /**
- * `found` as the agents reach it: a CLI some agent can't start leaves the list for `broken[cli] = CLI_HOME_ONLY`. One
- * whose check couldn't tell (a timeout, a crash) stays as root's look found it.
+ * `found` as the agents reach it: each CLI at the version they start, and one some agent can't start leaves the list
+ * for `broken[cli] = CLI_HOME_ONLY`. One whose check couldn't tell (a timeout, a crash) stays as root's look found it.
  */
 export async function agentsReach(found: Executors, home: string, run?: RunAs): Promise<Executors> {
   const users = readAgentUsers(home);
   const out: Executors = { ...found };
   const broken = { ...found.broken };
   for (const cli of CLI_NAMES) {
-    // What an agent's turn starts (`cliSpawn`): the file the runner picked, else the command on the agent's PATH.
-    const command = pickedCommand(CLI_COMMAND[cli]) ?? CLI_COMMAND[cli];
-    if (!found[cli] || !unreached(await agentsVersion(command, users, run))) continue;
-    delete out[cli];
-    broken[cli] = CLI_HOME_ONLY;
+    const entry = found[cli];
+    if (!entry) continue;
+    const command = CLI_COMMAND[cli];
+    let r = await agentsVersion(command, users, run);
+    let file = agentsProgram(command);
+    // Codex is also looked for past the PATH (`codexCandidates`), by an agent's worker as by root.
+    const elsewhere = cli === "codex" ? pickedCodex() : undefined;
+    if (unreached(r) && elsewhere && elsewhere !== pickedCli(command)) {
+      r = await agentsVersion(elsewhere, users, run);
+      file = elsewhere;
+    }
+    if (unreached(r)) {
+      delete out[cli];
+      broken[cli] = CLI_HOME_ONLY;
+      continue;
+    }
+    const version = r.status === 0 && !r.error ? versionLine(r).replace(/^opencode\s+/, "") : "";
+    if (/\d+\.\d+/.test(version)) out[cli] = { ...entry, version, ...(entry.path && file ? { path: file } : {}) };
   }
   if (Object.keys(broken).length) out.broken = broken;
   return out;

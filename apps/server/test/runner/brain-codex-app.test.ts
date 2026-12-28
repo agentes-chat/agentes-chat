@@ -1168,6 +1168,24 @@ test.skipIf(!posix)(
   20_000,
 );
 
+test.skipIf(!posix)(
+  "an app-server of another version than the computer's Codex now is replaced at the next turn, resumed",
+  async () => {
+    const t = await setup();
+    let version = "codex-cli 0.172.0";
+    const ctx = { ...t.ctx, codexVersion: () => version };
+    await start(ctx, request(26, "hi")).done;
+    await start(ctx, request(27, "hi")).done;
+    expect(t.starts()).toHaveLength(1);
+    version = "codex-cli 0.180.0";
+    await start(ctx, request(28, "hi")).done;
+    expect(t.starts()).toHaveLength(2);
+    expect(t.rpcs("thread/resume")).toEqual([expect.objectContaining({ threadId: THREAD })]);
+    expect(t.app.size).toBe(1);
+  },
+  20_000,
+);
+
 test("the app-server searches the web live, and each search is a WebSearch call on the trail", () => {
   const args = codexAppServerArgs({ processId: "proc-0001" });
   expect(args[args.indexOf(CODEX_LIVE_SEARCH) - 1]).toBe("-c");

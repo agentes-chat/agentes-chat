@@ -32,7 +32,6 @@ import {
   withoutSignIns,
 } from "./accounts";
 import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
-import { emptyDirectory } from "./codex-plugins";
 import { codexRefused, endedBareCall, ourBareCalls, saysCodeClosed, startedCodeCall } from "./codex-refused";
 import {
   type CodexWindowsSandbox,
@@ -1204,7 +1203,6 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     pathList: envValue(env, "PATH", platform) ?? "",
   });
   if ("error" in launch) return fail(launch.missing ? "codex_missing" : "codex_failed", launch.error);
-  if (input.account && !input.chat) emptyDirectory(input.account.home);
   let child: ChildProcess;
   const startedAt = Date.now();
   try {

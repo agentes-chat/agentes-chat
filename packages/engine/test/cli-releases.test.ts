@@ -510,6 +510,7 @@ test("every computer's pins: the newest release every computer has, never below 
     confirmedAt: confirmed ? at : null,
     reason: null,
     alertedAt: null,
+    agentsAt: null,
   });
   const older = { ...row("0.100.0", "fleet"), cli: "codex", builds: CLI_PINS.codex.builds as Record<string, unknown> };
   const rows = [
@@ -530,7 +531,48 @@ test("every computer's pins: the newest release every computer has, never below 
   expect(heldFleet.pins.claude).toEqual(CLI_PINS.claude);
 
   // Off: the code's pins alone, nothing released.
-  expect(effectivePins(rows, settings({ on: false }))).toEqual({ pins: { ...CLI_PINS }, released: [] });
+  expect(effectivePins(rows, settings({ on: false }))).toEqual({
+    pins: { ...CLI_PINS },
+    released: [],
+    agentClis: {},
+  });
+});
+
+test("the agents of system-mode computers run a CLI past their image's copy once a person sends it, and back at a hold", async () => {
+  f = await setup();
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  const set = (version: string, state: "held" | "fleet") =>
+    setCliReleaseState({ db: f.db, pubsub: f.pubsub }, "claude", version, state);
+  const sent = async () => {
+    const out = effectivePins(await f.db.select().from(schema.cliReleases), settings());
+    return { pin: out.pins.claude.version, agents: out.agentClis };
+  };
+  // The job alone moves no agent, however many releases it sends.
+  await check(t0);
+  await check(t0 + HOUR, {}, claudeAt("9.0.1"));
+  expect(await sent()).toEqual({ pin: "9.0.1", agents: {} });
+
+  // A person sends the one every computer has: watched from now on, as the agents only start with it now.
+  const events: unknown[] = [];
+  f.pubsub.subscribe(MACHINE_CONTROL_TOPIC, (e) => events.push(e));
+  const moved = await set("9.0.1", "fleet");
+  expect(moved.agentsAt).toEqual(moved.stateAt);
+  expect(moved.stateAt.getTime()).toBeGreaterThan(t0 + HOUR);
+  expect(events).toEqual([{ type: CLI_RELEASES_EVENT }]);
+  expect(await sent()).toEqual({ pin: "9.0.1", agents: { claude: "9.0.1" } });
+  expect(await set("9.0.1", "fleet")).toEqual(moved);
+  expect(events).toHaveLength(1);
+
+  // Its later releases go to them as they come; one held takes them back to the one before.
+  await check(t0 + 2 * HOUR, {}, claudeAt("9.0.2"));
+  expect(await sent()).toEqual({ pin: "9.0.2", agents: { claude: "9.0.2" } });
+  await set("9.0.2", "held");
+  expect(await sent()).toEqual({ pin: "9.0.1", agents: { claude: "9.0.1" } });
+  // The one a person had sent held too: the image's copy, and the next release waits for a person again.
+  await set("9.0.1", "held");
+  expect(await sent()).toEqual({ pin: NEW, agents: {} });
+  await check(t0 + 3 * HOUR, {}, claudeAt("9.0.3"));
+  expect(await sent()).toEqual({ pin: "9.0.3", agents: {} });
 });
 
 test("connected computers are sent their pins at hello, and again when a release changes state", async () => {
@@ -555,7 +597,10 @@ test("connected computers are sent their pins at hello, and again when a release
   await check(Date.now());
   expect(events).toContainEqual({ type: CLI_RELEASES_EVENT });
   await new Promise((done) => setTimeout(done, 20));
-  expect(pinFrames().at(-1)).toMatchObject({ pins: { claude: { version: NEW } }, released: ["claude"] });
+  expect(pinFrames().at(-1)).toMatchObject({ pins: { claude: { version: NEW } }, released: ["claude"], agentClis: {} });
+  await setCliReleaseState({ db: f.db, pubsub: f.pubsub }, "claude", NEW, "fleet");
+  await new Promise((done) => setTimeout(done, 20));
+  expect(pinFrames().at(-1)).toMatchObject({ released: ["claude"], agentClis: { claude: NEW } });
 });
 
 test("a runner that would take a lower pin later is sent the code's pins alone", async () => {

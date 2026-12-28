@@ -41,7 +41,7 @@ import {
   unwrapShell,
 } from "./brain-codex";
 import { exitWithin, type IdleCli, YIELD_EXIT_MS } from "./brain-route";
-import { CodexPluginWatch, emptyDirectory, openPlugins } from "./codex-plugins";
+import { CodexPluginWatch, openPlugins } from "./codex-plugins";
 import { type CodexWindowsSandbox, codexLaunch, codexWindowsConfig } from "./codex-windows";
 import { ConsoleDecoder } from "./console-text";
 import { killTree } from "./exec";
@@ -1054,12 +1054,14 @@ export class CodexAppServers implements CodexAppRunner {
     if (!handled) await viaExec();
   }
 
-  private signature(input: CodexTurnInput, opts: CodexTurnOptions) {
+  private signature(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions) {
     return JSON.stringify({
       cwd: input.cwd,
       roots: input.writableRoots ?? [],
       account: input.account?.home ?? null,
       bin: opts.bin ?? "codex",
+      // Another Codex on this computer (or the one before it again) is another process.
+      version: input.version,
       mcp: opts.mcpCommand ?? null,
       socket: opts.socketPath ?? null,
       env: opts.env ?? {},
@@ -1162,10 +1164,7 @@ export class CodexAppServers implements CodexAppRunner {
       this.log(`codex app-server didn't start: ${launch.error}`);
       return null;
     }
-    if (input.account) {
-      openPlugins(input.account.home);
-      emptyDirectory(input.account.home);
-    }
+    if (input.account) openPlugins(input.account.home);
     const plugins = new CodexPluginWatch({
       home: codexHomeOf(input.account),
       account: !!input.account,

@@ -5101,6 +5101,11 @@ export type ServerFrame =
        * fetches past its image's copy for these alone. Absent (an older server): none.
        */
       released?: string[];
+      /**
+       * The CLIs the agents of a system-mode computer run at the runner's own copy, each with the newest version they
+       * may run (its pin's). One left out, and every CLI from an older server, they run at the computer's own copy.
+       */
+      agentClis?: Record<string, string>;
     }
   /** The server closes after sending this (bad token, revoked, outdated runner). */
   | { type: "refused"; reason: "invalid_token" | "revoked" | "outdated" | "replaced"; message: string };
@@ -6231,6 +6236,7 @@ export function parseServerFrame(raw: string): ServerFrame | null {
   ) {
     return null;
   }
+  if (f.type === "clis.pins" && f.agentClis !== undefined && !isObject(f.agentClis)) return null;
   if (f.type === "browser.handoff" && (!isString(f.agentId) || (f.handoff !== null && !isObject(f.handoff)))) {
     return null;
   }

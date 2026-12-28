@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { accessSync, constants, readFileSync, statSync } from "node:fs";
+import { accessSync, constants, readFileSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { delimiter, isAbsolute, join, win32 } from "node:path";
 import {
@@ -156,6 +156,14 @@ export const pickedLaunch = (command: string): string[] => [...(cliLaunch.get(co
  * doubled. `%NAME%` still expands there, so what a person typed goes through its own check first.
  */
 export const winQuote = (arg: string) => `"${arg.replace(/(\\*)"/g, '$1$1""').replace(/(\\+)$/, "$1$1")}"`;
+
+const realFile = (file: string) => {
+  try {
+    return realpathSync(file);
+  } catch {
+    return file;
+  }
+};
 
 /** A file that is there (a folder isn't). */
 export const isFile = (file: string) => {
@@ -1152,12 +1160,15 @@ export function cachedCodexVersion(
   now: () => number = Date.now,
   codexBins: () => string[] = run === defaultRun ? codexCandidates : () => [],
 ) {
-  let kept: { version?: string; at: number } | undefined;
+  let kept: { version?: string; at: number; files: string } | undefined;
   return async (): Promise<string | undefined | null> => {
-    if (kept && now() - kept.at < EXECUTORS_TTL_MS) return kept.version;
-    const p = await detectCodex(run, codexBins()).catch((): Probe => ({ unsure: true }));
+    const bins = codexBins();
+    // What each leads to: root moves an agents' link to another copy, or takes it away, while their worker runs.
+    const files = bins.map(realFile).join("\n");
+    if (kept && kept.files === files && now() - kept.at < EXECUTORS_TTL_MS) return kept.version;
+    const p = await detectCodex(run, bins).catch((): Probe => ({ unsure: true }));
     if (p.unsure) return null;
-    kept = { ...(p.entry ? { version: p.entry.version } : {}), at: now() };
+    kept = { ...(p.entry ? { version: p.entry.version } : {}), at: now(), files };
     return kept.version;
   };
 }

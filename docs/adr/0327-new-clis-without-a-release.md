@@ -2,7 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-12-21 (amended 2026-12-22: no canary or soak; a confirmed release goes to every computer, and every
-  failure on its way is an error report)
+  failure on its way is an error report; amended 2026-12-28: §5, on system-mode computers a CLI moves for the agents
+  only once a person sends a release of it)
 - Amends: ADR 0228 §6 (the pins and how they keep up)
 - Code: providers `packages/providers/src/cli-releases.ts` (`readCliRelease`, `CLI_VENDOR_URLS`, `HASHED_HERE`,
   `hashesHold`, `atVendorAddress`), `cli-pins.ts` (`isNewerVersion`), `scripts/cli-pins.ts` (now reads through it);
@@ -116,7 +117,32 @@ What a computer is sent can go down: a release held after it went out, or `CLI_R
   (`clis.pins` `released`); for those alone the runner reads the image's copy by its real `--version` and, where it is
   older, fetches the release into `/opt/agentes-runner/clis` (root's, closed to every other user's writes) and runs it
   for the agents; an image copy that is newer stays. Nothing changes on those computers until a release is moved.
-  The image's links on the PATH are left as they are: the runner links only where nothing else is.
+  The image's links on the PATH are left as they are: the runner links only where nothing else is. That copy is root's
+  own (sign-in checks, usage, model lists) until the CLI moves for the agents (§5).
+
+### 5. System mode: the agents move one CLI at a time, when a person says so
+
+An agent's turns, tasks, routes and shells run in processes of its own user, started by its worker, which looked for
+each CLI on a PATH that leads to the image's copy. What the runner's root process picked for itself (§4) never reached
+them, while the computer's list, and so `agent_runs.cli`, told root's version.
+
+- **One folder ahead on the PATH.** `/opt/agentes-clis` (`AGENT_CLIS`) comes first on the PATH an agent's
+  launcher sets. It holds a link to the runner's copy for each CLI the agents have moved to, and nothing for the others.
+  A worker, everything it starts and an agent's shell look a command up as each starts, so a link made, changed or
+  taken away counts from the next start, with no word to a running worker and no restart. A login shell sets its PATH
+  anew, so `/etc/profile.d/agentes-clis.sh` puts the folder ahead there, for the agents' users alone.
+- **Who says which.** `clis.pins` carries `agentClis`: the CLIs the agents run past the image, each with its pin's
+  version. A CLI is in it once a person sent a release of it to every computer (`fleet`, again for one the job sent
+  already: `cli_releases.agents_at`), and its later releases follow by themselves. The job alone moves no agent of a
+  CLI nobody sent. An older server names none, and its computers' agents run the image's copies, as before.
+- **Back at once.** `held` takes the agents off a release: to the one before it, where they ran that too and it is still
+  on the computer, else to the image's copy. The runner never links a copy newer than the version named, though root
+  keeps its own (§3). Unlike root's, this move goes down.
+- **Never a copy that doesn't start.** Root runs a new copy's `--version` as an agent's user before it links it, and one
+  that doesn't answer is not linked. A link whose copy is gone is passed over on the PATH, to the image's.
+- **What ran is what is told.** The computer's list takes each CLI's version from that same look as an agent's user, so
+  `agent_runs.cli` names the copy the agents start. A Codex app-server kept between turns is replaced at the next turn
+  once the version changed. A Claude Code process kept between turns goes on until it closes for being idle.
 
 ## Consequences
 

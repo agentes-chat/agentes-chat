@@ -97,9 +97,11 @@ test("a hold and a promotion change the release and tell every hub; an unconfirm
   heard.length = 0;
   const held = await put("codex", "9.1.0", "held");
   expect(held.status).toBe(200);
-  expect(await held.json()).toMatchObject({ state: "held", reason: "held by an operator" });
+  expect(await held.json()).toMatchObject({ state: "held", reason: "held by an operator", agentsAt: null });
   const fleet = await put("codex", "9.1.0", "fleet");
-  expect(await fleet.json()).toMatchObject({ state: "fleet", reason: null });
+  const sent = (await fleet.json()) as { stateAt: string };
+  // On system-mode computers their agents run it too, from now on.
+  expect(sent).toMatchObject({ state: "fleet", reason: null, agentsAt: sent.stateAt });
   await Bun.sleep(0);
   expect(heard).toEqual([{ type: CLI_RELEASES_EVENT }, { type: CLI_RELEASES_EVENT }]);
 

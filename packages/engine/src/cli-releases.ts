@@ -61,28 +61,36 @@ const readKey = (cli: PinCli) => `clis.read:${cli}`;
 const pinOf = (row: CliReleaseRow): CliPin | undefined =>
   parseCliPins({ [row.cli]: { version: row.version, builds: row.builds } })?.[row.cli as PinCli];
 
-/** Per CLI, the newest release that went to every computer, while it is still watched for a rise in failed turns. */
-export const watchedReleases = (rows: readonly CliReleaseRow[], now = Date.now()) => {
-  const newest = new Map<string, CliReleaseRow>();
+/** Per CLI, the newest release that went to every computer. */
+const newestFleet = (rows: readonly CliReleaseRow[]) => {
+  const newest = new Map<PinCli, CliReleaseRow>();
   for (const r of rows) {
-    const had = newest.get(r.cli);
-    if (r.state === "fleet" && (!had || isNewerVersion(r.version, had.version))) newest.set(r.cli, r);
+    const cli = r.cli as PinCli;
+    const had = newest.get(cli);
+    if (r.state === "fleet" && (!had || isNewerVersion(r.version, had.version))) newest.set(cli, r);
   }
-  return [...newest.values()].filter((r) => now - r.stateAt.getTime() < TURNS_WINDOW_MS);
+  return newest;
 };
+
+/** Of those, the ones still watched for a rise in failed turns. */
+export const watchedReleases = (rows: readonly CliReleaseRow[], now = Date.now()) =>
+  [...newestFleet(rows).values()].filter((r) => now - r.stateAt.getTime() < TURNS_WINDOW_MS);
 
 /**
  * The pins every computer is sent, and the CLIs whose pin came from a release (a system-mode runner fetches past its
  * image for those alone): the newest `fleet` release over the code's pin. A held release goes to no computer new; one
  * that has it keeps it, since its runner never takes an older pin.
+ *
+ * `agentClis`: the CLIs whose newest `fleet` release is the agents' too (`agentsAt`), at the version of the pin sent.
  */
 export function effectivePins(
   rows: readonly CliReleaseRow[],
   settings: CliReleaseSettings | undefined,
-): { pins: CliPins; released: PinCli[] } {
+): { pins: CliPins; released: PinCli[]; agentClis: Partial<Record<PinCli, string>> } {
   const pins: CliPins = { ...CLI_PINS };
   const released = new Set<PinCli>();
-  if (!settings?.on) return { pins, released: [] };
+  const agentClis: Partial<Record<PinCli, string>> = {};
+  if (!settings?.on) return { pins, released: [], agentClis };
   for (const row of rows) {
     const cli = row.cli as PinCli;
     if (!RELEASE_CLIS.includes(cli) || !row.confirmedAt || row.state !== "fleet") continue;
@@ -92,7 +100,8 @@ export function effectivePins(
     pins[cli] = pin;
     released.add(cli);
   }
-  return { pins, released: [...released] };
+  for (const [cli, row] of newestFleet(rows)) if (row.agentsAt) agentClis[cli] = pins[cli].version;
+  return { pins, released: [...released], agentClis };
 }
 
 /** What a machine image installs (`GET /api/machines/cli-pins`). */
@@ -357,6 +366,8 @@ export async function checkCliReleases(
         .reduce((v, r) => (isNewerVersion(r.version, v) ? r.version : v), CLI_PINS[cli].version);
     // Newest first, each above what every computer has: the newest confirmed one goes to every computer.
     const before = floorOf();
+    // The agents run this CLI at the release before it: so they do at the next.
+    const agentsAt = newestFleet(rows).get(cli)?.agentsAt ? at : null;
     const waiting = rows
       .filter((r) => (r.state === "canary" || r.state === "replaced") && isNewerVersion(r.version, before))
       .sort((a, b) => (isNewerVersion(a.version, b.version) ? -1 : 1));
@@ -376,8 +387,15 @@ export async function checkCliReleases(
             return null;
           });
           if (holds) {
-            if (!(await set(row, { confirmedAt: at, state: "fleet", stateAt: at, reason: null, alertedAt: null })))
-              continue;
+            const sent = {
+              confirmedAt: at,
+              state: "fleet",
+              stateAt: at,
+              agentsAt,
+              reason: null,
+              alertedAt: null,
+            } as const;
+            if (!(await set(row, sent))) continue;
             deps.log?.info("a coding CLI's release goes to every computer", { cli: row.cli, version: row.version });
             out.fleet.push(name);
             changed = true;
@@ -417,7 +435,7 @@ export async function checkCliReleases(
         }
         continue;
       }
-      if (await set(row, { state: "fleet", stateAt: at, reason: null, alertedAt: null })) {
+      if (await set(row, { state: "fleet", stateAt: at, agentsAt, reason: null, alertedAt: null })) {
         deps.log?.info("a coding CLI's release goes to every computer", { cli: row.cli, version: row.version });
         out.fleet.push(name);
         changed = true;
@@ -455,6 +473,10 @@ export async function checkCliReleases(
  * A person's hold or promotion of one release, as the job's own: `held` sends it to no computer that doesn't have it
  * (one that has it keeps it: its runner never takes an older pin), `fleet` to every computer at once, watched for a
  * rise as the job's own promotions are. A release whose hash never held can't go to every computer.
+ *
+ * On system-mode computers this is also what moves the agents, one CLI at a time: a person's `fleet` (again, for one the
+ * job sent) has them run it past the image's copy, and the CLI's later releases with it; `held` takes them off it at
+ * once, to the release before where it is theirs too and still on the computer, else to the image's copy.
  */
 export async function setCliReleaseState(
   deps: { db: Database; pubsub: PubSub; now?: () => number },
@@ -465,14 +487,20 @@ export async function setCliReleaseState(
   const where = and(eq(schema.cliReleases.cli, cli), eq(schema.cliReleases.version, version));
   const [row] = await deps.db.select().from(schema.cliReleases).where(where);
   if (!row) throw new NotFoundError(`No release ${version} of ${cli}`);
-  if (row.state === state) return row;
+  if (row.state === state && (state === "held" || row.agentsAt)) return row;
   if (state === "fleet" && !row.confirmedAt) {
     throw new ConflictError(`${cli} ${version}'s hash isn't confirmed`, "unconfirmed");
   }
   const at = new Date(deps.now?.() ?? Date.now());
   const [updated] = await deps.db
     .update(schema.cliReleases)
-    .set({ state, stateAt: at, reason: state === "held" ? "held by an operator" : null, alertedAt: null })
+    .set({
+      state,
+      stateAt: at,
+      agentsAt: state === "fleet" ? at : null,
+      reason: state === "held" ? "held by an operator" : null,
+      alertedAt: null,
+    })
     .where(where)
     .returning();
   await deps.pubsub.publish(MACHINE_CONTROL_TOPIC, { type: CLI_RELEASES_EVENT }).catch(() => undefined);

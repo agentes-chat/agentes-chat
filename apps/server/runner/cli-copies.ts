@@ -52,7 +52,8 @@ import { envValue, isExecutable, ownCommand, setCliPick, windowsShellLine } from
  * `progressGate`). In system mode (`shared`) only where no agent's user reaches a copy of the CLI at all (the
  * computer's setup installs them, root's, so no agent updates them), or past an older one for a vendor
  * release the server moved to (`systemCopy`, ADR 0327): root's, nobody else may change it, each linked from
- * `/usr/local/bin`, which is on every agent's PATH, where nothing else is there.
+ * `/usr/local/bin`, which is on every agent's PATH, where nothing else is there. Past an image's copy the pick is
+ * root's alone, until the server names the CLI for the agents (`linkForAgents`).
  */
 
 /**
@@ -185,7 +186,14 @@ export interface CliCopiesOptions {
    * System mode: every agent's user runs the copies, so they are root's and closed to everyone else's writes, and each
    * is linked from `bin` (`/usr/local/bin`) unless something else is there.
    */
-  shared?: { bin: string };
+  shared?: {
+    bin: string;
+    /**
+     * The folder ahead of `bin` on every agent's PATH (`AGENT_CLIS`), the login shells' file that puts it there too,
+     * and whether an agent's user can start the copy at `file`.
+     */
+    agents?: { dir: string; profile: string; starts: (file: string) => Promise<boolean> };
+  };
   /** How long a new pin's background fetches wait here (`pinJitterMs`); a turn or a sign-in asking never waits. */
   jitterMs?: () => number;
   now?: () => number;
@@ -206,6 +214,9 @@ export class CliCopies {
   private readonly ran: Partial<CliPins>;
   /** Background fetches start no earlier than this (`jitterMs` after a new pin). */
   private fetchFrom = 0;
+  /** The pins the server sent for the CLIs it named for the agents (`linkForAgents`); null until its list comes. */
+  private agentPins: Partial<CliPins> | null = null;
+  private linking: Promise<unknown> = Promise.resolve();
 
   /** System mode: the copies are the agents' (`shared`). */
   readonly forAgents: boolean;
@@ -235,12 +246,17 @@ export class CliCopies {
    * pin catching up), and a CLI once named released
    * stays so, or a system-mode runner would read its image's older copy as the pin again. Both are kept on disk for a
    * restart, which runs on them before the server's list comes.
+   *
+   * `agents`: the CLIs the agents run at the runner's copy, each with the version it may be at most (`linkForAgents`).
    */
-  async setPins(raw: unknown, released: unknown = []) {
+  async setPins(raw: unknown, released: unknown = [], agents: unknown = {}) {
     // A workspace the person connects to their desktop must not choose what it downloads and runs.
     if (this.opts.preparedHome) return;
     const given = parseCliPins(raw);
     if (!given) return;
+    const named = (agents ?? {}) as Record<string, unknown>;
+    this.agentPins = Object.fromEntries(Object.entries(given).filter(([cli, pin]) => named[cli] === pin.version));
+    if (await this.linkForAgents()) this.opts.onChange();
     const next = { ...CLI_PINS, ...given };
     const kept: Partial<CliPins> = {};
     for (const cli of PIN_CLIS) {
@@ -253,7 +269,8 @@ export class CliCopies {
         kept[cli] = next[cli];
       }
     }
-    const follow = new Set([...this.released, ...(Array.isArray(released) ? released.filter(isPinCli) : [])]);
+    const sent = [...(Array.isArray(released) ? released : []), ...Object.keys(this.agentPins)];
+    const follow = new Set([...this.released, ...sent.filter(isPinCli)]);
     const samePins = JSON.stringify(next) === JSON.stringify(this.pins);
     if (samePins && follow.size === this.released.size) return;
     if (follow.size !== this.released.size) {
@@ -321,6 +338,7 @@ export class CliCopies {
           this.opts.log(`${cli}: ${err instanceof Error ? err.message : String(err)}`),
         );
       }
+      if (await this.linkForAgents()) this.opts.onChange();
     })().finally(() => {
       this.running = null;
     });
@@ -505,6 +523,7 @@ export class CliCopies {
     const launch = file ? (build?.launch ?? []).map((f) => path.join(folder, f)) : [];
     setCliPick(CLI_COMMAND[cli], file, launch);
     if (file && this.opts.shared) await this.link(cli, file);
+    await this.linkForAgents([cli]);
     this.opts.log(file ? `${cli}: running the runner's own ${pin.version}` : `${cli}: running the computer's own`);
     if (file && !this.opts.preparedHome && this.ran[cli]?.version !== pin.version) {
       this.ran[cli] = pin;
@@ -533,15 +552,89 @@ export class CliCopies {
     const to = path.join(bin, CLI_COMMAND[cli]);
     const was = await readlink(to).catch((err: { code?: string }) => (err.code === "ENOENT" ? null : undefined));
     if (was === undefined || (was !== null && !this.runnerLink(was))) return;
+    await mkdir(bin, { recursive: true }).catch(() => undefined);
+    await this.linkTo(cli, to, file);
+  }
+
+  private async linkTo(cli: PinCli, to: string, file: string): Promise<boolean> {
     const tmp = `${to}.${process.pid}.tmp`;
     try {
-      await mkdir(bin, { recursive: true });
       await rm(tmp, { force: true });
       await symlink(file, tmp);
       await rename(tmp, to);
+      return true;
     } catch (err) {
       await rm(tmp, { force: true }).catch(() => undefined);
       this.opts.log(`${cli}: couldn't link ${to}: ${err instanceof Error ? err.message : String(err)}`);
+      return false;
+    }
+  }
+
+  /**
+   * The agents' own link to the runner's copy, in the folder ahead of the image's on every agent's PATH: their workers,
+   * what those start and their shells all find it there, at their next start, and find the image's copy again once it is
+   * gone. Only for a CLI the server named (`setPins` `agents`), never a copy past the version named (one held since),
+   * nor one an agent's user can't start: then the copy they had stays, else the image's. One at a time, in order.
+   * True when a link changed.
+   */
+  private linkForAgents(clis: readonly PinCli[] = PIN_CLIS): Promise<boolean> {
+    const linked = this.linking.then(async () => {
+      let changed = false;
+      for (const cli of clis) if (await this.linkOne(cli)) changed = true;
+      return changed;
+    });
+    this.linking = linked.catch(() => undefined);
+    return linked;
+  }
+
+  private async linkOne(cli: PinCli): Promise<boolean> {
+    const agents = this.opts.shared?.agents;
+    // Before the server's list and this runner's first look, the last run's links stand.
+    if (!agents || !this.agentPins || !this.picked.has(cli)) return false;
+    const to = path.join(agents.dir, CLI_COMMAND[cli]);
+    const was = await readlink(to).catch(() => null);
+    const pin = this.agentPins[cli];
+    const picked = this.picked.get(cli);
+    // Nothing picked: the image's copy is as new.
+    if (pin && picked) {
+      const build = this.platform ? pin.builds[this.platform] : undefined;
+      const named = build && path.join(this.folder(cli, this.opts.home, pin.version), build.executable);
+      for (const file of [named, picked, was]) {
+        if (!file || !isExecutable(file) || isNewerVersion(this.versionIn(cli, file), pin.version)) continue;
+        if (file === was) return false;
+        if (!(await agents.starts(file).catch(() => false))) {
+          this.opts.log(`${cli}: an agent can't start ${file}: not theirs`);
+          continue;
+        }
+        await this.forLoginShells(agents);
+        if (!(await this.linkTo(cli, to, file))) return false;
+        this.opts.log(`${cli}: the agents run the runner's ${this.versionIn(cli, file)}`);
+        return true;
+      }
+    }
+    if (was === null) return false;
+    await rm(to, { force: true });
+    this.opts.log(`${cli}: the agents run the computer's own`);
+    return true;
+  }
+
+  /** A copy's version, as its folder says it (`clis/<cli>-<version>/`). */
+  private versionIn(cli: PinCli, file: string) {
+    const [folder = ""] = path.relative(path.join(this.opts.home, "clis"), file).split(path.sep);
+    return folder.slice(cli.length + 1);
+  }
+
+  /** `/etc/profile` sets the PATH anew in a login shell (an agent's terminal), so the folder is put ahead there too. */
+  private async forLoginShells({ dir, profile }: { dir: string; profile: string }) {
+    try {
+      await mkdir(dir, { recursive: true });
+      await chmod(dir, 0o755);
+      const text = `case "$USER" in ag-*) PATH="${dir}:$PATH" ;; esac\n`;
+      if ((await readFile(profile, "utf8").catch(() => null)) === text) return;
+      await writeFile(profile, text, { mode: 0o644 });
+      await chmod(profile, 0o644);
+    } catch (err) {
+      this.opts.log(`couldn't write ${profile}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
@@ -556,6 +649,9 @@ export class CliCopies {
       }
     }
     const running = await copiesRunning(earlier.map((c) => c.dir));
+    const agents = this.opts.shared?.agents;
+    const theirs = agents && (await readlink(path.join(agents.dir, CLI_COMMAND[cli])).catch(() => null));
+    if (theirs) running.add(path.join(root, path.relative(root, theirs).split(path.sep)[0] ?? ""));
     for (const dir of copiesToRemove(earlier, running, this.now())) {
       await rm(dir, { recursive: true, force: true }).catch(() => undefined);
     }

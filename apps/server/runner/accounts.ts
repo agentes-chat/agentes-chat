@@ -64,6 +64,7 @@ import {
   planModel,
   planOf,
 } from "@agenteschat/providers/plans";
+import { agentsFile } from "./agent-reach";
 import { type Launcher, PROBE_AGENT_UID } from "./agent-users";
 import {
   AGY_SIGN_IN_FILE,
@@ -1943,7 +1944,9 @@ export class AccountManager {
   /** The argv of the Claude CLI behind `prefix`. A missing CLI must fail to start, not exit 127 behind the launcher. */
   sharedCommand(prefix: readonly string[]): string[] {
     const [file, ...pre] = this.opts.commands?.claude_code ?? [COMMAND.claude_code];
-    const cli = resolveCommand(file ?? "", process.env.PATH);
+    // As the agent's own worker starts it: the runner's newer copy only where the server named it for the agents.
+    const theirs = this.opts.lending && !this.opts.commands?.claude_code ? agentsFile(COMMAND.claude_code) : null;
+    const cli = theirs ?? resolveCommand(file ?? "", process.env.PATH);
     return isExecutable(cli) ? [...prefix, cli, ...pre] : [cli, ...pre];
   }
 
