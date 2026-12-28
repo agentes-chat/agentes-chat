@@ -2,7 +2,7 @@ import { afterEach, expect, mock, test } from "bun:test";
 import { ApiError, type ArtifactContent } from "@agenteschat/client";
 import { PAGE_CSP } from "@agenteschat/client/lib/isolated-page";
 import { fileOf, openFile, type Server, upload } from "../file";
-import { given } from "../native";
+import { given, screenOptions } from "../native";
 import { controls, phone, press, pressable, settle, words } from "../render";
 
 /** The files handed to the system's share sheet, and those saved on the phone. */
@@ -124,6 +124,18 @@ test("a file the phone doesn't draw goes to another app, one too large to read h
   await openFile(fileOf(upload("log.txt", "text/plain", "", 40_000_000)));
   await press("Download");
   expect(kept).toEqual(["log.txt"]);
+});
+
+test("what a finger moves sideways leaves the way back to the screen's edge", async () => {
+  for (const [name, type] of [
+    ["plan.pdf", "application/pdf"],
+    ["prices.csv", "text/csv"],
+  ] as const) {
+    await openFile(fileOf(upload(name, type)));
+    expect(screenOptions()).toMatchObject({ fullScreenGestureEnabled: false });
+  }
+  await openFile(fileOf(upload("notes.txt", "text/plain")));
+  expect(screenOptions()).not.toHaveProperty("fullScreenGestureEnabled");
 });
 
 test("a link that didn't say what it leads to goes on to where that opens, at the message it names", async () => {
