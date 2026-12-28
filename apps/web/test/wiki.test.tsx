@@ -311,6 +311,30 @@ describe("the wiki", () => {
     expect(within(tree).getByRole("link", { name: "Glossário" })).toBeTruthy();
   });
 
+  test("from an open page, Início, Grafo and Lixeira each open their own screen, at their own address", async () => {
+    const { router } = await go("wiki/glossario", withChatPrefs(seedState(), { wikiView: "graph" }));
+    await screen().findByRole("heading", { level: 1, name: "Glossário" });
+    const nav = () => within(screen().getByRole("complementary", { name: "Navegação da wiki" }));
+    await click(nav().getByRole("button", { name: "Início" }));
+    await settle(8);
+    expect(await screen().findByRole("heading", { name: "Editadas recentemente" })).toBeTruthy();
+    expect(screen().queryByRole("heading", { level: 1, name: "Glossário" })).toBeNull();
+    expect(router.state.location.pathname).toEndWith("/wiki");
+
+    await act(async () => router.history.back());
+    await screen().findByRole("heading", { level: 1, name: "Glossário" });
+    await click(nav().getByRole("button", { name: "Grafo" }));
+    await settle(8);
+    expect(await screen().findByRole("heading", { level: 1, name: "Grafo" })).toBeTruthy();
+    expect(router.state.location.search).toEqual({ view: "graph" });
+
+    await act(async () => router.history.back());
+    await screen().findByRole("heading", { level: 1, name: "Glossário" });
+    await click(nav().getByRole("button", { name: /^Lixeira/ }));
+    await settle(8);
+    expect(await screen().findByRole("heading", { level: 1, name: "Lixeira" })).toBeTruthy();
+  });
+
   test("a missing [[link]] → a new page written in place, with the title → the new page", async () => {
     const { router, state } = await go("wiki/onboarding");
     await click(screen().getByRole("button", { name: "Plano de férias" }));

@@ -50,7 +50,6 @@ export const neighborsOf = (graph: WikiGraph, slug: string) =>
 type Filter = "all" | "agent" | "obsidian" | `folder:${string}`;
 
 interface GraphProps {
-  onOpen?: () => void;
   /** An empty wiki's ways out, for whoever may edit it. */
   onNew?: () => void;
   onImport?: () => void;
@@ -76,7 +75,6 @@ export function WikiGraphView(props: GraphProps) {
 }
 
 function GraphBody({
-  onOpen,
   onNew,
   onImport,
   mini = false,
@@ -276,10 +274,7 @@ function GraphBody({
       </section>
     );
   }
-  const open = (slug: string) => {
-    onOpen?.();
-    void navigate({ to: "/org/$orgId/wiki/$slug", params: { orgId: org.id, slug } });
-  };
+  const open = (slug: string) => void navigate({ to: "/org/$orgId/wiki/$slug", params: { orgId: org.id, slug } });
   const draw = (v: WikiView) => {
     if (v !== "graph") setScene(v);
     setPrefs.mutate({ wikiView: v });

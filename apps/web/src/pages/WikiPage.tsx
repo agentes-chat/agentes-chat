@@ -69,20 +69,20 @@ export function starterPages(t: TFunction) {
 const isFresh = (p: WikiPageSummary) =>
   isImportedPage(p.sourceType) && (p.version ?? 1) === 1 && Date.now() - Date.parse(p.updatedAt) < 86_400_000;
 
-type View = "home" | "graph" | "trash";
+/** What the middle shows with no page open; the graph and the trash are places of their own in the address. */
+export type WikiPlace = "home" | "graph" | "trash";
 
 /**
  * The org wiki: pages on the left
  * (pinned, folders, tags, Obsidian import); the home, a page or the graph in
  * the middle. A vault dropped anywhere opens the import.
  */
-export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string }) {
+export function WikiPage({ slug, newTitle, view = "home" }: { slug?: string; newTitle?: string; view?: WikiPlace }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
   const tree = useWikiTree(org.id);
   const pages = tree.data ?? [];
-  const [view, setView] = useState<View>("home");
   const [writing, setWriting] = useState<{ title: string; folder: string } | null>(null);
   const [importing, setImporting] = useState<{ files?: Promise<VaultFile[]> } | null>(null);
   const [gitSyncOpen, setGitSyncOpen] = useState(false);
@@ -108,11 +108,14 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
   }, [newTitle]);
   useEffect(() => {
     setNavOpen(false);
-    if (slug) {
-      setView("home");
-      setWriting(null);
-    }
+    if (slug) setWriting(null);
   }, [slug]);
+  // An open page is an address of its own, so another place in the wiki is always gone to, never drawn over it.
+  const goTo = (to: WikiPlace) => {
+    setWriting(null);
+    setNavOpen(false);
+    void navigate({ to: "/org/$orgId/wiki", params: { orgId: org.id }, search: to === "home" ? {} : { view: to } });
+  };
 
   // Writing the wiki is a key (`edit_wiki`, ADR 0085): without it, new pages and imports don't start.
   const writes = can(org, "edit_wiki");
@@ -160,13 +163,7 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
       />
     );
   else if (view === "graph")
-    center = (
-      <WikiGraphView
-        onOpen={() => setView("home")}
-        onNew={() => startNew()}
-        onImport={writes ? () => setImporting({}) : undefined}
-      />
-    );
+    center = <WikiGraphView onNew={() => startNew()} onImport={writes ? () => setImporting({}) : undefined} />;
   else if (view === "trash") center = <WikiTrash />;
   else if (slug) center = <WikiReader key={slug} slug={slug} pages={pages} onCreate={startNew} onTag={setTag} />;
   else if (tree.isLoading) center = <LoadingCards count={4} />;
@@ -186,7 +183,7 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
         pages={pages}
         onNew={() => startNew()}
         onImport={() => setImporting({})}
-        onGraph={() => setView("graph")}
+        onGraph={() => goTo("graph")}
         onNav={() => setNavOpen(true)}
       />
     );
@@ -197,26 +194,14 @@ export function WikiPage({ slug, newTitle }: { slug?: string; newTitle?: string 
         pages={pages}
         loading={tree.isLoading}
         current={writing ? undefined : slug}
-        outline={writing || view === "graph" ? [] : outline}
+        outline={writing ? [] : outline}
         view={writing ? null : view}
         open={navOpen}
         tag={tag}
         onTag={setTag}
-        onHome={() => {
-          setView("home");
-          setWriting(null);
-        }}
-        onGraph={() => {
-          setView("graph");
-          setWriting(null);
-          setNavOpen(false);
-        }}
-        onTrash={() => {
-          setView("trash");
-          setWriting(null);
-          setNavOpen(false);
-          if (slug) void navigate({ to: "/org/$orgId/wiki", params: { orgId: org.id } });
-        }}
+        onHome={() => goTo("home")}
+        onGraph={() => goTo("graph")}
+        onTrash={() => goTo("trash")}
         onNew={() => startNew()}
         onImport={() => setImporting({})}
         onGitSync={openGitSync}
@@ -272,7 +257,7 @@ function WikiNav({
   loading: boolean;
   current?: string;
   outline: { level: number; text: string; id: string }[];
-  view: View | null;
+  view: WikiPlace | null;
   open: boolean;
   tag: string | null;
   onTag: (tag: string | null) => void;
