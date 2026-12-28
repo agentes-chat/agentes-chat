@@ -122,3 +122,24 @@ test("an agent's own page leads to all it knows", async () => {
   await press("What Ada knows");
   expect(phone.opened).toEqual([`/memory?agent=${ADA_ID}`]);
 });
+
+test("an agent's own list that didn't load says so, over what is known of them", async () => {
+  let refuse = true;
+  const state = withMemories([{ id: "old", text: "Ships on Mondays", archived: true }]);
+  await show(<MemoryScreen agent={ADA_ID} />, {
+    state,
+    server: (api) => {
+      const { list } = api.memory;
+      api.memory.list = async (...args) => {
+        if (refuse) throw new Error("no");
+        return list(...args);
+      };
+    },
+  });
+  expect(rows()).toEqual(NAMES);
+  refuse = false;
+  await press(/^Couldn.t load this/);
+  await settle();
+  await press("More options");
+  expect(controls().some((name) => name.startsWith("Archived"))).toBe(true);
+});

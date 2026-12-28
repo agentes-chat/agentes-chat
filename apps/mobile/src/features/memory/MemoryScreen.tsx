@@ -45,6 +45,7 @@ import { picksShape } from "../shared/PicksGlass";
 import { PickMark, successHaptic, useLatest } from "../shared/parts";
 import { useSearchDock } from "../shared/SearchDock";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { RetryLine } from "../shared/TeamSkyEmpty";
 import { useSayToAgent } from "../shared/useSayToAgent";
 import { HowItLearns } from "./HowItLearns";
 import { agentFilters, firstOf, inAgent, type MemoryGroup, memoryGroups, memoryNote, searchMemories } from "./logic";
@@ -259,7 +260,9 @@ function Memories({ first }: { first?: string | undefined }) {
       {...(held > rows ? { grows: { of: `${of}|${rows}`, more } } : {})}
       {...(glass ? { dock: <Dock shape={glass} />, dockHeight: DOCK.height } : {})}
     >
-      {memories.isLoading && its.length === 0 ? (
+      {/* Its own list didn't come: what is here is what it knows now, with nothing archived and nothing to pick. */}
+      {own.isError && !own.data && its.length > 0 ? <RetryLine onRetry={() => void own.refetch()} /> : null}
+      {(memories.isLoading || own.isLoading) && its.length === 0 ? (
         <SkeletonList rows={6} />
       ) : memories.isError && !all && its.length === 0 ? (
         <LoadFailed error={memories.error} onRetry={() => void memories.refetch()} size="page" />
