@@ -261,7 +261,61 @@ export const wikiGitSyncFiles = pgTable(
     conflictRemote: text(),
     conflictKind: text(),
     conflictAt: timestamp({ withTimezone: true }),
+    /** Who changed the file in Git last, as its commit says, for whoever chooses between the two versions. */
+    conflictBy: jsonb().$type<WikiGitAuthor>(),
+    /**
+     * The page's version when the file last said the same. Any other version is a change to send, and 0 never is one.
+     * Null: matched before the file's header was read apart, so the page still has that header in its text.
+     */
+    pageVersion: integer(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [uniqueIndex("wiki_git_sync_files_path").on(t.syncId, t.filePath), index().on(t.orgId, t.pageId)],
+);
+
+/** Whoever a commit names. `userId` is the member with the same email. */
+export interface WikiGitAuthor {
+  name: string;
+  at: string;
+  userId?: string;
+}
+
+/** One file a run changed. `in` came from Git, `out` was sent, `differs` waits for a person. */
+export interface WikiGitRunFile {
+  way: "in" | "out" | "differs";
+  path: string;
+  /** The page it is. Its name is shown only to whoever may read the page now. */
+  pageId: string;
+  by?: { type: "person" | "agent"; id: string } | { type: "git"; name: string };
+}
+
+/** What each Git sync of the wiki did: a run that changed something, or failed (ADR 0319). */
+export const wikiGitRuns = pgTable(
+  "wiki_git_runs",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    syncId: uuid()
+      .notNull()
+      .references(() => wikiGitSyncs.id, { onDelete: "cascade" }),
+    /** Who asked for it. Null: it ran by the clock. */
+    userId: text().references(() => users.id, { onDelete: "set null" }),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    pulled: integer().notNull().default(0),
+    pushed: integer().notNull().default(0),
+    /** The differences this run found, not the ones already waiting. */
+    conflicts: integer().notNull().default(0),
+    /** The first files of the run, for its details. */
+    files: jsonb().$type<WikiGitRunFile[]>().notNull().default([]),
+    commit: text(),
+    /** The error's code. The same failure again counts here instead of on a row of its own. */
+    error: text(),
+    times: integer().notNull().default(1),
+    lastAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("wiki_git_runs_sync_at").on(t.syncId, t.lastAt), index().on(t.orgId)],
 );

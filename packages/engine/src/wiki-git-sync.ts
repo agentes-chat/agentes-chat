@@ -1,22 +1,34 @@
 import { createHash } from "node:crypto";
 import { holdEvents } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, lte, ne, or, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, isNull, lte, not, or, schema, sql } from "@agenteschat/db";
 import type { ConnectorDeps } from "./connectors/connections";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { githubToken, hostConnectionToken } from "./git/branches";
 import { basic, type GitHostId, gitHostOf } from "./git/hosts";
 import { can, requireChangePermission, requirePermission } from "./organizations";
 import { deleteWikiPage, updateWikiPage, type WikiDeps } from "./wiki";
+import {
+  failingSince,
+  listRuns,
+  recordFailure,
+  recordRun,
+  type WikiGitRunFile,
+  withMembers,
+} from "./wiki-git-activity";
+import { readWikiGitNote } from "./wiki-git-format";
 import { wikiBranch, wikiDirectory, wikiRepositoryPath } from "./wiki-git-paths";
-import { checkOutgoing, clearedConflict, eligible, fileOf, reconcileWiki, recordPublished } from "./wiki-git-reconcile";
+import { eligible, FORGOTTEN, planWikiGit, syncedLinks } from "./wiki-git-plan";
+import { checkOutgoing, clearedConflict, fileOf, reconcileWiki, recordPublished } from "./wiki-git-reconcile";
 import {
   branchMissing,
   checkNote,
   type GitRemote,
+  type GitSnapshot,
   type WithGitRepository,
   wikiGitRemote,
   withWikiGitRepository,
 } from "./wiki-git-repository";
+import { wikiPageVisibleSql } from "./wiki-links";
 
 export { wikiGitPathOf } from "./wiki-git-paths";
 
@@ -66,8 +78,21 @@ async function readConfiguration(deps: WikiGitSyncDeps, orgId: string) {
   const [sync] = await db.select().from(wikiGitSyncs).where(eq(wikiGitSyncs.orgId, orgId)).limit(1);
   if (!sync) return null;
   const scope = and(eq(files.syncId, sync.id), eq(files.orgId, orgId), eq(files.pageId, pages.id));
+  const [connection] = await db
+    .select({ serverUrl: connectorConnections.serverUrl })
+    .from(connectorConnections)
+    .where(eq(connectorConnections.id, sync.connectionId));
   const conflicts = await db
-    .select({ id: files.id, path: files.filePath, pageId: pages.id, kind: files.conflictKind, at: files.conflictAt })
+    .select({
+      id: files.id,
+      path: files.filePath,
+      pageId: pages.id,
+      title: pages.title,
+      kind: files.conflictKind,
+      at: files.conflictAt,
+      gitBy: files.conflictBy,
+      wikiBy: { type: pages.updatedByType, id: pages.updatedById, at: pages.updatedAt },
+    })
     .from(files)
     .innerJoin(pages, scope)
     .where(and(eligible(orgId), isNotNull(files.conflictAt)))
@@ -80,16 +105,26 @@ async function readConfiguration(deps: WikiGitSyncDeps, orgId: string) {
       and(
         eligible(orgId),
         isNull(files.conflictAt),
-        or(isNull(files.id), eq(files.conflictKind, "restore"), ne(pages.body, files.commonBody)),
+        or(
+          isNull(files.id),
+          eq(files.conflictKind, "restore"),
+          // Matched before versions were kept: only the texts can tell.
+          sql`case when ${files.pageVersion} is null then ${pages.body} <> ${files.commonBody}
+            else ${pages.version} <> ${files.pageVersion} end`,
+        ),
       ),
     )
     .orderBy(pages.folder, pages.title, pages.id)
     .limit(10);
+  const host = gitHostOf(sync.host);
   return {
     id: sync.id,
     connectionId: sync.connectionId,
     host: sync.host as GitHostId,
     repoPath: sync.repoPath,
+    /** Its page on the host. A server known only by its Git address has none. */
+    url:
+      host && host.id !== "git" && connection ? `${host.at(connection.serverUrl, fetch).git}/${sync.repoPath}` : null,
     branch: sync.branch,
     directory: sync.directory,
     enabled: sync.enabled,
@@ -97,11 +132,22 @@ async function readConfiguration(deps: WikiGitSyncDeps, orgId: string) {
     lastSyncedAt: sync.lastSyncedAt?.toISOString() ?? null,
     lastCommit: sync.lastCommit,
     lastError: sync.lastError,
+    failingSince: sync.lastError ? await failingSince(db, sync.id) : null,
+    nextSyncAt: sync.enabled ? nextRunOf(sync).toISOString() : null,
     running: !!sync.syncingUntil && sync.syncingUntil > clock(deps),
     pendingCount: pending[0]?.total ?? 0,
     pending: pending.map(({ id, title, folder }) => ({ id, title, folder })),
     conflicts: conflicts.flatMap((row) =>
-      row.at ? [{ ...row, at: row.at.toISOString(), kind: row.kind ?? "content" }] : [],
+      row.at
+        ? [
+            {
+              ...row,
+              at: row.at.toISOString(),
+              kind: row.kind ?? "content",
+              wikiBy: { ...row.wikiBy, at: row.wikiBy.at.toISOString() },
+            },
+          ]
+        : [],
     ),
   };
 }
@@ -178,6 +224,60 @@ async function settleBranch(deps: WikiGitSyncDeps, target: Target, branch: strin
   await remote.createBranch(at, branch, defaultBranch);
 }
 
+const PREVIEWED = 50;
+const someOf = (all: { path: string; title: string }[]) => ({ count: all.length, some: all.slice(0, PREVIEWED) });
+
+/**
+ * What connecting to a repository, or moving to another branch or folder of it, would do: what a sync would send, bring
+ * and leave for a person to choose, and the pages that stay here. Nothing is written on either side.
+ */
+export async function previewWikiGitSync(
+  deps: WikiGitSyncDeps,
+  userId: string,
+  orgId: string,
+  input: { connectionId: string; repoPath: string; branch: string; createBranch?: boolean; directory?: string },
+) {
+  const { db } = deps;
+  await requireManager(db, userId, orgId, false);
+  const branch = wikiBranch(input.branch);
+  const directory = wikiDirectory(input.directory);
+  const target = await chosenRepository(db, orgId, input);
+  const at = await address(deps, target, "read");
+  const { defaultBranch, branches } = await (deps.remote ?? wikiGitRemote).branches(at);
+  const missing = !!defaultBranch && !branches.includes(branch);
+  if (missing && !input.createBranch) throw branchMissing();
+  const [current] = await db.select().from(wikiGitSyncs).where(eq(wikiGitSyncs.orgId, orgId));
+  const same = current?.connectionId === target.connectionId && current.repoPath === target.repoPath ? current : null;
+  const elsewhere = same?.branch !== branch || same.directory !== directory;
+  const read = (repo: Pick<GitSnapshot, "files">) =>
+    planWikiGit(db, { orgId, directory, id: same?.id }, repo, elsewhere);
+  // A new branch starts as the default one is now.
+  const plan = defaultBranch
+    ? await (deps.withRepository ?? withWikiGitRepository)(
+        { ...at, branch: missing ? defaultBranch : branch, directory },
+        read,
+      )
+    : await read({ files: new Map() });
+  const kept = await db
+    .select({ title: pages.title, folder: pages.folder })
+    .from(pages)
+    .where(and(eq(pages.orgId, orgId), isNull(pages.deletedAt), not(eligible(orgId)), wikiPageVisibleSql(userId)))
+    .orderBy(pages.folder, pages.title);
+  const byPage = (items: { page: { id: string; title: string }; path: string }[]) => [
+    ...new Map(items.map(({ page, path }) => [page.id, { path, title: page.title }])).values(),
+  ];
+  return {
+    sent: someOf(byPage(plan.outgoing)),
+    received: someOf([
+      ...plan.imports.map(({ path, title }) => ({ path, title })),
+      ...byPage([...plan.renames, ...plan.edits]),
+    ]),
+    differ: someOf(byPage(plan.conflicts)),
+    kept: someOf(kept.map(({ title, folder }) => ({ title, path: folder }))),
+  };
+}
+export type WikiGitPreview = Awaited<ReturnType<typeof previewWikiGitSync>>;
+
 export async function configureWikiGitSync(
   deps: WikiGitSyncDeps,
   userId: string,
@@ -201,10 +301,13 @@ export async function configureWikiGitSync(
     throw new ValidationError("Choose a supported sync interval", "wiki.git_invalid_interval");
   const target = await chosenRepository(deps.db, orgId, input);
   const [current] = await deps.db
-    .select({ id: wikiGitSyncs.id })
+    .select({ branch: wikiGitSyncs.branch, connectionId: wikiGitSyncs.connectionId, repoPath: wikiGitSyncs.repoPath })
     .from(wikiGitSyncs)
     .where(eq(wikiGitSyncs.orgId, orgId));
-  if (!current) await settleBranch(deps, target, branch, input.createBranch);
+  const sameRepository = (sync: Pick<Sync, "connectionId" | "repoPath">) =>
+    sync.connectionId === target.connectionId && sync.repoPath === target.repoPath;
+  if (!current || (sameRepository(current) && current.branch !== branch))
+    await settleBranch(deps, target, branch, input.createBranch);
   const now = deps.now?.() ?? new Date();
   const saved = await deps.db.transaction(async (tx) => {
     // Asking the repository takes a while, and what allowed it may have changed.
@@ -212,20 +315,31 @@ export async function configureWikiGitSync(
     const [existing] = await tx.select().from(wikiGitSyncs).where(eq(wikiGitSyncs.orgId, orgId)).for("update");
     if (existing) {
       assertIdle(existing, now);
-      if (
-        existing.connectionId !== target.connectionId ||
-        existing.repoPath !== target.repoPath ||
-        existing.branch !== branch ||
-        existing.directory !== directory
-      ) {
+      if (!sameRepository(existing)) {
         throw new ConflictError(
           "Disconnect the current repository before choosing another",
           "wiki.git_sync_reconfigure",
         );
       }
+      const moved = existing.branch !== branch || existing.directory !== directory;
+      if (moved) {
+        // Which file is each page's stays. What both sides had in common belongs to the place left behind.
+        await tx
+          .update(files)
+          .set({ ...FORGOTTEN, updatedAt: now })
+          .where(and(eq(files.orgId, orgId), eq(files.syncId, existing.id), isNotNull(files.pageId)));
+      }
       const [updated] = await tx
         .update(wikiGitSyncs)
-        .set({ intervalMinutes, enabled: input.enabled, updatedAt: now, createdById: userId })
+        .set({
+          branch,
+          directory,
+          intervalMinutes,
+          enabled: input.enabled,
+          updatedAt: now,
+          createdById: userId,
+          ...(moved ? { lastError: null } : {}),
+        })
         .where(and(eq(wikiGitSyncs.id, existing.id), eq(wikiGitSyncs.orgId, orgId)))
         .returning();
       return updated;
@@ -337,7 +451,13 @@ const nextRun = sql`(case when ${wikiGitSyncs.lastError} is not null then ${wiki
   + ${wikiGitSyncs.intervalMinutes} * interval '1 minute'`;
 const due = (now: Date) =>
   and(eq(wikiGitSyncs.enabled, true), idle(now), sql`${nextRun} <= ${now.toISOString()}::timestamptz`);
+/** `nextRun`, for one sync already read. */
+const nextRunOf = ({ lastError, lastSyncedAt, updatedAt, intervalMinutes }: Sync) =>
+  new Date(((lastError ? null : lastSyncedAt) ?? updatedAt).getTime() + intervalMinutes * 60_000);
 const leaseLost = () => new ConflictError("Git sync settings have changed", "wiki.git_sync_reconfigure");
+
+const byAuthor = (author: { name: string; userId?: string } | undefined): Pick<WikiGitRunFile, "by"> =>
+  !author ? {} : { by: author.userId ? { type: "person", id: author.userId } : { type: "git", name: author.name } };
 
 async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, scheduledId?: string) {
   const { db } = deps;
@@ -374,17 +494,33 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, schedul
     await requireManager(db, userId, orgId);
     await teamConnection(db, sync);
   };
+  const line = { orgId, syncId: sync.id, userId: scheduledId ? null : userId };
   try {
     await requireManager(db, userId, orgId);
     const open = deps.withRepository ?? withWikiGitRepository;
     return await open(await destination(deps, sync), async (repo) => {
       const events = holdEvents(deps.wiki.pubsub);
-      const { outgoing, pulled, conflicts } = await db.transaction(async (tx) => {
+      const { outgoing, pulled, conflicts, found } = await db.transaction(async (tx) => {
         await check(tx, true);
         return reconcileWiki({ ...deps.wiki, db: tx, pubsub: events.pubsub }, sync, userId, repo, clock(deps));
       });
       await events.flush();
-      const changes = new Map(outgoing.map(({ page, path }) => [path, page.body]));
+      const authors = await withMembers(
+        db,
+        orgId,
+        await repo.authors([...pulled.values(), ...found.map(({ path }) => path)]),
+      );
+      const changed: WikiGitRunFile[] = [
+        ...found.map((file) => ({ ...file, way: "differs" as const, ...byAuthor(authors.get(file.path)) })),
+        ...[...pulled].map(([pageId, path]) => ({ way: "in" as const, path, pageId, ...byAuthor(authors.get(path)) })),
+        ...outgoing.map(({ page, path }) => ({
+          way: "out" as const,
+          path,
+          pageId: page.id,
+          by: { type: page.updatedByType === "agent" ? ("agent" as const) : ("person" as const), id: page.updatedById },
+        })),
+      ];
+      const changes = new Map(outgoing.map(({ path, text }) => [path, text]));
       const lastCommit = await repo.publish(changes, async () => {
         await check(db);
         await checkOutgoing(db, orgId, outgoing);
@@ -393,12 +529,24 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, schedul
         await check(tx, true);
         const at = clock(deps);
         await recordPublished(tx, sync, repo, outgoing, at);
+        for (const { path } of found) {
+          const conflictBy = authors.get(path);
+          if (conflictBy) await tx.update(files).set({ conflictBy }).where(fileOf(sync, path));
+        }
+        await recordRun(tx, {
+          ...line,
+          at,
+          pulled: pulled.size,
+          pushed: changes.size,
+          commit: changes.size ? lastCommit : null,
+          files: changed,
+        });
         await tx
           .update(wikiGitSyncs)
           .set({ lastSyncedAt: at, lastCommit, lastError: null, updatedAt: at, syncingUntil: null })
           .where(lease);
       });
-      return { pulled, pushed: changes.size, conflicts, lastCommit };
+      return { pulled: pulled.size, pushed: changes.size, conflicts, lastCommit };
     });
   } catch (error) {
     const code =
@@ -408,10 +556,15 @@ async function run(deps: WikiGitSyncDeps, userId: string, orgId: string, schedul
       error instanceof NotFoundError
         ? error.code
         : "wiki.git_sync_failed";
-    await db
-      .update(wikiGitSyncs)
-      .set({ lastError: code, updatedAt: clock(deps), syncingUntil: null })
-      .where(lease);
+    const at = clock(deps);
+    await db.transaction(async (tx) => {
+      const [mine] = await tx
+        .update(wikiGitSyncs)
+        .set({ lastError: code, updatedAt: at, syncingUntil: null })
+        .where(lease)
+        .returning({ id: wikiGitSyncs.id });
+      if (mine) await recordFailure(tx, { ...line, at, error: code });
+    });
     throw error;
   }
 }
@@ -442,15 +595,44 @@ export async function runDueWikiGitSyncs(deps: WikiGitSyncDeps, limit = 20) {
   return synced;
 }
 
+/** What the sync did, newest first, and only the failures when asked. */
+export async function listWikiGitRuns(
+  deps: WikiGitSyncDeps,
+  userId: string,
+  orgId: string,
+  options: { failed?: boolean; cursor?: string } = {},
+) {
+  await requireManager(deps.db, userId, orgId, false);
+  const [sync] = await deps.db
+    .select({ id: wikiGitSyncs.id, orgId: wikiGitSyncs.orgId })
+    .from(wikiGitSyncs)
+    .where(eq(wikiGitSyncs.orgId, orgId));
+  return sync ? listRuns(deps.db, userId, sync, options) : { runs: [], nextCursor: null };
+}
+
 async function loadConflict(db: Database, orgId: string, fileId: string, lock = false) {
   const query = db
-    .select({ file: files, body: pages.body, version: pages.version })
+    .select({
+      file: files,
+      title: pages.title,
+      body: pages.body,
+      version: pages.version,
+      by: { type: pages.updatedByType, id: pages.updatedById, at: pages.updatedAt },
+      directory: wikiGitSyncs.directory,
+    })
     .from(files)
     .innerJoin(pages, and(eq(files.pageId, pages.id), eligible(orgId)))
+    .innerJoin(wikiGitSyncs, eq(wikiGitSyncs.id, files.syncId))
     .where(and(eq(files.orgId, orgId), eq(files.id, fileId), isNotNull(files.conflictAt)));
-  const [row] = await (lock ? query.for("update") : query);
+  const [row] = await (lock ? query.for("update", { of: [files, pages] }) : query);
   if (!row?.file.conflictAt || !row.file.pageId) throw conflictMissing();
   const { file, body, version } = row;
+  const links = await syncedLinks(db, { id: file.syncId, orgId, directory: row.directory });
+  const git = readWikiGitNote(file.conflictRemote ?? "");
+  // Both versions as the wiki writes them: a file's header and its links by path are no difference to choose between.
+  const inWiki = (text: string, source: string) =>
+    links.write(links.read(text, file.filePath, "file"), file.filePath, "wiki", source);
+  const page = file.pageVersion === null && git.header ? readWikiGitNote(body).body : body;
   const revision = createHash("sha256")
     .update(JSON.stringify([file.id, file.conflictAt, file.conflictKind, file.conflictRemote, version]))
     .digest("hex");
@@ -461,18 +643,29 @@ async function loadConflict(db: Database, orgId: string, fileId: string, lock = 
     kind: file.conflictKind ?? "content",
     at: row.file.conflictAt.toISOString(),
     revision,
-    wikiBody: body,
-    gitBody: file.conflictRemote ?? "",
-    baseBody: file.conflictBase,
+    title: row.title,
+    wikiBody: page,
+    wikiBy: { ...row.by, at: row.by.at.toISOString() },
+    gitBody: inWiki(git.body, page),
+    gitBy: file.conflictBy,
+    baseBody: file.conflictBase === null ? null : inWiki(readWikiGitNote(file.conflictBase).body, page),
     version,
     syncId: file.syncId,
+    remote: file.conflictRemote ?? "",
+    pageVersion: file.pageVersion,
   };
 }
 
 /** The settings response contains paths only. Only the person reviewing one file needs its full text. */
 export async function getWikiGitConflict(deps: WikiGitSyncDeps, userId: string, orgId: string, fileId: string) {
   await requireManager(deps.db, userId, orgId, false);
-  const { syncId: _, version: __, ...detail } = await loadConflict(deps.db, orgId, fileId);
+  const {
+    syncId: _,
+    version: __,
+    remote: ___,
+    pageVersion: ____,
+    ...detail
+  } = await loadConflict(deps.db, orgId, fileId);
   return detail;
 }
 
@@ -503,22 +696,25 @@ export async function resolveWikiGitConflict(
       await tx.delete(files).where(where);
       return;
     }
+    let version = conflict.pageVersion === null ? null : 0;
     if (resolution.choice !== "wiki") {
       const body = resolution.choice === "merge" ? resolution.body : conflict.gitBody;
       if (body === undefined) throw new ValidationError("Enter the combined Markdown", "wiki.git_invalid_markdown");
       checkNote(body);
-      await updateWikiPage(wiki, actor, orgId, conflict.pageId, {
+      const saved = await updateWikiPage(wiki, actor, orgId, conflict.pageId, {
         baseVersion: conflict.version,
         body,
         note: "Resolved Git conflict",
       });
+      version = resolution.choice === "git" ? saved.version : 0;
     }
     await tx
       .update(files)
       .set({
         ...clearedConflict,
-        commonBody: conflict.gitBody,
+        commonBody: conflict.remote,
         blobSha: null,
+        pageVersion: version,
         conflictKind: conflict.kind === "deleted" ? "restore" : null,
         updatedAt: now,
       })

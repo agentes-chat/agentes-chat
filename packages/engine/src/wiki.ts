@@ -459,6 +459,15 @@ async function ruleFor(db: Executor, orgId: string, folder: string) {
   return closestRule(rules, folder);
 }
 
+/** Tells whether a new page in a folder would be limited to part of the workspace, by the folder's own access. */
+export async function limitedWikiFolders(db: Executor, orgId: string) {
+  const rules = await db.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
+  return (folder: string) => {
+    const rule = closestRule(rules, folder);
+    return !!rule && isLimited(rule);
+  };
+}
+
 /** The people holding any of these roles. */
 async function roleHolders(db: Executor, orgId: string, roleIds: string[]) {
   if (roleIds.length === 0) return new Set<string>();
@@ -1884,6 +1893,7 @@ async function clearPurgedGitBodies(tx: Executor, orgIds: string[]) {
       conflictKind: null,
       conflictBase: null,
       conflictRemote: null,
+      conflictBy: null,
     })
     .where(
       and(

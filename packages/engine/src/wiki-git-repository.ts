@@ -14,6 +14,9 @@ export const MAX_TOTAL_BYTES = 20_000_000;
 const MAX_TREE_BYTES = 16_000_000;
 /** Folders offered to choose from. Past it the shallowest stay, and any other can be typed. */
 const MAX_FOLDERS = 500;
+/** Commits read to name who changed a file. */
+const HISTORY = 50;
+const COMMITTER = { name: "agentes.chat Wiki", email: "wiki@users.noreply.github.com" };
 
 export interface GitDestination {
   remote: string;
@@ -28,9 +31,18 @@ export interface GitNote {
   sha: string;
 }
 
+/** Who wrote the last commit that changed a file, as the commit says. */
+export interface GitAuthor {
+  name: string;
+  email: string;
+  at: string;
+}
+
 export interface GitSnapshot {
   head: string | null;
   files: Map<string, GitNote>;
+  /** Who last changed these files, or took them away. What the recent history doesn't say is left out. */
+  authors(paths: string[]): Promise<Map<string, GitAuthor>>;
   /** Prepare a single commit, then recheck permissions immediately before publishing it. */
   publish(changes: Map<string, string>, beforePush: () => Promise<void>): Promise<string | null>;
 }
@@ -292,13 +304,13 @@ async function initLike(cwd: string, remote: string, refs: string) {
   await git(cwd, ["remote", "add", "origin", remote]);
 }
 
-const fetchHead = (cwd: string, branch: string, env: Record<string, string>) =>
+const fetchHead = (cwd: string, branch: string, env: Record<string, string>, depth = 1) =>
   git(
     cwd,
     [
       "fetch",
       "--quiet",
-      "--depth=1",
+      `--depth=${depth}`,
       "--no-tags",
       "--no-recurse-submodules",
       "--filter=blob:none",
@@ -359,6 +371,32 @@ export const createGitBranch = (remote: string, branch: string, from: string, en
     }
   });
 
+async function readAuthors(cwd: string, head: string, prefix: string, paths: string[]) {
+  // The oldest commits fetched seem to add every file there is: they say nothing of who changed one.
+  const shallow = Bun.file(join(cwd, "shallow"));
+  const cut = new Set((await shallow.exists()) ? (await shallow.text()).split("\n") : []);
+  const wanted = new Set(paths);
+  const authors = new Map<string, GitAuthor>();
+  const log = decode(
+    await git(
+      cwd,
+      ["log", "-z", "--format=%x01%H%x02%an%x02%ae%x02%aI%x02", "--name-only", "--no-renames", `-${HISTORY}`, head],
+      { max: MAX_TREE_BYTES },
+    ),
+  );
+  for (const commit of log.split("\x01").slice(1)) {
+    const [id = "", name = "", email = "", at = "", changed = ""] = commit.split("\x02");
+    if (cut.has(id)) continue;
+    for (const file of changed.split("\0")) {
+      const path = file.trimStart().slice(prefix.length);
+      if (!wanted.has(path) || !file.trimStart().startsWith(prefix)) continue;
+      wanted.delete(path);
+      if (name && email !== COMMITTER.email) authors.set(path, { name: name.slice(0, 200), email, at });
+    }
+  }
+  return authors;
+}
+
 /** Operate on an isolated bare index. A repository path is never passed to a filesystem call. */
 export async function withGitIndex<T>(
   target: Pick<GitDestination, "remote" | "directory" | "branch">,
@@ -410,6 +448,16 @@ export async function withGitIndex<T>(
     return await use({
       head,
       files,
+      async authors(paths) {
+        if (!head || !paths.length) return new Map();
+        try {
+          await fetchHead(cwd, branch, env, HISTORY);
+          return await readAuthors(cwd, head, prefix, paths);
+        } catch {
+          // A name is a detail: a sync never fails for one.
+          return new Map();
+        }
+      },
       async publish(changes, beforePush) {
         if (!changes.size) return head;
         if (head) await command(["read-tree", head]);
@@ -444,9 +492,9 @@ export async function withGitIndex<T>(
         const message = `Sync wiki: ${updates.length} page${updates.length === 1 ? "" : "s"}`;
         const commit = await command([
           "-c",
-          "user.name=agentes.chat Wiki",
+          `user.name=${COMMITTER.name}`,
           "-c",
-          "user.email=wiki@users.noreply.github.com",
+          `user.email=${COMMITTER.email}`,
           "commit-tree",
           root,
           ...(head ? ["-p", head] : []),

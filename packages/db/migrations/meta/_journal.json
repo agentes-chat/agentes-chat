@@ -3599,6 +3599,13 @@
       "when": 1798479272970,
       "tag": "0559_wiki_folders",
       "breakpoints": true
+    },
+    {
+      "idx": 560,
+      "version": "7",
+      "when": 1798479378689,
+      "tag": "0560_wiki_git_activity",
+      "breakpoints": true
     }
   ]
 }

@@ -15,6 +15,7 @@ import {
   setWikiPageLock,
   updateWikiPage,
 } from "../src/wiki";
+import { readWikiGitNote } from "../src/wiki-git-format";
 import { createGitBranch, gitBranches, gitFolders, withGitIndex } from "../src/wiki-git-repository";
 import {
   configureWikiGitSync,
@@ -22,6 +23,8 @@ import {
   getWikiGitSync,
   listWikiGitBranches,
   listWikiGitFolders,
+  listWikiGitRuns,
+  previewWikiGitSync,
   removeWikiGitSync,
   resolveWikiGitConflict,
   runDueWikiGitSyncs,
@@ -30,7 +33,7 @@ import {
   type WikiGitSyncDeps,
 } from "../src/wiki-git-sync";
 import { requestReset, resetWorkspace } from "../src/workspace-reset";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 import { env, run } from "./wiki-git-fixture";
 
 let f: Fixture;
@@ -90,7 +93,9 @@ async function workspace() {
     withGitIndex({ ...config, remote: bare }, env, (repo) =>
       repo.publish(new Map(Object.entries(changes)), async () => {}),
     );
-  const show = (path: string) => run(bare, "show", `main:docs/wiki/${path}`);
+  const file = (path: string, branch = "main") => run(bare, "show", `${branch}:docs/wiki/${path}`);
+  /** A file's text, without the header that carries its page's title and tags. */
+  const show = (path: string) => readWikiGitNote(file(path)).body;
   const remove = (path: string) => {
     const clone = join(root, crypto.randomUUID());
     run(root, "clone", "-q", bare, clone);
@@ -126,6 +131,8 @@ async function workspace() {
     page,
     remote,
     remove,
+    bare,
+    file,
     show,
     saved,
     sync,
@@ -243,7 +250,7 @@ test("manual and scheduled trash purges drop stored Markdown without reimporting
   };
   expect(await mappings()).toMatchObject([
     { filePath: "manual.md", ...cleared },
-    { filePath: "scheduled.md", pageId: second.id, commonBody: "base two" },
+    { filePath: "scheduled.md", pageId: second.id, commonBody: w.file("scheduled.md") },
   ]);
   expect(await purgeDeletedWikiPages(w.db, new Date(Date.now() + 31 * 86_400_000))).toBe(1);
   expect(await mappings()).toMatchObject([
@@ -521,3 +528,171 @@ test("a workspace reset asked for while the repository answers stops the connect
   await expect(connect).rejects.toMatchObject({ code: "org.resetting" });
   expect(await w.saved()).toBeNull();
 });
+
+test("a page and its file carry the same title, tags and links, each written its own way", async () => {
+  const w = await workspace();
+  const notes = '---\ntitle: "Plano: 2027"\ntags:\n  - Vendas\ncssclass: wide\n---\n\nFale com [[ana-lima]].\n';
+  await w.remote({ "Team/plano.md": notes, "People/ana-lima.md": "---\ntitle: Ana Lima\n---\nOi" });
+  const guide = await w.create("Guia de Preços", "Veja o [[Release notes]] e a `[[Release notes]]`.");
+  await w.create("Release notes", "ready", "Team");
+  await w.sync();
+  expect(w.file("guia-de-precos.md")).toBe(
+    "---\ntitle: Guia de Preços\n---\n\nVeja o [[Team/release-notes|Release notes]] e a `[[Release notes]]`.",
+  );
+  expect(await w.page("plano-2027")).toMatchObject({
+    title: "Plano: 2027",
+    folder: "Team",
+    tags: ["vendas"],
+    body: "Fale com [[Ana Lima]].\n",
+  });
+  expect(w.file("Team/plano.md")).toBe(notes);
+  expect(await w.sync()).toMatchObject({ pulled: 0, pushed: 0 });
+
+  // A new title and a tag from Git on one page, and here a tag and a line on another: both arrive.
+  const plan = await w.page("plano-2027");
+  await updateWikiPage(w.wiki, w.actor, w.orgId, plan.id, {
+    baseVersion: plan.version,
+    body: `${plan.body}E com o [[Guia de Preços|guia]].\n`,
+    tags: ["vendas", "2027"],
+  });
+  await w.remote({
+    "guia-de-precos.md": w.file("guia-de-precos.md").replace("title: Guia de Preços", "title: Tabela\ntags: [x]"),
+  });
+  expect((await w.saved())?.pending).toEqual([{ id: plan.id, title: "Plano: 2027", folder: "Team" }]);
+  expect(await w.sync()).toMatchObject({ pulled: 1, pushed: 1, conflicts: 0 });
+  expect(await w.page(guide.id)).toMatchObject({ title: "Tabela", slug: "tabela", tags: ["x"] });
+  expect(w.file("Team/plano.md")).toBe(
+    '---\ntitle: "Plano: 2027"\ntags:\n  - vendas\n  - "2027"\ncssclass: wide\n---\n\nFale com [[ana-lima]].\nE com o [[guia-de-precos|guia]].\n',
+  );
+  expect(await w.sync()).toMatchObject({ pulled: 0, pushed: 0 });
+}, 20_000);
+
+test("a page that came in with its file's header in the text is cleaned once, and its file stays as it was", async () => {
+  const w = await workspace();
+  const text = "---\ntitle: Ana Lima\ntype: person\n---\n\nVer [[Team/notas]].\n";
+  await w.remote({ "People/ana.md": text, "Team/notas.md": "Plain\n" });
+  await w.sync();
+  const { wikiGitSyncFiles: files, wikiPages: pages } = schema;
+  // As the sync left them when it copied a file whole.
+  const [ana] = await w.db.select().from(pages).where(eq(pages.slug, "ana-lima"));
+  if (!ana) throw new Error("Missing page");
+  await w.db.update(pages).set({ title: "ana", slug: "ana", body: text }).where(eq(pages.id, ana.id));
+  await w.db.update(files).set({ pageVersion: null }).where(eq(files.orgId, w.orgId));
+  expect((await w.saved())?.pendingCount).toBe(0);
+  expect(await w.sync()).toMatchObject({ pulled: 1, pushed: 0, conflicts: 0 });
+  expect(await w.page(ana.id)).toMatchObject({ title: "Ana Lima", body: "Ver [[notas]].\n" });
+  expect(w.file("People/ana.md")).toBe(text);
+  expect(await w.sync()).toMatchObject({ pulled: 0, pushed: 0 });
+}, 20_000);
+
+test("a preview says what would happen before connecting and before moving, and changes nothing", async () => {
+  const w = await workspace();
+  await w.create("Handbook", "Reference");
+  await w.create("Notes", "Here");
+  const secret = await w.create("Salaries", "private");
+  await setWikiPageAudience(w.wiki, w.userId, w.orgId, secret.id, { userIds: [w.userId], roleIds: [] });
+  await w.remote({ "notes.md": "There", "Guides/First day.md": "Hi" });
+  const target = { connectionId: w.connection.id, repoPath: "acme/team/notes", directory: "docs/wiki" };
+  const preview = (input: { branch: string; createBranch?: boolean; directory?: string }) =>
+    previewWikiGitSync(w.deps, w.userId, w.orgId, { ...target, ...input });
+  const first = {
+    sent: { count: 1, some: [{ path: "handbook.md", title: "Handbook" }] },
+    received: { count: 1, some: [{ path: "Guides/First day.md", title: "First day" }] },
+    differ: { count: 1, some: [{ path: "notes.md", title: "Notes" }] },
+    kept: { count: 1, some: [{ path: "", title: "Salaries" }] },
+  };
+  expect(await preview({ branch: "main" })).toEqual(first);
+  await removeWikiGitSync(w.deps, w.userId, w.orgId);
+  expect(await preview({ branch: "main" })).toEqual(first);
+  await expect(preview({ branch: "wikki" })).rejects.toMatchObject({ code: "wiki.git_branch_missing" });
+  expect(await preview({ branch: "wiki", createBranch: true })).toEqual(first);
+  expect((await listWikiGitBranches(w.deps, w.userId, w.orgId, target)).branches).toEqual(["main"]);
+  expect(run(w.bare, "ls-tree", "-r", "--name-only", "main").trim().split("\n")).toHaveLength(2);
+  expect(await w.db.select().from(schema.wikiPages).where(eq(schema.wikiPages.orgId, w.orgId))).toHaveLength(3);
+}, 20_000);
+
+test("the wiki moves to another branch in place: what is equal is linked and what differs waits for a person", async () => {
+  const w = await workspace();
+  const pages = { kept: await w.create("Kept", "same"), edited: await w.create("Edited", "old") };
+  await w.sync();
+  await createGitBranch(w.bare, "docs-2027", "main", env);
+  await w.edit(pages.edited.id, "new");
+  await w.create("Later", "only on main");
+  await w.sync();
+  const input = { ...w.config, branch: "docs-2027" };
+  await expect(
+    configureWikiGitSync(w.deps, w.userId, w.orgId, { ...w.config, branch: "nowhere" }),
+  ).rejects.toMatchObject({ code: "wiki.git_branch_missing" });
+  const ahead = await previewWikiGitSync(w.deps, w.userId, w.orgId, input);
+  expect([ahead.sent.count, ahead.received.count, ahead.differ.count]).toEqual([1, 0, 1]);
+  expect(await configureWikiGitSync(w.deps, w.userId, w.orgId, input)).toMatchObject({ branch: "docs-2027" });
+  expect(await w.sync()).toMatchObject({ pushed: 1, pulled: 0, conflicts: 1 });
+  expect(await w.detail()).toMatchObject({ title: "Edited", wikiBody: "new", gitBody: "old", baseBody: null });
+  expect(readWikiGitNote(w.file("later.md", "docs-2027")).body).toBe("only on main");
+  expect(readWikiGitNote(w.file("edited.md", "main")).body).toBe("new");
+  await expect(
+    configureWikiGitSync(w.deps, w.userId, w.orgId, { ...input, repoPath: "acme/other" }),
+  ).rejects.toMatchObject({ code: "wiki.git_sync_reconfigure" });
+}, 20_000);
+
+test("the activity says what each run did, who changed it and since when it fails", async () => {
+  const w = await workspace();
+  const page = await w.create("Guide", "one\ntwo");
+  await w.sync();
+  await w.sync();
+  await w.remote({ "guide.md": "one\nTWO" });
+  // The sync's own commits name nobody.
+  await w.sync();
+  const clone = join(root, "someone");
+  run(root, "clone", "-q", w.bare, clone);
+  await Bun.write(join(clone, "docs/wiki/guide.md"), "one\nthree");
+  await Bun.write(join(clone, "docs/wiki/tips.md"), "Tips");
+  run(clone, "add", ".");
+  run(clone, "-c", "user.name=Rita", "-c", "user.email=rita@example.com", "commit", "-qm", "Edit");
+  run(clone, "push", "-q", "origin", "main");
+  await w.edit(page.id, "one\n2");
+  w.advance(1);
+  await w.sync();
+  const runs = async (failed?: boolean) => (await listWikiGitRuns(w.deps, w.userId, w.orgId, { failed })).runs;
+  const rita = { type: "git", name: "Rita" };
+  const me = { type: "person", id: w.userId };
+  expect(await runs()).toMatchObject([
+    {
+      pulled: 1,
+      pushed: 0,
+      conflicts: 1,
+      userId: w.userId,
+      files: [
+        { way: "differs", path: "guide.md", title: "Guide", by: rita },
+        { way: "in", path: "tips.md", title: "tips", by: rita },
+      ],
+    },
+    { pulled: 1, files: [{ way: "in", by: null }] },
+    { pushed: 1, error: null, files: [{ way: "out", path: "guide.md", slug: "guide", by: me }] },
+  ]);
+  expect((await w.saved())?.conflicts).toMatchObject([
+    { title: "Guide", wikiBy: me, gitBy: { name: "Rita" }, kind: "content" },
+  ]);
+
+  run(w.bare, "branch", "-m", "main", "trunk");
+  const began = w.deps.now?.().toISOString();
+  for (let i = 0; i < 3; i++) {
+    await expect(w.sync()).rejects.toMatchObject({ code: "wiki.git_branch_missing" });
+    w.advance(5);
+  }
+  expect(await runs(true)).toMatchObject([{ error: "wiki.git_branch_missing", times: 3, at: began }]);
+  expect(await w.saved()).toMatchObject({ lastError: "wiki.git_branch_missing", failingSince: began });
+
+  // A page limited afterwards is no longer named to whoever can't open it.
+  await setWikiPageAudience(w.wiki, w.userId, w.orgId, page.id, { userIds: [w.userId], roleIds: [] });
+  const other = await addMember(w.db, w.orgId, "member", "bia");
+  const [role] = await w.db
+    .insert(schema.orgRoles)
+    .values({ orgId: w.orgId, kind: "custom", name: "Docs", permissions: ["edit_wiki", "manage_connectors"] })
+    .returning();
+  if (!role) throw new Error("Missing role");
+  await w.db.insert(schema.organizationMemberRoles).values({ orgId: w.orgId, userId: other.id, roleId: role.id });
+  const seen = await listWikiGitRuns(w.deps, other.id, w.orgId);
+  expect(seen.runs.at(-1)).toMatchObject({ pushed: 1, files: [] });
+  expect(seen.runs[1]?.files).toMatchObject([{ path: "tips.md" }]);
+}, 30_000);
