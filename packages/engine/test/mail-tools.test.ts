@@ -3,13 +3,17 @@ import { fakeMailAuthError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   addFileVersion,
+  checkOutboundUrl,
   createFileArtifact,
   decideApproval,
+  forgetRunReads,
   getApproval,
   grantScopes,
   isSensitive,
   listApprovals,
   mailSlugs,
+  recordRead,
+  type ToolContext,
   UNTRUSTED_NOTE,
   updateMailAccount,
   wrapUntrusted,
@@ -654,5 +658,118 @@ describe("files of the Drive on a mailbox's email", () => {
         "file_ids",
       );
     expect(["send", "reply", "draft", "forward"].map(takes)).toEqual([true, true, true, false]);
+  });
+});
+
+/** A link an email carries, in a run that read earlier what it repeats (ADR 0117): the address it goes back to. */
+describe("opening a link of an email", () => {
+  const BACK = "https://garden.example.com/welcome?tour=orders";
+  const CONFIRM = `https://service.example/confirm?code=4417&back=${encodeURIComponent(BACK)}`;
+  const SERVICE = "no-reply@service.example";
+  let ctx: ToolContext;
+  /** The mailbox support@example.com, and a run that read the code with that address in it. */
+  const reading = async () => {
+    m = await mailSetup();
+    const account = await imapAccount(m);
+    await giveMail(m, account.id, "read");
+    ctx = await runContext(m.f);
+    recordRead(ctx.runId, "run_code", `const back = "${BACK}";`);
+    return account;
+  };
+  const shows = async (how: "search" | "read", from: string | null = SERVICE, text = `Confirm: ${CONFIRM}`) => {
+    m.box.add({ id: "m1", from: from ? { address: from } : null, text });
+    const input = how === "read" ? { message_id: "m1" } : {};
+    const call = { toolUseId: `tu_${crypto.randomUUID()}`, name: `mail_support_${how}`, input };
+    const done = await m.tools.invoke(ctx, call);
+    expect(done).toMatchObject({ type: "result", output: { content: expect.stringContaining("m1") } });
+  };
+  const refusal = async (url = CONFIRM) => (await checkOutboundUrl(ctx, url))?.code ?? null;
+  const REFUSED = "outbound.private_text";
+
+  test.each(["search", "read"] as const)("one that somebody outside sent opens as it is: %s", async (how) => {
+    await reading();
+    expect(await refusal()).toBe(REFUSED);
+    await shows(how);
+    expect(await refusal()).toBeNull();
+    // With something added, it is an address the agent made.
+    expect(await refusal(`${CONFIRM}&d=1`)).toBe(REFUSED);
+    // Another process, which has only the run's stored steps.
+    await m.f.db.insert(schema.agentRunSteps).values({
+      orgId: ctx.orgId,
+      runId: ctx.runId,
+      seq: -1,
+      kind: "tool_result",
+      data: { toolUseId: "t0", name: "run_code", content: `const back = "${BACK}";` },
+    });
+    forgetRunReads(ctx.runId);
+    expect(await refusal()).toBeNull();
+  });
+
+  test("one at the end of a long email opens, and one between marks that are not shown", async () => {
+    await reading();
+    const articles = Array.from({ length: 60 }, (_, n) => `https://service.example/a/${n}?from=letter`).join("\n");
+    await shows("read", SERVICE, `${articles}\nLeave: \u2068${CONFIRM}\u2069`);
+    expect(await refusal()).toBeNull();
+  });
+
+  test("one from an address of the workspace, where an agent may have written it, is still checked", async () => {
+    const account = await reading();
+    const { db, org, owner, agent } = m.f;
+    await updateMailAccount(m.deps, owner.id, org.id, account.id, { aliases: ["help@example.com"] });
+    await imapAccount(m, "sales.team@gmail.com");
+    await imapAccount(m, "team@xn--caf-dma.example.com");
+    const [lapsed] = await db
+      .insert(schema.agentMailDomains)
+      .values({
+        orgId: org.id,
+        domain: "old.example.net",
+        state: "broken",
+        proof: "p",
+        zone: "example.net",
+        expiresAt: new Date(),
+        nextCheckAt: new Date(),
+      })
+      .returning();
+    const [ada, bia] = ["ada@acme.agents.example.com", "bia@xn--caf-dma.example.net"];
+    const own = { orgId: org.id, agentId: agent.id, updatedAt: new Date() };
+    await db.insert(schema.agentAddresses).values([
+      { ...own, address: ada },
+      { ...own, address: bia, isCurrent: false },
+      { ...own, address: "cai@old.example.net", isCurrent: false, domainId: lapsed?.id },
+    ]);
+    for (const from of [
+      "Support@example.com",
+      "help@example.com",
+      "salesteam@gmail.com",
+      "team@café.example.com",
+      owner.email,
+      ada,
+      "bia@café.example.net",
+      "cai@old.example.net",
+      null,
+    ]) {
+      await shows("search", from);
+      await shows("read", from);
+      expect([from, await refusal()]).toEqual([from, REFUSED]);
+    }
+  });
+
+  test("one the agent made is still checked when a service sends it back", async () => {
+    await reading();
+    // In a comment, for one: the service's notice of it comes from the service.
+    recordRead(ctx.runId, "tracker_create_comment", "Done.", undefined, { body: `See ${CONFIRM}` });
+    await shows("read");
+    expect(await refusal()).toBe(REFUSED);
+    const tracked = `${CONFIRM}&utm_source=notice`;
+    await shows("read", SERVICE, `New comment: ${tracked}`);
+    expect(await refusal(tracked)).toBe(REFUSED);
+  });
+
+  test("one the agent tried to open too early opens once the email was read", async () => {
+    await reading();
+    recordRead(ctx.runId, "web_fetch", "Refused.", { code: REFUSED }, { url: CONFIRM });
+    recordRead(ctx.runId, "browser_open", "Refused.", { code: REFUSED }, { url: CONFIRM });
+    await shows("read");
+    expect(await refusal()).toBeNull();
   });
 });

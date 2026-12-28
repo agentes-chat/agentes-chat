@@ -31,6 +31,7 @@ import { saveMailAttachment } from "./attachment";
 import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, shownName, withBytes, withFilesWords } from "./files";
 import { agentMailPolicies, type MailPolicy } from "./policies";
 import { type MailPreview, type MailPreviewFile, mailDetail, withoutReplyPrefix } from "./preview";
+import { sentLinks } from "./sent-links";
 import {
   addressDomain,
   cutBody,
@@ -390,9 +391,14 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             );
             const visible = results.filter((m) => !messageRefusal(policy, m, t));
             if (visible.length === 0) return { content: "No messages found.", data: { count: 0 } };
+            const links = await sentLinks(
+              ctx.db,
+              ctx.orgId,
+              visible.map((m) => ({ from: m.from?.address, text: wrapUntrusted(summaryLine(m)) })),
+            );
             return {
               content: wrapUntrusted(visible.map(summaryLine).join("\n\n")),
-              data: { count: visible.length },
+              data: { count: visible.length, ...links },
             };
           } catch (error) {
             return failure(ctx.db, account, error);
@@ -411,7 +417,9 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
           try {
             const m =
               recalled(account.id, str(input.message_id)) ?? (await read(ctx.db, account, str(input.message_id)));
-            return { content: wrapUntrusted(messageText(m)), data: { messageId: m.id } };
+            const content = wrapUntrusted(messageText(m));
+            const links = await sentLinks(ctx.db, ctx.orgId, [{ from: m.from?.address, text: content }]);
+            return { content, data: { messageId: m.id, ...links } };
           } catch (error) {
             return failure(ctx.db, account, error);
           }

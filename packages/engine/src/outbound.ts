@@ -33,12 +33,14 @@ interface RunReads {
   privateText: TextPrints;
   /** What the agent wrote to its browser: where it can make a page or a tool's answer show any address. */
   written: TextPrints;
+  /** What the links it made itself carry of what it read: a service it wrote one to may send it back by email. */
+  made: TextPrints;
   names: Map<string, string>;
   /** Null: a call outside a stored run, never cached. */
   runId: string | null;
 }
 
-const bytesOf = (reads: RunReads) => reads.privateText.bytes + reads.written.bytes;
+const bytesOf = (reads: RunReads) => reads.privateText.bytes + reads.written.bytes + reads.made.bytes;
 
 /** Per run, what its steps added so far: each check reads only the steps since the last one. Least recently used first. */
 const cache = new Map<string, RunReads>();
@@ -108,6 +110,7 @@ const emptyReads = (runId: string | null = null): RunReads => ({
   seen: new Set(),
   privateText: new TextPrints(RUN_BYTES),
   written: new TextPrints(RUN_BYTES / 8),
+  made: new TextPrints(RUN_BYTES / 8),
   names: new Map(),
 });
 
@@ -135,10 +138,10 @@ function browserPage(tool: string, data: unknown): string | null {
   return normalizeUrl(d.url);
 }
 
-/** The links people outside wrote in the emails an agent's own mailbox shows (`sentLinks`), as the tool itself says. */
+/** The links people outside wrote in the emails a mailbox shows (`sentLinks`), as the tool itself says. */
 function mailedLinks(tool: string, data: unknown): string[] {
   const links = (data as { sentLinks?: unknown } | null | undefined)?.sentLinks;
-  if (!tool.startsWith("mail_own_") || !Array.isArray(links)) return [];
+  if (!tool.startsWith("mail_") || !Array.isArray(links)) return [];
   return links.filter((u) => typeof u === "string");
 }
 
@@ -148,14 +151,15 @@ function mailedLinks(tool: string, data: unknown): string[] {
  * browser is on is the exception, with the addresses that page shows on its own site: that server already has what
  * they carry, so going back sends nothing new. Unless the agent wrote that text to the browser itself: a tool's answer
  * repeats what it was asked (`find`, a target) beside the page, and a field shows what was typed in it, and neither
- * came from the server. A link somebody outside sent to the agent's own address is one too: its sender wrote what it
- * carries, as a confirmation link that repeats the agent's address or the page to go back to.
+ * came from the server. A link somebody outside sent by email is one too: its sender wrote what it carries, as a
+ * confirmation link that repeats the reader's address or the page to go back to. Unless the agent made it: a service's
+ * notice of a comment, or an answer that quotes, comes from outside with the agent's own words.
  */
 function addResult(reads: RunReads, tool: string, content: string, data?: unknown) {
   const web = tool === WEB_SEARCH_TOOL || tool === WEB_FETCH_TOOL || tool === IMAGE_SEARCH_TOOL;
   const page = browserPage(tool, data);
   if (page) reads.seen.add(page);
-  for (const u of mailedLinks(tool, data)) reads.seen.add(u);
+  for (const u of mailedLinks(tool, data)) if (!urlCopiesPrivateText(u, reads.made)) reads.seen.add(u);
   const site = page && new URL(page).host;
   for (const u of urlsIn(content)) {
     const own = site !== null && new URL(u).host === site && !urlCopiesPrivateText(u, reads.written);
@@ -168,15 +172,28 @@ function addResult(reads: RunReads, tool: string, content: string, data?: unknow
   grew(reads, reads.privateText.bytes - before);
 }
 
-/** A browser tool's input as `written`: its text, and what its addresses carry decoded, as an address is compared. */
+/** What an address carries, decoded, as an address is compared. */
+const carriedBy = (url: string) => [...new URL(url).searchParams.values()].join(" ");
+
+/** These only open the address they are given, which the check let through or refused: nobody got it to send it back. */
+const onlyOpens = (tool: string) => tool === WEB_FETCH_TOOL || tool === "browser_open";
+
+/**
+ * A tool's input: the links the agent made (`made`), and for a browser tool all it wrote (`written`), its text and what
+ * its addresses carry.
+ */
 function addWritten(reads: RunReads, tool: string, input: unknown) {
-  if (!tool.startsWith("browser_")) return;
+  const browser = tool.startsWith("browser_");
   for (const text of stringsIn(input)) {
-    const before = reads.written.bytes;
-    for (const added of [text, ...urlsIn(text).map((u) => [...new URL(u).searchParams.values()].join(" "))]) {
-      reads.written.add(added);
+    const before = reads.written.bytes + reads.made.bytes;
+    const links = urlsIn(text);
+    if (!onlyOpens(tool)) {
+      for (const u of links) {
+        if (!reads.seen.has(u) && urlCopiesPrivateText(u, reads.privateText)) reads.made.add(carriedBy(u));
+      }
     }
-    grew(reads, reads.written.bytes - before);
+    if (browser) for (const added of [text, ...links.map(carriedBy)]) reads.written.add(added);
+    grew(reads, reads.written.bytes + reads.made.bytes - before);
   }
 }
 

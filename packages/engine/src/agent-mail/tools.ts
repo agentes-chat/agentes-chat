@@ -5,9 +5,8 @@ import {
   MailAuthError,
   MailError,
   type PubSub,
-  urlsIn,
 } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
 import {
   fedByInbound,
@@ -25,6 +24,7 @@ import { publishListChanged } from "../events";
 import { saveMailAttachment } from "../mail/attachment";
 import { cardFiles, fileIdsArg, fileIdsOf, filesToAttach, withFilesWords } from "../mail/files";
 import { type MailPreviewFile, mailDetail, withoutReplyPrefix } from "../mail/preview";
+import { sentLinks } from "../mail/sent-links";
 import { isEmailAddress, oneLine } from "../mail/text";
 import { runReadOutsideById } from "../outside";
 import { approvalsLevelOf } from "../tools/run-policy";
@@ -261,10 +261,13 @@ function ownMailTools(o: {
               str(input.from).trim(),
             )
           : ASIDE_UNTOLD;
-        const found = items.map((item) => `Thread id: ${item.threadId ?? "none yet"}\n${checked(item, snippet(item))}`);
+        const found = items.map((item) => ({ item, text: snippet(item) }));
+        const lines = found.map(
+          ({ item, text }) => `Thread id: ${item.threadId ?? "none yet"}\n${checked(item, text)}`,
+        );
         return {
-          content: [own, ...(found.length > 0 ? found : ["No emails found."]), aside].filter(Boolean).join("\n\n"),
-          ...sentLinks(items),
+          content: [own, ...(lines.length > 0 ? lines : ["No emails found."]), aside].filter(Boolean).join("\n\n"),
+          data: await linksIn(db, orgId, found),
         };
       },
     },
@@ -281,7 +284,7 @@ function ownMailTools(o: {
     ["thread_id"],
     {
       readsOutside: true,
-      execute: async (input, { db, agentId }) => {
+      execute: async (input, { db, orgId, agentId }) => {
         const threadId = str(input.thread_id);
         const emailId = str(input.email_id);
         const start = typeof input.start === "number" ? input.start : 0;
@@ -291,7 +294,8 @@ function ownMailTools(o: {
           if (item?.threadId !== threadId) return { content: NO_EMAIL, isError: true };
           if (start > 0 && start >= (item.text ?? "").length)
             return { content: "This email's text ends before that.", isError: true };
-          return { content: checked(item, shown(item, EMAIL_CHARS, start), stranger), ...sentLinks([item]) };
+          const text = shown(item, EMAIL_CHARS, start);
+          return { content: checked(item, text, stranger), data: await linksIn(db, orgId, [{ item, text }]) };
         }
         const newest = !UUID.test(threadId)
           ? []
@@ -303,10 +307,10 @@ function ownMailTools(o: {
               .limit(THREAD_EMAILS);
         if (newest.length === 0) return { content: "There is no such thread here.", isError: true };
         const max = Math.max(1000, Math.min(EMAIL_CHARS, Math.floor(THREAD_CHARS / newest.length)));
-        const links = sentLinks(newest);
-        const emails = newest.reverse().map((item) => checked(item, shown(item, max), stranger));
+        const thread = newest.reverse().map((item) => ({ item, text: shown(item, max) }));
+        const emails = thread.map(({ item, text }) => checked(item, text, stranger));
         const aside = tellsAside ? await setAside(db, agentId, eq(agentMailItems.threadId, threadId)) : null;
-        return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n"), ...links };
+        return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n"), data: await linksIn(db, orgId, thread) };
       },
     },
   );
@@ -539,17 +543,15 @@ const level = (ctx: ToolContext) => approvalsLevelOf(ctx.db, ctx.orgId, ctx.agen
 const checked = (item: AgentMailItem, text: string, stranger = false) =>
   item.direction === "in" ? `${stranger ? checksForYou(checksLine(item)) : checksLine(item)}\n${text}` : text;
 
-const SENT_LINKS = 20;
-
-/**
- * The links people outside wrote in these emails, for the outbound check (`addResult`): their sender knows all they
- * carry. Never those of an email from inside, which an agent may have written.
- */
-function sentLinks(items: AgentMailItem[]): Pick<ToolOutput, "data"> {
-  const theirs = items.filter((item) => item.direction === "in" && !item.internal);
-  const links = [...new Set(theirs.flatMap((item) => urlsIn(item.text ?? "")))].filter((u) => u.includes("?"));
-  return links.length > 0 ? { data: { sentLinks: links.slice(0, SENT_LINKS) } } : {};
-}
+/** The links that came to the agent from outside, among these emails (`sentLinks`). Never one it wrote itself. */
+const linksIn = (db: Database, orgId: string, emails: { item: AgentMailItem; text: string }[]) =>
+  sentLinks(
+    db,
+    orgId,
+    emails.flatMap(({ item, text }) =>
+      item.direction === "in" && !item.internal ? [{ from: item.fromAddress, text }] : [],
+    ),
+  );
 
 /** A search result: enough of the text to hold a code. */
 const snippet = (item: AgentMailItem) =>

@@ -614,6 +614,24 @@ describe("opening a link of an email", () => {
     expect(await checkOutboundUrl(ctx, CONFIRM)).toMatchObject({ code: "outbound.private_text" });
   });
 
+  test("one from a mailbox connected to the workspace, which an agent may write from, is still checked", async () => {
+    w = await mailWorld();
+    await w.f.db.insert(schema.mailAccounts).values({
+      orgId: w.f.org.id,
+      provider: "imap",
+      via: "imap",
+      address: "shop@example.net",
+      status: "active",
+      createdByUserId: w.f.owner.id,
+    });
+    const { item } = await w.arrives({ from: "shop@example.net", text: `See ${CONFIRM}` });
+    expect(item.internal).toBe(false);
+    const ctx = await reading();
+    await w.call(ctx, "mail_own_search", {});
+    await w.call(ctx, "mail_own_read", { thread_id: item.threadId });
+    expect(await checkOutboundUrl(ctx, CONFIRM)).toMatchObject({ code: "outbound.private_text" });
+  });
+
   test("no other tool can say that a link was sent", async () => {
     w = await mailWorld();
     const ctx = await reading();
