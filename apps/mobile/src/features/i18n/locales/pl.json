@@ -864,10 +864,15 @@
   },
   "threads": {
     "title": "Wątki",
+    "ask": "Co jest jeszcze otwarte?",
     "section": {
       "missions": "Misje",
       "threads": "Wątki"
     }
+  },
+  "picks": {
+    "all": "Zaznacz wszystko",
+    "stop": "Zakończ zaznaczanie"
   },
   "agents": {
     "title": "Agenci",

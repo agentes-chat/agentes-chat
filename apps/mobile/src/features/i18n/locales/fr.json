@@ -837,10 +837,15 @@
   },
   "threads": {
     "title": "Fils",
+    "ask": "Qu'est-ce qui reste ouvert ?",
     "section": {
       "missions": "Missions",
       "threads": "Fils"
     }
+  },
+  "picks": {
+    "all": "Tout sélectionner",
+    "stop": "Arrêter la sélection"
   },
   "agents": {
     "title": "Agents",

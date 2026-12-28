@@ -903,10 +903,17 @@ export const featureKeysEn = {
   },
   threads: {
     title: "Threads",
+    /** What the page's glass offers to ask the right hand. */
+    ask: "What's still open?",
     section: {
       missions: "Missions",
       threads: "Threads",
     },
+  },
+  /** A page's glass while several of its rows are being picked. */
+  picks: {
+    all: "Select all",
+    stop: "Stop selecting",
   },
   agents: {
     title: "Agents",

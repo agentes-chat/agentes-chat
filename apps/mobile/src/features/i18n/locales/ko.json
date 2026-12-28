@@ -783,10 +783,15 @@
   },
   "threads": {
     "title": "스레드",
+    "ask": "아직 안 끝난 것은?",
     "section": {
       "missions": "미션",
       "threads": "스레드"
     }
+  },
+  "picks": {
+    "all": "모두 선택",
+    "stop": "선택 그만하기"
   },
   "agents": {
     "title": "에이전트",

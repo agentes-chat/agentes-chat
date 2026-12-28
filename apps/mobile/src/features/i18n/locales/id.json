@@ -783,10 +783,15 @@
   },
   "threads": {
     "title": "Utas",
+    "ask": "Apa yang masih terbuka?",
     "section": {
       "missions": "Misi",
       "threads": "Utas"
     }
+  },
+  "picks": {
+    "all": "Pilih semua",
+    "stop": "Berhenti memilih"
   },
   "agents": {
     "title": "Agen",

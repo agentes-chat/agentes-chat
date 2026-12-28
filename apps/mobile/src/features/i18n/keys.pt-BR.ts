@@ -859,10 +859,17 @@ export const featureKeysPtBR = {
   },
   threads: {
     title: "Threads",
+    /** What the page's glass offers to ask the right hand. */
+    ask: "O que ficou aberto?",
     section: {
       missions: "Missões",
       threads: "Threads",
     },
+  },
+  /** A page's glass while several of its rows are being picked. */
+  picks: {
+    all: "Selecionar tudo",
+    stop: "Parar de selecionar",
   },
   agents: {
     title: "Agentes",

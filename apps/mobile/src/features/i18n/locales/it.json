@@ -837,10 +837,15 @@
   },
   "threads": {
     "title": "Thread",
+    "ask": "Cosa è rimasto aperto?",
     "section": {
       "missions": "Missioni",
       "threads": "Thread"
     }
+  },
+  "picks": {
+    "all": "Seleziona tutto",
+    "stop": "Smetti di selezionare"
   },
   "agents": {
     "title": "Agenti",

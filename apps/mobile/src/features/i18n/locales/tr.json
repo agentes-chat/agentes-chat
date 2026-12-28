@@ -810,10 +810,15 @@
   },
   "threads": {
     "title": "İleti dizileri",
+    "ask": "Açık kalan ne var?",
     "section": {
       "missions": "Misyonlar",
       "threads": "İleti dizileri"
     }
+  },
+  "picks": {
+    "all": "Tümünü seç",
+    "stop": "Seçmeyi bırak"
   },
   "agents": {
     "title": "Ajanlar",

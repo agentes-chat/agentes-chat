@@ -837,10 +837,15 @@
   },
   "threads": {
     "title": "Hilos",
+    "ask": "¿Qué quedó abierto?",
     "section": {
       "missions": "Misiones",
       "threads": "Hilos"
     }
+  },
+  "picks": {
+    "all": "Seleccionar todo",
+    "stop": "Dejar de seleccionar"
   },
   "agents": {
     "title": "Agentes",

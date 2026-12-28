@@ -1918,11 +1918,20 @@
   "threads.title": {
     "value": "Threads"
   },
+  "threads.ask": {
+    "value": "What's still open?"
+  },
   "threads.section.missions": {
     "value": "Missions"
   },
   "threads.section.threads": {
     "value": "Threads"
+  },
+  "picks.all": {
+    "value": "Select all"
+  },
+  "picks.stop": {
+    "value": "Stop selecting"
   },
   "agents.title": {
     "value": "Agents"

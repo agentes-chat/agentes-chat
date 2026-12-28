@@ -783,10 +783,15 @@
   },
   "threads": {
     "title": "スレッド",
+    "ask": "まだ終わっていないのは？",
     "section": {
       "missions": "ミッション",
       "threads": "スレッド"
     }
+  },
+  "picks": {
+    "all": "すべて選択",
+    "stop": "選択をやめる"
   },
   "agents": {
     "title": "エージェント",

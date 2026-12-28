@@ -783,10 +783,15 @@
   },
   "threads": {
     "title": "话题",
+    "ask": "还有什么没处理完？",
     "section": {
       "missions": "专项任务",
       "threads": "话题"
     }
+  },
+  "picks": {
+    "all": "全选",
+    "stop": "停止选择"
   },
   "agents": {
     "title": "智能体",

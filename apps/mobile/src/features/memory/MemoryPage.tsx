@@ -163,7 +163,9 @@ function Kept({ id }: { id: string }) {
         <GroupedList>
           <GroupedRow icon="chat" label={originText(m)} labelLines={0} />
           {m.verified ? <GroupedRow icon="check" label={t("mobile.memory.confirmed")} labelLines={0} /> : null}
-          <GroupedRow icon="chart" label={t("mobile.memory.uses", { count: m.uses })} labelLines={0} />
+          {m.uses > 0 ? (
+            <GroupedRow icon="chart" label={t("mobile.memory.uses", { count: m.uses })} labelLines={0} />
+          ) : null}
           {m.supersedes ? (
             <GroupedRow icon="clock" label={t("mobile.memory.before", { text: m.supersedes })} labelLines={0} />
           ) : null}

@@ -810,10 +810,15 @@
   },
   "threads": {
     "title": "Threads",
+    "ask": "Wat staat er nog open?",
     "section": {
       "missions": "Missies",
       "threads": "Threads"
     }
+  },
+  "picks": {
+    "all": "Alles selecteren",
+    "stop": "Stoppen met selecteren"
   },
   "agents": {
     "title": "Agents",
