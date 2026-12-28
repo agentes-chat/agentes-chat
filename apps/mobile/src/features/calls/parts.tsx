@@ -171,6 +171,7 @@ export function RoundControl({
         onPress={disabled ? undefined : onPress}
         suppressHighlighting
         accessible={false}
+        accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         style={styles.controlLabel}
       >
