@@ -82,6 +82,7 @@ export const watchedReleases = (rows: readonly CliReleaseRow[], now = Date.now()
  * that has it keeps it, since its runner never takes an older pin.
  *
  * `agentClis`: the CLIs whose newest `fleet` release is the agents' too (`agentsAt`), at the version of the pin sent.
+ * None where that pin is the code's own and a release held since: the agents run their image's copy.
  */
 export function effectivePins(
   rows: readonly CliReleaseRow[],
@@ -100,7 +101,11 @@ export function effectivePins(
     pins[cli] = pin;
     released.add(cli);
   }
-  for (const [cli, row] of newestFleet(rows)) if (row.agentsAt) agentClis[cli] = pins[cli].version;
+  for (const [cli, row] of newestFleet(rows)) {
+    const { version } = pins[cli];
+    const held = rows.some((r) => r.cli === cli && r.version === version && r.state === "held");
+    if (row.agentsAt && !held) agentClis[cli] = version;
+  }
   return { pins, released: [...released], agentClis };
 }
 

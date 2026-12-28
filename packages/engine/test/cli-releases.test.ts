@@ -538,6 +538,21 @@ test("every computer's pins: the newest release every computer has, never below 
   });
 });
 
+test("a held release the code's own pin caught up with is no agents' version: they run their image's copy", async () => {
+  f = await setup();
+  const { version, builds } = CLI_PINS.codex;
+  const at = new Date("2026-12-01T00:00:00Z");
+  const row = { cli: "codex", channel: "stable", builds: builds as Record<string, unknown>, confirmedAt: at };
+  await f.db.insert(schema.cliReleases).values([
+    { ...row, version: "0.0.1", state: "fleet", agentsAt: at },
+    { ...row, version, state: "fleet", agentsAt: at },
+  ]);
+  const agents = async () => effectivePins(await f.db.select().from(schema.cliReleases), settings()).agentClis;
+  expect(await agents()).toEqual({ codex: version });
+  await setCliReleaseState({ db: f.db, pubsub: f.pubsub }, "codex", version, "held");
+  expect(await agents()).toEqual({});
+});
+
 test("the agents of system-mode computers run a CLI past their image's copy once a person sends it, and back at a hold", async () => {
   f = await setup();
   const t0 = Date.parse("2026-12-01T00:00:00Z");

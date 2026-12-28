@@ -19,6 +19,7 @@ import path from "node:path";
 import type { CliFetchState } from "@agenteschat/adapters/machine-protocol";
 import { CLI_NO_SELF_UPDATE, CLI_PINS, type CliPins, type PinCli } from "@agenteschat/providers/cli-pins";
 import { ANTIGRAVITY_NEON_CLI, cliVersionAtLeast } from "@agenteschat/providers/plans";
+import { agentsFile } from "../../runner/agent-reach";
 import {
   CLI_COMMAND,
   CliCopies,
@@ -948,13 +949,13 @@ test("a pin with no build for this system never replaces one with it, across a r
  * A system-mode computer whose image has Codex and the Antigravity CLI at 998.0.0, and an agent's worker there: a
  * process of its own, with the agents' PATH and none of root's memory, asked again and again while it lives.
  */
-function systemComputer(starts: (file: string) => Promise<boolean> = async () => true) {
+function systemComputer(starts: (file: string) => Promise<boolean> = async () => true, version = "998.0.0") {
   const root = tempDir("system-");
   dirs.push(root);
   const [image, dir, profile] = [path.join(root, "bin"), path.join(root, "agent-clis"), path.join(root, "clis.sh")];
   mkdirSync(image);
   for (const command of ["codex", "agy"])
-    writeFileSync(path.join(image, command), "#!/bin/sh\necho 'image 998.0.0'\n", { mode: 0o755 });
+    writeFileSync(path.join(image, command), `#!/bin/sh\necho 'image ${version}'\n`, { mode: 0o755 });
   const served = new Map<string, Buffer>();
   const release = (version: string): CliPins => {
     const made = tarball("antigravity", version);
@@ -968,9 +969,9 @@ function systemComputer(starts: (file: string) => Promise<boolean> = async () =>
     return pins;
   };
   const over: Partial<CliCopiesOptions> = {
-    shared: { bin: image, agents: { dir, profile, starts } },
+    shared: { bin: image, agents: { dir, profile, starts, own: (command) => agentsFile(command, [image]) } },
     own: async (c, pinned, released) =>
-      systemCopy(c === "codex" || c === "antigravity" ? "image 998.0.0" : null, CLI_COMMAND[c], pinned, released),
+      systemCopy(agentsFile(CLI_COMMAND[c], [image]) && `image ${version}`, CLI_COMMAND[c], pinned, released),
     fetch: (async (url: string) => new Response(served.get(url))) as unknown as typeof fetch,
   };
   const worker = Bun.spawn(
@@ -982,15 +983,18 @@ function systemComputer(starts: (file: string) => Promise<boolean> = async () =>
        const codexVersion = cachedCodexVersion();
        for await (const command of console) {
          const said = command === "codex" ? await codexVersion() : "";
-         const { file, args } = cliSpawn([command], ["--version"]);
+         const { file, args } = cliSpawn([command.replace("a task's ", "")], ["--version"]);
          console.log(JSON.stringify({ said, ran: execFileSync(file, args, { encoding: "utf8" }).trim() }));
        }`,
     ],
     { env: { PATH: `${dir}:${image}:/usr/bin:/bin`, HOME: root }, stdin: "pipe", stdout: "pipe", stderr: "inherit" },
   );
   const lines = worker.stdout.pipeThrough(new TextDecoderStream()).getReader();
-  /** The version the worker starts `command` at; for Codex, the one it says it runs is the same. */
-  const runs = async (command: "codex" | "agy") => {
+  /**
+   * The version the worker starts `command` at; for Codex, the one it says it runs is the same. A task or a route
+   * starts Codex without asking its version first, as a turn does.
+   */
+  const runs = async (command: "codex" | "agy" | "a task's codex") => {
     worker.stdin.write(`${command}\n`);
     worker.stdin.flush();
     const { said, ran } = JSON.parse((await lines.read()).value ?? "") as { said: string; ran: string };
@@ -1019,6 +1023,7 @@ test.skipIf(process.platform === "win32")(
       const looks = changes.length;
       await cli.setPins(first, ["codex", "antigravity"], { codex: "999.0.0" });
       expect(changes.length).toBe(looks + 1);
+      expect(await runs("a task's codex")).toBe("999.0.0");
       expect(await runs("codex")).toBe("999.0.0");
       expect(await runs("agy")).toBe("998.0.0");
       expect(readdirSync(dir)).toEqual(["codex"]);
@@ -1052,12 +1057,85 @@ test.skipIf(process.platform === "win32")(
       await again.cli.setPins(first, ["codex", "antigravity"], { codex: "999.0.0" });
       expect(await runs("codex")).toBe("999.0.0");
 
-      // Named no more, or a server from before the list: the image's at once.
+      // Named no more, or a server from before the list: the image's at once, for what root starts by the link too.
       await again.cli.setPins(first, ["codex", "antigravity"]);
+      expect(await runs("a task's codex")).toBe("998.0.0");
       expect(await runs("codex")).toBe("998.0.0");
-      expect(readdirSync(dir)).toEqual([]);
+      expect(readlinkSync(path.join(dir, "codex"))).toBe(path.join(image, "codex"));
+      // Settled: the next looks change nothing.
+      const settled = again.changes.length;
+      await again.cli.check();
+      expect(again.changes).toHaveLength(settled);
+      // Named again, it moves again.
+      await again.cli.setPins(first, ["codex", "antigravity"], { codex: "999.0.0" });
+      expect(await runs("codex")).toBe("999.0.0");
     } finally {
       stop();
+    }
+  },
+);
+
+test.skipIf(process.platform === "win32")(
+  "system mode: a release held while no new link can be made still leaves the agents; their shells' file is repaired",
+  async () => {
+    const { cli, release, runs, dir, profile, stop } = systemComputer();
+    try {
+      const first = release("999.0.0");
+      const next = release("999.1.0");
+      await cli.setPins(first, ["codex"], { codex: "999.0.0" });
+      await cli.check();
+      await cli.setPins(next, ["codex"], { codex: "999.1.0" });
+      await cli.check();
+      await cli.check();
+      expect(await runs("codex")).toBe("999.1.0");
+      const text = readFileSync(profile, "utf8");
+      writeFileSync(profile, "");
+      await cli.check();
+      expect(readFileSync(profile, "utf8")).toBe(text);
+
+      // As on a full disk: a link can be taken away, and none made.
+      mkdirSync(path.join(dir, `codex.${process.pid}.tmp`));
+      await cli.setPins(first, ["codex"], { codex: "999.0.0" });
+      expect(await runs("codex")).toBe("998.0.0");
+    } finally {
+      stop();
+    }
+  },
+);
+
+test.skipIf(process.platform === "win32")(
+  "system mode: agents with no copy of the computer's to run turns on have the runner's, unnamed, and a hold brings them back",
+  async () => {
+    // One older than every turn needs, and one that isn't there at all.
+    const old = systemComputer(undefined, "0.150.0");
+    const none = systemComputer();
+    rmSync(path.join(none.image, "codex"));
+    try {
+      for (const { over, home, release, runs } of [old, { ...none, over: { ...none.over, inUse: () => true } }]) {
+        const computer = copies({ ...over, home }).cli;
+        const first = release("999.0.0");
+        await computer.setPins(first, ["codex", "antigravity"]);
+        await computer.check();
+        expect(await runs("codex")).toBe("999.0.0");
+        const next = release("999.1.0");
+        await computer.setPins(next, ["codex", "antigravity"]);
+        await computer.check();
+        await computer.check();
+        expect(await runs("codex")).toBe("999.1.0");
+        await computer.setPins(first, ["codex", "antigravity"]);
+        expect(await runs("codex")).toBe("999.0.0");
+        // The one before no longer on the disk: the one held, never none.
+        await computer.setPins(next, ["codex", "antigravity"]);
+        rmSync(path.join(home, "clis", "codex-999.0.0"), { recursive: true });
+        await computer.setPins(first, ["codex", "antigravity"]);
+        expect(await runs("codex")).toBe("999.1.0");
+        for (const command of Object.values(CLI_COMMAND)) setCliPick(command, undefined);
+      }
+      // No floor for the Antigravity CLI: its agents stay on the image's.
+      expect(await old.runs("agy")).toBe("0.150.0");
+    } finally {
+      old.stop();
+      none.stop();
     }
   },
 );

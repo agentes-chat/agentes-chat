@@ -84,9 +84,10 @@ import {
 } from "./account-check";
 import { AccountManager, grokSandboxFails, lchownTree, SYSTEM_ACCOUNTS_ROOT } from "./accounts";
 import { ActivityLog } from "./activity";
-import { agentsCopy, agentsProgram, agentsReach, agentsStart, type RunAs } from "./agent-reach";
+import { agentsCopy, agentsFile, agentsProgram, agentsReach, agentsStart, type RunAs } from "./agent-reach";
 import {
   AccountUsers,
+  AGENT_PATH,
   type AgentUser,
   AgentUsers,
   agentGid,
@@ -814,8 +815,10 @@ export class RunnerDaemon implements RequestObserver {
                 ...(opts.executorRun && !opts.agentsRun
                   ? {}
                   : {
-                      reach: (found: NonNullable<RunnerInfo["executors"]>) =>
-                        agentsReach(found, opts.home, opts.agentsRun),
+                      reach: (
+                        found: NonNullable<RunnerInfo["executors"]>,
+                        prev: NonNullable<RunnerInfo["executors"]>,
+                      ) => agentsReach(found, opts.home, opts.agentsRun, prev),
                     }),
               }
             : { before: () => addUsualDirs() }),
@@ -885,6 +888,7 @@ export class RunnerDaemon implements RequestObserver {
                     dir: AGENT_CLIS,
                     profile: AGENT_CLIS_PROFILE,
                     starts: (file: string) => agentsStart(file, opts.agentsRun),
+                    own: (command: string) => agentsFile(command, AGENT_PATH.split(":")),
                   },
                 },
                 own: async (cli: PinCli, pinned: string, released: boolean) =>

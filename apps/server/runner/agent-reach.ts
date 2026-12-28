@@ -1,10 +1,21 @@
 import { execFile } from "node:child_process";
 import { realpathSync } from "node:fs";
+import { chown, mkdtemp, rm } from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { CLI_HOME_ONLY, CLI_NAMES, type RunnerInfo } from "@agenteschat/adapters/machine-protocol";
 import { AGENT_PATH, type AgentUser, PROBE_AGENT_UID, readAgentUsers, SETPRIV, systemLauncher } from "./agent-users";
 import { CLI_COMMAND } from "./cli-copies";
-import { execResult, isExecutable, pickedCli, pickedCodex, type RunResult, versionLine } from "./executors";
+import {
+  execResult,
+  isExecutable,
+  pickedCli,
+  pickedCodex,
+  type RunResult,
+  realFile,
+  resolveCommand,
+  versionLine,
+} from "./executors";
 import { AGENT_CLIS } from "./service";
 
 type Executors = NonNullable<RunnerInfo["executors"]>;
@@ -22,7 +33,7 @@ type Executors = NonNullable<RunnerInfo["executors"]>;
 export type RunAs = (argv: string[], env: Record<string, string>) => Promise<RunResult>;
 
 const STAND_IN = [SETPRIV, `--reuid=${PROBE_AGENT_UID}`, `--regid=${PROBE_AGENT_UID}`, "--clear-groups", "--"];
-const STAND_IN_ENV = { PATH: `${AGENT_CLIS}:${AGENT_PATH}`, HOME: "/", LANG: "C.UTF-8" };
+const STAND_IN_ENV = { PATH: `${AGENT_CLIS}:${AGENT_PATH}`, LANG: "C.UTF-8" };
 /** Without the runner's own copies the agents run: what the computer itself has for them. */
 const withoutPicks = (env: Record<string, string>) => ({
   ...env,
@@ -42,6 +53,19 @@ const execAs: RunAs = ([file = "", ...args], env) =>
     );
   });
 
+/** A home of the stand-in's own while `use` runs: OpenCode writes in its home even to say its version. */
+async function withStandInHome<T>(use: (home: string) => Promise<T>): Promise<T> {
+  // On a full disk the look goes on without one.
+  const home = await mkdtemp(path.join(os.tmpdir(), "agentes-reach-")).catch(() => null);
+  if (!home) return use("/");
+  try {
+    if (process.getuid?.() === 0) await chown(home, PROBE_AGENT_UID, PROBE_AGENT_UID).catch(() => undefined);
+    return await use(home);
+  } finally {
+    await rm(home, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
 /** `command --version` as the agents run it: the first agent that can't start it, else the stand-in's answer. */
 export async function agentsVersion(
   command: string,
@@ -49,7 +73,9 @@ export async function agentsVersion(
   run: RunAs = execAs,
   envOf: (env: Record<string, string>) => Record<string, string> = (env) => env,
 ): Promise<RunResult> {
-  const first = await run([...STAND_IN, command, "--version"], envOf(STAND_IN_ENV));
+  const first = await withStandInHome((HOME) =>
+    run([...STAND_IN, command, "--version"], envOf({ ...STAND_IN_ENV, HOME })),
+  );
   if (!unreached(first) || users.length === 0) return first;
   let last = first;
   for (const u of users) {
@@ -94,12 +120,19 @@ export function agentsProgram(command: string, dirs?: readonly string[]): string
 
 /**
  * `found` as the agents reach it: each CLI at the version they start, and one some agent can't start leaves the list
- * for `broken[cli] = CLI_HOME_ONLY`. One whose check couldn't tell (a timeout, a crash) stays as root's look found it.
+ * for `broken[cli] = CLI_HOME_ONLY`. One whose check couldn't tell (a timeout, a crash) makes the look `unsure`: it
+ * stays at the version they started at the last look (`prev`), never at root's unless both start the same program.
  */
-export async function agentsReach(found: Executors, home: string, run?: RunAs): Promise<Executors> {
+export async function agentsReach(
+  found: Executors,
+  home: string,
+  run?: RunAs,
+  prev: Executors = {},
+): Promise<{ found: Executors; unsure: boolean }> {
   const users = readAgentUsers(home);
   const out: Executors = { ...found };
   const broken = { ...found.broken };
+  let unsure = false;
   for (const cli of CLI_NAMES) {
     const entry = found[cli];
     if (!entry) continue;
@@ -118,8 +151,18 @@ export async function agentsReach(found: Executors, home: string, run?: RunAs): 
       continue;
     }
     const version = r.status === 0 && !r.error ? versionLine(r).replace(/^opencode\s+/, "") : "";
-    if (/\d+\.\d+/.test(version)) out[cli] = { ...entry, version, ...(entry.path && file ? { path: file } : {}) };
+    const theirs = entry.path && file ? { path: file } : {};
+    if (/\d+\.\d+/.test(version)) {
+      out[cli] = { ...entry, version, ...theirs };
+      continue;
+    }
+    unsure = true;
+    // The same program as root's, or root's look couldn't tell either and kept the agents' last.
+    if (entry === prev[cli] || (file && file === realFile(resolveCommand(command)))) continue;
+    // A list kept from before the agents were asked says root's own version: that isn't theirs.
+    const last = prev[cli]?.version;
+    out[cli] = { ...entry, version: last && last !== entry.version ? last : "unknown", ...theirs };
   }
   if (Object.keys(broken).length) out.broken = broken;
-  return out;
+  return { found: out, unsure };
 }

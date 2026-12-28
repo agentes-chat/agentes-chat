@@ -127,7 +127,8 @@ each CLI on a PATH that leads to the image's copy. What the runner's root proces
 them, while the computer's list, and so `agent_runs.cli`, told root's version.
 
 - **One folder ahead on the PATH.** `/opt/agentes-clis` (`AGENT_CLIS`) comes first on the PATH an agent's
-  launcher sets. It holds a link to the runner's copy for each CLI the agents have moved to, and nothing for the others.
+  launcher sets. It holds a link to the runner's copy for each CLI the agents have moved to (back to the image's after a
+  hold), and nothing for the others.
   A worker, everything it starts and an agent's shell look a command up as each starts, so a link made, changed or
   taken away counts from the next start, with no word to a running worker and no restart. A login shell sets its PATH
   anew, so `/etc/profile.d/agentes-clis.sh` puts the folder ahead there, for the agents' users alone.
@@ -135,14 +136,24 @@ them, while the computer's list, and so `agent_runs.cli`, told root's version.
   version. A CLI is in it once a person sent a release of it to every computer (`fleet`, again for one the job sent
   already: `cli_releases.agents_at`), and its later releases follow by themselves. The job alone moves no agent of a
   CLI nobody sent. An older server names none, and its computers' agents run the image's copies, as before.
-- **Back at once.** `held` takes the agents off a release: to the one before it, where they ran that too and it is still
-  on the computer, else to the image's copy. The runner never links a copy newer than the version named, though root
-  keeps its own (§3). Unlike root's, this move goes down.
+- **No copy of the computer's that runs turns.** Where it has none (`/usr/local/bin/<cli>` is the runner's own link), or
+  one the server holds every turn back on (`CLI_FLOORS`), the agents run the runner's copy with no CLI named: with the
+  version now told as theirs, their turns would otherwise wait for a person to update it.
+- **A Claude Code sign-in several agents share** is run by root: on the agents' link where there is one, else on root's
+  own copy, as before, so these turns follow Claude Code's releases until a person first sends one.
+- **Back at once.** `held` takes the agents off a release a person sent: to the one before it, where they ran that too
+  and it is still on the computer, else to the image's copy. The runner never links a copy newer than the version named,
+  though root keeps its own (§3). Unlike root's, this move goes down. Where there is no image's copy to go back to, the
+  one before is there for about a day (`KEEP_COPY_MS`); after that the agents stay on the one held.
 - **Never a copy that doesn't start.** Root runs a new copy's `--version` as an agent's user before it links it, and one
   that doesn't answer is not linked. A link whose copy is gone is passed over on the PATH, to the image's.
-- **What ran is what is told.** The computer's list takes each CLI's version from that same look as an agent's user, so
-  `agent_runs.cli` names the copy the agents start. A Codex app-server kept between turns is replaced at the next turn
-  once the version changed. A Claude Code process kept between turns goes on until it closes for being idle.
+- **What ran is what is told.** The computer's list takes each CLI's version from that same look as an agent's user, and
+  `agent_runs.cli` starts from it. A look that can't tell keeps the last version read as an agent, never root's, and is
+  repeated soon. A Claude Code turn ends with the version its own process said (`BrainTurnTimings.cli`), which replaces
+  the list's in `agent_runs.cli`.
+- **A process kept between turns** is replaced, its session resumed, at the next turn once the CLI leads elsewhere:
+  Codex's app-server and Claude Code's process alike. A Claude Code process that holds the agent's work (a dev server)
+  goes on until that ends.
 
 ## Consequences
 

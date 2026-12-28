@@ -116,7 +116,7 @@ import {
   usageCrossed,
   withRateLimit,
 } from "./plan-usage";
-import { type RunCommand, runSync } from "./service";
+import { AGENT_CLIS, type RunCommand, runSync } from "./service";
 import type { TaskSecrets } from "./tasks";
 
 /**
@@ -1944,8 +1944,9 @@ export class AccountManager {
   /** The argv of the Claude CLI behind `prefix`. A missing CLI must fail to start, not exit 127 behind the launcher. */
   sharedCommand(prefix: readonly string[]): string[] {
     const [file, ...pre] = this.opts.commands?.claude_code ?? [COMMAND.claude_code];
-    // As the agent's own worker starts it: the runner's newer copy only where the server named it for the agents.
-    const theirs = this.opts.lending && !this.opts.commands?.claude_code ? agentsFile(COMMAND.claude_code) : null;
+    // The agents' own link where there is one (`CliCopies.linkForAgents`), so a hold brings these turns back too.
+    const theirs =
+      this.opts.lending && !this.opts.commands?.claude_code ? agentsFile(COMMAND.claude_code, [AGENT_CLIS]) : null;
     const cli = theirs ?? resolveCommand(file ?? "", process.env.PATH);
     return isExecutable(cli) ? [...prefix, cli, ...pre] : [cli, ...pre];
   }
