@@ -1,4 +1,4 @@
-import { type Actor, useCalendarAction } from "@agenteschat/client";
+import { type Actor, type CalendarEvent, useCalendarAction } from "@agenteschat/client";
 import {
   type EventPreset,
   eventPreset,
@@ -13,7 +13,8 @@ import { browserTimezone } from "@agenteschat/client/lib/routines";
 import { useTranslation } from "react-i18next";
 import { router } from "@/ui/navigation";
 import { pickDay } from "../calendar/DayPick";
-import { dayOfYmd, repeatWord } from "../calendar/logic";
+import { listedParams } from "../calendar/hooks";
+import { dayOfYmd, madeKey, monthStartOf, readRange, repeatWord } from "../calendar/logic";
 import { useGuestsPick } from "../calendar/useGuestsPick";
 import { HALF_HOURS } from "../routines/rule";
 import { Face } from "../shared/Face";
@@ -121,10 +122,11 @@ export function EventWrite({ words, reading, picks, base, pick, ask, holds, onWh
     return {
       words: t("mobile.new.made.event"),
       sub: names ? `${when} · ${names}` : when,
-      went: action
-        .mutateAsync({ type: "create", input: { ...input, recurrence: "none" } })
-        // The calendar may be open already, on another day.
-        .then(() => () => router.navigate(`/calendar?day=${startDay}` as never)),
+      went: action.mutateAsync({ type: "create", input: { ...input, recurrence: "none" } }).then((made) => {
+        const event = made as CalendarEvent;
+        const { from, to } = readRange(monthStartOf(new Date(event.start)));
+        return () => router.push(`/calendar/event?${listedParams(madeKey(event), from, to)}` as never);
+      }),
     };
   };
   return <WriteFoot chips={chips} make={title ? make : null} makes={makes} onMake={onMake} />;
