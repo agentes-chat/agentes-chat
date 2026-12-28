@@ -85,6 +85,7 @@ describe("phone error reports: an error that closes the app", () => {
   const errors = globalThis as { ErrorUtils?: unknown };
   const before = errors.ErrorUtils;
   let handler: Handler;
+  let keptAtExit = false;
   /** The app closed: what was still on its way went with it. */
   const reopen = async (where: typeof config | null = config) => {
     fake.reports.length = 0;
@@ -92,7 +93,10 @@ describe("phone error reports: an error that closes the app", () => {
   };
 
   beforeEach(async () => {
-    handler = () => {};
+    // The system's own, which closes the app.
+    handler = () => {
+      keptAtExit = disk.has(KEPT);
+    };
     errors.ErrorUtils = {
       getGlobalHandler: () => handler,
       setGlobalHandler: (next: Handler) => {
@@ -120,6 +124,11 @@ describe("phone error reports: an error that closes the app", () => {
     expect(disk.has(KEPT)).toBe(false);
     await reopen();
     expect(fake.reports).toHaveLength(0);
+  });
+
+  it("is on disk by the time the system closes the app", () => {
+    handler(new Error("boom"), true);
+    expect(keptAtExit).toBe(true);
   });
 
   it("an error the app goes on after isn't kept", () => {

@@ -142,7 +142,8 @@ function keepCrash(error: unknown, id: string) {
       message: e.message,
       stack: e.stack,
     };
-    new File(Paths.document, KEPT_CRASH).write(JSON.stringify(crash));
+    // `write` would only be queued, and the system closes the app as soon as this returns.
+    new File(Paths.document, KEPT_CRASH).writeSync(JSON.stringify(crash));
   } catch {
     // Nothing to keep it in: the crash goes on as before.
   }
