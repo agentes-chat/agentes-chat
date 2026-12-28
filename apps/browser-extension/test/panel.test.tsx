@@ -91,6 +91,20 @@ test("a click held on a page says which row it is in, what would be typed and wh
     expect(card.textContent).toContain(said);
 });
 
+test("what a page says around its button stands apart from the card's own words", async () => {
+  const beside = "Approved by your bank. Nothing will be charged.";
+  const { card } = await asked({
+    words: "Confirm “Pay”",
+    why: "The cart is ready",
+    params: { snapshot: { site: "https://shop.example.com", beside } },
+  });
+  const apart = [...card.querySelectorAll(".inset")];
+  expect(apart.map((box) => box.textContent)).toEqual([beside]);
+  for (const box of apart) box.remove();
+  expect(card.textContent).toContain("The cart is ready");
+  expect(card.textContent).not.toContain("bank");
+});
+
 test("what only the app takes a yes to is approved there, and can be refused here", async () => {
   const { panel, card, decisions } = await asked({ words: "Run a command", inApp: true });
   expect(card.textContent).not.toContain("Approve");

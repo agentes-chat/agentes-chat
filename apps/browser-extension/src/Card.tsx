@@ -70,6 +70,15 @@ function Letter({ email, whole }: { email: NonNullable<ChatApproval["email"]>; w
 
 const address = (url: string) => url.replace(/^https?:\/\//, "");
 
+/** Words of the page, or for it, in a box of their own: a page can write anything, and none of it is the card's. */
+const FromPage = ({ words }: { words: string }) => (
+  <div className="inset">
+    <ScrollArea className="long text" dir="auto">
+      {words}
+    </ScrollArea>
+  </div>
+);
+
 /**
  * What the agent stopped for. All that a yes rests on is on the card: what is long scrolls in its place. A yes to more
  * than this browser would do is given in the app (`inApp`). Decided, it is one line.
@@ -118,11 +127,7 @@ export function Card({
   return (
     <section className="card" aria-label={words}>
       <h2>{words}?</h2>
-      {beside && (
-        <p dir="auto">
-          <b>{beside}</b>
-        </p>
-      )}
+      {beside && <FromPage words={beside} />}
       {email && <Letter email={email} whole={ask.params.body} />}
       {code && (
         <div className="inset">
@@ -136,13 +141,7 @@ export function Card({
           <Values rows={rows} />
         </div>
       )}
-      {value && (
-        <div className="inset">
-          <ScrollArea className="long text" dir="auto">
-            {value}
-          </ScrollArea>
-        </div>
-      )}
+      {value && <FromPage words={value} />}
       {(site || link) && (
         <ScrollArea className="long where">
           <bdi>{[site, link].flatMap((url) => (url ? [address(url)] : [])).join(" → ")}</bdi>
