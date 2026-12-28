@@ -255,6 +255,9 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   and the window manager may leave it behind. On Wayland a window can ask for neither, and one that appears may be handed
   the keyboard, so it stays where it is. On X11 the order of the windows isn't kept: a window that was behind others goes
   below them all when the ring ends, and stays in front after Decline.
+  *Amended 2026-12-28:* on X11 the window asks to go over the window on top, by name: Xfce's window manager answers a
+  plain raise with the keyboard too. On GNOME's X11 it stays where it is, as on Wayland: mutter keeps it under the window
+  in use, and GNOME Shell makes a notification of its own of the attempt.
 - **When it doesn't come,** and the ring keeps its sound, notification and icon: the app's notifications are off, its
   settings cover the page, the window is full screen on another desktop or floats for another call, or the system says
   not to interrupt. On Windows that is `SHQueryUserNotificationState` (a full-screen app, a presentation) and Do Not
@@ -331,3 +334,13 @@ What comes to a server or account the window isn't on is now told by the app its
 - With the window in front the app still shows none of the page's. It shows another server's there too, since the page
   says nothing of it.
 - What waited is dropped once the person turns notifications off, and the page's once the window has the focus.
+
+## Addendum 2026-12-28: the app's icon and a notification's click on GNOME
+
+- **On GNOME nothing marks the window as calling** (`dock::call`), for a call, an approval or a call on another server.
+  GNOME Shell turns that mark into a notification of its own, over the title of the page open in the window, and shows it
+  in line with the app's, which it can hold back. There the app's own notification tells, and the launcher has the
+  number. Other desktops keep the mark, on the taskbar.
+- **On Wayland a click brings the window from behind others.** A window comes in front there only with a token of the
+  desktop's, which arrives in a signal of its own with the click (`ActivationToken`). The notification plugin drops it, so
+  the app hears that signal itself and hands the token to GDK (`notices::wayland`).

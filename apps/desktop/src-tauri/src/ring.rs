@@ -599,7 +599,9 @@ mod system {
 
 /// Linux. On X11 (and so under XWayland) a window can ask to appear without the keyboard, and the window manager may
 /// still leave it behind. On Wayland no window can ask for either, and one that appears may be handed the keyboard:
-/// there it stays where it is and the ring has its notification.
+/// there it stays where it is and the ring has its notification. On GNOME's X11 too: its window manager keeps the window
+/// under the one in use whatever it asks, and marks it as calling, which its shell makes a notification of
+/// (`dock::call`).
 #[cfg(target_os = "linux")]
 mod system {
     use gtk::prelude::*;
@@ -637,7 +639,7 @@ mod system {
 
     pub fn show(window: &Window, was: Was) -> Option<Before> {
         let native = window.gtk_window().ok()?;
-        if !native.display().type_().name().contains("X11") {
+        if !native.display().type_().name().contains("X11") || crate::dock::on_gnome() {
             return None;
         }
         native.set_focus_on_map(false);
@@ -650,7 +652,12 @@ mod system {
             native.show_all();
         }
         if let Some(surface) = native.window() {
-            surface.raise();
+            // Over the window on top, by name: a plain raise asks for the top alone, and Xfce's window manager answers
+            // it with the keyboard too.
+            match surface.screen().window_stack().last() {
+                Some(top) => surface.restack(Some(top), true),
+                None => surface.raise(),
+            }
         }
         native.set_focus_on_map(true);
         Some(Before)

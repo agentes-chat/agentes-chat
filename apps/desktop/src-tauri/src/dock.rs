@@ -55,6 +55,23 @@ fn dot() -> tauri::image::Image<'static> {
     tauri::image::Image::new(rgba.as_slice(), N, N)
 }
 
+/// The app's icon calls for the person (the Dock's bounce, the taskbar button's flash), or stops. Not on GNOME, whose
+/// shell makes a notification of its own of a window marked so, over the page's title ("… is ready"), and shows it in
+/// line with ours: there the app's own notification tells it, and its number is on the launcher.
+pub fn call(window: &tauri::Window, how: Option<UserAttentionType>) {
+    #[cfg(target_os = "linux")]
+    if on_gnome() {
+        return;
+    }
+    let _ = window.request_user_attention(how);
+}
+
+/// GNOME, or a desktop on its shell (Ubuntu's names itself `ubuntu:GNOME`).
+#[cfg(target_os = "linux")]
+pub fn on_gnome() -> bool {
+    std::env::var("XDG_CURRENT_DESKTOP").is_ok_and(|names| names.split(':').any(|name| name == "GNOME"))
+}
+
 /// The site's counts (`this_mac` `badge`): the badge, a bounce when more waits than before, and the popover's
 /// "3 waiting for you".
 pub fn set_badge(app: &AppHandle, waiting: u32, unread: u32) {
@@ -82,7 +99,7 @@ pub fn set_badge(app: &AppHandle, waiting: u32, unread: u32) {
         .and_then(|w| w.is_focused().ok())
         .unwrap_or(false);
     if more && !in_front {
-        let _ = window.request_user_attention(Some(UserAttentionType::Informational));
+        call(&window, Some(UserAttentionType::Informational));
     }
 }
 
