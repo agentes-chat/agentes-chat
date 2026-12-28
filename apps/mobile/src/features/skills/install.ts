@@ -55,11 +55,8 @@ export function skillSource(at: {
     const install = picked.get(at.zip);
     return install ? { from: "zip", ...install } : null;
   }
-  const url = at.url?.trim() ?? "";
-  const link = githubSkillLink(url);
-  if (!link) return null;
-  // A whole link goes as it came: the server finds the agent's card it is from by it.
-  return { from: "link", url: /^https:\/\/(github|raw\.githubusercontent)\.com\//.test(url) ? url : link };
+  const url = githubSkillLink(at.url ?? "");
+  return url ? { from: "link", url } : null;
 }
 
 /**

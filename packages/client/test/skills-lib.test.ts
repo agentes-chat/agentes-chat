@@ -182,7 +182,7 @@ describe("skills from a private repository (web and phone)", () => {
     ],
     ["without its https", "github.com/acme/skills", "acme/skills"],
     ["with www and a last slash", "http://www.github.com/acme/skills/", "acme/skills"],
-    ["with what a page put after it", "https://github.com/acme/skills?tab=readme-ov-file#install", "acme/skills"],
+    ["with what a page put after it", "github.com/acme/skills?tab=readme-ov-file#install", "acme/skills"],
     ["in a sentence", "Dá uma olhada em https://github.com/acme/skills.", "acme/skills"],
     ["in a formatted link", "[Skills](https://github.com/acme/skills) da Acme", "acme/skills"],
     ["only the repository's name", " acme/agent-skills ", "acme/agent-skills"],
@@ -191,9 +191,11 @@ describe("skills from a private repository (web and phone)", () => {
     expect(githubSkillLink(typed)).toBe(`https://github.com/${at}`);
   });
 
-  test("a file's link as GitHub's Raw button gives it is one too", () => {
-    const raw = "https://raw.githubusercontent.com/acme/skills/main/pr-review/SKILL.md";
-    expect(githubSkillLink(raw)).toBe(raw);
+  test.each([
+    ["a file's, as GitHub's Raw button gives it", "raw.githubusercontent.com/acme/skills/main/pr-review/SKILL.md"],
+    ["one with what a page put after it", "github.com/acme/skills?tab=readme-ov-file"],
+  ])("a whole link stays as it came: %s", (_, link) => {
+    expect(githubSkillLink(` https://${link}\n`)).toBe(`https://${link}`);
   });
 
   test.each([

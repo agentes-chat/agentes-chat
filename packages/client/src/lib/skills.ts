@@ -72,19 +72,20 @@ export const pickableCount = (choices: readonly { name: string }[]) => new Set(c
 /** A repository's link on GitHub, as the import reads it. */
 export const githubRepoLink = (fullName: string) => `https://github.com/${fullName}`;
 
-/**
- * An address on GitHub among other words (a file's as its "Raw" button gives it, too), down to where it ends: a space,
- * a quote, a bracket or its query.
- */
+/** A whole link to a repository on GitHub, or to what is in one (a file's as its "Raw" button gives it, too). */
+const GITHUB_LINK = /^https:\/\/(?:github|raw\.githubusercontent)\.com\/[^/\s]+\/[^/\s]\S*$/;
+/** An address there among other words, down to where it ends: a space, a quote, a bracket or its query. */
 const GITHUB_ADDRESS =
   /(?:^|[^\w.-])(?:www\.)?(github\.com|raw\.githubusercontent\.com)\/([\w-]+\/[\w.-]+(?:\/[^\s"'<>()[\]?#]*)?)/i;
 
 /**
  * The GitHub link in what was typed or pasted: with its `https://` or without, alone or in a sentence, or only a
- * repository's name (`owner/repo`). Null when there is none.
+ * repository's name (`owner/repo`). Null when there is none. A whole link stays as it came: an agent's card that offers
+ * one is found by it.
  */
 export function githubSkillLink(text: string): string | null {
   const words = text.trim();
+  if (GITHUB_LINK.test(words)) return words;
   const [, host = "", at = ""] = GITHUB_ADDRESS.exec(words) ?? [];
   if (!at) return /^[\w-]+\/[\w.-]+$/.test(words) ? githubRepoLink(words) : null;
   // What closes the sentence isn't the link's.
