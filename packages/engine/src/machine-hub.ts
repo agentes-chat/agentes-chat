@@ -505,7 +505,7 @@ export const stopHeldTurn = (
   runId: string,
   waitMs = HELD_TURN_LONGEST_MS,
 ) =>
-  // Taking a turn over reads its run alone.
+  // The runner reads its run alone to end it.
   stopHeld(hub, machineId, { op: "brain.turn", runId } as Extract<MachineRequest, { op: "brain.turn" }>, waitMs);
 
 /**
@@ -775,10 +775,12 @@ export function isNewWork(request: MachineRequest) {
     // A problem report reads the computer, paused or not.
     case "report.collect":
       return false;
-    // A command, or a turn, taken over or stopped already runs there.
+    // A command taken over already runs there.
     case "exec":
-    case "brain.turn":
       return request.reattach === undefined;
+    // So does a turn told to end. One taken over goes on working, which a hold on its workspace or agent is to end.
+    case "brain.turn":
+      return request.reattach !== "stop";
     case "secret":
       return request.action !== "discard" && request.action !== "remove" && request.action !== "activate";
     // Watching a desktop isn't (the runner starts one that isn't running, and it stays on); taking control of it
@@ -2415,7 +2417,9 @@ export function createMachineHub(deps: MachineHubDeps) {
       }
       const id = crypto.randomUUID();
       const timeoutMs = options.timeoutMs ?? requestTimeoutMs(request);
-      const turn = request.op === "brain.turn" ? (request as Extract<MachineRequest, { op: "brain.turn" }>) : null;
+      // A turn's stop is no turn: nobody hears events of it, and it carries its run alone (`stopHeldTurn`).
+      const asked = request.op === "brain.turn" ? (request as Extract<MachineRequest, { op: "brain.turn" }>) : null;
+      const turn = asked?.reattach === "stop" ? null : asked;
       const brain = turn
         ? { runId: turn.runId, token: turn.mcp.token, kind: turn.kind, asker: other?.from }
         : undefined;

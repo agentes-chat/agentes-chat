@@ -1650,7 +1650,8 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
     second.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
 
     // Its run was canceled while the link was down: the server's stop ends it, and the ask gets how it ended.
-    second.frame(turnRequest("t2", "run1", "stop"));
+    // It names the run alone, all a server has once no worker of its own has the turn.
+    second.frame({ type: "request", id: "t2", op: "brain.turn", runId: "run1", reattach: "stop" } as ServerFrame);
     await waitFor(() => second.sent.some((f) => f.id === "t2"));
     expect(t.aborted).toBe(1);
     expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: false });
