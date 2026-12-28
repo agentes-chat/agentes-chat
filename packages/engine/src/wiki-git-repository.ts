@@ -38,13 +38,16 @@ export interface GitAuthor {
   at: string;
 }
 
+/** What each file becomes, null for one that goes. */
+export type WikiGitChanges = Map<string, string | null>;
+
 export interface GitSnapshot {
   head: string | null;
   files: Map<string, GitNote>;
   /** Who last changed these files, or took them away. What the recent history doesn't say is left out. */
   authors(paths: string[]): Promise<Map<string, GitAuthor>>;
   /** Prepare a single commit, then recheck permissions immediately before publishing it. */
-  publish(changes: Map<string, string>, beforePush: () => Promise<void>): Promise<string | null>;
+  publish(changes: WikiGitChanges, beforePush: () => Promise<void>): Promise<string | null>;
 }
 
 /** Where a repository answers, with no branch chosen yet. */
@@ -472,6 +475,13 @@ export async function withGitIndex<T>(
           checkParents(tree, full);
           const entry = tree.get(full);
           if (entry && !regular(entry)) throw invalidPath();
+          if (body === null) {
+            if (!entry) continue;
+            count--;
+            updates.push(`0 ${"0".repeat(entry.sha.length)}\t${full}\0`);
+            tree.delete(full);
+            continue;
+          }
           if (!entry) count++;
           bytes += checkNote(body);
           if (count > MAX_NOTES || bytes > MAX_TOTAL_BYTES) throw tooLarge();
@@ -509,7 +519,8 @@ export async function withGitIndex<T>(
         }
         for (const [path, body] of changes) {
           const entry = tree.get(`${prefix}${path}`);
-          if (entry) files.set(path, { body, sha: entry.sha });
+          if (body === null) files.delete(path);
+          else if (entry) files.set(path, { body, sha: entry.sha });
         }
         return commit;
       },

@@ -52,6 +52,7 @@ import {
 const {
   wikiPages,
   wikiFolders,
+  wikiGitSyncs,
   wikiFolderAudiences,
   orgRoles,
   organizationMembers,
@@ -459,12 +460,12 @@ async function ruleFor(db: Executor, orgId: string, folder: string) {
   return closestRule(rules, folder);
 }
 
-/** Tells whether a new page in a folder would be limited to part of the workspace, by the folder's own access. */
+/** For each folder, the one whose access limits it to part of the workspace: itself or one above. Null when open. */
 export async function limitedWikiFolders(db: Executor, orgId: string) {
   const rules = await db.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
   return (folder: string) => {
     const rule = closestRule(rules, folder);
-    return !!rule && isLimited(rule);
+    return rule && isLimited(rule) ? rule.folder : null;
   };
 }
 
@@ -1065,7 +1066,8 @@ export async function createWikiPage(
   actor: WikiActor,
   orgId: string,
   input: WikiPageInput,
-  options: { allowDuplicate?: boolean; requireOpen?: boolean } = {},
+  /** `within`, for a file from a repository: the one folder whose access its page may take, or null for none. */
+  options: { allowDuplicate?: boolean; within?: string | null } = {},
 ): Promise<WikiPageView> {
   const { db } = deps;
   await requireWriter(db, actor, orgId);
@@ -1113,8 +1115,8 @@ export async function createWikiPage(
       })
       .returning();
     if (!page) throw new Error("wiki insert returned nothing");
-    // A repository import must respect the folder's inherited audience, even for an administrator.
-    if (options.requireOpen && isLimited(page)) {
+    // A file never lands under an access its sync doesn't carry, even for an administrator.
+    if (options.within !== undefined && isLimited(page) && page.audienceFolder !== options.within) {
       throw new ForbiddenError("This folder is limited to part of the workspace", "wiki.git_folder_limited");
     }
     await requireStaysVisible(tx, actor, page);
@@ -1745,7 +1747,7 @@ function targetSql(target: WikiBulkTarget | { all: true }) {
   if ("folder" in target) {
     const folder = cleanFolder(target.folder);
     if (!folder) throw new ValidationError("Choose a folder", "wiki.folder_required");
-    return atOrUnder(wikiPages.folder, folder);
+    return underWikiFolder(wikiPages.folder, folder);
   }
   if ("importId" in target) return sql`${wikiPages.source}->>'importId' = ${target.importId}`;
   return sql`(${wikiPages.source}->>'type' = ${target.source.type} and ${wikiPages.source}->>'id' = ${target.source.name}
@@ -2373,6 +2375,14 @@ async function requireInsideRule(
   }
 }
 
+/** Refuses whoever doesn't see a folder, and with `edit` whoever may not change its pages. */
+export async function requireWikiFolder(db: Database, userId: string, orgId: string, folder: string, edit: boolean) {
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const rule = await ruleFor(db, orgId, folder);
+  const who = { userId, admin: can(membership, "administrator") };
+  await requireInsideRule(db, who, orgId, rule && !edit ? { ...rule, editorsLimited: false } : rule);
+}
+
 /**
  * Sets a folder's audience (both `null` opens it): it reaches the pages in it and its subfolders, and a page created
  * or moved in takes it. A page keeps its own narrower audience, cut to fit; opening a folder opens only the pages that
@@ -2441,7 +2451,7 @@ export async function setWikiFolderAudience(
 /** After `path` changed: its subfolders' audiences and every page under it, deleted ones too, follow. */
 async function reapplyFolder(tx: Executor, orgId: string, path: string) {
   // The root ("") holds every page and folder.
-  const under = path ? atOrUnder(wikiPages.folder, path) : sql`true`;
+  const under = path ? underWikiFolder(wikiPages.folder, path) : sql`true`;
   const rules = await tx.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
   const holders = new Map<string, { audience: Set<string>; editors: Set<string> }>();
   const heldBy = async (rule: FolderRule) => {
@@ -2500,17 +2510,21 @@ async function reapplyFolder(tx: Executor, orgId: string, path: string) {
 
 // ── Folders ──────────────────────────────────────────────────────────────────
 
-type FolderColumn = typeof wikiPages.folder | typeof wikiFolders.folder | typeof wikiFolderAudiences.folder;
+type FolderColumn =
+  | typeof wikiPages.folder
+  | typeof wikiFolders.folder
+  | typeof wikiFolderAudiences.folder
+  | typeof wikiGitSyncs.folder;
 
 /** `path` and everything under it. */
-const atOrUnder = (column: FolderColumn, path: string) =>
+export const underWikiFolder = (column: FolderColumn, path: string) =>
   sql`(${column} = ${path} or starts_with(${column}, ${`${path}/`}))`;
 
 /** Forgets the folders made at `path` and under it. Returns whether there was any. */
 async function dropFolders(db: Executor, orgId: string, path: string) {
   const gone = await db
     .delete(wikiFolders)
-    .where(and(eq(wikiFolders.orgId, orgId), atOrUnder(wikiFolders.folder, path)))
+    .where(and(eq(wikiFolders.orgId, orgId), underWikiFolder(wikiFolders.folder, path)))
     .returning({ id: wikiFolders.id });
   return gone.length > 0;
 }
@@ -2555,18 +2569,20 @@ const folderTaken = (folder: string) =>
   new ConflictError(`A folder "${folder}" already exists`, "wiki.folder_exists", { folder });
 
 /**
- * Whether a folder is already at `path` or under it: a page or a folder made by hand. An access left there by a folder
- * that is gone takes the place only from one that arrives with its own (`access`): a folder made there again is as
- * limited as it was.
+ * Whether a folder is already at `path` or under it: a page or a folder made by hand. An access or a repository left
+ * there by a folder that is gone takes the place only from one that arrives with its own (`access`): a folder made
+ * there again is as limited, and goes to the same place, as it did.
  */
 async function folderInUse(db: Executor, orgId: string, path: string, access = false) {
   const [row] = rowsOf<{ used: boolean | string }>(
     await db.execute(sql`select
       exists (select 1 from ${wikiPages} where ${wikiPages.orgId} = ${orgId} and ${wikiPages.deletedAt} is null
-        and ${atOrUnder(wikiPages.folder, path)})
-      or exists (select 1 from ${wikiFolders} where ${wikiFolders.orgId} = ${orgId} and ${atOrUnder(wikiFolders.folder, path)})
-      or (${access} and exists (select 1 from ${wikiFolderAudiences} where ${wikiFolderAudiences.orgId} = ${orgId}
-        and ${atOrUnder(wikiFolderAudiences.folder, path)})) as used`),
+        and ${underWikiFolder(wikiPages.folder, path)})
+      or exists (select 1 from ${wikiFolders} where ${wikiFolders.orgId} = ${orgId} and ${underWikiFolder(wikiFolders.folder, path)})
+      or (${access} and (exists (select 1 from ${wikiFolderAudiences} where ${wikiFolderAudiences.orgId} = ${orgId}
+        and ${underWikiFolder(wikiFolderAudiences.folder, path)})
+        or exists (select 1 from ${wikiGitSyncs} where ${wikiGitSyncs.orgId} = ${orgId}
+        and ${underWikiFolder(wikiGitSyncs.folder, path)}))) as used`),
   );
   return row?.used === true || row?.used === "t";
 }
@@ -2638,7 +2654,7 @@ export async function moveWikiFolder(deps: WikiDeps, userId: string, orgId: stri
     const made = await tx
       .select()
       .from(wikiFolders)
-      .where(and(eq(wikiFolders.orgId, orgId), atOrUnder(wikiFolders.folder, path)));
+      .where(and(eq(wikiFolders.orgId, orgId), underWikiFolder(wikiFolders.folder, path)));
     if (live.mine.length === 0 && made.length === 0) throw new NotFoundError("Folder not found", "wiki.folder_missing");
     if (await folderInUse(tx, orgId, next, true)) throw folderTaken(next);
 
@@ -2662,6 +2678,17 @@ export async function moveWikiFolder(deps: WikiDeps, userId: string, orgId: stri
         .set({ folder: rebased(row.folder) })
         .where(eq(wikiFolders.id, row.id));
     }
+    // Its repository goes with it, and so do its subfolders'. A run under way reads the old name: it starts over.
+    const synced = await tx
+      .select({ id: wikiGitSyncs.id, folder: wikiGitSyncs.folder })
+      .from(wikiGitSyncs)
+      .where(and(eq(wikiGitSyncs.orgId, orgId), underWikiFolder(wikiGitSyncs.folder, path)));
+    for (const row of synced) {
+      await tx
+        .update(wikiGitSyncs)
+        .set({ folder: rebased(row.folder), syncingUntil: null })
+        .where(eq(wikiGitSyncs.id, row.id));
+    }
     for (const folder of new Set(pages.map((p) => p.folder))) {
       const ids = pages.filter((p) => p.folder === folder).map((p) => p.id);
       // Following nobody until `reapplyFolder`: what each page allows now is the most it will allow there.
@@ -2680,12 +2707,12 @@ export async function moveWikiFolder(deps: WikiDeps, userId: string, orgId: stri
     const [left] = await tx
       .select({ id: wikiPages.id })
       .from(wikiPages)
-      .where(and(eq(wikiPages.orgId, orgId), atOrUnder(wikiPages.folder, path)))
+      .where(and(eq(wikiPages.orgId, orgId), underWikiFolder(wikiPages.folder, path)))
       .limit(1);
     if (!left) {
       await tx
         .delete(wikiFolderAudiences)
-        .where(and(eq(wikiFolderAudiences.orgId, orgId), atOrUnder(wikiFolderAudiences.folder, path)));
+        .where(and(eq(wikiFolderAudiences.orgId, orgId), underWikiFolder(wikiFolderAudiences.folder, path)));
     }
     for (const page of live.mine) await enqueueIndex(tx, { orgId, kind: "wiki", sourceId: page.id });
     await recordAudit(tx, {

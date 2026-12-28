@@ -1,27 +1,17 @@
-import { and, type Database, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, inArray, isNotNull, isNull, ne, schema, sql } from "@agenteschat/db";
 import { ValidationError } from "./errors";
-import { cleanFolder, limitedWikiFolders, WIKI_LIMITS } from "./wiki";
+import { cleanFolder, WIKI_LIMITS } from "./wiki";
 import { readWikiGitNote, type WikiGitNote, wikiGitTags, writeWikiGitNote } from "./wiki-git-format";
 import { type WikiGitLinks, type WikiGitLinkTarget, wikiGitLinks } from "./wiki-git-links";
 import { mergeWikiText } from "./wiki-git-merge";
 import { safeWikiPath, wikiGitPathOf } from "./wiki-git-paths";
 import { checkNote, type GitNote, type GitSnapshot, MAX_NOTES, MAX_TOTAL_BYTES } from "./wiki-git-repository";
+import { fromSync, insideSync, type WikiGitScope, wikiGitScope } from "./wiki-git-scope";
 import { wikiSlug } from "./wiki-links";
 
 const { wikiPages: pages, wikiGitSyncFiles: files } = schema;
 export type WikiGitMapping = typeof files.$inferSelect;
 type Sync = typeof schema.wikiGitSyncs.$inferSelect;
-
-export const eligible = (orgId: string) =>
-  and(
-    eq(pages.orgId, orgId),
-    isNull(pages.deletedAt),
-    eq(pages.locked, false),
-    eq(pages.restricted, false),
-    eq(pages.agentsLimited, false),
-    eq(pages.editorsLimited, false),
-    eq(pages.agentEditorsLimited, false),
-  ) as SQL;
 
 const PAGE = {
   id: pages.id,
@@ -69,6 +59,9 @@ export interface WikiGitPlan {
   /** Different on both sides: someone chooses. With no `remote`, the file is gone. */
   conflicts: { page: WikiGitPage; path: string; remote?: GitNote; prior?: WikiGitMapping; known: boolean }[];
   outgoing: WikiGitOutgoing[];
+  /** Files of pages that another sync carries now and has already sent: they go out of this repository. */
+  leaving: { path: string; pageId: string }[];
+  scope: WikiGitScope;
 }
 export interface WikiGitOutgoing {
   page: WikiGitPage;
@@ -97,19 +90,19 @@ export function pageName(path: string) {
   return { title: title.slice(0, WIKI_LIMITS.title), folder };
 }
 
-async function eligiblePages(db: Database, orgId: string): Promise<WikiGitPage[]> {
+async function pagesOf(db: Database, scope: WikiGitScope): Promise<WikiGitPage[]> {
   const [size] = await db
     .select({
       notes: sql<number>`count(*)::integer`,
       bytes: sql<number>`coalesce(sum(octet_length(${pages.body})), 0)`,
     })
     .from(pages)
-    .where(eligible(orgId));
+    .where(scope.pages);
   if (!size || size.notes > MAX_NOTES || Number(size.bytes) > MAX_TOTAL_BYTES) throw tooLarge();
   const rows = await db
     .select(PAGE)
     .from(pages)
-    .where(eligible(orgId))
+    .where(scope.pages)
     .orderBy(pages.createdAt, pages.id)
     .limit(MAX_NOTES + 1);
   if (rows.length > MAX_NOTES) throw tooLarge();
@@ -155,30 +148,30 @@ function freeSlug(title: string, taken: Set<string>) {
 /** Compares the wiki with the repository. Pages the sync may not carry are never read, nor their texts. */
 export async function planWikiGit(
   db: Database,
-  sync: Pick<Sync, "orgId" | "directory"> & { id?: string },
+  sync: Pick<Sync, "orgId" | "directory" | "folder" | "sharesLimited"> & { id?: string },
   repo: Pick<GitSnapshot, "files">,
   /** Another branch or folder is a first meeting: nothing is known to be common, and no text stands for the other. */
   elsewhere = false,
 ): Promise<WikiGitPlan> {
   const { orgId } = sync;
-  const active = await eligiblePages(db, orgId);
+  const scope = await wikiGitScope(db, sync);
+  const active = await pagesOf(db, scope);
   const byPage = new Map(active.map((page) => [page.id, page]));
   const live = await db
     .select({ slug: pages.slug })
     .from(pages)
     .where(and(eq(pages.orgId, orgId), isNull(pages.deletedAt)));
   const taken = new Set(live.map(({ slug }) => slug));
-  const isLimited = await limitedWikiFolders(db, orgId);
   // Keep the paths of trashed and limited pages reserved. Never read their saved content or republish them.
-  const scope = and(eq(files.orgId, orgId), sync.id ? eq(files.syncId, sync.id) : sql`false`);
-  const reserved = await db.select({ path: files.filePath, pageId: files.pageId }).from(files).where(scope);
+  const mine = and(eq(files.orgId, orgId), sync.id ? eq(files.syncId, sync.id) : sql`false`);
+  const reserved = await db.select({ path: files.filePath, pageId: files.pageId }).from(files).where(mine);
   const used = new Set(reserved.map((row) => row.path));
   const bound = new Set(reserved.map((row) => row.pageId));
   const tracked = await db
     .select({ file: files })
     .from(files)
-    .innerJoin(pages, and(eq(pages.id, files.pageId), eligible(orgId)))
-    .where(scope);
+    .innerJoin(pages, and(eq(pages.id, files.pageId), scope.pages))
+    .where(mine);
 
   const notes = new Map([...repo.files].map(([path, { body }]) => [path, readWikiGitNote(body)]));
   const pairs: Pair[] = [];
@@ -193,7 +186,7 @@ export async function planWikiGit(
   const candidates = new Map<string, WikiGitPage[]>();
   for (const page of active) {
     if (bound.has(page.id)) continue;
-    const path = wikiGitPathOf(page);
+    const path = wikiGitPathOf({ title: page.title, folder: insideSync(page.folder, sync) });
     const group = candidates.get(path) ?? [];
     group.push(page);
     candidates.set(path, group);
@@ -213,9 +206,10 @@ export async function planWikiGit(
     if (match && group) {
       group.splice(group.indexOf(match), 1);
       pair(match, path);
-    } else if (!isLimited(name.folder)) {
-      arriving.push({ path, remote, note, title, folder: name.folder, slug: freeSlug(title, taken) });
+      continue;
     }
+    const folder = cleanFolder(fromSync(name.folder, sync));
+    if (scope.takes(folder)) arriving.push({ path, remote, note, title, folder, slug: freeSlug(title, taken) });
   }
   for (const [candidate, group] of candidates) {
     let suffix = 2;
@@ -228,7 +222,16 @@ export async function planWikiGit(
     }
   }
 
-  const plan: WikiGitPlan = { renames: [], edits: [], imports: [], settled: [], conflicts: [], outgoing: [] };
+  const plan: WikiGitPlan = {
+    renames: [],
+    edits: [],
+    imports: [],
+    settled: [],
+    conflicts: [],
+    outgoing: [],
+    leaving: elsewhere || !sync.id ? [] : await leavingFiles(db, { orgId, id: sync.id }, scope, repo),
+    scope,
+  };
   const targets: WikiGitLinkTarget[] = [];
   const work = pairs.map((item) => {
     const { page, path, prior, note } = item;
@@ -269,8 +272,52 @@ export async function planWikiGit(
   return plan;
 }
 
+/**
+ * Files of pages that went to a folder another sync carries. Each one leaves only once the other repository has it, and
+ * only as this sync left it: a text changed in Git since is nobody's to delete.
+ */
+async function leavingFiles(
+  db: Database,
+  sync: { orgId: string; id: string },
+  scope: WikiGitScope,
+  repo: Pick<GitSnapshot, "files">,
+) {
+  const moved = await db
+    .select({ path: files.filePath, sha: files.blobSha, pageId: pages.id, folder: pages.folder })
+    .from(files)
+    .innerJoin(pages, and(eq(pages.id, files.pageId), isNull(pages.deletedAt), sql`not (${scope.around})`))
+    .where(
+      and(eq(files.orgId, sync.orgId), eq(files.syncId, sync.id), isNull(files.conflictAt), isNotNull(files.blobSha)),
+    );
+  if (!moved.length) return [];
+  const sent = await db
+    .select({ pageId: files.pageId, syncId: files.syncId })
+    .from(files)
+    .where(
+      and(
+        eq(files.orgId, sync.orgId),
+        ne(files.syncId, sync.id),
+        isNotNull(files.blobSha),
+        inArray(
+          files.pageId,
+          moved.map(({ pageId }) => pageId),
+        ),
+      ),
+    );
+  const there = new Set(sent.map(({ pageId, syncId }) => `${pageId}:${syncId}`));
+  return moved.flatMap(({ path, sha, pageId, folder }) =>
+    there.has(`${pageId}:${scope.ownerOf(folder)}`) && (repo.files.get(path)?.sha ?? sha) === sha
+      ? [{ path, pageId }]
+      : [],
+  );
+}
+
 /** How links read between the pages a sync carries now and their files, for the two versions of one page. */
-export async function syncedLinks(db: Database, sync: Pick<Sync, "id" | "orgId" | "directory">) {
+export async function syncedLinks(
+  db: Database,
+  sync: Pick<Sync, "id" | "orgId" | "directory" | "folder" | "sharesLimited">,
+) {
+  const scope = await wikiGitScope(db, sync);
   const live = await db
     .select({ id: pages.id, slug: pages.slug, title: pages.title, aliases: pages.aliases })
     .from(pages)
@@ -278,7 +325,7 @@ export async function syncedLinks(db: Database, sync: Pick<Sync, "id" | "orgId" 
   const paths = await db
     .select({ id: files.pageId, path: files.filePath })
     .from(files)
-    .innerJoin(pages, and(eq(pages.id, files.pageId), eligible(sync.orgId)))
+    .innerJoin(pages, and(eq(pages.id, files.pageId), scope.pages))
     .where(and(eq(files.orgId, sync.orgId), eq(files.syncId, sync.id)));
   const pathOf = new Map(paths.map(({ id, path }) => [id, path]));
   return wikiGitLinks(

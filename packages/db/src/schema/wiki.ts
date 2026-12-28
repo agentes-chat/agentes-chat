@@ -212,7 +212,7 @@ export const wikiPageReads = pgTable(
   (t) => [index().on(t.orgId, t.createdAt), index().on(t.pageId, t.createdAt)],
 );
 
-/** A workspace's bidirectional Markdown sync with a connected Git repository. */
+/** The wiki, or one folder of it, in a bidirectional Markdown sync with a connected Git repository (ADR 0319). */
 export const wikiGitSyncs = pgTable(
   "wiki_git_syncs",
   {
@@ -227,6 +227,13 @@ export const wikiGitSyncs = pgTable(
     repoPath: text().notNull(),
     branch: text().notNull(),
     directory: text().notNull().default("wiki"),
+    /**
+     * The wiki folder it carries, with its subfolders ("" is the whole wiki). A folder below with a repository of its
+     * own is carried by that one alone.
+     */
+    folder: text().notNull().default(""),
+    /** Whoever connected it agreed that the folder's pages go out although only part of the workspace sees them here. */
+    sharesLimited: boolean().notNull().default(false),
     enabled: boolean().notNull().default(true),
     intervalMinutes: integer().notNull().default(5),
     lastSyncedAt: timestamp({ withTimezone: true }),
@@ -239,7 +246,7 @@ export const wikiGitSyncs = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("wiki_git_syncs_org").on(t.orgId), index().on(t.enabled, t.updatedAt)],
+  (t) => [uniqueIndex("wiki_git_syncs_folder").on(t.orgId, t.folder), index().on(t.enabled, t.updatedAt)],
 );
 
 /** Per-file common ancestor and reviewable conflict state for a wiki Git sync. */
@@ -280,9 +287,9 @@ export interface WikiGitAuthor {
   userId?: string;
 }
 
-/** One file a run changed. `in` came from Git, `out` was sent, `differs` waits for a person. */
+/** One file a run changed. `in` came from Git, `out` was sent, `moved` went to its folder's own repository, `differs` waits for a person. */
 export interface WikiGitRunFile {
-  way: "in" | "out" | "differs";
+  way: "in" | "out" | "moved" | "differs";
   path: string;
   /** The page it is. Its name is shown only to whoever may read the page now. */
   pageId: string;
@@ -307,6 +314,8 @@ export const wikiGitRuns = pgTable(
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
     pulled: integer().notNull().default(0),
     pushed: integer().notNull().default(0),
+    /** Files that left this repository, once the one of the folder their pages went to had them. */
+    moved: integer().notNull().default(0),
     /** The differences this run found, not the ones already waiting. */
     conflicts: integer().notNull().default(0),
     /** The first files of the run, for its details. */

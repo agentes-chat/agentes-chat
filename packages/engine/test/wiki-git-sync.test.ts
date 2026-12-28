@@ -600,6 +600,8 @@ test("a preview says what would happen before connecting and before moving, and 
     received: { count: 1, some: [{ path: "Guides/First day.md", title: "First day" }] },
     differ: { count: 1, some: [{ path: "notes.md", title: "Notes" }] },
     kept: { count: 1, some: [{ path: "", title: "Salaries" }] },
+    leaves: null,
+    limited: false,
   };
   expect(await preview({ branch: "main" })).toEqual(first);
   await removeWikiGitSync(w.deps, w.userId, w.orgId);

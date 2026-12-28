@@ -41,10 +41,10 @@ interface Run {
 /** A run that changed something. One with nothing to do leaves no line. */
 export async function recordRun(
   db: Database,
-  run: Run & { pulled: number; pushed: number; commit: string | null; files: WikiGitRunFile[] },
+  run: Run & { pulled: number; pushed: number; moved: number; commit: string | null; files: WikiGitRunFile[] },
 ) {
   const conflicts = run.files.filter(({ way }) => way === "differs").length;
-  if (!run.pulled && !run.pushed && !conflicts) return;
+  if (!run.pulled && !run.pushed && !run.moved && !conflicts) return;
   await db.insert(runs).values({ ...run, conflicts, files: run.files.slice(0, MAX_FILES), lastAt: run.at });
   const kept = db
     .select({ id: runs.id })

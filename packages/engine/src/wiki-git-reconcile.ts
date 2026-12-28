@@ -1,8 +1,9 @@
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { ConflictError, ForbiddenError } from "./errors";
 import { createWikiPage, renameWikiPage, updateWikiPage, type WikiDeps } from "./wiki";
-import { eligible, planWikiGit, type WikiGitMapping, type WikiGitOutgoing, type WikiGitPage } from "./wiki-git-plan";
+import { planWikiGit, type WikiGitMapping, type WikiGitOutgoing, type WikiGitPage } from "./wiki-git-plan";
 import type { GitNote, GitSnapshot } from "./wiki-git-repository";
+import { wikiGitScope } from "./wiki-git-scope";
 
 const { wikiPages: pages, wikiGitSyncFiles: files } = schema;
 type Sync = typeof schema.wikiGitSyncs.$inferSelect;
@@ -40,7 +41,7 @@ export async function reconcileWiki(wiki: WikiDeps, sync: Sync, userId: string, 
     const [current] = await db
       .select({ id: pages.id })
       .from(pages)
-      .where(and(eq(pages.id, page.id), eligible(orgId), eq(pages.version, page.version)))
+      .where(and(eq(pages.id, page.id), plan.scope.pages, eq(pages.version, page.version)))
       .for("update");
     if (!current) throw pageChanged();
     const saved = await updateWikiPage(wiki, actor, orgId, page.id, {
@@ -100,7 +101,7 @@ export async function reconcileWiki(wiki: WikiDeps, sync: Sync, userId: string, 
         actor,
         orgId,
         { ...page, note: "Imported from Git" },
-        { allowDuplicate: true, requireOpen: true },
+        { allowDuplicate: true, within: plan.scope.within },
       );
       await db.insert(files).values({
         orgId,
@@ -119,6 +120,7 @@ export async function reconcileWiki(wiki: WikiDeps, sync: Sync, userId: string, 
   }
   return {
     outgoing: plan.outgoing,
+    leaving: plan.leaving,
     pulled,
     conflicts: plan.conflicts.length,
     /** The differences nobody had been told of. */
@@ -126,14 +128,15 @@ export async function reconcileWiki(wiki: WikiDeps, sync: Sync, userId: string, 
   };
 }
 
-export async function checkOutgoing(db: Database, orgId: string, outgoing: WikiGitOutgoing[]) {
+export async function checkOutgoing(db: Database, sync: Sync, outgoing: WikiGitOutgoing[]) {
   if (!outgoing.length) return;
+  const scope = await wikiGitScope(db, sync);
   const rows = await db
     .select({ id: pages.id, version: pages.version })
     .from(pages)
     .where(
       and(
-        eligible(orgId),
+        scope.pages,
         inArray(
           pages.id,
           outgoing.map(({ page }) => page.id),
@@ -148,9 +151,10 @@ export async function recordPublished(
   db: Database,
   sync: Sync,
   repo: GitSnapshot,
-  outgoing: WikiGitOutgoing[],
+  { outgoing, leaving }: { outgoing: WikiGitOutgoing[]; leaving: { path: string }[] },
   now: Date,
 ) {
+  for (const { path } of leaving) await db.delete(files).where(fileOf(sync, path));
   if (!outgoing.length) return;
   const records = outgoing.map(({ page, path, text }) => ({
     orgId: sync.orgId,
