@@ -3596,8 +3596,15 @@
     {
       "idx": 559,
       "version": "7",
-      "when": 1798479938758,
-      "tag": "0559_cli_releases_agents",
+      "when": 1798477370377,
+      "tag": "0559_connection_coding_mode",
+      "breakpoints": true
+    },
+    {
+      "idx": 560,
+      "version": "7",
+      "when": 1798482508416,
+      "tag": "0560_cli_releases_agents",
       "breakpoints": true
     }
   ]
