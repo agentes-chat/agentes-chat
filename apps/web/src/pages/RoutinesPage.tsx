@@ -1821,9 +1821,15 @@ function RoutineFields({
         example={
           told && (
             <>
-              {t("routines.toldThere.and", { surface: told })}{" "}
-              <Button variant="link" disabled={action.isPending} onClick={() => tellThere(false)}>
-                {t("routines.toldThere.stop", { surface: told })}
+              {t("routines.toldThere.and", { surface: told })}
+              {" · "}
+              <Button
+                variant="link"
+                aria-label={`${t("routines.stop")}: ${told}`}
+                disabled={action.isPending}
+                onClick={() => tellThere(false)}
+              >
+                {t("routines.stop")}
               </Button>
             </>
           )

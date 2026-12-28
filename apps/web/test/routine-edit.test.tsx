@@ -75,7 +75,7 @@ describe("Rotinas: editar, duplicar, apagar", () => {
     await menu("Resumo da semana", "Editar");
     const page = screen().getByRole("dialog", { name: "Resumo da semana" });
     expect(page.textContent).toContain("E no Example Chat");
-    await click(within(page).getByRole("button", { name: "Parar no Example Chat" }));
+    await click(within(page).getByRole("button", { name: "Parar: Example Chat" }));
     await settle(4);
     await click(screen().getByRole("button", { name: "Desfazer" }));
     await settle(4);
@@ -86,7 +86,7 @@ describe("Rotinas: editar, duplicar, apagar", () => {
   test("one that goes nowhere else says nothing of it", async () => {
     await open();
     await menu("Resumo da semana", "Editar");
-    expect(screen().queryByRole("button", { name: /^Parar no / })).toBeNull();
+    expect(screen().queryByRole("button", { name: /^Parar: / })).toBeNull();
   });
 
   test("Editar opens the routine's page; Quando opens its schedule and Salvar sends only what changed", async () => {
