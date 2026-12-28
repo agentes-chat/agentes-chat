@@ -2036,6 +2036,18 @@ function agentChanged(qc: QueryClient, orgId: string, agentId: string) {
   void qc.invalidateQueries({ queryKey: keys.usageReport(orgId) });
 }
 
+/** The saved agent at once, over what was shown (the lists' own fields stay), before what it touched is read again. */
+function agentSaved(qc: QueryClient, orgId: string, saved: Agent) {
+  qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
+    list?.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)),
+  );
+  const { name, handle, role, instructions, model, ownerUserId } = saved;
+  qc.setQueryData<AgentDetail>(keys.agentDetail(orgId, saved.id), (d) =>
+    d ? { ...d, name, handle, role, instructions, model, ownerUserId } : d,
+  );
+  agentChanged(qc, orgId, saved.id);
+}
+
 /**
  * What a save changes on the cached agent, for its pickers and switches (its model, owner, who talks to it and edits
  * it, its look, brakes and approvals). Typed words wait for the answer, so a refusal never takes them from their field:
@@ -2081,17 +2093,7 @@ export function useUpdateAgent(orgId: string, agentId: string) {
         ...(input.ownerUserId !== undefined ? { ownerUserId: input.ownerUserId } : {}),
       })),
     ]),
-    onSuccess: (saved) => {
-      // The saved agent at once, over what was shown (the lists' own fields stay), before the reads below.
-      qc.setQueryData<Agent[]>(keys.agents(orgId), (list) =>
-        list?.map((a) => (a.id === saved.id ? { ...a, ...saved } : a)),
-      );
-      const { name, handle, role, instructions, model, ownerUserId } = saved;
-      qc.setQueryData<AgentDetail>(keys.agentDetail(orgId, agentId), (d) =>
-        d ? { ...d, name, handle, role, instructions, model, ownerUserId } : d,
-      );
-      agentChanged(qc, orgId, agentId);
-    },
+    onSuccess: (saved) => agentSaved(qc, orgId, saved),
     // What the agent waits on offers "Aprovar sempre" by its level and its owner now (`approveAlwaysOff`).
     onSettled: (_saved, _error, input) => {
       if (input.approvalsLevel !== undefined || input.ownerUserId !== undefined || input.ownerRoleId !== undefined)
@@ -2158,7 +2160,7 @@ export function useWidenAudience(orgId: string, agentId: string) {
       }
     },
     onSuccess: (saved) => {
-      if (saved) agentChanged(qc, orgId, agentId);
+      if (saved) agentSaved(qc, orgId, saved);
     },
   });
   const widen = (
@@ -4001,7 +4003,8 @@ const VOICE_SERVER_TRIES = 2;
  * `clientId`, so a send whose answer was lost is stored once. A failure on the server's side (a 5xx, a timeout, a busy
  * limit) is tried again by itself a few times. Whatever still fails keeps the recording: its bubble turns "Não
  * enviada" with why and a retry (`retryVoice`), and `onRefused` hears it. Never lost to a failed send.
- * `text` and the files in `meta.artifacts` (as `localMeta` writes them) go in the same message, and stay with it.
+ * `text`, the files in `meta.artifacts` (as `localMeta` writes them) and the passages in `meta.quotes` go in the same
+ * message, and stay with it.
  * Resolves whether it went.
  */
 export function useSendVoice(
@@ -4053,6 +4056,7 @@ export async function sendVoiceMessage(
   const text = input.text?.trim() ?? "";
   const attachments = artifactRefs(meta).map((r) => r.id);
   const aboutApp = appRefOf(meta);
+  const quotes = postedQuotes(meta);
   const clientId = newClientId();
   voiceLocal.set(clientId, URL.createObjectURL(blob));
   const local: Message = {
@@ -4094,6 +4098,7 @@ export async function sendVoiceMessage(
           ...(liveRef ? { liveRef } : {}),
           ...(aboutApp ? { appRef: appRefSent(aboutApp) } : {}),
           ...(openThread ? { openThread } : {}),
+          ...(quotes.length > 0 ? { quotes } : {}),
         });
         voiceAgain.delete(clientId);
         mark({ waiting: false });
@@ -5287,6 +5292,12 @@ export interface WhenAsksChange {
 }
 
 /**
+ * Saves of when agents ask, one after another: the last choice made is the one that stays, and its Undo puts back the
+ * one before it.
+ */
+const whenAsksInLine = (orgId: string) => ({ id: `when-asks:${orgId}` });
+
+/**
  * When an agent asks ("Change when it asks" on the web, the request's screen on the phone): one agent's own level, or
  * with `everyAgent` the workspace's for every agent (their own choices cleared). Resolves to the levels before, for
  * "Undo" (`undoWhenAsksMutation`). Saved, the new levels are in the agents' list before it is read again
@@ -5295,6 +5306,7 @@ export interface WhenAsksChange {
  */
 export function changeWhenAsksMutation(api: ApiClient, qc: QueryClient, orgId: string) {
   return mutationOptions({
+    scope: whenAsksInLine(orgId),
     mutationFn: async ({ agentId, level, everyAgent }: WhenAsksChange) => {
       const [agents, settings] = await Promise.all([
         qc.ensureQueryData({ queryKey: keys.agents(orgId), queryFn: () => api.agents.list(orgId) }),
@@ -5337,6 +5349,7 @@ export function useChangeWhenAsks(orgId: string) {
  */
 export function undoWhenAsksMutation(api: ApiClient, qc: QueryClient, orgId: string) {
   return mutationOptions({
+    scope: whenAsksInLine(orgId),
     mutationFn: async ({ before, everyAgent }: { before: LevelsBefore; everyAgent?: boolean }) => {
       if (everyAgent) await api.orgs.setApprovalsLevel(orgId, { level: before.workspace });
       const saved: Agent[] = [];
@@ -10305,14 +10318,14 @@ export function useSetSidebarView(orgId: string) {
       if (qc.isMutating({ mutationKey }) <= 1) qc.setQueryData(key, view);
     },
   });
-  return (change: (now: SidebarView) => SidebarView) => {
+  return (change: (now: SidebarView) => SidebarView, onError: (error: unknown) => void = () => {}) => {
     void qc.cancelQueries({ queryKey: key });
     const now = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
     const next = change(now);
     qc.setQueryData(key, next);
     const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
     // Servers of before the other parts ask for these two in every save.
-    save.mutate({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) });
+    save.mutateAsync({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) }).catch(onError);
   };
 }
 

@@ -35,7 +35,7 @@ import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
   Button,
@@ -43,12 +43,11 @@ import {
   CodeWords,
   EmptyState,
   FacePile,
-  fieldText,
-  GroupedField,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
+  GroupedTextField,
   Segmented,
   SkeletonList,
   Text,
@@ -61,7 +60,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
-import { ConnectorIcon } from "./ConnectorIcon";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
 import { KeyField } from "./KeyField";
 import {
@@ -77,7 +76,6 @@ import { connectorsHref } from "./nav";
 import { OwnClient } from "./OwnClient";
 import { Problem } from "./Problem";
 import { RequestHeaders } from "./RequestHeaders";
-import { MARK_SHADOW } from "./ServicePage";
 
 /** The route's params: what to connect (`def`, or the account `id` with its `mode`) and what to say first. */
 export interface ConnectFormParams {
@@ -387,7 +385,6 @@ function Form({
     );
   };
   const busy = actions.busy;
-  const field = [fieldText("callout"), styles.input, { color: c.ink }];
   // The one-click server whose vendor's steps we know (Meta Ads, where this server has no Meta app of its own).
   const guide = listed?.id === "meta-ads" ? t("connectFlow.ownClient.guide.metaAds") : null;
   // The chosen way's fields: under "Como entrar" while the advanced settings show, else in sight on their own.
@@ -397,26 +394,20 @@ function Form({
       <GroupedHeader>{keyLabel}</GroupedHeader>
       <GroupedList>
         {def?.address && gitHost ? (
-          <GroupedField
+          <GroupedTextField
             label={t("connectFlow.git.address")}
             hint={{
               name: t("common.about", { label: t("connectFlow.git.address") }),
               text: t(`connectFlow.git.addressHelp.${gitHost === "git" ? "git" : "gitlab"}`),
             }}
-          >
-            <TextInput
-              value={address}
-              onChangeText={setAddress}
-              keyboardType="url"
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder={def.address === "optional" ? "https://gitlab.com" : "https://"}
-              placeholderTextColor={c.faint}
-              accessibilityLabel={t("connectFlow.git.address")}
-              style={field}
-              {...NEXT_FIELD}
-            />
-          </GroupedField>
+            value={address}
+            onChangeText={setAddress}
+            keyboardType="url"
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={def.address === "optional" ? "https://gitlab.com" : "https://"}
+            {...NEXT_FIELD}
+          />
         ) : null}
         <KeyField value={key} onChange={setKey} label={keyLabel} onSubmit={() => void submitKey()} />
       </GroupedList>
@@ -554,7 +545,7 @@ function Form({
                 wide
                 items={[
                   { key: "team", label: t(modeKey(org, "vault.tab.team")) },
-                  { key: "me", label: t("connectorUse.forMe") },
+                  { key: "me", label: t("vault.tab.personal") },
                 ]}
                 value={mine ? "me" : "team"}
                 onChange={(k) => setMine(k === "me")}
@@ -577,25 +568,19 @@ function Form({
           ) : null}
           {ownAddressOffered ? (
             <GroupedList>
-              <GroupedField
+              <GroupedTextField
                 label={t("connectFlow.ownAddress.label")}
                 hint={{
                   name: t("common.about", { label: t("connectFlow.ownAddress.label") }),
                   text: t("connectFlow.ownAddress.help", { name }),
                 }}
-              >
-                <TextInput
-                  value={address}
-                  onChangeText={setAddress}
-                  keyboardType="url"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  placeholder={def?.serverUrl}
-                  placeholderTextColor={c.faint}
-                  accessibilityLabel={t("connectFlow.ownAddress.label")}
-                  style={field}
-                />
-              </GroupedField>
+                value={address}
+                onChangeText={setAddress}
+                keyboardType="url"
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder={def?.serverUrl}
+              />
             </GroupedList>
           ) : null}
           {wayInAdvanced ? wayFields : null}
@@ -660,7 +645,6 @@ const styles = StyleSheet.create({
   mark: { borderRadius: 22, marginBottom: 4, boxShadow: MARK_SHADOW },
   center: { textAlign: "center" },
   recipients: { gap: 8, paddingHorizontal: 4 },
-  input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
   // What isn't a grouped list (the headers, the own app's fields, what went wrong) keeps the lists' rhythm.
   block: { paddingTop: 16 },
   // Its words where the groups' headers and footers start, 16 in from the cards.

@@ -1569,6 +1569,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.liveRef) form.set("liveRef", JSON.stringify(input.liveRef));
         if (input.appRef) form.set("appRef", JSON.stringify(input.appRef));
         if (input.openThread) form.set("openThread", "true");
+        if (input.quotes?.length) form.set("quotes", JSON.stringify(input.quotes));
         return files.upload<{ clipId: string }>(`${org(orgId)}/channels/${enc(channelId)}/voice`, form);
       },
     },

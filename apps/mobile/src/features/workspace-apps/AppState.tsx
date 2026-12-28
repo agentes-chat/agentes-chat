@@ -15,9 +15,8 @@ import {
 } from "@agenteschat/client/lib/workspace-app-states";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { confirmAction } from "../settings/parts";
 import { useMeId, useOrgId } from "../shared/hooks";
 import { goBack } from "../shared/parts";
 
@@ -38,7 +37,6 @@ export function useAppActs() {
       title: t("workspaceApps.archiving.title", { name: app.name }),
       text: t("workspaceApps.archiving.line"),
       action: t("workspaceApps.act.archive"),
-      cancel: t("common.cancel"),
       onConfirm: send,
     });
   };
@@ -58,7 +56,6 @@ function useDeleting() {
       title: t("workspaceApps.deleting.title", { name: app.name }),
       text: deletingLines(t, app).join("\n\n"),
       action: t("workspaceApps.act.delete"),
-      cancel: t("common.cancel"),
       onConfirm: () => {
         goBack("/connectors");
         void mutateAsync(app).then(

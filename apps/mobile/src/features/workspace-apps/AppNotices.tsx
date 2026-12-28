@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, EmptyState, RefreshControl, SkeletonList } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { ActivityRow } from "../activity/ActivityScreen";
+import { ActivityRow } from "../activity/ActivityRow";
 import { notificationHref } from "../links/logic";
 import { useWarm } from "../links/warm";
 import { LoadFailed } from "../shared/FirstUse";
@@ -19,7 +19,7 @@ export function AppNoticesScreen({ app }: { app: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { data, isError, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useAppNotices(orgId, app);
-  const { mutate: act } = useNotificationAction(orgId);
+  const { mutateAsync: act } = useNotificationAction(orgId);
   const busy = useNotificationBulkPending(orgId);
   const warm = useWarm();
   const pull = usePullRefresh(refetch);

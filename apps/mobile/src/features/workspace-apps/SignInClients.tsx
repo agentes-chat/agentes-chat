@@ -2,8 +2,7 @@ import { useRemoveSignInClient, useSignInClients } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { signInClientLines, signInClientRemoval } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { useTranslation } from "react-i18next";
-import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
-import { confirmAction } from "../settings/parts";
+import { confirmAction, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { useOrgId } from "../shared/hooks";
 
 /**
@@ -54,7 +53,6 @@ export function SignInClients() {
                         title: t("workspaceApps.clients.removing", { host }),
                         text: signInClientRemoval(t, client),
                         action: t("workspaceApps.clients.remove"),
-                        cancel: t("common.cancel"),
                         onConfirm: () =>
                           remove.mutate(
                             { id, accounts },

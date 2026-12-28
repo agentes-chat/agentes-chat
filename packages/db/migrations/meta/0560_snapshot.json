@@ -1,6 +1,6 @@
 {
-  "id": "2ff6bfad-2f91-4eec-8de1-09974293512c",
-  "prevId": "f8bff989-0a02-4db2-aa2a-27f2da0c4bdc",
+  "id": "f8bff989-0a02-4db2-aa2a-27f2da0c4bdc",
+  "prevId": "ed4992d0-b284-4726-83fa-7435d16bb49f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22798,6 +22798,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alerted_at": {
+          "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -52369,13 +52375,6 @@
         },
         "agreed_hosts": {
           "name": "agreed_hosts",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
-        "agreed_fields": {
-          "name": "agreed_fields",
           "type": "text[]",
           "primaryKey": false,
           "notNull": true,

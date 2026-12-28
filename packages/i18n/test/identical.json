@@ -599,7 +599,6 @@
       "work.duration.hours",
       "work.duration.hoursMinutes",
       "work.duration.minutes",
-      "dashboards.edit.manyRoles",
       "dashboards.meta.widgets",
       "widgets.add.short",
       "access.area.vault",
@@ -1023,7 +1022,6 @@
       "roles.adminLower",
       "rolesPage.base",
       "routines.active",
-      "routines.form.agent",
       "routines.form.kind.webhook",
       "routines.hoursMinutes",
       "routines.panel.eyebrow",
@@ -1692,7 +1690,6 @@
       "roles.admin",
       "rolesPage.administrator",
       "rolesPage.name",
-      "routines.form.agent",
       "routines.form.kind.webhook",
       "routines.form.name",
       "routines.inChannel",
@@ -2448,7 +2445,6 @@
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
       "agentEmail.folder.spam",
-      "agentEmail.folder.spam",
       "publicLink.reportLink"
     ],
     "nl": [
@@ -2822,7 +2818,6 @@
       "recurrence.interval",
       "recurrence.wd.MO.short",
       "recurrence.wd.WE.short",
-      "routines.form.agent",
       "routines.form.kind.webhook",
       "routines.inChannel",
       "routines.inThread",
@@ -3184,7 +3179,6 @@
       "agentPage.camera.scenes.lab",
       "agentPage.camera.scenes.cafe",
       "wiki.scene.live",
-      "wiki.scene.live",
       "usageOverview.bar.budget",
       "usageOverview.bar.minutes",
       "usageOverview.bar.days",
@@ -3237,7 +3231,6 @@
       "workspaceApps.reach.groups.tool",
       "workspaceApps.versions.kind.agent",
       "workspaceApps.test.runs.live",
-      "agentEmail.domain.records.type",
       "publicLink.reportLink"
     ],
     "ja": [
@@ -4621,7 +4614,6 @@
       "profile.model",
       "recurrence.wd.SA.short",
       "rolesPage.administrator",
-      "routines.form.agent",
       "routines.form.kind.webhook",
       "run.ctx.minutes",
       "searchPage.hasLabel.link",
@@ -4803,8 +4795,6 @@
       "workspaceApps.versions.kind.wiki",
       "agentEmail.folder.spam",
       "workspaceApps.versions.kind.agent",
-      "routines.form.agent",
-      "agentEmail.folder.spam",
       "publicLink.reportLink"
     ],
     "ru": [
@@ -5065,7 +5055,8 @@
       "aiHub.choice.api",
       "menu.title",
       "calendar.line",
-      "chart.item"
+      "chart.item",
+      "drive.type.documents"
     ],
     "es": [
       "dashboards.example.share2",
@@ -5292,7 +5283,8 @@
       "me.connectors",
       "connectors.title",
       "settings.section.connectors",
-      "calendar.line"
+      "calendar.line",
+      "agent.computerLive"
     ],
     "it": [
       "dashboards.example.rank3",
@@ -5462,7 +5454,8 @@
       "files.album.videos",
       "menu.title",
       "calendar.line",
-      "phoneCall.camera"
+      "phoneCall.camera",
+      "agent.computerLive"
     ],
     "ja": [
       "devices.os.android",

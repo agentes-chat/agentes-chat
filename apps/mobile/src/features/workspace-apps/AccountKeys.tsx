@@ -20,6 +20,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -32,7 +33,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { appAccountHref, appAccountOfHref } from "../links/logic";
-import { confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { More } from "./AppFiles";
@@ -101,7 +102,6 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
       title: t("workspaceApps.accounts.disconnecting", { account: title }),
       text: accountEnding(t, app.name, "disconnect", account),
       action: ends,
-      cancel: t("common.cancel"),
       onConfirm: () =>
         mutate(
           { account: account.account, key },

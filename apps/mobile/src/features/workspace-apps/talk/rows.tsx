@@ -32,8 +32,7 @@ export function AppQuote({ appRef, onDrop }: { appRef: AppMessageRef; onDrop: ()
   const { route, version } = appPlaceWords(t, appRef);
   return (
     <ComposerQuote
-      title={route ?? version ?? appRef.name}
-      {...(route && version ? { words: version } : {})}
+      title={[route, version].filter(Boolean).join(" · ") || appRef.name}
       cancelLabel={t("workspaceApps.talk.dropPage")}
       onCancel={onDrop}
     />

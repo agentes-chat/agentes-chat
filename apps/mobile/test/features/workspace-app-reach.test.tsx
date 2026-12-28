@@ -180,6 +180,7 @@ describe("who may use a Workspace app, on the phone (ADR 0401 §3)", () => {
     const state = withAccess({ tools: { count: 2, offered: 0 } });
     await show(<AppAccessScreen app="app-orders" />, { state });
     await press(/^Everyone in the workspace/);
+    await press("Can use");
     await press("Offer its 2 tools to agents");
     await press("Save");
     expect(sent(state, "changeAccess")).toEqual([
@@ -192,7 +193,7 @@ describe("who may use a Workspace app, on the phone (ADR 0401 §3)", () => {
     const state = withAccess({ ...HOLDER, app: { id: "app-orders", handle: "orders", name: "Orders", draft: false } });
     await show(<AppAccessScreen app="app-orders" />, { state });
     await press(/^João/);
-    await press(/^João/);
+    await press("Can change");
     await type("Why they need it", "He packs them");
     await press("Save");
     expect(sent(state, "changeAccess")).toEqual([

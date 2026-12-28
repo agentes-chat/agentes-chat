@@ -16,6 +16,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedHeader,
   GroupedList,
@@ -28,7 +29,7 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { appFoldersHref } from "../links/logic";
-import { confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { Gap, SettingsPage } from "../settings/parts";
 import { useSaveZip } from "../settings/WorkspaceAppsData";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -230,7 +231,6 @@ export function DeletedFiles({ app, keeps }: { app: string; keeps: boolean }) {
       }),
       text: t("workspaceApps.manage.deleted.askLine"),
       action: t("workspaceApps.manage.deleted.restore"),
-      cancel: t("common.cancel"),
       onConfirm: () => send({ find, before }),
     });
   const name = t("workspaceApps.manage.deleted.title");

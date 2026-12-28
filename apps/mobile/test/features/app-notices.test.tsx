@@ -43,12 +43,13 @@ const TWO = () => [told("a", "Order 12 waits for you", { waiting: true }), told(
 const sent = (state: FakeState, method: string) => asked(state, method).map((args) => args.slice(1));
 
 describe("what a Workspace app tells people, on the phone (ADR 0409 §11)", () => {
-  test("one row of Atividade holds all an app has open and leads to them, each opening its page of the app", async () => {
+  test("one card of the inbox holds all an app has open and leads to them, each opening its page of the app", async () => {
     const state = seedState({ notifications: TWO() });
     await show(<ActivityScreen />, { state });
     expect(words()).toContain("Order 12 waits for you");
+    expect(words()).toContain("1 more");
     expect(words()).not.toContain("Order 13 arrived");
-    await press(/^Order 12 waits for you/);
+    await press("Open");
     expect(phone.opened.at(-1)).toBe(`/app-notices/${APP}`);
     await show(<AppNoticesScreen app={APP} />, { state });
     await press(/^Order 13 arrived/);
@@ -58,8 +59,7 @@ describe("what a Workspace app tells people, on the phone (ADR 0409 §11)", () =
   test("done puts them all away, what waits too; inside the list, one alone", async () => {
     const state = seedState({ notifications: TWO() });
     await show(<ActivityScreen />, { state });
-    const row = controls().find((name) => name.startsWith("Order 12")) ?? "";
-    await pressAction(row, "Done");
+    await press("Mark as done");
     expect(sent(state, "notifications.doneAll")).toEqual([[undefined, APP]]);
     const again = seedState({ notifications: TWO() });
     await show(<AppNoticesScreen app={APP} />, { state: again });
@@ -90,7 +90,7 @@ describe("what a Workspace app tells people, on the phone (ADR 0409 §11)", () =
   });
 });
 
-test("Halted work of an app is one row that says how much and why, and opens where it is decided", async () => {
+test("Halted work of an app is one card that says how much and why, and opens where it is decided", async () => {
   const halted = notification({
     id: "h",
     kind: "workspace_app_halted",
@@ -102,7 +102,7 @@ test("Halted work of an app is one row that says how much and why, and opens whe
   await show(<ActivityScreen />, { state: seedState({ notifications: [halted] }) });
   const said = "40 halted executions of Orders wait for your decision: the step “ask the portal” failed";
   expect(words()).toContain(said);
-  await press(new RegExp(`^${said}`));
+  await press("Open");
   expect(phone.opened.at(-1)).toBe(
     `/app-manage/${APP}/executions?function=renew&why=step_failed&step=ask%20the%20portal`,
   );
@@ -122,7 +122,7 @@ test("an app built again opens its Versions, from the inbox and from a push", as
   await show(<ActivityScreen />, { state: seedState({ notifications: [ready] }) });
   const said = "Orders has an update ready to go live. The live Version works until December 20, 2099.";
   expect(words()).toContain(said);
-  await press(new RegExp(`^${said}`));
+  await press("Open");
   expect(phone.opened.at(-1)).toBe(`/app-versions/${APP}`);
   const push = readPushData({ orgId: "o", kind: "workspace_app_update", workspaceAppId: APP });
   expect(hrefForPush(push)).toBe(`/app-versions/${APP}`);
@@ -138,7 +138,8 @@ test("an app that somebody else paused says who did, and opens where its owner r
     latest: { title: "Orders", reason: "person", names: ["Bruno Lima"] },
   });
   await show(<ActivityScreen />, { state: seedState({ notifications: [paused] }) });
-  await press(/^Bruno Lima paused Orders/);
+  expect(words()).toContain("Bruno Lima paused Orders");
+  await press("Open");
   expect(phone.opened.at(-1)).toBe(`/app-manage/${APP}`);
 });
 

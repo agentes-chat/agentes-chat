@@ -21,7 +21,7 @@ import { bodyLimit } from "hono/body-limit";
 import { storedResponse } from "../../http/byte-range";
 import { apiError, errorResponse } from "../../http/errors";
 import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
-import { AppRefSent, LiveSelection } from "./schemas";
+import { AppRefSent, LiveSelection, PostedQuotes } from "./schemas";
 
 const tags = ["Chat"];
 
@@ -115,6 +115,10 @@ export function voiceRoutes(deps: AppDeps) {
                 appRef: z.string().max(10_000).optional().openapi({
                   description: "JSON of a typed message's `appRef`: in a Workspace app's own conversation.",
                 }),
+                quotes: z.string().max(200_000).optional().openapi({
+                  description:
+                    "JSON array of a typed message's `quotes` ({ text, messageId } or { text, artifactId }): the passages quoted in `text`, with the same checks. Stored as the message's `meta.quotes`.",
+                }),
                 openThread: z.enum(["true", "false"]).optional().openapi({
                   description:
                     'Sent from the thread panel ("Responder"), with `threadId`, as a typed message\'s `openThread`.',
@@ -161,6 +165,11 @@ export function voiceRoutes(deps: AppDeps) {
         AppRefSent,
         new ValidationError("appRef is a JSON { route?, version?, mark? }", "message.app_ref"),
       );
+      const quotes = jsonField(
+        form.quotes,
+        PostedQuotes,
+        new ValidationError("quotes is a JSON array of { text, messageId } or { text, artifactId }"),
+      );
       let peaks: unknown = [];
       try {
         peaks = JSON.parse(form.peaks ?? "[]");
@@ -182,6 +191,7 @@ export function voiceRoutes(deps: AppDeps) {
           liveRef,
           appRef,
           openThread: form.openThread === "true",
+          quotes: quotes ?? [],
         });
         deps.wakeWorkers?.();
         return c.json(accepted, 202);

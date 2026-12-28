@@ -9,8 +9,7 @@ import {
 } from "@agenteschat/client/lib/workspace-app-places";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
-import { confirmAction } from "../settings/parts";
+import { confirmAction, EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
 import { SeeAll, useChange } from "./AppReach";
 import { DayColumns } from "./DayColumns";
 
@@ -50,7 +49,6 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
           b: t("workspaceApps.reads.againLine"),
         }),
         action: again,
-        cancel: t("common.cancel"),
         onConfirm: () => change({ placesOn: [need] }),
       }),
   });

@@ -1,6 +1,6 @@
 {
-  "id": "cf54ebe5-241f-4e74-9c54-46fb6e684488",
-  "prevId": "1a649ce8-94dd-45cc-bc59-5d14ff63a1da",
+  "id": "1a649ce8-94dd-45cc-bc59-5d14ff63a1da",
+  "prevId": "29964193-2b05-487d-936a-0b4c91b73222",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22798,6 +22798,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alerted_at": {
+          "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -43148,13 +43154,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "was_cut": {
-          "name": "was_cut",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {
@@ -43572,18 +43571,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "cut_from": {
-          "name": "cut_from",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cut_until": {
-          "name": "cut_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -43945,28 +43932,6 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_executions\".\"state\" = 'halted' and \"workspace_app_executions\".\"ended_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_executions_cut": {
-          "name": "workspace_app_executions_cut",
-          "columns": [
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "cut_until",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_executions\".\"cut_from\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

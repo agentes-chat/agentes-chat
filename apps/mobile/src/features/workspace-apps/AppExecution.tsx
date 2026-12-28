@@ -51,7 +51,7 @@ import { appExecutionHref, appPageHref, appTestHref, appWatchHref } from "../lin
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
-import { taskScreenHref } from "../task-manager/rows";
+import { taskScreenHref } from "../task-manager/logic";
 import { AppText, DecisionButtons, Failure, OutsideCalls, Outsider, stateTone } from "./ActivityParts";
 import { useAppActs } from "./AppState";
 import { NotReached } from "./AppTestRuns";

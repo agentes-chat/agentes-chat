@@ -2,8 +2,18 @@ import type { WorkspaceAppPageTest } from "@agenteschat/client";
 import { type TestPlay, type TestState, testStatesOf } from "@agenteschat/client/lib/workspace-app-test";
 import { readyLocales } from "@agenteschat/i18n/locale";
 import { useTranslation } from "react-i18next";
-import { Button, GroupedHeader, GroupedList, GroupedRow, Segmented, Sheet, SheetBar, useTheme } from "@/ui";
-import { confirmAction, Gap } from "../settings/parts";
+import {
+  Button,
+  confirmAction,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Segmented,
+  Sheet,
+  SheetTitle,
+  useTheme,
+} from "@/ui";
+import { Gap } from "../settings/parts";
 import { pickOne } from "../shared/PickerSheet";
 
 /**
@@ -51,7 +61,8 @@ export function Switches({
     if (picked) onPlay({ state: picked as TestState });
   };
   return (
-    <Sheet open={open} onClose={onClose} header={<SheetBar title={t("workspaceApps.test.shown")} />}>
+    <Sheet open={open} onClose={onClose}>
+      <SheetTitle title={t("workspaceApps.test.shown")} />
       <GroupedHeader>{t("workspaceApps.test.who")}</GroupedHeader>
       <Segmented
         wide="fit"
@@ -97,7 +108,6 @@ export function Switches({
             title: t("workspaceApps.test.anewAsking"),
             text: t("workspaceApps.test.anewLine"),
             action: t("workspaceApps.test.anew"),
-            cancel: t("common.cancel"),
             onConfirm: () => {
               onClose();
               onAnew();

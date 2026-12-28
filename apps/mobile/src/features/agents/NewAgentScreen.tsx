@@ -83,6 +83,7 @@ import {
   IconTile,
   Locked,
   PressScale,
+  RowBones,
   SCREEN_X,
   Sky,
   Text,
@@ -102,7 +103,6 @@ import { ConnectorIcon, UsedAppIcon } from "../connectors/ConnectorIcon";
 import { pickLevel } from "../connectors/pick-level";
 import { suggestAgentName } from "../new/logic";
 import { useOpenDm } from "../new/useOpenDm";
-import { RowBones } from "../roles/parts";
 import { useFailed } from "../routines/hooks";
 import { proposedRoutineWhen } from "../routines/rule";
 import { SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -697,16 +697,16 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           label: appName(i),
           sub: i.account ?? undefined,
           leading: {
-            kind: "node" as const,
-            node: <ConnectorIcon def={i.def} image={i.image} label={appName(i)} size={28} />,
+            kind: "logo" as const,
+            logo: <ConnectorIcon def={i.def} image={i.image} label={appName(i)} size="row" />,
           },
         })),
         ...madeOff.map(({ connectionId, label }) => ({
           key: connectionId,
           label,
           leading: {
-            kind: "node" as const,
-            node: <UsedAppIcon made connectionId={connectionId} item={undefined} label={label} size={28} />,
+            kind: "logo" as const,
+            logo: <UsedAppIcon made connectionId={connectionId} item={undefined} label={label} size="row" />,
           },
         })),
       ],
@@ -990,7 +990,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
           return (
             <GroupedRow
               key={i.id}
-              leading={<ConnectorIcon def={i.def} image={i.image} label={app} size={32} />}
+              logo={<ConnectorIcon def={i.def} image={i.image} label={app} size="row" />}
               label={app}
               {...(i.account ? { sub: i.account } : {})}
               value={levelText(level)}
@@ -1113,7 +1113,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
     <>
       <View style={styles.gap} />
       <GroupedList>
-        <GroupedRow icon="brain" label={suggestedAiText(t, proposed.ai)} labelLines={2} />
+        <GroupedRow icon="brain" label={suggestedAiText(t, proposed.ai)} />
       </GroupedList>
     </>
   ) : // On a billing hold nothing connects nor thinks before the plan: no choice to make, as on the web.
@@ -1123,7 +1123,7 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       {choice && !hub && !hubLoading ? (
         // An older server has no "Contas de IA" to choose from: what it starts on, said.
         <GroupedList>
-          <GroupedRow icon="key" label={startsOn} labelLines={2} />
+          <GroupedRow icon="key" label={startsOn} />
           <GroupedRow icon="plus" label={t("aiAccounts.page.connect")} onPress={connect} />
         </GroupedList>
       ) : choice ? (
@@ -1152,7 +1152,6 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
       <GroupedList>
         <GroupedRow
           label={`${proposed.routine.name} · ${plainInline(proposedRoutineWhen(t, i18n.language, proposed.routine))}`}
-          labelLines={2}
           toggle={withRoutine}
           onPress={() => changeCard((now) => ({ withRoutine: !now.withRoutine }))}
         />
@@ -1167,7 +1166,8 @@ function CardBody({ d, part }: { d: NewAgentDraft; part: CardPart }) {
         {myChannels.map((ch) => (
           <GroupedRow
             key={ch.id}
-            label={`#${ch.name}`}
+            icon={ch.visibility === "public" ? "hash" : "lock"}
+            label={ch.name}
             toggle={channelIds.has(ch.id)}
             onPress={() => toggleChannel(ch.id)}
           />

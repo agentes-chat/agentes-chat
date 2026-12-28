@@ -36,7 +36,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { openAgentView } from "../agents/AgentProfileScreen";
+import { openAgentView } from "../agents/view-link";
 import { appManageHref } from "../links/logic";
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";

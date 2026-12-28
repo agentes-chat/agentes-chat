@@ -22,6 +22,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import {
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -35,7 +36,7 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { appRequestHref } from "../links/logic";
-import { CommandBlock, confirmAction, Gap, SettingsPage } from "../settings/parts";
+import { CommandBlock, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { Outsider } from "./ActivityParts";
@@ -144,7 +145,6 @@ function HaltedCalls({ hook }: Hooked) {
       title: t("workspaceApps.webhooks.waits.asking", { count }),
       text: t("workspaceApps.webhooks.waits.askingLine"),
       action: words("discard"),
-      cancel: t("common.cancel"),
       onConfirm: () => decide({ act: "discard", what }),
     });
   const title = t("workspaceApps.webhooks.waits.title");
@@ -261,7 +261,6 @@ function MadeSecret({ hook }: Hooked) {
       title: t("workspaceApps.webhooks.check.asking", { webhook: hook.webhook }),
       text: t("workspaceApps.webhooks.check.askingLine"),
       action: t("workspaceApps.webhooks.check.replace"),
-      cancel: t("common.cancel"),
       onConfirm: make,
     });
   return (

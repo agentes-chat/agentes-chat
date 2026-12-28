@@ -1,4 +1,13 @@
-import { type AppMessageRef, type ArtifactRef, keys, type LiveRef, newClientId, useApi } from "@agenteschat/client";
+import {
+  type AppMessageRef,
+  type ArtifactRef,
+  keys,
+  type LiveRef,
+  newClientId,
+  type ReplyRef,
+  useApi,
+} from "@agenteschat/client";
+import type { DraftQuote } from "@agenteschat/client/lib/quotes";
 import { playSound } from "@agenteschat/client/lib/sounds";
 import { gradientOf, mixHex } from "@agenteschat/ui/agent/engine";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -77,21 +86,29 @@ export interface ComposerVoice {
 }
 
 /** Where a take goes, and what goes with it. */
-export interface VoiceTarget extends Pick<VoiceTakeOptions, "ask" | "onRecording"> {
+export interface VoiceTarget extends Pick<VoiceTakeOptions, "ask" | "field" | "onRecording"> {
   orgId: string;
   channelId: string;
   threadId: string | null;
   /** The message this take answers (`meta.replyTo`). */
-  replyTo?: string | null;
+  replyTo?: ReplyRef | null;
   authorId: string;
   afterSend: () => void;
   /**
    * Right before a take goes: what goes with it, the text typed beside it and the files waiting above the field, once
    * they are uploaded. Null when they can't go now: the take stays, paused, and nothing is sent.
    */
-  prepare?: (
-    text: string,
-  ) => Promise<{ text: string; artifacts: ArtifactRef[]; liveRef?: LiveRef; appRef?: AppMessageRef } | null>;
+  prepare?: (text: string) => Promise<TakeExtras | null>;
+}
+
+/** What goes in a take's message besides the recording. */
+export interface TakeExtras {
+  text: string;
+  artifacts: ArtifactRef[];
+  liveRef?: LiveRef;
+  appRef?: AppMessageRef;
+  /** The passages quoted in `text`. */
+  quotes?: DraftQuote[];
 }
 
 /** Puts a take in the line of what the conversation sends (`outbox.ts`), with what goes with it. */
@@ -101,7 +118,7 @@ function useDeliverVoice(target: VoiceTarget): VoiceTakeOptions["deliver"] {
   const sayRefusal = useSayVoiceRefusal();
   return async (typed, pieces) => {
     const { orgId, channelId, threadId, replyTo = null, authorId, prepare } = target;
-    const extra = prepare ? await prepare(typed) : { text: typed, artifacts: [] };
+    const extra: TakeExtras | null = prepare ? await prepare(typed) : { text: typed, artifacts: [] };
     if (!extra) return false;
     for (const [i, { uri, durationMs, levels }] of (await pieces()).entries())
       queueVoice(
@@ -109,14 +126,17 @@ function useDeliverVoice(target: VoiceTarget): VoiceTakeOptions["deliver"] {
         uri,
         {
           clientId: newClientId(),
-          ...{ orgId, channelId, threadId, replyTo, authorId, durationMs },
+          ...{ orgId, channelId, threadId, authorId, durationMs },
+          replyTo: replyTo?.messageId ?? null,
+          ...(replyTo ? { answers: replyTo } : {}),
           peaks: peaksOf(levels),
           language: i18n.language?.slice(0, 2) ?? null,
           // A take that could not be joined goes in pieces: what goes with it, with the first.
           ...(i === 0 && extra.text ? { text: extra.text } : {}),
           ...(i === 0 && extra.artifacts.length > 0 ? { artifacts: extra.artifacts } : {}),
-          ...(i === 0 && "liveRef" in extra && extra.liveRef ? { liveRef: extra.liveRef } : {}),
-          ...(i === 0 && "appRef" in extra && extra.appRef ? { appRef: extra.appRef } : {}),
+          ...(i === 0 && extra.liveRef ? { liveRef: extra.liveRef } : {}),
+          ...(i === 0 && extra.appRef ? { appRef: extra.appRef } : {}),
+          ...(i === 0 && extra.quotes ? { quotes: extra.quotes } : {}),
         },
         (reason) => {
           haptics.warning();
@@ -184,6 +204,7 @@ export function useVoiceComposer(
     allowed: allowed?.allowed ?? null,
     needsPlan: allowed?.reason === "plan",
     ask: rest.ask,
+    field: rest.field,
     onRecording: rest.onRecording,
     deliver: useDeliverVoice(rest),
     afterSend: (settled) => {

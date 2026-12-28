@@ -10,6 +10,7 @@ import type { CodeApi } from "../code/api";
 import type { DashboardsApi } from "../dashboards/api";
 import type { ChatPrefs } from "../lib/chat-look";
 import type { OnboardingStepId } from "../lib/onboarding";
+import type { PostedQuote } from "../lib/quotes";
 import type { LegacyPrefsPatch, LodiPrefs, LodiPrefsPatch } from "../lib/right-hand-prefs";
 import type { Seat } from "../lib/seat";
 import type { ServerRelease } from "../lib/server-release";
@@ -673,6 +674,8 @@ export interface ApiClient {
         appRef?: AppRefInput;
         /** Sent from the thread panel ("Responder"): the server marks the thread opened by the reply, as for text. */
         openThread?: boolean;
+        /** The passages quoted in `text`, as `chat.post` takes them; an older server ignores them. */
+        quotes?: PostedQuote[];
       },
     ): Promise<{ clipId: string }>;
   };
@@ -1510,7 +1513,7 @@ export interface ApiClient {
         /** In an app's own conversation (ADR 0412 §12): where on the app, stored as `meta.appRef`. */
         appRef?: AppRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
-        quotes?: { text: string; messageId?: string; artifactId?: string }[];
+        quotes?: PostedQuote[];
         /**
          * "Encaminhar" (ADR 0337): a message I can read, passed on here with `body` as my comment (may be empty). The
          * server stores `meta.forwarded` and brings its files. 404 `message.forward_not_found`, 403

@@ -542,7 +542,7 @@ describe("a conversation", () => {
     expect(words()).toContain(`${isolate("quote-1042.pdf")} 47 kB`);
     // By the name this conversation has for them.
     expect(whole()).toContain(`to ${FROM}`);
-    expect(words()).toContain("Answered by itself");
+    expect(words()).toContain("Answered without asking");
     await press("Ask Ada about this");
     expect(phone.opened).toHaveLength(1);
   });
@@ -638,7 +638,7 @@ describe("a conversation", () => {
     await open([own("sent", 4)]);
     expect(words()).not.toContain("Still on its way.");
     await open([own("delivered", 6)]);
-    expect(words()).toContain("Sent by itself");
+    expect(words()).toContain("Sent without asking");
     expect(words()).not.toContain("Still on its way.");
   });
 
@@ -712,10 +712,10 @@ describe("a conversation", () => {
     });
     await open([own], "Quote", true);
     expect(words()).toContain("Earlier emails aren't shown.");
-    expect(words()).toContain("Answered by itself");
+    expect(words()).toContain("Answered without asking");
     await open([own], "Quote");
     expect(words()).not.toContain("Earlier emails");
-    expect(words()).toContain("Sent by itself");
+    expect(words()).toContain("Sent without asking");
   });
 
   test("its words keep their lines, and a direction turned in them or in a file's name is written out", async () => {
@@ -897,7 +897,7 @@ describe("its settings", () => {
     const { state } = await open();
     await press("Email address");
     expect(asked(state, "agentEmail.update").at(-1)?.[2]).toEqual({ enabled: false });
-    expect(words()).not.toContain("Who can write to it");
+    expect(words()).not.toContain("Who can write to the agent");
   });
 });
 
@@ -1160,15 +1160,15 @@ test("email an agent left without an answer: the notice counts it and opens wher
       id: "n1",
       kind: "mail_unanswered",
       count,
-      actors: [{ type: "agent", id: "ada" }],
+      actors: [{ type: "agent", id: ADA_ID }],
       source: { agentId: "ada", ...source },
       latest: { text: "What the server says of it to an older app" },
     });
   const Title = ({ count }: { count: number }) => useNoticeTitle(left(count, {})).title;
   await show(<Title count={1} />);
-  expect(words()).toContain("has 1 unanswered email conversation from outside");
+  expect(words()).toContain("Ada has 1 unanswered email conversation from outside");
   await show(<Title count={3} />);
-  expect(words()).toContain("has 3 unanswered email conversations from outside");
+  expect(words()).toContain("Ada has 3 unanswered email conversations from outside");
   expect(subtitleOf(left(3, {}), (w) => w.key)).toBe("");
   expect(notificationHref(left(3, {}))).toBe("/agent-email/ada");
   expect(notificationHref(left(1, { mailThreadId: "t1" }))).toBe("/agent-email-thread/ada?thread=t1");

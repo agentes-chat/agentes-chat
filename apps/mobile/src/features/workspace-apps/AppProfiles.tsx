@@ -10,8 +10,7 @@ import { type AppProfileRow, appProfileRows, deletingProfiles } from "@agentesch
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { AppMark, GroupedHeader, GroupedList, GroupedRow, ROW_TILE, useToast } from "@/ui";
-import { confirmAction } from "../settings/parts";
+import { AppMark, confirmAction, GroupedHeader, GroupedList, GroupedRow, ROW_TILE, useToast } from "@/ui";
 
 /**
  * The browser profiles that Workspace apps keep on a computer, for whoever looks after it (ADR 0110, its addendum on
@@ -32,7 +31,6 @@ export function AppProfiles({ machine: m }: { machine: Machine }) {
       title,
       text: line,
       action,
-      cancel: t("common.cancel"),
       onConfirm: () =>
         mutate({ app: row.id }, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
     });

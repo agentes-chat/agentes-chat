@@ -22,6 +22,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   Button,
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -45,7 +46,6 @@ import {
   appScheduleHref,
   appWebhookHref,
 } from "../links/logic";
-import { confirmAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -99,7 +99,6 @@ export function useChange(app: string) {
       title,
       text,
       action: t("workspaceApps.outside.takeBack"),
-      cancel: t("common.cancel"),
       onConfirm: () => mutate(what, { onError: failed }),
     });
   const askAgain = (
@@ -182,7 +181,6 @@ function Accounts({ access, archived }: Section) {
                 title: t("workspaceApps.accounts.disconnecting", { account }),
                 text: accountEnding(t, app.name, "disconnect", stands(account)),
                 action: t("workspaceApps.accounts.act.disconnect"),
-                cancel: t("common.cancel"),
                 onConfirm: () => disconnect.mutate({ account }, { onError: failed }),
               }),
           },

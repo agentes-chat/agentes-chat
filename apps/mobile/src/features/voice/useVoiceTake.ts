@@ -13,7 +13,7 @@ import {
   requestRecordingPermissionsAsync,
 } from "expo-audio";
 import { File, Paths } from "expo-file-system";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type RefObject, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { AccessibilityInfo, Alert, AppState, Linking, Platform } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
@@ -23,6 +23,7 @@ import { paysHere } from "@/lib/store";
 import { allowFeedbackWhileRecording } from "@/lib/voice-session";
 import { useOrgMaybe } from "@/providers/org";
 import { haptics, useToast } from "@/ui";
+import type { ComposerWords } from "@/ui/Composer";
 import { levelOf, mustPrepare, peaksOf, pieceAt, START_SOUND_MS, secondsLeft } from "./logic";
 import { joinM4a } from "./m4a";
 import type { VoiceRefusal } from "./outbox";
@@ -101,6 +102,8 @@ export interface VoiceTakeOptions {
   deliver: (typed: string, pieces: () => Promise<TakePiece[]>) => Promise<boolean>;
   /** It went. `settled`: the app's own sounds have the session back. */
   afterSend?: (settled: Promise<unknown>) => void;
+  /** The field's words, for a take sent by lifting the finger: what stands there then is the messages it quotes. */
+  field?: RefObject<ComposerWords | null>;
   /** While it records, held or hands free, never paused: the others see "gravando áudio…" (call it throttled). */
   onRecording?: () => void;
 }
@@ -374,11 +377,15 @@ export function useVoiceTake(target: VoiceTakeOptions) {
     [finishStretch, held, joined, reset, setPhase, stopTimer, t, toast],
   );
   const send = useCallback(
-    async (typed = ""): Promise<boolean> => {
+    async (typed?: string): Promise<boolean> => {
       if (ending.current) return false;
       ending.current = true;
+      const field = typed === undefined ? targetRef.current.field?.current : null;
+      const words = typed ?? field?.take() ?? "";
       try {
-        return await sendTake(typed);
+        const sent = await sendTake(words);
+        if (!sent) field?.giveBack(words);
+        return sent;
       } finally {
         ending.current = false;
       }

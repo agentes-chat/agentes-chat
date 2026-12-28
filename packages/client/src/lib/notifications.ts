@@ -16,6 +16,7 @@ import type {
 } from "../api/types";
 import { appGroupOf, isAppNotice } from "./app-notices";
 import { billingHoldOf } from "./billing";
+import { latestFirst } from "./format";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
 import { appPath, appRoute } from "./workspace-app-address";
@@ -39,20 +40,26 @@ export const inboxFilterKey = (filter: InboxFilter) =>
 /** Kinds counted under "Menções": someone talks to me. */
 const MENTION_KINDS: NotificationKind[] = ["mention", "dm", "agent_question"];
 
-/**
- * Waiting ones in this order: an agent's secret request (it expires in minutes), an agent's question, an
- * approval, someone asking to join (nobody's work waits on it), then what the right hand found to fix, and last
- * what a Workspace app put there.
- */
-const WAITING_ORDER: NotificationKind[] = [
+/** What waits on me first: an agent or an app stuck on a screen, or without a secret (minutes), its question, an approval. */
+const WAITING_FIRST: readonly NotificationKind[] = [
+  "browser_handoff",
+  "workspace_app_hand_off",
   "secret_request",
   "agent_question",
   "approval",
+];
+/** And last: someone asking to join (nobody's work waits on it), what the right hand found to fix, what an app put there. */
+const WAITING_LAST: readonly NotificationKind[] = [
   "join_request",
   "team_watch",
   "budget_paused",
   "workspace_app_notice",
 ];
+/** Whatever else someone asks for (more use, a device, an app to connect) stands between them. */
+const waitingRank = (kind: NotificationKind) => {
+  const first = WAITING_FIRST.indexOf(kind);
+  return first >= 0 ? first : WAITING_FIRST.length + 1 + WAITING_LAST.indexOf(kind);
+};
 
 export const isSnoozed = (n: Pick<AppNotification, "snoozedUntil">, now = Date.now()) =>
   !!n.snoozedUntil && new Date(n.snoozedUntil).getTime() > now;
@@ -101,11 +108,9 @@ export function compareNotifications(a: AppNotification, b: AppNotification) {
 /** "Concluídas": the latest marked done first. */
 const compareDone = (a: AppNotification, b: AppNotification) => (b.doneAt ?? "").localeCompare(a.doneAt ?? "");
 
-/** The waiting section's order (question, approval), the newest first within a kind. */
+/** The waiting section's order (`waitingRank`), the newest first within a rank. */
 export function sortWaiting(list: AppNotification[]) {
-  return [...list].sort(
-    (a, b) => WAITING_ORDER.indexOf(a.kind) - WAITING_ORDER.indexOf(b.kind) || b.updatedAt.localeCompare(a.updatedAt),
-  );
+  return [...list].sort((a, b) => waitingRank(a.kind) - waitingRank(b.kind) || latestFirst(a.updatedAt, b.updatedAt));
 }
 
 /** How the counts move when one item changes from `before` to `after` (either may be missing). */

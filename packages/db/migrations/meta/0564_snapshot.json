@@ -1,6 +1,6 @@
 {
-  "id": "20ff34d6-7454-4125-b8f7-d20801fdbf91",
-  "prevId": "cf54ebe5-241f-4e74-9c54-46fb6e684488",
+  "id": "cf54ebe5-241f-4e74-9c54-46fb6e684488",
+  "prevId": "1a649ce8-94dd-45cc-bc59-5d14ff63a1da",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -14628,15 +14628,15 @@
           "notNull": true,
           "default": "now()"
         },
-        "prompt_by": {
-          "name": "prompt_by",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
         "alert_by": {
           "name": "alert_by",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "prompt_by": {
+          "name": "prompt_by",
+          "type": "text[]",
           "primaryKey": false,
           "notNull": false
         }
@@ -22798,6 +22798,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alerted_at": {
+          "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -47956,12 +47962,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "renew_at": {
-          "name": "renew_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "renewing_until": {
           "name": "renewing_until",
           "type": "timestamp with time zone",
@@ -48315,13 +48315,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
         },
         "user_id": {
           "name": "user_id",
@@ -52456,13 +52449,6 @@
           "notNull": true,
           "default": "'{}'::text[]"
         },
-        "agreed_fields": {
-          "name": "agreed_fields",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        },
         "revision": {
           "name": "revision",
           "type": "uuid",
@@ -52505,6 +52491,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "agreed_fields": {
+          "name": "agreed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         }
       },
       "indexes": {

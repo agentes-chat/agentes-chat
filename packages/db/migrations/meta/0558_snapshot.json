@@ -1,6 +1,6 @@
 {
-  "id": "ed4992d0-b284-4726-83fa-7435d16bb49f",
-  "prevId": "f9d63287-c0a6-412e-a447-9751be4f87f0",
+  "id": "f9d63287-c0a6-412e-a447-9751be4f87f0",
+  "prevId": "a911af50-89a6-4d8e-b3d2-1e96d175fff1",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5673,12 +5673,12 @@
           "primaryKey": false,
           "notNull": false
         },
-        "dropped": {
-          "name": "dropped",
-          "type": "boolean",
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": "now()"
         },
         "media_sessions": {
           "name": "media_sessions",
@@ -5686,12 +5686,12 @@
           "primaryKey": false,
           "notNull": false
         },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
+        "dropped": {
+          "name": "dropped",
+          "type": "boolean",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "default": false
         },
         "sharing_asked": {
           "name": "sharing_asked",
@@ -10794,12 +10794,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "preset": {
-          "name": "preset",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "composio_account_id": {
           "name": "composio_account_id",
           "type": "text",
@@ -10879,6 +10873,12 @@
         "revoked_at": {
           "name": "revoked_at",
           "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preset": {
+          "name": "preset",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         }
@@ -12039,12 +12039,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "preset": {
-          "name": "preset",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "composio_account_id": {
           "name": "composio_account_id",
           "type": "text",
@@ -12101,6 +12095,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "preset": {
+          "name": "preset",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -22772,6 +22772,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alerted_at": {
+          "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -24815,22 +24821,6 @@
         }
       },
       "indexes": {
-        "agent_run_steps_computer_wait_idx": {
-          "name": "agent_run_steps_computer_wait_idx",
-          "columns": [
-            {
-              "expression": "run_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "(\"agent_run_steps\".\"kind\" = 'error' or \"agent_run_steps\".\"kind\" = 'context') and \"agent_run_steps\".\"data\"->>'reason' = 'brain_unavailable'",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
         "agent_run_steps_provider_outage_idx": {
           "name": "agent_run_steps_provider_outage_idx",
           "columns": [
@@ -24903,6 +24893,22 @@
           ],
           "isUnique": false,
           "where": "\"agent_run_steps\".\"kind\" = 'context' and \"agent_run_steps\".\"data\" ? 'cliTool'",
+          "concurrently": true,
+          "method": "btree",
+          "with": {}
+        },
+        "agent_run_steps_computer_wait_idx": {
+          "name": "agent_run_steps_computer_wait_idx",
+          "columns": [
+            {
+              "expression": "run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "(\"agent_run_steps\".\"kind\" = 'error' or \"agent_run_steps\".\"kind\" = 'context') and \"agent_run_steps\".\"data\"->>'reason' = 'brain_unavailable'",
           "concurrently": true,
           "method": "btree",
           "with": {}
@@ -26532,12 +26538,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unasked_for": {
-          "name": "unasked_for",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "approvers": {
           "name": "approvers",
           "type": "jsonb",
@@ -26588,6 +26588,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "unasked_for": {
+          "name": "unasked_for",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -50621,111 +50627,6 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.workspace_app_profile_accounts": {
-      "name": "workspace_app_profile_accounts",
-      "schema": "",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "app_id": {
-          "name": "app_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "profile": {
-          "name": "profile",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account": {
-          "name": "account",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "account_key": {
-          "name": "account_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "person_user_id": {
-          "name": "person_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "workspace_app_profile_accounts_org": {
-          "name": "workspace_app_profile_accounts_org",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "workspace_app_profile_accounts_org_fk": {
-          "name": "workspace_app_profile_accounts_org_fk",
-          "tableFrom": "workspace_app_profile_accounts",
-          "tableTo": "organizations",
-          "columnsFrom": [
-            "org_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "workspace_app_profile_accounts_app_fk": {
-          "name": "workspace_app_profile_accounts_app_fk",
-          "tableFrom": "workspace_app_profile_accounts",
-          "tableTo": "workspace_apps",
-          "columnsFrom": [
-            "app_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "workspace_app_profile_accounts_same": {
-          "name": "workspace_app_profile_accounts_same",
-          "nullsNotDistinct": true,
-          "columns": [
-            "app_id",
-            "profile",
-            "account",
-            "account_key",
-            "person_user_id"
-          ]
-        }
-      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

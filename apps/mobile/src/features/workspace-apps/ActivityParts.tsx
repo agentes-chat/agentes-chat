@@ -25,6 +25,7 @@ import {
   AppMark,
   Button,
   CARD_PAD,
+  confirmAction,
   GroupedFooter,
   GroupedList,
   GroupedRow,
@@ -36,7 +37,7 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { appExecutionHref } from "../links/logic";
-import { confirmAction, Gap } from "../settings/parts";
+import { Gap } from "../settings/parts";
 import { useColors, useOrgId } from "../shared/hooks";
 import { MONO } from "../shared/parts";
 
@@ -200,7 +201,7 @@ export function DecisionButtons({ app, acts, count }: { app: string; acts: Execu
       title: t("workspaceApps.activity.execution.asking", { count }),
       text: t("workspaceApps.activity.execution.askingLine"),
       action: act.label,
-      cancel: t("common.close"),
+      cancels: true,
       onConfirm: () => send(act),
     });
   return (

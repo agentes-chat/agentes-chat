@@ -56,7 +56,7 @@ import {
   requireSession,
   security,
 } from "./context";
-import { AppRefSent, Channel, LiveSelection, Message, PendingReturn } from "./schemas";
+import { AppRefSent, Channel, LiveSelection, Message, PendingReturn, PostedQuotes } from "./schemas";
 
 const tags = ["Chat"];
 const ChannelParams = OrgParams.extend({ channelId: z.uuid() });
@@ -796,19 +796,9 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 "In a Workspace app's own conversation (ADR 0412 §12): the place of its page the message is about. Stored as `meta.appRef` with the pin's number, and shown as the message's `appRef`. Only there, and of a Version the app has (400 `message.app_ref`).",
             }),
-            quotes: z
-              .array(
-                z.object({
-                  text: z.string().max(QUOTE_TEXT_CHARS * 2),
-                  messageId: z.uuid().optional(),
-                  artifactId: z.uuid().optional(),
-                }),
-              )
-              .max(MAX_MESSAGE_QUOTES)
-              .optional()
-              .openapi({
-                description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
-              }),
+            quotes: PostedQuotes.optional().openapi({
+              description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
+            }),
             forward: z.uuid().optional().openapi({
               description:
                 "Forward a message (ADR 0337): any message you can read, passed on to this conversation with `body` as your own comment, which may be empty. Not with `threadId` (400 `message.forward_thread`). Stored as `meta.forwarded` ({ messageId, author, authorName, body, createdAt, outside?, voice? }), the message as it is now; its GIF or sticker becomes `meta.media` and its files join `meta.artifacts`, copied here when people here couldn't open them (a copy is at most 256 MB). 404 `message.forward_not_found`, 403 `message.forward_confidential`, 400 `message.forward_nothing` (a line the server wrote, or nothing left to pass on).",

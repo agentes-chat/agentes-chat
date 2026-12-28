@@ -16,6 +16,7 @@ import { appConnections } from "@agenteschat/client/lib/workspace-app-sockets";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  confirmAction,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -28,7 +29,7 @@ import {
 import { router } from "@/ui/navigation";
 import { appExecutionHref, appExecutionsHref, appListenerHref, appScheduleHref, appWebhookHref } from "../links/logic";
 import { AuditRowView } from "../settings/AuditScreen";
-import { confirmAction, Gap } from "../settings/parts";
+import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { Away, Cut, ExecutionRow, Outsider } from "./ActivityParts";
@@ -323,7 +324,6 @@ function ChangesRow({
                 title: t("workspaceApps.activity.needs.askingChanges", { account }),
                 text: t("workspaceApps.activity.needs.askingChangesLine"),
                 action: words("discard"),
-                cancel: t("common.cancel"),
                 onConfirm: () => decide("discard"),
               }),
           },

@@ -3,6 +3,7 @@
 - Status: Accepted. Amended 2026-12-14: its words whole under the wave, and in a bubble the bubble is its card
   (addendum). Amended 2026-12-15: the words fold to three lines (addendum).
   Amended 2026-12-24: the recorder asks for Ogg before WebM, and Workspace apps use the same minutes (addendum).
+  Amended 2026-12-27: it carries where the passages it quotes are from (addendum).
 - Date: 2026-10-31
 - Code: `packages/adapters/src/speech.ts`, `packages/engine/src/speech-settings.ts`, `packages/engine/src/voice.ts`, `packages/db/src/schema/voice.ts`, `apps/server/src/routes/app/voice.ts`, `deploy/speech/server.py`
 
@@ -262,3 +263,18 @@ the recording on demand, through one function, `voiceRecording` in `voice.ts`:
   Chromium makes no Ogg and goes on as before. The versions are in ADR 0415.
 - **One recorder, one player.** `useVoiceRecorder` (`packages/ui`) and the phone's `useVoiceTake` hand the recording to
   whoever records. For an app one that reaches its longest is kept and can be heard, where a message is sent.
+
+## Addendum (2026-12-27): a recording over a quote keeps its source
+
+A take sent while the message box held a quoted passage posted the quote's lines with no source, so it had no card
+(ADR 0199), and the agent didn't read whose words they were. The upload takes `quotes`, a JSON array of what a typed
+message's `quotes` holds: a badly formed one is refused before anything is stored.
+
+- **They wait in the job** (`voice.transcribe`'s payload), which exists exactly as long as they are needed: until the
+  message is posted. No column on `voice_clips`.
+- **They are checked as the message is posted**, by the code that checks a typed message's (`quoteRefsFor`). A passage
+  whose source can't be quoted there by then stays in the words with no source, and the recording still goes.
+- **Older apps and servers.** The field is optional: an older app's take posts as before, and an older server ignores
+  the field, so the message has the quote's lines alone.
+- **On the phone** the microphone stays while the box holds only quotes, as it does with files waiting. A take sent by
+  lifting the finger takes them with it.

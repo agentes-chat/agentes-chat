@@ -1,6 +1,6 @@
 {
-  "id": "1a649ce8-94dd-45cc-bc59-5d14ff63a1da",
-  "prevId": "29964193-2b05-487d-936a-0b4c91b73222",
+  "id": "29964193-2b05-487d-936a-0b4c91b73222",
+  "prevId": "2ff6bfad-2f91-4eec-8de1-09974293512c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22798,6 +22798,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "alerted_at": {
+          "name": "alerted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -52069,18 +52075,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "ending_step": {
-          "name": "ending_step",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ending_told_at": {
-          "name": "ending_told_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "pointed_by_user_id": {
           "name": "pointed_by_user_id",
           "type": "text",
@@ -52116,22 +52110,6 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_account_fields\".\"vault_item_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_account_fields_ends": {
-          "name": "workspace_app_account_fields_ends",
-          "columns": [
-            {
-              "expression": "(\"certificate\"->>'to') collate \"C\"",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_account_fields\".\"certificate\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
