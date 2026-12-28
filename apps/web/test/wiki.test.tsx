@@ -36,8 +36,7 @@ import {
   vaultBatches,
   vaultInputs,
 } from "@/lib/obsidian";
-import { ADA_ID, ADMIN_ROLE_ID, ATLAS_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
-import { hintOf } from "./hint";
+import { ADA_ID, createFakeApi, ENG_ID, ORG_ID, seedState, withChatPrefs } from "./fake-api";
 import { onScreen, renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -68,23 +67,6 @@ const openMore = async (button: HTMLElement) => {
 
 /** The wiki's list, at the left of what is open. */
 const list = () => within(screen().getByRole("complementary", { name: "Navegação da wiki" }));
-
-/** Opens one of the access dialog's dropdowns and picks an option (its rows mount a moment after the key). */
-const pickLevel = async (d: HTMLElement, select: string, option: string) => {
-  // The dialog and the last dropdown hand focus back first: a list opened before that closes on it.
-  await act(() => new Promise((r) => setTimeout(r, 30)));
-  const trigger = within(d).getByRole("combobox", { name: select });
-  trigger.focus();
-  await act(async () => fireEvent.keyDown(trigger, { key: "Enter" }));
-  for (let i = 0; i < 50; i++) {
-    const row = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) =>
-      o.textContent?.startsWith(option),
-    );
-    if (row) return click(row);
-    await act(() => new Promise((r) => setTimeout(r, 10)));
-  }
-  throw new Error(`no ${option}`);
-};
 
 describe("toggleTask", () => {
   test("checks and unchecks one task line, leaves other lines alone", () => {
@@ -416,24 +398,13 @@ describe("the wiki", () => {
     expect(state.calls.find((c) => c.method === "wiki.update")?.args[2]).toMatchObject({ folder: "Processos/RH" });
   });
 
-  test("one column: the page's actions on its bar, who sees it under the title", async () => {
+  test("one column: the page's actions and its access on its bar", async () => {
     await go("wiki/deploy");
     const bar = document.querySelector(".wiki-top") as HTMLElement;
     expect(within(bar).getByRole("button", { name: /^Editar/ })).toBeTruthy();
     expect(within(bar).getByRole("button", { name: "Mais ações" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: "Quem vê: Todos do workspace" })).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Acesso: Todos editam" })).toBeTruthy();
     expect(screen().getByRole("region", { name: "Sobre a página" })).toBeTruthy();
-  });
-
-  test("who only reads a page opens why they see it from its ⓘ, not from a tooltip", async () => {
-    const state = seedState();
-    const org = state.me?.organizations[0];
-    if (org) Object.assign(org, { role: "member", permissions: [] });
-    await go("wiki/deploy", state);
-    expect(screen().queryByRole("button", { name: /^Quem vê/ })).toBeNull();
-    expect(hintOf("Todos do workspace").text).toBe(
-      "Qualquer membro e qualquer agente com acesso à wiki leem esta página.",
-    );
   });
 
   test("moving a page to the trash says where it goes and for how long; the Lixeira brings it back", async () => {
@@ -513,153 +484,6 @@ describe("the wiki", () => {
     await settle(6);
     const saves = state.calls.filter((c) => c.method === "wiki.update").map((c) => c.args[2]);
     expect(saves.at(-1)).toMatchObject({ body: "# Deploy\n\nMinha versão.", baseVersion: 2 });
-  });
-
-  test("Quem vê: limit a page to a role; the line under the title says who sees it", async () => {
-    const { state } = await go("wiki/deploy");
-    const more = screen().getByRole("button", { name: "Mais ações" });
-    more.focus();
-    await act(async () => {
-      fireEvent.keyDown(more, { key: "Enter" });
-      fireEvent.keyUp(more, { key: "Enter" });
-    });
-    await act(() => new Promise((r) => setTimeout(r, 0)));
-    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Acesso" }));
-    const dialog = screen().getByRole("dialog", { name: "Acesso a Deploy" });
-    await pickLevel(dialog, "O que Todos do workspace pode fazer", "Sem acesso");
-    await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Admin");
-    await click(within(dialog).getByRole("button", { name: "Salvar" }));
-    await settle(6);
-    const call = state.calls.find((c) => c.method === "wiki.audience");
-    expect(call?.args.slice(1)).toEqual([
-      "deploy",
-      { audience: { roleIds: [ADMIN_ROLE_ID], userIds: [] }, agentIds: null, editors: null, agentEditorIds: null },
-    ]);
-    // The line under the title says who sees it now.
-    expect(screen().getByRole("button", { name: /^Quem vê: Admin/ })).toBeTruthy();
-  });
-
-  test("Quem vê: everyone views and one role edits; agents get their own list", async () => {
-    const { state } = await go("wiki/deploy");
-    const more = screen().getByRole("button", { name: "Mais ações" });
-    more.focus();
-    await act(async () => {
-      fireEvent.keyDown(more, { key: "Enter" });
-      fireEvent.keyUp(more, { key: "Enter" });
-    });
-    await act(() => new Promise((r) => setTimeout(r, 0)));
-    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Acesso" }));
-    const dialog = screen().getByRole("dialog", { name: "Acesso a Deploy" });
-    await pickLevel(dialog, "O que Todos do workspace pode fazer", "Ver");
-    await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Admin");
-    await pickLevel(dialog, "O que Todos os agentes pode fazer", "Sem acesso");
-    await click(within(dialog).getByRole("button", { name: "Salvar" }));
-    await settle(6);
-    const call = state.calls.find((c) => c.method === "wiki.audience");
-    expect(call?.args.slice(1)).toEqual([
-      "deploy",
-      { audience: null, agentIds: [], editors: { roleIds: [ADMIN_ROLE_ID], userIds: [] }, agentEditorIds: null },
-    ]);
-  });
-
-  test("Acesso: with everyone editing, adding a role is what limits the page", async () => {
-    const { state } = await go("wiki/deploy");
-    const more = screen().getByRole("button", { name: "Mais ações" });
-    more.focus();
-    await act(async () => {
-      fireEvent.keyDown(more, { key: "Enter" });
-      fireEvent.keyUp(more, { key: "Enter" });
-    });
-    await act(() => new Promise((r) => setTimeout(r, 0)));
-    await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Acesso" }));
-    const dialog = screen().getByRole("dialog", { name: "Acesso a Deploy" });
-    await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Admin");
-    expect(within(dialog).getByRole("combobox", { name: "O que Todos do workspace pode fazer" }).textContent).toContain(
-      "Sem acesso",
-    );
-    await click(within(dialog).getByRole("button", { name: "Salvar" }));
-    await settle(6);
-    const call = state.calls.find((c) => c.method === "wiki.audience");
-    expect(call?.args.slice(1)).toEqual([
-      "deploy",
-      { audience: { roleIds: [ADMIN_ROLE_ID], userIds: [] }, agentIds: null, editors: null, agentEditorIds: null },
-    ]);
-  });
-
-  test("Acesso of a folder: its writer stays with Editar when all agents are lowered, until taken out", async () => {
-    const { state } = await go("wiki/deploy");
-    const title = "Acesso à pasta Processos";
-    await click(
-      (await openMore(list().getByRole("button", { name: "Mais ações: Processos" }))).getByRole("menuitem", {
-        name: "Acesso",
-      }),
-    );
-    await settle(6);
-    const dialog = screen().getByRole("dialog", { name: title });
-    const row = () => within(dialog).queryByRole("combobox", { name: "O que Ada pode fazer" });
-    const agents = "O que Todos os agentes pode fazer";
-    expect(row()).toBeNull();
-    await pickLevel(dialog, agents, "Ver");
-    expect(row()?.textContent).toContain("Editar");
-    expect(dialog.textContent).toContain("Escreveu a maioria destas páginas");
-    await click(within(dialog).getByRole("button", { name: "Remover Ada" }));
-    await pickLevel(dialog, agents, "Editar");
-    await pickLevel(dialog, agents, "Ver");
-    expect(row()).toBeNull();
-    await click(within(dialog).getByRole("button", { name: "Salvar" }));
-    await settle(6);
-    const call = state.calls.find((c) => c.method === "wiki.setFolderAudience");
-    expect(call?.args.slice(1)).toEqual([
-      "Processos",
-      { audience: null, agentIds: null, editors: null, agentEditorIds: [] },
-    ]);
-  });
-
-  test("Acesso of a folder: adding another agent keeps its writer too", async () => {
-    const { state } = await go("wiki/deploy");
-    const title = "Acesso à pasta Processos";
-    await click(
-      (await openMore(list().getByRole("button", { name: "Mais ações: Processos" }))).getByRole("menuitem", {
-        name: "Acesso",
-      }),
-    );
-    await settle(6);
-    const dialog = screen().getByRole("dialog", { name: title });
-    await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Atlas");
-    await click(within(dialog).getByRole("button", { name: "Salvar" }));
-    await settle(6);
-    const call = state.calls.find((c) => c.method === "wiki.setFolderAudience");
-    expect(call?.args[2]).toEqual({
-      audience: null,
-      agentIds: [ATLAS_ID, ADA_ID],
-      editors: null,
-      agentEditorIds: null,
-    });
-  });
-
-  test("Acesso of a folder: a writer you don't see listed is not added", async () => {
-    const state = seedState();
-    const api = createFakeApi(state, { seed: true });
-    api.wiki.folderAudience = async () => ({
-      own: null,
-      above: null,
-      writerAgentId: "00000000-0000-4000-8000-00000000dead",
-    });
-    await renderApp(`/org/${ORG_ID}/wiki/deploy`, { api });
-    await settle(8);
-    const title = "Acesso à pasta Processos";
-    await click(
-      (await openMore(list().getByRole("button", { name: "Mais ações: Processos" }))).getByRole("menuitem", {
-        name: "Acesso",
-      }),
-    );
-    await settle(6);
-    const dialog = screen().getByRole("dialog", { name: title });
-    await pickLevel(dialog, "O que Todos os agentes pode fazer", "Ver");
-    await click(within(dialog).getByRole("button", { name: "Salvar" }));
-    await settle(6);
-    const call = state.calls.find((c) => c.method === "wiki.setFolderAudience");
-    expect(call?.args[2]).toEqual({ audience: null, agentIds: null, editors: null, agentEditorIds: [] });
   });
 
   test("a page outside your audience: a plain no access", async () => {

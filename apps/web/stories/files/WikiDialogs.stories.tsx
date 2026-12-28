@@ -9,7 +9,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/wiki/$slug",
-      files: ["components/WikiLinks.tsx", "components/WhoSees.tsx", "components/wiki/WikiAudience.tsx"],
+      files: ["components/WikiLinks.tsx", "components/WhoSees.tsx", "components/wiki/WikiAccess.tsx"],
     },
   },
 } satisfies Meta;
@@ -42,19 +42,91 @@ export const WhoSeesNewPage: StoryObj = screen(`${wiki}?new=Release%20checklist`
   },
 });
 
+/** Only João, who edits, and Ada, who reads. */
+const limited: Prepare = async (api) => {
+  await api.wiki.setFolderAudience(ORG_ID, "Processes", {
+    audience: { roleIds: [], userIds: ["u-joao"] },
+    agentIds: [ADA_ID],
+    editors: null,
+    agentEditorIds: [],
+  });
+};
+type Prepare = NonNullable<NonNullable<Parameters<typeof screen>[1]>["prepare"]>;
+
+/** Opens the access of what is on the page, and chooses one of its own. */
+const access = async (own?: string) => {
+  await press(/^Access:/);
+  await dialogOpen();
+  if (own) await press(own, "radio");
+};
+const choose = async (who: string, level: string) => {
+  const track = await page().findByRole("radiogroup", { name: `What ${who} can do` }, { timeout: 5000 });
+  await userEvent.click(within(track).getByRole("radio", { name: level }));
+};
+
+/** A page like its folder's: who has access, in words, and the way to the folder. */
+export const PageAccess: StoryObj = screen(`${wiki}/deploy`, { prepare: limited, play: () => access() });
+
+/** A page's own access, in a limited folder: what the folder doesn't let is off. */
+export const PageOwnAccess: StoryObj = screen(`${wiki}/deploy`, {
+  prepare: limited,
+  play: () => access("Only this page"),
+});
+
+/** Everyone edits it: nobody to add. */
+export const PageOpenAccess: StoryObj = screen(`${wiki}/glossary`, { play: () => access() });
+
+/** Who may be given access: roles, people and agents. */
+export const PageAccessAdding: StoryObj = screen(`${wiki}/glossary`, {
+  play: async () => {
+    await access("Only this page");
+    await choose("Everyone", "No access");
+    await userEvent.click(await page().findByRole("combobox", { name: /^Give access/ }, { timeout: 5000 }));
+    await page().findByRole("option", { name: /^Admin/ }, { timeout: 5000 });
+  },
+});
+
+/** Someone who only reads the wiki: who has access, and nothing to change. */
+export const PageAccessReader: StoryObj = screen(`${wiki}/deploy`, {
+  state: (state) => {
+    for (const org of state.me?.organizations ?? []) Object.assign(org, { role: "member", permissions: [] });
+    return state;
+  },
+  prepare: limited,
+  play: () => access(),
+});
+
 /** A folder's access with all agents lowered to View: the agent that wrote most of its pages stays with Edit. */
 export const FolderAccess: StoryObj = screen(`${wiki}?folder=Processes`, {
   prepare: (api) => {
     api.wiki.folderAudience = async () => ({ own: null, above: null, writerAgentId: ADA_ID });
   },
   play: async () => {
-    await openMenu("More actions: Processes");
-    await press("Access", "menuitem");
-    await dialogOpen("Access to the folder Processes");
-    const all = await page().findByRole("combobox", { name: "What All agents can do" }, { timeout: 5000 });
-    all.focus();
-    await userEvent.keyboard("{Enter}");
-    await userEvent.click(await page().findByRole("option", { name: /^View/ }, { timeout: 5000 }));
+    await access("Only this folder");
+    await choose("All agents", "View");
     await page().findByText("Wrote most of these pages", {}, { timeout: 5000 });
+  },
+});
+
+/** One access for the pages picked. */
+export const PagesAccess: StoryObj = screen(`${wiki}?folder=Processes`, {
+  play: async () => {
+    for (const box of await page().findAllByRole("checkbox", { name: /^Select / }, { timeout: 5000 }))
+      await userEvent.click(box);
+    await press("Access");
+    await dialogOpen("Access to 2 pages");
+  },
+});
+
+/** A page moved into a limited folder: who opens it there. */
+export const MoveAccess: StoryObj = screen(`${wiki}/glossary`, {
+  prepare: limited,
+  play: async () => {
+    await openMenu("More actions");
+    await press("Rename or move", "menuitem");
+    await dialogOpen("Rename or move Glossary");
+    await userEvent.click(await page().findByRole("combobox", { name: "Inside" }, { timeout: 5000 }));
+    await userEvent.click(await page().findByRole("option", { name: "Processes" }, { timeout: 5000 }));
+    await page().findByText(/^Access changes too/, {}, { timeout: 5000 });
   },
 });
