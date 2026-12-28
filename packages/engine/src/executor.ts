@@ -4416,6 +4416,7 @@ async function executeRunInner(
         t.messages.push({ role: "assistant", content: [{ type: "text", text: partial.trim() }] });
       t.postedUpTo = t.messages.length;
       delete t.workDraft;
+      forgetUnsentPromise(t);
       await addRunStep(db, run, "error", stopStep);
       await saveTranscript(db, t);
       await publishChannelEvent(deps.pubsub, event("canceled"));
@@ -4750,7 +4751,7 @@ async function executeRunInner(
     delete t.followThroughVerdict;
     delete t.addsTo;
     // A promise it still holds is one they never read: it is no answer to this either.
-    if (!t.workDraft && !t.held) delete t.promisedAt;
+    forgetUnsentPromise(t);
     // What they wrote may be what it lacked: its repetition so far no longer counts, unless it is already ending.
     if (t.stuck?.endAt === undefined) delete t.stuck;
     if (!run.background && !t.steeredBy) {
@@ -5655,6 +5656,7 @@ async function executeRunInner(
     delete t.heldBlind;
     delete t.heldMeanwhile;
     delete t.heldWording;
+    forgetUnsentPromise(t);
     let leadMessage: Message | null = null;
     const pause = await db.transaction(async (tx) => {
       leadMessage = lead ? await post(tx, replyThreadId, lead, withFallback(t, takeMemoryUpdates(t))) : null;
@@ -6701,6 +6703,7 @@ async function executeRunInner(
     // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
     delete t.heldWording;
     delete t.workDraft;
+    forgetUnsentPromise(t);
     // The bridge posted its cards when it asked: what it says goes with them.
     const message = text
       ? await post(db, replyThreadId, text, withFallback(t, { ...takeMemoryUpdates(t), ...mark }), at)
@@ -9145,6 +9148,7 @@ async function executeRunInner(
         // Its cards are its next step: a reply held for its wording no longer stands in for an answer.
         delete t.heldWording;
         delete t.workDraft;
+        forgetUnsentPromise(t);
         const posted = await db.transaction(async (tx) => {
           // Its email went to Spam while it worked, and what it asked was taken back: no card is posted for that.
           if (mailFed(behindIt)) {
@@ -9879,7 +9883,8 @@ async function executeRunInner(
         keep = decision.nudge;
         if (shown) addsTo = decision.rule === "promise" ? "promise" : true;
       }
-      const untold = decision.rule === "owed_cap" && !noReply;
+      // Words it wrote since, beside a call, tell it: they close the run.
+      const untold = decision.rule === "owed_cap" && !noReply && (Boolean(words) || !text);
       if (untold && words) {
         // The promise it holds is no answer: it never goes out as one, nor with the failure (`endWithHeld`).
         delete t.workDraft;
@@ -9972,6 +9977,8 @@ async function executeRunInner(
             delete t.promisedAt;
           } else {
             t.held = text;
+            // An answer held before it is to an ask since corrected: never said if nothing comes after this.
+            delete t.heldWording;
             markPromise();
           }
           await saveTranscript(db, t);
@@ -10894,6 +10901,11 @@ function heardSaidNow(t: Transcript, from: number, at?: number) {
   if (at !== undefined) for (const said of fresh) said.at = at;
   t.lastPosted = fresh.at(-1)?.text.trim();
   t.answerOwed = true;
+}
+
+/** A reply it held unsent is gone, and a promise in it with it: the mark stays only for one people read (`addsTo`). */
+function forgetUnsentPromise(t: Transcript): void {
+  if (!t.workDraft && !t.held && t.addsTo !== "promise") delete t.promisedAt;
 }
 
 /**

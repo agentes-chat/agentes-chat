@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { schema } from "@agenteschat/db";
 import { systemText, textOf } from "@agenteschat/providers";
+import { decideApproval } from "../src/approvals";
 import { heldReplyRead, UNPOSTED_NUDGE } from "../src/continuation";
 import { deliverNotice } from "../src/delivery";
 import { UNHEARD_NOTE } from "../src/executor";
@@ -309,6 +310,67 @@ describe("a held promise worked on and ended without a word", () => {
     expect(await bodies(w)).not.toContain(PROMISE);
     expect((await w.runs()).map((r) => [r.status, r.error])).toEqual([["failed", "empty_reply"]]);
   });
+
+  test("an ask in a call corrected as its answer is written, then only promised: that answer is never said either", async () => {
+    const SOUTH = "O Sul teve 120 linhas.";
+    const w: World = await start(({ n }) => {
+      if (n === 1) return { text: SOUTH, hold: askInCall(w, "Eu quis dizer os totais do Sul e do Norte.") };
+      if (n === 2) return { text: PROMISE };
+      return n === 3 ? MORE : { text: "" };
+    }, false);
+    await askInCall(w, "Quantas linhas teve o Sul?");
+    await w.settle();
+    expect(await w.runs("rui")).toHaveLength(1);
+    expect(await bodies(w)).not.toContain(SOUTH);
+    expect(await bodies(w)).not.toContain(PROMISE);
+    expect((await w.runs()).map((r) => [r.status, r.error])).toEqual([["failed", "empty_reply"]]);
+  });
+
+  const changes: [string, Turn][] = [
+    ["", MORE],
+    [", with what it changed", { calls: [{ name: "create_issue", input: { title: "Exportação do Norte" } }] }],
+  ];
+  for (const [what, call] of changes)
+    test(`a card took the place of the promise in its draft: what it wrote after closes the work${what}`, async () => {
+      const SOUTH = "O Sul teve 120 linhas.";
+      const ASIDE = "O merge do 42 saiu e o Norte teve 80 linhas.";
+      const why = "Os testes passaram e a exportação do Norte depende dele.";
+      const w: World = await world({
+        agents: ["rui"],
+        dmWith: "rui",
+        setup: { workTools: true, toolSources: [fakeGithub().source] },
+        judge: { followThrough: (s) => (s.reply === PROMISE ? "continue" : "done"), heldReply: () => "reply" },
+        script: {
+          rui: ({ n }) =>
+            [
+              LOOKED,
+              { text: SOUTH, hold: n === 2 ? w.say("E o do Norte? Precisa do 42 no ar.") : undefined },
+              START,
+              { text: PROMISE },
+              { calls: [{ name: "github_merge_pr", input: { repo: "acme/app", pr: 42, why } }] },
+              { ...call, text: ASIDE },
+              { text: "" },
+              { text: "" },
+            ][n - 1],
+        },
+      });
+      await w.grant(
+        "rui",
+        ALL_GITHUB_SCOPES.map((s) => s.scope),
+      );
+      await w.say("Quantas linhas teve o Sul?");
+      await w.settle();
+      const [approval] = await w.db.select().from(schema.approvals);
+      const deps = { db: w.db, pubsub: w.f.pubsub };
+      await decideApproval(deps, w.owner.id, w.org.id, approval?.id ?? "", { decision: "approve" });
+      await w.settle();
+      expect((await bodies(w)).at(-1)).toBe(ASIDE);
+      expect(await bodies(w)).not.toContain(PROMISE);
+      // The answer it posted before the work is no promise: it is never asked to keep it.
+      expect(await nudges(w, "owed")).toBe(0);
+      expect((await w.runs()).map((r) => [r.status, r.error])).toEqual([["done", null]]);
+      await assertInvariants(w);
+    });
 
   test("no work since the promise: background work was told that ending sends its draft, and it does", async () => {
     const w = await work([LOOKED, { text: PROMISE }, { text: "" }]);
