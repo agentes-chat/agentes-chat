@@ -246,7 +246,7 @@ export function PushProvider({ children }: { children: ReactNode }) {
           // conversation with no name and no messages. The switch, the close and the push go in one change, once what
           // isn't saved there was asked about (`leaveHeldScreens`).
           const show = () => {
-            ringPressed(response.notification);
+            ringPressed(response);
             if (orgId) setOrgRef.current?.(orgId);
             if (switching) {
               if (data.callId) takeRingAlong(data.callId);

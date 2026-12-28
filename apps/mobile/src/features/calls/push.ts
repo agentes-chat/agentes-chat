@@ -89,8 +89,13 @@ function ringOfPush({ date, request }: Notifications.Notification): RingHeard | 
   };
 }
 
-/** A press on a ring's notification opens the ring's page, drawn from it at once: the server may take seconds to say more. */
-export function ringPressed(notification: Notifications.Notification) {
+/**
+ * A press on a ring's notification opens the ring's page, drawn from it at once: the server may take seconds to say more.
+ * Its Answer begins there only where the push says when the ring ends, as that phone is told of an earlier end too.
+ * Elsewhere the ring may be answered on another device, whose seat this one would take: the call is read first.
+ */
+export function ringPressed({ actionIdentifier, notification }: Notifications.NotificationResponse) {
+  if (actionIdentifier === "answer" && !notification.request.content.data?.endsAt) return;
   const ring = ringOfPush(notification);
   if (ring) startRing(ring);
 }

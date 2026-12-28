@@ -628,6 +628,42 @@ test("a ring pressed that is over by then goes: as the call says, by its own end
   }
 });
 
+const answerTokens = () => asked.filter(([what]) => what === "token");
+// Neither push says when the ring ends, so nothing told this phone if it did.
+test.each([
+  ["an iPhone, answered on another device", iphonePush, "in"],
+  ["an iPhone, declined on another device", iphonePush, "left"],
+  ["an iPhone, ringing on", iphonePush, "ringing"],
+  ["an Android told of no end, answered on another device", androidPush, "in"],
+] as const)("Answer on a notification joins once the call says it still rings me (%s)", async (_, pushed, state) => {
+  await open();
+  let read: () => void = () => undefined;
+  const slow = new Promise<void>((done) => (read = done));
+  api.get = async () => slow.then(view);
+  myState = state;
+  await pressNotice(ring({ orgId: ORG_ID, channelId: "dm-1" }), "answer", { channelId: "dm-1" }, pushed(RITA));
+  expect(words()).toContain("Connecting");
+  expect(answerTokens()).toEqual([]);
+  await act(async () => read());
+  await pass();
+  if (state === "ringing") expect(answerTokens()).toEqual([["token", ORG_ID, CALL]]);
+  else {
+    expect(answerTokens()).toEqual([]);
+    expect(controls()).toEqual(["Close", "Join the call"]);
+  }
+});
+
+test("Answer on an Android that rings by itself, told of the ring's end, joins before the call is read", async () => {
+  await open();
+  let read: () => void = () => undefined;
+  const slow = new Promise<void>((done) => (read = done));
+  api.get = async () => slow.then(view);
+  const r = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  await pressNotice(r, "answer", { channelId: "dm-1", endsAt: r.endsAt }, androidPush(RITA));
+  expect(answerTokens()).toEqual([["token", ORG_ID, CALL]]);
+  read();
+});
+
 test("a call nothing here knows of shows its page while it is read, with the way out, and why once it can't be", async () => {
   await open();
   let refuse: (error: Error) => void = () => undefined;
