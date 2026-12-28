@@ -834,12 +834,13 @@ export class ToolsUnreadable extends Error {}
  * (before levels came on arrival) takes one the same way. A tool that turns out
  * sensitive can't stay free: its read/write decision becomes approval. A level
  * nobody set by hand follows a stricter suggestion (a read that became a write);
- * no level ever gets looser here. `read`: what a listing just made found, so the server isn't asked for it twice.
+ * no level ever gets looser here. `read`: what a listing just made found, so the server isn't asked for it twice, and
+ * whether it still is the newest one kept (`isNews`): an old one touches no tool.
  */
 export async function syncCustomTools(
   deps: CustomDeps,
   c: ConnectorConnection,
-  read?: Awaited<ReturnType<typeof readServer>>,
+  read?: Awaited<ReturnType<typeof readServer>> & { isNews: () => Promise<boolean> },
 ) {
   const preset = presetOf(c);
   const { listed, info, instructions, account } =
@@ -892,6 +893,8 @@ export async function syncCustomTools(
     askTools: preset?.askTools,
     cached,
   });
+  // The judge may take seconds.
+  if (read && !(await read.isNews())) throw new Error("a newer listing was kept meanwhile");
   const seen = new Set<string>();
   for (const tool of listed) {
     seen.add(tool.name);

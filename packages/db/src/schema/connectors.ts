@@ -348,10 +348,16 @@ export const connectorToolLists = pgTable(
     checkAt: timestamp({ withTimezone: true }).notNull(),
     /** When its whole list is asked for next. */
     listAt: timestamp({ withTimezone: true }).notNull(),
-    /** Its word that its tools changed counts from here on: later than now once that word brought the same list. */
-    hintsFrom: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Until then its word that its tools changed doesn't count: that word brought the same list. */
+    mutedUntil: timestamp({ withTimezone: true }),
+    /** Counts the times a process took the turn to ask, or the server said that its tools changed. */
+    turn: integer().notNull().default(0),
+    /** The turn of the newest answer kept here: what an earlier one ends with, later, is old and changes nothing. */
+    answeredTurn: integer().notNull().default(0),
     /** The last try failed. */
     failing: boolean().notNull().default(false),
+    /** Two tries in a row failed, the later one long after the server last answered: its tools are hidden. */
+    down: boolean().notNull().default(false),
   },
   (t) => [index().on(t.orgId)],
 );

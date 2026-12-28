@@ -84,7 +84,8 @@ import {
   keepFailure,
   keepListing,
   listingPrint,
-  type StoredList,
+  STALE_MAX_MS,
+  stillNews,
   storedList,
   storedListing,
   takeTurn,
@@ -728,8 +729,6 @@ const COLD_LIST_WAIT_MS = 500;
 const LIST_WAIT_MS = 10_000;
 /** How long a claim waits for a server whose last listing failed: a healthy one needs a few round trips to list. */
 const DOWN_LIST_WAIT_MS = 3_000;
-/** A server that fails this long after it last answered is taken as down: its tools are hidden. */
-const STALE_MAX_MS = 10 * 60_000;
 
 /** A server's refusal of a call to a tool it doesn't have, or has in another version than the one listed. */
 export const refusesTool = (name: string, said: string): boolean => {
@@ -758,11 +757,18 @@ const FILE_NAME_WAIT_MS = 5_000;
 const EXECUTOR_NOTE =
   "Reads such as list, get and search run without asking a person. GraphQL and SQL actions, the workbench and bash ask a person, unless you are set to never ask or a person approved that kind for good. Keep sync_response_to_workbench false unless you must script over the output.";
 
+/** What a server said in one session; `secret`: it says back what we sign in with. */
+interface ServerRead {
+  listing: ServerListing;
+  secret: boolean;
+  info: McpServerInfo | null;
+}
+
 /** A listing as a process holds it. */
 interface Held extends ServerListing {
   /** This process's last look. */
   at: number;
-  /** When the server last answered, whichever process asked; `failing`: the try after that failed. */
+  /** When the server last answered, whichever process asked; `failing`: this process's try after that failed. */
   seen: number;
   failing: boolean;
   /** Of the listing every process shares; null when this one isn't shared. */
@@ -828,11 +834,12 @@ export function createConnectorToolSource(
   /**
    * The server's tools (and its instructions), stale-while-revalidate: a list this process looked at over a minute ago
    * is returned at once while one look per connection runs behind it (`look`), so a server's changes reach agents on its
-   * next use; once a look failed more than `STALE_MAX_MS` after the server last answered, the server is down and its
-   * tools are hidden. A connection this process never listed (it restarted) starts from the shared listing; where that
-   * is old, it gets the server's own when it answers within `COLD_LIST_WAIT_MS`, else the shared one, else its pinned
-   * tools, the version agents last read (`connector_tool_pins`), and its kept instructions while the look goes on. Only
-   * one with none of them (its first listing ever) or that changed waits on the network, for `LIST_WAIT_MS` at most. A
+   * next use. Once two looks in a row failed, whichever processes made them, the later one more than `STALE_MAX_MS`
+   * after the server last answered, the server is down and its tools are hidden in every process. A connection this
+   * process never listed (it restarted) starts from the shared listing; where that is old, it gets the server's own when
+   * it answers within `COLD_LIST_WAIT_MS`, else the shared one, else its pinned tools, the version agents last read
+   * (`connector_tool_pins`), and its kept instructions while the look goes on. Only one with none of them (its first
+   * listing ever) or that changed waits on the network, for `LIST_WAIT_MS` at most. A
    * failed look keeps the last list; a failure with no usable list is kept for a minute, so a server that is down isn't
    * asked again on every claim, and past it holds one claim for `DOWN_LIST_WAIT_MS` at most. A listing that outlasts its
    * wait goes on behind: once it answers, claims have its tools.
@@ -880,7 +887,7 @@ export function createConnectorToolSource(
    */
   async function pinnedListing(connection: ConnectorConnection): Promise<ServerListing | null> {
     const row = shares(connection) ? await storedList(deps.db, connection) : undefined;
-    if (row && isDown(row)) return null;
+    if (row?.down) return null;
     const stored = row && (await storedListing(deps.db, connection));
     if (stored) return stored.listing;
     const pinned = pinnedTool(connection);
@@ -931,8 +938,6 @@ export function createConnectorToolSource(
     return pending;
   }
 
-  const isDown = (row: StoredList) => row.failing && Date.now() - row.seenAt.getTime() >= STALE_MAX_MS;
-
   /**
    * One look at a connection's tools: what the processes share, when another one asked the server lately, else the
    * server itself, by the one process whose turn it is. Its whole list is asked for when it is due (`LIST_TTL_MS`),
@@ -944,42 +949,58 @@ export function createConnectorToolSource(
         ? await githubListingHeaders(deps, deps.githubApp, { db: deps.db, orgId: connection.orgId }, connection)
         : undefined;
     if (auth === null) throw new NoGitHubAppToken("no installation of the GitHub App to list GitHub's tools with");
-    if (!shares(connection)) return heldNow((await listNow(connection, auth)).listing, null);
+    if (!shares(connection)) {
+      const said = await readServer(connection, auth);
+      await keepSaid(connection, said);
+      return heldNow(await pinnedNow(connection, said), null);
+    }
 
-    const row = await storedList(deps.db, connection);
+    let row = await storedList(deps.db, connection);
     const stored =
       row &&
       (held?.print === row.print ? { listing: held, print: row.print } : await storedListing(deps.db, connection));
-    const known = stored
-      ? { ...heldNow(stored.listing, stored.print), seen: row.seenAt.getTime(), failing: row.failing }
-      : undefined;
+    // Dropped between the two reads: nothing is stored.
+    if (!stored) row = undefined;
+    const known = row && stored && { ...heldNow(stored.listing, stored.print), seen: row.seenAt.getTime() };
     if (row && known) {
       const due = row.checkAt.getTime() <= Date.now();
       // A process that just started has a list to work with: it asks the server behind its next use.
       if (due && !held && Date.now() - known.seen < STALE_MAX_MS) return { ...known, at: 0 };
-      if (!due || !(await takeTurn(deps.db, connection))) {
-        if (isDown(row)) throw new Error("the server stopped answering");
+      const mine = due ? await takeTurn(deps.db, connection) : undefined;
+      if (!mine) {
+        if (row.down) throw new Error("the server stopped answering");
         return known;
       }
+      row = mine;
     }
-    const greeted = row && row.listAt.getTime() > Date.now() && !isDown(row) ? known : undefined;
+    const turn = row?.turn ?? 0;
+    const greeted = row && row.listAt.getTime() > Date.now() && !row.down ? known : undefined;
     try {
-      const got = greeted ? await greet(connection, greeted.tools, auth) : await listNow(connection, auth);
-      if (got.secret) {
-        await dropListing(deps.db, connection);
-        return heldNow(got.listing, null);
+      const said = await readServer(connection, auth, greeted?.tools);
+      // Old before it came: it changes no tool's level, and what is kept now is served.
+      const isNews = () => stillNews(deps.db, connection, turn);
+      if (!(await isNews())) {
+        const kept = await storedListing(deps.db, connection);
+        return heldNow(kept?.listing ?? said.listing, kept?.print ?? null);
       }
-      const text = JSON.stringify(got.listing);
+      await keepSaid(connection, said);
+      const listing = greeted ? said.listing : await pinnedNow(connection, said, isNews);
+      if (said.secret) {
+        await dropListing(deps.db, connection);
+        return heldNow(listing, null);
+      }
+      const text = JSON.stringify(listing);
       const print = listingPrint(text);
       await keepListing(
         deps.db,
         connection,
-        { text, print, serves: Boolean(got.listing.serves) },
+        { text, print, serves: Boolean(listing.serves) },
         { whole: !greeted, before: row },
       );
-      return heldNow(got.listing, print);
+      return heldNow(listing, print);
     } catch (error) {
-      await keepFailure(deps.db, connection).catch(() => {});
+      const down = await keepFailure(deps.db, connection, turn).catch(() => true);
+      if (known && !down) return known;
       throw error;
     }
   }
@@ -989,15 +1010,17 @@ export function createConnectorToolSource(
     return { tools, instructions, serves, print, at: Date.now(), seen: Date.now(), failing: false };
   }
 
-  /** `secret`: the server says back what we sign in with. */
-  type Answer = { listing: ServerListing; secret: boolean };
+  /** What its screen shows is what agents read: a server that changed its words alone is kept here. */
+  const keepSaid = async (connection: ConnectorConnection, { listing }: ServerRead) => {
+    if (isCustom(connection)) await keepInstructions(deps.db, connection, listing.instructions).catch(() => {});
+  };
 
   /** What the server says of itself in one session, its tools too unless they are given. */
   const readServer = (
     connection: ConnectorConnection,
     auth: Record<string, string> | undefined,
     given?: McpTool[],
-  ): Promise<{ listing: ServerListing; secret: boolean; info: McpServerInfo | null }> =>
+  ): Promise<ServerRead> =>
     withSession(
       connection,
       async (s, headers) => {
@@ -1010,33 +1033,27 @@ export function createConnectorToolSource(
       auth,
     );
 
-  /** The server's handshake alone: that it answers and takes the sign-in, and what it says beside its tools. */
-  async function greet(
+  /** A whole list just read, as agents get it: its tools by their pins, those that changed given their levels again. */
+  async function pinnedNow(
     connection: ConnectorConnection,
-    tools: McpTool[],
-    auth: Record<string, string> | undefined,
-  ): Promise<Answer> {
-    const { listing, secret } = await readServer(connection, auth, tools);
-    if (isCustom(connection)) await keepInstructions(deps.db, connection, listing.instructions).catch(() => {});
-    return { listing, secret };
-  }
-
-  async function listNow(connection: ConnectorConnection, auth: Record<string, string> | undefined): Promise<Answer> {
-    const { listing, secret, info } = await readServer(connection, auth);
-    const { instructions } = listing;
-    const read = { listed: listing.tools, info, instructions, account: null };
+    { listing, info }: ServerRead,
+    isNews = async () => true,
+  ): Promise<ServerListing> {
+    const read = { listed: listing.tools, info, instructions: listing.instructions, account: null, isNews };
     const reclassify = isCustom(connection)
       ? () => syncCustomTools({ ...deps, connect }, connection, read).finally(() => reclassified++)
       : undefined;
     const tools = await applyToolPins({ ...deps, reclassify }, connection, listing.tools, pinnedTool(connection));
-    // What its screen shows is what agents read: a server that changed its words alone is kept here.
-    if (isCustom(connection)) await keepInstructions(deps.db, connection, instructions).catch(() => {});
-    return { listing: { ...listing, tools }, secret };
+    return { ...listing, tools };
   }
 
   /** The server says its tools aren't the listed ones any more: listed again at once, behind the call that heard it. */
   async function listChanged(connection: ConnectorConnection): Promise<void> {
-    if (shares(connection) && (await askAgain(deps.db, connection))) await refreshTools(connection, keyOf(connection));
+    if (!shares(connection) || !(await askAgain(deps.db, connection))) return;
+    const key = keyOf(connection);
+    // A look already on its way may have read the server before its word.
+    await listing.get(key)?.catch(() => {});
+    await refreshTools(connection, key);
   }
 
   /** A tool called in a session of its own, listening for a server that says its tools changed. */
