@@ -1,4 +1,5 @@
 import type { Agent, AgentGroup } from "@agenteschat/client";
+import { formatInt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { Stack, useFocusEffect } from "expo-router";
@@ -13,7 +14,6 @@ import { useOrg } from "@/providers/org";
 import {
   type HeaderAction,
   Locked,
-  SectionHeader,
   SkeletonList,
   SkeletonOver,
   StepsAside,
@@ -103,7 +103,7 @@ export function AgentsScreen() {
 
 /** Agentes' list (see `AgentsScreen`). */
 function AgentsList() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const { org } = useOrg();
   // Who waits for me is said with what waits in the inbox.
@@ -111,6 +111,7 @@ function AgentsList() {
   const team = useTeam();
   const { agents, states, waiting, groups, talked, dmOf } = team;
   const { archived, refetch: archivedAgain } = useArchivedAgents();
+  const archivedTitle = `${t("mobile.agents.filter.archived")} · ${formatInt(i18n.language, archived.length)}`;
   const pins = usePins();
   const { filter, listed, choose } = useShown(orgId, archived.length > 0);
   const showAll = useCallback(() => choose("all"), [choose]);
@@ -216,6 +217,7 @@ function AgentsList() {
   const reduced = useReducedMotion();
   // A server without the task manager shows no way into it.
   const [noManager, setNoManager] = useState(false);
+  const [folded, setFolded] = useState(true);
   const sectorMenu = useSectorMenu();
   const creates = mayCreate(org, "agent");
   const create = { label: t("mobile.agents.create"), onPress: () => router.push("/new-agent") };
@@ -281,10 +283,10 @@ function AgentsList() {
             />
           )}
           {archived.length > 0 ? (
-            <>
-              <SectionHeader title={t("mobile.agents.filter.archived")} />
+            // Folded until asked for, with how many: nobody works with an archived agent.
+            <CollapsibleSection title={archivedTitle} collapsed={folded} onToggle={() => setFolded((was) => !was)}>
               <ArchivedAgents agents={archived} />
-            </>
+            </CollapsibleSection>
           ) : null}
         </>
       ) : (
@@ -319,7 +321,7 @@ function AgentsList() {
               onPick={
                 allPicks || (filter !== "archived" && mayPick.size === 0) ? null : () => begin(filter === "archived")
               }
-              archived={archived.length > 0 && !picks}
+              archived={picks || archived.length === 0 ? null : archivedTitle}
             />
             {team.failed ? <RetryLine onRetry={() => void team.refetch()} /> : null}
             <View>

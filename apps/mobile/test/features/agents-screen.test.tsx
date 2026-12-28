@@ -236,7 +236,7 @@ test("archived ones are picked to come back together, and one that couldn't stay
       };
     },
   });
-  await choose("Archived");
+  await choose("Archived · 3");
   await choose("Select");
   expect(controls().slice(0, 2)).toEqual(["Cancel", "Restore (off)"]);
   await press(/^Olga/);
@@ -265,7 +265,7 @@ test("one alone that couldn't come back says why, and another word over the list
       };
     },
   });
-  await choose("Archived");
+  await choose("Archived · 1");
   await choose("Select");
   await press(/^Olga/);
   await press("Restore");
