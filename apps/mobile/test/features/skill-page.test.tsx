@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { type ApiClient, ApiError, useSkills } from "@agenteschat/client";
 import { withRightHand } from "../../../web/test/fake-api";
+import { teamAccess } from "../../../web/test/fakes/skill-changes";
 import {
   ADA_ID,
+  ATLAS_ID,
   asked,
   controls,
   meWithRole,
@@ -52,25 +54,27 @@ async function page(name: string, { state = withRightHand(seedState()), teach = 
 }
 
 describe("a skill's page", () => {
-  test("where it was used opens there, and a conversation the reader isn't in only says so", async () => {
-    await page("Revisão de PR");
-    expect(controls()).toContain("Who knows it, Ada");
-    expect(words()).toContain("In a conversation you don't see");
-    expect(controls().filter((name) => name.includes("In a conversation you don't see"))).toEqual([]);
-    await press(/“revisa o PR do login”/);
-    expect(phone.opened.at(-1)).toMatch(/^\/chat\//);
+  test("its agents, who has access and its versions, each list opening on the whole of it", async () => {
+    const { state } = await page("Atendimento");
+    expect(controls()).toEqual(
+      expect.arrayContaining(["Agents", "Access", "You, Responsible", "Everyone, Suggests", "Version 2, in use"]),
+    );
+    await press("Agents");
+    await press(/^Atlas/);
+    expect(asked(state, "skills.setForAgent").at(-1)?.slice(1)).toEqual([ATLAS_ID, [{ skillId: id, enabled: true }]]);
+    await press("New agents");
+    expect(asked(state, "skills.update").at(-1)).toEqual([ORG_ID, id, { defaultForNewAgents: true }]);
+    await press("Close");
+    expect(controls()).toContain("Atlas, Not used yet");
   });
 
-  test("the last change opens on what it changed, and is taken back there", async () => {
-    const { state, body } = await page("Atendimento");
-    await press(/Ada improved it$/);
-    expect(words()).toContain("Seja breve e cordial.");
-    await press("Undo");
-    expect(asked(state, "skills.undoUpdate")).toEqual([[ORG_ID, id]]);
-    expect(await body()).toBe("# Atendimento\n\nSeja cordial.");
-    expect(words()).toContain("Atendimento is back as it was.");
-    await press(/Ada improved it, undone$/);
-    expect(controls()).not.toContain("Undo");
+  test("an agent's last times open where they were, and a conversation the reader isn't in only says so", async () => {
+    await page("Revisão de PR");
+    await press(/^Ada, 12 times this week/);
+    expect(words()).toContain("Recent uses by Ada");
+    expect(controls()).toContain("In a conversation you don't see, Ada in a conversation · now (off)");
+    await press(/“revisa o PR do login”/);
+    expect(phone.opened.at(-1)).toMatch(/^\/chat\//);
   });
 
   test("an update waiting for a choice is chosen with the change in sight, and the choice is taken back", async () => {
@@ -93,17 +97,34 @@ describe("a skill's page", () => {
     await press(/^Ada/);
     expect(asked(state, "skills.setForAgent").at(-1)?.slice(1)).toEqual([ADA_ID, [{ skillId: id, enabled: true }]]);
     await press("Close");
-    expect(controls()).toContain("Who knows it, Ada");
+    expect(controls()).toContain("Ada, Not used yet");
     await page("Revisão de PR", { teach: true });
     expect(controls()).toContain("Edit");
   });
 
-  test("who may not change it reads it, and may only take a copy", async () => {
+  test("who only uses it reads it, sees who has access, and may take a copy", async () => {
     const state = seedState();
     meWithRole(state, ["post"]);
-    await page("Relatório semanal", { state });
+    await page("Relatório semanal", {
+      state,
+      server: (api) => {
+        const { get } = api.skills;
+        api.skills.get = async (orgId, skill) => {
+          const s = await get(orgId, skill);
+          return {
+            ...s,
+            access: teamAccess({ everyone: "use" }),
+            you: { level: "use", manages: false, answers: false },
+          };
+        };
+      },
+    });
     expect(words()).toContain("Decisões, entregas e pendências.");
-    expect(controls()).toEqual(["More options"]);
+    expect(controls().filter((name) => /Edit|Suggest a|Ask Lodi/.test(name))).toEqual([]);
+    await press("Access");
+    expect(words()).toContain("Only uses");
+    expect(controls().filter((name) => /Save|Add a person/.test(name))).toEqual([]);
+    await press("Close");
     await press("More options");
     expect(controls()).toEqual(["Download .zip"]);
   });
@@ -133,7 +154,7 @@ describe("a change asked in one's own words", () => {
     await ask("Add the sales");
     expect(words()).toContain("You asked: “Add the sales”");
     expect(await body()).toBe(was);
-    await press("Apply as v2");
+    await press("Save");
     expect(asked(state, "skills.saveText").at(-1)?.[2]).toMatchObject({ words: "Add the sales", version: 1 });
     expect(await body()).toBe(`${was}\n\nAdd the sales`);
     expect(controls()).toContain(ASK);
@@ -154,9 +175,9 @@ describe("a change asked in one's own words", () => {
     const was = await body();
     await ask("Add the sales");
     await elsewhere("Theirs.");
-    await press("Apply as v2");
+    await press("Save");
     expect(await body()).toBe("Theirs.");
-    await press("Apply as v3");
+    await press("Save");
     expect(await body()).toBe(`${was}\n\nAdd the sales`);
     expect(controls()).toContain(ASK);
   });
