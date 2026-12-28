@@ -217,7 +217,7 @@ export function WriteGlass({
           <Text variant="cardTitle" maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.strong}>
             {label}
           </Text>
-          {kinds.length > 1 ? <Icon name="down" size={16} color={colors.ink2} weight="semibold" /> : null}
+          {kinds.length > 1 ? <Icon name="chev" size={16} color={colors.ink2} weight="semibold" /> : null}
         </PressScale>
         <IconButton soft icon="x" label={t("mobile.common.close")} onPress={close} />
       </View>
