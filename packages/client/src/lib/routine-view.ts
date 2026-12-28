@@ -36,7 +36,7 @@ export const isRunAtWork = (status: RoutineRunStatus, code?: string | null) =>
 
 /** The run it has at work; undefined with none. A question about stopping one is over once this is another's id. */
 export const runAtWork = (r: Pick<Routine, "recentRuns">) =>
-  r.recentRuns.findLast((x) => isRunAtWork(x.status, x.code))?.id;
+  r.recentRuns.filter((x) => isRunAtWork(x.status, x.code)).at(-1)?.id;
 
 /** Parar, not "Rodar agora": a run working now, or one waiting on its plan or budget (it picks up again by itself). */
 export const isStoppable = (r: Pick<Routine, "state">) => r.state === "running" || r.state === "usage_paused";
