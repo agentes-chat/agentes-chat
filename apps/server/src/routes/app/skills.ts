@@ -369,6 +369,7 @@ const SkillListItem = Skill.extend({
   weekByAgent: z.record(z.string(), z.number()).openapi({ description: "Those times by agent, each by its id." }),
   you: SkillViewer,
   toDecide: z.number().openapi({ description: "Changes that wait for the reader, who answers for it." }),
+  nextToDecide: SkillChange.nullable().openapi({ description: "Of those, the one that waits the longest." }),
   myChange: z
     .enum(["checking", "returned", "waiting"])
     .nullable()
@@ -511,6 +512,7 @@ export function skillRoutes(deps: AppDeps) {
       const skills = list.map((s) => ({
         ...s,
         toDecide: waiting.decide.get(s.id) ?? 0,
+        nextToDecide: waiting.next.get(s.id) ?? null,
         myChange: waiting.mine.get(s.id) ?? null,
       }));
       return c.json({ skills }, 200);

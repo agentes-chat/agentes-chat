@@ -1,5 +1,5 @@
 import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, desc, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
 import { appLocale } from "@agenteschat/i18n/locale";
 import { recordAgentActions } from "./agent-actions";
 import { getAgent } from "./agents";
@@ -891,8 +891,8 @@ export async function openSkillChanges(
 }
 
 /**
- * How many changes of each skill wait for `actorId` to decide (`decide`), and how one of their own stands on each
- * (`mine`): what the list of skills puts first.
+ * How many changes of each skill wait for `actorId` to decide (`decide`), the one that waits the longest (`next`), and
+ * how one of their own stands on each (`mine`): what the list of skills puts first.
  */
 export async function waitingSkillChanges(db: Database, actorId: string, orgId: string) {
   const membership = await membershipOf(db, actorId, orgId);
@@ -900,15 +900,19 @@ export async function waitingSkillChanges(db: Database, actorId: string, orgId: 
     .select({ change: skillChanges, skill: skills })
     .from(skillChanges)
     .innerJoin(skills, eq(skills.id, skillChanges.skillId))
-    .where(and(eq(skillChanges.orgId, orgId), inArray(skillChanges.status, OPEN), isNull(skills.deletedAt)));
+    .where(and(eq(skillChanges.orgId, orgId), inArray(skillChanges.status, OPEN), isNull(skills.deletedAt)))
+    .orderBy(asc(skillChanges.createdAt));
   const decide = new Map<string, number>();
+  const next = new Map<string, SkillChangeView>();
   const mine = new Map<string, "checking" | "returned" | "waiting">();
   for (const { change: c, skill: s } of rows) {
     if (c.byUserId === actorId && (c.status !== "returned" || isBackWith(c, actorId)))
       mine.set(s.id, c.status as "checking" | "returned" | "waiting");
-    if (c.status === "waiting" && mayDecide(c, s, actorId, membership)) decide.set(s.id, (decide.get(s.id) ?? 0) + 1);
+    if (c.status !== "waiting" || !mayDecide(c, s, actorId, membership)) continue;
+    decide.set(s.id, (decide.get(s.id) ?? 0) + 1);
+    if (!next.has(s.id)) next.set(s.id, skillChangeView(c, s, { userId: actorId, membership }));
   }
-  return { decide, mine };
+  return { decide, next, mine };
 }
 
 /** One change with what it changes: against the skill as it is while it waits, else against what it was made on. */

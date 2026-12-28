@@ -6473,6 +6473,8 @@ export interface Skill {
   you?: SkillViewer;
   /** The library's list: changes that wait for the reader, who answers for it. */
   toDecide?: number;
+  /** The library's list: of those, the one that waits the longest. */
+  nextToDecide?: SkillChange | null;
   /** The library's list: where a change of the reader's own stands, while it isn't live. */
   myChange?: "checking" | "returned" | "waiting" | null;
   /** In an agent's list, a skill the reader doesn't see: its name and person alone. */

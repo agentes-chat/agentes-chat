@@ -341,7 +341,14 @@ test("who sees and edits a skill, and a waiting change: read, let in, refused, p
     ((await (await b(`${base}/skills`)).json()) as { skills: Record<string, unknown>[] }).skills;
 
   const first = await suggest("# deploy\n1. Tests.", 1);
-  expect(await listed(owner)).toMatchObject([{ toDecide: 1, myChange: null, you: { answers: true, manages: true } }]);
+  expect(await listed(owner)).toMatchObject([
+    {
+      toDecide: 1,
+      nextToDecide: { mine: false, mayDecide: true },
+      myChange: null,
+      you: { answers: true, manages: true },
+    },
+  ]);
   expect(await listed(member)).toMatchObject([{ toDecide: 0, myChange: "waiting", you: { level: "suggest" } }]);
   expect(await (await owner(`${base}/skills/${id}`)).json()).toMatchObject({ open: [{ id: first, mayDecide: true }] });
   expect(await (await owner(`${base}/skill-changes/${first}`)).json()).toMatchObject({
