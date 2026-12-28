@@ -6,6 +6,7 @@ import type {
   Message,
   Mission,
   MissionDecision,
+  TaskWait,
   ThreadInfo,
   WorkView,
 } from "@agenteschat/client";
@@ -212,6 +213,19 @@ export const longWork = (over: Partial<WorkView> = {}): WorkView => ({
 });
 
 /** A task an agent is at now, in the task manager. */
+/** What a task waits on while an admin has every agent paused. */
+export const pausedWithAllWait: TaskWait = {
+  code: "agents_paused",
+  key: null,
+  plan: null,
+  model: null,
+  scope: null,
+  percent: null,
+  window: null,
+  resetsAt: null,
+  canContinue: false,
+};
+
 export const managedTask = (over: Partial<ManagedTask> = {}): ManagedTask => ({
   runId: "r1",
   agentId: "a1",

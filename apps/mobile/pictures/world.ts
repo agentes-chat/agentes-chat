@@ -4,6 +4,7 @@ import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
 import { demoGallery } from "./gallery";
+import { SAMPLES } from "./samples";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
 /** The workspace's fixed ids (`firstFile`) both ways, once known: until then a call waits for `ready`. */
@@ -53,10 +54,14 @@ export function current(): Built {
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
+  const named = Platform.OS === "ios" ? Settings.get("sample") : null;
+  const sample = typeof named === "string" ? SAMPLES[named] : undefined;
+  sample?.state?.(state);
   const api = createFakeApi(state);
   englishAnswers(api);
   pageCards(api);
   teamApi(api);
+  sample?.server?.(api);
   // The timing walks' home stays as it was measured before: one workspace.
   if (!measuring) northwind(state, api);
   if (interactive) {

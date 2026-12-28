@@ -37,10 +37,10 @@ export function DecidedRequests({
         .sort((a, b) => latestFirst(a.decidedAt ?? a.expiresAt, b.decidedAt ?? b.expiresAt)),
     [approvals.data],
   );
-  // Approved and waiting for a request asked before it: "Na fila", as the web's rows say.
+  // Approved and waiting for a request asked before it, or for the agents to go on: "Na fila", as the web's rows say.
   const lines = useMemo(() => approvalLines(approvals.data ?? []), [approvals.data]);
   const stateOf = (a: Approval) =>
-    lines.get(a.id)?.waitsOn ? "queued" : a.status === "pending" ? "expired" : a.status;
+    lines.get(a.id)?.waitsOn || a.agentsPaused ? "queued" : a.status === "pending" ? "expired" : a.status;
   const orgId = useOrgId();
   // The phone keeps only some of the decided ones: the list is the server's or none.
   const partial = onlyKept(orgId, approvals);
