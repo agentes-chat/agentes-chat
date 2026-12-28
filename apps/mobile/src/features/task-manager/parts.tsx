@@ -1,4 +1,5 @@
 import { type AgentsPause, type ManagedTask, useContinueTasks } from "@agenteschat/client";
+import { keepUnits } from "@agenteschat/client/lib/format";
 import {
   type endedState,
   pausedByText,
@@ -116,7 +117,7 @@ export function MarkedLine({
 export function HowLong({ children }: { children: string }) {
   return (
     <Text variant="small" tone="faint" style={styles.num}>
-      {` · ${children}`}
+      {` · ${keepUnits(children)}`}
     </Text>
   );
 }

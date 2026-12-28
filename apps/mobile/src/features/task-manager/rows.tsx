@@ -9,7 +9,7 @@ import {
 } from "@agenteschat/client";
 import { returnClock, returnWhen } from "@agenteschat/client/lib/agent-work";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { dayLabel, daysBetween, formatLineTime } from "@agenteschat/client/lib/format";
+import { dayLabel, daysBetween, formatLineTime, keepWhole } from "@agenteschat/client/lib/format";
 import {
   endedState,
   endedText,
@@ -278,7 +278,7 @@ function BusyLine({ computer }: { computer: ComputerSummary }) {
       <Text variant="small" tone="muted" style={[LIST_PREVIEW, styles.why, { paddingHorizontal: side }]}>
         {t("mobile.taskManager.computerBusy", { name: computer.name })}{" "}
         <Text variant="small" tone="ink" style={styles.semibold}>
-          {t("taskManager.queue.see")}
+          {keepWhole(t("taskManager.queue.see"))}
         </Text>
       </Text>
     </Pressable>

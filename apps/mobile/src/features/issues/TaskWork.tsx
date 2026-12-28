@@ -1,6 +1,6 @@
 import { type Issue, useAiStatus, useIssueAction } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { relativeTime } from "@agenteschat/client/lib/format";
+import { keepUnits, relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { isOpen, taskSteps } from "@agenteschat/client/lib/issues";
 import { aiStateOf } from "@agenteschat/client/lib/no-ai";
@@ -77,7 +77,7 @@ export function WorkCard({ issue: i }: { issue: Issue }) {
         ? t("mobile.issues.waitsYou")
         : mins < 1
           ? t("mobile.issues.justStarted")
-          : t("mobile.issues.workingFor", { count: mins });
+          : keepUnits(t("mobile.issues.workingFor", { count: mins }));
   // What a person reads: never an engine-only step (the silent `pass`), nor the task's own number.
   const steps = taskSteps(w.steps, i.number);
   const last = steps.at(-1);

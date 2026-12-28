@@ -648,7 +648,7 @@ function OrderAccountRow({
       faint={skipped}
       sub={accountFacts(t, a, false)}
       subLines={0}
-      {...(stateText ? { below: <StateLine text={stateText} tone={state?.tone ?? "amber"} /> } : {})}
+      {...(stateText ? { below: <StateLine text={stateText} tone={state?.tone ?? "muted"} /> } : {})}
       disabled={disabled || steps.length === 0}
       {...(steps.length > 0 ? { onPress: () => void pickSteps(hubTitle(t, a), steps) } : {})}
     />
