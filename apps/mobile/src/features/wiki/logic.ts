@@ -1,5 +1,7 @@
 import type { WikiPageSummary } from "@agenteschat/client";
 import {
+  type Callout,
+  calloutOf,
   headingOf,
   indentOf,
   nestLevel,
@@ -202,6 +204,8 @@ export type DocBlock =
   | { kind: "bullet"; runs: DocRun[]; ordinal: string | null; level: number }
   | { kind: "task"; runs: DocRun[]; done: boolean; line: number; level: number }
   | { kind: "quote"; runs: DocRun[] }
+  /** A quote that says what it is (`> [!tip] Title`): its title and the lines under it, either of them empty. */
+  | { kind: "callout"; look: Callout["look"]; title: DocRun[]; runs: DocRun[] }
   | { kind: "code"; text: string }
   | { kind: "table"; header: string[]; rows: string[][]; align: TableAlign[] }
   | { kind: "rule" };
@@ -252,6 +256,21 @@ export function docRuns(text: string): DocRun[] {
   return out;
 }
 
+/** What a quote's line begins with. */
+const QUOTED = /^\s*>\s?/;
+
+/** The lines of one quote, without their marks. */
+function quoteOf(said: string[]): DocBlock {
+  const callout = calloutOf(said[0] ?? "");
+  if (!callout) return { kind: "quote", runs: docRuns(said.join("\n")) };
+  return {
+    kind: "callout",
+    look: callout.look,
+    title: docRuns(callout.title),
+    runs: docRuns(said.slice(1).join("\n").trim()),
+  };
+}
+
 /** A page's text as blocks: headings, paragraphs, lists, tasks, quotes, code (fenced), tables and rules. */
 export function docBlocks(body: string): DocBlock[] {
   const out: DocBlock[] = [];
@@ -293,7 +312,6 @@ export function docBlocks(body: string): DocBlock[] {
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     const task = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s?(.*)$/.exec(line);
     const bullet = /^\s*(?:[-*+•]|(\d+)[.)])\s+(.*)$/.exec(line);
-    const quote = /^>\s?(.*)$/.exec(line);
     const level = task || bullet ? nestLevel(indentOf(line), open) : 0;
     // Words at the margin end the list; indented ones are an item's own lines.
     if (!task && !bullet && indentOf(line) === 0) open = [];
@@ -306,9 +324,12 @@ export function docBlocks(body: string): DocBlock[] {
     } else if (bullet) {
       flush();
       out.push({ kind: "bullet", runs: docRuns(bullet[2] ?? ""), ordinal: bullet[1] ?? null, level });
-    } else if (quote) {
+    } else if (QUOTED.test(line)) {
       flush();
-      out.push({ kind: "quote", runs: docRuns(quote[1] ?? "") });
+      const said: string[] = [];
+      for (; QUOTED.test(lines[n] ?? ""); n++) said.push((lines[n] ?? "").replace(QUOTED, "").trimEnd());
+      n--;
+      out.push(quoteOf(said));
     } else para.push(line);
   }
   flush();

@@ -9,12 +9,14 @@ import {
   elsewhere,
   FOLDER_SHOWS,
   folderOutline,
+  goodTitle,
   isWikiSlug,
   onEditors,
   parseRecents,
   searchWiki,
   suggestPages,
   wikiGroups,
+  wikiList,
   wikiSlugOf,
   withoutTitleHeading,
   withRecent,
@@ -119,6 +121,30 @@ describe("the wiki's pages by where they are", () => {
 
   test("a folder as typed is the one the server keeps", () => {
     expect(cleanFolder(" /Processos /  Vendas  externas//")).toBe("Processos/Vendas externas");
+  });
+
+  test("a title that would break the links to it is refused before anything is written under it", () => {
+    expect(["Preços 2027", "C++ e (outras)", "Dúvidas?"].filter(goodTitle)).toHaveLength(3);
+    expect(["", "Preços [rascunho]", "Preços | tabela", "Item #4", "a".repeat(201)].filter(goodTitle)).toEqual([]);
+  });
+
+  test("what is typed looks in the folder one is in and the ones inside it, never beside it", () => {
+    const found = (folder: string, q: string) => wikiList(pages, { folder, q })?.map((g) => [g.kind, g.count]);
+    expect(found("", "vendas")).toEqual([["found", 1]]);
+    expect(found("Processos", "vendas")).toEqual([["found", 1]]);
+    expect(found("Engenharia", "vendas")).toEqual([]);
+    expect(found("Sumiu", "vendas")).toBeUndefined();
+  });
+
+  test("a big wiki begins with what was read last, and not with what its pin already leads with", () => {
+    const many = [...pages, ...Array.from({ length: 12 }, (_, i) => page(`P${i}`, { folder: "Notas" }))];
+    const read = ["deploy", "p3", "vendas"];
+    const first = (of: WikiPageSummary[], folder = "") => wikiList(of, { folder, read })?.[0];
+    expect(first(many)?.kind).toBe("read");
+    expect(first(many)?.items.map((p) => p.title)).toEqual(["P3", "Vendas"]);
+    // A small one has them in sight, and a folder is where one already went to look.
+    expect(first(pages)?.kind).toBe("pinned");
+    expect(first(many, "Notas")?.kind).toBe("pages");
   });
 });
 
@@ -238,6 +264,26 @@ describe("wiki text", () => {
     expect(blocks[2]).toMatchObject({ kind: "task", done: true, line: 3 });
     expect(blocks[3]).toMatchObject({ kind: "task", done: false, line: 4 });
     expect(blocks[5]).toEqual({ kind: "code", text: "code" });
+  });
+
+  test("a quote's lines are one quote, and one that says what it is is told apart from its title", () => {
+    const blocks = docBlocks(
+      "> Um\n> Dois\n\n> [!warning]- Antes de publicar\n> Leia o [[Deploy]].\n> Depois avise.\nFim",
+    );
+    expect(blocks).toEqual([
+      { kind: "quote", runs: [words("Um\nDois")] },
+      {
+        kind: "callout",
+        look: "warning",
+        title: [words("Antes de publicar")],
+        runs: [
+          words("Leia o "),
+          { kind: "link", title: "Deploy", label: { kind: "text", text: "Deploy" } },
+          words(".\nDepois avise."),
+        ],
+      },
+      { kind: "paragraph", runs: [words("Fim")] },
+    ]);
   });
 
   test("nested items and checklists sit under the item above them, and a tap ticks the box's own line", () => {
