@@ -74,6 +74,7 @@ import { BUTTON_SIZES } from "@/ui/Button";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { ApprovalDecision, type DecisionEntry, decisionMenu, useApprovalEntries } from "../approvals/ApprovalDecision";
+import { EmailFileLines, EmailFiles, filesApart } from "../approvals/EmailFiles";
 import { approvalRisk, approveAlwaysGroupEntries, decidedJustNow, waitingApprovals } from "../approvals/logic";
 import {
   ApprovalAheadLine,
@@ -528,9 +529,10 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
   const { t, i18n } = useTranslation();
   const c = useColors();
   const reduced = useReducedMotion();
-  const title = approvalHeadline(t, a, i18n.language);
-  const where = useApprovalWhere(a, title);
   const answer = useApprovalAnswer(a);
+  // Decided, its one line names the files too.
+  const title = approvalHeadline(t, answer ? a : filesApart(a), i18n.language);
+  const where = useApprovalWhere(a, title);
   const why = approvalWords(a);
   if (answer) {
     // Replaced by the agent's newer request for the same action (on the card under it), its title quiet too.
@@ -587,6 +589,7 @@ function ApprovalGroupItem({ approval: a, place }: { approval: Approval; place: 
           <WhereLine where={where.card} />
         </View>
       ) : null}
+      <EmailFileLines files={a.email?.files} />
     </Pressable>
   );
 }
@@ -621,7 +624,7 @@ export function ApprovalAsk({
   // Its card says how it went, so no toast does; refusing asks once, in the system's alert, with the reason optional.
   const { approve, pending, high } = useApproveNow(a, () => asks?.settle(a.id), true);
   const { refuse, pending: refusing } = useRefuseApproval(a, () => asks?.settle(a.id), true);
-  const title = approvalHeadline(t, a, i18n.language);
+  const title = approvalHeadline(t, filesApart(a), i18n.language);
   const where = useApprovalWhere(a, title);
   // Its ⋯: "Aprovar sempre", faint with why where it is off for me, and "Mudar quando perguntar".
   const more = useApprovalEntries(a, dir.agentById.get(a.agentId)?.name ?? "", () => approve(true));
@@ -633,6 +636,7 @@ export function ApprovalAsk({
   // The waiting line already names who decides. Without a name, explain who can act here.
   const footShown = !answer && (a.canDecide || !owner || askForMe);
   const plan = planAskOf(a);
+  const ahead = !answer && aheadPhase(a) === "asking" && a.runAt;
   const busy = pending || refusing;
   const details = () => router.push(`/approval/${a.id}`);
   return (
@@ -651,7 +655,14 @@ export function ApprovalAsk({
       }}
       // The agent's why only (its marks kept: code drawn as code), never a generic line under the head.
       lead={approvalWords(a) ?? ""}
-      body={!answer && aheadPhase(a) === "asking" && a.runAt ? <ApprovalAheadLine approval={a} /> : undefined}
+      body={
+        ahead || a.email?.files?.length ? (
+          <>
+            {ahead ? <ApprovalAheadLine approval={a} /> : null}
+            <EmailFiles files={a.email?.files} />
+          </>
+        ) : undefined
+      }
       see={{ label: t("approval.seeDetails"), onPress: details }}
       menu={a.canDecide && !plan ? decisionMenu(t, title, more, { details, disabled: busy }) : null}
       answer={answer}

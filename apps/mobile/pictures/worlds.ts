@@ -29,7 +29,7 @@ const QUESTION_ID = "n-question";
 const REPORTS_FOLDER_ID = "folder-reports";
 const EMPTY_FOLDER_ID = "folder-empty";
 /** Stands for the first sample file, whose id the fake makes up as it seeds. */
-const FIRST_FILE_ID = "file-first";
+export const FIRST_FILE_ID = "file-first";
 
 const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
 

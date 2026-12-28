@@ -3,6 +3,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
+import { emailWithFiles } from "./files";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
@@ -52,6 +53,8 @@ export function current(): Built {
   // gestures and scripted walks independent.
   const interactive = measuring && !tour;
   if (interactive || tour === DM_ADA_ID) timingDm(state);
+  // The timing walks keep the seed's own requests.
+  if (!tour) emailWithFiles(state);
   if (state.me) state.me.user = { ...state.me.user, locale: "en", localeAuto: false };
   const api = createFakeApi(state);
   englishAnswers(api);
