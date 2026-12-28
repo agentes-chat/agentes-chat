@@ -63,6 +63,13 @@ describe("a folder as one zip", () => {
     expect(picked).toEqual([{ folders: ["reports"] }]);
   });
 
+  test("a server that makes none offers none", async () => {
+    await drive(undefined, { state: { ...seedState(), authConfig: { askedMeansApproved: undefined } } });
+    await press(/^Reports/, { hold: 600 });
+    expect(controls().join()).toContain("Rename");
+    expect(controls().join()).not.toContain("Download");
+  });
+
   test("while one is on its way it isn't asked for again", async () => {
     let answer = () => {};
     const picked = await drive("reports", { waits: new Promise<void>((resolve) => (answer = resolve)) });

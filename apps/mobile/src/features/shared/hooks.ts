@@ -53,6 +53,13 @@ export function useEdition(): Edition | null {
   return computerEdition(useComputerSetup(useOrgId()).data, useAuthConfig().data?.workspaceComputer);
 }
 
+/**
+ * Whether the server is new enough to take an app's agents before it is connected and to zip a folder: an older one
+ * gives the app to every agent, or refuses the pick, and has no such download. Told by a field each server since then
+ * sends, on or off, so a build with no version of its own says it too. No until the server says.
+ */
+export const useTakesPicksAndZips = () => useAuthConfig().data?.askedMeansApproved !== undefined;
+
 /** Puts the first page this phone kept of a tab in the cache, before the tab reads its lists (`hydrateSavedTab`). */
 export function useSavedTab(orgId: string, tab: SnapshotTab | null): void {
   useMemo(() => tab !== null && hydrateSavedTab(orgId, tab), [orgId, tab]);

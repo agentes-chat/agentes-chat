@@ -217,7 +217,7 @@ function FolderPage({ folderId }: { folderId: string }) {
     title,
     [
       ...view.items,
-      ...(here ? [arrange.folderDownload(here)] : []),
+      ...(here ? arrange.folderDownload(here) : []),
       ...(here && making.may ? arrange.folderArrange(here, () => backToFolder(here.parentId)) : []),
     ],
     { label: t("drive.folderMore", { name: title }), cancel: t("mobile.common.cancel") },

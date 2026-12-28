@@ -3,7 +3,7 @@ import { managesAgent } from "@agenteschat/client/lib/audience";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, SHEET_PICTURE, SheetFoot, SheetTitle } from "@/ui";
-import { useDirectory, useOrgId } from "../shared/hooks";
+import { useDirectory, useOrgId, useTakesPicksAndZips } from "../shared/hooks";
 import { useSheet } from "../shared/SheetHost";
 import { AgentChecks } from "./Access";
 import { ConnectorIcon } from "./ConnectorIcon";
@@ -15,7 +15,7 @@ import type { CodingTile } from "./plugins";
  * Who a team app is for, chosen on its page before it is connected (ADR 0016): every agent, less the ones taken off
  * there. `giveTo`: who is left once one was, sent with the connect. Null where nobody is picked before: an app
  * that can't be connected yet or whose agents are chosen later (`needsApp`), one of the person's own, GitHub's app
- * (installed on GitHub, which carries no pick) and whoever manages none of the agents.
+ * (installed on GitHub, which carries no pick), whoever manages none of the agents and a server that takes no pick.
  */
 export function useWhoBefore(
   def: ConnectorDef | CodingTile,
@@ -26,10 +26,11 @@ export function useWhoBefore(
   const { t } = useTranslation();
   const { agents } = useDirectory();
   const github = useGitHubApp(useOrgId(), def.id === "github").data;
+  const taken = useTakesPicksAndZips();
   const [off, setOff] = useState<readonly string[]>([]);
   const mine = agents.filter(managesAgent);
   if ("provider" in def || def.needsApp || !def.available || def.soon || connected) return null;
-  if (!manages || personal || frozen || mine.length === 0) return null;
+  if (!taken || !manages || personal || frozen || mine.length === 0) return null;
   if (def.id === "github" && github?.installable !== false) return null;
   const using = agents.filter((a) => !off.includes(a.id));
   return {

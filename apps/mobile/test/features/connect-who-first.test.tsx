@@ -71,23 +71,12 @@ describe("who uses an app, before it is connected", () => {
     expect(wentToPick()).toBe(false);
   });
 
-  test("a server that takes no pick gave it to every agent: who uses it is asked at the end", async () => {
-    await page("stripe", seedState(), false, true, (api) => {
-      const every = { all: false, connectors: {}, scopes: [], tools: { allow: [], deny: [] } };
-      const { connect } = api.customConnectors;
-      api.customConnectors.connect = async (org, request) => {
-        const made = await connect(org, request);
-        if (made.status === "connected")
-          await api.access.set(ORG_ID, ADA_ID, { ...every, connectors: { [made.server.id]: true } });
-        return made;
-      };
-    });
-    await press(WHO);
-    await press("Ada");
-    await press("Done");
+  test("a server from before the pick offers nobody to choose, and it is asked at the end", async () => {
+    const { sent } = await page("stripe", { ...seedState(), authConfig: { askedMeansApproved: undefined } });
+    expect(pressable(WHO)).toBeNull();
     await press("Connect");
+    expect(sent[0]).not.toHaveProperty("initialAgentIds");
     await until(() => expect(wentToPick()).toBe(true));
-    expect(words()).not.toMatch(/can use it/);
   });
 
   test("nobody taken off, it connects for every agent and asks at its end, as before", async () => {
@@ -172,10 +161,10 @@ describe("who uses an app, before it is connected", () => {
     await show(<ConnectFormScreen params={{ def: "sentry", giveTo: ATLAS_ID }} />, {
       state,
       server: (api) => {
-        const { get } = api.access;
-        api.access.get = async (org, agent) => {
+        const { list } = api.routines;
+        api.routines.list = async (...at) => {
           await waits;
-          return get(org, agent);
+          return list(...at);
         };
       },
     });
