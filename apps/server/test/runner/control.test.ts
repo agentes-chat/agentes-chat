@@ -522,7 +522,7 @@ test("a borrowing computer's agents reach the server directly at its public addr
     // Public downloads too, until the workspace uses only the lent internet.
     expect(env.NO_PROXY?.split(",")).toContain("registry.npmjs.org");
     s.frame({ type: "request", id: "r1", op: "egress.only", on: true });
-    await waitFor(() => !egressProxyEnv().NO_PROXY?.split(",").includes("registry.npmjs.org"));
+    await waitFor(() => !egressProxyEnv().NO_PROXY?.split(",").some((h) => h === "registry.npmjs.org"));
     expect(egressProxyEnv().NO_PROXY?.split(",")).toContain("chat.tailnet.example");
   } finally {
     setEgressProxy(null);
