@@ -2,8 +2,9 @@ import { dateOnly, formatShortDate } from "@agenteschat/client/lib/format";
 import { Button } from "@agenteschat/ui";
 import type { Replaced } from "@agenteschat/ui/replaced";
 import type { JSX } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { TYPED_VALUES } from "@/i18n";
+import { Trans } from "@/i18n/Trans";
 
 /** What a page says of itself, or of a part of it, once another one holds: the page to read, who confirmed it and when. */
 export function ReplacedNote({
@@ -30,7 +31,7 @@ export function ReplacedNote({
         <span>
           <b className="md__callout-title">
             <Trans
-              i18nKey={(part ? "wiki.replaced.part" : "wiki.replaced.page") as never}
+              i18nKey={part ? "wiki.replaced.part" : "wiki.replaced.page"}
               values={{ part }}
               components={{ page: link }}
               {...TYPED_VALUES}
