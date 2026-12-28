@@ -34,9 +34,11 @@ export function emailWithFiles(state: FakeState) {
 /** The first sample file's public link was ended by whoever runs the server (`/file-share?id=file-first`). */
 export function endedLink(api: ApiClient) {
   const { inspectLink } = api.artifacts;
+  // Known now: the pictures sent later are newer files.
+  const first = firstFile(api);
   api.artifacts.inspectLink = async (orgId, target) => {
     const found = await inspectLink(orgId, target);
-    const ended = (await firstFile(api))[FIRST_FILE_ID] === target.artifactId;
+    const ended = (await first)[FIRST_FILE_ID] === target.artifactId;
     return ended ? { ...found, ended: { reason: "Terms 5: pretends to be another company", cloud: true } } : found;
   };
 }
@@ -50,7 +52,13 @@ export function mixedLevels(api: ApiClient) {
 
 /** João's computer, which I may see but not manage (`/settings/devices/pc-joao`). */
 export const someonesComputer = (api: ApiClient) =>
-  void fakeMachinesOf.get(api)?.pair({ id: "pc-joao", name: "João's MacBook", canManage: false });
+  void fakeMachinesOf.get(api)?.pair({
+    id: "pc-joao",
+    name: "João's MacBook",
+    os: "darwin",
+    canManage: false,
+    pairedBy: { id: "u-joao", name: "João" },
+  });
 
 /** An archived channel of each kind (`/archived-channels`), and one's own page to delete it (`/channel-delete?id=c-old`). */
 export function archivedChannels(state: FakeState) {
