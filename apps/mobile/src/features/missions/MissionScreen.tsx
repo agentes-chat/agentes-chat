@@ -18,6 +18,7 @@ import {
   Chip,
   Count,
   EmptyState,
+  GroupedFooter,
   PAGE_X,
   PlanTrack,
   Section,
@@ -368,17 +369,12 @@ function MissionAi({ missionId }: { missionId: string }) {
   return (
     <Section title={t("mobile.aiHub.missionAi")}>
       <AiChoiceFields target={{ kind: "mission", missionId }} lockAccount={!brain.data.canSetBrain} />
-      {brain.data.canSetBrain ? null : (
-        <Text variant="footnote" tone="muted" style={styles.aiNote}>
-          {t("mobile.aiHub.missionLocked")}
-        </Text>
-      )}
+      {brain.data.canSetBrain ? null : <GroupedFooter>{t("mobile.aiHub.missionLocked")}</GroupedFooter>}
     </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  aiNote: { paddingHorizontal: 16, paddingTop: 6 },
   scroll: {},
   head: { paddingHorizontal: PAGE_X },
   progCard: { marginHorizontal: 16, marginTop: 16 },
