@@ -17,7 +17,7 @@ const waiting = {
 test("an agent that waits for its plan's limit offers another AI to who may change it", async () => {
   await show(<UsageWaitCancel message={waiting} />);
   await press("More options");
-  expect(controls().slice(0, 2)).toEqual(["Connect an AI", "Choose who thinks"]);
+  expect(controls().slice(0, 3)).toEqual(["Try now", "Connect an AI", "Choose who thinks"]);
   await press("Choose who thinks");
   expect(phone.opened).toEqual([`/agent-ai/${ATLAS_ID}`]);
 
