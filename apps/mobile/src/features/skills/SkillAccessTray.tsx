@@ -213,7 +213,7 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
       saved(close);
     }, failed);
   const decides = approver ? names.agent(approver) : owner && owner !== names.me ? names.person(owner) : null;
-  const levelName = (l: Level) => (l === "remove" ? t("common.remove") : t(`skills.access.level.${l}`));
+  const levelName = (l: Level) => (l === "remove" ? t("skills.remove") : t(`skills.access.level.${l}`));
   return (
     <>
       <SheetTitle title={t("skills.access.title")} subtitle={skillTitle(s)} />
