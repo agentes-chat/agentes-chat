@@ -1,5 +1,6 @@
 import { createsRoutinesFor } from "@agenteschat/client/lib/audience";
 import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
+import { LinearGradient } from "expo-linear-gradient";
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,7 +15,9 @@ import {
 } from "react-native";
 import { useOrg } from "@/providers/org";
 import { focusField, Icon, IconButton, PressScale, SOFT_BUTTON, Text, useSystemText, useTheme } from "@/ui";
+import { dockFill } from "@/ui/field-surface";
 import { router } from "@/ui/navigation";
+import { withAlpha } from "@/ui/palette";
 import { SPACE, TOUCH } from "@/ui/rhythm";
 import { os, useFieldText } from "@/ui/Text";
 import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE, weights } from "@/ui/type-scale";
@@ -87,7 +90,7 @@ export function WriteGlass({
   onClose: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const { colors, scheme } = useTheme();
+  const { colors, scheme, fieldEdges } = useTheme();
   const { orgId, org } = useOrg();
   const dir = useDirectory();
   const meId = useMeId();
@@ -205,6 +208,9 @@ export function WriteGlass({
   const line = Math.ceil(lineHeight * Math.min(useWindowDimensions().fontScale, CONTENT_MAX_SCALE));
   const least = Math.max(ROOM.least, line + 2 * PAD);
   const most = Math.max(ROOM.most, ROOM.lines * line + 2 * PAD);
+  /** Whether some of the words are up past their room, where they fade out. */
+  const [past, setPast] = useState(false);
+  const fill = dockFill(colors, fieldEdges);
   const hint = t(`mobile.new.write.${kind}`);
   const { rides, writeTag } = keys ?? {};
   useLayoutEffect(() => {
@@ -265,6 +271,7 @@ export function WriteGlass({
             multiline
             value={words}
             onChangeText={setWords}
+            onScroll={(e) => setPast(e.nativeEvent.contentOffset.y > 1)}
             onFocus={() => rides?.set(true)}
             onBlur={() => onceDrawn(blurred)}
             onSubmitEditing={onMake}
@@ -278,6 +285,9 @@ export function WriteGlass({
             style={[letters, styles.input, { color: colors.ink, minHeight: least, maxHeight: words ? most : least }]}
           />
         </HandsKeysOn>
+        {past && words ? (
+          <LinearGradient pointerEvents="none" colors={[fill, withAlpha(fill, 0)]} style={styles.past} />
+        ) : null}
       </View>
       <Part
         key={kind}
@@ -312,6 +322,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACE[3],
   },
   strong: { fontWeight: weights.semibold },
+  // Android cuts scrolled words at the field's own padding, the iPhone at its edge.
+  past: { position: "absolute", top: os === "android" ? PAD : 0, left: 0, right: 0, height: SPACE[4] },
   // Where the field's words stand in it: what lies under them does too.
   words: { position: "absolute", top: PAD, left: BESIDE, right: BESIDE },
   input: {
