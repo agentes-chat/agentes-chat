@@ -1,6 +1,6 @@
 # 0340. An admin pauses every agent and routine, and resumes them
 
-- Status: Accepted. Amended 2026-12-28: §7 (a slot due just before Resume still runs)
+- Status: Accepted
 - Date: 2026-12-25
 - Builds on [0008](0008-agent-runs.md) (runs and their waits), [0056](0056-operator-api-and-external-provisioning.md) §8
   (the operator's hold), [0053](0053-routines.md) (routines and their slots) and [0128](0128-task-manager.md) (the page)
@@ -43,8 +43,7 @@ hold, which belongs to whoever runs the server and fails what is under way.
    comes after the pause included. Stopped once the action was done and before its computer was told, Continue tells that
    too. Decisions made while the turn that asked is still being cut are never left to a turn that won't resume the run:
    the job that finds one looks again 3 s later.
-7. **Routines skip their slots** (`org_paused`), as on a hold, and keep their schedules. None is replayed; one due less
-   than 5 minutes before Resume still runs (`HELD_SLOT_MS`, ADR 0053's addendum of 2026-12-28). The pause never
+7. **Routines skip their slots** (`org_paused`), as on a hold, and keep their schedules. None is replayed. The pause never
    touches a routine's own switch, so one a person paused stays paused. A plain reminder goes out as usual: no agent
    works on it, and a person must not miss it. An operator's hold still keeps it.
 8. **Resume queues only what the pause parked**, the oldest first, `PAUSE_RESUME_GAP_MS` (2 s) apart. A run the pause held
@@ -66,7 +65,7 @@ hold, which belongs to whoever runs the server and fails what is under way.
   brings waits.
 - Summaries, learning and search indexing of the workspace go on: no agent acts in them. So does the recap of a call that
   ended, also on an agent's own AI (`whilePaused`, on the gateway and on the computer's turn).
-- A one-time routine that asks an agent, due over 5 minutes before Resume, is skipped, not run late.
+- A one-time routine that asks an agent, due during the pause, is skipped, not run late.
 - The receipt of a message sent before the pause says its agent is in line, the word every installed app has for a run
   that goes on by itself.
 - The other processes hear of a pause through the pub/sub. One that misses it sees it within 20 s, at the run's next

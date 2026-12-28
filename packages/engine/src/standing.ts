@@ -335,12 +335,6 @@ export const heldSlotSql = (anyway: SQL) => sql<string | null>`(case
   when ${agents.operatorHoldAt} is not null then 'agent_paused'
   when ${organizations.agentsPausedAt} is not null and not ${anyway} then 'org_paused' end)`;
 
-/** Forgets what this process cached of a refusal: the hold may have been lifted elsewhere since. */
-export function forgetStanding(orgId: string, agentId: string) {
-  caches.standing.delete(`${orgId}:`);
-  caches.standing.delete(`${orgId}:${agentId}`);
-}
-
 /** The billing hold work is refused for here, or null: a workspace being deleted is closed for that, not for its plan. */
 export async function billingHold(db: Executor, orgId: string): Promise<BillingHold | null> {
   const standing = await orgStanding(db, orgId);

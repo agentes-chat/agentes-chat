@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { userTopic } from "@agenteschat/adapters";
 import { and, eq, inArray, like, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import {
   applyWidgetUpdate,
@@ -8,19 +9,20 @@ import {
   enqueue,
   executeRoutineRun,
   fireDueRoutines,
-  HELD_SLOT_MS,
   insertWidget,
+  openDm,
   operatorJobSummary,
   processOutbox,
   queueRoutineRun,
   setAgentHold,
   setOrgStanding,
   setRoutineActive,
+  stopRoutineRun,
   syncWidgetRoutine,
   transitionRun,
+  ValidationError,
 } from "../src";
 import { routineBriefOfRun } from "../src/background";
-import { enableCaches } from "../src/cache";
 import { deliverRoutineReport } from "../src/hand-off";
 import { AGENT_QUEUE_MS, AGENT_QUEUE_POLL_MS } from "../src/routine-firing";
 import { keepLinePlace, wakeNextRoutine } from "../src/routine-line";
@@ -29,7 +31,6 @@ import { agentRunRow, channelRoutine, fire, routineDeps, routineRow, routineRunR
 
 let f: Fixture;
 afterEach(async () => {
-  enableCaches(false);
   await f?.close();
   f = undefined as unknown as Fixture;
 });
@@ -85,6 +86,40 @@ async function line(waiting: number) {
   return { busy, behind };
 }
 
+/** A widget with data on it, and the routine that redoes it. */
+async function widgetOf() {
+  const deps = routineDeps(f);
+  const board = await createDashboard(deps, f.owner.id, f.org.id, {
+    title: "Sales",
+    audience: "private",
+    editPolicy: "owner",
+  });
+  const widget = await insertWidget(deps, {
+    orgId: f.org.id,
+    dashboardId: board.id,
+    agentId: f.agent.id,
+    title: "Sales today",
+    prompt: "Today's sales.",
+    format: "kpi",
+    schedule: "manual",
+    spec: { kind: "kpi", value: 100 },
+    createdByUserId: f.owner.id,
+  });
+  return { widget, refresh: (await syncWidgetRoutine(deps, f.org.id, widget.id, { ensure: true })) ?? "" };
+}
+
+/** The test's database, with `before` done just before every transaction. */
+const beforeTx = (before: () => PromiseLike<unknown>) =>
+  new Proxy(f.db, {
+    get: (db, key) =>
+      key === "transaction"
+        ? async (run: Parameters<typeof db.transaction>[0]) => {
+            await before();
+            return db.transaction(run);
+          }
+        : Reflect.get(db, key),
+  });
+
 describe("the agent's next routine is due as soon as the agent is free", () => {
   const ways: [string, RunStatus, RunStatus][] = [
     ["ends", "running", "done"],
@@ -130,23 +165,7 @@ describe("the agent's next routine is due as soon as the agent is free", () => {
   test("a widget's refresh that wrote its data wakes the next", async () => {
     f = await setup();
     const deps = routineDeps(f);
-    const board = await createDashboard(deps, f.owner.id, f.org.id, {
-      title: "Sales",
-      audience: "private",
-      editPolicy: "owner",
-    });
-    const widget = await insertWidget(deps, {
-      orgId: f.org.id,
-      dashboardId: board.id,
-      agentId: f.agent.id,
-      title: "Sales today",
-      prompt: "Today's sales.",
-      format: "kpi",
-      schedule: "manual",
-      spec: { kind: "kpi", value: 100 },
-      createdByUserId: f.owner.id,
-    });
-    const refresh = (await syncWidgetRoutine(deps, f.org.id, widget.id, { ensure: true })) ?? "";
+    const { widget, refresh } = await widgetOf();
     const first = await fire(f, refresh, new Date(), "schedule");
     const next = await fire(f, (await channelRoutine(f)).id, new Date(), "schedule");
     expect(next.status).toBe("queued");
@@ -169,6 +188,43 @@ describe("the agent's next routine is due as soon as the agent is free", () => {
     expect(await routineRunRow(f, behind[0] ?? "")).toMatchObject({ status: "skipped", code: "paused" });
     await work();
     expect((await routineRunRow(f, behind[1] ?? "")).status).toBe("started");
+  });
+
+  const stops: [string, (routineId: string) => Promise<unknown>][] = [
+    ["stopped", (id) => stopRoutineRun(routineDeps(f), f.owner.id, f.org.id, id)],
+    ["paused", (id) => setRoutineActive(routineDeps(f), f.owner.id, f.org.id, id, false)],
+  ];
+  test.each(stops)("a woken one %s by a person before its look leaves its turn", async (_how, stop) => {
+    const { busy, behind } = await line(2);
+    await moved(busy.agentRunId, "queued", "canceled");
+    await stop((await routineRunRow(f, behind[0] ?? "")).routineId);
+    expect((await lookOf(behind[1] ?? "")).nextAttemptAt.getTime()).toBeGreaterThan(Date.now());
+    await work();
+    expect((await routineRunRow(f, behind[0] ?? "")).status).toBe("canceled");
+    await work();
+    expect((await routineRunRow(f, behind[1] ?? "")).status).toBe("started");
+  });
+
+  test("a woken one stopped as it is being started leaves its turn", async () => {
+    const { busy, behind } = await line(2);
+    await moved(busy.agentRunId, "queued", "canceled");
+    const db = beforeTx(() =>
+      f.db
+        .update(schema.routineRuns)
+        .set({ status: "canceled", finishedAt: new Date() })
+        .where(eq(schema.routineRuns.id, behind[0] ?? "")),
+    );
+    await executeRoutineRun({ ...routineDeps(f), db }, behind[0] ?? "");
+    expect((await lookOf(behind[1] ?? "")).nextAttemptAt.getTime()).toBeLessThanOrEqual(Date.now());
+  });
+
+  test("a woken one that fails for good as it starts leaves its turn", async () => {
+    const { busy, behind } = await line(2);
+    await moved(busy.agentRunId, "queued", "canceled");
+    const db = beforeTx(() => Promise.reject(new ValidationError("no room")));
+    await executeRoutineRun({ ...routineDeps(f), db }, behind[0] ?? "");
+    expect((await routineRunRow(f, behind[0] ?? "")).status).toBe("failed");
+    expect((await lookOf(behind[1] ?? "")).nextAttemptAt.getTime()).toBeLessThanOrEqual(Date.now());
   });
 
   test("another agent's routines are not woken", async () => {
@@ -296,6 +352,36 @@ describe("one at a time, whoever looks", () => {
   });
 });
 
+describe("a widget is being redone once its refresh started", () => {
+  const status = async (id: string) =>
+    (await f.db.select().from(schema.dashboardWidgets).where(eq(schema.dashboardWidgets.id, id)))[0]?.status;
+
+  test("one that lost its start to another routine of its agent leaves the widget as it was", async () => {
+    f = await setup();
+    const { widget, refresh } = await widgetOf();
+    const other = await fire(f, (await channelRoutine(f, { name: "Other" })).id, new Date(), "schedule");
+    await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id }); // else its start isn't the first transaction
+    // It ended for the first look, and is at work for the one in the transaction that starts the refresh.
+    const its = eq(schema.agentRuns.id, other.agentRunId ?? "");
+    await f.db.update(schema.agentRuns).set({ status: "done" }).where(its);
+    const db = beforeTx(() => f.db.update(schema.agentRuns).set({ status: "running" }).where(its));
+    const run = await queueRoutineRun({ db: f.db }, await routineRow(f, refresh), new Date(), "schedule");
+    await executeRoutineRun({ ...routineDeps(f), db }, run?.id ?? "");
+    expect(await routineRunRow(f, run?.id ?? "")).toMatchObject({ status: "queued", event: { waitingFor: "Other" } });
+    expect(await status(widget.id)).toBe("ok");
+  });
+
+  test("one that started says so", async () => {
+    f = await setup();
+    const { widget, refresh } = await widgetOf();
+    const told: unknown[] = [];
+    f.pubsub.subscribe(userTopic(f.org.id, f.owner.id), (e) => void told.push(e));
+    expect((await fire(f, refresh, new Date(), "schedule")).status).toBe("started");
+    expect(await status(widget.id)).toBe("updating");
+    expect(told).toMatchObject([{ type: "dashboard.widget", widgetId: widget.id, status: "updating" }]);
+  });
+});
+
 describe("a slot whose agent may not work", () => {
   const org = (set: Partial<typeof schema.organizations.$inferInsert>) =>
     f.db.update(schema.organizations).set(set).where(eq(schema.organizations.id, f.org.id));
@@ -307,7 +393,6 @@ describe("a slot whose agent may not work", () => {
     await f.db.update(schema.routines).set({ nextRunAt: at }).where(eq(schema.routines.active, true));
     return at;
   };
-  const LONG_HELD = HELD_SLOT_MS + 2 * MINUTE;
   const slots = () => f.db.select().from(schema.routineRuns).orderBy(schema.routineRuns.createdAt);
 
   const holds: [string, string, () => Promise<unknown>][] = [
@@ -328,7 +413,8 @@ describe("a slot whose agent may not work", () => {
       (await f.db.select().from(schema.outbox)).length,
       (await f.db.select().from(schema.notifications)).length,
     ];
-    const at = await slotAt(LONG_HELD);
+    // Past the minute a daily routine may fire after its slot, and no more.
+    const at = await slotAt(2 * MINUTE);
     const fired = await Promise.all([fireDueRoutines(routineDeps(f)), fireDueRoutines(routineDeps(f))]);
     expect(fired).toEqual([0, 0]);
     expect((await f.db.select().from(schema.outbox)).length).toBe(jobs);
@@ -362,7 +448,7 @@ describe("a slot whose agent may not work", () => {
     const [plain, asks] = [await remind(false), await remind(true)];
     await org({ agentsPausedAt: ago(20 * MINUTE) });
     // Past the ten minutes an hourly routine may fire after its slot, too.
-    await slotAt(LONG_HELD + 10 * MINUTE);
+    await slotAt(12 * MINUTE);
     expect(await fireDueRoutines(routineDeps(f))).toBe(1);
     await work();
     const ended = new Map((await slots()).map((r) => [r.routineId, `${r.status}:${r.code}`]));
@@ -376,29 +462,48 @@ describe("a slot whose agent may not work", () => {
     expect((await routineRow(f, asks.id)).active).toBe(true);
   });
 
-  test("resumed in the minutes after the slot, it runs; until then it has neither a job nor a record", async () => {
+  test("resumed before the sweep writes the record, it runs; resumed after it, nothing is replayed", async () => {
     f = await setup();
     const { id } = await channelRoutine(f);
     await org({ agentsPausedAt: ago(20 * MINUTE) });
     const at = await slotAt(2 * MINUTE);
-    expect(await fireDueRoutines(routineDeps(f))).toBe(0);
+    // Resumed as the sweep has just read the pause.
+    let resumed = false;
+    const db = new Proxy(f.db, {
+      get: (target, key) =>
+        key === "transaction"
+          ? (run: (tx: unknown) => Promise<unknown>) =>
+              target.transaction((tx) => {
+                const execute = tx.execute.bind(tx);
+                tx.execute = (async (query: SQL) => {
+                  if (!resumed) await tx.update(schema.organizations).set({ agentsPausedAt: null });
+                  resumed = true;
+                  return execute(query);
+                }) as never;
+                return run(tx);
+              })
+          : Reflect.get(target, key),
+    });
+    expect(await fireDueRoutines({ ...routineDeps(f), db })).toBe(0);
+    expect(resumed).toBe(true);
     expect(await slots()).toEqual([]);
     expect((await routineRow(f, id)).nextRunAt).toEqual(at);
-    await org({ agentsPausedAt: null });
     expect(await fireDueRoutines(routineDeps(f))).toBe(1);
     await work();
     expect(await slots()).toMatchObject([{ routineId: id, status: "started", at }]);
-  });
 
-  test("resumed on another server a moment before its job, it runs: a hold is read again before a slot passes", async () => {
-    f = await setup();
-    const { id } = await channelRoutine(f);
-    enableCaches();
-    await org({ agentsPausedAt: ago(20 * MINUTE) });
-    // This process has the pause in its cache.
-    expect((await fire(f, id, ago(60 * MINUTE), "schedule")).status).toBe("skipped");
+    const { id: late } = await channelRoutine(f, { name: "Late" });
+    await org({ agentsPausedAt: new Date() });
+    await f.db
+      .update(schema.routines)
+      .set({ nextRunAt: ago(2 * MINUTE) })
+      .where(eq(schema.routines.id, late));
+    await fireDueRoutines(routineDeps(f));
     await org({ agentsPausedAt: null });
-    expect((await fire(f, id, new Date(), "schedule")).status).toBe("started");
+    expect(await fireDueRoutines(routineDeps(f))).toBe(0);
+    expect((await slots()).filter((r) => r.routineId === late)).toMatchObject([
+      { status: "skipped", code: "org_paused" },
+    ]);
   });
 
   test("put on hold after the slot was queued, its job still finds it", async () => {
@@ -416,7 +521,7 @@ describe("a slot whose agent may not work", () => {
     const { id } = await channelRoutine(f);
     await setRoutineActive(routineDeps(f), f.owner.id, f.org.id, id, false);
     await standing("hold");
-    await f.db.update(schema.routines).set({ nextRunAt: ago(LONG_HELD) });
+    await f.db.update(schema.routines).set({ nextRunAt: ago(2 * MINUTE) });
     expect(await fireDueRoutines(routineDeps(f))).toBe(0);
     expect(await slots()).toEqual([]);
   });
