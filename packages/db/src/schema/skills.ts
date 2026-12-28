@@ -46,6 +46,38 @@ export interface SkillPendingUpdate {
   files?: SkillPendingFile[];
 }
 
+/** What a level lets someone do with a team skill (ADR 0348), from the most to the least. */
+export type SkillLevel = "edit" | "suggest" | "use";
+
+/** One thing the evaluation of a change found (ADR 0348 §3): `value` is the address, the file or the command. */
+export interface SkillFinding {
+  kind: "address" | "script" | "permissions" | "meaning";
+  value?: string;
+}
+
+/**
+ * How a change to a skill was evaluated: by the code's own checks or by the workspace's AI, what it found (`ok`:
+ * nothing), and the AI's one line in `locale`. `unchecked`: no AI could answer.
+ */
+export interface SkillCheck {
+  by: "code" | "ai";
+  ok: boolean;
+  unchecked?: boolean;
+  findings: SkillFinding[];
+  why?: string;
+  locale?: string;
+  at: string;
+}
+
+/** A change that brings where the skill comes from too: an upload, or a link read again (`skill_changes.source`). */
+export interface SkillChangeSource {
+  source: "upload" | "url" | "manual";
+  sourceUrl?: string | null;
+  sourceVia?: string | null;
+  sourceByFolder?: boolean;
+  sourceHash?: string;
+}
+
 export const skills = pgTable(
   "skills",
   {
@@ -80,6 +112,19 @@ export const skills = pgTable(
     defaultForNewAgents: boolean().notNull().default(false),
     createdByUserId: text().references(() => users.id, { onDelete: "set null" }),
     /**
+     * A team skill's person responsible (ADR 0348): changes it at once, decides what waits and who edits it. Null: who
+     * manages agents looks after it (and always, for a personal skill, which is `ownerUserId`'s).
+     */
+    responsibleUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** What every member may do with it (`SkillLevel`); the highest level a person gets from any of these is theirs. */
+    everyoneLevel: text().$type<SkillLevel>().notNull().default("suggest"),
+    editorUserIds: text().array().notNull().default(sql`'{}'::text[]`),
+    editorRoleIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+    suggesterUserIds: text().array().notNull().default(sql`'{}'::text[]`),
+    suggesterRoleIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+    /** What the agents that have it on may do; null: the workspace's "Agentes melhoram as skills sozinhos". */
+    agentsLevel: text().$type<SkillLevel>(),
+    /**
      * A personal skill's person (the Vault's split, ADR 0144): only they see it, and agents use it only on runs that
      * person is behind. Null: the team's. It leaves with them.
      */
@@ -91,9 +136,8 @@ export const skills = pgTable(
     origin: text().notNull().default("person"),
     /** An agent-made skill's agent: the only one that may change it with `update_skill`. */
     ownerAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
-    /** A person froze it: agents can't change it and decay leaves it alone. */
+    /** Not read since ADR 0348: `agentsLevel` took the place of both. Kept for the version before it, while a deploy ends. */
     locked: boolean().notNull().default(false),
-    /** "Agentes melhoram as skills sozinhos" for this skill; null: the workspace's setting. */
     agentsImprove: boolean(),
     /** `load_skill` calls, for an agent-made skill's decay. */
     useCount: integer().notNull().default(0),
@@ -145,8 +189,10 @@ export const skills = pgTable(
       };
       /** An agent's change: `editedSinceSource` and `linkBase` before it, as undoing it leaves them. */
       prior?: { edited: boolean; linkBase: { body: string; description: string; at: string } | null };
-      /** A change a person asked for in words (`rewriteSkill`): who asked. */
+      /** A person's change: who made it, or asked for it in words (`rewriteSkill`). */
       byUserId?: string;
+      /** The change that waited or was evaluated (`skill_changes`): undoing it brings the choice back. */
+      changeId?: string;
       /** A typed change turned a skill from its link into `manual`: undoing it gives back this `source`. */
       source?: string;
     }>(),
@@ -197,6 +243,83 @@ export const skillFiles = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.skillId, t.version, t.path), index().on(t.orgId)],
+);
+
+/**
+ * The text a new version replaced, to go back to it (ADR 0348 §6): written by the trigger `skills_keep_version` on any
+ * change of `skills.version`, the last 50 of each skill. Its files stay in `skill_files` under its version.
+ */
+export const skillVersions = pgTable(
+  "skill_versions",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orgId: uuid().notNull(),
+    skillId: uuid()
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+    version: integer().notNull(),
+    description: text().notNull(),
+    body: text().notNull(),
+    metadata: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** When the next version took its place. */
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.skillId, t.version), index().on(t.orgId)],
+);
+
+/**
+ * A change to a team skill by someone who isn't responsible for it (ADR 0348 §4): `checking` while it is evaluated,
+ * then `applied`, or `waiting` for the person responsible. Its files are rows of `skill_files` under version
+ * `-number`.
+ */
+export const skillChanges = pgTable(
+  "skill_changes",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    skillId: uuid()
+      .notNull()
+      .references(() => skills.id, { onDelete: "cascade" }),
+    /** 1, 2, 3… within its skill. */
+    number: integer().notNull(),
+    byUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** An agent's own change, or the agent a person asked for it. */
+    byAgentId: uuid().references(() => agents.id, { onDelete: "set null" }),
+    runId: uuid(),
+    /** `edit`, `rewrite` (asked in words), `upload` (a .zip or a link again), `restore` (`fromVersion`) or `agent`. */
+    kind: text().notNull(),
+    /** What was asked for or why, in words. */
+    words: text(),
+    baseVersion: integer().notNull(),
+    fromVersion: integer(),
+    description: text().notNull(),
+    body: text().notNull(),
+    metadata: jsonb().$type<Record<string, unknown>>(),
+    source: jsonb().$type<SkillChangeSource>(),
+    /** Its files: `none` changed, those changed or added (`patch`), or all of the skill's (`whole`). */
+    files: text().$type<"none" | "patch" | "whole">().notNull().default("none"),
+    status: text()
+      .$type<"checking" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced">()
+      .notNull()
+      .default("checking"),
+    /** Why it waits: its author only `suggested`, the evaluation `found` something, or nobody could evaluate it. */
+    hold: text().$type<"suggested" | "found" | "unchecked">(),
+    check: jsonb().$type<SkillCheck>(),
+    appliedVersion: integer(),
+    decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp({ withTimezone: true }),
+    /** What who refused it wrote. */
+    note: text(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique().on(t.skillId, t.number),
+    index().on(t.orgId, t.status),
+    index().on(t.skillId, t.createdAt),
+    index().on(t.orgId, t.byUserId),
+  ],
 );
 
 /** Which skills an agent has. */
