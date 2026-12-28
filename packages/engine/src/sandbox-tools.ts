@@ -2775,40 +2775,40 @@ export function createSandboxToolSource(
     ...(keepsRunning(computerInfo) ? [keepTool(requireApproval, computerInfo, holds)] : []),
   ];
 
+  /** The names of all of them. */
+  const names = [
+    "run_code",
+    "run_skill_script",
+    "write_file",
+    "read_file",
+    "review_media",
+    "list_files",
+    "search_files",
+    "export_file",
+    "upload_file",
+    "import_file",
+    "computer_status",
+    MAKE_KEY_TOOL,
+    REQUEST_SECRET_TOOL,
+    "start_task",
+    "list_tasks",
+    "task_status",
+    "cancel_task",
+    "request_folder_access",
+    "keep_running",
+  ];
+
   return {
     name: "sandbox",
-    // Not `request_secret` and `start_task`: the browser and an open mission give tools of the same names.
-    serves: [
-      ...baseTools(false, 60).flatMap((t) => (t.name === REQUEST_SECRET_TOOL ? [] : t.name)),
-      ...["list_tasks", "task_status", "cancel_task", "request_folder_access", "keep_running"],
-    ],
+    // The browser and an open mission give tools of these two names.
+    serves: names.filter((n) => n !== REQUEST_SECRET_TOOL && n !== "start_task"),
     async tools(ctx, run) {
       // Agents without the grant: the gateway hides these anyway; skip the settings lookup.
       const keys = await grantedScopeKeys(ctx.db, ctx.orgId, ctx.agentId);
       const granted =
         keys.has(grantKey(null, SANDBOX_SCOPE)) ||
         keys.has(grantKey(null, SANDBOX_FILES_SCOPE)) ||
-        [
-          "run_code",
-          "run_skill_script",
-          "write_file",
-          "read_file",
-          "review_media",
-          "list_files",
-          "search_files",
-          "export_file",
-          "upload_file",
-          "import_file",
-          "computer_status",
-          MAKE_KEY_TOOL,
-          REQUEST_SECRET_TOOL,
-          "start_task",
-          "list_tasks",
-          "task_status",
-          "cancel_task",
-          "request_folder_access",
-          "keep_running",
-        ].some((n) => keys.has(grantKey(null, toolAllowScope(n))));
+        names.some((n) => keys.has(grantKey(null, toolAllowScope(n))));
       // `request_secret` only when it is this agent's to use here; otherwise the browser offers its own (ADR 0040).
       const secretsHere = isAllowed(toolAccess(keys, { name: REQUEST_SECRET_TOOL, scope: SANDBOX_SCOPE }));
       const keep = (tools: ToolDefinition[]) =>
