@@ -6805,9 +6805,9 @@ export function useOwnOAuthClient(orgId: string, serverUrl: string, enabled: boo
 
 // ── Memory and proposals (phase 5) ──────────────────────────────────────────
 
-export const useMemory = (orgId: string, agentId: string) => {
+export const useMemory = (orgId: string, agentId: string, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.memory(orgId, agentId), queryFn: () => api.memory.list(orgId, agentId) });
+  return useQuery({ queryKey: keys.memory(orgId, agentId), queryFn: () => api.memory.list(orgId, agentId), enabled });
 };
 
 /** What all the agents know (the viewer's share of it), for the map of the workspace's memory. */
