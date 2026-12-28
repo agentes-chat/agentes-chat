@@ -436,6 +436,15 @@ test("Run now is pressed once: what the agent does takes its place, with the way
   expect(words()).toMatch(/Next/);
 });
 
+test("a routine its agent ended says why it is off, with its switch to turn it on again", async () => {
+  const { server } = keeps({ active: false, state: "paused", pausedReason: "done" });
+  await show(page, { server });
+  expect(words()).toContain("Ended: its goal is met");
+  expect(controls()).toContain("Active");
+  await show(page, { server: keeps({ active: false, state: "paused" }).server });
+  expect(words()).not.toContain("Ended");
+});
+
 test("the page's glass asks its agent, with the routine's name before the words", async () => {
   const state = seedState();
   await show(page, { state, server: keeps().server });

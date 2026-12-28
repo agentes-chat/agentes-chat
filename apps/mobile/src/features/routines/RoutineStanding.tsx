@@ -64,7 +64,9 @@ export function useStanding(r: Routine, controls: Controls, waits: RoutineRun | 
   const approval = r.state === "waiting_person" ? waits?.approvalId : null;
   const trouble = useTrouble()(r);
   const telegram = telegramTrouble(r);
-  const looks = !isDoneOnce(r) && (paused || state.tone === "waiting");
+  // One its agent ended asks nothing of anyone, and still says why it is off.
+  const ended = r.state === "paused" && r.pausedReason === "done";
+  const looks = !isDoneOnce(r) && (paused || ended || state.tone === "waiting");
   const switched = r.canManage && !hasFired(r);
   if (!looks && !trouble && !switched) return null;
   return (
