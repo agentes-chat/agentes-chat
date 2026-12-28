@@ -5,6 +5,7 @@ import { dailySlot } from "./format";
 import { notifySkillUpdate, resolveSkillWaiting } from "./notification-producers";
 import { requirePermission } from "./organizations";
 import { enqueueBatch } from "./outbox";
+import { answersForSkill } from "./skill-access";
 import { changeUndone } from "./skill-changes";
 import {
   githubFor,
@@ -110,7 +111,8 @@ async function changedRunnables(deps: SkillDeps, s: SkillRow, files: SkillFileIn
  * Reads the skill's link and updates it from it, with `reimportSkill`'s read (who manages the skill, `managesSkill`):
  * the same content again changes nothing; new text and files that don't run apply at once as a new version, which
  * `undoSkillUpdate` takes back; an update adding or changing a script or another file that runs, or one that would
- * replace what agents changed since (`editedSinceSource`), waits for a person (`pendingUpdate`), unless `approved` is
+ * replace what agents changed since (`editedSinceSource`), waits for a person (`pendingUpdate`), and so does any read by
+ * someone who doesn't answer for the skill (`answersForSkill`) but the daily one, unless `approved` is
  * that content's hash (`approveSkillUpdate`). While its link holds the same, the agents' changes stay.
  */
 export async function updateSkillFromSource(
@@ -118,7 +120,7 @@ export async function updateSkillFromSource(
   actorId: string,
   orgId: string,
   id: string,
-  options: { approved?: string } = {},
+  options: { approved?: string; daily?: boolean } = {},
 ): Promise<SkillSourceUpdate> {
   const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   const membership = await requirePermission(deps.db, actorId, orgId, "read");
@@ -141,7 +143,10 @@ export async function updateSkillFromSource(
   const files = await changedRunnables(deps, s, incoming.files);
   const scripts = files.map((f) => f.path);
   const edited = s.editedSinceSource;
-  if ((scripts.length > 0 || edited) && options.approved !== hash) {
+  // Read by who only manages agents, it is for the person responsible to take (ADR 0348). The daily one is a choice
+  // already made for this link, whoever's right it reads with.
+  const asks = !options.daily && !answersForSkill(s, actorId, membership);
+  if ((scripts.length > 0 || edited || asks) && options.approved !== hash) {
     const fresh = s.pendingUpdate?.hash !== hash;
     const pendingUpdate: SkillPendingUpdate = {
       hash,
@@ -177,14 +182,14 @@ export async function updateSkillFromSource(
 
 /** The waiting update, applied as it was shown: if its link changed since, it waits again with what it holds now. */
 export async function approveSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
+  const s = await skillFor(deps.db, actorId, orgId, id, "decide");
   if (!s.pendingUpdate) throw new ValidationError("No update of this skill waits", "skill.no_pending_update");
   return updateSkillFromSource(deps, actorId, orgId, id, { approved: s.pendingUpdate.hash });
 }
 
 /** No to the waiting update: kept as refused, so the same content isn't raised again (new content is). */
 export async function dismissSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
+  const s = await skillFor(deps.db, actorId, orgId, id, "decide");
   if (!s.pendingUpdate) throw new ValidationError("No update of this skill waits", "skill.no_pending_update");
   const [row] = await deps.db
     .update(skills)
@@ -204,7 +209,7 @@ export async function dismissSkillUpdate(deps: SkillDeps, actorId: string, orgId
 
 /** Desfazer of `dismissSkillUpdate`: the update it kept out waits again, until a newer one from its link replaces it. */
 export async function reopenSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
+  const s = await skillFor(deps.db, actorId, orgId, id, "decide");
   if (!s.pendingUpdate?.dismissed)
     throw new ValidationError("No update of this skill was kept out", "skill.no_dismissed_update");
   const { dismissed: _d, dismissedAt: _at, ...pending } = s.pendingUpdate;
@@ -230,8 +235,8 @@ export const restoreSkillSnapshot = (db: Database, s: SkillRow, to: SkillSnapsho
  */
 export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
   const s = await skillFor(deps.db, actorId, orgId, id, "read");
-  // Its author takes back their own change; anyone else's, who manages the skill does.
-  if (s.lastUpdate?.byUserId !== actorId) await skillFor(deps.db, actorId, orgId, id, "manage");
+  // Its author takes back their own change; anyone else's, who answers for the skill does.
+  if (s.lastUpdate?.byUserId !== actorId) await skillFor(deps.db, actorId, orgId, id, "decide");
   if (!s.lastUpdate || s.lastUpdate.version !== s.version)
     throw new ValidationError("There is no update from its link to undo", "skill.nothing_to_undo");
   const row = await restoreSkillSnapshot(deps.db, s, s.lastUpdate.from);
@@ -285,7 +290,7 @@ export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: s
 
 /** "Atualizar sozinha" on or off (who manages skills): on, the daily update reads with the rights of who turned it on. */
 export async function setSkillAutoUpdate(db: Database, actorId: string, orgId: string, id: string, on: boolean) {
-  const s = await skillFor(db, actorId, orgId, id, "manage");
+  const s = await skillFor(db, actorId, orgId, id, "decide");
   if (on && (s.source !== "url" || !s.sourceUrl))
     throw new ValidationError("Only a skill installed from a link can update by itself", "skill.no_link");
   const [row] = await db
@@ -361,7 +366,7 @@ export async function runSkillUpdates(deps: SkillDeps, orgId: string) {
     try {
       if (!s.autoUpdateUserId)
         throw new ForbiddenError("Whoever turned this on is no longer here", "skill.auto_update_owner_gone");
-      const r = await updateSkillFromSource(deps, s.autoUpdateUserId, orgId, s.id);
+      const r = await updateSkillFromSource(deps, s.autoUpdateUserId, orgId, s.id, { daily: true });
       if (r.status === "updated") {
         done.updated++;
         await notifySkillUpdate(deps, s, { state: "updated", version: r.skill.version }, s.autoUpdateUserId).catch(
