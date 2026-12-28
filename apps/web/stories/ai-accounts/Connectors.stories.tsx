@@ -319,7 +319,7 @@ const refusing = (options: { member?: boolean; saved?: boolean } = {}) => ({
 });
 const connectMetaAds = async () => {
   const page = within(document.body);
-  await userEvent.click(await page.findByRole("button", { name: "Connect" }, { timeout: 5000 }));
+  await userEvent.click(await page.findByRole("button", { name: "Connect Meta Ads" }, { timeout: 5000 }));
   const dialog = within(await page.findByRole("dialog", { name: "Connect Meta Ads" }, { timeout: 5000 }));
   await dialog.findByText(/lets in only apps it approved/, {}, { timeout: 5000 });
   return dialog;
