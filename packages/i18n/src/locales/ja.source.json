@@ -34457,9 +34457,6 @@
   "wiki.folderInside": {
     "value": "What's in {{folder}}"
   },
-  "wiki.foldAll": {
-    "value": "Close all"
-  },
   "wiki.size": {
     "value": "{{pages}} in {{folders}}"
   },

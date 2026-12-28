@@ -15400,7 +15400,6 @@
     "everyPage": "Wszystkie strony",
     "outside": "Poza folderami",
     "folderInside": "Co jest w {{folder}}",
-    "foldAll": "Zwiń wszystkie",
     "size": "{{pages}}, {{folders}}",
     "folderCount_one": "{{count}} folder",
     "folderCount_few": "{{count}} foldery",

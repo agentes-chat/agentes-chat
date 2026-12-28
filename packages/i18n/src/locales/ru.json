@@ -15337,7 +15337,6 @@
     "everyPage": "Все страницы",
     "outside": "Вне папок",
     "folderInside": "Что внутри {{folder}}",
-    "foldAll": "Свернуть все",
     "size": "{{pages}}, {{folders}}",
     "folderCount_one": "{{count}} папка",
     "folderCount_few": "{{count}} папки",

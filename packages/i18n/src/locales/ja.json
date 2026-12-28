@@ -13770,7 +13770,6 @@
     "everyPage": "すべてのページ",
     "outside": "フォルダー外",
     "folderInside": "{{folder}}の中身",
-    "foldAll": "すべて閉じる",
     "size": "{{folders}}、{{pages}}",
     "folderCount_other": "{{count}}フォルダー",
     "morePages_other": "ほか{{count}}ページ",

@@ -13840,7 +13840,6 @@
     "everyPage": "所有页面",
     "outside": "不在文件夹中",
     "folderInside": "{{folder}} 中的内容",
-    "foldAll": "全部收起",
     "size": "{{folders}}，{{pages}}",
     "folderCount_other": "{{count}} 个文件夹",
     "morePages_other": "另有 {{count}} 个页面",

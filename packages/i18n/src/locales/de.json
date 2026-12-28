@@ -14340,7 +14340,6 @@
     "everyPage": "Alle Seiten",
     "outside": "Außerhalb von Ordnern",
     "folderInside": "Was in {{folder}} liegt",
-    "foldAll": "Alle schließen",
     "size": "{{pages}} in {{folders}}",
     "folderCount_one": "{{count}} Ordner",
     "folderCount_other": "{{count}} Ordner",

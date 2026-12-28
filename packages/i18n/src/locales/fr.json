@@ -14876,7 +14876,6 @@
     "everyPage": "Toutes les pages",
     "outside": "Hors dossiers",
     "folderInside": "Ce que contient {{folder}}",
-    "foldAll": "Tout fermer",
     "size": "{{pages}} dans {{folders}}",
     "folderCount_one": "{{count}} dossier",
     "folderCount_many": "{{count}} dossiers",

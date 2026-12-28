@@ -15743,7 +15743,6 @@ export const en = {
     everyPage: "All pages",
     outside: "Outside folders",
     folderInside: "What's in {{folder}}",
-    foldAll: "Close all",
     size: "{{pages}} in {{folders}}",
     folderCount_one: "{{count}} folder",
     folderCount_other: "{{count}} folders",

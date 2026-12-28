@@ -281,19 +281,7 @@ export function WikiTree({
             {/* An empty wiki has no list to show: its page says so and how to start. */}
             {(loading || pages.length > 0 || root.folders.length > 0) && (
               <nav className="wiki-tree__list" aria-label={t("wiki.tree")}>
-                <span className="wiki-tree__label">
-                  {t("wiki.folders")}
-                  {[...opened].some(has) && (
-                    <Button
-                      variant="quiet"
-                      size="sm"
-                      className="wiki-tree__foldall"
-                      onClick={() => setOpened(new Set())}
-                    >
-                      {t("wiki.foldAll")}
-                    </Button>
-                  )}
-                </span>
+                <span className="wiki-tree__label">{t("wiki.folders")}</span>
                 {loading ? (
                   <LoadingList count={5} avatar={false} />
                 ) : (

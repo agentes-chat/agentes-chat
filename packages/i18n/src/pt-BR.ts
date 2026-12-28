@@ -15351,7 +15351,6 @@ export const ptBR = {
     everyPage: "Todas as páginas",
     outside: "Fora de pastas",
     folderInside: "O que há em {{folder}}",
-    foldAll: "Fechar todas",
     size: "{{pages}} em {{folders}}",
     folderCount_one: "{{count}} pasta",
     folderCount_other: "{{count}} pastas",

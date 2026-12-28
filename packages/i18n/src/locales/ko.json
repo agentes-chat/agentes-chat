@@ -13764,7 +13764,6 @@
     "everyPage": "모든 페이지",
     "outside": "폴더 밖",
     "folderInside": "{{folder}} 안의 내용",
-    "foldAll": "모두 접기",
     "size": "{{folders}}, {{pages}}",
     "folderCount_other": "폴더 {{count}}개",
     "morePages_other": "페이지 {{count}}개 더",

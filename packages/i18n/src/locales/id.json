@@ -13824,7 +13824,6 @@
     "everyPage": "Semua halaman",
     "outside": "Di luar folder",
     "folderInside": "Isi {{folder}}",
-    "foldAll": "Tutup semua",
     "size": "{{pages}} di {{folders}}",
     "folderCount_other": "{{count}} folder",
     "morePages_other": "{{count}} halaman lagi",

@@ -14905,7 +14905,6 @@
     "everyPage": "Tutte le pagine",
     "outside": "Fuori dalle cartelle",
     "folderInside": "Cosa c'è in {{folder}}",
-    "foldAll": "Chiudi tutte",
     "size": "{{pages}} in {{folders}}",
     "folderCount_one": "{{count}} cartella",
     "folderCount_many": "{{count}} cartelle",
