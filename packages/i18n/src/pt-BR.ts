@@ -15210,6 +15210,7 @@ export const ptBR = {
       search: "Buscar página",
       searchPart: "Buscar ou nomear uma parte",
       onlyPart: "Só {{part}}",
+      namePart: "Nomear outra parte",
       what: "O que ela substitui",
       whole: "A página inteira",
       go: "Substituir",

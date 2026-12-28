@@ -15598,6 +15598,7 @@ export const en = {
       search: "Search pages",
       searchPart: "Search or name a part",
       onlyPart: "Only {{part}}",
+      namePart: "Name another part",
       what: "What it replaces",
       whole: "The whole page",
       go: "Replace",
