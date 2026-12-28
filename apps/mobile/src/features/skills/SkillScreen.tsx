@@ -25,6 +25,7 @@ import {
   skillTitle,
 } from "@agenteschat/client/lib/skills";
 import { excerpt } from "@agenteschat/client/lib/text";
+import { useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -114,7 +115,8 @@ function OneSkill({ id, teach, change }: { id: string; teach: boolean; change: s
   const skills = useSkills(orgId);
   const skill = useSkill(orgId, id);
   // The list knows its name, who has it and how much it was used: its page opens on them while the text comes.
-  const s: Skill | undefined = skill.data ?? skills.data?.find((x) => x.id === id);
+  const row = skills.data?.find((x) => x.id === id);
+  const s: Skill | undefined = skill.data ?? row;
   // Taken out from here, the page is on its way back: it doesn't say so of itself.
   const out = useRef(false);
   const acts = useSkillActs();
@@ -182,9 +184,23 @@ function OneSkill({ id, teach, change }: { id: string; teach: boolean; change: s
   const knowers = useKnowers(s);
   const slid = useTransitionDone();
   const asked = useRef(false);
-  const nobody = Boolean(s && admin && !s.ownerUserId && !dir.loading && dir.agents.length > 0 && !knowers.length);
+  // One the reader can't see knows it all the same, though no face here is theirs. An older server has only how many
+  // do, in its list.
+  const known = knowers.length > 0 || Boolean(s?.agentIds?.length ?? row?.agentsCount);
+  const nobody = Boolean(s && you.manages && !s.ownerUserId && dir.agents.length > 0 && !known);
+  const focused = useIsFocused();
+  // Who opened a tray here first is at something else, or choosing the agents already.
+  useEffect(
+    () =>
+      sheet.subscribe((open) => {
+        if (open) asked.current = true;
+      }),
+    [sheet],
+  );
   useEffect(() => {
-    if (!teach || !slid || !s || dir.loading || asked.current) return;
+    // Installed over one read before, what the phone still holds of it says who knew it then.
+    const reading = skill.isFetching || skills.isFetching || dir.loading;
+    if (!teach || !slid || !focused || !s || reading || asked.current) return;
     asked.current = true;
     if (nobody) acts.teach(s);
   });
