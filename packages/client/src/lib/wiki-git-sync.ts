@@ -565,16 +565,32 @@ function changedSides(gone: string[], came: string[]) {
     const at = next + near.indexOf(best);
     whole(git, came.slice(next, at));
     const words = diffWords(text, came[at] ?? "");
-    const kept = (kind: "del" | "add") =>
-      words
-        .filter((word) => word.kind === kind || word.kind === "same")
-        .map((word) => ({ text: word.text, changed: word.kind === kind }));
-    line(wiki, kept("del"));
-    line(git, kept("add"));
+    line(wiki, ownPieces(text, words, "del"));
+    line(git, ownPieces(came[at] ?? "", words, "add"));
     next = at + 1;
   }
   whole(git, came.slice(next));
   return { wiki, git };
+}
+
+/**
+ * One side of a rewritten line, letter for letter. `diffWords` is made to be read in one flow, where the spaces around
+ * a change may be the other side's: here only its letters are followed, and the spaces are the line's own.
+ */
+function ownPieces(line: string, words: ReturnType<typeof diffWords>, kind: "del" | "add") {
+  const pieces: SidePiece[] = [];
+  let at = 0;
+  for (const word of words) {
+    let letters = word.kind === kind || word.kind === "same" ? word.text.replace(/\s/g, "").length : 0;
+    if (!letters) continue;
+    let from = at;
+    while (/\s/.test(line.charAt(from))) from++;
+    if (from > at) pieces.push({ text: line.slice(at, from), changed: false });
+    for (at = from; letters && at < line.length; at++) if (!/\s/.test(line.charAt(at))) letters--;
+    pieces.push({ text: line.slice(from, at), changed: word.kind === kind });
+  }
+  if (at < line.length) pieces.push({ text: line.slice(at), changed: false });
+  return pieces;
 }
 
 function comparedLines(wiki: string, git: string) {

@@ -9,6 +9,7 @@ import {
   syncRepositories,
   syncState,
   teamGitAccounts,
+  wikiGitSides,
 } from "../src/lib/wiki-git-sync";
 
 function account(host: string | undefined, fullName: string): GitHostAccount {
@@ -102,4 +103,20 @@ test("a limited folder waits for a yes, unless something went wrong first or som
   expect(syncState(sync)).toBe("held");
   expect(syncState({ ...sync, sharesLimited: true })).toBe("pending");
   expect(syncState({ ...sync, lastError: "wiki.git_push_failed" })).toBe("failed");
+});
+
+test("side by side, each version reads word for word as it was written, with only what differs marked", () => {
+  const written = (side: { text: string }[]) => side.map(({ text }) => text).join("");
+  for (const [wiki, git] of [
+    ["- Sem jargão, com exemplo", "- Sem jargão nem sigla"],
+    ["- Sem jargão nem sigla", "- Sem jargão, com exemplo"],
+    ["O preço é R$ 89 por mês.", "O preço é  R$ 99 por mês."],
+  ] as const) {
+    const [block] = wikiGitSides(`Tom\n\n${wiki}`, `Tom\n\n${git}`).slice(-1);
+    if (!block || !("wiki" in block)) throw new Error("no lines beside each other");
+    expect(written(block.wiki)).toBe(wiki);
+    expect(written(block.git)).toBe(git);
+    expect(block.wiki.some(({ changed }) => changed)).toBe(true);
+    expect(block.wiki.some(({ changed }) => !changed)).toBe(true);
+  }
 });
