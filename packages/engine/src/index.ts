@@ -488,6 +488,7 @@ export * from "./setup-tools";
 export * from "./sidebar-items";
 export { createSiteIcons, SITE_ICON_LIMITS, type SiteIcons } from "./site-icons";
 export * from "./skill-access";
+export * from "./skill-check";
 export * from "./skill-library";
 export * from "./skill-tools";
 export * from "./skill-updates";
