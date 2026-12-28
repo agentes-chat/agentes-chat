@@ -96,7 +96,8 @@ export function CoverStep({
   const content = (
     <>
       {scene(y, cover)}
-      <View style={styles.body}>
+      {/* The night stays behind as the page goes up: the page passes over it, on a ground of its own. */}
+      <View style={[styles.body, { backgroundColor: c.bg }]}>
         <View style={styles.intro}>
           <Text
             variant="display2"
