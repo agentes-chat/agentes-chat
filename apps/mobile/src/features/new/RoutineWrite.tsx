@@ -86,6 +86,7 @@ export function RoutineWrite({ words, reading, picks, base, pick, ask, onWhole, 
         {
           key: "more",
           label: t("common.more"),
+          name: t("routines.new"),
           quiet: true,
           leading: "more",
           onPress: () => onWhole(() => `/routines/new?written=${handWhole("routine", routine)}`),

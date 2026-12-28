@@ -108,6 +108,7 @@ export function EventWrite({ words, reading, picks, base, pick, ask, holds, onWh
     {
       key: "more",
       label: t("common.more"),
+      name: t("calendar.new"),
       quiet: true,
       leading: "more",
       onPress: () => onWhole(() => `/calendar/new?written=${handWhole("event", fields)}`),

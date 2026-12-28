@@ -51,7 +51,10 @@ export interface WriteChip extends Pick<PageChipProps, "label" | "quiet"> {
   key: string;
   /** Whose it is, or the mark of what it says. */
   leading: IconName | ReactElement;
-  /** What it says ("Due date"), which a screen reader hears after its words, unless they are just that. */
+  /**
+   * What it says ("Due date"), or the whole form "More options" goes on in, on a page that may have a "More options" of
+   * its own. A screen reader hears it after the words, unless they are just that.
+   */
   name?: string;
   onPress: () => void;
   /** What the words say of it, null for nothing: the chip answers the letter that changed it. */

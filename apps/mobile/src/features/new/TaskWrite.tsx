@@ -97,6 +97,7 @@ export function TaskWrite({ words, reading, picks, base, pick, ask, holds, onWho
     {
       key: "more",
       label: t("common.more"),
+      name: t("mobile.issues.new"),
       quiet: true,
       leading: "more",
       onPress: () => onWhole(() => `/issues/new?written=${handWhole("task", { ...task, projectId })}`),

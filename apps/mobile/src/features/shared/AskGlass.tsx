@@ -332,6 +332,8 @@ export interface AskGlass {
   rest: (end?: ReactNode) => DockShape;
   /** The place to write, with `words` in it unless some were left there. */
   write: (words?: string) => void;
+  /** Out of the place to write, the words kept for the next time: the page's glass is for something else for a moment. */
+  close: () => void;
 }
 
 /** What the glass holds over the page's own: the place to write, then what became of the words. */
@@ -511,7 +513,7 @@ export function useAskGlass({
     }),
     [agentId, mine, hint, short, t, colors, write],
   );
-  return writes && (agent || alone) ? { shape, rest, write } : null;
+  return writes && (agent || alone) ? { shape, rest, write, close } : null;
 }
 
 /** What a soft button in the glass reaches past itself, up and down. */
