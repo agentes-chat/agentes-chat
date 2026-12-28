@@ -3,7 +3,15 @@ import { FIELD_LIMITS } from "@agenteschat/client/lib/field-limits";
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { findNodeHandle, Keyboard, StyleSheet, TextInput, type TextInputInstance, View } from "react-native";
+import {
+  findNodeHandle,
+  Keyboard,
+  StyleSheet,
+  TextInput,
+  type TextInputInstance,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useOrg } from "@/providers/org";
 import { focusField, Icon, IconButton, PressScale, SOFT_BUTTON, Text, useSystemText, useTheme } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -40,8 +48,8 @@ import { leave, leftOf } from "./written";
 /** The glass's edge, and what the words keep around them inside it: a finger there is on them too. */
 const PAD = SPACE[3];
 const BESIDE = SPACE[2];
-/** The words' room with a line in it, and the most they take before they scroll. */
-const ROOM = { least: 60, most: 148 } as const;
+/** The words' room with a line in it, and the most they take before they scroll: at any size of letters, `lines`. */
+const ROOM = { least: 60, most: 148, lines: 3 } as const;
 /** The glass with one line written. */
 export const WRITE_LEAST = PAD + SOFT_BUTTON + ROOM.least + 36 + PAD;
 
@@ -192,6 +200,11 @@ export function WriteGlass({
   const iosText = useFieldText("title3", weights.regular);
   const androidText = useSystemText("title3", weights.regular);
   const letters = os === "ios" ? iosText : { ...androidText, includeFontPadding: false };
+  // With no height of its own a line is the letters and a fifth, as the iPhone draws them.
+  const { fontSize = 20, lineHeight = fontSize * 1.2 } = letters;
+  const line = Math.ceil(lineHeight * Math.min(useWindowDimensions().fontScale, CONTENT_MAX_SCALE));
+  const least = Math.max(ROOM.least, line + 2 * PAD);
+  const most = Math.max(ROOM.most, ROOM.lines * line + 2 * PAD);
   const hint = t(`mobile.new.write.${kind}`);
   const { rides, writeTag } = keys ?? {};
   useLayoutEffect(() => {
@@ -227,7 +240,7 @@ export function WriteGlass({
           marks={marks}
           letters={letters}
           cap={CONTENT_MAX_SCALE}
-          room={ROOM.most - 2 * PAD}
+          room={most - 2 * PAD}
           style={styles.words}
         />
         {words ? null : (
@@ -261,7 +274,8 @@ export function WriteGlass({
             keyboardAppearance={scheme}
             accessibilityLabel={hint}
             maxFontSizeMultiplier={CONTENT_MAX_SCALE}
-            style={[letters, styles.input, { color: colors.ink }, words ? null : styles.empty]}
+            // The iPhone measures an emptied field too tall.
+            style={[letters, styles.input, { color: colors.ink, minHeight: least, maxHeight: words ? most : least }]}
           />
         </HandsKeysOn>
       </View>
@@ -302,13 +316,9 @@ const styles = StyleSheet.create({
   words: { position: "absolute", top: PAD, left: BESIDE, right: BESIDE },
   input: {
     width: "100%",
-    minHeight: ROOM.least,
-    maxHeight: ROOM.most,
     paddingTop: PAD,
     paddingBottom: PAD,
     paddingHorizontal: BESIDE,
     ...(os === "android" ? { textAlignVertical: "top" as const } : null),
   },
-  // The iPhone measures an emptied field too tall.
-  empty: { maxHeight: ROOM.least },
 });
