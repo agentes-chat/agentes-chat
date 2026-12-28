@@ -1,6 +1,6 @@
 {
-  "id": "6ec01343-ffe0-47f0-a009-2025168131a6",
-  "prevId": "d3641241-e21c-43f7-98bb-90f1c7708c42",
+  "id": "851604b5-893a-4951-9fce-143114aeadd5",
+  "prevId": "5074b93b-a01e-4b63-8dd1-10b28f8032b0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -18057,12 +18057,6 @@
           "notNull": true,
           "default": "now()"
         },
-        "agents_at": {
-          "name": "agents_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "confirmed_at": {
           "name": "confirmed_at",
           "type": "timestamp with time zone",
@@ -25133,6 +25127,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "bridge": {
+          "name": "bridge",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bridge_beat": {
+          "name": "bridge_beat",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "working_since": {
           "name": "working_since",
           "type": "timestamp with time zone",
@@ -31119,6 +31125,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "sender_sha256": {
+          "name": "sender_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "file_name": {
           "name": "file_name",

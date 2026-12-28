@@ -100,6 +100,8 @@ now only the small ones inside a conversation keep their corner of 30%.
   a tree, people's faces or logos keeps the sheet, and so does a press no finger made (a screen reader's). On Android
   the menu is white, with its check before the words, 8 from the screen's side. A pick is done, and what it opens comes,
   as the menu begins to leave: the end the system tells of comes over a second after the menu is out of sight.
+  One opened while somebody writes leaves the keyboard, and what stands on it, where they are: Android's takes no focus,
+  and the iPhone's opens in a window of its own that is never the key one.
 - **A choice is made where it is pressed** (`pickOne`, `pickSeveral`), over the page or the sheet that asks for it and
   never on a page of its own: an option, an agent, a person, a project, a column. Where several may be in (who a task is
   for, an event's guests, who may call an agent) the sheet stays, each touch counts at once and there is nothing to
@@ -132,6 +134,11 @@ start: its project, its day, the hour that was held, its agent. The phone reads 
 each language (`read-words.ts`), so it answers at every letter and with no connection. It reads less rather than wrong,
 and what it didn't understand stays in the name. "More options" goes on in the whole form with all of it. Once made, the
 same glass says so, with the way there. Closed, or refused by the server, nothing written is lost.
+
+The message field says things of its own the same way. What there is to know about a message before it goes (an agent it
+names isn't in the channel or won't answer, the text is too long, AI isn't allowed yet) is a row of the field's own
+glass, over what it answers and its files, never a bar on top of it. Its mark stands over the "+", its words start where
+the message's do and its close is over the send button.
 
 What one is doing stays under the thumb and the page never jumps. On an iPhone a field asks for the keyboard two frames
 after it is drawn. On both systems it lets go of the keyboard first and the page changes after it. The glass goes up

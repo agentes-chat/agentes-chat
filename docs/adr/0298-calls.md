@@ -31,9 +31,9 @@ down (503 `call.service_down`).
 
 **Off by default.** Calls exist only with `VOICE_SERVICE_URL`, `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN` set
 (all three or none). Even then, a workspace may call only when the service's switch lists it (`GET /v1/config`, read
-at most once a minute per process, its last answer kept while it is away) and it may work (`standingRefusal`).
-Otherwise `GET /calls/available` answers false, the apps show no call button, and every call route answers 409
-`call.unavailable`.
+at most once a minute per process, its last answer kept while it is read again or away; only letting a guest in waits
+for a current one) and it may work (`standingRefusal`). Otherwise `GET /calls/available` answers false, the apps show no
+call button, and every call route answers 409 `call.unavailable`.
 
 **Calls.** At most one live call per conversation (a partial unique index); starting one where a call is live joins
 it. Regular channels and DMs only; a voice channel is a regular channel with `voice` set, whose page is its call. A
@@ -41,6 +41,21 @@ call is one more way of posting in a conversation: the person needs its access a
 its other people (`call.ringing` on their own topic, a `call_incoming` notification) for 45 s, then marks them
 `missed` (`call_missed`); a person-to-person DM call whose other person declines or misses it ends. A DM with an agent
 brings that agent in.
+
+**The ring waits on nobody.** The voice service may take seconds to open a room. A call that rings people rings them as
+soon as its row is there, with the room opening meanwhile; the caller's answer, which needs the room, comes after. The
+call is announced with the ring, so the caller can hang up before that answer: the app looks for the seat it has on its
+way (`leaveUnanswered`). A room that can't be opened ends the call: the ring stops as a missed call, and the caller reads
+503 `call.service_down`. One declined or left meanwhile answers 409 `call.ended`. A call that rings nobody, in a channel
+or with an agent, still opens its room first. Nor does a hang-up wait for the room to close: a phone waits for that
+answer before it calls again.
+
+So a join can be asked for before the room is there: the other person answers at once, or both call each other in the same
+moment. A service may open the room for it, or answer 404: the server then opens it (`POST /v1/calls` again for the same
+call changes nothing) and asks once more (`joinFor`), so a 404 to a join must not end the call. A call that is over by the
+time the service answers gives no join (409 `call.ended`), and its room is closed again, as asking may have opened it
+behind the end. For the same reason an agent takes a seat only in a live call (`seatAgent`), and one the service brought
+in as its call ended, or as someone took it out, is sent away (`voiceAgent`).
 
 **Inviting people.** Invite in a call (`POST …/calls/{id}/people`) rings a person the same way, on every device of
 theirs: the ring dialog and its sound on the web; in the desktop app its window in front too, without the keyboard
@@ -61,7 +76,13 @@ and says `call.ring_over` only then, so a join that ends no ring says nothing. A
 recap and the voice service, which may take seconds; only a recording is stopped first. Someone taken out of the
 workspace mid-ring hears no end, as their rows go with them: that ring stops at `endsAt`. An app that opened mid-ring, or
 holds no socket, asks `GET /api/app/calls/ringing`, and with `?ring=` how that ring ended. A device starts a ring once
-whichever way it hears of it first, and stops it by itself at `endsAt`.
+whichever way it hears of it first, and stops it by itself at `endsAt`. On a phone that may be the press on the ring's
+notification (`ringOfPush` in the phone's `features/calls/push.ts`): the push says who calls, why and until when, so the
+ring's page has Decline and Answer before the server says a word, and closes if the call, read then, no longer rings
+them. Answer on the notification of a ring the app hasn't heard of joins before that read only where the push has
+`endsAt`: that phone is told when the ring ends and takes the notification down. Any other phone (every iPhone) may still
+show one answered on another device, whose seat a join would take, so it says Connecting and joins once the call says it
+still rings them. A call the phone knows nothing of shows its page while it is read, with Close.
 
 **A call's pushes.** On a phone a ring, and that ring again, show under the ring's id (Android's `tag`, an iPhone's
 `collapseId`), and its missed call takes the same place (`line` in its push's data), so "is calling" goes away on apps
