@@ -85,6 +85,20 @@ describe("the last thing said counts", () => {
     expect(due).toBeNull();
   });
 
+  test("a pick of just what the words say goes with them", () => {
+    expect(task([["Revisar sexta", { day: FRI }], ["Revisar"]]).due).toBeNull();
+    expect(event([["Café às 15h", { at: "15:00" }], ["Café às 16h"]]).startTime).toBe("16:00");
+  });
+
+  test("what is picked for a task waits for it while the line is something else", () => {
+    const words = "Revisar o contrato";
+    const picked = pickOver("task", NO_PICKS, reads("task", words), { priority: "high", day: MON });
+    const as = (kind: WriteKind) => standing(kind, picked, reads(kind, words));
+    expect(as("event")).toEqual({ day: MON });
+    expect(as("routine")).toEqual({});
+    expect(as("task")).toEqual({ priority: "high", day: MON });
+  });
+
   test("a day taken off was no day: its word stays in the name", () => {
     expect(task([["Arrumar a sexta", { day: null }]])).toMatchObject({ title: "Arrumar a sexta", due: null });
     expect(task([["Otto, revise o contrato", { who: [] }]])).toMatchObject({

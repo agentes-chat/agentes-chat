@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/client/lib/calendar-form";
 import { toYmd } from "@agenteschat/client/lib/format";
 import { nextOccurrences, zonedInstant } from "@agenteschat/ui/recurrence";
+import type { IconName } from "@/ui/icons.data";
 import { dayOfYmd, minutesOf, newEventFields } from "../calendar/logic";
 import { draftOf, type RoutineDraft } from "../routines/logic";
 import { defaultRule, HALF_HOURS, onceRule, type RecurrenceRule, withPreset } from "../routines/rule";
@@ -23,6 +24,13 @@ import { type Every, type Facet, type Mark, type Named, READS, type Reading, rea
  */
 
 export type WriteKind = "task" | "event" | "routine";
+
+/** Each one's mark and name, as "New"'s tiles have them. */
+export const WRITE_KINDS = {
+  task: { icon: "checkc", name: "mobile.agent.task" },
+  event: { icon: "calendar", name: "mobile.new.event" },
+  routine: { icon: "clock", name: "routines.panel.eyebrow" },
+} as const satisfies Record<WriteKind, { icon: IconName; name: string }>;
 
 /** What is picked on the chips. */
 export interface WritePicks {
@@ -62,6 +70,21 @@ export interface Picked {
 
 export const NO_PICKS: Picked = { picks: {}, over: {} };
 
+/** Something being written: its words, what was picked under them, and what its place had in sight as it began. */
+export interface Begun {
+  kind: WriteKind;
+  words: string;
+  picked: Picked;
+  base: WriteBase;
+}
+
+/** What there is to pick of each kind. The others' picks wait, for who goes back to it. */
+const HAS = {
+  task: ["who", "day", "priority", "projectId"],
+  event: ["who", "day", "at", "repeats"],
+  routine: ["who", "at", "rule", "target", "report"],
+} as const satisfies Record<WriteKind, readonly (keyof WritePicks)[]>;
+
 /** What each pick has the last word on. */
 const ABOUT: Record<keyof WritePicks, readonly (keyof Said)[]> = {
   who: ["who"],
@@ -77,27 +100,35 @@ const ABOUT: Record<keyof WritePicks, readonly (keyof Said)[]> = {
 
 const has = (list: readonly Actor[], one: Actor) => list.some((other) => sameActor(other, one));
 const silent = (said: Said[keyof Said] | undefined) => !said || (Array.isArray(said) && said.length === 0);
+const alike = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** The picks whose words say what they said then, or nothing. An event's guests are a list both add to (`standing`). */
 function kept(kind: WriteKind, { picks, over }: Picked, now: Said): WritePicks {
   const holds = (key: keyof WritePicks) =>
     (kind === "event" && key === "who") ||
-    ABOUT[key].every((what) => silent(now[what]) || JSON.stringify(now[what]) === JSON.stringify(over[what]));
+    ABOUT[key].every((what) => silent(now[what]) || alike(now[what], over[what]));
   return Object.fromEntries(Object.entries(picks).filter(([key]) => holds(key as keyof WritePicks)));
 }
+
+/** Whether the words say it themselves: then they go on saying it, and it is no pick. */
+const said = (now: Said, key: keyof WritePicks, value: unknown) =>
+  (key === "who" || key === "day" || key === "at") && !silent(now[key]) && alike(now[key], value);
 
 /** One more pick, over what the words say now. */
 export function pickOver(kind: WriteKind, was: Picked, now: Said, patch: WritePicks): Picked {
   const about = Object.keys(patch).flatMap((key) => ABOUT[key as keyof WritePicks]);
+  const picks = Object.entries({ ...kept(kind, was, now), ...patch });
   return {
-    picks: { ...kept(kind, was, now), ...patch },
+    picks: Object.fromEntries(picks.filter(([key, value]) => !said(now, key as keyof WritePicks, value))),
     over: { ...was.over, ...Object.fromEntries(about.map((what) => [what, now[what]])) },
   };
 }
 
-/** The picks that stand over what the words say now. */
+/** The picks of this kind that stand over what the words say now. */
 export function standing(kind: WriteKind, picked: Picked, now: Said): WritePicks {
-  const picks = kept(kind, picked, now);
+  const mine: readonly string[] = HAS[kind];
+  const all = Object.entries(kept(kind, picked, now));
+  const picks: WritePicks = Object.fromEntries(all.filter(([key]) => mine.includes(key)));
   const { who } = picks;
   if (kind !== "event" || !who) return picks;
   // Whom the words brought leaves with them, whom they name since comes in, and whom one took off stays off.
@@ -153,8 +184,14 @@ export function namesOf(
   }));
 }
 
-export const readWords = (kind: WriteKind, words: string, locale: string, today: Date, names: readonly Named[]) =>
-  readLine(words, { locale, today, names, facets: READS[kind].facets, calls: READS[kind].calls });
+/** When and with whom is said in the first lines: a long text pasted isn't read whole at each letter. */
+const READ_MOST = 1000;
+
+export function readWords(kind: WriteKind, words: string, locale: string, today: Date, names: readonly Named[]) {
+  const { facets, calls } = READS[kind];
+  const read = words.length > READ_MOST ? words.slice(0, words.lastIndexOf(" ", READ_MOST) + 1) : words;
+  return readLine(read, { locale, today, names, facets, calls });
+}
 
 /** What a pick takes the words' place in, where they say another thing. */
 const COVERS: Record<Facet, readonly (keyof WritePicks)[]> = {
