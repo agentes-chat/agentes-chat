@@ -208,18 +208,6 @@ export function processNetwork(pid: number, procRoot = "/proc"): "host" | "other
   }
 }
 
-/** Whether systemd runs the process in that unit, which only root can put it in. */
-export function processInUnit(pid: number, unit: string, procRoot = "/proc"): boolean {
-  try {
-    return readFileSync(path.join(procRoot, String(pid), "cgroup"), "utf8")
-      .trim()
-      .split("/")
-      .includes(unit);
-  } catch {
-    return false;
-  }
-}
-
 /** /proc's 22nd field, independent of spaces and parentheses in the process name. */
 export function processStartTicks(stat: string): string | null {
   const end = stat.lastIndexOf(")");

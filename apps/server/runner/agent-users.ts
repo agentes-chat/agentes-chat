@@ -246,8 +246,6 @@ export const rootlessContainers = (exists: (file: string) => boolean = existsSyn
 /** The agent's `XDG_RUNTIME_DIR` as it sees it: `run/` in its tmpfs, cleared at every boot and never aged. */
 export const agentRuntimeDir = (uid: number) => `/run/user/${uid}`;
 export const containersUnit = (uid: number) => `agentes-containers-${uid}.service`;
-/** How long systemd waits for that service's containers to end before it kills them. */
-export const CONTAINERS_STOP_S = 15;
 const podmanSocket = (uid: number) => `unix://${agentRuntimeDir(uid)}/podman/podman.sock`;
 
 /**
@@ -858,7 +856,7 @@ export function containersCommand(
     "--property=StartLimitIntervalSec=60",
     "--property=StartLimitBurst=5",
     "--property=OOMPolicy=continue",
-    `--property=TimeoutStopSec=${CONTAINERS_STOP_S}`,
+    "--property=TimeoutStopSec=15",
     "--property=StandardError=journal",
     `--property=SyslogIdentifier=${CONTAINERS_LOG}`,
     "--",

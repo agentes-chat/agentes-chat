@@ -92,8 +92,6 @@ import {
   agentGid,
   agentTmpMemoryBytes,
   authEgressPrefix,
-  CONTAINERS_STOP_S,
-  containersUnit,
   denySchedulers,
   ensureGitCacheUser,
   GIT_CACHE_DIR,
@@ -195,7 +193,6 @@ import {
   networkConfig,
   networkKey,
   PassProcesses,
-  processInUnit,
   processNetwork,
   readNetworkPins,
   readNetworkProcesses,
@@ -637,8 +634,6 @@ export class RunnerDaemon implements RequestObserver {
   private sentNetworkTransition = "";
   private readonly retiredNetworkAgents = new Set<string>();
   private readonly networkRetirementWarnings = new Set<string>();
-  /** When each UID's containers service was last told to end. */
-  private readonly containersStopped = new Map<number, number>();
   private readonly networkProcesses = new PassProcesses(() => readNetworkProcesses(this.procRoot));
   private readonly jobs = new Map<string, ControlJob>();
   /** The agents' requests being answered now, jobs or not, and when the last one ended (`live`). */
@@ -1886,32 +1881,13 @@ export class RunnerDaemon implements RequestObserver {
         if (!this.uidNetworks.has(user.uid)) {
           const desktop = this.desktops.processId(user.id);
           const listed = this.networkProcesses.current?.filter((proc) => proc.uids.includes(user.uid)) ?? [];
-          const unit = containersUnit(user.uid);
-          // The unit is read first: one that shows a network after it was still running then.
           const previous = [...(desktop === null ? [] : [desktop]), ...listed.map((proc) => proc.pid)]
-            .map((pid) => ({
-              service: processInUnit(pid, unit, this.procRoot),
-              network: processNetwork(pid, this.procRoot),
-            }))
-            .filter((proc) => proc.network !== "ended");
-          const told = this.containersStopped.get(user.uid);
-          // A service told to end is waited for whole: its user manager can be on the runner's own network, and outlives
-          // the containers that showed another one.
-          if (previous.some((proc) => proc.network === "other" || (proc.service && told !== undefined))) {
-            // One on the runner's own network counts too: left alone here, the agent's work would be pinned to it.
-            if (previous.some((proc) => !proc.service))
-              throw new Error(
-                "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
-              );
-            // The runner's own service for it, started on a network nothing recorded: it ends rather than be trusted,
-            // and the agent's next launch starts it again on the current one.
-            // Waiting work asks again and again meanwhile.
-            if (told === undefined || this.now() - told >= CONTAINERS_STOP_S * 1000) {
-              log(`[${user.user}] stopping its containers service: which network it started on is unknown`);
-              this.endContainers(user.uid);
-            }
-            throw new NetworkChangingError(CONTAINERS_STOP_S);
-          }
+            .map((pid) => processNetwork(pid, this.procRoot))
+            .filter((where) => where !== "ended");
+          if (previous.includes("other"))
+            throw new Error(
+              "The agent's existing processes have no trusted network context; stop that agent's old processes before starting new work",
+            );
           if (previous.length > 0) this.uidNetworks.seed(user.uid, {});
         }
         const effective = this.uidNetworks.resolve(
@@ -2464,9 +2440,8 @@ export class RunnerDaemon implements RequestObserver {
 
   /** Its containers service (ADR 0169) outlives its worker, but not a network it is leaving. */
   private endContainers(uid: number) {
-    this.containersStopped.set(uid, this.now());
-    if (!this.opts.workers) stopContainers(uid);
-    else this.opts.workers.stopContainers?.(uid);
+    if (this.opts.workers) this.opts.workers.stopContainers?.(uid);
+    else if (rootlessContainers()) stopContainers(uid);
   }
 
   private networkProcessesBusy(user: AgentUser): boolean {
@@ -2507,10 +2482,9 @@ export class RunnerDaemon implements RequestObserver {
       this.config?.networkDrainSeconds,
       this.now(),
     );
-    // One draining again has a new change's deadline ahead, whatever ended at the last one's.
-    const due = new Set(transitions.filter((t) => t.state === "restart_required").map((t) => t.agentId));
-    for (const id of this.retiredNetworkAgents) if (!due.has(id)) this.retiredNetworkAgents.delete(id);
-    for (const id of this.networkRetirementWarnings) if (!due.has(id)) this.networkRetirementWarnings.delete(id);
+    const active = new Set(transitions.map((t) => t.agentId));
+    for (const id of this.retiredNetworkAgents) if (!active.has(id)) this.retiredNetworkAgents.delete(id);
+    for (const id of this.networkRetirementWarnings) if (!active.has(id)) this.networkRetirementWarnings.delete(id);
     const summary = transitions.length
       ? {
           state: transitions.some((t) => t.state === "restart_required")
@@ -2593,7 +2567,8 @@ export class RunnerDaemon implements RequestObserver {
       const existing = this.opts.workers?.user(agent) ?? known.get(agent.id);
       if (!existing || retiring.has(existing.uid)) continue;
       const pin = pins.get(existing.uid);
-      if (!this.opts.workers && !(pin && this.networkUidBusy(existing.uid))) continue;
+      // A pin stays while nothing of its agent's runs, which isn't woken for a look.
+      if ((!this.opts.workers || this.seesProcesses) && !(pin && this.networkUidBusy(existing.uid))) continue;
       user = { ...existing, ...networkConfig(pin ?? session.network) };
       break;
     }

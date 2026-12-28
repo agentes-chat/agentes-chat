@@ -683,11 +683,9 @@ export class Supervisor {
     // Browser ports are guarded for the entire UID range before any worker can bind.
     this.opts.guard?.start();
     const users = readAgentUsers(this.opts.home);
-    this.prepared = this.opts.prepareExisting?.(users, this.preparing.signal, (agentId, err) => {
-      // A network that is changing over is a wait, not a computer where nothing runs.
-      if (!(err instanceof NetworkChangingError))
-        this.cantStart(agentId, err instanceof Error ? err.message : String(err));
-    });
+    this.prepared = this.opts.prepareExisting?.(users, this.preparing.signal, (agentId, err) =>
+      this.cantStart(agentId, err instanceof Error ? err.message : String(err)),
+    );
     for (const agentId of new Set([...this.owners.values()].map((o) => o.agentId))) {
       const user = users.find((u) => u.id === agentId);
       if (!user) continue;

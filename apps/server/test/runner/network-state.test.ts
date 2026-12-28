@@ -7,7 +7,6 @@ import {
   networkConfig,
   networkKey,
   PassProcesses,
-  processInUnit,
   processNetwork,
   processStartTicks,
   readNetworkProcesses,
@@ -112,7 +111,7 @@ test("process observation uses kernel UIDs, ignores zombies and exits, and refus
   expect(readNetworkProcesses(root)).toBeNull();
 });
 
-test("a process's network: the runner's own, another, or none once it ended; its unit whole, never a part of a name", () => {
+test("a process's network: the runner's own, another, or none once it ended", () => {
   const root = tempDir("network-proc-");
   processDirs.push(root);
   const run = (pid: number, net: string) => {
@@ -130,11 +129,6 @@ test("a process's network: the runner's own, another, or none once it ended; its
   expect(processNetwork(process.pid + 4, root)).toBe("other");
   rmSync(path.join(root, String(process.pid)), { recursive: true });
   expect(processNetwork(process.pid + 1, root)).toBe("other");
-  const cgroup = "0::/agents.slice/agents-21000.slice/agentes-containers-21000.service/app.slice/docker.service\n";
-  writeFileSync(path.join(root, String(process.pid + 1), "cgroup"), cgroup);
-  expect(processInUnit(process.pid + 1, "agentes-containers-21000.service", root)).toBe(true);
-  expect(processInUnit(process.pid + 1, "agentes-containers-2100.service", root)).toBe(false);
-  expect(processInUnit(process.pid + 3, "agentes-containers-21000.service", root)).toBe(false);
 });
 
 test("a pass reads the processes only when it asks, once, and never uses an earlier pass's list", () => {

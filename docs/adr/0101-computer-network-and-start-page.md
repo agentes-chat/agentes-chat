@@ -87,11 +87,7 @@ the agent's containers service (ADR 0169) is told to end then, in case it is sti
 The observation is bounded to 4 MiB; an oversized new launch is refused before creating a process.
 Pins survive a daemon restart while its desktops remain. Existing processes
 without a saved pin are adopted only after proving they share the runner's host namespace; otherwise new work
-waits for those old processes to end. The runner ends one kind itself, the agent's containers service (ADR 0169),
-told by its unit, when nothing else of the agent's runs on any network: the next launch starts it on the active one. The
-runner process that told it to end never adopts it, not even by a last process in the host namespace: new work waits
-until all of it is gone.
-Every directory containing this root observation must be root controlled.
+waits for those old processes to end. Every directory containing this root observation must be root controlled.
 An integrator must verify process identity, root ownership, the actual firewall rule, and live process namespace
 membership before declaring a migration complete; the file describes launch defaults, not proof that every
 process moved. External routing must preserve already established connections during a change. Keep an installed
