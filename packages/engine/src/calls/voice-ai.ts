@@ -1379,7 +1379,7 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
     .from(callParticipants)
     .where(and(eq(callParticipants.callId, call.id), isNotNull(callParticipants.agentId), here))
     .orderBy(asc(callParticipants.joinedAt), asc(callParticipants.id));
-  const alone = seats.length === 1;
+  const place = { alone: seats.length === 1, outside: !!meeting };
   for (const { agentId, invitedByUserId } of seats) {
     if (!agentId || gone(call.id, agentId)) continue;
     const s = seenOf(call.id, agentId);
@@ -1392,13 +1392,18 @@ async function decider(deps: VoiceAiDeps, call: CallRow) {
       const agent = { ...ai.agent, model: model ?? ai.agent.model };
       // A line with no small model of its own decides on the one it speaks with.
       const small = await deps.gateway.hasModelCredential(agent, true);
-      return { agentId, s, alone, ai: { ...ai, agent: small ? agent : ai.agent } };
+      return { agentId, s, ...place, ai: { ...ai, agent: small ? agent : ai.agent } };
     }
     if (ai?.on !== "computer" || !staysOpen(ai.plan) || ai.protocol < VOICE_YIELDS_PROTOCOL) continue;
     const { id } = sessionOf(call, agentId, ai.plan, "who");
     const full = processesOf(agentId).length >= AGENT_PROCESSES;
     if (full && !s.open.has(id)) continue;
-    return { agentId, s, alone, ai: { ...ai, plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan } };
+    return {
+      agentId,
+      s,
+      ...place,
+      ai: { ...ai, plan: spokenModel({ ...ai.plan, model: AUTO_MODEL }) as ComputerPlan },
+    };
   }
   return null;
 }
@@ -1454,7 +1459,8 @@ export async function decideOnOwnAi(
     const told = await askWho(deps, call, by.agentId, ai, roster, turn, signal);
     if (signal.aborted) {
       // Lines asked at once wait on one process: they are late together, for one slow moment.
-      if (!hungUp?.aborted && startedAt >= s.deciding.missedAt) {
+      // In an outside meeting it goes on being asked: the rule would answer lines that only mention it.
+      if (!hungUp?.aborted && !by.outside && startedAt >= s.deciding.missedAt) {
         s.deciding.missedAt = Date.now();
         missed();
       }

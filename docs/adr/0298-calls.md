@@ -499,7 +499,8 @@ plan never leaves its computer.
   the processes that speak take all the room there is, or the one asked refuses, a rule picks: the agent the line calls,
   else the first it names, else the one whose words came last, else the only one there, else nobody. An AI that refuses
   once, or fails twice in a row (late, or a reply that can't be read), isn't asked for a while, and another agent's
-  decides; an unreadable reply counts only with another agent in the call. The agent's seat shows nothing of it. Usage
+  decides; an unreadable reply counts only with another agent in the call, and in an outside meeting neither counts. The
+  agent's seat shows nothing of it. Usage
   is kind `voice`. Any process of the server may be asked, and each remembers only what it opened itself. So the one told
   that an agent left tells the others (`shareCallAgents`), and closes the session that decides by its id too, in case
   whoever opened it stopped since. That id is found from the AI the agent has as it leaves: where that changed since, as

@@ -1214,6 +1214,15 @@ test("in an outside meeting a decision that fails is nobody's, though the line n
       code: "call.who_failed",
       params: { why: "unreadable 18" },
     });
+  w.calls.voiceDeadlines = { ...w.calls.voiceDeadlines, who: 150 };
+  w.run((_, io) => canceled(io.signal));
+  for (let i = 0; i < 3; i++) {
+    const ended = w.ended.length;
+    await expect(w.who("Dev will take notes today", { speaker: "Bo Dias" })).rejects.toMatchObject({
+      params: { why: "late" },
+    });
+    await w.until(() => w.ended.length > ended);
+  }
 });
 
 test("an AI whose decisions can't be read twice in a row gives way to another agent's", async () => {
