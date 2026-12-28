@@ -84,7 +84,9 @@ class RingActivity : Activity() {
   /** This ring ended: another call that rings too comes in its place. */
   private fun over() {
     val next = CallRings.next(this) ?: return finishAndRemoveTask()
-    take(Intent().putExtras(CallRings.bundleOf(next)))
+    // Kept as the page's own: Android makes it anew from there, as the phone turns dark for one.
+    intent = Intent().putExtras(CallRings.bundleOf(next))
+    take(intent)
   }
 
   /** Its time as this page last knew it is past: pushed again since, it goes on. */

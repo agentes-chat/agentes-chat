@@ -523,7 +523,8 @@ internal object CallRings {
     val face = Faces.kept(context, it.from)
     val decline = declineIntent(context, id, it.data)
     val answer = RingActivity.pending(context, id, it.data, RingActivity.ANSWER)
-    var builder = Notification.Builder.recoverBuilder(context, it.built)
+    // A copy: a builder writes on the notification it is given, and what this ring asked for before would stay with it.
+    var builder = Notification.Builder.recoverBuilder(context, it.built.clone())
       .setCategory(
         if (RingBook.asAlarm(Build.VERSION.SDK_INT, hushed)) Notification.CATEGORY_ALARM else Notification.CATEGORY_CALL,
       )
