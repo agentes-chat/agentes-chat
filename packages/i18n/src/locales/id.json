@@ -12797,7 +12797,7 @@
     "storeCanCode": "Meminta perubahan kode dan menjalankan pengujian",
     "storeCanFollow": "Memantau progres dan mengirim instruksi",
     "t3Setup": "Di T3 Code, buka Settings → Sharing & access dan salin URL MCP. Jika komputer Anda berada di jaringan pribadi, aktifkan T3 Connect.",
-    "t3Access": "Hubungkan aplikasi untuk tim Anda dan izinkan akses dengan pengawasan di T3 Code. Periksa agen yang dapat menggunakan koneksi ini dan alat yang diizinkan.",
+    "t3Access": "Hubungkan aplikasi untuk tim Anda dan izinkan akses di T3 Code. Periksa agen yang dapat menggunakan koneksi ini dan alat yang diizinkan.",
     "t3AboveAccess": "T3 Code menolaknya. Di sana, sesi ini memiliki akses lebih luas daripada agentes.chat. Kembalikan ke Supervised atau balas di T3 Code.",
     "askExample": "Gunakan {{app}} untuk memperbaiki total belanja di keranjang dan menguji perbaikannya.",
     "askHint": "Contoh permintaan di obrolan",
@@ -12906,6 +12906,7 @@
       "worktree": "{{app}} tidak dapat memulai. Branch untuk memulai pekerjaan tidak ditemukan.",
       "chooseModel": "T3 Code belum memiliki model default untuk {{project}}. Model mana yang ingin Anda gunakan untuk sesi ini? Anda bisa mengetik penyedia/model.",
       "missingModel": "{{app}} tidak dapat memulai sesi tanpa model default. Pilih model default di pengaturan proyek, lalu coba lagi.",
+      "mode": "{{app}} menolak izin thread yang diatur di koneksi ini. Pilih izin lain di koneksi, atau setujui akses lebih luas di {{app}}, lalu coba lagi.",
       "parameters": "{{app}} menolak parameter sesi. Periksa integrasi sebelum mencoba lagi.",
       "unconfirmed": "{{app}} belum mengonfirmasi apakah sesi sudah dimulai. Periksa di aplikasi sebelum mencoba lagi."
     },
@@ -12924,7 +12925,30 @@
       "started": "Memulai tugas pemrograman",
       "sent": "Mengirim instruksi untuk tugas pemrograman",
       "stopped": "Menghentikan tugas pemrograman",
-      "merged": "Menggabungkan PR sebuah sesi kode"
+      "merged": "Menggabungkan PR sebuah sesi kode",
+      "mode_changed": "Mengubah izin aplikasi pemrograman menjadi {{mode}}"
+    },
+    "mode": {
+      "title": "Izin default utas",
+      "ask": {
+        "title": "Diawasi",
+        "description": "Bertanya sebelum menjalankan perintah dan mengubah file."
+      },
+      "edits": {
+        "title": "Terima edit otomatis",
+        "description": "Menyetujui edit dan bertanya sebelum tindakan lain."
+      },
+      "auto": {
+        "title": "Otomatis",
+        "description": "AI menyetujui tindakan rutin dan bertanya soal yang berisiko. Jika mode ini tidak tersedia, thread berjalan dengan Terima edit otomatis atau Diawasi. OpenCode selalu bertanya."
+      },
+      "full": {
+        "title": "Akses penuh",
+        "description": "Menjalankan perintah dan mengubah file tanpa bertanya."
+      },
+      "fullConfirm": "Utas yang dimulai agen melalui koneksi ini akan mengubah file dan menjalankan perintah tanpa bertanya kepada siapa pun.",
+      "fullAction": "Beri akses penuh",
+      "approvals": "Persetujuan di agentes.chat tetap berlaku, dan agen dengan Selalu tanya tetap meminta persetujuan."
     }
   },
   "codeSessions": {
@@ -25060,6 +25084,7 @@
     "aboutThis": "Tentang yang kamu klik",
     "aboutDrop": "Jangan kirim kutipan ini",
     "attach": "Lampirkan foto atau video",
+    "drop": "Lepaskan untuk melampirkan",
     "filesHint": "Hingga {{images}} foto berukuran {{imageMb}} MB dan satu video {{videoMb}} MB, disimpan selama {{days}} hari.",
     "removeFile": "Hapus {{name}}",
     "uploading": "Mengirim {{name}}",
