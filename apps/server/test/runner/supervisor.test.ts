@@ -6155,6 +6155,27 @@ test("an agent's containers service on a network nobody recorded ends, and the a
   }
 });
 
+test("a containers service told to end is never adopted by what is left of it on the runner's own network", async () => {
+  const t = launchedNetwork();
+  t.run(501, 21000, containersUnit(21000), "net:[host]");
+  t.run(502, 21000, containersUnit(21000), "net:[container]");
+  try {
+    const socket = await t.connect();
+    socket.frame({ type: "request", id: "work", ...exec(ANA) });
+    await waitFor(() => t.stopped.length === 1);
+    // Its container ends before its user manager does.
+    t.end(502);
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(t.workers).toHaveLength(0);
+    t.end(501);
+    await waitFor(() => t.workers.length === 1, 5000);
+    expect(t.workers[0]?.user).toMatchObject({ uid: 21000, ...t.network });
+    expect(t.stopped).toEqual([21000]);
+  } finally {
+    await t.daemon.stop();
+  }
+});
+
 test.each([
   ["a network nobody recorded", undefined],
   ["the runner's own network", "net:[host]"],
@@ -6207,6 +6228,37 @@ test.if(posix)(
 );
 
 test.if(posix)(
+  "a network change that lands past an earlier one's deadline ends the agent's service at its own deadline",
+  async () => {
+    const t = launchedNetwork(60);
+    try {
+      const socket = await t.connect();
+      await t.shortWork(socket, "early");
+      t.run(501, 21000, containersUnit(21000));
+      const states = () =>
+        socket.of("pong").flatMap((frame) => {
+          const told = (frame as { networkTransition?: { state: string } | null }).networkTransition;
+          return told ? [told.state] : [];
+        });
+      t.change({ ...t.network, networkRevision: 3 });
+      await waitFor(() => states().at(-1) === "draining", 8000);
+      t.later(61_000);
+      await waitFor(() => states().at(-1) === "restart_required", 5000);
+      const looks = states().length;
+      // The change lands before a look finds the agent with nothing left on the first network.
+      t.change({ ...t.network, networkRevision: 4 });
+      await waitFor(() => states().length > looks && states().at(-1) === "draining", 8000);
+      const before = t.stopped.length;
+      t.later(61_000);
+      await waitFor(() => t.stopped.length > before, 5000);
+    } finally {
+      await t.daemon.stop();
+    }
+  },
+  30_000,
+);
+
+test.if(posix)(
   "a containers service still starting as the network changes is ended, and no work starts beside one that shows there",
   async () => {
     const t = launchedNetwork(60);
@@ -6220,9 +6272,12 @@ test.if(posix)(
       await new Promise((r) => setTimeout(r, 2500));
       t.run(501, 21000, containersUnit(21000));
       socket.frame({ type: "request", id: "later", ...exec(ANA) });
-      await waitFor(() => t.stopped.length === 2);
-      await new Promise((r) => setTimeout(r, 700));
+      await new Promise((r) => setTimeout(r, 1200));
       expect(t.workers).toHaveLength(1);
+      expect(t.stopped).toEqual([21000]);
+      // One that is still there once it should have ended is told again.
+      t.later(16_000);
+      await waitFor(() => t.stopped.length === 2);
       expect(socket.of("result").map((r) => r.id)).toEqual(["early"]);
       t.end(501);
       await waitFor(() => t.workers.length === 2, 5000);
