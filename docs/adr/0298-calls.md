@@ -124,8 +124,9 @@ preview app only.
 
 Android takes a call's style only with full screen or from a foreground service, and the style matters for the sound:
 from Android 16 a ring without it counts as a notification's, never a ringtone's, and any message that comes while it
-rings ends it. So without full screen, from Android 15, the ring is the notification of `RingService`, a foreground
-service the urgent push lets start, to its end. The app's process is then one Android doesn't end by itself. Killed all
+rings ends it. So without full screen, from Android 14, the ring is the notification of `RingService`, a foreground
+service the urgent push lets start, to its end. Android 14 needs it for the unlocking (below): an app that showed a
+screen before is frozen some 10 s after the push without one, and hears of nothing until it is thawed. The app's process is then one Android doesn't end by itself. Killed all
 the same, the ring goes with it: Android neither lets such a notification go to ring on by itself nor starts this kind
 of service again. From Android 12 a ring with no end in its pushes is the service's too, since only the app's process
 can tell when they stop. Android gives no service's notification a time, so the service takes it down, and keeps the
@@ -159,7 +160,10 @@ unlocking (`ACTION_USER_PRESENT`), and the ring comes up with Decline and Answer
 screen comes on where a phone has no lock screen. A ring that sounds is posted again, which from Android 13 leaves its
 sound as it is. Any other would then ring or vibrate anew, since Android doesn't tell whether a volume key silenced it,
 and up to Android 12, or with two calls at once, the sound would start over or end. So that one is left as it is, and a
-second notification of it, on a channel with no sound (`calls_banner`), comes up and goes 8 s later. Nothing comes up
+second notification of it, on a channel with no sound (`calls_banner`), comes up and goes 8 s later. Nor does Android
+tell whose ringtone plays, which may be the phone's own call after the key silenced ours. So the app listens to what
+plays (`RingBook.heard`), and takes the sound for the ring's own only while one ringtone has played, alone and without a
+break, since just after the ring went up. Nothing comes up
 over the app itself, which has its own ring screen, nor once Answer was pressed on the lock screen, nor where the person
 turned calls down. In Do Not Disturb Android says whether it does, as on an unlocked phone.
 

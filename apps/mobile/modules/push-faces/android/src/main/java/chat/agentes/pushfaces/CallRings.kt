@@ -16,6 +16,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -104,6 +105,9 @@ internal object CallRings {
 
     /** Another sounded as it went up, and kept it mute: it had no sound to silence. Nor has one that isn't up yet. */
     var behind = true
+
+    /** Whether what is heard is this ring's own (`hear`). */
+    var sound = RingBook.Sound.UNSURE
   }
 
   private var book: RingBook? = null
@@ -233,6 +237,7 @@ internal object CallRings {
     for ((id, it) in posted) {
       if (bookOf(context).isSilenced(id) || !isUp(context, id)) continue
       keep(context) { silenced(id) }
+      it.sound = RingBook.Sound.UNSURE
       // Before Android 16 an update stops the sound alone, never the vibration: only its going does both.
       it.anew = it.served || Build.VERSION.SDK_INT < UPDATE_STOPS_BOTH
       if (it.anew) takeDown(context, id)
@@ -253,10 +258,10 @@ internal object CallRings {
 
   /**
    * The phone was unlocked at `then`, and what rang while it was locked comes up over what is there: Android showed it
-   * on the lock screen at most. A ring that sounds is posted again, which leaves its sound as it is. Any other, silenced
-   * or on a silent phone, is left alone, and a second notification without a sound comes up for it (`BANNER_MS`): a
-   * phone that vibrates goes on, and one silenced stays so. Not where it rings over the lock screen, nor over the app's
-   * own ring screen or an Answer already pressed.
+   * on the lock screen at most. A ring that sounds for sure is posted again, which leaves its sound as it is. Any other,
+   * silenced or on a silent phone, is left alone, and a second notification without a sound comes up for it
+   * (`BANNER_MS`): a phone that vibrates goes on, and one silenced stays so. Not where it rings over the lock screen, nor
+   * over the app's own ring screen or an Answer already pressed.
    */
   @Synchronized
   fun unlocked(context: Context, then: Long) {
@@ -264,14 +269,13 @@ internal object CallRings {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     val channel = notices(context).getNotificationChannel(CHANNEL) ?: return
     if (channel.importance < NotificationManager.IMPORTANCE_HIGH) return
-    val sounds = sounds(context.getSystemService(AudioManager::class.java))
+    hear(context.getSystemService(AudioManager::class.java).activePlaybackConfigurations)
     val ids = bookOf(context).showing(now()).filter { isUp(context, it) }
     for (id in ids) {
       val it = posted[id] ?: continue
       if (it.at > then) continue
       val since = SystemClock.elapsedRealtime() - maxOf(it.at, saidAt)
-      val on = sounds && !bookOf(context).isSilenced(id)
-      if (RingBook.comesUpAgain(Build.VERSION.SDK_INT, on, ids.size, since)) show(context, id) else raise(context, id, it)
+      if (RingBook.comesUpAgain(Build.VERSION.SDK_INT, it.sound, ids.size, since)) show(context, id) else raise(context, id, it)
     }
   }
 
@@ -303,8 +307,25 @@ internal object CallRings {
 
   /** A ringtone sounds on this phone. */
   @RequiresApi(Build.VERSION_CODES.O)
-  fun sounds(audio: AudioManager) =
-    audio.activePlaybackConfigurations.any { it.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE }
+  fun sounds(audio: AudioManager) = ringtones(audio.activePlaybackConfigurations) > 0
+
+  @RequiresApi(Build.VERSION_CODES.O)
+  private fun ringtones(playing: List<AudioPlaybackConfiguration>) =
+    playing.count { it.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE }
+
+  /** What plays on this phone, each time it changes (`RingService`): whether a ring's own sound is still in it. */
+  @RequiresApi(Build.VERSION_CODES.O)
+  @Synchronized
+  fun hear(playing: List<AudioPlaybackConfiguration>) {
+    val now = SystemClock.elapsedRealtime()
+    for (it in posted.values) it.sound = RingBook.heard(it.sound, ringtones(playing), now - it.at)
+  }
+
+  /** The phone and the ring's channel make a sound. */
+  @RequiresApi(Build.VERSION_CODES.O)
+  private fun hasSound(context: Context) =
+    context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+      notices(context).getNotificationChannel(CHANNEL)?.sound != null
 
   /** Any notification sounds on this phone. */
   private fun plays(context: Context) = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
@@ -319,6 +340,14 @@ internal object CallRings {
     }
   }
 
+  /** It goes up, and its sound is awaited, unless that goes on from before. */
+  private fun awaitSound(context: Context, id: String, it: Posted) {
+    if (it.sound == RingBook.Sound.ITS) return
+    it.behind = isBehind(context, id)
+    val may = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !it.behind && hasSound(context)
+    it.sound = if (may) RingBook.Sound.AWAITED else RingBook.Sound.UNSURE
+  }
+
   /**
    * Has the book know what the person silenced without the app being told (`RingBook.silencedByHand`), of every ring or
    * of `only` one. `declined`: they just declined a call, from the opened shade maybe, which silenced it: one that had
@@ -326,8 +355,7 @@ internal object CallRings {
    */
   private fun markSilenced(context: Context, declined: Boolean = false, only: String? = null) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
-    val hasSound = context.getSystemService(AudioManager::class.java).ringerMode == AudioManager.RINGER_MODE_NORMAL &&
-      notices(context).getNotificationChannel(CHANNEL)?.sound != null
+    val hasSound = hasSound(context)
     val plays = plays(context)
     val now = SystemClock.elapsedRealtime()
     for ((id, it) in posted) {
@@ -436,7 +464,7 @@ internal object CallRings {
     val it = posted[id] ?: return
     if (!bookOf(service).isUp(id, now())) return
     if (RingBook.cutByMessages(Build.VERSION.SDK_INT)) makeWay(service, id)
-    it.behind = isBehind(service, id)
+    awaitSound(service, id, it)
     if (!service.hold(id, dress(service, id, it, plain = false, served = true))) return post(service, id)
     it.served = true
     it.at = SystemClock.elapsedRealtime()
@@ -463,8 +491,8 @@ internal object CallRings {
     // On Android 11 and 12 a ring that sounds goes silent as it is posted again.
     if (it.served || Build.VERSION.SDK_INT in Build.VERSION_CODES.R..Build.VERSION_CODES.S_V2) takeDown(context, id)
     it.served = false
+    awaitSound(context, id, it)
     it.at = SystemClock.elapsedRealtime()
-    it.behind = isBehind(context, id)
     try {
       notices(context).notify(id, 0, dress(context, id, it, plain = false))
     } catch (e: IllegalArgumentException) {

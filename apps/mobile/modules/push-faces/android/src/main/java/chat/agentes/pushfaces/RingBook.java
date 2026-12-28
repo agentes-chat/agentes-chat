@@ -246,11 +246,12 @@ public final class RingBook {
   /**
    * Whether the ring is a foreground service's notification (`RingService`), with no full screen asked for: the only
    * other way to a call's own style, without which a ring from Android 16 is no ringtone, and any notification's sound
-   * ends it. From Android 12 also one that goes on by its pushes: Android freezes a process with no such service some
-   * 10 s after the last, and it couldn't stop the ring.
+   * ends it. Android freezes a process with no such service some 10 s after the push, if it ever showed a screen. So from
+   * Android 14, which doesn't tell a frozen one that the phone was unlocked (`CallRings.unlocked`). And from Android 12
+   * one that goes on by its pushes: frozen, the app couldn't stop it.
    */
   static boolean byService(int sdk, boolean asked, boolean byPushes) {
-    return !asked && (sdk >= 35 || sdk >= 31 && byPushes);
+    return !asked && (sdk >= 34 || sdk >= 31 && byPushes);
   }
 
   /**
@@ -292,18 +293,31 @@ public final class RingBook {
     return sinceLast >= 0 && sinceLast < HUSH_MS ? HUSH_MS - sinceLast : 0;
   }
 
+  /** What the app knows of a ring's sound: Android tells it how many ringtones play on the phone, never whose. */
+  enum Sound { AWAITED, ITS, UNSURE }
+
+  /**
+   * As `ringtones` play now, for a ring up for `upFor` (ms). Its own is the one that began alone just after it went up,
+   * for as long as it plays alone and without a break. After one the person may have silenced it, and what is heard then
+   * be the phone's own call, or another app's.
+   */
+  static Sound heard(Sound was, int ringtones, long upFor) {
+    if (was == Sound.AWAITED && ringtones == 0) return was;
+    boolean may = was == Sound.ITS || was == Sound.AWAITED && upFor < PLAYS_MS;
+    return may && ringtones == 1 ? Sound.ITS : Sound.UNSURE;
+  }
+
   /**
    * Whether a ring can come up over a phone just unlocked by being posted again, its sound going on through it. Not up
-   * to Android 12, which ends or restarts it. Not while silent: Android doesn't tell whether a volume key did that, and
-   * would sound it again. Not one of two, as Android doesn't tell which of them sounds, nor within the second in which
-   * it mutes what is posted twice.
+   * to Android 12, which ends or restarts it. Not unless its own sound is heard for sure: Android doesn't tell of a volume
+   * key, and would sound a silenced one again. Not one of two, as either may be the one that sounds, nor within the second
+   * in which it mutes what is posted twice.
    *
-   * @param sounds a ringtone sounds, and nothing silenced this ring here
    * @param rings how many ring
    * @param since how long ago this one went up, or anything else of the app's (ms)
    */
-  static boolean comesUpAgain(int sdk, boolean sounds, int rings, long since) {
-    return sdk >= 33 && sounds && rings == 1 && since >= HUSH_MS;
+  static boolean comesUpAgain(int sdk, Sound sound, int rings, long since) {
+    return sdk >= 33 && sound == Sound.ITS && rings == 1 && since >= HUSH_MS;
   }
 
   /**

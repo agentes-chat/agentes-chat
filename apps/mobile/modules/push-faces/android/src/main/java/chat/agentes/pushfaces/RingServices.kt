@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -124,6 +125,11 @@ class RingService : Service() {
   private val mode by lazy {
     AudioManager.OnModeChangedListener { if (it in IN_CALL) CallRings.silence(this) }
   }
+  private val playing by lazy {
+    object : AudioManager.AudioPlaybackCallback() {
+      override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) = CallRings.hear(configs)
+    }
+  }
 
   override fun onBind(intent: Intent?): IBinder? = null
 
@@ -134,6 +140,10 @@ class RingService : Service() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) registerReceiver(volume, IntentFilter(VOLUME_CHANGED))
     if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.R) handler.postDelayed(cut, CUT_MS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.addOnModeChangedListener(mainExecutor, mode)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      audio.registerAudioPlaybackCallback(playing, handler)
+      CallRings.hear(audio.activePlaybackConfigurations)
+    }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -193,6 +203,7 @@ class RingService : Service() {
     if (awake.isHeld) awake.release()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) unregisterReceiver(volume)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.removeOnModeChangedListener(mode)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) audio.unregisterAudioPlaybackCallback(playing)
     super.onDestroy()
   }
 
