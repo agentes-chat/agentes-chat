@@ -35,7 +35,7 @@ export function WikiGitCheck({
         <p className="wiki-git-path">
           {input.folder && (
             <span className="ac-iconline">
-              <Icon name="book" size={16} />
+              <Icon name="drive" size={16} />
               <b>{syncedFolder(t, input.folder)}</b>
             </span>
           )}
