@@ -22,6 +22,9 @@ import { useWriting, writings } from "./writings";
 /** No AI here to write it, or the plan that would have didn't answer: what there is to do is connect one. */
 const NO_AI = new Set(["skill.draft_no_ai", "skill.draft_plan_failed"]);
 
+/** They wrote, with nothing in it to read: what is said of that. */
+class Nothing extends Error {}
+
 export interface WritesGlass {
   /** The glass while one writes what to ask, while it is written and once it is; null: the page's own, or `rest`. */
   shape: DockShape | null;
@@ -43,17 +46,21 @@ export interface WritesGlass {
 export function useWritesGlass<T>({
   agent,
   hint,
+  short = hint,
   over,
   keep: key,
   busy = false,
   page,
   send,
+  nothing,
   wrote,
   tray,
 }: {
   /** Who writes. */
   agent: Pick<Agent, "id" | "name"> | undefined;
   hint: string;
+  /** In less room. */
+  short?: string;
   /** What is asked, over the words. */
   over?: ReactNode;
   /** What this is, on this phone: where the words and what came of them are kept. */
@@ -63,6 +70,8 @@ export function useWritesGlass<T>({
   /** The page's address, to lead back to it. */
   page: string;
   send: (words: string) => Promise<T>;
+  /** What is said of a result with nothing in it to read: the words are left in the glass, to be said another way. */
+  nothing?: (result: T) => string | null;
   /** What the glass says once it is written. */
   wrote: string;
   /** Where it is read. */
@@ -116,7 +125,12 @@ export function useWritesGlass<T>({
     setTall(FIELD_LEAST);
     const words = typed.trim();
     if (!words) return;
-    writings.begin(key, send(words)).then(
+    const came = send(words).then((result) => {
+      const none = nothing?.(result);
+      if (none) throw new Nothing(none);
+      return result;
+    });
+    writings.begin(key, came).then(
       (kept) => {
         if (!kept) return;
         successHaptic();
@@ -130,6 +144,10 @@ export function useWritesGlass<T>({
           });
       },
       (error) => {
+        if (error instanceof Nothing) {
+          errorHaptic();
+          return toast({ title: error.message, icon: "info" });
+        }
         const code = (error as { code?: unknown } | null)?.code;
         if (typeof code !== "string" || !NO_AI.has(code)) return failed(error);
         errorHaptic();
@@ -207,6 +225,7 @@ export function useWritesGlass<T>({
         <AskRests
           agentId={agentId}
           words={mine || hint}
+          short={mine || short}
           said={mine ? `${t("mobile.chats.draft")} ${mine}` : hint}
           color={mine ? colors.ink : colors.muted}
           onPress={write}
@@ -214,7 +233,7 @@ export function useWritesGlass<T>({
         />
       ),
     }),
-    [agentId, mine, hint, t, colors, write],
+    [agentId, mine, hint, short, t, colors, write],
   );
   return { shape, rest, write };
 }
