@@ -83,12 +83,20 @@ describe("Uso por pessoa: an amount only where the API keys charged it", () => {
 
   test("the month says what was charged, and only how many people when plans covered it", async () => {
     const pt = await translator("pt-BR");
-    const line = (totalPaidUsd?: number) =>
+    const line = (plans: boolean, paid: { totalPaidUsd?: number }) =>
       plain(
-        peopleMonthLine(pt, "pt-BR", { month: "2026-11", people: [{}, {}], ...(totalPaidUsd ? { totalPaidUsd } : {}) }),
+        peopleMonthLine(pt, "pt-BR", {
+          month: "2026-11",
+          totalUsd: 40,
+          people: [{ estimated: plans }, { estimated: false }],
+          ...paid,
+        }),
       );
-    expect(line(12.51)).toBe("Novembro · 2 pessoas · US$ 12,51 de IA");
-    expect(line()).toBe("Novembro · 2 pessoas");
+    expect(line(true, { totalPaidUsd: 12.51 })).toBe("Novembro · 2 pessoas · US$ 12,51 de IA");
+    expect(line(true, { totalPaidUsd: 0 })).toBe("Novembro · 2 pessoas");
+    // An older server doesn't say what was charged: all of it when nobody used a plan, else no amount is a sure one.
+    expect(line(false, {})).toBe("Novembro · 2 pessoas · US$ 40,00 de IA");
+    expect(line(true, {})).toBe("Novembro · 2 pessoas");
   });
 
   test("a row on a plan is a part of the limit, or of everyone's use, with what was charged beside it", async () => {

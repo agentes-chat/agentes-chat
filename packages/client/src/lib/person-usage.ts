@@ -53,16 +53,20 @@ export function monthPart(
 export const paidText = (t: TFunction, locale: string, usd: number | undefined) =>
   usd ? t("usageViews.paid", { amount: formatUsd(locale, usd) }) : null;
 
-/** The month over everyone's use: how many people, and what the API keys charged when they did. */
+/**
+ * The month over everyone's use: how many people, and what the API keys charged when they did. An older server sends no
+ * `totalPaidUsd`: all of its total was charged when nobody used a plan, and with one what was isn't known.
+ */
 export function peopleMonthLine(
   t: TFunction,
   locale: string,
-  data: Pick<PeopleUsage, "month" | "totalPaidUsd"> & { people: readonly unknown[] },
+  data: Pick<PeopleUsage, "month" | "totalUsd" | "totalPaidUsd"> & { people: readonly Pick<PersonRow, "estimated">[] },
 ) {
   const month = capitalize(formatMonth(locale, new Date(`${data.month}-15T12:00:00`)), locale);
   const count = data.people.length;
-  return data.totalPaidUsd
-    ? t("peopleUsage.sub", { month, count, amount: formatUsd(locale, data.totalPaidUsd) })
+  const paid = data.totalPaidUsd ?? (data.people.some((p) => p.estimated) ? 0 : data.totalUsd);
+  return paid
+    ? t("peopleUsage.sub", { month, count, amount: formatUsd(locale, paid) })
     : `${month} · ${t("team.people", { count })}`;
 }
 
