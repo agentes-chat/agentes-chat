@@ -41,7 +41,7 @@ import {
   type MachineCallOptions,
   MachineRequestError,
   type MachineStatus,
-  stopHeld,
+  stopHeldTurn,
   TurnLeftError,
 } from "../machine-hub";
 import {
@@ -498,7 +498,7 @@ export async function callTurnThroughDrops(
         if (stopping()) {
           const status = await hub.status(machineId).catch(() => null);
           if (reattach || (status?.protocol ?? 0) >= HELD_TURN_PROTOCOL) throw new TurnLeftError();
-        } else void stopHeld(hub, machineId, { op: "brain.turn", ...request }, waitMs);
+        } else void stopHeldTurn(hub, machineId, request.runId);
         throw new MachineRequestError("canceled", "canceled");
       }
       if (!back)

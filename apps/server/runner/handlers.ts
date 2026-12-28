@@ -2329,8 +2329,8 @@ export const HELD_TURN_MS = 2 * 60_000;
  * find the next one then. Under `TOOL_CALL_TIMEOUT_MS`, past which the agent reads that its tools are gone.
  */
 export const HELD_STOP_MS = 5 * 60_000;
-/** The most an ask waits for the turn it ends (`HeldTurns.endLate`) to close: past the grace a CLI gets to stop. */
-const LATE_END_MS = 10_000;
+/** The most an ask waits for the turn it ends (`HeldTurns.endLate`) to close: past the longest any CLI takes to stop. */
+const LATE_END_MS = 20_000;
 /** The command keys remembered as used (`HeldTurns.started`): far more than one server asks again about. */
 const HELD_KEYS = 10_000;
 /** The most frames a held turn keeps for the next link: past it the oldest go (its result carries the final event). */
@@ -2430,8 +2430,10 @@ export class HeldTurns {
   /** The turn ended: its link gets the result, or it waits for one with its frames. */
   finish(runId: string, turn: HeldTurn, outcome: RequestOutcome) {
     turn.close();
-    if (turn.reply) this.answer(runId, turn, turn.reply, outcome);
-    else turn.outcome = outcome;
+    if (turn.reply) return this.answer(runId, turn, turn.reply, outcome);
+    turn.outcome = outcome;
+    // Its worker died: nothing to hand over, and the next server hears so (`not_found`) rather than of another drop.
+    if (!outcome.ok && outcome.error.code === "dropped" && this.byRun.get(runId) === turn) this.byRun.delete(runId);
   }
 
   private answer(runId: string, turn: HeldTurn, reply: (outcome: RequestOutcome) => void, outcome: RequestOutcome) {

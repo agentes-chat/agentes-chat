@@ -398,6 +398,11 @@ export async function callWhenBack<T>(
  */
 export const HELD_TURN_WAIT_MS = 90_000;
 /**
+ * The longest a runner holds a turn after a drop (its `HELD_STOP_MS`): how long a turn nobody wants any more is told to
+ * stop, once its computer is back.
+ */
+export const HELD_TURN_LONGEST_MS = 5 * 60_000;
+/**
  * Drops one turn, or one command, rides through: a computer that keeps dropping is left to the caller's own wait. Our
  * own server's stops and hand-overs (`serverStop`) aren't its drops.
  */
@@ -492,6 +497,16 @@ export async function stopHeld(
     if (Date.now() >= until) return;
   }
 }
+
+/** `stopHeld` for a run's turn. Asked twice, the second finds nothing there. */
+export const stopHeldTurn = (
+  hub: Pick<MachineCaller, "call" | "status">,
+  machineId: string,
+  runId: string,
+  waitMs = HELD_TURN_LONGEST_MS,
+) =>
+  // Taking a turn over reads its run alone.
+  stopHeld(hub, machineId, { op: "brain.turn", runId } as Extract<MachineRequest, { op: "brain.turn" }>, waitMs);
 
 /**
  * How long a person's request waits for a computer in standby to wake: well under the server's 120 s idle timeout
@@ -760,8 +775,9 @@ export function isNewWork(request: MachineRequest) {
     // A problem report reads the computer, paused or not.
     case "report.collect":
       return false;
-    // A command taken over already runs there.
+    // A command, or a turn, taken over or stopped already runs there.
     case "exec":
+    case "brain.turn":
       return request.reattach === undefined;
     case "secret":
       return request.action !== "discard" && request.action !== "remove" && request.action !== "activate";

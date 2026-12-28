@@ -1404,6 +1404,7 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
       prompts: [] as unknown[],
       say: (_text: string) => {},
       end: () => {},
+      fail: (_error: RunnerError) => {},
     };
     const handler: ConnectionOptions["handler"] = async (_ctx, req, scope) => {
       if (req.op !== "brain.turn") return {};
@@ -1417,6 +1418,7 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
       try {
         return await new Promise((resolve, reject) => {
           t.end = () => resolve({ runId: req.runId, final: { type: "done", text: "all of it" } });
+          t.fail = reject;
           scope.signal.addEventListener("abort", () => {
             t.aborted++;
             const canceled = () => reject(new RunnerError("internal", "Canceled"));
@@ -1617,6 +1619,17 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
     await up(2);
     await waitFor(() => t.aborted === 1, 1500);
     await waitFor(() => connection.turns === 0);
+    await stop();
+  }, 15_000);
+
+  test("before: a held turn whose worker died read as one more drop of the computer's; now it is gone", async () => {
+    const { t, first, up, stop } = await underWay({});
+    first.handlers.onClose(1012, "");
+    t.fail(new RunnerError("dropped", "The agent's process stopped"));
+    const second = await up(2);
+    second.frame(turnRequest("t2", "run1", true));
+    await waitFor(() => second.sent.some((f) => f.id === "t2"));
+    expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: false, error: { code: "not_found" } });
     await stop();
   }, 15_000);
 
