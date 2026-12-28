@@ -9,6 +9,7 @@ import type {
   Me,
   Member,
   Message,
+  WikiFolderState,
   WikiGitConflictDetail,
   WikiGitFolder,
   WikiGitSync,
@@ -23,6 +24,8 @@ export interface MockContext {
    * repository and null one that doesn't open.
    */
   gitBranches?: Record<string, WikiGitFolder[]> | null;
+  /** The wiki's folders with no page, and the ones with an access of their own. */
+  wikiFolders?: WikiFolderState[];
   now: () => Date;
   /** Real data the seeds attach to. */
   lookup: {

@@ -19363,6 +19363,7 @@
       "contextFull": "Ci sono già {{max}} pagine sempre nel contesto degli agenti. Prima togline una.",
       "restoreSlugTaken": "Ora un'altra pagina ha questo nome. Rinominala, poi ripristina di nuovo.",
       "titleTaken": "Esiste già una pagina chiamata “{{title}}”.",
+      "folderExists": "Qui c'è già una cartella con questo nome.",
       "titleCharacters": "Un titolo non può contenere [ ] | o #.",
       "titleNoLetters": "Un titolo deve contenere lettere o numeri.",
       "lockAdminsOnly": "Solo gli admin bloccano le pagine."

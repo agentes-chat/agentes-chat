@@ -18775,6 +18775,7 @@
       "contextFull": "Er staan al {{max}} pagina's altijd in de context van de agents. Haal er eerst een weg.",
       "restoreSlugTaken": "Een andere pagina heeft nu deze naam. Hernoem die en zet dan opnieuw terug.",
       "titleTaken": "Er is al een pagina met de naam “{{title}}”.",
+      "folderExists": "Er is hier al een map met deze naam.",
       "titleCharacters": "Een titel mag geen [ ] | of # bevatten.",
       "titleNoLetters": "Een titel heeft letters of cijfers nodig.",
       "lockAdminsOnly": "Alleen beheerders vergrendelen pagina's."

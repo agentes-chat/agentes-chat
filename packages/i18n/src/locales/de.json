@@ -18712,6 +18712,7 @@
       "contextFull": "Schon {{max}} Seiten sind immer im Kontext der Agenten. Nimm zuerst eine heraus.",
       "restoreSlugTaken": "Eine andere Seite hat jetzt diesen Namen. Benenne sie um und stelle dann wieder her.",
       "titleTaken": "Es gibt schon eine Seite namens „{{title}}“.",
+      "folderExists": "Hier gibt es schon einen Ordner mit diesem Namen.",
       "titleCharacters": "Ein Titel darf kein [ ] | oder # enthalten.",
       "titleNoLetters": "Ein Titel braucht Buchstaben oder Zahlen.",
       "lockAdminsOnly": "Nur Admins sperren Seiten."

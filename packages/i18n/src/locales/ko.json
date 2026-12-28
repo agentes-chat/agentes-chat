@@ -18017,6 +18017,7 @@
       "contextFull": "이미 {{max}}페이지가 항상 에이전트 컨텍스트에 있어요. 먼저 하나를 빼 주세요.",
       "restoreSlugTaken": "다른 페이지가 지금 이 이름을 쓰고 있어요. 그 페이지 이름을 바꾼 뒤 다시 복원해 주세요.",
       "titleTaken": "“{{title}}” 페이지가 이미 있어요.",
+      "folderExists": "여기에 같은 이름의 폴더가 이미 있습니다.",
       "titleCharacters": "제목에는 [ ] | # 문자를 쓸 수 없어요.",
       "titleNoLetters": "제목에는 글자나 숫자가 있어야 해요.",
       "lockAdminsOnly": "관리자만 페이지를 잠글 수 있어요."

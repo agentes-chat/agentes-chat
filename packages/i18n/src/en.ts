@@ -20132,6 +20132,7 @@ export const en = {
       contextFull: "{{max}} pages are already always in the agents' context. Take one out first.",
       restoreSlugTaken: "Another page has this name now. Rename it, then restore again.",
       titleTaken: "There's already a page called “{{title}}”.",
+      folderExists: "There's already a folder with this name here.",
       titleCharacters: "A title can't have [ ] | or #.",
       titleNoLetters: "A title needs letters or numbers.",
       lockAdminsOnly: "Only admins lock pages.",

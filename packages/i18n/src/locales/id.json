@@ -18078,6 +18078,7 @@
       "contextFull": "Sudah ada {{max}} halaman yang selalu dalam konteks agen. Keluarkan satu dulu.",
       "restoreSlugTaken": "Halaman lain kini memakai nama ini. Ganti namanya, lalu pulihkan lagi.",
       "titleTaken": "Sudah ada halaman bernama “{{title}}”.",
+      "folderExists": "Sudah ada folder dengan nama ini di sini.",
       "titleCharacters": "Judul tidak boleh berisi [ ] | atau #.",
       "titleNoLetters": "Judul harus berisi huruf atau angka.",
       "lockAdminsOnly": "Hanya Admin yang bisa mengunci halaman."

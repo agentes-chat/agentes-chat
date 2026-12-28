@@ -583,6 +583,7 @@ export interface FakeState {
   gitSync?: WikiGitSync | null;
   gitConflict?: WikiGitConflictDetail;
   gitBranches?: MockContext["gitBranches"];
+  wikiFolders?: MockContext["wikiFolders"];
   /** "Ver modelos de time" (`agents.teamTemplates`; default none). */
   teamTemplates?: TeamTemplate[];
   /** What a one-click proposed agent thinks with (default: what its draft suggested). */
@@ -5884,6 +5885,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     gitSync: state.gitSync,
     gitConflict: state.gitConflict,
     gitBranches: state.gitBranches,
+    wikiFolders: state.wikiFolders,
     now: () => new Date(),
     lookup: {
       me: () => http.account.me(),

@@ -7381,6 +7381,21 @@ export interface WikiFolderAudience {
   agentEditorIds: string[] | null;
 }
 
+/** What the pages don't say of a folder (`GET …/wiki/folders`): any other one is the path they carry. */
+export interface WikiFolderState {
+  /** "" = the wiki's root, there only when its access is limited. */
+  folder: string;
+  /** Made by a person: it stays with no page in it. */
+  made: boolean;
+  /** The access set on it; null = the folder above's. */
+  access: WikiFolderAudience | null;
+}
+
+/** An access that is the folder's, whatever it is and becomes. */
+export interface WikiFollow {
+  follow: true;
+}
+
 export interface WikiPageSummary {
   id: string;
   /** URL key ("processos/onboarding"); changes when the page is renamed. */

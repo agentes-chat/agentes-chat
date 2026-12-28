@@ -460,6 +460,8 @@ import type {
   WikiBulkFailed,
   WikiBulkTarget,
   WikiFolderAudience,
+  WikiFolderState,
+  WikiFollow,
   WikiGitBranches,
   WikiGitConflictDetail,
   WikiGitFolder,
@@ -2377,6 +2379,17 @@ export interface ApiClient {
     graph(orgId: string): Promise<WikiGraph>;
     /** Moves a page to another folder ("" = the root). */
     move(orgId: string, slug: string, folder: string): Promise<WikiPage>;
+    /** The folders someone made and the ones with an access of their own; the pages say the rest. */
+    folders(orgId: string): Promise<WikiFolderState[]>;
+    /** A folder with no page yet (its whole path). */
+    createFolder(orgId: string, folder: string): Promise<{ folder: string }>;
+    /** Renames a folder or puts it in another, with what is in it. `kept`: pages this person may not change. */
+    moveFolder(orgId: string, from: string, to: string): Promise<{ folder: string; moved: number; kept: number }>;
+    moveMany(
+      orgId: string,
+      ids: string[],
+      folder: string,
+    ): Promise<{ moved: number; kept: number; failed: WikiBulkFailed }>;
     /** Admins: only admins edit a locked page. */
     lock(orgId: string, slug: string, locked: boolean): Promise<WikiPage>;
     /** "Fixadas": at the top of the wiki for everyone. */
@@ -2386,8 +2399,14 @@ export interface ApiClient {
     audience(
       orgId: string,
       slug: string,
-      access: Partial<WikiAccess> & Pick<WikiAccess, "audience">,
+      access: (Partial<WikiAccess> & Pick<WikiAccess, "audience">) | WikiFollow,
     ): Promise<WikiPage>;
+    /** One access for many pages, or each one's folder's. */
+    setAudienceMany(
+      orgId: string,
+      ids: string[],
+      access: WikiAccess | WikiFollow,
+    ): Promise<{ changed: number; kept: number; failed: WikiBulkFailed }>;
     /** A folder's audience, the closest limited folder above it and the agent that wrote most of its pages. */
     folderAudience(
       orgId: string,

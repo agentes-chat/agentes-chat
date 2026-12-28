@@ -18637,6 +18637,7 @@
       "contextFull": "Zaten {{max}} sayfa her zaman ajanların bağlamında. Önce birini çıkar.",
       "restoreSlugTaken": "Artık başka bir sayfa bu adı taşıyor. Onu yeniden adlandır, sonra tekrar geri yükle.",
       "titleTaken": "“{{title}}” adında bir sayfa zaten var.",
+      "folderExists": "Burada bu ada sahip bir klasör zaten var.",
       "titleCharacters": "Başlıkta [ ] | veya # olamaz.",
       "titleNoLetters": "Başlıkta harf veya rakam olmalı.",
       "lockAdminsOnly": "Sayfaları yalnızca yöneticiler kilitler."

@@ -283,6 +283,7 @@ export const keys = {
     ["org", orgId, "wiki-git-folders", connectionId, repoPath, branch] as const,
   wikiGitConflict: (orgId: string, id: string) => ["org", orgId, "wiki-git-conflict", id] as const,
   wikiTree: (orgId: string) => ["org", orgId, "wiki", "tree"] as const,
+  wikiFolders: (orgId: string) => ["org", orgId, "wiki", "folders"] as const,
   wikiPage: (orgId: string, slug: string) => ["org", orgId, "wiki", "page", slug] as const,
   wikiHistory: (orgId: string, slug: string) => ["org", orgId, "wiki", "history", slug] as const,
   wikiGraph: (orgId: string) => ["org", orgId, "wiki", "graph"] as const,

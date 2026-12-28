@@ -60,11 +60,15 @@ export interface WikiFolder<T> {
   pages: T[];
 }
 
-export function wikiTree<T extends { folder: string; title: string }>(pages: T[]): WikiFolder<T> {
+/** `folders`: paths that stand with no page in them too. */
+export function wikiTree<T extends { folder: string; title: string }>(
+  pages: T[],
+  folders: readonly string[] = [],
+): WikiFolder<T> {
   const root: WikiFolder<T> = { name: "", path: "", folders: [], pages: [] };
-  for (const p of pages) {
+  const at = (folder: string) => {
     let node = root;
-    for (const part of p.folder.split("/").filter(Boolean)) {
+    for (const part of folder.split("/").filter(Boolean)) {
       const path = node.path ? `${node.path}/${part}` : part;
       let next = node.folders.find((f) => f.name === part);
       if (!next) {
@@ -73,8 +77,10 @@ export function wikiTree<T extends { folder: string; title: string }>(pages: T[]
       }
       node = next;
     }
-    node.pages.push(p);
-  }
+    return node;
+  };
+  for (const p of pages) at(p.folder).pages.push(p);
+  for (const folder of folders) at(folder);
   const sort = (f: WikiFolder<T>) => {
     f.folders.sort((a, b) => a.name.localeCompare(b.name));
     f.pages.sort((a, b) => a.title.localeCompare(b.title));

@@ -45551,6 +45551,9 @@
   "errors.wiki.titleTaken": {
     "value": "There's already a page called “{{title}}”."
   },
+  "errors.wiki.folderExists": {
+    "value": "There's already a folder with this name here."
+  },
   "errors.wiki.titleCharacters": {
     "value": "A title can't have [ ] | or #."
   },

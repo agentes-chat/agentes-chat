@@ -19604,6 +19604,7 @@ export const ptBR = {
       contextFull: "Já há {{max}} páginas sempre no contexto dos agentes. Tire uma antes.",
       restoreSlugTaken: "Outra página tem este nome agora. Renomeie-a e restaure de novo.",
       titleTaken: "Já existe uma página “{{title}}”.",
+      folderExists: "Já existe uma pasta com esse nome aqui.",
       titleCharacters: "O título não pode ter [ ] | ou #.",
       titleNoLetters: "O título precisa de letras ou números.",
       lockAdminsOnly: "Só admins trancam páginas.",

@@ -19340,6 +19340,7 @@
       "contextFull": "{{max}} pages sont déjà toujours dans le contexte des agents. Retirez-en une d'abord.",
       "restoreSlugTaken": "Une autre page porte ce nom maintenant. Renommez-la, puis restaurez à nouveau.",
       "titleTaken": "Une page s'appelle déjà « {{title}} ».",
+      "folderExists": "Il y a déjà un dossier avec ce nom ici.",
       "titleCharacters": "Un titre ne peut pas contenir [ ] | ou #.",
       "titleNoLetters": "Un titre doit contenir des lettres ou des chiffres.",
       "lockAdminsOnly": "Seuls les admins verrouillent les pages."

@@ -18090,6 +18090,7 @@
       "contextFull": "已有 {{max}} 页始终在智能体的上下文中。请先移出一页。",
       "restoreSlugTaken": "现在另一个页面使用了这个名称。请先为它重命名，再重新恢复。",
       "titleTaken": "已经有一个名为“{{title}}”的页面。",
+      "folderExists": "此处已有同名文件夹。",
       "titleCharacters": "标题不能包含 [ ] | 或 #。",
       "titleNoLetters": "标题需要包含字母或数字。",
       "lockAdminsOnly": "只有管理员可以锁定页面。"

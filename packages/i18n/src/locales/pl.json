@@ -20006,6 +20006,7 @@
       "contextFull": "Już {{max}} strony są zawsze w kontekście agentów. Najpierw usuń jedną.",
       "restoreSlugTaken": "Inna strona ma teraz tę nazwę. Zmień jej nazwę i przywróć ponownie.",
       "titleTaken": "Strona „{{title}}” już istnieje.",
+      "folderExists": "Jest tu już folder o tej nazwie.",
       "titleCharacters": "Tytuł nie może zawierać [ ] | ani #.",
       "titleNoLetters": "Tytuł musi zawierać litery lub cyfry.",
       "lockAdminsOnly": "Tylko administratorzy blokują strony."

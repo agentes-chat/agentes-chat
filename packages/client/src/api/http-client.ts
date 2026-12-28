@@ -340,6 +340,7 @@ import type {
   WebhookSetup,
   WifiIphones,
   WifiPairing,
+  WikiFolderState,
   WikiGitBranches,
   WikiGitConflictDetail,
   WikiGitFolder,
@@ -2484,12 +2485,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       graph: (orgId) => request<WikiGraph>(`${org(orgId)}/wiki/graph`),
       move: (orgId, slug, folder) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/move`, { json: { folder } }),
+      folders: async (orgId) => (await request<{ folders: WikiFolderState[] }>(`${org(orgId)}/wiki/folders`)).folders,
+      createFolder: (orgId, folder) => request(`${org(orgId)}/wiki/folders`, { json: { folder } }),
+      moveFolder: (orgId, from, to) => request(`${org(orgId)}/wiki/folders/move`, { json: { from, to } }),
+      moveMany: (orgId, ids, folder) => request(`${org(orgId)}/wiki/bulk/move`, { json: { ids, folder } }),
       lock: (orgId, slug, locked) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/lock`, { json: { locked } }),
       pin: (orgId, slug, pinned) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/pin`, { json: { pinned } }),
       audience: (orgId, slug, access) =>
         request<WikiPage>(`${org(orgId)}/wiki/pages/${enc(slug)}/audience`, { method: "PUT", json: access }),
+      setAudienceMany: (orgId, ids, access) =>
+        request(`${org(orgId)}/wiki/bulk/audience`, { method: "PUT", json: { ids, ...access } }),
       folderAudience: (orgId, folder) => request(`${org(orgId)}/wiki/folder-audience?folder=${enc(folder)}`),
       setFolderAudience: (orgId, folder, access) =>
         request(`${org(orgId)}/wiki/folder-audience`, { method: "PUT", json: { folder, ...access } }),

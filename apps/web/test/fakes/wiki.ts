@@ -4,7 +4,15 @@
  * `…/rename`, `…/history`, `…/versions/{n}`, `…/append`, `GET …/wiki/graph`,
  * `GET …/wiki/search?q=`. A stale `baseVersion` → 409 `version_conflict`.
  */
-import type { ApiClient, WikiAuthor, WikiBacklink, WikiPage, WikiPageSummary, WikiVersion } from "@agenteschat/client";
+import type {
+  ApiClient,
+  WikiAuthor,
+  WikiBacklink,
+  WikiFolderState,
+  WikiPage,
+  WikiPageSummary,
+  WikiVersion,
+} from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { resolveWikiLink, wikiLinksIn, wikiSlug } from "@agenteschat/client/lib/wiki";
 import { clone, type MockContext, MockNotFoundError, minutesAgo, mockId, perOrg } from "./context";
@@ -18,6 +26,8 @@ interface Stored {
 
 export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: unknown[]) => void): ApiClient["wiki"] {
   const trashed = perOrg(async (): Promise<Stored[]> => []);
+  /** What the server keeps of folders: the ones made by hand and the ones with an access of their own. */
+  const folders = perOrg(async (): Promise<WikiFolderState[]> => clone(ctx.wikiFolders ?? []));
   const store = perOrg(async (orgId) => {
     const list: Stored[] = [];
     if (!ctx.seed) return list;
@@ -109,6 +119,23 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
     const s = (await store(orgId)).find((x) => x.page.slug === slug);
     if (!s) throw new MockNotFoundError("Página não encontrada.");
     return s;
+  };
+  const within = (path: string, folder: string) => folder === "" || path === folder || path.startsWith(`${folder}/`);
+  /** The nearest folder at or over `folder` with an access of its own. */
+  const nearest = async (orgId: string, folder: string) => {
+    const set = (await folders(orgId)).filter((f) => f.access && within(folder, f.folder));
+    return set.sort((a, b) => b.folder.length - a.folder.length)[0]?.access ?? null;
+  };
+  /** A page that follows its folder: the folder's lists, and which folder they are of. */
+  const following = async (orgId: string, folder: string) => {
+    const from = await nearest(orgId, folder);
+    return {
+      audience: from?.audience ?? null,
+      agentIds: from?.agentIds ?? null,
+      editors: from?.editors ?? null,
+      agentEditorIds: from?.agentEditorIds ?? null,
+      audienceFolder: from?.folder ?? null,
+    };
   };
   const summary = (s: Stored) => {
     const { body: _b, version: _v, createdAt: _c, createdBy: _cb, authors: _a, ...rest } = s.page;
@@ -248,17 +275,64 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
     audience: async (orgId, slug, access) => {
       log("wiki.audience", orgId, slug, access);
       const s = await find(orgId, slug);
-      s.page = { ...s.page, ...access };
+      s.page =
+        "follow" in access
+          ? { ...s.page, ...(await following(orgId, s.page.folder)) }
+          : { ...s.page, ...access, audienceFolder: null };
       return withBacklinks(orgId, s);
+    },
+    folders: async (orgId) => clone(await folders(orgId)),
+    createFolder: async (orgId, folder) => {
+      log("wiki.createFolder", orgId, folder);
+      const list = await folders(orgId);
+      const taken =
+        list.some((f) => within(f.folder, folder)) || (await store(orgId)).some((s) => within(s.page.folder, folder));
+      if (taken) throw new ApiError(409, "wiki.folder_exists", "Já existe uma pasta com esse nome aqui.");
+      list.push({ folder, made: true, access: null });
+      return { folder };
+    },
+    moveFolder: async (orgId, from, to) => {
+      log("wiki.moveFolder", orgId, from, to);
+      const moved = (await store(orgId)).filter((s) => within(s.page.folder, from));
+      for (const s of moved) s.page = { ...s.page, folder: `${to}${s.page.folder.slice(from.length)}` };
+      for (const f of await folders(orgId))
+        if (within(f.folder, from)) f.folder = `${to}${f.folder.slice(from.length)}`;
+      return { folder: to, moved: moved.length, kept: 0 };
+    },
+    moveMany: async (orgId, ids, folder) => {
+      log("wiki.moveMany", orgId, ids, folder);
+      const moved = (await store(orgId)).filter((s) => ids.includes(s.page.id));
+      for (const s of moved) s.page = { ...s.page, folder };
+      return { moved: moved.length, kept: 0, failed: [] };
+    },
+    setAudienceMany: async (orgId, ids, access) => {
+      log("wiki.setAudienceMany", orgId, ids, access);
+      const list = (await store(orgId)).filter((s) => ids.includes(s.page.id));
+      for (const s of list)
+        s.page =
+          "follow" in access
+            ? { ...s.page, ...(await following(orgId, s.page.folder)) }
+            : { ...s.page, ...access, audienceFolder: null };
+      return { changed: list.length, kept: 0, failed: [] };
     },
     folderAudience: async (orgId, folder) => {
       log("wiki.folderAudience", orgId, folder);
       const author = (await store(orgId)).find((s) => s.page.folder === folder && s.page.createdBy.type === "agent");
-      return { own: null, above: null, writerAgentId: author?.page.createdBy.id ?? null };
+      const own = (await folders(orgId)).find((f) => f.folder === folder)?.access ?? null;
+      const above = folder === "" ? null : await nearest(orgId, folder.split("/").slice(0, -1).join("/"));
+      return clone({ own, above, writerAgentId: author?.page.createdBy.id ?? null });
     },
     setFolderAudience: async (orgId, folder, access) => {
       log("wiki.setFolderAudience", orgId, folder, access);
-      return { folder, pages: 0 };
+      const list = await folders(orgId);
+      const limited = Object.values(access).some((l) => l !== null);
+      const state = list.find((f) => f.folder === folder);
+      const next = limited ? { folder, ...access } : null;
+      if (state) state.access = next;
+      else if (next) list.push({ folder, made: false, access: next });
+      const inside = (await store(orgId)).filter((s) => within(s.page.folder, folder));
+      for (const s of inside) s.page = { ...s.page, ...(await following(orgId, s.page.folder)) };
+      return { folder, pages: inside.length };
     },
     remove: async (orgId, slug) => {
       log("wiki.remove", orgId, slug);
