@@ -1,5 +1,6 @@
 import { useWikiAction, useWikiTree, type WikiMessageSource } from "@agenteschat/client";
 import { errorCode, errorText } from "@agenteschat/client/lib/errors";
+import { pathSaid } from "@agenteschat/client/lib/wiki-places";
 import { Button, Dialog, DialogBody, DialogFooter, Icon, Locked, SearchField } from "@agenteschat/ui";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -124,7 +125,7 @@ export function SaveToWikiDialog({
               <button key={p.slug} type="button" className="save-wiki__page" onClick={() => appendTo(p.slug, p.title)}>
                 <Icon name="book" size={14} />
                 <span>{p.title}</span>
-                {p.folder && <span className="small muted">{p.folder}</span>}
+                {p.folder && <span className="small muted">{pathSaid(p.folder)}</span>}
               </button>
             ))}
             {query && tree.data && !exact && (
