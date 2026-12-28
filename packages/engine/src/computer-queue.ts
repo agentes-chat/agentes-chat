@@ -329,8 +329,9 @@ export async function roomGate(
       await tx
         .update(agentRuns)
         .set({
-          // The copy alone, all the line reads: the turn it lets in saves the transcript with its own `roomAsk` next, and
-          // writing the key here too would write the whole transcript twice.
+          // The copy alone, which is what the line reads: the turn it lets in saves the transcript with its own `roomAsk`
+          // next, and writing the key here too would write the whole transcript twice. A run stopped in between has it
+          // nowhere else (`transitionRun`, `lineMachineOf`).
           state: sql`jsonb_set(coalesce(${agentRuns.state}, '{}'::jsonb), '{roomAsk}', ${JSON.stringify({ machineId, at: now, ...(signIn ? { signIn: signIn.key } : {}) })}::jsonb)`,
         })
         .where(eq(agentRuns.id, run.id));
@@ -346,8 +347,11 @@ export async function roomGate(
 }
 
 /** The computer whose line shows this run: the one it is working on, or the one it waits in line for. */
-export function lineMachineOf(run: { transcript: unknown; waitingMachineId: string | null }): string | null {
-  const t = run.transcript as { roomAsk?: { machineId?: string }; waitingForBrain?: { code?: string } } | null;
+export function lineMachineOf(run: Pick<typeof agentRuns.$inferSelect, "state" | "transcript" | "waitingMachineId">) {
+  const t = (run.state ?? run.transcript) as {
+    roomAsk?: { machineId?: string };
+    waitingForBrain?: { code?: string };
+  } | null;
   if (t?.waitingForBrain?.code === "busy" && run.waitingMachineId) return run.waitingMachineId;
   return t?.roomAsk?.machineId ?? null;
 }

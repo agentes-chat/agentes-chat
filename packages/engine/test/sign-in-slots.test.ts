@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { RUN_STALE_MS, roomGate, signInSlotOf, transitionRun } from "../src";
+import { lineMachineOf, RUN_STALE_MS, roomGate, signInSlotOf, transitionRun } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { pairMachine, RUNNER } from "./machine-fixtures";
 
@@ -131,6 +131,18 @@ describe("plan sign-in slots", () => {
       expect(await roomGate(f.db, next, machineId, { rank: 1, since: Date.now() - 60_000 }, slot(ACCOUNT))).toBeNull();
     });
   }
+
+  test("a run stopped just as it is let in, before its turn saved anything, wakes the first waiting for it", async () => {
+    f = await setup();
+    const machineId = await computer();
+    const first = await insertRun({ heartbeatAt: new Date(), transcript: { messages: [] } });
+    expect(await roomGate(f.db, first, machineId, person(), slot(ACCOUNT))).toBeNull();
+    const [admitted] = await f.db.select().from(agentRuns).where(eq(agentRuns.id, first.id));
+    expect(admitted && lineMachineOf(admitted)).toBe(machineId);
+    const next = await waiting(machineId, ACCOUNT);
+    await transitionRun(f.db, first.id, "running", "canceled");
+    expect(await kicks()).toEqual([next.id]);
+  });
 
   test("a run whose worker died stops holding the slot once its heartbeat is stale", async () => {
     f = await setup();

@@ -1,5 +1,17 @@
 import { providerAppealUrl } from "@agenteschat/adapters";
-import { and, type Executor, eq, inArray, isNull, notInArray, or, type SQL, schema, sql } from "@agenteschat/db";
+import {
+  and,
+  type Executor,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  notInArray,
+  or,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { PROVIDERS, type ProviderCause, ProviderError, providerCause } from "@agenteschat/providers";
@@ -856,7 +868,7 @@ export async function transitionRun(
           ? sql`((${t}) - ${BOUNDARY_IN_FLIGHT}::text)`
           : Object.fromEntries(Object.entries(t).filter(([k]) => k !== BOUNDARY_IN_FLIGHT));
   }
-  const [row] = await db
+  const [moved] = await db
     .update(agentRuns)
     .set({
       status: to,
@@ -873,12 +885,22 @@ export async function transitionRun(
       ...set,
     })
     .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, from)))
-    .returning();
-  // Out of work on a plan sign-in that has runs waiting for it: the first of them takes the slot now.
-  const ask = (row?.transcript as { roomAsk?: { machineId?: string; signIn?: string } } | null)?.roomAsk;
-  if (row && from === "running" && ask?.machineId && ask.signIn)
+    .returning({
+      ...getTableColumns(agentRuns),
+      // As it was before this move: a subquery here reads the row the statement found.
+      asked: sql<unknown>`(select r.state -> 'roomAsk' from ${agentRuns} r where r.id = ${runId}::uuid)`,
+    });
+  if (!moved) return null;
+  const { asked, ...row } = moved;
+  // Out of work on a plan sign-in that has runs waiting for it: the first of them takes the slot now. A worker that ends
+  // or parks its run says in the transcript what the run held; for one stopped by anyone else, the row does.
+  const ask = (patch.transcript === undefined ? asked : row.transcript?.roomAsk) as
+    | { machineId?: string; signIn?: string }
+    | null
+    | undefined;
+  if (from === "running" && ask?.machineId && ask.signIn)
     await kickSignInLine(db, ask.machineId, ask.signIn).catch(() => {});
-  if (row && isTerminal(to)) {
+  if (isTerminal(to)) {
     await recordRunFinished(
       db,
       row,
@@ -906,7 +928,7 @@ export async function transitionRun(
       await queueTaskWorkEnded(db, row);
     }
   }
-  return row ?? null;
+  return row;
 }
 
 /** A run's browser profile turns end with it (done, failed or canceled; ADR 0110 §4). */
