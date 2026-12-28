@@ -35,21 +35,26 @@ export const WikiDoc = memo(function WikiDoc({
       {blocks.map((b, i) => (
         // Blocks have no ids; their order is the text's.
         // biome-ignore lint/suspicious/noArrayIndexKey: see above
-        <Block key={i} block={b} pages={pages} onOpenLink={onOpenLink} onToggleTask={onToggleTask} />
+        <WikiBlock key={i} block={b} pages={pages} onOpenLink={onOpenLink} onToggleTask={onToggleTask} />
       ))}
     </View>
   );
 });
 
-function Block({
+/** Where a `[[link]]` leads. A text outside the wiki leads nowhere: there it reads as its words. */
+interface Links {
+  pages?: WikiPageSummary[] | undefined;
+  onOpenLink?: ((title: string, page: WikiPageSummary | undefined) => void) | undefined;
+}
+
+/** One of its blocks, for a text too long to be drawn whole. */
+export const WikiBlock = memo(function WikiBlock({
   block: b,
   pages,
   onOpenLink,
   onToggleTask,
-}: {
+}: Links & {
   block: DocBlock;
-  pages: WikiPageSummary[];
-  onOpenLink: (title: string, page: WikiPageSummary | undefined) => void;
   onToggleTask?: ((line: number) => void) | undefined;
 }) {
   const c = useColors();
@@ -167,7 +172,9 @@ function Block({
     case "rule":
       return <View style={[styles.rule, { backgroundColor: c.line2 }]} />;
   }
-}
+});
+
+const NO_PAGES: WikiPageSummary[] = [];
 
 const CALLOUTS = { note: "info", tip: "checkc", warning: "alert" } as const;
 
@@ -180,14 +187,12 @@ const NEST = 24;
 function Runs({
   runs,
   line,
-  pages,
+  pages = NO_PAGES,
   onOpenLink,
-}: {
+}: Links & {
   runs: DocRun[];
   /** The variant their `Text` is set in. */
   line: TextVariant;
-  pages: WikiPageSummary[];
-  onOpenLink: (title: string, page: WikiPageSummary | undefined) => void;
 }) {
   const c = useColors();
   return (
@@ -195,6 +200,8 @@ function Runs({
       {runs.map((r, i) => {
         // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
         if (r.kind === "text") return <Spans key={i} inline={r.inline} line={line} />;
+        // biome-ignore lint/suspicious/noArrayIndexKey: runs are positional
+        if (!onOpenLink) return <Spans key={i} inline={[r.label]} line={line} />;
         const page = resolveWikiLink(pages, r.title);
         return (
           <TapText
@@ -216,9 +223,11 @@ function Runs({
   );
 }
 
+/** Between two blocks. A heading has as much of its own over it, so a section starts as one group with its text. */
+export const BLOCK_GAP = SPACE[3];
+
 const styles = StyleSheet.create({
-  // 12 between blocks, 24 over a heading (its 12 on the gap), so a section starts as one group with its text.
-  doc: { gap: 12 },
+  doc: { gap: BLOCK_GAP },
   heading: { marginTop: 12 },
   item: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   mark: { minWidth: 14 },
