@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sezione",
     "where": "Dove sta #{{channel}} per te",
+    "whereAgent": "Dove sta {{name}} per te",
     "whereHelp": "Cambia solo la tua lista. Ognuno ordina le proprie sezioni.",
     "none": "Nessuna sezione",
     "order": "Posto nella sezione",
@@ -1708,6 +1709,7 @@
     "task": "Attività",
     "conversation": "Conversazione",
     "deleteAsk": "Eliminare questo evento?",
+    "cancelReminderAsk": "Annullare questo promemoria?",
     "starts": "Inizia",
     "ends": "Finisce",
     "addPeople": "Aggiungi persona o agente"
@@ -2755,11 +2757,6 @@
       "team": "Team",
       "personal": "Personale",
       "connections": "Collegamenti"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Chiave",
-      "contact": "Contatto"
     },
     "kinds": {
       "all": "Tutti",

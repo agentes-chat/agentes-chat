@@ -34,6 +34,7 @@ export const featureKeysPtBR = {
   sections: {
     title: "Seção",
     where: "Onde #{{channel}} fica para você",
+    whereAgent: "Onde {{name}} fica para você",
     whereHelp: "Só a sua lista muda. Cada pessoa arruma as próprias seções.",
     none: "Sem seção",
     order: "Lugar na seção",
@@ -1691,6 +1692,7 @@ export const featureKeysPtBR = {
     task: "Tarefa",
     conversation: "Conversa",
     deleteAsk: "Apagar este evento?",
+    cancelReminderAsk: "Cancelar este lembrete?",
     // Novo evento.
     starts: "Começa",
     ends: "Termina",
@@ -2772,11 +2774,6 @@ export const featureKeysPtBR = {
       team: "Equipe",
       personal: "Pessoal",
       connections: "Conexões",
-    },
-    kind: {
-      login: "Login",
-      key: "Chave",
-      contact: "Contato",
     },
     kinds: {
       all: "Todos",

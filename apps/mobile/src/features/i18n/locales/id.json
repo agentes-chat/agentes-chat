@@ -25,6 +25,7 @@
   "sections": {
     "title": "Bagian",
     "where": "Tempat #{{channel}} untuk Anda",
+    "whereAgent": "Tempat {{name}} untuk Anda",
     "whereHelp": "Hanya daftar Anda yang berubah. Setiap orang mengatur bagiannya sendiri.",
     "none": "Tanpa bagian",
     "order": "Posisi di bagian",
@@ -1506,6 +1507,7 @@
     "task": "Tugas",
     "conversation": "Percakapan",
     "deleteAsk": "Hapus acara ini?",
+    "cancelReminderAsk": "Batalkan pengingat ini?",
     "starts": "Mulai",
     "ends": "Selesai",
     "addPeople": "Tambah orang atau agen"
@@ -2505,11 +2507,6 @@
       "team": "Tim",
       "personal": "Pribadi",
       "connections": "Koneksi"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Kunci",
-      "contact": "Kontak"
     },
     "kinds": {
       "all": "Semua",

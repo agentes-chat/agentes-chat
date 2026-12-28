@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sekcja",
     "where": "Gdzie #{{channel}} jest dla ciebie",
+    "whereAgent": "Gdzie {{name}} jest dla ciebie",
     "whereHelp": "Zmienia się tylko twoja lista. Każdy układa własne sekcje.",
     "none": "Bez sekcji",
     "order": "Miejsce w sekcji",
@@ -1815,6 +1816,7 @@
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteAsk": "Usunąć to wydarzenie?",
+    "cancelReminderAsk": "Anulować to przypomnienie?",
     "starts": "Początek",
     "ends": "Koniec",
     "addPeople": "Dodaj osobę lub agenta"
@@ -2886,11 +2888,6 @@
       "team": "Zespół",
       "personal": "Osobiste",
       "connections": "Połączenia"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Klucz",
-      "contact": "Kontakt"
     },
     "kinds": {
       "all": "Wszystkie",

@@ -126,6 +126,8 @@ export const phone = {
   noMenus: false,
   /** What the system's files picker hands over: none, the person closed it. */
   picks: [] as { uri: string; name: string; size?: number }[],
+  /** What the app asked of the picker of files, each time. */
+  pickerAsked: [] as unknown[],
   /** The rows a list was told to go to by itself (`scrollToIndex`), in order. */
   rows: [] as number[],
   /** The window's width: a phone's held upright; a large screen's shows two panes. */
@@ -287,6 +289,7 @@ export function resetPhone() {
     noSheets: false,
     noMenus: false,
     picks: [],
+    pickerAsked: [],
     rows: [],
     width: 390,
     height: 844,
@@ -2208,7 +2211,10 @@ standIn("expo-sharing", () => ({
   shareAsync: async (uri: string) => void phone.shared.push(uri),
 }));
 standIn("expo-document-picker", () => ({
-  getDocumentAsync: async () => ({ canceled: phone.picks.length === 0, assets: phone.picks }),
+  getDocumentAsync: async (asked: unknown) => {
+    phone.pickerAsked.push(asked);
+    return { canceled: phone.picks.length === 0, assets: phone.picks };
+  },
 }));
 standIn("expo-media-library", () => ({ usePermissions: () => [null, unasked, unasked] }));
 standIn("expo-camera", () => ({ useCameraPermissions: () => [null, unasked, unasked], CameraView: nothing }));

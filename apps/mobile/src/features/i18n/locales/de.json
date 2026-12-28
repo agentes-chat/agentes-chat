@@ -25,6 +25,7 @@
   "sections": {
     "title": "Abschnitt",
     "where": "Wo #{{channel}} für dich steht",
+    "whereAgent": "Wo {{name}} für dich steht",
     "whereHelp": "Nur deine Liste ändert sich. Jede Person ordnet ihre eigenen Abschnitte.",
     "none": "Kein Abschnitt",
     "order": "Platz im Abschnitt",
@@ -1609,6 +1610,7 @@
     "task": "Aufgabe",
     "conversation": "Unterhaltung",
     "deleteAsk": "Diesen Termin löschen?",
+    "cancelReminderAsk": "Diese Erinnerung abbrechen?",
     "starts": "Beginnt",
     "ends": "Endet",
     "addPeople": "Person oder Agent hinzufügen"
@@ -2632,11 +2634,6 @@
       "team": "Team",
       "personal": "Persönlich",
       "connections": "Verbindungen"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Schlüssel",
-      "contact": "Kontakt"
     },
     "kinds": {
       "all": "Alle",

@@ -25,6 +25,7 @@
   "sections": {
     "title": "分区",
     "where": "#{{channel}} 在你列表中的位置",
+    "whereAgent": "{{name}}在你列表中的位置",
     "whereHelp": "只改变你的列表。每个人整理自己的分区。",
     "none": "无分区",
     "order": "在分区中的位置",
@@ -1506,6 +1507,7 @@
     "task": "任务",
     "conversation": "对话",
     "deleteAsk": "删除此活动？",
+    "cancelReminderAsk": "取消此提醒？",
     "starts": "开始",
     "ends": "结束",
     "addPeople": "添加人员或智能体"
@@ -2505,11 +2507,6 @@
       "team": "团队",
       "personal": "个人",
       "connections": "连接"
-    },
-    "kind": {
-      "login": "登录信息",
-      "key": "密钥",
-      "contact": "联系信息"
     },
     "kinds": {
       "all": "全部",

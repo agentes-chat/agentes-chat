@@ -55,7 +55,8 @@ now only the small ones inside a conversation keep their corner of 30%.
 - **A place of two halves** (`CalendarPlace`: the agenda and the routines) has their names in its bar, as one capsule in
   the title's place, and each half stays where one left it. The agenda is a day on its hours under a head that stays:
   its week, which unfolds into the month under the finger, and what the day has with no hour. The hours never move as
-  the head changes. An event opens in a tray over its day, and a time an agent proposes is answered among the hours.
+  the head changes. An event opens in a tray over its day, one of the person's own Google Calendar and a reminder that
+  hasn't come yet too, and a time an agent proposes is answered among the hours.
 - **A routine reads as one sentence** (`RoutineSentence`): when it runs, who does it, where it delivers and when it
   posts. Each of those parts is pressed to change it, and its page saves it as it is picked. What a pick can't hold (an
   event and its filters, words of one's own) goes on in the form, which is the same sentence over what isn't saved yet.

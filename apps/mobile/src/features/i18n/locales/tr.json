@@ -25,6 +25,7 @@
   "sections": {
     "title": "Bölüm",
     "where": "#{{channel}} senin listende nerede",
+    "whereAgent": "{{name}} senin listende nerede",
     "whereHelp": "Yalnızca senin listen değişir. Herkes kendi bölümlerini düzenler.",
     "none": "Bölüm yok",
     "order": "Bölümdeki yeri",
@@ -1609,6 +1610,7 @@
     "task": "Görev",
     "conversation": "Sohbet",
     "deleteAsk": "Bu etkinlik silinsin mi?",
+    "cancelReminderAsk": "Bu hatırlatıcı iptal edilsin mi?",
     "starts": "Başlar",
     "ends": "Biter",
     "addPeople": "Kişi veya ajan ekle"
@@ -2632,11 +2634,6 @@
       "team": "Ekip",
       "personal": "Kişisel",
       "connections": "Bağlantılar"
-    },
-    "kind": {
-      "login": "Giriş bilgisi",
-      "key": "Anahtar",
-      "contact": "İletişim"
     },
     "kinds": {
       "all": "Tümü",

@@ -36,6 +36,7 @@ export const featureKeysEn = {
   sections: {
     title: "Section",
     where: "Where #{{channel}} sits for you",
+    whereAgent: "Where {{name}} sits for you",
     whereHelp: "Only your list changes. Each person arranges their own sections.",
     none: "No section",
     order: "Place in the section",
@@ -256,7 +257,7 @@ export const featureKeysEn = {
     view: {
       title: "Show chats",
       sections: "Sections",
-      sectors: "Sectors",
+      sectors: "Departments",
       dms: "Direct messages",
       channels: "Channels",
     },
@@ -1836,6 +1837,7 @@ export const featureKeysEn = {
     /** The conversation an event was made in. */
     conversation: "Conversation",
     deleteAsk: "Delete this event?",
+    cancelReminderAsk: "Cancel this reminder?",
     /** New event: when it starts and ends, each with its day and its hour. */
     starts: "Starts",
     ends: "Ends",
@@ -2997,11 +2999,6 @@ export const featureKeysEn = {
       team: "Team",
       personal: "Personal",
       connections: "Connections",
-    },
-    kind: {
-      login: "Login",
-      key: "Key",
-      contact: "Contact",
     },
     kinds: {
       all: "All",

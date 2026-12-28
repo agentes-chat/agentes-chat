@@ -56,6 +56,9 @@
   "sections.where": {
     "value": "Where #{{channel}} sits for you"
   },
+  "sections.whereAgent": {
+    "value": "Where {{name}} sits for you"
+  },
   "sections.whereHelp": {
     "value": "Only your list changes. Each person arranges their own sections."
   },
@@ -522,7 +525,7 @@
     "value": "Sections"
   },
   "chats.view.sectors": {
-    "value": "Sectors"
+    "value": "Departments"
   },
   "chats.view.dms": {
     "value": "Direct messages"
@@ -3940,6 +3943,9 @@
   "calendar.deleteAsk": {
     "value": "Delete this event?"
   },
+  "calendar.cancelReminderAsk": {
+    "value": "Cancel this reminder?"
+  },
   "calendar.starts": {
     "value": "Starts"
   },
@@ -6400,15 +6406,6 @@
   },
   "vault.tab.connections": {
     "value": "Connections"
-  },
-  "vault.kind.login": {
-    "value": "Login"
-  },
-  "vault.kind.key": {
-    "value": "Key"
-  },
-  "vault.kind.contact": {
-    "value": "Contact"
   },
   "vault.kinds.all": {
     "value": "All"
