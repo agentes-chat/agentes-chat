@@ -198,12 +198,6 @@ const nests = (props: unknown) => {
 };
 
 /**
- * What a grouped list's rows stand on: a card's color, or the sheet's own where they lie flat on it. What rings itself in
- * its ground (a group's pair of faces) reads it; outside a grouped list, the page's color.
- */
-export const RowGround = createContext<string | null>(null);
-
-/**
  * A group of rows (ADR 0339), the same on both systems: one soft card a step off the page, with no edge and no shadow,
  * its hairlines from the words' start to the card's own margin. On a sheet there is no card: the rows lie straight on it
  * (`SheetLists`). Its name stands over it (`GroupedHeader`), what needs saying under it (`GroupedFooter`). With no rows
@@ -220,37 +214,35 @@ export function GroupedList({ moves = false, children }: { moves?: boolean; chil
   return (
     // The rows it opens with appear with the screen, and when the whole group goes its rows go with it: neither fades.
     <LayoutAnimationConfig skipEntering skipExiting>
-      <RowGround.Provider value={bleed ? c.grouped : c.raised}>
-        <OnCard.Provider value={!bleed}>
-          <WideLead.Provider value={wide}>
-            <Animated.View
-              layout={moves && !reducedMotion ? MOVES_WITH : undefined}
-              style={bleed ?? [styles.list, { backgroundColor: c.raised }, paper ? null : cardEdge(scheme)]}
-            >
-              {items.map((child, i) => (
-                <Animated.View
-                  key={child.key ?? i}
-                  {...(reducedMotion ? {} : moves ? AMONG_OTHERS : { entering: ROW_IN })}
-                >
-                  {i > 0 ? (
-                    <View
-                      style={[
-                        styles.divider,
-                        {
-                          backgroundColor: c.separator,
-                          marginLeft: (leads(child.props) ? words : sides) + nests(child.props),
-                          marginRight: sides,
-                        },
-                      ]}
-                    />
-                  ) : null}
-                  {child}
-                </Animated.View>
-              ))}
-            </Animated.View>
-          </WideLead.Provider>
-        </OnCard.Provider>
-      </RowGround.Provider>
+      <OnCard.Provider value={!bleed}>
+        <WideLead.Provider value={wide}>
+          <Animated.View
+            layout={moves && !reducedMotion ? MOVES_WITH : undefined}
+            style={bleed ?? [styles.list, { backgroundColor: c.raised }, paper ? null : cardEdge(scheme)]}
+          >
+            {items.map((child, i) => (
+              <Animated.View
+                key={child.key ?? i}
+                {...(reducedMotion ? {} : moves ? AMONG_OTHERS : { entering: ROW_IN })}
+              >
+                {i > 0 ? (
+                  <View
+                    style={[
+                      styles.divider,
+                      {
+                        backgroundColor: c.separator,
+                        marginLeft: (leads(child.props) ? words : sides) + nests(child.props),
+                        marginRight: sides,
+                      },
+                    ]}
+                  />
+                ) : null}
+                {child}
+              </Animated.View>
+            ))}
+          </Animated.View>
+        </WideLead.Provider>
+      </OnCard.Provider>
     </LayoutAnimationConfig>
   );
 }
@@ -265,23 +257,21 @@ export function GroupedPiece({ first, last, children }: { first: boolean; last: 
   const bleed = useSheetBleed();
   const sides = useRowSides();
   return (
-    <RowGround.Provider value={bleed ? c.grouped : c.raised}>
-      <OnCard.Provider value={!bleed}>
-        <View
-          style={
-            bleed ?? [
-              styles.piece,
-              { backgroundColor: c.raised },
-              first ? styles.pieceFirst : null,
-              last ? styles.pieceLast : null,
-            ]
-          }
-        >
-          {first ? null : <View style={[styles.divider, { backgroundColor: c.separator, marginHorizontal: sides }]} />}
-          {children}
-        </View>
-      </OnCard.Provider>
-    </RowGround.Provider>
+    <OnCard.Provider value={!bleed}>
+      <View
+        style={
+          bleed ?? [
+            styles.piece,
+            { backgroundColor: c.raised },
+            first ? styles.pieceFirst : null,
+            last ? styles.pieceLast : null,
+          ]
+        }
+      >
+        {first ? null : <View style={[styles.divider, { backgroundColor: c.separator, marginHorizontal: sides }]} />}
+        {children}
+      </View>
+    </OnCard.Provider>
   );
 }
 
