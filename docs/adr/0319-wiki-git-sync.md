@@ -19,8 +19,9 @@ links, versions, audiences and trash continue to work independently. There is no
 A workspace member with both `edit_wiki` and `manage_connectors` opens **Wiki → More → Git sync**. They choose
 a team account, repository, branch, folder and interval, then select **Connect and sync**. Repository discovery
 uses the connected host when it supports listing. The path can also be entered by hand. One workspace can have one
-destination. The default is `main` and `wiki/`. Enter `.` for the repository root. An empty repository can start on
-the selected branch. A nonempty repository must have that branch already.
+destination. The branch and the folder are picked from what the repository has (see the addendum of 2026-12-28): the
+default branch and `wiki/` come chosen, and `.` is the repository root. An empty repository can start on the selected
+branch.
 
 The selected folder is on the Git side. The first sync can publish **all eligible pages in the wiki** and import
 all eligible Markdown files in that folder. Review who can read the repository before connecting. Changes to
@@ -87,6 +88,24 @@ Users get a manual run, a last successful sync and commit, a count and sample of
 conflicts. Sync is periodic, so remote changes become visible after a run. A repository with a protected branch
 requires a writable branch or a change to its Git host permissions. Disconnecting and reconnecting starts a new
 comparison without the previous common bases.
+
+## Addendum of 2026-12-28: the branch and the folder come from the repository
+
+Both were text fields. A name typed wrong was saved, and the mistake showed only as a failed run minutes later.
+
+- Once an account and a repository are chosen, the server asks the repository itself, on every host, over the same
+  pinned address and credential as a sync: `git ls-remote` for its branches and the default one, then a shallow fetch
+  without file contents for the folders of the chosen branch and how many Markdown files each holds. Two reads,
+  `GET …/wiki/git-sync/branches` and `…/folders`, ask for the same two permissions as connecting. Nothing is stored.
+- A folder over the limit of 2,000 notes is listed with its count and can't be picked. A folder that doesn't exist can
+  be named, and appears with the first sync, since Git keeps no empty folder.
+- The branch is checked before the settings are saved. One that isn't in the repository is refused with
+  `wiki.git_branch_missing` unless the request says `createBranch`, which the apps send only when the person chose to
+  create that name. A misspelled branch is never created by itself.
+- A new branch starts from the default branch's last commit, so its folders are the ones listed. The push asks the host
+  to refuse if the name has appeared meanwhile (`--force-with-lease` with an empty expected value), so it never moves a
+  branch someone else made.
+- A repository the account can't open answers `wiki.git_repository_unavailable`, beside the field that names it.
 
 ## References
 
