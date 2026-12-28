@@ -526,9 +526,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         await handle.setMic(mic).catch((error) => store.set({ micOn: false, problem: mic ? problemOf(error) : null }));
       } catch (error) {
         if (!current()) return;
-        if (isCallOver(error)) {
-          // Wherever they are: a guest of that call has no conversation to say it in. One I started was declined, or
-          // rang out, before its room opened.
+        // One I started may be over as its answer comes: declined before its room opened.
+        if ((rung || !store.get().callId) && isCallOver(error)) {
+          // Wherever they are: a guest of that call has no conversation to say it in.
           toast.show(t("call.ended.ended"), "info");
           return finish(null);
         }

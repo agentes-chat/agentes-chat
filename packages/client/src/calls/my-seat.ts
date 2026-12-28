@@ -86,18 +86,19 @@ interface SeatCalls {
 }
 
 /**
- * For `giveUpMySeat`: leaves the call the server seated me in with no word of it here yet. Only a seat on its way, taken
- * before now: one that is in is another device of mine, and a later one is this device calling again.
+ * For `giveUpMySeat`: leaves the call the server seated me in with no word of it here yet. Only a seat on its way: one
+ * that is in is another device of mine. `failed`: the asking did, and nobody hung up. After a hang-up, a seat taken
+ * since is this device calling again, and stays.
  */
 export function leaveUnanswered({ orgId, channelId, meId }: SeatMove, calls: SeatCalls, failed = false) {
   const since = Date.now();
-  return async () => {
+  return async (ago?: number) => {
     const call = (await calls.live(orgId)).find(
       (c) =>
         c.channelId === channelId &&
         c.participants.some((p) => p.kind === "person" && p.id === meId && p.state === "joining"),
     );
-    if (call) await calls.leave(orgId, call.id, Date.now() - since, failed);
+    if (call) await calls.leave(orgId, call.id, failed ? ago : Date.now() - since, failed);
   };
 }
 
