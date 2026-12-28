@@ -2751,11 +2751,6 @@
       "personal": "Personale",
       "connections": "Collegamenti"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Chiave",
-      "contact": "Contatto"
-    },
     "kinds": {
       "all": "Tutti",
       "login": "Login",

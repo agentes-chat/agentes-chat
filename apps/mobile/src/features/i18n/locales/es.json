@@ -2751,11 +2751,6 @@
       "personal": "Personal",
       "connections": "Conexiones"
     },
-    "kind": {
-      "login": "Inicio de sesión",
-      "key": "Clave",
-      "contact": "Contacto"
-    },
     "kinds": {
       "all": "Todos",
       "login": "Inicios de sesión",

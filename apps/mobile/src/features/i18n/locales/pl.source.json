@@ -6395,15 +6395,6 @@
   "vault.tab.connections": {
     "value": "Connections"
   },
-  "vault.kind.login": {
-    "value": "Login"
-  },
-  "vault.kind.key": {
-    "value": "Key"
-  },
-  "vault.kind.contact": {
-    "value": "Contact"
-  },
   "vault.kinds.all": {
     "value": "All"
   },

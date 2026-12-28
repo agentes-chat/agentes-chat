@@ -2629,11 +2629,6 @@
       "personal": "Persönlich",
       "connections": "Verbindungen"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Schlüssel",
-      "contact": "Kontakt"
-    },
     "kinds": {
       "all": "Alle",
       "login": "Logins",

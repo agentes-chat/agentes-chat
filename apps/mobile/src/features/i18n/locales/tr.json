@@ -2629,11 +2629,6 @@
       "personal": "Kişisel",
       "connections": "Bağlantılar"
     },
-    "kind": {
-      "login": "Giriş bilgisi",
-      "key": "Anahtar",
-      "contact": "İletişim"
-    },
     "kinds": {
       "all": "Tümü",
       "login": "Giriş bilgileri",

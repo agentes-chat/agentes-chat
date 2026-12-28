@@ -2993,11 +2993,6 @@ export const featureKeysEn = {
       personal: "Personal",
       connections: "Connections",
     },
-    kind: {
-      login: "Login",
-      key: "Key",
-      contact: "Contact",
-    },
     kinds: {
       all: "All",
       login: "Logins",

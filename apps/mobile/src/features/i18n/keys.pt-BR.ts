@@ -2770,11 +2770,6 @@ export const featureKeysPtBR = {
       personal: "Pessoal",
       connections: "Conexões",
     },
-    kind: {
-      login: "Login",
-      key: "Chave",
-      contact: "Contato",
-    },
     kinds: {
       all: "Todos",
       login: "Logins",

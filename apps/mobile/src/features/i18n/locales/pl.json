@@ -2881,11 +2881,6 @@
       "personal": "Osobiste",
       "connections": "Połączenia"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Klucz",
-      "contact": "Kontakt"
-    },
     "kinds": {
       "all": "Wszystkie",
       "login": "Loginy",

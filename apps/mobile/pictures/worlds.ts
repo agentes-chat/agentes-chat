@@ -1,4 +1,4 @@
-import type { ApiClient, Approval, DriveFolder } from "@agenteschat/client";
+import type { ApiClient, Approval, DriveFolder, VaultItem } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, NOW, ORG_ID, seedDm } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
 
@@ -215,6 +215,59 @@ export function northwind(state: FakeState, api: ApiClient) {
     return orgId === NORTH_ID && first ? [{ ...first, id: LAUNCH_ID, name: "launch", topic: "" }] : all;
   };
   dms.list = async (orgId, ...rest) => (orgId === NORTH_ID ? [] : dmsOf(orgId, ...rest));
+}
+
+/**
+ * The Vault with a certificate beside a login and a key: `/settings/vault`, its page at
+ * `/settings/vault-item?id=vault-certificate`, and a new one at `/settings/vault-new?scope=team`.
+ */
+export function vault(api: ApiClient) {
+  const item = (own: Pick<VaultItem, "id" | "kind" | "title"> & Partial<VaultItem>): VaultItem => ({
+    scope: "team",
+    ownerUserId: null,
+    description: "",
+    website: null,
+    match: "site",
+    username: null,
+    keyName: null,
+    keyHint: null,
+    hasSecret: true,
+    contact: null,
+    connectionId: null,
+    sourceName: null,
+    accessFromConnection: false,
+    access: { everyone: true, roleIds: [], userIds: [], allAgents: true, agentIds: [] },
+    missing: false,
+    createdByUserId: "u-walter",
+    createdByAgentId: null,
+    lastUsedAt: null,
+    createdAt: ago(9000),
+    updatedAt: ago(9000),
+    can: { edit: true, delete: true },
+    ...own,
+  });
+  const items = [
+    item({
+      id: "vault-certificate",
+      kind: "certificate",
+      title: "Company certificate",
+      keyName: "ACME_SIGNING",
+      keyHint: "acme-signing.pfx",
+      description: "Signs the desktop app before a release",
+    }),
+    item({ id: "vault-key", kind: "key", title: "Payments", keyName: "ACME_API_KEY", description: "Test mode" }),
+    item({
+      id: "vault-login",
+      kind: "login",
+      title: "Acme mail",
+      website: "https://mail.example.com",
+      username: "walter@example.com",
+    }),
+  ];
+  api.vault = {
+    overview: async () => ({ items, connections: [], sources: [], canManageTeam: true }),
+    item: async (_org: string, id: string) => ({ ...items.find((i) => i.id === id), uses: [] }),
+  } as unknown as NonNullable<ApiClient["vault"]>;
 }
 
 /** The team's api: the Drive's folders, and #eng's thread kept as the server keeps one a reply opened. */

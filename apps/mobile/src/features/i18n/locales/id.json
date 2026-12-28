@@ -2503,11 +2503,6 @@
       "personal": "Pribadi",
       "connections": "Koneksi"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Kunci",
-      "contact": "Kontak"
-    },
     "kinds": {
       "all": "Semua",
       "login": "Login",

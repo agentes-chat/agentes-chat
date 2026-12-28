@@ -2503,11 +2503,6 @@
       "personal": "個人",
       "connections": "接続"
     },
-    "kind": {
-      "login": "ログイン",
-      "key": "キー",
-      "contact": "連絡先"
-    },
     "kinds": {
       "all": "すべて",
       "login": "ログイン",

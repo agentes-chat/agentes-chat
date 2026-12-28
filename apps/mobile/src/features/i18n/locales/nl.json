@@ -2629,11 +2629,6 @@
       "personal": "Persoonlijk",
       "connections": "Koppelingen"
     },
-    "kind": {
-      "login": "Login",
-      "key": "Sleutel",
-      "contact": "Contact"
-    },
     "kinds": {
       "all": "Alles",
       "login": "Logins",

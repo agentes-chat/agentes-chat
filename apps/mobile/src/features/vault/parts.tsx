@@ -1,8 +1,22 @@
 import { useRoles, type VaultAccess, type VaultScope } from "@agenteschat/client";
-import { type ReactNode, type Ref, useEffect, useMemo } from "react";
+import { bytesToBase64 } from "@agenteschat/client/lib/secret-box";
+import { type CertificateDraft, certificateFileProblem } from "@agenteschat/client/lib/vault";
+import * as DocumentPicker from "expo-document-picker";
+import { type ReactNode, type Ref, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
-import { fieldText, GROUPED_ROW, GroupedField, GroupedHeader, GroupedList, GroupedRow, SecretInput, Text } from "@/ui";
+import { readPickedSecret } from "@/lib/picked-secret";
+import {
+  fieldText,
+  GROUPED_ROW,
+  GroupedField,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  SecretInput,
+  Text,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { closeAgentChoose, openAgentChoose } from "../agents/agent-choose";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
@@ -263,6 +277,70 @@ export function AgentRows({
           />
         )}
       </GroupedList>
+    </>
+  );
+}
+
+/**
+ * A certificate's file and, once there is one, its password: in a new item, or in place of the saved one (`saved`: its
+ * file's name). The file is read on the phone and leaves it only in the save request.
+ */
+export function CertificateFields({
+  value,
+  saved = null,
+  editable = true,
+  onChange,
+}: {
+  value: CertificateDraft;
+  saved?: string | null;
+  editable?: boolean;
+  onChange: (value: CertificateDraft) => void;
+}) {
+  const { t } = useTranslation();
+  const [refused, setRefused] = useState<string | null>(null);
+  const pick = async () => {
+    const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+    const picked = res.canceled ? null : res.assets[0];
+    if (!picked) return;
+    try {
+      const [problem, file] = await readPickedSecret(picked.uri, async (copy) => {
+        // Android may give no size: the copy's own says it.
+        const problem = certificateFileProblem(picked.name, picked.size ?? copy.size);
+        return [problem, problem ? "" : bytesToBase64(await copy.bytes())] as const;
+      });
+      setRefused(problem);
+      if (!problem) onChange({ ...value, fileName: picked.name, file });
+    } catch {
+      setRefused("vault.import.unreadable");
+    }
+  };
+  const name = value.fileName || saved;
+  return (
+    <>
+      <GroupedList>
+        <GroupedRow
+          icon="file"
+          label={t("vault.field.certificateFile")}
+          {...(name ? { sub: name, subLines: 0, media: true } : {})}
+          {...(editable
+            ? { value: t(name ? "plugins.flow.changeFile" : "plugins.flow.chooseFile"), onPress: () => void pick() }
+            : {})}
+        />
+        {value.file ? (
+          <InputField
+            label={t("vault.field.certificatePassword")}
+            value={value.password}
+            onChange={(password) => onChange({ ...value, password })}
+            secureTextEntry
+            textContentType="none"
+            autoComplete="off"
+            autoCapitalize="none"
+            placeholder={t("vault.field.certificatePasswordPlaceholder")}
+            returnKeyType="done"
+          />
+        ) : null}
+      </GroupedList>
+      {refused ? <GroupedFooter>{t(refused)}</GroupedFooter> : null}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { useImportVaultKeys, useVault, type VaultAccess, type VaultScope } from 
 import { errorText } from "@agenteschat/client/lib/errors";
 import { plainInline } from "@agenteschat/client/lib/markdown";
 import {
+  defaultAccess,
   ENV_MAX_BYTES,
   ENV_MAX_KEYS,
   type EnvReviewRow,
@@ -11,11 +12,11 @@ import {
   savedKeyNames,
 } from "@agenteschat/client/lib/vault";
 import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
 import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
+import { readPickedSecret } from "@/lib/picked-secret";
 import { fieldText, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { Note } from "../ai/parts";
@@ -24,7 +25,7 @@ import { useOrgId } from "../shared/hooks";
 import { MONO, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
 import { closeEnvDraft, type EnvDraft, envDraftNow, openEnvDraft } from "./env-draft";
-import { defaultAccess, vaultHref } from "./logic";
+import { vaultHref } from "./logic";
 import { AccessRows, ScopeRows } from "./parts";
 import { openDraftAccess } from "./VaultAccessScreen";
 
@@ -56,9 +57,12 @@ export function VaultEnvScreen({ scope: asked }: { scope: VaultScope }) {
     const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
     const picked = res.canceled ? null : res.assets[0];
     if (!picked) return;
-    if ((picked.size ?? 0) > ENV_MAX_BYTES) return setError(t("vault.env.tooLarge"));
     try {
-      review(await new File(picked.uri).text());
+      const text = await readPickedSecret(picked.uri, (file) =>
+        (picked.size ?? file.size) > ENV_MAX_BYTES ? null : file.text(),
+      );
+      if (text === null) return setError(t("vault.env.tooLarge"));
+      review(text);
     } catch {
       setError(t("vault.import.unreadable"));
     }

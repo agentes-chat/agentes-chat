@@ -2503,11 +2503,6 @@
       "personal": "个人",
       "connections": "连接"
     },
-    "kind": {
-      "login": "登录信息",
-      "key": "密钥",
-      "contact": "联系信息"
-    },
     "kinds": {
       "all": "全部",
       "login": "登录信息",

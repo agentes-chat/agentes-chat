@@ -2751,11 +2751,6 @@
       "personal": "Personnel",
       "connections": "Connexions"
     },
-    "kind": {
-      "login": "Identifiant",
-      "key": "Clé",
-      "contact": "Coordonnées"
-    },
     "kinds": {
       "all": "Tout",
       "login": "Identifiants",

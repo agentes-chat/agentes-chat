@@ -2503,11 +2503,6 @@
       "personal": "개인",
       "connections": "연결"
     },
-    "kind": {
-      "login": "로그인",
-      "key": "키",
-      "contact": "연락처"
-    },
     "kinds": {
       "all": "전체",
       "login": "로그인",
