@@ -21,11 +21,11 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { plainRole } from "../agents/logic";
-import { closeOptionPick, openOptionPick } from "../dashboards/option-pick";
 import { chooseAction, Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useOrgId } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
 import { goBack, successHaptic } from "../shared/parts";
 import { closePersonChoose, openPersonChoose } from "./person-choose";
 
@@ -58,8 +58,8 @@ export function useDeleteSector() {
 }
 
 /**
- * "Juntar com outro setor": the sector it goes into on the pick screen (another one of the same name first), then the
- * system's alert says what moves. Its agents and channels go to that one and it is deleted. `done` runs once it is gone.
+ * "Juntar com outro setor": the sector it goes into (another one of the same name first), then the system's alert says
+ * what moves. Its agents and channels go to that one and it is deleted. `done` runs once it is gone.
  */
 export function useMergeSector() {
   const { t } = useTranslation();
@@ -67,38 +67,34 @@ export function useMergeSector() {
   const orgId = useOrgId();
   const groups = useAgentGroups(orgId).data ?? [];
   const action = useAgentGroupAction(orgId);
-  const ask = (group: AgentGroup, done?: () => void) => {
+  const ask = async (group: AgentGroup, done?: () => void) => {
     const same = (g: AgentGroup) => g.name.trim().toLowerCase() === group.name.trim().toLowerCase();
     const others = groups.filter((g) => g.id !== group.id).sort((a, b) => Number(same(b)) - Number(same(a)));
-    openOptionPick({
+    const into = await pickOne({
       title: t("agentGroups.mergeTitle", { name: group.name }),
-      value: null,
       note: t("agentGroups.mergeText", { name: group.name }),
       options: others.map((g) => ({ key: g.id, label: g.name })),
-      apply: (into) => {
-        closeOptionPick();
-        const target = others.find((g) => g.id === into);
-        if (!target) return;
-        confirmAction({
-          title: t("agentGroups.mergeTitle", { name: group.name }),
-          text: `${t("agentGroups.mergeInto")}: ${target.name}`,
-          action: t("agentGroups.mergeAction"),
-          destructive: false,
-          onConfirm: () =>
-            action.mutate(
-              { type: "merge", groupId: group.id, into },
-              {
-                onSuccess: () => {
-                  haptics.medium();
-                  done?.();
-                },
-                onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
-              },
-            ),
-        });
-      },
+      acts: true,
     });
-    router.push("/option-pick");
+    const target = others.find((g) => g.id === into);
+    if (!target) return;
+    confirmAction({
+      title: t("agentGroups.mergeTitle", { name: group.name }),
+      text: `${t("agentGroups.mergeInto")}: ${target.name}`,
+      action: t("agentGroups.mergeAction"),
+      destructive: false,
+      onConfirm: () =>
+        action.mutate(
+          { type: "merge", groupId: group.id, into: target.id },
+          {
+            onSuccess: () => {
+              haptics.medium();
+              done?.();
+            },
+            onError: (e) => toast({ title: errorText(t, e), icon: "x" }),
+          },
+        ),
+    });
   };
   return { ask, pending: action.isPending, can: groups.length > 1 };
 }
