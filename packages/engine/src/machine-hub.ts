@@ -2470,7 +2470,8 @@ export function createMachineHub(deps: MachineHubDeps) {
         if (request.op !== "exec") {
           cleanup();
           // A link that is dead already loses the cancel, which nobody knows until it closes unanswered: the turn, held
-          // there, is told over the next one.
+          // there, is told over the next one. A canceled run's alone: a paused one is resumed under the same id, and the
+          // turn told to end could be its new one.
           const { machineId } = conn;
           if (turn && outlives && machineId)
             conn.pending.set(id, {
@@ -2478,7 +2479,9 @@ export function createMachineHub(deps: MachineHubDeps) {
               settle: () => void conn.pending.delete(id),
               fail(error) {
                 if (error instanceof MachineDroppedError && error.serverStop) return;
-                void stopHeldTurn(hub, machineId, turn.runId, HELD_TURN_WAIT_MS);
+                void runCanceled(turn.runId).then((over) => {
+                  if (over) void stopHeldTurn(hub, machineId, turn.runId, HELD_TURN_WAIT_MS);
+                });
               },
             });
           reject(new MachineRequestError("canceled", "canceled"));
