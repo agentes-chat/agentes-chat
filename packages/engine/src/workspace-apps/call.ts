@@ -12,7 +12,7 @@ import { declaredHosts } from "./hosts";
 import type { CopyRef } from "./listeners/holds";
 import { declaredMakes } from "./made/approved";
 import { declaredPlaces } from "./places/approved";
-import { fitWords } from "./said";
+import { fitLines } from "./said";
 import { type AppStanding, isAppHeld, pauseReason } from "./standing";
 import { ACCOUNT_CHANGED } from "./standing-sandbox";
 import type { AppMeter } from "./usage/meter";
@@ -251,7 +251,7 @@ export const callAppListener = (
 async function fitStop(deps: AppCallDeps, app: AppRef, asking: AccountsAsking, answer: AppAnswer): Promise<AppAnswer> {
   const { stopped } = ((answer.ok && answer.value) || {}) as { stopped?: unknown };
   if (!answer.ok || typeof stopped !== "string") return answer;
-  const [said = ""] = await fitWords(deps, app, asking, [stopped]);
+  const [said = ""] = await fitLines(deps, app, asking, [stopped]);
   return { ...answer, value: { stopped: said } };
 }
 

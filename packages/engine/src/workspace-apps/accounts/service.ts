@@ -37,7 +37,7 @@ import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
 import { refusal } from "../database/answers";
 import { type AppRef, appItself } from "../database/records";
-import { asksForEmails, withoutEmails } from "../places/emails";
+import { hideEmails } from "../places/emails";
 import { createRenewal, type RenewalDeps } from "../sign-in/renew";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import { createSignInWire, type SignInWire } from "../sign-in/wire";
@@ -122,8 +122,6 @@ export interface AccountsAsking {
   given: Map<string, HeldValue>;
   /** Every account its code got in the call, by id: its Stand-ins go nowhere once the call may not use it any more. */
   handed: Map<string, Handed>;
-  /** The Version asks for people's email addresses: none is left in what it says either. */
-  hidesEmails: boolean;
 }
 /** One account that is connected, whoever asks. `key` is empty where there is one, `person` null where the workspace shares it. */
 export interface WhichAccount {
@@ -134,15 +132,12 @@ export interface WhichAccount {
 export type Handed = Pick<OpenAccount, "name" | "standIns"> & { isOwn: boolean };
 /** One for each call, and the same for all it asks and for what it says in the end. */
 export const accountsAsked = (
-  { accounts, needs }: Pick<AppVersion["declaration"], "accounts"> & Partial<Pick<AppVersion["declaration"], "needs">>,
+  { accounts }: Pick<AppVersion["declaration"], "accounts">,
   caller: AppCaller,
   trying?: Trying,
 ): AccountsAsking => {
   const present = presentIn(caller);
-  return {
-    ...{ accounts, caller, people: new Set(present ? [present] : []), trying },
-    ...{ given: new Map(), handed: new Map(), hidesEmails: asksForEmails({ needs }) },
-  };
+  return { accounts, caller, people: new Set(present ? [present] : []), trying, given: new Map(), handed: new Map() };
 };
 
 /** Whether it has a secret in words, which the platform may type into a page. */
@@ -694,8 +689,7 @@ export function createAppAccounts({
       if (read.length > 0) await open(app, asking, approved, read, { known: true });
     }
     const masked = maskedOf([...asking.given.values()], "•••");
-    const said = asking.hidesEmails ? withoutEmails : (text: string) => text;
-    return { text: (text: string) => said(redactCredentials(maskText(text, masked))) };
+    return { text: (text: string) => redactCredentials(maskText(text, masked)) };
   }
 
   /** Words of the app's code that the server is to keep or show, cleaned. Undefined: they can't be, so they are left out. */
@@ -710,14 +704,14 @@ export function createAppAccounts({
     const { what, appCode, message, ...error } = answer.ok ? ({} as Partial<AppFailure>) : answer.error;
     const words = Object.entries({ what, appCode, message }).filter((one): one is [string, string] => !!one[1]);
     if (answer.logs.length === 0 && words.length === 0) return answer;
-    const text = await cleaner(app, asking).then(
-      ({ text }) => text,
-      () => null,
-    );
-    const logs = text ? answer.logs.map((line): AppLogLine => ({ ...line, text: text(line.text) })) : [];
+    const told = [...answer.logs.map(({ text }) => text), ...words.map(([, said]) => said)];
+    const fit = await cleaner(app, asking)
+      .then(({ text }) => hideEmails(db, app, told.map(text)))
+      .catch(() => null);
+    const logs = fit ? answer.logs.map((line, i): AppLogLine => ({ ...line, text: fit[i] ?? "" })) : [];
     if (answer.ok) return { ...answer, logs };
     const { code, retryable } = answer.error;
-    const own = text ? Object.fromEntries(words.map(([field, said]) => [field, text(said)])) : {};
+    const own = fit ? Object.fromEntries(words.map(([field], i) => [field, fit[logs.length + i]])) : {};
     return { ...answer, logs, error: { ...error, code, retryable, ...own } };
   }
 

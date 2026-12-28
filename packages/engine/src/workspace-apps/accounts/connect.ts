@@ -43,6 +43,7 @@ import { noteChange } from "../account-changes/state";
 import { type AppCallDeps, checkAppAccount } from "../call";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
+import { hideEmails } from "../places/emails";
 import { appArchived, type ReachDeps, reachChanged, versionToAsk } from "../requests";
 import { type AppLevel, appLevelSql, appNamed, managesApp } from "../seen";
 import { clientsOf, pasteView, type SignInPaste, type SignInView, signInView } from "../sign-in/clients";
@@ -1342,21 +1343,23 @@ export async function dropAccount(tx: Transaction, app: NamedApp, row: AccountRo
 }
 
 /** Never a value, nor the name of a Vault item: not everyone who reads the log may know of it. */
-const auditAccount = (
+const auditAccount = async (
   tx: Executor,
   app: NamedApp,
   userId: string | null,
   what: "connected" | "replaced" | "disconnected" | "removed",
   account: string,
-  more: Record<string, unknown> = {},
-) =>
-  recordAudit(tx, {
+  { key, ...more }: Record<string, unknown> & { key?: string } = {},
+) => {
+  const [said] = await hideEmails(tx, app, [key]);
+  await recordAudit(tx, {
     orgId: app.orgId,
     actor: userId ? { type: "person", id: userId } : { type: "system", id: null },
     action: `workspace_app.account_${what}`,
     target: { type: "workspace_app", id: app.id },
-    details: { app: app.name, handle: app.handle, account, ...more },
+    details: { app: app.name, handle: app.handle, account, ...(said ? { key: said } : {}), ...more },
   });
+};
 
 /**
  * A Version goes live: an account connected for other fields than it asks for, with one empty that it needs, or signed in

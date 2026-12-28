@@ -1,20 +1,23 @@
 /** The list of the workspace's people, as an app that was given it reads it (ADR 0409 §6), and the id of a person's Need. */
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import { PLATFORM_URL } from "../../app/src/sql";
 import {
   appAccess,
   changeAppAccess,
+  connectAppAccount,
   createRole,
   decideReachRequest,
   pageNames,
   removeMember,
+  reportPageError,
   setMemberRoles,
   setUserBlocked,
 } from "../src/index";
 import { type ExecutionsApp, executionsApp, executionsSandbox } from "./executions-app";
 import { addMember, addUser } from "./fixtures";
-import { placesSource } from "./places-app";
+import { channel, placesSource } from "./places-app";
 import { hearing } from "./posts-app";
 
 setDefaultTimeout(60_000);
@@ -365,6 +368,78 @@ describe("the email addresses of the people in the list", () => {
     expect(kept.audit.filter(({ details }) => details.kind === "emails").map(({ action }) => action)).toHaveLength(3);
     for (const [name, rows] of Object.entries(kept))
       expect([name, JSON.stringify(rows).includes(email)]).toEqual([name, false]);
+  });
+
+  test("that a later Version no longer asks for are still in nothing that is kept of what it says", async () => {
+    const CLIENTS =
+      'accounts: { client: account({ scope: "app", many: true, hosts: ["crm.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }) },';
+    await open(TEAM, CLIENTS);
+    const { db, owner } = a.f;
+    const { email, id } = owner;
+    await look(`return (await ctx.needs.team.emails(["${id}"])).length`);
+    await a.call("note", { what: email });
+    const made = await a.submit(sourceOf(TEAM.replace(", emails: true", ""), CLIENTS), 1);
+    expect(made).toMatchObject({ live: true });
+
+    const KEPT = '(await ctx.sql.exec("select what from notes")).rows[0].what';
+    await look(`console.log("wrote to", ${KEPT}); return 1`);
+    const run = await a.start(
+      "steps",
+      `console.log("sent to", ${KEPT}); throw new Error("no answer from " + ${KEPT})`,
+      { title: `A letter to ${email}` },
+    );
+    await a.settle();
+    a.later(60_000);
+    await a.settle();
+    expect((await a.row(run)).state).toBe("halted");
+    const said = { message: `${email} has no page`, stack: `draw@page.js:3:14\nat Page (page.js:3:14)` };
+    const page = { version: 2, kind: "draw" as const, ...said, route: `/people/${email}` };
+    await reportPageError({ db, rateLimiter: createMemoryRateLimiter() }, a.asking, page);
+    await connectAppAccount(a.deps, a.asking, "client", {
+      key: email,
+      over: null,
+      fields: { key: { value: "abcdefgh" } },
+    });
+    await a.appSandbox.records?.flush();
+
+    const kept = {
+      calls: await db.select().from(schema.workspaceAppCalls),
+      logs: await db.select().from(schema.workspaceAppExecutionLogs),
+      steps: await a.stepRows(run),
+      pages: await db.select().from(schema.workspaceAppPageErrors),
+      audit: await db.select().from(schema.auditLog),
+    };
+    expect(JSON.stringify(kept.calls)).toContain("wrote to •••");
+    expect(JSON.stringify(kept.logs)).toContain("sent to •••");
+    expect(JSON.stringify(kept.steps.map(({ error }) => error))).toContain("no answer from •••");
+    expect(kept.pages).toMatchObject([{ message: "••• has no page", stack: said.stack, route: "•••" }]);
+    expect(kept.audit.find(({ action }) => action === "workspace_app.account_connected")?.details).toMatchObject({
+      key: "•••",
+    });
+    for (const [name, rows] of Object.entries(kept))
+      expect([name, JSON.stringify(rows).includes(email)]).toEqual([name, false]);
+    // What it wrote for people is its own, and so is what it named what it does.
+    expect((await a.row(run)).title).toBe(`A letter to ${email}`);
+  });
+
+  test("stand as the app wrote them in what it posts for people", async () => {
+    let room = "";
+    a = await executionsApp(
+      sandbox,
+      sourceOf(`${TEAM} room: need.channel({ label: "Results", post: true }),`),
+      undefined,
+      undefined,
+      async (f, pieces) => {
+        room = (await channel(f, { name: "results" })).id;
+        return pieces.map(({ id }) => ({ id, ...(id === "place:room" ? { place: { channel: room } } : {}) }));
+      },
+    );
+    Object.assign(a.deps.places as object, { pubsub: a.f.pubsub });
+    const text = "Orders go to orders@example.com from Monday";
+    await a.call("act", { code: `return ctx.needs.room.post({ text: ${JSON.stringify(text)} })` });
+    const { messages } = schema;
+    const posted = await a.f.db.select({ body: messages.body }).from(messages).where(eq(messages.channelId, room));
+    expect(posted).toEqual([{ body: text }]);
   });
 });
 

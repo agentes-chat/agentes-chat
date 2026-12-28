@@ -98,7 +98,9 @@
   An address is read in the statement that asks whether it is still given, only of people in the list: every member sees the
   address of every other in the workspace's own list of members, so an app is given no more than that. What the server keeps
   of the words of such an app's code (a log line, an error, what its page reported) has every address masked, one the app
-  stored earlier too (`places/emails.ts`). What the app itself writes for people, as a post or a notice, is its own.
+  stored earlier too, also once a later Version asks for them no more (`hideEmails` in `places/emails.ts`; words the server
+  writes down go through `fitLines` of `said.ts`), and so has the key of an account in the audit log. What the app itself
+  writes for people, as a post, a notice or an execution's title, is its own and stays as it wrote it (`fitWords`).
 - Code of posts (§10): `packages/engine/src/workspace-apps/posts/`. `ask.ts` answers `ctx.needs.<channel>.post`, `reply`,
   `edit` and `delete` (`packages/app/src/places.ts`), `post.ts` writes them, whole or not at all, `copies.ts` copies the files
   (ADR 0415 §7) and `author.ts` says whose a post is now, for every list of messages. The tables are

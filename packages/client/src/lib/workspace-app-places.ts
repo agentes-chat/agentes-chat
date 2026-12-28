@@ -207,8 +207,8 @@ export function placeRows(t: TFunction, locale: string, { places = [], view, mak
       stopped: one.stopped !== null,
       again: one.again,
     }))
-    .map(
-      (row, i): PlaceRow => ({
+    .flatMap((row, i): PlaceRow[] => [
+      {
         ...row,
         takesBack: (name) => ({
           title: t("workspaceApps.reads.asking", { name, place: row.said }),
@@ -219,9 +219,9 @@ export function placeRows(t: TFunction, locale: string, { places = [], view, mak
           ),
           change: { placesOut: [row.need] },
         }),
-      }),
-    )
-    .flatMap((row, i): PlaceRow[] => (places[i]?.emails ? [row, emailsRow(t, places[i])] : [row]))
+      },
+      ...(places[i]?.emails ? [emailsRow(t, places[i])] : []),
+    ])
     .sort((a, b) => Number(b.stopped) - Number(a.stopped));
   return [...(view ? [viewRow(t, locale, view)] : []), ...makes.map((one) => makesRow(t, one)), ...rows];
 }

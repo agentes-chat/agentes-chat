@@ -422,7 +422,6 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
           {
             ...{ caller: { via: "agent" as const }, people: new Set<string>(), given: new Map(), handed: new Map() },
             ...{ accounts: declared, hosts: [{ host: "other.example.com", postReads: false }], readOnly: false },
-            ...{ hidesEmails: false },
             called: { kind: "tool" as const, name: "opens" },
           },
           new Request(`https://${host}/`, { headers: { upgrade: "websocket" } }),

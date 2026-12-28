@@ -569,7 +569,8 @@ export async function changeAppAccess(
       version.id !== app.liveVersionId;
     if (asks || waits) {
       const missing = await missingPieces(tx, version);
-      for (const piece of [...missing, ...(await emailsBeside(tx, version, missing))]) pieces.set(piece.id, piece);
+      for (const piece of [...missing, ...besideList(await missingEmails(tx, version), missing)])
+        pieces.set(piece.id, piece);
     }
     if (
       change.hostsAgain?.length ||
@@ -703,8 +704,8 @@ type Asks = Pick<AppVersion, "appId" | "declaration">;
 const missingEmails = async (db: Executor, { appId, declaration }: Asks): Promise<EmailsPiece[]> =>
   emailsToApprove(declaredPlaces(declaration), (await approvedReach(db, appId)).places).map(emailsPiece);
 /** Of those, the ones whose list is among what is asked. */
-const emailsBeside = async (db: Executor, version: Asks, asked: readonly ReachPiece[]): Promise<EmailsPiece[]> =>
-  (await missingEmails(db, version)).filter(({ need }) => asked.some(({ id }) => id === placeId(need)));
+const besideList = (missing: readonly EmailsPiece[], asked: readonly ReachPiece[]): EmailsPiece[] =>
+  missing.filter(({ need }) => asked.some(({ id }) => id === placeId(need)));
 /**
  * What the app's live Version uses and nobody approves any more, or never did where it is live without it: such a call is
  * refused, and the Version stays live. A piece that was taken back is asked for again by a person, or by a later Version that
@@ -757,10 +758,12 @@ async function newEmails(
 ): Promise<EmailsPiece[]> {
   const missing = await missingEmails(tx, version);
   if (missing.length === 0) return [];
-  const beside = await emailsBeside(tx, version, asked);
+  const beside = besideList(missing, asked);
   const wasAsked = new Set([...piecesOf(open), ...beside].map(({ id }) => id));
   const had = new Set(
-    (before.declaration ? declaredPlaces(before.declaration) : []).map((one) => one.emails && one.need),
+    (before.declaration ? declaredPlaces(before.declaration) : [])
+      .filter(({ emails }) => emails)
+      .map(({ need }) => need),
   );
   const declined = await declinedOf(tx, version.id);
   return missing.filter(({ id, need }) => wasAsked.has(id) || (!had.has(need) && !declined.has(id)));
@@ -1427,8 +1430,8 @@ export async function decideReachRequest(
     const turn = (piece: ReachPiece) => (ofPeople(piece) ? 0 : piece.kind === "emails" ? 2 : 1);
     for (const piece of [...pieces].sort((one, other) => turn(one) - turn(other))) {
       const list = piece.kind === "emails" ? placeId(piece.need) : null;
-      const hasNoList = pieces.some(({ id }) => id === list) && !approved.includes(list ?? "");
-      const choice = hasNoList ? undefined : chosen.get(piece.id);
+      const isListDeclined = pieces.some(({ id }) => id === list) && !approved.includes(list ?? "");
+      const choice = isListDeclined ? undefined : chosen.get(piece.id);
       if (!choice) {
         await auditReach(tx, app, "declined", piece, { userId });
         continue;

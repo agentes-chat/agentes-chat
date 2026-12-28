@@ -333,7 +333,15 @@ const reads: Partial<FakeAppAccess> = {
   ],
 };
 export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
-export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+/** The list of people, and under it their email addresses. */
+export const ReadsAddresses = at({
+  access: reads,
+  play: scrolls('[role="tabpanel"] .ac-setrow:has(.ac-btn):last-child'),
+});
+/** The list of people, whose email addresses go with it. */
+export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
+/** Those alone: their row is under the list's. */
+export const TakingAddressesBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 /** The one row with two buttons: letting it back in is the first. */
 export const ReadingAPlaceAgain = at({
   access: reads,

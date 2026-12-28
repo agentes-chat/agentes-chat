@@ -1259,6 +1259,10 @@ beforeAll(async () => {
     .insert(schema.workspaceAppTools)
     .values({ ...ofApp, tool: "tripwire.tool", kind: "read", approval: "ask" } as never);
   await db.insert(schema.workspaceAppBoundPlaces).values({ ...ofApp, need: "tripwireNeed", kind: "folder" } as never);
+  // A list of people with their email addresses: it says that they were given, and nobody's.
+  await db
+    .insert(schema.workspaceAppBoundPlaces)
+    .values({ ...ofApp, need: "tripwirePeople", kind: "directory", emails: true });
   await db.insert(schema.workspaceAppNoticeOutsiders).values({ ...ofApp, userId: ownerId });
   await db.insert(schema.workspaceAppAgents).values({ ...ofApp, need: "tripwireAgent", agentId, level: "act" });
   await db
