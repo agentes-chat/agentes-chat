@@ -18361,6 +18361,7 @@
       "why": "{{name}} n'accepte que les apps qu'il a approuvées, et agentes.chat n'en fait pas encore partie. Créez-y votre propre app, une seule fois pour tout l'espace de travail.",
       "ask": "{{name}} n'accepte que les apps qu'il a approuvées, et agentes.chat n'en fait pas encore partie. Un admin peut le connecter avec une app propre à l'espace de travail.",
       "afterComputer": "La connexion par votre ordinateur n'a pas marché. Une app à vous chez {{name}} est acceptée. Créez-la une seule fois pour tout l'espace de travail.",
+      "askAfterComputer": "La connexion par votre ordinateur n'a pas marché. Un admin peut connecter {{name}} avec une app propre à l'espace de travail.",
       "away": "{{name}} s'est ouvert dans votre navigateur. Terminez la connexion là-bas. Une erreur s'est affichée ? Vérifiez l'adresse et l'ID dans votre app, puis ouvrez-le de nouveau.",
       "openAgain": "Ouvrir de nouveau",
       "back": "{{name}} ne s'est pas connecté. Si sa page a affiché une erreur, vérifiez l'adresse et l'ID dans votre app là-bas.",

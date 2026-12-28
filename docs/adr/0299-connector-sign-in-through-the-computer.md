@@ -165,8 +165,9 @@ now known before anyone sees it:
 - **One request, three questions.** `registerClient` asks with every address, then with the https callback alone, then,
   where our CIMD document (ADR 0297) can't stand in, with the desktop app's two addresses alone, whoever started the
   sign-in. Taken only that way, the sign-in goes through the computer at once (`via: "computer"`), with no refusal
-  first. `not_approved` therefore says that neither way gets in, and no screen offers the computer after it. The detail
-  it carries is the server's answer about our own address.
+  first. Not after a 408 or a 429, which say nothing of our address: a client for the computer alone would send every
+  later sign-in that way. `not_approved` therefore says that neither way gets in, and no screen offers the computer
+  after it. The detail it carries is the server's answer about our own address.
 - **What a page's own refusal leaves.** A server may take the registration and refuse the return address later, on its
   page (Decision 1). The start says what is left to try then, `ifRefused`: `own_app` when it went with the workspace's
   own app, `computer` when its client is registered for the desktop app's address too, nothing otherwise. Coming back

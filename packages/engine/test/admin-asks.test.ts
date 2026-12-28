@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import {
   addChannelMember,
   askAdmins,
@@ -65,6 +65,13 @@ test("an ask to connect a service names it by the catalog or by its address, and
   expect((await shown()).sort()).toEqual([
     ["connector", "Meta Ads", "meta-ads"],
     ["connector", "mcp.tickets.example.com", address],
+  ]);
+  // A path or a query can be a server's only credential: the audit log keeps its origin alone.
+  const logged = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "admin.ask"));
+  expect(logged.map((row) => row.details.connector).sort()).toEqual([
+    "https://mcp.tickets.example.com",
+    "https://mcp.tickets.example.com",
+    "meta-ads",
   ]);
   for (const connector of ["", "not a service", "file:///etc/passwd", "https://user:pass@mcp.example.com/mcp"]) {
     await expect(askAdmins(deps(), bia.id, f.org.id, { what: "connector", connector })).rejects.toBeInstanceOf(

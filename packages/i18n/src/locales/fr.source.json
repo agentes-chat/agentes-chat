@@ -43193,6 +43193,9 @@
   "connectFlow.ownApp.afterComputer": {
     "value": "Signing in through your computer didn't work. An app of your own at {{name}} gets in. Make it once for the whole workspace."
   },
+  "connectFlow.ownApp.askAfterComputer": {
+    "value": "Signing in through your computer didn't work. An admin can connect {{name}} with an app of the workspace's own."
+  },
   "connectFlow.ownApp.away": {
     "value": "{{name}} opened in your browser. Finish signing in there. Did it show an error? Check the address and the ID in your app, then open it again."
   },

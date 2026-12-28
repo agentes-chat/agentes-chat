@@ -97,7 +97,8 @@ describe("connecting through the computer", () => {
       return null;
     }) as typeof window.open;
     try {
-      await click(within(dialog()).getByRole("button", { name: /^Continuar em/ }));
+      // A server known by its host alone: the button doesn't carry it, a host can be longer than a button.
+      await click(within(dialog()).getByRole("button", { name: "Conectar" }));
     } finally {
       window.open = before;
     }
@@ -216,7 +217,7 @@ describe("connecting through the computer", () => {
 
   test("it didn't work either: the ways an admin has left (their own app), never this way again", async () => {
     await world();
-    await click(within(dialog()).getByRole("button", { name: /^Continuar em/ }));
+    await click(within(dialog()).getByRole("button", { name: "Conectar" }));
     await click(within(dialog()).getByRole("button", { name: "Não deu certo" }));
     await settle(2);
     const form = screen().getByRole("dialog", { name: /^Conectar pelo endereço/ });

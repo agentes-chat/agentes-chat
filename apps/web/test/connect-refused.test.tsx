@@ -142,6 +142,28 @@ describe("Meta Ads on a server of one's own", () => {
     expect(asked.some((a) => a.viaComputer)).toBe(false);
   });
 
+  test("while the workspace's app is read, or can't be, no button asks the service that just refused again", async () => {
+    const { api, asked } = await world();
+    let fail: (error: Error) => void = () => {};
+    api.customConnectors.ownClient = () =>
+      new Promise((_, reject) => {
+        fail = reject;
+      });
+    api.customConnectors.connect = async (_orgId, input) => {
+      asked.push(input);
+      return refused;
+    };
+    await connectMeta();
+    const foot = () => [...flow().querySelectorAll(".ac-dialog__foot button")].map((b) => b.textContent);
+    expect(flow().textContent).toContain(WHY);
+    expect(foot()).toEqual(["Cancelar"]);
+    await act(async () => fail(new Error("unreachable")));
+    await settle(3);
+    expect(button("Tentar de novo")).toBeTruthy();
+    expect(foot()).toEqual(["Cancelar"]);
+    expect(asked).toHaveLength(1);
+  });
+
   test("the advanced settings keep the rest: who it's for, the secret, the scopes, Composio, the server's words", async () => {
     const { state } = await world();
     await connectMeta();
@@ -209,6 +231,22 @@ describe("Meta Ads on a server of one's own", () => {
     expect(noButton("Abrir de novo")).toBeNull();
     await press("Continuar no Meta Ads");
     expect(left.at(-1)).toContain("client_id=1234567891");
+  });
+
+  test("in the desktop app, a secret typed after the first try goes with the next one", async () => {
+    desktop().__agentesDesktop = { version: "9.9.9" };
+    const { state } = await world();
+    await byAddress(OTHER);
+    await press("Cole o ID do cliente do app");
+    await type(within(flow()).getByLabelText("ID do cliente"), "warehouse-app");
+    await press("Conectar");
+    await type(within(flow()).getByLabelText("Chave secreta do cliente"), "fake-app-secret");
+    await press("Abrir de novo");
+    expect(calls(state, "customConnectors.setOwnClient").map((c) => c.args[1])).toMatchObject([
+      { clientSecret: undefined },
+      { clientId: "warehouse-app", clientSecret: "[redacted]" },
+    ]);
+    expect(left).toHaveLength(2);
   });
 });
 
@@ -282,6 +320,33 @@ describe("any other server by its address", () => {
     await settle(2);
     expect(flow().textContent).not.toContain(WHY);
     expect(noButton("Pedir a um admin")).toBeNull();
+  });
+
+  test("its request headers show with the key, the one way in that carries them", async () => {
+    await world();
+    await byAddress(OTHER);
+    await advanced();
+    expect(flow().textContent).not.toContain("Cabeçalhos da requisição");
+    await click(within(flow()).getByRole("radio", { name: "Chave de API" }));
+    await settle(2);
+    expect(flow().textContent).toContain("Cabeçalhos da requisição");
+  });
+
+  test("anyone else whose sign-in through the computer didn't work is told so, then asks an admin", async () => {
+    const { api } = await world({ member: true });
+    api.customConnectors.connect = async () => ({
+      status: "oauth",
+      authorizeUrl: "https://auth.example.com/authorize",
+      via: "computer",
+      pendingId: "pending-member",
+    });
+    await byAddress(OTHER);
+    await press("Conectar");
+    await press("Não deu certo");
+    expect(flow().textContent).toContain(
+      "Entrar pelo seu computador não funcionou. Um admin pode conectar mcp.warehouse-operations.example.com com um app do próprio workspace.",
+    );
+    expect(button("Pedir a um admin")).toBeTruthy();
   });
 
   test("Meta's address typed by hand gets Meta's own steps", async () => {

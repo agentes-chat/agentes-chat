@@ -17755,6 +17755,7 @@
       "why": "{{name}} lässt nur Apps herein, die es freigegeben hat, und agentes.chat gehört noch nicht dazu. Erstelle dort eine eigene App, einmal für den ganzen Workspace.",
       "ask": "{{name}} lässt nur Apps herein, die es freigegeben hat, und agentes.chat gehört noch nicht dazu. Ein Admin kann es mit einer eigenen App des Workspace verbinden.",
       "afterComputer": "Die Anmeldung über deinen Computer hat nicht geklappt. Mit einer eigenen App bei {{name}} geht es. Erstelle sie einmal für den ganzen Workspace.",
+      "askAfterComputer": "Die Anmeldung über deinen Computer hat nicht geklappt. Ein Admin kann {{name}} mit einer eigenen App des Workspace verbinden.",
       "away": "{{name}} wurde in deinem Browser geöffnet. Schließe die Anmeldung dort ab. Kam ein Fehler? Prüfe die Adresse und die ID in deiner App und öffne die Seite noch einmal.",
       "openAgain": "Noch einmal öffnen",
       "back": "{{name}} wurde nicht verbunden. Falls die Seite einen Fehler gezeigt hat, prüfe die Adresse und die ID in deiner App dort.",

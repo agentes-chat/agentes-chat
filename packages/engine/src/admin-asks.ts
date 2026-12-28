@@ -2,7 +2,7 @@ import { and, eq, isNull, schema } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { CONNECTOR_CATALOG } from "./connectors/catalog";
 import { serverKey } from "./connectors/oauth-mcp";
-import { mcpPreset } from "./connectors/presets";
+import { mcpPreset, serverUrlShown } from "./connectors/presets";
 import { ConflictError, NotFoundError, ValidationError } from "./errors";
 import { adminsOf, cardAskGroup } from "./notification-producers";
 import { type NotificationDeps, notify, resolveNotifications } from "./notifications";
@@ -105,7 +105,8 @@ export async function askAdmins(deps: NotificationDeps, actorId: string, orgId: 
     actor: { type: "person", id: actorId },
     action: "admin.ask",
     target: { type: "organization", id: orgId },
-    details: { ...ask },
+    // The admin's row has the address whole, to connect it. The log has it as it shows any other.
+    details: "connector" in ask ? { ...ask, connector: serverUrlShown(ask.connector) } : { ...ask },
   });
   return { sent: sent.length };
 }

@@ -18384,6 +18384,7 @@
       "why": "{{name}} fa entrare solo le app che ha approvato, e agentes.chat non è ancora tra queste. Crea lì una tua app, una volta sola per tutto lo spazio di lavoro.",
       "ask": "{{name}} fa entrare solo le app che ha approvato, e agentes.chat non è ancora tra queste. Un admin può collegarlo con un'app propria dello spazio di lavoro.",
       "afterComputer": "L'accesso dal tuo computer non ha funzionato. Una tua app su {{name}} può entrare. Creala una volta sola per tutto lo spazio di lavoro.",
+      "askAfterComputer": "L'accesso dal tuo computer non ha funzionato. Un admin può collegare {{name}} con un'app propria dello spazio di lavoro.",
       "away": "{{name}} si è aperto nel tuo browser. Completa l'accesso lì. È comparso un errore? Controlla l'indirizzo e l'ID nella tua app, poi aprilo di nuovo.",
       "openAgain": "Apri di nuovo",
       "back": "{{name}} non si è collegato. Se la sua pagina ha mostrato un errore, controlla l'indirizzo e l'ID nella tua app lì.",

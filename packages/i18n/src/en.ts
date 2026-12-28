@@ -19115,6 +19115,9 @@ export const en = {
       ask: "{{name}} lets in only apps it approved, and agentes.chat isn't one yet. An admin can connect it with an app of the workspace's own.",
       afterComputer:
         "Signing in through your computer didn't work. An app of your own at {{name}} gets in. Make it once for the whole workspace.",
+      /** The same, for who doesn't manage apps here, over the button "Ask an admin". */
+      askAfterComputer:
+        "Signing in through your computer didn't work. An admin can connect {{name}} with an app of the workspace's own.",
       /** The desktop app's window, which stays while the browser signs in. */
       away: "{{name}} opened in your browser. Finish signing in there. Did it show an error? Check the address and the ID in your app, then open it again.",
       openAgain: "Open it again",

@@ -508,9 +508,10 @@ async function registerClient(
   if (viaCimd && !("notApproved" in viaCimd)) return viaCimd;
   // A server that lets in only the apps it listed and apps on a person's computer (Intercom, Square, Vercel: "not in
   // the allowlist" for our https callback): a client that returns only through the desktop app. Asked at once, so a
-  // refusal says that neither way works there; its words are the ones about our own address.
+  // refusal says that neither way works there; its words are the ones about our own address. Not after "too slow" or
+  // "too many": those say nothing of our address, and this client would send every later sign-in through the computer.
   const relayOnly = input.redirectUris.filter(isRelayRedirect);
-  if (refused(res) && relayOnly.length > 0) {
+  if (res && refused(res) && ![408, 429].includes(res.status) && relayOnly.length > 0) {
     const asked = redirectUris;
     redirectUris = relayOnly;
     const alone = await register(name);

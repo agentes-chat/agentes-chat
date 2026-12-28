@@ -186,6 +186,15 @@ describe("a sign-in through the computer", () => {
     expect(auth.seen.registered).toHaveLength(3);
   });
 
+  test("a registration put off (429) doesn't leave the workspace with a client for the computer alone", async () => {
+    f = await setup();
+    const auth = authServer("noHttps", SERVER, 429);
+    const started = await connectCustomServer(depsOf(f, auth.http), f.owner.id, f.org.id, { serverUrl: SERVER });
+    expect(started).toEqual({ status: "needs_key" });
+    expect(auth.seen.registered).toEqual([[CALLBACK, RELAY, RELAY_LOCALHOST], [CALLBACK]]);
+    expect(await f.db.select().from(schema.oauthClients)).toEqual([]);
+  });
+
   test("Meta's server refuses every registration: neither way is offered, asked for the computer or not", async () => {
     f = await setup();
     const meta = MCP_PRESETS.find((p) => p.id === "meta-ads")?.serverUrl ?? "";

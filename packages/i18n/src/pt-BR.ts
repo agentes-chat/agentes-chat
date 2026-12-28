@@ -18629,6 +18629,8 @@ export const ptBR = {
       ask: "{{name}} só deixa entrar apps que aprovou, e o agentes.chat ainda não foi aprovado. Um admin pode conectar com um app do próprio workspace.",
       afterComputer:
         "Entrar pelo seu computador não funcionou. Um app seu em {{name}} consegue entrar. Crie uma vez só para o workspace todo.",
+      askAfterComputer:
+        "Entrar pelo seu computador não funcionou. Um admin pode conectar {{name}} com um app do próprio workspace.",
       away: "{{name}} abriu no seu navegador. Termine de entrar por lá. Apareceu um erro? Confira o endereço e o ID no seu app e abra de novo.",
       openAgain: "Abrir de novo",
       back: "{{name}} não conectou. Se a página mostrou um erro, confira o endereço e o ID no seu app de lá.",

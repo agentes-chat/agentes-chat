@@ -18287,6 +18287,7 @@
       "why": "{{name}} solo deja entrar apps que aprobó, y agentes.chat todavía no es una de ellas. Crea una app tuya allí, una sola vez para todo el espacio de trabajo.",
       "ask": "{{name}} solo deja entrar apps que aprobó, y agentes.chat todavía no es una de ellas. Un admin puede conectarlo con una app propia del espacio de trabajo.",
       "afterComputer": "Entrar por tu computadora no funcionó. Una app tuya en {{name}} sí puede entrar. Créala una sola vez para todo el espacio de trabajo.",
+      "askAfterComputer": "Entrar por tu computadora no funcionó. Un admin puede conectar {{name}} con una app propia del espacio de trabajo.",
       "away": "{{name}} se abrió en tu navegador. Termina de iniciar sesión allí. ¿Apareció un error? Revisa la dirección y el ID en tu app y ábrelo de nuevo.",
       "openAgain": "Abrir de nuevo",
       "back": "{{name}} no se conectó. Si su página mostró un error, revisa la dirección y el ID en tu app de allí.",

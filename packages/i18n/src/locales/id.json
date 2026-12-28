@@ -17145,6 +17145,7 @@
       "why": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya, dan agentes.chat belum termasuk. Buat aplikasimu sendiri di sana, cukup sekali untuk seluruh ruang kerja.",
       "ask": "{{name}} hanya mengizinkan aplikasi yang sudah disetujuinya, dan agentes.chat belum termasuk. Admin bisa menghubungkannya dengan aplikasi milik ruang kerja.",
       "afterComputer": "Masuk lewat komputermu tidak berhasil. Aplikasimu sendiri di {{name}} bisa masuk. Buat sekali saja untuk seluruh ruang kerja.",
+      "askAfterComputer": "Masuk lewat komputermu tidak berhasil. Admin bisa menghubungkan {{name}} dengan aplikasi milik ruang kerja.",
       "away": "{{name}} terbuka di browsermu. Selesaikan proses masuk di sana. Muncul galat? Periksa alamat dan ID di aplikasimu, lalu buka lagi.",
       "openAgain": "Buka lagi",
       "back": "{{name}} tidak terhubung. Jika halamannya menampilkan galat, periksa alamat dan ID di aplikasimu di sana.",

@@ -289,7 +289,9 @@ function Form({
   const ownApp = useOwnApp(orgId, serverUrl, ownOffered && way === "own", name, listed?.id === "meta-ads");
   // Reconectar: the headers the account has, by name. They stay unless new ones are typed or "Remover" drops them.
   const savedHeaders = (mode === "reconnect" && item?.server?.headerNames) || [];
-  const canHeaders = byAddress && !composio && !refusal && (listed === null || savedHeaders.length > 0);
+  // Refused, they go only with a key: a sign-in, which is what the workspace's own app is, can't carry them.
+  const canHeaders =
+    byAddress && !composio && (!refusal || way === "key") && (listed === null || savedHeaders.length > 0);
   const [headerRows, setHeaderRows] = useState<HeaderRow[]>(savedHeaders.length > 0 ? [] : [BLANK_HEADER]);
   const [dropSaved, setDropSaved] = useState(false);
   const [headersOpen, setHeadersOpen] = useState(savedHeaders.length > 0 || problem !== null);
@@ -570,12 +572,18 @@ function Form({
           {viaApp ? <GroupedFooter>{t("connectFlow.github.appNote")}</GroupedFooter> : null}
         </>
       ) : null}
-      {wayInAdvanced ? null : wayFields}
-      {asksAdmin && canKey && way !== "key" ? (
+      {asksAdmin && canKey ? (
         <UnderGroup>
-          <Button variant="text" size="sm" label={t("connectFlow.withKey")} onPress={() => setWay("key")} />
+          <Button
+            variant="text"
+            size="sm"
+            label={t("connectFlow.withKey")}
+            expanded={way === "key"}
+            onPress={() => setWay(way === "key" ? "auto" : "key")}
+          />
         </UnderGroup>
       ) : null}
+      {wayInAdvanced ? null : wayFields}
       {replaced ? (
         <GroupedFooter>
           {byAddress && accountUnchecked([item?.server])

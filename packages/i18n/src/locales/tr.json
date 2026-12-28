@@ -17680,6 +17680,7 @@
       "why": "{{name}} yalnızca onayladığı uygulamaları kabul ediyor ve agentes.chat henüz bunlardan biri değil. Orada kendi uygulamanızı oluşturun, tüm çalışma alanı için bir kez yeterli.",
       "ask": "{{name}} yalnızca onayladığı uygulamaları kabul ediyor ve agentes.chat henüz bunlardan biri değil. Bir yönetici, çalışma alanının kendi uygulamasıyla bağlayabilir.",
       "afterComputer": "Bilgisayarınız üzerinden giriş olmadı. {{name}} tarafındaki kendi uygulamanız giriş yapabilir. Tüm çalışma alanı için bir kez oluşturun.",
+      "askAfterComputer": "Bilgisayarınız üzerinden giriş olmadı. Bir yönetici, çalışma alanının kendi uygulamasıyla {{name}} bağlantısını kurabilir.",
       "away": "{{name}} tarayıcınızda açıldı. Girişi orada tamamlayın. Bir hata mı çıktı? Uygulamanızdaki adresi ve kimliği kontrol edip yeniden açın.",
       "openAgain": "Yeniden aç",
       "back": "{{name}} bağlanmadı. Sayfası bir hata gösterdiyse oradaki uygulamanızın adresini ve kimliğini kontrol edin.",

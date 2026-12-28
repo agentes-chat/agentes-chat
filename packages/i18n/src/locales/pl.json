@@ -19001,6 +19001,7 @@
       "why": "{{name}} wpuszcza tylko zatwierdzone przez siebie aplikacje, a agentes.chat jeszcze do nich nie należy. Utwórz tam własną aplikację, raz dla całej przestrzeni roboczej.",
       "ask": "{{name}} wpuszcza tylko zatwierdzone przez siebie aplikacje, a agentes.chat jeszcze do nich nie należy. Administrator może połączyć tę usługę własną aplikacją przestrzeni roboczej.",
       "afterComputer": "Logowanie przez Twój komputer się nie udało. Własna aplikacja w {{name}} ma dostęp. Utwórz ją raz dla całej przestrzeni roboczej.",
+      "askAfterComputer": "Logowanie przez Twój komputer się nie udało. Administrator może połączyć {{name}} własną aplikacją przestrzeni roboczej.",
       "away": "Otwarto {{name}} w Twojej przeglądarce. Dokończ tam logowanie. Pojawił się błąd? Sprawdź adres i identyfikator w swojej aplikacji, a potem otwórz ponownie.",
       "openAgain": "Otwórz ponownie",
       "back": "Nie połączono z {{name}}. Jeśli strona pokazała błąd, sprawdź adres i identyfikator w swojej aplikacji w tej usłudze.",

@@ -17818,6 +17818,7 @@
       "why": "{{name}} laat alleen apps toe die het heeft goedgekeurd, en agentes.chat hoort daar nog niet bij. Maak daar een eigen app, één keer voor de hele werkruimte.",
       "ask": "{{name}} laat alleen apps toe die het heeft goedgekeurd, en agentes.chat hoort daar nog niet bij. Een beheerder kan het verbinden met een eigen app van de werkruimte.",
       "afterComputer": "Inloggen via je computer is niet gelukt. Met een eigen app bij {{name}} lukt het wel. Maak die één keer voor de hele werkruimte.",
+      "askAfterComputer": "Inloggen via je computer is niet gelukt. Een beheerder kan {{name}} verbinden met een eigen app van de werkruimte.",
       "away": "{{name}} is geopend in je browser. Rond het inloggen daar af. Zag je een fout? Controleer het adres en de ID in je app en open het opnieuw.",
       "openAgain": "Opnieuw openen",
       "back": "{{name}} is niet verbonden. Liet de pagina een fout zien, controleer dan het adres en de ID in je app daar.",

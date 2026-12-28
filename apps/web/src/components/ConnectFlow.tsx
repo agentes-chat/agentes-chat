@@ -500,7 +500,9 @@ function ConnectStep({
   const refusedApp = notApproved && !needsKey?.cimdUnreachable;
   const canKey =
     !viaComposio && (listed === null || listed.auth.includes("api_key") || (needsKey !== null && !notApproved));
-  const canHeaders = byAddress && !viaComposio && (listed === null || savedHeaders.length > 0);
+  // Refused, they go only with a key: a sign-in, which is what the workspace's own app is, can't carry them.
+  const canHeaders =
+    byAddress && !viaComposio && (!refusedApp || way === "key") && (listed === null || savedHeaders.length > 0);
   // The workspace's own OAuth app, for a server that lets in only apps it approved: who manages connectors sets it.
   const ownOffered = admin && byAddress && !viaComposio;
   const headers = canHeaders ? headersToSend(headerRows, dropSaved) : undefined;
@@ -766,6 +768,7 @@ function ConnectStep({
       <ViaComputer
         key={relay.pendingId}
         name={brand || host}
+        hostOnly={(brand || host) === host}
         look={look}
         start={relay}
         onRestart={throughComputer}
@@ -935,7 +938,9 @@ function ConnectStep({
           checkApp
             ? "connectFlow.ownApp.back"
             : askAdmin
-              ? "connectFlow.ownApp.ask"
+              ? computer
+                ? "connectFlow.ownApp.askAfterComputer"
+                : "connectFlow.ownApp.ask"
               : computer
                 ? "connectFlow.ownApp.afterComputer"
                 : "connectFlow.ownApp.why",
@@ -1126,7 +1131,7 @@ function ConnectStep({
                       {t("connectFlow.serverSaid", { detail: needsKey.detail })}
                     </p>
                   )}
-                  {canHeaders && !refusedApp && (
+                  {canHeaders && (
                     <Field
                       label={t("connectFlow.headers.title")}
                       hint={{
@@ -1170,7 +1175,15 @@ function ConnectStep({
         ) : askAdmin && !keyWay ? (
           <AskAdminButton ask={{ what: "connector", connector: known?.id ?? serverUrl }} size="md" variant="primary" />
         ) : away ? (
-          <Button variant="primary" icon="external" disabled={busy} loading={connect.isPending} onClick={startOAuth}>
+          // It saves first, as the last step's button does: a secret or scopes typed since go with the new sign-in.
+          <Button
+            variant="primary"
+            icon="external"
+            type="submit"
+            form={OWN_APP_FORM}
+            disabled={busy}
+            loading={own.saving || connect.isPending}
+          >
             {t("connectFlow.ownApp.openAgain")}
           </Button>
         ) : ownForm ? (
@@ -1196,7 +1209,9 @@ function ConnectStep({
             {t("connectors.connect")}
           </Button>
         ) : (
-          canOAuth && (
+          // Refused, only the workspace's own app gets in: nothing to press until its steps are read.
+          canOAuth &&
+          !(notApproved && way === "own") && (
             <Button
               variant="primary"
               disabled={busy}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ApiClient, ConnectorDef, CustomConnectStart } from "@agenteschat/client";
+import { type ApiClient, ApiError, type ConnectorDef, type CustomConnectStart } from "@agenteschat/client";
 import { CATALOG } from "../../../web/test/fake-api";
 import { asked, meWithRole, ORG_ID, press, pressable, seedState, show, type, until, words } from "../render";
 
@@ -25,7 +25,7 @@ const metaAds: ConnectorDef = {
   composioOffers: true,
 };
 
-async function at(screen: React.ReactNode, { member = false } = {}) {
+async function at(screen: React.ReactNode, { member = false, unreachable = false, old = false } = {}) {
   const state = seedState({ connections: [] });
   if (member) meWithRole(state, []);
   const tried: { serverUrl: string }[] = [];
@@ -35,6 +35,11 @@ async function at(screen: React.ReactNode, { member = false } = {}) {
     server: (server) => {
       api = server;
       server.connectors.catalog = async () => ({ ...CATALOG, connectors: [...CATALOG.connectors, metaAds] });
+      if (old) {
+        server.notifications.askAdmins = async () => {
+          throw new ApiError(400, "invalid_request", "messageId", { field: "messageId", issue: "invalid" });
+        };
+      }
       const { ownClient } = server.customConnectors;
       server.customConnectors = {
         ...server.customConnectors,
@@ -43,7 +48,12 @@ async function at(screen: React.ReactNode, { member = false } = {}) {
           const { client } = await ownClient(orgId, input.serverUrl);
           return client
             ? { status: "oauth", authorizeUrl: "https://auth.example.com/authorize?state=s", ifRefused: "own_app" }
-            : { status: "needs_key", reason: "not_approved", detail: SAID };
+            : {
+                status: "needs_key",
+                reason: "not_approved",
+                detail: SAID,
+                ...(unreachable ? { cimdUnreachable: true as const } : {}),
+              };
         },
       };
     },
@@ -120,6 +130,43 @@ describe("any other server by its address", () => {
     expect(asked(state, "notifications.askAdmins")).toEqual([[ORG_ID, { what: "connector", connector: OTHER }]]);
     await press("Connect with an API key");
     expect(pressable("Connect")).toBeTruthy();
+    // Without a key after all: the same line folds it away.
+    await press("Connect with an API key");
+    expect(pressable("Connect")).toBeNull();
+    expect(words()).toContain("Ask an admin");
+  });
+
+  test("the key shows for them with the advanced settings opened before the refusal too", async () => {
+    await at(address, { member: true });
+    await press("Advanced settings");
+    await press("Connect");
+    await press("Connect with an API key");
+    expect(pressable("Paste")).toBeTruthy();
+  });
+
+  test("this server's address isn't public: said, with the steps in sight for who manages connectors", async () => {
+    await at(address, { unreachable: true });
+    await press("Connect");
+    expect(words()).toContain("this server's address isn't public https");
+    expect(words()).toContain("Create an app at mcp.warehouse-operations.example.com");
+    await press("Advanced settings");
+    expect(words().split("Create an app at").length).toBe(2);
+  });
+
+  test("its request headers show with the key, the one way in that carries them", async () => {
+    await at(address);
+    await press("Connect");
+    await press("Advanced settings");
+    expect(words()).not.toContain("Request headers");
+    await press("API key");
+    expect(words()).toContain("Request headers");
+  });
+
+  test("a server from before the ask by service is said to need an update", async () => {
+    await at(address, { member: true, old: true });
+    await press("Connect");
+    await press("Ask an admin");
+    await until(() => expect(words()).toContain("needs an update to work with this app."));
   });
 
   test("Meta's address typed by hand gets Meta's own steps", async () => {

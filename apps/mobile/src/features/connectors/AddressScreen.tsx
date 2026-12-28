@@ -108,11 +108,13 @@ export function AddressScreen({
   // Coding uses a team connection. The generic address form also offers a personal one.
   const forWhom = !app && admin && members > 1;
   const own = !app && (mine || !admin);
-  const headers = headersToSend(headerRows, false);
-  const sendsHeaders = (headers?.length ?? 0) > 0;
   // It lets in neither us nor the person's computer: an app of the workspace's own, or asking who can bring one.
   const refusal = refusedApp(needs);
   const asksAdmin = refusal && !admin;
+  // Refused, they go only with a key: a sign-in, which is what the workspace's own app is, can't carry them.
+  const canHeaders = !refusal || way === "key";
+  const headers = canHeaders ? headersToSend(headerRows, false) : undefined;
+  const sendsHeaders = (headers?.length ?? 0) > 0;
   /** A sign-in with the workspace's own app was closed: its page may have shown an error. */
   const [back, setBack] = useState(false);
   const known = useCatalog().data?.connectors.find((d) => sameServer(d.serverUrl, address)) ?? null;
@@ -134,6 +136,8 @@ export function AddressScreen({
   ];
   const busy = actions.busy;
   const asksKey = needs !== null && needs.reason !== "not_approved";
+  // The steps of the workspace's own app stay in sight once they are the way in.
+  const ownInSight = needs?.reason === "not_approved" && way === "own";
   // Its own app connects from its own form, and a closed service from nowhere.
   const acts = way !== "own" && !closed;
   const [foot, setFoot] = useState<number>(BUTTON_SIZES.md.height);
@@ -252,7 +256,7 @@ export function AddressScreen({
 
         <Locked when={busy} style={styles.groups}>
           {error ? (
-            <View style={styles.problem}>
+            <View style={styles.error}>
               <Problem key={error} text={error} />
             </View>
           ) : null}
@@ -282,15 +286,21 @@ export function AddressScreen({
             />
           </GroupedList>
           {app ? <GroupedFooter>{t(app.access)}</GroupedFooter> : null}
-          {/* Asked for a key (or refused its page to whoever can't bring the workspace's own app), the key is in
-                sight at once, under the address. */}
-          {needs && way === "key" && !advanced ? keyRows : null}
-          {refusal && way === "own" ? ownSteps : null}
-          {asksAdmin && canKey && way !== "key" ? (
+          {ownInSight ? ownSteps : null}
+          {asksAdmin && canKey ? (
             <UnderGroup>
-              <Button variant="text" size="sm" label={t("connectFlow.withKey")} onPress={() => setWay("key")} />
+              <Button
+                variant="text"
+                size="sm"
+                label={t("connectFlow.withKey")}
+                expanded={way === "key"}
+                onPress={() => setWay(way === "key" ? "auto" : "key")}
+              />
             </UnderGroup>
           ) : null}
+          {/* Asked for a key (or refused its page to whoever can't bring the workspace's own app), the key is in
+                sight at once, under the address. */}
+          {needs && way === "key" && (!advanced || asksAdmin) ? keyRows : null}
           {closed || asksAdmin ? null : (
             <UnderGroup>
               <Button
@@ -349,14 +359,14 @@ export function AddressScreen({
               {way === "own" ? (
                 isServerUrl(address) ? (
                   <>
-                    {refusal ? null : ownSteps}
+                    {ownInSight ? null : ownSteps}
                     <OwnClientExtras own={ownApp} service={known} detail={needs?.detail} />
                   </>
                 ) : (
                   <GroupedFooter>{t("mobile.connectors.addressInvalid")}</GroupedFooter>
                 )
               ) : null}
-              {refusal ? null : (
+              {canHeaders ? (
                 <View style={styles.problem}>
                   <RequestHeaders
                     rows={headerRows}
@@ -372,7 +382,7 @@ export function AddressScreen({
                     }}
                   />
                 </View>
-              )}
+              ) : null}
             </>
           ) : null}
         </Locked>
@@ -406,4 +416,5 @@ const styles = StyleSheet.create({
   groups: { paddingHorizontal: 16 },
   // What isn't a grouped list (what went wrong, the headers, the own app's fields) keeps the lists' rhythm.
   problem: { paddingTop: 16 },
+  error: { paddingVertical: 16 },
 });
