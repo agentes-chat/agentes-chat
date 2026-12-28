@@ -168,6 +168,9 @@ export const LONG_JOB_KINDS = [
   "coding.poll",
   "search.reindex",
   "storage.migrate",
+  // One for each workspace that moved its files, and one for each file that left this server's storage.
+  "storage.look_again",
+  "storage.drop_old_copy",
   "skills.update",
   "vault.sync",
   "org.delete",
@@ -1081,7 +1084,8 @@ export const DEDUPE_KEPT_DAYS = 90;
 /**
  * Kinds whose done rows are never pruned: their key is a memory for good. `saidOnce`'s ledger, the greetings and the
  * plan reminders a workspace or a person gets once, and the jobs a boot sweep queues again for every account, entry or
- * workspace, which only their keys make a no-op (contacts, the embedding backfill).
+ * workspace, which only their keys make a no-op (contacts, the embedding backfill), as does the hourly one for every
+ * move of files that ended.
  */
 export const KEPT_JOB_KINDS = [
   "right_hand.said",
@@ -1091,6 +1095,7 @@ export const KEPT_JOB_KINDS = [
   "account.contact",
   "waitlist.contact",
   "search.reindex",
+  "storage.look_again",
 ];
 
 /**

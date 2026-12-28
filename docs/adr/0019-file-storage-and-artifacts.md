@@ -1,6 +1,6 @@
 # 0019. File storage per organization, and artifacts
 
-- Status: Accepted. Amended 2026-10-30 by ADR 0088 (deleted workspaces go at the end of their 7 days; a deleted account's photos). Amended 2026-11-01 (a page has no network). Amended 2026-11-14 (connecting a bucket service by service). Amended 2026-12-26 (a page is drawn in the sealed frame of ADR 0410)
+- Status: Accepted. Amended 2026-10-30 by ADR 0088 (deleted workspaces go at the end of their 7 days; a deleted account's photos). Amended 2026-11-01 (a page has no network). Amended 2026-11-14 (connecting a bucket service by service). Amended 2026-12-26 (a page is drawn in the sealed frame of ADR 0410). Amended 2026-12-27 (everything a workspace keeps moves when it changes its storage)
 - Date: 2026-10-14
 
 ## Decision
@@ -97,3 +97,27 @@ second kind of file in the store beside artifacts, and they are larger than a `p
 - **Only what the person sees.** The files are chosen by the Drive list's own rule (`artifactScope`) and each is checked again when the archive reaches it. What they don't see, and a file whose stored bytes are gone or no longer read, is left out without a word, as the Drive's own cards do. Any other failure (a bucket that stops answering) breaks the download off: a cut download, never an archive that looks whole.
 - **Names are the Drive's**, made safe on every system, at most 255 bytes, and unique (`zipPaths`). Live files go in as they download: Word, Excel, PowerPoint. Tables go in as CSV and diffs as patches.
 - **Limits.** 5,000 files, 2 GiB before compression (the pictures of live files included), 200 ids in the address, folder paths of 640 bytes, 20 an hour per person. A longer path can't be extracted on every computer, and thousands of folders one inside the other would each hold the whole path in memory; picking a folder further in starts its path there. A browser saves a refused download as a file, so the apps ask with `check=1` first and say the refusal themselves.
+
+## Addendum (2026-12-27): everything a workspace keeps moves when it changes its storage
+
+The copy to another storage (`storage.migrate`) had grown a loop for each kind of file somebody remembered. Skills' files were in none: each was still read from where its row said, so nothing broke until the old bucket was closed, and then a skill lost its files. Nor did the copy look at what was on its way as it ran, such as an upload that began before the change and became a file in the old storage after the copy had ended.
+
+**Two lists, and a table is on one of them.** Every table whose rows say where a file is (`storage_config_id`) is in `packages/engine/src/storage-kinds.ts`, and a test reads the schema and fails for one that is on neither list.
+
+- **What is kept moves** (`KEPT_KINDS`): every version of the Drive's files (what is attached to messages, tasks and pages, and calls' recordings, are among them), live files' pictures, voice messages, an app's files, what its Versions are made of and its zips, and skills' files, of every version and of skills in the trash.
+- **What passes through is waited for** (`PASSING_KINDS`), never copied:
+  - an upload in parts (ADR 0328): the store has its parts and whoever sends them has its links. It ends as a file of the Drive, which then moves, or is given up a day after its last part;
+  - a call's recording on its way to the link the voice service was given, for a day at most after the call. Once it is there it is a file of the Drive;
+  - a file a computer is about to fetch, which names a kept one again for some minutes.
+
+**What isn't moved.** A file in the Drive's trash, or one an app deleted (ADR 0415 §10), stays where it is until it goes or comes back, as before: it isn't counted either. One that comes back after the move has ended is taken along then, by the later look below, so an old bucket has to stay open for as long as its trash is wanted: 30 days, or 7 for an app's. Avatars, logos and icons are always on this server's storage and take no part.
+
+**While it runs, every file is read from where its row says.** A row names the copy only once the copy is whole. An object several rows name, as a skill's versions do, is copied once and all of them follow together. New files go to the new storage from the moment it is chosen, and the copy goes through everything again until a pass finds nothing new. One that was cut goes on with what is left, so nothing needs to be written down about where it was. The copy of a file takes a name no object had, so none is written over one that somebody reads; only what an app's Versions are made of and its zips keep theirs, for one name there is always the same bytes. A file that is deleted while it is copied takes its copy with it.
+
+**The old copy.** On this server's storage it is deleted an hour after its file moved (`storage.drop_old_copy`), later where a computer has yet to fetch it: a link that was given out, a page or a computer may have begun to read it there. Until then it is there twice, and counts once. An app's own files keep the rules of ADR 0403 §5 and ADR 0415. In a workspace's own bucket nothing is deleted: it is theirs.
+
+**When it is done.** The move stays "running" while something of the second list stands in the old storage, and looks again each minute without spending an attempt; what is waited for counts in its total. "Done" says that nothing more is read from the old storage but what its trash holds. Since a request may have asked where files go just before the change and write its file down after the end, each workspace's last move is looked at once more an hour later (`storage.look_again`), and taken up again if anything is there. That also takes along the skills' files that earlier moves left behind, so a move from before this change may run again once, by itself, and end as failed where the old bucket can't be opened any more. A move taken up again this way is in the audit log as the server's.
+
+**What can't be read.** A skill's file whose object, or whose whole bucket, is gone stays named where it was and doesn't keep the rest from moving: nobody could read it before either. An app's Version whose files are lost is built again (ADR 0403 §9). For the Drive's files, voice messages, live files' pictures and the files an app keeps the move still stops and says why, so that a bucket that can be opened again isn't given up by mistake.
+
+**Room.** Back to this server's storage, everything that is to be copied has to fit in the workspace's limit (ADR 0079), skills' files and uploads under way included, or the move is refused before it starts. The later look asks the same, and leaves the files where they are if there is no room.

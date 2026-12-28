@@ -672,7 +672,14 @@ type ClipAudio = { id: string; orgId: string; storageConfigId: string | null; bl
 async function dropAudio(deps: Pick<VoiceDeps, "db" | "blobs">, clip: ClipAudio) {
   const store = await deps.blobs.forConfig(clip.orgId, clip.storageConfigId);
   await store.delete(clip.blobKey);
-  await deps.db.update(voiceClips).set({ audioDeletedAt: new Date() }).where(eq(voiceClips.id, clip.id));
+  const [at] = await deps.db
+    .update(voiceClips)
+    .set({ audioDeletedAt: new Date() })
+    .where(eq(voiceClips.id, clip.id))
+    .returning({ storageConfigId: voiceClips.storageConfigId, blobKey: voiceClips.blobKey });
+  // It went to the workspace's new storage since its place was read.
+  if (at && at.blobKey !== clip.blobKey)
+    await (await deps.blobs.forConfig(clip.orgId, at.storageConfigId)).delete(at.blobKey);
 }
 
 type DropDeps = { db: Database; blobs?: BlobStoreResolver };

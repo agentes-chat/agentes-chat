@@ -47,7 +47,7 @@
   (`packages/engine/test/workspace-app-protocols.test.ts`), and what the Authoring package promises is `packages/app/promised.txt`
   (`bun run check:app-kit`). Tests: `packages/engine/test/workspace-app-upgrades.test.ts`.
 - Code of a change of storage (§5): `relocateVersionFile` in `packages/engine/src/workspace-apps/files.ts`, and `relocateDownload`
-  in `download.ts` for a zip somebody asked for, both called by `runMigration` (`packages/engine/src/storage.ts`). A Version
+  in `download.ts` for a zip somebody asked for, both on the list of what moves (`KEPT_KINDS` in `packages/engine/src/storage-kinds.ts`). A Version
   submitted as the storage changes is stored again in the new one (`builds.ts`: a shared lock as it is written down, which
   the move waits for with `waitForStores` before it looks a last time). Tests: `packages/engine/test/workspace-app-moves.test.ts`.
 - To be confirmed, of §10: the 12 months count from each server's own upgrade, so whoever upgrades late has as long as
