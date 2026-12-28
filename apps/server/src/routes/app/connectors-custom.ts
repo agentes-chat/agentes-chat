@@ -421,7 +421,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       const { orgId, presetId } = c.req.valid("param");
       const preset = mcpPreset(presetId);
       if (!preset) throw new NotFoundError("Unknown connector");
-      const way = connectorListing({ oauthApps: custom.oauthApps ?? {}, composio }).find((e) => e.id === preset.id);
+      const way = connectorListing({ ...custom, oauthApps: custom.oauthApps ?? {} }).find((e) => e.id === preset.id);
       if (way?.soon) {
         throw new ValidationError(`${preset.label} hasn't approved agentes.chat yet`, "connector.not_approved", {
           connector: preset.id,

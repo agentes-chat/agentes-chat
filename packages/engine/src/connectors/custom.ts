@@ -698,7 +698,7 @@ export async function storeCustomConnection(
         // oldest one, whatever it is called now.
         const base = live[0] ? prefixService(toolPrefixOfConnection(live[0])) : toolPrefixOf(service);
         const label = await freeLabel(tx, input.orgId, named ? accountName(service, named) : service, owner);
-        const toolPrefix = await freeToolPrefix(tx, input.orgId, base, deps.oauthApps);
+        const toolPrefix = await freeToolPrefix(tx, input.orgId, base, deps);
         const [row] = await tx
           .insert(connectorConnections)
           .values({
