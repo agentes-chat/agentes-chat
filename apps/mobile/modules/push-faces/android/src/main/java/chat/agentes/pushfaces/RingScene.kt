@@ -254,8 +254,8 @@ internal class RingScene(
         setOnClickListener { press() }
         isFocusable = false
       }
-      // 4 under the circle, whose room to press ends 8 lower.
-      addView(under, room(top = -4))
+      // 4 under the circle, whose room to press ends 8 lower. As wide as its words: beside them nothing is pressed.
+      addView(under, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(-4) })
     }
 
   /** The room the bars and the camera's cutout take. */

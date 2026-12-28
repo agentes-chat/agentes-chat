@@ -113,5 +113,7 @@ test("the words under a round control press it too, not while it is off, and a s
     [...document.querySelectorAll<HTMLElement>("*")].find((e) => e.childElementCount === 0 && e.textContent === label);
   for (const label of ["Leave", "Microphone"]) await act(async () => under(label)?.click());
   expect(pressed).toEqual(["leave"]);
-  expect(document.querySelectorAll('[aria-label="Leave"], [role="link"]')).toHaveLength(1);
+  expect(document.querySelectorAll('[aria-label="Leave"]')).toHaveLength(1);
+  // Android reads words that take a press as a link of their own.
+  expect(under("Leave")?.getAttribute("aria-hidden")).toBe("true");
 });
