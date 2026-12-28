@@ -13559,11 +13559,14 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   }
   /* A slot holding only a status (Settings' "Saved", there between saves too, to fade in place) stays on the title's
      line: on a line of its own each save would push the page down and back. */
-  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))),
-  /* A lone ⋯ too: alone on a row it reads as left behind. */
-  .ac-pagehead__actions:has(> .ac-btn--icon:only-child) {
+  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))) {
     flex-basis: auto;
     align-self: center;
+  }
+  /* A lone ⋯ too: alone on a row it reads as left behind. It centres on the title's own line, whatever goes under it. */
+  .ac-pagehead__actions:has(> .ac-btn--icon:only-child) {
+    flex-basis: auto;
+    margin-top: calc((36px - var(--control-h-md)) / 2);
   }
   .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon, .ac-btn--sm) {
     flex: 1 1 auto;
