@@ -115,7 +115,6 @@ function Connections({ syncs, onConnect }: { syncs: WikiGitSync[]; onConnect: ()
     <>
       <PageHeader
         title={t("wiki.gitSync.page")}
-        meta={t("wiki.gitSync.foldersConnected", { count: syncs.length })}
         actions={
           <Button icon="plus" onClick={() => onConnect()}>
             {t("wiki.gitSync.connectFolder")}

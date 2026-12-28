@@ -119,7 +119,6 @@ function Connections({ syncs, refresh }: { syncs: WikiGitSync[]; refresh: () => 
   return (
     <SettingsPage
       title={t("wiki.gitSync.page")}
-      subtitle={t("wiki.gitSync.foldersConnected", { count: syncs.length })}
       actions={[
         { icon: "plus", sf: "plus", label: t("wiki.gitSync.connectFolder"), onPress: () => openWikiGitConnect() },
       ]}
