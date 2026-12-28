@@ -9,7 +9,14 @@ import { can, requireChangePermission, requirePermission } from "./organizations
 import { deleteWikiPage, updateWikiPage, type WikiDeps } from "./wiki";
 import { wikiBranch, wikiDirectory, wikiRepositoryPath } from "./wiki-git-paths";
 import { checkOutgoing, clearedConflict, eligible, fileOf, reconcileWiki, recordPublished } from "./wiki-git-reconcile";
-import { checkNote, type WithGitRepository, withWikiGitRepository } from "./wiki-git-repository";
+import {
+  branchMissing,
+  checkNote,
+  type GitRemote,
+  type WithGitRepository,
+  wikiGitRemote,
+  withWikiGitRepository,
+} from "./wiki-git-repository";
 
 export { wikiGitPathOf } from "./wiki-git-paths";
 
@@ -51,6 +58,7 @@ export interface WikiGitSyncDeps {
   };
   now?: () => Date;
   withRepository?: WithGitRepository;
+  remote?: GitRemote;
 }
 
 async function readConfiguration(deps: WikiGitSyncDeps, orgId: string) {
@@ -104,26 +112,15 @@ export async function getWikiGitSync(deps: WikiGitSyncDeps, userId: string, orgI
   return readConfiguration(deps, orgId);
 }
 
-export async function configureWikiGitSync(
-  deps: WikiGitSyncDeps,
-  userId: string,
+type Target = Pick<Sync, "orgId" | "connectionId" | "host" | "repoPath">;
+
+/** A repository someone is choosing: the team's own active account, and a path its host understands. */
+async function chosenRepository(
+  db: Database,
   orgId: string,
-  input: {
-    connectionId: string;
-    repoPath: string;
-    branch: string;
-    directory?: string;
-    enabled?: boolean;
-    intervalMinutes?: number;
-  },
-) {
-  await requireManager(deps.db, userId, orgId);
-  const branch = wikiBranch(input.branch);
-  const directory = wikiDirectory(input.directory);
-  const intervalMinutes = input.intervalMinutes ?? 5;
-  if (![1, 5, 15, 30, 60].includes(intervalMinutes))
-    throw new ValidationError("Choose a supported sync interval", "wiki.git_invalid_interval");
-  const [connection] = await deps.db
+  input: { connectionId: string; repoPath: string },
+): Promise<Target> {
+  const [connection] = await db
     .select()
     .from(connectorConnections)
     .where(
@@ -140,14 +137,84 @@ export async function configureWikiGitSync(
     throw new ValidationError("Choose an active team Git connection", "wiki.git_connection_unavailable");
   }
   const repoPath = wikiRepositoryPath(host.id, input.repoPath);
+  return { orgId, connectionId: connection.id, host: host.id, repoPath };
+}
+
+/** The branches of a repository about to be connected, so its branch is picked and never guessed. */
+export async function listWikiGitBranches(
+  deps: WikiGitSyncDeps,
+  userId: string,
+  orgId: string,
+  input: { connectionId: string; repoPath: string },
+) {
+  await requireManager(deps.db, userId, orgId, false);
+  const at = await address(deps, await chosenRepository(deps.db, orgId, input), "read");
+  return (deps.remote ?? wikiGitRemote).branches(at);
+}
+
+/** The folders of one of its branches, each with how many Markdown files a sync would read there. */
+export async function listWikiGitFolders(
+  deps: WikiGitSyncDeps,
+  userId: string,
+  orgId: string,
+  input: { connectionId: string; repoPath: string; branch: string },
+) {
+  await requireManager(deps.db, userId, orgId, false);
+  const branch = wikiBranch(input.branch);
+  const at = await address(deps, await chosenRepository(deps.db, orgId, input), "read");
+  return { folders: await (deps.remote ?? wikiGitRemote).folders(at, branch) };
+}
+
+/**
+ * Before a destination is kept: its branch has to be there. One that isn't is made only when the person said so, from
+ * the branch the repository opens on. An empty repository gets its branch from the first sync.
+ */
+async function settleBranch(deps: WikiGitSyncDeps, target: Target, branch: string, create = false) {
+  const remote = deps.remote ?? wikiGitRemote;
+  const at = await address(deps, target, "write");
+  const { defaultBranch, branches } = await remote.branches(at);
+  if (!defaultBranch || branches.includes(branch)) return;
+  if (!create) throw branchMissing();
+  await remote.createBranch(at, branch, defaultBranch);
+}
+
+export async function configureWikiGitSync(
+  deps: WikiGitSyncDeps,
+  userId: string,
+  orgId: string,
+  input: {
+    connectionId: string;
+    repoPath: string;
+    branch: string;
+    /** Make the branch when the repository doesn't have it. */
+    createBranch?: boolean;
+    directory?: string;
+    enabled?: boolean;
+    intervalMinutes?: number;
+  },
+) {
+  await requireManager(deps.db, userId, orgId);
+  const branch = wikiBranch(input.branch);
+  const directory = wikiDirectory(input.directory);
+  const intervalMinutes = input.intervalMinutes ?? 5;
+  if (![1, 5, 15, 30, 60].includes(intervalMinutes))
+    throw new ValidationError("Choose a supported sync interval", "wiki.git_invalid_interval");
+  const target = await chosenRepository(deps.db, orgId, input);
+  const [current] = await deps.db
+    .select({ id: wikiGitSyncs.id })
+    .from(wikiGitSyncs)
+    .where(eq(wikiGitSyncs.orgId, orgId));
+  if (!current) await settleBranch(deps, target, branch, input.createBranch);
   const now = deps.now?.() ?? new Date();
   const saved = await deps.db.transaction(async (tx) => {
+    // Asking the repository takes a while, and what allowed it may have changed.
+    await requireManager(tx, userId, orgId);
     const [existing] = await tx.select().from(wikiGitSyncs).where(eq(wikiGitSyncs.orgId, orgId)).for("update");
     if (existing) {
       assertIdle(existing, now);
       if (
-        existing.connectionId !== connection.id ||
-        existing.repoPath !== repoPath ||
+        existing.connectionId !== target.connectionId ||
+        existing.repoPath !== target.repoPath ||
         existing.branch !== branch ||
         existing.directory !== directory
       ) {
@@ -166,10 +233,7 @@ export async function configureWikiGitSync(
     const [created] = await tx
       .insert(wikiGitSyncs)
       .values({
-        orgId,
-        connectionId: connection.id,
-        host: host.id,
-        repoPath,
+        ...target,
         branch,
         directory,
         intervalMinutes,
@@ -183,10 +247,10 @@ export async function configureWikiGitSync(
     return created;
   });
   if (!saved) throw new ConflictError("Git sync settings have changed", "wiki.git_sync_reconfigure");
-  const current = await readConfiguration(deps, orgId);
-  if (!current || current.id !== saved.id)
+  const view = await readConfiguration(deps, orgId);
+  if (!view || view.id !== saved.id)
     throw new ConflictError("Git sync settings have changed", "wiki.git_sync_reconfigure");
-  return current;
+  return view;
 }
 
 export async function removeWikiGitSync(deps: WikiGitSyncDeps, userId: string, orgId: string) {
@@ -216,7 +280,7 @@ export async function setWikiGitSyncEnabled(deps: WikiGitSyncDeps, userId: strin
 
 const unavailable = () =>
   new ForbiddenError("Reconnect the workspace Git account to sync this repository", "wiki.git_auth_required");
-async function teamConnection(db: Database, sync: Sync) {
+async function teamConnection(db: Database, sync: Target) {
   const [connection] = await db
     .select()
     .from(connectorConnections)
@@ -235,11 +299,11 @@ async function teamConnection(db: Database, sync: Sync) {
   return connection;
 }
 
-async function destination(deps: WikiGitSyncDeps, sync: Sync) {
-  const connection = await teamConnection(deps.db, sync);
+async function address(deps: WikiGitSyncDeps, target: Target, access: "read" | "write") {
+  const connection = await teamConnection(deps.db, target);
   const host = gitHostOf(connection.connector);
   if (!host) throw unavailable();
-  const repoPath = wikiRepositoryPath(host.id, sync.repoPath);
+  const repoPath = wikiRepositoryPath(host.id, target.repoPath);
   const at = host.at(connection.serverUrl, deps.connectors.http ?? fetch);
   const [owner, repo] = repoPath.split("/");
   const token =
@@ -247,21 +311,25 @@ async function destination(deps: WikiGitSyncDeps, sync: Sync) {
       ? await githubToken(
           { connectors: deps.connectors, app: deps.github.app() },
           deps.github.http,
-          { db: deps.db, orgId: sync.orgId },
+          { db: deps.db, orgId: target.orgId },
           connection,
           { owner, repo },
-          { contents: "write" },
+          { contents: access },
         )
       : await hostConnectionToken(deps.connectors, connection).catch(() => null);
   if (!token) throw unavailable();
   return {
     remote: host.remote(at, repoPath),
-    branch: sync.branch,
-    directory: sync.directory,
     authorization: basic(host.gitLogin(token)),
     resolveHost: deps.connectors.resolveHost,
   };
 }
+
+const destination = async (deps: WikiGitSyncDeps, sync: Sync) => ({
+  ...(await address(deps, sync, "write")),
+  branch: sync.branch,
+  directory: sync.directory,
+});
 
 const idle = (now: Date) => or(isNull(wikiGitSyncs.syncingUntil), lte(wikiGitSyncs.syncingUntil, now));
 const nextRun = sql`(case when ${wikiGitSyncs.lastError} is not null then ${wikiGitSyncs.updatedAt}

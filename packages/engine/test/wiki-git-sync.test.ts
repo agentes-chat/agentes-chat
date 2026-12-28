@@ -15,11 +15,13 @@ import {
   setWikiPageLock,
   updateWikiPage,
 } from "../src/wiki";
-import { withGitIndex } from "../src/wiki-git-repository";
+import { createGitBranch, gitBranches, gitFolders, withGitIndex } from "../src/wiki-git-repository";
 import {
   configureWikiGitSync,
   getWikiGitConflict,
   getWikiGitSync,
+  listWikiGitBranches,
+  listWikiGitFolders,
   removeWikiGitSync,
   resolveWikiGitConflict,
   runDueWikiGitSyncs,
@@ -69,6 +71,11 @@ async function workspace() {
       expect(target.remote).toBe("https://gitlab.com/acme/team/notes.git");
       expect(target.authorization).toBe(`Basic ${Buffer.from(`oauth2:${key.apiKey}`).toString("base64")}`);
       return withGitIndex({ ...target, remote: bare }, env, use);
+    },
+    remote: {
+      branches: () => gitBranches(bare, env),
+      folders: (_at, branch) => gitFolders(bare, branch, env),
+      createBranch: (_at, branch, from) => createGitBranch(bare, branch, from, env),
     },
   };
   const config = await configureWikiGitSync(deps, userId, orgId, {
@@ -461,3 +468,56 @@ test("a team reconnect on the same host preserves mappings without redirecting s
   expect((await w.saved())?.connectionId).toBe(refreshed.id);
   await expect(w.sync()).rejects.toMatchObject({ code: "wiki.git_auth_required" });
 }, 20_000);
+
+test("a branch that isn't there is refused before anything is saved, and made only when asked for", async () => {
+  const w = await workspace();
+  await w.remote({ "Guide.md": "one" });
+  await removeWikiGitSync(w.deps, w.userId, w.orgId);
+  const repository = { connectionId: w.connection.id, repoPath: "acme/team/notes" };
+  expect(await listWikiGitBranches(w.deps, w.userId, w.orgId, repository)).toEqual({
+    defaultBranch: "main",
+    branches: ["main"],
+  });
+  expect(await listWikiGitFolders(w.deps, w.userId, w.orgId, { ...repository, branch: "main" })).toEqual({
+    folders: [
+      { path: ".", notes: 1 },
+      { path: "docs", notes: 1 },
+      { path: "docs/wiki", notes: 1 },
+    ],
+  });
+  const connect = (input: { branch: string; createBranch?: boolean }) =>
+    configureWikiGitSync(w.deps, w.userId, w.orgId, { ...repository, directory: "docs/wiki", ...input });
+  await expect(connect({ branch: "wikki" })).rejects.toMatchObject({ code: "wiki.git_branch_missing" });
+  expect(await w.saved()).toBeNull();
+  expect((await listWikiGitBranches(w.deps, w.userId, w.orgId, repository)).branches).toEqual(["main"]);
+
+  expect(await connect({ branch: "wiki", createBranch: true })).toMatchObject({ branch: "wiki" });
+  // Changing how often it runs asks nothing of the repository.
+  const branches = () => Promise.reject(new Error("offline"));
+  const offline = { ...w.deps, remote: { ...w.deps.remote, branches } } as WikiGitSyncDeps;
+  await configureWikiGitSync(offline, w.userId, w.orgId, {
+    ...repository,
+    directory: "docs/wiki",
+    branch: "wiki",
+    intervalMinutes: 30,
+  });
+  expect(await w.sync()).toMatchObject({ pulled: 1, conflicts: 0 });
+});
+
+test("a workspace reset asked for while the repository answers stops the connection", async () => {
+  const w = await workspace();
+  await w.remote({ "Guide.md": "one" });
+  await removeWikiGitSync(w.deps, w.userId, w.orgId);
+  const branches = async () => {
+    await requestReset(w.db, w.userId, w.orgId);
+    return { defaultBranch: "main", branches: ["main"] };
+  };
+  const deps = { ...w.deps, remote: { ...w.deps.remote, branches } } as WikiGitSyncDeps;
+  const connect = configureWikiGitSync(deps, w.userId, w.orgId, {
+    connectionId: w.connection.id,
+    repoPath: "acme/team/notes",
+    branch: "main",
+  });
+  await expect(connect).rejects.toMatchObject({ code: "org.resetting" });
+  expect(await w.saved()).toBeNull();
+});
