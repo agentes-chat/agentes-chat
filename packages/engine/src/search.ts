@@ -381,13 +381,13 @@ async function routineReportChannel(db: Database, orgId: string, agentId: string
 /**
  * Channels a person can read: the ones they belong to and, for an administrator, every channel (never a DM).
  * `archived`: archived ones too; `"code"`: closed code sessions too, whose memory is still recalled where everyone
- * reads them (ADR 0215 §19), and no other archived channel.
+ * reads them (ADR 0215 §19), and no other archived channel. `dms: false`: no direct conversation.
  */
 export async function userVisibleChannels(
   db: Database,
   orgId: string,
   userId: string,
-  options: { archived?: boolean | "code" } = {},
+  options: { archived?: boolean | "code"; dms?: boolean } = {},
 ) {
   const archived =
     options.archived === "code"
@@ -403,6 +403,7 @@ export async function userVisibleChannels(
       and(
         eq(channels.orgId, orgId),
         archived,
+        options.dms === false ? ne(channels.kind, "dm") : undefined,
         or(isNotNull(channelMembers.id), adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`)),
       ),
     );
@@ -636,6 +637,8 @@ export interface UserSearchFilters extends Pick<SearchQuery, "after" | "before" 
   channelIds?: string[];
   /** What an agent reads for them, in place of `userVisibleChannels` (`personReach`). */
   reach?: string[];
+  /** False: no message of a direct conversation. */
+  dms?: boolean;
   messages?: MessageFilter;
 }
 
@@ -648,8 +651,8 @@ export async function searchForUser(
     Pick<SearchQuery, "match" | "minTextRank" | "link" | "typos">,
 ) {
   const membership = await requirePermission(deps.db, userId, orgId, "read");
-  const { channelIds, reach, ...rest } = input;
-  let visible = reach ?? (await userVisibleChannels(deps.db, orgId, userId));
+  const { channelIds, reach, dms, ...rest } = input;
+  let visible = reach ?? (await userVisibleChannels(deps.db, orgId, userId, { dms }));
   if (channelIds) {
     const wanted = new Set(channelIds);
     visible = visible.filter((id) => wanted.has(id));

@@ -29,8 +29,10 @@ can answer from the phone.
 The panel shows and continues the same DM with the agent the app has. Nothing is a second history.
 
 - The browser credential gains one right: to read and post in the DMs between its owner and the agents that owner gave
-  this browser. It still reaches no channel, no other DM, no file by itself, no settings and no model API. Taking an
-  agent off the browser or disconnecting it ends the right at once.
+  this browser. It still opens no channel, no other DM, no file by itself, no settings and no model API. Taking an
+  agent off the browser or disconnecting it ends the right at once. Two things go with it, each kept narrow: what the
+  team knows about a page (§3) answers with titles and short excerpts from channels, tasks, files and the wiki, and a
+  request in these DMs can be refused, but approved only when it is for something this browser would do (§5).
 - A message typed in the panel is the person's own words (`origin` `app`), since the panel is our own interface and the
   person paired it. The page it is about travels apart from the words: `meta.pages` holds each address, title and,
   when they chose it, the selected text or the marked element. The agent reads those as untrusted text, never as part
@@ -58,7 +60,12 @@ grant each. Stop, Take over and the end of sharing when the person leaves for an
 
 While the panel is open on a page, it lists up to three things of the workspace about it: messages, tasks and files
 with a link to this address, written in any way, then those whose title is the page's own. The server answers with the
-owner's own reach (`task-access.ts`, `search.ts`), and only with a title, who and when. Opening one goes to the app.
+owner's own reach (`task-access.ts`, `search.ts`), and only with a title or a short excerpt of a message, who and when.
+Opening one goes to the app.
+
+Nothing of a direct conversation is in it: no message, no task and no file tied to one, whoever the conversation is with.
+The browser says which address and which title it asks about, so whoever took its credential could look for any phrase.
+For the same reason a browser asks 60 times in five minutes at most, which is more than a person opens.
 
 The lookup sends the address without its query and fragment, and the title. A page with no title has its address in that
 place, and it goes without them there too. The lookup runs only with the panel open and never in a private window, is not
@@ -93,8 +100,12 @@ value that changed asks again.
 
 The card says all that a yes rests on: the site, the control, what it stands beside where that says which one it is
 ("Delete" in the row "Invoice 3 $30"), and each value whole. An email is there as it leaves, in plain text: drawn as
-Markdown, a link would hide where it goes. What only the app can show whole, as a request that somebody outside led to,
-is approved there, and the panel takes the person to it.
+Markdown, a link would hide where it goes.
+
+The panel approves only what this browser would do. A command, a deploy, a payment by another tool or an email shows
+there whole and can be refused, and is approved in the app or on the phone, where the panel takes the person. The panel
+also writes as its owner, so whoever took the credential could otherwise ask an agent for any of these and then say yes
+to it. A request that somebody outside led to is approved in the app too.
 
 A site the browser itself keeps from the extension still needs the click in the panel, which the browser requires.
 
@@ -397,8 +408,10 @@ reply that the model's own safeguards stopped says that the model refused, and n
 
 ## Consequences
 
-- A stolen browser credential now reads the DMs with this browser's agents, where before it could only act on offers.
-  It stays revocable in Devices, limited to one workspace and one person, and kept where only extension pages read it.
+- A stolen browser credential now reads the DMs with this browser's agents and writes there as their owner, where before
+  it could only act on offers. It can look for an address or a title in channels, tasks, files and the wiki, slowly, and
+  gets titles and excerpts back. It can approve what this browser would do on a page, and nothing else. It stays
+  revocable in Devices, limited to one workspace and one person, and kept where only extension pages read it.
 - An older server has no conversation route: the panel then offers what it offers today. An older extension keeps
   working on a newer server.
 - Agents in one tab can still undo each other's work, as people in one document can. Their pieces, and what each answer

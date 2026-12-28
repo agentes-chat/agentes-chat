@@ -684,6 +684,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       tags,
       security,
       summary: "Decide a request on a card of this conversation",
+      description: "Refuses any of them. Approves what this browser would do, and nothing else (409).",
       request: {
         params: ChatParams,
         body: body(
@@ -691,9 +692,6 @@ export function browserDeviceRoutes(deps: AppDeps) {
             approvalId: z.uuid(),
             decision: z.enum(["approve", "refuse"]),
             reason: z.string().max(APPROVAL_REASON_MAX).optional(),
-            files: z.boolean().optional().openapi({
-              description: "The card named each file the email carries: approving one with files takes it (else 409).",
-            }),
           }),
         ),
       },
@@ -718,7 +716,7 @@ export function browserDeviceRoutes(deps: AppDeps) {
       security,
       summary: "What the workspace already has about the page in front",
       description:
-        "Messages, tasks, files and wiki pages I can read with a link to the page, whatever the link carries after `?`, then those that only have its name. Send the address without `?` and `#`: what an item's own links carry is in `links`. No model is called, and nothing of it is stored.",
+        "Messages of channels, tasks, files and wiki pages I can read, none of a direct conversation, with a link to the page, whatever the link carries after `?`, then those that only have its name. Send the address without `?` and `#`: what an item's own links carry is in `links`. No model is called, and nothing of it is stored.",
       request: {
         body: body(z.object({ url: z.string().max(DEVICE_LIMITS.url), title: PageWords }).strict()),
       },
@@ -747,7 +745,13 @@ export function browserDeviceRoutes(deps: AppDeps) {
         ...refused,
       },
     }),
-    async (c) => c.json({ items: await teamKnows(search, c.get("device"), c.req.valid("json")) }, 200),
+    async (c) => {
+      const device = c.get("device");
+      // Twice a page at most, and it answers with words of channels: enough for a person, too little to go through them.
+      const allowed = await rateLimiter.consume(`browser-page:${device.id}`, { limit: 60, windowMs: 300_000 });
+      if (!allowed.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      return c.json({ items: await teamKnows(search, device, c.req.valid("json")) }, 200);
+    },
   );
   /** How many streams each browser has open here. */
   const streams = new Map<string, number>();

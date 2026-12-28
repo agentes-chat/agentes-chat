@@ -3,7 +3,7 @@ import type { PageRef } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema } from "@agenteschat/db";
 import type { AppLocale } from "@agenteschat/i18n/locale";
 import { approvalTitleIn } from "../approval-wording";
-import { type ApprovalView, decideApproval, listApprovals, takesCertificate } from "../approvals";
+import { type ApprovalView, decideApproval, listApprovals } from "../approvals";
 import { type ArtifactDeps, createFileArtifact } from "../artifacts";
 import { UUID } from "../authority";
 import { cancelRun } from "../cancel";
@@ -21,6 +21,7 @@ import { openingFor } from "./device-opening";
 import { divideRequest } from "./device-split";
 import { type BrowserDeviceRow, browserDeviceTopic, pairedBrowser } from "./devices";
 import { cleanPages } from "./page-ref";
+import { PERSONAL_BROWSER } from "./types";
 
 /**
  * The extension's panel as the direct conversation (ADR 0341 §1): the DM between the browser's owner and an agent they
@@ -91,10 +92,11 @@ function unansweredBy({ id, name }: { id: string; name: string }, messages: Mess
 }
 
 /**
- * A yes to these is given where the whole request is read: one that somebody outside led to, and a command that takes a
- * certificate, which it could copy.
+ * The browser's credential says yes only to what this browser does (ADR 0341 §5). Whoever took it could ask an agent
+ * for a command or an email as its owner, and approve that too. `readFirst`: somebody outside led to the request.
  */
-const onlyInApp = (a: Pick<ApprovalView, "readFirst" | "tool" | "title">) => a.readFirst || takesCertificate(a);
+const isOfBrowser = (a: { tool: string }) => a.tool === PERSONAL_BROWSER;
+const onlyInApp = (a: Pick<ApprovalView, "readFirst" | "tool">) => a.readFirst || !isOfBrowser(a);
 
 /** One page of the conversation's main timeline, newest last. */
 export async function readPanelChat(
@@ -275,21 +277,21 @@ export async function stopPanelRun(
   await cancelRun(deps, device.ownerUserId, device.orgId, runId, { chain: true });
 }
 
-/** A card of this conversation, decided as in the app: `decideApproval` says who may. `files`: it named an email's. */
+/** A card of this conversation: a no to any of them, a yes to its browser's own. `decideApproval` says who may. */
 export async function decidePanelApproval(
   deps: Parameters<typeof decideApproval>[0],
   device: BrowserDeviceRow,
   agentId: string,
   approvalId: string,
-  input: { decision: "approve" | "refuse"; reason?: string; files?: boolean },
+  input: { decision: "approve" | "refuse"; reason?: string },
 ) {
   const channelId = await requireDm(deps.db, device, agentId);
   const [asked] = await deps.db
-    .select({ tool: approvals.tool, title: approvals.title })
+    .select({ tool: approvals.tool })
     .from(approvals)
     .where(and(eq(approvals.orgId, device.orgId), eq(approvals.id, approvalId), eq(approvals.channelId, channelId)));
   if (!asked) throw new NotFoundError("Approval not found");
-  if (input.decision === "approve" && takesCertificate(asked))
+  if (input.decision === "approve" && !isOfBrowser(asked))
     throw new ConflictError("Open this request in agentes.chat to approve it", "approval.read_first");
   return decideApproval(deps, device.ownerUserId, device.orgId, approvalId, input);
 }

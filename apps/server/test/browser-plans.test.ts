@@ -375,11 +375,11 @@ test("an extension from before plans gets the same steps one command at a time",
 test("a browser that goes on asking for work is there however long its agent is at one call", async () => {
   const { working, poll, answer, extension, paired } = await setup();
   await poll({ protocol: 1 });
-  // It last asked almost as long ago as one that is gone.
-  const { browserDevices: devices } = schema;
-  const seen = new Date(Date.now() - 53_500);
-  await t.db.update(devices).set({ lastSeenAt: seen }).where(eq(devices.id, paired.id));
   const { invoke } = await working();
+  // It last asked almost as long ago as one that is gone. Nothing slow comes between this and the call.
+  const { browserDevices: devices } = schema;
+  const seen = new Date(Date.now() - 52_500);
+  await t.db.update(devices).set({ lastSeenAt: seen }).where(eq(devices.id, paired.id));
   const asked = invoke({ do: `tab ${TAB}\nclick Save` });
   const texts = [
     JSON.stringify({ controls: [{ ref: "r1", kind: "button", label: "Save" }], text: "" }),

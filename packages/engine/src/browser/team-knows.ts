@@ -1,16 +1,16 @@
 import { DEVICE_LIMITS } from "@agenteschat/adapters/browser-device";
 import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
-import { personAgentDmKey } from "../dms";
 import { cutText, escapeRegExp, pgSafeText } from "../format";
 import { replyExcerpt } from "../messages";
 import { describeHits, type SearchDeps, searchForUser } from "../search";
-import { type BrowserDeviceRow, pairedBrowser } from "./devices";
+import type { BrowserDeviceRow } from "./devices";
 
 /**
  * What the workspace already has about the page in front (ADR 0341 §3): what holds its address, then what holds its
- * name, as the browser's owner may read it. No model and no embedding: the page's address goes nowhere else, and is
- * neither stored nor logged.
+ * name, as the browser's owner may read it. Nothing of a direct conversation: the browser's credential asks this, with
+ * any address and any name, and reaches no other than those with its own agents. No model and no embedding: the page's
+ * address goes nowhere else, and is neither stored nor logged.
  */
 const { artifacts, channels, issueAssignees, issues, searchDocuments: docs, users, agents, wikiPages } = schema;
 
@@ -87,23 +87,6 @@ export async function teamKnows(
   const address = pageAddress(page.url);
   const name = pageName(page.title);
   if (!address && !name) return [];
-  const { agents: here } = await pairedBrowser(db, device);
-  // Their own talk with these agents is what the panel shows already.
-  const own = here.length
-    ? await db
-        .select({ id: channels.id })
-        .from(channels)
-        .where(
-          and(
-            eq(channels.orgId, orgId),
-            inArray(
-              channels.dmKey,
-              here.map((a) => personAgentDmKey(ownerUserId, a.id)),
-            ),
-          ),
-        )
-    : [];
-  const skip = new Set(own.map((c) => c.id));
   // Asked at every page opened, and most pages are in nothing: nothing close to them is looked for.
   const search = (text: string, link?: string) =>
     searchForUser(deps, ownerUserId, orgId, {
@@ -113,14 +96,29 @@ export async function teamKnows(
       limit: MOST,
       wordsOnly: true,
       typos: false,
+      dms: false,
     });
   const [byAddress, byName] = await Promise.all([
     address ? search(`"${address}"`, address) : [],
     name ? search(`"${name}"`) : [],
   ]);
-  const found = [...byAddress, ...byName].filter(
-    (h, i, all) => !h.channelIds.some((id) => skip.has(id)) && all.findIndex((o) => o.sourceId === h.sourceId) === i,
-  );
+  const hits = [...byAddress, ...byName].filter((h, i, all) => all.findIndex((o) => o.sourceId === h.sourceId) === i);
+  if (!hits.length) return [];
+  // A task or a file of a direct conversation is as private as its messages, which weren't searched.
+  const dms = await db
+    .select({ id: channels.id })
+    .from(channels)
+    .where(
+      and(
+        eq(channels.orgId, orgId),
+        eq(channels.kind, "dm"),
+        inArray(
+          channels.id,
+          hits.flatMap((h) => h.channelIds),
+        ),
+      ),
+    );
+  const found = hits.filter((h) => !dms.some(({ id }) => h.channelIds.includes(id)));
   if (!found.length) return [];
   // The search reads words: only what really holds the address or the name shows.
   const texts = await db

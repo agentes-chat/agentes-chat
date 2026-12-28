@@ -372,7 +372,7 @@ test("a watched value wakes the agent once, to tell and never to act", async () 
   expect((await extension(`chat/${agentId}/watch`, { ...news, id: crypto.randomUUID() })).status).toBe(404);
 });
 
-test("a card in the panel shows all a yes rests on, and what only the app can show whole is approved there", async () => {
+test("a card in the panel shows all a yes rests on, and only what this browser would do is approved there", async () => {
   const { orgId, agentId, extension, say, chat } = await setup();
   const sent = await say("Clean this up");
   const { channelId } = await chat();
@@ -437,9 +437,9 @@ test("a card in the panel shows all a yes rests on, and what only the app can sh
     ]),
   );
   // The whole of it, where the request's own line stops at 500 characters.
-  expect(seen.get(command)).toMatchObject({ inApp: false, code: long, rows: [], why: "To free some space" });
+  expect(seen.get(command)).toMatchObject({ inApp: true, code: long, rows: [], why: "To free some space" });
   const shown = seen.get(posts);
-  expect(shown).toMatchObject({ inApp: false, code: null });
+  expect(shown).toMatchObject({ inApp: true, code: null });
   expect(shown?.rows.map(({ label, value }) => `${label}: ${value}`).sort()).toEqual([
     "Channel: #geral",
     "Text: Everyone, the price goes up tomorrow",
@@ -448,14 +448,12 @@ test("a card in the panel shows all a yes rests on, and what only the app can sh
   expect(seen.get(certificate)?.inApp).toBe(true);
   expect(seen.get(outside)?.inApp).toBe(true);
 
-  const decide = async (approvalId: string, decision: string, extra: object = {}) =>
-    (await extension(`chat/${agentId}/decide`, { approvalId, decision, ...extra })).status;
-  for (const id of [certificate, outside]) {
+  const decide = async (approvalId: string, decision: string) =>
+    (await extension(`chat/${agentId}/decide`, { approvalId, decision })).status;
+  // Whoever took this browser's credential can't have an agent do more and say yes to it. A no is safe from anywhere.
+  for (const id of [command, posts, files, certificate, outside]) {
     expect(await decide(id, "approve")).toBe(409);
     expect(await decide(id, "refuse")).toBe(200);
   }
-  // An email's files leave with it: the card says it named them.
-  expect(await decide(files, "approve")).toBe(409);
-  expect(await decide(files, "approve", { files: true })).toBe(200);
-  expect(await decide(command, "approve")).toBe(200);
+  expect(await decide(script, "approve")).toBe(200);
 });
