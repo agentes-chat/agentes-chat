@@ -175,9 +175,7 @@ export const KNOWLEDGE_FIELDS = z
       .string()
       .max(200)
       .optional()
-      .describe(
-        "wiki_folder_move: the folder's new path, whole. wiki_replaced: the page that holds instead (none: slug holds again)",
-      ),
+      .describe("wiki_folder_move: its new path, whole. wiki_replaced: the page that holds (none: slug holds again)"),
     follow: z.boolean().optional().describe("wiki_audience: take the folder's access and no other"),
     on: z.boolean().optional(),
     everyone: z.boolean().optional().describe("Who sees: every member, or else role_ids and user_ids"),
