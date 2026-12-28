@@ -6364,10 +6364,10 @@
       "browserProfileRequest": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 브라우저 프로필을 하나 더 요청해요",
       "desktopTaken": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 컴퓨터 화면 제어를 넘겨받았어요",
       "planLent": "<b>{{name}}</b> 님이 내 {{plan}} 플랜을 <b>{{agent}}</b>에 연결했어요",
-      "planNearWeekly": "<b>{{plan}}</b>이(가) 주간 한도의 {{percent}}%를 사용했어요",
-      "planNearMonthly": "<b>{{plan}}</b>이(가) 월간 한도의 {{percent}}%를 사용했어요",
       "planServes": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
       "planModelDropped": "{{model}} 모델이 {{plan}}에서 빠졌어요. 다른 모델을 고를 때까지 <b>{{name}}</b>은(는) {{runs}}을(를) 써요.",
+      "planNearWeekly": "<b>{{plan}}</b>이(가) 주간 한도의 {{percent}}%를 사용했어요",
+      "planNearMonthly": "<b>{{plan}}</b>이(가) 월간 한도의 {{percent}}%를 사용했어요",
       "audienceNarrowed": "이제 <b>{{name}}</b>와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌고, 내 플랜은 나에게만 응답해요.",
       "routineWaitingPlan": "<b>{{name}}</b>이(가) 루틴을 실행하려고 요금제 한도가 초기화되기를 기다리고 있어요",
       "routineWaitingPlanAt_other": "루틴 {{count}}개가 {{plan}}이(가) {{when}}에 돌아오기를 기다리고 있어요",
@@ -6915,8 +6915,8 @@
           "waits": "한도에 도달하면 초기화될 때까지 기다려요.",
           "now": "그동안 {{account}}(으)로 이어서 해요.",
           "waitsNow": "초기화될 때까지 기다려요.",
-          "ownFirst": "이 컴퓨터의 계정 먼저 사용",
-          "otherMaker": "{{account}}({{maker}})"
+          "otherMaker": "{{account}}({{maker}})",
+          "ownFirst": "이 컴퓨터의 계정 먼저 사용"
         },
         "pinned": "이 계정만",
         "pinnedHint": "한도에 도달하면 다음 계정으로 넘어가지 않고 이 계정이 초기화될 때까지 기다려요.",
@@ -9439,13 +9439,13 @@
     },
     "work": {
       "label": "{{name}}의 작업",
-      "downstream": "위임한 작업",
       "runningTitle": "{{name}}이(가) 작업 중이에요",
       "waitingTitle": "{{name}}이(가) 나를 기다리고 있어요",
       "finishedTitle": "{{name}}이(가) 마쳤어요",
       "finishedMeta": "{{when}} · {{name}}이(가) 넘김",
       "answer": "답하기",
       "stalledTitle": "{{name}}이(가) {{when}} 멈췄어요",
+      "downstream": "위임한 작업",
       "stalledText": "작업은 아직 {{name}}에게 있지만 진행 중인 실행이 없어요.",
       "started": "{{when}} 시작",
       "starting": "시작하는 중…",
@@ -11535,9 +11535,7 @@
     "agents": {
       "title": "이 스킬을 가진 에이전트",
       "none": "아직 에이전트가 없어요.",
-      "choose": "에이전트 선택",
-      "dialogTitle": "{{name}}을(를) 가진 에이전트",
-      "dialogText": "켜진 에이전트는 작업에 필요할 때마다 사용해요."
+      "choose": "에이전트 선택"
     },
     "updated": "{{when}} 업데이트됨",
     "source": {
@@ -11547,7 +11545,6 @@
       "manual": "여기서 만듦"
     },
     "defaultChip": "새 에이전트에 켜짐",
-    "defaultForNew": "새 에이전트에 켜기",
     "editLinkNote": "링크에서 가져온 스킬이에요. “링크에서 업데이트”를 누르면 여기서 바꾼 내용이 대체돼요.",
     "tab": {
       "github": "GitHub 링크",
@@ -11610,7 +11607,6 @@
     "reinstall": "에이전트가 이 파일을 사용할 수 있도록 스킬을 다시 설치하세요.",
     "edit": "편집",
     "save": "저장",
-    "saved": "{{name}}을(를) 저장했어요.",
     "refresh": "링크에서 업데이트",
     "refreshed": "{{name}}을(를) 링크에서 업데이트했어요.",
     "upToDate": "{{name}}은(는) 이미 링크와 같아요.",
@@ -11625,7 +11621,6 @@
     "undone": "{{name}}을(를) 버전 {{version}}(으)로 되돌렸어요.",
     "agentsImprove": "에이전트가 스킬을 스스로 개선해요",
     "agentsImproveHelp": "에이전트가 스킬이 틀렸거나 단계가 빠진 걸 발견하면 바로 고쳐요. 새 버전은 실행 취소할 수 있고, 스킬을 만든 사람에게 알려요.",
-    "agentsImproveThis": "에이전트가 이 스킬을 스스로 개선해요",
     "personal": {
       "note": "이 스킬은 나만 볼 수 있어요. 에이전트는 내가 요청할 때 사용해요.",
       "emptyTitle": "나만의 스킬을 보관하세요",
@@ -11644,7 +11639,6 @@
       "title": "에이전트의 변경",
       "empty": "아직 이 스킬을 바꾼 에이전트가 없어요.",
       "show": "변경 보기",
-      "hide": "변경 숨기기",
       "undone": "취소됨"
     },
     "diff": {
@@ -11656,11 +11650,14 @@
       "files": "실행되는 파일",
       "newFile": "새 파일",
       "changedFile": "변경됨",
-      "large": "너무 커서 여기서 보여줄 수 없어요. 링크에서 확인하세요.",
+      "goneFile": "삭제됨",
+      "tooLarge": "너무 커서 여기에 표시할 수 없어요.",
+      "fromLink": "링크 내용",
       "unavailable": "링크에서 업데이트를 누르면 무엇이 바뀌는지 볼 수 있어요."
     },
     "pending": {
       "title": "링크에서 받은 업데이트가 실행되는 파일을 바꿔요: {{files}}",
+      "titleText": "이 스킬의 링크에 새 버전이 있어요",
       "lead": "이 파일들을 믿을 수 있을 때만 적용하세요. 에이전트가 자기 컴퓨터에서 이 파일들을 실행해요.",
       "edited": "링크에 새 버전이 있고, 에이전트도 이 스킬을 바꿨어요",
       "editedLead": "어느 버전을 남길지 고르세요. 나중에 되돌릴 수 있어요.",
@@ -11693,7 +11690,118 @@
       "waiting": "{{name}} 업데이트가 스크립트를 바꿔요",
       "waitingEdited": "{{name}}이(가) 링크와 에이전트 양쪽에서 바뀌었어요. 남길 버전을 고르세요",
       "failed": "{{name}}을(를) 링크에서 업데이트하지 못했어요",
-      "edited": "에이전트가 {{name}}을(를) 개선했어요"
+      "edited": "에이전트가 {{name}}을(를) 개선했어요",
+      "change": "{{name}} 변경이 결정을 기다리고 있어요",
+      "live": "{{name}}이(가) 변경되어 이미 사용 중이에요",
+      "approved": "{{name}} 변경이 승인됐어요",
+      "refused": "{{name}} 변경이 거절됐어요",
+      "given": "이제 {{name}} 담당자예요",
+      "returned": "{{name}}에 대한 변경이 돌아왔어요",
+      "taken": "이제 다른 사람이 {{name}}을(를) 책임져요",
+      "access": "{{name}}을(를) 편집할 수 있는 사람이 바뀌었어요"
+    },
+    "change": {
+      "title": "{{name}}이(가) 이 스킬을 바꾸고 싶어 해요",
+      "titleBack": "{{name}}이(가) 버전 {{version}}(으)로 돌아가고 싶어 해요",
+      "mine": {
+        "checking": "내 변경을 확인하는 중",
+        "returned": "내 변경이 돌아왔어요",
+        "waiting": "내 변경이 {{name}}의 승인을 기다려요",
+        "waitingAny": "내 변경이 승인을 기다려요"
+      },
+      "more": "함께 기다리는 변경",
+      "marked": "바뀌는 부분",
+      "marksAdded": "추가",
+      "marksRemoved": "삭제",
+      "suggest": "변경 제안",
+      "sendSuggestion": "제안 보내기",
+      "approve": "승인",
+      "refuse": "거절",
+      "withdraw": "철회",
+      "approved": "{{name}}은(는) 이제 버전 {{version}}이에요.",
+      "refused": "변경을 거절했어요.",
+      "withdrawn": "변경을 철회했어요.",
+      "live": "확인을 통과했어요. {{name}}은(는) 이제 버전 {{version}}이에요.",
+      "savesNow": "저장하면 바로 {{agents}}에 적용돼요.",
+      "savesNobody": "아직 사용하는 에이전트가 없어요.",
+      "savesChecked": "확인을 통과하면 바로 적용돼요.",
+      "savesWaiting": "{{name}}이(가) 승인해야 적용돼요.",
+      "savesWaitingAny": "누군가 승인해야 적용돼요.",
+      "savesTheirs": "{{name}}의 변경이 포함돼요. 저장하면 승인돼요.",
+      "checking": "확인 중",
+      "checkingText": "사람들이 에이전트에게 부탁하는 일로 시험하고 있어요.",
+      "passed": "확인 통과",
+      "passedText": "주소, 권한, 파일은 그대로예요.",
+      "tested": "{{names}}이(가) 평소 받는 부탁으로 시험했고, 전과 똑같이 잘했어요.",
+      "found": "확인에서 살펴볼 점을 찾았어요",
+      "failed": "확인을 통과하지 못했어요",
+      "testFailed": "{{name}}의 결과가 더 나빠졌어요",
+      "testOk": "전과 똑같이 좋아요.",
+      "tests": "시험 보기",
+      "testsHide": "시험 숨기기",
+      "finding": {
+        "address": "새 주소: {{value}}",
+        "script": "에이전트가 실행하는 파일: {{value}}",
+        "permissions": "에이전트가 할 수 있는 일을 다뤄요."
+      },
+      "unchecked": "확인할 수 있는 AI가 없었어요",
+      "uncheckedText": "승인하기 전에 읽어 보세요.",
+      "outdated": "스킬의 같은 부분이 바뀌었어요",
+      "outdatedText": "변경을 편집하면 승인할 수 있어요.",
+      "ask": "에이전트에게 의견 묻기",
+      "askAnother": "다른 의견 묻기",
+      "askOf": "의견을 물을 에이전트",
+      "uses": "이 스킬을 사용해요",
+      "opinion": {
+        "reading": "{{name}}이(가) 읽고 있어요",
+        "ok": "{{name}}은(는) 승인하겠대요",
+        "no": "{{name}}은(는) 승인하지 않겠대요",
+        "left": "{{name}}이(가) 결정을 맡겼어요",
+        "failed": "{{name}}이(가) 읽지 못했어요"
+      }
+    },
+    "access": {
+      "title": "액세스",
+      "dialogTitle": "{{name}} 액세스",
+      "edits": "편집하는 사람의 변경은 확인 후 바로 적용돼요. 제안하는 사람은 {{name}}의 승인을 기다려요.",
+      "editsYou": "편집하는 사람의 변경은 확인 후 바로 적용돼요. 제안하는 사람은 내 승인을 기다려요.",
+      "editsAny": "편집하는 사람의 변경은 확인 후 바로 적용돼요. 제안하는 사람은 에이전트를 관리하는 사람의 승인을 기다려요.",
+      "closed": "목록에 있는 사람만 이 스킬을 볼 수 있어요. 에이전트는 이 사람들이 부탁할 때만 사용해요.",
+      "level": {
+        "owner": "책임자",
+        "edit": "편집",
+        "suggest": "제안",
+        "use": "사용만",
+        "none": "볼 수 없음",
+        "approves": "승인"
+      },
+      "onlyYou": "나만 볼 수 있어요",
+      "you": "나",
+      "managers": "에이전트를 관리하는 사람",
+      "everyone": "모두",
+      "agents": "이 스킬을 가진 에이전트",
+      "roleDetail_other": "역할 · {{count}}명",
+      "people": "사람",
+      "roles": "역할",
+      "add": "사람 또는 역할 추가",
+      "addSearch": "사람과 역할 검색",
+      "levelOf": "{{name}}이(가) 할 수 있는 일",
+      "approver": "제안을 승인하는 사람",
+      "approverHint": "새 주소, 실행되는 파일, 권한은 언제나 사람을 기다려요.",
+      "more_other": "그 외 {{count}}개",
+      "saved": "액세스를 저장했어요.",
+      "passed": "이제 {{name}}이(가) {{skill}}을(를) 책임져요."
+    },
+    "versions": {
+      "title": "버전",
+      "name": "버전 {{version}}",
+      "nameCurrent": "버전 {{version}}, 사용 중",
+      "current": "사용 중",
+      "approvedBy": "{{name}}이(가) 승인",
+      "use": "이 버전 사용",
+      "suggest": "이 버전 제안",
+      "used": "{{name}}을(를) 버전 {{version}}의 텍스트로 되돌렸어요.",
+      "more": "이전 버전 더 보기"
     },
     "remove": "삭제",
     "removeTitle": "{{name}}을(를) 삭제할까요?",
@@ -11718,7 +11826,6 @@
       "learned": "에이전트가 배운 것",
       "mine": "내 것만",
       "colSkill": "스킬",
-      "colWho": "아는 에이전트",
       "colWeek": "이번 주",
       "noneHere": "아직 스킬이 없어요.",
       "inRepo_other": "스킬 {{count}}개",
@@ -11729,7 +11836,17 @@
       "knows": "이미 알아요",
       "teach": "가르치기",
       "taught": "이제 {{name}}이(가) {{skill}}을(를) 알아요.",
-      "taught_female": "이제 {{name}}이(가) {{skill}}을(를) 알아요."
+      "taught_female": "이제 {{name}}이(가) {{skill}}을(를) 알아요.",
+      "waiting": "내 결정을 기다려요",
+      "wants": "<b>{{name}}</b>이(가) <b>{{skill}}</b>을(를) 바꾸고 싶어 해요",
+      "waits_other": "<b>{{skill}}</b>에 기다리는 변경이 {{count}}개 있어요",
+      "review": "검토",
+      "colAgents": "에이전트",
+      "responsible": "내 책임",
+      "few": "선택한 사람만 볼 수 있어요",
+      "mine_checking": "내 변경을 확인하는 중",
+      "mine_returned": "내 변경이 돌아왔어요",
+      "mine_waiting": "내 변경이 승인을 기다려요"
     },
     "teach": {
       "ask": "팀이 무엇을 할 줄 알아야 하나요?",
@@ -11760,45 +11877,22 @@
     },
     "one": {
       "how": "하는 방법",
-      "teachOther": "다른 에이전트에게 가르치기",
-      "editText": "텍스트 편집",
       "rename": "이름 바꾸기",
       "name": "이름",
       "nameHelp": "비워 두면 원래 이름({{name}})으로 돌아가요.",
       "readMore": "더 보기",
       "download": ".zip 다운로드",
-      "who": "아는 에이전트",
       "nobody": "아직 에이전트가 없어요",
-      "week": "이번 주",
-      "times_other": "{{count}}번",
-      "notUsed": "아직 사용되지 않았어요",
-      "from": "출처",
-      "learnedBy": "{{name}}이(가) 배움, {{when}}",
-      "learnedBy_female": "{{name}}이(가) 배움, {{when}}",
-      "fromLink": "GitHub 링크",
-      "fromLinkAuto": "GitHub 링크, 자동 업데이트",
-      "fromZip": ".zip 파일",
-      "madeBy": "{{name}}이(가) 만듦, {{when}}",
-      "madeHere": "여기서 만듦",
       "alsoUses": "함께 사용",
-      "read": "읽기",
-      "edit": "편집",
-      "modes": "읽기 또는 편집",
       "text": "텍스트",
-      "preview": "미리 보기",
-      "saveAs": "v{{version}}(으)로 저장",
-      "askLodi": "{{name}}에게 부탁하기",
       "askPlaceholder": "무엇을 바꿀지 말해 주세요. 예: 판매자별 매출 추가",
       "askSend": "요청",
       "proposal": "{{name}}이(가) 변경을 제안해요",
       "proposalAsked": "요청: “{{words}}”",
       "proposalSame": "텍스트가 그대로예요. 다른 방식으로 부탁해 보세요.",
-      "applyAs": "v{{version}}(으)로 적용",
       "editFirst": "먼저 편집",
-      "changed": "{{name}}이(가) 요청한 대로 바뀌었어요.",
       "undone": "{{name}}이(가) 원래대로 돌아왔어요.",
       "lastTimes": "최근 사용",
-      "noUses": "아직 사용한 에이전트가 없어요.",
       "quoted": "“{{words}}”",
       "openConversation": "대화 열기",
       "usedPrivately": "내가 볼 수 없는 대화에서",
@@ -11807,10 +11901,23 @@
       "inTask": "{{name}}, 작업에서",
       "somewhere": "{{name}}, 대화에서",
       "changes": "변경 내역",
-      "noChanges": "아직 바뀐 게 없어요.",
       "goneTitle": "이 스킬은 여기에 없어요",
-      "gone": "삭제됐거나 다른 사람의 개인 스킬이에요.",
+      "gone": "삭제됐거나 다른 사람만 액세스할 수 있어요.",
+      "askInEditor": "{{name}}에게 바꿀 점 말하기",
+      "askHint": "{{name}}에게 바꿀 점을 말하세요. 예: 8줄 이내로 써 줘",
+      "askDone": "{{name}}이(가) 바꿨어요. 저장하기 전에 읽어 보세요.",
+      "result": "이렇게 돼요",
+      "agents": "에이전트",
+      "agentsText": "{{name}}을(를) 할 줄 아는 에이전트예요.",
+      "newAgents": "새 에이전트",
+      "newAgentsText": "처음부터 알고 시작해요",
+      "agentsSaved": "에이전트를 저장했어요.",
+      "weekTimes_other": "이번 주 {{count}}번",
+      "notYet": "아직 사용 안 함",
+      "timesOf": "{{name}}의 최근 사용",
+      "noTimes": "아직 없어요",
       "event": {
+        "back": "{{name}}이(가) 버전 {{version}}을(를) 되돌렸어요",
         "created": "{{name}}이(가) 만들었어요",
         "installed": "{{name}}이(가) 설치했어요",
         "edited": "{{name}}이(가) 텍스트를 편집했어요",
@@ -11982,14 +12089,14 @@
       "title": "사용 순서",
       "sub": "한도에 이르면 에이전트는 다음 계정으로 넘어갑니다.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "모든 제공업체",
+      "allMakersHint": "한도에 도달하면 에이전트는 제공업체와 상관없이 여유가 있는 다음 계정으로 이어서 하고, 첫 계정이 초기화되면 돌아와요. Google이 허용하지 않기 때문에 Gemini 계정에서 다른 Gemini 계정으로는 절대 넘어가지 않아요.",
       "signedOut": "로그아웃됨 · 건너뜀",
       "held": "보류됨 · 건너뜀",
       "oneAgents": "에이전트 하나만 사용 · 건너뜀",
       "none": "한 컴퓨터에 계정이 두 개 있으면 순서가 여기에 표시됩니다.",
       "fallback": "모든 플랜이 한도에 이르면 API 키로 계속하기",
-      "fallbackHint": "끄기: 에이전트는 첫 플랜이 갱신될 때까지 기다립니다. 켜기: 사용한 만큼 비용을 내는 워크스페이스의 API 키로 계속합니다. 미션은 계속하지 않습니다.",
-      "allMakers": "모든 제공업체",
-      "allMakersHint": "한도에 도달하면 에이전트는 제공업체와 상관없이 여유가 있는 다음 계정으로 이어서 하고, 첫 계정이 초기화되면 돌아와요. Google이 허용하지 않기 때문에 Gemini 계정에서 다른 Gemini 계정으로는 절대 넘어가지 않아요."
+      "fallbackHint": "끄기: 에이전트는 첫 플랜이 갱신될 때까지 기다립니다. 켜기: 사용한 만큼 비용을 내는 워크스페이스의 API 키로 계속합니다. 미션은 계속하지 않습니다."
     },
     "credits": {
       "label": "한도 후 ChatGPT 크레딧 사용",
@@ -12725,6 +12832,28 @@
     "autoApp": "자동",
     "autoHint": "{{agent}} 님이 허용된 앱 중에서 선택해요. 원하는 앱이 있다면 채팅에서 요청하세요.",
     "preference": "선호하는 앱",
+    "mode": {
+      "title": "스레드 기본 권한",
+      "ask": {
+        "title": "감독",
+        "description": "명령을 실행하고 파일을 바꾸기 전에 물어봅니다."
+      },
+      "edits": {
+        "title": "편집 자동 승인",
+        "description": "편집은 승인하고 다른 작업 전에는 물어봅니다."
+      },
+      "auto": {
+        "title": "자동",
+        "description": "AI가 일상적인 작업은 승인하고 위험한 작업은 물어봅니다. 이 모드를 사용할 수 없으면 스레드는 편집 자동 승인 또는 감독으로 실행됩니다. OpenCode는 항상 물어봅니다."
+      },
+      "full": {
+        "title": "전체 권한",
+        "description": "묻지 않고 명령을 실행하고 파일을 바꿉니다."
+      },
+      "fullConfirm": "이 연결로 에이전트가 시작하는 스레드는 아무에게도 묻지 않고 파일을 바꾸고 명령을 실행합니다.",
+      "fullAction": "전체 권한 주기",
+      "approvals": "agentes.chat의 승인은 그대로 적용되며, 항상 묻기로 설정된 에이전트는 계속 승인을 요청합니다."
+    },
     "storeT3": "채팅에서 에이전트에게 T3 Code 프로젝트 작업을 요청하세요.",
     "storeOrca": "채팅에서 Orca의 로컬 저장소로 작업하세요.",
     "storeMaestri": "채팅에서 Maestri 워크스페이스의 에이전트에게 코딩을 요청하세요.",
@@ -12890,33 +13019,11 @@
     },
     "audit": {
       "destination_changed": "에이전트의 코딩 앱 또는 프로젝트를 변경함",
+      "mode_changed": "코딩 앱의 권한을 {{mode}}(으)로 변경함",
       "started": "코딩 작업을 시작함",
       "sent": "코딩 작업에 지침을 보냄",
       "stopped": "코딩 작업을 중지함",
-      "merged": "코드 세션의 PR을 병합함",
-      "mode_changed": "코딩 앱의 권한을 {{mode}}(으)로 변경함"
-    },
-    "mode": {
-      "title": "스레드 기본 권한",
-      "ask": {
-        "title": "감독",
-        "description": "명령을 실행하고 파일을 바꾸기 전에 물어봅니다."
-      },
-      "edits": {
-        "title": "편집 자동 승인",
-        "description": "편집은 승인하고 다른 작업 전에는 물어봅니다."
-      },
-      "auto": {
-        "title": "자동",
-        "description": "AI가 일상적인 작업은 승인하고 위험한 작업은 물어봅니다. 이 모드를 사용할 수 없으면 스레드는 편집 자동 승인 또는 감독으로 실행됩니다. OpenCode는 항상 물어봅니다."
-      },
-      "full": {
-        "title": "전체 권한",
-        "description": "묻지 않고 명령을 실행하고 파일을 바꿉니다."
-      },
-      "fullConfirm": "이 연결로 에이전트가 시작하는 스레드는 아무에게도 묻지 않고 파일을 바꾸고 명령을 실행합니다.",
-      "fullAction": "전체 권한 주기",
-      "approvals": "agentes.chat의 승인은 그대로 적용되며, 항상 묻기로 설정된 에이전트는 계속 승인을 요청합니다."
+      "merged": "코드 세션의 PR을 병합함"
     }
   },
   "codeSessions": {
@@ -13425,9 +13532,9 @@
     "change": "색상 변경",
     "useDefault": "기본값 사용",
     "suggested": "추천 색상",
+    "reset": "기본 색상으로 되돌렸어요.",
     "sampleMention": "@에이전트",
-    "sampleLink": "링크",
-    "reset": "기본 색상으로 되돌렸어요."
+    "sampleLink": "링크"
   },
   "look": {
     "previous": "이전",
@@ -18324,6 +18431,20 @@
       "draftFailed": "스킬을 작성하지 못했어요. 다시 시도해 주세요.",
       "draftEmpty": "일을 어떻게 하는지 알려 주세요.",
       "changeEmpty": "무엇을 바꿀지 알려 주세요.",
+      "notResponsible": "이 스킬의 책임자만 할 수 있어요.",
+      "notManager": "이 스킬의 책임자나 에이전트를 관리하는 사람만 할 수 있어요.",
+      "notDecider": "이 스킬의 변경은 책임자만 결정해요.",
+      "ownChange": "내 변경은 다른 사람이 승인해요.",
+      "notEditor": "이 스킬에 변경을 제안할 수는 있지만 편집할 수는 없어요.",
+      "notSuggester": "이 스킬을 사용할 수는 있지만 바꿀 수는 없어요.",
+      "approverNotHere": "이 에이전트는 더 이상 워크스페이스에 없어요. 다른 에이전트를 고르세요.",
+      "tooManyOpinions": "이미 충분한 에이전트가 이 변경을 읽었어요.",
+      "opinionOwn": "이 변경은 이 에이전트가 만들었어요. 다른 에이전트에게 물어보세요.",
+      "changeDecided": "이 변경은 이미 결정됐어요.",
+      "changeConflict": "스킬의 같은 부분이 바뀌었어요. 승인하기 전에 변경을 편집하세요.",
+      "tooManyWaiting": "이 스킬에 기다리는 변경이 너무 많아요. 몇 개가 결정될 때까지 기다리세요.",
+      "versionGone": "이 버전은 더 이상 보관되지 않아요.",
+      "responsibleNotMember": "워크스페이스에 있는 사람만 스킬을 책임질 수 있어요.",
       "changedMeanwhile": "그사이 이 스킬이 바뀌었어요. 변경 내역에서 무엇이 바뀌었는지 보고 다시 시도해 주세요.",
       "secret": "비밀번호나 키처럼 보여요. 스킬에 넣을 수 없어요.",
       "permissions": "스킬은 권한이나 승인을 바꿀 수 없어요."
@@ -20020,6 +20141,14 @@
         "token_revoked": "개인 토큰 {{app}}을(를) 해지했어요",
         "message_sent": "{{app}}을(를) 통해 메시지를 보냈어요"
       },
+      "skill": {
+        "access_changed": "스킬을 보고 편집할 수 있는 사람을 바꿨어요",
+        "responsible_changed": "스킬 담당자를 바꿨어요",
+        "change_approved": "스킬 변경을 승인했어요",
+        "change_refused": "스킬 변경을 거절했어요",
+        "change_withdrawn": "자신의 스킬 변경을 취소했어요",
+        "change_reopened": "스킬 변경을 다시 대기 상태로 돌렸어요"
+      },
       "vault": {
         "item_created": "Vault에 항목을 저장했어요",
         "item_changed": "Vault 항목을 변경했어요",
@@ -21166,8 +21295,8 @@
     "moveFailed": "지금은 이 작업을 옮길 수 없습니다.",
     "viewQuestion": "질문 보기",
     "viewApproval": "요청 보기",
-    "openConversation": "대화 열기",
     "lastSaid": "마지막 말 · {{time}}",
+    "openConversation": "대화 열기",
     "plan": "에이전트의 계획",
     "planProgress": "{{total}}개 중 {{done}}개",
     "lastUpdate": "마지막 업데이트",

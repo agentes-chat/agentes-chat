@@ -6311,6 +6311,143 @@ export interface AccessInput {
 /** How it was installed: a zip, a link (GitHub), or written here. */
 export type SkillSourceKind = "upload" | "url" | "manual";
 
+/** What someone does with a team skill (ADR 0348): `suggest` always waits for the person responsible. */
+export type SkillLevel = "edit" | "suggest" | "use";
+
+export interface SkillPeople {
+  userIds: string[];
+  roleIds: string[];
+}
+
+/** Who sees and edits a team skill: the highest level a person gets, from anywhere here, is theirs. */
+export interface SkillAccess {
+  /** `none`: only who is named sees it, and no agent uses it for anyone else. */
+  everyone: SkillLevel | "none";
+  editors: SkillPeople;
+  suggesters: SkillPeople;
+  /** Who only sees and uses it, while `everyone` is `none`. */
+  users: SkillPeople;
+  /** The agents that have it on; null: the workspace's "Agentes melhoram as skills sozinhos". */
+  agents: SkillLevel | null;
+  /**
+   * The agent that approves what waits in the person responsible's place (a flagged change is always the person's);
+   * null: the person.
+   */
+  approverAgentId: string | null;
+}
+
+/** What `setAccess` changes; what is absent stays. `responsibleUserId`: who answers for it from now on. */
+export type SkillAccessPatch = Partial<SkillAccess> & { responsibleUserId?: string };
+
+export interface SkillViewer {
+  level: SkillLevel;
+  /** Sets its levels, passes it on, deletes it. */
+  manages: boolean;
+  /** Decides what waits; their own change is live at once. */
+  answers: boolean;
+}
+
+/** One thing a change's evaluation found; `value` is the address or the file. */
+export interface SkillFinding {
+  kind: "address" | "script" | "permissions" | "meaning" | "test";
+  value?: string;
+}
+
+/** A request like the ones an agent gets, answered with the text before and after a change. */
+export interface SkillTest {
+  agentId: string;
+  ask: string;
+  /** The answer is as good as before, or better. */
+  ok: boolean;
+  why?: string;
+}
+
+/** What an agent asked to read a change (or the one that approves it) says of it. */
+export interface SkillOpinion {
+  agentId: string;
+  /** Null: the agent that approves, reading it on its own. */
+  askedByUserId: string | null;
+  state: "reading" | "done" | "failed";
+  ok?: boolean;
+  why?: string;
+  locale?: string;
+  at: string;
+}
+
+/** A change to a team skill by someone who doesn't answer for it. */
+export interface SkillChange {
+  id: string;
+  skillId: string;
+  number: number;
+  kind: "edit" | "rewrite" | "upload" | "restore" | "agent";
+  /** `returned`: its evaluation failed, so it is back with its author and nobody else is asked. */
+  status: "checking" | "returned" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced" | "undone";
+  /**
+   * Why it waits: its author suggests, the evaluation found something, no AI could read it, the skill changed the same
+   * lines meanwhile, or the agent that approves left it to the person.
+   */
+  hold: "suggested" | "found" | "unchecked" | "outdated" | "agent" | null;
+  by: { type: "person" | "agent"; id: string } | null;
+  /** The agent that wrote it for the person. */
+  viaAgentId: string | null;
+  words: string | null;
+  check: {
+    ok: boolean;
+    by: "code" | "ai";
+    findings: SkillFinding[];
+    tests?: SkillTest[];
+    unchecked?: boolean;
+    /** What it changes, in one line. */
+    why?: string;
+    locale?: string;
+    at: string;
+  } | null;
+  baseVersion: number;
+  fromVersion: number | null;
+  appliedVersion: number | null;
+  opinions: SkillOpinion[];
+  decidedByUserId: string | null;
+  /** The agent that approved it. */
+  decidedByAgentId: string | null;
+  decidedAt: string | null;
+  /** The word left with a refusal. */
+  note: string | null;
+  createdAt: string;
+  mine: boolean;
+  mayDecide: boolean;
+}
+
+export interface SkillText {
+  description: string;
+  body: string;
+}
+
+/** A file a change or a version leaves different: texts null when `large`, `before` for a new one, `after` for one gone. */
+export interface SkillFileChange {
+  path: string;
+  before: string | null;
+  after: string | null;
+  large: boolean;
+  /** Agents run it. */
+  runs: boolean;
+}
+
+export interface SkillChangeDetail extends SkillChange {
+  before: SkillText;
+  after: SkillText;
+  files: SkillFileChange[];
+  /** It and the skill changed the same lines since: whoever decides edits the text before it goes in. */
+  conflict: boolean;
+}
+
+/** A version a skill has or had, with what it changed (`before` null: the one before is no longer kept). */
+export interface SkillVersion {
+  version: number;
+  before: SkillText | null;
+  after: SkillText;
+  files: SkillFileChange[];
+}
+
 export interface Skill {
   id: string;
   name: string;
@@ -6334,6 +6471,20 @@ export interface Skill {
    * else's comes with its name and agents only. Null (older servers leave it out): the team's.
    */
   ownerUserId?: string | null;
+  /** A team skill's person responsible; null: who manages agents looks after it (older servers leave these out). */
+  responsibleUserId?: string | null;
+  /** Who sees and edits it. */
+  access?: SkillAccess;
+  /** What the reader may do with it (its page and the library's list). */
+  you?: SkillViewer;
+  /** The library's list: changes that wait for the reader, who answers for it. */
+  toDecide?: number;
+  /** The library's list: of those, the one that waits the longest. */
+  nextToDecide?: SkillChange | null;
+  /** The library's list: where a change of the reader's own stands, while it isn't live. */
+  myChange?: "checking" | "returned" | "waiting" | null;
+  /** In an agent's list, a skill the reader doesn't see: its name and person alone. */
+  hidden?: boolean;
   /** How many active agents have it on (the library's list). */
   agentsCount?: number;
   /** Agents can't change it; never archived for disuse. */
@@ -6382,6 +6533,8 @@ export interface Skill {
   agentIds?: string[];
   /** The library's list: how many times agents loaded it in the last 7 days. */
   weekUses?: number;
+  /** Those times by agent, each by its id. */
+  weekByAgent?: Record<string, number>;
   createdAt: string;
   updatedAt: string;
 }
@@ -6410,6 +6563,17 @@ export interface SkillEvent {
   /** The newest change still in place: `undoUpdate` takes it back. */
   undoable: boolean;
   undone: boolean;
+  /** What it did, in its evaluation's one line (older servers leave these out). */
+  why?: string | null;
+  /** The version it made; null: from before versions were kept. */
+  version?: number | null;
+  /** That version is kept and isn't the one in use: `version` reads it and `restoreVersion` brings it back. */
+  restorable?: boolean;
+  /** The version it brought back. */
+  fromVersion?: number | null;
+  /** Who approved it, when it had waited. */
+  approvedByUserId?: string | null;
+  approvedByAgentId?: string | null;
 }
 
 /** A change Lodi wrote for a skill, nothing saved: applied with `saveText` on `version`, the one it was written on. */
@@ -6502,6 +6666,10 @@ export interface SkillDetail extends Skill {
   /** Its page: its last uses and what changed (older servers leave them out). */
   uses?: SkillUse[];
   history?: SkillEvent[];
+  /** Its page: the changes being checked or waiting, newest first. */
+  open?: SkillChange[];
+  /** After a save by someone who doesn't answer for it: their change while it isn't live; the rest is as it still is. */
+  change?: SkillChange | null;
 }
 
 /** A skill a GitHub link holds, offered to pick when it holds several. */
@@ -9388,8 +9556,9 @@ export interface NotificationSource {
   questionId?: string;
   missionId?: string;
   routineId?: string;
-  /** `skill_update`: the skill. */
+  /** `skill_update`: the skill, and the change to it the notice is about. */
   skillId?: string;
+  changeId?: string;
   /** `plan_lent`, `plan_near_limit`: the plan's account. */
   accountId?: string;
   /** `machine_connected`: the computer. */

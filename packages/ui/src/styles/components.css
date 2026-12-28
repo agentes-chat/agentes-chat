@@ -5450,6 +5450,20 @@ html:not([data-pointer]) .ac-back:focus-visible {
   background: var(--tray, var(--surface-sunken));
 }
 
+/* The whole text as it reads, each change on its tint where it is: the unchanged words keep the page's own edge, and a
+   changed run's stay on it too, its tint going 12 past them on each side. */
+.ac-marked > .ac-diff__block {
+  padding: 0;
+}
+.ac-marked > .ac-diff__block + .ac-diff__block {
+  margin-top: var(--space-2);
+}
+.ac-marked > :is(.ac-diff__block--add, .ac-diff__block--del) {
+  margin-inline: calc(-1 * var(--space-3));
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+
 /* Words read in one flow, what changed marked in place: the rows' tints and strike, on the words alone. */
 .ac-diffwords {
   white-space: pre-wrap;
@@ -13531,10 +13545,14 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 }
 /* A phone: the buttons take their own row under the title, as wide as it, without their keys. */
 @media (max-width: 760px) {
+  .ac-pagehead,
+  .ac-pagehead__title {
+    --pagehead-line: 36px;
+  }
   .ac-pagehead__label,
   .ac-pagehead__title {
     font-size: 24px;
-    line-height: 36px;
+    line-height: var(--pagehead-line);
   }
   .ac-pagehead__actions {
     flex-basis: 100%;
@@ -13546,18 +13564,21 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   }
   /* A slot holding only a status (Settings' "Saved", there between saves too, to fade in place) stays on the title's
      line: on a line of its own each save would push the page down and back. */
-  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))),
-  /* A lone ⋯ too: alone on a row it reads as left behind. */
-  .ac-pagehead__actions:has(> .ac-btn--icon:only-child) {
+  .ac-pagehead__actions:has(> .ac-acts:only-child):not(:has(> .ac-acts > :not([role="status"]))) {
     flex-basis: auto;
     align-self: center;
+  }
+  /* A lone ⋯ too: alone on a row it reads as left behind. It centres on the title's own line, whatever goes under it. */
+  .ac-pagehead__actions:has(> .ac-btn--icon:only-child) {
+    flex-basis: auto;
+    margin-top: calc((var(--pagehead-line) - var(--control-h-md)) / 2);
   }
   .ac-pagehead__actions > .ac-btn:not(.ac-btn--icon, .ac-btn--sm) {
     flex: 1 1 auto;
   }
   /* A lone button keeps its width at the end of the title's line, as a toolbar's does, while the title and the line
      under it fit beside it whole; with no room there it starts the line under them. */
-  .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:is(:only-child, .ac-btn--sm))
+  .ac-pagehead__row:has(> .ac-pagehead__actions > .ac-btn:is(:only-child, .ac-btn--sm):not(.ac-btn--icon:only-child))
     > .ac-pagehead__text
     > .ac-pagehead__meta {
     contain: none;

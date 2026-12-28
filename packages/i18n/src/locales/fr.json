@@ -6855,10 +6855,10 @@
       "browserProfileRequest": "<b>{{name}}</b> demande un profil de navigateur de plus pour <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> a pris le contrôle de l'écran de l'ordinateur de <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> a connecté votre forfait {{plan}} à <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite hebdomadaire",
-      "planNearMonthly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite mensuelle",
       "planServes": "Votre {{plan}} sert désormais tout le workspace",
       "planModelDropped": "{{model}} a quitté {{plan}}. <b>{{name}}</b> utilise {{runs}} jusqu’à ce que tu choisisses un autre modèle.",
+      "planNearWeekly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite hebdomadaire",
+      "planNearMonthly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite mensuelle",
       "audienceNarrowed": "Vous êtes désormais seul à pouvoir parler à <b>{{name}}</b> : le forfait d'une autre personne lui a été retiré, et le vôtre ne répond qu'à vous.",
       "routineWaitingPlan": "<b>{{name}}</b> attend la réinitialisation de son abonnement pour exécuter une routine",
       "routineWaitingPlanAt_one": "{{count}} routine attend le retour de {{plan}} {{when}}",
@@ -7453,8 +7453,8 @@
           "waits": "À la limite, attend que le compte se réinitialise.",
           "now": "Continue avec {{account}} en attendant.",
           "waitsNow": "Attend que le compte se réinitialise.",
-          "ownFirst": "Utiliser d'abord le compte de cet ordinateur",
-          "otherMaker": "{{account}} ({{maker}})"
+          "otherMaker": "{{account}} ({{maker}})",
+          "ownFirst": "Utiliser d'abord le compte de cet ordinateur"
         },
         "pinned": "Ce compte uniquement",
         "pinnedHint": "À la limite, attend que ce compte se réinitialise au lieu de passer au suivant.",
@@ -10148,7 +10148,6 @@
     "work": {
       "label": "Travail de {{name}}",
       "label_female": "Travail de {{name}}",
-      "downstream": "Travail délégué",
       "runningTitle": "{{name}} y travaille",
       "runningTitle_female": "{{name}} y travaille",
       "waitingTitle": "{{name}} vous attend",
@@ -10158,6 +10157,7 @@
       "answer": "Répondre",
       "stalledTitle": "{{name}} s'est arrêté {{when}}",
       "stalledTitle_female": "{{name}} s'est arrêtée {{when}}",
+      "downstream": "Travail délégué",
       "stalledText": "La tâche est toujours confiée à {{name}}, mais aucune exécution n'est en cours.",
       "stalledText_female": "La tâche est toujours confiée à {{name}}, mais aucune exécution n'est en cours.",
       "started": "commencé {{when}}",
@@ -12478,9 +12478,7 @@
     "agents": {
       "title": "Agents avec cette compétence",
       "none": "Aucun agent pour l'instant.",
-      "choose": "Choisir les agents",
-      "dialogTitle": "Agents avec {{name}}",
-      "dialogText": "Chaque agent activé l'utilise dès qu'une tâche le demande."
+      "choose": "Choisir les agents"
     },
     "updated": "mise à jour {{when}}",
     "source": {
@@ -12490,7 +12488,6 @@
       "manual": "Créée ici"
     },
     "defaultChip": "Activée pour les nouveaux agents",
-    "defaultForNew": "Activer pour les nouveaux agents",
     "editLinkNote": "Cette compétence vient d'un lien : « Mettre à jour depuis le lien » remplace ce que vous modifiez ici.",
     "tab": {
       "github": "Lien GitHub",
@@ -12563,7 +12560,6 @@
     "reinstall": "Réinstallez la compétence pour que les agents utilisent ce fichier.",
     "edit": "Modifier",
     "save": "Enregistrer",
-    "saved": "{{name}} enregistrée.",
     "refresh": "Mettre à jour depuis le lien",
     "refreshed": "{{name}} mise à jour depuis son lien.",
     "upToDate": "{{name}} a déjà ce que contient son lien.",
@@ -12578,7 +12574,6 @@
     "undone": "{{name}} est revenue à la version {{version}}.",
     "agentsImprove": "Les agents améliorent les compétences eux-mêmes",
     "agentsImproveHelp": "Quand un agent trouve une compétence fausse ou incomplète, il la corrige tout de suite : une nouvelle version que vous pouvez annuler, et la personne qui l'a créée est prévenue.",
-    "agentsImproveThis": "Les agents améliorent cette compétence eux-mêmes",
     "personal": {
       "note": "Vous seul voyez ces compétences. Vos agents les utilisent quand vous le demandez.",
       "emptyTitle": "Gardez vos propres compétences",
@@ -12597,7 +12592,6 @@
       "title": "Modifications des agents",
       "empty": "Aucun agent n'a encore modifié cette compétence.",
       "show": "Voir la modification",
-      "hide": "Masquer la modification",
       "undone": "annulée"
     },
     "diff": {
@@ -12609,11 +12603,14 @@
       "files": "Fichiers exécutés",
       "newFile": "nouveau",
       "changedFile": "modifié",
-      "large": "Trop volumineux pour l'afficher ici. Consultez-le dans le lien.",
+      "goneFile": "supprimé",
+      "tooLarge": "Trop volumineux pour être affiché ici.",
+      "fromLink": "Son lien",
       "unavailable": "Utilisez Mettre à jour depuis le lien pour voir ce qui change."
     },
     "pending": {
       "title": "La mise à jour depuis son lien modifie des fichiers qui s'exécutent : {{files}}",
+      "titleText": "Le lien de cette compétence a une nouvelle version",
       "lead": "Appliquez-la seulement si vous faites confiance à ces fichiers. Les agents les exécutent sur leurs ordinateurs.",
       "edited": "Le lien a une nouvelle version, et des agents ont aussi modifié cette compétence",
       "editedLead": "Choisissez la version qui reste. Vous pourrez annuler ensuite.",
@@ -12647,7 +12644,122 @@
       "waiting": "Une mise à jour de {{name}} modifie ses scripts",
       "waitingEdited": "{{name}} a changé dans son lien et chez les agents : choisissez la version qui reste",
       "failed": "{{name}} n'a pas pu se mettre à jour depuis son lien",
-      "edited": "Des agents ont amélioré {{name}}"
+      "edited": "Des agents ont amélioré {{name}}",
+      "change": "Une modification de {{name}} attend votre décision",
+      "live": "{{name}} a changé et est déjà en service",
+      "approved": "Votre modification de {{name}} a été approuvée",
+      "refused": "Votre modification de {{name}} a été refusée",
+      "given": "Vous êtes maintenant responsable de {{name}}",
+      "returned": "Votre modification de {{name}} est revenue",
+      "taken": "{{name}} a maintenant un autre responsable",
+      "access": "Les personnes qui peuvent modifier {{name}} ont changé"
+    },
+    "change": {
+      "title": "{{name}} veut modifier cette compétence",
+      "titleBack": "{{name}} veut revenir à la version {{version}}",
+      "mine": {
+        "checking": "Vérification de votre modification",
+        "returned": "Votre modification est revenue",
+        "waiting": "Votre modification attend l'accord de {{name}}",
+        "waitingAny": "Votre modification attend une approbation"
+      },
+      "more": "En attente aussi",
+      "marked": "Ce qui change",
+      "marksAdded": "Ajouté",
+      "marksRemoved": "Supprimé",
+      "suggest": "Suggérer une modification",
+      "sendSuggestion": "Envoyer la suggestion",
+      "approve": "Approuver",
+      "refuse": "Refuser",
+      "withdraw": "Retirer",
+      "approved": "{{name}} est à la version {{version}}.",
+      "refused": "Modification refusée.",
+      "withdrawn": "Vous avez retiré votre modification.",
+      "live": "Vérification réussie. {{name}} est à la version {{version}}.",
+      "savesNow": "Valable pour {{agents}} dès l'enregistrement.",
+      "savesNobody": "Aucun agent ne l'utilise encore.",
+      "savesChecked": "Valable dès que la vérification est réussie.",
+      "savesWaiting": "{{name}} l'approuve avant qu'elle s'applique.",
+      "savesWaitingAny": "Quelqu'un l'approuve avant qu'elle s'applique.",
+      "savesTheirs": "Avec la modification de {{name}}. Enregistrer l'approuve.",
+      "checking": "En cours de vérification",
+      "checkingText": "Essai avec ce que l'on demande aux agents.",
+      "passed": "Vérification réussie",
+      "passedText": "Les adresses, les autorisations et les fichiers restent les mêmes.",
+      "tested": "Essayée avec ce que l'on demande à {{names}}, et le résultat est aussi bon qu'avant.",
+      "found": "La vérification a trouvé quelque chose",
+      "failed": "Vérification non réussie",
+      "testFailed": "{{name}} a fait moins bien avec",
+      "testOk": "Aussi bien qu'avant.",
+      "tests": "Voir les tests",
+      "testsHide": "Masquer les tests",
+      "finding": {
+        "address": "Nouvelle adresse : {{value}}.",
+        "script": "Un fichier que les agents exécutent : {{value}}.",
+        "permissions": "Elle parle de ce que les agents peuvent faire."
+      },
+      "unchecked": "Aucune IA n'a pu la vérifier",
+      "uncheckedText": "Lisez-la avant d'approuver.",
+      "outdated": "La compétence a changé au même endroit",
+      "outdatedText": "Modifiez la suggestion pour l'approuver.",
+      "ask": "Demander l'avis d'un agent",
+      "askAnother": "Demander un autre avis",
+      "askOf": "Demander l'avis de",
+      "uses": "Utilise cette compétence",
+      "opinion": {
+        "reading": "{{name}} est en train de lire",
+        "ok": "{{name}} approuverait",
+        "no": "{{name}} n'approuverait pas",
+        "left": "{{name}} vous laisse décider",
+        "failed": "{{name}} n'a pas pu lire"
+      }
+    },
+    "access": {
+      "title": "Accès",
+      "dialogTitle": "Accès à {{name}}",
+      "edits": "Qui modifie change la compétence tout de suite, après la vérification. Qui suggère attend l'accord de {{name}}.",
+      "editsYou": "Qui modifie change la compétence tout de suite, après la vérification. Qui suggère attend votre accord.",
+      "editsAny": "Qui modifie change la compétence tout de suite, après la vérification. Qui suggère attend l'accord d'une personne qui gère les agents.",
+      "closed": "Seules les personnes de la liste voient la compétence. Un agent ne l'utilise que si l'une d'elles le demande.",
+      "level": {
+        "owner": "Responsable",
+        "edit": "Modifie",
+        "suggest": "Suggère",
+        "use": "Utilise seulement",
+        "none": "Ne la voit pas",
+        "approves": "Approuve"
+      },
+      "onlyYou": "Visible par vous uniquement",
+      "you": "Vous",
+      "managers": "Qui gère les agents",
+      "everyone": "Tout le monde",
+      "agents": "Agents avec cette compétence",
+      "roleDetail_one": "Rôle · {{count}} personne",
+      "roleDetail_many": "Rôle · {{count}} de personnes",
+      "roleDetail_other": "Rôle · {{count}} personnes",
+      "people": "Personnes",
+      "roles": "Rôles",
+      "add": "Ajouter une personne ou un rôle",
+      "addSearch": "Rechercher des personnes et des rôles",
+      "levelOf": "Ce que {{name}} peut faire",
+      "approver": "Qui approuve les suggestions",
+      "approverHint": "Une nouvelle adresse, un fichier exécuté ou une autorisation attend toujours une personne.",
+      "more_one": "Et {{count}} de plus",
+      "more_many": "Et {{count}} de plus",
+      "more_other": "Et {{count}} de plus",
+      "saved": "Accès enregistrés.",
+      "passed": "{{name}} est maintenant responsable de {{skill}}."
+    },
+    "versions": {
+      "title": "Versions",
+      "name": "Version {{version}}",
+      "nameCurrent": "Version {{version}}, en service",
+      "current": "en service",
+      "approvedBy": "approuvée par {{name}}",
+      "use": "Utiliser cette version",
+      "suggest": "Suggérer cette version",
+      "used": "Le texte de {{name}} est de nouveau celui de la version {{version}}.",
+      "more": "Voir les plus anciennes"
     },
     "remove": "Retirer",
     "removeTitle": "Retirer {{name}} ?",
@@ -12674,7 +12786,6 @@
       "learned": "Apprises par les agents",
       "mine": "Les miennes",
       "colSkill": "Compétence",
-      "colWho": "Qui la connaît",
       "colWeek": "Cette semaine",
       "noneHere": "Aucune compétence ici pour l'instant.",
       "inRepo_one": "{{count}} compétence",
@@ -12687,7 +12798,19 @@
       "knows": "La connaît déjà",
       "teach": "Enseigner",
       "taught": "{{name}} connaît maintenant {{skill}}.",
-      "taught_female": "{{name}} connaît maintenant {{skill}}."
+      "taught_female": "{{name}} connaît maintenant {{skill}}.",
+      "waiting": "En attente de votre décision",
+      "wants": "<b>{{name}}</b> veut modifier <b>{{skill}}</b>",
+      "waits_one": "<b>{{skill}}</b> a {{count}} modification en attente",
+      "waits_many": "<b>{{skill}}</b> a {{count}} de modifications en attente",
+      "waits_other": "<b>{{skill}}</b> a {{count}} modifications en attente",
+      "review": "Examiner",
+      "colAgents": "Agents",
+      "responsible": "Les miennes",
+      "few": "visible seulement par les personnes choisies",
+      "mine_checking": "votre modification est en cours de vérification",
+      "mine_returned": "votre modification est revenue",
+      "mine_waiting": "votre modification attend une approbation"
     },
     "teach": {
       "ask": "Que doit savoir faire l'équipe ?",
@@ -12724,47 +12847,22 @@
     },
     "one": {
       "how": "Comment faire",
-      "teachOther": "Enseigner à un autre agent",
-      "editText": "Modifier le texte",
       "rename": "Renommer",
       "name": "Nom",
       "nameHelp": "Laissez vide pour revenir à son nom initial, {{name}}.",
       "readMore": "Voir plus",
       "download": "Télécharger le .zip",
-      "who": "Qui la connaît",
       "nobody": "Aucun agent pour l'instant",
-      "week": "Cette semaine",
-      "times_one": "{{count}} fois",
-      "times_many": "{{count}} de fois",
-      "times_other": "{{count}} fois",
-      "notUsed": "Pas encore utilisée",
-      "from": "D'où elle vient",
-      "learnedBy": "Apprise par {{name}}, {{when}}",
-      "learnedBy_female": "Apprise par {{name}}, {{when}}",
-      "fromLink": "Lien GitHub",
-      "fromLinkAuto": "Lien GitHub, se met à jour seule",
-      "fromZip": "Fichier .zip",
-      "madeBy": "Créée par {{name}}, {{when}}",
-      "madeHere": "Créée ici",
       "alsoUses": "Utilise aussi",
-      "read": "Lire",
-      "edit": "Modifier",
-      "modes": "Lire ou modifier",
       "text": "Texte",
-      "preview": "Aperçu",
-      "saveAs": "Enregistrer en v{{version}}",
-      "askLodi": "Demander à {{name}}",
       "askPlaceholder": "Dites ce qu'il faut changer. Ex. : ajouter les ventes par vendeur",
       "askSend": "Demander",
       "proposal": "{{name}} propose une modification",
       "proposalAsked": "Vous avez demandé : « {{words}} »",
       "proposalSame": "Le texte resterait identique. Essayez de le demander autrement.",
-      "applyAs": "Appliquer en v{{version}}",
       "editFirst": "Modifier d'abord",
-      "changed": "{{name}} a été modifiée comme vous l'avez demandé.",
       "undone": "{{name}} est revenue comme avant.",
       "lastTimes": "Dernières utilisations",
-      "noUses": "Aucun agent ne l'a encore utilisée.",
       "quoted": "« {{words}} »",
       "openConversation": "Ouvrir la conversation",
       "usedPrivately": "Dans une conversation que vous ne voyez pas",
@@ -12773,10 +12871,25 @@
       "inTask": "{{name}} dans une tâche",
       "somewhere": "{{name}} dans une conversation",
       "changes": "Modifications",
-      "noChanges": "Rien n'a encore changé.",
       "goneTitle": "Cette compétence n'est pas ici",
-      "gone": "Elle a été supprimée, ou c'est la compétence personnelle de quelqu'un d'autre.",
+      "gone": "Elle a été supprimée, ou seules d'autres personnes y ont accès.",
+      "askInEditor": "Dites à {{name}} ce qu'il faut changer",
+      "askHint": "Dites à {{name}} ce qu'il faut changer. Ex. : écris 8 lignes au maximum",
+      "askDone": "{{name}} a fait la modification. Lisez-la avant d'enregistrer.",
+      "result": "Le résultat",
+      "agents": "Agents",
+      "agentsText": "Qui sait faire {{name}}.",
+      "newAgents": "Nouveaux agents",
+      "newAgentsText": "La connaissent dès le départ",
+      "agentsSaved": "Agents enregistrés.",
+      "weekTimes_one": "{{count}} fois cette semaine",
+      "weekTimes_many": "{{count}} de fois cette semaine",
+      "weekTimes_other": "{{count}} fois cette semaine",
+      "notYet": "Pas encore utilisée",
+      "timesOf": "Dernières fois de {{name}}",
+      "noTimes": "Aucune pour l'instant",
       "event": {
+        "back": "{{name}} a rétabli la version {{version}}",
         "created": "{{name}} l'a créée",
         "installed": "{{name}} l'a installée",
         "edited": "{{name}} a modifié le texte",
@@ -12962,14 +13075,14 @@
       "title": "Ordre d'utilisation",
       "sub": "À la limite, les agents passent au compte suivant.",
       "group": "{{maker}} · {{computer}}",
+      "allMakers": "Tous les fournisseurs",
+      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas.",
       "signedOut": "Session fermée · ignoré",
       "held": "Suspendu · ignoré",
       "oneAgents": "Un seul agent l'utilise · ignoré",
       "none": "Avec deux comptes sur un ordinateur, leur ordre apparaît ici.",
       "fallback": "Continuer avec la clé d'API quand tous les forfaits sont à leur limite",
-      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission.",
-      "allMakers": "Tous les fournisseurs",
-      "allMakersHint": "À la limite, les agents continuent avec le compte suivant qui a de la marge, quel que soit son fournisseur, et reviennent au premier quand il se réinitialise. Ils ne passent jamais d'un compte Gemini à un autre, car Google ne le permet pas."
+      "fallbackHint": "Désactivé : les agents attendent que le premier forfait se renouvelle. Activé : ils continuent avec la clé d'API de l'espace de travail, payée à l'usage. Jamais pour une mission."
     },
     "credits": {
       "label": "Utiliser les crédits ChatGPT après la limite",
@@ -13755,6 +13868,28 @@
     "autoApp": "Automatique",
     "autoHint": "{{agent}} choisit parmi les applications autorisées. Pour en utiliser une en particulier, précisez son nom dans le chat.",
     "preference": "Application préférée",
+    "mode": {
+      "title": "Autorisation par défaut des fils",
+      "ask": {
+        "title": "Supervisé",
+        "description": "Demande avant de lancer des commandes et de modifier des fichiers."
+      },
+      "edits": {
+        "title": "Accepter les modifications",
+        "description": "Approuve les modifications et demande avant les autres actions."
+      },
+      "auto": {
+        "title": "Automatique",
+        "description": "L’IA approuve les actions courantes et demande pour celles à risque. Là où ce mode n’est pas disponible, les fils utilisent Accepter les modifications ou Supervisé. OpenCode demande toujours."
+      },
+      "full": {
+        "title": "Accès complet",
+        "description": "Lance des commandes et modifie des fichiers sans demander."
+      },
+      "fullConfirm": "Les fils que les agents ouvrent par cette connexion modifieront des fichiers et lanceront des commandes sans rien demander à personne.",
+      "fullAction": "Donner l’accès complet",
+      "approvals": "Les approbations d’agentes.chat s’appliquent toujours, et les agents réglés sur Toujours demander demandent toujours l’approbation."
+    },
     "storeT3": "Demandez à un agent de travailler sur vos projets T3 Code depuis le chat.",
     "storeOrca": "Travaillez sur des dépôts locaux dans Orca depuis le chat.",
     "storeMaestri": "Depuis le chat, demandez aux agents de vos espaces de travail Maestri d’écrire du code.",
@@ -13940,33 +14075,11 @@
     },
     "audit": {
       "destination_changed": "A modifié l’application de développement ou le projet de l’agent",
+      "mode_changed": "A réglé les autorisations de l’application de développement sur {{mode}}",
       "started": "A lancé une tâche de développement",
       "sent": "A envoyé des instructions pour une tâche de développement",
       "stopped": "A arrêté une tâche de développement",
-      "merged": "A fusionné la PR d'une session de code",
-      "mode_changed": "A réglé les autorisations de l’application de développement sur {{mode}}"
-    },
-    "mode": {
-      "title": "Autorisation par défaut des fils",
-      "ask": {
-        "title": "Supervisé",
-        "description": "Demande avant de lancer des commandes et de modifier des fichiers."
-      },
-      "edits": {
-        "title": "Accepter les modifications",
-        "description": "Approuve les modifications et demande avant les autres actions."
-      },
-      "auto": {
-        "title": "Automatique",
-        "description": "L’IA approuve les actions courantes et demande pour celles à risque. Là où ce mode n’est pas disponible, les fils utilisent Accepter les modifications ou Supervisé. OpenCode demande toujours."
-      },
-      "full": {
-        "title": "Accès complet",
-        "description": "Lance des commandes et modifie des fichiers sans demander."
-      },
-      "fullConfirm": "Les fils que les agents ouvrent par cette connexion modifieront des fichiers et lanceront des commandes sans rien demander à personne.",
-      "fullAction": "Donner l’accès complet",
-      "approvals": "Les approbations d’agentes.chat s’appliquent toujours, et les agents réglés sur Toujours demander demandent toujours l’approbation."
+      "merged": "A fusionné la PR d'une session de code"
     }
   },
   "codeSessions": {
@@ -14499,9 +14612,9 @@
     "change": "Changer la couleur",
     "useDefault": "Utiliser la couleur par défaut",
     "suggested": "Couleurs suggérées",
+    "reset": "Retour à la couleur par défaut.",
     "sampleMention": "@Agent",
-    "sampleLink": "Un lien",
-    "reset": "Retour à la couleur par défaut."
+    "sampleLink": "Un lien"
   },
   "look": {
     "previous": "Précédent",
@@ -19647,6 +19760,20 @@
       "draftFailed": "La compétence n'a pas pu être rédigée. Réessayez.",
       "draftEmpty": "Dites comment le travail se fait.",
       "changeEmpty": "Dites ce qu'il faut changer.",
+      "notResponsible": "Seule la personne responsable de cette compétence peut faire cela.",
+      "notManager": "Seule la personne responsable de cette compétence, ou une personne qui gère les agents, peut faire cela.",
+      "notDecider": "Seule la personne responsable de cette compétence décide de ses modifications.",
+      "ownChange": "Une autre personne approuve votre propre modification.",
+      "notEditor": "Vous pouvez suggérer une modification de cette compétence, pas la modifier.",
+      "notSuggester": "Vous pouvez utiliser cette compétence, pas la modifier.",
+      "approverNotHere": "Cet agent n'est plus dans l'espace de travail. Choisissez-en un autre.",
+      "tooManyOpinions": "Assez d'agents ont lu cette modification.",
+      "opinionOwn": "Cet agent a fait la modification. Demandez à un autre.",
+      "changeDecided": "Cette modification a déjà été décidée.",
+      "changeConflict": "La compétence a changé au même endroit. Retouchez la modification avant d'approuver.",
+      "tooManyWaiting": "Trop de modifications attendent sur cette compétence. Attendez que certaines soient décidées.",
+      "versionGone": "Cette version n'est plus conservée.",
+      "responsibleNotMember": "Seule une personne de l'espace de travail peut être responsable d'une compétence.",
       "changedMeanwhile": "Cette compétence a changé entre-temps. Voyez ce qui a changé dans Modifications et réessayez.",
       "secret": "Cela ressemble à un mot de passe ou à une clé, et ne peut pas aller dans une compétence.",
       "permissions": "Une compétence ne peut pas modifier les autorisations ni les approbations."
@@ -21395,6 +21522,14 @@
         "token_revoked": "A révoqué le jeton personnel {{app}}",
         "message_sent": "A envoyé un message via {{app}}"
       },
+      "skill": {
+        "access_changed": "A changé qui peut voir et modifier une compétence",
+        "responsible_changed": "A changé le responsable d'une compétence",
+        "change_approved": "A approuvé une modification d'une compétence",
+        "change_refused": "A refusé une modification d'une compétence",
+        "change_withdrawn": "A retiré sa modification d'une compétence",
+        "change_reopened": "A remis en attente une modification d'une compétence"
+      },
       "vault": {
         "item_created": "A enregistré un élément dans le Vault",
         "item_changed": "A modifié un élément du Vault",
@@ -22596,8 +22731,8 @@
     "postInMain": "Publier l’avancement dans la discussion",
     "moveFailed": "Impossible de déplacer cette tâche pour le moment.",
     "viewQuestion": "Voir la question",
-    "lastSaid": "Dernier message · {{time}}",
     "viewApproval": "Voir la demande",
+    "lastSaid": "Dernier message · {{time}}",
     "openConversation": "Ouvrir la conversation",
     "plan": "Le plan de l'agent",
     "planProgress": "{{done}} sur {{total}}",

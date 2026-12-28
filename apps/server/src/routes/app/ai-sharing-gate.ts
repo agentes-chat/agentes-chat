@@ -105,6 +105,7 @@ export const HELD: Record<string, Held> = {
   "POST /skills/{skillId}/rewrite": true,
   "POST /skills/{skillId}/proposal": true,
   "PUT /skills/{skillId}/text": true,
+  "POST /skill-changes/{changeId}/approve": says("text.description", "text.body"),
   "POST /dashboards": says("about"),
   "PATCH /dashboards/{dashboardId}": says("about"),
   "POST /dashboards/{dashboardId}/widgets": says("prompt"),

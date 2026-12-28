@@ -269,7 +269,9 @@ export function skillUpdateWords(t: TFunction, lang: string, s: SkillDetail) {
       ? {
           title: pending.edited
             ? t("skills.pending.edited")
-            : t("skills.pending.title", { files: pending.scripts.join(", ") }),
+            : pending.scripts.length > 0
+              ? t("skills.pending.title", { files: pending.scripts.join(", ") })
+              : t("skills.pending.titleText"),
           since: t("skills.pending.linkSince", { when: when(pending.at) }),
           lead: [
             ...(pending.edited ? [t("skills.pending.editedLead")] : []),

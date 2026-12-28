@@ -22,6 +22,7 @@ import { recordAudit } from "./audit";
 import { mapInBatches } from "./batches";
 import { activeConnections, type ConnectorDeps } from "./connectors/connections";
 import { teamGitHub } from "./connectors/own-github";
+import type { ContextDeps } from "./context/summaries";
 import { publishDelivery } from "./delivery";
 import {
   ConflictError,
@@ -37,11 +38,37 @@ import { connectionToken } from "./git/branches";
 import { appTokenForRepo, boundInstallations, type GitHubAppConfig, type GitHubHttp } from "./git/github-app";
 import { assertStorageRoom } from "./limits";
 import { assertPublicHttpsUrl, type ResolveHost } from "./net-guard";
+import { notifySkillAccess, notifySkillGiven } from "./notification-producers";
 import { resolveNotifications } from "./notifications";
 import { can, getMembership, type Membership, requirePermission } from "./organizations";
 import { firstIn, productEvent } from "./product-events";
 import { deliverNoticeToRun } from "./run-resume";
-import { agentSkillUses, describedHashOf, queueSkillDescribe, weekUsesBySkill } from "./skill-library";
+import {
+  answersForSkill,
+  isRestricted,
+  managesSkill,
+  personSkillLevel,
+  SKILL_ACCESS_COLUMNS,
+  type SkillAccess,
+  type SkillAccessFields,
+  type SkillAccessInput,
+  type SkillViewer,
+  seesSkill,
+  setSkillAccess,
+  skillAccessOf,
+  skillRefusal,
+  skillViewer,
+  workspaceAgentsImprove,
+} from "./skill-access";
+import { closeSkillChanges, reaskSkillChanges, type SkillChangeView, submitSkillChange } from "./skill-changes";
+import {
+  agentSkillUses,
+  describedHashOf,
+  queueSkillDescribe,
+  saveSkillText,
+  skillAfterChange,
+  weekUsesBySkill,
+} from "./skill-library";
 import { vaultPersonOfRun } from "./vault/access";
 import { inflateZipEntry, listZip, type ZipListing } from "./zip";
 
@@ -275,8 +302,10 @@ export interface SkillDeps {
   resolveHost?: ResolveHost;
   /** The workspace's GitHub (its connection, the GitHub App), for private repositories. None: public ones only. */
   github?: { connectors: ConnectorDeps; app?: GitHubAppConfig | null };
-  /** Notifications of updates from a skill's link (`skill-updates.ts`). */
+  /** Notifications of updates from a skill's link (`skill-updates.ts`) and of changes that wait (`skill-changes.ts`). */
   pubsub?: PubSub;
+  /** The workspace's AI, which reads a change by someone who doesn't answer for the skill (ADR 0348). None: it waits. */
+  context?: ContextDeps;
 }
 
 /** Which of the workspace's GitHub connections read a private repository: the GitHub App, or the GitHub connector. */
@@ -297,6 +326,11 @@ export interface SkillView {
   ownerAgentId: string | null;
   /** A personal skill's person; null: the team's. */
   ownerUserId: string | null;
+  /** A team skill's person responsible (ADR 0348); null: who manages agents looks after it. */
+  responsibleUserId: string | null;
+  /** "Quem pode editar". */
+  access: SkillAccess;
+  /** Its agents only use it (`access.agents`), as apps from before the levels read it. */
   locked: boolean;
   useCount: number;
   lastUsedAt: string | null;
@@ -330,12 +364,14 @@ export interface SkillView {
     /** A change a person asked for in words: who asked. */
     byUserId: string | null;
   } | null;
-  /** "Agentes melhoram as skills sozinhos" set for this skill; null: the workspace's setting. */
+  /** Its agents edit it (`access.agents`), as apps from before the levels read it; null: the workspace's setting. */
   agentsImprove: boolean | null;
   /** A name a person gave it (renaming it, or the draft of one taught in words); null: its own `name`. */
   title: string | null;
   /** When to use it, one line for people; null until written. */
   summary: string | null;
+  /** In a list, a skill the reader doesn't see, on for an agent they edit: its name and person alone. */
+  hidden?: boolean;
   /** One of the app's icons (`SKILL_ICONS`); null until written. */
   icon: string | null;
   /** A person named it: new versions keep the title. */
@@ -371,6 +407,8 @@ export interface SkillDetail extends SkillView {
     files: { path: string; before: string | null; after: string | null; large: boolean }[];
   } | null;
   changes: SkillAgentChange[];
+  /** After a save by someone who doesn't answer for it: their change, while it isn't live (ADR 0348). */
+  change?: SkillChangeView | null;
 }
 
 const view = (s: SkillRow): SkillView => ({
@@ -386,7 +424,9 @@ const view = (s: SkillRow): SkillView => ({
   origin: s.origin === "agent" ? "agent" : "person",
   ownerAgentId: s.ownerAgentId,
   ownerUserId: s.ownerUserId,
-  locked: s.locked,
+  responsibleUserId: s.responsibleUserId,
+  access: skillAccessOf(s),
+  locked: s.agentsLevel === "use",
   useCount: s.useCount,
   lastUsedAt: s.lastUsedAt?.toISOString() ?? null,
   autoUpdate: s.autoUpdate,
@@ -411,7 +451,7 @@ const view = (s: SkillRow): SkillView => ({
           byUserId: s.lastUpdate.byUserId ?? null,
         }
       : null,
-  agentsImprove: s.agentsImprove,
+  agentsImprove: s.agentsLevel ? s.agentsLevel === "edit" : null,
   title: s.title,
   summary: s.summary,
   icon: s.icon,
@@ -508,22 +548,28 @@ export const skillsOf = (owner: string | null): SQL =>
 /**
  * Who may do what with a skill (the Vault's split, ADR 0144). A personal skill is its person's alone: only they read
  * or change it. Who manages agents may remove it without reading it, and turn it off for an agent (`setAgentSkills`).
- * A team skill: every member reads it, who manages agents changes and removes it.
+ * A team skill (ADR 0348): `personSkillLevel` says who reads it (every member, unless it is only of who is named), who
+ * suggests and who changes it, `answersForSkill` who decides what goes in, and `managesSkill` who sets the levels.
  */
-export function maySkill(s: Pick<SkillRow, "ownerUserId">, actorId: string, membership: Membership, act: SkillAct) {
+export function maySkill(s: SkillRow, actorId: string, membership: Membership, act: SkillAct) {
   if (s.ownerUserId) return s.ownerUserId === actorId || (act === "remove" && can(membership, "manage_agents"));
-  return act === "read" || can(membership, "manage_agents");
+  if (act === "manage" || act === "remove") return managesSkill(s, actorId, membership);
+  if (act === "decide") return answersForSkill(s, actorId, membership);
+  const level = personSkillLevel(s, actorId, membership);
+  if (act === "read") return level !== null;
+  return level === "edit" || (act === "suggest" && level === "suggest");
 }
 
-export type SkillAct = "read" | "change" | "remove";
+export type SkillAct = "read" | "suggest" | "change" | "decide" | "manage" | "remove";
 
-/** The skill, refused as `maySkill` says: someone else's personal skill reads as missing, so its name isn't told. */
+/** The skill, refused as `maySkill` says: one the person doesn't see reads as missing, so its name isn't told. */
 export async function skillFor(db: Database, actorId: string, orgId: string, id: string, act: SkillAct) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const s = await loadSkill(db, orgId, id);
   if (maySkill(s, actorId, membership, act)) return s;
-  if (s.ownerUserId && s.ownerUserId !== actorId && act !== "remove") throw new NotFoundError("Skill not found");
-  throw new ForbiddenError("Only people who manage agents can change the team's skills");
+  if (!maySkill(s, actorId, membership, "read") && !(s.ownerUserId && act === "remove"))
+    throw new NotFoundError("Skill not found");
+  throw skillRefusal(act === "suggest" || act === "change" || act === "decide" ? act : "manage");
 }
 
 /**
@@ -552,7 +598,7 @@ const MB = 1024 * 1024;
  * A skill whose files have these paths and sizes within the limits, refused as an upload is. Binaries (images, PDFs,
  * videos) count as files, not toward the size: past `SKILL_LIMITS.assetBytes` they are only listed.
  */
-function assertSkillSize(files: { path: string; size: number }[]) {
+export function assertSkillSize(files: { path: string; size: number }[]) {
   const { maxFiles, maxBytes } = SKILL_LIMITS;
   if (files.length > maxFiles) {
     throw new ValidationError(`This skill has ${files.length} files (max ${maxFiles})`, "skill.too_many_files", {
@@ -571,7 +617,7 @@ function assertSkillSize(files: { path: string; size: number }[]) {
 }
 
 /** Where a version's files go and how each is kept, refused before the skill or any file is written. */
-async function planFiles(deps: SkillDeps, orgId: string, files: SkillFileInput[]) {
+export async function planFiles(deps: Pick<SkillDeps, "db" | "blobs">, orgId: string, files: SkillFileInput[]) {
   assertSkillSize(files.map((f) => ({ path: f.path, size: f.skippedSize ?? f.data.byteLength })));
   // Two entries that normalize to the same path would share one blob key: the second's bytes overwrite
   // the first on disk while its row insert is dropped on the unique key, so the stored size stops matching disk.
@@ -608,8 +654,8 @@ async function planFiles(deps: SkillDeps, orgId: string, files: SkillFileInput[]
 const BLOB_BATCH = 16;
 
 /** Stores a version's files: kept ones in the blob store, the rest only listed as ignored. */
-async function storeFiles(
-  deps: SkillDeps,
+export async function storeFiles(
+  deps: Pick<SkillDeps, "db" | "blobs">,
   s: { id: string; orgId: string },
   version: number,
   { location, files }: Awaited<ReturnType<typeof planFiles>>,
@@ -636,6 +682,19 @@ async function storeFiles(
   await deps.db.insert(skillFiles).values(rows);
 }
 
+/** The levels of a skill nobody set any on yet. */
+export const NEW_ACCESS = {
+  everyoneLevel: "suggest",
+  editorUserIds: [],
+  editorRoleIds: [],
+  suggesterUserIds: [],
+  suggesterRoleIds: [],
+  viewerUserIds: [],
+  viewerRoleIds: [],
+  agentsLevel: null,
+  approverAgentId: null,
+} satisfies Partial<SkillRow>;
+
 /**
  * Installs or updates a skill from parsed content: a team skill (`owner` null) by who manages agents, a personal one
  * by its person. The same name again, among the same owner's, is a new version of that skill; every change is audited.
@@ -661,17 +720,56 @@ export async function saveSkill(
     defaultForNewAgents?: boolean;
     /** A personal skill's person (only that person saves it); null or absent: the team's. */
     owner?: string | null;
+    /** Who answers for a new team skill; absent: who saves it. */
+    responsibleUserId?: string;
   },
 ): Promise<SkillDetail> {
   const owner = input.owner ?? null;
+  const responsibleUserId = owner ? null : (input.responsibleUserId ?? actorId);
   if (owner && owner !== actorId) throw new ForbiddenError("Only its person changes a personal skill");
-  await requirePermission(deps.db, actorId, orgId, owner ? "read" : "manage_agents");
-  validateSkill(input);
-  const files = await planFiles(deps, orgId, input.files ?? []);
+  const membership = await requirePermission(deps.db, actorId, orgId, "read");
   const [existing] = await deps.db
     .select()
     .from(skills)
     .where(and(eq(skills.orgId, orgId), eq(skills.slug, input.name), skillsOf(owner)));
+  // A new team skill, or one back from the trash, is installed by who manages agents. One that is there changes as its
+  // levels say (ADR 0348).
+  if (!owner && !(existing && !existing.deletedAt && maySkill(existing, actorId, membership, "change")))
+    await requirePermission(deps.db, actorId, orgId, "manage_agents");
+  validateSkill(input);
+  const files = await planFiles(deps, orgId, input.files ?? []);
+  // Someone else's skill already here: a change to it, evaluated or waiting (ADR 0348). Read again from its link
+  // (`expected`), it keeps the review of its updates.
+  if (existing && !existing.deletedAt && !owner && !input.expected && !input.createOnly) {
+    if (!answersForSkill(existing, actorId, membership)) {
+      const { source } = input;
+      const change = await submitSkillChange(
+        deps,
+        existing,
+        { userId: actorId, level: personSkillLevel(existing, actorId, membership) === "edit" ? "edit" : "suggest" },
+        {
+          kind: source === "manual" ? "edit" : "upload",
+          baseVersion: existing.version,
+          description: input.description,
+          body: input.body,
+          metadata: input.metadata,
+          ...(source === "manual"
+            ? {}
+            : {
+                source: {
+                  source,
+                  sourceUrl: input.sourceUrl ?? null,
+                  sourceVia: input.sourceVia ?? null,
+                  sourceByFolder: input.sourceByFolder ?? false,
+                  ...(input.sourceHash ? { sourceHash: input.sourceHash } : {}),
+                },
+              }),
+          ...(source === "manual" && !input.files ? {} : { files: { mode: "whole", list: input.files ?? [] } }),
+        },
+      );
+      return skillAfterChange(deps.db, actorId, orgId, existing.id, change);
+    }
+  }
   if (input.expected && (existing?.id !== input.expected.id || existing.scopeVersion !== input.expected.scopeVersion))
     throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile");
   let row: SkillRow;
@@ -697,6 +795,8 @@ export async function saveSkill(
         ...(input.defaultForNewAgents !== undefined && !owner
           ? { defaultForNewAgents: input.defaultForNewAgents }
           : {}),
+        // One that comes back answers to who brought it, with the levels a new one has.
+        ...(existing.deletedAt && !owner ? { ...NEW_ACCESS, responsibleUserId } : {}),
         deletedAt: null,
         editedSinceSource: false,
         linkBase: null,
@@ -726,6 +826,7 @@ export async function saveSkill(
         defaultForNewAgents: owner ? false : (input.defaultForNewAgents ?? false),
         createdByUserId: actorId,
         ownerUserId: owner,
+        responsibleUserId,
       })
       .returning();
     if (!created) throw new Error("skill insert returned nothing");
@@ -1699,7 +1800,9 @@ export async function importSkillFromUrl(
     personal?: boolean;
   } = {},
 ): Promise<SkillDetail | SkillPick> {
-  const membership = await requirePermission(deps.db, actorId, orgId, options.personal ? "read" : "manage_agents");
+  // `expected`: its caller already checked who may read this skill's link again.
+  const own = options.personal || options.expected;
+  const membership = await requirePermission(deps.db, actorId, orgId, own ? "read" : "manage_agents");
   const owner = options.personal ? actorId : null;
   const link = await readGithubLink(githubFor(deps, membership), orgId, url, options.through, options.byFolder);
   const [only, ...more] = link.found.keys();
@@ -1986,7 +2089,7 @@ export async function readSkillSource(deps: SkillDeps, s: SkillRow) {
  * workspace no longer has the first and the other can't read it).
  */
 export async function reimportSkill(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   if (!s.sourceUrl) throw new ValidationError("This skill wasn't imported from a URL");
   const through = s.sourceVia as SkillVia | null;
   const again = await importSkillFromUrl(deps, actorId, orgId, s.sourceUrl, {
@@ -2007,22 +2110,30 @@ export async function reimportSkill(deps: SkillDeps, actorId: string, orgId: str
  */
 export async function listSkills(db: Database, actorId: string, orgId: string, options: { others?: boolean } = {}) {
   const membership = await requirePermission(db, actorId, orgId, "read");
-  return skillsWithCounts(db, actorId, orgId, options.others === true && can(membership, "manage_agents"));
+  const others = options.others === true && can(membership, "manage_agents");
+  const rows = await skillsWithCounts(db, actorId, orgId, membership, others);
+  return rows.map((r) => ({ ...r, you: skillViewer(r, actorId, membership) }));
 }
 
+/** What `actorId` may do with a skill they read, for its page. */
+export const viewerOfSkill = async (db: Database, actorId: string, orgId: string, s: SkillView): Promise<SkillViewer> =>
+  skillViewer(s, actorId, await requirePermission(db, actorId, orgId, "read"));
+
 /** `listSkills`' rows once its caller checked who may see everyone else's personal skills (`others`). */
-async function skillsWithCounts(db: Database, actorId: string, orgId: string, others: boolean) {
-  const rows = await db
-    .select()
-    .from(skills)
-    .where(
-      and(
-        eq(skills.orgId, orgId),
-        isNull(skills.deletedAt),
-        others ? undefined : or(isNull(skills.ownerUserId), eq(skills.ownerUserId, actorId)),
-      ),
-    )
-    .orderBy(asc(skills.name));
+async function skillsWithCounts(db: Database, actorId: string, orgId: string, membership: Membership, others: boolean) {
+  const rows = (
+    await db
+      .select()
+      .from(skills)
+      .where(
+        and(
+          eq(skills.orgId, orgId),
+          isNull(skills.deletedAt),
+          others ? undefined : or(isNull(skills.ownerUserId), eq(skills.ownerUserId, actorId)),
+        ),
+      )
+      .orderBy(asc(skills.name))
+  ).filter((r) => others || seesSkill(r, actorId, membership));
   const on = await db
     .select({ skillId: agentSkills.skillId, agentId: agentSkills.agentId })
     .from(agentSkills)
@@ -2041,18 +2152,28 @@ async function skillsWithCounts(db: Database, actorId: string, orgId: string, ot
   const week = await weekUsesBySkill(db, orgId);
   // Which active agents have each skill on, and how often agents loaded it in the last week.
   return rows.map((r) => ({
-    ...othersView(r, actorId),
+    ...othersView(r, seesSkill(r, actorId, membership)),
     agentsCount: byId.get(r.id)?.length ?? 0,
     agentIds: byId.get(r.id) ?? [],
     weekUses: week.get(r.id)?.uses ?? 0,
+    weekByAgent: seesSkill(r, actorId, membership) ? Object.fromEntries(week.get(r.id)?.byAgent ?? []) : {},
   }));
 }
 
-/** A skill as `actorId` may see it: someone else's personal skill shows its name and person only, never its text. */
-function othersView(s: SkillRow, actorId: string): SkillView {
+/** A skill in a list: one the person doesn't see (someone else's, or not for them) shows its name and person only. */
+function othersView(s: SkillRow, sees: boolean): SkillView {
   const v = view(s);
-  if (!s.ownerUserId || s.ownerUserId === actorId) return v;
-  return { ...v, description: "", summary: null, sourceUrl: null, sourceVia: null, metadata: {}, pendingUpdate: null };
+  if (sees) return v;
+  return {
+    ...v,
+    hidden: true,
+    description: "",
+    summary: null,
+    sourceUrl: null,
+    sourceVia: null,
+    metadata: {},
+    pendingUpdate: null,
+  };
 }
 
 export async function getSkill(db: Database, actorId: string, orgId: string, id: string): Promise<SkillDetail> {
@@ -2067,15 +2188,23 @@ export async function updateSkill(
   id: string,
   input: { description?: string; body?: string; defaultForNewAgents?: boolean },
 ) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
-  if (input.description === undefined && input.body === undefined && input.defaultForNewAgents !== undefined) {
+  const s = await skillFor(deps.db, actorId, orgId, id, input.defaultForNewAgents === undefined ? "suggest" : "manage");
+  const text = input.description !== undefined || input.body !== undefined;
+  const answers = answersForSkill(s, actorId, await requirePermission(deps.db, actorId, orgId, "read"));
+  if (input.defaultForNewAgents !== undefined && !(text && answers)) {
     if (s.ownerUserId) throw new ValidationError("A personal skill goes on for its person's agents only");
     await deps.db
       .update(skills)
       .set({ defaultForNewAgents: input.defaultForNewAgents, updatedAt: new Date() })
       .where(sameSkillScope(s));
-    return getSkill(deps.db, actorId, orgId, id);
+    if (!text) return getSkill(deps.db, actorId, orgId, id);
   }
+  if (!answers)
+    return saveSkillText(deps, actorId, orgId, id, {
+      description: input.description ?? s.description,
+      body: input.body ?? s.body,
+      version: s.version,
+    });
   return saveSkill(deps, actorId, orgId, {
     expected: s,
     name: s.name,
@@ -2089,11 +2218,12 @@ export async function updateSkill(
   });
 }
 
-export async function deleteSkill(db: Database, actorId: string, orgId: string, id: string) {
+export async function deleteSkill(db: Database, actorId: string, orgId: string, id: string, pubsub?: PubSub) {
   const s = await skillFor(db, actorId, orgId, id, "remove");
   // Soft delete: agents stop seeing it at once. Their assignments come back when it is restored or saved again under
   // its name, except by an install from a link (`saveSkill`).
   await db.update(skills).set({ deletedAt: new Date() }).where(sameSkillScope(s));
+  await closeSkillChanges({ db, pubsub }, s);
   await recordAudit(db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -2172,20 +2302,10 @@ export async function pinBlobs(blobs: BlobStoreResolver, orgId: string): Promise
   };
 }
 
-/** Whether agents change this person-made skill at once ("Agentes melhoram as skills sozinhos"): its own, else the workspace's. */
-export async function agentsImproveSkill(db: Database, s: Pick<SkillRow, "orgId" | "agentsImprove">) {
-  if (s.agentsImprove !== null) return s.agentsImprove;
-  const [row] = await db
-    .select({ on: schema.organizationSettings.agentsImproveSkills })
-    .from(schema.organizationSettings)
-    .where(eq(schema.organizationSettings.orgId, s.orgId));
-  return row?.on ?? true;
-}
-
-/** The workspace's "Agentes melhoram as skills sozinhos" (on by default). */
+/** The workspace's skill settings: "Agentes melhoram as skills sozinhos" (on by default). */
 export async function getSkillSettings(db: Database, actorId: string, orgId: string) {
   await requirePermission(db, actorId, orgId, "read");
-  return { agentsImprove: await agentsImproveSkill(db, { orgId, agentsImprove: null }) };
+  return { agentsImprove: await workspaceAgentsImprove(db, orgId) };
 }
 
 /** Who manages agents turns "Agentes melhoram as skills sozinhos" on or off for the workspace. */
@@ -2213,29 +2333,39 @@ export async function setSkillSettings(
   return { agentsImprove: input.agentsImprove };
 }
 
-/** The same for one skill (who manages agents); null follows the workspace again. */
-export async function setSkillAgentsImprove(
+/**
+ * Saves who sees and edits a skill, and who answers for it ("Quem pode editar", ADR 0348). Someone made responsible by
+ * another person hears it, and is asked about what waits on it.
+ */
+export async function changeSkillAccess(
   db: Database,
   actorId: string,
   orgId: string,
   id: string,
-  on: boolean | null,
+  input: SkillAccessInput,
+  pubsub?: PubSub,
 ) {
-  const s = await skillFor(db, actorId, orgId, id, "change");
-  const [row] = await db.update(skills).set({ agentsImprove: on }).where(sameSkillScope(s)).returning();
-  await recordAudit(db, {
-    orgId,
-    actor: { type: "person", id: actorId },
-    action: "skill.agents_improve",
-    target: { type: "skill", id: s.id },
-    details: { name: s.name, on },
-  });
-  return skillDetail(db, row ?? s);
+  const s = await skillFor(db, actorId, orgId, id, "manage");
+  const row = await setSkillAccess(db, actorId, s, input);
+  const passed = row.responsibleUserId !== s.responsibleUserId;
+  if (passed) {
+    await notifySkillGiven({ db, pubsub }, row, actorId).catch(() => {});
+    await reaskSkillChanges({ db, pubsub }, orgId, [row.id]).catch(() => {});
+  }
+  if (passed || JSON.stringify(skillAccessOf(row)) !== JSON.stringify(skillAccessOf(s)))
+    await notifySkillAccess({ db, pubsub }, s, actorId, passed ? "taken" : "access").catch(() => {});
+  // Open screens read the skill again.
+  await publishAgentsChanged(pubsub, orgId);
+  return skillDetail(db, row);
 }
 
+/** The same for its agents alone, as apps from before the levels send it; null follows the workspace again. */
+export const setSkillAgentsImprove = (db: Database, actorId: string, orgId: string, id: string, on: boolean | null) =>
+  changeSkillAccess(db, actorId, orgId, id, { agents: on === null ? null : on ? "edit" : "use" });
+
 /**
- * Who may lock or undo an agent-made skill: who manages the team's skills (`manage_agents`), or who edits the agent
- * that made it (`editsAgent`: its owner, who manages it, its "Quem pode editar", ADR 0085 addendum of 2026-11-17).
+ * Who may lock or undo an agent-made skill: who manages the team's skills (`manage_agents`), who answers for it, or who
+ * edits the agent that made it (`editsAgent`: its owner, who manages it, its "Quem pode editar", ADR 0085 addendum of 2026-11-17).
  */
 async function mayChangeAgentSkill(db: Database, actorId: string, orgId: string, ownerAgentId: string | null) {
   const membership = await requirePermission(db, actorId, orgId, "read");
@@ -2246,22 +2376,26 @@ async function mayChangeAgentSkill(db: Database, actorId: string, orgId: string,
 }
 
 export async function requireAgentSkillChange(db: Database, actorId: string, orgId: string, s: SkillRow) {
-  if (s.ownerUserId) {
-    await requirePermission(db, actorId, orgId, "read");
-    if (s.ownerUserId !== actorId) throw new NotFoundError("Skill not found");
-  } else if (s.origin !== "agent") await requirePermission(db, actorId, orgId, "manage_agents");
-  else if (!(await mayChangeAgentSkill(db, actorId, orgId, s.ownerAgentId)))
+  const membership = await requirePermission(db, actorId, orgId, "read");
+  if (!seesSkill(s, actorId, membership)) throw new NotFoundError("Skill not found");
+  if (managesSkill(s, actorId, membership)) return;
+  if (s.origin !== "agent") throw skillRefusal("manage");
+  if (!(await mayChangeAgentSkill(db, actorId, orgId, s.ownerAgentId)))
     throw new ForbiddenError("Only the agent's owner or an admin can change this");
 }
 
 /**
- * A person locks or unlocks a skill: a locked one agents can't change and is never archived for disuse. An agent-made
- * one also its agent's owner.
+ * A person locks or unlocks a skill: a locked one its agents only use (`agentsLevel`), and is never archived for disuse.
+ * An agent-made one also who edits its agent. Unlocked, it follows the workspace again.
  */
 export async function setSkillLocked(db: Database, actorId: string, orgId: string, id: string, locked: boolean) {
   const s = await loadSkill(db, orgId, id);
   await requireAgentSkillChange(db, actorId, orgId, s);
-  await db.update(skills).set({ locked, updatedAt: new Date() }).where(sameSkillScope(s));
+  if (locked !== (s.agentsLevel === "use"))
+    await db
+      .update(skills)
+      .set({ agentsLevel: locked ? "use" : null, updatedAt: new Date() })
+      .where(sameSkillScope(s));
   await recordAudit(db, {
     orgId,
     actor: { type: "person", id: actorId },
@@ -2302,18 +2436,21 @@ export async function restoreSkill(db: Database, actorId: string, orgId: string,
 /** The skills an agent made itself (`origin` agent), archived ones too, newest first: "What it learned". */
 export async function agentMadeSkills(db: Database, actorId: string, orgId: string, agentId: string) {
   const canChange = await mayChangeAgentSkill(db, actorId, orgId, agentId);
-  const rows = await db
-    .select()
-    .from(skills)
-    .where(
-      and(
-        eq(skills.orgId, orgId),
-        eq(skills.origin, "agent"),
-        eq(skills.ownerAgentId, agentId),
-        or(isNull(skills.ownerUserId), eq(skills.ownerUserId, actorId)),
-      ),
-    )
-    .orderBy(sql`${skills.createdAt} desc`);
+  const membership = await requirePermission(db, actorId, orgId, "read");
+  const rows = (
+    await db
+      .select()
+      .from(skills)
+      .where(
+        and(
+          eq(skills.orgId, orgId),
+          eq(skills.origin, "agent"),
+          eq(skills.ownerAgentId, agentId),
+          or(isNull(skills.ownerUserId), eq(skills.ownerUserId, actorId)),
+        ),
+      )
+      .orderBy(sql`${skills.createdAt} desc`)
+  ).filter((s) => seesSkill(s, actorId, membership));
   // Each skill's latest change of its own not undone: Desfazer only while the body is still what it left.
   const changes = rows.length
     ? await db
@@ -2359,15 +2496,16 @@ export async function agentMadeSkills(db: Database, actorId: string, orgId: stri
 }
 
 /**
- * The skills the actor sees with whether this agent has each one on, and someone else's personal skill while it is on
- * for this agent (name and person only), so who edits the agent (`editsAgent`) can turn it off.
+ * The skills the actor sees with whether this agent has each one on, and one they don't see while it is on for this
+ * agent (someone else's, or a team one not for them: name and person only), so who edits the agent (`editsAgent`) can
+ * turn it off.
  */
 export async function agentSkillList(db: Database, actorId: string, orgId: string, agentId: string) {
   const membership = await requirePermission(db, actorId, orgId, "read");
   const agent = await getAgent(db, orgId, agentId);
   if (!agent) throw new NotFoundError("Agent not found");
   const [all, mine] = await Promise.all([
-    skillsWithCounts(db, actorId, orgId, editsAgent(agent, actorId, membership)),
+    skillsWithCounts(db, actorId, orgId, membership, editsAgent(agent, actorId, membership)),
     db
       .select()
       .from(agentSkills)
@@ -2382,7 +2520,7 @@ export async function agentSkillList(db: Database, actorId: string, orgId: strin
       agentWeekUses: used.get(s.id)?.week ?? 0,
       agentLastUsedAt: used.get(s.id)?.lastAt ?? null,
     }))
-    .filter((s) => !s.ownerUserId || s.ownerUserId === actorId || s.enabled);
+    .filter((s) => !s.hidden || s.enabled);
 }
 
 /**
@@ -2411,15 +2549,17 @@ export async function setAgentSkills(
   const ids = [...new Set(input.map((i) => i.skillId))];
   if (ids.length > 0) {
     const found = await db
-      .select({ id: skills.id, ownerUserId: skills.ownerUserId, enabled: agentSkills.enabled })
+      .select({ id: skills.id, ...SKILL_ACCESS_COLUMNS, enabled: agentSkills.enabled })
       .from(skills)
       .leftJoin(agentSkills, and(eq(agentSkills.skillId, skills.id), eq(agentSkills.agentId, agentId)))
       .where(and(eq(skills.orgId, orgId), inArray(skills.id, ids), isNull(skills.deletedAt)));
     if (found.length !== ids.length) throw new ValidationError("Every skill must belong to this organization");
-    // Someone else's personal skill may be turned off here, never on: only its person gives it to an agent.
-    const others = new Map(found.filter((f) => f.ownerUserId && f.ownerUserId !== actorId).map((f) => [f.id, f]));
-    if (input.some((i) => i.enabled && others.has(i.skillId) && others.get(i.skillId)?.enabled !== true))
+    // One they don't see may be turned off here, never on: only who sees a skill gives it to an agent.
+    const others = new Map(found.filter((f) => !seesSkill(f, actorId, membership)).map((f) => [f.id, f]));
+    const given = input.find((i) => i.enabled && others.has(i.skillId) && others.get(i.skillId)?.enabled !== true);
+    if (given && others.get(given.skillId)?.ownerUserId)
       throw new ForbiddenError("Only its person turns a personal skill on for an agent");
+    if (given) throw new ValidationError("Every skill must belong to this organization");
   }
   for (const i of input) {
     await db
@@ -2437,21 +2577,35 @@ export async function setAgentSkills(
   return agentSkillList(db, actorId, orgId, agentId);
 }
 
+/** Of `rows`, the skills `personId` sees; nobody (`null`) sees what every member does, and no more. */
+export async function seenByPerson<T extends SkillAccessFields>(
+  db: Database,
+  orgId: string,
+  personId: string | null,
+  rows: T[],
+): Promise<T[]> {
+  const open = (r: T) => !r.ownerUserId && !isRestricted(r);
+  if (rows.every(open)) return rows;
+  const membership = personId ? await getMembership(db, personId, orgId) : null;
+  return rows.filter((r) => open(r) || (personId !== null && seesSkill(r, personId, membership)));
+}
+
 /**
- * Of skills on for an agent, those a run may use: the team's, and the personal skills of the person behind it (the
- * Vault's person of a run, ADR 0144), whose own wins over a team skill of the same name. The person is looked up only
- * when a personal skill is among them. No run (`runId` absent): the team's alone.
+ * Of skills on for an agent, those a run may use: the team's that everyone sees, and of the personal skills and the
+ * ones only for who is named (ADR 0348), those the person behind it sees (the Vault's person of a run, ADR 0144). A
+ * person's own wins over a team skill of the same name. The person is looked up only when one of those is among them.
+ * No run (`runId` absent), or nobody behind it: what everyone sees alone.
  */
-async function usableInRun<T extends { name: string; ownerUserId: string | null }>(
+async function usableInRun<T extends SkillAccessFields & { name: string }>(
   db: Database,
   run: { orgId: string; agentId: string; runId?: string | null },
   rows: T[],
 ): Promise<T[]> {
-  if (!rows.some((r) => r.ownerUserId)) return rows;
+  if (!rows.some((r) => r.ownerUserId || isRestricted(r))) return rows;
   const person = run.runId
     ? (await vaultPersonOfRun(db, { orgId: run.orgId, agentId: run.agentId, runId: run.runId })).personId
     : null;
-  const usable = rows.filter((r) => !r.ownerUserId || r.ownerUserId === person);
+  const usable = await seenByPerson(db, run.orgId, person, rows);
   const personal = new Set(usable.filter((r) => r.ownerUserId).map((r) => r.name));
   return usable.filter((r) => r.ownerUserId || !personal.has(r.name));
 }
@@ -2464,7 +2618,7 @@ export async function enabledSkills(db: Database, orgId: string, agentId: string
       name: skills.name,
       description: skills.description,
       version: skills.version,
-      ownerUserId: skills.ownerUserId,
+      ...SKILL_ACCESS_COLUMNS,
     })
     .from(agentSkills)
     .innerJoin(skills, eq(skills.id, agentSkills.skillId))
@@ -2478,7 +2632,12 @@ export async function enabledSkills(db: Database, orgId: string, agentId: string
       ),
     )
     .orderBy(asc(skills.name));
-  return (await usableInRun(db, { orgId, agentId, runId }, rows)).map(({ ownerUserId: _o, ...s }) => s);
+  return (await usableInRun(db, { orgId, agentId, runId }, rows)).map(({ id, name, description, version }) => ({
+    id,
+    name,
+    description,
+    version,
+  }));
 }
 
 /** A skill this agent has on and the run may use (`usableInRun`), by name (for `load_skill` / `read_skill_file`). */
@@ -2513,7 +2672,7 @@ export async function agentSkillByName(
 
 /**
  * A skill of the workspace by name that `personId` may change on its page (`maySkill`): the team's, else their own
- * personal one. What an agent reads and changes for a person who manages skills, though it isn't on for that agent.
+ * personal one. What an agent reads and changes for that person, though it isn't on for the agent.
  */
 export async function skillPersonMayChange(db: Database, orgId: string, name: string, personId: string) {
   const membership = await getMembership(db, personId, orgId);
@@ -2628,7 +2787,12 @@ export async function getSkillFile(
  * Every kept file of the skill's version (text, binaries and scripts) up to `maxBytes`, with bytes: what
  * `run_skill_script` writes onto the computer.
  */
-export async function skillFolderFiles(deps: SkillDeps, s: SkillRow, paths?: string[], maxBytes?: number) {
+export async function skillFolderFiles(
+  deps: Pick<SkillDeps, "db" | "blobs">,
+  s: Pick<SkillRow, "id" | "orgId" | "version">,
+  paths?: string[],
+  maxBytes?: number,
+) {
   const rows = await deps.db
     .select()
     .from(skillFiles)

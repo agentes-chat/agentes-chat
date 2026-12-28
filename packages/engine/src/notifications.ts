@@ -257,7 +257,9 @@ export const NOTIFICATION_KINDS = [
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its
    * code in `latest.reason`) or `edited` (an agent changed a skill a person made: its author, the agents as actors,
-   * one row while unread). Inbox only.
+   * one row while unread). A change someone made to it (ADR 0348, `source.changeId`, `notifySkillChange`) says which
+   * in `latest.reason`: `change` waits for who decides it, `live` passed its evaluation, `approved` and `refused` tell
+   * its author, and `given` tells who answers for the skill from now on. Inbox only.
    */
   "skill_update",
   /**
@@ -458,6 +460,8 @@ export interface NotificationSource {
   widgetId?: string;
   /** A skill of the library (`skill_update`). */
   skillId?: string;
+  /** `skill_update` about a change someone made to it: which one (ADR 0348). */
+  changeId?: string;
   /** A plan's account (`plan_lent`, `plan_near_limit`). */
   accountId?: string;
   /**

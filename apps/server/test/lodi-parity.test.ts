@@ -25,6 +25,7 @@ const SECRET = "a key, token or secret is typed or shown once in our dialog: the
 const PROVIDER_PAGE = "the provider's consent page, a plan's sign-in on a computer, or Stripe's pages";
 const AT_THE_SCREEN = "needs the person's screen or device: live control, pairing, push, the code editor and terminal";
 const SCREEN_STATE = "the app's own screen state: sidebar, start page, read marks, looks, notifications read";
+const SKILL_REVIEW = "a person reads someone's change to a skill and answers for it on its page (ADR 0348)";
 const CARD_TAP = "the person's own tap on a card, question or proposal Lodi or an agent posted";
 const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation controls, not a general agent action";
 const PUBLIC_LINK = "the person changes or revokes an existing public URL in Share (ADR 0300)";
@@ -338,6 +339,11 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /skills/:skillId/update/dismiss": CARD_TAP,
   "POST /skills/:skillId/update/reopen": CARD_TAP,
   "POST /skills/:skillId/update/undo": CARD_TAP,
+  "POST /skill-changes/:changeId/approve": SKILL_REVIEW,
+  "POST /skill-changes/:changeId/refuse": SKILL_REVIEW,
+  "POST /skill-changes/:changeId/opinion": SKILL_REVIEW,
+  "POST /skill-changes/:changeId/withdraw": SKILL_REVIEW,
+  "POST /skill-changes/:changeId/reopen": SKILL_REVIEW,
   "POST /api/app/feedback/offers/:messageId": CARD_TAP,
   "PATCH /drive/public-link/:id": PUBLIC_LINK,
   "DELETE /drive/public-link/:id": PUBLIC_LINK,
@@ -545,6 +551,8 @@ const LODI_GAPS: Record<string, string> = {
   "DELETE /machines/:machineId/accounts/:accountId": PLANS,
   "PUT /ai-accounts/:accountId/credits": PLANS,
   "PUT /machines/:machineId/own-credits": PLANS,
+  "PATCH /skills/:skillId/access": SKILLS,
+  "POST /skills/:skillId/versions/:version/restore": SKILLS,
   "POST /skills/:skillId/proposal": SKILLS,
   "POST /skills/:skillId/reimport": SKILLS,
   "POST /skills/:skillId/revert": SKILLS,

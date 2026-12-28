@@ -634,6 +634,10 @@ export function withReview(verdict: ReviewVerdict | (() => ReviewVerdict), reply
   };
 }
 
+/** The fake judge's answer to the evaluation of a change to a team skill (ADR 0348): it passes. */
+export const passSkillChecks = (kind: string, questionId: string) =>
+  kind === "proposal_review" && questionId === "passes" ? 1 : undefined;
+
 /** The reviews queued for new proposals (job `proposals.settle`), oldest first: their ids, origin and the words. */
 export async function queuedJobs(f: Pick<Fixture, "db" | "org">) {
   const jobs = await f.db

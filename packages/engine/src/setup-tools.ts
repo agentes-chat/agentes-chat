@@ -60,7 +60,8 @@ import { type LodiPrefsPatch, readLodiPrefs, setLodiPrefs } from "./right-hand-p
 import { bodyCode } from "./run-tools";
 import { REPORT_SCHEMA, SCHEDULE_INPUT } from "./schedule-tools";
 import type { WantedLine } from "./settings-proposals";
-import { AGENT_SKILLS_PER_SAVE } from "./skills";
+import { SKILL_ACCESS_COLUMNS } from "./skill-access";
+import { AGENT_SKILLS_PER_SAVE, seenByPerson } from "./skills";
 import { speechOwnerIn } from "./speech-settings";
 import { CREATED_AGENT_ACTION } from "./surfaces/config";
 import { DONE_ON_SURFACE, notSaidOnSurface, surfaceSetup, undoOnSurface, waitsInApp } from "./surfaces/setup-words";
@@ -2161,11 +2162,17 @@ async function wantedLines(ctx: ToolContext, change: SettingsChangeInput): Promi
       seat("reply_mode", str(r.channel), r.without_mention === true);
   const wantedSkills = [...names(change.add_skills), ...names(change.remove_skills)];
   if (wantedSkills.length > 0) {
-    const installed = await ctx.db
-      .select({ id: skills.id, name: skills.name })
-      .from(skills)
-      .where(and(eq(skills.orgId, ctx.orgId), isNull(skills.deletedAt), isNull(skills.ownerUserId)))
-      .orderBy(skills.name);
+    // One not for the person who asked isn't named, nor given to an agent for them.
+    const installed = await seenByPerson(
+      ctx.db,
+      ctx.orgId,
+      await personBehindCall(ctx),
+      await ctx.db
+        .select({ id: skills.id, name: skills.name, ...SKILL_ACCESS_COLUMNS })
+        .from(skills)
+        .where(and(eq(skills.orgId, ctx.orgId), isNull(skills.deletedAt), isNull(skills.ownerUserId)))
+        .orderBy(skills.name),
+    );
     // Exactly as written first: the slug drops hyphens, so "pdftools" would also match "pdf-tools".
     const skillOf = (n: string) =>
       installed.find((k) => k.name === n.trim().toLowerCase()) ?? installed.find((k) => slug(k.name) === slug(n));

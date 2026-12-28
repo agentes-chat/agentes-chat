@@ -208,6 +208,7 @@ export {
   type DiffLine,
   diffBlocks,
   diffLines,
+  diffProse,
   diffWords,
 } from "./components/Diff";
 export { Disclosure } from "./components/Disclosure";
