@@ -16,6 +16,7 @@ import type {
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { resolveWikiLink, wikiLinksIn, wikiSlug } from "@agenteschat/client/lib/wiki";
+import { replacedCallout, replacedIn } from "@agenteschat/ui/replaced";
 import { clone, type MockContext, MockNotFoundError, minutesAgo, mockId, perOrg } from "./context";
 
 interface Stored {
@@ -159,7 +160,7 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
     });
   };
   const me = async (): Promise<WikiAuthor> => ({ type: "person", id: (await ctx.lookup.me())?.user.id ?? "me" });
-  return {
+  const wiki: ApiClient["wiki"] = {
     tree: async (orgId) => (await store(orgId)).map(summary),
     get: async (orgId, slug) => withBacklinks(orgId, await find(orgId, slug)),
     search: async (orgId, q) => {
@@ -554,5 +555,35 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
       s.versions.push({ version: s.page.version, at: s.page.updatedAt, author: await me(), note: null, body });
       return withBacklinks(orgId, s);
     },
+    save: async (orgId, input) => {
+      log("wiki.save", orgId, input);
+      const channels = await ctx.lookup.channels(orgId);
+      const room = channels.find(({ id }) => id === input.source.channelId);
+      const { slug } = await wiki.create(orgId, { title: input.title, body: input.text });
+      const s = await find(orgId, slug);
+      if (room?.visibility !== "public")
+        s.page = { ...s.page, audience: { userIds: [(await me()).id], roleIds: [] }, audienceFolder: null };
+      return withBacklinks(orgId, s);
+    },
+    replaced: async (orgId, slug, { by, part = "" }) => {
+      log("wiki.replaced", orgId, slug, { by, ...(part ? { part } : {}) });
+      const s = await find(orgId, slug);
+      const lines = s.page.body.split("\n");
+      for (const one of replacedIn(s.page.body).reverse())
+        if (one.part === part) lines.splice(one.lines[0], one.lines[1] - one.lines[0] + 1);
+      const holds = by ? await find(orgId, by) : null;
+      const said =
+        holds &&
+        replacedCallout({
+          part,
+          target: holds.page.title,
+          title: holds.page.title,
+          on: ctx.now().toISOString().slice(0, 10),
+          confirmedBy: (await ctx.lookup.me())?.user.name ?? null,
+        });
+      s.page = { ...s.page, body: [...(said ? [said, ""] : []), ...lines].join("\n"), version: s.page.version + 1 };
+      return withBacklinks(orgId, s);
+    },
   };
+  return wiki;
 }

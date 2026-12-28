@@ -26,6 +26,7 @@ const meta = {
         "components/wiki/WikiPlaces.tsx",
         "components/wiki/WikiTree.tsx",
         "components/wiki/WikiProps.tsx",
+        "components/wiki/WikiReplace.tsx",
         "components/wiki/WikiRichEditor.tsx",
       ],
     },
@@ -434,6 +435,31 @@ export const Import: StoryObj = screen(wiki, {
     await openMenu("More actions: Wiki");
     await press(/Import/, "menuitem");
     await dialogOpen();
+  },
+});
+
+/** Two minutes that disagree: a part of this one, and then all of it, gave way to another page. */
+const minutes = async (api: ApiClient) => {
+  await api.wiki.create(ORG_ID, {
+    title: "Minutes of November 28",
+    folder: "Processes",
+    body: "> [!replaced]\n> [[Deploy]] · 2026-10-12 · Ana Lima\n\n## Delivery time\n\n> [!replaced] Delivery time\n> [[Onboarding]] · 2026-10-13 · Ana Lima\n\nWe deliver in five working days.\n\n## Who answers customers\n\nSupport answers first.",
+  });
+};
+export const Replaced: StoryObj = {
+  ...screen(`${wiki}/${wikiSlug("Minutes of November 28")}`, { prepare: minutes }),
+  tags: ["narrow", "long-text"],
+};
+export const ReplacePage: StoryObj = screen(`${wiki}/${wikiSlug("Minutes of November 28")}`, {
+  prepare: minutes,
+  play: async () => {
+    await openMenu("More actions");
+    await press("Replace with another page", "menuitem");
+    const dialog = await dialogOpen("Replace Minutes of November 28");
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Page that replaces it" }));
+    await userEvent.click(await page().findByRole("option", { name: /^Deploy/ }, { timeout: 5000 }));
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "What it replaces" }));
+    await page().findByRole("option", { name: "Delivery time" }, { timeout: 5000 });
   },
 });
 

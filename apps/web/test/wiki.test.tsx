@@ -731,9 +731,9 @@ describe("links everywhere", () => {
     await act(async () => fireEvent.pointerDown(document.body));
   });
 
-  test("Salvar na wiki from an agent's message appends it with the source", async () => {
-    const state = seedState();
-    await go(`c/${ENG_ID}`, state);
+  /** "Salvar na wiki", from the "…" of Ada's reply. */
+  const saveReply = async (state: ReturnType<typeof seedState>) => {
+    const app = await go(`c/${ENG_ID}`, state);
     // The "…" of Ada's reply (in the agent action bar).
     const bar = screen().getByRole("toolbar", { name: "Ações da mensagem de Ada" });
     const more = within(bar).getByRole("button", { name: "Mais ações da mensagem" });
@@ -744,13 +744,50 @@ describe("links everywhere", () => {
     });
     await act(() => new Promise((r) => setTimeout(r, 0)));
     await click(within(screen().getByRole("menu")).getByRole("menuitem", { name: "Salvar na wiki" }));
-    const dialog = screen().getByRole("dialog", { name: "Salvar na wiki" });
-    await click(within(dialog).getByRole("button", { name: /Glossário/ }));
+    return { ...app, dialog: within(screen().getByRole("dialog", { name: "Salvar na wiki" })) };
+  };
+
+  test("Salvar na wiki from an agent's message appends it with the source", async () => {
+    const state = seedState();
+    const { dialog } = await saveReply(state);
+    await click(dialog.getByRole("button", { name: /Glossário/ }));
     await settle(6);
     const call = state.calls.find((c) => c.method === "wiki.append");
     expect(call?.args[1]).toBe("glossario");
     expect(call?.args[2]).toMatchObject({ source: { kind: "message", channelId: ENG_ID } });
     expect(call?.args[2]).toMatchObject({ text: expect.stringContaining("de uma mensagem em #eng") });
+  });
+
+  test("a private conversation's message goes to a page others read only once the person says so", async () => {
+    const state = seedState();
+    const { api, dialog } = await saveReply(state);
+    const append = api.wiki.append;
+    api.wiki.append = async (orgId, slug, input) => {
+      if (!input.wider) throw new ApiError(409, "wiki.wider_audience", "People who aren't in it see this page");
+      return append(orgId, slug, input);
+    };
+    await click(dialog.getByRole("button", { name: /Glossário/ }));
+    await settle(6);
+    const asked = within(screen().getByRole("dialog", { name: "Salvar em Glossário?" }));
+    expect(state.calls.some((c) => c.method === "wiki.append")).toBe(false);
+    await click(asked.getByRole("button", { name: "Salvar" }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "wiki.append")?.args[2]).toMatchObject({ wider: true });
+    expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
+  test("a new page from a private channel says that only its people see it", async () => {
+    const state = seedState();
+    for (const channel of state.channels) if (channel.id === ENG_ID) channel.visibility = "private";
+    const { dialog } = await saveReply(state);
+    await type(dialog.getByRole("searchbox", { name: "Página" }), "Plano novo");
+    await click(dialog.getByRole("button", { name: /Plano novo/ }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "wiki.save")?.args[1]).toMatchObject({
+      title: "Plano novo",
+      source: { kind: "message", channelId: ENG_ID },
+    });
+    expect(screen().getByText("Salvo em Plano novo. Só quem está nesta conversa vê.")).toBeTruthy();
   });
 
   test("⌘K lists wiki pages and Nova página", async () => {
@@ -1030,6 +1067,50 @@ describe("Obsidian vaults", () => {
     await click(screen().getByRole("button", { name: "Abrir Início" }));
     await settle(6);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/wiki/inicio`);
+  });
+});
+
+describe("a page another one replaced", () => {
+  test("is marked from its menu, sends the reader to the one that holds, and holds again with one press", async () => {
+    const { state } = await go("wiki/deploy");
+    const menu = await openMore(screen().getByRole("button", { name: "Mais ações" }));
+    await click(menu.getByRole("menuitem", { name: "Substituir por outra página" }));
+    const dialog = within(screen().getByRole("dialog", { name: "Substituir Deploy" }));
+    const replace = dialog.getByRole("button", { name: "Substituir" });
+    expect(replace.hasAttribute("disabled")).toBe(true);
+    await click(dialog.getByRole("combobox", { name: "Página que vale" }));
+    // Never itself.
+    expect(screen().queryByRole("option", { name: /^Deploy/ })).toBeNull();
+    await click(screen().getByRole("option", { name: /^Onboarding/ }));
+    await click(replace);
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "wiki.replaced")?.args.slice(1)).toEqual([
+      "deploy",
+      { by: "onboarding" },
+    ]);
+    const note = within(document.querySelector(".md__callout") as HTMLElement);
+    expect(document.querySelector(".md__callout")?.textContent).toContain("Substituída por Onboarding");
+    expect(note.getByRole("link", { name: "Onboarding" }).getAttribute("href")).toContain("/wiki/onboarding");
+    await click(note.getByRole("button", { name: "Voltar a valer" }));
+    await settle(6);
+    expect(document.querySelectorAll(".md__callout")).toHaveLength(0);
+  });
+
+  test("a part of it alone is named, and who only reads can't undo it", async () => {
+    const state = seedState();
+    const [org] = state.me?.organizations ?? [];
+    if (org) Object.assign(org, { role: "member", permissions: ["post"] });
+    const api = createFakeApi(state);
+    const { slug } = await api.wiki.create(ORG_ID, {
+      title: "Ata de novembro",
+      body: "> [!replaced] Prazo de entrega\n> [[Deploy]] · 2026-10-12 · Ana Lima\n\nEntregamos em cinco dias.",
+    });
+    await renderApp(`/org/${ORG_ID}/wiki/${slug}`, { api });
+    await settle(8);
+    const note = document.querySelector(".md__callout") as HTMLElement;
+    expect(note.textContent).toContain("Sobre Prazo de entrega, vale Deploy");
+    expect(note.textContent).toContain("Ana Lima confirmou em 12 out 2026");
+    expect(within(note).queryAllByRole("button")).toHaveLength(0);
   });
 });
 

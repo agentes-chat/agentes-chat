@@ -327,7 +327,8 @@ function flow(given: WikiGitSync | WikiGitSync[] | null, step?: Step): StoryObj 
       const { t } = storyI18n(context);
       const body = within(document.body);
       const wait = { timeout: 8000 };
-      const button = (key: string, values = {}) => body.findByRole("button", { name: t(key, values) }, wait);
+      const button = (key: string, values: Record<string, string> = {}) =>
+        body.findByRole("button", { name: String(t(key as never, values as never)) }, wait);
       if (given && !sync && step !== "wikiFolder") {
         await body.findByRole("heading", { name: t("wiki.gitSync.connectedFolders") }, wait);
         return;
