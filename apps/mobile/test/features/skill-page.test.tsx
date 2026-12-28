@@ -255,6 +255,40 @@ describe("a skill's page", () => {
     expect(chosen).not.toContain("Atlas, Ops");
   });
 
+  test("a save that never gets an answer gives up, and holds none that comes later", async () => {
+    // The tray's wait passes at once.
+    const wait = globalThis.setTimeout;
+    const soon = spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms?: number) =>
+      wait(run, ms === 30_000 ? 0 : ms)) as typeof setTimeout);
+    const saved: string[] = [];
+    let dead = true;
+    try {
+      await page("Relatório semanal", {
+        teach: true,
+        server: (api) => {
+          const { setForAgent } = api.skills;
+          api.skills.setForAgent = async (orgId, agentId, skills) => {
+            saved.push(agentId);
+            if (dead) await new Promise(() => {});
+            return setForAgent(orgId, agentId, skills);
+          };
+        },
+      });
+      await press("All agents");
+      await settle(3);
+      expect(saved).toHaveLength(1);
+      expect([...document.querySelectorAll("[aria-selected=true]")]).toHaveLength(0);
+      dead = false;
+      await press(/^Atlas/);
+      await settle(3);
+      expect(saved.at(-1)).toBe(ATLAS_ID);
+      const chosen = [...document.querySelectorAll("[aria-selected=true]")].map((el) => el.getAttribute("aria-label"));
+      expect(chosen).toEqual(["Atlas, Ops"]);
+    } finally {
+      soon.mockRestore();
+    }
+  });
+
   test("everyone refused is said once", async () => {
     let asks = 0;
     await page("Relatório semanal", {
