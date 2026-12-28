@@ -189,7 +189,7 @@ import { type AgentRun, NO_AI } from "./runs";
 import type { SandboxDeps } from "./sandbox";
 import { indexSource, reindexOrg } from "./search";
 import { activateDeliveredSecret, discardClosedSecret } from "./secrets";
-import { SKILL_CHECK_JOB, settleSkillChange } from "./skill-changes";
+import { runSkillOpinion, SKILL_CHECK_JOB, SKILL_OPINION_JOB, settleSkillChange } from "./skill-changes";
 import { describeSkill, SKILL_DESCRIBE_JOB } from "./skill-library";
 import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
@@ -1643,6 +1643,11 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     [SKILL_CHECK_JOB]: async (job) => {
       const skills = { ...deps.skills, db: deps.db, pubsub: deps.pubsub, context: deps.context };
       await settleSkillChange(skills, orgOf(job), String(job.payload.changeId), job.payload.outside === true);
+    },
+    // An agent reads a change that waits, asked by who decides it (ADR 0348 §4).
+    [SKILL_OPINION_JOB]: async (job) => {
+      const skills = { ...deps.skills, db: deps.db, pubsub: deps.pubsub, context: deps.context };
+      await runSkillOpinion(skills, orgOf(job), String(job.payload.changeId), String(job.payload.agentId));
     },
     // A workspace's skills that update by themselves from their links, once a day.
     [SKILL_UPDATES_JOB]: async (job) => {
