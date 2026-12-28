@@ -207,7 +207,7 @@ export class RunnerConnection {
   constructor(private readonly opts: ConnectionOptions) {
     this.log = opts.log ?? (() => {});
     this.held = new HeldTurns(opts.heldTurnMs, false, opts.heldStopMs);
-    this.heldCommands = new HeldTurns(opts.heldTurnMs, true, opts.heldStopMs);
+    this.heldCommands = new HeldTurns(opts.heldTurnMs, true);
   }
 
   /** Brain turns running on this computer, a held one included. */
@@ -418,6 +418,7 @@ export class RunnerConnection {
             if (typeof frame.heartbeatMs === "number" && frame.heartbeatMs > 0) heartbeatMs = frame.heartbeatMs;
             log(`connected as ${frame.name}`);
             this.live = send;
+            this.held.welcomed();
             opts.onState?.("online");
             opts.onWelcome?.({
               machineId: frame.machineId,

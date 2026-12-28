@@ -2325,10 +2325,12 @@ export interface Admission {
 /** How long a brain turn, or a command, runs on after its link dropped, for the next link to take it over. */
 export const HELD_TURN_MS = 2 * 60_000;
 /**
- * The same where the server closed the link itself, as it stops or hands the computer over: every computer has to find
- * the next one then. Under `TOOL_CALL_TIMEOUT_MS`, past which the agent reads that its tools are gone.
+ * The same for a turn whose server closed the link itself, as it stops or hands the computer over: every computer has to
+ * find the next one then. Under `TOOL_CALL_TIMEOUT_MS`, past which the agent reads that its tools are gone.
  */
 export const HELD_STOP_MS = 5 * 60_000;
+/** The most an ask waits for the turn it ends (`HeldTurns.endLate`) to close: past the grace a CLI gets to stop. */
+const LATE_END_MS = 10_000;
 /** The command keys remembered as used (`HeldTurns.started`): far more than one server asks again about. */
 const HELD_KEYS = 10_000;
 /** The most frames a held turn keeps for the next link: past it the oldest go (its result carries the final event). */
@@ -2346,13 +2348,21 @@ class HeldTurn {
   readonly frames: RunnerFrame[] = [];
   outcome: RequestOutcome | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
-  /** Held since its server left: only an ask that says `reattach` takes it over (`endLeft`). */
-  left = false;
+  /** When its link dropped, and when it ends unless one takes it (`performance.now()`). */
+  heldAt = 0;
+  endsAt = 0;
+  /** Its CLI closed: `finish` was called. */
+  readonly closed: Promise<void>;
+  close!: () => void;
   constructor(
     readonly controller: AbortController,
     /** Its CLI's (agent, session), `brainKey`. */
     readonly session: string,
-  ) {}
+  ) {
+    this.closed = new Promise((resolve) => {
+      this.close = resolve;
+    });
+  }
 
   emit(frame: RunnerFrame) {
     if (this.send) return this.send(frame);
@@ -2368,6 +2378,7 @@ class HeldTurn {
  * aborted, as every turn was on a drop.
  * `once`: the runner's commands by their `hold` (`HELD_EXEC_PROTOCOL`), in an instance of their own. Each key starts one
  * command ever, and how it ended stays for `holdMs` too: its result may have gone into a link that was already dead.
+ * None is held past `holdMs`: a server that gave one up tries to stop it for no longer than that.
  */
 export class HeldTurns {
   private readonly byRun = new Map<string, HeldTurn>();
@@ -2375,7 +2386,7 @@ export class HeldTurns {
   constructor(
     private readonly holdMs = HELD_TURN_MS,
     private readonly once = false,
-    private readonly stopMs = HELD_STOP_MS,
+    private readonly stopMs = once ? holdMs : HELD_STOP_MS,
   ) {}
 
   /** Turns running on this computer now, held or not. */
@@ -2418,6 +2429,7 @@ export class HeldTurns {
 
   /** The turn ended: its link gets the result, or it waits for one with its frames. */
   finish(runId: string, turn: HeldTurn, outcome: RequestOutcome) {
+    turn.close();
     if (turn.reply) this.answer(runId, turn, turn.reply, outcome);
     else turn.outcome = outcome;
   }
@@ -2436,31 +2448,51 @@ export class HeldTurns {
    */
   hold(runId: string, turn: HeldTurn, owner: unknown, serverLeft = false) {
     if (turn.owner !== owner) return;
-    turn.left = serverLeft;
     turn.owner = null;
     turn.send = null;
     turn.reply = null;
+    turn.heldAt = performance.now();
+    this.endAt(runId, turn, turn.heldAt + (serverLeft ? this.stopMs : this.holdMs));
+  }
+
+  private endAt(runId: string, turn: HeldTurn, at: number) {
+    turn.endsAt = at;
     clearTimeout(turn.timer);
-    turn.timer = setTimeout(
-      () => {
-        if (this.byRun.get(runId) === turn) this.byRun.delete(runId);
-        turn.controller.abort();
-      },
-      serverLeft ? this.stopMs : this.holdMs,
-    );
+    turn.timer = setTimeout(() => {
+      if (this.byRun.get(runId) === turn) this.byRun.delete(runId);
+      turn.controller.abort();
+    }, at - performance.now());
     turn.timer.unref?.();
   }
 
+  /** A server is there again: it asks for what it still wants, so nothing is held past `holdMs` from now. */
+  welcomed() {
+    const at = performance.now() + this.holdMs;
+    for (const [runId, turn] of this.byRun) if (turn.owner === null && turn.endsAt > at) this.endAt(runId, turn, at);
+  }
+
   /**
-   * An ask for the run that doesn't say `reattach`. A server that left always has the next one say so, thus this one
-   * asks for something else by now (what a person decided or wrote): the turn it left ends, and the ask starts its own.
+   * An ask for the run without `reattach`. Within `holdMs` of the drop it takes the turn over (null here): the server
+   * may have waited for the computer and lost track of the turn. Past that the server took the turn for ended and asks
+   * for a new one, so the held one ends: resolves once its CLI closed, as both would share its session and its tools.
    */
-  endLeft(runId: string) {
+  endLate(runId: string): Promise<void> | null {
     const turn = this.byRun.get(runId);
-    if (!turn?.left) return;
-    clearTimeout(turn.timer);
-    this.byRun.delete(runId);
+    if (!turn || turn.owner !== null || performance.now() - turn.heldAt < this.holdMs) return null;
+    const gone = () => {
+      if (this.byRun.get(runId) === turn) this.byRun.delete(runId);
+    };
     turn.controller.abort();
+    if (turn.outcome !== undefined) {
+      gone();
+      return null;
+    }
+    return Promise.race([
+      turn.closed,
+      new Promise<void>((resolve) => {
+        setTimeout(resolve, LATE_END_MS).unref?.();
+      }),
+    ]).then(gone);
   }
 
   /** A link takes the run's turn: what it sent meanwhile goes first, then its result if it already ended. */
@@ -2474,7 +2506,6 @@ export class HeldTurns {
     if (!turn || turn.controller.signal.aborted) return null;
     clearTimeout(turn.timer);
     turn.timer = undefined;
-    turn.left = false;
     for (const frame of turn.frames.splice(0)) send(frame);
     if (turn.outcome !== undefined) {
       this.answer(runId, turn, reply, turn.outcome);
@@ -2708,7 +2739,16 @@ export class RequestRunner {
       this.reply(id, { ok: false, error: { code: "bad_request", message: "Duplicate request id" } });
       return Promise.resolve();
     }
-    if (req.op === "brain.turn" && !req.reattach) this.held?.endLeft(req.runId);
+    const ending = req.op === "brain.turn" && !req.reattach ? this.held?.endLate(req.runId) : null;
+    if (ending) {
+      const controller = new AbortController();
+      this.inflight.set(id, controller);
+      return ending.then(() => {
+        this.inflight.delete(id);
+        if (!controller.signal.aborted) return this.start(id, req);
+        this.reply(id, { ok: false, error: { code: "internal", message: "Canceled" } });
+      });
+    }
     // Its run's turn still runs here (its link dropped, or the server lost track of it): taken over, never run twice.
     if (req.op === "brain.turn" && this.held && (this.held.has(req.runId) || req.reattach)) {
       return this.takeOver(id, req.op, this.held, req.runId, req.reattach === "stop");

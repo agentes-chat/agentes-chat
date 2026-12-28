@@ -1391,24 +1391,42 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
       ...(reattach ? { reattach } : {}),
     }) as unknown as ServerFrame;
 
-  /** A turn that says "a" at once, whatever it is handed to `say`, and ends on `end()`. */
+  /**
+   * A turn that says "a" at once, whatever it is handed to `say`, and ends on `end()`. `open`: the CLIs not closed yet,
+   * each `closeMs` after its abort.
+   */
   function turnHandler() {
-    const t = { starts: 0, aborted: 0, prompts: [] as unknown[], say: (_text: string) => {}, end: () => {} };
-    const handler: ConnectionOptions["handler"] = (_ctx, req, scope) => {
-      if (req.op !== "brain.turn") return Promise.resolve({});
+    const t = {
+      starts: 0,
+      aborted: 0,
+      open: 0,
+      closeMs: 0,
+      prompts: [] as unknown[],
+      say: (_text: string) => {},
+      end: () => {},
+    };
+    const handler: ConnectionOptions["handler"] = async (_ctx, req, scope) => {
+      if (req.op !== "brain.turn") return {};
       t.starts++;
+      t.open++;
       t.prompts.push((req as { prompt?: unknown }).prompt);
       const say = (text: string) =>
         scope.emit?.({ type: "brain.event", runId: req.runId, event: { type: "text_delta", text } });
       say("a");
       t.say = say;
-      return new Promise((resolve, reject) => {
-        t.end = () => resolve({ runId: req.runId, final: { type: "done", text: "all of it" } });
-        scope.signal.addEventListener("abort", () => {
-          t.aborted++;
-          reject(new RunnerError("internal", "Canceled"));
+      try {
+        return await new Promise((resolve, reject) => {
+          t.end = () => resolve({ runId: req.runId, final: { type: "done", text: "all of it" } });
+          scope.signal.addEventListener("abort", () => {
+            t.aborted++;
+            const canceled = () => reject(new RunnerError("internal", "Canceled"));
+            if (t.closeMs) setTimeout(canceled, t.closeMs);
+            else canceled();
+          });
         });
-      });
+      } finally {
+        t.open--;
+      }
     };
     return { t, handler };
   }
@@ -1540,32 +1558,67 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
     await stop();
   }, 20_000);
 
-  test("after its server left, an ask for the run that doesn't take the turn over ends it and starts its own; after any other drop it takes the turn over", async () => {
-    for (const ended of [false, true]) {
-      const { t, first, up, stop } = await underWay({});
-      first.handlers.onClose(1012, "");
-      t.say("the old turn");
-      if (ended) t.end();
+  test("an ask without reattach takes the turn over within the ordinary hold, whoever closed the link; past it, the turn ends and the ask starts its own once the CLI closed", async () => {
+    for (const code of [1012, 1006]) {
+      const { t, first, up, stop } = await underWay({ heldStopMs: 60_000 });
+      first.handlers.onClose(code, "");
+      t.say("while away");
       const second = await up(2);
-      second.frame(turnRequest("t2", "run1", false, "what the person decided"));
-      await waitFor(() => t.starts === 2);
-      expect(t.prompts).toEqual(["hi", "what the person decided"]);
-      expect(t.aborted).toBe(1);
+      second.frame(turnRequest("t2", "run1"));
       t.end();
       await waitFor(() => second.sent.some((f) => f.id === "t2"));
       expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: true });
+      expect(deltas(second)).toEqual(["while away"]);
+      expect([t.starts, t.aborted]).toEqual([1, 0]);
+      await stop();
+    }
+    for (const ended of [false, true]) {
+      const { t, first, up, stop } = await underWay({ heldTurnMs: 100, heldStopMs: 60_000 });
+      t.closeMs = 200;
+      first.handlers.onClose(1012, "");
+      t.say("the old turn");
+      if (ended) t.end();
+      await Bun.sleep(150);
+      const second = await up(2);
+      second.frame(turnRequest("t2", "run1", false, "the next one"));
+      // Both would share its session and tools: nothing starts while the old CLI closes.
+      await Bun.sleep(50);
+      expect(t.starts).toBe(ended ? 2 : 1);
+      await waitFor(() => t.starts === 2);
+      expect(t.prompts).toEqual(["hi", "the next one"]);
+      expect(t.open).toBe(1);
+      t.end();
+      await waitFor(() => second.sent.some((f) => f.id === "t2"));
+      expect(second.sent.filter((f) => f.id === "t2")).toMatchObject([{ ok: true }]);
       expect(deltas(second)).toEqual(["a"]);
       await stop();
     }
-    const { t, first, up, stop } = await underWay({});
-    first.handlers.onClose(1006, "");
+  }, 20_000);
+
+  test("an ask canceled while the turn it ends closes starts nothing", async () => {
+    const { t, first, up, stop } = await underWay({ heldTurnMs: 100, heldStopMs: 60_000 });
+    t.closeMs = 200;
+    first.handlers.onClose(1012, "");
+    await Bun.sleep(150);
     const second = await up(2);
     second.frame(turnRequest("t2", "run1"));
-    t.end();
+    second.frame({ type: "cancel", id: "t2" });
     await waitFor(() => second.sent.some((f) => f.id === "t2"));
+    expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: false, error: { message: "Canceled" } });
     expect(t.starts).toBe(1);
     await stop();
-  }, 20_000);
+  }, 15_000);
+
+  test("a server is there again and doesn't ask for the turn (its run was stopped): it ends within the ordinary hold", async () => {
+    const { t, connection, first, up, stop } = await underWay({ heldTurnMs: 300, heldStopMs: 60_000 });
+    first.handlers.onClose(1012, "");
+    await Bun.sleep(400);
+    expect(t.aborted).toBe(0);
+    await up(2);
+    await waitFor(() => t.aborted === 1, 1500);
+    await waitFor(() => connection.turns === 0);
+    await stop();
+  }, 15_000);
 
   test("before: a held turn ran on after its run was canceled, beside the next run's on its CLI; now both end it", async () => {
     const { t, handler } = turnHandler();
@@ -1695,18 +1748,17 @@ describe.skipIf(process.platform === "win32")("a command outlives a dropped link
     await t.stop();
   }, 15_000);
 
-  test("a command whose server closed the link is held as long as the turn that waits for it", async () => {
-    const t = links({ heldTurnMs: 100, heldStopMs: 10_000 });
+  test("a command is held no longer where its server closed the link: past the hold nobody would stop it", async () => {
+    const t = links({ heldTurnMs: 100, heldStopMs: 60_000 });
     const first = await t.up();
     first.frame(execRequest("e1", `${untilGo}; exit 3`, { hold: "k" }));
     await waitFor(() => t.starts() === 1);
     t.drop(1012);
-    await Bun.sleep(300);
-    writeFileSync(t.file("go"), "");
+    await Bun.sleep(150);
     const second = await t.up();
     second.frame(execRequest("e2", "never run", { hold: "k", reattach: true }));
-    expect(await resultOf(second, "e2")).toMatchObject({ ok: true, data: { exitCode: 3 } });
-    expect(t.starts()).toBe(1);
+    await waitFor(() => second.sent.some((f) => f.id === "e2"));
+    expect(second.sent.find((f) => f.id === "e2")).toMatchObject({ ok: false, error: { code: "not_found" } });
     await t.stop();
   }, 15_000);
 

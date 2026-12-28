@@ -957,8 +957,8 @@ export const FOLDER_PICK_PROTOCOL = 92;
  * `reattach: "stop"` takes it and stops it (its run was canceled meanwhile). A turn of another run on the same CLI
  * (agent and session) ends a held one first. A standby (before a sleep) is refused while a turn runs.
  * Where the server closed the link itself (1001, it stops; 1012, it hands the computer over), a runner may keep the turn
- * longer (`HELD_STOP_MS`) and then hands it over to an ask with `reattach` alone: one without it ends the turn and starts
- * its own.
+ * longer (`HELD_STOP_MS`). Past `HELD_TURN_MS` only an ask with `reattach` takes it over: one without it ends the turn
+ * and starts its own.
  */
 export const HELD_TURN_PROTOCOL = 93;
 /**
@@ -1165,7 +1165,7 @@ export const VOICE_BRAIN_PROTOCOL = 124;
 export const VOICE_YIELDS_PROTOCOL = 125;
 /**
  * From this protocol on, an `exec` sent with `hold` outlives a dropped link as a brain turn does (`HELD_TURN_PROTOCOL`):
- * it runs on as long as a turn would, and an `exec` with the same `hold` on the next link takes it over. A runner starts one
+ * it runs on for `HELD_TURN_MS`, and an `exec` with the same `hold` on the next link takes it over. A runner starts one
  * command per `hold`: asked again once it is gone, it answers `not_found`. A runner that restarted knows no `hold`, so
  * the server says `reattach` whenever it asks again: that never starts anything. An older runner ignores both fields
  * and would run the command again, so the server sends it no `reattach`.
