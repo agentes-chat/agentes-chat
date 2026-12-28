@@ -583,11 +583,21 @@ test("the agents of system-mode computers run a CLI past their image's copy once
   expect(await sent()).toEqual({ pin: "9.0.2", agents: { claude: "9.0.2" } });
   await set("9.0.2", "held");
   expect(await sent()).toEqual({ pin: "9.0.1", agents: { claude: "9.0.1" } });
-  // The one a person had sent held too: the image's copy, and the next release waits for a person again.
+  // The one a person had sent held too: the image's copy, until the next release, which nobody has to name.
   await set("9.0.1", "held");
   expect(await sent()).toEqual({ pin: NEW, agents: {} });
   await check(t0 + 3 * HOUR, {}, claudeAt("9.0.3"));
-  expect(await sent()).toEqual({ pin: "9.0.3", agents: {} });
+  expect(await sent()).toEqual({ pin: "9.0.3", agents: { claude: "9.0.3" } });
+});
+
+test("a person who names a release just as a newer one goes out has named the CLI: the agents run the newer", async () => {
+  f = await setup();
+  const t0 = Date.parse("2026-12-01T00:00:00Z");
+  await check(t0);
+  await check(t0 + HOUR, {}, claudeAt("9.0.1"));
+  await setCliReleaseState({ db: f.db, pubsub: f.pubsub }, "claude", NEW, "fleet");
+  const { agentClis } = effectivePins(await f.db.select().from(schema.cliReleases), settings());
+  expect(agentClis).toEqual({ claude: "9.0.1" });
 });
 
 test("connected computers are sent their pins at hello, and again when a release changes state", async () => {

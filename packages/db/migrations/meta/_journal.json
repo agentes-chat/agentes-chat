@@ -3601,10 +3601,10 @@
       "breakpoints": true
     },
     {
-      "idx": 560,
+      "idx": 563,
       "version": "7",
-      "when": 1798482508416,
-      "tag": "0560_cli_releases_agents",
+      "when": 1798485973540,
+      "tag": "0563_cli_releases_agents",
       "breakpoints": true
     }
   ]

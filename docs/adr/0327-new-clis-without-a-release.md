@@ -134,8 +134,9 @@ them, while the computer's list, and so `agent_runs.cli`, told root's version.
   anew, so `/etc/profile.d/agentes-clis.sh` puts the folder ahead there, for the agents' users alone.
 - **Who says which.** `clis.pins` carries `agentClis`: the CLIs the agents run past the image, each with its pin's
   version. A CLI is in it once a person sent a release of it to every computer (`fleet`, again for one the job sent
-  already: `cli_releases.agents_at`), and its later releases follow by themselves. The job alone moves no agent of a
-  CLI nobody sent. An older server names none, and its computers' agents run the image's copies, as before.
+  already: `cli_releases.agents_at`). That is asked once per CLI: every later stable release then reaches the agents by
+  itself, the way it reaches the computers (§2), also after a hold. The job alone moves no agent of a CLI nobody ever
+  sent. An older server names none, and its computers' agents run the image's copies, as before.
 - **No copy of the computer's that runs turns.** Where it has none (`/usr/local/bin/<cli>` is the runner's own link), or
   one the server holds every turn back on (`CLI_FLOORS`), the agents run the runner's copy with no CLI named: with the
   version now told as theirs, their turns would otherwise wait for a person to update it.
@@ -144,7 +145,9 @@ them, while the computer's list, and so `agent_runs.cli`, told root's version.
 - **Back at once.** `held` takes the agents off a release a person sent: to the one before it, where they ran that too
   and it is still on the computer, else to the image's copy. The runner never links a copy newer than the version named,
   though root keeps its own (§3). Unlike root's, this move goes down. Where there is no image's copy to go back to, the
-  one before is there for about a day (`KEEP_COPY_MS`); after that the agents stay on the one held.
+  one before is there for about a day (`KEEP_COPY_MS`); after that the agents stay on the one held. A hold is of that
+  release alone: the CLI's next one goes to the agents as any other.
+- **A failing release isn't held by itself.** A rise in failed turns is an error report (§2); a person holds it.
 - **Never a copy that doesn't start.** Root runs a new copy's `--version` as an agent's user before it links it, and one
   that doesn't answer is not linked. A link whose copy is gone is passed over on the PATH, to the image's.
 - **What ran is what is told.** The computer's list takes each CLI's version from that same look as an agent's user, and

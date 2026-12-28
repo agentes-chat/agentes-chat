@@ -81,8 +81,9 @@ export const watchedReleases = (rows: readonly CliReleaseRow[], now = Date.now()
  * image for those alone): the newest `fleet` release over the code's pin. A held release goes to no computer new; one
  * that has it keeps it, since its runner never takes an older pin.
  *
- * `agentClis`: the CLIs whose newest `fleet` release is the agents' too (`agentsAt`), at the version of the pin sent.
- * None where that pin is the code's own and a release held since: the agents run their image's copy.
+ * `agentClis`: the CLIs whose newest `fleet` release is the agents' too, at the version of the pin sent: a person named
+ * it or one before it for them (`agentsAt`), one held since included. None where that pin is the code's own and a
+ * release held since: the agents run their image's copy.
  */
 export function effectivePins(
   rows: readonly CliReleaseRow[],
@@ -103,8 +104,9 @@ export function effectivePins(
   }
   for (const [cli, row] of newestFleet(rows)) {
     const { version } = pins[cli];
-    const held = rows.some((r) => r.cli === cli && r.version === version && r.state === "held");
-    if (row.agentsAt && !held) agentClis[cli] = version;
+    const its = rows.filter((r) => r.cli === cli);
+    const named = its.some((r) => r.agentsAt && !isNewerVersion(r.version, row.version));
+    if (named && !its.some((r) => r.version === version && r.state === "held")) agentClis[cli] = version;
   }
   return { pins, released: [...released], agentClis };
 }
@@ -371,8 +373,8 @@ export async function checkCliReleases(
         .reduce((v, r) => (isNewerVersion(r.version, v) ? r.version : v), CLI_PINS[cli].version);
     // Newest first, each above what every computer has: the newest confirmed one goes to every computer.
     const before = floorOf();
-    // The agents run this CLI at the release before it: so they do at the next.
-    const agentsAt = newestFleet(rows).get(cli)?.agentsAt ? at : null;
+    // A person named this CLI for the agents once, a release held since included: every later one is theirs too.
+    const agentsAt = rows.some((r) => r.agentsAt) ? at : null;
     const waiting = rows
       .filter((r) => (r.state === "canary" || r.state === "replaced") && isNewerVersion(r.version, before))
       .sort((a, b) => (isNewerVersion(a.version, b.version) ? -1 : 1));
@@ -479,9 +481,10 @@ export async function checkCliReleases(
  * (one that has it keeps it: its runner never takes an older pin), `fleet` to every computer at once, watched for a
  * rise as the job's own promotions are. A release whose hash never held can't go to every computer.
  *
- * On system-mode computers this is also what moves the agents, one CLI at a time: a person's `fleet` (again, for one the
- * job sent) has them run it past the image's copy, and the CLI's later releases with it; `held` takes them off it at
- * once, to the release before where it is theirs too and still on the computer, else to the image's copy.
+ * On system-mode computers this is also what moves the agents, one CLI at a time: a person's first `fleet` (again, for
+ * one the job sent) has them run it past the image's copy, and every later release of the CLI with no person asked;
+ * `held` takes them off that one at once, to the release before where it is theirs too and still on the computer, else
+ * to the image's copy, until the next release.
  */
 export async function setCliReleaseState(
   deps: { db: Database; pubsub: PubSub; now?: () => number },
@@ -502,7 +505,8 @@ export async function setCliReleaseState(
     .set({
       state,
       stateAt: at,
-      agentsAt: state === "fleet" ? at : null,
+      // A hold keeps it: this release is nobody's, and the CLI's next one still goes to the agents.
+      ...(state === "fleet" ? { agentsAt: at } : {}),
       reason: state === "held" ? "held by an operator" : null,
       alertedAt: null,
     })

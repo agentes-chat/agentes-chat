@@ -16,7 +16,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import type { CliFetchState } from "@agenteschat/adapters/machine-protocol";
+import { type CliFetchState, MACHINE_PROTOCOL_VERSION } from "@agenteschat/adapters/machine-protocol";
+import { checkCliReleases } from "@agenteschat/engine";
 import { CLI_NO_SELF_UPDATE, CLI_PINS, type CliPins, type PinCli } from "@agenteschat/providers/cli-pins";
 import { ANTIGRAVITY_NEON_CLI, cliVersionAtLeast } from "@agenteschat/providers/plans";
 import { agentsFile } from "../../runner/agent-reach";
@@ -40,7 +41,12 @@ import {
   systemCopy,
   unpackCommand,
 } from "../../runner/cli-copies";
+import { connectUrl } from "../../runner/config";
+import { RunnerConnection } from "../../runner/connection";
 import { cliSpawn, pickedCli, pickedLaunch, resolveCommand, setCliPick } from "../../runner/executors";
+import { createLogger } from "../../src/logger";
+import { createOperatorApp } from "../../src/operator/app";
+import { type Browser, browser, createTestServer, listen, pairComputer, seedOrg, signUp } from "../harness";
 import { removeDirs, tempDir } from "./helpers";
 
 /*
@@ -58,6 +64,7 @@ afterEach(() => {
 function tarball(program: string, version: string) {
   const src = tempDir("cli-src-");
   dirs.push(src);
+  mkdirSync(path.dirname(path.join(src, program)), { recursive: true });
   writeFileSync(path.join(src, program), `#!/bin/sh\necho "${program} ${version}"\n`, { mode: 0o755 });
   const file = path.join(src, "cli.tar.gz");
   execFileSync("tar", ["-czf", file, "-C", src, program]);
@@ -1001,7 +1008,7 @@ function systemComputer(starts: (file: string) => Promise<boolean> = async () =>
     if (command === "codex") expect(said).toBe(ran);
     return ran.split(" ").at(-1);
   };
-  return { ...copies(over), over, release, runs, dir, image, profile, stop: () => worker.kill() };
+  return { ...copies(over), over, release, served, runs, dir, image, profile, stop: () => worker.kill() };
 }
 
 test.skipIf(process.platform === "win32")(
@@ -1173,4 +1180,117 @@ test.skipIf(process.platform === "win32")(
       stop();
     }
   },
+);
+
+test.skipIf(process.platform === "win32")(
+  "a CLI named once: each later release goes from its vendor to every agent's worker by itself, and one hold takes it off them all",
+  async () => {
+    const token = "operator-test-token-".padEnd(48, "x");
+    const t = await createTestServer({ env: { ALLOW_SIGNUP: "true", OPERATOR_API_TOKEN: token } });
+    const server = listen(t);
+    const { pubsub } = t.adapters;
+    const operator = createOperatorApp(
+      { db: t.db, config: t.config, version: "test", log: createLogger("error"), pubsub },
+      token,
+    );
+    const computers = [systemComputer(), systemComputer()];
+    const connections: RunnerConnection[] = [];
+    try {
+      const owner = browser(t);
+      await signUp(owner, "owner@example.com");
+      const org = await seedOrg(owner);
+      const api = (to: string, init?: Parameters<Browser>[1]) =>
+        owner(`/api/app/organizations/${org.orgId}${to}`, init);
+      for (const [i, { over, home }] of computers.entries()) {
+        const paired = await pairComputer(t, api, { os: "linux", arch: "x64", hostname: `box-${i}`, version: "0.1.0" });
+        const { cli } = copies({ ...over, home, pins: undefined });
+        const connection = new RunnerConnection({
+          url: connectUrl(`http://127.0.0.1:${server.port}`),
+          token: paired.token,
+          info: {
+            version: "0.1.0",
+            protocol: MACHINE_PROTOCOL_VERSION,
+            os: "linux",
+            arch: "x64",
+            hostname: `box-${i}`,
+            workspace: home,
+            exec: true,
+          },
+          context: { workspaceReal: home, exec: true, token: paired.token },
+          onPins: (pins, released, agentClis) => void cli.setPins(pins, released, agentClis),
+        });
+        connections.push(connection);
+        void connection.run();
+      }
+
+      // Codex's vendor (the others' sites are down), and the job that reads it each hour.
+      let hour = 0;
+      const vendorAt = async (version: string) => {
+        const made = tarball("bin/codex", version);
+        const url = `https://github.com/openai/codex/releases/download/rust-v${version}/`;
+        const systems = ["apple-darwin", "unknown-linux-musl", "pc-windows-msvc"];
+        const assets = ["aarch64", "x86_64"].flatMap((cpu) =>
+          systems.map((system) => {
+            const name = `codex-package-${cpu}-${system}.tar.gz`;
+            for (const { served } of computers) served.set(url + name, made.bytes);
+            return { name, browser_download_url: url + name, digest: `sha256:${made.sha256}` };
+          }),
+        );
+        const now = Date.now() + ++hour * 3600_000;
+        const out = await checkCliReleases({
+          db: t.db,
+          pubsub,
+          settings: { on: true, channel: "stable" },
+          now: () => now,
+          fetch: (async (asked: string) =>
+            String(asked).includes("/openai/codex/releases/latest")
+              ? Response.json({ tag_name: `rust-v${version}`, assets })
+              : new Response("down", { status: 503 })) as unknown as typeof fetch,
+        });
+        expect(out.fleet).toEqual([`codex ${version}`]);
+      };
+      const person = async (version: string, state: "fleet" | "held") => {
+        const res = await operator.request(`/api/operator/v1/clis/releases/codex/${version}/state`, {
+          method: "PUT",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({ state }),
+        });
+        expect(res.status).toBe(200);
+      };
+      /** What both computers' workers, alive since the start, come to start. */
+      const agentsRun = async (version: string) => {
+        const ran = (as: "codex" | "a task's codex") => Promise.all(computers.map(({ runs }) => runs(as)));
+        for (let i = 0; i < 100 && (await ran("a task's codex")).some((v) => v !== version); i++) await Bun.sleep(50);
+        expect(await ran("codex")).toEqual([version, version]);
+      };
+      const copied = (version: string) =>
+        computers.every(({ home }) => existsSync(path.join(home, "clis", `codex-${version}`, "bin", "codex")));
+
+      // Every computer has it, but nobody named the CLI: the agents stay on the image's.
+      await vendorAt("999.0.0");
+      for (let i = 0; i < 100 && !copied("999.0.0"); i++) await Bun.sleep(50);
+      expect(copied("999.0.0")).toBe(true);
+      await agentsRun("998.0.0");
+      await person("999.0.0", "fleet");
+      await agentsRun("999.0.0");
+
+      // From here on nobody names anything.
+      await vendorAt("999.1.0");
+      await agentsRun("999.1.0");
+      await vendorAt("999.2.0");
+      await agentsRun("999.2.0");
+
+      // One that fails: a single hold, and both are on the one before. Its fix comes by itself again.
+      await person("999.2.0", "held");
+      await agentsRun("999.1.0");
+      await vendorAt("999.3.0");
+      await agentsRun("999.3.0");
+    } finally {
+      for (const c of connections) c.stop();
+      for (const { stop } of computers) stop();
+      await Promise.race([server.stop(true), Bun.sleep(500)]);
+      await t.close();
+    }
+  },
+  60_000,
 );
