@@ -31,7 +31,8 @@ down (503 `call.service_down`).
 
 **Off by default.** Calls exist only with `VOICE_SERVICE_URL`, `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN` set
 (all three or none). Even then, a workspace may call only when the service's switch lists it (`GET /v1/config`, read
-at most once a minute per process, its last answer kept while it is away) and it may work (`standingRefusal`).
+at most once a minute per process, its last answer kept while it is read again or away, so no call waits on it) and it
+may work (`standingRefusal`).
 Otherwise `GET /calls/available` answers false, the apps show no call button, and every call route answers 409
 `call.unavailable`.
 
@@ -41,6 +42,14 @@ call is one more way of posting in a conversation: the person needs its access a
 its other people (`call.ringing` on their own topic, a `call_incoming` notification) for 45 s, then marks them
 `missed` (`call_missed`); a person-to-person DM call whose other person declines or misses it ends. A DM with an agent
 brings that agent in.
+
+**The ring waits on nobody.** The voice service may take seconds to open a room. A call that rings people rings them as
+soon as its row is there, with the room opening meanwhile; the caller's answer, which needs the room, comes after. The
+call is announced with the ring, so the caller can hang up before that answer: the app looks for the seat it has on its
+way (`leaveUnanswered`). A room that can't be opened ends the call: the ring stops as a missed call, and the caller reads
+503 `call.service_down`. One declined or left meanwhile answers 409 `call.ended`. A call that rings nobody, in a channel
+or with an agent, still opens its room first. Nor does a hang-up wait for the room to close: a phone waits for that
+answer before it calls again.
 
 **Inviting people.** Invite in a call (`POST …/calls/{id}/people`) rings a person the same way, on every device of
 theirs: the ring dialog and its sound on the web; in the desktop app its window in front too, without the keyboard

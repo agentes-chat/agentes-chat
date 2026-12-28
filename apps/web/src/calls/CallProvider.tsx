@@ -9,6 +9,7 @@ import {
   followMySeat,
   giveUpMySeat,
   holdMySeat,
+  leaveUnanswered,
   releaseMySeat,
   useApi,
   useCallsAvailable,
@@ -444,6 +445,11 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
     (reason: "left" | "idle" = "left") => {
       // The call's own workspace: the person may have switched to another one since it started.
       const { callId, channelId, orgId: callOrg, status } = store.get();
+      // Not answered yet, it may ring already.
+      if (!callId && channelId && status === "connecting") {
+        const seat = { orgId: callOrg ?? orgId, channelId, meId, hungUp: true };
+        void giveUpMySeat(holdMySeat(seat), leaveUnanswered(seat, api.calls));
+      }
       if (callId && channelId && !seatElsewhere.current) {
         // Past Couldn't reconnect this device has no seat left: one still held is my other device's, and stays with it.
         const elsewhere = () =>
@@ -455,7 +461,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       }
       finish(reason);
     },
-    [api, finish, giveUpSeat, me, orgId, store],
+    [api, finish, giveUpSeat, me, meId, orgId, store],
   );
 
   const start = useCallback(
@@ -520,8 +526,9 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
         await handle.setMic(mic).catch((error) => store.set({ micOn: false, problem: mic ? problemOf(error) : null }));
       } catch (error) {
         if (!current()) return;
-        if (rung && isCallOver(error)) {
-          // Wherever they are: a guest of that call has no conversation to say it in.
+        if (isCallOver(error)) {
+          // Wherever they are: a guest of that call has no conversation to say it in. One I started was declined, or
+          // rang out, before its room opened.
           toast.show(t("call.ended.ended"), "info");
           return finish(null);
         }
