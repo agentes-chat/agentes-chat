@@ -868,6 +868,14 @@ export async function transitionRun(
           ? sql`((${t}) - ${BOUNDARY_IN_FLIGHT}::text)`
           : Object.fromEntries(Object.entries(t).filter(([k]) => k !== BOUNDARY_IN_FLIGHT));
   }
+  // What the run held before this move, read under its row's lock: a move that waits for another write of the row
+  // (`roomGate` letting it in) finds what that write left, where an unlocked read would still see the row before it.
+  const held = db
+    .select({ id: agentRuns.id, asked: sql<unknown>`${agentRuns.state} -> 'roomAsk'`.as("asked") })
+    .from(agentRuns)
+    .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, from)))
+    .for("no key update")
+    .as("held");
   const [moved] = await db
     .update(agentRuns)
     .set({
@@ -884,12 +892,9 @@ export async function transitionRun(
       waitingMachineId: null,
       ...set,
     })
-    .where(and(eq(agentRuns.id, runId), eq(agentRuns.status, from)))
-    .returning({
-      ...getTableColumns(agentRuns),
-      // As it was before this move: a subquery here reads the row the statement found.
-      asked: sql<unknown>`(select r.state -> 'roomAsk' from ${agentRuns} r where r.id = ${runId}::uuid)`,
-    });
+    .from(held)
+    .where(eq(agentRuns.id, held.id))
+    .returning({ ...getTableColumns(agentRuns), asked: held.asked });
   if (!moved) return null;
   const { asked, ...row } = moved;
   // Out of work on a plan sign-in that has runs waiting for it: the first of them takes the slot now. A worker that ends

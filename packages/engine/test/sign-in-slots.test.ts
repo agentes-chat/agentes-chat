@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { type Database, eq, schema } from "@agenteschat/db";
 import { lineMachineOf, RUN_STALE_MS, roomGate, signInSlotOf, transitionRun } from "../src";
 import { type Fixture, setup } from "./fixtures";
 import { pairMachine, RUNNER } from "./machine-fixtures";
@@ -143,6 +143,26 @@ describe("plan sign-in slots", () => {
     await transitionRun(f.db, first.id, "running", "canceled");
     expect(await kicks()).toEqual([next.id]);
   });
+
+  // Locks between connections: a real server only (`TEST_DATABASE_URL`); PGlite is one connection.
+  test.skipIf(!process.env.TEST_DATABASE_URL)(
+    "a stop that waits for the gate still letting the run in wakes the first waiting for its sign-in",
+    async () => {
+      f = await setup();
+      const machineId = await computer();
+      const first = await insertRun({ heartbeatAt: new Date() });
+      let next: { id: string } | undefined;
+      let stop: ReturnType<typeof transitionRun> | undefined;
+      await f.db.transaction(async (tx) => {
+        expect(await roomGate(tx as unknown as Database, first, machineId, person(), slot(ACCOUNT))).toBeNull();
+        next = await waiting(machineId, ACCOUNT);
+        stop = transitionRun(f.db, first.id, "running", "canceled");
+        await Bun.sleep(300);
+      });
+      expect((await stop)?.status).toBe("canceled");
+      expect(await kicks()).toEqual([next?.id ?? ""]);
+    },
+  );
 
   test("a run whose worker died stops holding the slot once its heartbeat is stale", async () => {
     f = await setup();
