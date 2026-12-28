@@ -386,6 +386,15 @@ describe("parts straight to the server's bucket", () => {
     expect(Buffer.concat(w.server.got).toString()).toBe("4567");
   });
 
+  test("a part the server gives no address for goes through it, in the middle of a file too", async () => {
+    const w = world();
+    const none: FetchLike = async (url, init) =>
+      url.endsWith("parts/2/address") ? Response.json({ address: null }) : w.http(url, init);
+    await send(withDirectParts(none));
+    expect(w.stored.map((b) => Buffer.from(b).toString())).toEqual(["0123", "89"]);
+    expect(Buffer.concat(w.server.got).toString()).toBe("4567");
+  });
+
   test("a server that says nothing of its bucket is asked nothing new", async () => {
     const w = world(undefined, false);
     await send(withDirectParts(w.http));

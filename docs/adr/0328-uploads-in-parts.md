@@ -65,9 +65,10 @@ a time. In system mode the agent's worker names the step ("start", a
 number, "finish") and root alone makes the address from it, so the token goes nowhere else. An older runner keeps
 256 MB in one request, and past it the agent is told the computer needs an update.
 
-Where a browser would get a signed link, so does the computer: the start's answer says `direct`, and the runner asks
-for one part's address at a time (`POST …/parts/{number}/address`, with the machine's token and the part's SHA-256) and
-sends the part to the bucket itself (`withDirectParts`). It is the very request the server would make (`signedPart`):
+Where the file goes to the server's own bucket and a browser would get a signed link, the computer sends its parts there
+too: the start's answer says `direct`, and the runner asks for one part's address at a time
+(`POST …/parts/{number}/address`, with the machine's token and the part's SHA-256) and sends the part to the bucket
+itself (`withDirectParts`). It is the very request the server would make (`signedPart`):
 signed for that part of that upload, its hash and its exact size, and too old for a bucket after 15 minutes. A signed
 link is for an hour and says nothing of size, which a program that isn't ours could use to fill the bucket.
 
@@ -75,6 +76,9 @@ link is for an hour and says nothing of size, which a program that isn't ours co
   to name the part it kept (`ETag`): a filter's page that says 200 kept nothing. Where the bucket can't be reached (it
   has 5 seconds to answer a first word), refuses, or another program answers for it, the computer doesn't try it again
   for an hour.
+- For a workspace that keeps its files in storage of its own, a computer's parts always go through the server, because
+  the server is what that storage's owner let in. The server decides it where it gives the address out
+  (`onlyThroughServer`): `direct` is false and a runner that asks all the same gets none. A browser's links are as in 1.
 - An older runner asks for nothing, and a server with no bucket, an `http` one or `S3_PRESIGNED_URLS=false` never says
   `direct`: both go on through the server.
 - In system mode root asks and sends, as it does every upload: the bytes take the computer's own route, never the one

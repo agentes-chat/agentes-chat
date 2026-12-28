@@ -159,6 +159,12 @@ export async function startFileUpload(
   }
 }
 
+/**
+ * A computer writes to the server's own bucket alone: the server is what the owner of a workspace's own storage let in,
+ * so no address there is ever signed for a computer.
+ */
+const onlyThroughServer = (row: FileUploadRow) => row.artifactUploadId !== null && row.storageConfigId !== null;
+
 const isUnfinished = inArray(fileUploads.status, ["open", "stored"]);
 
 async function viewOf(store: BlobStore, row: FileUploadRow, received: StoredPart[]): Promise<FileUploadView> {
@@ -168,7 +174,8 @@ async function viewOf(store: BlobStore, row: FileUploadRow, received: StoredPart
     partSize: row.partSize,
     parts: partCount(row),
     received: received.filter((p) => p.size === partLength(row, p.number)).map((p) => p.number),
-    direct: (await store.parts.signedUrl(atStore(row), 1, { expiresInSeconds: 60 })) !== null,
+    direct:
+      !onlyThroughServer(row) && (await store.parts.signedUrl(atStore(row), 1, { expiresInSeconds: 60 })) !== null,
   };
 }
 
@@ -253,7 +260,7 @@ export async function signFileParts(
 
 /**
  * One part's `PUT` straight to the bucket, for an agent's computer: only these bytes, for a few minutes
- * (`BlobParts.signedPart`). Null where the store signs none.
+ * (`BlobParts.signedPart`). Null in a workspace's own storage (`onlyThroughServer`) and where the store signs none.
  */
 export async function signFilePart(
   deps: ArtifactDeps,
@@ -264,6 +271,7 @@ export async function signFilePart(
   sha256: string,
 ): Promise<PartAddress | null> {
   const { row, bytes: size } = await filePartSlot(deps, owner, orgId, uploadId, number);
+  if (onlyThroughServer(row)) return null;
   const store = await deps.blobs.forConfig(orgId, row.storageConfigId);
   return (await store.parts.signedPart?.(atStore(row), number, { sha256, size })) ?? null;
 }
