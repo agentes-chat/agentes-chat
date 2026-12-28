@@ -26,6 +26,9 @@ test("what a lack of credit stopped is on the open list, each with Continue, and
   );
   await show(<TaskManagerScreen />, { state });
   expect(controls().find((name) => name.startsWith("Send the report"))).toMatch(/Stopped, no credit, .*Jan 5/);
+  // Today's says no hour beside its button, one from before says its day.
+  expect(words()).toMatch(/Stopped, no credit · .*Jan 5/);
+  expect(words()).not.toMatch(/Stopped, no credit · \d/);
   // With one from before today in it, the list is no longer today's.
   expect(words()).not.toContain("Ended today");
   expect(controls().filter((name) => name === "Continue")).toHaveLength(2);

@@ -543,7 +543,8 @@ function EndedRow({
           <PixelStopped size={MARK - 2} />
         )
       }
-      words={goesOn ? `${how} · ${at}` : how}
+      // Beside its button, the reason has one line: the day stays, today's hour is only said.
+      words={goesOn && earlier(task) ? `${how} · ${at}` : how}
       tone={state === "done" ? "ok" : state === "failed" ? "danger" : "muted"}
       divider={divider}
       onPress={() => router.push(taskScreenHref(task.runId))}

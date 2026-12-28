@@ -145,7 +145,7 @@ export function AgentsPaused({
       {...(onResume ? { action: { label: t("taskManager.pause.resume"), onPress: onResume, loading: resuming } } : {})}
     >
       <Text variant="small" tone="ink2">
-        <Text variant="small" style={styles.strong}>
+        <Text variant="small" tone="ink" style={styles.strong}>
           {t("taskManager.pause.title")}
         </Text>
         {`\n${pausedByText(t, paused, meId, now)}`}
