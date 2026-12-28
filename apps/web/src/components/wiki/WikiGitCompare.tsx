@@ -235,7 +235,7 @@ function Side({
       <header>
         {face}
         <span>
-          <b>{title}</b>
+          <b className="ac-captop">{title}</b>
           {by && <small>{by}</small>}
         </span>
       </header>

@@ -101,13 +101,6 @@
 .wiki-git-control {
   width: 240px;
 }
-/* A tile or a button beside two or more lines is centred on all of them. */
-.wiki-mini__row.wiki-git-choice {
-  align-items: center;
-}
-.wiki-mini .wiki-git-choice > * {
-  translate: none;
-}
 .wiki-mini__text .wiki-git-repo {
   display: flex;
 }
@@ -157,7 +150,7 @@
 }
 .wiki-git-side > header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-3);
 }
 .wiki-git-side b,

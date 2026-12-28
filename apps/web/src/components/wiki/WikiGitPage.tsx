@@ -132,18 +132,20 @@ function Connections({ syncs, onConnect }: { syncs: WikiGitSync[]; onConnect: ()
               const when = state === "ok" && sync.lastSyncedAt;
               return (
                 <li key={sync.id}>
-                  <WikiLink to={{ at: "git", sync: sync.id }} className="wiki-mini__row wiki-git-choice">
-                    <Tile icon={sync.folder ? "drive" : "book"} />
-                    <span className="wiki-mini__text">
-                      <b>{sync.folder ? pathSaid(sync.folder) : syncedFolder(t, sync.folder)}</b>
-                      <small className="wiki-git-repo">
-                        <HostMark host={sync.host} />
-                        <span>{syncPlace(sync)}</span>
-                      </small>
-                    </span>
-                    <span className="wiki-mini__end wiki-git-state" data-warn={warn}>
-                      <Icon name={icon} size={14} tone={warn ? "warn" : "faint"} />
-                      {when ? relativeTime(t, i18n.language, when) : syncStateSaid(t, sync)}
+                  <WikiLink to={{ at: "git", sync: sync.id }} className="wiki-mini__row">
+                    <Icon name={sync.folder ? "drive" : "book"} size={18} tone="ink2" />
+                    <span className="wiki-mini__text ac-actline">
+                      <span>
+                        <b>{sync.folder ? pathSaid(sync.folder) : syncedFolder(t, sync.folder)}</b>
+                        <small className="wiki-git-repo">
+                          <HostMark host={sync.host} />
+                          <span>{syncPlace(sync)}</span>
+                        </small>
+                      </span>
+                      <span className="wiki-mini__end wiki-git-state" data-warn={warn}>
+                        <Icon name={icon} size={14} tone={warn ? "warn" : "faint"} />
+                        {when ? relativeTime(t, i18n.language, when) : syncStateSaid(t, sync)}
+                      </span>
                     </span>
                   </WikiLink>
                 </li>
@@ -425,16 +427,18 @@ function ConflictRow({
   const name = useSomeoneName();
   const { title } = conflict;
   return (
-    <li className="wiki-mini__row wiki-git-choice">
-      <Tile icon="document" />
-      <span className="wiki-mini__text">
-        <b>{title}</b>
-        {place && <small>{place}</small>}
-        <small>{conflictSaid(t, i18n.language, conflict, host, name)}</small>
+    <li className="wiki-mini__row">
+      <Icon name="document" size={18} tone="ink2" />
+      <span className="wiki-mini__text ac-actline">
+        <span>
+          <b>{title}</b>
+          {place && <small>{place}</small>}
+          <small>{conflictSaid(t, i18n.language, conflict, host, name)}</small>
+        </span>
+        <Button size="sm" onClick={onCompare} aria-label={t("wiki.gitSync.compareOne", { title })}>
+          {t("wiki.gitSync.compare")}
+        </Button>
       </span>
-      <Button size="sm" onClick={onCompare} aria-label={t("wiki.gitSync.compareOne", { title })}>
-        {t("wiki.gitSync.compare")}
-      </Button>
     </li>
   );
 }
