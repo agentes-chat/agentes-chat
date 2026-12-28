@@ -37,7 +37,7 @@ describe("where the wiki's pages are", () => {
   test("a folder made by hand is there with no page, and one with pages counts those of its subfolders", () => {
     const root = wikiPlaces(
       [page("Deploy", "Processos"), page("Rollback", "Processos/Incidentes"), page("Glossário")],
-      [{ folder: "Vendas/Propostas", made: true, access: null }],
+      [{ folder: "Vendas/Propostas", made: true, access: null }, limited("Apagada", only("ana"))],
     );
     const titles = (path: string) => {
       const folder = folderAt(root, path);
@@ -62,6 +62,8 @@ describe("where the wiki's pages are", () => {
       page("Deploy", "Processos"),
     ];
     expect(searchWiki(pages, "ferias").map((p) => p.title)).toEqual(["Férias", "Contatos"]);
+    const tagged = [page("Deploy", "", { tags: ["processo"] }), page("O processo de compra")];
+    expect(searchWiki(tagged, "#proc").map((p) => p.title)).toEqual(["Deploy"]);
     expect(searchFolders(wikiPlaces(pages), "pess").map((f) => f.path)).toEqual(["Pessoas"]);
     expect(searchFolders(wikiPlaces(pages), " ")).toEqual([]);
   });

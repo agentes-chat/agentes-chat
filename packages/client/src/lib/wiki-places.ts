@@ -34,11 +34,14 @@ export const folderChain = (folder: string): string[] => {
 export const inFolder = (p: Pick<WikiPageSummary, "folder">, folder: string) =>
   folder === "" || p.folder === folder || p.folder.startsWith(`${folder}/`);
 
-/** The wiki's folders with their pages, the ones made by hand that have none too. */
+/**
+ * The wiki's folders with their pages, the ones made by hand that have none too. An access left behind by a folder that
+ * is gone is no folder.
+ */
 export const wikiPlaces = (pages: WikiPageSummary[], folders: readonly WikiFolderState[] = []) =>
   wikiTree(
     pages,
-    folders.map((f) => f.folder),
+    folders.filter((f) => f.made).map((f) => f.folder),
   );
 
 /** A folder of the tree by its path ("" = the root); undefined when nothing is there any more. */
@@ -72,7 +75,7 @@ const wordsOf = (q: string) => fold(q).split(/\s+/).filter(Boolean);
 
 /**
  * Pages whose title, folder, tags or opening text have every word typed (case and accents ignored), those whose title
- * does first.
+ * does first. A word that starts with "#" is a tag, or the start of one.
  */
 export function searchWiki(pages: WikiPageSummary[], q: string): WikiPageSummary[] {
   const words = wordsOf(q);
@@ -81,7 +84,8 @@ export function searchWiki(pages: WikiPageSummary[], q: string): WikiPageSummary
   return pages
     .filter((p) => {
       const said = fold([p.title, p.folder, p.tags.join(" "), p.excerpt ?? ""].join(" "));
-      return words.every((w) => said.includes(w));
+      const tags = p.tags.map(fold);
+      return words.every((w) => (w[0] === "#" ? tags.some((tag) => tag.startsWith(w.slice(1))) : said.includes(w)));
     })
     .sort((a, b) => Number(titled(b)) - Number(titled(a)) || a.title.localeCompare(b.title));
 }

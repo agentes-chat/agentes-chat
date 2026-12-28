@@ -2544,15 +2544,19 @@ export async function listWikiFolders(db: Database, userId: string, orgId: strin
 const folderTaken = (folder: string) =>
   new ConflictError(`A folder "${folder}" already exists`, "wiki.folder_exists", { folder });
 
-/** Whether anything is already at `path` or under it: a page, a folder made by hand or an access. */
-async function folderInUse(db: Executor, orgId: string, path: string) {
+/**
+ * Whether a folder is already at `path` or under it: a page or a folder made by hand. An access left there by a folder
+ * that is gone takes the place only from one that arrives with its own (`access`): a folder made there again is as
+ * limited as it was.
+ */
+async function folderInUse(db: Executor, orgId: string, path: string, access = false) {
   const [row] = rowsOf<{ used: boolean | string }>(
     await db.execute(sql`select
       exists (select 1 from ${wikiPages} where ${wikiPages.orgId} = ${orgId} and ${wikiPages.deletedAt} is null
         and ${atOrUnder(wikiPages.folder, path)})
       or exists (select 1 from ${wikiFolders} where ${wikiFolders.orgId} = ${orgId} and ${atOrUnder(wikiFolders.folder, path)})
-      or exists (select 1 from ${wikiFolderAudiences} where ${wikiFolderAudiences.orgId} = ${orgId}
-        and ${atOrUnder(wikiFolderAudiences.folder, path)}) as used`),
+      or (${access} and exists (select 1 from ${wikiFolderAudiences} where ${wikiFolderAudiences.orgId} = ${orgId}
+        and ${atOrUnder(wikiFolderAudiences.folder, path)})) as used`),
   );
   return row?.used === true || row?.used === "t";
 }
@@ -2626,7 +2630,7 @@ export async function moveWikiFolder(deps: WikiDeps, userId: string, orgId: stri
       .from(wikiFolders)
       .where(and(eq(wikiFolders.orgId, orgId), atOrUnder(wikiFolders.folder, path)));
     if (live.mine.length === 0 && made.length === 0) throw new NotFoundError("Folder not found", "wiki.folder_missing");
-    if (await folderInUse(tx, orgId, next)) throw folderTaken(next);
+    if (await folderInUse(tx, orgId, next, true)) throw folderTaken(next);
 
     // The access goes first, so the pages land under it.
     const carried = closestRule(rules, path);

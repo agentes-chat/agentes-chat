@@ -66,6 +66,20 @@ describe("a folder made before its first page", () => {
     expect(await folders()).toEqual(["Pessoas", "Pessoas/2027"]);
     expect(await folders(bia.id)).toEqual([]);
   });
+
+  test("made again after it was deleted, it is as limited as it was", async () => {
+    f = await setup();
+    const bia = await addMember(f.db, f.org.id, "member", "bia");
+    await page("Salários", "Pessoas");
+    await setWikiFolderAudience(deps(), f.owner.id, f.org.id, "Pessoas", { roleIds: [], userIds: [f.owner.id] }, null);
+    await deleteWikiPages(deps(), f.owner.id, f.org.id, { folder: "Pessoas" });
+    const state = async () => (await listWikiFolders(f.db, f.owner.id, f.org.id)).map((x) => [x.folder, x.made]);
+    expect(await state()).toEqual([["Pessoas", false]]);
+    await createWikiFolder(deps(), f.owner.id, f.org.id, "Pessoas");
+    expect(await state()).toEqual([["Pessoas", true]]);
+    await page("Férias", "Pessoas");
+    expect(await places(bia.id)).toEqual({});
+  });
 });
 
 describe("renaming and moving a folder", () => {
