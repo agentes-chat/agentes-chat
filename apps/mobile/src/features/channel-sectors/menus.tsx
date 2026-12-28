@@ -17,6 +17,7 @@ import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { ArchiveAgentSheet } from "../agents/ArchiveAgentSheet";
 import { openAgentDelete } from "../agents/DeleteAgentScreen";
+import { useAgentCopy } from "../agents/useAgentCopy";
 import { channelMembersHrefs } from "../chat/members";
 import { type ConversationRow, hasUnreadMark } from "../chats/logic";
 import { usePins } from "../chats/pins";
@@ -75,7 +76,7 @@ export interface RowAction {
  * click; "Adicionar aos favoritos" or "Tirar dos favoritos" (a channel, an agent's or a person's DM), a channel's
  * "Mute" or "Unmute", who is in it ("Membros": its picture holds only four), its "Mover para a seção", the person's own
  * sections (ADR 0260), "Duplicar canal" for who manages it. An agent's, never the right hand's: its section in a team,
- * "Tirar desta lista" (or back on it once hidden) and, for who manages it, "Arquivar agente" (with Desfazer) and "Apagar
+ * "Esconder desta lista" (or back on it once hidden), a copy of it for who may make one and, for who manages it, "Arquivar agente" (with Desfazer) and "Apagar
  * agente", as the web's right click. The same actions fill iOS's own menu under the conversation's preview.
  */
 export function useRowMenus() {
@@ -95,6 +96,7 @@ export function useRowMenus() {
   const toast = useToast();
   const failed = useErrorToast();
   const duplicate = useDuplicateChannel(orgId);
+  const copy = useAgentCopy();
   const { mutateAsync: muteChannel } = useMuteChannel(orgId);
   const { mutateAsync: markRead } = useMarkChannelRead(orgId);
   const { mutateAsync: markUnread } = useMarkChannelUnread(orgId);
@@ -236,6 +238,17 @@ export function useRowMenus() {
                   },
                   onError: failed,
                 }),
+            },
+          ]
+        : []),
+      ...(agent && copy.allowed(agent)
+        ? [
+            {
+              key: "duplicate" as const,
+              icon: "duplicate" as const,
+              symbol: "plus.square.on.square" as const,
+              label: t("agentPage.duplicate", { name: agent.name }),
+              run: () => copy.run(agent),
             },
           ]
         : []),

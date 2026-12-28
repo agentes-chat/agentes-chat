@@ -214,6 +214,69 @@ test("several are picked to change together, only the ones I may change, and sta
   expect(phone.opened).toEqual(["/option-pick"]);
 });
 
+test("archived ones are picked to come back together, and one that couldn't stays picked with why", async () => {
+  const state = team();
+  const gone = (id: string, name: string) => ({
+    id,
+    name,
+    role: "Ops",
+    appearance: null,
+    deleted: false,
+    canManage: true,
+  });
+  state.former = [gone("a-olga", "Olga"), gone("a-rui", "Rui"), gone("a-teo", "Teo")];
+  let refuses = true;
+  await show(<AgentsScreen />, {
+    state,
+    server: (api) => {
+      const { unarchive } = api.agents;
+      api.agents.unarchive = async (orgId, id) => {
+        if (id === "a-rui" && refuses) throw new ApiError(400, "agent.limit", "There is no room for one more.");
+        return unarchive(orgId, id);
+      };
+    },
+  });
+  await choose("Archived");
+  await choose("Select");
+  expect(controls().slice(0, 2)).toEqual(["Cancel", "Restore (off)"]);
+  await press(/^Olga/);
+  await press(/^Rui/);
+  await press(/^Teo/);
+  await press("Restore");
+  expect(words()).toContain("2 agents are back on the team.");
+  expect(words()).toContain("1 selected");
+  expect(state.former.map((a) => a.name)).toEqual(["Rui"]);
+  refuses = false;
+  await press("Restore");
+  expect(words()).not.toContain("selected");
+  expect(state.former).toEqual([]);
+  // The team again, nobody picked there.
+  expect(rows()).toContain("Ada");
+});
+
+test("one alone that couldn't come back says why, and another word over the list ends picking there", async () => {
+  const state = team();
+  state.former = [{ id: "a-olga", name: "Olga", role: "Ops", appearance: null, deleted: false, canManage: true }];
+  await show(<AgentsScreen />, {
+    state,
+    server: (api) => {
+      api.agents.unarchive = async () => {
+        throw new ApiError(400, "agent.limit", "There is no room for one more.");
+      };
+    },
+  });
+  await choose("Archived");
+  await choose("Select");
+  await press(/^Olga/);
+  await press("Restore");
+  expect(words()).toContain("There is no room for one more.");
+  expect(words()).toContain("Olga");
+  expect(words()).toContain("1 selected");
+  await press("All");
+  expect(words()).not.toContain("selected");
+  expect(rows()).toContain("Ada");
+});
+
 test("a team that didn't load says so and asks again, never that there is none", async () => {
   const state = team();
   let fails = true;

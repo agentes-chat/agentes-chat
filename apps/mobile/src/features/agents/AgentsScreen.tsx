@@ -48,7 +48,7 @@ import { AgentRow, type RowDoors } from "./AgentRow";
 import { useAgentsChanges, usePickable } from "./AgentsBulk";
 import { AgentsFilters } from "./AgentsFilters";
 import { AgentsHandoff, AgentsSplit } from "./AgentsSplit";
-import { ArchivedAgents, useArchivedAgents } from "./ArchivedAgents";
+import { ArchivedAgents, useArchivedAgents, useBringBack } from "./ArchivedAgents";
 import { AtWorkStrip } from "./AtWorkStrip";
 import { ARRIVAL_LOOK_MS, clearArrived, useArrived } from "./arrival";
 import { agentHref, agentSplit, useAgentOpener } from "./split";
@@ -79,7 +79,8 @@ const LIST_OPTIONS = { headerShown: true };
  * it is on (`AtWorkStrip`); under them the words that choose who shows (`AgentsFilters`), then everybody, in Conversas'
  * own rows: who waits on you, the right hand, and the rest by department, by your latest conversation or by name. A row
  * says one thing of its agent and a press opens it: our conversation, or where it waits on you; its face opens its page,
- * and a hold its menu. Several are picked from the words' menu, to change their AI, department or owner together. The
+ * and a hold its menu. Several are picked from the words' menu, to change their AI, department or owner together, or
+ * the archived ones to bring them back. The
  * bar's "+" makes one. The list opens with a screen of rows and grows as its end comes near. On a large screen
  * (ADR 0212: the iPhone Duo's inner display) an agent's page opens beside the list instead (`AgentsSplit`), each pane
  * with its own bar: the tab's bar would stand over both. A compact window shows the list alone.
@@ -137,9 +138,13 @@ function AgentsList() {
   // Several picked to change together: the ones I manage or answer for.
   const pickable = usePickable();
   const mayPick = useMemo(() => new Set(agents.filter(pickable).map((a) => a.id)), [agents, pickable]);
-  const { picks, begin, end, pick } = usePicks(orgId);
+  const { picks: allPicks, away, begin, end, pick } = usePicks(orgId);
+  // Or archived ones, to come back together: the two never mix, and the words that leave the one end it.
+  const back = away ? allPicks : null;
+  const picks = away ? null : allPicks;
+  const bringBack = useBringBack();
   const { changesOf, busy } = useAgentsChanges(groups);
-  useBackEnds(picks !== null, end);
+  useBackEnds(allPicks !== null, end);
 
   // Beside the list (ADR 0212) the first agent's page shows while none is chosen; before the frame is shown, so the
   // pane doesn't say "nothing open" first.
@@ -235,16 +240,31 @@ function AgentsList() {
     };
     return { title, onClose: end, actions: [change] };
   };
+  /** And while archived ones are: they come back. */
+  const returning = (ids: ReadonlySet<string>) => {
+    const picked = archived.filter((a) => ids.has(a.id));
+    const restore: HeaderAction = {
+      icon: "undo",
+      sf: "arrow.uturn.backward",
+      text: true,
+      label: t("team.restore"),
+      disabled: picked.length === 0 || bringBack.busy,
+      onPress: () =>
+        void bringBack.restore(picked).then((left) => (left.length > 0 ? begin(true, new Set(left)) : end())),
+    };
+    const title = picked.length > 0 ? t("newChannel.selected", { count: picked.length }) : t("team.list.bulk.select");
+    return { title, onClose: end, actions: [restore] };
+  };
   return (
     <PlaceScreen
       title={t("mobile.agents.title")}
       create={creates && !atFoot ? [tabCreateAction(create)] : undefined}
       pull={pull}
-      picking={picks ? choice(picks) : null}
+      picking={back ? returning(back) : picks ? choice(picks) : null}
       shows={filter}
       grows={{ of: `${orgId} ${listed}`, more }}
     >
-      <BackClears filtered={filter !== "all" && !picks} onWhole={showAll} />
+      <BackClears filtered={filter !== "all" && !allPicks} onWhole={showAll} />
       {team.missing ? (
         <LoadFailed error={team.error} onRetry={() => void team.refetch()} size="page" />
       ) : nobody ? (
@@ -270,7 +290,7 @@ function AgentsList() {
       ) : (
         <>
           {/* While agents are picked, only what is picked from answers. */}
-          <Locked when={picks !== null}>
+          <Locked when={allPicks !== null}>
             <AtWorkStrip
               key={orgId}
               states={states}
@@ -286,7 +306,10 @@ function AgentsList() {
           <Animated.View layout={reduced ? undefined : MOVES_WITH}>
             <AgentsFilters
               value={filter}
-              onChange={choose}
+              onChange={(next) => {
+                if (back) end();
+                choose(next);
+              }}
               working={agents.filter((a) => isAtWork(states.get(a.id))).length}
               orders={orders}
               order={order}
@@ -294,12 +317,7 @@ function AgentsList() {
               underWay={!noManager}
               team={!isPersonal(org)}
               onPick={
-                picks || mayPick.size === 0
-                  ? null
-                  : () => {
-                      if (filter === "archived") showAll();
-                      begin();
-                    }
+                allPicks || (filter !== "archived" && mayPick.size === 0) ? null : () => begin(filter === "archived")
               }
               archived={archived.length > 0 && !picks}
             />
@@ -327,7 +345,9 @@ function AgentsList() {
               {listed === "all" ? null : (
                 <TakesOver key={listed}>
                   {!part ? (
-                    <ArchivedAgents agents={archived.slice(0, some.rows)} />
+                    <Locked when={bringBack.busy}>
+                      <ArchivedAgents agents={archived.slice(0, some.rows)} picks={back} onPick={pick} />
+                    </Locked>
                   ) : part.sections.length > 0 ? (
                     <TeamRows sections={part.sections}>{rowOf}</TeamRows>
                   ) : (
@@ -371,10 +391,16 @@ function useKeptOrder() {
   return { order, choose };
 }
 
-/** The agents being picked, null while none are: in this workspace alone, whatever it is changed to meanwhile. */
+/**
+ * The agents being picked, null while none are: in this workspace alone, whatever it is changed to meanwhile. `away`:
+ * they are archived ones.
+ */
 function usePicks(orgId: string) {
-  const [held, setHeld] = useState<{ of: string; ids: ReadonlySet<string> } | null>(null);
-  const begin = useCallback(() => setHeld({ of: orgId, ids: new Set() }), [orgId]);
+  const [held, setHeld] = useState<{ of: string; away: boolean; ids: ReadonlySet<string> } | null>(null);
+  const begin = useCallback(
+    (away = false, ids: ReadonlySet<string> = new Set()) => setHeld({ of: orgId, away, ids }),
+    [orgId],
+  );
   const end = useCallback(() => setHeld(null), []);
   const pick = useCallback(
     (id: string) =>
@@ -386,7 +412,8 @@ function usePicks(orgId: string) {
       }),
     [],
   );
-  return { picks: held?.of === orgId ? held.ids : null, begin, end, pick };
+  const here = held?.of === orgId ? held : null;
+  return { picks: here?.ids ?? null, away: here?.away ?? false, begin, end, pick };
 }
 
 /** Android's back ends what is going on in the place before it leaves it, while the place is the one in front. */

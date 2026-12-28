@@ -7,6 +7,8 @@ import {
   asked,
   controls,
   ENG_ID,
+  meWithRole,
+  phone,
   press,
   pressAction,
   seedState,
@@ -80,6 +82,17 @@ test("a hidden agent's page has the way back in its menu, one in sight has nothi
   expect(state.sidebarView?.hiddenAgents).toEqual([]);
   await press("More options");
   expect(controls()).not.toContain("Show in my list");
+});
+
+test("a copy of an agent is made from the home's row, and its page opens", async () => {
+  const state = talking();
+  await show(<ChatsScreen />, { state });
+  await pressAction(row("Ada"), "Duplicate Ada");
+  expect(asked(state, "agents.duplicate").map((args) => args.slice(1))).toEqual([[ADA_ID, "Ada (copy)"]]);
+  expect(phone.opened).toEqual([`/agent/${state.agents.at(-1)?.id}`]);
+  meWithRole(state, ["post"]);
+  await show(<ChatsScreen />, { state });
+  expect(actionsOf(row("Ada"))).not.toContain("Duplicate Ada");
 });
 
 test("a server from before the hidden list offers no Hide", async () => {

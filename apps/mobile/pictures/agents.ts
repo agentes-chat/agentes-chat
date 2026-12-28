@@ -31,7 +31,13 @@ export function proposals(state: FakeState) {
       meta: { actionCard } as NonNullable<Message["meta"]>,
       createdAt: new Date(NOW.getTime() - minutes * 60_000).toISOString(),
     });
-  const open = { state: "pending" as const, forUserId: "u-walter", decidedByUserId: null, decidedAt: null, expiresAt: later };
+  const open = {
+    state: "pending" as const,
+    forUserId: "u-walter",
+    decidedByUserId: null,
+    decidedAt: null,
+    expiresAt: later,
+  };
   card(
     "m-proposal",
     {
@@ -46,7 +52,7 @@ export function proposals(state: FakeState) {
           role: "Reports",
           hello: "I keep the weekly report ready.",
           instructions: "Collect the week's numbers and write the report.",
-          appearance: { color: "teal", eyes: "round", accessory: null },
+          appearance: { color: "teal", eyes: "round", accessory: "glasses" },
           channelIds: [ENG_ID],
           access: [],
           ai: { kind: "model" },
@@ -61,7 +67,7 @@ export function proposals(state: FakeState) {
     role,
     line,
     instructions: "",
-    appearance: { color, eyes: "round", accessory: null },
+    appearance: { color, eyes: "round", accessory: "glasses" },
     channel: "design",
     routines: [],
     firstTask: "",
@@ -86,4 +92,16 @@ export function proposals(state: FakeState) {
     } satisfies TeamProposalCard,
     7,
   );
+}
+
+/** Three agents out of the team, to bring back together from Agentes' "Arquivados". */
+export function archived(state: FakeState) {
+  state.former = (["Maya", "Oscar", "Pia"] as const).map((name) => ({
+    id: `a-${name.toLowerCase()}`,
+    name,
+    role: "Support",
+    appearance: null,
+    deleted: false,
+    canManage: true,
+  }));
 }
