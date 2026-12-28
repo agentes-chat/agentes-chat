@@ -1,5 +1,5 @@
 import type { PubSub } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, isNull, planOnce, schema, sql } from "@agenteschat/db";
 import { getAgentCached } from "./agents";
 import { runBrainOf } from "./brains/select";
 import { type MachineRow, machineOnline, publishMachineUpdated, shownStandby, TASK_OFFLINE_GRACE_MS } from "./machines";
@@ -7,7 +7,7 @@ import { recordWakeWanted } from "./operator-events";
 import { enqueue } from "./outbox";
 import { isRightHand, RIGHT_HAND, rightHandPerson, thinkingAgent } from "./right-hand";
 import { routineFiresAt } from "./routines";
-import { openOrg, standingRefusal } from "./standing";
+import { agentsOn, openOrg, standingRefusal } from "./standing";
 
 const {
   machines,
@@ -253,20 +253,20 @@ export async function machineActivity(
       seenAt: sql<Date | null>`(select max(${organizationMembers.lastSeenAt}) from ${organizationMembers}
         where ${organizationMembers.orgId} = ${orgId})`.mapWith(at),
       // Paused, deleted and fired-once routines have no next slot, and a reminder only posts. A slot of a workspace
-      // that can't work or of a held agent passes without a run (`standingRefusal` in `fireClaimedRun`). The right hand
+      // that can't work or has all its agents paused, or of a held agent, passes without a run (`standingRefusal` in `fireClaimedRun`). The right hand
       // works on the workspace's own computer, the only one this is read for. Inner names are aliased: unqualified ones
       // here resolve to `routines`.
       routineDueAt: sql<Date | null>`(select min(${routineFiresAt}) from ${routines}
         where ${routines.orgId} = ${orgId} and ${routines.active} and ${routines.deletedAt} is null
           and ${routines.nextRunAt} is not null and ${routines.triggerType} in ('schedule', 'once')
           and coalesce(${routines.target}->>'reminder', 'false') <> 'true'
-          and exists (select 1 from ${organizations} where ${organizations.id} = ${orgId} and ${openOrg})
+          and exists (select 1 from ${organizations} where ${organizations.id} = ${orgId} and ${openOrg} and ${agentsOn})
           and ${routines.agentId} in (select ra.id from ${agents} ra where ra.org_id = ${orgId}
             and ra.operator_hold_at is null
             and (ra.machine_id = ${id} or (ra.machine_id is null and ra.builtin = ${RIGHT_HAND}))))`.mapWith(at),
     })
     .from(machines)
-    .where(eq(machines.id, id));
+    .where(planOnce(eq(machines.id, id)));
   if (!row) return { busy: false, lastUsedAt: null, workedAt: null, routineDueAt: null };
   const wanted = row.wantedAt !== null && now.getTime() - row.wantedAt.getTime() < WANTED_BUSY_MS;
   const latest = (...ds: (Date | null)[]) => {

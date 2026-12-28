@@ -154,6 +154,12 @@ function startOfDay(d: Date, timeZone?: string) {
 export const daysBetween = (iso: string, now: Date, timeZone?: string) =>
   Math.round((startOfDay(now, timeZone) - startOfDay(new Date(iso), timeZone)) / 86_400_000);
 
+/**
+ * Two of the server's times (ISO, all written the same way), the later first: compared as plain text, which orders
+ * them as a language's collation does at a fraction of its cost (the phone's home sorts every row on each change).
+ */
+export const latestFirst = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
+
 /** A line's first letter in upper case, by the language's rules (Turkish "i" → "İ"). */
 export const capitalize = (s: string, locale?: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
 
@@ -218,6 +224,10 @@ export function dayLabel(t: TFunction, locale: string, iso: string, now = new Da
   if (days > 1 && days < 7) return formatWeekday(locale, iso);
   return formatShortDate(locale, iso, new Date(iso).getFullYear() !== now.getFullYear());
 }
+
+/** A moment past, its day and its time: "Today · 9:50 PM", "12 out · 21:50". */
+export const dayAndTime = (t: TFunction, locale: string, iso: string, now = new Date()) =>
+  `${dayLabel(t, locale, iso, now)} · ${formatTime(locale, iso)}`;
 
 /** Intl.RelativeTimeFormat's own words, for engines without it (the phone's Hermes has only Collator, DateTimeFormat and NumberFormat). */
 const RELATIVE_DAYS: Record<AppLocale, readonly [string, string, string]> = {
@@ -355,6 +365,12 @@ export function upcomingAt(t: TFunction, locale: string, iso: string, now = new 
       .format(new Date(iso))
       .replace(/\.$/, "")} ${time}`;
   return formatShortDate(locale, iso, false, timeZone);
+}
+
+/** When something is set for, whether it is still coming or went by: "today 18:30", "tomorrow 09:00", else its day. */
+export function setFor(t: TFunction, locale: string, iso: string, now = new Date()) {
+  const days = -daysBetween(iso, now);
+  return days === 0 || days === 1 ? upcomingAt(t, locale, iso, now) : nextLabel(locale, iso);
 }
 
 /** Time left: "24 h", "5 dias", "45 min", to the nearest unit shown, so a fresh day reads "24 h" (at least 1 min). */

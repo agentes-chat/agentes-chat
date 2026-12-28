@@ -55,6 +55,8 @@ export const RESET_KEEPS = [
   "organization_settings",
   "org_sandbox_settings",
   "organization_members",
+  // Who blocked whom (ADR 0347) is between people, who stay.
+  "person_blocks",
   "presence_connections",
   "organization_member_roles",
   "org_roles",
@@ -252,8 +254,10 @@ export const RESET_ERASES = [
   "mail_watches",
   "meeting_invites",
   "message_client_ids",
+  "message_forwards",
   "message_pins",
   "message_reactions",
+  "message_versions",
   "mission_decisions",
   "mission_deliveries",
   "mission_events",
@@ -465,7 +469,14 @@ export async function resetWorkspace(
       select org_id, ${made.id}::uuid, user_id from ${organizationMembers} where org_id = ${orgId}::uuid`);
     await tx
       .update(organizations)
-      .set({ onboardingStep: "context", onboardedAt: null, resetRequestedAt: null, resetRequestedBy: null })
+      .set({
+        onboardingStep: "context",
+        onboardedAt: null,
+        resetRequestedAt: null,
+        resetRequestedBy: null,
+        agentsPausedAt: null,
+        agentsPausedByUserId: null,
+      })
       .where(eq(organizations.id, orgId));
     await recordAudit(tx, {
       orgId,

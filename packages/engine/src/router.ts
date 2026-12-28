@@ -35,6 +35,7 @@ import { loadLearnedModels } from "./credentials";
 import { createAgentRuns, requesterOf } from "./dispatch";
 import { type DecidedBy, MENTION_NEEDED } from "./events";
 import { cutText, cutTextEnd, hasQuestionMark, wordCount } from "./format";
+import { withForwarded } from "./forwarded";
 import type { ModelGateway } from "./gateway";
 import { appAuthorOf } from "./integrations/author";
 import { PLATFORM_CAP } from "./limits";
@@ -48,7 +49,7 @@ import { LEAD } from "./reply-policy";
 import { isRightHand, RIGHT_HAND_AUTO, RIGHT_HAND_ROUTING_ABOUT, rightHandReaches } from "./right-hand";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { type AgentRun, KEPT_ON_HOLD, NO_AI } from "./runs";
-import { billingHold, OrgDeletingError, standingRefusal } from "./standing";
+import { billingHold, OrgDeletingError, pauseRefusal, standingRefusal } from "./standing";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const {
@@ -756,6 +757,9 @@ export const ROUTER_SLICE = { messages: 12, maxAgeMs: 30 * 60_000, charsPerMessa
 /** How much of what it decides on (`RoutingInput.message.body`) a step reads, from its start. */
 export const ROUTER_MESSAGE_CHARS = 4000;
 
+/** How much of a forwarded message (ADR 0337) a routing step reads beside the words of who passed it on. */
+const FORWARDED_CHARS = 1000;
+
 /**
  * A person's messages this close are one thing said in a few ("boa tarde walter", "como esta hoje"), read together
  * (`RouterDeps.quietMs`). Nothing waits for it.
@@ -863,7 +867,8 @@ export async function routeMessage(
   const started = performance.now();
   const { db } = deps;
   // A workspace on hold, suspended or being deleted asks no strategy (Jev bills the server): nobody answers there now.
-  const refusal = await standingRefusal(db, input.orgId);
+  // Nor one whose agents an admin paused: a message that names one is told so by its run.
+  const refusal = (await standingRefusal(db, input.orgId)) ?? (await pauseRefusal(db, input.orgId));
   const paused = {
     runs: [],
     skipped: refusal instanceof OrgDeletingError ? "org_deleting" : "org_paused",
@@ -1092,6 +1097,9 @@ export async function routeMessage(
         // The quote a message carries is a copy of the quoted words: none out of a confidential thread (ADR 0190).
         replyTo: sql<string | null>`case when coalesce(${messages.meta}->>'confidential', '') = 'true' then null
           else (${messages.meta}->'replyTo')::text end`,
+        // What it only passes on (ADR 0337), the same way.
+        forwarded: sql<string | null>`case when coalesce(${messages.meta}->>'confidential', '') = 'true' then null
+          else (${messages.meta}->'forwarded')::text end`,
         createdAt: messages.createdAt,
       })
       .from(messages)
@@ -1363,7 +1371,7 @@ export async function routeMessage(
     const names = namesOf(m).map((n) => n.label);
     return {
       author: m.agentHandle ? `@${m.agentHandle}` : (m.userName ?? "someone"),
-      body: `${quotedLine({ replyTo: replyOf(m.replyTo) })}${m.body}`,
+      body: `${quotedLine({ replyTo: replyOf(m.replyTo) })}${withForwarded({ body: m.body, meta: { forwarded: replyOf(m.forwarded) } }, FORWARDED_CHARS)}`,
       ...(names.length > 0 ? { names } : {}),
     };
   };
@@ -1371,7 +1379,7 @@ export async function routeMessage(
   // reads, the message takes what it needs; the lines before it, cut like the slice's, fill the rest, newest
   // first, a line break each.
   const ownLine = {
-    body: `${isConfidential(message.meta) ? "" : `${quotedLine(message.meta)}${quotesLine(message.meta)}`}${message.body}`,
+    body: `${isConfidential(message.meta) ? "" : `${quotedLine(message.meta)}${quotesLine(message.meta)}`}${withForwarded(message, FORWARDED_CHARS)}`,
     names: namesOf(message).map((n) => n.label),
   };
   const runLines = run.map(lineOf);

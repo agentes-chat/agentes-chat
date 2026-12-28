@@ -32,7 +32,7 @@ import {
   withoutSignIns,
 } from "./accounts";
 import { CODEX_EXEC_NO_ANALYTICS, CODEX_ROUTE_OFF } from "./brain-route";
-import { codexRefused, endedBareCall, ourBareCalls } from "./codex-refused";
+import { codexRefused, endedBareCall, ourBareCalls, saysCodeClosed, startedCodeCall } from "./codex-refused";
 import {
   type CodexWindowsSandbox,
   codexLaunch,
@@ -201,7 +201,7 @@ export interface CodexBrainTurnRequest {
  * or reads something of the computer's. A name Codex doesn't know fails the turn (`Unknown feature flag`). Codex
  * 0.164.0 keeps its `exec` (a JavaScript sandbox with `apply_patch` and MCP resources in it) whatever is off.
  * `code_mode_host` stays off so `exec` fails closed: an `exec` cell, and an `apply_patch` it calls, emit no item for
- * the kill to see.
+ * the kill to see. A call to that `exec` is refused, and the turn goes on (`codex-refused.ts`).
  */
 export const CODEX_CHAT_OFF = [
   ...CODEX_ROUTE_OFF,
@@ -247,6 +247,8 @@ export const CODEX_LIVE_SEARCH = 'web_search="live"';
  * bridge's tools offered to the model directly. `agents.enabled=false` drops the `collaboration` tools the catalog
  * turns on for gpt-6 although `multi_agent_v2` is off: a `spawn_agent` emits no item, and the sub-agent it starts
  * calls our bridge unseen by the kill. Codex 0.164.0 refuses an unknown value for each of these keys.
+ * `request_user_input` is left out: nobody answers it in `exec`, and a call to it ended the turn, since Codex refuses
+ * it in words no other call gets. Left out, a call to it is refused as any unknown tool's (`codex-refused.ts`).
  */
 export const CODEX_CHAT_CONFIG = [
   'approval_policy="never"',
@@ -254,6 +256,7 @@ export const CODEX_CHAT_CONFIG = [
   "project_doc_max_bytes=0",
   CODEX_DIRECT_MCP_CONFIG,
   "agents.enabled=false",
+  "tools.experimental_request_user_input.enabled=false",
 ];
 
 /**
@@ -272,6 +275,8 @@ export const codexInstructions = (system: string | undefined, chat?: boolean, to
     ? [system?.trim(), CODEX_CHAT_NOTE].filter(Boolean).join("\n\n")
     : (system ?? "");
 
+const CODEX_LISTINGS: ReadonlySet<unknown> = new Set(["list_mcp_resources", "list_mcp_resource_templates"]);
+
 /**
  * The runtime kill of a `chat` turn: an item that is neither the model's words, a warning nor a call to our bridge
  * (a command, a file change, a web search, a sub-agent, `exec`'s own…) is a breach, at its first event
@@ -288,6 +293,11 @@ export function codexChatBreach(ev: Record<string, unknown>, bridge = true): str
   // `hook_prompt` still stops the turn: hooks are off here, so one means a hook ran on the computer.
   if (item.type === "function_call_output") return null;
   if (bridge && item.type === "mcp_tool_call" && item.server === CODEX_MCP_SERVER) return null;
+  // Asked for no server in particular, Codex lists the resources of those it has and names the server `codex`
+  // (0.180.0): here our bridge, and any a system-wide config of the computer adds (no user config, apps or plugins).
+  // A listing says which resources there are, not what is in them: a read always names its server, so one of theirs
+  // still ends the turn. No switch turns these tools off.
+  if (bridge && item.type === "mcp_tool_call" && item.server === "codex" && CODEX_LISTINGS.has(item.tool)) return null;
   const type = typeof item.type === "string" ? item.type.slice(0, 64) : "unknown";
   // The model writes this name: only what a tool's name is made of, cut.
   const tool = typeof item.tool === "string" ? item.tool.replace(/[^\w.:/-]+/g, "").slice(0, 64) : "";
@@ -1234,14 +1244,25 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
   const bareCalls = new Map<string, number>();
   const lookups = new Set<Promise<void>>();
   let held: string[] = [];
+  // Codex warned that it can't run code in this turn.
+  let codeClosed = false;
+  // The starts of `exec` and `wait` let through for that, by item id, until the call's end is seen.
+  const openCodeCalls = new Map<unknown, string>();
   const neverRan = (ev: Record<string, unknown>, why: string): boolean => {
-    const tool = input.spoken ? null : endedBareCall(ev);
+    if (input.spoken) return false;
+    if (codeClosed && startedCodeCall(ev)) {
+      openCodeCalls.set((ev.item as Record<string, unknown>).id, why);
+      return true;
+    }
+    const tool = endedBareCall(ev);
     if (tool === null) return false;
+    openCodeCalls.delete((ev.item as Record<string, unknown>).id);
     if (ours.has(tool)) return true;
     const count = (bareCalls.get(tool) ?? 0) + 1;
     bareCalls.set(tool, count);
     const home = envValue(env, "CODEX_HOME", platform) || path.join(homedir(), ".codex");
-    const lookup = codexRefused({ home, thread: mapper.thread, since: startedAt }, tool, count).then((refused) => {
+    const session = { home, thread: mapper.thread, since: startedAt, codeClosed };
+    const lookup = codexRefused(session, tool, count).then((refused) => {
       lookups.delete(lookup);
       if (breach) return;
       if (!refused) return stop(why);
@@ -1258,6 +1279,7 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     if (input.chat) {
       try {
         const ev = JSON.parse(line) as Record<string, unknown>;
+        codeClosed ||= saysCodeClosed(ev);
         const why = codexChatBreach(ev, !input.spoken);
         if (why && !neverRan(ev, why)) return stop(why);
       } catch {
@@ -1327,14 +1349,16 @@ async function runCodexExec(input: CodexTurnInput, opts: CodexTurnOptions, versi
     const said = opts.redact ? opts.redact(refused) : refused;
     return fail("codex_failed", `Codex at ${launch.file} (${version}) said: ${said}. Update the Codex at that path.`);
   }
-  for (const event of mapper.finish({
+  const events = mapper.finish({
     exitCode: exit.code,
     lastFile: last,
     sessionId: input.sessionId,
     stderr: stderr.trim(),
-  })) {
-    opts.emit(event);
-  }
+  });
+  // A code call with no end was never checked: the turn doesn't pass for done. A turn that failed says why it did.
+  const unchecked = openCodeCalls.values().next().value;
+  if (unchecked && events.at(-1)?.type === "done") return fail("tools_not_locked", unchecked);
+  for (const event of events) opts.emit(event);
 }
 
 /** What the runner's `brain.turn` handler hands the Codex branch. */

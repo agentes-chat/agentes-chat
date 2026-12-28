@@ -58,6 +58,8 @@ const KNOWN = {
   "plan_move.same": "errors.planMove.same",
   "plan_move.target_has_plan": "errors.planMove.targetHasPlan",
   "plan_move.target_deleting": "errors.planMove.targetDeleting",
+  "ai.sharing": "errors.aiSharing",
+  "dm.unavailable": "errors.dmUnavailable",
   // Calls with agents (ADR 0298).
   "call.ended": "errors.call.ended",
   "call.unavailable": "errors.call.unavailable",
@@ -66,6 +68,7 @@ const KNOWN = {
   "call.agent_not_here": "errors.call.agentNotHere",
   "call.agent_not_member": "errors.call.agentNotMember",
   "call.agent_not_in_call": "errors.said.gone",
+  "call.sharing_held": "errors.call.sharingHeld",
   "call.remove_forbidden": "errors.call.removeForbidden",
   "call.remove_self": "errors.call.removeSelf",
   "call.mute_forbidden": "errors.call.muteForbidden",
@@ -575,6 +578,14 @@ const KNOWN = {
   // GIFs and stickers (ADR 0091): off in the workspace (or no GIF search on this server), a GIF gone, or the GIF
   // search not answering.
   "message.reply_not_found": "errors.replyGone",
+  // Editing, deleting and bringing back a message (ADR 0336).
+  "message.not_editable": "errors.said.messageFixed",
+  "message.not_deletable": "errors.said.messageFixed",
+  "message.waiting": "errors.said.messageWaiting",
+  "message.erased": "errors.said.tooLateUndo",
+  "message.forward_not_found": "errors.forwardGone",
+  "message.forward_confidential": "errors.forwardConfidential",
+  "message.forward_nothing": "errors.forwardNothing",
   "message.media_off": "errors.media.off",
   "message.media_not_found": "errors.media.notFound",
   "gifs.off": "errors.media.gifsOff",
@@ -617,6 +628,9 @@ const KNOWN = {
   "vault.key_name_invalid": "errors.vault.keyNameInvalid",
   "vault.key_name_reserved": "errors.vault.keyNameReserved",
   "vault.key_name_taken": "errors.vault.keyNameTaken",
+  "vault.certificate_password_name": "errors.vault.certificatePasswordName",
+  "vault.certificate_type": "errors.vault.certificateType",
+  "vault.certificate_too_large": "errors.vault.certificateTooLarge",
   "vault.contact_empty": "errors.vault.contactEmpty",
   "vault.team_needs_permission": "errors.vault.teamNeedsPermission",
   "vault.external_read_only": "errors.vault.externalReadOnly",
@@ -759,6 +773,11 @@ const KNOWN = {
   "agent_mail.still_held": "errors.agentEmail.stillHeld",
   "agent_mail.release_off": "errors.agentEmail.releaseOff",
   "agent_mail.held_gone": "errors.agentEmail.heldGone",
+  "agent_mail.file_gone": "errors.agentEmail.fileGone",
+  "agent_mail.file_held": "errors.agentEmail.fileHeld",
+  "agent_mail.file_virus": "errors.agentEmail.fileVirus",
+  "agent_mail.file_too_large": "errors.agentEmail.fileTooLarge",
+  "agent_mail.service_down": "errors.agentEmail.serviceDown",
   // The workspace's own domain for its agents' email (ADR 0333).
   "agent_mail.no_domain": "errors.said.gone",
   "agent_mail.domain_invalid": "errors.emailDomain.invalid",
@@ -826,6 +845,7 @@ const KNOWN = {
   "maestri.unsupported": "coding.maestriUnsupported",
   "maestri.unavailable": "coding.maestriUnavailable",
   "maestri.failed": "coding.maestriFailed",
+  "coding.t3_above_access": "coding.t3AboveAccess",
   "url.not_found": "errors.said.hostNotFound",
   "database.too_long": "errors.said.tooLong",
   "device.description_too_long": "errors.said.tooLong",
@@ -998,10 +1018,10 @@ export interface RestrictionFacts {
 
 /**
  * A restriction in the person's words, the one place the apps pick it: a workspace on hold, suspended or being
- * deleted and a held agent (the API's `org.paused`, `org.suspended`, `org.deleting` and `agent.paused`, or a run's
- * `run.org_paused`…), a refused workspace (`org.create_refused`) and a blocked account (`ACCOUNT_BLOCKED`). On
- * agentes.chat Cloud the line of its kind, with the Terms section and how to contest it. Elsewhere the words it always
- * had. Null for any other code.
+ * deleted, all its agents paused by an admin and a held agent (the API's `org.paused`, `org.suspended`, `org.deleting`,
+ * `org.agents_paused` and `agent.paused`, or a run's `run.org_paused`…), a refused workspace (`org.create_refused`), a
+ * blocked account (`ACCOUNT_BLOCKED`) and a file's ended public link (`drive.link_ended`). On agentes.chat Cloud the line
+ * of its kind, with the Terms section and how to contest it. Elsewhere the words it always had. Null for any other code.
  */
 export function restrictionLine(
   t: TFunction,
@@ -1026,6 +1046,9 @@ export function restrictionLine(
         return t("standing.cloud.review", email);
       return reason ? contested(t("standing.onHold", { reason })) : t("standing.paused");
     }
+    // The workspace's own switch, never the operator's: nothing to contest.
+    case "org.agents_paused":
+      return t("standing.agentsPaused");
     case "org.suspended":
       return reason ? contested(t("standing.suspendedFor", { reason })) : t("standing.suspended");
     case "org.deleting":
@@ -1034,6 +1057,8 @@ export function restrictionLine(
       if (cloud && kind === "network") return t("standing.cloud.agentNetwork", email);
       if (cloud && kind === "operator") return t("standing.cloud.agentOperator", email);
       return t("standing.agentPaused");
+    case "drive.link_ended":
+      return reason ? contested(t("publicLink.ended", { reason })) : t("publicLink.unavailable");
     case "org.create_refused":
       return cloud ? t("standing.cloud.createRefused", email) : t("standing.createRefused");
     case ACCOUNT_BLOCKED:
@@ -1318,6 +1343,9 @@ export const sessionEnded = (error: unknown) => error instanceof ApiError && err
 
 /** What the request named isn't there anymore (deleted, archived, or never this person's to see): trying again won't help. */
 export const isGone = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 410);
+
+/** The person may not see or do it (403): an answer, not a failure, so trying again won't help either. */
+export const isRefused = (error: unknown) => error instanceof ApiError && error.status === 403;
 
 /**
  * `knownErrorText` for the person an invitation is for: a full workspace says whom to tell, never its numbers,

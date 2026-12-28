@@ -23,6 +23,7 @@ import {
 import { enqueue } from "./outbox";
 import { runReadOutsideById } from "./outside";
 import { readThreadOf } from "./outsider";
+import { requireContact } from "./person-blocks";
 import { actingRoutineOfCall, personBehindCall, triggerPerson } from "./requester";
 import { isRightHandId } from "./right-hand";
 import { isHiddenRoomKey } from "./routine-brief";
@@ -411,7 +412,7 @@ export function createChatToolSource(deps: {
             if (input.move_here === true)
               return { content: "Give `reply_to` or `move_here`, not both.", isError: true };
             const id = messageIdOf(str(input.reply_to), ctx.orgId);
-            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id]) : [];
+            const [target] = id ? await describeMessages(ctx.db, ctx.orgId, [id], { roots: true }) : [];
             if (target?.channelId !== channel.id) {
               return { content: `\`reply_to\`: no such message in #${channel.name}.`, isError: true };
             }
@@ -612,6 +613,7 @@ export function createChatToolSource(deps: {
               isError: true,
             };
           }
+          if (requester) await requireContact(ctx.db, ctx.orgId, requester, to.userId);
           const spent = await dmsSpent(ctx);
           if (spent) return spent;
           const dm = await openPersonAgentDm(ctx.db, ctx.orgId, to.userId, ctx.agentId);

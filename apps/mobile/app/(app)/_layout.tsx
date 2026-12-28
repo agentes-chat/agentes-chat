@@ -13,7 +13,8 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
 import { useArrival } from "@/features/arrival/useArrival";
 import { usePlanTurnedOn } from "@/features/billing/PaidMoment";
-import { CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
+import { CallAskedEarly, CallerRing, ControlTakenOver, OngoingCallNotice, useCallRings } from "@/features/calls/entry";
+import { useMySeat } from "@/features/calls/queries";
 import { useCallRecordingSignals } from "@/features/calls/RecordingMark";
 import { HoldBehind, HoldMenu } from "@/features/chat/hold/HoldMenu";
 import { readyLocalFiles } from "@/features/chat/send-files";
@@ -41,7 +42,7 @@ import { warmHaptics } from "@/lib/app-perf";
 import { hydrateSavedChat } from "@/lib/snapshot";
 import { useSounds } from "@/lib/sounds";
 import { useOrg, useOrgGate } from "@/providers/org";
-import { useRouteSheetOptions } from "@/ui/Sheet";
+import { routeSheetListeners, useRouteSheetOptions } from "@/ui/Sheet";
 import { useToast } from "@/ui/Toast";
 import { useTheme } from "@/ui/theme";
 
@@ -80,6 +81,7 @@ export default function AppLayout() {
       </HoldBehind>
       <AppWork />
       <ArrivalWork />
+      <CallAskedEarly />
       <CallerRing />
       <OngoingCallNotice />
       <ControlTakenOver />
@@ -126,6 +128,7 @@ function AppWork() {
   useVoiceOutbox();
   // A call ringing for me while the app is open comes up over whatever is on screen (ADR 0297).
   useCallRings();
+  useMySeat();
   // A call this phone is in starts or stops recording: a toast and its sound for everyone in it.
   useCallRecordingSignals();
   useAppIconBadge();
@@ -222,11 +225,6 @@ function AppSheets() {
       full: sheet([1]),
       newMessage: sheet(NEW_SHEET_DETENTS),
       shareTo: sheet([0.72, 1]),
-      switchComputer: sheet([0.8, 1]),
-      computerSetup: sheet([0.7, 1]),
-      workspaces: sheet([0.76, 1]),
-      newChannel: sheet([0.45, 1]),
-      fileShare: sheet([0.7, 1]),
       // A web view is no nested scroller on Android: a drag down its conversation would pull the sheet away.
       supportChat: Platform.OS === "android" ? { ...sheet([1]), draggable: false } : sheet([1]),
     }),
@@ -234,25 +232,29 @@ function AppSheets() {
   );
   const { auto, full } = o;
   return (
-    <Sheet screenOptions={auto}>
+    <Sheet screenOptions={auto} screenListeners={routeSheetListeners}>
       <Sheet.Screen name="(main)" />
       {/* Two agents' conversation, read only, over the one it was asked from (the web's dialog). */}
       <Sheet.Screen name="consultation/[id]" options={full} />
       {/* "New" over the tabs as the system's new message: two thirds at rest, the whole screen once typing. */}
       <Sheet.Screen name="new" options={o.newMessage} />
       <Sheet.Screen name="share-to" options={o.shareTo} />
-      <Sheet.Screen name="switch-computer/[machineId]" options={o.switchComputer} />
-      <Sheet.Screen name="computer-setup" options={o.computerSetup} />
+      {/* "Encaminhar" from a message's menu: the conversations a message goes to, found by typing. */}
+      <Sheet.Screen name="forward" options={full} />
+      {/* Reporting a message and blocking a person (ADR 0347), each sized to what it says. */}
+      <Sheet.Screen name="report-message" options={auto} />
+      <Sheet.Screen name="block-person" options={auto} />
+      <Sheet.Screen name="switch-computer/[machineId]" options={auto} />
+      <Sheet.Screen name="computer-setup" options={auto} />
       {/* The workspaces as a sheet, from a long press on the workspace's mark in the bar (ADR 0154). */}
-      <Sheet.Screen name="workspaces-sheet" options={o.workspaces} />
+      <Sheet.Screen name="workspaces-sheet" options={auto} />
       {/* Another workspace (ADR 0154): a short sheet fitted to its rows. */}
       <Sheet.Screen name="me/add-workspace" options={auto} />
       <Sheet.Screen name="push-ask" options={auto} />
-      {/* A request to approve, sized to what it holds, over any screen; its details and the whole of what it changes
-          over it, each a sheet of its own (a sheet sized to its content holds no stack). */}
+      {/* A request to approve, sized to what it holds, over any screen. */}
       <Sheet.Screen name="approval/[id]" options={auto} />
-      <Sheet.Screen name="approval-details/[id]" options={full} />
-      <Sheet.Screen name="approval-text/[id]" options={full} />
+      {/* An event, over the day it is on. */}
+      <Sheet.Screen name="calendar/event" options={auto} />
       {/* The welcome (ADR 0264's addendum), opened in turn by `useArrival`: each sheet sized to what it holds, the
           tour as tall as its tallest page (a page of the screen's height left an empty band over its foot). */}
       <Sheet.Screen name="arrival-ai" options={auto} />
@@ -261,15 +263,15 @@ function AppSheets() {
       <Sheet.Screen name="arrival-tour" options={auto} />
       {/* Sized to its form, its button in sight: at half the screen its last choice and its button were under the edge. */}
       <Sheet.Screen name="wiki-new" options={auto} />
-      <Sheet.Screen name="new-channel" options={o.newChannel} />
+      <Sheet.Screen name="new-channel" options={auto} />
       <Sheet.Screen name="new-chat" options={full} />
-      <Sheet.Screen name="file-share" options={o.fileShare} />
+      <Sheet.Screen name="file-share" options={auto} />
       {/* Contact us and Send feedback, from Você's Help. */}
       <Sheet.Screen name="support-chat" options={o.supportChat} />
       <Sheet.Screen name="feedback" options={auto} />
       <Sheet.Screen name="code" options={full} />
       <Sheet.Screen name="chart" options={full} />
-      {/* A call (ADR 0297): the whole screen; pulled down, it goes on in the line over the tabs. */}
+      {/* A call (ADR 0297): the whole screen; pulled down, its bar over the pages has it. */}
       <Sheet.Screen name="call/[callId]" options={full} />
     </Sheet>
   );

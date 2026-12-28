@@ -10,6 +10,7 @@ import {
   CONTEXT_LIMIT_PROTOCOL,
   DEVIN_PROTOCOL,
   GROK_WINDOWS_PROTOCOL,
+  MACHINE_PROTOCOL_VERSION,
   MISSION_PROTOCOL,
   OPENCODE_ACP_PROTOCOL,
   SPEED_PROTOCOL,
@@ -471,6 +472,28 @@ describe("brain settings", () => {
     }
   });
 
+  test("options: Gemini on a Linux computer that blocks its own commands stays a choice, and says so", () => {
+    const gemini = (sandbox?: "none", chat = false, path?: string) =>
+      brainOptions(
+        mac({
+          os: "linux",
+          protocol: MACHINE_PROTOCOL_VERSION,
+          executors: {
+            antigravity: { version: "1.6.4", ...(sandbox ? { sandbox } : {}), ...(path ? { path } : {}) },
+            detectedAt: "x",
+          },
+          access: { folders: [], tools: { claude: true, codex: true, commands: true } },
+        }),
+        { chat },
+      ).find((o) => o.kind === "antigravity");
+    expect(gemini("none", false, "/opt/agy/agy")).toMatchObject({ available: true, sandbox: "held" });
+    // Nothing a command there would allow: the choice doesn't send anyone to look for one.
+    expect(gemini("none")).toMatchObject({ available: true, sandbox: "blocked" });
+    expect(gemini()).not.toHaveProperty("sandbox");
+    // The team's right hand runs no commands.
+    expect(gemini("none", true)).not.toHaveProperty("sandbox");
+  });
+
   test("options: on Windows OpenCode needs a runner that speaks ACP; a CLI that doesn't run on the computer's system says so", () => {
     const executors = {
       claude: { version: "2" },
@@ -850,7 +873,8 @@ describe("Velocidade (ADR 0149)", () => {
 describe("a plan answers its owner until it answers other people (Atende outras pessoas)", () => {
   test("onto a plan it answers only its owner; turning it on asks nothing and is audited as who may talk to it", async () => {
     const { fx, deps, bia, caio, row, audits } = await world();
-    await setAgentAudience(fx.db, fx.owner.id, fx.org.id, fx.agent.id, { mode: "people", userIds: [bia.id] });
+    const some = { mode: "people" as const, userIds: [bia.id], consultable: true };
+    await setAgentAudience(fx.db, fx.owner.id, fx.org.id, fx.agent.id, some);
     const onPlan = await setAgentBrain(deps, fx.owner.id, fx.org.id, fx.agent.id, { brain: "claude_code" });
     expect(onPlan).toMatchObject({ brain: "claude_code", onlyOwner: true, canUsePlans: true, ownSignIn: true });
     // The people it answered wait for it to be let out again.

@@ -21,15 +21,22 @@ export function approvalCardItems(list: readonly Approval[] | undefined, message
   return [...byId.values()].sort(byAsked);
 }
 
+/** A command that takes a certificate (engine `takesCertificate`): only its title says so. */
+export const takesCertificate = (a: Pick<Approval, "tool" | "title">) =>
+  a.tool === "run_code" && a.title.startsWith("Use the certificate ");
+
+/** Approved only by itself, where the whole of it is shown: one to read first, or that takes a certificate. */
+export const approvedAlone = (a: Approval) => a.readFirst === true || takesCertificate(a);
+
 /**
  * What "Aprovar tudo" covers: the items still waiting that this person may decide, as listed now (the ids
  * sent, so one joining during the click is never approved unseen), and how many waiting ones they can't. One to read
- * first (`Approval.readFirst`) is theirs, and still approved only by itself.
+ * first or that takes a certificate (`approvedAlone`) is theirs, and still approved only by itself.
  */
 export function approveAllScope(items: readonly Approval[], now = Date.now()) {
   const waiting = items.filter((a) => a.status === "pending" && new Date(a.expiresAt).getTime() > now);
   const mine = waiting.filter((a) => a.canDecide);
-  const ids = mine.filter((a) => !a.readFirst).map((a) => a.id);
+  const ids = mine.filter((a) => !approvedAlone(a)).map((a) => a.id);
   return { ids, waiting: waiting.length, blocked: waiting.length - mine.length };
 }
 
@@ -302,7 +309,7 @@ export function digestRows(
 
 /**
  * Where a request stands, for its review on the web and the phone. `queued`: approved, its turn not come yet (a
- * request the agent asked before it on its card still waits or runs); `notRun`: approved, but one asked before it was
+ * request the agent asked before it on its card still waits or runs, or an admin paused every agent); `notRun`: approved, but one asked before it was
  * refused or expired after that.
  */
 export type ApprovalPhase =
@@ -326,7 +333,7 @@ export function approvalPhase(a: Approval, now = Date.now(), place?: LinePlace):
     if (a.executedAt) return "done";
     // Approved ahead: it waits for its time, when its routine's run does it.
     if (aheadPhase(a) === "scheduled") return "scheduled";
-    if (place?.waitsOn) return "queued";
+    if (place?.waitsOn || a.agentsPaused) return "queued";
     const since = place?.freeSince ?? a.decidedAt;
     return now - (since ? new Date(since).getTime() : 0) < RUNNING_FOR_MS ? "running" : "done";
   }

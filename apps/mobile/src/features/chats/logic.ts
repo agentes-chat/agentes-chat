@@ -12,6 +12,7 @@ import type {
 } from "@agenteschat/client";
 import { hiddenAgentIds, hiddenDm, opensDm } from "@agenteschat/client/lib/audience";
 import type { ChatAgentList } from "@agenteschat/client/lib/chat-look";
+import { latestFirst } from "@agenteschat/client/lib/format";
 import { type GroupFaceMembers, groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { dmActivityAt } from "@agenteschat/client/lib/recent";
 import type { ServerCheck, ServerProblem } from "@agenteschat/client/lib/server";
@@ -117,15 +118,11 @@ export function isListedThread(t: Pick<ThreadInfo, "mission" | "title" | "contex
   return t.participants.filter((p) => p.type === "person" && p.id).length >= 2;
 }
 
-export const threadTitle = (t: Pick<ThreadInfo, "title" | "rootText">) => t.title?.trim() || previewOf(t.rootText);
+/** `gone`: what says its first message was deleted, in the reader's language (the server says it in English). */
+export const threadTitle = (t: Pick<ThreadInfo, "title" | "rootText" | "rootDeleted">, gone?: string) =>
+  t.title?.trim() || (t.rootDeleted && gone) || previewOf(t.rootText);
 
-/**
- * Two of the server's times (ISO, all written the same way), the later first: compared as plain text, which orders
- * them as a language's collation does at a fraction of its cost (the home sorts every row on each change).
- */
-export const latestFirst = (a: string, b: string) => (a < b ? 1 : a > b ? -1 : 0);
-
-export { hiddenAgentIds };
+export { hiddenAgentIds, latestFirst };
 
 /**
  * One list: threads and missions, DMs and channels, by the latest activity (channels without any last, by
@@ -139,6 +136,8 @@ export function buildConversations(input: {
   hiddenAgents?: ReadonlySet<string>;
   /** A personal workspace (ADR 0159): its channels are group conversations, shown by their agents. */
   personal?: boolean;
+  /** `threadTitle`'s. */
+  gone?: string;
 }): ConversationRow[] {
   const rows: ConversationRow[] = [];
   const dmWith = new Map(input.dms.map((d) => [d.channelId, d.with]));
@@ -150,7 +149,7 @@ export function buildConversations(input: {
       key: `t:${t.id}`,
       channelId: t.channelId,
       threadId: t.id,
-      title: threadTitle(t),
+      title: threadTitle(t, input.gone),
       channelName: t.channelName,
       channelKind: t.channelKind,
       dmWith: t.channelKind === "dm" ? (dmWith.get(t.channelId) ?? null) : null,

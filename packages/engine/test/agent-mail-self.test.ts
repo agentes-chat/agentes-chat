@@ -4,6 +4,7 @@ import { eq, schema } from "@agenteschat/db";
 import {
   authenticateIntegrationApp,
   BROWSER_GUIDANCE,
+  checkOutboundUrl,
   createAgentMailToolSource,
   createDashboard,
   createIntegrationApp,
@@ -11,6 +12,7 @@ import {
   describeCapabilities,
   drainOutbox,
   fireDueRoutines,
+  forgetRunReads,
   insertWidget,
   openPersonAgentDm,
   ownAddress,
@@ -18,15 +20,18 @@ import {
   ownMailNowAgain,
   postAsApp,
   postPersonMessage,
+  RIGHT_HAND,
   type RunAuthority,
   receiveMail,
+  recordRead,
   setAddressEnabled,
   setAgentMailServer,
+  setPlanKeyFallback,
   type ToolContext,
   updateAgent,
 } from "../src";
 import type { ComputerTurn } from "../src/brains/prompt";
-import { type MailWorld, mailWorld } from "./agent-mail-fixtures";
+import { type MailWorld, mailWorld, RUI } from "./agent-mail-fixtures";
 import { computerAgent, scriptedComputerBrain, statusOf } from "./engine-brains-fixtures";
 import { routineDeps } from "./routine-fixtures";
 
@@ -474,6 +479,71 @@ describe("what the checks of an email found", () => {
   });
 });
 
+/** Tools of the Drive beside the email's, so a run has something to leave behind `find_tools`. */
+const withDrive = () => ({
+  toolsOnDemand: true,
+  toolSources: [
+    {
+      name: "more",
+      tools: async () =>
+        Array.from({ length: 3 }, (_, i) => ({
+          name: `drive_thing_${i}`,
+          description: "Does a thing.",
+          inputSchema: { type: "object" as const, properties: {} },
+          scope: "drive:read",
+          execute: async () => ({ content: "ok" }),
+        })),
+    },
+  ],
+});
+/** What the last model call was offered. */
+const listed = () => (w.f.provider.calls.at(-1)?.request.tools ?? []).map((tool) => tool.name);
+
+test("its tools are listed from the start where an email started the run, and found when needed elsewhere", async () => {
+  w = await mailWorld(withDrive());
+  const { f } = w;
+  const found = () => JSON.stringify(f.provider.calls.at(-1)?.request.tools);
+  await (await dm())("Hello there");
+  await w.drain();
+  expect(listed().filter((name) => name.startsWith("mail_own"))).toEqual([]);
+  expect(listed()).toContain("find_tools");
+  expect(found()).toContain("Your own email address");
+
+  for (const from of [f.owner.email, RUI]) {
+    await w.arrives({ from, text: `Is the shop open? ${from}` });
+    await w.drain();
+    expect(listed()).toEqual(expect.arrayContaining(["mail_own_read", "mail_own_reply"]));
+  }
+});
+
+test("a key that answers an email in Claude Code's place lists them too, from the start or once the plan stops", async () => {
+  w = await mailWorld({ ...withDrive(), rightHand: true });
+  const { f } = w;
+  await setPlanKeyFallback(f.db, f.owner.id, f.org.id, true);
+  await computerAgent(f);
+  const { brain, seen } = scriptedComputerBrain(() => [
+    { type: "error", code: "plan_limit", message: "You've hit your usage limit.", retryable: false },
+  ]);
+  const machines = { status: async (id: string) => statusOf(id, { protocol: MACHINE_PROTOCOL_VERSION }) };
+  const handlers = createJobHandlers({ ...f.jobDeps, brains: { claude_code: () => brain }, machines });
+  const [lodi] = await f.db.select().from(schema.agents).where(eq(schema.agents.builtin, RIGHT_HAND));
+  if (!lodi) throw new Error("no right hand");
+  // A plan with no computer behind it: the key answers from the first turn.
+  await f.db.update(schema.agents).set({ brain: "claude_code" }).where(eq(schema.agents.id, lodi.id));
+  for (const [to, turns] of [
+    [w.address, 1],
+    [await w.addressOf(lodi), 1],
+  ] as const) {
+    const calls = f.provider.calls.length;
+    await w.arrives({ from: f.owner.email, text: "Is the shop open?" }, to);
+    await drainOutbox(f.db, handlers);
+    expect(seen).toHaveLength(turns);
+    expect(f.provider.calls.length).toBeGreaterThan(calls);
+    expect(listed()).toEqual(expect.arrayContaining(["mail_own_read", "mail_own_reply", "find_tools"]));
+    expect(listed()).not.toContain("drive_thing_0");
+  }
+});
+
 test("how to sign up with it comes with its tools alone, and says what to do when the code doesn't come", () => {
   const tool = (name: string) => describeCapabilities([{ name, description: "x", scope: "" }]);
   const said = tool("mail_own_search");
@@ -485,4 +555,69 @@ test("how to sign up with it comes with its tools alone, and says what to do whe
   expect(BROWSER_GUIDANCE).toContain(
     "never type one you got any other way, except a code sent to your own email address",
   );
+});
+
+/** A link an email carries, in a run that read earlier what it repeats (ADR 0117): the address it goes back to. */
+describe("opening a link of an email", () => {
+  const BACK = "https://garden.example.com/welcome?tour=orders";
+  const CONFIRM = `https://service.example/confirm?code=4417&back=${encodeURIComponent(BACK)}`;
+  /** A person's run that read the code with that address in it. */
+  const reading = async () => {
+    const ctx = await chat();
+    recordRead(ctx.runId, "run_code", `const back = "${BACK}";`);
+    return ctx;
+  };
+
+  test.each(["mail_own_search", "mail_own_read", "mail_own_read of one email"])(
+    "one that somebody outside sent opens as it is: %s",
+    async (how) => {
+      w = await mailWorld();
+      const { item } = await w.arrives({ from: "no-reply@service.example", text: `Confirm your address: ${CONFIRM}` });
+      const ctx = await reading();
+      expect(await checkOutboundUrl(ctx, CONFIRM)).toMatchObject({ code: "outbound.private_text" });
+      const [tool = "", one] = how.split(" of ");
+      const thread = tool === "mail_own_read" ? { thread_id: item.threadId } : {};
+      await w.call(ctx, tool, { ...thread, ...(one ? { email_id: item.id } : {}) });
+      expect(await checkOutboundUrl(ctx, CONFIRM)).toBeNull();
+      // With something added, it is an address the agent made.
+      expect(await checkOutboundUrl(ctx, `${CONFIRM}&d=1`)).toMatchObject({ code: "outbound.private_text" });
+    },
+  );
+
+  test("one that repeats the agent's own address opens, though an earlier search told it that address", async () => {
+    w = await mailWorld();
+    const link = `https://service.example/confirm?code=77&email=${encodeURIComponent(w.address.address)}`;
+    const ctx = await chat();
+    await w.call(ctx, "mail_own_search", {});
+    await w.arrives({ from: "no-reply@service.example", text: `Welcome. ${link}` });
+    expect(await checkOutboundUrl(ctx, link)).toMatchObject({ code: "outbound.private_text" });
+    await w.call(ctx, "mail_own_search", {});
+    expect(await checkOutboundUrl(ctx, link)).toBeNull();
+    // Another process, which has only the run's stored steps.
+    forgetRunReads(ctx.runId);
+    expect(await checkOutboundUrl(ctx, link)).toBeNull();
+  });
+
+  test("one from inside the workspace, or in the agent's own email, is still checked", async () => {
+    w = await mailWorld();
+    const { item } = await w.arrives({ from: w.f.owner.email, text: `See ${CONFIRM}` });
+    expect(item.internal).toBe(true);
+    const ctx = await reading();
+    await w.call(ctx, "mail_own_search", {});
+    expect(await checkOutboundUrl(ctx, CONFIRM)).toMatchObject({ code: "outbound.private_text" });
+
+    await w.f.db
+      .update(agentMailItems)
+      .set({ direction: "out", internal: false, state: "delivered" })
+      .where(eq(agentMailItems.id, item.id));
+    await w.call(ctx, "mail_own_read", { thread_id: item.threadId });
+    expect(await checkOutboundUrl(ctx, CONFIRM)).toMatchObject({ code: "outbound.private_text" });
+  });
+
+  test("no other tool can say that a link was sent", async () => {
+    w = await mailWorld();
+    const ctx = await reading();
+    recordRead(ctx.runId, "run_code", CONFIRM, { sentLinks: [CONFIRM] });
+    expect(await checkOutboundUrl(ctx, CONFIRM)).toMatchObject({ code: "outbound.private_text" });
+  });
 });

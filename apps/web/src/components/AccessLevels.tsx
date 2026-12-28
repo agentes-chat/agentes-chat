@@ -202,7 +202,7 @@ const ASKS_SHOWN = 3;
 /**
  * One resource and its level: icon, name and the choice (Sem acesso / Ler / Ler e escrever) on one line, what the
  * level gives behind an ⓘ beside the name, and under them one line of facts (what asks for approval, the row's own).
- * Without `onChange` it only shows the level, as a chip. The agent's overview and built-in tools, "Criar agente" and
+ * Without `onChange` it only shows the level, as a chip. The agent's built-in tools, its setup, "Criar agente" and
  * Settings › "Agentes e acesso".
  */
 export function LevelRow({
@@ -300,7 +300,7 @@ export function PersonalTag() {
 }
 
 /** No connector in the workspace yet, on an agent's access: the way to it, or who has it. */
-export function NoConnectors({ look }: { look: AgentAppearance | true }) {
+export function NoConnectors({ look, agentId }: { look: AgentAppearance | true; agentId: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const admin = addsConnectors(org);
@@ -312,7 +312,7 @@ export function NoConnectors({ look }: { look: AgentAppearance | true }) {
       actions={
         admin && (
           <Button asChild variant="primary" icon="plus">
-            <AppStoreLink>{t("connectors.add")}</AppStoreLink>
+            <AppStoreLink forAgentId={agentId}>{t("connectors.add")}</AppStoreLink>
           </Button>
         )
       }

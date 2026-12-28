@@ -395,7 +395,7 @@ describe("A server by its address", () => {
         expect(el.querySelector(".dk-linksheet__question")?.textContent).toBe("Open the workspace you installed?");
         // The question first, then what it means: the owner made now.
         expect([...el.querySelectorAll(".dk-linksheet__body p")].map((p) => p.textContent)).toEqual([
-          "You create its owner account now.",
+          "Next, create its owner account.",
         ]);
         expect([...el.querySelectorAll(".dk-sh__acts button")].map((b) => b.textContent)).toEqual([
           "Cancel",
@@ -791,7 +791,7 @@ describe("Local setup", () => {
           ]),
         ).toEqual([
           ["Through Tailscale", "true"],
-          ["Through an address of mine", "false"],
+          ["Through my own address", "false"],
         ]);
         expect(el.querySelector(".dk-way__now")?.textContent).toBe("Waiting for Tailscale…");
         expect(foot()).toEqual(["Back", "Install only on this Mac", "Open Tailscale"]);
@@ -1231,6 +1231,36 @@ describe("Setting everything up", () => {
     );
   });
 
+  test("a processor too old for the server is said before anything is set up, with another server as the way on", () =>
+    firstRun(
+      "first",
+      async (screen) => {
+        await screen.press("Run free on this Mac");
+        await until(() => screen.step() === "old-processor");
+        expect(screen.title()).toBe("This Mac's processor is too old");
+        expect(screen.lead()).toBe(
+          "The local server can't run on it. If this is a virtual machine, set its processor type to host and restart it.",
+        );
+        expect(screen.foot()).toEqual(["Use another server"]);
+        await screen.press("Use another server");
+        expect(screen.step()).toBe("welcome");
+        expect(screen.choices).toHaveLength(0);
+      },
+      { here: { oldProcessor: true } },
+    ));
+
+  test("a setup the runner refuses on this processor ends on the same words, never on Try again", () =>
+    firstRun(
+      "first",
+      async (screen) => {
+        await toSetup(screen);
+        await until(() => screen.step() === "old-processor");
+        expect(screen.title()).toBe("This Mac's processor is too old");
+        expect(screen.foot()).toEqual(["Use another server"]);
+      },
+      { here: { fail: "oldProcessor", pace: 10 } },
+    ));
+
   test("another app's data in the folder is used only once the person says so", async () => {
     let kept = 0;
     await firstRun(
@@ -1546,7 +1576,7 @@ describe("Run here as it already is", () => {
         await until(() => step() === "net");
         await press("Start and turn on access");
         await until(() => foot().includes("Try again"));
-        expect(title()).toBe("agentes.chat already runs on this Mac");
+        expect(title()).toBe("agentes.chat is already running on this Mac");
         expect(foot()).toEqual(["Open agentes.chat", "Change the address", "Try again"]);
         await press("Change the address");
         await until(() => step() === "net");
@@ -1599,7 +1629,7 @@ describe("Run here as it already is", () => {
   test("running here already: one sentence, never its address, and Open agentes.chat", () =>
     firstRun("here", async ({ press, title, lead, button }) => {
       await press("Run free on this Mac");
-      await until(() => title() === "agentes.chat already runs on this Mac");
+      await until(() => title() === "agentes.chat is already running on this Mac");
       expect(lead()).toBe("This app runs it. Open it to sign in.");
       expect(button("Open agentes.chat")).toBeTruthy();
     }));

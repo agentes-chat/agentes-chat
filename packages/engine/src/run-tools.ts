@@ -10,8 +10,10 @@ import {
   replacedApprovals,
   supersedeApprovals,
 } from "./approvals";
-import { authorityOfRun } from "./authority";
+import { authorityOfRun, mailFed } from "./authority";
 import type { BrainTool, ToolResult } from "./brains/types";
+import { PERSONAL_BROWSER } from "./browser/types";
+import { CALL_PERSON_TOOL } from "./calls/tool-names";
 import { withCallSignal } from "./cancel";
 import { readableChannelIds } from "./channels";
 import { codeSessionContext } from "./code-sessions";
@@ -19,11 +21,12 @@ import { type CodeSuggestion, codeSuggestionOf } from "./code-suggestions";
 import { isConfidential, threadIsConfidential } from "./confidential";
 import { announceConsultationChange, asksThroughAsker, cardOrigin } from "./consultations";
 import { APPROVAL_PAUSE_NEXT, getChannelCached } from "./context";
+import { stripInvisible } from "./email/inert";
 import { NotFoundError } from "./errors";
 import { type MemoryUpdate, publishChannelEvent, publishMessageCreated, takeStepWords } from "./events";
 import { type PendingFeedbackOffer, pendingFeedbackOfferOf } from "./feedback-offers";
 import type { ContactOffer } from "./feedback-tools";
-import { pgSafeStringify } from "./format";
+import { inertLinks, pgSafeStringify } from "./format";
 import type { Judge } from "./judge";
 import { queueLiveActivityRun } from "./live-activity-queue";
 import { insertMessage, type Message, messageView, workRequest } from "./messages";
@@ -50,9 +53,16 @@ import { publishSecret, type SecretRequestRow, secretLabelOf, secretRequestView,
 import type { SurfaceViewRef } from "./surfaces/views";
 import { artifactToolDetail, promptAnswer, promptPoll, toolCode, toolCommand, toolDetail } from "./tool-detail";
 import { directoryRole, HARNESS_PREFIX, ON_DEMAND_USE, resolveDirectoryTool } from "./tools/directory";
-import { type Approval, type InvokeResult, isSensitive, TASK_CANT_ASK, type ToolGateway } from "./tools/gateway";
+import {
+  type Approval,
+  emailLine,
+  type InvokeResult,
+  isSensitive,
+  TASK_CANT_ASK,
+  type ToolGateway,
+} from "./tools/gateway";
 import { WIDGET_UP_FRONT_MAX, widgetUpFront, withWhy } from "./tools/run-policy";
-import type { LeftCommand, ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
+import type { LeftCommand, LiveInput, ToolContext, ToolDefinition, ToolOutput } from "./tools/types";
 import { WEB_READ_TOOLS } from "./web-tools";
 import { withWikiLinks } from "./wiki-links";
 import { lockWorkPlace } from "./work-thread";
@@ -119,6 +129,7 @@ export const brainToolOf = (t: ToolDefinition): BrainTool => ({
     isSensitive(t) || (t.name === ASK_USER_TOOL && t.scope === "" && !t.connectionId)
       ? withWhy(t.inputSchema)
       : t.inputSchema,
+  ...(t.live ? { live: t.live } : {}),
 });
 
 // ── Side effects of tools ────────────────────────────────────────────────────
@@ -129,6 +140,7 @@ export interface ToolSideEffects {
   memoryUpdates?: MemoryUpdate[];
   /** Artifacts created or changed (`meta.artifacts`). */
   artifacts?: ArtifactLink[];
+  reviewedImageUploaded?: boolean;
   /** A mission proposed with its home elsewhere: its link card (`meta.missionLink`). */
   missionLink?: { missionId: string; threadId: string } | null;
   /** A code session it suggested (`suggest_code_session`, ADR 0215 §11): the person's card on its reply. */
@@ -349,6 +361,7 @@ export function absorbToolData(t: ToolSideEffects, data: Record<string, unknown>
   // Several files from one call (pictures made in a conversation, ADR 0197): each a card on the reply.
   const links = linksOf(data);
   if (links.length > 0) t.artifacts = withArtifacts(t.artifacts, links);
+  if (data.reviewedImageUploaded === true) t.reviewedImageUploaded = true;
   const link = data.missionLink as { missionId: string; threadId: string } | undefined;
   if (link?.missionId && link.threadId) t.missionLink = link;
   // A code session it suggested (ADR 0215 §11): the newest one rides on the reply.
@@ -438,6 +451,7 @@ const withView = (list: SurfaceViewRef[], view: SurfaceViewRef) =>
 export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null | undefined) {
   if (!e) return;
   if (e.artifacts?.length) t.artifacts = withArtifacts(t.artifacts, e.artifacts);
+  if (e.reviewedImageUploaded) t.reviewedImageUploaded = true;
   if (e.memoryUpdates?.length) t.memoryUpdates = [...(t.memoryUpdates ?? []), ...e.memoryUpdates];
   if (e.missionLink) t.missionLink = e.missionLink;
   if (e.codeSuggestion) t.codeSuggestion = e.codeSuggestion;
@@ -464,6 +478,7 @@ export function mergeToolEffects(t: ToolSideEffects, e: ToolSideEffects | null |
 const hasEffects = (e: ToolSideEffects) =>
   Boolean(
     e.artifacts?.length ||
+      e.reviewedImageUploaded ||
       e.memoryUpdates?.length ||
       e.missionLink ||
       e.codeSuggestion ||
@@ -911,6 +926,13 @@ const TASK_HIDDEN_TOOLS: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * In hand from the first round, never behind a computer brain's tool search: the line before slow work (ADR 0207), the
+ * call a person asked for (ADR 0298), which a quick turn that never searches answers in writing, and the person's
+ * browser, whose request waits beside the page (ADR 0341 §7).
+ */
+const inHand = (name: string) => isSayNow(name) || name === CALL_PERSON_TOOL || name === PERSONAL_BROWSER;
+
+/**
  * The tools of a bridge identity, as `BrainTool[]`: a run's (the Tool Gateway
  * list with its scopes, mission tools when in a mission thread) or a mission
  * task's (its own gateway). `machineId` marks the context as a bridge call.
@@ -928,9 +950,8 @@ export async function bridgeToolsFor(deps: RunToolsDeps, id: BridgeIdentity, rea
   // Our own tools before the connectors': a cap on the list (`MCP_TOOLS_MAX`) only ever drops connector tools.
   const ordered = [...tools.filter((t) => !t.connectionId), ...tools.filter((t) => t.connectionId)];
   const authority = await behind;
-  // The line before slow work (ADR 0207) is in hand from the first round, never behind a computer brain's tool search.
   if (!(authority?.kind === "routine" && authority.brief?.widget))
-    return ordered.map((t) => (isSayNow(t.name) ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
+    return ordered.map((t) => (inHand(t.name) ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
   // A widget's refresh (ADR 0135 §5): what it reads with and answers through, in hand from the first round.
   let room = WIDGET_UP_FRONT_MAX;
   return ordered.map((t) => (widgetUpFront(t) && room-- > 0 ? { ...brainToolOf(t), upFront: true } : brainToolOf(t)));
@@ -953,13 +974,15 @@ function codeOf(content: string, data?: Record<string, unknown>) {
  * (`recordBridgeEffects`), and a gated call (approval, `ask_user`,
  * `request_secret`, a mission tool's own wait) suspends the run
  * (`suspendRunForTool`). A mission task's tools are never gated (their waits
- * are the mission's own). `read`: see `locate`.
+ * are the mission's own). `read`: see `locate`. `live`: its input as the model writes it, `call.input` being what
+ * there is of it.
  */
 export async function invokeToolForRun(
   deps: RunToolsDeps,
   id: BridgeIdentity,
   call: { id: string; name: string; input: unknown },
   read?: RunRow,
+  live?: LiveInput,
 ): Promise<BridgeCallResult> {
   const tools = deps.tools;
   if (!tools) return { result: { content: "No tools are available in this run.", isError: true }, code: "tool.none" };
@@ -967,6 +990,7 @@ export async function invokeToolForRun(
     return { result: { content: `Unknown tool ${call.name}`, isError: true }, code: "tool.unknown" };
   }
   const { ctx, run } = await locate(deps.db, id, read);
+  if (live) ctx.live = live;
   const input = (
     call.input && typeof call.input === "object" && !Array.isArray(call.input) ? call.input : {}
   ) as Record<string, unknown>;
@@ -1166,13 +1190,21 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   // A consulted run asks from the agents' DM, or a handed task's conversation the person isn't in
   // (`asksThroughAsker`), which no person reads: its questions and secret requests go where the person behind it
   // asked, like its approvals (the gateway already placed those).
+  const authority = requests.questions.length > 0 ? await authorityOfRun(tx, run) : null;
+  const fromEmail = mailFed(authority);
   const origin =
-    !brief &&
-    requests.questions.length + requests.secretRequestIds.length > 0 &&
-    (run.trigger === "dm" || (await asksThroughAsker(tx, run)))
-      ? await cardOrigin(tx, run.orgId, run.id, run.channelId)
+    fromEmail ||
+    (!brief &&
+      requests.questions.length + requests.secretRequestIds.length > 0 &&
+      (run.trigger === "dm" || (await asksThroughAsker(tx, run))))
+      ? await cardOrigin(tx, run.orgId, run.id, run.channelId, fromEmail)
       : null;
   const asked = origin ? { channelId: origin.channelId, threadId: origin.threadId } : home;
+  // The email itself stays in a room nobody opens: a question's card says whose it is, as an approval's does.
+  const email = fromEmail ? inertLinks(await emailLine(tx, run.orgId, authority)) : "";
+  // Whoever wrote it can steer the agent's words on the card: no address in them is a link, and each text is one line
+  // with nothing hidden, so none of them passes for the server's line about the email.
+  const shown = (text: string) => (fromEmail ? inertLinks(stripInvisible(text)) : text);
   // Several works may ask in the same timeline, out of order. Each card points back to its own request.
   const request =
     run.workId && !confidential && !brief && !origin && !home.threadId
@@ -1246,11 +1278,12 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
   for (const ask of requests.questions) {
     // These choices are the requester’s alone, even in a room they left.
     const requestedForUserId =
-      ask.kind === "location" || ask.kind === "skill" || ask.kind === "coding"
+      origin?.readerId ??
+      (ask.kind === "location" || ask.kind === "skill" || ask.kind === "coding"
         ? (ask.requestedForUserId ?? null)
         : ((await reader(ask.requestedForUserId)) ??
           (await impliedAddressee(tx, run, asked, ask.text)) ??
-          (await reader(work?.asker)));
+          (await reader(work?.asker))));
     const [inserted] = await tx
       .insert(agentQuestions)
       .values({
@@ -1262,8 +1295,8 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
         channelId: asked.channelId,
         threadId: asked.threadId,
         toolUseId: ask.toolUseId,
-        text: ask.text,
-        choices: ask.kind === "location" ? null : ask.choices,
+        text: shown(ask.text),
+        choices: ask.kind === "location" ? null : (ask.choices?.map(shown) ?? null),
         ...(ask.kind === "location" ? { kind: "location" as const } : {}),
         requestedForUserId,
         expiresAt: new Date(Date.now() + QUESTION_TTL_MS),
@@ -1271,7 +1304,12 @@ export async function postPauseCards(tx: Executor, run: RunRow, requests: PauseR
       .onConflictDoNothing()
       .returning();
     if (!inserted) continue;
-    const message = await card(asked, ask.text, questionCardMeta(inserted, ask.why ?? ""));
+    const why = [email, shown(ask.why ?? "")].filter(Boolean).join("\n\n");
+    const message = await card(asked, inserted.text, {
+      ...questionCardMeta(inserted, why),
+      ...(email ? { emailLine: email } : {}),
+      ...(fromEmail ? { readOutside: true } : {}),
+    });
     const [linked] = await tx
       .update(agentQuestions)
       .set({ messageId: message.id })
@@ -1455,7 +1493,8 @@ export async function suspendRunForTool(
       // Asked in a turn still running: a decision before it ends resumes the run only once it ends.
       inTurn: true,
       ...(gated.type === "approval" ? { approvalId: gated.approval.id } : {}),
-      ...(questionId ? { questionId, askedAt: Date.now() } : {}),
+      askedAt: Date.now(),
+      ...(questionId ? { questionId } : {}),
       ...(gated.type === "question" && gated.kind === "coding" ? { codingLaunch: gated.launch } : {}),
       ...(gated.type === "secret" ? { secretRequestId: gated.requestId } : {}),
       ...(gated.type === "wait" ? { waitId: gated.id } : {}),

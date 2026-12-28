@@ -12,6 +12,7 @@ import {
   field,
   meAsAdmin,
   meWithRole,
+  ORG_ID,
   on,
   phone,
   press,
@@ -31,6 +32,7 @@ const { AgentEditScreen } = await import("../../src/features/agents/AgentEditScr
 const { AgentEmailScreen } = await import("../../src/features/agents/AgentEmailScreen");
 const { AgentEmailSettingsScreen } = await import("../../src/features/agents/AgentEmailSettingsScreen");
 const { AgentEmailThreadScreen } = await import("../../src/features/agents/AgentEmailThreadScreen");
+const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 const { NewAgentCardScreen } = await import("../../src/features/agents/NewAgentScreen");
 const { startNewAgent } = await import("../../src/features/agents/new-agent-flow");
 const { EmailSettingsScreen } = await import("../../src/features/settings/EmailSettingsScreen");
@@ -40,7 +42,7 @@ const { recordsMessage } = await import("../../src/features/agents/agent-email")
 const { useNoticeTitle } = await import("../../src/features/activity/noticeTitle");
 const { noticeIcon, subtitleOf } = await import("../../src/features/activity/logic");
 const { currentComposerRequest } = await import("../../src/features/chat/composer-request");
-const { notificationHref } = await import("../../src/features/links/logic");
+const { chatHref, notificationHref } = await import("../../src/features/links/logic");
 
 type Mail = NonNullable<ReturnType<typeof fakeAgentEmailOf.get>>;
 const ADDRESS = "ada@acme.agents.example.com";
@@ -183,6 +185,19 @@ describe("its email", () => {
     expect(actionsOf("To: \u2068Northwind Supplies\u2069")).toEqual([]);
   });
 
+  test("in Sent one that didn't arrive says so, in the conversation's words", async () => {
+    await open((mail) => {
+      mail.threads.set(ADA_ID, [thread({ lastIsOurs: true, state: "waiting", mine: true })]);
+      const own = item({ direction: "out", state: "bounced", at: "2026-01-05T10:30:00.000Z" });
+      mail.conversations.set("th-1", { id: "th-1", subject: "Quote", items: [own, item({ id: "it-2" })], more: false });
+    });
+    const label = (name: RegExp) => pressable(name)?.getAttribute("aria-label");
+    expect(label(/Northwind/)).toContain("Waiting for you");
+    await press(/^Sent/);
+    expect(label(/Northwind/)).toContain("Bounced. The address doesn't accept email.");
+    expect(label(/Northwind/)).not.toContain("Waiting for you");
+  });
+
   test("a name of ours, or one that reads as an address, gives way to the real address", async () => {
     await open((mail) =>
       mail.threads.set(ADA_ID, [
@@ -235,6 +250,26 @@ describe("its email", () => {
     expect(phone.opened.at(-1)).toBe("/approval/ap-1");
     await press(/^Spam/);
     expect(words()).not.toContain("needs your approval");
+  });
+
+  test("a question for me is said as one, and opens where it is answered", async () => {
+    const question = { id: "q-1", channelId: "dm-ada", messageId: "m-ask" };
+    await open((mail) => {
+      mail.question = question;
+      mail.threads.set(ADA_ID, [thread({ state: "waiting", mine: true })]);
+    });
+    await press("Ada has a question about the email “\u2068Quote for 40 desk chairs\u2069”");
+    expect(phone.opened.at(-1)).toBe(chatHref("dm-ada", null, "m-ask"));
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: withMail((mail) => {
+        mail.question = question;
+        mail.threads.set(ADA_ID, [thread({ state: "waiting", mine: true })]);
+        mail.conversations.set("th-1", { id: "th-1", subject: "Quote", items: [item()], more: false });
+      }),
+    });
+    phone.opened.length = 0;
+    await press("Ada has a question for you");
+    expect(phone.opened).toEqual([chatHref("dm-ada", null, "m-ask")]);
   });
 
   test("empty, and each folder and search with nothing", async () => {
@@ -382,6 +417,68 @@ describe("its email", () => {
     expect(words()).toMatch(/Agents can't send email until \w+day/);
   });
 
+  test("an agent that answers only some people says whom, and who may change that gets the way there", async () => {
+    const only = (more: object = {}) => {
+      const state = seedState();
+      const ada = state.agents.find((a) => a.id === ADA_ID);
+      Object.assign(ada ?? {}, {
+        audienceMode: "owner",
+        audience: { mode: "owner", userIds: [], roleIds: [] },
+        setup: null,
+        ...more,
+      });
+      return state;
+    };
+    const audience = (mail: Mail) => {
+      mail.notice = "audience";
+    };
+    const ONLY = "Ada only replies to João. People outside get an answer only when Ada wrote to them first.";
+    await open(audience, { state: only() });
+    expect(words()).toContain(ONLY);
+    await press("Change");
+    expect(phone.opened.at(-1)).toEqual({ pathname: "/agent-step/[id]", params: { id: ADA_ID, step: "who" } });
+    // An agent from before the checklist opens there too.
+    await show(<SetupStepScreen agentId={ADA_ID} step="who" />, { server: withMail(), state: only() });
+    expect(words()).toContain("Only the owner");
+    expect(words()).not.toContain(GONE);
+
+    const reader = only({ ownerUserId: "u-joao", canManage: false, canEdit: true });
+    meWithRole(reader, []);
+    await open(audience, { state: reader });
+    expect(words()).toContain("People outside get an answer only when Ada wrote to them first.");
+    expect(pressable("Change")).toBeNull();
+
+    for (const notice of ["plan", "workspace_paused", "something_new" as "plan"] as const) {
+      await open(
+        (mail) => {
+          mail.notice = notice;
+        },
+        { state: only() },
+      );
+      expect(words()).not.toContain("only replies to");
+    }
+    // How it is set waits for what asks somebody to act.
+    await open(
+      (mail) => {
+        audience(mail);
+        mail.health = EMAIL_HEALTH.bounceWarning;
+      },
+      { state: only() },
+    );
+    expect(words()).toContain("Why?");
+    expect(words()).not.toContain("only replies to");
+
+    await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: withMail(audience), state: only() });
+    expect(words()).toContain(ONLY);
+    // Its plan answers nobody outside, or the server is one that doesn't say.
+    for (const notice of ["plan", undefined]) {
+      const mail = withMail((m) => void Object.assign(m, { notice }));
+      await show(<AgentEmailSettingsScreen id={ADA_ID} />, { server: mail, state: only() });
+      expect(words()).toContain("Ada only replies to João.");
+      expect(words()).not.toContain("People outside get an answer");
+    }
+  });
+
   test("its address is copied whole wherever it is pressed", async () => {
     const long = `${"a".repeat(32)}@${"w".repeat(24)}.agents.example.com`;
     await open((mail) => {
@@ -445,9 +542,86 @@ describe("a conversation", () => {
     expect(words()).toContain(`${isolate("quote-1042.pdf")} 47 kB`);
     // By the name this conversation has for them.
     expect(whole()).toContain(`to ${FROM}`);
-    expect(words()).toContain("Answered by itself");
+    expect(words()).toContain("Answered without asking");
     await press("Ask Ada about this");
     expect(phone.opened).toHaveLength(1);
+  });
+
+  test("a file goes out by the share sheet under its name, and one that doesn't open says why", async () => {
+    let mail: Mail | undefined;
+    const { state } = await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: withMail((m) => {
+        mail = m;
+        const items = [item({ attachments: [{ n: 0, name: "quote 1042.pdf", size: 48_000 }] })];
+        m.conversations.set("th-1", { id: "th-1", subject: "Quote", items, more: false });
+      }),
+    });
+    const FILE = /quote 1042\.pdf/;
+    const before = phone.shared.length;
+    await press(FILE);
+    await until(() => phone.shared.length > before);
+    expect(asked(state, "agentEmail.file").at(-1)?.slice(2)).toEqual(["th-1", "it-1", 0]);
+    expect(decodeURIComponent(phone.shared.at(-1) ?? "")).toEndWith("/quote 1042.pdf");
+    if (mail) mail.refuse = new ApiError(410, "agent_mail.file_gone", "Gone");
+    await press(FILE);
+    expect(words()).toContain("This file is no longer kept. Ask the sender to send it again.");
+    expect(phone.shared).toHaveLength(before + 1);
+  });
+
+  test("while one file is on its way no other in the conversation goes, and a name goes with nothing hidden", async () => {
+    const arrived = Promise.withResolvers<void>();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="inbox" />, {
+      server: (api) => {
+        withMail((m) => {
+          const items = [
+            item({ attachments: [{ n: 0, name: "invoice\u202efdp.exe", size: 5 }] }),
+            item({ id: "it-2", attachments: [{ n: 0, name: "terms.pdf", size: 5 }] }),
+          ];
+          m.conversations.set("th-1", { id: "th-1", subject: "Quote", items, more: false });
+        })(api);
+        const email = api.agentEmail;
+        if (!email) throw new Error("no email");
+        const { file } = email;
+        email.file = async (...asked) => {
+          await arrived.promise;
+          return file(...asked);
+        };
+      },
+    });
+    const before = phone.shared.length;
+    const waits = () => pressable(/terms\.pdf/) === null;
+    await press(/fdp\.exe/);
+    expect(waits()).toBe(true);
+    arrived.resolve();
+    await until(() => phone.shared.length > before);
+    await until(() => !waits());
+    expect(phone.shared.slice(before).map((uri) => decodeURIComponent(uri).split("/").at(-1))).toEqual([
+      "invoicefdp.exe",
+    ]);
+    await press(/terms\.pdf/);
+    await until(() => phone.shared.length > before + 1);
+  });
+
+  test("a file the agent attached opens for who sees it in the Drive, and is a line for anybody else", async () => {
+    const attached = (id: string) =>
+      item({ direction: "out", state: "sent", attachments: [{ id, version: 1, name: "prices.txt", size: 5 }] });
+    await open([attached("not-mine")]);
+    expect(words()).toContain("prices.txt");
+    expect(pressable(/prices\.txt/)).toBeNull();
+    await show(<AgentEmailThreadScreen id={ADA_ID} thread="th-1" folder="sent" />, {
+      server: (api) => {
+        const { get } = api.artifacts;
+        const up = api.artifacts.upload(ORG_ID, new File(["Tea 4"], "prices.txt", { type: "text/plain" }));
+        api.artifacts.get = async (orgId) => ({ ...(await get(orgId, (await up).id)), id: "mine" });
+        withMail((mail) =>
+          mail.conversations.set("th-1", { id: "th-1", subject: "Prices", items: [attached("mine")], more: false }),
+        )(api);
+      },
+    });
+    const opened = phone.opened.length;
+    await press(/prices\.txt/);
+    expect(phone.opened.length).toBe(opened + 1);
+    expect(JSON.stringify(phone.opened.at(-1))).toContain("mine");
   });
 
   test("one of the agent's own that hasn't arrived says so after five minutes, one that has says nothing", async () => {
@@ -464,7 +638,7 @@ describe("a conversation", () => {
     await open([own("sent", 4)]);
     expect(words()).not.toContain("Still on its way.");
     await open([own("delivered", 6)]);
-    expect(words()).toContain("Sent by itself");
+    expect(words()).toContain("Sent without asking");
     expect(words()).not.toContain("Still on its way.");
   });
 
@@ -538,10 +712,10 @@ describe("a conversation", () => {
     });
     await open([own], "Quote", true);
     expect(words()).toContain("Earlier emails aren't shown.");
-    expect(words()).toContain("Answered by itself");
+    expect(words()).toContain("Answered without asking");
     await open([own], "Quote");
     expect(words()).not.toContain("Earlier emails");
-    expect(words()).toContain("Sent by itself");
+    expect(words()).toContain("Sent without asking");
   });
 
   test("its words keep their lines, and a direction turned in them or in a file's name is written out", async () => {
@@ -597,8 +771,8 @@ describe("a conversation", () => {
         }),
       });
     await inList({ state: "waiting" });
-    expect(words()).toContain("Ada is waiting for an approval to go on.");
-    expect(pressable(/approval/)).toBeNull();
+    expect(words()).toContain("Ada is waiting for someone else here.");
+    expect(pressable(/needs your approval/)).toBeNull();
     await inList({ state: "waiting", mine: true });
     await press("Ada needs your approval to go on");
     expect(phone.opened.at(-1)).toBe("/approval/ap-1");
@@ -693,11 +867,11 @@ describe("its settings", () => {
   test("who can write saves at once, and a list takes addresses and domains", async () => {
     const { state } = await open();
     const saved = () => asked(state, "agentEmail.update").at(-1)?.[2];
-    expect(words()).toContain("Answers to strangers can use what is in Ada's instructions");
+    expect(words()).toContain("Answers to strangers can use Ada's instructions and Acme's description. Ada can");
     await press("People in Acme");
     expect(saved()).toEqual({ writers: "team" });
     expect(words()).not.toContain("Answers to strangers");
-    await press("Only who I list");
+    await press("Only people I list");
     expect(words()).toContain("Nobody can write to Ada until you list someone.");
     await type("Email", "not an address");
     await submit("Email");
@@ -723,7 +897,7 @@ describe("its settings", () => {
     const { state } = await open();
     await press("Email address");
     expect(asked(state, "agentEmail.update").at(-1)?.[2]).toEqual({ enabled: false });
-    expect(words()).not.toContain("Who can write to it");
+    expect(words()).not.toContain("Who can write to the agent");
   });
 });
 
@@ -980,6 +1154,26 @@ test("sending stopped for the workspace: the notice says it and opens the worksp
   expect(noticeIcon(stopped)).toBe("mail");
 });
 
+test("email an agent left without an answer: the notice counts it and opens where it waits", async () => {
+  const left = (count: number, source: object) =>
+    notification({
+      id: "n1",
+      kind: "mail_unanswered",
+      count,
+      actors: [{ type: "agent", id: ADA_ID }],
+      source: { agentId: "ada", ...source },
+      latest: { text: "What the server says of it to an older app" },
+    });
+  const Title = ({ count }: { count: number }) => useNoticeTitle(left(count, {})).title;
+  await show(<Title count={1} />);
+  expect(words()).toContain("Ada has 1 unanswered email conversation from outside");
+  await show(<Title count={3} />);
+  expect(words()).toContain("Ada has 3 unanswered email conversations from outside");
+  expect(subtitleOf(left(3, {}), (w) => w.key)).toBe("");
+  expect(notificationHref(left(3, {}))).toBe("/agent-email/ada");
+  expect(notificationHref(left(1, { mailThreadId: "t1" }))).toBe("/agent-email-thread/ada?thread=t1");
+});
+
 test("a notice of a kind this app doesn't know, with nobody behind it, still says something", async () => {
   const unknown = notification({ id: "n1", kind: "from_a_newer_server" as never, actors: [], source: {}, latest: {} });
   const Title = () => useNoticeTitle(unknown).title;
@@ -1000,7 +1194,7 @@ test("the workspace's own domain broken or given up: the notice names it and ope
   await show(<Title reason="broken" />);
   expect(words()).toContain("agents.example.org stopped working, so your agents' email waits");
   await show(<Title reason="given_up" />);
-  expect(words()).toContain("The records of agents.example.org were gone for 30 days, so your agents left it");
+  expect(words()).toContain("agents.example.org's records were missing for 30 days, so your agents stopped using it");
   expect(notificationHref(about("broken"))).toBe("/settings/email");
   expect(noticeIcon(about("broken"))).toBe("mail");
   // The title already names it.

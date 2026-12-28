@@ -20,6 +20,7 @@ import {
   type DesktopControl,
   drainJobs,
   dropMissingAccounts,
+  endLatePausedRuns,
   enqueue,
   enqueueAccountContacts,
   enqueueAutonomyReport,
@@ -69,8 +70,10 @@ import {
   pruneDeletionCodes,
   pruneDoneJobs,
   pruneEmailChanges,
+  pruneEndedRunTranscripts,
   pruneJoinRequests,
   pruneMessageClientIds,
+  pruneMessageVersions,
   pruneOperatorEvents,
   pruneRoutineHookCalls,
   pruneSurfaceRows,
@@ -93,7 +96,9 @@ import {
   retryStoppedWidgets,
   runDueWikiGitSyncs,
   type SiteIcons,
+  settleAllUnanswered,
   settlePlanNearLimits,
+  stopHeldTurn,
   sweepBrowserDevices,
   sweepEndedInboxes,
   sweepExpiredVoice,
@@ -108,6 +113,7 @@ import {
   type WikiGitSyncDeps,
   wakeParkedWithRoom,
   wakeSnoozedNotifications,
+  withSharingAsked,
   workerLive,
 } from "@agenteschat/engine";
 import { isExpectedError } from "./http/errors";
@@ -428,7 +434,8 @@ export function startWorkers(deps: WorkerDeps) {
       }
       running = true;
       try {
-        await job();
+        // Woken from a phone's request, a tick isn't part of it: its jobs are other people's too (ADR 0346).
+        await withSharingAsked(false, job);
       } catch (error) {
         log.error("background job failed", { job: name, error });
       } finally {
@@ -618,6 +625,12 @@ export function startWorkers(deps: WorkerDeps) {
       bootDelay,
     );
   }
+  // With the feature off too: the lines it left go away.
+  every("agentMailUnanswered", WORKER_INTERVALS_MS.agentMailCatchUp, async () => {
+    if (!(await sweepsHere(db, deps.role))) return;
+    if (await claimSweep(db, "agentMailUnanswered", WORKER_INTERVALS_MS.agentMailCatchUp - 5_000))
+      await settleAllUnanswered({ db, pubsub: deps.pubsub });
+  });
   daily("agentMailRetention", async () => {
     // Turned off since, the email there is still goes in its time; where it was never on, nothing of it is read.
     if (!deps.agentMail && !(await sweptBefore(db, "agentMail"))) return;
@@ -685,6 +698,8 @@ export function startWorkers(deps: WorkerDeps) {
     if (events > 0) log.info("pruned operator events", { pruned: events });
     const doneJobs = await pruneDoneJobs(db);
     if (doneJobs.jobs + doneJobs.keys > 0) log.info("pruned done jobs", doneJobs);
+    const clearedTranscripts = await pruneEndedRunTranscripts(db);
+    if (clearedTranscripts > 0) log.info("cleared old run transcripts", { cleared: clearedTranscripts });
     const cleared = await clearOldOutboxPayloads(db);
     if (cleared > 0) log.info("cleared old job contents", { cleared });
     const calls = await pruneRoutineHookCalls(db);
@@ -749,6 +764,9 @@ export function startWorkers(deps: WorkerDeps) {
       { onError: (runId, error) => log.warn("a stale run couldn't be recovered", { runId, error: String(error) }) },
     );
     if (r.resumed.length + r.failed.length + r.requeued.length > 0) log.info("stale runs recovered", r);
+    // Held too long by a pause of all agents: it never runs (ADR 0340).
+    const late = await endLatePausedRuns({ db, pubsub: deps.pubsub });
+    if (late > 0) log.info("runs paused for too long ended", { runs: late });
     // Long work whose run ended without closing it (a crash between the two) gets its end, once (ADR 0121 §7).
     const closed = await reconcileWorks({ db, pubsub: deps.pubsub });
     if (closed > 0) log.warn("background works closed by the sweep", { works: closed });
@@ -881,6 +899,12 @@ export function startWorkers(deps: WorkerDeps) {
     if (pruned.sealed + pruned.messages + pruned.runs > 0) log.info("confidential threads pruned", pruned);
   });
 
+  // Deleted messages past their time for Undo lose their words (ADR 0336).
+  daily("messageVersions", async () => {
+    const erased = await pruneMessageVersions({ db, blobs: voice?.blobs });
+    if (erased > 0) log.info("deleted messages erased", { erased });
+  });
+
   every("notifications", WORKER_INTERVALS_MS.notifications, async () => {
     const woke = await wakeSnoozedNotifications({ db, pubsub: deps.pubsub });
     if (woke > 0) log.info("snoozed notifications back", { woke });
@@ -967,7 +991,11 @@ export function startWorkers(deps: WorkerDeps) {
 
   const offWake = deps.pubsub.subscribe(WAKE_TOPIC, () => void ticks.get("outbox")?.());
   // A person canceled a run: the instance executing it aborts it.
-  const offCancel = listenForRunCancels(deps.pubsub);
+  const { machines: hub } = deps;
+  const offCancel = listenForRunCancels(
+    deps.pubsub,
+    hub && ((machineId, runId) => void stopHeldTurn(hub, machineId, runId)),
+  );
 
   return {
     /** Process the outbox now instead of waiting for the next interval. */

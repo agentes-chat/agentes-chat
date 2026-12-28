@@ -8,6 +8,7 @@ import {
   inArray,
   isNull,
   ne,
+  planOnce,
   rowsOf,
   type SQL,
   schema,
@@ -24,15 +25,27 @@ import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from ".
 import { publishChannelEvent, publishMessageCreated, publishPlaceVisited, publishUserEvent } from "./events";
 import { pendingReturns } from "./follow-through";
 import { followsThreadSql, threadReadAtSql } from "./follows";
+import { wordsGone } from "./forwarded";
 import { authorIdOf } from "./integrations/author";
-import { landedAfterSql, PLACE_KEPT_MS } from "./message-place";
+import { inMillisecondOf, landedAfterSql, PLACE_KEPT_MS } from "./message-place";
 import { type PreviewMeta, previewMeta, readableBody } from "./message-preview";
-import { type Message, messageView, replyExcerpt } from "./messages";
+import {
+  DELETED_TEXT,
+  getMessage,
+  hasRepliesSql,
+  type Message,
+  messageView,
+  replyExcerpt,
+  THREAD_ASSESS_DELAY_MS,
+} from "./messages";
 import { pendingCommandsSql } from "./mission-command-rules";
+import { rewriteMissionOrigin } from "./mission-sync";
 import { quietNoticeSql, repliesCountSql, threadActivitySql } from "./notices";
-import { readConversationNotifications, resolveNotifications } from "./notifications";
+import { readConversationNotifications, relabelThread, resolveNotifications } from "./notifications";
 import { can, type Membership, requirePermission } from "./organizations";
+import { enqueue } from "./outbox";
 import { maySql } from "./permissions";
+import { didNotBlockSql } from "./person-blocks";
 import { inChannelRun } from "./run-scope";
 import { fileConversationReaderSql, taskReaderSql } from "./task-access";
 
@@ -111,6 +124,8 @@ export interface ThreadInfo {
   title: string | null;
   /** The root message's text, on one line (≤ 200 chars). */
   rootText: string;
+  /** The root was deleted and the thread goes on (ADR 0336): `rootText` only says so. */
+  rootDeleted?: true;
   rootAuthor: Actor;
   state: ThreadState;
   /**
@@ -215,11 +230,13 @@ type ThreadRow = typeof threads.$inferSelect;
  */
 async function requireThread(db: Database, userId: string, orgId: string, rootId: string) {
   const [found] = await db
-    .select({ root: messages, row: threads })
+    .select({ root: messages, row: threads, replied: sql<boolean>`${hasRepliesSql(orgId, messages.id)}` })
     .from(messages)
     .leftJoin(threads, and(eq(threads.orgId, orgId), eq(threads.rootMessageId, messages.id)))
     .where(and(eq(messages.id, rootId), eq(messages.orgId, orgId)));
-  if (!found || found.root.deletedAt || found.root.threadId) throw new NotFoundError("Thread not found");
+  // A deleted root's thread goes on while it has a reply.
+  if (!found || (found.root.deletedAt && !found.replied) || found.root.threadId)
+    throw new NotFoundError("Thread not found");
   const { channel, membership } = await requireChannelAccess(db, userId, orgId, found.root.channelId);
   return { root: found.root, row: found.row, channel, membership };
 }
@@ -307,7 +324,8 @@ async function resolveRange(
   orgId: string,
   source: Channel,
   input: { firstMessageId: string; lastMessageId: string; excludedMessageIds?: string[] },
-  options: { rootId?: string; movedIds?: string[] } = {},
+  /** `endIds`: the ends the thread already has, which may have been deleted since. */
+  options: { rootId?: string; movedIds?: string[]; endIds?: (string | null | undefined)[] } = {},
 ): Promise<Range> {
   const ends = await db
     .select()
@@ -319,7 +337,7 @@ async function resolveRange(
   const ok = (m: Message | undefined): m is Message =>
     !!m &&
     m.channelId === source.id &&
-    !m.deletedAt &&
+    (!m.deletedAt || options.endIds?.includes(m.id) === true) &&
     m.id !== options.rootId &&
     (m.threadId === null || (m.threadId === options.rootId && moved.has(m.id)));
   let first = ends.find((m) => m.id === input.firstMessageId);
@@ -433,6 +451,82 @@ const cleanTitle = (title: string | null | undefined) => {
   return t || null;
 };
 
+/**
+ * A message of a thread was edited, deleted or brought back: the title a model wrote from the thread is asked for again
+ * a while later. Until then the old one goes when its words may be gone from the thread (a delete, or the first message
+ * edited): the thread is called by its first message. It is kept nowhere for Undo, since it may say what any other
+ * message of the thread said. A person's title stays.
+ */
+export async function renewThreadTitle(tx: Executor, m: Message): Promise<void> {
+  const rootId = m.threadId ?? m.id;
+  const its = and(eq(threads.orgId, m.orgId), eq(threads.rootMessageId, rootId));
+  const [thread] = await tx.select().from(threads).where(its);
+  if (!m.threadId && !thread) return;
+  await enqueue(tx, {
+    orgId: m.orgId,
+    kind: "threads.assess",
+    payload: { threadRootId: rootId },
+    maxAttempts: 2,
+    runAt: new Date(Date.now() + THREAD_ASSESS_DELAY_MS),
+  });
+  if (!thread?.title || !thread.titleAuto || (m.threadId && !m.deletedAt)) return;
+  const root = await getMessage(tx, m.orgId, rootId);
+  // One made from a range is always called something: what its own line says.
+  const title = root?.meta.threadStart ? root.body : null;
+  if (title === thread.title) return;
+  // With no title nobody wrote one: a mission's, given next, is not the model's to replace.
+  await tx
+    .update(threads)
+    .set({ title, titleAuto: title !== null })
+    .where(its);
+  if (root && title) await syncThreadStart(tx, root, { title });
+}
+
+/**
+ * A thread's title or its first message may say something else now: what copied its name says it as it is. A model's
+ * title can hold any message's words, so the copies are written from what it is called now, whichever message changed.
+ */
+export async function followThreadName(
+  deps: { db: Database; pubsub?: PubSub },
+  root: Pick<Message, "orgId" | "channelId" | "id">,
+) {
+  await relabelThread(deps, root);
+  await rewriteMissionOrigin(deps.db, root.orgId, root.id);
+}
+
+/**
+ * The threads made from a range that starts at this message and named by its words (`autoThreadTitle`): they are named
+ * again from what it says now. Returns their first messages, before and after, whose words these are too.
+ */
+export async function renameRangesOf(tx: Executor, before: Message, after: Message) {
+  const nameOf = (m: Message) => autoThreadTitle(readableBody(m.body, m.meta));
+  const [was, title] = [nameOf(before), nameOf(after)];
+  if (was === title) return [];
+  const rows = await tx
+    .select({ root: messages, thread: threads })
+    .from(threads)
+    .innerJoin(messages, and(eq(messages.orgId, threads.orgId), eq(messages.id, threads.rootMessageId)))
+    .where(
+      and(
+        eq(threads.orgId, after.orgId),
+        eq(threads.contextFirstMessageId, after.id),
+        isNull(messages.deletedAt),
+        eq(messages.body, was),
+      ),
+    );
+  const renamed: { before: Message; after: Message }[] = [];
+  for (const { root, thread } of rows) {
+    await tx.update(messages).set({ body: title }).where(eq(messages.id, root.id));
+    // A title a person gave stays, on the line in the channel too.
+    if (thread.title === null || thread.title === was || thread.titleAuto) {
+      if (thread.title !== null) await tx.update(threads).set({ title }).where(eq(threads.id, thread.id));
+      await syncThreadStart(tx, root, { title });
+    }
+    renamed.push({ before: root, after: (await getMessage(tx, root.orgId, root.id)) ?? root });
+  }
+  return renamed;
+}
+
 /** Keeps the root's `meta.threadStart` (what the channel shows) in step with the row. */
 async function syncThreadStart(db: Executor, root: Message, patch: Partial<ThreadStartMeta>) {
   if (!root.meta.threadStart) return;
@@ -479,17 +573,23 @@ export async function createThreadFromRange(
   const range = await resolveRange(db, orgId, source, input);
   await requireRangeVisible(db, orgId, channel.id, source);
   const given = cleanTitle(input.title);
-  const title = given ?? autoThreadTitle(readableBody(range.first.body, range.first.meta));
-  const start: ThreadStartMeta = {
-    title,
-    contextChannelId: source.id,
-    firstMessageId: range.first.id,
-    lastMessageId: range.last.id,
-    count: range.count,
-    moved: false,
-    movedCount: 0,
-  };
   const root = await db.transaction(async (tx) => {
+    // Held, so an edit or a delete that comes now finds the thread to name again (`renameRangesOf`).
+    const [first = range.first] = await tx
+      .select({ body: messages.body, meta: messages.meta })
+      .from(messages)
+      .where(and(eq(messages.id, range.first.id), inMillisecondOf(messages.createdAt, range.first.createdAt)))
+      .for("share");
+    const title = given ?? autoThreadTitle(readableBody(first.body, first.meta));
+    const start: ThreadStartMeta = {
+      title,
+      contextChannelId: source.id,
+      firstMessageId: range.first.id,
+      lastMessageId: range.last.id,
+      count: range.count,
+      moved: false,
+      movedCount: 0,
+    };
     const [message] = await tx
       .insert(messages)
       .values({
@@ -643,7 +743,11 @@ export async function updateThread(
         lastMessageId: last,
         excludedMessageIds: input.excludedMessageIds ?? row?.contextExcludedMessageIds ?? [],
       },
-      { rootId: root.id, movedIds: row?.contextMovedMessageIds ?? [] },
+      {
+        rootId: root.id,
+        movedIds: row?.contextMovedMessageIds ?? [],
+        endIds: [row?.contextFirstMessageId, row?.contextLastMessageId],
+      },
     );
     await requireRangeVisible(db, orgId, channel.id, source);
   }
@@ -1025,6 +1129,7 @@ interface ThreadSqlRow {
   channel_name: string;
   channel_kind: schema.ChannelKind;
   created_at: Date | string;
+  deleted_at: Date | string | null;
   body: string;
   root_meta: Record<string, unknown> | null;
   author_type: "person" | "agent" | "app";
@@ -1292,8 +1397,7 @@ async function queryThreads(
     ? sql`c.id = ${input.channelId}::uuid and (cm.id is not null
         or (c.kind = 'channel' and ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}))`
     : sql`cm.id is not null`;
-  const rows = rowsOf<ThreadSqlRow>(
-    await db.execute(sql`with visible as (
+  const read = sql`with visible as (
         select c.id, c.name, c.kind, cm.created_at as joined_at from ${channels} c
         left join ${channelMembers} cm on cm.org_id = c.org_id and cm.channel_id = c.id and cm.user_id = ${userId}
         where c.org_id = ${orgId}::uuid and c.archived_at is null and c.kind in ('channel', 'dm') and ${inList}
@@ -1318,7 +1422,7 @@ async function queryThreads(
           ${input.rootId ? sql`and w.anchor_message_id = ${input.rootId}::uuid` : sql``}
       ), listed as (
         select root.id, root.channel_id, v.name as channel_name, v.kind as channel_kind, v.joined_at, root.created_at,
-          root.body, root.meta as root_meta, root.author_type, root.author_user_id, root.author_agent_id,
+          root.deleted_at, root.body, root.meta as root_meta, root.author_type, root.author_user_id, root.author_agent_id,
           coalesce(r.reply_count, 0) as reply_count, coalesce(r.last_at, root.created_at) as last_at,
           coalesce(t.title, ${workThreadTitleSql(sql`root`)}) as title,
           coalesce(t.state, 'open') as state, t.opened_by_reply_at, t.created_by, t.closed_by, t.closed_at,
@@ -1384,7 +1488,7 @@ async function queryThreads(
         left join replies r on r.root_id = root.id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         left join ${schema.missions} mi on mi.org_id = ${orgId}::uuid and mi.thread_root_id = root.id
-        where root.thread_id is null and root.deleted_at is null
+        where root.thread_id is null and (root.deleted_at is null or r.root_id is not null)
       )
       select l.*, l.needs_you_since is not null as needs_you, ${threadWorkRunsSql(orgId)} as work_runs,
         to_char(l.last_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_at,
@@ -1399,8 +1503,12 @@ async function queryThreads(
         ${like ? sql`and (l.title ilike ${like} or l.body ilike ${like})` : sql``}
         ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
       order by l.last_at desc, l.id desc
-      limit ${limit + 1}`),
-  );
+      limit ${limit + 1}`;
+  // One channel's first page is what people open: each filter makes a text of its own, and the page over every channel
+  // reads as much as the person is in.
+  const filtered = input.anyState || tab !== "all" || q || cursor || input.agentId || input.needsYou || input.mine;
+  const once = input.channelId && !input.rootId && !filtered;
+  const rows = rowsOf<ThreadSqlRow>(await db.execute(once ? planOnce(read) : read));
   const more = rows.length > limit;
   const page = rows.slice(0, limit);
   const tail = page.at(-1);
@@ -1472,13 +1580,16 @@ function toView(
   isAdmin: boolean,
 ): ThreadInfo {
   const last = extras.latest.get(r.id);
+  // Deleted, or it only passed on a message that was.
+  const gone = Boolean(r.deleted_at) || wordsGone({ body: r.body, meta: r.root_meta ?? {}, deletedAt: null });
   return {
     id: r.id,
     channelId: r.channel_id,
     channelName: r.channel_name,
     channelKind: r.channel_kind,
     title: r.title,
-    rootText: replyExcerpt(readableBody(r.body, r.root_meta)),
+    rootText: gone ? DELETED_TEXT : replyExcerpt(readableBody(r.body, r.root_meta)),
+    ...(gone ? { rootDeleted: true as const } : {}),
     rootAuthor: { type: r.author_type, id: r.author_type === "person" ? r.author_user_id : r.author_agent_id },
     state: r.state ?? "open",
     openedByReplyAt: isoOrNull(r.opened_by_reply_at ?? null),
@@ -1577,6 +1688,7 @@ export async function getThread(db: Database, actorId: string, orgId: string, ro
       channel_name: channel.name,
       channel_kind: channel.kind as schema.ChannelKind,
       created_at: root.createdAt,
+      deleted_at: root.deletedAt,
       body: root.body,
       root_meta: root.meta,
       author_type: root.authorType,
@@ -1664,11 +1776,12 @@ export const MAX_THREAD_UNREAD = 100;
  * sticker after its reply (ADR 0091) nor its answer to their own AI app (ADR 0071), and landed after their read of the thread, else their joining its channel
  * (`joinedAt`). Reading the channel doesn't count: its main timeline doesn't show replies. Messages moved in from the
  * channel ("Tirar do canal") aren't replies: they were read, or not, in the channel. Nor are a task's old comments
- * (`moveComments`): they were read, or not, in the task, before its conversation existed.
+ * (`moveComments`): they were read, or not, in the task, before its conversation existed. Nor what somebody this person
+ * blocked says (ADR 0347).
  */
 function unreadReplySql(orgId: string, userId: string, root: SQL, joinedAt: SQL): SQL {
   return sql`ur.org_id = ${orgId}::uuid and ur.thread_id = ${root} and ur.deleted_at is null
-    and (ur.author_user_id is null or ur.author_user_id <> ${userId})
+    and (ur.author_user_id is null or (ur.author_user_id <> ${userId} and ${didNotBlockSql(orgId, userId, sql`ur.author_user_id`)}))
     and ${threadActivitySql(sql`ur.meta`)} and not ${answersAppSql(sql`ur.meta`, userId)}
     and ur.meta->>'movedFromIssue' is null
     and ${landedAfterSql({ createdAt: sql`ur.created_at`, id: sql`ur.id` }, sql`greatest(${joinedAt}, ${threadReadAtSql(orgId, userId, root)})`)}
@@ -1746,7 +1859,9 @@ export async function countUnreadThreads(db: Database, userId: string, orgId: st
   await requirePermission(db, userId, orgId, "read");
   const [row] = rowsOf<{ n: number | string }>(
     await db.execute(
-      sql`select count(*)::int as n from (${unreadFollowedThreadsSql(orgId, userId)} limit ${MAX_THREAD_UNREAD}) x`,
+      planOnce(
+        sql`select count(*)::int as n from (${unreadFollowedThreadsSql(orgId, userId)} limit ${MAX_THREAD_UNREAD}) x`,
+      ),
     ),
   );
   return Number(row?.n ?? 0);
@@ -1764,7 +1879,8 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
     or exists (select 1 from ${messages} pm where pm.org_id = ${orgId}::uuid and pm.thread_id = aq.thread_id
       and pm.author_user_id = ${userId} and pm.deleted_at is null))`;
   const [row] = rowsOf<{ n: number | string }>(
-    await db.execute(sql`with visible as (
+    await db.execute(
+      planOnce(sql`with visible as (
         select c.id, cm.created_at as joined_at from ${channelMembers} cm
         join ${channels} c on c.id = cm.channel_id and c.org_id = ${orgId}::uuid and c.archived_at is null
           and c.kind in ('channel', 'dm')
@@ -1789,13 +1905,14 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
       )
       select count(*)::int as n from (select w.root_id from waiting w
         join ${messages} root on root.id = w.root_id and root.org_id = ${orgId}::uuid and root.thread_id is null
-          and root.deleted_at is null
+          and (root.deleted_at is null or ${hasRepliesSql(orgId, sql`root.id`)})
         join visible v on v.id = root.channel_id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         where coalesce(t.state, 'open') <> 'archived'
           and not exists (select 1 from ${schema.missions} mi where mi.org_id = ${orgId}::uuid
             and mi.thread_root_id = root.id)
         limit ${MAX_THREAD_UNREAD}) x`),
+    ),
   );
   return Number(row?.n ?? 0);
 }

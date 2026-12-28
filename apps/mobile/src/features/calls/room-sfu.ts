@@ -23,7 +23,7 @@ import { sameSet } from "@agenteschat/client/lib/sets";
 import { MediaStream, mediaDevices, RTCPeerConnection, registerGlobals } from "@livekit/react-native-webrtc";
 import { AppState } from "react-native";
 import { followAppActive, INACTIVE_GRACE_MS } from "@/lib/useAppActive";
-import { routeToSpeaker, startCallAudioSession, stopCallAudioSession } from "./audio-route";
+import { startCallAudioSession, stopCallAudioSession } from "./audio-route";
 import {
   callEndedIn,
   callIsOver,
@@ -52,8 +52,6 @@ import type { CallJoin, CallMediaList, Layer, MediaRequest, MediaResponse, SfuJo
 
 registerGlobals();
 
-export { stopCallAudioSession };
-
 export interface RoomHandlers {
   onMembers: (members: RoomMember[]) => void;
   onLocalSpeech: () => void;
@@ -61,9 +59,10 @@ export interface RoomHandlers {
   /**
    * Past the library's own retries the room is `lost` (worth a rejoin) or `gone` (deleted or closed: the call may have
    * ended). `removed`: the media server let this device go (taken out, or for this person's newer device); `moved`: the
-   * newer device took the seat. `ended`: the call is over for this device.
+   * newer device took the seat. `away`: let go while the phone paused the app, for longer than a drop reconnects.
+   * `ended`: the call is over for this device.
    */
-  onStatus: (status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "removed" | "moved") => void;
+  onStatus: (status: "connected" | "reconnecting" | "lost" | "gone" | "ended" | "removed" | "moved" | "away") => void;
   /** My microphone went off: I turned it off, or an owner or admin did for everyone. */
   onMicOff: () => void;
   /** My connection has been poor for a while (or is fine again); my camera sends nothing though it is on. */
@@ -86,7 +85,6 @@ export interface RoomControl {
   setCamera(on: boolean): Promise<void>;
   /** The camera it uses: switched at once while it is on, and the one it turns on with next. */
   setFacing(facing: CameraFacing): Promise<void>;
-  setSpeaker(on: boolean): Promise<void>;
   /** A person's camera (or this phone's own), or the screen they share. */
   videoOf(identity: string, name?: VideoName): VideoSource | null;
   /** A view shows this person's camera at `width`, or their screen; the returned function says it no longer does. */
@@ -501,7 +499,6 @@ export async function connectSfuRoom(o: SfuRoomInput, h: RoomHandlers): Promise<
       facing = next;
       await camera?.applyConstraints({ facingMode: next });
     },
-    setSpeaker: routeToSpeaker,
     videoOf: (identity, name = "camera") => {
       const track = identity === o.me ? camera : (remote.get(`${identity}/${name}`) ?? null);
       return track ? { streamURL: streamURL(track) } : null;

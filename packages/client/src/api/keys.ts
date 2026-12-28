@@ -63,6 +63,7 @@ export const keys = {
   archivedChannels: (orgId: string) => ["org", orgId, "channels", "archived"] as const,
   channelCard: (orgId: string, channelId: string) => ["org", orgId, "channel", channelId, "card"] as const,
   messageCard: (orgId: string, messageId: string) => ["org", orgId, "message", messageId, "card"] as const,
+  messageVersions: (orgId: string, messageId: string) => ["org", orgId, "message", messageId, "versions"] as const,
   idRef: (orgId: string, id: string) => ["org", orgId, "ref", id] as const,
   channelMembers: (orgId: string, channelId: string) => ["org", orgId, "channel", channelId, "members"] as const,
   channelPermissions: (orgId: string, channelId: string) =>
@@ -70,6 +71,8 @@ export const keys = {
   messages: (orgId: string, channelId: string) => ["org", orgId, "channel", channelId, "messages"] as const,
   /** A channel's older pages loaded on scroll-up: outside the channel's key, which holds only message lists. */
   olderPages: (orgId: string, channelId: string) => ["org", orgId, "older-pages", channelId] as const,
+  /** That those pages are read again once events may have been missed: it holds no messages. */
+  olderReread: (orgId: string, channelId: string) => ["org", orgId, "older-pages", channelId, "reread"] as const,
   thread: (orgId: string, channelId: string, rootId: string) =>
     ["org", orgId, "channel", channelId, "thread", rootId] as const,
   approvals: (orgId: string) => ["org", orgId, "approvals"] as const,
@@ -147,6 +150,7 @@ export const keys = {
   proposals: (orgId: string) => ["org", orgId, "proposals"] as const,
   /** A chat card's rows (under `proposals`: deciding any refreshes it too). */
   cardProposals: (orgId: string, ids: string[]) => ["org", orgId, "proposals", "card", ids.join(",")] as const,
+  personBlocks: (orgId: string) => ["org", orgId, "person-blocks"] as const,
   dms: (orgId: string) => ["org", orgId, "dms"] as const,
   dmReads: (orgId: string, channelId: string) => ["org", orgId, "dmReads", channelId] as const,
   storage: (orgId: string) => ["org", orgId, "storage"] as const,
@@ -331,6 +335,8 @@ export const keys = {
   browserProfiles: (orgId: string) => ["org", orgId, "browser", "profiles"] as const,
   /** Under the devices list: `devices.changed` reads it again too. */
   agentProxies: (orgId: string) => ["org", orgId, "machines", "devices", "proxies"] as const,
+  agentProxyCheck: (orgId: string, machineId: string | null, savedAt: string | undefined) =>
+    ["org", orgId, "machines", "devices", "proxies", "check", machineId, savedAt] as const,
   /** The workspace's own domain for its agents' email (ADR 0333). */
   emailDomain: (orgId: string) => ["org", orgId, "email", "domain"] as const,
   /** Plugins (ADR 0280): the catalog, the workspace's installs (the prefix `plugins.changed` refreshes) and one. */

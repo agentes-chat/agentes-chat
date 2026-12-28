@@ -18,6 +18,7 @@ import {
   withoutModel,
   withTypedModel,
 } from "@agenteschat/client/lib/endpoints";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,6 @@ import {
   Locked,
   SearchField,
   Segmented,
-  Text,
   useTheme,
 } from "@/ui";
 import { useUnsavedGuard } from "../settings/parts";
@@ -92,7 +92,7 @@ export function EndpointForm({
       setDraft((d) => ({ ...withListedModels(d, r.models), baseURL: r.baseURL }));
       setListError(r.error ?? null);
     } catch (error) {
-      setListError(error instanceof Error ? error.message : String(error));
+      setListError(errorText(t, error));
     } finally {
       setListing(false);
     }
@@ -262,13 +262,7 @@ export function EndpointForm({
           </GroupedField>
         </GroupedList>
         {/* Under the field, on the footers' edge: what it said about what was typed. */}
-        {typedWrong ? (
-          <GroupedFooter>
-            <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">
-              {t("endpoint.modelInvalid")}
-            </Text>
-          </GroupedFooter>
-        ) : null}
+        {typedWrong ? <GroupedFooter wrong>{t("endpoint.modelInvalid")}</GroupedFooter> : null}
         {listError ? (
           <Note icon="x" inset>
             {t("endpoint.listFailed", { error: listError })}
@@ -283,7 +277,6 @@ export function EndpointForm({
                 onChangeText={search}
                 placeholder={t("endpoint.search")}
                 accessibilityLabel={t("endpoint.search")}
-                raised
               />
             ) : null}
             {shown.length === 0 ? (
@@ -342,10 +335,8 @@ export function EndpointForm({
                       />
                     </GroupedList>
                     {problem ? (
-                      <GroupedFooter>
-                        <Text variant="footnote" tone="danger" accessibilityLiveRegion="polite">
-                          {t(problem === "both" ? "endpoint.priceBoth" : "endpoint.priceInvalid")}
-                        </Text>
+                      <GroupedFooter wrong>
+                        {t(problem === "both" ? "endpoint.priceBoth" : "endpoint.priceInvalid")}
                       </GroupedFooter>
                     ) : null}
                   </View>

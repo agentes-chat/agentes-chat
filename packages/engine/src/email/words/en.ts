@@ -146,6 +146,15 @@ export const en = {
     small: "The link works for 48 hours. If it wasn't you, ignore this email.",
     why: "You got this email because this address was entered on the agentes.chat waiting list.",
   },
+  /** A receipt: it must not read as the program's opening. Nothing typed in the form is in it. */
+  partnerWaitlist: {
+    subject: "We got your Partner Program application",
+    preheader: "We'll let you know when the first cohort opens.",
+    headline: "We got your application",
+    body: "You're on the waiting list for the agentes.chat Partner Program. The first cohort isn't open yet and has no date.",
+    next: "We'll look at your profile. When the first cohort opens, we'll let you know at this address and on WhatsApp.",
+    why: "You got this email because this address was entered in an application to the agentes.chat Partner Program. If it wasn't you, ignore this email.",
+  },
   earlyAccess: {
     subject: "Your invitation to agentes.chat is here",
     preheader: (days: number) => `Create your account within ${days} days, with this email address.`,
@@ -165,23 +174,23 @@ export const en = {
   },
   budget: {
     subject: {
-      warning: "An agent passed 80% of its monthly budget",
+      warning: "An agent passed 80% of their monthly budget",
       exhausted: "An agent stopped: monthly budget reached",
     },
     preheader: {
-      warning: "At 100% it stops until the month turns or the limit goes up.",
-      exhausted: "It won't answer until the month turns or the limit goes up.",
+      warning: "At 100% they stop until the month turns or the limit goes up.",
+      exhausted: "They won't answer until the month turns or the limit goes up.",
     },
-    headline: { warning: "An agent passed 80% of its budget", exhausted: "An agent reached its budget" },
+    headline: { warning: "An agent passed 80% of their budget", exhausted: "An agent reached their budget" },
     used: (pct: string, org: string) => `Used ${pct} of this month's budget · ${org}`,
-    warning: "At 100% it stops and says so in the channel. An admin can change the limit on the agent's page.",
-    exhausted: "It won't answer until the month turns, or until an admin raises the limit.",
+    warning: "At 100% they stop and say so in the channel. An admin can change the limit on the agent's page.",
+    exhausted: "They won't answer until the month turns, or until an admin raises the limit.",
     button: "See the budget",
     why: (org: string) => `You got this email because you own this agent, or are an admin of ${org}.`,
     /** A personal workspace's (ADR 0159): one person and their own agents, no admin to ask. */
     personal: {
-      warning: "At 100% it stops and tells you. You can change the limit on the agent's page.",
-      exhausted: "It won't answer until the month turns, or until you raise the limit on the agent's page.",
+      warning: "At 100% they stop and tell you. You can change the limit on the agent's page.",
+      exhausted: "They won't answer until the month turns, or until you raise the limit on the agent's page.",
       why: () => "You got this email because this agent is one of yours.",
     },
   },
@@ -235,7 +244,7 @@ export const en = {
     headline: "Your agents' computer is ready",
     /** The picture's alt text: the computer, with the agents around it. */
     computer: "Your agents' computer",
-    body: (org: string): Text => [{ b: org }, "'s computer is on and set up, with a user of its own for each agent."],
+    body: (org: string): Text => [{ b: org }, "'s computer is on and set up, with a separate user for each agent."],
     next: "Next steps",
     steps: {
       ai: [
@@ -243,14 +252,14 @@ export const en = {
         "Sign in with your Claude or ChatGPT plan, another AI's coding plan, or an API key. Your agents think with it.",
       ] as Step,
       task: ["Give a first task.", "In #general, call an agent with @ and say what you need."] as Step,
-      watch: ["Watch them work.", "On an agent's page, press Open to see its computer live."] as Step,
-      create: ["Create an agent.", "It works on this computer from the start."] as Step,
+      watch: ["Watch them work.", "On an agent's page, press Open to see their computer live."] as Step,
+      create: ["Create an agent.", "They work on this computer from the start."] as Step,
     },
     button: { ai: "Connect an AI", task: "Give a first task", create: "Create an agent" },
     why: (org: string) => `You got this email because you own ${org} on agentes.chat.`,
     /** A personal workspace's (ADR 0159): the person's computer for their agents, who they talk to directly. */
     personal: {
-      body: (): Text => "Your agents' computer is on and set up, with a user of its own for each agent.",
+      body: (): Text => "Your agents' computer is on and set up, with a separate user for each agent.",
       steps: {
         task: ["Give a first task.", "Open a conversation with one of your agents and say what you need."] as Step,
       },
@@ -564,7 +573,7 @@ export const en = {
       { b: by },
       " let more people talk to ",
       { b: agent },
-      `. Their conversations with it use your ${plan} plan and its limits.`,
+      `. Those conversations use your ${plan} plan and its limits.`,
     ],
     was: "Before",
     now: "Now",
@@ -573,10 +582,10 @@ export const en = {
     you: "You",
     button: "See who can talk",
     why: (org: string) =>
-      `You got this email because an agent of yours in ${org} thinks with your plan and someone else changed who can talk to it.`,
+      `You got this email because an agent of yours in ${org} thinks with your plan and someone else changed who can talk to that agent.`,
     personal: {
       why: () =>
-        "You got this email because an agent of yours thinks with your plan and someone else changed who can talk to it.",
+        "You got this email because an agent of yours thinks with your plan and someone else changed who can talk to that agent.",
     },
   },
   planWaiting: {

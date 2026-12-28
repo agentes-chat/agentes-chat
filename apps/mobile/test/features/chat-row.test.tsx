@@ -306,6 +306,28 @@ describe("a finger on a message", () => {
     }
   });
 
+  test("Select text stands directly next to Reply and Copy text and opens the sheet without backticks", async () => {
+    const state = seedState();
+    state.messages = [
+      message({
+        author: { type: "agent", id: ADA_ID },
+        body: "Run `npm run test -- --watch=false` before pushing.",
+      }),
+    ];
+    await openChat({ state, over: <HoldMenu /> });
+    const hold = holdOf(on().getAllByText(/before pushing/)[0] as HTMLElement);
+    await act(async () => hold?.onActivate({ absoluteX: 0, absoluteY: 0 }));
+    await pass();
+    await act(async () => layOut(sized(toPress("Close")), { width: 390, height: 844 }));
+    await pass();
+    const names = controls();
+    const replyAt = names.indexOf("Reply");
+    expect(names.slice(replyAt, replyAt + 3)).toEqual(["Reply", "Copy text", "Select text"]);
+    await press("Select text");
+    await until(() => expect(words()).toContain("Run npm run test -- --watch=false before pushing."));
+    expect(words()).not.toContain("`npm run test");
+  });
+
   test("slid onto an action, the finger picks it as it lifts, not as a call coming in takes it away", async () => {
     const state = seedState();
     state.messages = [message({ body: "words of João" })];
@@ -426,7 +448,7 @@ describe("a finger on a message", () => {
 
   test.each([
     ["Message pinned", true],
-    ["That didn't work", false],
+    ["Something went wrong", false],
   ])("a pin's answer is said after the menu is gone: %s; its mark stays only with a yes", async (says, yes) => {
     const state = seedState();
     state.messages = [message({ body: "words of João" })];

@@ -6,6 +6,7 @@ import { BUTTON_SIZES, Button } from "./Button";
 import { Icon, type IconName } from "./Icon";
 import { LineIcon } from "./LineIcon";
 import { withAlpha } from "./palette";
+import { Text } from "./Text";
 import { useWide } from "./TwoPane";
 import { useReducedMotion, useTheme } from "./theme";
 import { OnGlass, Rises, useFieldSurface } from "./useFieldSurface";
@@ -15,9 +16,10 @@ import { OnGlass, Rises, useFieldSurface } from "./useFieldSurface";
  * the web kit's `Notice`: its icon on the words' first line, its corners round all around and concentric with its
  * button's, on the content's edge. On a phone the action goes under the words, as wide as the notice, the primary:
  * the tonal fill vanished into the notice's own. On a wide screen it sits beside them while they fit on one line
- * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one has no fill, a hairline on the page
- * (a gray box read heavier than its one sentence), a failure stands on its tint. Over a conversation (`floats`) it
- * stands on the message field's glass, where the iPhone has it: the messages pass under it and never through its words.
+ * (`ACT_LINE`), the icon and their first line on the button's middle. A quiet one is the soft card of a screen's paper
+ * (ADR 0339); in a conversation it has no fill, a hairline on the page (a gray box read heavier than its one sentence).
+ * A failure stands on its tint. Over a conversation (`floats`) it stands on the message field's glass, where the iPhone
+ * has it: the messages pass under it and never through its words.
  */
 export function Notice({
   tone = "neutral",
@@ -37,14 +39,25 @@ export function Notice({
   /** The words, in the small type. */
   children: ReactNode;
 }) {
-  const { colors } = useTheme();
-  const field = useFieldSurface(RADIUS, true);
+  const { colors, paper } = useTheme();
+  // Concentric with its button, whose ends are round on a screen's paper.
+  const corner = (paper ? BUTTON_SIZES.sm.height / 2 : BUTTON_SIZES.sm.radius) + PAD;
+  const field = useFieldSurface(corner, true);
   const glass = floats && field.glass;
   const Words = glass ? OnGlass : View;
   const reduced = useReducedMotion();
   const beside = useWide() && action !== undefined;
   const danger = tone === "danger";
   const sign = danger ? colors.danger : colors.ink2;
+  // Bare words in a view: Android draws none of them.
+  const words =
+    typeof children === "string" ? (
+      <Text variant="small" tone="ink2">
+        {children}
+      </Text>
+    ) : (
+      children
+    );
   const button = action ? (
     <Button
       variant="primary"
@@ -66,9 +79,12 @@ export function Notice({
       accessibilityLiveRegion="polite"
       style={[
         styles.notice,
+        { borderRadius: corner },
         danger
           ? { backgroundColor: withAlpha(colors.danger, 0.09) }
-          : { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line2 },
+          : paper
+            ? { backgroundColor: colors.raised }
+            : { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line2 },
         glass && styles.onGlass,
         style,
       ]}
@@ -80,7 +96,7 @@ export function Notice({
             <Icon name={icon} size={15} color={sign} />
           </View>
           <View style={[ACT_LINE.row, styles.line]}>
-            <View style={[ACT_LINE.text, styles.atButtonText]}>{children}</View>
+            <View style={[ACT_LINE.text, styles.atButtonText]}>{words}</View>
             {button}
           </View>
         </Words>
@@ -88,7 +104,7 @@ export function Notice({
         <Words style={styles.stack}>
           <View style={styles.row}>
             <LineIcon variant="small" name={icon} size={15} color={sign} />
-            <View style={styles.words}>{children}</View>
+            <View style={styles.words}>{words}</View>
           </View>
           {button}
         </Words>
@@ -101,13 +117,12 @@ const COMES = FadeInDown.duration(220);
 
 /** The notice's room around its button: its corner is the button's and this much more (rounded inside rounded). */
 const PAD = 8;
-const RADIUS = BUTTON_SIZES.sm.radius + PAD;
 
 const styles = StyleSheet.create({
   notice: {
     marginBottom: 8,
     padding: PAD,
-    borderRadius: RADIUS,
+    borderCurve: "continuous",
   },
   stack: { gap: 8 },
   // The glass has an edge of its own.

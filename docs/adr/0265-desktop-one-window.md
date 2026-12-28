@@ -255,6 +255,12 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   and the window manager may leave it behind. On Wayland a window can ask for neither, and one that appears may be handed
   the keyboard, so it stays where it is. On X11 the order of the windows isn't kept: a window that was behind others goes
   below them all when the ring ends, and stays in front after Decline.
+  *Amended 2026-12-28:* on Xfce the window asks to go over the window on top, by name: its window manager answers a plain
+  raise with the keyboard too. Only there: GNOME 46 gives a window that asks so its smallest size. The person's next opening of the window has the keyboard again
+  (`comeback::with_keyboard`): GTK would keep asking for none. On GNOME's X11 a closed or minimized window comes too: on
+  Ubuntu 24.04 over the window in use, on 22.04 just under it. mutter marks it as calling when the two overlap, so it
+  comes in no taskbar for its first 2 s (`comeback::without_keyboard`): GNOME Shell makes no notification of the mark
+  for such a window. One behind the window in use stays there: mutter never raises it, and would only mark it.
 - **When it doesn't come,** and the ring keeps its sound, notification and icon: the app's notifications are off, its
   settings cover the page, the window is full screen on another desktop or floats for another call, or the system says
   not to interrupt. On Windows that is `SHQueryUserNotificationState` (a full-screen app, a presentation) and Do Not
@@ -270,3 +276,77 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
 - An older app refuses `ring`, and an older page never says it: both keep the notification and the bouncing icon.
 - Not done: a window that was on another desktop of a Mac goes behind the windows of the one in use, since macOS has no
   public call to send it back.
+
+## Addendum 2026-12-25: a Mac's notifications go through the centre their permission is in
+
+On a Mac none of the app's notifications showed. The app asks and reads their permission through
+`UNUserNotificationCenter`, which it does at every start, and sent them through the notification plugin, which uses the
+older `NSUserNotificationCenter`. macOS takes nothing the old way from an app that has used the new one since it
+started: it writes "You can't mix modern clients with legacy clients" in its own log and drops the notification, while
+the app hears that it was sent.
+
+- **One function shows a notification, whoever sends it** (`notices::show`): the site's, a call's, the server here's, a
+  finished download, the first close, a permission that fell. On a Mac it uses `UNUserNotificationCenter`, on Windows
+  and Linux the plugin, as before. Nothing else in the app may use the plugin: on a Mac it would show nothing.
+- Its click opens the page it was sent with and brings the window, also from behind another app's full screen, and Stop
+  stops the phone's use without bringing the window. What a click needs is in the notification itself, so one clicked
+  after the app quit or updated opens the app on its page. The app hears clicks before it finishes launching
+  (`notices::listen`), or macOS would drop the one that opened it. One of the server here opens the popover, however
+  macOS tells the click (the window's focus and the app reopened, in either order). When the window comes for something
+  else in those seconds (a message's click, a link, the menu), it comes alone, with no popover over it.
+- **The first notification asks.** While macOS was never asked for this app, it asks as the first one comes, and shows
+  that one once the person allows it, if they do within a minute: what waited longer (a call that rang) is no news.
+  Someone who said no, or closed the question, which macOS takes as a no, isn't asked again, by the app or by macOS.
+  Prepare and the settings ask as before.
+- **An update keeps the answer**, a no as well as a yes: macOS keeps it by the app's identifier, also for builds with no
+  Developer ID, whose signature is another with each version. Should it forget, the next notification asks again.
+- macOS shows nothing of an app in use unless the app says so, and it is in use with its window closed too. It says so.
+  The site's notifications still don't show while the window has the focus.
+- They are silent, as before. One that isn't shown leaves its reason in the app's log (`window.log`), once until the
+  reason changes, with the permission as it reads: "not allowed" beside `Granted` is macOS refusing the app itself,
+  beside `Denied` the person's own no.
+- A development build outside a bundle has no `UNUserNotificationCenter`: there the plugin sends, in the terminal's name.
+
+## Addendum 2026-12-26: notifications of every workspace
+
+The window shows one workspace and notified only of it. It now notifies of every workspace of the person on that server,
+named after its workspace, and a click opens it there: ADR 0071, amendment of the same day. The page asks for them with
+the `notify` it already had, so the app needs no update. Other servers and accounts are the app's own to tell (addendum
+of 2026-12-27).
+
+The app shows no notification within 3 seconds of the one before it, a call's aside, nor more than 60 an hour
+(`notice_fits`). With every workspace sharing that, one's would silence another's, so the page sends them in turns a
+little over 3 seconds apart (`notifyInTurn`): the open workspace's and what waits on the person first, another
+workspace's news after them, a call's at once. At most 10 wait; a longer burst loses its last ones. Once the window has
+the focus, where the app shows none, what still waited is dropped. The 60 an hour stay, for all
+workspaces together, so another workspace's news stops once 30 were shown in the last hour (`NEWS_AN_HOUR`): the other
+half is kept for what waits on the person, their direct messages, mentions and missed calls anywhere, and the workspace
+on screen. Past the 60 the app shows nothing until the hour frees one.
+
+## Addendum 2026-12-27: other servers' notifications, and one line for all
+
+What comes to a server or account the window isn't on is now told by the app itself, in its own words and as it comes
+(ADR 0154, addendum of the same day). Two tell now, the page and the app, and the app dropped whatever came within
+3 seconds of the one before: each would silence the other.
+
+- The app keeps the line (`NoticeState`, main_window.rs): one every 3 seconds, what waits on the person, their direct
+  messages, mentions and missed calls before the news of others, at most 10 waiting, and news stops once 30 were shown in
+  the last hour, whoever tells it. A call's comes at once. The page still sends its own in turns, for apps from before,
+  and says which are news (`yields`). An app from before ignores it, and a page from before has all of its own taken as
+  not news.
+- With the window in front the app still shows none of the page's. It shows another server's there too, since the page
+  says nothing of it.
+- What waited is dropped once the person turns notifications off, and the page's once the window has the focus.
+
+## Addendum 2026-12-28: the app's icon and a notification's click on GNOME
+
+- **On GNOME the app doesn't mark its window as calling** (`dock::call`), for a call, an approval or a call on another
+  server. GNOME Shell turns that mark into a notification of its own, over the title of the page open in the window, and
+  shows it in line with the app's, which it can hold back. There the app's own notification tells, and the launcher has
+  the number. Other desktops keep the mark, on the taskbar, GNOME Flashback and Budgie too: they name GNOME among the
+  desktops they are, over a shell of their own.
+- **A window that comes without the keyboard makes no such notification either,** for a call or after an update nobody
+  asked for: mutter marks it by itself, and the same 2 s out of the taskbar keep GNOME Shell from telling it.
+- **On Wayland a click brings the window from behind others.** A window comes in front there only with a token of the
+  desktop's, which arrives in a signal of its own with the click (`ActivationToken`). The notification plugin drops it, so
+  the app hears that signal itself and hands the token to GDK (`notices::wayland`).

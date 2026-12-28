@@ -7,6 +7,7 @@ import { workConversation, workFurtherUp } from "./background-work";
 import { channelEvents } from "./events";
 import { filesConversation } from "./files";
 import { groupedMessages } from "./grouped";
+import { openLine } from "./open-line";
 import { requestConversation } from "./request-sequence";
 import { said } from "./said";
 import { nameApprovalThread, realMerge, threadApproval, threadApprovalsInChannel } from "./thread-approval";
@@ -165,7 +166,7 @@ const answerRow = async () => {
 };
 
 /**
- * The same, with every agent's work shown: "What she did" on Ada's name's line, quiet as the rest of that line (ADR 0273,
+ * The same, with every agent's work shown: "What they did" on Ada's name's line, quiet as the rest of that line (ADR 0273,
  * addendum of 2026-12-14, second round), never between her words and the merge she asks for.
  */
 export const MessagesWithTheWork: StoryObj = {
@@ -663,6 +664,43 @@ export const BackgroundWorkFurtherUp: StoryObj = {
   }),
 };
 
+/** Ada at work on a request from before the newest message: her row says so instead of a step. */
+export const WorkOnAnotherRequest: StoryObj = {
+  ...screen(`/org/${ORG_ID}/c/${ENG_ID}`, {
+    state: (s) => {
+      const asked = s.messages.find((m) => m.id === "m-1");
+      if (asked)
+        s.messages.push({
+          ...asked,
+          id: "newest",
+          author: { type: "person", id: s.me?.user.id ?? "" },
+          mentionedAgentIds: [],
+          createdAt: new Date().toISOString(),
+        });
+      return s;
+    },
+    play: async (context) => {
+      await waitFor(
+        () => {
+          channelHears(context, ENG_ID, {
+            type: "agent.run",
+            threadId: null,
+            runId: "before-it",
+            agentId: ADA_ID,
+            status: "running",
+            triggerMessageId: "m-1",
+            startedAt: new Date(Date.now() - 20 * 60_000).toISOString(),
+          });
+          const said = document.querySelector(".working-tail .ac-typing__text")?.textContent ?? "";
+          if (!said.includes(storyI18n(context).t("chat.behind.other"))) throw new Error("Not said yet");
+        },
+        { timeout: 5000 },
+      );
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
 /** Ada at work in #eng, then one Esc on the page. */
 const escOnce = async (context: Parameters<typeof channelHears>[0], ready: string) => {
   const run = { type: "agent.run", threadId: null, runId: "stops", agentId: ADA_ID, status: "running" };
@@ -744,38 +782,23 @@ export const BackgroundWork: StoryObj = {
     play: async () => {
       await waitFor(
         () => {
-          checkTurn(["import"], 2);
-          checkTurn(["covers", "covers-ready"], 3);
-          checkTurn(["schedule", "recipients"], 3);
-          checkTurn(["export"], 2);
+          checkTurn(["import"], 1);
+          checkTurn(["export"], 1);
         },
         { timeout: 5000 },
       );
-      // Whoever asked chooses where a job still going posts, in its card's menu.
-      await expect(document.querySelectorAll('.work-card [aria-haspopup="menu"]')).toHaveLength(2);
-      for (const card of document.querySelectorAll<HTMLElement>(".work-card")) {
-        const reply = card.closest("article")?.querySelector(".ac-msg__text");
-        if (!reply) throw new Error("Missing the message that started the job");
-        const words = document.createRange();
-        words.selectNodeContents(reply.querySelector("p") ?? reply);
-        const textLeft = words.getBoundingClientRect().left;
-        const stop = card.querySelector(".work-card__tools button:last-of-type")?.getBoundingClientRect();
-        if (card.dataset.tone === "working") {
-          const title = card.querySelector(".work-card__title");
-          if (!title || !stop) throw new Error("A running job needs a title and Stop");
-          const firstLine =
-            title.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(title).lineHeight) / 2;
-          await expect(Math.abs(stop.top + stop.height / 2 - firstLine)).toBeLessThanOrEqual(1);
-          const edge = Number.parseFloat(getComputedStyle(card).getPropertyValue("--space-2"));
-          await expect(Math.abs(card.getBoundingClientRect().right - stop.right - edge)).toBeLessThanOrEqual(1);
-        }
-        for (const part of card.querySelectorAll<HTMLElement>(
-          ".work-card__title, .work-card__state, .work-card__update",
-        )) {
-          await expect(Math.abs(part.getBoundingClientRect().left - textLeft)).toBeLessThanOrEqual(1);
-          await expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth + 1);
-        }
+      const lines = [...document.querySelectorAll<HTMLElement>(".task-line")];
+      await expect(lines).toHaveLength(4);
+      const right = lines[0]?.querySelector(".task-line__state")?.getBoundingClientRect().right ?? Number.NaN;
+      for (const line of lines) {
+        await expect(line.querySelector(".task-line__head")).toHaveAttribute("aria-expanded", "false");
+        const state = line.querySelector(".task-line__state") as HTMLElement;
+        await expect(Math.abs(state.getBoundingClientRect().right - right)).toBeLessThanOrEqual(1);
+        await expect(state.scrollWidth).toBeLessThanOrEqual(state.clientWidth + 1);
       }
+      // Whoever asked chooses where a job still going posts, in its open line's menu.
+      await expect(document.querySelectorAll('.task-line [aria-haspopup="menu"]')).toHaveLength(2);
+      await openLine('[data-message-id="schedule"]');
     },
   }),
   tags: ["long-text", "phone-widths", "mid-width"],

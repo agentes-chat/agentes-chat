@@ -8,7 +8,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 126;
+export const MACHINE_PROTOCOL_VERSION = 127;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -956,6 +956,9 @@ export const FOLDER_PICK_PROTOCOL = 92;
  * the turn again. One sent with `reattach` only takes a turn held there; nothing held, it is answered `not_found`.
  * `reattach: "stop"` takes it and stops it (its run was canceled meanwhile). A turn of another run on the same CLI
  * (agent and session) ends a held one first. A standby (before a sleep) is refused while a turn runs.
+ * Where the server closed the link itself (1001, it stops; 1012, it hands the computer over), a runner may keep the turn
+ * longer (`HELD_STOP_MS`). Past `HELD_TURN_MS` only an ask with `reattach` takes it over: one without it ends the turn
+ * and starts its own.
  */
 export const HELD_TURN_PROTOCOL = 93;
 /**
@@ -1168,6 +1171,11 @@ export const VOICE_YIELDS_PROTOCOL = 125;
  * and would run the command again, so the server sends it no `reattach`.
  */
 export const HELD_EXEC_PROTOCOL = 126;
+/**
+ * From this protocol on (ADR 0144), an `exec`'s Vault keys may carry a certificate (`file`): the runner writes it for
+ * that one command and deletes it after. An older runner would put the file in a variable, so it never gets one.
+ */
+export const CERTIFICATE_PROTOCOL = 127;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -1777,10 +1785,14 @@ export const VAULT_EXEC_KEYS = 10;
  * Protocol 45 (ADR 0144): keys from the Vault for one command, each sealed to the agent's `vault.key` with the
  * additional data `vaultAad({ keyId, agentId, use: { kind: "env", name } })`. They go into that one command's
  * environment and its output is redacted; they are never written anywhere.
+ *
+ * `file` (`CERTIFICATE_PROTOCOL`): the box holds a certificate (`CertificateValue` as JSON, use `cert`). It is written
+ * to a folder only that command's user reads, deleted when the command ends: the variable holds its path, and
+ * `NAME_PASSWORD` its password.
  */
 export interface ExecVault {
   keyId: string;
-  keys: { name: string; box: WireSecretBox }[];
+  keys: { name: string; box: WireSecretBox; file?: "pfx" | "p12" | "pem" }[];
 }
 
 /** Which CLI an account signs in. */
@@ -3079,9 +3091,16 @@ export type FetchName = (typeof FETCH_NAMES)[number];
 export interface RunnerExecutorInfo {
   /** The line of `<cli> --version` that holds its version (else its first line, or `unknown`). */
   version: string;
-  /** `codex` only: the copy the runner starts, the newest of those it found. */
+  /**
+   * `codex`: the copy the runner starts, the newest of those it found. `antigravity` with `sandbox` `none`: the program
+   * an AppArmor profile has to let through, as AppArmor names it (absent: something else holds the sandbox).
+   */
   path?: string;
-  /** `CODEX_UNELEVATED_PROTOCOL`, `codex` on Windows: what holds its commands there; absent until the runner knows. */
+  /**
+   * `CODEX_UNELEVATED_PROTOCOL`, `codex` on Windows: what holds its commands there; absent until the runner knows.
+   * `antigravity` on Linux: `none` when its terminal's sandbox doesn't start there, so its own commands never run (ADR
+   * 0143, addendum of 2026-12-27).
+   */
   sandbox?: CodexSandbox;
   /**
    * Protocol 8, `claude`: `claude auth status` says it is logged in (absent: unknown). `codex` (any protocol: an older
@@ -3461,6 +3480,8 @@ export const STEER_LIMITS = { messages: 20, text: 100_000 } as const;
  */
 export interface BrainTurnRequest {
   runId: string;
+  /** The turn, the same in every ask that takes it over: for our servers, which find its kept answer by it. */
+  turnId?: string;
   /**
    * `cursor`: protocol 36 (`CURSOR_PROTOCOL`); `opencode`: protocol 39 (`OPENCODE_PROTOCOL`); `grok`: 43
    * (`GROK_PROTOCOL`); `antigravity`: 44 (`ANTIGRAVITY_PROTOCOL`); `devin`: 89 (`DEVIN_PROTOCOL`).
@@ -3523,6 +3544,12 @@ export interface BrainTurnRequest {
   account?: string;
   /** Protocol 13: how hard it thinks; absent: the CLI's default. */
   effort?: BrainEffort;
+  /**
+   * Claude Code on Claude Sonnet 5.5: the turn acts first, with no thinking before its calls, only the short notes
+   * between them (ADR 0341 §7). The runner ends it as soon as the model reaches past our tools, and never sends it to
+   * another model. No protocol step: a runner that doesn't read it runs the turn thinking, as before.
+   */
+  thinking?: "between_tools";
   /** Protocol 46: `fast` asks for the provider's Fast mode on this turn; absent: standard speed. */
   speed?: BrainSpeed;
   /**
@@ -5024,6 +5051,11 @@ export type ServerFrame =
       /** `EGRESS_ONLY_PROTOCOL`, a borrowing computer: its workspace uses only the lending computer's internet. */
       egressOnly?: boolean;
       /**
+       * The host of the server's public address, which its git remotes and links name and this computer may be paired
+       * at another one than: its agents' programs reach it directly, never through a lent connection (ADR 0237).
+       */
+      publicHost?: string;
+      /**
        * The server runs each `mcp.call` once per `callId` and answers a copy with the first answer: a call cut by
        * a reconnect may be sent again. Absent (older servers): sent again it would run twice.
        */
@@ -5116,7 +5148,13 @@ export type RunnerFrame =
       args: Record<string, unknown>;
       /** Protocol 8: the server-issued token of the task or run (ADR 0032); without it, the legacy mission path. */
       token?: string;
+      /** Its model is still writing `args` (`MCP_LIVE`): what there is of them. `mcp.more` brings the rest. */
+      open?: true;
+      /** Its model's message ended before `args` were whole: no more of them comes. */
+      cut?: true;
     }
+  /** All there is by now of the `args` of a call sent `open`. With neither `open` nor `cut`, they are whole. */
+  | { type: "mcp.more"; callId: string; args: Record<string, unknown>; open?: true; cut?: true }
   /** Protocol 8: the bridge asks which tools this run may use (`tools/list`); answered with `mcp.tools`. */
   | { type: "mcp.list"; callId: string; taskId: string; token: string }
   /** Protocol 8: one event of a running `brain.turn`. */
@@ -5208,6 +5246,12 @@ export interface McpToolInfo {
  * The runner sets it on the tools every run reaches for; the server on what one kind of run needs at once.
  */
 export const MCP_ALWAYS_LOAD = "anthropic/alwaysLoad";
+
+/**
+ * A tool's `_meta` key the runner reads: the field of its input, a text, that the server acts on line by line while the
+ * model writes it (ADR 0341 §7). Only calls of a tool listed with it are ever sent `open`.
+ */
+export const MCP_LIVE = "agentes/live";
 
 /** Most tools one `mcp.tools` frame carries. */
 export const MCP_TOOLS_MAX = 200;
@@ -5424,6 +5468,13 @@ export function parseCursorModels(v: unknown): CursorModelInfo[] {
 }
 
 /**
+ * A program's path as an AppArmor profile names it: plain characters alone, since people paste it in a shell, and one
+ * program. Its only `*` is the version in the runner's own folder of copies: any other would let more programs through.
+ */
+export const isAppArmorPath = (v: unknown): v is string =>
+  isString(v) && v.length <= 400 && /^\/[\w@.+\-/]*\w$/.test(v.replace("/clis/antigravity-*/", "/clis/antigravity/"));
+
+/**
  * `hello.executors`: only `claude`, `codex`, `cursor`, `opencode`, `grok`, `antigravity` and `devin`, each with a short
  * version line (and Claude Code's login, Codex's sandbox on Windows), and `broken`: the error line of each of them that
  * is there and can't start.
@@ -5436,11 +5487,16 @@ export function parseExecutors(v: Record<string, unknown>): NonNullable<RunnerIn
     if (!isObject(e) || !isString(e.version)) continue;
     const authMethod = word(e.authMethod);
     const plan = word(e.plan);
-    const path = name === "codex" && isString(e.path) && /^[^\0\r\n]{1,500}$/.test(e.path) ? e.path : undefined;
+    const held = name === "antigravity" && e.sandbox === "none";
+    const path =
+      (name === "codex" && isString(e.path) && /^[^\0\r\n]{1,500}$/.test(e.path)) || (held && isAppArmorPath(e.path))
+        ? (e.path as string)
+        : undefined;
     out[name] = {
       version: e.version.replace(/\s+/g, " ").trim().slice(0, 80),
       ...(path ? { path } : {}),
       ...(name === "codex" && isCodexSandbox(e.sandbox) ? { sandbox: e.sandbox } : {}),
+      ...(held ? { sandbox: "none" as const } : {}),
       ...(typeof e.loggedIn === "boolean" ? { loggedIn: e.loggedIn } : {}),
       ...(authMethod ? { authMethod } : {}),
       ...(plan ? { plan } : {}),
@@ -6106,6 +6162,17 @@ export function parseRunnerFrame(raw: string): RunnerFrame | null {
         tool: f.tool.slice(0, 64),
         args,
         ...(isRunToolToken(f.token) ? { token: f.token } : {}),
+        ...(f.open === true ? { open: true } : f.cut === true ? { cut: true } : {}),
+      };
+    }
+    case "mcp.more": {
+      if (!isString(f.callId) || !isObject(f.args) || Array.isArray(f.args)) return null;
+      if (JSON.stringify(f.args).length > MCP_ARGS_MAX_CHARS) return null;
+      return {
+        type: "mcp.more",
+        callId: f.callId.slice(0, 64),
+        args: f.args,
+        ...(f.open === true ? { open: true } : f.cut === true ? { cut: true } : {}),
       };
     }
     case "mcp.list":

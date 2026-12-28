@@ -216,6 +216,24 @@ describe("consolidation", () => {
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
+  test("a new number in the same sentence replaces the old one, and two facts apart by a number both stay", async () => {
+    f = await setup();
+    const port = (n: number, was: number) =>
+      `O servidor de testes azul fica na porta ${n} (corrige o valor anterior, ${was}).`;
+    const save = (subject: string, content: string) => consolidateItem(f.db, { ...base(f), subject, content });
+    const first = await save("blue port", port(8230, 8841));
+    const second = await save("blue port", port(8286, 8230));
+    expect([second.action, second.previous?.id]).toEqual(["superseded", first.item.id]);
+    // In a long memory too, whatever letters the number is written with.
+    const words = Array.from({ length: 45 }, (_, i) => `palavra${"abcdefghijklmnopqrstuvwxyz"[i % 26]}${"xyz"[i % 3]}`);
+    const long = (version: string) => `A API roda na ${version}: ${words.join(" ")}.`;
+    await save("api", long("v2"));
+    expect((await save("api", long("v3"))).action).toBe("superseded");
+    await save("store 3", "A loja 3 abre de segunda a sábado das nove às dezoito, sem pausa.");
+    await save("store 4", "A loja 4 abre de segunda a sábado das nove às dezoito, sem pausa.");
+    expect((await consolidateOrg(f.context, f.org.id)).merged).toBe(0);
+  });
+
   test("periodic consolidation dedupes, decays unused items and archives stale ones (pinned never)", async () => {
     f = await setup();
     const a = await consolidateItem(f.db, { ...base(f), subject: "a", content: "Customers pay yearly" });
@@ -583,7 +601,7 @@ describe("reflect (capture)", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "QA", handle: qaHandle },
+      { name: "QA", handle: qaHandle, audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: qa.id });
@@ -1193,14 +1211,14 @@ describe("outcomes and agent-to-agent signals", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Ada", handle: "ada" },
+      { name: "Ada", handle: "ada", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const atlas = await createAgent(
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Atlas", handle: "atlas" },
+      { name: "Atlas", handle: "atlas", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
 
@@ -1255,21 +1273,21 @@ describe("outcomes and agent-to-agent signals", () => {
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Ada", handle: "ada" },
+      { name: "Ada", handle: "ada", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const atlas = await createAgent(
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Atlas", handle: "atlas" },
+      { name: "Atlas", handle: "atlas", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     const bob = await createAgent(
       f.db,
       f.owner.id,
       f.org.id,
-      { name: "Bob", handle: "bob" },
+      { name: "Bob", handle: "bob", audienceMode: "everyone" },
       { model: "claude-sonnet-5-5" },
     );
     for (const [i, who] of [atlas, bob, atlas].entries()) {
@@ -1330,6 +1348,7 @@ describe("proposals for teammates (one card, a row per agent and kind of change)
         handle,
         role: "Dev",
         instructions: "Seja breve.",
+        audienceMode: "everyone",
         ...extra,
       },
       { model: "claude-sonnet-5-5" },

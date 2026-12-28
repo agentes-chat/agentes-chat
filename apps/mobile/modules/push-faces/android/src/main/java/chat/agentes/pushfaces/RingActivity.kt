@@ -84,24 +84,31 @@ class RingActivity : Activity() {
     take(Intent().putExtras(CallRings.bundleOf(next)))
   }
 
+  /** Its time as this page last knew it is past: pushed again since, it goes on. */
+  private fun past() {
+    val left = CallRings.idOf(data)?.let { CallRings.left(this, it) } ?: 0
+    if (left > 0) handler.postDelayed(::past, left) else over()
+  }
+
   private fun take(intent: Intent) {
     data = CallRings.dataOf(intent.extras)
     val id = CallRings.idOf(data)
     val left = if (id == null) 0L else CallRings.left(this, id)
     if (left <= 0) return finishAndRemoveTask()
     handler.removeCallbacksAndMessages(null)
-    handler.postDelayed(::over, left)
+    handler.postDelayed(::past, left)
     if (intent.action == ANSWER) CallRings.answer(this, data)
     if (!isFinishing) draw()
   }
 
   private fun draw() {
     val from = CallRings.callerOf(data)
-    title = "${from.name}, ${getString(androidx.core.R.string.call_notification_incoming_text)}"
+    title = "${from.name}, ${CallRings.lineOf(this, from)}"
     setContentView(
       RingScene(
         this,
         from,
+        CallRings.reasonOf(this, data, from),
         RingColors(CallRings.night(this)),
         answered = false,
         decline = { CallRings.decline(this, data) },

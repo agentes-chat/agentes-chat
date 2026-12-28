@@ -7,6 +7,7 @@ import {
   newClientId,
   outbox,
   sendHelpers,
+  UNTYPED,
   type useApi,
   useCreateMission,
   useMaxFileBytes,
@@ -14,14 +15,15 @@ import {
   usePostMessage,
   useSettings,
 } from "@agenteschat/client";
-import { type FoundKey, looksLikeApiKey, withoutApiKeys } from "@agenteschat/client/lib/api-key-text";
+import { type FoundKey, looksLikeApiKey } from "@agenteschat/client/lib/api-key-text";
 import { canTalk } from "@agenteschat/client/lib/audience";
 import { draftKeyOf } from "@agenteschat/client/lib/composer-drafts";
 import { createDraftFiles } from "@agenteschat/client/lib/draft-files";
 import { errorText, sendFailureOf, sendNeedsEdit, sendWaits } from "@agenteschat/client/lib/errors";
 import { offersEveryone } from "@agenteschat/client/lib/everyone";
 import { formatBytes, MAX_UPLOAD_MB } from "@agenteschat/client/lib/files";
-import { isMediaAlone, mediaTabsOf, textOrMedia } from "@agenteschat/client/lib/media";
+import { mentionsHandle } from "@agenteschat/client/lib/markdown";
+import { isMediaAlone, mediaTabsOf } from "@agenteschat/client/lib/media";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
   type DraftQuote,
@@ -29,11 +31,15 @@ import {
   forgetQuotes,
   insertQuote,
   MAX_QUOTES,
+  messageSource,
+  quotesAlone,
+  recallQuotes,
   rememberQuote,
 } from "@agenteschat/client/lib/quotes";
-import { localMeta } from "@agenteschat/client/lib/reply";
+import { localMeta, replyOf, sentWith } from "@agenteschat/client/lib/reply";
 import { retryAnswer } from "@agenteschat/client/lib/retry-answer";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
+import { appAuthor } from "@agenteschat/client/lib/via";
 import { micShown, voiceOf, voiceSetupAsk } from "@agenteschat/client/lib/voice";
 import { isIdHandle } from "@agenteschat/ui/names";
 import { useQueryClient } from "@tanstack/react-query";
@@ -47,8 +53,8 @@ import { Linking, Platform } from "react-native";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { handKeyToConnectAi } from "../../ai/connect-flow";
-import { openConnectAi } from "../../ai/NoAiCard";
+import { askSharing, sharingAsks } from "../../ai-sharing/ask";
+import { HeldLine } from "../../ai-sharing/HeldLine";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
 import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
@@ -58,28 +64,28 @@ import { RemindSheet } from "../../reminders/RemindSheet";
 import { takeShareHandoff, useShareHandoff } from "../../share/handoff";
 import { suggestAgent } from "../../share/suggestions";
 import type { useDirectory } from "../../shared/hooks";
-import { agentLook, previewOf } from "../../shared/logic";
+import { agentLook } from "../../shared/logic";
 import type { useSheet } from "../../shared/SheetHost";
-import { vaultHref } from "../../vault/logic";
-import { discardVoice, retryVoice } from "../../voice/outbox";
-import { useSayVoiceRefusal } from "../../voice/useVoiceTake";
+import { discardVoice, retryVoice, type VoiceSend } from "../../voice/outbox";
+import { type TakeExtras, useSayVoiceRefusal } from "../../voice/useVoiceTake";
 import { VoiceSetupSheet } from "../../voice/VoiceSetupSheet";
 import { AttachmentStrip, MAX_PENDING, type PendingFile } from "../AttachmentStrip";
 import { useAttachLink } from "../attach/useAttachPanel";
 import { ChannelPicker } from "../ChannelPicker";
-import { KeyGuardSheet } from "../KeyGuardSheet";
-import { handKeyToVault } from "../key-guard";
 import { parseSlash, runInConversation } from "../logic";
 import { MediaPickerSheet } from "../MediaPickerSheet";
 import { MentionPicker } from "../MentionPicker";
 import { newMissionHref } from "../new-mission";
+import type { QuotedMessage } from "../OriginalCard";
 import { ReplyQuote } from "../QuoteLine";
 import { uploadLocalFile } from "../send-files";
 import { datedBehind } from "../send-order";
 import { MissionSummaryView, PlusActions, type PlusPick } from "../sheets";
 import { lockedIn, TalkComposerHint } from "../TalkAsks";
+import { useKeyGuard } from "../useKeyGuard";
 import { useLatest } from "./hooks";
 import type { ChatData } from "./useChatData";
+import { useMessageChanges } from "./useMessageChanges";
 
 const boxes = createDraftFiles<PendingFile>();
 
@@ -126,36 +132,24 @@ export function useChatSend({
   leavePlace: () => void;
   data: Pick<
     ChatData,
+    | "changeOlder"
     | "channel"
     | "dm"
     | "dmAgentId"
     | "isThread"
+    | "leaveOlder"
     | "list"
     | "live"
     | "mentionMembers"
     | "mission"
     | "org"
-    | "planHeld"
     | "roster"
     | "sendIntent"
     | "sendTyping"
   >;
 }) {
-  const {
-    channel,
-    dm,
-    dmAgentId,
-    isThread,
-    list,
-    live,
-    mentionMembers,
-    mission,
-    org,
-    planHeld,
-    roster,
-    sendIntent,
-    sendTyping,
-  } = data;
+  const { channel, dm, dmAgentId, isThread, list, live, mentionMembers, mission, org, roster, sendIntent, sendTyping } =
+    data;
   // ── Sending ──
   // Without a connection (no internet, or the server restarting) a message isn't "failed": it waits with a
   // clock and goes by itself when the connection is back, from whatever screen is open (`useSendWaiting`).
@@ -228,7 +222,7 @@ export function useChatSend({
   const quoteKey = draftKeyOf(channelId, threadId);
   const [quoteInsert, setQuoteInsert] = useState<ComposerProps["insert"]>(null);
   const quoteText = useCallback(
-    (passage: string, messageId: string) => {
+    (passage: string, message: Message) => {
       // Once: a field mounted again (its conversation's rights changed) gets the same request and must not quote twice.
       let done = false;
       setQuoteInsert({
@@ -240,12 +234,13 @@ export function useChatSend({
             toast({ title: t("channel.quoteFull", { max: MAX_QUOTES }), icon: "x" });
             return null;
           }
-          rememberQuote(quoteKey, passage, { kind: "message", messageId });
+          const name = appAuthor(message.meta)?.name ?? dir.nameOf(message.author);
+          rememberQuote(quoteKey, passage, messageSource(message, name), draft);
           return insertQuote(draft, caret, passage);
         },
       });
     },
-    [quoteKey, toast, t],
+    [quoteKey, toast, t, dir],
   );
   const takeQuotes = (text: string): { quotes?: DraftQuote[] } => {
     const quotes = draftQuotes(quoteKey, text);
@@ -262,9 +257,10 @@ export function useChatSend({
   };
   const takeQuote = (files: ArtifactRef[] = []) => {
     const liveRef = takeAbout();
-    if (!quote) return files.length > 0 ? { ...localMeta(null, "", files), ...liveRef } : about ? liveRef : undefined;
+    if (!answered)
+      return files.length > 0 ? { ...localMeta(null, "", files), ...liveRef } : about ? liveRef : undefined;
     setQuote(null);
-    return { ...localMeta(quote, dir.nameOf(quote.author), files), ...liveRef };
+    return { ...localMeta(answered, dir.nameOf(answered.author), files), ...liveRef };
   };
   const qc = useQueryClient();
   const voiceRefused = useSayVoiceRefusal();
@@ -285,10 +281,11 @@ export function useChatSend({
       // Only a change to its text can make it go: it leaves the list and the text returns to the field.
       else if (sendNeedsEdit(m.sendFailure)) {
         qc.setQueryData<Message[]>(keys.messages(orgId, channelId), (list) => list?.filter((x) => x.id !== m.id));
+        recallQuotes(quoteKey, m);
         setCaptionBack({ text: m.body, at: Date.now(), join: true });
       } else retryRef.current(m);
     },
-    [qc, voiceRefused, orgId, channelId, behindFiles],
+    [qc, voiceRefused, orgId, channelId, behindFiles, quoteKey],
   );
   // "Try again" under a message no agent could answer: the agent answers that same message again; only when it
   // can't, the same words go again, here (the web's `resend`).
@@ -297,7 +294,7 @@ export function useChatSend({
   const onResend = useCallback(
     (m: Message) =>
       retryAnswer(api, orgId, m, () => {
-        sendRef.current(m.body, threadId);
+        sendRef.current(m.body, threadId, { ...UNTYPED, ...sentWith(m.meta, threadId) });
         toEnd();
       }).catch((error) => toast({ title: errorText(t, error), icon: "x" })),
     [api, orgId, threadId, toEnd, toast, t],
@@ -379,36 +376,32 @@ export function useChatSend({
     else sendText(t("mobile.chat.summaryMessage"));
   };
 
-  /**
-   * A key in the words (`KeyGuardSheet`, the web's `KeyGuardDialog`): the field already let them go, so nothing is sent
-   * until the person picks, and the words come back to the field unless they send them as typed.
-   */
-  const guardKey = (text: string, found: FoundKey, sendAnyway: () => void) => {
-    let picked = false;
-    const back = (words: string) => {
-      if (words) setCaptionBack({ text: words, at: Date.now(), join: true });
-    };
-    sheet.open(
-      <KeyGuardSheet
-        found={found}
-        managesKeys={can(org, "manage_credentials") && !planHeld}
-        onPick={(choice) => {
-          picked = true;
-          sheet.close(() => {
-            if (choice === "send") return sendAnyway();
-            back(withoutApiKeys(text));
-            if (choice === "vault") {
-              handKeyToVault(found);
-              router.push(vaultHref.create("personal") as never);
-            } else if (choice === "ai") {
-              handKeyToConnectAi(found.key);
-              openConnectAi({ intent: "api_key" });
-            }
-          });
-        }}
-      />,
-      { onClose: () => !picked && back(text) },
-    );
+  const askAboutKey = useKeyGuard(sheet);
+  const guardKey = (text: string, found: FoundKey, sendAnyway: () => void) =>
+    askAboutKey(text, found, {
+      back: (words) => {
+        if (words) setCaptionBack({ text: words, at: Date.now(), join: true });
+      },
+      send: sendAnyway,
+    });
+
+  // ── What goes to agents waits for my yes to AI companies (ADR 0346) ──
+  // Asked before the words leave the field, where an agent is here or the words name one. What this doesn't foresee is
+  // refused by the server and asked then (`settleSharing`).
+  const toAgents = (text: string) =>
+    Boolean(dmAgentId) || channelAgents.length > 0 || dir.agents.some((a) => mentionsHandle(text, a.handle));
+  // What "Agora não" kept from going: the line over the field, whose "Rever" asks again and sends it (`go`), or leaves
+  // it in the field (a take, what another app shared).
+  const [held, setHeld] = useState<{ go?: () => void } | null>(null);
+  /** Sends with `go` once I said yes; false when there is nothing to ask here. */
+  const holdForYes = (text: string, go: () => void, kept?: () => void): boolean => {
+    if (!sharingAsks(qc) || !toAgents(text)) return false;
+    void askSharing(true).then((allowed) => {
+      setHeld(allowed ? null : kept ? {} : { go });
+      if (allowed) go();
+      else kept?.();
+    });
+    return true;
   };
 
   // Sending always goes to the end. While an agent works, "Parar e mandar" makes it read this one now.
@@ -446,7 +439,7 @@ export function useChatSend({
                 });
                 if (m.threadId !== threadId) router.push(chatHref(m.channelId, m.threadId));
               },
-              onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+              onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
             },
           );
         else openNewMission(cmd.arg);
@@ -471,7 +464,7 @@ export function useChatSend({
           { missionId: mission.id, action },
           {
             onSuccess: () => toast({ title: t(`mobile.chat.missionDone.${action}`), agentId: mission.agentId }),
-            onError: () => toast({ title: t("mobile.app.failed"), icon: "x" }),
+            onError: (err) => toast({ title: errorText(t, err, i18n.language), icon: "x" }),
           },
         );
       }
@@ -508,7 +501,11 @@ export function useChatSend({
   }, [toEnd]);
   // A take goes with the words typed beside it and the files waiting above the field, in one message. The files that
   // can't upload keep the take, paused, and the words in the field (the composer puts them back).
-  const withVoice = async (typed: string) => {
+  const withVoice = async (typed: string): Promise<TakeExtras | null> => {
+    if (sharingAsks(qc) && toAgents(typed) && !(await askSharing(true))) {
+      setHeld({});
+      return null;
+    }
     // A key typed beside the take: the take goes without the words, which wait on the key guard. Asked only once the
     // take goes: when the files can't upload, the composer keeps the words, key and all, and nothing was sent.
     const found = looksLikeApiKey(typed);
@@ -528,7 +525,7 @@ export function useChatSend({
     // What was selected in the file goes with the take, as with text, and the quote over the field goes.
     const liveRef = about ?? undefined;
     if (about) dropTalkAbout(channelId);
-    return { text, artifacts, ...(liveRef ? { liveRef } : {}) };
+    return { text, artifacts, ...(liveRef ? { liveRef } : {}), ...(text ? takeQuotes(text) : {}) };
   };
   const onRecording = useCallback(() => sendTyping(threadId, undefined, "voice"), [sendTyping, threadId]);
   // "recording audio…" goes on for the others while my recording uploads here; the server keeps it from then until the
@@ -551,8 +548,11 @@ export function useChatSend({
     return () => clearInterval(timer);
   }, [uploading, sendTyping, threadId]);
   const sendMedia = (media: MessageMedia) => {
-    sendText("", { ...takeQuote(), media });
-    toEnd();
+    const go = () => {
+      sendText("", { ...takeQuote(), media });
+      toEnd();
+    };
+    if (!holdForYes("", go)) go();
     sheet.close();
   };
   // Over the "+" when it opens from there (a step back to it), on its own from the field's button.
@@ -595,10 +595,22 @@ export function useChatSend({
     }
   };
   const [captionBack, setCaptionBack] = useState<{ text: string; at: number; join?: boolean } | null>(null);
+  const { cancelEdit, editing, endEdit, onDelete, onEdit, saveEdit } = useMessageChanges({
+    orgId,
+    channelId,
+    asked: [replyAt, quoteInsert?.at, captionBack?.at].join(),
+    answering: quote !== null,
+    askAboutKey,
+    // What answers it says so, and holds none of its words.
+    onGone: (id) =>
+      setQuote((q) => (q?.id === id && !q.deleted ? { ...q, body: "", meta: {}, deleted: true as const } : q)),
+    data,
+  });
   // The local files a take carried, by their uploaded ids: a refused take puts them back above the field.
   const sentWithVoice = useRef(new Map<string, PendingFile>());
   const voiceTakeBack = useCallback(
-    ({ text, artifacts }: { text: string; artifacts: ArtifactRef[] }) => {
+    ({ text = "", artifacts = [], quotes }: VoiceSend) => {
+      recallQuotes(quoteKey, { body: text, meta: { quotes } });
       if (text) setCaptionBack({ text, at: Date.now(), join: true });
       const files = artifacts.flatMap((a) => {
         const file = sentWithVoice.current.get(a.id);
@@ -606,7 +618,7 @@ export function useChatSend({
       });
       if (files.length > 0) setPending((now) => [...files, ...now].slice(0, MAX_PENDING));
     },
-    [setPending],
+    [setPending, quoteKey],
   );
   // "Apagar gravação" on a voice note that didn't go: the recording goes, what was typed and attached comes back.
   // "Cancelar" while a message's files go up brings them back the same way (`deliverFiles`).
@@ -614,7 +626,7 @@ export function useChatSend({
     (m: Message) => {
       if (m.clientId && canCancelUpload(m.clientId)) return cancelUpload(m.clientId);
       const item = discardVoice(qc, m.clientId);
-      if (item) voiceTakeBack({ text: item.text ?? "", artifacts: item.artifacts ?? [] });
+      if (item) voiceTakeBack(item);
     },
     [qc, voiceTakeBack],
   );
@@ -633,13 +645,15 @@ export function useChatSend({
     return picked.slice(0, Math.max(0, MAX_PENDING - pending.length));
   };
   const removePending = (id: string) => setPending((now) => now.filter((f) => f.id !== id));
-  // A draft past the length limit goes as a text file instead, which agents open like any other.
+  // A draft past the length limit goes as a text file instead, which agents open like any other. What it quotes stays
+  // in the field, with where it is from.
   const longAsFile = (text: string) => {
     const dir = new Directory(Paths.cache, "drafts", String(Date.now()));
     dir.create({ intermediates: true, idempotent: true });
     const file = new File(dir, t("channel.tooLong.fileName"));
-    file.write(text);
+    file.writeSync(text);
     addPending([{ uri: file.uri, name: file.name, type: "text/plain" }]);
+    return quotesAlone(quoteKey, text);
   };
   const uploadOne = (picked: LocalFile, signal?: AbortSignal): Promise<ArtifactRef> =>
     uploadLocalFile(api, qc, orgId, { channelId, threadId }, picked, signal);
@@ -665,7 +679,7 @@ export function useChatSend({
   // the server's copy takes its place. One that can't go up turns "Not sent" with "Try again".
   const sendWithFiles = (text: string, how: SendHow, files: readonly PendingFile[] = pending) => {
     if (files.length === 0) return;
-    const replyTo = quote;
+    const replyTo = answered;
     if (replyTo) setQuote(null);
     const liveRef = takeAbout();
     const clientId = newClientId();
@@ -728,6 +742,7 @@ export function useChatSend({
           return { ...file, id: `${Date.now()}-${i}-${f.uri}`, state: "waiting" };
         });
         setPending((now) => [...back, ...now].slice(0, MAX_PENDING));
+        recallQuotes(quoteKey, local);
         if (local.body) setCaptionBack({ text: local.body, at: Date.now(), join: true });
         return;
       }
@@ -770,15 +785,23 @@ export function useChatSend({
   useEffect(() => {
     if (!shareIn || !shareReady) return;
     takeShareHandoff(shareIn.at);
-    if (shareIn.files.length > 0) {
-      const files = shareIn.files.map(
-        (f, i): PendingFile => ({ ...f, id: `${shareIn.at}-${i}-${f.uri}`, state: "sending" }),
-      );
-      sendWithFiles(shareIn.text, "join", files);
-    } else if (shareIn.text) {
-      sendText(shareIn.text);
-      toEnd();
-    }
+    const files = shareIn.files.map(
+      (f, i): PendingFile => ({ ...f, id: `${shareIn.at}-${i}-${f.uri}`, state: "sending" }),
+    );
+    const go = () => {
+      if (files.length > 0) sendWithFiles(shareIn.text, "join", files);
+      else if (shareIn.text) {
+        sendText(shareIn.text);
+        toEnd();
+      }
+    };
+    // Not allowed: it waits in the field, words and files, as if I had put it there.
+    const asked = holdForYes(shareIn.text, go, () => {
+      if (files.length > 0)
+        setPending((now) => [...now, ...files.map((f) => ({ ...f, state: "waiting" as const }))].slice(0, MAX_PENDING));
+      if (shareIn.text) setCaptionBack({ text: shareIn.text, at: Date.now(), join: true });
+    });
+    if (!asked) go();
   }, [shareIn?.at, shareReady]);
   const pickedAsset = (a: ImagePicker.ImagePickerAsset) => ({
     uri: a.uri,
@@ -864,7 +887,7 @@ export function useChatSend({
         const dir = new Directory(Paths.cache, "pasted", String(Date.now()));
         dir.create({ intermediates: true, idempotent: true });
         const file = new File(dir, "image.png");
-        file.write(image.data.slice(image.data.indexOf(",") + 1), { encoding: "base64" });
+        file.writeSync(image.data.slice(image.data.indexOf(",") + 1), { encoding: "base64" });
         addPending([
           {
             uri: file.uri,
@@ -907,6 +930,7 @@ export function useChatSend({
   // to the next: an agent's work arrives here many times a second, and none of it redraws the field under the
   // person's typing. What it calls reads the conversation as it is at that moment (`useLatest`).
   const sendFromField = useLatest(onSend);
+  const holdFromField = useLatest((text: string, go: () => void) => holdForYes(text, go));
   const voiceFromField = useLatest(withVoice);
   const voiceAsk = useLatest(askVoice);
   const plusFromField = useLatest(openPlus);
@@ -923,8 +947,6 @@ export function useChatSend({
   const longFromField = useLatest(longAsFile);
   const removeFromStrip = useLatest(removePending);
   const cancelQuote = useCallback(() => setQuote(null), []);
-  const quoteName = quote ? dir.nameOf(quote.author) : null;
-  const quoteWords = quote ? previewOf(textOrMedia(t, quote.body, quote.meta)) : "";
   const canAttach = pending.length < MAX_PENDING;
   const dropAbout = useCallback(() => dropTalkAbout(channelId), [channelId]);
   // Whom it answers, over the field; in a live file's conversation, else what the person had selected in the file.
@@ -933,6 +955,8 @@ export function useChatSend({
   const talks = can(org, "talk_to_agents");
   const onText = useCallback(
     (text: string) => {
+      // Erased: nothing waits any more.
+      if (!text.trim()) setHeld(null);
       const next = lockedIn(text, dir.agents, talks);
       setLocked((before) =>
         before.length === next.length && before.every((a, i) => a.id === next[i]?.id) ? before : next,
@@ -940,19 +964,43 @@ export function useChatSend({
     },
     [dir.agents, talks],
   );
+  // It is about the field in front, which an edit changes.
+  const editedId = editing?.message.id;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each time that field changes
+  useEffect(() => setHeld(null), [editedId]);
+  const reviewHeld = useLatest(() => {
+    const go = held?.go;
+    void askSharing(Boolean(go)).then((allowed) => {
+      if (!allowed) return;
+      setHeld(null);
+      go?.();
+    });
+  });
+  // Whom the draft names: an edit calls nobody.
+  const namesLocked = locked.length > 0 && !editedId;
   const composerBanner = useMemo(
-    () => (locked.length > 0 ? <TalkComposerHint agents={locked} /> : undefined),
-    [locked],
-  );
-  // What the next message answers, the field's own first row.
-  const composerQuote = useMemo(
     () =>
-      quoteName !== null ? (
-        <ReplyQuote name={quoteName} words={quoteWords} onCancel={cancelQuote} />
-      ) : about ? (
-        <LiveQuote liveRef={about} onDrop={dropAbout} />
+      namesLocked || held ? (
+        <>
+          {namesLocked ? <TalkComposerHint agents={locked} /> : null}
+          {held ? <HeldLine onReview={reviewHeld} /> : null}
+        </>
       ) : undefined,
-    [quoteName, quoteWords, cancelQuote, about, dropAbout],
+    [namesLocked, locked, held, reviewHeld],
+  );
+  // With what it says now.
+  const answered = useMemo(() => quote && (list.find((m) => m.id === quote.id) ?? quote), [quote, list]);
+  const answers = useMemo(
+    () => replyOf(localMeta(answered, answered ? dir.nameOf(answered.author) : "", [])),
+    [answered, dir],
+  );
+  // What the next message answers, the field's own first row. `onJump` goes to it.
+  const composerQuote = useCallback(
+    (onJump: (to: QuotedMessage) => void) => {
+      if (answers) return <ReplyQuote reply={answers} onJump={onJump} onCancel={cancelQuote} />;
+      return about ? <LiveQuote liveRef={about} onDrop={dropAbout} /> : undefined;
+    },
+    [answers, cancelQuote, about, dropAbout],
   );
   // Photos and files waiting to go, inside the field over their caption.
   const composerAttachments = useMemo(
@@ -985,18 +1033,25 @@ export function useChatSend({
   const onFocusField = useCallback(() => sendIntent("focus"), [sendIntent]);
   return {
     afterVoice,
+    answers,
     attachFromPanel,
     attachLink,
     canAttach,
+    cancelEdit,
     captionBack,
     channelAgents,
     composerAttachments,
     composerBanner,
     composerQuote,
     composerMedia,
+    editing,
+    endEdit,
     helloAgent,
+    holdFromField,
     longFromField,
     mentionCard,
+    onDelete,
+    onEdit,
     onRecording,
     onReply,
     onResend,
@@ -1011,10 +1066,10 @@ export function useChatSend({
     pickFromPanel,
     plusAnchor: attachLink.plusAnchor,
     plusFromField,
-    quote,
     quoteInsert,
     quoteText,
     replyAt,
+    saveEdit,
     sendFromField,
     talkable,
     voiceFromField,
