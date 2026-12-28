@@ -68,7 +68,7 @@ function Versions({ slug }: { slug: string }) {
               key={v.version}
               leading={<Face who={v.author} size={avatar} live={false} />}
               title={who}
-              titleLines={2}
+              titleLines={0}
               time={time}
               sub={did}
               opens={false}
