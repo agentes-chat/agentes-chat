@@ -271,10 +271,20 @@ public final class RingBook {
   /**
    * Whether the person silenced a ring that is up, from Android 11, where the app isn't told of the volume key, nor of
    * the opened shade, which silences too: it sees only that nothing plays. That says nothing on a phone, or a channel,
-   * that makes no sound.
+   * that makes no sound, nor while the app itself keeps it quiet.
+   *
+   * @param sinceHush since the app took down a ring whose place others take `HUSH_MS` later (ms)
    */
-  static boolean silencedByHand(boolean hasSound, boolean plays, long upFor) {
-    return hasSound && !plays && upFor >= PLAYS_MS;
+  static boolean silencedByHand(boolean hasSound, boolean plays, long upFor, long sinceHush) {
+    return hasSound && !plays && upFor >= PLAYS_MS && sinceHush >= HUSH_MS;
+  }
+
+  /**
+   * Whether a ring that went up this long ago sounds, or is about to, though nothing is heard yet: Android keeps mute
+   * what is posted after it. In doubt it does: a call heard again is a lesser fault than one never heard.
+   */
+  static boolean mayPlay(long upFor, boolean silenced, boolean behind) {
+    return upFor < PLAYS_MS && !silenced && !behind;
   }
 
   /** How long a ring waits (ms), so as not to be muted by the notification the app posted this long ago. */

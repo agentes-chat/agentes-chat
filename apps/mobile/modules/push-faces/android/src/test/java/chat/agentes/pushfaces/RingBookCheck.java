@@ -57,7 +57,10 @@ final class RingBookCheck {
           said.add("" + RingBook.asAlarm(Integer.parseInt(s[1]), s[2].equals("hushed")));
           break;
         case "silencedByHand":
-          said.add("" + RingBook.silencedByHand(s[1].equals("sound"), s[2].equals("plays"), at(s[3])));
+          said.add("" + RingBook.silencedByHand(s[1].equals("sound"), s[2].equals("plays"), at(s[3]), at(s[4])));
+          break;
+        case "mayPlay":
+          said.add("" + RingBook.mayPlay(at(s[1]), s[2].equals("silenced"), s[3].equals("behind")));
           break;
         case "waits":
           said.add("" + RingBook.waits(at(s[1])));

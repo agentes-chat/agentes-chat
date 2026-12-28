@@ -244,14 +244,23 @@ rings("it is an alarm where Android lowers what follows other notifications, but
 });
 
 rings("nothing playing, a ring that had time to sound was silenced by the person", () => {
-  expect(story("silencedByHand sound silent 5000", "silencedByHand sound silent 40000")).toEqual(["true", "true"]);
-  // It plays, it was posted just now, or the phone makes no sound anyway.
+  expect(story("silencedByHand sound silent 5000 1500", "silencedByHand sound silent 40000 90000")).toEqual([
+    "true",
+    "true",
+  ]);
+  // It plays, it was posted just now, the phone makes no sound anyway, or the app has just taken down the one before it.
   const not = [
-    "silencedByHand sound plays 9000",
-    "silencedByHand sound silent 4999",
-    "silencedByHand mute silent 9000",
+    "silencedByHand sound plays 9000 90000",
+    "silencedByHand sound silent 4999 90000",
+    "silencedByHand mute silent 9000 90000",
+    "silencedByHand sound silent 9000 1499",
   ];
-  expect(story(...not)).toEqual(["false", "false", "false"]);
+  expect(story(...not)).toEqual(["false", "false", "false", "false"]);
+});
+
+rings("one that went up a moment ago counts as sounding, unless it is known to be quiet", () => {
+  expect(story("mayPlay 0 not not", "mayPlay 4999 not not", "mayPlay 5000 not not")).toEqual(["true", "true", "false"]);
+  expect(story("mayPlay 0 silenced not", "mayPlay 0 not behind")).toEqual(["false", "false"]);
 });
 
 rings("it waits out the second in which Android mutes what follows the app's last notification", () => {
