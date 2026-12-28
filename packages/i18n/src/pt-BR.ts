@@ -13111,7 +13111,7 @@ export const ptBR = {
       fromLink: "Trazer de um link do GitHub",
       fromZip: "Enviar um .zip",
       filters: "Filtrar skills",
-      all: "Tudo",
+      all: "Todas",
       learned: "Aprendidas pelos agentes",
       mine: "Só minhas",
       colSkill: "Skill",

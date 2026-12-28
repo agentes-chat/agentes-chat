@@ -14,6 +14,7 @@ import {
   openSkillChanges,
   skillVersionLine,
   skillVersionRows,
+  skillVersionText,
   skillViewer,
 } from "@agenteschat/client/lib/skill-changes";
 import {
@@ -90,12 +91,12 @@ function SkillAbout({ s, title }: { s: SkillDetail; title: string }) {
   const more = Boolean(line) && (cut || plain(s.description) !== plain(line));
   return (
     <>
-      <span className="ac-tailrow">
+      <span className="sk-one__lines">
         <span ref={ref} className="sk-one__line">
           {line}
         </span>
         {more && (
-          <Button variant="link" className="ac-tail" onClick={() => setOpen(true)}>
+          <Button variant="link" onClick={() => setOpen(true)}>
             {t("skills.one.readMore")}
           </Button>
         )}
@@ -249,16 +250,7 @@ function Skill({
   const versions = skillVersionRows(t, i18n.language, s, names);
   const version = versions.find((r) => r.id === versionId) ?? null;
   const kept = useSkillVersion(org.id, s.id, version?.version ?? null);
-  /** What the version shown changed: as it is kept, else the two texts its line has. */
-  const versionText = version && {
-    before: kept.data
-      ? kept.data.before
-      : version.event.before !== null
-        ? { description: s.description, body: version.event.before }
-        : null,
-    after: kept.data?.after ?? { description: s.description, body: version.event.after ?? s.body },
-    files: kept.data?.files ?? [],
-  };
+  const versionText = version && skillVersionText(s, version.event, kept.data);
 
   const done = (saved: SkillSaved) => {
     setEditing(false);
@@ -444,8 +436,10 @@ function Skill({
           title={title}
           meta={<SkillAbout s={s} title={title} />}
           lead={
-            <Button asChild variant="ghost" iconOnly icon="chevronLeft" aria-label={t("skills.title")}>
-              <Link to="/org/$orgId/skills" params={{ orgId: org.id }} />
+            <Button asChild variant="ghost" iconOnly aria-label={t("skills.title")}>
+              <Link to="/org/$orgId/skills" params={{ orgId: org.id }}>
+                <Icon name="chevronLeft" />
+              </Link>
             </Button>
           }
           actions={

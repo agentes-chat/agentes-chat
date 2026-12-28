@@ -4,7 +4,13 @@ import { cardInstallAgent, cardInstallOf } from "@agenteschat/client/lib/action-
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { can } from "@agenteschat/client/lib/permissions";
-import { myChangeText, skillChangeSays, skillReview, skillViewer } from "@agenteschat/client/lib/skill-changes";
+import {
+  myChangeText,
+  skillChangeSays,
+  skillReview,
+  skillsToDecide,
+  skillViewer,
+} from "@agenteschat/client/lib/skill-changes";
 import {
   bySkillUse,
   searchSkills,
@@ -128,7 +134,7 @@ export function SkillsPage({
   }, [scopes.team, scopes.mine, scopes.others, q, forAgent]);
   const learned = listed.filter((s) => s.origin === "agent");
   const mine = listed.filter((s) => (s.ownerUserId ?? s.responsibleUserId) === me.user.id);
-  const waiting = everything.flatMap((s) => (s.nextToDecide ? [{ skill: s, change: s.nextToDecide }] : []));
+  const waiting = skillsToDecide(everything);
   const shown = filter === "agents" ? learned : filter === "mine" ? mine : listed;
 
   const teach = (s: Skill) => {

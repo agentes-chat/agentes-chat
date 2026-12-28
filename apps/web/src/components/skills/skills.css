@@ -366,6 +366,12 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-one__top .ac-pagehead__titleline > .ac-btn {
   margin-inline: calc(-1 * var(--space-3)) calc(-1 * var(--space-1));
 }
+/* "See more" right after the line, or under it when it fills its width. */
+.sk-one__lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+}
 .sk-one__line {
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -547,6 +553,7 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 
 /* What the text below is: someone's change, a version, an update from its link. */
 .sk-card {
+  --card-pad: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
