@@ -25,8 +25,15 @@ import type { Judge } from "../judge";
 import { getMembership, requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
-import { agentsSkillLevel, answersForSkill, personSkillLevel, type SkillLevel } from "../skill-access";
+import {
+  agentsSkillLevel,
+  answersForSkill,
+  personSkillLevel,
+  type SkillLevel,
+  workspaceOwnerId,
+} from "../skill-access";
 import { submitSkillChange } from "../skill-changes";
+import { skillFailure } from "../skill-check-result";
 import { queueSkillDescribe } from "../skill-library";
 import { restoreSkillSnapshot, type SkillSnapshot } from "../skill-updates";
 import {
@@ -43,6 +50,7 @@ import {
   type SkillRow,
   skillFilesOf,
   skillFolderFiles,
+  skillFor,
   skillPersonMayChange,
   skillsOf,
   validateSkill,
@@ -79,13 +87,15 @@ export interface SkillFileEdit {
 
 /**
  * What became of an agent's change to a skill: live as a new version (`updated`), waiting or being checked (`proposed`),
- * or the same as it is (`unchanged`). A team skill's parts that aren't live are `changes` (ADR 0348), with `waitsFor`
+ * back because it failed its evaluation (`returned`, and `failures` says why), or the same as it is (`unchanged`). A team skill's parts that aren't live are `changes` (ADR 0348), with `waitsFor`
  * the person responsible (null: who manages agents); a personal skill's are `proposalIds`, for its person (`personal`).
  * `scripts`: the files among those that run.
  */
 export interface SkillChange {
-  action: "updated" | "proposed" | "unchanged";
+  action: "updated" | "proposed" | "returned" | "unchanged";
   skill?: SkillRow;
+  /** Why each part that came back failed. */
+  failures?: string[];
   proposalIds: string[];
   changes: { id: string; checking: boolean }[];
   waitsFor?: { id: string; name: string } | null;
@@ -181,15 +191,16 @@ const RANK: Record<SkillLevel, number> = { use: 0, suggest: 1, edit: 2 };
  * `load_skill`. Credentials and permission rules never go in. `trust` is the run's (`learnTrust`); `asked`: who is
  * behind the run and, in `words`, who asked for this in their own (`ownWords`, ADR 0092 §5).
  * A team skill (ADR 0348 §5): live at once when who asked answers for it, files that run included. Else it is a change
- * like a person's (`submitSkillChange`), at the higher of two levels: the agent's (`agentsSkillLevel`; one it doesn't
- * have on, which it manages for `asked.person`, it only suggests to) and that of who asked, whose change it then is.
+ * like a person's (`submitSkillChange`). What a person asked for in their words is their change, at their level. What
+ * the agent does by itself is its own, at the agents' level (`agentsSkillLevel`; one it doesn't have on, which it
+ * manages for `asked.person`, it only suggests to), or at the person's when that is higher, as their change.
  * One that edits: live with its receipt once it passes, a file that runs waiting apart from the rest. At "only uses" it
  * is refused: a person's word on the skill stands.
  * A personal skill: live at once when its person asked, or on their own agent's runs; else a proposal for them.
  */
 export async function changeSkillAsAgent(
   deps: { db: Database; pubsub?: PubSub; judge?: Judge; blobs?: BlobStoreResolver; context?: ContextDeps },
-  ctx: RunCtx & { db: Database },
+  ctx: RunCtx & { db: Database; threadRootId?: string },
   slug: string,
   change: string | { body?: string; files?: SkillFileEdit[] },
   trust: "high" | "low",
@@ -275,7 +286,27 @@ export async function changeSkillAsAgent(
       ? "edit"
       : await agentsSkillLevel(ctx.db, skill);
   const theirs = asker && !skill.ownerUserId ? (personSkillLevel(skill, words, asker) ?? "use") : "use";
-  const level = RANK[theirs] > RANK[agentsLevel] ? theirs : agentsLevel;
+  // A change someone asks an agent for is theirs, at their level: an agent that may do more is no way round it.
+  const theyAsked =
+    RANK[theirs] > RANK[agentsLevel] ||
+    (!!asker &&
+      !skill.ownerUserId &&
+      !answers &&
+      RANK[theirs] < RANK[agentsLevel] &&
+      (await checkAsked(deps.context, {
+        orgId: ctx.orgId,
+        agentId: ctx.agentId,
+        runId: ctx.runId,
+        person: words,
+        said: await typedFor({ ...ctx, threadRootId: ctx.threadRootId ?? ctx.triggerMessageId }, words),
+        change: `The skill "${skill.name}", a written method agents follow, is changed.`,
+        adds: "",
+      })) !== "no");
+  const level = theyAsked ? theirs : agentsLevel;
+  if (!decides && theyAsked && level === "use")
+    throw new ForbiddenError(
+      "The person who asked only uses this skill, so their change can't go in. Tell them the person responsible for it can.",
+    );
   if (!decides && level === "use")
     throw new ForbiddenError(
       own
@@ -285,8 +316,7 @@ export async function changeSkillAsAgent(
   if (!skill.ownerUserId && !answers)
     return submitAsAgent(deps, ctx, skill, {
       level: level as "edit" | "suggest",
-      // Their change when it took their level; the agent's own when its own was enough.
-      userId: RANK[theirs] > RANK[agentsLevel] ? words : null,
+      userId: theyAsked ? words : null,
       outside: trust === "low",
       words: await askedWords(ctx.db, ctx, asked?.person),
       body: bodyChanged ? (text as string) : undefined,
@@ -363,6 +393,10 @@ export async function changeSkillAsAgent(
 }
 
 /** An agent's change to a team skill it doesn't answer for: evaluated, or waiting, as `level` says. */
+/** What an agent is told when its change failed and the check gave no reason. */
+const NO_REASON =
+  "Nothing says why: look for a check or an approval it drops, a step it contradicts, or something it sends to someone new.";
+
 async function submitAsAgent(
   deps: { db: Database; pubsub?: PubSub; blobs?: BlobStoreResolver; context?: ContextDeps },
   ctx: RunCtx & { db: Database },
@@ -399,9 +433,10 @@ async function submitAsAgent(
   const second = apart ? await submit(now, undefined, scripts) : null;
   const parts = [first, second].filter((c) => c !== null);
   const open = parts
-    .filter((c) => c.status !== "applied")
+    .filter((c) => c.status === "checking" || c.status === "waiting")
     .map((c) => ({ id: c.id, checking: c.status === "checking" }));
   const updated = parts.some((c) => c.status === "applied");
+  const failures = parts.filter((c) => c.status === "returned").map((c) => skillFailure(c.check) ?? NO_REASON);
   const [responsible] = skill.responsibleUserId
     ? await ctx.db
         .select({ id: schema.users.id, name: schema.users.name })
@@ -409,7 +444,8 @@ async function submitAsAgent(
         .where(eq(schema.users.id, skill.responsibleUserId))
     : [];
   return {
-    action: updated ? "updated" : open.length ? "proposed" : "unchanged",
+    action: updated ? "updated" : open.length ? "proposed" : failures.length ? "returned" : "unchanged",
+    ...(failures.length ? { failures } : {}),
     ...(updated ? { skill: await skillRow(ctx.db, skill) } : {}),
     proposalIds: [],
     changes: open,
@@ -563,6 +599,8 @@ export async function revertSkillChange(db: Database, actorId: string, orgId: st
     .where(and(eq(skills.id, skillId), eq(skills.orgId, orgId), isNull(skills.deletedAt)));
   if (!skill) throw new NotFoundError("Skill not found");
   await requireAgentSkillChange(db, actorId, orgId, skill);
+  // A person's skill goes back to a text only through who answers for it (ADR 0348).
+  if (skill.origin !== "agent") await skillFor(db, actorId, orgId, skill.id, "decide");
   const [last] = await db
     .select()
     .from(agentActions)
@@ -787,8 +825,10 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
     )
     .orderBy(desc(contextUsage.createdAt))
     .limit(1);
-  // What an agent learned by itself its owner answers for (ADR 0348).
-  const responsibleUserId = owner ? null : ((await getAgent(db, orgId, agentId))?.ownerUserId ?? null);
+  // What an agent learned by itself its owner answers for, else the workspace's (ADR 0348).
+  const responsibleUserId = owner
+    ? null
+    : ((await getAgent(db, orgId, agentId))?.ownerUserId ?? (await workspaceOwnerId(db, orgId)));
   await db.transaction(async (tx) => {
     await requireAsRead(tx, orgId, cluster);
     const [skill] = await tx

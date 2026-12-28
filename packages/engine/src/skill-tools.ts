@@ -660,7 +660,12 @@ export function createSkillToolSource(
           };
           if (change.action === "updated")
             return {
-              content: `Updated ${change.skill?.name} (v${change.skill?.version}).${change.changes.length ? ` ${scripts || "The rest"} waits for ${who}.` : ""}`,
+              content: `Updated ${change.skill?.name} (v${change.skill?.version}).${change.changes.length ? ` ${scripts || "The rest"} waits for ${who}.` : ""}${change.failures?.length ? ` The rest didn't pass its evaluation: ${change.failures.join(" ")}` : ""}`,
+            };
+          if (change.action === "returned")
+            return {
+              content: `The change isn't in: it didn't pass its evaluation. ${change.failures?.join(" ") ?? ""} Fix that and call this again, or leave the skill as it is. Nobody was asked about it.`,
+              isError: true,
             };
           if (change.action === "unchanged") return { content: "Nothing changed: it is the same." };
           const why =
@@ -672,7 +677,7 @@ export function createSkillToolSource(
           return {
             content: `${
               change.changes.every((c) => c.checking)
-                ? `${why} is being checked and goes live in a moment if it passes, else it waits for ${who}.`
+                ? `${why} is being checked on the work of the agents that use the skill. If it passes it goes live or waits for ${who}; if not, it stays out.`
                 : `${scripts || why} waits for ${who}. They were told; don't ask them here.`
             } Use your fix in this turn.`,
           };
@@ -906,7 +911,7 @@ export function createSkillToolSource(
     {
       name: UPDATE_SKILL_FROM_SOURCE_TOOL,
       description:
-        "Update the workspace's skills from the links they were installed from, when someone asks ('atualiza a skill deploy', 'update every skill'): `name` one skill, or `all` for every skill installed from a link. New text applies at once (the person sees it with Undo); an update that adds or changes scripts or other files that run waits for a person who manages skills, on a card. When the person who asked can't manage skills, the card goes to someone who can.",
+        "Update the workspace's skills from the links they were installed from, when someone asks ('atualiza a skill deploy', 'update every skill'): `name` one skill, or `all` for every skill installed from a link. New text applies at once (the person sees it with Undo); an update that adds or changes scripts or other files that run waits for the person responsible for the skill, on a card, as does any update of a skill someone else is responsible for. When the person who asked can't manage skills, the card goes to someone who can.",
       scope: "skills:read",
       inputSchema: {
         type: "object",
@@ -1001,7 +1006,11 @@ export function createSkillToolSource(
                   ...(r.scripts.length ? [`adds or changes ${r.scripts.join(", ")}`] : []),
                   ...(r.edited ? ["would replace what agents changed in it"] : []),
                 ].join(" and ");
-                lines.push(`${row.name}: the update ${why}, so it waits for approval.`);
+                lines.push(
+                  why
+                    ? `${row.name}: the update ${why}, so it waits for approval.`
+                    : `${row.name}: the person responsible for it was asked about the update.`,
+                );
               } else {
                 lines.push(`${row.name}: updated to v${r.skill.version}.`);
                 if (ctx.runId) {
@@ -1037,7 +1046,7 @@ export function createSkillToolSource(
                   params: { skillIds: waiting, why },
                 },
               );
-              card = "\nPosted a card: a person who manages skills reviews the files that run and applies it.";
+              card = "\nPosted a card: the person responsible for the skill reads the update and applies it.";
             }
           }
           const more =
