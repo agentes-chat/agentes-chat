@@ -748,6 +748,7 @@ async function insertSkill(db: Database, userId: string, orgId: string, s: TeamS
       body: s.body,
       source: "manual",
       createdByUserId: userId,
+      responsibleUserId: userId,
       metadata: { title: s.title },
     })
     .returning({ id: skills.id });

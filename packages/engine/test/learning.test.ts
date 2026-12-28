@@ -1114,7 +1114,7 @@ describe("agents learn on their own (ADR 0120)", () => {
       return s;
     };
     await skill("mine", { origin: "agent", ownerAgentId: f.agent.id });
-    await skill("frozen", { origin: "agent", ownerAgentId: f.agent.id, locked: true });
+    await skill("frozen", { origin: "agent", ownerAgentId: f.agent.id, agentsLevel: "use" });
     await skill("handbook");
     const { run: work } = await personRun("@dev ship it");
     const fix = (name: string) => invoke(work, "update_skill", { name, body: `# ${name}\n1. The fixed step.` });

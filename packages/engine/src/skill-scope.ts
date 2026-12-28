@@ -6,9 +6,10 @@ import { looksLikeSecret } from "./context/items";
 import { ConflictError, ForbiddenError, isUniqueViolation, NotFoundError } from "./errors";
 import { requirePermission } from "./organizations";
 import { queueSkillDescribe } from "./skill-library";
+import { NEW_ACCESS } from "./skills";
 import type { ToolContext } from "./tools/types";
 
-const { skills, skillFiles } = schema;
+const { skills, skillFiles, skillChanges, skillVersions } = schema;
 export type SkillScope = "personal" | "team";
 
 const ownedSkill = (orgId: string, person: string) =>
@@ -17,29 +18,14 @@ const ownedSkill = (orgId: string, person: string) =>
     isNull(skills.deletedAt),
     or(
       eq(skills.ownerUserId, person),
-      and(
-        isNull(skills.ownerUserId),
-        or(
-          eq(skills.createdByUserId, person),
-          // Older chat skills recorded the requester on their creation receipt alone. Never claim an
-          // automatically learned skill, or one that just happens to be on the person's agent.
-          and(
-            isNull(skills.createdByUserId),
-            eq(skills.origin, "agent"),
-            sql`exists (
-              select 1 from agent_actions made where made.org_id = ${skills.orgId}
-               and made.target_type = 'skill' and made.target_id = ${skills.id}::text
-               and made.kind = 'skill.created' and made.params->>'asked' = 'true'
-               and made.requested_by_user_id = ${person} and made.undone_at is null)`,
-          ),
-        ),
-      ),
+      // A team skill's person responsible, never who merely edits its agent or manages the workspace.
+      and(isNull(skills.ownerUserId), eq(skills.responsibleUserId, person)),
     ),
   );
 
 const missing = () =>
   new NotFoundError(
-    "No skill of yours matches. Only the person who owns a personal skill or created a team skill can change its audience.",
+    "No skill of yours matches. Only the person who owns a personal skill or answers for a team skill can change its audience.",
   );
 
 /** Check ownership before asking, and check again under the lock when acting on the answer. */
@@ -63,8 +49,8 @@ export async function requireOwnSkill(db: Database, orgId: string, person: strin
 
 /**
  * Moving the same skill keeps its id and file references. Its new audience starts with this version,
- * never with earlier uses, text, diffs or pending updates. A team skill without a known creator belongs to the
- * workspace: editing its agent or managing the workspace doesn't make it the requester's.
+ * never with earlier uses, text, diffs, pending updates or changes that wait. A team skill nobody answers for belongs to
+ * the workspace: editing its agent or managing the workspace doesn't make it the requester's.
  */
 export async function changeSkillScope(
   ctx: ToolContext,
@@ -100,6 +86,8 @@ export async function changeSkillScope(
         .set({
           ownerUserId: owner,
           createdByUserId: person,
+          ...NEW_ACCESS,
+          responsibleUserId: owner ? null : person,
           version,
           scopeVersion: version,
           scopeChangedAt: now,
@@ -125,6 +113,8 @@ export async function changeSkillScope(
         .where(and(eq(skills.orgId, orgId), eq(skills.id, s.id)))
         .returning();
       if (!skill) throw new NotFoundError("Skill not found");
+      await db.delete(skillVersions).where(eq(skillVersions.skillId, s.id));
+      await db.delete(skillChanges).where(eq(skillChanges.skillId, s.id));
       // The previous version is no longer readable. Keep the existing rows so a move never bills another upload.
       await db
         .update(skillFiles)

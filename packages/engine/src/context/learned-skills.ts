@@ -12,11 +12,11 @@ import { notifySkillUpdate } from "../notification-producers";
 import { requirePermission } from "../organizations";
 import { enqueue } from "../outbox";
 import { firstIn, productEvent } from "../product-events";
+import { agentsSkillLevel } from "../skill-access";
 import { queueSkillDescribe } from "../skill-library";
 import { restoreSkillSnapshot, type SkillSnapshot } from "../skill-updates";
 import {
   agentSkillByName,
-  agentsImproveSkill,
   classifyFile,
   cleanSkillPath,
   editedByAgents,
@@ -195,7 +195,8 @@ export async function changeSkillAsAgent(
   const managed = !mine;
   const own = skill.origin === "agent" && skill.ownerAgentId === ctx.agentId;
   if (skill.origin === "agent" && !own && !managed) throw new ForbiddenError("That skill belongs to another agent.");
-  if (own && skill.locked) throw new ForbiddenError("A person locked this skill, so it can't be changed.");
+  if (own && skill.agentsLevel === "use")
+    throw new ForbiddenError("A person locked this skill, so it can't be changed.");
   // Their own personal skill, asked in their own words: theirs to decide, as on its page.
   const decides = asked?.decides || (managed && !!skill.ownerUserId && skill.ownerUserId === asked?.words);
   const existing = new Map((await skillFilesOf(ctx.db, skill)).map((f) => [f.path, f]));
@@ -238,9 +239,7 @@ export async function changeSkillAsAgent(
   // A person's own word on the skill stands (ADR 0219): locked, or "Agentes melhoram as skills sozinhos" off, agents
   // don't change it, so nothing goes to the review either.
   if (!own && !decides && !managed) {
-    if (skill.locked)
-      throw new ForbiddenError("A person locked this skill, so agents don't change it: tell them what to change.");
-    if (!(await agentsImproveSkill(ctx.db, skill)))
+    if ((await agentsSkillLevel(ctx.db, skill)) !== "edit")
       throw new ForbiddenError(
         "Agents don't change this skill on their own (a person turned that off for it): tell them what to change.",
       );
@@ -423,6 +422,7 @@ export async function createSkillAsAgent(
         ownerAgentId: ctx.agentId,
         ownerUserId: owner,
         createdByUserId: input.person,
+        responsibleUserId: owner ? null : input.person,
       })
       .onConflictDoNothing()
       .returning();
@@ -689,6 +689,8 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
     )
     .orderBy(desc(contextUsage.createdAt))
     .limit(1);
+  // What an agent learned by itself its owner answers for (ADR 0348).
+  const responsibleUserId = owner ? null : ((await getAgent(db, orgId, agentId))?.ownerUserId ?? null);
   await db.transaction(async (tx) => {
     await requireAsRead(tx, orgId, cluster);
     const [skill] = await tx
@@ -703,6 +705,7 @@ async function promoteCluster(deps: ContextDeps, orgId: string, agentId: string,
         origin: "agent",
         ownerAgentId: agentId,
         ownerUserId: owner,
+        responsibleUserId,
       })
       .returning();
     if (!skill) throw new Error("skill insert returned nothing");
@@ -812,7 +815,7 @@ export async function shareAcrossAgents(deps: ContextDeps, orgId: string) {
 
 /**
  * Agent-made skills unused for `SKILL_ARCHIVE_AFTER_DAYS` (since their last `load_skill`, or since they were made)
- * are archived, restorable in Skills. Never a locked one, one an active routine names, or a person's skill.
+ * are archived, restorable in Skills. Never one its agents only use (a person froze it), one an active routine names, or a person's skill.
  */
 export async function decayAgentSkills(deps: ContextDeps, orgId: string, now = new Date()) {
   const { db } = deps;
@@ -824,7 +827,7 @@ export async function decayAgentSkills(deps: ContextDeps, orgId: string, now = n
       and(
         eq(skills.orgId, orgId),
         eq(skills.origin, "agent"),
-        eq(skills.locked, false),
+        sql`${skills.agentsLevel} is distinct from 'use'`,
         isNull(skills.deletedAt),
         lt(sql`coalesce(${skills.lastUsedAt}, ${skills.createdAt})`, before),
       ),

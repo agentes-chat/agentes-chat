@@ -1,0 +1,276 @@
+import { and, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { recordAudit } from "./audit";
+import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { can, type Membership } from "./organizations";
+import type { SkillRow } from "./skills";
+
+const { skills, organizationMembers, orgRoles } = schema;
+
+/*
+ * Who edits a team skill (ADR 0348): its person responsible, then three levels (edits, suggests, only uses) for
+ * everyone, for the people and roles named, and for the agents that have it on. A personal skill is its person's alone.
+ */
+
+export type SkillLevel = schema.SkillLevel;
+export const SKILL_LEVELS = ["edit", "suggest", "use"] as const satisfies readonly SkillLevel[];
+
+type Viewer = Pick<Membership, "permissions" | "roleIds"> | null;
+
+/** What of a skill says who may do what with it. */
+export type SkillAccessFields = Pick<
+  SkillRow,
+  | "ownerUserId"
+  | "responsibleUserId"
+  | "everyoneLevel"
+  | "editorUserIds"
+  | "editorRoleIds"
+  | "suggesterUserIds"
+  | "suggesterRoleIds"
+>;
+
+/** "Quem pode editar" as the apps read and save it. */
+export interface SkillAccess {
+  /** What every member may do; the highest level a person gets, from here or a list below, is theirs. */
+  everyone: SkillLevel;
+  editors: { userIds: string[]; roleIds: string[] };
+  suggesters: { userIds: string[]; roleIds: string[] };
+  /** What the agents that have it on may do; null: the workspace's "Agentes melhoram as skills sozinhos". */
+  agents: SkillLevel | null;
+}
+
+export const skillAccessOf = (s: SkillAccessFields & Pick<SkillRow, "agentsLevel">): SkillAccess => ({
+  everyone: s.everyoneLevel,
+  editors: { userIds: s.editorUserIds, roleIds: s.editorRoleIds },
+  suggesters: { userIds: s.suggesterUserIds, roleIds: s.suggesterRoleIds },
+  agents: s.agentsLevel,
+});
+
+/**
+ * Whether the person answers for the skill: their own change to it is live at once. A personal skill's person, a team
+ * skill's person responsible, or who manages agents when nobody is.
+ */
+export const answersForSkill = (s: SkillAccessFields, userId: string, membership: Viewer) =>
+  !!membership &&
+  (s.ownerUserId
+    ? s.ownerUserId === userId
+    : s.responsibleUserId
+      ? s.responsibleUserId === userId
+      : can(membership, "manage_agents"));
+
+/** Who sets its levels, decides what waits, deletes it: who answers for it, and who manages agents on a team skill. */
+export const managesSkill = (s: SkillAccessFields, userId: string, membership: Viewer) =>
+  answersForSkill(s, userId, membership) || (!s.ownerUserId && can(membership, "manage_agents"));
+
+/** A person's level on a skill they may read (null: someone else's personal skill, or no longer a member). */
+export function personSkillLevel(s: SkillAccessFields, userId: string, membership: Viewer): SkillLevel | null {
+  if (!membership) return null;
+  if (s.ownerUserId) return s.ownerUserId === userId ? "edit" : null;
+  const named = (userIds: string[], roleIds: string[]) =>
+    userIds.includes(userId) || roleIds.some((id) => membership.roleIds.includes(id));
+  if (managesSkill(s, userId, membership) || s.everyoneLevel === "edit" || named(s.editorUserIds, s.editorRoleIds))
+    return "edit";
+  return s.everyoneLevel === "suggest" || named(s.suggesterUserIds, s.suggesterRoleIds) ? "suggest" : "use";
+}
+
+/** What the person reading a skill may do with it, for the apps. */
+export interface SkillViewer {
+  level: SkillLevel;
+  /** Sets its levels, decides what waits, deletes it (`managesSkill`). */
+  manages: boolean;
+  /** Their own change is live at once (`answersForSkill`). */
+  answers: boolean;
+}
+
+export function skillViewer(
+  s: { ownerUserId: string | null; responsibleUserId: string | null; access: SkillAccess },
+  userId: string,
+  membership: Viewer,
+): SkillViewer {
+  const fields: SkillAccessFields = {
+    ownerUserId: s.ownerUserId,
+    responsibleUserId: s.responsibleUserId,
+    everyoneLevel: s.access.everyone,
+    editorUserIds: s.access.editors.userIds,
+    editorRoleIds: s.access.editors.roleIds,
+    suggesterUserIds: s.access.suggesters.userIds,
+    suggesterRoleIds: s.access.suggesters.roleIds,
+  };
+  return {
+    level: personSkillLevel(fields, userId, membership) ?? "use",
+    manages: managesSkill(fields, userId, membership),
+    answers: answersForSkill(fields, userId, membership),
+  };
+}
+
+/** What the agents that have it on may do with it: its own level, else the workspace's switch. */
+export async function agentsSkillLevel(db: Database, s: Pick<SkillRow, "orgId" | "agentsLevel">): Promise<SkillLevel> {
+  if (s.agentsLevel) return s.agentsLevel;
+  return (await workspaceAgentsImprove(db, s.orgId)) ? "edit" : "use";
+}
+
+/** The workspace's "Agentes melhoram as skills sozinhos" (on by default). */
+export async function workspaceAgentsImprove(db: Database, orgId: string) {
+  const [row] = await db
+    .select({ on: schema.organizationSettings.agentsImproveSkills })
+    .from(schema.organizationSettings)
+    .where(eq(schema.organizationSettings.orgId, orgId));
+  return row?.on ?? true;
+}
+
+/** What each named list holds at most. */
+const MAX_PEOPLE = 500;
+const MAX_ROLES = 100;
+
+/** What `setSkillAccess` changes; what is absent stays. */
+export interface SkillAccessInput extends Partial<SkillAccess> {
+  /** Who answers for it from now on. The person before keeps editing it. */
+  responsibleUserId?: string;
+}
+
+/**
+ * Saves who edits a team skill, on a row its caller already checked (`managesSkill`). Someone no longer in the
+ * workspace drops out of the lists, a person or role on both keeps the higher level, and the person responsible, who
+ * always edits, is on neither. Audited as `skill.access_changed`, and `skill.responsible_changed` when it passes on.
+ */
+export async function setSkillAccess(
+  db: Database,
+  actorId: string,
+  s: SkillRow,
+  input: SkillAccessInput,
+): Promise<SkillRow> {
+  if (s.ownerUserId) {
+    const { agents, ...people } = input;
+    if (Object.values(people).some((v) => v !== undefined))
+      throw new ValidationError("A personal skill is its person's alone", "skill.personal_access");
+    if (agents === undefined) return s;
+  }
+  return db.transaction(async (tx) => {
+    const [now] = await tx
+      .select()
+      .from(skills)
+      .where(and(eq(skills.id, s.id), eq(skills.orgId, s.orgId), eq(skills.scopeVersion, s.scopeVersion)))
+      .for("update");
+    if (!now) throw new NotFoundError("Skill not found");
+    const was = skillAccessOf(now);
+    const responsible = input.responsibleUserId ?? now.responsibleUserId;
+    const passed = responsible !== now.responsibleUserId;
+    const editors = {
+      userIds: [
+        ...(input.editors ?? was.editors).userIds,
+        ...(passed && now.responsibleUserId ? [now.responsibleUserId] : []),
+      ],
+      roleIds: (input.editors ?? was.editors).roleIds,
+    };
+    const suggesters = input.suggesters ?? was.suggesters;
+    // FOR SHARE on the member rows read, as an agent's editors: a removeMember either waits for it or is seen by it.
+    const asked = [
+      ...new Set([...editors.userIds, ...suggesters.userIds, ...(passed && responsible ? [responsible] : [])]),
+    ];
+    const here = new Set(
+      asked.length
+        ? (
+            await tx
+              .select({ userId: organizationMembers.userId })
+              .from(organizationMembers)
+              .where(and(eq(organizationMembers.orgId, s.orgId), inArray(organizationMembers.userId, asked)))
+              .for("share")
+          ).map((m) => m.userId)
+        : [],
+    );
+    if (passed && !(responsible && here.has(responsible)))
+      throw new ValidationError("Only a member of the workspace answers for a skill", "skill.responsible_not_member");
+    const editorIds = [...new Set(editors.userIds)].filter((id) => here.has(id) && id !== responsible);
+    const suggesterIds = [...new Set(suggesters.userIds)].filter(
+      (id) => here.has(id) && id !== responsible && !editorIds.includes(id),
+    );
+    const editorRoles = [...new Set(editors.roleIds)];
+    const suggesterRoles = [...new Set(suggesters.roleIds)].filter((id) => !editorRoles.includes(id));
+    if (editorIds.length + suggesterIds.length > MAX_PEOPLE) throw new ValidationError(`At most ${MAX_PEOPLE} people`);
+    const roles = [...editorRoles, ...suggesterRoles];
+    if (roles.length > MAX_ROLES) throw new ValidationError(`At most ${MAX_ROLES} roles`);
+    if (roles.length > 0) {
+      const known = await tx
+        .select({ id: orgRoles.id })
+        .from(orgRoles)
+        .where(and(eq(orgRoles.orgId, s.orgId), eq(orgRoles.kind, "custom"), inArray(orgRoles.id, roles)));
+      if (known.length !== roles.length) throw new ValidationError("Every role must be one of the workspace's");
+    }
+    const [row] = await tx
+      .update(skills)
+      .set({
+        responsibleUserId: responsible,
+        everyoneLevel: input.everyone ?? was.everyone,
+        editorUserIds: editorIds,
+        editorRoleIds: editorRoles,
+        suggesterUserIds: suggesterIds,
+        suggesterRoleIds: suggesterRoles,
+        agentsLevel: input.agents === undefined ? was.agents : input.agents,
+      })
+      .where(eq(skills.id, s.id))
+      .returning();
+    if (!row) throw new NotFoundError("Skill not found");
+    const to = skillAccessOf(row);
+    const audit = (action: string, details: Record<string, unknown>) =>
+      recordAudit(tx as unknown as Database, {
+        orgId: s.orgId,
+        actor: { type: "person", id: actorId },
+        action,
+        target: { type: "skill", id: s.id },
+        details: { name: s.name, ...details },
+      });
+    if (passed) await audit("skill.responsible_changed", { from: now.responsibleUserId, to: responsible });
+    if (JSON.stringify(to) !== JSON.stringify(was)) await audit("skill.access_changed", { from: was, to });
+    return row;
+  });
+}
+
+/** Refused, in words for whoever asked: they may not `act` on this team skill. */
+export function skillRefusal(act: "suggest" | "change" | "manage") {
+  if (act === "manage")
+    return new ForbiddenError(
+      "Only the person responsible for this skill or who manages agents can do this",
+      "skill.not_manager",
+    );
+  return new ForbiddenError(
+    act === "change" ? "You can suggest a change to this skill, not edit it" : "You can use this skill, not change it",
+    act === "change" ? "skill.not_editor" : "skill.not_suggester",
+  );
+}
+
+/**
+ * Who decides what waits on a skill, as member ids: its person (personal), its person responsible, else who manages
+ * agents. Whoever manages agents may decide too, but only these are told.
+ */
+export const skillDeciders = (
+  s: Pick<SkillRow, "ownerUserId" | "responsibleUserId">,
+  managers: () => Promise<string[]>,
+): Promise<string[]> => {
+  const one = s.ownerUserId ?? s.responsibleUserId;
+  return one ? Promise.resolve([one]) : managers();
+};
+
+/** The person leaves the workspace: `heir` answers for their skills, and they leave every skill's lists. */
+export async function passSkillsOn(db: Pick<Database, "update">, orgId: string, userId: string, heir: string | null) {
+  await db
+    .update(skills)
+    .set({
+      responsibleUserId: heir,
+      // The heir always edits them now: off the lists.
+      ...(heir
+        ? {
+            editorUserIds: sql`array_remove(${skills.editorUserIds}, ${heir}::text)`,
+            suggesterUserIds: sql`array_remove(${skills.suggesterUserIds}, ${heir}::text)`,
+          }
+        : {}),
+    })
+    .where(and(eq(skills.orgId, orgId), eq(skills.responsibleUserId, userId)));
+  await db
+    .update(skills)
+    .set({
+      editorUserIds: sql`array_remove(${skills.editorUserIds}, ${userId}::text)`,
+      suggesterUserIds: sql`array_remove(${skills.suggesterUserIds}, ${userId}::text)`,
+    })
+    .where(
+      and(eq(skills.orgId, orgId), sql`${userId}::text = any(${skills.editorUserIds} || ${skills.suggesterUserIds})`),
+    );
+}

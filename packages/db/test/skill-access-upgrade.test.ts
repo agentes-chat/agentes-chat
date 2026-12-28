@@ -33,11 +33,20 @@ test("existing skills get a person responsible who is still in the workspace, an
     await skill("made-by-gone", "gone", null, true, null);
     await skill("learned", null, agent, false, true);
     await skill("switched-off", "gone", agent, false, false);
+    // Asked of an agent in a conversation: only its creation receipt says by whom.
+    await skill("asked", null, agent, false, null);
+    await pg.query(
+      `insert into agent_actions(id,org_id,agent_id,run_id,channel_id,kind,target_type,target_id,params,requested_by_user_id,undoable_until)
+       select gen_random_uuid(),$1,$2,gen_random_uuid(),gen_random_uuid(),'skill.created','skill',id::text,'{"asked":true}','ana',now()
+       from skills where slug = 'asked'`,
+      [org, agent],
+    );
     await migrateInSteps(db, migrationsFolder, before + 1);
     const { rows } = await pg.query(
       "select slug, responsible_user_id as who, everyone_level as everyone, agents_level as agents from skills order by slug",
     );
     expect(rows).toEqual([
+      { slug: "asked", who: "ana", everyone: "suggest", agents: null },
       { slug: "learned", who: "bia", everyone: "suggest", agents: "edit" },
       { slug: "made-by-ana", who: "ana", everyone: "suggest", agents: null },
       { slug: "made-by-gone", who: null, everyone: "suggest", agents: "use" },

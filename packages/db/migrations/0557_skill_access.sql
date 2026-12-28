@@ -55,11 +55,14 @@ CREATE INDEX "skill_changes_skill_id_created_at_index" ON "skill_changes" USING 
 CREATE INDEX "skill_changes_org_id_by_user_id_index" ON "skill_changes" USING btree ("org_id","by_user_id");--> statement-breakpoint
 CREATE INDEX "skill_versions_org_id_index" ON "skill_versions" USING btree ("org_id");--> statement-breakpoint
 ALTER TABLE "skills" ADD CONSTRAINT "skills_responsible_user_id_users_id_fk" FOREIGN KEY ("responsible_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
--- ADR 0348: whoever made a team skill answers for it while they are still in the workspace, else the owner of the agent
--- that learned it. With neither, who manages agents looks after it.
+-- ADR 0348: whoever made a team skill, or asked an agent for it, answers for it while they are still in the workspace,
+-- else the owner of the agent that learned it. With neither, who manages agents looks after it.
 UPDATE "skills" s SET "responsible_user_id" = coalesce(
   (SELECT m."user_id" FROM "organization_members" m
     WHERE m."org_id" = s."org_id" AND m."user_id" = s."created_by_user_id"),
+  (SELECT m."user_id" FROM "agent_actions" made JOIN "organization_members" m ON m."org_id" = made."org_id" AND m."user_id" = made."requested_by_user_id"
+    WHERE s."created_by_user_id" IS NULL AND made."org_id" = s."org_id" AND made."target_type" = 'skill' AND made."target_id" = s."id"::text
+      AND made."kind" = 'skill.created' AND made."params"->>'asked' = 'true' AND made."undone_at" IS NULL LIMIT 1),
   (SELECT m."user_id" FROM "agents" a JOIN "organization_members" m ON m."org_id" = a."org_id" AND m."user_id" = a."owner_user_id"
     WHERE a."id" = s."owner_agent_id" AND a."org_id" = s."org_id"))
   WHERE s."owner_user_id" IS NULL;--> statement-breakpoint

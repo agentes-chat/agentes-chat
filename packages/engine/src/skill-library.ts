@@ -826,7 +826,7 @@ export async function proposeSkillRewrite(
   words: string,
   plans?: Pick<MachineCaller, "call" | "status">,
 ): Promise<SkillProposal> {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "suggest");
   const asked = words.trim();
   if (!asked) throw new ValidationError("Say what to change.", "skill.change_empty");
   if (looksLikeSecret(asked))

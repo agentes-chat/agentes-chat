@@ -67,6 +67,7 @@ import { enqueueAnalyticsDelete, firstIn, productEvent } from "./product-events"
 import { ensureRightHand, followOwner } from "./right-hand";
 import { queueWelcome } from "./right-hand-welcome";
 import { addMemberRolesInTx, createDefaultRoles, givableRoleIds, rolesStillThere, stillGivableRoleIds } from "./roles";
+import { passSkillsOn } from "./skill-access";
 import {
   accountClosed,
   accountInUse,
@@ -1576,6 +1577,8 @@ async function takeOut(
             .where(and(eq(agents.orgId, orgId), eq(agents.ownerUserId, targetUserId)))
             .returning()
         : [];
+      // The skills they answered for go the same way (ADR 0348).
+      await passSkillsOn(tx, orgId, targetUserId, heir);
       await dropAgentRules(
         tx,
         orgId,

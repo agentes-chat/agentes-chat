@@ -306,7 +306,7 @@ describe("agents improve skills by themselves (ADR 0120, ADR 0020)", () => {
     f = await setup({ skillTools: true });
     const { skill } = await personSkill(f);
     await setSkillSettings(f.db, f.owner.id, f.org.id, { agentsImprove: false });
-    await f.db.update(schema.skills).set({ locked: true }).where(eq(schema.skills.id, skill.id));
+    await f.db.update(schema.skills).set({ agentsLevel: "use" }).where(eq(schema.skills.id, skill.id));
     const run = await personRun(f);
     await usedSkill(run);
     const out = await invoke(run, "update_skill", { name: "deploy", body: "# deploy\n1. Build twice." });

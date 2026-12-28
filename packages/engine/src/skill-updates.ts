@@ -106,7 +106,7 @@ async function changedRunnables(deps: SkillDeps, s: SkillRow, files: SkillFileIn
 }
 
 /**
- * Reads the skill's link and updates it from it, with `reimportSkill`'s read (who manages skills, `manage_agents`):
+ * Reads the skill's link and updates it from it, with `reimportSkill`'s read (who manages the skill, `managesSkill`):
  * the same content again changes nothing; new text and files that don't run apply at once as a new version, which
  * `undoSkillUpdate` takes back; an update adding or changing a script or another file that runs, or one that would
  * replace what agents changed since (`editedSinceSource`), waits for a person (`pendingUpdate`), unless `approved` is
@@ -119,7 +119,7 @@ export async function updateSkillFromSource(
   id: string,
   options: { approved?: string } = {},
 ): Promise<SkillSourceUpdate> {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   const membership = await requirePermission(deps.db, actorId, orgId, "read");
   const incoming = await readSkillSource(githubFor(deps, membership), s);
   const hash = incoming.sourceHash;
@@ -176,14 +176,14 @@ export async function updateSkillFromSource(
 
 /** The waiting update, applied as it was shown: if its link changed since, it waits again with what it holds now. */
 export async function approveSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   if (!s.pendingUpdate) throw new ValidationError("No update of this skill waits", "skill.no_pending_update");
   return updateSkillFromSource(deps, actorId, orgId, id, { approved: s.pendingUpdate.hash });
 }
 
 /** No to the waiting update: kept as refused, so the same content isn't raised again (new content is). */
 export async function dismissSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   if (!s.pendingUpdate) throw new ValidationError("No update of this skill waits", "skill.no_pending_update");
   const [row] = await deps.db
     .update(skills)
@@ -203,7 +203,7 @@ export async function dismissSkillUpdate(deps: SkillDeps, actorId: string, orgId
 
 /** Desfazer of `dismissSkillUpdate`: the update it kept out waits again, until a newer one from its link replaces it. */
 export async function reopenSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "manage");
   if (!s.pendingUpdate?.dismissed)
     throw new ValidationError("No update of this skill was kept out", "skill.no_dismissed_update");
   const { dismissed: _d, dismissedAt: _at, ...pending } = s.pendingUpdate;
@@ -228,7 +228,9 @@ export const restoreSkillSnapshot = (db: Database, s: SkillRow, to: SkillSnapsho
  * An update a person chose while it waited (`waited`) waits again, as it was.
  */
 export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: string, id: string) {
-  const s = await skillFor(deps.db, actorId, orgId, id, "change");
+  const s = await skillFor(deps.db, actorId, orgId, id, "read");
+  // Its author takes back their own change; anyone else's, who manages the skill does.
+  if (s.lastUpdate?.byUserId !== actorId) await skillFor(deps.db, actorId, orgId, id, "manage");
   if (!s.lastUpdate || s.lastUpdate.version !== s.version)
     throw new ValidationError("There is no update from its link to undo", "skill.nothing_to_undo");
   const row = await restoreSkillSnapshot(deps.db, s, s.lastUpdate.from);
@@ -272,7 +274,7 @@ export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: s
 
 /** "Atualizar sozinha" on or off (who manages skills): on, the daily update reads with the rights of who turned it on. */
 export async function setSkillAutoUpdate(db: Database, actorId: string, orgId: string, id: string, on: boolean) {
-  const s = await skillFor(db, actorId, orgId, id, "change");
+  const s = await skillFor(db, actorId, orgId, id, "manage");
   if (on && (s.source !== "url" || !s.sourceUrl))
     throw new ValidationError("Only a skill installed from a link can update by itself", "skill.no_link");
   const [row] = await db
