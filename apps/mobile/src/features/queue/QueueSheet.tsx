@@ -156,7 +156,12 @@ export function QueueSheet({ machineId, computer }: { machineId: string; compute
     stop: async ({ runId, agentId, purpose }) => {
       const list = tasks.data ?? (await tasks.refetch()).data;
       const task = list?.tasks.find((x) => x.runId === runId);
-      stopTask(task ?? { runId, background: purpose.kind === "routine" }, words.agentName(agentId));
+      // This line also knows a routine's run that works in a conversation, which that list takes for any other.
+      const routines = purpose.kind === "routine" && !task?.background;
+      stopTask(
+        routines ? { runId, background: true, helpers: task?.helpers } : (task ?? { runId, background: false }),
+        words.agentName(agentId),
+      );
     },
     open: (runId) => {
       sheet.close();

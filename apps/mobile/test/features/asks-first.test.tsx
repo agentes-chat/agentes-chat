@@ -386,6 +386,29 @@ const ASKS: [string, Ask][] = [
     },
   ],
   [
+    "stopping a routine's run that works in a conversation, in a computer's line",
+    {
+      ...stopTask,
+      ui: inSheet(<QueueSheet machineId="m1" />),
+      seed: tasks(task({})),
+      server: queued({ kind: "routine" }),
+      press: ["Stop"],
+      title: "Stop this routine's run?",
+      says: FINAL,
+    },
+  ],
+  [
+    "stopping a run in the background whose routine isn't known",
+    {
+      ...stopTask,
+      ui: <TaskScreen runId="r1" />,
+      seed: tasks(task({ background: true, label: "Nightly import" })),
+      press: ["Stop task"],
+      title: "Stop “Nightly import”?",
+      says: FINAL,
+    },
+  ],
+  [
     "stopping a routine's run from the menu of the task it works on",
     {
       ...stop,
@@ -549,6 +572,17 @@ test.each(STOPS)("%s stops it at once", async (_, stop) => {
   for (const name of stop.press) await press(name);
   expect(on().queryByRole("alertdialog")).toBeNull();
   expect(calls).toEqual(stop.sent);
+});
+
+test("the switch of a routine an app brought is off for who may not change it", async () => {
+  await shown({
+    ui: <ConnectRoutineRow item={{ def: { id: "github" } } as ConnectedItem} />,
+    server: routineIs({ name: "PRs waiting for review", canManage: false }),
+    press: [],
+    method: "routines.setActive",
+    sent: [],
+  });
+  expect(controls()).toEqual([expect.stringMatching(/^PRs waiting for review.*\(off\)$/)]);
 });
 
 test("a routine that isn't running is paused at once", async () => {

@@ -1,6 +1,6 @@
 import { type ManagedTask, useStopTasks, useTaskManager } from "@agenteschat/client";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
-import { todayStart } from "@agenteschat/client/lib/task-manager";
+import { taskTitle, todayStart } from "@agenteschat/client/lib/task-manager";
 import { useIsFocused } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -112,15 +112,16 @@ export function useStopper() {
     [end, t],
   );
   const stopTask = useCallback(
-    (task: Pick<ManagedTask, "runId" | "helpers" | "background" | "held"> & Partial<ManagedTask>, name: string) => {
+    (task: ManagedTask | { runId: string; background: boolean; helpers?: number | undefined }, name: string) => {
       if (!task.background) return stop([task.runId], name, task.helpers);
+      const known = "agentId" in task ? task : null;
       askToStopRun(
         t,
         {
-          title: task.routine?.name ?? null,
+          title: known && (known.routine?.name ?? taskTitle(t, known)),
           agent: name,
           helpers: task.helpers,
-          atLimit: task.held === "plan" || task.held === "budget",
+          atLimit: known?.held === "plan" || known?.held === "budget",
         },
         () => end([task.runId], true),
       );
