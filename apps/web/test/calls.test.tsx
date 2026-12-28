@@ -2068,14 +2068,14 @@ describe("calls in a conversation", () => {
     expect(document.querySelector("main.call-page")).toBeNull();
   });
 
-  test("a direct call rings before the server's answer: leaving hangs up at once, and one declined meanwhile says it is over", async () => {
+  test("a direct call rings before the server's answer: leaving or calling elsewhere hangs up at once, and one declined meanwhile says it is over", async () => {
     const state = seedState();
     const channelId = seedDm(state, { type: "person", id: "u-joao" });
     state.voiceCalls = fakeVoiceCalls();
     const api = createFakeApi(state);
     let fail: (error: Error) => void = () => {};
     api.calls.start = () => new Promise((_, reject) => (fail = reject));
-    const { sockets } = await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
+    const { router, sockets } = await renderApp(`/org/${ORG_ID}/dm/person/u-joao`, { api });
     await settle(6);
     const socket = sockets.sockets.find((s) => s.url.includes("/api/ws")) ?? sockets.last();
     await act(async () => socket.open());
@@ -2101,8 +2101,18 @@ describe("calls in a conversation", () => {
       await settle(4);
     };
     await press();
+    const left = () => state.calls.filter((c) => c.method === "calls.leave").map((c) => c.args);
     await click(screen().getAllByRole("button", { name: "Sair" })[0] as HTMLElement);
-    expect(state.calls.filter((c) => c.method === "calls.leave").map((c) => c.args)).toEqual([["call-dm"]]);
+    expect(left()).toEqual([["call-dm"]]);
+
+    state.voiceCalls = fakeVoiceCalls();
+    await press();
+    await act(async () => router.history.push(`/org/${ORG_ID}/c/${ENG_ID}`));
+    await settle(6);
+    await click(screen().getAllByRole("button", { name: "Iniciar chamada" })[0] as HTMLElement);
+    expect(left()).toEqual([["call-dm"], ["call-dm"]]);
+    await act(async () => router.history.push(`/org/${ORG_ID}/dm/person/u-joao`));
+    await settle(6);
 
     state.voiceCalls = fakeVoiceCalls();
     await press();

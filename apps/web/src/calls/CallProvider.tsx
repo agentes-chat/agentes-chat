@@ -470,7 +470,7 @@ export function CallProvider({ orgId, children }: { orgId: string; children: Rea
       const callOrg = rung?.orgId ?? orgId;
       const now = store.get();
       if (now.channelId === channelId && (now.callId || now.status === "connecting")) return;
-      if (now.callId) leave();
+      if (now.callId || now.status === "connecting") leave();
       const mine = ++joins.current;
       const current = () => mine === joins.current;
       seatElsewhere.current = false;
