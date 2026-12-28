@@ -1,4 +1,4 @@
-import { useMemory, useMemoryAction, useOrgMemories } from "@agenteschat/client";
+import { ApiError, useMemory, useMemoryAction, useOrgMemories } from "@agenteschat/client";
 import { opensDetails } from "@agenteschat/client/lib/audience";
 import { can } from "@agenteschat/client/lib/permissions";
 import { memoryLine } from "@agenteschat/client/lib/proposals";
@@ -74,8 +74,11 @@ function Kept({ id, of }: { id: string; of?: string | undefined }) {
   const name = dir.nameOf({ type: "agent", id: agentId });
   const [details, setDetails] = useState(false);
   if (!m) {
-    const broken = lists.find((list) => list.isError && !list.data);
-    // Still loading: the rows' shape; a list that didn't load is not a memory that's gone.
+    // Still loading: the rows' shape. A list that didn't load is not a memory that's gone, but one this person may not
+    // read holds nothing for them.
+    const broken = lists.find(
+      (list) => list.isError && !list.data && !(list.error instanceof ApiError && list.error.status === 403),
+    );
     return (
       <PaperScreen title={t("mobile.memory.title")}>
         {lists.some((list) => list.isLoading) ? (

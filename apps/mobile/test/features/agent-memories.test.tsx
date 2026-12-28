@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { type ApiClient, keys, type Memory } from "@agenteschat/client";
+import { type ApiClient, ApiError, keys, type Memory } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, controls, meWithRole, phone, press, seedState, settle, show, tell, words } from "../render";
 
 const { MemoryPage } = await import("../../src/features/memory/MemoryPage");
@@ -182,6 +182,13 @@ test("a memory shows as soon as either list has it, and is gone only once both c
     expect(words()).not.toContain("This memory no longer exists.");
   }
   await page("nowhere", () => {});
+  expect(words()).toContain("This memory no longer exists.");
+  // The agent's own list is not for everyone to read: what this person can read doesn't have it.
+  await page("nowhere", (api) => {
+    api.memory.list = async () => {
+      throw new ApiError(403, "forbidden", "Not allowed");
+    };
+  });
   expect(words()).toContain("This memory no longer exists.");
 });
 
