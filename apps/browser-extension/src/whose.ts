@@ -339,6 +339,11 @@ export class Whose {
     if (now && !isSame(now, was)) return false;
     return now && now !== was && !this.taken(by) ? true : undefined;
   }
+  /** It clicked that one again only now: what the page shows of it may still be the one before. */
+  isComing(by: object, was: Picked) {
+    const now = this.at(by, was);
+    return !!now && performance.now() - now.at < UNSAID_MS;
+  }
   /** What this agent clicked last of the list that one is in. */
   private at = (by: object, pick: Picked) => this.picks.find((one) => one.by === by && goWith(pick, one));
   /**

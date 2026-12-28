@@ -641,6 +641,37 @@ test("an agent goes on to its next clip though a colleague selected one since, a
   expect<object>({ ok, ...light }).toEqual({ ok: true, beach: "10", waves: "20", dunes: "30" });
 });
 
+for (const ms of [0, 70, 400])
+  test(`an agent goes on from its title once that is selected again, though a clip that has no words was: shown in ${ms} ms`, async () => {
+    const page = await live(
+      `<div><button id="title" aria-pressed="false">Select title</button><button id="clip" aria-pressed="false">Select clip</button></div>
+       <aside id="panel"></aside><button id="trim">Trim</button>`,
+      [DEV, MEL],
+    );
+    const of = { title: ["Words", "New title"], clip: ["Light", "100"] };
+    let [on, trims] = ["", 0];
+    const show = () => {
+      const held = of[on as keyof typeof of];
+      el("panel").innerHTML = `<label>${held[0]} <input value="${held[1]}"></label>`;
+      const field = phoneIn(el("panel"));
+      field.oninput = () => (held[1] = field.value);
+    };
+    for (const id of Object.keys(of))
+      el(id).onclick = () => {
+        on = id;
+        for (const one of Object.keys(of)) el(one).setAttribute("aria-pressed", `${one === id}`);
+        setTimeout(show, ms);
+      };
+    el("trim").onclick = () => trims++;
+    await page.run("click Select title / set Words = By the sea", { by: DEV });
+    await page.run("click Select clip / set Light = 130", { by: MEL });
+    const { ok } = await page.run("click Select title / click Trim", { by: DEV });
+    expect<object>({ ok, trims, ...of }).toEqual({
+      ...{ ok: true, trims: 1 },
+      ...{ title: ["Words", "By the sea"], clip: ["Light", "130"] },
+    });
+  });
+
 test("two agents each set their own clips by turns, though the list is drawn anew with each click", async () => {
   const page = await live(`<div id="clips"></div><aside id="panel"></aside>`, [DEV, MEL]);
   const light = clips(["beach", "waves", "dunes", "coast"]);

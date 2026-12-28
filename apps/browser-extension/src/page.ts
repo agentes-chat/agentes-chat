@@ -2617,6 +2617,7 @@ function overwritten(state: PageState, seat: Seat, page: Look, into?: HTMLElemen
     const el = drawnAgain(page, entry);
     if (into && !of && el !== into) continue;
     const isThere = !!el && page.usable(el) && (!!of || actor.wrote.has(el));
+    if (of && isBack && !isThere && state.whose.isComing(actor, of)) return waiting();
     if (!isBack || !isThere || page.holds(el) === held) {
       over.delete(field);
       if (!isBack || !of || isThere) continue;
