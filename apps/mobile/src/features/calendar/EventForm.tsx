@@ -372,7 +372,7 @@ export function EventForm({
           {calls && !callIn && !meeting ? (
             <GroupedRow
               key="pickCall"
-              accent
+              icon="call"
               label={t("mobile.calendar.callInChannel")}
               onPress={() => void pickCall()}
             />
@@ -394,7 +394,7 @@ export function EventForm({
                   }}
                 />
               ))}
-            <GroupedRow key="add" accent label={t("mobile.calendar.addPeople")} onPress={addPeople} />
+            <GroupedRow key="add" icon="plus" label={t("mobile.calendar.addPeople")} onPress={addPeople} />
             {lodiSwitch ? (
               <GroupedRow
                 key="lodi"
@@ -440,7 +440,7 @@ export function EventForm({
           </GroupedList>
         ) : (
           <GroupedList>
-            <GroupedRow key="more" accent label={t("common.more")} onPress={() => setMore(true)} />
+            <GroupedRow key="more" icon="more" label={t("common.more")} onPress={() => setMore(true)} />
           </GroupedList>
         )}
       </View>

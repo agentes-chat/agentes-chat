@@ -358,14 +358,14 @@ function HeldRows({ account }: { account: AiHubAccount }) {
       <GroupedRow icon="pause" label={t("aiAccounts.held.note", { maker: holderOf(account) })} labelLines={4} />
       {appealUrl ? (
         <GroupedRow
+          icon="compose"
           label={t("aiAccounts.held.appeal")}
-          accent
           chevron
           onPress={() => void WebBrowser.openBrowserAsync(appealUrl)}
         />
       ) : null}
       {account.rights.canManage ? (
-        <GroupedRow label={t("aiAccounts.held.retry")} accent disabled={busy} onPress={() => void retry()} />
+        <GroupedRow icon="replay" label={t("aiAccounts.held.retry")} disabled={busy} onPress={() => void retry()} />
       ) : null}
     </GroupedList>
   );
