@@ -62,6 +62,9 @@ describe("where the wiki's pages are", () => {
       page("Deploy", "Processos"),
     ];
     expect(searchWiki(pages, "ferias").map((p) => p.title)).toEqual(["Férias", "Contatos"]);
+    // Kept as "Ata de 05∕12", with the slash a title may hold, and typed with the keyboard's.
+    const dated = pages.map((p, i) => (i ? p : { ...p, title: "Ata de 05\u221512" }));
+    expect(searchWiki(dated, "05/12").map((p) => p.title)).toEqual(["Ata de 05\u221512"]);
     const tagged = [page("Deploy", "", { tags: ["processo"] }), page("O processo de compra")];
     expect(searchWiki(tagged, "#proc").map((p) => p.title)).toEqual(["Deploy"]);
     expect(searchFolders(wikiPlaces(pages), "pess").map((f) => f.path)).toEqual(["Pessoas"]);

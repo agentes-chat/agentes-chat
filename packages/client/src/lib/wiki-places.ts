@@ -1,3 +1,4 @@
+import { fold } from "@agenteschat/ui/search";
 import type { Member, OrgRole, WikiFolderState, WikiPageSummary } from "../api/types";
 import { administers } from "./roles";
 import { OPEN_WIKI_ACCESS, type WikiAccess, type WikiFolder, wikiAccessLimited, wikiTree } from "./wiki";
@@ -66,11 +67,6 @@ export const sortPages = <T extends Sorted>(pages: readonly T[], by: WikiSort): 
       : b.updatedAt.localeCompare(a.updatedAt) || a.title.localeCompare(b.title),
   );
 
-const fold = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
 const wordsOf = (q: string) => fold(q).split(/\s+/).filter(Boolean);
 
 /**
