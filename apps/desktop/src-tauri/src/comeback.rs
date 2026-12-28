@@ -256,21 +256,24 @@ static ASKED_FOR_NONE: std::sync::atomic::AtomicBool = std::sync::atomic::Atomic
 #[cfg(target_os = "linux")]
 pub fn without_keyboard(native: &gtk::ApplicationWindow, show: impl FnOnce()) {
     use gtk::prelude::*;
-    let there = native
-        .window()
-        .is_some_and(|surface| surface.is_visible() && !surface.state().contains(gtk::gdk::WindowState::ICONIFIED));
+    native.realize();
     // GNOME's window manager marks one that comes so over or under the window in use as calling, and its shell makes a
-    // notification of the mark (`dock::call`), but not for a window that is in no taskbar as it comes.
-    let unlisted = !there && crate::dock::on_gnome();
-    if unlisted {
-        native.set_skip_taskbar_hint(true);
+    // notification of the mark (`dock::call`), but not for a window that is in no taskbar as it comes. Said to GDK: tao
+    // has a "no" of its own on the way to GTK for a window just made, which changes nothing in GTK then.
+    let unlisted = native.window().filter(|surface| {
+        let there = surface.is_visible() && !surface.state().contains(gtk::gdk::WindowState::ICONIFIED);
+        !there && crate::dock::on_gnome()
+    });
+    if let Some(surface) = &unlisted {
+        surface.set_skip_taskbar_hint(true);
     }
     native.set_focus_on_map(false);
     show();
     native.set_focus_on_map(true);
-    if unlisted {
-        let native = native.clone();
-        gtk::glib::timeout_add_local_once(Duration::from_secs(2), move || native.set_skip_taskbar_hint(false));
+    if let Some(surface) = unlisted {
+        // Once more: of one that was minimized the window manager wipes what was said before it appears anew.
+        surface.set_skip_taskbar_hint(true);
+        gtk::glib::timeout_add_local_once(Duration::from_secs(2), move || surface.set_skip_taskbar_hint(false));
     }
     ASKED_FOR_NONE.store(true, std::sync::atomic::Ordering::Relaxed);
 }
