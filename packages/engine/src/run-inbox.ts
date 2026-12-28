@@ -454,7 +454,8 @@ export async function releaseHeldInbox(db: Database, pubsub: PubSub | undefined,
 
 /**
  * What a run waiting on a question of its own hasn't read from people and other agents, as a message sent now would be
- * judged (`startOrJoinRun`): sent before the card, it answers nothing. A notice stays: it is this run's to read.
+ * judged (`startOrJoinRun`): sent before the card, it answers nothing. The system's notices stay: they are this run's
+ * to read.
  */
 async function notForItsQuestion(db: Database, run: AgentRun) {
   if (run.status !== "waiting_input") return [];
@@ -462,11 +463,7 @@ async function notForItsQuestion(db: Database, run: AgentRun) {
     .select()
     .from(messages)
     .where(
-      and(
-        eq(messages.orgId, run.orgId),
-        inArray(messages.id, [...run.pendingMessageIds, ...run.afterMessageIds]),
-        sql`${messages.meta}->'notice' is null`,
-      ),
+      and(eq(messages.orgId, run.orgId), inArray(messages.id, [...run.pendingMessageIds, ...run.afterMessageIds])),
     );
   const others: string[] = [];
   for (const m of unread) if (await holdsMessages(db, run, await writerFor(db, m, run.agentId))) others.push(m.id);

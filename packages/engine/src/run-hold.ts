@@ -9,6 +9,13 @@ const { agentConsultations, agentQuestions, agentRuns, browserHandoffs, users } 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
+ * `holdsMessages`' `from` for a message no person or agent posted as theirs, though someone waits on it: a person's
+ * notice (`isPersonNotice`), an integration app's. A pause of all agents answers only what a person posts, and parks
+ * any other run: there these wait with the run already parked, one a conversation.
+ */
+export const RELAYED = "relayed";
+
+/**
  * Whether a run waits on something a new message can't move: an approval, a secret, a mission's own
  * wait (a blocking decision, a review). Such a run takes no new messages: the decision may take hours and
  * the agent stays responsive meanwhile, so whatever arrives (another agent's question, a notice, a
@@ -42,7 +49,7 @@ export async function holdsMessages(
   if (t?.waitingForBrain?.code === "usage_pause") return true;
   // Paused with every other agent: a person's message gets a run of its own, which says so at once. What the system
   // brings (a timer, a finished command) waits in its inbox, one run a conversation however long the pause.
-  if (t?.waitingForBrain?.code === AGENTS_PAUSED_WAIT) return from != null;
+  if (t?.waitingForBrain?.code === AGENTS_PAUSED_WAIT) return from != null && from !== RELAYED;
   // Parked waiting for its computer: a message makes it look again (`steering.ts`).
   if (t?.waitingForBrain) return false;
   const calls = (t?.pending?.calls ?? []).filter((c) => !c.result);

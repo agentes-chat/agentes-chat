@@ -21,11 +21,11 @@ import { callAskBehind } from "./calls/asked";
 import { agentLineRank, frontOfLine } from "./computer-queue";
 import { dmAgents, inAgentOnlyDm, isAgentOnlyDm } from "./dms";
 import { getMessage, type Message } from "./messages";
-import { callAskOf, isSelfWake } from "./notices";
+import { callAskOf, isPersonNotice, isSelfWake } from "./notices";
 import { enqueue } from "./outbox";
 import { routineCreatorOf } from "./requester";
 import { isRightHand, rightHandReaches } from "./right-hand";
-import { holdsMessages } from "./run-hold";
+import { holdsMessages, RELAYED } from "./run-hold";
 import { ACTIVE_RUN_STATUSES, queueOnRun, waitOnRun } from "./run-inbox";
 import {
   type Arrival,
@@ -337,14 +337,18 @@ export async function startOrJoinRun(
 
 /**
  * Who wrote a message, for a run that waits on its own question (`holdsMessages`): another agent's message doesn't
- * answer it either, except in the agents' own DMs, where what it asks waits its turn (null), nor does an email in its room.
+ * answer it either, except in the agents' own DMs, where what it asks waits its turn (null), nor does an email in its
+ * room, an integration app's message or a notice of what a person said or did, though written as `agentId`. Any other
+ * notice is the system's (null).
  */
 export async function writerFor(
   db: Executor,
   message: Pick<Trigger, "orgId" | "channelId" | "authorUserId" | "authorAgentId" | "meta">,
   agentId: string,
 ): Promise<string | null> {
-  if (!message.authorUserId && !message.authorAgentId && message.meta?.mail) return "email";
+  if (isPersonNotice(message.meta)) return RELAYED;
+  if (!message.authorUserId && !message.authorAgentId)
+    return message.meta?.mail ? "email" : message.meta?.app ? RELAYED : null;
   if (message.authorUserId || !message.authorAgentId || message.authorAgentId === agentId) return message.authorUserId;
   return (await inAgentOnlyDm({ db, orgId: message.orgId, channelId: message.channelId }))
     ? null

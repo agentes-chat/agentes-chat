@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { eq, schema } from "@agenteschat/db";
+import { eq, ne, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import { systemText } from "@agenteschat/providers";
 import {
   addChannelMember,
+  addReaction,
   answerQuestion,
   ConflictError,
   cancelRun,
@@ -23,6 +24,8 @@ import {
   stopChecksSettled,
   ValidationError,
 } from "../src";
+import { deliverNotice } from "../src/delivery";
+import { type Notice, PERSON_NOTICES } from "../src/notices";
 import { notifyQuestion } from "../src/notification-producers";
 import { listNotifications } from "../src/notifications";
 import { resolveStaleQuestionNotifications } from "../src/questions";
@@ -368,6 +371,53 @@ describe("ask_user", () => {
       expect(listed(f.provider.calls.at(-1)?.request as ModelRequest)).toContain("Qual ambiente?");
       expect((await questions())[0]?.status).toBe("open");
     });
+
+  test("a 👍 on what another turn asked in words, while a question is open, is acted on at once", async () => {
+    f = await setup({
+      askUser: true,
+      reply: (req) => {
+        const last = lastText(req);
+        if (last.includes("reacted 👍")) return { chunks: ["Apagados."] };
+        return last.includes("e os logs?") ? { chunks: ["Posso apagar os logs antigos?"] } : reply(req);
+      },
+    });
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const ask = await post("deploy it", undefined, dm.id);
+    await drainOutbox(f.db, f.handlers);
+    await postPersonMessage(f, f.owner.id, f.org.id, dm.id, { body: "e os logs?", replyTo: ask.id });
+    await drainOutbox(f.db, f.handlers);
+    const asked = (await listMessages(f.db, f.owner.id, f.org.id, dm.id)).at(-1);
+    expect(asked?.body).toBe("Posso apagar os logs antigos?");
+    await addReaction(f.db, f.owner.id, f.org.id, asked?.id ?? "", "+1", f.pubsub, { goAhead: true });
+    await drainOutbox(f.db, f.handlers);
+    expect((await listMessages(f.db, f.owner.id, f.org.id, dm.id)).at(-1)?.body).toBe("Apagados.");
+    expect((await runs()).find((r) => r.triggerMessageId === ask.id)).toMatchObject({
+      status: "waiting_input",
+      pendingMessageIds: [],
+    });
+    expect((await questions())[0]?.status).toBe("open");
+  });
+
+  test("every notice of what a person said or did gets a turn of its own beside an open question; the system's waits", async () => {
+    f = await setup({ askUser: true, reply });
+    const dm = await openDm(f.db, f.owner.id, f.org.id, { agentId: f.agent.id });
+    const ask = await post("deploy it", undefined, dm.id);
+    await drainOutbox(f.db, f.handlers);
+    const asking = async () => (await runs()).find((r) => r.triggerMessageId === ask.id);
+    const refs = { personId: f.owner.id };
+    const tell = async (notice: Notice) => {
+      const at = { orgId: f.org.id, agentId: f.agent.id, channelId: dm.id, threadId: null, hop: 0, stretchId: null };
+      const told = await deliverNotice(f.db, { ...at, notice, trigger: "dm" });
+      await f.db.update(schema.agentRuns).set({ status: "done" }).where(ne(schema.agentRuns.triggerMessageId, ask.id));
+      return told;
+    };
+    for (const kind of PERSON_NOTICES)
+      expect([kind, (await tell({ kind, text: "Oi", refs })).runs.length]).toEqual([kind, 1]);
+    expect((await asking())?.pendingMessageIds).toEqual([]);
+    const result = await tell({ kind: "wait_result", text: "Done", refs: { runId: (await asking())?.id ?? "" } });
+    expect(result.runs).toEqual([]);
+    expect((await asking())?.pendingMessageIds).toEqual([result.message.id]);
+  });
 
   test("a simple request is answered directly; the prompt tells when to ask, the tool what not to ask", async () => {
     f = await setup({ askUser: true, reply });
