@@ -820,6 +820,9 @@ const foldedInboxSql = sql`(case when jsonb_typeof(${inFlightSql}) = 'array' the
   select u.id from unnest(array(select jsonb_array_elements_text(${inFlightSql})::uuid) || ${agentRuns.pendingMessageIds})
   with ordinality as u(id, n) group by u.id order by min(u.n)) else ${agentRuns.pendingMessageIds} end)`;
 
+/** A sign of life of the worker executing a run, which takes what the bridge keeps in `agent_runs.bridge`. */
+export const beatNow = (now = new Date()) => ({ heartbeatAt: now, bridgeBeat: now });
+
 /**
  * Compare-and-set transition: succeeds only if the run is still in `from`.
  * Returns the updated run, or null when another worker moved it first.
@@ -859,7 +862,7 @@ export async function transitionRun(
       status: to,
       updatedAt: now,
       ...(to === "running"
-        ? { startedAt: sql`coalesce(${agentRuns.startedAt}, ${now.toISOString()}::timestamptz)`, heartbeatAt: now }
+        ? { startedAt: sql`coalesce(${agentRuns.startedAt}, ${now.toISOString()}::timestamptz)`, ...beatNow(now) }
         : {}),
       // Back to work after waiting (a person, an approval, its computer): its "thinking for …" counts from here. A
       // first start keeps counting from when the run was created, as the person who wrote to it saw it.

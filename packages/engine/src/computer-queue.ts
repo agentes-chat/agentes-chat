@@ -329,7 +329,9 @@ export async function roomGate(
       await tx
         .update(agentRuns)
         .set({
-          transcript: sql`jsonb_set(coalesce(${agentRuns.transcript}, '{}'::jsonb), '{roomAsk}', ${JSON.stringify({ machineId, at: now, ...(signIn ? { signIn: signIn.key } : {}) })}::jsonb)`,
+          // The copy alone, all the line reads: the turn it lets in saves the transcript with its own `roomAsk` next, and
+          // writing the key here too would write the whole transcript twice.
+          state: sql`jsonb_set(coalesce(${agentRuns.state}, '{}'::jsonb), '{roomAsk}', ${JSON.stringify({ machineId, at: now, ...(signIn ? { signIn: signIn.key } : {}) })}::jsonb)`,
         })
         .where(eq(agentRuns.id, run.id));
       return null;
