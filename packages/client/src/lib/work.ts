@@ -770,7 +770,7 @@ export function toolItemsLive(
   const items: ToolItem[] = [];
   const listed = work.filter(listedCall);
   const cliRun = work.some((w) => w.kind === "call" && w.cli !== undefined);
-  work.forEach((w) => {
+  work.forEach((w, position) => {
     if (w.kind === "steer") {
       items.push({ kind: "steer", key: `steer-${w.messageId}`, messageId: w.messageId, now: w.now === true });
       return;
@@ -812,11 +812,13 @@ export function toolItemsLive(
       prev.line.ms = prev.line.ms !== null && w.ms !== undefined ? prev.line.ms + w.ms : (prev.line.ms ?? w.ms ?? null);
       return;
     }
+    // Ids start over on each turn of some models: in the list of every call, its place tells two apart.
+    const key = mode === "each" ? `${w.id}-${position}` : w.id;
     items.push({
       kind: "call",
-      key: w.id,
+      key,
       line: {
-        key: w.id,
+        key,
         ...a,
         tool: w.tool,
         state,

@@ -129,6 +129,25 @@ describe("live row and Parar", () => {
     }
   });
 
+  test("a call whose id was used before is still a call of its own", async () => {
+    const { ev } = await open();
+    await ev({ type: "agent.run", ...ids, status: "running" });
+    const call = (tool: string | null, detail?: string) =>
+      ev({ type: "agent.tool", ...ids, tool, toolUseId: "call_0", ...(detail ? { detail } : {}) });
+    await call("read_file", "auth.ts");
+    await ev({ type: "agent.tool.output", ...ids, toolUseId: "call_0", stream: "stdout", text: "first result" });
+    await call(null);
+    await call("read_file", "session.ts");
+    await ev({ type: "agent.tool.output", ...ids, toolUseId: "call_0", stream: "stdout", text: "second result" });
+    const tail = within(document.querySelector(".working-tail") as HTMLElement);
+    fireEvent.click(tail.getByRole("button", { name: /Ada/ }));
+    const list = within(tail.getByRole("list"));
+    expect(list.getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(list.getByRole("button", { name: /session\.ts/ }));
+    expect(tail.queryByText("second result")).not.toBeNull();
+    expect(tail.queryByText("first result")).toBeNull();
+  });
+
   test("its tools: the bar says the one running; its reply, posted whole, keeps them folded in its steps", async () => {
     const { ev } = await open();
     await ev({ type: "agent.run", ...ids, status: "running" });
