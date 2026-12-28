@@ -2,9 +2,8 @@ import { type Agent, type ConnectorDef, useGitHubApp } from "@agenteschat/client
 import { managesAgent } from "@agenteschat/client/lib/audience";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, SHEET_PICTURE, SheetFoot, SheetTitle } from "@/ui";
+import { SHEET_PICTURE, SheetTitle } from "@/ui";
 import { useDirectory, useOrgId, useTakesPicksAndZips } from "../shared/hooks";
-import { useSheet } from "../shared/SheetHost";
 import { AgentChecks } from "./Access";
 import { ConnectorIcon } from "./ConnectorIcon";
 import type { useGallery } from "./ConnectorsScreen";
@@ -58,7 +57,6 @@ function WhoBeforeSheet({
   onChange: (off: string[]) => void;
 }) {
   const { t } = useTranslation();
-  const sheet = useSheet();
   const [off, setOff] = useState(given);
   const set = async (ids: string[], on: boolean) => {
     const next = on ? off.filter((id) => !ids.includes(id)) : [...new Set([...off, ...ids])];
@@ -73,9 +71,6 @@ function WhoBeforeSheet({
         subtitle={name}
       />
       <AgentChecks who={{ list: agents, level: (id) => (off.includes(id) ? "none" : "write"), set, busy: false }} />
-      <SheetFoot>
-        <Button variant="primary" wide label={t("mobile.common.done")} onPress={sheet.close} />
-      </SheetFoot>
     </>
   );
 }

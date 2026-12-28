@@ -61,9 +61,9 @@ describe("who uses an app, before it is connected", () => {
   test("the agents left on its page are the ones it connects for, and nothing asks again", async () => {
     const { sent, others } = await page("stripe");
     await press(WHO);
-    expect(controls().at(-1)).toBe("Done");
+    expect(controls()).not.toContain("Done");
     await press("Ada");
-    await press("Done");
+    await press("Close");
     expect(words()).not.toContain("Every agent");
     await press("Connect");
     expect(sent).toMatchObject([{ initialAgentIds: others }]);
@@ -84,7 +84,7 @@ describe("who uses an app, before it is connected", () => {
     await press(WHO);
     await press("Ada");
     await press("Ada");
-    await press("Done");
+    await press("Close");
     await press("Connect");
     expect(sent).toHaveLength(1);
     expect(sent[0]).not.toHaveProperty("initialAgentIds");
@@ -96,7 +96,7 @@ describe("who uses an app, before it is connected", () => {
     await page("github", state, false, false);
     await press(WHO);
     await press("Select all");
-    await press("Done");
+    await press("Close");
     await press("Connect");
     expect(asked(state, "connectors.startOAuth")[0]?.at(-1)).toMatchObject({ initialAgentIds: [] });
   });
@@ -112,7 +112,7 @@ describe("who uses an app, before it is connected", () => {
     });
     await press(WHO);
     await press("Ada");
-    await press("Done");
+    await press("Close");
     await press("Connect");
     expect(phone.opened.join()).toContain("/connectors/computer?pending=p1");
     await show([
@@ -144,7 +144,7 @@ describe("who uses an app, before it is connected", () => {
     const { others } = await page("sentry", state);
     await press(WHO);
     for (const name of off) await press(name);
-    await press("Done");
+    await press("Close");
     await press("Advanced settings");
     const { searchParams } = new URL(String(phone.opened.at(-1)), "https://app.example.com");
     await show(<ConnectFormScreen params={Object.fromEntries(searchParams)} />, { state });

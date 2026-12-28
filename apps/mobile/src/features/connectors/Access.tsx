@@ -357,6 +357,7 @@ function WhoChoices({ item }: { item: ConnectedItem }) {
           onPress={pick}
         />
       </GroupedList>
+      {all ? null : <Gap />}
       {all ? null : (
         <GroupedList>
           {using.length > 1 && choices.length > 0 ? (

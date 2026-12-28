@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import { Button, GroupedFooter } from "@/ui";
+import { SPACE } from "@/ui/rhythm";
 import { useConnectNow } from "./connect";
 
 /**
@@ -40,5 +41,5 @@ export function AppOnlyRepos() {
 
 const styles = StyleSheet.create({
   // From where the footer's words start.
-  act: { paddingHorizontal: 16, paddingTop: 8 },
+  act: { paddingHorizontal: SPACE[1], paddingTop: SPACE[2] },
 });

@@ -55,8 +55,9 @@ export function useEdition(): Edition | null {
 
 /**
  * Whether the server is new enough to take an app's agents before it is connected and to zip a folder: an older one
- * gives the app to every agent, or refuses the pick, and has no such download. Told by a field each server since then
- * sends, on or off, so a build with no version of its own says it too. No until the server says.
+ * gives the app to every agent, or refuses the pick, and has no such download. Told by a field servers send since
+ * v0.1.40, on or off, so a build with no version of its own says it too: v0.1.38 and v0.1.39 do both and don't send it,
+ * and are taken for older ones. No until the server says.
  */
 export const useTakesPicksAndZips = () => useAuthConfig().data?.askedMeansApproved !== undefined;
 
