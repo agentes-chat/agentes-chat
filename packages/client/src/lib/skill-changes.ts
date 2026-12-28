@@ -214,6 +214,27 @@ export const skillsToDecide = <S extends Pick<Skill, "nextToDecide">>(skills: re
     .flatMap((skill) => (skill.nextToDecide ? [{ skill, change: skill.nextToDecide }] : []))
     .sort((a, b) => a.change.createdAt.localeCompare(b.change.createdAt));
 
+/**
+ * What saving a text of a skill does for the reader, said where they write it: worth it at once, once its evaluation
+ * passes, or once somebody approves. `theirs`: a change that waits for them, which saving lets in as they leave it.
+ */
+export function skillSavesText(
+  t: TFunction,
+  s: Pick<Skill, "agentIds" | "responsibleUserId" | "access">,
+  you: Pick<SkillViewer, "level" | "answers">,
+  names: SkillNames,
+  theirs?: Pick<SkillChange, "by"> | null,
+): string {
+  if (theirs) return t("skills.change.savesTheirs", { name: nameOf(t, theirs.by, names) });
+  if (you.answers) {
+    const agents = joinNames((s.agentIds ?? []).map(names.agent), t);
+    return agents ? t("skills.change.savesNow", { agents }) : t("skills.change.savesNobody");
+  }
+  if (you.level === "edit") return t("skills.change.savesChecked");
+  const name = skillApprover(s, { hold: "suggested" }, names);
+  return name ? t("skills.change.savesWaiting", { name }) : t("skills.change.savesWaitingAny");
+}
+
 // ── Versions ─────────────────────────────────────────────────────────────────
 
 /** A line of "Versões": what changed the skill, the newest first. */
@@ -279,21 +300,21 @@ export function skillVersionText(
   return { before, after, files: kept?.files ?? [] };
 }
 
-/** The line under a version's name: what it did, who let it in, and when. */
-export function skillVersionLine(t: TFunction, lang: string, e: SkillEvent, names: SkillNames): string {
+/** What is known of a version past who did it: what it changed, who let it in, and when. */
+export function skillVersionFacts(t: TFunction, lang: string, e: SkillEvent, names: SkillNames): string {
   const approved = e.approvedByUserId
     ? names.person(e.approvedByUserId)
     : e.approvedByAgentId
       ? names.agent(e.approvedByAgentId)
       : null;
-  return [
-    e.why || skillEventText(t, e, names),
-    approved && t("skills.versions.approvedBy", { name: approved }),
-    relativeTime(t, lang, e.at),
-  ]
+  return [e.why, approved && t("skills.versions.approvedBy", { name: approved }), relativeTime(t, lang, e.at)]
     .filter(Boolean)
     .join(" · ");
 }
+
+/** The line under a version's name: what it did, who let it in, and when. */
+export const skillVersionLine = (t: TFunction, lang: string, e: SkillEvent, names: SkillNames): string =>
+  [e.why ? null : skillEventText(t, e, names), skillVersionFacts(t, lang, e, names)].filter(Boolean).join(" · ");
 
 // ── Access ───────────────────────────────────────────────────────────────────
 

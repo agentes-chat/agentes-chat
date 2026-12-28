@@ -1,10 +1,9 @@
 import type { SkillChange, SkillDetail, SkillText } from "@agenteschat/client";
 import { useDecideSkillChange, useProposeSkillChange, useSaveSkillText } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { joinNames } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { RIGHT_HAND_DEFAULT, rightHandOf } from "@agenteschat/client/lib/right-hand";
-import { skillApprover, skillTextChanged } from "@agenteschat/client/lib/skill-changes";
+import { skillSavesText, skillTextChanged } from "@agenteschat/client/lib/skill-changes";
 import { skillBodyToRead, skillChangedMeanwhile, skillTextOn } from "@agenteschat/client/lib/skills";
 import {
   Alert,
@@ -93,21 +92,7 @@ export function SkillEditor({
   const answers = s.you?.answers ?? true;
   const lodiAgent = rightHandOf(dir.agents);
   const lodi = lodiAgent?.name ?? RIGHT_HAND_DEFAULT.name;
-  const doers = joinNames((s.agentIds ?? []).map(names.agent), t);
-  const approver = skillApprover(s, { hold: "suggested" }, names);
-  const says = approves
-    ? t("skills.change.savesTheirs", {
-        name: approves.by?.type === "agent" ? names.agent(approves.by.id) : names.person(approves.by?.id ?? ""),
-      })
-    : answers
-      ? doers
-        ? t("skills.change.savesNow", { agents: doers })
-        : t("skills.change.savesNobody")
-      : level === "edit"
-        ? t("skills.change.savesChecked")
-        : approver
-          ? t("skills.change.savesWaiting", { name: approver })
-          : t("skills.change.savesWaitingAny");
+  const says = skillSavesText(t, s, { level, answers }, names, approves);
 
   /** Refused: the text stays; when the skill moved meanwhile, on its new version, beside which it is marked. */
   const refused = (e: unknown) => {
