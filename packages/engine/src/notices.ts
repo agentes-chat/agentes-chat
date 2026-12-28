@@ -154,8 +154,8 @@ export const SELF_REPORT_NOTICES: readonly NoticeKind[] = [
 export const SELF_WAKE_NOTICES: readonly NoticeKind[] = ["follow_up"];
 
 /**
- * Notices of what a person said or did, written as the agent it is for: a comment on GitHub, what they passed on to a
- * background work that ended, the first delivery they asked for, words said out loud in a call, a 👍. The person is the
+ * Notices of what a person said or did, written as the agent it is for: what a member did on GitHub, what they passed
+ * on to a background work that ended, the first delivery they asked for, words said out loud in a call, a 👍. The person is the
  * server-set `refs.personId`; one without it has nobody behind it (a stranger's comment).
  */
 export const PERSON_NOTICES: readonly NoticeKind[] = [

@@ -717,7 +717,7 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
     ["its run there", false],
     ["the live work that opened it", true],
   ])(
-    "a member's comment while %s waits on a question gets a turn of its own; a stranger's merge waits",
+    "a member's comment while %s waits on a question gets a turn of its own",
     async (_, work) => {
       const { ctx, root } = await world();
       const [live] = work
@@ -772,6 +772,7 @@ describe("what happens on GitHub wakes the agent it concerns (ADR 0156)", () => 
         (await f.db.select().from(schema.agentRuns).where(eq(schema.agentRuns.id, runId)))[0]?.pendingMessageIds;
       expect(await pending()).toEqual([]);
       if (!live) return;
+      // A stranger's merge has nobody here behind it: it waits with the work.
       await deliver("pull_request", {
         ...base(STRANGER_GH),
         action: "closed",
