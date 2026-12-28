@@ -113,6 +113,27 @@ export const wikiFolderAudiences = pgTable(
   (t) => [uniqueIndex().on(t.orgId, t.folder)],
 );
 
+/**
+ * A folder made before it had a page (ADR 0023 addendum). Every other folder is only the path its pages carry: this row
+ * keeps an empty one in sight.
+ */
+export const wikiFolders = pgTable(
+  "wiki_folders",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    /** `Financeiro/Contratos`, as `wiki_pages.folder` writes it. */
+    folder: text().notNull(),
+    createdById: text().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.orgId, t.folder)],
+);
+
 /** Full history: one row per save, with who wrote it (and for whom, for agents) and a note. */
 export const wikiPageVersions = pgTable(
   "wiki_page_versions",

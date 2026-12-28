@@ -51,6 +51,7 @@ import {
 
 const {
   wikiPages,
+  wikiFolders,
   wikiFolderAudiences,
   orgRoles,
   organizationMembers,
@@ -1735,7 +1736,7 @@ function targetSql(target: WikiBulkTarget | { all: true }) {
   if ("folder" in target) {
     const folder = cleanFolder(target.folder);
     if (!folder) throw new ValidationError("Choose a folder", "wiki.folder_required");
-    return sql`(${wikiPages.folder} = ${folder} or starts_with(${wikiPages.folder}, ${`${folder}/`}))`;
+    return atOrUnder(wikiPages.folder, folder);
   }
   if ("importId" in target) return sql`${wikiPages.source}->>'importId' = ${target.importId}`;
   return sql`(${wikiPages.source}->>'type' = ${target.source.type} and ${wikiPages.source}->>'id' = ${target.source.name}
@@ -1774,7 +1775,11 @@ async function pagesToChange(
 }
 
 /** One event for many pages: every member's app reads the wiki again (a page's title may be for some only). */
-async function announceMany(deps: WikiDeps, orgId: string, action: "deleted" | "restored" | "audience") {
+async function announceMany(
+  deps: WikiDeps,
+  orgId: string,
+  action: "created" | "moved" | "deleted" | "restored" | "audience",
+) {
   caches.contextPresence.delete(`${orgId}:wiki`);
   await publishOrgEvent(deps.pubsub, {
     type: "org.broadcast",
@@ -1790,7 +1795,13 @@ async function announceMany(deps: WikiDeps, orgId: string, action: "deleted" | "
 export async function deleteWikiPages(deps: WikiDeps, userId: string, orgId: string, target: WikiBulkTarget) {
   const { db } = deps;
   const { mine, kept } = await pagesToChange(db, userId, orgId, target, false);
-  if (mine.length === 0) return { deleted: 0, kept };
+  if (mine.length === 0) {
+    // A folder made and never filled: there is no page to send to the trash, only the folder to forget.
+    if ("folder" in target && kept === 0 && (await dropFolders(db, orgId, cleanFolder(target.folder)))) {
+      await announceMany(deps, orgId, "deleted");
+    }
+    return { deleted: 0, kept };
+  }
   const ids = mine.map((p) => p.id);
   await db.transaction(async (tx) => {
     const now = new Date();
@@ -1800,6 +1811,7 @@ export async function deleteWikiPages(deps: WikiDeps, userId: string, orgId: str
       .where(inArray(wikiPages.id, ids));
     await tx.update(wikiLinks).set({ toPageId: null }).where(inArray(wikiLinks.toPageId, ids));
     for (const id of ids) await enqueueIndex(tx, { orgId, kind: "wiki", sourceId: id });
+    if ("folder" in target) await dropFolders(tx, orgId, cleanFolder(target.folder));
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -2207,6 +2219,30 @@ export async function setWikiPageAudience(
   );
   const rule = await ruleFor(db, orgId, page.folder);
   await requireInsideFolder(db, orgId, cols, rule);
+  return savePageAudience(deps, userId, orgId, page, cols, rule);
+}
+
+/** "Igual à pasta": the page lets go of its own access and takes its folder's, or opens with no limited one over it. */
+export async function followWikiFolder(deps: WikiDeps, userId: string, orgId: string, ref: string) {
+  const { db } = deps;
+  const actor: WikiActor = { type: "person", userId };
+  const membership = await requireAudienceChooser(db, userId, orgId);
+  const page = await findPage(db, actor, orgId, ref);
+  await requireWriter(db, actor, orgId, page);
+  const rule = await ruleFor(db, orgId, page.folder);
+  await requireInsideRule(db, { userId, admin: can(membership, "administrator") }, orgId, rule);
+  return savePageAudience(deps, userId, orgId, page, rule ? colsOf(rule) : OPEN, rule);
+}
+
+async function savePageAudience(
+  deps: WikiDeps,
+  userId: string,
+  orgId: string,
+  page: PageRow,
+  cols: AudienceCols,
+  rule: FolderRule | null,
+) {
+  const { db } = deps;
   const [row] = await db
     .update(wikiPages)
     .set({ ...cols, audienceFolder: rule && sameAudience(cols, rule) ? rule.folder : null })
@@ -2227,9 +2263,38 @@ export async function setWikiPageAudience(
       agentEditorIds: cols.agentEditorsLimited ? cols.agentEditorIds : null,
     },
   });
-  const view = await detail(db, actor, row);
+  const view = await detail(db, { type: "person", userId }, row);
   await announce(deps, orgId, view, "audience");
   return view;
+}
+
+/** The same access for chosen pages, or each one's folder's (`follow`). A page that can't take it comes in `failed`. */
+export async function setWikiPagesAudience(
+  deps: WikiDeps,
+  userId: string,
+  orgId: string,
+  ids: string[],
+  access: { follow: true } | ({ audience: WikiAudience | null; agentIds: string[] | null } & WikiEditors),
+) {
+  const { db } = deps;
+  await requireAudienceChooser(db, userId, orgId);
+  const { mine, kept } = await pagesToChange(db, userId, orgId, { ids }, false);
+  const failed: { id: string; title: string; code: string }[] = [];
+  let changed = 0;
+  for (const page of mine) {
+    try {
+      if ("follow" in access) await followWikiFolder({ db }, userId, orgId, page.id);
+      else {
+        const { audience, agentIds, editors, agentEditorIds } = access;
+        await setWikiPageAudience({ db }, userId, orgId, page.id, audience, agentIds, { editors, agentEditorIds });
+      }
+      changed++;
+    } catch (e) {
+      failed.push({ id: page.id, title: page.title, code: (e as { code?: string }).code ?? "error" });
+    }
+  }
+  if (changed > 0) await announceMany(deps, orgId, "audience");
+  return { changed, kept, failed };
 }
 
 /**
@@ -2320,7 +2385,7 @@ export async function setWikiFolderAudience(
   const limited = isLimited(cols);
   const changed = await db.transaction(async (tx) => {
     // One change at a time per workspace: two saves can't leave a page on a rule that was replaced.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`wiki-folders:${orgId}`}))`);
+    await lockFolders(tx, orgId);
     await requireInsideRule(tx, chooser, orgId, await ruleFor(tx, orgId, path));
     if (limited) {
       if (path) await requireInsideFolder(tx, orgId, cols, await ruleFor(tx, orgId, parentFolder(path)));
@@ -2366,9 +2431,7 @@ export async function setWikiFolderAudience(
 /** After `path` changed: its subfolders' audiences and every page under it, deleted ones too, follow. */
 async function reapplyFolder(tx: Executor, orgId: string, path: string) {
   // The root ("") holds every page and folder.
-  const under = path
-    ? sql`(${wikiPages.folder} = ${path} or starts_with(${wikiPages.folder}, ${`${path}/`}))`
-    : sql`true`;
+  const under = path ? atOrUnder(wikiPages.folder, path) : sql`true`;
   const rules = await tx.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
   const holders = new Map<string, { audience: Set<string>; editors: Set<string> }>();
   const heldBy = async (rule: FolderRule) => {
@@ -2423,6 +2486,224 @@ async function reapplyFolder(tx: Executor, orgId: string, path: string) {
     changed++;
   }
   return changed;
+}
+
+// ── Folders ──────────────────────────────────────────────────────────────────
+
+type FolderColumn = typeof wikiPages.folder | typeof wikiFolders.folder | typeof wikiFolderAudiences.folder;
+
+/** `path` and everything under it. */
+const atOrUnder = (column: FolderColumn, path: string) =>
+  sql`(${column} = ${path} or starts_with(${column}, ${`${path}/`}))`;
+
+/** Forgets the folders made at `path` and under it. Returns whether there was any. */
+async function dropFolders(db: Executor, orgId: string, path: string) {
+  const gone = await db
+    .delete(wikiFolders)
+    .where(and(eq(wikiFolders.orgId, orgId), atOrUnder(wikiFolders.folder, path)))
+    .returning({ id: wikiFolders.id });
+  return gone.length > 0;
+}
+
+/** What the apps need of a folder beside its pages: whether someone made it, and the access set on it. */
+export interface WikiFolderState {
+  /** "" = the wiki's root, there only when its access is limited. */
+  folder: string;
+  /** Made by a person, so it stays with no page in it. */
+  made: boolean;
+  /** The access set on it; null = it follows the folder above. */
+  access: WikiFolderAudience | null;
+}
+
+/** The folders made by hand and the ones with an access of their own, for everyone who sees what is in them. */
+export async function listWikiFolders(db: Database, userId: string, orgId: string): Promise<WikiFolderState[]> {
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const [made, rules, roles] = await Promise.all([
+    db.select({ folder: wikiFolders.folder }).from(wikiFolders).where(eq(wikiFolders.orgId, orgId)),
+    db.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId)),
+    db
+      .select({ id: organizationMemberRoles.roleId })
+      .from(organizationMemberRoles)
+      .where(and(eq(organizationMemberRoles.orgId, orgId), eq(organizationMemberRoles.userId, userId))),
+  ]);
+  const admin = can(membership, "administrator");
+  const held = new Set(roles.map((r) => r.id));
+  const seen = (folder: string) => {
+    const rule = closestRule(rules, folder);
+    if (admin || !rule?.restricted) return true;
+    return rule.audienceUserIds.includes(userId) || rule.audienceRoleIds.some((id) => held.has(id));
+  };
+  const own = new Map(rules.map((rule) => [rule.folder, rule]));
+  const byHand = new Set(made.map((row) => row.folder));
+  return [...new Set([...byHand, ...own.keys()])]
+    .filter(seen)
+    .sort()
+    .map((folder) => ({ folder, made: byHand.has(folder), access: folderAudienceOf(own.get(folder) ?? null) }));
+}
+
+const folderTaken = (folder: string) =>
+  new ConflictError(`A folder "${folder}" already exists`, "wiki.folder_exists", { folder });
+
+/** Whether anything is already at `path` or under it: a page, a folder made by hand or an access. */
+async function folderInUse(db: Executor, orgId: string, path: string) {
+  const [row] = rowsOf<{ used: boolean | string }>(
+    await db.execute(sql`select
+      exists (select 1 from ${wikiPages} where ${wikiPages.orgId} = ${orgId} and ${wikiPages.deletedAt} is null
+        and ${atOrUnder(wikiPages.folder, path)})
+      or exists (select 1 from ${wikiFolders} where ${wikiFolders.orgId} = ${orgId} and ${atOrUnder(wikiFolders.folder, path)})
+      or exists (select 1 from ${wikiFolderAudiences} where ${wikiFolderAudiences.orgId} = ${orgId}
+        and ${atOrUnder(wikiFolderAudiences.folder, path)}) as used`),
+  );
+  return row?.used === true || row?.used === "t";
+}
+
+const lockFolders = (tx: Executor, orgId: string) =>
+  tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`wiki-folders:${orgId}`}))`);
+
+/** "Nova pasta": a folder with no page yet, inside one the person edits. */
+export async function createWikiFolder(deps: WikiDeps, userId: string, orgId: string, folder: string) {
+  const { db } = deps;
+  const membership = await requireWriter(db, { type: "person", userId }, orgId);
+  const path = cleanFolder(folder);
+  if (!path) throw new ValidationError("Name the folder", "wiki.folder_required");
+  const who = { userId, admin: membership !== null && can(membership, "administrator") };
+  await db.transaction(async (tx) => {
+    await lockFolders(tx, orgId);
+    await requireInsideRule(tx, who, orgId, await ruleFor(tx, orgId, path));
+    if (await folderInUse(tx, orgId, path)) throw folderTaken(path);
+    await tx.insert(wikiFolders).values({ orgId, folder: path, createdById: userId });
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: userId },
+      action: "wiki.folder_created",
+      target: { type: "wiki_folder", id: path },
+    });
+  });
+  await announceMany(deps, orgId, "created");
+  return { folder: path };
+}
+
+/**
+ * Renames a folder or moves it into another, with its subfolders, its pages (the trash's too, so a restored page comes
+ * back to it) and the access set on it. Nobody gains sight of a page: a folder that followed the one above takes that
+ * access along, and all of it is cut to fit where it lands. Pages this person may not change stay, counted in `kept`,
+ * and the old path keeps its access for them. The pages' text didn't change, so neither do their version and time.
+ */
+export async function moveWikiFolder(deps: WikiDeps, userId: string, orgId: string, from: string, to: string) {
+  const { db } = deps;
+  const path = cleanFolder(from);
+  const next = cleanFolder(to);
+  if (!path || !next) throw new ValidationError("Choose a folder", "wiki.folder_required");
+  const [live, trashed] = [
+    await pagesToChange(db, userId, orgId, { folder: path }, false),
+    await pagesToChange(db, userId, orgId, { folder: path }, true),
+  ];
+  const kept = live.kept;
+  if (next === path) return { folder: path, moved: 0, kept: 0 };
+  if (next.startsWith(`${path}/`)) {
+    throw new ValidationError("A folder can't go inside itself", "wiki.folder_into_itself");
+  }
+  if (live.mine.length === 0 && kept > 0) {
+    throw new ForbiddenError("Only the people chosen edit these pages", "wiki.edit_limited");
+  }
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const who = { userId, admin: can(membership, "administrator") };
+  const rebased = (folder: string) => {
+    const wanted = `${next}${folder.slice(path.length)}`;
+    const cleaned = cleanFolder(wanted);
+    if (cleaned !== wanted) throw new ValidationError("The folder's path is too long", "wiki.folder_too_long");
+    return cleaned;
+  };
+  const pages = [...live.mine, ...trashed.mine];
+  await db.transaction(async (tx) => {
+    await lockFolders(tx, orgId);
+    const rules = await tx.select().from(wikiFolderAudiences).where(eq(wikiFolderAudiences.orgId, orgId));
+    const over = closestRule(rules, next);
+    await requireInsideRule(tx, who, orgId, closestRule(rules, path));
+    await requireInsideRule(tx, who, orgId, over);
+    const made = await tx
+      .select()
+      .from(wikiFolders)
+      .where(and(eq(wikiFolders.orgId, orgId), atOrUnder(wikiFolders.folder, path)));
+    if (live.mine.length === 0 && made.length === 0) throw new NotFoundError("Folder not found", "wiki.folder_missing");
+    if (await folderInUse(tx, orgId, next)) throw folderTaken(next);
+
+    // The access goes first, so the pages land under it.
+    const carried = closestRule(rules, path);
+    const moving = rules
+      .filter((r) => r.folder.startsWith(`${path}/`))
+      .map((r) => ({ folder: rebased(r.folder), cols: colsOf(r) }));
+    if (carried) {
+      const cols = over ? clampTo(carried, over, await heldOf(tx, orgId, over)) : colsOf(carried);
+      if (!over || !sameAudience(cols, over)) moving.unshift({ folder: next, cols });
+    }
+    if (moving.length > 0) {
+      await tx
+        .insert(wikiFolderAudiences)
+        .values(moving.map(({ folder, cols }) => ({ orgId, folder, ...cols, updatedById: userId })));
+    }
+    for (const row of made) {
+      await tx
+        .update(wikiFolders)
+        .set({ folder: rebased(row.folder) })
+        .where(eq(wikiFolders.id, row.id));
+    }
+    for (const folder of new Set(pages.map((p) => p.folder))) {
+      const ids = pages.filter((p) => p.folder === folder).map((p) => p.id);
+      // Following nobody until `reapplyFolder`: what each page allows now is the most it will allow there.
+      await tx
+        .update(wikiPages)
+        .set({ folder: rebased(folder), audienceFolder: null })
+        .where(and(eq(wikiPages.orgId, orgId), inArray(wikiPages.id, ids)));
+    }
+    await reapplyFolder(tx, orgId, next);
+    const seen = await visibleIds(
+      tx,
+      { type: "person", userId },
+      live.mine.map((p) => p.id),
+    );
+    if (seen.size < live.mine.length) throw noAccess();
+    const [left] = await tx
+      .select({ id: wikiPages.id })
+      .from(wikiPages)
+      .where(and(eq(wikiPages.orgId, orgId), atOrUnder(wikiPages.folder, path)))
+      .limit(1);
+    if (!left) {
+      await tx
+        .delete(wikiFolderAudiences)
+        .where(and(eq(wikiFolderAudiences.orgId, orgId), atOrUnder(wikiFolderAudiences.folder, path)));
+    }
+    for (const page of live.mine) await enqueueIndex(tx, { orgId, kind: "wiki", sourceId: page.id });
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "person", id: userId },
+      action: "wiki.folder_moved",
+      target: { type: "wiki_folder", id: next },
+      details: { from: path, to: next, pages: live.mine.length, kept },
+    });
+  });
+  await announceMany(deps, orgId, "moved");
+  return { folder: next, moved: live.mine.length, kept };
+}
+
+/** Moves chosen pages to one folder ("" = the root), each as `moveWikiPage` moves one. */
+export async function moveWikiPages(deps: WikiDeps, userId: string, orgId: string, ids: string[], folder: string) {
+  const { db } = deps;
+  const path = cleanFolder(folder);
+  const { mine, kept } = await pagesToChange(db, userId, orgId, { ids }, false);
+  const failed: { id: string; title: string; code: string }[] = [];
+  let moved = 0;
+  for (const page of mine) {
+    if (page.folder === path) continue;
+    try {
+      await moveWikiPage({ db }, { type: "person", userId }, orgId, page.id, path);
+      moved++;
+    } catch (e) {
+      failed.push({ id: page.id, title: page.title, code: (e as { code?: string }).code ?? "error" });
+    }
+  }
+  if (moved > 0) await announceMany(deps, orgId, "moved");
+  return { moved, kept, failed };
 }
 
 // ── Reads ────────────────────────────────────────────────────────────────────
