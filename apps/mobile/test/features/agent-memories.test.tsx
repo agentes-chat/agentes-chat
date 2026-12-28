@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import type { Memory } from "@agenteschat/client";
-import { ADA_ID, controls, meWithRole, phone, press, seedState, settle, show, words } from "../render";
+import { type ApiClient, keys, type Memory } from "@agenteschat/client";
+import { ADA_ID, ATLAS_ID, controls, meWithRole, phone, press, seedState, settle, show, tell, words } from "../render";
 
 const { MemoryPage } = await import("../../src/features/memory/MemoryPage");
 const { MemoryScreen } = await import("../../src/features/memory/MemoryScreen");
@@ -80,7 +80,9 @@ test("all of them are picked at once, but for a rule that isn't mine to take bac
   await show(<MemoryScreen agent={ADA_ID} />, { state });
   await press("More options");
   await press("Select");
-  await press("Select all 4");
+  await press("Select all");
+  expect(words()).toContain("4 selected");
+  expect(controls()).not.toContain("Select all");
   await press("Archive");
   await settle();
   expect(state.memories.filter((m) => !m.archived).map((m) => m.id)).toEqual(["theirs"]);
@@ -142,4 +144,140 @@ test("an agent's own list that didn't load says so, over what is known of them",
   await settle();
   await press("More options");
   expect(controls().some((name) => name.startsWith("Archived"))).toBe(true);
+});
+
+/** A server whose list of everyone's holds only the newest: none of Ada's. */
+const pastTheNewest = (api: ApiClient) => {
+  api.memory.listAll = async () => [];
+};
+
+test("a memory past the newest of everyone's opens from its agent's page and from their list", async () => {
+  const state = withMemories();
+  await show(
+    <SheetHostProvider>
+      <MemoryView id={ADA_ID} />
+    </SheetHostProvider>,
+    { state, server: pastTheNewest },
+  );
+  await press(/^Alpha/);
+  expect(phone.opened).toEqual([`/memory/alpha?agent=${ADA_ID}`]);
+  await show(<MemoryScreen agent={ADA_ID} />, { state, server: pastTheNewest });
+  await press(/^Alpha/);
+  expect(phone.opened).toEqual([`/memory/alpha?agent=${ADA_ID}`]);
+  await show(<MemoryPage id="alpha" agent={ADA_ID} />, { state, server: pastTheNewest });
+  expect(words()).toContain("Alpha");
+});
+
+test("a memory shows as soon as either list has it, and is gone only once both came without it", async () => {
+  const never = () => new Promise<never>(() => {});
+  const page = (id: string, server: (api: ApiClient) => void) =>
+    show(<MemoryPage id={id} agent={ADA_ID} />, { state: withMemories(), server });
+  for (const slow of ["list", "listAll"] as const) {
+    const waits = (api: ApiClient) => {
+      api.memory[slow] = never;
+    };
+    await page("alpha", waits);
+    expect(words()).toContain("Alpha");
+    await page("nowhere", waits);
+    expect(words()).not.toContain("This memory no longer exists.");
+  }
+  await page("nowhere", () => {});
+  expect(words()).toContain("This memory no longer exists.");
+});
+
+const NOTHING = /Your agents learn as they work|No memories from this agent/;
+
+test("an agent whose list is loading or didn't load isn't said to know nothing", async () => {
+  const state = withMemories();
+  let answer: () => Promise<Memory[]> = () => new Promise(() => {});
+  await show(<MemoryScreen agent={ADA_ID} />, {
+    state,
+    server: (api) => {
+      pastTheNewest(api);
+      api.memory.list = () => answer();
+    },
+  });
+  expect(words()).not.toMatch(NOTHING);
+
+  let asks = 0;
+  answer = async () => {
+    asks++;
+    if (asks === 1) throw new Error("no");
+    return state.memories;
+  };
+  await show(<MemoryScreen agent={ADA_ID} />, {
+    state,
+    server: (api) => {
+      pastTheNewest(api);
+      api.memory.list = () => answer();
+    },
+  });
+  expect(words()).not.toMatch(NOTHING);
+  await press("Try again");
+  expect(asks).toBe(2);
+  expect(rows()).toEqual(NAMES);
+});
+
+test("Undo pressed once another agent's list is open reads the first agent's again", async () => {
+  const state = withMemories();
+  const other = { ...(state.memories[0] as Memory), id: "atlas-1", agentId: ATLAS_ID, text: "Delta" };
+  state.memories.push(other);
+  const { client, org } = await show(<MemoryScreen agent={ADA_ID} />, { state });
+  await press("More options");
+  await press("Select");
+  await press(/^Alpha/);
+  await press("Archive");
+  await settle();
+  await press("Ada");
+  await press("Atlas");
+  const stale = (agent: string) => client.getQueryState(keys.memory(org, agent))?.isInvalidated;
+  expect(stale(ADA_ID)).toBe(false);
+  await press("Undo");
+  await settle();
+  expect(state.memories.find((m) => m.id === "alpha")?.archived).toBe(false);
+  expect(stale(ADA_ID)).toBe(true);
+});
+
+test("what was picked to restore is let go when somebody else restores the last one", async () => {
+  const state = withMemories([{ id: "old", text: "Ships on Mondays", archived: true }]);
+  const { client, org } = await show(<MemoryScreen agent={ADA_ID} />, { state });
+  await press("More options");
+  await press("Archived");
+  await press("More options");
+  await press("Select");
+  await press(/^Ships on Mondays/);
+  for (const m of state.memories) m.archived = false;
+  await tell(() => void client.invalidateQueries({ queryKey: keys.memory(org, ADA_ID) }));
+  expect(words()).toContain("Ships on Mondays");
+  expect(controls()).not.toContain("Archive");
+  expect(controls()).not.toContain("Stop selecting");
+});
+
+test("whoever gave a rule changes it from its page, and nobody else who doesn't answer for the agent", async () => {
+  const state = withMemories([
+    { id: "mine", text: "Answer in English", kind: "rule", removable: true },
+    { id: "theirs", text: "Never on Fridays", kind: "rule", removable: false },
+  ]);
+  meWithRole(state, []);
+  for (const agent of state.agents) agent.ownerUserId = "u-joao";
+  await show(<MemoryPage id="mine" agent={ADA_ID} />, { state });
+  expect(controls()).toContain("Correct it");
+  await show(<MemoryPage id="theirs" agent={ADA_ID} />, { state });
+  expect(words()).toContain("Never on Fridays");
+  expect(controls()).not.toContain("Correct it");
+});
+
+test("while they are being archived nothing more is picked", async () => {
+  await show(<MemoryScreen agent={ADA_ID} />, {
+    state: withMemories(),
+    server: (api) => {
+      api.memory.setArchived = () => new Promise(() => {});
+    },
+  });
+  await press("More options");
+  await press("Select");
+  await press(/^Alpha/);
+  await press("Archive");
+  expect(controls()).toContain("Select all (off)");
+  expect(controls()).toContain("Stop selecting (off)");
 });

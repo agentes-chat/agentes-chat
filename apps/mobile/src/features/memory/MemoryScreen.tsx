@@ -12,14 +12,11 @@ import { useOrg } from "@/providers/org";
 import {
   DOCK,
   Dock,
-  GroupedList,
-  GroupedRow,
   Icon,
   IconButton,
   Locked,
   PageChip,
   RowPressable,
-  SCREEN_X,
   SectionHeader,
   SkeletonList,
   Text,
@@ -49,7 +46,7 @@ import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { RetryLine } from "../shared/TeamSkyEmpty";
 import { useSayToAgent } from "../shared/useSayToAgent";
 import { HowItLearns } from "./HowItLearns";
-import { agentFilters, inAgent, type MemoryGroup, memoryGroups, memoryNote, searchMemories } from "./logic";
+import { agentFilters, inAgent, type MemoryGroup, mayChange, memoryGroups, memoryNote, searchMemories } from "./logic";
 
 /** What each group is called: the words an agent's own memory has for them. */
 const GROUP = {
@@ -112,8 +109,12 @@ function Memories({ first }: { first?: string | undefined }) {
   const its = useMemo(() => (whose && own.data) || inAgent(all ?? [], agent), [own.data, all, agent, whose]);
   const archivedCount = its.filter((m) => m.archived).length;
   const archived = archivedOnly && archivedCount > 0;
-  // The last one restored: back to what it knows for good, or the next one archived would turn the page over.
-  if (archivedOnly && !archived) setArchivedOnly(false);
+  // The last one restored, by somebody else too: back to what it knows for good, or the next one archived would turn the
+  // page over. What was picked to restore isn't picked to archive.
+  if (archivedOnly && !archived) {
+    setArchivedOnly(false);
+    setPicked(null);
+  }
   const groups = useMemo(() => {
     const shown = its.filter((m) => m.archived === archived);
     return memoryGroups(q ? searchMemories(shown, q, (id) => nameOf({ type: "agent", id })) : shown);
@@ -121,15 +122,12 @@ function Memories({ first }: { first?: string | undefined }) {
   const held = groups.reduce((n, g) => n + g.items.length, 0);
   const of = `${agent}|${archived}|${q}`;
   const { rows, more } = useGrowingList(of, FIRST);
-  const open = useLatest((m: Memory) =>
-    // The page finds an archived one in its agent's own list alone.
-    router.push(m.archived ? `/memory/${m.id}?agent=${m.agentId}` : `/memory/${m.id}`),
-  );
+  const open = useLatest((m: Memory) => router.push(`/memory/${m.id}?agent=${m.agentId}`));
 
   const roleIds = useMyRoleIds();
   const meId = useMeId();
   const editable = whose !== null && canEditMemories(dir.agentById.get(whose), { id: meId, org, roleIds });
-  const mayPick = (m: Memory) => (m.kind === "rule" ? m.removable === true : editable);
+  const mayPick = (m: Memory) => mayChange(m, editable);
   const pickable = whose && own.data ? groups.flatMap((g) => g.items.filter(mayPick)) : [];
   const chosen = picked ? pickable.filter((m) => picked.has(m.id)).map((m) => m.id) : [];
   const pick = useLatest((m: Memory) =>
@@ -210,6 +208,9 @@ function Memories({ first }: { first?: string | undefined }) {
     { label: t("common.more"), cancel: t("common.cancel") },
   );
 
+  // The list that didn't come: an agent's own first, for what is kept of it may be archived.
+  const broken = [own, memories].find((list) => list.isError && !list.data);
+
   const say = useSayToAgent();
   const ask = useAskGlass({
     agent: hand && mayAsk(org, hand) ? hand : null,
@@ -255,7 +256,22 @@ function Memories({ first }: { first?: string | undefined }) {
           </>
         ) : null
       }
-      {...(menu && !picked ? { actions: [menu] } : {})}
+      actions={
+        !picked
+          ? menu && [menu]
+          : chosen.length < pickable.length
+            ? [
+                {
+                  icon: "checks",
+                  sf: "checkmark.circle",
+                  text: true,
+                  label: t("mobile.picks.all"),
+                  disabled: busy,
+                  onPress: () => setPicked(new Set(pickable.map((m) => m.id))),
+                },
+              ]
+            : []
+      }
       pull={pull}
       scroll={page}
       {...(held > rows ? { grows: { of: `${of}|${rows}`, more } } : {})}
@@ -265,8 +281,8 @@ function Memories({ first }: { first?: string | undefined }) {
       {own.isError && !own.data && its.length > 0 ? <RetryLine onRetry={() => void own.refetch()} /> : null}
       {(memories.isLoading || own.isLoading) && its.length === 0 ? (
         <SkeletonList rows={6} />
-      ) : memories.isError && !all && its.length === 0 ? (
-        <LoadFailed error={memories.error} onRetry={() => void memories.refetch()} size="page" />
+      ) : broken && its.length === 0 ? (
+        <LoadFailed error={broken.error} onRetry={() => void broken.refetch()} size="page" />
       ) : !some ? (
         <FirstUse
           place="memory"
@@ -293,17 +309,6 @@ function Memories({ first }: { first?: string | undefined }) {
         )
       ) : (
         <Locked when={busy}>
-          {picked && pickable.length > 1 && chosen.length < pickable.length ? (
-            <View style={styles.every}>
-              <GroupedList>
-                <GroupedRow
-                  icon="checkc"
-                  label={t("vault.bulk.selectAll", { count: pickable.length })}
-                  onPress={() => setPicked(new Set(pickable.map((m) => m.id)))}
-                />
-              </GroupedList>
-            </View>
-          ) : null}
           {firstOf(groups, rows).map((g) => (
             <View key={g.key}>
               {/* The archived ones are alone, and the chip over them says what they are. */}
@@ -332,9 +337,9 @@ function Memories({ first }: { first?: string | undefined }) {
 function useArchiveMany(orgId: string, agentId: string, onLeft: (ids: readonly string[]) => void) {
   const { t, i18n } = useTranslation();
   const toast = useToast();
-  const many = useArchiveMemories(orgId, agentId);
+  const many = useArchiveMemories(orgId);
   const change = (ids: readonly string[], archived: boolean, undoes = false) =>
-    void many.mutateAsync({ ids, archived }).then(({ done, failed, error }) => {
+    void many.mutateAsync({ agentId, ids, archived }).then(({ done, failed, error }) => {
       if (!undoes) onLeft(failed);
       const left = t("memory.manyFailed", { count: failed.length });
       const why = failed.length > 0 ? errorText(t, error, i18n.language) : "";
@@ -413,7 +418,6 @@ const MemoryRow = memo(function MemoryRow({
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: SPACE[3], paddingHorizontal: PAGE_X, paddingVertical: SPACE[3] },
   never: { opacity: DIMMED },
-  every: { paddingHorizontal: SCREEN_X, paddingTop: SPACE[2] },
   face: { justifyContent: "center" },
   words: { flex: 1, minWidth: 0 },
 });

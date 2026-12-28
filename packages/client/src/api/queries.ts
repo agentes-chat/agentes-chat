@@ -6916,14 +6916,17 @@ async function changeEach(ids: readonly string[], change: (id: string) => Promis
   return { done, failed, error };
 }
 
-/** Archives (or restores) many of an agent's memories, a few at a time (`changeEach`). */
-export function useArchiveMemories(orgId: string, agentId: string) {
+/**
+ * Archives (or restores) many of an agent's memories, a few at a time (`changeEach`). The agent comes with each call:
+ * Undo is pressed on a notice that outlives the list, once another agent's may be open.
+ */
+export function useArchiveMemories(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ ids, archived }: { ids: readonly string[]; archived: boolean }) =>
+    mutationFn: ({ ids, archived }: { agentId: string; ids: readonly string[]; archived: boolean }) =>
       changeEach(ids, (id) => api.memory.setArchived(orgId, id, archived), 10),
-    onSettled: () =>
+    onSettled: (_result, _error, { agentId }) =>
       Promise.all(
         [keys.memory(orgId, agentId), keys.orgMemories(orgId), keys.teamMemories(orgId)].map((queryKey) =>
           qc.invalidateQueries({ queryKey }),

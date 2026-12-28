@@ -5376,7 +5376,9 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     },
     memory: {
       list: async (_orgId, agentId) => structuredClone(state.memories.filter((m) => m.agentId === agentId)),
-      listAll: async () => structuredClone(state.memories),
+      // As the server: what stands now, no archived one, and nothing on who may take a rule back.
+      listAll: async () =>
+        structuredClone(state.memories.filter((m) => !m.archived).map(({ removable: _, ...m }) => m)),
       edit: async (orgId, id, to) => patchMemory(orgId, id, to),
       setPinned: async (orgId, id, pinned) => patchMemory(orgId, id, { pinned }),
       setArchived: async (orgId, id, archived) => patchMemory(orgId, id, { archived }),

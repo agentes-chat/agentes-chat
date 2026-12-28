@@ -85,7 +85,7 @@ export function MemoryView({ id }: { id: string }) {
         sub={rowOrigin(m)}
         // The same screen Memória opens for it (one place to read, fix or forget a memory).
         chevron
-        onPress={() => router.push(`/memory/${m.id}`)}
+        onPress={() => router.push(`/memory/${m.id}?agent=${id}`)}
       />
     );
     if (!editable) return <Fragment key={m.id}>{memory}</Fragment>;

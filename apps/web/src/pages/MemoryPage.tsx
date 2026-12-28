@@ -189,11 +189,11 @@ function MemoryView({ agent, item }: { agent: Agent; item?: string }) {
   useLandOn(page, item, Boolean(linked));
   const items = filterMemories(all, tab, q);
   const toast = useToast();
-  const many = useArchiveMemories(org.id, agent.id);
+  const many = useArchiveMemories(org.id);
   const picks = useSelection(useMemo(() => items.map((m) => m.id), [items]));
   const archiveMany = (ids: readonly string[], archived: boolean, undo = true) =>
     many.mutate(
-      { ids, archived },
+      { agentId: agent.id, ids, archived },
       {
         onSuccess: ({ done, failed, error }) => {
           // The ones left stay picked, to try again.

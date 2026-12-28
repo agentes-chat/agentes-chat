@@ -33,6 +33,12 @@ const groupOf = (m: Memory): MemoryGroup["key"] => {
   return tab !== "archived" && (m.howTo || m.playbook) ? "howTo" : tab ? TAB[tab] : "rules";
 };
 
+/**
+ * Whether I may change one: a rule's own answer (`removable`: whoever gave it takes it back too), else `editable`, who
+ * may change what its agent knows. Only an agent's own list says it of its rules.
+ */
+export const mayChange = (m: Pick<Memory, "removable">, editable: boolean) => m.removable ?? editable;
+
 /** The memories by what they are about, the newest first in each; a group with none isn't there. */
 export function memoryGroups(memories: readonly Memory[]): MemoryGroup[] {
   const groups: MemoryGroup[] = (["rules", "ways", "facts", "howTo", "archived"] as const).map((key) => ({

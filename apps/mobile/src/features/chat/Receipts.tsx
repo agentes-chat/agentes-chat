@@ -233,7 +233,7 @@ function Sentence({
     >
       {receiptPieces(row, t, meId ?? undefined, { when: (iso) => setFor(t, i18n.language, iso) }).map((p, i) => {
         if (!p.bold && !p.opens) return p.text;
-        const href = p.opens ? targetHref(p.opens.target, channelId) : null;
+        const href = p.opens ? targetHref(p.opens.target, channelId, p.opens.agentId) : null;
         return (
           <Text
             key={String(i)}
@@ -279,7 +279,7 @@ function ChangesSheet({
       <SheetTitle title={title} />
       <ActionList
         items={receiptLines(row, t, meId ?? undefined, { when: (iso) => setFor(t, i18n.language, iso) }).map((l) => {
-          const href = targetHref(l.action.target, channelId);
+          const href = targetHref(l.action.target, channelId, l.action.agentId);
           return {
             key: l.action.id,
             icon: receiptIcon(l.action),

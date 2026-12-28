@@ -36,12 +36,13 @@ import { genderOf } from "../shared/logic";
 import { PaperScreen } from "../shared/PaperScreen";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
+import { mayChange } from "./logic";
 
 /**
  * One memory (ADR 0339), named by what it is, over whose it is: what it says, whole, and what is known of it: where it
  * came from, who confirmed it, how often it was used, what it said before. Setting it right is the page's one button.
  * Forgetting it and making it every agent's are in the bar's menu, for whoever may. An archived one, which only its
- * agent's own list holds (`agent`), is brought back instead.
+ * agent's own list holds (`agent`), is brought back instead. That list is also whole where everyone's holds the newest.
  */
 export function MemoryPage({ id, agent }: { id: string; agent?: string | undefined }) {
   return (
@@ -64,8 +65,8 @@ function Kept({ id, of }: { id: string; of?: string | undefined }) {
   const originText = useMemoryOriginText();
   const known = useOrgMemories(orgId);
   const own = useMemory(orgId, of ?? "", Boolean(of));
-  const memories = of ? own : known;
-  const m = memories.data?.find((x) => x.id === id);
+  const lists = of ? [own, known] : [known];
+  const m = lists.flatMap((list) => list.data ?? []).find((x) => x.id === id);
   const agentId = m?.agentId ?? "";
   const action = useMemoryAction(orgId, agentId);
   const reduced = useReducedMotion();
@@ -73,13 +74,14 @@ function Kept({ id, of }: { id: string; of?: string | undefined }) {
   const name = dir.nameOf({ type: "agent", id: agentId });
   const [details, setDetails] = useState(false);
   if (!m) {
+    const broken = lists.find((list) => list.isError && !list.data);
     // Still loading: the rows' shape; a list that didn't load is not a memory that's gone.
     return (
       <PaperScreen title={t("mobile.memory.title")}>
-        {memories.isLoading ? (
+        {lists.some((list) => list.isLoading) ? (
           <SkeletonList rows={3} />
-        ) : memories.isError && !memories.data ? (
-          <LoadFailed error={memories.error} onRetry={() => void memories.refetch()} size="page" />
+        ) : broken ? (
+          <LoadFailed error={broken.error} onRetry={() => void broken.refetch()} size="page" />
         ) : (
           <EmptyState size="page" icon="brain" title={t("mobile.memory.gone")} />
         )}
@@ -104,7 +106,7 @@ function Kept({ id, of }: { id: string; of?: string | undefined }) {
       onConfirm: () => change({ type: "archive", id: m.id, archived: true }, t("mobile.intentAgents.fix.forgotten")),
     });
   const restore = () => change({ type: "archive", id: m.id, archived: false }, t("memory.restoredMany", { count: 1 }));
-  const editable = canEditMemories(agent, { id: meId, org, roleIds });
+  const editable = mayChange(m, canEditMemories(agent, { id: meId, org, roleIds }));
   // Tornar do time (ADR 0167): who reviews memory makes it every agent's, its copies archived.
   const teams = can(org, "review_memory") && !m.archived && !m.howTo && !m.playbook && m.kind !== "lesson";
   const fix = () =>
