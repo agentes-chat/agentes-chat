@@ -44,6 +44,8 @@ ALTER TABLE "skills" ADD COLUMN "editor_user_ids" text[] DEFAULT '{}'::text[] NO
 ALTER TABLE "skills" ADD COLUMN "editor_role_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;--> statement-breakpoint
 ALTER TABLE "skills" ADD COLUMN "suggester_user_ids" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
 ALTER TABLE "skills" ADD COLUMN "suggester_role_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "skills" ADD COLUMN "viewer_user_ids" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "skills" ADD COLUMN "viewer_role_ids" uuid[] DEFAULT '{}'::uuid[] NOT NULL;--> statement-breakpoint
 ALTER TABLE "skills" ADD COLUMN "agents_level" text;--> statement-breakpoint
 ALTER TABLE "skill_changes" ADD CONSTRAINT "skill_changes_skill_id_skills_id_fk" FOREIGN KEY ("skill_id") REFERENCES "public"."skills"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "skill_changes" ADD CONSTRAINT "skill_changes_by_user_id_users_id_fk" FOREIGN KEY ("by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint

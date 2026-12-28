@@ -7,8 +7,9 @@ import type { SkillRow } from "./skills";
 const { skills, organizationMembers, orgRoles } = schema;
 
 /*
- * Who edits a team skill (ADR 0348): its person responsible, then three levels (edits, suggests, only uses) for
- * everyone, for the people and roles named, and for the agents that have it on. A personal skill is its person's alone.
+ * Who sees and edits a team skill (ADR 0348): its person responsible, then three levels (edits, suggests, only uses)
+ * for everyone, for the people and roles named, and for the agents that have it on. With `everyone` at `none`, whoever
+ * isn't named doesn't see it, and no agent uses it for them. A personal skill is its person's alone.
  */
 
 export type SkillLevel = schema.SkillLevel;
@@ -26,14 +27,40 @@ export type SkillAccessFields = Pick<
   | "editorRoleIds"
   | "suggesterUserIds"
   | "suggesterRoleIds"
+  | "viewerUserIds"
+  | "viewerRoleIds"
 >;
 
-/** "Quem pode editar" as the apps read and save it. */
+/** `SkillAccessFields` as columns, for a query that then asks `personSkillLevel` who sees each row. */
+export const SKILL_ACCESS_COLUMNS = {
+  ownerUserId: skills.ownerUserId,
+  responsibleUserId: skills.responsibleUserId,
+  everyoneLevel: skills.everyoneLevel,
+  editorUserIds: skills.editorUserIds,
+  editorRoleIds: skills.editorRoleIds,
+  suggesterUserIds: skills.suggesterUserIds,
+  suggesterRoleIds: skills.suggesterRoleIds,
+  viewerUserIds: skills.viewerUserIds,
+  viewerRoleIds: skills.viewerRoleIds,
+};
+
+/** People and roles on one of a skill's lists. */
+export interface SkillPeople {
+  userIds: string[];
+  roleIds: string[];
+}
+
+/** "Quem pode editar" and "Quem pode ver e usar" as the apps read and save them. */
 export interface SkillAccess {
-  /** What every member may do; the highest level a person gets, from here or a list below, is theirs. */
-  everyone: SkillLevel;
-  editors: { userIds: string[]; roleIds: string[] };
-  suggesters: { userIds: string[]; roleIds: string[] };
+  /**
+   * What every member may do; the highest level a person gets, from here or a list below, is theirs. `none`: only who
+   * is named sees it.
+   */
+  everyone: schema.SkillEveryone;
+  editors: SkillPeople;
+  suggesters: SkillPeople;
+  /** Who only sees and uses it, kept while `everyone` is `none`. */
+  users: SkillPeople;
   /** What the agents that have it on may do; null: the workspace's "Agentes melhoram as skills sozinhos". */
   agents: SkillLevel | null;
 }
@@ -42,6 +69,7 @@ export const skillAccessOf = (s: SkillAccessFields & Pick<SkillRow, "agentsLevel
   everyone: s.everyoneLevel,
   editors: { userIds: s.editorUserIds, roleIds: s.editorRoleIds },
   suggesters: { userIds: s.suggesterUserIds, roleIds: s.suggesterRoleIds },
+  users: { userIds: s.viewerUserIds, roleIds: s.viewerRoleIds },
   agents: s.agentsLevel,
 });
 
@@ -61,7 +89,7 @@ export const answersForSkill = (s: SkillAccessFields, userId: string, membership
 export const managesSkill = (s: SkillAccessFields, userId: string, membership: Viewer) =>
   answersForSkill(s, userId, membership) || (!s.ownerUserId && can(membership, "manage_agents"));
 
-/** A person's level on a skill they may read (null: someone else's personal skill, or no longer a member). */
+/** A person's level on a skill. Null: they don't see it (someone else's, or a team one that isn't for them). */
 export function personSkillLevel(s: SkillAccessFields, userId: string, membership: Viewer): SkillLevel | null {
   if (!membership) return null;
   if (s.ownerUserId) return s.ownerUserId === userId ? "edit" : null;
@@ -69,8 +97,17 @@ export function personSkillLevel(s: SkillAccessFields, userId: string, membershi
     userIds.includes(userId) || roleIds.some((id) => membership.roleIds.includes(id));
   if (managesSkill(s, userId, membership) || s.everyoneLevel === "edit" || named(s.editorUserIds, s.editorRoleIds))
     return "edit";
-  return s.everyoneLevel === "suggest" || named(s.suggesterUserIds, s.suggesterRoleIds) ? "suggest" : "use";
+  if (s.everyoneLevel === "suggest" || named(s.suggesterUserIds, s.suggesterRoleIds)) return "suggest";
+  return s.everyoneLevel === "use" || named(s.viewerUserIds, s.viewerRoleIds) ? "use" : null;
 }
+
+/** Whether the person sees the skill: its page, its text, its name in a list. */
+export const seesSkill = (s: SkillAccessFields, userId: string, membership: Viewer) =>
+  personSkillLevel(s, userId, membership) !== null;
+
+/** Whether a team skill is only of who is named: a run uses it only for a person who sees it. */
+export const isRestricted = (s: Pick<SkillRow, "ownerUserId" | "everyoneLevel">) =>
+  !s.ownerUserId && s.everyoneLevel === "none";
 
 /** What the person reading a skill may do with it, for the apps. */
 export interface SkillViewer {
@@ -94,6 +131,8 @@ export function skillViewer(
     editorRoleIds: s.access.editors.roleIds,
     suggesterUserIds: s.access.suggesters.userIds,
     suggesterRoleIds: s.access.suggesters.roleIds,
+    viewerUserIds: s.access.users.userIds,
+    viewerRoleIds: s.access.users.roleIds,
   };
   return {
     level: personSkillLevel(fields, userId, membership) ?? "use",
@@ -162,9 +201,17 @@ export async function setSkillAccess(
       roleIds: (input.editors ?? was.editors).roleIds,
     };
     const suggesters = input.suggesters ?? was.suggesters;
+    const everyone = input.everyone ?? was.everyone;
+    // Everyone sees it: a list of who may see it says nothing, and would come back unseen the day it closes again.
+    const users = everyone === "none" ? (input.users ?? was.users) : { userIds: [], roleIds: [] };
     // FOR SHARE on the member rows read, as an agent's editors: a removeMember either waits for it or is seen by it.
     const asked = [
-      ...new Set([...editors.userIds, ...suggesters.userIds, ...(passed && responsible ? [responsible] : [])]),
+      ...new Set([
+        ...editors.userIds,
+        ...suggesters.userIds,
+        ...users.userIds,
+        ...(passed && responsible ? [responsible] : []),
+      ]),
     ];
     const here = new Set(
       asked.length
@@ -185,8 +232,15 @@ export async function setSkillAccess(
     );
     const editorRoles = [...new Set(editors.roleIds)];
     const suggesterRoles = [...new Set(suggesters.roleIds)].filter((id) => !editorRoles.includes(id));
-    if (editorIds.length + suggesterIds.length > MAX_PEOPLE) throw new ValidationError(`At most ${MAX_PEOPLE} people`);
-    const roles = [...editorRoles, ...suggesterRoles];
+    const viewerIds = [...new Set(users.userIds)].filter(
+      (id) => here.has(id) && id !== responsible && !editorIds.includes(id) && !suggesterIds.includes(id),
+    );
+    if (editorIds.length + suggesterIds.length + viewerIds.length > MAX_PEOPLE)
+      throw new ValidationError(`At most ${MAX_PEOPLE} people`);
+    const viewerRoles = [...new Set(users.roleIds)].filter(
+      (id) => !editorRoles.includes(id) && !suggesterRoles.includes(id),
+    );
+    const roles = [...editorRoles, ...suggesterRoles, ...viewerRoles];
     if (roles.length > MAX_ROLES) throw new ValidationError(`At most ${MAX_ROLES} roles`);
     if (roles.length > 0) {
       const known = await tx
@@ -199,11 +253,13 @@ export async function setSkillAccess(
       .update(skills)
       .set({
         responsibleUserId: responsible,
-        everyoneLevel: input.everyone ?? was.everyone,
+        everyoneLevel: everyone,
         editorUserIds: editorIds,
         editorRoleIds: editorRoles,
         suggesterUserIds: suggesterIds,
         suggesterRoleIds: suggesterRoles,
+        viewerUserIds: viewerIds,
+        viewerRoleIds: viewerRoles,
         agentsLevel: input.agents === undefined ? was.agents : input.agents,
       })
       .where(eq(skills.id, s.id))
@@ -260,6 +316,7 @@ export async function passSkillsOn(db: Pick<Database, "update">, orgId: string, 
         ? {
             editorUserIds: sql`array_remove(${skills.editorUserIds}, ${heir}::text)`,
             suggesterUserIds: sql`array_remove(${skills.suggesterUserIds}, ${heir}::text)`,
+            viewerUserIds: sql`array_remove(${skills.viewerUserIds}, ${heir}::text)`,
           }
         : {}),
     })
@@ -269,8 +326,12 @@ export async function passSkillsOn(db: Pick<Database, "update">, orgId: string, 
     .set({
       editorUserIds: sql`array_remove(${skills.editorUserIds}, ${userId}::text)`,
       suggesterUserIds: sql`array_remove(${skills.suggesterUserIds}, ${userId}::text)`,
+      viewerUserIds: sql`array_remove(${skills.viewerUserIds}, ${userId}::text)`,
     })
     .where(
-      and(eq(skills.orgId, orgId), sql`${userId}::text = any(${skills.editorUserIds} || ${skills.suggesterUserIds})`),
+      and(
+        eq(skills.orgId, orgId),
+        sql`${userId}::text = any(${skills.editorUserIds} || ${skills.suggesterUserIds} || ${skills.viewerUserIds})`,
+      ),
     );
 }

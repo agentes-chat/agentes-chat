@@ -48,6 +48,8 @@ export interface SkillPendingUpdate {
 
 /** What a level lets someone do with a team skill (ADR 0348), from the most to the least. */
 export type SkillLevel = "edit" | "suggest" | "use";
+/** Every member's level; `none`: the skill is only of who is named, and for anyone else it isn't there. */
+export type SkillEveryone = SkillLevel | "none";
 
 /** One thing the evaluation of a change found (ADR 0348 §3): `value` is the address, the file or the command. */
 export interface SkillFinding {
@@ -117,11 +119,14 @@ export const skills = pgTable(
      */
     responsibleUserId: text().references(() => users.id, { onDelete: "set null" }),
     /** What every member may do with it (`SkillLevel`); the highest level a person gets from any of these is theirs. */
-    everyoneLevel: text().$type<SkillLevel>().notNull().default("suggest"),
+    everyoneLevel: text().$type<SkillEveryone>().notNull().default("suggest"),
     editorUserIds: text().array().notNull().default(sql`'{}'::text[]`),
     editorRoleIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     suggesterUserIds: text().array().notNull().default(sql`'{}'::text[]`),
     suggesterRoleIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
+    /** Who only sees and uses it while `everyoneLevel` is `none`. */
+    viewerUserIds: text().array().notNull().default(sql`'{}'::text[]`),
+    viewerRoleIds: uuid().array().notNull().default(sql`'{}'::uuid[]`),
     /** What the agents that have it on may do; null: the workspace's "Agentes melhoram as skills sozinhos". */
     agentsLevel: text().$type<SkillLevel>(),
     /**
@@ -269,7 +274,8 @@ export const skillVersions = pgTable(
 
 /**
  * A change to a team skill by someone who isn't responsible for it (ADR 0348 §4): `checking` while it is evaluated,
- * then `applied`, or `waiting` for the person responsible. Its files are rows of `skill_files` under version
+ * then `applied`, or `waiting` for the person responsible, who applies it or refuses it. `withdrawn` by its author,
+ * `replaced` by a newer one of theirs, `undone` after it was live. Its files are rows of `skill_files` under version
  * `-number`.
  */
 export const skillChanges = pgTable(
@@ -301,11 +307,14 @@ export const skillChanges = pgTable(
     /** Its files: `none` changed, those changed or added (`patch`), or all of the skill's (`whole`). */
     files: text().$type<"none" | "patch" | "whole">().notNull().default("none"),
     status: text()
-      .$type<"checking" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced">()
+      .$type<"checking" | "waiting" | "applied" | "refused" | "withdrawn" | "replaced" | "undone">()
       .notNull()
       .default("checking"),
-    /** Why it waits: its author only `suggested`, the evaluation `found` something, or nobody could evaluate it. */
-    hold: text().$type<"suggested" | "found" | "unchecked">(),
+    /**
+     * Why it waits: its author only suggests (`suggested`), the evaluation `found` something, no AI could answer
+     * (`unchecked`), or the skill changed in the same lines meanwhile (`outdated`).
+     */
+    hold: text().$type<"suggested" | "found" | "unchecked" | "outdated">(),
     check: jsonb().$type<SkillCheck>(),
     appliedVersion: integer(),
     decidedByUserId: text().references(() => users.id, { onDelete: "set null" }),

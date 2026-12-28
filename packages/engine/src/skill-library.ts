@@ -17,6 +17,7 @@ import { enqueue } from "./outbox";
 import { rightHandId } from "./right-hand";
 import { smallModelFor } from "./router";
 import { answerOnPlan } from "./router-plan";
+import { SKILL_ACCESS_COLUMNS, seesSkill } from "./skill-access";
 import {
   maySkill,
   type SkillDeps,
@@ -995,7 +996,7 @@ export async function agentSkillSuggestions(
   agentId: string,
   now = new Date(),
 ): Promise<{ skillId: string; why: string }[]> {
-  await requirePermission(deps.db, actorId, orgId, "read");
+  const membership = await requirePermission(deps.db, actorId, orgId, "read");
   const [agent] = await deps.db
     .select({ id: agents.id, name: agents.name, role: agents.role, skillSuggestions: agents.skillSuggestions })
     .from(agents)
@@ -1022,11 +1023,11 @@ export async function agentSkillSuggestions(
         name: skills.name,
         title: skills.title,
         description: skills.description,
-        ownerUserId: skills.ownerUserId,
+        ...SKILL_ACCESS_COLUMNS,
       })
       .from(skills)
       .where(and(eq(skills.orgId, orgId), isNull(skills.deletedAt)))
-  ).filter((s) => !have.has(s.id) && (!s.ownerUserId || s.ownerUserId === actorId));
+  ).filter((s) => !have.has(s.id) && seesSkill(s, actorId, membership));
   const offered = new Set(library.map((s) => s.id));
   const kept = agent.skillSuggestions;
   if (kept && now.getTime() - new Date(kept.at).getTime() < SUGGESTIONS_TTL_MS)

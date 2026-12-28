@@ -25,6 +25,7 @@ import { replyThreadOf } from "./runs";
 import { type SandboxDeps, withSandbox } from "./sandbox";
 import { sessionFolder, shownPath } from "./session-paths";
 import { cardsLeft, hopOf, NOBODY_READS, REQUEST_SETTINGS_TOOL, whoActs } from "./setup-tools";
+import { SKILL_ACCESS_COLUMNS } from "./skill-access";
 import { recordSkillUse } from "./skill-library";
 import { changeSkillScope, requireOwnSkill, type SkillScope } from "./skill-scope";
 import { updateSkillFromSource } from "./skill-updates";
@@ -41,6 +42,7 @@ import {
   type SkillDeps,
   type SkillDetail,
   type SkillPick,
+  seenByPerson,
   skillFile,
   skillFilesOf,
   skillHolders,
@@ -162,17 +164,22 @@ const ASK_FOR_SKILL = `ask for it with ${REQUEST_SETTINGS_TOOL} (add_skills).`;
 
 /** Why a skill isn't one of the agent's, with the way to get it when it is installed here. */
 async function notYours(ctx: ToolContext, name: string): Promise<ToolOutput> {
-  const [installed] = await ctx.db
-    .select({ name: schema.skills.name })
-    .from(schema.skills)
-    .where(
-      and(
-        eq(schema.skills.orgId, ctx.orgId),
-        eq(schema.skills.slug, name.trim().toLowerCase()),
-        isNull(schema.skills.deletedAt),
-        isNull(schema.skills.ownerUserId),
+  const [installed] = await seenByPerson(
+    ctx.db,
+    ctx.orgId,
+    await personBehindCall(ctx),
+    await ctx.db
+      .select({ name: schema.skills.name, ...SKILL_ACCESS_COLUMNS })
+      .from(schema.skills)
+      .where(
+        and(
+          eq(schema.skills.orgId, ctx.orgId),
+          eq(schema.skills.slug, name.trim().toLowerCase()),
+          isNull(schema.skills.deletedAt),
+          isNull(schema.skills.ownerUserId),
+        ),
       ),
-    );
+  );
   return {
     content: installed
       ? `The skill ${installed.name} is installed here but not on for you: ${ASK_FOR_SKILL}`
@@ -909,20 +916,25 @@ export function createSkillToolSource(
           if (!forUserId) return { content: "Only a person's request updates skills.", isError: true };
           const name = str(input.name).trim();
           const all = name === "all";
-          const rows = await ctx.db
-            .select()
-            .from(schema.skills)
-            .where(
-              and(
-                eq(schema.skills.orgId, ctx.orgId),
-                isNull(schema.skills.deletedAt),
-                isNull(schema.skills.ownerUserId),
-                isNotNull(schema.skills.sourceUrl),
-                all ? undefined : eq(schema.skills.slug, name),
-              ),
-            )
-            .orderBy(sql`${schema.skills.checkedAt} asc nulls first`, asc(schema.skills.name))
-            .limit(MAX_SKILL_UPDATES_PER_CALL);
+          const rows = await seenByPerson(
+            ctx.db,
+            ctx.orgId,
+            forUserId,
+            await ctx.db
+              .select()
+              .from(schema.skills)
+              .where(
+                and(
+                  eq(schema.skills.orgId, ctx.orgId),
+                  isNull(schema.skills.deletedAt),
+                  isNull(schema.skills.ownerUserId),
+                  isNotNull(schema.skills.sourceUrl),
+                  all ? undefined : eq(schema.skills.slug, name),
+                ),
+              )
+              .orderBy(sql`${schema.skills.checkedAt} asc nulls first`, asc(schema.skills.name))
+              .limit(MAX_SKILL_UPDATES_PER_CALL),
+          );
           if (rows.length === 0) {
             return {
               content: all

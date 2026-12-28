@@ -1,4 +1,4 @@
-# 0348. Who edits a skill, and what happens to a change
+# 0348. Who sees and edits a skill, and what happens to a change
 
 - Status: Accepted
 - Date: 2026-12-28
@@ -12,7 +12,8 @@
 A team skill is instructions several agents follow. Giving one to an agent never let anyone edit it, but the rule on who
 could was coarse: whoever manages agents rewrote any team skill at once, and so did any agent that had it on, with its
 creator told afterwards. The creator, without that permission, couldn't change their own skill. Nobody answered for a
-skill, nobody else could offer a change, and nothing looked at one before the agents followed it.
+skill, nobody else could offer a change, and nothing looked at one before the agents followed it. Every member also
+read every team skill whole, whatever it held: only a personal skill was closed, and it is of one person.
 
 ## Decision
 
@@ -39,6 +40,13 @@ stays its person's alone and none of this applies to it, but how its agents chan
   skill whose agents only use it is never archived for disuse, as a locked one never was.
 - **Who manages agents** edits every team skill, as before: that key already rewrites any agent. Their change is
   evaluated like anyone's, and the person responsible hears of it.
+
+**Who sees and uses it** is the floor of the same scale. Everyone, unless changed: with `everyone_level` at `none` only
+the people and roles on a list see it, those who edit or suggest and those named just to use it (`viewer_*_ids`). For
+anyone else it isn't there: no page, no name in a list, and an agent that has it on doesn't use it when they are the one
+asking (the person behind a run, ADR 0144), nor when nobody is. Who edits an agent that has it on and doesn't see it
+finds its name there and may only turn it off, as with someone else's personal skill. Who manages agents sees every team
+skill. Opening it to everyone again clears the list.
 
 The person responsible and who manages agents set the levels, delete the skill, decide what waits and choose whether new
 agents get it. Installing a team skill still takes `manage_agents`.
@@ -113,4 +121,6 @@ write the level.
 
 - One more model call per change by someone who isn't responsible, recorded with the workspace.
 - A person who manages agents no longer changes someone else's skill unseen: it is evaluated and its responsible told.
+- Closing a skill closes the skill, not what was made with it: a reply an agent wrote in a channel for someone who sees
+  it stays there, and a script it copied to its computer stays in the agent's folder, as with a personal skill.
 - Someone without permission over agents can now improve a skill they rely on, and its creator can always edit it.

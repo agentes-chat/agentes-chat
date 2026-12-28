@@ -30963,6 +30963,20 @@
           "notNull": true,
           "default": "'{}'::uuid[]"
         },
+        "viewer_user_ids": {
+          "name": "viewer_user_ids",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
+        },
+        "viewer_role_ids": {
+          "name": "viewer_role_ids",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::uuid[]"
+        },
         "agents_level": {
           "name": "agents_level",
           "type": "text",
