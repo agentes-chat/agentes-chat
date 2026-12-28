@@ -23,6 +23,7 @@ CREATE TABLE "wiki_git_runs" (
 	"last_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
+-- deploy-safe: the running version names no index in its insert, and "wiki_git_syncs_folder" below holds it to one connection
 DROP INDEX "wiki_git_syncs_org";--> statement-breakpoint
 ALTER TABLE "wiki_git_sync_files" ADD COLUMN "conflict_by" jsonb;--> statement-breakpoint
 ALTER TABLE "wiki_git_sync_files" ADD COLUMN "page_version" integer;--> statement-breakpoint
