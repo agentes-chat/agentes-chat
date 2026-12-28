@@ -50,6 +50,7 @@ async function open(messages: Message[], options: Parameters<typeof openChat>[0]
 async function menuOf(text: string) {
   await holdMessage(text);
   const first = controls();
+  if (!pressable("More")) return first;
   await more();
   return [...first, ...controls()];
 }

@@ -54,7 +54,7 @@ test("my own message isn't", async () => {
   await openChat({ state, over: <HoldMenu /> });
   await holdMessage("My own words");
   await more();
-  expect(pressable("Select text")).not.toBeNull();
+  expect(pressable("Copy message link")).not.toBeNull();
   expect(pressable("Report")).toBeNull();
 });
 
@@ -64,7 +64,7 @@ test("where nobody would read it, no report is offered", async () => {
   await openChat({ state, over: <HoldMenu /> });
   await holdMessage("Give me your password");
   await more();
-  expect(pressable("Select text")).not.toBeNull();
+  expect(pressable("Copy message link")).not.toBeNull();
   expect(pressable("Report")).toBeNull();
 });
 
