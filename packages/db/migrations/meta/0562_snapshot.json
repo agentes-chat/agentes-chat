@@ -1,6 +1,6 @@
 {
-  "id": "38dffe03-01aa-41d3-a8d5-53b0c7885724",
-  "prevId": "7ef1ac27-b1f9-4e6e-a479-a44bb2876805",
+  "id": "ffa8074c-d3f2-4f01-83b2-632a8f46f91d",
+  "prevId": "d3641241-e21c-43f7-98bb-90f1c7708c42",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10844,6 +10844,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "coding_mode": {
+          "name": "coding_mode",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'auto'"
         },
         "status": {
           "name": "status",
