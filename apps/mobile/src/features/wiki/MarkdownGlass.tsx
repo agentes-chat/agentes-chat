@@ -58,27 +58,32 @@ function Marks({ onMark }: { onMark: (mark: (typeof MARKS)[number]) => void }) {
 function Links({ links, onLink }: { links: LinkTo[]; onLink: (title: string) => void }) {
   const { t } = useTranslation();
   const { colors: c } = useTheme();
-  return links.map(({ key, title, folder }) => (
-    <RowPressable
-      key={key}
-      accessibilityRole="button"
-      onPress={() => onLink(title)}
-      lit={{ inset: SPACE[1], corner: LIT_CORNER }}
-      style={styles.link}
-    >
-      <Icon name={folder === null ? "plus" : "doc"} size={20} color={c.muted} />
-      <Text variant="body" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.title}>
-        {folder === null ? t("mobile.wiki.createLink", { title }) : title}
-      </Text>
-      {folder ? (
-        <View style={styles.folder}>
-          <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
-            {pathSaid(folder)}
-          </Text>
-        </View>
-      ) : null}
-    </RowPressable>
-  ));
+  return links.map(({ key, title, folder }) => {
+    const says = folder === null ? t("mobile.wiki.createLink", { title }) : title;
+    const where = pathSaid(folder ?? "");
+    return (
+      <RowPressable
+        key={key}
+        accessibilityRole="button"
+        accessibilityLabel={[says, where].filter(Boolean).join(", ")}
+        onPress={() => onLink(title)}
+        lit={{ inset: SPACE[1], corner: LIT_CORNER }}
+        style={styles.link}
+      >
+        <Icon name={folder === null ? "plus" : "doc"} size={20} color={c.muted} />
+        <Text variant="body" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE} style={styles.title}>
+          {says}
+        </Text>
+        {where ? (
+          <View style={styles.folder}>
+            <Text variant="footnote" tone="muted" numberOfLines={1} maxFontSizeMultiplier={CHROME_MAX_SCALE}>
+              {where}
+            </Text>
+          </View>
+        ) : null}
+      </RowPressable>
+    );
+  });
 }
 
 /** The glass's own corner, less how far in the lit box is. */

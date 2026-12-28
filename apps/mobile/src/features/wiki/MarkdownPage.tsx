@@ -73,7 +73,7 @@ export function MarkdownPage({
     make((from) => marked(from, sample ? t(sample) : "")),
   );
   const link = useLatest((to: string) => make((from) => linked(from, to)));
-  const links = useMemo(() => linksFor({ text: value, ...at }, pages), [value, at, pages]);
+  const links = useMemo(() => linksFor({ text: value, ...at }, pages, title), [value, at, pages, title]);
   const glass = useMemo(
     () => (reads ? null : markdownShape({ links, saving, onMark: mark, onLink: link })),
     [reads, links, saving, mark, link],

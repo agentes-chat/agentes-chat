@@ -50,13 +50,17 @@ export interface LinkTo {
 const MOST = 3;
 const NONE: LinkTo[] = [];
 
-/** The pages a `[[link]]` being typed right before the caret may lead to, and one still to be written by that name. */
-export function linksFor({ text, start, end }: Written, pages: WikiPageSummary[]): LinkTo[] {
+/**
+ * The pages a `[[link]]` being typed right before the caret may lead to, and one still to be written by that name.
+ * `self`: the title of the page being written, which leads nowhere from itself.
+ */
+export function linksFor({ text, start, end }: Written, pages: WikiPageSummary[], self = ""): LinkTo[] {
   const typed = start === end ? wikiQuery(text, start) : null;
   // Past a bar one writes the words it shows.
   if (!typed || typed.query.includes("|")) return NONE;
   const name = typed.query.trim();
-  const found = suggestPages(pages, name, MOST).map(({ id, title, folder }) => ({ key: id, title, folder }));
+  const others = pages.filter((p) => p.title !== self);
+  const found = suggestPages(others, name, MOST).map(({ id, title, folder }) => ({ key: id, title, folder }));
   const fresh = name !== "" && !resolveWikiLink(pages, name);
   return fresh ? [...found, { key: "new", title: name, folder: null }] : found.length > 0 ? found : NONE;
 }
