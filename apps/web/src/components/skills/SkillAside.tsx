@@ -97,13 +97,13 @@ export function SkillAgents({ s, onOpen }: { s: SkillDetail; onOpen?: () => void
                 const { channelId, messageId, threadId } = u;
                 if (!channelId || !messageId)
                   return (
-                    <MenuItem key={u.at} disabled icon="message" description={place(u)}>
+                    <MenuItem key={`${u.at}${u.messageId ?? ""}`} disabled icon="message" description={place(u)}>
                       {t("skills.one.usedPrivately")}
                     </MenuItem>
                   );
                 return (
                   <MenuItem
-                    key={u.at}
+                    key={`${u.at}${u.messageId ?? ""}`}
                     icon="message"
                     description={place(u)}
                     onSelect={() =>

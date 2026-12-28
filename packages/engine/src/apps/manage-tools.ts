@@ -85,7 +85,7 @@ export function registerManageTools(deps: AppsToolDeps, p: AppPrincipal, tool: R
       scope: "read",
       title: "List skills",
       description:
-        "Lists the skills installed in this agentes.chat workspace, with how many agents have each one on. With skill (an id or name), that skill's whole text, version, files and waiting changes; with one of their ids as change, what it changes.",
+        "Lists the skills installed in this agentes.chat workspace, with how many agents have each one on. With skill (an id or name), its whole text, version, files and waiting changes; with a change's id too, what it changes.",
       input: z.object({ skill: text(64, 1).optional(), change: text(64, 1).optional() }).strict(),
       readOnly: true,
       destructive: false,
