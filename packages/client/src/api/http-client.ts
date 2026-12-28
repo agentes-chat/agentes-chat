@@ -340,7 +340,9 @@ import type {
   WebhookSetup,
   WifiIphones,
   WifiPairing,
+  WikiGitBranches,
   WikiGitConflictDetail,
+  WikiGitFolder,
   WikiGitSync,
   WikiGitSyncInput,
   WikiGitSyncResult,
@@ -2507,6 +2509,14 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       import: (orgId, input) => request<WikiImportResult>(`${org(orgId)}/wiki/import`, { json: input }),
       githubNotes: (orgId, url) => files.blob(`${org(orgId)}/wiki/import/github?url=${enc(url)}`),
       gitSync: async (orgId) => (await request<{ sync: WikiGitSync | null }>(`${org(orgId)}/wiki/git-sync`)).sync,
+      gitBranches: (orgId, repository) =>
+        request<WikiGitBranches>(`${org(orgId)}/wiki/git-sync/branches`, { query: { ...repository } }),
+      gitFolders: async (orgId, repository, branch) =>
+        (
+          await request<{ folders: WikiGitFolder[] }>(`${org(orgId)}/wiki/git-sync/folders`, {
+            query: { ...repository, branch },
+          })
+        ).folders,
       configureGitSync: async (orgId, input: WikiGitSyncInput) =>
         (await request<{ sync: WikiGitSync }>(`${org(orgId)}/wiki/git-sync`, { method: "PUT", json: input })).sync,
       runGitSync: (orgId) => request<WikiGitSyncResult>(`${org(orgId)}/wiki/git-sync/run`, { json: {} }),

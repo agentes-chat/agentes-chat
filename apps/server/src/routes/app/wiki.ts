@@ -14,6 +14,8 @@ import {
   getWikiPage,
   getWikiVersion,
   importWikiPages,
+  listWikiGitBranches,
+  listWikiGitFolders,
   listWikiPages,
   listWikiVersions,
   moveWikiPage,
@@ -216,6 +218,7 @@ export function wikiRoutes(deps: AppDeps) {
     db,
     connectors: routineConnectorDeps(deps),
     wiki: wiki(),
+    remote: deps.extras?.wikiGitRemote,
     ...(deps.extras?.githubApp
       ? {
           github: {
@@ -284,6 +287,10 @@ export function wikiRoutes(deps: AppDeps) {
             connectionId: z.uuid(),
             repoPath: z.string().min(1).max(2000),
             branch: z.string().min(1).max(200),
+            createBranch: z
+              .boolean()
+              .optional()
+              .openapi({ description: "Make the branch, from the default one, when the repository doesn't have it" }),
             directory: z.string().max(500).default("wiki"),
             intervalMinutes: z
               .union([z.literal(1), z.literal(5), z.literal(15), z.literal(30), z.literal(60)])
@@ -300,6 +307,46 @@ export function wikiRoutes(deps: AppDeps) {
         { sync: await configureWikiGitSync(wikiGitSync(), c.get("user").id, orgId, c.req.valid("json")) },
         200,
       );
+    },
+  );
+
+  const GitRepository = z.object({ connectionId: z.uuid(), repoPath: z.string().min(1).max(2000) });
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/wiki/git-sync/branches",
+      tags,
+      security,
+      summary: "List the branches of a repository the wiki can be connected to",
+      request: { params: OrgParams, query: GitRepository },
+      responses: {
+        200: json(z.object({ defaultBranch: z.string().nullable(), branches: z.array(z.string()) })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(await listWikiGitBranches(wikiGitSync(), c.get("user").id, orgId, c.req.valid("query")), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/wiki/git-sync/folders",
+      tags,
+      security,
+      summary: "List a branch's folders, each with how many Markdown files a sync would read there",
+      request: { params: OrgParams, query: GitRepository.extend({ branch: z.string().min(1).max(200) }) },
+      responses: {
+        200: json(z.object({ folders: z.array(z.object({ path: z.string(), notes: z.number() })) })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId } = c.req.valid("param");
+      return c.json(await listWikiGitFolders(wikiGitSync(), c.get("user").id, orgId, c.req.valid("query")), 200);
     },
   );
 

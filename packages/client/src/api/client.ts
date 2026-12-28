@@ -460,7 +460,10 @@ import type {
   WikiBulkFailed,
   WikiBulkTarget,
   WikiFolderAudience,
+  WikiGitBranches,
   WikiGitConflictDetail,
+  WikiGitFolder,
+  WikiGitRepository,
   WikiGitResolution,
   WikiGitSync,
   WikiGitSyncInput,
@@ -2416,6 +2419,8 @@ export interface ApiClient {
     /** The Markdown notes behind a GitHub link and the files they may embed, as a zip (nothing is saved). */
     githubNotes(orgId: string, url: string): Promise<Blob>;
     gitSync(orgId: string): Promise<WikiGitSync | null>;
+    gitBranches(orgId: string, repository: WikiGitRepository): Promise<WikiGitBranches>;
+    gitFolders(orgId: string, repository: WikiGitRepository, branch: string): Promise<WikiGitFolder[]>;
     configureGitSync(orgId: string, input: WikiGitSyncInput): Promise<WikiGitSync>;
     runGitSync(orgId: string): Promise<WikiGitSyncResult>;
     setGitSyncEnabled(orgId: string, enabled: boolean): Promise<WikiGitSync | null>;

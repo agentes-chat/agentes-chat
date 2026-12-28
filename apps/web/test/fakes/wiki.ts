@@ -376,8 +376,17 @@ export function createFakeWiki(ctx: MockContext, log: (method: string, ...args: 
       log("wiki.gitSync", orgId);
       return ctx.gitSync ?? null;
     },
-    configureGitSync: async (orgId, input) => {
-      log("wiki.configureGitSync", orgId, input);
+    gitBranches: async (orgId, repository) => {
+      log("wiki.gitBranches", orgId, repository);
+      const branches = Object.keys(ctx.gitBranches ?? { main: [] });
+      return { defaultBranch: branches[0] ?? null, branches };
+    },
+    gitFolders: async (orgId, repository, branch) => {
+      log("wiki.gitFolders", orgId, repository, branch);
+      return ctx.gitBranches?.[branch] ?? [{ path: ".", notes: 0 }];
+    },
+    configureGitSync: async (orgId, { createBranch, ...input }) => {
+      log("wiki.configureGitSync", orgId, createBranch ? { ...input, createBranch } : input);
       ctx.gitSync = {
         id: mockId("sync"),
         host: "github",

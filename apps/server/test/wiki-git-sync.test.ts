@@ -1,37 +1,57 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
+import type { WikiGitSyncDeps } from "@agenteschat/engine";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let server: TestServer;
 afterEach(async () => server?.close());
 
+/** A Git host with one repository, on `main` and `docs/next`. */
+function gitHost() {
+  const asked: string[] = [];
+  const branches = ["docs/next", "main"];
+  const remote: NonNullable<WikiGitSyncDeps["remote"]> = {
+    branches: async (at) => {
+      asked.push(at.remote);
+      return { defaultBranch: "main", branches };
+    },
+    folders: async (at, branch) => {
+      asked.push(`${at.remote}#${branch}`);
+      return [
+        { path: ".", notes: 3 },
+        { path: "docs", notes: 2 },
+      ];
+    },
+    createBranch: async (_at, branch, from) => {
+      branches.push(branch);
+      asked.push(`${from} > ${branch}`);
+    },
+  };
+  return { remote, asked };
+}
+
 async function setup() {
-  server = await createTestServer({ env: { ALLOW_SIGNUP: "true" } });
+  const git = gitHost();
+  const http = Object.assign(async () => Response.json({ id: 42, username: "demo" }), { preconnect: () => {} });
+  server = await createTestServer({ env: { ALLOW_SIGNUP: "true" }, wikiGitRemote: git.remote, http });
   const owner = browser(server);
   await signUp(owner, "owner@example.com");
   const { orgId } = await seedOrg(owner);
   const endpoint = `/api/app/organizations/${orgId}/wiki/git-sync`;
-  const [connection] = await server.db
-    .insert(schema.connectorConnections)
-    .values({
-      orgId,
-      connector: "gitlab",
-      label: "GitLab",
-      authType: "api_key",
-      toolPrefix: "gitlab",
-      serverUrl: "https://gitlab.com",
-    })
-    .returning();
-  if (!connection) throw new Error("Missing test connection");
+  const connected = await owner(`/api/app/organizations/${orgId}/connectors`, {
+    json: { connector: "gitlab", apiKey: "glpat-team-000000000000" },
+  });
+  expect(connected.status).toBe(201);
+  const connection = (await connected.json()) as { id: string };
   const input = {
     connectionId: connection.id,
     repoPath: "gitlab:acme/team/notes",
     branch: "docs/next",
     directory: "/docs/wiki/",
   };
-  const save = (patch: Partial<typeof input> & { intervalMinutes?: number } = {}) =>
+  const save = (patch: Partial<typeof input> & { createBranch?: boolean; intervalMinutes?: number } = {}) =>
     owner(endpoint, { method: "PUT", json: { ...input, ...patch } });
-  return { owner, orgId, endpoint, input, save };
+  return { owner, orgId, endpoint, input, save, asked: git.asked };
 }
 
 test("wiki Git settings use the host's own path, preserve pause and reject retargeting or deleting a running sync", async () => {
@@ -79,6 +99,32 @@ test("wiki Git settings use the host's own path, preserve pause and reject retar
   expect((await save()).status).toBe(400);
 });
 
+test("the repository's branches and folders are listed to choose from, and a missing branch saves nothing", async () => {
+  const { owner, endpoint, input, save, asked } = await setup();
+  const { connectionId, repoPath } = input;
+  const query = new URLSearchParams({ connectionId, repoPath });
+  const branches = await owner(`${endpoint}/branches?${query}`);
+  expect(await branches.json()).toEqual({ defaultBranch: "main", branches: ["docs/next", "main"] });
+  query.set("branch", "docs/next");
+  const folders = await owner(`${endpoint}/folders?${query}`);
+  expect(await folders.json()).toEqual({
+    folders: [
+      { path: ".", notes: 3 },
+      { path: "docs", notes: 2 },
+    ],
+  });
+  const remote = "https://gitlab.com/acme/team/notes.git";
+  expect(asked).toEqual([remote, `${remote}#docs/next`]);
+
+  const refused = await save({ branch: "wiki" });
+  expect(refused.status).toBe(400);
+  expect(await refused.json()).toMatchObject({ error: { code: "wiki.git_branch_missing" } });
+  expect(await (await owner(endpoint)).json()).toEqual({ sync: null });
+  expect(asked).not.toContain("main > wiki");
+  expect((await save({ branch: "wiki", createBranch: true })).status).toBe(200);
+  expect(asked).toContain("main > wiki");
+});
+
 test("a manager cannot connect the wiki to Git during a workspace reset", async () => {
   const { owner, orgId, endpoint, save } = await setup();
   await server.db
@@ -104,6 +150,8 @@ test("a wiki editor without connector management cannot read or resolve a confli
     ["", "PUT", input],
     ["", "PATCH", { enabled: false }],
     ["/run", "POST", {}],
+    [`/branches?connectionId=${input.connectionId}&repoPath=acme/notes`, "GET", undefined],
+    [`/folders?connectionId=${input.connectionId}&repoPath=acme/notes&branch=main`, "GET", undefined],
     [`/conflicts/${crypto.randomUUID()}`, "GET", undefined],
     [`/conflicts/${crypto.randomUUID()}`, "POST", { choice: "git", revision: "a".repeat(64) }],
     ["", "DELETE", undefined],

@@ -7504,10 +7504,26 @@ export interface WikiGitSync {
   pending: { id: string; title: string; folder: string }[];
   conflicts: WikiGitConflict[];
 }
-export interface WikiGitSyncInput {
+/** A repository someone is choosing for the wiki, before it is connected. */
+export interface WikiGitRepository {
   connectionId: string;
   repoPath: string;
+}
+export interface WikiGitBranches {
+  /** The branch a clone opens on. Null for a repository with no commit yet. */
+  defaultBranch: string | null;
+  branches: string[];
+}
+export interface WikiGitFolder {
+  /** `.` is the repository's root. */
+  path: string;
+  /** The Markdown files a sync would read there, its subfolders' too. */
+  notes: number;
+}
+export interface WikiGitSyncInput extends WikiGitRepository {
   branch: string;
+  /** Make the branch, from the default one, when the repository doesn't have it. */
+  createBranch?: boolean;
   directory?: string;
   intervalMinutes?: number;
   enabled?: boolean;
