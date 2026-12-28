@@ -15,8 +15,11 @@ interface Guarded {
   saved?: string;
   /** Nothing more to ask about. */
   save: () => void;
-  /** The one asked about is to go: `out` takes it out of each text, which stays unsaved. */
-  onRemove: (out: (text: string) => string) => void;
+  /**
+   * The one asked about is to go: `out` takes it out of each text, which stays unsaved. `leaves`: the person is on the
+   * way to where the key is kept, and the sheet closes.
+   */
+  onRemove: (out: (text: string) => string, leaves: boolean) => void;
 }
 
 /**
@@ -42,7 +45,7 @@ export function useSecretGuard() {
               return guard(text, how);
             }
             kept.current.push(...readAfterRemoval(text, found));
-            onRemove((from) => withoutSecret(from, found));
+            onRemove((from) => withoutSecret(from, found), choice !== "remove");
             if (choice === "remove") return sheet.back();
             sheet.close(() => {
               if (choice === "vault") {

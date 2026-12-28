@@ -1,4 +1,4 @@
-import type { Agent, Skill } from "@agenteschat/client";
+import type { Agent, Skill, SkillDetail, SkillEvent } from "@agenteschat/client";
 import { namesText, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { bySkillUse, searchSkills, skillRepo, skillScopes } from "@agenteschat/client/lib/skills";
@@ -92,6 +92,31 @@ export const knowersOf = <A extends Pick<Agent, "id">>(
   s: Pick<Skill, "agentIds">,
   agentById: ReadonlyMap<string, A>,
 ): A[] => (s.agentIds ?? []).flatMap((id) => agentById.get(id) ?? []);
+
+/**
+ * What happened to a skill, the latest first. A server from before it kept a history tells the agents' changes and when
+ * its link last wrote it: the same lines are made of them.
+ */
+export function skillHistory(s: Pick<SkillDetail, "history" | "changes" | "lastUpdate">): SkillEvent[] {
+  if (s.history) return s.history;
+  const last = s.lastUpdate;
+  const newest = last?.agentId ? s.changes?.find((c) => c.agentId === last.agentId && !c.undone) : undefined;
+  const plain = { words: null, before: null, after: null, undoable: false, undone: false };
+  const events: SkillEvent[] = (s.changes ?? []).map((c) => ({
+    ...plain,
+    id: c.id,
+    at: c.at,
+    kind: "agent",
+    by: { type: "agent", id: c.agentId },
+    before: c.before,
+    after: c.after,
+    undoable: c === newest,
+    undone: c.undone,
+  }));
+  if (last && !last.agentId)
+    events.push({ ...plain, id: `link-${last.at}`, at: last.at, kind: "link", by: null, undoable: true });
+  return events.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+}
 
 /**
  * Who knows a skill and how much it was used this week: "Ada e Téo · 5 vezes esta semana". The only one who knows what

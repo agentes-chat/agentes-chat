@@ -27,9 +27,11 @@ import { openAgentView } from "../agents/view-link";
 import { Note } from "../ai/parts";
 import { MessageText } from "../chat/MessageText";
 import { AGENT_SEARCH_FROM } from "../dashboards/logic";
+import { useFailed } from "../routines/hooks";
 import { AgentStrip } from "../shared/AgentStrip";
 import { AgentsTray } from "../shared/AgentsTray";
-import { useDirectory, useErrorToast, useOrgId } from "../shared/hooks";
+import { useHoldWhileBusy } from "../shared/hold-screen";
+import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic } from "../shared/parts";
@@ -70,9 +72,10 @@ export function DraftTray({ at, scopes }: { at: string; scopes: boolean }) {
   const sheet = useSheet();
   const { push } = useSheetWay();
   const toast = useToast();
-  const failed = useErrorToast();
+  const failed = useFailed();
   const write = useDraftSkill(orgId);
   const save = useSaveDraftedSkill(orgId);
+  const kept = useHoldWhileBusy(save.isPending);
   const guard = useSecretGuard();
   const writing = useWriting<Drafted>(at);
   // Saved, it is let go while the tray is still leaving.
@@ -138,7 +141,7 @@ export function DraftTray({ at, scopes }: { at: string; scopes: boolean }) {
             : t("skills.teach.savedNobody", { skill: draft.title }),
         icon: "check",
       });
-      sheet.close(() => router.push(skillHref(saved.id) as never));
+      kept(() => sheet.close(() => router.push(skillHref(saved.id) as never)));
     } catch (error) {
       failed(error);
     }

@@ -3,19 +3,19 @@ import { useSkillAction } from "@agenteschat/client";
 import { skillRemovalText, skillTitle } from "@agenteschat/client/lib/skills";
 import { useTranslation } from "react-i18next";
 import { confirmAction, type HeaderMenuItem, useToast } from "@/ui";
-import { router } from "@/ui/navigation";
-import { useDirectory, useErrorToast, useMeId, useOrgId } from "../shared/hooks";
+import { useFailed } from "../routines/hooks";
+import { useDirectory, useMeId, useOrgId } from "../shared/hooks";
 import { PromptForm } from "../shared/PromptForm";
 import { successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { knowersOf } from "./logic";
 import { SkillAgentsTray } from "./SkillAgentsTray";
+import { SkillTextTray } from "./SkillTextTray";
 
 /** As many letters as a skill's name for people takes (the server's own limit). */
 const TITLE_MAX = 60;
 
 export const skillHref = (id: string) => `/settings/skills/${id}`;
-export const editSkillHref = (id: string) => `/settings/skills/edit?id=${id}`;
 /** Bringing one that exists already: from a link on GitHub, or a .zip on the phone. */
 export const installSkillHref = (way: "link" | "zip") => `/settings/skills/new?way=${way}`;
 
@@ -30,10 +30,11 @@ export function useSkillActs() {
   const dir = useDirectory();
   const sheet = useSheet();
   const toast = useToast();
-  const failed = useErrorToast();
+  const failed = useFailed();
   const action = useSkillAction(orgId);
 
   const teach = (s: Skill) => sheet.open(<SkillAgentsTray skill={s} />);
+  const edit = (s: Pick<Skill, "id">) => sheet.open(<SkillTextTray id={s.id} />);
   const rename = (s: Skill) =>
     sheet.open(
       <PromptForm
@@ -94,7 +95,7 @@ export function useSkillActs() {
         icon: "doc",
         sf: "doc.text",
         label: t("skills.one.editText"),
-        onPress: () => router.push(editSkillHref(s.id) as never),
+        onPress: () => edit(s),
       },
       remove: {
         icon: "trash",
@@ -105,5 +106,5 @@ export function useSkillActs() {
         onPress: () => remove(s, gone),
       },
     }) satisfies Record<string, HeaderMenuItem>;
-  return { teach, items };
+  return { teach, edit, items };
 }

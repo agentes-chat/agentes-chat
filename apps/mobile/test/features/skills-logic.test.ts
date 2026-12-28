@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import type { Skill } from "@agenteschat/client";
-import { isGithubSkillLink, skillGroups, skillRowLine } from "../../src/features/skills/logic";
+import type { Skill, SkillDetail } from "@agenteschat/client";
+import { isGithubSkillLink, skillGroups, skillHistory, skillRowLine } from "../../src/features/skills/logic";
 import { translator } from "./fixtures";
 
 await import("../native");
@@ -51,6 +51,34 @@ describe("the skills list", () => {
     expect(line({}, [ada], true)).toBe("Só sua · Ada");
     // An older server tells how many, not who.
     expect(line({ agentIds: undefined, agentsCount: 2 }, [])).toBe("2 agentes usam");
+  });
+});
+
+describe("what changed in a skill, from a server that keeps no history", () => {
+  const change = (id: string, day: number, over = {}) => ({
+    id,
+    agentId: "ada",
+    at: `2026-10-0${day}T12:00:00.000Z`,
+    before: "a",
+    after: "b",
+    undone: false,
+    ...over,
+  });
+  const told = (s: Pick<SkillDetail, "changes" | "lastUpdate">) =>
+    skillHistory(s).map((e) => [e.id, e.kind, e.undoable]);
+
+  test("the agents' changes and the link's last are told together, and only the last one is taken back", () => {
+    const changes = [change("c2", 5), change("c1", 1)];
+    const link = { fromVersion: 1, at: "2026-10-03T12:00:00.000Z", agentId: null };
+    expect(told({ changes, lastUpdate: { fromVersion: 2, at: "2026-10-05T12:00:00.000Z", agentId: "ada" } })).toEqual([
+      ["c2", "agent", true],
+      ["c1", "agent", false],
+    ]);
+    expect(told({ changes: [change("c1", 1)], lastUpdate: link })).toEqual([
+      [`link-${link.at}`, "link", true],
+      ["c1", "agent", false],
+    ]);
+    expect(told({ changes: [change("c1", 1, { undone: true })], lastUpdate: null })).toEqual([["c1", "agent", false]]);
   });
 });
 
