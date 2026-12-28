@@ -422,12 +422,37 @@ test("a stale reply can never answer a replacement question or become a fresh tu
   expect(calls.slice(1).map(([, args]) => args.action)).toEqual(["read", "read"]);
 });
 
-test("a final assistant message can carry the PR when T3 has no linked pull request", async () => {
-  const prUrl = "https://github.com/example/store/pull/42";
-  const { provider } = fixture(
-    read("completed", {}, [{ type: "assistant_message", runId: "first", position: 2, text: `[Ready](${prUrl})` }]),
-  );
-  expect((await provider.read(session)).prUrl).toBe(prUrl);
+test("with no pull request linked in T3, only one of the project's own repository is the session's", async () => {
+  const own = "https://github.com/example/store/pull/42";
+  const other = "https://github.com/another/library/pull/7";
+  const answer = (text: string) =>
+    read("completed", { projectId: "web" }, [{ type: "assistant_message", runId: "first", position: 2, text }]);
+  const project = (repositoryIdentity: unknown, extra = {}) =>
+    ok({ projects: [{ id: "web", title: "Store", repositoryIdentity, ...extra }], nextCursor: null });
+  const store = project({ canonicalKey: "github.com/example/store" });
+  const upstream = {
+    canonicalKey: "github.com/example/store",
+    origin: { remoteUrl: "git@github.com:me/store.git" },
+  };
+  const found = async (known: string | undefined, ...replies: McpCallResult[]) =>
+    (await fixture(...replies).provider.read({ ...session, prUrl: known })).prUrl;
+
+  // What it read to compare comes first in its answer, and its own work after.
+  expect(await found(undefined, answer(`Like ${other}, this is [ready](${own}).`), store)).toBe(own);
+  expect(await found(undefined, answer(`Theirs does the same: ${other}`), store)).toBeUndefined();
+  expect(await found(undefined, answer(`Opened ${own}`), project(upstream))).toBe(own);
+  expect(await found(undefined, answer(`Opened ${own}`), project(upstream, { archivedAt: "2026-01-01" }))).toBe(own);
+  // One taken by mistake before goes away with the next reading, and a good one stays.
+  expect(await found(other, answer("Done"), store)).toBeUndefined();
+  expect(await found(own, answer("Done"), store)).toBe(own);
+
+  // Whose it is can't be told: nothing new is taken for the session's work, and nothing known is lost.
+  for (const unknown of [refused, project(null), ok({ projects: [], nextCursor: null })]) {
+    expect(await found(undefined, answer(`Opened ${own}`), unknown)).toBeUndefined();
+    expect(await found(own, answer("Done"), unknown)).toBe(own);
+  }
+  // On a host whose links we don't read in a text, it came from T3.
+  expect(await found(prUrl, answer("Done"))).toBe(prUrl);
 });
 
 test("keep approvals and unavailable or multi-question forms in T3, and don't ask for background work", async () => {
