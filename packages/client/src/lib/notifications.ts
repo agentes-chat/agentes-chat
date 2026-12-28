@@ -500,7 +500,7 @@ export type OpenTarget =
       /** IA e uso's tab: the accounts, what was used (budgets too), or the people's months, one person's open. */
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
-  | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } };
+  | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string; change?: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
 const aiAndUsage = (search: AiAndUsage["search"]): AiAndUsage => ({
@@ -648,12 +648,12 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // on them are.
   if (n.kind === "plan_lent" || n.kind === "plan_serves" || n.kind === "plan_near_limit")
     return aiAndUsage({ tab: "accounts" });
-  // An update of a skill from its link: the skill, in Skills.
+  // An update of a skill, from its link or by someone's change: the skill, in Skills, open on that change.
   if (n.kind === "skill_update")
     return {
       to: "/org/$orgId/settings/$section",
       params: { section: "skills" },
-      ...(s.skillId ? { search: { skill: s.skillId } } : {}),
+      ...(s.skillId ? { search: { skill: s.skillId, ...(s.changeId ? { change: s.changeId } : {}) } } : {}),
     };
   // The workspace's own Cloud computer's disk is almost full: Storage, where its disk and the way to clear it show.
   if (n.kind === "computer_disk_full" && n.latest.storage)

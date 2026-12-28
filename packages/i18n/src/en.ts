@@ -13351,11 +13351,15 @@ export const en = {
       files: "Files that run",
       newFile: "new",
       changedFile: "changed",
+      goneFile: "removed",
       large: "Too large to show here. Check it in the link.",
+      tooLarge: "Too large to show here.",
+      fromLink: "Its link",
       unavailable: "Use Update from link to see what changes.",
     },
     pending: {
       title: "The update from its link changes files that run: {{files}}",
+      titleText: "This skill's link has a new version",
       lead: "Apply it only if you trust these files. Agents run them on their computers.",
       edited: "The link has a new version, and agents changed this skill too",
       editedLead: "Choose which version stays. You can undo it after.",
@@ -13449,6 +13453,7 @@ export const en = {
       testFailed: "{{name}} did worse with it",
       testOk: "As good as before.",
       tests: "See the tests",
+      testsHide: "Hide the tests",
       finding: {
         address: "New address: {{value}}.",
         script: "A file that agents run: {{value}}.",
@@ -13649,7 +13654,7 @@ export const en = {
       changes: "Changes",
       noChanges: "Nothing changed yet.",
       goneTitle: "This skill isn't here",
-      gone: "It was removed, or it's someone else's personal skill.",
+      gone: "It was removed, or only other people have access to it.",
       /** The editor's field that asks the right hand ({{name}}) for a change. */
       askInEditor: "Tell {{name}} what to change",
       askHint: "Tell {{name}} what to change. E.g.: write at most 8 lines",
