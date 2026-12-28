@@ -336,7 +336,7 @@ describe("update_agent", () => {
 });
 
 describe("skills", () => {
-  test("update_skill changes a skill as a new version; a member can't", async () => {
+  test("update_skill changes a skill as a new version; a member's change waits, read and let in by who answers for it", async () => {
     const { b, orgId } = await setup();
     const app = await connectApp(t, b, orgId, MANAGE);
     const made = data(
@@ -356,8 +356,20 @@ describe("skills", () => {
 
     const member = await joinByInvitation(t, b, orgId, "member@example.com");
     const memberApp = await connectApp(t, member, orgId, MANAGE);
-    const refused = await callTool(t, memberApp.access, "update_skill", { skill: "release-notes", body: "Mine." });
-    expect(refused.isError).toBe(true);
+    const theirs = await callTool(t, memberApp.access, "update_skill", { skill: "release-notes", body: "Mine." });
+    expect(data(theirs)).toMatchObject({ version: 2, waiting: true });
+    const listed = data(await callTool(t, app.access, "list_skills", { skill: "release-notes" }));
+    const [change] = listed.waiting_changes as { id: string; may_decide: boolean }[];
+    expect(change?.may_decide).toBe(true);
+    const read = data(await callTool(t, app.access, "list_skills", { skill: "release-notes", change: change?.id }));
+    expect(JSON.stringify([read.before, read.after])).toMatch(/New steps\..*Mine\./);
+    const decide = (access: string) =>
+      callTool(t, access, "knowledge", {
+        action: "skill_change",
+        fields: { change_id: change?.id, decision: "approve" },
+      });
+    expect((await decide(memberApp.access)).isError).toBe(true);
+    expect(data(await decide(app.access))).toMatchObject({ status: "applied", appliedVersion: 3 });
   });
 
   test("create_skill from a SKILL.md or plain Markdown, turned on for an agent; list_skills lists them", async () => {
