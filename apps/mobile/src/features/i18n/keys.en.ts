@@ -3204,18 +3204,23 @@ export const featureKeysEn = {
   dashboards: {
     create: "Create",
     routineTarget: "its widget",
+    ask: "Ask about the numbers",
+    askAbout: "About the dashboard “{{name}}”: {{text}}",
+    // An agent's ask to show a board it made to more people than who asked for it.
+    publish: {
+      workspace: "Publish this dashboard to the whole workspace?",
+      roles: "Show this dashboard to {{roles}}?",
+      now: "Only you see it for now.",
+      act: "Publish",
+      show: "Show",
+    },
     pin: {
       which: "Which chart",
     },
     organize: {
-      holdHint: "Hold and drag to move it.",
       up: "Move up",
       down: "Move down",
-      position: "{{at}} of {{count}}",
       saved: "Dashboard organized",
-    },
-    edit: {
-      saved: "Dashboard saved",
     },
     pinned: "Pinned to the top",
     unpinned: "Unpinned",
@@ -3227,7 +3232,6 @@ export const featureKeysEn = {
       routine: "Its routine",
       title: "Title",
       titlePlaceholder: "A short name for the widget",
-      titleSaved: "Title saved",
       screenAdd: "Add to Home Screen",
       screenTitle: "Home Screen widget",
       screenPrivacy:

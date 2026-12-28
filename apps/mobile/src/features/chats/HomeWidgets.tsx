@@ -9,9 +9,10 @@ import { CardStrip, Icon, ListRow, PAGE_X, ROOMY_ROW, STRIP_GAP, StripButton, us
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { newWidgetHref } from "../dashboards/BoardScreen";
-import { HOME, stripCardHeight, widgetsInOrder } from "../dashboards/logic";
+import { boardChoices, HOME, SEEN_ICON, stripCardHeight, widgetsInOrder } from "../dashboards/logic";
 import { useDefaultDashboardAction } from "../dashboards/menu";
 import { WidgetPeek } from "../dashboards/WidgetPeek";
+import { boardHref } from "../links/logic";
 import { useFailed } from "../routines/hooks";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
@@ -65,21 +66,28 @@ export const HomeWidgets = memo(function HomeWidgets({
   // Boards besides My Home: there is one to switch to.
   const several = (home.list?.dashboards.length ?? 0) > 0;
   const add = () => router.push(newWidgetHref(home.chosenId ?? HOME));
-  const seeAll = () => router.push("/dashboards");
+  // The board it shows, whose page has the others on its title.
+  const seeAll = () => router.push(boardHref(home.chosenId ?? HOME));
   const switchBoard = async () => {
     if (!home.list || choose.isPending) return;
     const picker = homeDashboardPicker(t, home.list);
+    const seen = new Map(boardChoices(home.list.dashboards).map((b) => [b.id, b.seen]));
     const options: PickOption[] = picker.options.map(({ value, label, description }) => ({
       key: value,
       label,
-      sub: description,
+      leading: { kind: "icon", name: SEEN_ICON[value === "default" ? "workspace" : (seen.get(value) ?? "home")] },
+      // Who picks it goes on to another one as an administrator changes it, so its row says what it is.
+      ...(value === "default" ? { sub: description } : {}),
     }));
     if (workspaceDefault)
-      options.push({ key: "set-default", label: workspaceDefault.label, leading: { kind: "icon", name: "globe" } });
-    options.push({ key: "all", label: t("dashboards.seeAllBoards"), leading: { kind: "icon", name: "right" } });
+      options.push({
+        key: "set-default",
+        label: workspaceDefault.label,
+        leading: { kind: "icon", name: workspaceDefault.icon },
+        section: "",
+      });
     const key = await pickOne({ title: t("dashboards.switch"), value: picker.value, options });
     if (!key || key === picker.value) return;
-    if (key === "all") return seeAll();
     if (key === "set-default") return workspaceDefault?.onPress();
     choose.mutate(key === HOME ? null : key, { onError: failed });
   };

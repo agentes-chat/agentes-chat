@@ -2834,18 +2834,22 @@
   "dashboards": {
     "create": "Erstellen",
     "routineTarget": "sein Widget",
+    "ask": "Nach den Zahlen fragen",
+    "askAbout": "Zum Dashboard „{{name}}“: {{text}}",
+    "publish": {
+      "workspace": "Dieses Dashboard im ganzen Workspace veröffentlichen?",
+      "roles": "Dieses Dashboard {{roles}} zeigen?",
+      "now": "Heute siehst nur du es.",
+      "act": "Veröffentlichen",
+      "show": "Zeigen"
+    },
     "pin": {
       "which": "Welches Diagramm"
     },
     "organize": {
-      "holdHint": "Gedrückt halten und ziehen, um es zu verschieben.",
       "up": "Nach oben",
       "down": "Nach unten",
-      "position": "{{at}} von {{count}}",
       "saved": "Dashboard angeordnet"
-    },
-    "edit": {
-      "saved": "Dashboard gespeichert"
     },
     "pinned": "Oben angeheftet",
     "unpinned": "Gelöst",
@@ -2857,7 +2861,6 @@
       "routine": "Seine Routine",
       "title": "Titel",
       "titlePlaceholder": "Ein kurzer Name für das Widget",
-      "titleSaved": "Titel gespeichert",
       "screenAdd": "Zum Startbildschirm hinzufügen",
       "screenTitle": "Widget auf dem Startbildschirm",
       "screenPrivacy": "Dieses Widget erscheint in der Widget-Galerie deines Geräts. Wer deinen Startbildschirm sieht, kann die Daten lesen.",

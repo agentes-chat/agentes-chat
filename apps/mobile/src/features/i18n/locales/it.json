@@ -2957,18 +2957,22 @@
   "dashboards": {
     "create": "Crea",
     "routineTarget": "il suo widget",
+    "ask": "Fai una domanda sui numeri",
+    "askAbout": "Sulla dashboard “{{name}}”: {{text}}",
+    "publish": {
+      "workspace": "Pubblicare questa dashboard per tutto lo spazio di lavoro?",
+      "roles": "Mostrare questa dashboard a {{roles}}?",
+      "now": "Oggi la vedi solo tu.",
+      "act": "Pubblica",
+      "show": "Mostra"
+    },
     "pin": {
       "which": "Quale grafico"
     },
     "organize": {
-      "holdHint": "Tieni premuto e trascina per spostarlo.",
       "up": "Sposta su",
       "down": "Sposta giù",
-      "position": "{{at}} di {{count}}",
       "saved": "Dashboard organizzata"
-    },
-    "edit": {
-      "saved": "Dashboard salvata"
     },
     "pinned": "Fissata in alto",
     "unpinned": "Rimossa dai fissati",
@@ -2980,7 +2984,6 @@
       "routine": "La sua routine",
       "title": "Titolo",
       "titlePlaceholder": "Un nome breve per il widget",
-      "titleSaved": "Titolo salvato",
       "screenAdd": "Aggiungi alla schermata Home",
       "screenTitle": "Widget della schermata Home",
       "screenPrivacy": "Questo widget apparirà nella galleria dei widget del telefono. Chi vede la schermata Home potrà leggerne i dati.",

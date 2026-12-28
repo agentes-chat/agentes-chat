@@ -2977,18 +2977,23 @@ export const featureKeysPtBR = {
   dashboards: {
     create: "Criar",
     routineTarget: "o widget dela",
+    ask: "Perguntar sobre os números",
+    askAbout: "Sobre o painel “{{name}}”: {{text}}",
+    // An agent's ask to show a board it made to more people than who asked for it.
+    publish: {
+      workspace: "Publicar este painel para todo o workspace?",
+      roles: "Mostrar este painel para {{roles}}?",
+      now: "Hoje só você vê.",
+      act: "Publicar",
+      show: "Mostrar",
+    },
     pin: {
       which: "Qual gráfico",
     },
     organize: {
-      holdHint: "Segure e arraste para mudar de lugar.",
       up: "Subir",
       down: "Descer",
-      position: "{{at}} de {{count}}",
       saved: "Painel organizado",
-    },
-    edit: {
-      saved: "Painel salvo",
     },
     pinned: "Fixado no topo",
     unpinned: "Desafixado",
@@ -3000,7 +3005,6 @@ export const featureKeysPtBR = {
       routine: "A rotina dele",
       title: "Título",
       titlePlaceholder: "Um nome curto para o widget",
-      titleSaved: "Título salvo",
       screenAdd: "Adicionar à tela inicial",
       screenTitle: "Widget da tela inicial",
       screenPrivacy:

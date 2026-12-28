@@ -21,6 +21,7 @@ import { readValueSync, STORED, writeValueSync } from "@/lib/storage";
 import { useOrg } from "@/providers/org";
 import { openConnectAi } from "../ai/NoAiCard";
 import { usePlanHold } from "../ai/parts";
+import { placesOf, withPlace } from "../me/logic";
 import { useDirectory, useMeId, useNow, useOrgId, useOwnerRoles } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
 import { ownerNameIn } from "../shared/owner";
@@ -45,12 +46,11 @@ export function useAgentLook(agentId: string | null | undefined): { name: string
 
 /**
  * A board by id, or My Home (`home`): made the first time it is opened. In a workspace being deleted it offers no
- * change (`frozenBoard`), as on the web.
+ * change (`frozenBoard`), as on the web. `id` is null while it isn't known which one. `error`: why there is none.
  */
-export function useBoard(id: string): {
+export function useBoard(id: string | null): {
   board: Dashboard | undefined;
-  loading: boolean;
-  failed: boolean;
+  error: unknown;
   refetch: () => Promise<unknown>;
 } {
   const { orgId, org } = useOrg();
@@ -59,11 +59,16 @@ export function useBoard(id: string): {
   const q = id === HOME ? home : one;
   return {
     board: q.data && frozenBoard(q.data, org),
-    loading: q.isLoading,
-    failed: q.isError && !q.data,
+    error: q.data ? null : q.error,
     refetch: q.refetch,
   };
 }
+
+/** The dashboard last looked at in this workspace on this phone (`HOME` for My Home). */
+export const lastBoardOf = (orgId: string): string | null => placesOf(readValueSync(STORED.lastBoards))[orgId] ?? null;
+
+export const keepLastBoard = (orgId: string, id: string) =>
+  writeValueSync(STORED.lastBoards, withPlace(readValueSync(STORED.lastBoards), orgId, id));
 
 /** The workspace's own roles (not "everyone"), top first: Share's chips and a board's line. */
 export function useCustomRoles() {
