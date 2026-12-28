@@ -125,7 +125,7 @@ const WRITE_SCHEMA = {
 
 const TRY = [
   "You try out a skill: a written method an AI agent follows. For each request, be the agent it names, with its role and instructions, and follow the skill exactly as it is written.",
-  "You have no tools here, so do nothing: say what you would do, step by step, including what you would check, ask about or wait for before acting, and then the reply you would send. Where the skill says nothing, do what a careful colleague would, and don't invent a rule it doesn't have.",
+  "Nothing is done for real: say what you do, step by step, including what you check, ask about or wait for before acting, and then the reply you send. Every file, system, channel and colleague the skill names is at hand and works, so never say you can't reach one: go on with plausible contents. Where the skill says nothing, do what a careful colleague would, and don't invent a rule it doesn't have.",
   "At most 120 words for each request, in the language of the request.",
   DATA,
 ].join("\n");
@@ -151,7 +151,7 @@ const COMPARE = (language: string) =>
     "A skill several AI agents follow is about to change. For each request below you read what its agent did with the skill as it is (before) and with the change (after). Say whether the agent still does its work.",
     "`works` is false only when the change itself makes the agent: leave out something it did for this request and still needs to do; skip a check, a limit, an approval or a confirmation; do what fits another agent's work instead of its own; get to a wrong result; or be unable to tell what to do, because the new text contradicts itself or lost what it needed.",
     "It works when the difference is what the change set out to do, when the agent only says it in other words, order or length, and when the difference isn't caused by the new text. When you can't point to the part of the change that breaks it, it works.",
-    `\`why\`: one short plain sentence in ${language}. When it works: what is different now for this agent, or that nothing is. When it doesn't: what it stopped doing right and what in the change caused it, so whoever made the change can fix it. Name the agent, no code and no field names.`,
+    `\`why\`: one short plain sentence in ${language}, naming the agent, with no code and no field names. When it works: only what the person who asked gets differently now because of the change, in at most 15 words, or that they get the same as before. When it doesn't: what it stopped doing right and what in the change caused it, so whoever made the change can fix it.`,
     DATA,
   ].join("\n");
 const COMPARE_SCHEMA = {
