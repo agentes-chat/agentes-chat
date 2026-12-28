@@ -1,9 +1,10 @@
-import type { WikiGitHost, WikiGitRunFile } from "@agenteschat/client";
+import type { WikiGitHost } from "@agenteschat/client";
 import { useCatalog } from "@agenteschat/client";
 import {
   branchToCreate,
   folderToCreate,
-  REPOSITORY_ROOT,
+  repositoryFolder,
+  type SyncSomeone,
   type SyncTarget,
   syncFolderNote,
   syncFolders,
@@ -11,7 +12,6 @@ import {
   type WikiGitState,
 } from "@agenteschat/client/lib/wiki-git-sync";
 import { Avatar, Icon, type IconName, SearchSelect, Select, type SelectOption } from "@agenteschat/ui";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ConnectorIcon } from "@/components/ConnectorIcon";
 import { useOrg } from "@/components/org-context";
@@ -41,26 +41,17 @@ export function HostMark({ host }: { host: WikiGitHost }) {
   );
 }
 
-type Someone = NonNullable<WikiGitRunFile["by"]>;
-
 /** Who a change is from: someone here, or the name its commit carries. */
-export function SomeoneFace({ by, size = "sm" }: { by: Someone; size?: "xs" | "sm" }) {
+export function SomeoneFace({ by, size = "sm" }: { by: SyncSomeone; size?: "xs" | "sm" }) {
   return by.type === "git" ? <Avatar size={size} name={by.name} /> : <AuthorAvatar a={by} size={size} />;
 }
 
 export function useSomeoneName() {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  return (by: Someone) =>
+  return (by: SyncSomeone) =>
     (by.type === "git" ? by.name : (by.type === "agent" ? dir.agentById : dir.memberById).get(by.id)?.name) ?? "";
 }
-
-/** Who changed the file in the repository: a member when the commit's address is one's. */
-export const committer = ({ name, userId }: { name: string; userId?: string }): Someone =>
-  userId ? { type: "person", id: userId } : { type: "git", name };
-
-export const folderSaid = (t: TFunction, path: string) =>
-  path === REPOSITORY_ROOT ? t("wiki.gitSync.folderRoot") : path;
 
 type Pick = { target: SyncTarget; size?: "sm"; label?: string };
 
@@ -113,7 +104,7 @@ export function FolderSelect({ target, size, label }: Pick) {
     const { note, tooMany } = syncFolderNote(t, i18n.language, item);
     // Until the list is here nobody knows whether the folder is new.
     const description = folders.isSuccess ? note : undefined;
-    return { value: item.path, label: folderSaid(t, item.path), description, disabled: tooMany };
+    return { value: item.path, label: repositoryFolder(t, item.path), description, disabled: tooMany };
   });
   return (
     <SearchSelect

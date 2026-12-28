@@ -1,6 +1,7 @@
 import type { WikiGitConflict, WikiGitConflictDetail, WikiGitResolution } from "@agenteschat/client";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import {
+  committer,
   type SidePiece,
   useWikiGitConflict,
   useWikiGitMerge,
@@ -11,7 +12,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
-import { committer, SomeoneFace, useSomeoneName } from "./WikiGitParts";
+import { SomeoneFace, useSomeoneName } from "./WikiGitParts";
 
 type Choose = (resolution: WikiGitResolution, said: string) => void;
 

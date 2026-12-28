@@ -4,6 +4,7 @@ import { relativeTime } from "@agenteschat/client/lib/format";
 import { type WikiFolder, wikiAccessLimited } from "@agenteschat/client/lib/wiki";
 import {
   gitAccountName,
+  mostUrgentSync,
   syncableFolders,
   syncedFolder,
   syncState,
@@ -11,7 +12,6 @@ import {
   useWikiGitAction,
   useWikiGitSetup,
   useWikiGitSyncs,
-  type WikiGitState,
 } from "@agenteschat/client/lib/wiki-git-sync";
 import { accessIn, foldersIn, pathSaid } from "@agenteschat/client/lib/wiki-places";
 import {
@@ -39,9 +39,6 @@ import { WikiLink } from "./WikiActions";
 import { WikiGitCheck } from "./WikiGitCheck";
 import { BranchSelect, FolderSelect, HostMark, SYNC_LOOK, WhenSelect } from "./WikiGitParts";
 
-/** The states whoever looks after the wiki must act on come first: with several folders, the foot says that one. */
-const URGENT: WikiGitState[] = ["failed", "choose", "held", "running", "pending", "manual", "ok"];
-
 /**
  * The sync at the foot of the wiki's list: how it is in a word, where it goes and when it last ran, which opens its own
  * page. With none, the way to connect one.
@@ -51,7 +48,7 @@ export function WikiGitSyncStatus({ on, onConnect }: { on: boolean; onConnect: (
   const { org } = useOrg();
   const { data: syncs } = useWikiGitSyncs(org.id);
   if (!syncs) return null;
-  const [first] = [...syncs].sort((a, b) => URGENT.indexOf(syncState(a)) - URGENT.indexOf(syncState(b)));
+  const first = mostUrgentSync(syncs);
   if (!first)
     return (
       <Button variant="bare" className="wiki-tree__row" onClick={() => onConnect()}>

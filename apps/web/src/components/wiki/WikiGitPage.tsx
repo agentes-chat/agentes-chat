@@ -2,11 +2,12 @@ import type { WikiGitConflict, WikiGitRun, WikiGitSync, WikiGitSyncResult } from
 import { errorText, wikiGitError } from "@agenteschat/client/lib/errors";
 import { clockAt, relativeTime } from "@agenteschat/client/lib/format";
 import {
+  conflictSaid,
   gitCommitUrl,
   gitHostName,
-  REPOSITORY_ROOT,
   runAuthors,
   syncedFolder,
+  syncPlace,
   syncSaid,
   syncState,
   syncStateSaid,
@@ -44,7 +45,6 @@ import { Tile, WikiGitCheck } from "./WikiGitCheck";
 import { WikiGitCompare } from "./WikiGitCompare";
 import {
   BranchSelect,
-  committer,
   FolderSelect,
   HostMark,
   SomeoneFace,
@@ -139,7 +139,7 @@ function Connections({ syncs, onConnect }: { syncs: WikiGitSync[]; onConnect: ()
                       <b>{sync.folder ? pathSaid(sync.folder) : syncedFolder(t, sync.folder)}</b>
                       <small className="wiki-git-repo">
                         <HostMark host={sync.host} />
-                        <span>{placeOf(sync)}</span>
+                        <span>{syncPlace(sync)}</span>
                       </small>
                     </span>
                     <span className="wiki-mini__end wiki-git-state" data-warn={warn}>
@@ -156,10 +156,6 @@ function Connections({ syncs, onConnect }: { syncs: WikiGitSync[]; onConnect: ()
     </>
   );
 }
-
-/** The repository with the folder in it, as one address: "acme/handbook/docs". */
-const placeOf = ({ repoPath, directory }: WikiGitSync) =>
-  directory === REPOSITORY_ROOT ? repoPath : `${repoPath}/${directory}`;
 
 /** What changed on both sides, in one connection or in all of them, each compared and settled over the page. */
 function ToChoose({ syncs }: { syncs: WikiGitSync[] }) {
@@ -415,7 +411,7 @@ function Connected({ sync, title, onConnect }: { sync: WikiGitSync; title: strin
 }
 
 function ConflictRow({
-  conflict: { title, kind, wikiBy, gitBy },
+  conflict,
   place,
   host,
   onCompare,
@@ -428,20 +424,14 @@ function ConflictRow({
 }) {
   const { t, i18n } = useTranslation();
   const name = useSomeoneName();
-  const when = (at: string) => relativeTime(t, i18n.language, at);
-  const there =
-    kind === "deleted"
-      ? t("wiki.gitSync.deletedThere", { host })
-      : gitBy
-        ? t("wiki.gitSync.changedThere", { name: name(committer(gitBy)), host, when: when(gitBy.at) })
-        : t("wiki.gitSync.someoneThere", { host });
+  const { title } = conflict;
   return (
     <li className="wiki-mini__row wiki-git-choice">
       <Tile icon="document" />
       <span className="wiki-mini__text">
         <b>{title}</b>
         {place && <small>{place}</small>}
-        <small>{`${t("wiki.gitSync.changedHere", { name: name(wikiBy), when: when(wikiBy.at) })}, ${there}`}</small>
+        <small>{conflictSaid(t, i18n.language, conflict, host, name)}</small>
       </span>
       <Button size="sm" onClick={onCompare} aria-label={t("wiki.gitSync.compareOne", { title })}>
         {t("wiki.gitSync.compare")}

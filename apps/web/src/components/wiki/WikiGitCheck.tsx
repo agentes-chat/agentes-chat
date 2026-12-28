@@ -1,10 +1,10 @@
 import type { WikiGitHost, WikiGitPreview, WikiGitSome, WikiGitSyncInput } from "@agenteschat/client";
-import { syncedFolder, useWikiGitPreview } from "@agenteschat/client/lib/wiki-git-sync";
+import { repositoryFolder, syncedFolder, useWikiGitPreview } from "@agenteschat/client/lib/wiki-git-sync";
 import { Button, DialogBody, DialogFooter, Disclosure, Icon, type IconName, Notice } from "@agenteschat/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
-import { folderSaid, HostMark } from "./WikiGitParts";
+import { HostMark } from "./WikiGitParts";
 
 /**
  * The step before anything is written: where the wiki goes and what would go each way, read from both sides now. The
@@ -28,7 +28,7 @@ export function WikiGitCheck({
 }) {
   const { t } = useTranslation();
   const plan = useWikiGitPreview(orgId, input);
-  const folder = folderSaid(t, input.directory ?? "");
+  const folder = repositoryFolder(t, input.directory ?? "");
   return (
     <>
       <DialogBody>

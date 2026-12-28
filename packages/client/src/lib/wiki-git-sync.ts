@@ -9,6 +9,7 @@ import type {
   Connection,
   GitHubRepositories,
   WikiGitBranches,
+  WikiGitConflict,
   WikiGitConflictDetail,
   WikiGitFolder,
   WikiGitHost,
@@ -214,6 +215,39 @@ export const gitHostName = (host: WikiGitHost) =>
 /** A commit's page on the host. */
 export const gitCommitUrl = ({ url, host }: Pick<WikiGitSync, "url" | "host">, commit: string) =>
   url && `${url}/${{ github: "commit", gitlab: "-/commit", bitbucket: "commits", git: "commit" }[host]}/${commit}`;
+
+/** The repository with the folder in it, as one address: "acme/handbook/docs". */
+export const syncPlace = ({ repoPath, directory }: Pick<WikiGitSync, "repoPath" | "directory">) =>
+  directory === REPOSITORY_ROOT ? repoPath : `${repoPath}/${directory}`;
+
+/** A folder of the repository, its root in words. */
+export const repositoryFolder = (t: TFunction, path: string) =>
+  path === REPOSITORY_ROOT ? t("wiki.gitSync.folderRoot") : path;
+
+/** Someone behind a change: a person or an agent here, or the name its commit carries. */
+export type SyncSomeone = NonNullable<WikiGitRunFile["by"]>;
+
+/** Who changed the file in the repository: a member when the commit's address is one's. */
+export const committer = ({ name, userId }: { name: string; userId?: string }): SyncSomeone =>
+  userId ? { type: "person", id: userId } : { type: "git", name };
+
+/** What happened on each side of a page that waits for a choice: "Ana mudou aqui há 2 h, Rui mudou no GitHub ontem". */
+export function conflictSaid(
+  t: TFunction,
+  locale: string,
+  { kind, wikiBy, gitBy }: WikiGitConflict,
+  host: string,
+  name: (someone: SyncSomeone) => string,
+) {
+  const when = (at: string) => relativeTime(t, locale, at);
+  const there =
+    kind === "deleted"
+      ? t("wiki.gitSync.deletedThere", { host })
+      : gitBy
+        ? t("wiki.gitSync.changedThere", { name: name(committer(gitBy)), host, when: when(gitBy.at) })
+        : t("wiki.gitSync.someoneThere", { host });
+  return `${t("wiki.gitSync.changedHere", { name: name(wikiBy), when: when(wikiBy.at) })}, ${there}`;
+}
 
 /** When it last ran and when it runs again: "Última há 3 min, próxima em 12 min". Or since when it fails. */
 export function syncTimes(t: TFunction, locale: string, sync: WikiGitSync, now = new Date()) {
@@ -432,6 +466,11 @@ export function syncStateSaid(t: TFunction, sync: WikiGitSync) {
   };
   return said[syncState(sync)]();
 }
+
+/** What someone must act on comes first: where one line speaks for several folders, it is that one's. */
+const URGENT: WikiGitState[] = ["failed", "choose", "held", "running", "pending", "manual", "ok"];
+export const mostUrgentSync = (syncs: WikiGitSync[]) =>
+  [...syncs].sort((a, b) => URGENT.indexOf(syncState(a)) - URGENT.indexOf(syncState(b)))[0];
 
 /** The wiki's folder a sync carries, or the whole wiki. */
 export const syncedFolder = (t: TFunction, folder: string) => folder || t("wiki.gitSync.wholeWiki");
