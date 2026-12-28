@@ -1,8 +1,12 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { ROUTE_PROTOCOL } from "@agenteschat/adapters";
+import { eq, schema } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import { assertNoSecretAdded, checkSkillChange, type SkillCheckInput, ValidationError } from "../src";
 import { judgeOf } from "../src/context/summaries";
+import type { MachineCaller } from "../src/machine-hub";
 import { setup as baseSetup, type Fixture } from "./fixtures";
+import { pairMachine } from "./machine-fixtures";
 
 let f: Fixture;
 afterEach(() => f?.close());
@@ -123,5 +127,51 @@ describe("the evaluation of a change to a skill (ADR 0348)", () => {
     const key = `sk-ant-${"api03-"}${"Ab1".repeat(20)}`;
     expect(() => assertNoSecretAdded("Passo 1", `Passo 1\nUse a chave ${key}`)).toThrow(ValidationError);
     expect(() => assertNoSecretAdded(`Use a chave ${key}`, `Use a chave ${key}\nPasso 2`)).not.toThrow();
+  });
+
+  test("several at once on the workspace's one plan take turns at it; an agent's own turn there is a wait", async () => {
+    await setup();
+    await f.db.update(schema.providerCredentials).set({ revokedAt: new Date() });
+    const { machineId } = await pairMachine({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, { name: "MacBook" });
+    const accountId = crypto.randomUUID();
+    await f.db.insert(schema.machineAccounts).values({
+      id: accountId,
+      orgId: f.org.id,
+      machineId,
+      kind: "claude_code",
+      label: "Trabalho",
+      status: "active",
+      createdBy: f.owner.id,
+    });
+    await f.db
+      .update(schema.agents)
+      .set({ brain: "claude_code", machineId, brainAccountId: accountId })
+      .where(eq(schema.agents.id, f.agent.id));
+    let inUse = false;
+    const plans = {
+      status: async (id: string) => ({
+        id,
+        orgId: f.org.id,
+        name: "MacBook",
+        online: true,
+        execAllowed: true,
+        os: "darwin",
+        protocol: ROUTE_PROTOCOL,
+        executors: { claude: { version: "2.1.311", loggedIn: true, authMethod: "claude.ai" } },
+      }),
+      call: async () => {
+        if (inUse) return { busy: true };
+        inUse = true;
+        await Bun.sleep(5);
+        inUse = false;
+        return { json: { ok: true, why: "Inclui a meta do mês no resumo." }, usage: { input: 10, output: 5 } };
+      },
+    } as unknown as Pick<MachineCaller, "call" | "status">;
+    const judge = { ...judgeOf(f.context), ask: () => Promise.reject(new Error("no judge")) };
+    const one = () => checkSkillChange({ ...f.context, plans, judge }, change());
+    for (const said of await Promise.all([one(), one(), one(), one()]))
+      expect(said).toMatchObject({ by: "ai", ok: true });
+    inUse = true;
+    expect(await one()).toBe("busy");
   });
 });

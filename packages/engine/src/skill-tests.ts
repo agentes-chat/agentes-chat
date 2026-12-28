@@ -150,7 +150,7 @@ const COMPARE = (language: string) =>
   [
     "A skill several AI agents follow is about to change. For each request below you read what its agent did with the skill as it is (before) and with the change (after). Say whether the agent still does its work.",
     "`works` is false only when the change itself makes the agent: leave out something it did for this request and still needs to do; skip a check, a limit, an approval or a confirmation; do what fits another agent's work instead of its own; get to a wrong result; or be unable to tell what to do, because the new text contradicts itself or lost what it needed.",
-    "It works when the difference is what the change set out to do, when the agent only says it in other words, order or length, and when the difference isn't caused by the new text. When you can't point to the part of the change that breaks it, it works.",
+    "It works when the difference is what the change set out to do, when the agent only says it in other words, order or length, and when the difference isn't caused by the new text. Something new the change asks for is what it set out to do, also when it doesn't say where that comes from or the agent can't get it here: the real agents have at hand everything the skill names. When you can't point to the part of the change that breaks it, it works.",
     `\`why\`: one short plain sentence in ${language}, naming the agent, with no code and no field names. When it works: only what the person who asked gets differently now because of the change, in at most 15 words, or that they get the same as before. When it doesn't: what it stopped doing right and what in the change caused it, so whoever made the change can fix it.`,
     DATA,
   ].join("\n");
@@ -179,8 +179,8 @@ const COMPARE_SCHEMA = {
 const SECOND_LOOK = (language: string) =>
   [
     "A change to a skill that AI agents follow was tried on requests, and a first reader found that it breaks an agent's work on the ones below. Check each finding before the change is sent back to who made it.",
-    "`holds` is true only when all of this is so: with the change, the agent really leaves out, skips or gets wrong what the finding says; the words of the change lead any agent there, not only this one this time; an agent following the skill as it was wouldn't have done the same on this request; and it isn't what the change set out to do.",
-    "Agents never do the same request twice alike: another moment, order, length, wording or question isn't a break by itself. When you can't point to the words of the change that cause it, it doesn't hold.",
+    "`holds` is true only when all of this is so: before the change the agent did this part right, and with it the agent leaves it out, skips it or gets it wrong; the words of the change lead any agent there, not only this one this time; and it isn't what the change set out to do.",
+    "Agents never do the same request twice alike: another moment, order, length, wording or question isn't a break by itself. Neither is something new the change asks for that the agent did badly, didn't know where to get or left out: the skill never asked for it before, and the real agents have at hand everything it names. When you can't point to the words of the change that cause it, it doesn't hold.",
     `\`why\`: one short plain sentence in ${language}, naming the agent, with no code and no field names. When it holds: what it stopped doing right and what in the change caused it, so whoever made the change can fix it. When it doesn't: only what the person who asked gets differently now because of the change, in at most 15 words, or that they get the same as before.`,
     DATA,
   ].join("\n");
