@@ -485,11 +485,12 @@ internal object CallRings {
     val it = posted[id] ?: return
     if (!bookOf(service).isUp(id, now())) return
     if (RingBook.cutByMessages(Build.VERSION.SDK_INT)) makeWay(service, id)
+    // Up as the app's own until now, its sound would keep this one mute, and go with it.
+    if (!it.served) notices(service).cancel(id, 0)
     awaitSound(service, id, it)
     if (!service.hold(id, dress(service, id, it, plain = false, served = true))) return post(service, id)
     it.served = true
     it.at = SystemClock.elapsedRealtime()
-    notices(service).cancel(id, 0)
   }
 
   /**
