@@ -493,3 +493,11 @@ and names it in `image_preview`. The engine checks the preview's digest. Only or
 limit use streaming. The agent is responsible for making the preview from the original and comparing the
 result with the brief, references and previous rejections. The engine cannot verify that correspondence
 or judge the quality of the comparison.
+
+## Addendum (2026-12-28): a turn outlives a planned stop of every server
+
+The two minutes a runner holds a turn after a drop are for a blip or a deploy, where another server is there at once. When every server is away at the same time (the machine they run on restarts), the links close one after another before it and the computers dial back over the minute after it, so an outage of 71 s was over two minutes for half of them, and their turns were cut and sent again.
+
+- **Held five minutes where the server closed the link itself** (`HELD_STOP_MS`): 1001 as it stops, 1012 as it hands its computers over. Commands sent with `hold` too, and in system mode the agent's own worker hears why its session ended (`worker.close` with `serverLeft`). Any other drop keeps `HELD_TURN_MS`: there the server is up and goes on without the turn after 90 s (`HELD_TURN_WAIT_MS`), so a longer hold would only keep alive what nobody takes back.
+- **Then only `reattach` takes it over.** The server that comes back asks so for each turn that was handed back. An ask for the same run without it means that the run moved on (a person decided, or wrote): the held turn ends, and the ask starts its own, which reads that.
+- **Not longer:** past six minutes our tools' calls give up (`TOOL_CALL_TIMEOUT_MS`), and the agent reads that its tools are gone.

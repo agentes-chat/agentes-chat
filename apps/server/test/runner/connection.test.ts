@@ -1376,7 +1376,7 @@ test("a warm start that started nothing gives its room back to the next turn", a
 });
 
 describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
-  const turnRequest = (id: string, runId: string, reattach: boolean | "stop" = false) =>
+  const turnRequest = (id: string, runId: string, reattach: boolean | "stop" = false, prompt = "hi") =>
     ({
       type: "request",
       id,
@@ -1386,17 +1386,18 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
       session: { id: "s1", resume: true },
       cwd: "",
       system: "",
-      prompt: "hi",
+      prompt,
       mcp: { token: "t" },
       ...(reattach ? { reattach } : {}),
     }) as unknown as ServerFrame;
 
   /** A turn that says "a" at once, whatever it is handed to `say`, and ends on `end()`. */
   function turnHandler() {
-    const t = { starts: 0, aborted: 0, say: (_text: string) => {}, end: () => {} };
+    const t = { starts: 0, aborted: 0, prompts: [] as unknown[], say: (_text: string) => {}, end: () => {} };
     const handler: ConnectionOptions["handler"] = (_ctx, req, scope) => {
       if (req.op !== "brain.turn") return Promise.resolve({});
       t.starts++;
+      t.prompts.push((req as { prompt?: unknown }).prompt);
       const say = (text: string) =>
         scope.emit?.({ type: "brain.event", runId: req.runId, event: { type: "text_delta", text } });
       say("a");
@@ -1493,6 +1494,79 @@ describe("a brain turn outlives a dropped link (HELD_TURN_PROTOCOL)", () => {
     await done;
   }, 15_000);
 
+  /** One turn under way on its first link, and how to get the next link. */
+  async function underWay(holds: Pick<ConnectionOptions, "heldTurnMs" | "heldStopMs">) {
+    const { t, handler } = turnHandler();
+    const { sockets, connection } = setup({ handler, ...holds });
+    const done = connection.run();
+    const up = async (n: number) => {
+      await waitFor(() => sockets.length === n, 4000);
+      const s = sock(sockets, n - 1);
+      s.handlers.onOpen();
+      s.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000 });
+      return s;
+    };
+    const first = await up(1);
+    first.frame(turnRequest("t1", "run1"));
+    await waitFor(() => t.starts === 1);
+    const stop = async () => {
+      connection.stop();
+      await done;
+    };
+    return { t, connection, first, up, stop };
+  }
+
+  test("before: a turn was lost when every server was away for over two minutes; one whose server closed the link (1012, 1001) is held longer, any other drop as long as ever", async () => {
+    for (const code of [1012, 1001]) {
+      const { t, first, up, stop } = await underWay({ heldTurnMs: 100, heldStopMs: 10_000 });
+      first.handlers.onClose(code, "");
+      await Bun.sleep(300);
+      expect(t.aborted).toBe(0);
+      t.say("while away");
+      // A stop spreads the computers' first dials over up to 30 s (`serverStopDelay`); the test's random is its start.
+      const second = await up(2);
+      second.frame(turnRequest("t2", "run1", true));
+      t.end();
+      await waitFor(() => second.sent.some((f) => f.id === "t2"));
+      expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: true, data: { runId: "run1" } });
+      expect(deltas(second)).toEqual(["while away"]);
+      expect([t.starts, t.aborted]).toEqual([1, 0]);
+      await stop();
+    }
+    const { t, connection, first, stop } = await underWay({ heldTurnMs: 100, heldStopMs: 10_000 });
+    first.handlers.onClose(1006, "");
+    await waitFor(() => t.aborted === 1, 1500);
+    expect(connection.turns).toBe(0);
+    await stop();
+  }, 20_000);
+
+  test("after its server left, an ask for the run that doesn't take the turn over ends it and starts its own; after any other drop it takes the turn over", async () => {
+    for (const ended of [false, true]) {
+      const { t, first, up, stop } = await underWay({});
+      first.handlers.onClose(1012, "");
+      t.say("the old turn");
+      if (ended) t.end();
+      const second = await up(2);
+      second.frame(turnRequest("t2", "run1", false, "what the person decided"));
+      await waitFor(() => t.starts === 2);
+      expect(t.prompts).toEqual(["hi", "what the person decided"]);
+      expect(t.aborted).toBe(1);
+      t.end();
+      await waitFor(() => second.sent.some((f) => f.id === "t2"));
+      expect(second.sent.find((f) => f.id === "t2")).toMatchObject({ ok: true });
+      expect(deltas(second)).toEqual(["a"]);
+      await stop();
+    }
+    const { t, first, up, stop } = await underWay({});
+    first.handlers.onClose(1006, "");
+    const second = await up(2);
+    second.frame(turnRequest("t2", "run1"));
+    t.end();
+    await waitFor(() => second.sent.some((f) => f.id === "t2"));
+    expect(t.starts).toBe(1);
+    await stop();
+  }, 20_000);
+
   test("before: a held turn ran on after its run was canceled, beside the next run's on its CLI; now both end it", async () => {
     const { t, handler } = turnHandler();
     const { sockets, connection } = setup({ handler });
@@ -1572,7 +1646,7 @@ describe.skipIf(process.platform === "win32")("a command outlives a dropped link
       s.frame({ type: "welcome", machineId: "m1", name: "box", heartbeatMs: 25_000, mcpOnce: true });
       return s;
     };
-    const drop = () => sock(t.sockets, n - 1).handlers.onClose(1006, "");
+    const drop = (code = 1006) => sock(t.sockets, n - 1).handlers.onClose(code, "");
     const file = (name: string) => path.join(ws, name);
     const read = (name: string) => (existsSync(file(name)) ? readFileSync(file(name), "utf8") : "");
     const stop = async () => {
@@ -1618,6 +1692,21 @@ describe.skipIf(process.platform === "win32")("a command outlives a dropped link
     expect(first.sent.some((f) => f.type === "result")).toBe(false);
     expect(t.starts()).toBe(2);
     expect(t.connection.commands).toBe(0);
+    await t.stop();
+  }, 15_000);
+
+  test("a command whose server closed the link is held as long as the turn that waits for it", async () => {
+    const t = links({ heldTurnMs: 100, heldStopMs: 10_000 });
+    const first = await t.up();
+    first.frame(execRequest("e1", `${untilGo}; exit 3`, { hold: "k" }));
+    await waitFor(() => t.starts() === 1);
+    t.drop(1012);
+    await Bun.sleep(300);
+    writeFileSync(t.file("go"), "");
+    const second = await t.up();
+    second.frame(execRequest("e2", "never run", { hold: "k", reattach: true }));
+    expect(await resultOf(second, "e2")).toMatchObject({ ok: true, data: { exitCode: 3 } });
+    expect(t.starts()).toBe(1);
     await t.stop();
   }, 15_000);
 

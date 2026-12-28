@@ -2324,6 +2324,11 @@ export interface Admission {
 
 /** How long a brain turn, or a command, runs on after its link dropped, for the next link to take it over. */
 export const HELD_TURN_MS = 2 * 60_000;
+/**
+ * The same where the server closed the link itself, as it stops or hands the computer over: every computer has to find
+ * the next one then. Under `TOOL_CALL_TIMEOUT_MS`, past which the agent reads that its tools are gone.
+ */
+export const HELD_STOP_MS = 5 * 60_000;
 /** The command keys remembered as used (`HeldTurns.started`): far more than one server asks again about. */
 const HELD_KEYS = 10_000;
 /** The most frames a held turn keeps for the next link: past it the oldest go (its result carries the final event). */
@@ -2341,6 +2346,8 @@ class HeldTurn {
   readonly frames: RunnerFrame[] = [];
   outcome: RequestOutcome | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
+  /** Held since its server left: only an ask that says `reattach` takes it over (`endLeft`). */
+  left = false;
   constructor(
     readonly controller: AbortController,
     /** Its CLI's (agent, session), `brainKey`. */
@@ -2356,8 +2363,9 @@ class HeldTurn {
 
 /**
  * The brain turns of one runner by run (`HELD_TURN_PROTOCOL`), across its links to the server: a link that drops
- * leaves them running for `HELD_TURN_MS`, and a `brain.turn` of the same run on a later link takes the turn over, the
- * frames it sent meanwhile first. A turn the next link doesn't take by then is aborted, as every turn was on a drop.
+ * leaves them running for `HELD_TURN_MS` (`HELD_STOP_MS` where the server closed it), and a `brain.turn` of the same run
+ * on a later link takes the turn over, the frames it sent meanwhile first. A turn the next link doesn't take by then is
+ * aborted, as every turn was on a drop.
  * `once`: the runner's commands by their `hold` (`HELD_EXEC_PROTOCOL`), in an instance of their own. Each key starts one
  * command ever, and how it ended stays for `holdMs` too: its result may have gone into a link that was already dead.
  */
@@ -2367,6 +2375,7 @@ export class HeldTurns {
   constructor(
     private readonly holdMs = HELD_TURN_MS,
     private readonly once = false,
+    private readonly stopMs = HELD_STOP_MS,
   ) {}
 
   /** Turns running on this computer now, held or not. */
@@ -2421,18 +2430,37 @@ export class HeldTurns {
     reply(outcome);
   }
 
-  /** Its link dropped: it runs on, its frames kept, until a link takes it or `holdMs` ends it. */
-  hold(runId: string, turn: HeldTurn, owner: unknown) {
+  /**
+   * Its link dropped: it runs on, its frames kept, until a link takes it or `holdMs` (`stopMs` where the server closed
+   * the link itself) ends it.
+   */
+  hold(runId: string, turn: HeldTurn, owner: unknown, serverLeft = false) {
     if (turn.owner !== owner) return;
+    turn.left = serverLeft;
     turn.owner = null;
     turn.send = null;
     turn.reply = null;
     clearTimeout(turn.timer);
-    turn.timer = setTimeout(() => {
-      if (this.byRun.get(runId) === turn) this.byRun.delete(runId);
-      turn.controller.abort();
-    }, this.holdMs);
+    turn.timer = setTimeout(
+      () => {
+        if (this.byRun.get(runId) === turn) this.byRun.delete(runId);
+        turn.controller.abort();
+      },
+      serverLeft ? this.stopMs : this.holdMs,
+    );
     turn.timer.unref?.();
+  }
+
+  /**
+   * An ask for the run that doesn't say `reattach`. A server that left always has the next one say so, thus this one
+   * asks for something else by now (what a person decided or wrote): the turn it left ends, and the ask starts its own.
+   */
+  endLeft(runId: string) {
+    const turn = this.byRun.get(runId);
+    if (!turn?.left) return;
+    clearTimeout(turn.timer);
+    this.byRun.delete(runId);
+    turn.controller.abort();
   }
 
   /** A link takes the run's turn: what it sent meanwhile goes first, then its result if it already ended. */
@@ -2446,6 +2474,7 @@ export class HeldTurns {
     if (!turn || turn.controller.signal.aborted) return null;
     clearTimeout(turn.timer);
     turn.timer = undefined;
+    turn.left = false;
     for (const frame of turn.frames.splice(0)) send(frame);
     if (turn.outcome !== undefined) {
       this.answer(runId, turn, reply, turn.outcome);
@@ -2679,6 +2708,7 @@ export class RequestRunner {
       this.reply(id, { ok: false, error: { code: "bad_request", message: "Duplicate request id" } });
       return Promise.resolve();
     }
+    if (req.op === "brain.turn" && !req.reattach) this.held?.endLeft(req.runId);
     // Its run's turn still runs here (its link dropped, or the server lost track of it): taken over, never run twice.
     if (req.op === "brain.turn" && this.held && (this.held.has(req.runId) || req.reattach)) {
       return this.takeOver(id, req.op, this.held, req.runId, req.reattach === "stop");
@@ -2972,13 +3002,13 @@ export class RequestRunner {
     this.inflight.get(id)?.abort();
   }
 
-  /** The connection ended: stop everything, send nothing more. */
-  close() {
+  /** The connection ended: stop everything, send nothing more. `serverLeft`: the server closed it itself. */
+  close(serverLeft = false) {
     this.closed = true;
     this.stopRoomWatch();
     for (const [id, c] of this.inflight) {
       const here = this.keptHere.get(id);
-      if (here) here.by.hold(here.key, here.turn, this);
+      if (here) here.by.hold(here.key, here.turn, this, serverLeft);
       else c.abort();
     }
   }
