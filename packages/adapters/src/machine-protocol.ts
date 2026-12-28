@@ -956,6 +956,9 @@ export const FOLDER_PICK_PROTOCOL = 92;
  * the turn again. One sent with `reattach` only takes a turn held there; nothing held, it is answered `not_found`.
  * `reattach: "stop"` takes it and stops it (its run was canceled meanwhile). A turn of another run on the same CLI
  * (agent and session) ends a held one first. A standby (before a sleep) is refused while a turn runs.
+ * Where the server closed the link itself (1001, it stops; 1012, it hands the computer over), a runner may keep the turn
+ * longer (`HELD_STOP_MS`). Past `HELD_TURN_MS` only an ask with `reattach` takes it over: one without it ends the turn
+ * and starts its own.
  */
 export const HELD_TURN_PROTOCOL = 93;
 /**
@@ -3477,6 +3480,8 @@ export const STEER_LIMITS = { messages: 20, text: 100_000 } as const;
  */
 export interface BrainTurnRequest {
   runId: string;
+  /** The turn, the same in every ask that takes it over: for our servers, which find its kept answer by it. */
+  turnId?: string;
   /**
    * `cursor`: protocol 36 (`CURSOR_PROTOCOL`); `opencode`: protocol 39 (`OPENCODE_PROTOCOL`); `grok`: 43
    * (`GROK_PROTOCOL`); `antigravity`: 44 (`ANTIGRAVITY_PROTOCOL`); `devin`: 89 (`DEVIN_PROTOCOL`).
