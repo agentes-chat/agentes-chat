@@ -11,7 +11,10 @@ import {
   skillLevelOf,
   skillReaders,
   skillReview,
+  skillSavesText,
+  skillsToDecide,
   skillVersionRows,
+  skillVersionText,
   skillViewer,
   withSkillLevel,
 } from "../src/lib/skill-changes";
@@ -65,6 +68,61 @@ const change = (over: Partial<SkillChange> = {}): SkillChange => ({
   ...over,
 });
 const said = (c: SkillChange) => skillReview(t, c, names).map((l) => [l.tone, l.title, l.text]);
+
+test("what waits for the reader on the list: the one that waits the longest first, whatever its skill", () => {
+  const skill = (id: string, createdAt: string | null) => ({
+    id,
+    nextToDecide: createdAt ? change({ id: `c-${id}`, createdAt }) : null,
+  });
+  const all = [skill("new", "2026-12-28T10:00:00Z"), skill("none", null), skill("old", "2026-12-20T10:00:00Z")];
+  expect(skillsToDecide(all).map((w) => w.change.id)).toEqual(["c-old", "c-new"]);
+});
+
+test("what saving does: at once for who answers for it, once checked for who edits, once approved for the rest", () => {
+  const says = (
+    you: { level: "edit" | "suggest"; answers: boolean },
+    s: Partial<Parameters<typeof skillSavesText>[1]> = {},
+    theirs: Pick<SkillChange, "by"> | null = null,
+  ) =>
+    skillSavesText(
+      t,
+      { agentIds: ["lodi", "nina"], responsibleUserId: "rafael", access: access(), ...s },
+      you,
+      names,
+      theirs,
+    );
+  const responsible = { level: "edit", answers: true } as const;
+  const editor = { level: "edit", answers: false } as const;
+  const suggester = { level: "suggest", answers: false } as const;
+  expect(says(responsible)).toBe("In use by Lodi and Nina as soon as you save.");
+  expect(says(responsible, { agentIds: [] })).toBe("No agent uses it yet.");
+  expect(says(editor)).toBe("In use as soon as it passes the check.");
+  expect(says(suggester)).toBe("Rafael approves it before it's in use.");
+  expect(says(suggester, { access: access({ approverAgentId: "bento" }) })).toBe(
+    "Bento approves it before it's in use.",
+  );
+  expect(says(suggester, { responsibleUserId: null })).toBe("Someone approves it before it's in use.");
+  expect(says(responsible, {}, { by: { type: "person", id: "julia" } })).toBe(
+    "With the change from Júlia. Saving approves it.",
+  );
+});
+
+test("a version's text: the server's, or what the history kept of it", () => {
+  const now = { description: "When asked.", body: "Now" };
+  const kept = {
+    before: { description: "Before.", body: "One" },
+    after: { description: "After.", body: "Two" },
+    files: [],
+  };
+  expect(skillVersionText(now, { before: "x", after: "y" }, kept)).toEqual(kept);
+  expect(skillVersionText(now, { before: "x", after: "y" }, null)).toEqual({
+    before: { description: "When asked.", body: "x" },
+    after: { description: "When asked.", body: "y" },
+    files: [],
+  });
+  // The first one it had has nothing before it.
+  expect(skillVersionText(now, { before: null, after: null }, undefined)).toMatchObject({ before: null, after: now });
+});
 
 describe("whose change it is and where it stands", () => {
   const skill = { responsibleUserId: "marina", access: access() };

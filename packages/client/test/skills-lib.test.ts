@@ -233,18 +233,27 @@ describe("skill notices", () => {
       changed("updated", "approved"),
       changed("failed", "refused"),
       changed("updated", "given"),
+      changed("failed", "returned"),
+      changed("updated", "taken"),
+      changed("edited", "access"),
     ]).toEqual([
       "skills.notice.change",
       "skills.notice.live",
       "skills.notice.approved",
       "skills.notice.refused",
       "skills.notice.given",
+      "skills.notice.returned",
+      "skills.notice.taken",
+      "skills.notice.access",
     ]);
     expect(openTarget(notice("edited"))).toEqual({
       to: "/org/$orgId/settings/$section",
       params: { section: "skills" },
       search: { skill: "s1" },
     });
+    // One about a change opens on that change.
+    const one = { ...notice("waiting"), source: { skillId: "s1", changeId: "c1" } } as AppNotification;
+    expect(openTarget(one)).toMatchObject({ search: { skill: "s1", change: "c1" } });
   });
 });
 
