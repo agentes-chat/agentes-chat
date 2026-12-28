@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
 import { ADA_ID, ORG_ID } from "../../test/fake-api";
-import { dialogOpen, onPage } from "../plays";
+import { dialogOpen, openMenu, press } from "../plays";
 import { filesScreen as screen } from "./page";
 
 const meta = {
@@ -43,13 +43,13 @@ export const WhoSeesNewPage: StoryObj = screen(`${wiki}?new=Release%20checklist`
 });
 
 /** A folder's access with all agents lowered to View: the agent that wrote most of its pages stays with Edit. */
-export const FolderAccess: StoryObj = screen(`${wiki}/overview`, {
+export const FolderAccess: StoryObj = screen(`${wiki}?folder=Processes`, {
   prepare: (api) => {
     api.wiki.folderAudience = async () => ({ own: null, above: null, writerAgentId: ADA_ID });
   },
   play: async () => {
-    // On a narrow screen the page list, with its folders, is in a drawer that keeps its buttons on the page.
-    (await onPage('[aria-label="Access to the folder Processes"]')).click();
+    await openMenu("More actions: Processes");
+    await press("Access", "menuitem");
     await dialogOpen("Access to the folder Processes");
     const all = await page().findByRole("combobox", { name: "What All agents can do" }, { timeout: 5000 });
     all.focus();

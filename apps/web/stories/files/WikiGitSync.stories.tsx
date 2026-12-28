@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor, within } from "storybook/test";
 import { ORG_ID } from "../../test/fake-api";
 import { storyI18n } from "../app";
+import { onPage } from "../plays";
 import { filesScreen as screen } from "./page";
 
 const meta = {
@@ -145,10 +146,11 @@ function flow(sync: WikiGitSync | null, step?: Step): StoryObj {
       const { t } = storyI18n(context);
       const body = within(document.body);
       const wait = { timeout: 8000 };
-      const heading = await body.findByRole("heading", { name: t("wiki.homeTitle", { org: "Acme" }) }, wait);
-      const header = within(heading.closest(".ac-pagehead") as HTMLElement);
-      await userEvent.click(header.getByRole("button", { name: t("common.more") }));
-      await userEvent.click(await body.findByRole("menuitem", { name: t("wiki.gitSync.open") }, wait));
+      // The sync's row at the foot of the list, which a narrow screen keeps in a drawer.
+      await body.findByRole("heading", { name: t("wiki.homeTitle", { org: "Acme" }) }, wait);
+      if (window.matchMedia("(max-width: 900px)").matches)
+        await userEvent.click(body.getByRole("button", { name: t("wiki.tree") }));
+      await userEvent.click(await onPage(".wiki-tree__foot button"));
       const dialog = within(
         await body.findByRole("dialog", { name: t(sync ? "wiki.gitSync.open" : "wiki.gitSync.title") }, wait),
       );
