@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, CODE_INPUT, CodeWords, Locked, SkeletonList, Text, TextField, useToast } from "@/ui";
-import { OpenPage, Step, StepsCard, StepText } from "../ai/parts";
+import { OpenPage, PasteField, Step, StepsCard, StepText } from "../ai/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { copyText, errorHaptic } from "../shared/parts";
 import { Problem } from "./Problem";
@@ -59,14 +59,7 @@ export function OwnClient({
       setError(knownErrorText(t, e) ?? t("mobile.connectors.failed"));
     });
   };
-  const idField = {
-    value: own.clientId,
-    onChangeText: own.setClientId,
-    invalid: own.missing,
-    returnKeyType: "done" as const,
-    onSubmitEditing: save,
-    ...CODE_INPUT,
-  };
+  const secretLabel = t("connectFlow.ownClient.clientSecret");
   return (
     <Locked when={busy || own.saving} style={styles.body}>
       <StepsCard>
@@ -120,20 +113,34 @@ export function OwnClient({
           {own.last ? (
             <>
               <StepText>{word("idText")}</StepText>
-              <View style={styles.acts}>
-                <TextField
-                  label={meta ? word("id") : t("connectFlow.ownClient.clientId")}
-                  bare={meta}
-                  autoFocus
-                  {...idField}
-                />
-                {own.missing ? (
-                  <Text variant="small" tone="danger" accessibilityLiveRegion="polite">
-                    {t(meta ? "connectFlow.ownApp.metaAds.idMissing" : "connectFlow.ownClient.clientIdMissing")}
-                  </Text>
-                ) : null}
-                {meta ? null : <SecretField own={own} />}
-              </View>
+              <PasteField
+                label={meta ? word("id") : t("connectFlow.ownClient.clientId")}
+                {...(meta ? {} : { placeholder: t("connectFlow.ownClient.clientId") })}
+                value={own.clientId}
+                onChangeText={own.setClientId}
+                onPasted={own.setClientId}
+                onSubmit={save}
+              />
+              {own.missing ? (
+                <Text variant="small" tone="danger" accessibilityLiveRegion="polite">
+                  {t(meta ? "connectFlow.ownApp.metaAds.idMissing" : "connectFlow.ownClient.clientIdMissing")}
+                </Text>
+              ) : null}
+              {meta ? null : (
+                <>
+                  <PasteField
+                    label={secretLabel}
+                    placeholder={secretLabel}
+                    value={own.secret}
+                    onChangeText={own.setSecret}
+                    onPasted={own.setSecret}
+                    secret
+                  />
+                  <StepText>
+                    {t(own.secretKept ? "connectFlow.ownClient.secretSaved" : "connectFlow.ownClient.clientSecretHelp")}
+                  </StepText>
+                </>
+              )}
             </>
           ) : null}
         </Step>
