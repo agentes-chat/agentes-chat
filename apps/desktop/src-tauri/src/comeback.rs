@@ -268,8 +268,9 @@ pub fn without_keyboard(native: &gtk::ApplicationWindow, show: impl FnOnce()) {
 pub fn with_keyboard(window: &tauri::Window) {
     use gtk::glib::translate::ToGlibPtr;
     use gtk::prelude::*;
+    // libgdk-3's.
     extern "C" {
-        /// libgdk-3's.
+        fn gdk_x11_get_server_time(window: *mut gtk::gdk::ffi::GdkWindow) -> u32;
         fn gdk_x11_window_set_user_time(window: *mut gtk::gdk::ffi::GdkWindow, time: u32);
     }
     if !ASKED_FOR_NONE.swap(false, std::sync::atomic::Ordering::Relaxed) {
@@ -279,8 +280,10 @@ pub fn with_keyboard(window: &tauri::Window) {
     let _ = window.run_on_main_thread(move || {
         let Some(surface) = ours.gtk_window().ok().and_then(|native| native.window()) else { return };
         if surface.display().type_().name().contains("X11") {
-            // SAFETY: on the main thread, a live X11 window. Any time but 0: GDK puts the last input's as it shows.
-            unsafe { gdk_x11_window_set_user_time(surface.to_glib_none().0, 1) };
+            let surface = surface.to_glib_none();
+            // SAFETY: on the main thread, a live X11 window. The time now, as GDK asks for the keyboard with it, and the
+            // X server gives that to nobody whose time is older than the last change.
+            unsafe { gdk_x11_window_set_user_time(surface.0, gdk_x11_get_server_time(surface.0)) };
         }
     });
 }
