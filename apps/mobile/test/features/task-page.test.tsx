@@ -1,5 +1,5 @@
 import { afterEach, expect, setSystemTime, test } from "bun:test";
-import { type ApiClient, ApiError, type Issue, type IssuePatch } from "@agenteschat/client";
+import { type ApiClient, ApiError, type Issue, type IssueColumn, type IssuePatch } from "@agenteschat/client";
 import { message } from "../chat";
 import {
   ADA_ID,
@@ -85,6 +85,56 @@ test("each thing one changes says how it is, and what is picked shows there at o
   await press("Done");
   expect(tile("Column")).toBe("Column: Done");
   expect(sent).toEqual([{ columnId: expect.any(String) }]);
+});
+
+test("a board with more columns than a menu holds lists them by stage", async () => {
+  const board = {
+    todo: ["Ideas", "Next"],
+    in_progress: ["Cutting", "Sewing", "Painting"],
+    in_review: ["Check"],
+    done: ["Shipped", "Paid"],
+    canceled: ["Dropped"],
+  };
+  const columns = Object.entries(board).flatMap(([stage, names]) =>
+    names.map((name, position) => ({ id: name, stage: stage as IssueColumn["stage"], name, position })),
+  );
+  const { sent } = await open(
+    {},
+    {
+      server: (api) => {
+        api.issues.columns = async () => columns;
+      },
+    },
+  );
+  await press("Column: Cutting");
+  expect(words()).toMatch(
+    /To do.*Ideas.*In progress.*Cutting.*Sewing.*In review.*Check.*Done.*Paid.*Canceled.*Dropped/s,
+  );
+  await press("Sewing");
+  expect(sent).toEqual([{ columnId: "Sewing" }]);
+});
+
+test("projects that didn't load are asked for again as one presses, and why they don't come is said", async () => {
+  let down = true;
+  const { sent } = await open(
+    {},
+    {
+      server: (api) => {
+        api.issues.projects = async () => {
+          if (down) throw new ApiError(500, "internal", "Down");
+          return { projects: [{ id: "p-1", name: "Spring", color: "graphite", archived: false, open: 0 }], unfiled: 0 };
+        };
+      },
+    },
+  );
+  await press("More options");
+  await press("Project");
+  expect(words()).toContain("Something went wrong");
+  down = false;
+  await press("More options");
+  await press("Project");
+  await press("Spring");
+  expect(sent).toEqual([{ projectId: "p-1" }]);
 });
 
 afterEach(() => void setSystemTime());
