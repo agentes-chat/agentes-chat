@@ -1547,7 +1547,10 @@ const styles = StyleSheet.create({
   hintOpen: { paddingBottom: 12 },
 });
 
-/** A labeled editable value in a grouped form. Longer values have the full row below their label. */
+/**
+ * A labeled editable value in a grouped form. Longer values have the full row below their label: several lines, and an
+ * address, which is read from its start and doesn't fit beside one (Android shows the end of what doesn't).
+ */
 export function GroupedTextField({
   label,
   stacked,
@@ -1571,7 +1574,7 @@ export function GroupedTextField({
   const { colors } = useTheme();
   const text = useFieldText("callout");
   const sides = useRowSides();
-  const under = useStacks(label, stacked ?? !!props.multiline);
+  const under = useStacks(label, stacked ?? (!!props.multiline || props.keyboardType === "url"));
   const input = (
     <TextInput
       ref={ref}

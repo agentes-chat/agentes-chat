@@ -278,6 +278,7 @@ function CatalogActions({
         <Button
           variant="text"
           size="sm"
+          centered
           label={t("connectorUse.advanced")}
           disabled={connectNow.busy}
           onPress={() => openConnectForm({ def, personal, giveTo }, { advanced: true })}
@@ -317,6 +318,7 @@ function CodingActions({ app, g }: { app: CodingTile; g: Gallery }) {
           <Button
             variant="text"
             size="sm"
+            centered
             label={t("coding.storeDevices")}
             onPress={() => router.push("/settings/devices")}
           />
@@ -342,6 +344,7 @@ function CodingActions({ app, g }: { app: CodingTile; g: Gallery }) {
         <Button
           variant="text"
           size="sm"
+          centered
           label={t(computer ? "devices.connectComputer" : "connectors.detail.addAccount")}
           onPress={add}
         />
