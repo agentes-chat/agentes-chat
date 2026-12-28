@@ -12076,9 +12076,7 @@
     "agents": {
       "title": "Agents met deze skill",
       "none": "Nog geen agent.",
-      "choose": "Agents kiezen",
-      "dialogTitle": "Agents met {{name}}",
-      "dialogText": "Elke ingeschakelde agent gebruikt hem wanneer een taak erom vraagt."
+      "choose": "Agents kiezen"
     },
     "updated": "bijgewerkt {{when}}",
     "source": {
@@ -12088,7 +12086,6 @@
       "manual": "Hier gemaakt"
     },
     "defaultChip": "Aan voor nieuwe agents",
-    "defaultForNew": "Aanzetten voor nieuwe agents",
     "editLinkNote": "Deze skill kwam van een link: “Bijwerken vanaf link” vervangt wat je hier wijzigt.",
     "tab": {
       "github": "GitHub-link",
@@ -12156,7 +12153,6 @@
     "reinstall": "Installeer de skill opnieuw zodat agents dit bestand kunnen gebruiken.",
     "edit": "Bewerken",
     "save": "Opslaan",
-    "saved": "{{name}} opgeslagen.",
     "refresh": "Bijwerken vanaf link",
     "refreshed": "{{name}} bijgewerkt vanaf de link.",
     "upToDate": "{{name}} heeft al wat de link bevat.",
@@ -12171,7 +12167,6 @@
     "undone": "{{name}} is terug naar versie {{version}}.",
     "agentsImprove": "Agents verbeteren skills zelf",
     "agentsImproveHelp": "Vindt een agent een skill fout of mist er een stap, dan verbetert hij die meteen: een nieuwe versie die je ongedaan kunt maken, en wie de skill maakte hoort het.",
-    "agentsImproveThis": "Agents verbeteren deze skill zelf",
     "personal": {
       "note": "Alleen jij ziet deze skills. Je agents gebruiken ze als jij erom vraagt.",
       "emptyTitle": "Bewaar je eigen skills",
@@ -12190,7 +12185,6 @@
       "title": "Wijzigingen door agents",
       "empty": "Nog geen agent heeft deze skill gewijzigd.",
       "show": "Wijziging tonen",
-      "hide": "Wijziging verbergen",
       "undone": "ongedaan gemaakt"
     },
     "diff": {
@@ -12202,7 +12196,6 @@
       "files": "Bestanden die draaien",
       "newFile": "nieuw",
       "changedFile": "gewijzigd",
-      "large": "Te groot om hier te tonen. Bekijk het in de link.",
       "unavailable": "Gebruik Bijwerken vanaf link om te zien wat er verandert."
     },
     "pending": {
@@ -12271,7 +12264,6 @@
       "learned": "Geleerd door agents",
       "mine": "Alleen van mij",
       "colSkill": "Skill",
-      "colWho": "Wie het kan",
       "colWeek": "Deze week",
       "noneHere": "Hier staan nog geen skills.",
       "inRepo_one": "{{count}} skill",
@@ -12317,46 +12309,22 @@
     },
     "one": {
       "how": "Hoe het moet",
-      "teachOther": "Een andere agent dit aanleren",
-      "editText": "Tekst bewerken",
       "rename": "Naam wijzigen",
       "name": "Naam",
       "nameHelp": "Laat je het leeg, dan komt de oorspronkelijke naam terug, {{name}}.",
       "readMore": "Meer bekijken",
       "download": ".zip downloaden",
-      "who": "Wie het kan",
       "nobody": "Nog geen agent",
-      "week": "Deze week",
-      "times_one": "{{count}} keer",
-      "times_other": "{{count}} keer",
-      "notUsed": "Nog niet gebruikt",
-      "from": "Waar hij vandaan komt",
-      "learnedBy": "Geleerd door {{name}}, {{when}}",
-      "learnedBy_female": "Geleerd door {{name}}, {{when}}",
-      "fromLink": "GitHub-link",
-      "fromLinkAuto": "GitHub-link, werkt zichzelf bij",
-      "fromZip": ".zip-bestand",
-      "madeBy": "Gemaakt door {{name}}, {{when}}",
-      "madeHere": "Hier gemaakt",
       "alsoUses": "Gebruikt ook",
-      "read": "Lezen",
-      "edit": "Bewerken",
-      "modes": "Lezen of bewerken",
       "text": "Tekst",
-      "preview": "Voorbeeld",
-      "saveAs": "Opslaan als v{{version}}",
-      "askLodi": "Vraag het {{name}}",
       "askPlaceholder": "Zeg wat er anders moet. Bijv.: voeg de verkoop per verkoper toe",
       "askSend": "Vragen",
       "proposal": "{{name}} stelt een wijziging voor",
       "proposalAsked": "Je vroeg: ‘{{words}}’",
       "proposalSame": "De tekst zou hetzelfde blijven. Vraag het op een andere manier.",
-      "applyAs": "Toepassen als v{{version}}",
       "editFirst": "Eerst bewerken",
-      "changed": "{{name}} is aangepast zoals je vroeg.",
       "undone": "{{name}} is weer zoals hij was.",
       "lastTimes": "Recent gebruik",
-      "noUses": "Nog geen agent heeft hem gebruikt.",
       "quoted": "“{{words}}”",
       "openConversation": "Gesprek openen",
       "usedPrivately": "In een gesprek dat je niet ziet",
@@ -12365,7 +12333,6 @@
       "inTask": "{{name}} in een taak",
       "somewhere": "{{name}} in een gesprek",
       "changes": "Wijzigingen",
-      "noChanges": "Nog niets gewijzigd.",
       "goneTitle": "Deze skill is er niet",
       "gone": "Hij is verwijderd, of het is de persoonlijke skill van iemand anders.",
       "event": {

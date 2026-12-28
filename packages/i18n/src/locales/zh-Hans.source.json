@@ -29225,12 +29225,6 @@
   "skills.agents.choose": {
     "value": "Choose agents"
   },
-  "skills.agents.dialogTitle": {
-    "value": "Agents with {{name}}"
-  },
-  "skills.agents.dialogText": {
-    "value": "Each agent turned on uses it whenever a task calls for it."
-  },
   "skills.updated": {
     "value": "updated {{when}}"
   },
@@ -29248,9 +29242,6 @@
   },
   "skills.defaultChip": {
     "value": "On for new agents"
-  },
-  "skills.defaultForNew": {
-    "value": "Turn on for new agents"
   },
   "skills.editLinkNote": {
     "value": "This skill came from a link: “Update from link” replaces what you change here."
@@ -29429,9 +29420,6 @@
   "skills.save": {
     "value": "Save"
   },
-  "skills.saved": {
-    "value": "{{name}} saved."
-  },
   "skills.refresh": {
     "value": "Update from link"
   },
@@ -29473,9 +29461,6 @@
   },
   "skills.agentsImproveHelp": {
     "value": "When an agent finds a skill wrong or missing a step, they fix it right away: a new version you can undo, and whoever made the skill is told."
-  },
-  "skills.agentsImproveThis": {
-    "value": "Agents improve this skill by themselves"
   },
   "skills.personal.note": {
     "value": "Only you see these skills. Your agents use them when you ask."
@@ -29522,9 +29507,6 @@
   "skills.history.show": {
     "value": "Show change"
   },
-  "skills.history.hide": {
-    "value": "Hide change"
-  },
   "skills.history.undone": {
     "value": "undone"
   },
@@ -29551,9 +29533,6 @@
   },
   "skills.diff.changedFile": {
     "value": "changed"
-  },
-  "skills.diff.large": {
-    "value": "Too large to show here. Check it in the link."
   },
   "skills.diff.unavailable": {
     "value": "Use Update from link to see what changes."
@@ -29732,9 +29711,6 @@
   "skills.page.colSkill": {
     "value": "Skill"
   },
-  "skills.page.colWho": {
-    "value": "Who knows it"
-  },
   "skills.page.colWeek": {
     "value": "This week"
   },
@@ -29846,12 +29822,6 @@
   "skills.one.how": {
     "value": "How to do it"
   },
-  "skills.one.teachOther": {
-    "value": "Teach another agent"
-  },
-  "skills.one.editText": {
-    "value": "Edit the text"
-  },
   "skills.one.rename": {
     "value": "Rename"
   },
@@ -29867,68 +29837,14 @@
   "skills.one.download": {
     "value": "Download .zip"
   },
-  "skills.one.who": {
-    "value": "Who knows it"
-  },
   "skills.one.nobody": {
     "value": "No agent yet"
-  },
-  "skills.one.week": {
-    "value": "This week"
-  },
-  "skills.one.times": {
-    "value": {
-      "one": "{{count}} time",
-      "other": "{{count}} times"
-    }
-  },
-  "skills.one.notUsed": {
-    "value": "Not used yet"
-  },
-  "skills.one.from": {
-    "value": "Where it came from"
-  },
-  "skills.one.learnedBy": {
-    "value": "Learned by {{name}}, {{when}}"
-  },
-  "skills.one.fromLink": {
-    "value": "GitHub link"
-  },
-  "skills.one.fromLinkAuto": {
-    "value": "GitHub link, updates by itself"
-  },
-  "skills.one.fromZip": {
-    "value": ".zip file"
-  },
-  "skills.one.madeBy": {
-    "value": "Made by {{name}}, {{when}}"
-  },
-  "skills.one.madeHere": {
-    "value": "Made here"
   },
   "skills.one.alsoUses": {
     "value": "Also uses"
   },
-  "skills.one.read": {
-    "value": "Read"
-  },
-  "skills.one.edit": {
-    "value": "Edit"
-  },
-  "skills.one.modes": {
-    "value": "Read or edit"
-  },
   "skills.one.text": {
     "value": "Text"
-  },
-  "skills.one.preview": {
-    "value": "Preview"
-  },
-  "skills.one.saveAs": {
-    "value": "Save as v{{version}}"
-  },
-  "skills.one.askLodi": {
-    "value": "Ask {{name}}"
   },
   "skills.one.askPlaceholder": {
     "value": "Say what to change. E.g.: add the sales by seller"
@@ -29945,23 +29861,14 @@
   "skills.one.proposalSame": {
     "value": "The text would stay the same. Try asking another way."
   },
-  "skills.one.applyAs": {
-    "value": "Apply as v{{version}}"
-  },
   "skills.one.editFirst": {
     "value": "Edit first"
-  },
-  "skills.one.changed": {
-    "value": "{{name}} changed as you asked."
   },
   "skills.one.undone": {
     "value": "{{name}} is back as it was."
   },
   "skills.one.lastTimes": {
     "value": "Recent uses"
-  },
-  "skills.one.noUses": {
-    "value": "No agent has used it yet."
   },
   "skills.one.quoted": {
     "value": "“{{words}}”"
@@ -29986,9 +29893,6 @@
   },
   "skills.one.changes": {
     "value": "Changes"
-  },
-  "skills.one.noChanges": {
-    "value": "Nothing changed yet."
   },
   "skills.one.goneTitle": {
     "value": "This skill isn't here"

@@ -12037,9 +12037,7 @@
     "agents": {
       "title": "Agenten mit diesem Skill",
       "none": "Noch kein Agent.",
-      "choose": "Agenten wählen",
-      "dialogTitle": "Agenten mit {{name}}",
-      "dialogText": "Jeder eingeschaltete Agent nutzt ihn, wann immer eine Aufgabe ihn braucht."
+      "choose": "Agenten wählen"
     },
     "updated": "aktualisiert {{when}}",
     "source": {
@@ -12049,7 +12047,6 @@
       "manual": "Hier erstellt"
     },
     "defaultChip": "An für neue Agenten",
-    "defaultForNew": "Für neue Agenten einschalten",
     "editLinkNote": "Dieser Skill kam über einen Link: „Über Link aktualisieren“ ersetzt, was du hier änderst.",
     "tab": {
       "github": "GitHub-Link",
@@ -12117,7 +12114,6 @@
     "reinstall": "Installiere den Skill neu, damit Agenten diese Datei nutzen können.",
     "edit": "Bearbeiten",
     "save": "Speichern",
-    "saved": "{{name}} gespeichert.",
     "refresh": "Über Link aktualisieren",
     "refreshed": "{{name}} über seinen Link aktualisiert.",
     "upToDate": "{{name}} hat schon, was sein Link enthält.",
@@ -12132,7 +12128,6 @@
     "undone": "{{name}} ist zurück auf Version {{version}}.",
     "agentsImprove": "Agenten verbessern Skills selbst",
     "agentsImproveHelp": "Findet ein Agent einen Skill falsch oder ohne einen Schritt, korrigiert er ihn sofort: eine neue Version, die du rückgängig machen kannst, und wer den Skill erstellt hat, erfährt es.",
-    "agentsImproveThis": "Agenten verbessern diesen Skill selbst",
     "personal": {
       "note": "Nur du siehst diese Skills. Deine Agenten nutzen sie, wenn du fragst.",
       "emptyTitle": "Behalte deine eigenen Skills",
@@ -12151,7 +12146,6 @@
       "title": "Änderungen der Agenten",
       "empty": "Noch kein Agent hat diesen Skill geändert.",
       "show": "Änderung zeigen",
-      "hide": "Änderung ausblenden",
       "undone": "rückgängig gemacht"
     },
     "diff": {
@@ -12163,7 +12157,6 @@
       "files": "Ausführbare Dateien",
       "newFile": "neu",
       "changedFile": "geändert",
-      "large": "Zu groß für diese Ansicht. Sieh im Link nach.",
       "unavailable": "Nutze „Über Link aktualisieren“, um zu sehen, was sich ändert."
     },
     "pending": {
@@ -12232,7 +12225,6 @@
       "learned": "Von Agenten gelernt",
       "mine": "Nur meine",
       "colSkill": "Skill",
-      "colWho": "Wer ihn beherrscht",
       "colWeek": "Diese Woche",
       "noneHere": "Hier gibt es noch keine Skills.",
       "inRepo_one": "{{count}} Skill",
@@ -12278,46 +12270,22 @@
     },
     "one": {
       "how": "So geht's",
-      "teachOther": "Einem anderen Agenten beibringen",
-      "editText": "Text bearbeiten",
       "rename": "Umbenennen",
       "name": "Name",
       "nameHelp": "Lass das Feld leer, um zum ursprünglichen Namen {{name}} zurückzukehren.",
       "readMore": "Mehr ansehen",
       "download": ".zip herunterladen",
-      "who": "Wer ihn beherrscht",
       "nobody": "Noch kein Agent",
-      "week": "Diese Woche",
-      "times_one": "{{count}}-mal",
-      "times_other": "{{count}}-mal",
-      "notUsed": "Noch nicht genutzt",
-      "from": "Woher er kommt",
-      "learnedBy": "Gelernt von {{name}}, {{when}}",
-      "learnedBy_female": "Gelernt von {{name}}, {{when}}",
-      "fromLink": "GitHub-Link",
-      "fromLinkAuto": "GitHub-Link, aktualisiert sich selbst",
-      "fromZip": ".zip-Datei",
-      "madeBy": "Erstellt von {{name}}, {{when}}",
-      "madeHere": "Hier erstellt",
       "alsoUses": "Nutzt auch",
-      "read": "Lesen",
-      "edit": "Bearbeiten",
-      "modes": "Lesen oder bearbeiten",
       "text": "Text",
-      "preview": "Vorschau",
-      "saveAs": "Als v{{version}} speichern",
-      "askLodi": "{{name}} fragen",
       "askPlaceholder": "Sag, was geändert werden soll. Z. B.: die Verkäufe pro Verkäufer hinzufügen",
       "askSend": "Anfragen",
       "proposal": "{{name}} schlägt eine Änderung vor",
       "proposalAsked": "Du hast gebeten: „{{words}}“",
       "proposalSame": "Der Text bliebe gleich. Formuliere die Bitte anders.",
-      "applyAs": "Als v{{version}} übernehmen",
       "editFirst": "Erst bearbeiten",
-      "changed": "{{name}} wurde wie gewünscht geändert.",
       "undone": "{{name}} ist wieder wie vorher.",
       "lastTimes": "Letzte Nutzungen",
-      "noUses": "Noch kein Agent hat ihn genutzt.",
       "quoted": "„{{words}}“",
       "openConversation": "Unterhaltung öffnen",
       "usedPrivately": "In einer Unterhaltung, die du nicht siehst",
@@ -12326,7 +12294,6 @@
       "inTask": "{{name}} in einer Aufgabe",
       "somewhere": "{{name}} in einer Unterhaltung",
       "changes": "Änderungen",
-      "noChanges": "Noch keine Änderungen.",
       "goneTitle": "Dieser Skill ist nicht hier",
       "gone": "Er wurde entfernt, oder es ist der persönliche Skill einer anderen Person.",
       "event": {

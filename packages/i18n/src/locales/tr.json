@@ -11971,9 +11971,7 @@
     "agents": {
       "title": "Bu beceriye sahip ajanlar",
       "none": "Henüz ajan yok.",
-      "choose": "Ajanları seç",
-      "dialogTitle": "{{name}} olan ajanlar",
-      "dialogText": "Açık olan her ajan, bir görev gerektirdiğinde onu kullanır."
+      "choose": "Ajanları seç"
     },
     "updated": "{{when}} güncellendi",
     "source": {
@@ -11983,7 +11981,6 @@
       "manual": "Burada oluşturuldu"
     },
     "defaultChip": "Yeni ajanlarda açık",
-    "defaultForNew": "Yeni ajanlar için aç",
     "editLinkNote": "Bu beceri bir bağlantıdan geldi: “Bağlantıdan güncelle”, burada değiştirdiklerinizin yerini alır.",
     "tab": {
       "github": "GitHub bağlantısı",
@@ -12051,7 +12048,6 @@
     "reinstall": "Ajanların bu dosyayı kullanabilmesi için beceriyi yeniden yükleyin.",
     "edit": "Düzenle",
     "save": "Kaydet",
-    "saved": "{{name}} kaydedildi.",
     "refresh": "Bağlantıdan güncelle",
     "refreshed": "{{name}} bağlantısından güncellendi.",
     "upToDate": "{{name}} zaten bağlantısındakiyle aynı.",
@@ -12066,7 +12062,6 @@
     "undone": "{{name}} {{version}} sürümüne döndü.",
     "agentsImprove": "Ajanlar becerileri kendileri geliştirir",
     "agentsImproveHelp": "Bir ajan bir becerinin yanlış olduğunu ya da bir adımının eksik olduğunu görünce hemen düzeltir: geri alabileceğiniz yeni bir sürüm olur ve beceriyi oluşturan kişiye haber verilir.",
-    "agentsImproveThis": "Ajanlar bu beceriyi kendileri geliştirir",
     "personal": {
       "note": "Bu becerileri yalnızca sen görürsün. Ajanların onları sen istediğinde kullanır.",
       "emptyTitle": "Kendi becerilerini sakla",
@@ -12085,7 +12080,6 @@
       "title": "Ajanların değişiklikleri",
       "empty": "Henüz hiçbir ajan bu beceriyi değiştirmedi.",
       "show": "Değişikliği göster",
-      "hide": "Değişikliği gizle",
       "undone": "geri alındı"
     },
     "diff": {
@@ -12097,7 +12091,6 @@
       "files": "Çalışan dosyalar",
       "newFile": "yeni",
       "changedFile": "değişti",
-      "large": "Burada gösterilemeyecek kadar büyük. Bağlantıda bak.",
       "unavailable": "Neyin değiştiğini görmek için Bağlantıdan güncelle'yi kullan."
     },
     "pending": {
@@ -12166,7 +12159,6 @@
       "learned": "Ajanların öğrendikleri",
       "mine": "Yalnızca benimkiler",
       "colSkill": "Beceri",
-      "colWho": "Kim biliyor",
       "colWeek": "Bu hafta",
       "noneHere": "Burada henüz beceri yok.",
       "inRepo_one": "{{count}} beceri",
@@ -12212,46 +12204,22 @@
     },
     "one": {
       "how": "Nasıl yapılır",
-      "teachOther": "Başka bir ajana öğret",
-      "editText": "Metni düzenle",
       "rename": "Yeniden adlandır",
       "name": "Ad",
       "nameHelp": "Boş bırakırsanız özgün adına döner: {{name}}.",
       "readMore": "Devamını gör",
       "download": ".zip indir",
-      "who": "Kim biliyor",
       "nobody": "Henüz ajan yok",
-      "week": "Bu hafta",
-      "times_one": "{{count}} kez",
-      "times_other": "{{count}} kez",
-      "notUsed": "Henüz kullanılmadı",
-      "from": "Nereden geldi",
-      "learnedBy": "{{name}} öğrendi, {{when}}",
-      "learnedBy_female": "{{name}} öğrendi, {{when}}",
-      "fromLink": "GitHub bağlantısı",
-      "fromLinkAuto": "GitHub bağlantısı, kendiliğinden güncellenir",
-      "fromZip": ".zip dosyası",
-      "madeBy": "{{name}} oluşturdu, {{when}}",
-      "madeHere": "Burada oluşturuldu",
       "alsoUses": "Şunları da kullanır",
-      "read": "Oku",
-      "edit": "Düzenle",
-      "modes": "Oku veya düzenle",
       "text": "Metin",
-      "preview": "Önizleme",
-      "saveAs": "v{{version}} olarak kaydet",
-      "askLodi": "{{name}} ile iste",
       "askPlaceholder": "Neyin değişeceğini yazın. Örneğin: satıcıya göre satışları ekle",
       "askSend": "İste",
       "proposal": "{{name}} bir değişiklik öneriyor",
       "proposalAsked": "İsteğiniz: “{{words}}”",
       "proposalSame": "Metin aynı kalırdı. Başka bir şekilde isteyin.",
-      "applyAs": "v{{version}} olarak uygula",
       "editFirst": "Önce düzenle",
-      "changed": "{{name}} becerisi istediğiniz gibi değişti.",
       "undone": "{{name}} becerisi eski hâline döndü.",
       "lastTimes": "Son kullanımlar",
-      "noUses": "Henüz hiçbir ajan kullanmadı.",
       "quoted": "“{{words}}”",
       "openConversation": "Sohbeti aç",
       "usedPrivately": "Göremediğiniz bir sohbette",
@@ -12260,7 +12228,6 @@
       "inTask": "{{name}}, bir görevde",
       "somewhere": "{{name}}, bir sohbette",
       "changes": "Değişiklikler",
-      "noChanges": "Henüz bir şey değişmedi.",
       "goneTitle": "Bu beceri burada değil",
       "gone": "Kaldırıldı ya da başka birinin kişisel becerisi.",
       "event": {
