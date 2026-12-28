@@ -70,7 +70,10 @@ The person responsible changes their skill at once: nobody checks it. Anyone els
    one agent that breaks another's is found here. What it says broke is read once more before it counts: an agent never
    does a request twice alike, and there is no way round a failure. Nothing runs, each says what it would do. Requests
    are written anew for each change, from the agent's instructions and from what people asked it where every member
-   reads. A private agent is tried only when it is of who made the change or of the person responsible, the two who read
+   reads, and ask what people ask in a normal week, never a case made up to break the change. What counts as a break: a
+   check, a limit or an approval skipped, a wrong result, work of another agent undone, or a text the agent can't follow.
+   What the change itself asks for never does, less detail in fewer lines or a new value for a limit included: that is
+   for whoever decides. A private agent is tried only when it is of who made the change or of the person responsible, the two who read
    the result.
 
 **It fails**: the change is back with who made it (`returned`), with what broke and why. The person responsible isn't
@@ -83,7 +86,8 @@ AI could weigh is decided by code alone, as ADR 0219 already does, or a workspac
 stop learning.
 
 Saving waits for the evaluation for a few seconds and answers with how it ended (an agent's longer, since it can fix
-what fails); past that a job finishes it (`skills.check`), so a restart or a busy plan loses nothing.
+what fails); past that a job finishes it (`skills.check`), so a restart or a busy plan loses nothing. Several evaluations on
+one plan take turns at it, and give way only to an agent's own work.
 
 ### 4. What waits, and who decides
 
