@@ -137,7 +137,13 @@ function Place({ first }: { first: CalendarHalf }) {
           }
         : null
       : picks.picked
-        ? picks.all && { icon: "checks", sf: "checkmark.circle", label: t("mobile.picks.all"), onPress: picks.all }
+        ? picks.all && {
+            icon: "checks",
+            sf: "checkmark.circle",
+            label: t("mobile.picks.all"),
+            disabled: picks.busy,
+            onPress: picks.all,
+          }
         : mayRoutine
           ? { icon: "plus", sf: "plus", label: t("routines.new"), onPress: newRoutine }
           : null;

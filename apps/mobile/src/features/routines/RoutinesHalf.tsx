@@ -74,9 +74,9 @@ const openRoutine = (r: Routine) =>
  * Rotinas, the calendar's other half: what the agents do by themselves, by when each one runs next, under a head that
  * stays where the other half's does and says how many are on. A row is a conversation's: its agent's face, its name, when
  * it repeats under it and its next run at the end; one that needs a look says what it needs in place of when it repeats.
- * What is off comes last, and the one-offs that already ran are folded after it. The menu at its head's
- * end puts the most used this week first, each with its tokens in its next run's place, and its "Select" turns the rows this person may change into choices, and the page's glass holds what is picked
- * (`useRoutinePicks`).
+ * What is off comes last, and the one-offs that already ran are folded after it. The menu at its head's end puts the
+ * most used this week first, each with its tokens in its next run's place. Its "Select" turns the rows this person may
+ * change into choices, and the page's glass holds what is picked (`useRoutinePicks`).
  */
 export const RoutinesHalf = memo(function RoutinesHalf({
   aside,
@@ -119,13 +119,14 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   const { refetch } = routines;
   const pull = usePullRefresh(refetch);
   const whenText = useWhenText();
+  const troubleOf = useTrouble();
   // The list follows the field a beat behind: a letter typed draws the field first.
   const query = useDeferredValue(q);
   const all = useMemo(() => routines.data ?? [], [routines.data]);
   const [order, setOrder] = useState<RoutineOrder>("next");
   const choosing = picked !== null;
   const list = useMemo(
-    () => routineList(choosing ? all.filter((r) => r.canManage) : all, query, whenText, new Date(now), order),
+    () => routineList(all, query, whenText, new Date(now), order, choosing),
     [all, choosing, query, whenText, now, order],
   );
   useWorkingPoll(!aside && all.some(isAtWork), refetch);
@@ -133,8 +134,8 @@ export const RoutinesHalf = memo(function RoutinesHalf({
   useEffect(() => onMany(many), [many, onMany]);
 
   const menu: RowMenuItem[] = [
-    // Nothing to order in a list of one.
-    ...(all.length > 1
+    // Nothing to order in a list of one: what already ran stays apart.
+    ...(all.filter((r) => !isDoneOnce(r)).length > 1
       ? ROUTINE_ORDERS.map((o) => ({
           icon: ORDER_ICON[o],
           label: t(`routines.order.${o}`),
@@ -163,6 +164,7 @@ export const RoutinesHalf = memo(function RoutinesHalf({
       now={now}
       live={live}
       whenText={whenText}
+      troubleOf={troubleOf}
       showUse={order === "used"}
       {...(picked ? { onPick, picked: picked.has(r.id), picking } : {})}
     />
@@ -246,6 +248,7 @@ const RoutineRow = memo(function RoutineRow({
   now,
   live,
   whenText,
+  troubleOf,
   showUse,
   onPick,
   picked = false,
@@ -255,6 +258,7 @@ const RoutineRow = memo(function RoutineRow({
   now: number;
   live: boolean;
   whenText: ReturnType<typeof useWhenText>;
+  troubleOf: ReturnType<typeof useTrouble>;
   /** The week's tokens in the next run's place, the list being in that order: a paused one then says so in its words. */
   showUse: boolean;
   /** A press picks it instead of opening it, and its end says whether it is picked. */
@@ -271,7 +275,7 @@ const RoutineRow = memo(function RoutineRow({
   // Something needs a look (a reason it paused, failures, waiting for a computer or a person): it says so in place of
   // when it runs, in the ink.
   const needsLook = !isDoneOnce(r) && state.tone === "waiting";
-  const trouble = useTrouble()(r);
+  const trouble = troubleOf(r);
   const looks = needsLook || trouble !== null;
   const sub = needsLook
     ? say(state)

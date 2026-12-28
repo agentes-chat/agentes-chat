@@ -595,7 +595,7 @@ test("routines deleted together are asked about once, and the ones that didn't g
   ]);
   expect(words()).toContain("1 routine didn't change.");
   expect(words()).toContain("2 routines deleted. You don't have permission for this");
-  expect(words()).toContain("1 routine");
+  expect(controls()).not.toContain("New routine");
   // Leaving the picking for the agenda ends it.
   await press("Schedule");
   await press("Routines");
@@ -666,4 +666,31 @@ test("the list goes by the next run, or by the week's use with each one's tokens
   await press("More options");
   await press("Next run");
   expect(names()).toEqual(["Triage", "Backup", "Report", "Digest"]);
+});
+
+test("picking leaves how many are on as it was, and one routine beside those done has no order", async () => {
+  await show(<CalendarPlace first="routines" />, { server: routinesAre(...three) });
+  expect(words()).toContain("3 active routines");
+  await press("More options");
+  expect(controls()).toContain("Next run");
+  await press("Select");
+  expect(words()).toContain("3 active routines");
+  await show(<CalendarPlace first="routines" />, { server: routinesAre({ name: "Digest" }, ...three.slice(3)) });
+  await press("More options");
+  expect(controls()).toContain("Select");
+  expect(controls()).not.toContain("Next run");
+});
+
+test("while the picked ones change, nothing more is picked", async () => {
+  await show(<CalendarPlace first="routines" />, {
+    server: (api) => {
+      routinesAre({ name: "Digest" }, { name: "Report" })(api);
+      api.routines.setActive = () => new Promise(() => {});
+    },
+  });
+  await press("More options");
+  await press("Select");
+  await press(/^Digest/);
+  await press("Pause");
+  expect(controls()).toContain("Select all (off)");
 });

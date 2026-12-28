@@ -107,7 +107,7 @@ export function routinePart(r: Routine, now: Date): RoutinePart {
 /**
  * The list under the search, the next to run first; what waits for something and what is off keep the server's order.
  * `whenOf` is when it runs in words (searched too). `order`: by the next run, or the most tokens this week first, those
- * that used as many by their next run.
+ * that used as many by their next run. `mine`: only those this person may change.
  */
 export function routineList<T extends Routine>(
   list: readonly T[],
@@ -115,9 +115,13 @@ export function routineList<T extends Routine>(
   whenOf: (r: T) => string,
   now: Date,
   order: RoutineOrder = "next",
+  mine = false,
 ): RoutineList<T> {
   const asked = query.trim().toLowerCase();
-  const shown = list.filter((r) => !asked || `${r.name} ${r.prompt ?? ""} ${whenOf(r)}`.toLowerCase().includes(asked));
+  const shown = list.filter(
+    (r) =>
+      (!mine || r.canManage) && (!asked || `${r.name} ${r.prompt ?? ""} ${whenOf(r)}`.toLowerCase().includes(asked)),
+  );
   const parts = new Map<RoutinePart, T[]>();
   for (const r of shown) {
     if (isDoneOnce(r)) continue;
