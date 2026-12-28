@@ -14,6 +14,7 @@ import {
   onEditors,
   parseRecents,
   searchWiki,
+  splitTitleHeading,
   suggestPages,
   wikiGroups,
   wikiList,
@@ -335,6 +336,19 @@ describe("the title once", () => {
     const out = withoutTitleHeading(body, "product overview");
     expect(out).toBe("\n\n\nText\n- [ ] task");
     expect(out.split("\n")).toHaveLength(body.split("\n").length);
+  });
+
+  test("it stays out of what one writes, and goes back as the page is saved", () => {
+    for (const body of ["\n# Product Overview\n\n\nText\n- [ ] task\n", "## Product overview\nText"]) {
+      const { lead, words } = splitTitleHeading(body, "Product Overview");
+      expect(words).toStartWith("Text");
+      expect(lead + words).toBe(body);
+    }
+    // A page that says nothing else yet: what is written doesn't end up in the heading.
+    const { lead, words } = splitTitleHeading("# Product", "Product");
+    expect(words).toBe("");
+    expect(`${lead}Text`).toBe("# Product\n\nText");
+    expect(splitTitleHeading("# Other\nText", "Product")).toEqual({ lead: "", words: "# Other\nText" });
   });
 
   test("a different first heading, or text first, stays", () => {

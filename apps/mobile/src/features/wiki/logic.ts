@@ -391,15 +391,35 @@ export function continueReading(pages: WikiPageSummary[], slugs: string[], count
   return slugs.flatMap((s) => bySlug.get(s) ?? []).slice(0, count);
 }
 
+/** The line where a page's text begins by saying its title again. -1: it doesn't. */
+function titleLine(lines: string[], title: string) {
+  const first = lines.findIndex((l) => l.trim() !== "");
+  const heading = first >= 0 ? headingOf(lines[first] ?? "") : null;
+  if (!heading?.title || heading.level > 2) return -1;
+  return heading.title.toLowerCase() === title.trim().toLowerCase() ? first : -1;
+}
+
 /**
  * A page's text without its first heading when that heading is only the title again (the title is already above
  * it). The line stays, blank, so a task's line number still points at the same line.
  */
 export function withoutTitleHeading(body: string, title: string) {
   const lines = body.split("\n");
-  const first = lines.findIndex((l) => l.trim() !== "");
-  const heading = first >= 0 ? headingOf(lines[first] ?? "") : null;
-  if (!heading?.title || heading.level > 2 || heading.title.toLowerCase() !== title.trim().toLowerCase()) return body;
-  lines[first] = "";
+  const at = titleLine(lines, title);
+  if (at < 0) return body;
+  lines[at] = "";
   return lines.join("\n");
+}
+
+/**
+ * The same text in two, to be written: that heading (`lead`), which isn't shown and goes back before the words as the
+ * page is saved, and the words.
+ */
+export function splitTitleHeading(body: string, title: string): { lead: string; words: string } {
+  const lines = body.split("\n");
+  const at = titleLine(lines, title);
+  if (at < 0) return { lead: "", words: body };
+  const next = lines.findIndex((l, i) => i > at && l.trim() !== "");
+  if (next < 0) return { lead: `${lines[at]}\n\n`, words: "" };
+  return { lead: `${lines.slice(0, next).join("\n")}\n`, words: lines.slice(next).join("\n") };
 }

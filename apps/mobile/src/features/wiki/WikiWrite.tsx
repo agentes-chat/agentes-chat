@@ -13,7 +13,7 @@ import { PaperScreen } from "../shared/PaperScreen";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { PageBones } from "../shared/TextBones";
-import { pathSaid } from "./logic";
+import { pathSaid, splitTitleHeading } from "./logic";
 import { MarkdownPage } from "./MarkdownPage";
 import { wikiPageHref } from "./open";
 import { useSavedMeanwhile, WikiConflict } from "./WikiConflict";
@@ -56,13 +56,18 @@ function OldPage({ slug }: { slug: string }) {
 
 /** A page's text while it is written. */
 interface Writing {
-  body: string;
-  /** What it was as one started, and the version that is. */
+  /** A first heading that says the title again: it stays out of what one writes. */
+  lead: string;
+  words: string;
+  /** What they were as one started, and the version that is. */
   from: string;
   version: number;
 }
 
-const begin = (p: WikiPage): Writing => ({ body: p.body, from: p.body, version: p.version });
+const begin = ({ body, title, version }: WikiPage): Writing => {
+  const { lead, words } = splitTitleHeading(body, title);
+  return { lead, words, from: words, version };
+};
 
 function Writer({ page: p, read }: { page: WikiPage; read: () => Promise<WikiPage> }) {
   const { t } = useTranslation();
@@ -71,8 +76,8 @@ function Writer({ page: p, read }: { page: WikiPage; read: () => Promise<WikiPag
   const action = useWikiAction(useOrgId());
   const meanwhile = useSavedMeanwhile(read);
   const [now, setNow] = useState(() => begin(p));
-  const { body } = now;
-  const dirty = body !== now.from;
+  const body = now.lead + now.words;
+  const dirty = now.words !== now.from;
   // Nothing written yet: one starts from what the page says by now. After that it is saved over the version it began
   // from, so what somebody else wrote meanwhile is never lost without a word.
   if (!dirty && action.isIdle && p.version !== now.version) setNow(begin(p));
@@ -107,9 +112,9 @@ function Writer({ page: p, read }: { page: WikiPage; read: () => Promise<WikiPag
       line={pathSaid(p.folder)}
       label={t("wiki.editorLabel", { title: p.title })}
       placeholder={t("mobile.wiki.placeholder")}
-      value={body}
-      onChange={(text) => setNow((was) => ({ ...was, body: text }))}
-      limit={BODY}
+      value={now.words}
+      onChange={(words) => setNow((was) => ({ ...was, words }))}
+      limit={{ max: BODY.max - now.lead.length }}
       saving={action.isPending}
       onSave={dirty ? save : null}
     />
