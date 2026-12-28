@@ -4041,7 +4041,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
   gap: 8px;
 }
 
-/* Skills: pills, picks, diffs, the file viewer, the picker */
+/* Skills: pills, picks, the picker */
 .skill-pill {
   gap: var(--space-1);
 }
@@ -4106,54 +4106,6 @@ html:not([data-pointer]) .link-preview:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0;
-}
-.skill-diff {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.skill-diff h4 {
-  margin: 4px 0 0;
-}
-/* Long texts scroll inside their diff: every line stays, none cut. */
-.skill-diff .ac-diff {
-  max-height: 320px;
-  overflow: auto;
-}
-.skill-diff__file {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.skill-diff__file > .skill-file {
-  padding: 0;
-}
-.skill-file {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: none;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-}
-.skill-file code {
-  font-family: var(--font-mono);
-  font-variant-ligatures: none;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-.skill-file .ac-chip {
-  margin-left: 0;
-}
-.skill-file[data-kind="binary"] code {
-  color: var(--ink-muted);
 }
 .skill-picker {
   display: flex;
