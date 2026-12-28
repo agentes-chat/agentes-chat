@@ -10186,14 +10186,20 @@ export function useSetSidebarView(orgId: string) {
       if (qc.isMutating({ mutationKey }) <= 1) qc.setQueryData(key, view);
     },
   });
-  return (change: (now: SidebarView) => SidebarView, onError: (error: unknown) => void = () => {}) => {
+  return (
+    change: (now: SidebarView) => SidebarView,
+    onError: (error: unknown) => void = () => {},
+    onSaved: () => void = () => {},
+  ) => {
     void qc.cancelQueries({ queryKey: key });
     const now = qc.getQueryData<SidebarView>(key) ?? SIDEBAR_VIEW_DEFAULT;
     const next = change(now);
     qc.setQueryData(key, next);
     const changed = Object.entries(next).filter(([part, value]) => value !== now[part as keyof SidebarView]);
     // Servers of before the other parts ask for these two in every save.
-    save.mutateAsync({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) }).catch(onError);
+    save
+      .mutateAsync({ agentSort: next.agentSort, pins: next.pins, ...Object.fromEntries(changed) })
+      .then(onSaved, onError);
   };
 }
 

@@ -36,6 +36,7 @@ export const featureKeysEn = {
   sections: {
     title: "Section",
     where: "Where #{{channel}} sits for you",
+    whereAgent: "Where {{name}} sits for you",
     whereHelp: "Only your list changes. Each person arranges their own sections.",
     none: "No section",
     order: "Place in the section",

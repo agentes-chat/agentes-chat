@@ -3,6 +3,7 @@ import { Platform, Settings } from "react-native";
 import { englishAnswers, inEnglish } from "../../web/stories/english";
 import { createFakeApi, fakeLiveOf, seedState } from "../../web/test/fake-api";
 import { FakeSocket, fakeSockets } from "../../web/test/fake-socket";
+import { ownList } from "./agents";
 import { demoGallery } from "./gallery";
 import { DM_ADA_ID, demoAttachment, firstFile, northwind, pageCards, team, teamApi, timingDm } from "./worlds";
 
@@ -57,8 +58,11 @@ export function current(): Built {
   englishAnswers(api);
   pageCards(api);
   teamApi(api);
-  // The timing walks' home stays as it was measured before: one workspace.
-  if (!measuring) northwind(state, api);
+  // The timing walks' home stays as it was measured before: one workspace, its list as it comes.
+  if (!measuring) {
+    northwind(state, api);
+    ownList(state);
+  }
   if (interactive) {
     void demoAttachment(api);
     void demoGallery(api);
