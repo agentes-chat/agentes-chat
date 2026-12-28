@@ -1,0 +1,1059 @@
+import type { BlobStoreResolver, PubSub } from "@agenteschat/adapters";
+import { and, type Database, desc, eq, inArray, isNull, lt, schema, sql } from "@agenteschat/db";
+import { appLocale } from "@agenteschat/i18n/locale";
+import { recordAgentActions } from "./agent-actions";
+import { recordAudit } from "./audit";
+import type { ContextDeps } from "./context/summaries";
+import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
+import { publishAgentsChanged } from "./events";
+import { cutText, cutTextEnd } from "./format";
+import { notifySkillChange, resolveSkillChange } from "./notification-producers";
+import { type Membership, requirePermission } from "./organizations";
+import { BusyJobError, enqueue } from "./outbox";
+import { answersForSkill, managesSkill, personSkillLevel, type SkillLevel, seesSkill } from "./skill-access";
+import { assertNoSecretAdded, checkSkillChange, type SkillCheck, type SkillFileChange } from "./skill-check";
+import { queueSkillDescribe } from "./skill-library";
+import {
+  assertSkillSize,
+  classifyFile,
+  editedByAgents,
+  pinBlobs,
+  planFiles,
+  runsCode,
+  type SkillFileInput,
+  type SkillRow,
+  skillFilesOf,
+  skillFolderFiles,
+  skillFor,
+  storeFiles,
+  validateSkill,
+  writeSkillVersion,
+} from "./skills";
+import { mergeWikiText } from "./wiki-git-merge";
+
+const { skills, skillFiles, skillChanges, skillVersions, agentRuns, agentSkills, agents, users } = schema;
+
+/*
+ * Changes to a team skill by someone who doesn't answer for it (ADR 0348 §3 and §4): evaluated and live, or waiting for
+ * the person responsible, who applies them, edited or not, or refuses them.
+ */
+
+export type SkillChangeRow = typeof skillChanges.$inferSelect;
+type Status = SkillChangeRow["status"];
+type Hold = NonNullable<SkillChangeRow["hold"]>;
+
+export interface SkillChangeDeps {
+  db: Database;
+  blobs?: BlobStoreResolver;
+  pubsub?: PubSub;
+  context?: ContextDeps;
+}
+
+/** The job that evaluates a change whose save didn't wait for it to end. */
+export const SKILL_CHECK_JOB = "skills.check";
+/** How long saving waits for the evaluation: past it, it answers that the change is being checked. */
+const ANSWER_WITHIN_MS = 12_000;
+/** When the job looks at a change its own save was evaluating (a server that stopped meanwhile). */
+const TAKE_OVER_MS = 60_000;
+/** How long a change waits for a plan busy with agents' turns before it goes on with no AI. */
+const PLAN_WAIT_MS = 90_000;
+/** How many changes of one skill wait at once. */
+export const SKILL_CHANGES_WAITING = 20;
+/** How much of a file's text a change shows (as a waiting update from its link, `PENDING_FILE_CHARS`). */
+const SHOWN_CHARS = 64_000;
+/** The decided changes of a skill whose files are kept, newest first, for Undo. */
+const FILES_KEPT = 5;
+
+/** A change's files are the skill's under this version, below every real one. */
+const heldVersion = (c: Pick<SkillChangeRow, "number">) => -c.number;
+
+export interface SkillChangeInput {
+  kind: "edit" | "rewrite" | "upload" | "restore" | "agent";
+  /** The version it was made on. */
+  baseVersion: number;
+  description?: string;
+  body?: string;
+  metadata?: Record<string, unknown>;
+  source?: schema.SkillChangeSource;
+  /** Files changed or added (`patch`), or every file of the skill (`whole`). */
+  files?: { mode: "patch" | "whole"; list: SkillFileInput[] };
+  /** The version whose text and files it brings back. */
+  fromVersion?: number;
+  words?: string | null;
+}
+
+export interface SkillChangeAuthor {
+  /** Whose change it is; null: an agent's own. */
+  userId: string | null;
+  agentId?: string | null;
+  runId?: string | null;
+  /** Edits: live once it passes. Suggests: it waits whatever the evaluation says. */
+  level: Exclude<SkillLevel, "use">;
+  /** The agent had read outside content before making it. */
+  outside?: boolean;
+}
+
+/** A change as people see it, with what the reader may do. */
+export interface SkillChangeView {
+  id: string;
+  skillId: string;
+  number: number;
+  kind: SkillChangeInput["kind"];
+  status: Status;
+  hold: Hold | null;
+  /** Who made it: the person, else the agent on its own. */
+  by: { type: "person" | "agent"; id: string } | null;
+  /** The agent that wrote it for the person. */
+  viaAgentId: string | null;
+  words: string | null;
+  check: SkillCheck | null;
+  baseVersion: number;
+  fromVersion: number | null;
+  appliedVersion: number | null;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  note: string | null;
+  createdAt: string;
+  mine: boolean;
+  /** The reader applies or refuses it. */
+  mayDecide: boolean;
+}
+
+export interface SkillChangeDetail extends SkillChangeView {
+  before: { description: string; body: string };
+  after: { description: string; body: string };
+  files: SkillFileChange[];
+  /** It and the skill changed the same lines since: whoever decides edits it before it goes in. */
+  conflict: boolean;
+}
+
+/** Whoever manages the skill decides, but never their own change unless they answer for it. */
+const mayDecide = (c: SkillChangeRow, s: SkillRow, userId: string, membership: Membership) =>
+  managesSkill(s, userId, membership) && (c.byUserId !== userId || answersForSkill(s, userId, membership));
+
+export function skillChangeView(
+  c: SkillChangeRow,
+  s: SkillRow,
+  viewer: { userId: string; membership: Membership } | null,
+): SkillChangeView {
+  return {
+    id: c.id,
+    skillId: c.skillId,
+    number: c.number,
+    kind: c.kind as SkillChangeInput["kind"],
+    status: c.status,
+    hold: c.status === "waiting" ? c.hold : null,
+    by: c.byUserId ? { type: "person", id: c.byUserId } : c.byAgentId ? { type: "agent", id: c.byAgentId } : null,
+    viaAgentId: c.byUserId ? c.byAgentId : null,
+    words: c.words,
+    check: c.check,
+    baseVersion: c.baseVersion,
+    fromVersion: c.fromVersion,
+    appliedVersion: c.appliedVersion,
+    decidedByUserId: c.decidedByUserId,
+    decidedAt: c.decidedAt?.toISOString() ?? null,
+    note: c.note,
+    createdAt: c.createdAt.toISOString(),
+    mine: !!viewer && c.byUserId === viewer.userId,
+    mayDecide: !!viewer && c.status === "waiting" && mayDecide(c, s, viewer.userId, viewer.membership),
+  };
+}
+
+const snapshotOf = (s: SkillRow) => ({
+  version: s.version,
+  body: s.body,
+  description: s.description,
+  metadata: s.metadata,
+});
+
+/** The text one of the skill's versions had: the one it has now, or one it replaced. Null: no longer kept. */
+export async function skillTextAt(db: Database, s: SkillRow, version: number) {
+  if (version === s.version) return snapshotOf(s);
+  if (version < s.scopeVersion) return null;
+  const [row] = await db
+    .select()
+    .from(skillVersions)
+    .where(and(eq(skillVersions.skillId, s.id), eq(skillVersions.version, version)));
+  return row ? { version, body: row.body, description: row.description, metadata: row.metadata } : null;
+}
+
+/** Text that shows, null when there is no such file, undefined when it can't be shown. */
+const shown = (path: string, file: { data: Uint8Array } | undefined) => {
+  if (!file) return null;
+  const { mime, kind } = classifyFile(path);
+  if (kind === "binary" && mime !== "image/svg+xml") return undefined;
+  const text = new TextDecoder().decode(file.data);
+  return text.length > SHOWN_CHARS || text.includes("\0") ? undefined : text;
+};
+
+/** The files a change would leave different from version `against` of the skill, with both texts. */
+async function changedFiles(
+  deps: SkillChangeDeps,
+  s: SkillRow,
+  c: SkillChangeRow,
+  against = s.version,
+): Promise<SkillFileChange[]> {
+  if (!deps.blobs || (c.files === "none" && c.kind !== "restore")) return [];
+  const after = c.kind === "restore" ? (c.fromVersion ?? against) : heldVersion(c);
+  const rowsAt = (version: number) =>
+    deps.db
+      .select({ path: skillFiles.path, blobKey: skillFiles.blobKey, size: skillFiles.size })
+      .from(skillFiles)
+      .where(and(eq(skillFiles.skillId, s.id), eq(skillFiles.version, version)));
+  const [was, now] = await Promise.all([rowsAt(against), rowsAt(after)]);
+  const old = new Map(was.map((f) => [f.path, f]));
+  const next = new Map(now.map((f) => [f.path, f]));
+  const gone = c.files === "patch" ? [] : was.filter((f) => !next.has(f.path));
+  // Versions share the bytes of the files they carry over: the same key is the same file, unread.
+  const paths = [
+    ...now.filter((f) => !f.blobKey || old.get(f.path)?.blobKey !== f.blobKey).map((f) => f.path),
+    ...gone.map((f) => f.path),
+  ];
+  if (paths.length === 0) return [];
+  const store = { db: deps.db, blobs: deps.blobs };
+  const [olds, news] = await Promise.all([
+    skillFolderFiles(store, { id: s.id, orgId: s.orgId, version: against }, paths),
+    skillFolderFiles(store, { id: s.id, orgId: s.orgId, version: after }, paths),
+  ]);
+  const read = (files: typeof olds) => new Map(files.map((f) => [f.path, f]));
+  const [a, b] = [read(olds), read(news)];
+  return paths.sort().flatMap((path) => {
+    const [x, y] = [a.get(path), b.get(path)];
+    if (x && y && Buffer.compare(x.data, y.data) === 0) return [];
+    // Listed but never kept, both before and now: nothing of it changed that could be told.
+    if (!x && !y && old.get(path)?.size === next.get(path)?.size) return [];
+    const [before, text] = [shown(path, x), shown(path, y)];
+    const large = before === undefined || text === undefined || (!y && next.has(path)) || (!x && old.has(path));
+    return [
+      {
+        path,
+        before: large ? null : (before ?? null),
+        after: large ? null : (text ?? null),
+        large,
+        runs: runsCode(path),
+      },
+    ];
+  });
+}
+
+/** A three-way scalar: whichever side changed it, null when both did, differently. */
+const mergeLine = (base: string, now: string, theirs: string) =>
+  theirs === base || theirs === now ? now : now === base ? theirs : null;
+
+/** Whether a change replaces the skill as a whole rather than some of it: it can't be joined to another one. */
+const replacesAll = (c: SkillChangeRow) => c.files === "whole" || c.kind === "restore";
+
+/**
+ * The skill's text with the change in it, also when the skill moved on since: joined line by line. Null when both
+ * changed the same lines, or the version it was made on is no longer kept.
+ */
+async function textWith(db: Database, s: SkillRow, c: SkillChangeRow) {
+  if (c.baseVersion === s.version || replacesAll(c)) return { description: c.description, body: c.body };
+  const base = await skillTextAt(db, s, c.baseVersion);
+  if (!base) return null;
+  const description = mergeLine(base.description, s.description, c.description);
+  const body = mergeWikiText(base.body, s.body, c.body);
+  return description === null || body === null ? null : { description, body };
+}
+
+/** Whether a file the change writes was written by someone else since the version it was made on. */
+async function filesMoved(db: Database, s: SkillRow, c: SkillChangeRow) {
+  if (c.files !== "patch" || c.baseVersion === s.version) return false;
+  const rows = await db
+    .select({ path: skillFiles.path, version: skillFiles.version, blobKey: skillFiles.blobKey })
+    .from(skillFiles)
+    .where(
+      and(
+        eq(skillFiles.skillId, s.id),
+        inArray(skillFiles.version, [c.baseVersion, s.version]),
+        sql`${skillFiles.path} in (select path from skill_files held where held.skill_id = ${s.id} and held.version = ${heldVersion(c)})`,
+      ),
+    );
+  const at = (version: number) => new Map(rows.filter((r) => r.version === version).map((r) => [r.path, r.blobKey]));
+  const [base, now] = [at(c.baseVersion), at(s.version)];
+  return [...new Set(rows.map((r) => r.path))].some((path) => base.get(path) !== now.get(path));
+}
+
+async function loadChange(db: Database, orgId: string, changeId: string) {
+  const [row] = await db
+    .select({ change: skillChanges, skill: skills })
+    .from(skillChanges)
+    .innerJoin(skills, eq(skills.id, skillChanges.skillId))
+    .where(and(eq(skillChanges.id, changeId), eq(skillChanges.orgId, orgId), isNull(skills.deletedAt)));
+  if (!row) throw new NotFoundError("This change is no longer here");
+  return row;
+}
+
+/** Who reads the evaluation: the person responsible, in their app's language (else who made the change). */
+async function readerLocale(db: Database, s: SkillRow, c: SkillChangeRow) {
+  const ids = [s.responsibleUserId, c.byUserId].filter((id): id is string => !!id);
+  if (ids.length === 0) return "en" as const;
+  const rows = await db.select({ id: users.id, locale: users.locale }).from(users).where(inArray(users.id, ids));
+  return (
+    appLocale(
+      ids.map((id) => rows.find((r) => r.id === id)?.locale),
+      true,
+    ) ?? "en"
+  );
+}
+
+/** The active agents that have it on: whose AI may read a change to it. */
+const holdersOf = async (db: Database, s: SkillRow) =>
+  (
+    await db
+      .select({ id: agents.id })
+      .from(agentSkills)
+      .innerJoin(agents, eq(agents.id, agentSkills.agentId))
+      .where(
+        and(
+          eq(agentSkills.orgId, s.orgId),
+          eq(agentSkills.skillId, s.id),
+          eq(agentSkills.enabled, true),
+          isNull(agents.archivedAt),
+          isNull(agents.deletedAt),
+        ),
+      )
+      .limit(3)
+  ).map((a) => a.id);
+
+async function evaluate(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, outside: boolean) {
+  const base = (await skillTextAt(deps.db, s, c.baseVersion)) ?? snapshotOf(s);
+  return checkSkillChange(deps.context, {
+    orgId: s.orgId,
+    name: s.name,
+    before: base,
+    after: { description: c.description, body: c.body },
+    files: await changedFiles(deps, s, c, base.version),
+    words: c.words,
+    userId: c.byUserId,
+    agentIds: [...new Set([...(c.byAgentId ? [c.byAgentId] : []), ...(await holdersOf(deps.db, s))])],
+    outside,
+    locale: await readerLocale(deps.db, s, c),
+  });
+}
+
+/** Files of decided changes past the last few go, and their bytes when no version has them. */
+async function dropOldFiles(deps: SkillChangeDeps, s: Pick<SkillRow, "id" | "orgId">) {
+  const kept = await deps.db
+    .select({ number: skillChanges.number, status: skillChanges.status })
+    .from(skillChanges)
+    .where(eq(skillChanges.skillId, s.id))
+    .orderBy(desc(skillChanges.number));
+  const open = kept.filter((c) => c.status === "checking" || c.status === "waiting");
+  const decided = kept.filter((c) => !open.includes(c)).slice(0, FILES_KEPT);
+  const keep = [...open, ...decided].map((c) => -c.number);
+  const gone = await deps.db
+    .delete(skillFiles)
+    .where(
+      and(
+        eq(skillFiles.skillId, s.id),
+        lt(skillFiles.version, 0),
+        keep.length
+          ? sql`${skillFiles.version} not in (${sql.join(
+              keep.map((v) => sql`${v}`),
+              sql`, `,
+            )})`
+          : undefined,
+      ),
+    )
+    .returning({ blobKey: skillFiles.blobKey, storageConfigId: skillFiles.storageConfigId });
+  await dropBytes(deps, s, gone);
+}
+
+/** Every file of the changes of a skill, whose changes just went (it left the team). */
+export async function dropChangeFiles(deps: Pick<SkillChangeDeps, "db" | "blobs">, s: Pick<SkillRow, "id" | "orgId">) {
+  const gone = await deps.db
+    .delete(skillFiles)
+    .where(and(eq(skillFiles.skillId, s.id), lt(skillFiles.version, 0)))
+    .returning({ blobKey: skillFiles.blobKey, storageConfigId: skillFiles.storageConfigId });
+  await dropBytes(deps, s, gone);
+}
+
+async function dropBytes(
+  deps: Pick<SkillChangeDeps, "db" | "blobs">,
+  s: Pick<SkillRow, "id" | "orgId">,
+  rows: { blobKey: string | null; storageConfigId: string | null }[],
+) {
+  const keys = rows.flatMap((r) => (r.blobKey ? [{ key: r.blobKey, at: r.storageConfigId }] : []));
+  if (!deps.blobs || keys.length === 0) return;
+  const used = new Set(
+    (
+      await deps.db
+        .selectDistinct({ key: skillFiles.blobKey })
+        .from(skillFiles)
+        .where(
+          and(
+            eq(skillFiles.skillId, s.id),
+            inArray(
+              skillFiles.blobKey,
+              keys.map((k) => k.key),
+            ),
+          ),
+        )
+    ).map((r) => r.key),
+  );
+  for (const { key, at } of keys) {
+    if (used.has(key)) continue;
+    // Bytes that stay behind take room and nothing else: never a reason to fail the change.
+    await deps.blobs
+      .forConfig(s.orgId, at)
+      .then((store) => store.delete(key))
+      .catch(() => {});
+  }
+}
+
+/**
+ * Applies a change as a new version, in one transaction: after its evaluation passed (`decision` null), or because a
+ * person decided it, with the text they edited or as it was made. Refused when someone decided it meanwhile
+ * (`skill.change_decided`) or when it and the skill changed the same lines (`skill.change_conflict`).
+ */
+async function applyChange(
+  deps: SkillChangeDeps,
+  change: Pick<SkillChangeRow, "id" | "orgId" | "skillId">,
+  decision: { userId: string; edited?: { description: string; body: string } } | null,
+): Promise<{ skill: SkillRow; change: SkillChangeRow }> {
+  const done = await deps.db.transaction(async (tx) => {
+    const db = tx as unknown as Database;
+    const [s] = await db
+      .select()
+      .from(skills)
+      .where(and(eq(skills.id, change.skillId), eq(skills.orgId, change.orgId), isNull(skills.deletedAt)))
+      .for("update");
+    if (!s) throw new NotFoundError("Skill not found");
+    const [c] = await db.select().from(skillChanges).where(eq(skillChanges.id, change.id)).for("update");
+    if (!c || c.status !== (decision ? "waiting" : "checking"))
+      throw new ConflictError("This change was already decided", "skill.change_decided");
+    // With nobody looking, what replaces the whole skill, or a file someone wrote since, never goes over their change.
+    const moved = c.baseVersion !== s.version && (replacesAll(c) || (await filesMoved(db, s, c)));
+    const text = decision?.edited ?? (moved && !decision ? null : await textWith(db, s, c));
+    if (!text)
+      throw new ConflictError(
+        "The skill changed in the same place since this change was made",
+        "skill.change_conflict",
+      );
+    validateSkill({ name: s.name, ...text });
+    const before = snapshotOf(s);
+    const next = await writeSkillVersion(
+      db,
+      s,
+      { ...text, ...(c.metadata ? { metadata: c.metadata } : {}) },
+      c.kind === "restore" ? (c.fromVersion ?? s.version) : s.version,
+    );
+    if (c.files !== "none") {
+      const held = sql`skill_id = ${s.id}::uuid and version = ${heldVersion(c)}`;
+      await db.execute(sql`delete from skill_files where skill_id = ${s.id}::uuid and version = ${next.version}
+        ${c.files === "whole" ? sql`` : sql`and path in (select path from skill_files where ${held})`}`);
+      await db.execute(sql`insert into skill_files (org_id, skill_id, version, path, size, mime, status, storage_config_id, blob_key)
+        select org_id, skill_id, ${next.version}, path, size, mime, status, storage_config_id, blob_key
+        from skill_files where ${held}`);
+    }
+    const own = !c.byUserId;
+    // Typed over a skill from a link, as its responsible's own edit (`saveSkillText`): it stops updating by itself.
+    const typed = !own && !c.source && c.kind !== "rewrite" && s.source !== "manual";
+    const [skill] = await db
+      .update(skills)
+      .set({
+        lastUpdate: {
+          from: before,
+          version: next.version,
+          at: new Date().toISOString(),
+          changeId: c.id,
+          ...(c.byUserId ? { byUserId: c.byUserId } : c.byAgentId ? { agentId: c.byAgentId } : {}),
+          ...(typed ? { source: s.source } : {}),
+          ...(c.source
+            ? {
+                link: {
+                  source: s.source as schema.SkillChangeSource["source"],
+                  sourceUrl: s.sourceUrl,
+                  sourceVia: s.sourceVia,
+                  sourceByFolder: s.sourceByFolder,
+                  sourceHash: s.sourceHash,
+                },
+              }
+            : {}),
+          prior: { edited: s.editedSinceSource, linkBase: s.linkBase },
+        },
+        ...(typed ? { source: "manual" } : {}),
+        ...(own ? editedByAgents(s) : {}),
+        ...(c.source ? { ...sourceFields(s, c.source), editedSinceSource: false, linkBase: null } : {}),
+      })
+      .where(eq(skills.id, s.id))
+      .returning();
+    const [applied] = await db
+      .update(skillChanges)
+      .set({
+        status: "applied",
+        appliedVersion: next.version,
+        ...text,
+        ...(decision ? { decidedByUserId: decision.userId } : {}),
+        decidedAt: new Date(),
+      })
+      .where(eq(skillChanges.id, c.id))
+      .returning();
+    if (!skill || !applied) throw new Error("applying a skill's change returned nothing");
+    await recordChange(db, s, skill, applied, decision?.userId ?? null);
+    await queueSkillDescribe(db, s.orgId, s.id);
+    return { skill, change: applied };
+  });
+  await dropOldFiles(deps, done.skill).catch(() => {});
+  await publishAgentsChanged(deps.pubsub, done.skill.orgId);
+  return done;
+}
+
+const sourceFields = (s: SkillRow, from: schema.SkillChangeSource) => ({
+  source: from.source,
+  sourceUrl: from.sourceUrl ?? s.sourceUrl,
+  sourceVia: from.source === "url" ? (from.sourceVia ?? null) : s.sourceVia,
+  sourceByFolder: from.source === "url" ? (from.sourceByFolder ?? false) : s.sourceByFolder,
+  ...(from.sourceHash ? { sourceHash: from.sourceHash } : {}),
+});
+
+/** The applied change in the skill's history: an agent's as its receipt, a person's in the audit, with who let it in. */
+async function recordChange(db: Database, was: SkillRow, now: SkillRow, c: SkillChangeRow, approvedBy: string | null) {
+  const texts = { before: cutTextEnd(was.body, 20_000), after: cutTextEnd(now.body, 20_000) };
+  const [run] = c.runId
+    ? await db
+        .select({ channelId: agentRuns.channelId, triggerMessageId: agentRuns.triggerMessageId })
+        .from(agentRuns)
+        .where(and(eq(agentRuns.id, c.runId), eq(agentRuns.orgId, c.orgId)))
+    : [];
+  const receipt = !!(c.byAgentId && c.runId && run);
+  if (receipt)
+    await recordAgentActions(
+      db,
+      {
+        orgId: c.orgId,
+        agentId: c.byAgentId as string,
+        runId: c.runId as string,
+        channelId: run?.channelId as string,
+        triggerMessageId: run?.triggerMessageId ?? null,
+      } as Parameters<typeof recordAgentActions>[1],
+      [
+        {
+          kind: "skill.updated",
+          target: { type: "skill", id: now.id, title: now.name },
+          params: { name: now.name, changeId: c.id, ...(approvedBy ? { approvedBy } : {}) },
+          before: snapshotOf(was),
+          after: snapshotOf(now),
+        },
+      ],
+    );
+  else
+    await recordAudit(db, {
+      orgId: c.orgId,
+      actor: c.byUserId ? { type: "person", id: c.byUserId } : { type: "agent", id: c.byAgentId ?? "" },
+      action: c.kind === "rewrite" ? "skill.rewritten" : "skill.updated",
+      target: { type: "skill", id: now.id },
+      details: {
+        name: now.name,
+        version: now.version,
+        change: c.number,
+        ...(c.words ? { words: cutText(c.words, 500) } : {}),
+        ...(c.fromVersion ? { fromVersion: c.fromVersion } : {}),
+        ...(approvedBy ? { approvedBy } : {}),
+        ...texts,
+      },
+    });
+  if (approvedBy)
+    await recordAudit(db, {
+      orgId: c.orgId,
+      actor: { type: "person", id: approvedBy },
+      action: "skill.change_approved",
+      target: { type: "skill", id: now.id },
+      details: { name: now.name, version: now.version, change: c.number, by: c.byUserId ?? c.byAgentId },
+    });
+}
+
+/**
+ * Evaluates a change and settles it: one its author may edit with goes live when it passes, or waits for the person
+ * responsible, who is told; a suggestion keeps what the evaluation said, for them to read. An agent's own change no AI
+ * could read is decided by the code's checks alone (ADR 0219), unless it had read outside content. Does nothing for a
+ * change already settled, so its save and its job may both try.
+ */
+export async function settleSkillChange(deps: SkillChangeDeps, orgId: string, changeId: string, outside = false) {
+  const found = await loadChange(deps.db, orgId, changeId).catch(() => null);
+  if (!found) return;
+  const { change: c, skill: s } = found;
+  if (c.check || (c.status !== "checking" && c.status !== "waiting")) return;
+  const answer = await evaluate(deps, s, c, outside);
+  if (answer === "busy" && Date.now() - c.createdAt.getTime() < PLAN_WAIT_MS)
+    throw new BusyJobError("every plan is busy", 10_000);
+  const check: SkillCheck =
+    answer === "busy" ? { by: "code", ok: false, unchecked: true, findings: [], at: new Date().toISOString() } : answer;
+  const keep = async (fields: Partial<typeof skillChanges.$inferInsert>) =>
+    (
+      await deps.db
+        .update(skillChanges)
+        .set({ check, ...fields })
+        .where(and(eq(skillChanges.id, c.id), eq(skillChanges.status, c.status), isNull(skillChanges.check)))
+        .returning()
+    )[0];
+  if (c.status === "waiting") {
+    if (await keep({})) await publishAgentsChanged(deps.pubsub, orgId);
+    return;
+  }
+  const passes = check.ok || (!!check.unchecked && !c.byUserId && !outside);
+  if (passes && (await keep({}))) {
+    try {
+      const applied = await applyChange(deps, c, null);
+      await notifySkillChange(deps, applied.skill, applied.change, "live").catch(() => {});
+      return;
+    } catch (error) {
+      if (!(error instanceof ConflictError)) throw error;
+      if (error.code === "skill.change_decided") return;
+      await hold(deps, s, c, "outdated");
+      return;
+    }
+  }
+  if (!passes) {
+    const held = await keep({ status: "waiting", hold: check.unchecked ? "unchecked" : "found" });
+    if (held) await tellHeld(deps, s, held);
+  }
+}
+
+async function hold(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow, why: Hold) {
+  const [held] = await deps.db
+    .update(skillChanges)
+    .set({ status: "waiting", hold: why })
+    .where(and(eq(skillChanges.id, c.id), eq(skillChanges.status, "checking")))
+    .returning();
+  if (held) await tellHeld(deps, s, held);
+}
+
+async function tellHeld(deps: SkillChangeDeps, s: SkillRow, c: SkillChangeRow) {
+  await notifySkillChange(deps, s, c, "waiting").catch(() => {});
+  await publishAgentsChanged(deps.pubsub, s.orgId);
+}
+
+/**
+ * Takes in a change by someone who doesn't answer for the skill, and answers with how it stands: live, waiting, or
+ * still being checked past `ANSWER_WITHIN_MS`. A person's newer change takes the place of the one of theirs that
+ * waits. Refused: a credential, a skill that moved since `baseVersion`, or too many waiting. Null: it changes nothing.
+ */
+export async function submitSkillChange(
+  deps: SkillChangeDeps,
+  s: SkillRow,
+  author: SkillChangeAuthor,
+  input: SkillChangeInput,
+): Promise<SkillChangeRow | null> {
+  const { db } = deps;
+  if (s.ownerUserId) throw new ForbiddenError("Only its person changes a personal skill");
+  const text = { description: input.description ?? s.description, body: input.body ?? s.body };
+  validateSkill({ name: s.name, ...text });
+  const same = text.description === s.description && text.body === s.body;
+  if (same && !input.files && !input.source && input.kind !== "restore") return null;
+  assertNoSecretAdded(`${s.description}\n${s.body}`, `${text.description}\n${text.body}`);
+  const list = input.files?.list ?? [];
+  if (list.length > 0 && !deps.blobs)
+    throw new ValidationError("Skill files can't be changed on this server (no storage)");
+  const planned = deps.blobs && input.files ? await planFiles({ db, blobs: deps.blobs }, s.orgId, list) : null;
+  if (planned && input.files?.mode === "patch") {
+    const written = new Set(planned.files.map((f) => f.path));
+    assertSkillSize([
+      ...(await skillFilesOf(db, s)).filter((f) => !written.has(f.path)),
+      ...planned.files.map((f) => ({ path: f.path, size: f.size })),
+    ]);
+  }
+  for (const f of planned?.files ?? [])
+    if (classifyFile(f.path).kind !== "binary") assertNoSecretAdded("", new TextDecoder().decode(f.data));
+  const blobs = deps.blobs ? await pinBlobs(deps.blobs, s.orgId) : undefined;
+  const suggests = author.level === "suggest";
+  const { change, replaced } = await db.transaction(async (tx) => {
+    const t = tx as unknown as Database;
+    const [now] = await t
+      .select({ version: skills.version, scopeVersion: skills.scopeVersion, deletedAt: skills.deletedAt })
+      .from(skills)
+      .where(eq(skills.id, s.id))
+      .for("update");
+    if (!now || now.deletedAt) throw new NotFoundError("Skill not found");
+    if (now.version !== input.baseVersion || now.scopeVersion !== s.scopeVersion)
+      throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile", { version: now.version });
+    // A person has one change of theirs on a skill at a time. An agent's are fixes of their own, each kept.
+    const replaced =
+      author.userId && !author.agentId
+        ? await t
+            .update(skillChanges)
+            .set({ status: "replaced", decidedAt: new Date() })
+            .where(
+              and(
+                eq(skillChanges.skillId, s.id),
+                eq(skillChanges.byUserId, author.userId),
+                isNull(skillChanges.byAgentId),
+                inArray(skillChanges.status, ["checking", "waiting"]),
+              ),
+            )
+            .returning({ id: skillChanges.id })
+        : [];
+    const [count] = await t
+      .select({
+        last: sql<number>`coalesce(max(${skillChanges.number}), 0)::int`,
+        open: sql<number>`(count(*) filter (where ${skillChanges.status} in ('checking', 'waiting')))::int`,
+      })
+      .from(skillChanges)
+      .where(eq(skillChanges.skillId, s.id));
+    if ((count?.open ?? 0) >= SKILL_CHANGES_WAITING)
+      throw new TooManyError(
+        "Too many changes to this skill already wait for the person responsible",
+        "skill.too_many_waiting",
+        { max: SKILL_CHANGES_WAITING },
+      );
+    const [change] = await t
+      .insert(skillChanges)
+      .values({
+        orgId: s.orgId,
+        skillId: s.id,
+        number: (count?.last ?? 0) + 1,
+        byUserId: author.userId,
+        byAgentId: author.agentId ?? null,
+        runId: author.runId ?? null,
+        kind: input.kind,
+        words: input.words ? cutText(input.words.trim(), 2000) || null : null,
+        baseVersion: input.baseVersion,
+        fromVersion: input.fromVersion ?? null,
+        ...text,
+        metadata: input.metadata ?? null,
+        source: input.source ?? null,
+        files: input.files?.mode ?? "none",
+        ...(suggests ? { status: "waiting", hold: "suggested" } : {}),
+      })
+      .returning();
+    if (!change) throw new Error("skill change insert returned nothing");
+    if (planned && blobs) await storeFiles({ db: t, blobs }, s, heldVersion(change), planned);
+    await enqueue(t, {
+      orgId: s.orgId,
+      kind: SKILL_CHECK_JOB,
+      payload: { changeId: change.id, ...(author.outside ? { outside: true } : {}) },
+      dedupeKey: `${SKILL_CHECK_JOB}:${change.id}`,
+      ...(suggests ? {} : { runAt: new Date(Date.now() + TAKE_OVER_MS) }),
+    });
+    return { change, replaced };
+  });
+  for (const r of replaced) await resolveSkillChange(deps, s.orgId, r.id).catch(() => {});
+  if (suggests) {
+    await tellHeld(deps, s, change);
+    return change;
+  }
+  // A failure here leaves it to the job, as a busy plan does: the person is told it is being checked.
+  const settled = settleSkillChange(deps, s.orgId, change.id, author.outside).catch(() => {});
+  await Promise.race([settled, Bun.sleep(ANSWER_WITHIN_MS)]);
+  const [now] = await db.select().from(skillChanges).where(eq(skillChanges.id, change.id));
+  return now ?? change;
+}
+
+const membershipOf = (db: Database, actorId: string, orgId: string) => requirePermission(db, actorId, orgId, "read");
+
+/** The change for someone who sees its skill; for anyone else it isn't there. */
+async function changeFor(db: Database, actorId: string, orgId: string, changeId: string) {
+  const membership = await membershipOf(db, actorId, orgId);
+  const found = await loadChange(db, orgId, changeId);
+  if (found.skill.ownerUserId || !seesSkill(found.skill, actorId, membership))
+    throw new NotFoundError("This change is no longer here");
+  return { ...found, membership };
+}
+
+/** The changes of a skill that wait or are being checked, newest first, for whoever sees it. */
+export async function openSkillChanges(db: Database, actorId: string, s: SkillRow): Promise<SkillChangeView[]> {
+  const membership = await membershipOf(db, actorId, s.orgId);
+  if (s.ownerUserId || !seesSkill(s, actorId, membership)) return [];
+  const rows = await db
+    .select()
+    .from(skillChanges)
+    .where(and(eq(skillChanges.skillId, s.id), inArray(skillChanges.status, ["checking", "waiting"])))
+    .orderBy(desc(skillChanges.createdAt));
+  return rows.map((c) => skillChangeView(c, s, { userId: actorId, membership }));
+}
+
+/**
+ * How many changes of each skill wait for `actorId` to decide (`decide`), and which skills hold one of their own
+ * (`mine`): what the list of skills puts first.
+ */
+export async function waitingSkillChanges(db: Database, actorId: string, orgId: string, membership: Membership) {
+  const rows = await db
+    .select({ change: skillChanges, skill: skills })
+    .from(skillChanges)
+    .innerJoin(skills, eq(skills.id, skillChanges.skillId))
+    .where(
+      and(
+        eq(skillChanges.orgId, orgId),
+        inArray(skillChanges.status, ["checking", "waiting"]),
+        isNull(skills.deletedAt),
+      ),
+    );
+  const decide = new Map<string, number>();
+  const mine = new Set<string>();
+  for (const { change: c, skill: s } of rows) {
+    if (c.byUserId === actorId) mine.add(s.id);
+    // Theirs to look after: who merely manages agents finds it on the skill's page, and isn't asked.
+    if (c.status === "waiting" && answersForSkill(s, actorId, membership) && mayDecide(c, s, actorId, membership))
+      decide.set(s.id, (decide.get(s.id) ?? 0) + 1);
+  }
+  return { decide, mine };
+}
+
+/** One change with what it changes: against the skill as it is while it waits, else against what it was made on. */
+export async function getSkillChange(
+  deps: SkillChangeDeps,
+  actorId: string,
+  orgId: string,
+  changeId: string,
+): Promise<SkillChangeDetail> {
+  const { change: c, skill: s, membership } = await changeFor(deps.db, actorId, orgId, changeId);
+  const open = c.status === "checking" || c.status === "waiting";
+  const joined = open ? await textWith(deps.db, s, c) : null;
+  const against = open ? s.version : c.appliedVersion ? c.appliedVersion - 1 : c.baseVersion;
+  const before = (await skillTextAt(deps.db, s, against)) ?? snapshotOf(s);
+  const after = joined ?? { description: c.description, body: c.body };
+  return {
+    ...skillChangeView(c, s, { userId: actorId, membership }),
+    before: { description: before.description, body: before.body },
+    after,
+    files: await changedFiles(deps, s, c, before.version),
+    conflict: open && !joined,
+  };
+}
+
+async function waitingFor(deps: SkillChangeDeps, actorId: string, orgId: string, changeId: string, statuses: Status[]) {
+  const found = await changeFor(deps.db, actorId, orgId, changeId);
+  if (!statuses.includes(found.change.status))
+    throw new ConflictError("This change was already decided", "skill.change_decided");
+  return found;
+}
+
+function requireDecider(c: SkillChangeRow, s: SkillRow, actorId: string, membership: Membership) {
+  if (mayDecide(c, s, actorId, membership)) return;
+  throw c.byUserId === actorId && managesSkill(s, actorId, membership)
+    ? new ForbiddenError("Someone else approves your own change", "skill.own_change")
+    : new ForbiddenError("Only the person responsible for this skill decides its changes", "skill.not_decider");
+}
+
+/**
+ * The change goes in as it is, or with the text whoever decides edited (`edited`, on the version they read): a new
+ * version, and its author hears it.
+ */
+export async function approveSkillChange(
+  deps: SkillChangeDeps,
+  actorId: string,
+  orgId: string,
+  changeId: string,
+  edited?: { description: string; body: string; version: number },
+) {
+  const { change: c, skill: s, membership } = await waitingFor(deps, actorId, orgId, changeId, ["waiting"]);
+  requireDecider(c, s, actorId, membership);
+  if (edited && edited.version !== s.version)
+    throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile", { version: s.version });
+  const applied = await applyChange(deps, c, {
+    userId: actorId,
+    ...(edited ? { edited: { description: edited.description.trim(), body: edited.body.trim() } } : {}),
+  });
+  await resolveSkillChange(deps, orgId, c.id).catch(() => {});
+  await notifySkillChange(deps, applied.skill, applied.change, "approved").catch(() => {});
+  return applied;
+}
+
+async function close(
+  deps: SkillChangeDeps,
+  c: SkillChangeRow,
+  from: Status[],
+  to: Partial<typeof skillChanges.$inferInsert>,
+) {
+  const [row] = await deps.db
+    .update(skillChanges)
+    .set(to)
+    .where(and(eq(skillChanges.id, c.id), inArray(skillChanges.status, from)))
+    .returning();
+  if (!row) throw new ConflictError("This change was already decided", "skill.change_decided");
+  return row;
+}
+
+/** The change stays out, with a word on why or none, and its author hears it. */
+export async function refuseSkillChange(
+  deps: SkillChangeDeps,
+  actorId: string,
+  orgId: string,
+  changeId: string,
+  note?: string,
+) {
+  const { change: c, skill: s, membership } = await waitingFor(deps, actorId, orgId, changeId, ["waiting"]);
+  requireDecider(c, s, actorId, membership);
+  const row = await close(deps, c, ["waiting"], {
+    status: "refused",
+    decidedByUserId: actorId,
+    decidedAt: new Date(),
+    note: note?.trim() ? cutText(note.trim(), 1000) : null,
+  });
+  await auditDecision(deps.db, s, row, actorId, "skill.change_refused");
+  await resolveSkillChange(deps, orgId, c.id).catch(() => {});
+  await notifySkillChange(deps, s, row, "refused").catch(() => {});
+  await publishAgentsChanged(deps.pubsub, orgId);
+  return skillChangeView(row, s, { userId: actorId, membership });
+}
+
+/** Its author takes the change back before anyone decides it. */
+export async function withdrawSkillChange(deps: SkillChangeDeps, actorId: string, orgId: string, changeId: string) {
+  const open: Status[] = ["checking", "waiting"];
+  const { change: c, skill: s, membership } = await waitingFor(deps, actorId, orgId, changeId, open);
+  if (c.byUserId !== actorId) throw new ForbiddenError("Only who made a change takes it back", "skill.not_author");
+  const row = await close(deps, c, open, { status: "withdrawn", decidedAt: new Date() });
+  await auditDecision(deps.db, s, row, actorId, "skill.change_withdrawn");
+  await resolveSkillChange(deps, orgId, c.id).catch(() => {});
+  await publishAgentsChanged(deps.pubsub, orgId);
+  return skillChangeView(row, s, { userId: actorId, membership });
+}
+
+/** Undo of a refusal, by who decides it, or of taking one back, by its author: it waits again. */
+export async function reopenSkillChange(deps: SkillChangeDeps, actorId: string, orgId: string, changeId: string) {
+  const {
+    change: c,
+    skill: s,
+    membership,
+  } = await waitingFor(deps, actorId, orgId, changeId, ["refused", "withdrawn"]);
+  if (c.status === "withdrawn") {
+    if (c.byUserId !== actorId) throw new ForbiddenError("Only who made a change brings it back", "skill.not_author");
+  } else requireDecider(c, s, actorId, membership);
+  const back = {
+    status: "waiting",
+    hold: c.hold ?? "suggested",
+    decidedByUserId: null,
+    decidedAt: null,
+    note: null,
+  } as const;
+  const row = await close(deps, c, [c.status], back);
+  await auditDecision(deps.db, s, row, actorId, "skill.change_reopened");
+  await tellHeld(deps, s, row);
+  return skillChangeView(row, s, { userId: actorId, membership });
+}
+
+const auditDecision = (db: Database, s: SkillRow, c: SkillChangeRow, actorId: string, action: string) =>
+  recordAudit(db, {
+    orgId: s.orgId,
+    actor: { type: "person", id: actorId },
+    action,
+    target: { type: "skill", id: s.id },
+    details: { name: s.name, change: c.number, by: c.byUserId ?? c.byAgentId, ...(c.note ? { note: c.note } : {}) },
+  });
+
+/**
+ * The version a change made was undone: one a person had approved waits for them again, who is asked anew; one that
+ * went live by itself is done with.
+ */
+export async function changeUndone(
+  deps: SkillChangeDeps,
+  s: Pick<SkillRow, "id" | "orgId" | "name" | "ownerUserId" | "responsibleUserId">,
+  changeId: string,
+) {
+  const [row] = await deps.db
+    .update(skillChanges)
+    .set({
+      status: sql`case when ${skillChanges.decidedByUserId} is null then 'undone' else 'waiting' end`,
+      hold: sql`coalesce(${skillChanges.hold}, 'suggested')`,
+      decidedAt: sql`case when ${skillChanges.decidedByUserId} is null then now() end`,
+      decidedByUserId: null,
+      appliedVersion: null,
+    })
+    .where(and(eq(skillChanges.id, changeId), eq(skillChanges.orgId, s.orgId), eq(skillChanges.status, "applied")))
+    .returning();
+  if (row?.status === "waiting") await notifySkillChange(deps, s, row, "waiting").catch(() => {});
+}
+
+/** The undo of `changeUndone`'s change was itself undone, in a new version: it is live again, whoever approved it. */
+export async function changeRedone(db: Database, changeId: string, version: number) {
+  await db
+    .update(skillChanges)
+    .set({ status: "applied", appliedVersion: version, decidedAt: new Date() })
+    .where(and(eq(skillChanges.id, changeId), inArray(skillChanges.status, ["undone", "waiting"])));
+}
+
+/** The skill was deleted: nothing waits on it, and nobody is asked about it. Call it with the delete. */
+export async function closeSkillChanges(deps: SkillChangeDeps, s: Pick<SkillRow, "id" | "orgId">) {
+  const closed = await deps.db
+    .update(skillChanges)
+    .set({ status: "withdrawn", decidedAt: new Date() })
+    .where(and(eq(skillChanges.skillId, s.id), inArray(skillChanges.status, ["checking", "waiting"])))
+    .returning({ id: skillChanges.id });
+  for (const c of closed) await resolveSkillChange(deps, s.orgId, c.id).catch(() => {});
+}
+
+/** The versions of a skill whose text is kept, to go back to: all but the one it is at. */
+export async function keptSkillVersions(db: Database, s: Pick<SkillRow, "id" | "version" | "scopeVersion">) {
+  const rows = await db
+    .select({ version: skillVersions.version })
+    .from(skillVersions)
+    .where(eq(skillVersions.skillId, s.id));
+  return new Set(rows.map((r) => r.version).filter((v) => v >= s.scopeVersion && v !== s.version));
+}
+
+/**
+ * Back to a version it had, text and files, as a new version (ADR 0348 §6): at once by who answers for the skill, a
+ * change like another by anyone else. Null: it is live.
+ */
+export async function restoreSkillVersion(
+  deps: SkillChangeDeps,
+  actorId: string,
+  orgId: string,
+  id: string,
+  version: number,
+): Promise<{ skill: SkillRow; change: SkillChangeRow | null }> {
+  const s = await skillFor(deps.db, actorId, orgId, id, "suggest");
+  const membership = await membershipOf(deps.db, actorId, orgId);
+  const old = version === s.version ? null : await skillTextAt(deps.db, s, version);
+  if (!old) throw new NotFoundError("This version is no longer kept", "skill.version_gone");
+  if (!answersForSkill(s, actorId, membership)) {
+    const level = personSkillLevel(s, actorId, membership) === "edit" ? "edit" : "suggest";
+    const change = await submitSkillChange(
+      deps,
+      s,
+      { userId: actorId, level },
+      {
+        kind: "restore",
+        baseVersion: s.version,
+        fromVersion: version,
+        description: old.description,
+        body: old.body,
+        metadata: old.metadata,
+      },
+    );
+    return { skill: await skillFor(deps.db, actorId, orgId, id, "read"), change };
+  }
+  const skill = await deps.db.transaction(async (tx) => {
+    const db = tx as unknown as Database;
+    const [locked] = await db.select({ version: skills.version }).from(skills).where(eq(skills.id, s.id)).for("update");
+    if (locked?.version !== s.version)
+      throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile", {
+        version: locked?.version ?? null,
+      });
+    const { version: _v, ...text } = old;
+    const next = await writeSkillVersion(db, s, text, version);
+    const [row] = await db
+      .update(skills)
+      .set({
+        lastUpdate: {
+          from: snapshotOf(s),
+          version: next.version,
+          at: new Date().toISOString(),
+          byUserId: actorId,
+          prior: { edited: s.editedSinceSource, linkBase: s.linkBase },
+        },
+        // Its link would bring back what was just taken out: it waits for a person, as an agent's change does.
+        ...(s.source === "url" ? editedByAgents(s) : {}),
+      })
+      .where(eq(skills.id, s.id))
+      .returning();
+    await recordAudit(db, {
+      orgId,
+      actor: { type: "person", id: actorId },
+      action: "skill.updated",
+      target: { type: "skill", id: s.id },
+      details: {
+        name: s.name,
+        version: next.version,
+        fromVersion: version,
+        before: cutTextEnd(s.body, 20_000),
+        after: cutTextEnd(old.body, 20_000),
+      },
+    });
+    await queueSkillDescribe(db, orgId, s.id);
+    return row ?? next;
+  });
+  await publishAgentsChanged(deps.pubsub, orgId);
+  return { skill, change: null };
+}

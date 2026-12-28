@@ -5,6 +5,7 @@ import { dailySlot } from "./format";
 import { notifySkillUpdate, resolveSkillWaiting } from "./notification-producers";
 import { requirePermission } from "./organizations";
 import { enqueueBatch } from "./outbox";
+import { changeUndone } from "./skill-changes";
 import {
   githubFor,
   readSkillSource,
@@ -234,12 +235,21 @@ export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: s
   if (!s.lastUpdate || s.lastUpdate.version !== s.version)
     throw new ValidationError("There is no update from its link to undo", "skill.nothing_to_undo");
   const row = await restoreSkillSnapshot(deps.db, s, s.lastUpdate.from);
-  const { waited: back, prior, agentId, source } = s.lastUpdate;
+  const { waited: back, prior, agentId, source, link, changeId } = s.lastUpdate;
   const [cleared] = await deps.db
     .update(skills)
     .set({
       lastUpdate: null,
       ...(source ? { source } : {}),
+      ...(link
+        ? {
+            source: link.source,
+            sourceUrl: link.sourceUrl ?? null,
+            sourceVia: link.sourceVia ?? null,
+            sourceByFolder: link.sourceByFolder ?? false,
+            sourceHash: link.sourceHash ?? null,
+          }
+        : {}),
       ...(back
         ? {
             pendingUpdate: back.pending,
@@ -252,6 +262,7 @@ export async function undoSkillUpdate(deps: SkillDeps, actorId: string, orgId: s
     })
     .where(sameSkillScope(s))
     .returning();
+  if (changeId) await changeUndone(deps, s, changeId);
   // An agent's change undone here is undone in its history too (the skill's page, `revertSkillChange`).
   if (agentId)
     await deps.db

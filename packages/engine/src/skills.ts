@@ -43,6 +43,7 @@ import { can, getMembership, type Membership, requirePermission } from "./organi
 import { firstIn, productEvent } from "./product-events";
 import { deliverNoticeToRun } from "./run-resume";
 import {
+  answersForSkill,
   isRestricted,
   managesSkill,
   personSkillLevel,
@@ -58,7 +59,15 @@ import {
   skillViewer,
   workspaceAgentsImprove,
 } from "./skill-access";
-import { agentSkillUses, describedHashOf, queueSkillDescribe, weekUsesBySkill } from "./skill-library";
+import { closeSkillChanges, submitSkillChange } from "./skill-changes";
+import {
+  agentSkillUses,
+  describedHashOf,
+  queueSkillDescribe,
+  saveSkillText,
+  skillAfterChange,
+  weekUsesBySkill,
+} from "./skill-library";
 import { vaultPersonOfRun } from "./vault/access";
 import { inflateZipEntry, listZip, type ZipListing } from "./zip";
 
@@ -721,6 +730,38 @@ export async function saveSkill(
     await requirePermission(deps.db, actorId, orgId, "manage_agents");
   validateSkill(input);
   const files = await planFiles(deps, orgId, input.files ?? []);
+  // Someone else's skill already here: a change to it, evaluated or waiting (ADR 0348). Read again from its link
+  // (`expected`), it keeps the review of its updates.
+  if (existing && !existing.deletedAt && !owner && !input.expected && !input.createOnly) {
+    if (!answersForSkill(existing, actorId, membership)) {
+      const { source } = input;
+      const change = await submitSkillChange(
+        deps,
+        existing,
+        { userId: actorId, level: "edit" },
+        {
+          kind: source === "manual" ? "edit" : "upload",
+          baseVersion: existing.version,
+          description: input.description,
+          body: input.body,
+          metadata: input.metadata,
+          ...(source === "manual"
+            ? {}
+            : {
+                source: {
+                  source,
+                  sourceUrl: input.sourceUrl ?? null,
+                  sourceVia: input.sourceVia ?? null,
+                  sourceByFolder: input.sourceByFolder ?? false,
+                  ...(input.sourceHash ? { sourceHash: input.sourceHash } : {}),
+                },
+              }),
+          ...(source === "manual" && !input.files ? {} : { files: { mode: "whole", list: input.files ?? [] } }),
+        },
+      );
+      return skillAfterChange(deps.db, actorId, orgId, existing.id, change);
+    }
+  }
   if (input.expected && (existing?.id !== input.expected.id || existing.scopeVersion !== input.expected.scopeVersion))
     throw new ConflictError("The skill changed meanwhile.", "skill.changed_meanwhile");
   let row: SkillRow;
@@ -2139,14 +2180,22 @@ export async function updateSkill(
   input: { description?: string; body?: string; defaultForNewAgents?: boolean },
 ) {
   const s = await skillFor(deps.db, actorId, orgId, id, input.defaultForNewAgents === undefined ? "change" : "manage");
-  if (input.description === undefined && input.body === undefined && input.defaultForNewAgents !== undefined) {
+  const text = input.description !== undefined || input.body !== undefined;
+  const answers = answersForSkill(s, actorId, await requirePermission(deps.db, actorId, orgId, "read"));
+  if (input.defaultForNewAgents !== undefined && !(text && answers)) {
     if (s.ownerUserId) throw new ValidationError("A personal skill goes on for its person's agents only");
     await deps.db
       .update(skills)
       .set({ defaultForNewAgents: input.defaultForNewAgents, updatedAt: new Date() })
       .where(sameSkillScope(s));
-    return getSkill(deps.db, actorId, orgId, id);
+    if (!text) return getSkill(deps.db, actorId, orgId, id);
   }
+  if (!answers)
+    return saveSkillText(deps, actorId, orgId, id, {
+      description: input.description ?? s.description,
+      body: input.body ?? s.body,
+      version: s.version,
+    });
   return saveSkill(deps, actorId, orgId, {
     expected: s,
     name: s.name,
@@ -2165,6 +2214,7 @@ export async function deleteSkill(db: Database, actorId: string, orgId: string, 
   // Soft delete: agents stop seeing it at once. Their assignments come back when it is restored or saved again under
   // its name, except by an install from a link (`saveSkill`).
   await db.update(skills).set({ deletedAt: new Date() }).where(sameSkillScope(s));
+  await closeSkillChanges({ db }, s);
   await recordAudit(db, {
     orgId,
     actor: { type: "person", id: actorId },

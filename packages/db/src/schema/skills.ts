@@ -46,6 +46,15 @@ export interface SkillPendingUpdate {
   files?: SkillPendingFile[];
 }
 
+/** A change that brings where the skill comes from too: an upload, or a link read again (`skill_changes.source`). */
+export interface SkillChangeSource {
+  source: "upload" | "url" | "manual";
+  sourceUrl?: string | null;
+  sourceVia?: string | null;
+  sourceByFolder?: boolean;
+  sourceHash?: string | null;
+}
+
 /** What a level lets someone do with a team skill (ADR 0348), from the most to the least. */
 export type SkillLevel = "edit" | "suggest" | "use";
 /** Every member's level; `none`: the skill is only of who is named, and for anyone else it isn't there. */
@@ -69,15 +78,6 @@ export interface SkillCheck {
   why?: string;
   locale?: string;
   at: string;
-}
-
-/** A change that brings where the skill comes from too: an upload, or a link read again (`skill_changes.source`). */
-export interface SkillChangeSource {
-  source: "upload" | "url" | "manual";
-  sourceUrl?: string | null;
-  sourceVia?: string | null;
-  sourceByFolder?: boolean;
-  sourceHash?: string;
 }
 
 export const skills = pgTable(
@@ -200,6 +200,8 @@ export const skills = pgTable(
       changeId?: string;
       /** A typed change turned a skill from its link into `manual`: undoing it gives back this `source`. */
       source?: string;
+      /** The change brought another link or file: where the skill came from before it. */
+      link?: SkillChangeSource;
     }>(),
     /**
      * Its name for people ("Weekly sales report"), written by the workspace's summary model when it is installed or
