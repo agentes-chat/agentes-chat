@@ -158,7 +158,8 @@ function Tasks() {
           finds ? <IconButton soft icon="search" label={t("mobile.issues.search")} onPress={search.open} /> : null,
         ));
 
-  const words: readonly Shown[] = idle.data ? ["team", "mine", "idle", "done"] : FILTERS;
+  // The word picked stays while another project's count is read.
+  const words: readonly Shown[] = idle.data || filter === "idle" ? ["team", "mine", "idle", "done"] : FILTERS;
   const items: RowMenuItem[] = [
     {
       icon: "list",
@@ -223,7 +224,7 @@ function Tasks() {
                       key,
                       label:
                         key === "idle"
-                          ? t("issues.idle.count", { count: idle.data ?? 0 })
+                          ? t("issues.idle.count", { count: idle.data ?? listed.data?.length ?? 0 })
                           : t(`mobile.issues.show.${key === "team" && isPersonal(org) ? "all" : key}`),
                       count: key === "mine" ? mine : 0,
                     }))

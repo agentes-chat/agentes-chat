@@ -77,8 +77,8 @@ import { useAgentColor, WaitLines } from "./parts";
  * The task manager's rows and sections (ADR 0128), the list's and an agent's tasks' alike: by how each task stands,
  * not by who asked. "Esperando você" and "Trabalhando" with their counts; "Mais tarde" (what waits its turn, is held or
  * waits on someone else, and the returns agents set), with why its line waits said once at its top; "Terminadas
- * hoje" folded until opened (remembered), or open while something in it can go on. Each row is two lines: its agent's face, the title and its time, a chevron;
- * under them how it stands, in its color.
+ * hoje" folded until opened (remembered), or open while something in it can go on. Each row is two lines: its agent's
+ * face, the title and its time, a chevron; under them how it stands, in its color.
  */
 
 /** Rows whose agent moves (a long list stays light). */
