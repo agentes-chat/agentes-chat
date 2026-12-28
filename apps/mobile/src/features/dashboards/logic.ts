@@ -563,9 +563,6 @@ export function confirmTitle(edited: string | null, tested: string): string | un
   return next && next !== tested.trim() ? next : undefined;
 }
 
-/** An item of a pick menu as the system's action sheet writes it (one line): "Theo · Sales analyst". */
-export const pickMenuLabel = (label: string, hint?: string | null): string => (hint ? `${label} · ${hint}` : label);
-
 /** The names of a board's roles, in the workspace's order (unknown ones left out). */
 export function roleNamesOf(roleIds: readonly string[], roles: readonly Pick<OrgRole, "id" | "name">[]): string[] {
   return roles.filter((r) => roleIds.includes(r.id)).map((r) => r.name);
