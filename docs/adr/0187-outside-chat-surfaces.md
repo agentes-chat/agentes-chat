@@ -662,9 +662,14 @@ it there, now or when it happens. Nothing in the schema changes.
   them (§13), with no line naming who asked. Without the flag it is refused as before, and so is one that can't go, with
   the reason, since the reply itself is the way to tell them.
 - Later: `outside_chat` on `create_routine`, `update_routine`, `schedule_reminder`, `follow_up` and `tell_agent`, listed to
-  the right hand alone. It is taken by the rule of §13 (`askedForOwnChat`): only from the message that asked, typed by
-  that person, which must name the surface (or come from it) once the run read a page or an email. Only for themselves: a
-  reminder for a colleague, or another's routine, takes none.
+  the right hand alone. Only for themselves: a reminder for a colleague, or another's routine, takes none.
+- Whose word it is (`askedForOwnChat`, now and later alike): the message that asks is the person's own, never a token's, a
+  forwarded one or another agent's, and they named the surface themselves: in what they wrote or answered in that
+  conversation in the last day, by writing from the surface, or by answering the agent's own question that names it. It is
+  required whatever the run read, so no page, email or wiki page can ask for it, and an answer to "how often?" still counts
+  after a first message that named it. `namesSurface` reads the name without spaces around it (Japanese, Chinese, Korean)
+  and by what people call it (`ALSO_CALLED`), in §13 too. Refused, the tool says which it was: not theirs, or never
+  named, with what to have them write.
 - Where it is kept (`surfaces/told-there.ts`): `toldThere { userId, linkId, off? }` in the routine's `target`, which already
   says where it reports (a reminder is a routine), or in the `meta` of the message that asked, for whatever comes back to
   that request: any run whose chain roots in it (`rootMessageId`) but the one that answered it. It names the link it was
@@ -678,7 +683,13 @@ it there, now or when it happens. Nothing in the schema changes.
 - Quiet hours are the unread nudge's: what comes within them waits until they end (`surface.told_there` job), the app
   telling it meanwhile, and isn't sent if it was read there by then. A one-off comes at the moment the person named.
 - When it can't go it stays in the app, and the routine's next message ends with why and the way back, once until one
-  goes out again (`toldThereNote`). A routine whose link ended says so once and forgets the wish.
+  goes out again (`toldThereNote`). A routine whose link ended says so once and forgets the wish. What has no next one (a
+  reminder, a follow-up, handed work) ends with it itself (`stayedHere`). The service gives no reason for a refusal, so
+  the line gives both ways back: a message there, or START, which a service with a stop word opens again on.
+- The person says so and it stops: a routine or a reminder by `update_routine` with `outside_chat: false`, everything
+  else still to come by `stop_outside_chat`, which takes the wish off their messages. `outside_chat: false` on `follow_up`
+  or `tell_agent` takes nothing off, as a model leaves it false by default, and its result names the tool that does.
+- Only its person is told of the wish: the routine's view, the calendar and a message's view leave it out.
 - The routine's page, on the web and the phone, says it beside where it reports, to its person alone, and turns it off
   (`PATCH … { toldThere: false }`, with Undo). `true` only takes that back: a wish starts in the person's own words.
 - Not covered: a value the person's browser watches (ADR 0341 §6) and an action prepared ahead (`schedule_action`).

@@ -3,6 +3,7 @@ import { and, desc, eq, schema, sql } from "@agenteschat/db";
 import { type ModelRequest, systemText } from "@agenteschat/providers";
 import {
   buildRunContext,
+  calendarRange,
   claimLink,
   confirmLink,
   createAskAgentToolSource,
@@ -17,12 +18,14 @@ import {
   listOrgRoutines,
   listSurfaceDeliveries,
   lodiFor,
+  messageView,
   mintLinkCode,
   NUDGE_RECENT_MS,
   openPersonAgentDm,
   RELAY_PER_PAIR_DAY,
   removeLink,
   SEND_DM_TOOL,
+  STOP_OWN_CHAT_TOOL,
   setSurface,
   TELL_AGENT_TOOL,
   TOLD_THERE_JOB,
@@ -251,6 +254,147 @@ describe("now: send_dm to the person of this conversation", () => {
   });
 });
 
+describe("asked in the person's own words, however they say it", () => {
+  const remind = (ctx: ToolContext) =>
+    call(ctx, "schedule_reminder", {
+      when: new Date(Date.now() + 3600_000).toISOString(),
+      message: "Call Verona",
+      outside_chat: true,
+    });
+  const TAKEN = "It also goes to their";
+  /** The right hand's own words in the DM. */
+  const says = async (body: string, meta: Record<string, unknown> = {}) =>
+    insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: await dmOf(),
+      author: { type: "agent", agentId: (await lodi()).id, runId: null, hop: 0, stretchId: null },
+      body,
+      meta,
+    });
+
+  test("the chat's everyday names count, in a conversation a routine reports in too", async () => {
+    setSurface({ id: "whatsapp", name: "WhatsApp", openUrl: "https://chat.example.com/open?text={text}", only: null });
+    await link(f.owner.id);
+    await runs((await routine(await turn("look for the file every day"), { outside_chat: undefined })).id);
+    for (const words of [
+      "me avisa no zap quando chegar",
+      "me avisa no whats quando chegar",
+      "whatsappで知らせて",
+      "WhatsApp으로 알려줘",
+      "напиши в ватсапе, когда придёт",
+    ]) {
+      expect((await remind(await turn(words))).content).toContain(TAKEN);
+      await f.db.delete(messages).where(eq(messages.body, words));
+    }
+    const now = await call(await turn("manda o endereço no meu zap"), SEND_DM_TOOL, {
+      person: f.owner.name,
+      text: "12 Rua Verona",
+      outside_chat: true,
+    });
+    expect(now.isError).toBeFalsy();
+  });
+
+  test("a word that only looks like its name doesn't", async () => {
+    setSurface({ id: "whatsapp", name: "WhatsApp", openUrl: "https://chat.example.com/open?text={text}", only: null });
+    await link(f.owner.id);
+    expect((await remind(await turn("whats next in Zapier? remind me"))).content).not.toContain(TAKEN);
+  });
+
+  test("said a message before, it holds for the answer to the assistant's own question", async () => {
+    await link(f.owner.id);
+    await turn("tell me on Example Chat when there is news");
+    await says("How often should I look?");
+    expect(await wishes((await routine(await turn("every two hours"))).id)).toMatchObject({ userId: f.owner.id });
+  });
+
+  test("so does a yes to its question that names the chat, on a card too", async () => {
+    await link(f.owner.id);
+    await says("The routine is set. Do you want it on Example Chat too?");
+    expect((await remind(await turn("yes please"))).content).toContain(TAKEN);
+    await f.db.delete(messages);
+    const card = {
+      choiceReply: { answers: [{ question: "Tell you on Example Chat?", answer: "Yes" }], outside: true },
+    };
+    expect((await remind(await turn("Yes", { meta: { ...card, readOutside: true } }))).content).toContain(TAKEN);
+  });
+
+  test("never said by them, it isn't taken, whatever the run read, and the way out is told", async () => {
+    await link(f.owner.id);
+    // A colleague's words, a report's and an answer of its own that only mentions the chat.
+    await says("They write on Example Chat. Ready?", { routine: { id: crypto.randomUUID() } });
+    const page = await routine(await turn("set up what the page Launch says"));
+    expect(await wishes(page.id)).toBeNull();
+    expect(page.said).toContain("nothing they wrote here in the last day names Example Chat");
+    expect(page.said).toContain('like "on Example Chat", and then set it with update_routine');
+    await says("Launch says to use Example Chat. Shall I go on?");
+    expect((await remind(await turn("go on"))).content).not.toContain(TAKEN);
+    const now = await call(await turn("send it"), SEND_DM_TOOL, {
+      person: f.owner.name,
+      text: "x",
+      outside_chat: true,
+    });
+    expect(now).toMatchObject({ isError: true });
+    expect(now.content).toContain("and then call this again");
+  });
+
+  test("a bridged colleague's message or another's words in a channel are not theirs", async () => {
+    await link(f.owner.id);
+    const bia = await addMember(f.db, f.org.id, "admin", "Bia Souza");
+    await insertMessage(f.db, {
+      orgId: f.org.id,
+      channelId: await dmOf(),
+      author: { type: "person", userId: bia.id },
+      body: "tell Ana on Example Chat",
+    });
+    expect((await remind(await turn("remind me"))).content).not.toContain(TAKEN);
+  });
+});
+
+describe("what has no next report says itself why it stayed", () => {
+  const remind = async () => {
+    const out = await call(await turn("remind me on Example Chat in an hour"), "schedule_reminder", {
+      when: new Date(Date.now() + 3600_000).toISOString(),
+      message: "Call Verona",
+      outside_chat: true,
+    });
+    return (out.data as { reminder: { id: string } }).reminder.id;
+  };
+  const LIMIT = "This one stays here: Example Chat has reached the day's limit. It opens again tomorrow.";
+  const UNSENT = "This one stays here: Example Chat didn't take it.";
+
+  test("a reminder past the day's limit", async () => {
+    await link(f.owner.id);
+    const { id } = await routine();
+    for (let i = 1; i <= RELAY_PER_PAIR_DAY; i++) await sent((await runs(id, `Day ${i}`)).at(0)?.id);
+    expect(await runs(await remind())).toHaveLength(0);
+    const body = (await last(await dmOf()))?.body ?? "";
+    expect(body).toContain("Reminder: Call Verona");
+    expect(body).toEndWith(`\n\n${LIMIT}`);
+  });
+
+  test("a reminder whose chat was unlinked, went silent or refused it", async () => {
+    const first = await link(f.owner.id);
+    const [unlinked, silent, unsent] = [await remind(), await remind(), await remind()];
+    const [row] = await runs(unsent);
+    await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(row?.id)] });
+    expect((await last(await dmOf()))?.body).toContain(UNSENT);
+    await f.db.update(surfaceLinks).set({ lastSeenAt: new Date(Date.now() - NUDGE_RECENT_MS - 1000) });
+    await runs(silent);
+    expect((await last(await dmOf()))?.body).toContain(UNSENT);
+    await removeLink({ db: f.db }, f.owner.id, first);
+    await runs(unlinked);
+    expect((await last(await dmOf()))?.body).toContain("your Example Chat is no longer linked");
+  });
+
+  test("the person says so and a reminder no longer goes there", async () => {
+    await link(f.owner.id);
+    const id = await remind();
+    await call(await turn("only here, please"), "update_routine", { id, outside_chat: false });
+    expect(await runs(id)).toHaveLength(0);
+    expect((await last(await dmOf()))?.body).toEndWith("Call Verona");
+  });
+});
+
 describe("later: a routine", () => {
   test("set up at their own words, its report goes to their DM and to their own chat, and the app rings only if it can't", async () => {
     await link(f.owner.id);
@@ -339,7 +483,7 @@ describe("later: a routine", () => {
     await takeDeliveries({ db: f.db }, { sent: [], unsent: [String(first?.id)] });
     const [second] = await runs(id, "And the second.");
     expect(second?.text).toBe(
-      "And the second.\n\nThe last one stayed here: Example Chat couldn't take it. Send me a message there and the next ones can go.",
+      "And the second.\n\nThe last one stayed here: Example Chat didn't take it. Send me a message there, or START if you had stopped them, and the next ones can go.",
     );
   });
 
@@ -373,6 +517,10 @@ describe("later: a routine", () => {
     expect((await seen(f.owner.id))?.toldThere).toEqual({ name: "Example Chat" });
     expect((await seen(bia.id))?.toldThere ?? null).toBeNull();
     expect(JSON.stringify((await seen(bia.id))?.target)).not.toContain("toldThere");
+    const week = [new Date(), new Date(Date.now() + 3 * 86400_000)].map((d) => d.toISOString()) as [string, string];
+    const range = await calendarRange({ db: f.db } as never, f.owner.id, f.org.id, ...week);
+    expect(range.routines.some((r) => r.routineId === mine.id)).toBe(true);
+    expect(JSON.stringify(range)).not.toContain("toldThere");
 
     const copy = await duplicateRoutine(routineDeps(f), f.owner.id, f.org.id, mine.id);
     expect(await wishes(copy.id)).toBeNull();
@@ -584,4 +732,45 @@ test("a follow-up without the wish stays in the app", async () => {
     .where(and(eq(messages.orgId, f.org.id), sql`${messages.body} = 'Verona is done.'`))
     .orderBy(desc(messages.createdAt));
   expect(said).toBeDefined();
+});
+
+test("the person says stop: what was handed over and the follow-ups they asked for come back only in the app", async () => {
+  await link(f.owner.id);
+  const at = `@${f.agent.handle}`;
+  const asked = await turn(`have ${at} look for the file and tell me on Example Chat`);
+  await call(asked, TELL_AGENT_TOOL, { agent: at, message: "Look for the file.", outside_chat: true });
+  const later = await turn("tell me on Example Chat when the build ends");
+  const set = await call(later, FOLLOW_UP_TOOL, { minutes: 30, note: "Check.", about: "it", outside_chat: true });
+  const [stored] = await f.db.select().from(messages).where(eq(messages.id, asked.triggerMessageId));
+  expect(toldThereIn(stored?.meta)).toMatchObject({ userId: f.owner.id });
+  expect(JSON.stringify(stored && messageView(stored))).not.toContain("toldThere");
+
+  // Left false on something else, it takes nothing off and says what does.
+  const other = await call(await turn("tell him it is urgent"), TELL_AGENT_TOOL, {
+    agent: at,
+    message: "It is urgent.",
+    outside_chat: false,
+  });
+  expect(other.content).toContain(`call ${STOP_OWN_CHAT_TOOL}`);
+
+  const stop = await call(await turn("not there after all, here is fine"), STOP_OWN_CHAT_TOOL, {});
+  expect(stop.content).toStartWith("Stopped:");
+  await wakeFollowUp({ db: f.db, pubsub: f.pubsub }, f.org.id, (set.data as { followUp: { id: string } }).followUp.id);
+  await drainOutbox(f.db, f.handlers);
+  expect(await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true })).toHaveLength(0);
+  expect((await call(await turn("stop"), STOP_OWN_CHAT_TOOL, {})).content).toStartWith("Nothing of theirs waits");
+});
+
+test("asked for once the work is on its way, the wish joins the request it comes back to", async () => {
+  await link(f.owner.id);
+  const work = { agent: `@${f.agent.handle}`, message: "Look for the file." };
+  const first = await turn("have him look for the file");
+  await call(first, TELL_AGENT_TOOL, work);
+  const again = await call(await turn("tell me on Example Chat when he is done"), TELL_AGENT_TOOL, {
+    ...work,
+    outside_chat: true,
+  });
+  expect(again.content).toContain("wasn't sent again");
+  const [stored] = await f.db.select().from(messages).where(eq(messages.id, first.triggerMessageId));
+  expect(toldThereIn(stored?.meta)).toMatchObject({ userId: f.owner.id });
 });

@@ -24835,13 +24835,17 @@ export const en = {
       surfaceRelay: "{{name}} asked me to tell you:",
       /**
        * At the end of a routine's message its person asked to get on their linked outside chat too, {{surface}} (ADR 0187
-       * §17): why this one, or the one before, came only in the app, and the way back.
+       * §17): why this one, or the one before, came only in the app, and the way back. `…Now` ends a message no other
+       * follows (a reminder, a follow-up). START is the word a chat opens again on after "stop", left in English.
        */
       toldThereUnlinked:
         "This one stays here: your {{surface}} is no longer linked. To get these there again, link it in Settings and ask me.",
       toldThereLimit: "The last one stayed here: {{surface}} had reached the day's limit. It opens again tomorrow.",
+      toldThereLimitNow: "This one stays here: {{surface}} has reached the day's limit. It opens again tomorrow.",
       toldThereUnsent:
-        "The last one stayed here: {{surface}} couldn't take it. Send me a message there and the next ones can go.",
+        "The last one stayed here: {{surface}} didn't take it. Send me a message there, or START if you had stopped them, and the next ones can go.",
+      toldThereUnsentNow:
+        "This one stays here: {{surface}} didn't take it. Send me a message there, or START if you had stopped them, and the next ones can go.",
       /** A voice note sent from an outside chat surface had no words to post; the line goes back out there. */
       surfaceVoiceDropped: "I couldn't make out that voice note. Could you send it again, or type it?",
       /**

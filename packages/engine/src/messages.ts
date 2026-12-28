@@ -107,6 +107,7 @@ import {
 } from "./runs";
 import { accountInUse, closedRefusal } from "./standing";
 import { afterSteered, othersRunsToStop, stopOthersRuns } from "./steering";
+import { withToldThere } from "./surfaces/told-there";
 import type { Talker } from "./talker";
 import {
   admitTaskAgents,
@@ -323,7 +324,8 @@ export const messageView = (stored: PostedMessage): MessageView => {
     mentionedAgentIds: m.mentionedAgentIds,
     mentionedUserIds: m.mentionedUserIds,
     agentRunId: m.agentRunId,
-    meta: m.meta,
+    // Whose outside chat its results also go to is that person's own matter.
+    meta: "toldThere" in m.meta ? withToldThere(m.meta, null) : m.meta,
     clientId: typeof m.meta.clientId === "string" ? m.meta.clientId : null,
     ...(liveRef ? { liveRef } : {}),
     createdAt: m.createdAt.toISOString(),

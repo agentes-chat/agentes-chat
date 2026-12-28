@@ -45,7 +45,7 @@ import {
   relayLine,
   relayOutcome,
 } from "./surfaces/relay";
-import { askedForOwnChat } from "./surfaces/told-there";
+import { askedForOwnChat, unnamedChat } from "./surfaces/told-there";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
 import { withWikiLinks } from "./wiki-links";
 import { movableRun, moveRun } from "./works";
@@ -87,11 +87,16 @@ export const dmOrigin = (
 /** How long `send_dm` waits for the outside chat's service to take a relay: it polls about once a second. */
 const RELAY_WAIT_MS = 15_000;
 
+/** Whether a message was asked for on the outside chat (`relayAsked`); `unnamed`: by the person, but not by its name. */
+type RelayAsk = Awaited<ReturnType<typeof askedForOwnChat>>;
+
 /** What `send_dm` tells the agent when the person's own chat can't take it: nothing was sent, as they are right here. */
-function ownChatRefusal(relay: RelayPlan | null): string {
+function ownChatRefusal(relay: RelayPlan | null, asked: RelayAsk): string {
   const chat = promptName(surfaceOn()?.name ?? "the outside chat");
   if (!relay)
-    return `Not sent: only what they ask you themselves, in their own words, goes to their ${chat}. Just reply here.`;
+    return asked === "unnamed"
+      ? `Not sent to their ${chat}: ${unnamedChat(chat, "call this again")}. Meanwhile give it in your reply here.`
+      : `Not sent: only what they ask you themselves, in their own words, goes to their ${chat}. Just reply here.`;
   const why =
     "refused" in relay && relay.refused !== "unlinked" && relay.refused !== "requester"
       ? "the day's limit there is reached, and it opens again tomorrow"
@@ -100,8 +105,18 @@ function ownChatRefusal(relay: RelayPlan | null): string {
 }
 
 /** What `send_dm` tells the agent became of `outside_chat`, so it tells the person who asked the truth. */
-function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome | null): string {
-  const chat = `${name}'s ${surfaceOn()?.name ?? "outside"} chat`;
+function relayNote(
+  { name, own }: { name: string; own: boolean },
+  relay: RelayPlan | null,
+  asked: RelayAsk,
+  outcome: RelayOutcome | null,
+): string {
+  const surface = promptName(surfaceOn()?.name ?? "outside");
+  const chat = `${name}'s ${surface} chat`;
+  if (!relay && asked === "unnamed")
+    return own
+      ? ` It went only to the app: ${unnamedChat(surface, "call this again")}.`
+      : ` It went only to the app: the message that asks has to name ${surface} and who it is for, since you have read content from outside. If they asked for that, tell them to write it so.`;
   if (!relay)
     return ` It went only to the app: only a person's own words to the workspace's assistant can send it to ${chat}.`;
   if ("refused" in relay) {
@@ -122,21 +137,24 @@ function relayNote(name: string, relay: RelayPlan | null, outcome: RelayOutcome 
 
 /**
  * Whether the person behind the call asked for the relay in their own words (`triggerPerson`): never a token's, an AI
- * app's, a forwarded or another agent's message. After the run read a page or an email, the message that asked must
- * name the outside chat and the teammate (`to`), so a line in what it read can't be what sent it there.
+ * app's, a forwarded or another agent's message (`not_theirs`). After the run read a page or an email, the message that
+ * asked must name the outside chat and the teammate (`to`), so a line in what it read can't be what sent it there
+ * (`unnamed`).
  */
 async function relayAsked(
   ctx: ToolContext,
   requester: string,
   readOutside: boolean,
   to: { userId: string; name: string; handle: string | null; email: string },
-): Promise<boolean> {
+): Promise<RelayAsk> {
   // To themselves: nobody names themselves when they ask.
   if (to.userId === requester) return askedForOwnChat(ctx, requester);
   const surface = surfaceOn();
   const asked = surface ? await triggerPerson(ctx) : null;
-  if (!surface || asked?.id !== requester) return false;
-  return !readOutside || (textNames(asked.body, [surface.name]) && textNames(asked.body, personNames(to)));
+  if (!surface || asked?.id !== requester || !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId)))
+    return "not_theirs";
+  const named = namesSurface(asked.body, surface.name) && textNames(asked.body, personNames(to), { unspaced: true });
+  return named || !readOutside ? "asked" : "unnamed";
 }
 
 /** `send_dm` as the right hand reads it while the server bridges an outside chat: it may reach the teammate there. */
@@ -219,15 +237,43 @@ export const plainName = (v: string) =>
     .trim()
     .replace(/^@/, "");
 
-/** Whether `text` names one of `names` as whole words, whatever the case, accents or punctuation around them. */
-export function textNames(text: string, names: (string | null)[]): boolean {
+/** A letter or digit that joins a word: not one of a script written without spaces, where a name stands against others. */
+const JOINS = "(?:(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}])[\\p{L}\\p{N}_])";
+
+/**
+ * Whether `text` names one of `names` as whole words, whatever the case, accents or punctuation around them.
+ * `unspaced`: also right against the words of a script written without spaces ("田中さん").
+ */
+export function textNames(text: string, names: (string | null)[], { unspaced = false } = {}): boolean {
   const spaced = (v: string) =>
     ` ${plainName(v)
       .replace(/[^\p{L}\p{N}_]+/gu, " ")
       .trim()} `;
   const words = spaced(text);
-  return names.some((n) => n && spaced(n).trim() !== "" && words.includes(spaced(n)));
+  return names.some((n) => {
+    const name = n ? spaced(n) : " ";
+    if (name.trim() === "") return false;
+    if (words.includes(name)) return true;
+    // Composed again: split in its letters, "미" would be found in "민".
+    const whole = name.trim().normalize("NFC");
+    return (
+      unspaced && whole.length > 1 && new RegExp(`(?<!${JOINS})${whole}(?!${JOINS})`, "u").test(words.normalize("NFC"))
+    );
+  });
 }
+
+/** What people call a chat app besides its name, by its name: short and misspelt forms, and how other scripts write it. */
+const ALSO_CALLED: Record<string, string[]> = {
+  whatsapp: (
+    "whats app,whatsap,whatsappa,whatsappie,whatsappta,whatsapptan,watsapp,watsap,wasap,wasapp,guasap,vatsap,wapp,wpp," +
+    "wsp,wa,zap,zapzap,zap zap,zapinho,appje,no whats,o whats,meu whats,seu whats,pelo whats,pro whats,ao whats,el whats," +
+    "mi whats,al whats,por whats,ватсап,ватсапе,ватсапу,вотсап,вотсапе,вацап,вацапе,왓츠앱,와츠앱,ワッツアップ"
+  ).split(","),
+};
+
+/** Whether `text` names the outside chat `surface`, by its name or as people call it (`ALSO_CALLED`). */
+export const namesSurface = (text: string, surface: string): boolean =>
+  textNames(text, [surface, ...(ALSO_CALLED[plainName(surface)] ?? [])], { unspaced: true });
 
 /** What a person is named by in a message: full name, first name, @handle, email. */
 export const personNames = (p: { name: string; handle: string | null; email?: string }) => [
@@ -642,14 +688,14 @@ export function createChatToolSource(deps: {
           const readOutside = await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId);
           // Asked to reach them on the outside chat (ADR 0187 §13): only the right hand, only in the person's own words
           // (`relayAsked`), so a page, an email, a forwarded message or another agent can't send it there.
+          const askedThere =
+            input.outside_chat === true && requester ? await relayAsked(ctx, requester, readOutside, to) : "not_theirs";
           const relay: RelayPlan | null =
-            input.outside_chat === true &&
-            requester &&
-            (await relayAsked(ctx, requester, readOutside, to)) &&
-            (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))
+            requester && askedThere === "asked"
               ? await planSurfaceRelay(ctx.db, { orgId: ctx.orgId, requesterId: requester, recipientId: to.userId })
               : null;
-          if (here && !(relay && "linkId" in relay)) return { content: ownChatRefusal(relay), isError: true };
+          if (here && !(relay && "linkId" in relay))
+            return { content: ownChatRefusal(relay, askedThere), isError: true };
           // Found before any file is copied or anything is sent, as post_message finds its GIF.
           let gif: GifMedia | null = null;
           if (gifAsked) {
@@ -776,8 +822,9 @@ export function createChatToolSource(deps: {
           const outside =
             input.outside_chat === true
               ? relayNote(
-                  to.name,
+                  { name: to.name, own },
                   relayed,
+                  askedThere,
                   deliveryId ? await relayOutcome(ctx.db, deliveryId, deps.relayWaitMs ?? RELAY_WAIT_MS) : null,
                 )
               : "";

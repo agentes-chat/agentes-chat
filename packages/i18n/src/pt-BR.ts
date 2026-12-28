@@ -24024,8 +24024,11 @@ export const ptBR = {
       toldThereUnlinked:
         "Este fica só aqui: seu {{surface}} não está mais vinculado. Para voltar a receber por lá, vincule nas Configurações e me peça.",
       toldThereLimit: "O último ficou só aqui: o {{surface}} tinha chegado ao limite do dia. Amanhã volta a ir.",
+      toldThereLimitNow: "Este fica só aqui: o {{surface}} chegou ao limite do dia. Amanhã volta a ir.",
       toldThereUnsent:
-        "O último ficou só aqui: o {{surface}} não conseguiu receber. Mande uma mensagem para mim por lá e os próximos podem ir.",
+        "O último ficou só aqui: o {{surface}} não recebeu. Mande uma mensagem para mim por lá, ou START se você tinha pedido para parar, e os próximos podem ir.",
+      toldThereUnsentNow:
+        "Este fica só aqui: o {{surface}} não recebeu. Mande uma mensagem para mim por lá, ou START se você tinha pedido para parar, e os próximos podem ir.",
       surfaceVoiceDropped: "Não consegui entender esse áudio. Pode mandar de novo ou escrever?",
       surfacePlanHold: "Guardei sua mensagem. Escolha um plano para {{org}} e eu respondo aqui mesmo.",
       surfacePlanHoldAsk:

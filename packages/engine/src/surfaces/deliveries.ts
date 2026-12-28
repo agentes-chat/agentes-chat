@@ -52,6 +52,7 @@ import { SURFACE_WINDOW_MS, unreadFor } from "./nudge";
 import { chartOfFile, chartPng, surfaceCharts } from "./pictures";
 import type { SurfaceQuestion } from "./questions";
 import { surfaceReactionOn } from "./reactions";
+import { toldThereUnsent } from "./told-there";
 import type { SurfaceViewLink } from "./views";
 
 /**
@@ -631,6 +632,7 @@ async function notifyInApp(deps: DeliveryDeps, rows: Closed[]) {
   for (const row of rows) {
     if (row.kind === "reply" && row.messageId) {
       const message = await messageOf(deps.db, row.orgId, row.messageId, row.messageCreatedAt);
+      if (message?.meta.surfaceRelay) await toldThereUnsent(deps, row.orgId, { ...message, runId: message.agentRunId });
       if (message && alsoInApp(message.meta)) continue;
       await notifyMessage({ db: deps.db, pubsub: deps.pubsub }, row.orgId, row.messageId);
     }

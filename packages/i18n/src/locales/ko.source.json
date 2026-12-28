@@ -55781,8 +55781,14 @@
   "chat.body.toldThereLimit": {
     "value": "The last one stayed here: {{surface}} had reached the day's limit. It opens again tomorrow."
   },
+  "chat.body.toldThereLimitNow": {
+    "value": "This one stays here: {{surface}} has reached the day's limit. It opens again tomorrow."
+  },
   "chat.body.toldThereUnsent": {
-    "value": "The last one stayed here: {{surface}} couldn't take it. Send me a message there and the next ones can go."
+    "value": "The last one stayed here: {{surface}} didn't take it. Send me a message there, or START if you had stopped them, and the next ones can go."
+  },
+  "chat.body.toldThereUnsentNow": {
+    "value": "This one stays here: {{surface}} didn't take it. Send me a message there, or START if you had stopped them, and the next ones can go."
   },
   "chat.body.surfaceVoiceDropped": {
     "value": "I couldn't make out that voice note. Could you send it again, or type it?"

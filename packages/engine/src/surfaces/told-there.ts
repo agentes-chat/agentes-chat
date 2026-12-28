@@ -1,16 +1,19 @@
-import { and, type Database, desc, type Executor, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
+import type { PubSub } from "@agenteschat/adapters";
+import { and, type Database, desc, type Executor, eq, gt, gte, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
 import { waitsOnPerson } from "../app-answers";
 import { rootMessageId } from "../authority";
 import { requireChannelAccess } from "../channels";
 import { zoneOf } from "../context";
 import { zonedParts } from "../cron";
+import { publishMessageCreated } from "../events";
 import { isMediaAfterReply } from "../media";
+import { asksAsPerson, cardReplyOf, wordsOf } from "../message-origin";
 import { inMillisecondOf, readMarkFor } from "../message-place";
+import { messageView } from "../messages";
 import { quietForPeople } from "../notification-producers";
 import { enqueue } from "../outbox";
-import { runReadOutsideById } from "../outside";
-import { personLocale, triggerPerson } from "../requester";
+import { personBehindCall, personLocale } from "../requester";
 import { isRightHand, isRightHandId } from "../right-hand";
 import type { ToolContext, ToolDefinition, ToolOutput } from "../tools/types";
 import { surfaceOfMessage, surfaceOn } from "./config";
@@ -26,7 +29,17 @@ import { outsideChatOf, queueSurfaceRelay, RELAY_PER_PAIR_DAY } from "./relay";
  * handed to an agent). It names the link it was made for, so it ends with that link, and with what carries it.
  */
 
-const { agentRuns, agents, channelReads, channels, messages, organizationMembers, routineRuns, routines } = schema;
+const {
+  agentConsultations,
+  agentRuns,
+  agents,
+  channelReads,
+  channels,
+  messages,
+  organizationMembers,
+  routineRuns,
+  routines,
+} = schema;
 const { surfaceDeliveries } = schema;
 
 export interface ToldThere {
@@ -66,7 +79,7 @@ export async function outsideChatLine(db: Database, orgId: string, userId: strin
   const name = promptName(surface.name);
   const { state } = await outsideChatOf(db, orgId, userId);
   if (state === "ready")
-    return `Their ${name} is linked and you can write to them there: asked for it, use outside_chat (send_dm to them for now; create_routine, schedule_reminder, follow_up or tell_agent for later). Never say you don't know whether it reaches them, nor send them to check.`;
+    return `Their ${name} is linked and you can write to them there (if they told it to stop, you hear of it when something isn't taken: say so then). Asked for it, use outside_chat (send_dm to them for now; create_routine, schedule_reminder, follow_up or tell_agent for later). Never say you don't know whether it reaches them, nor send them to check.`;
   if (state === "silent")
     return `Their ${name} is linked, but they haven't written there for a month, so nothing can be sent there first: once they send you any message on ${name}, it works again.`;
   return state === "closed"
@@ -74,43 +87,94 @@ export async function outsideChatLine(db: Database, orgId: string, userId: strin
     : `They have no ${name} linked. If they ask for something there, say so plainly, ${LINK_WAY}, and tell them here meanwhile.`;
 }
 
+/** How far back a person's own words in the conversation still say where they want to hear of what they ask now. */
+const NAMED_WITHIN_MS = 24 * 3600_000;
+
 /**
- * Whether the person behind the call asked, in their own words, for something on their own outside chat: typed to the
- * agent (`triggerPerson`), never a token's, an AI app's, a forwarded or another agent's message. After the run read a
- * page or an email, that message must also name the chat or come from it, so a line in what it read can't ask for it.
+ * Whether the person behind the call asked, in their own words, for something on their own outside chat (`asked`). The
+ * message that asks is theirs (`asksAsPerson`: never a token's, a forwarded or another agent's), and the chat is named
+ * by them: in what they wrote or answered in this conversation in the last day, by writing from it, or by answering
+ * the agent's own question that names it. So a line in a page, an email or a wiki page the run read can't ask for it.
+ * `unnamed`: they asked, but nothing of theirs names the chat.
  */
-export async function askedForOwnChat(ctx: ToolContext, requester: string): Promise<boolean> {
+export async function askedForOwnChat(
+  ctx: ToolContext,
+  requester: string,
+): Promise<"asked" | "unnamed" | "not_theirs"> {
   const surface = surfaceOn();
-  const asked = surface ? await triggerPerson(ctx) : null;
-  if (!surface || asked?.id !== requester || !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))) return false;
-  if (!(await runReadOutsideById(ctx.db, ctx.orgId, ctx.runId))) return true;
-  const { textNames } = await import("../chat-tools");
-  if (textNames(asked.body, [surface.name])) return true;
-  const [trigger] = await ctx.db
-    .select({ meta: messages.meta })
+  if (!surface || !(await isRightHandId(ctx.db, ctx.orgId, ctx.agentId))) return "not_theirs";
+  const fields = {
+    id: messages.id,
+    threadId: messages.threadId,
+    createdAt: messages.createdAt,
+    authorType: messages.authorType,
+    userId: messages.authorUserId,
+    agentId: messages.authorAgentId,
+    origin: messages.origin,
+    body: messages.body,
+    meta: messages.meta,
+  };
+  const [asking] = await ctx.db
+    .select({ ...fields, channelId: messages.channelId })
     .from(messages)
     .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, ctx.triggerMessageId)));
-  return surfaceOfMessage(trigger?.meta)?.id === surface.id;
+  if (!asking || asking.userId !== requester || !asksAsPerson(asking)) return "not_theirs";
+  if (surfaceOfMessage(asking.meta)?.id === surface.id) return "asked";
+  const { namesSurface } = await import("../chat-tools");
+  const near = await ctx.db
+    .select(fields)
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, ctx.orgId),
+        eq(messages.channelId, asking.channelId),
+        isNull(messages.deletedAt),
+        gte(messages.createdAt, new Date(asking.createdAt.getTime() - NAMED_WITHIN_MS)),
+      ),
+    )
+    .orderBy(desc(messages.createdAt), desc(messages.id))
+    .limit(100);
+  const theirs = near.flatMap((m) =>
+    m.userId === requester && asksAsPerson(m)
+      ? [wordsOf(m).typed, ...(cardReplyOf(m.meta)?.answers ?? []).flatMap((a) => [a.question, a.answer])]
+      : [],
+  );
+  if (theirs.some((words) => namesSurface(words, surface.name))) return "asked";
+  const before = near
+    .slice(near.findIndex((m) => m.id === asking.id) + 1)
+    .find((m) => m.threadId === asking.threadId || m.id === asking.threadId);
+  const questions =
+    before?.agentId === ctx.agentId && !before.meta.routine ? (before.body.match(/[^.!?。！？\n]*[?？]/g) ?? []) : [];
+  return questions.some((q) => namesSurface(q, surface.name)) ? "asked" : "unnamed";
 }
+
+/** What the agent is told when the person asked, but nothing of theirs names the chat: the cause and the way out. */
+export const unnamedChat = (name: string, then: string) =>
+  `nothing they wrote here in the last day names ${name}, and only their own words send anything there. If they did ask for it, tell them to write it with its name, like "on ${name}", and then ${then}`;
 
 const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 /**
  * The wish a tool's `outside_chat` asks for, and what the tool tells the right hand about it. `onTime`: it comes at a
- * moment the person named (a reminder), so quiet hours don't hold it.
+ * moment the person named (a reminder), so quiet hours don't hold it. `again`: what sets it once they name the chat.
  */
 export async function takeToldThere(
   ctx: ToolContext,
   requester: string,
-  { onTime = false }: { onTime?: boolean } = {},
+  { onTime = false, again = "set it with update_routine" }: { onTime?: boolean; again?: string } = {},
 ): Promise<{ wish: ToldThere | null; note: string }> {
   const surface = surfaceOn();
   if (!surface) return { wish: null, note: "" };
   const name = promptName(surface.name);
-  if (!(await askedForOwnChat(ctx, requester)))
+  const asked = await askedForOwnChat(ctx, requester);
+  if (asked !== "asked")
     return {
       wish: null,
-      note: ` It reports only here, not on ${name}: only what a person asks you themselves, for their own ${name}, goes there.`,
+      note: ` It reports only here, not on ${name}: ${
+        asked === "unnamed"
+          ? `${unnamedChat(name, again)}.`
+          : `only what a person asks you themselves, for their own ${name}, goes there.`
+      }`,
     };
   const { state, link } = await outsideChatOf(ctx.db, ctx.orgId, requester);
   if (!link || state === "none" || state === "closed")
@@ -142,7 +206,7 @@ export const withOwnChatFlag = (tool: ToolDefinition, surface: string): ToolDefi
       ...(tool.inputSchema.properties as Record<string, unknown>),
       outside_chat: {
         type: "boolean",
-        description: `true when the person asked in their own words to be told on their ${promptName(surface)}: what comes of this also goes to their own chat there. Only theirs, never someone else's, and never from a guess.`,
+        description: `true when the person asked in their own words to be told on their ${promptName(surface)}: what comes of this also goes to their own chat there. Only theirs, never someone else's, and never from a guess. Otherwise leave it out: false stops a routine that goes there.`,
       },
     },
   },
@@ -154,9 +218,39 @@ export async function ownChatOffered(ctx: ToolContext): Promise<string | null> {
   return surface && !ctx.background && (await isRightHandId(ctx.db, ctx.orgId, ctx.agentId)) ? surface.name : null;
 }
 
+/** How far back what a person asked for may still come back to them: older asks are over. */
+const ASKED_WITHIN_MS = 30 * 24 * 3600_000;
+
+/** The messages of `userId` whose results also go to their own chat: what a follow-up or handed work comes back to. */
+const askedThere = (orgId: string, userId: string) =>
+  and(
+    eq(messages.orgId, orgId),
+    eq(messages.authorUserId, userId),
+    gt(messages.createdAt, new Date(Date.now() - ASKED_WITHIN_MS)),
+    sql`${messages.meta} ? ${KEY}`,
+  );
+
+/** The message that began the work of the last note this agent handed `agentId` for the person. */
+async function rootOfLastNote(ctx: ToolContext, agentId: string, requester: string): Promise<string | null> {
+  const [note] = await ctx.db
+    .select({ messageId: agentConsultations.messageId })
+    .from(agentConsultations)
+    .where(
+      and(
+        eq(agentConsultations.orgId, ctx.orgId),
+        eq(agentConsultations.askerAgentId, ctx.agentId),
+        eq(agentConsultations.targetAgentId, agentId),
+        eq(agentConsultations.forUserId, requester),
+      ),
+    )
+    .orderBy(desc(agentConsultations.createdAt))
+    .limit(1);
+  return note ? rootMessageId(ctx.db, ctx.orgId, note.messageId) : null;
+}
+
 /**
  * `follow_up` and `tell_agent` for the right hand: with `outside_chat`, the wish is kept on the message that asked, so
- * whatever comes back to that request later goes there too.
+ * whatever comes back to that request later goes there too. `stopOwnChatTool` takes it off.
  */
 export const returnsToOwnChat = (tool: ToolDefinition, surface: string): ToolDefinition => {
   const flagged = withOwnChatFlag(tool, surface);
@@ -165,22 +259,67 @@ export const returnsToOwnChat = (tool: ToolDefinition, surface: string): ToolDef
     async execute(input, ctx): Promise<ToolOutput> {
       const { outside_chat: there, ...rest } = input;
       const out = await tool.execute(rest, ctx);
-      if (there !== true || out.isError) return out;
-      const { personBehindCall } = await import("../requester");
+      if (typeof there !== "boolean" || out.isError) return out;
       const requester = await personBehindCall(ctx);
       if (!requester) return out;
-      const { wish, note } = await takeToldThere(ctx, requester);
+      if (!there) {
+        // Said by default as often as on purpose: it changes nothing asked before, and says what does.
+        const [set] = await ctx.db
+          .select({ id: messages.id })
+          .from(messages)
+          .where(askedThere(ctx.orgId, requester))
+          .limit(1);
+        const note = ` What they asked for before still goes to their ${promptName(surface)}: if they want that stopped, call ${STOP_OWN_CHAT_TOOL}.`;
+        return set ? { ...out, content: `${out.content}${note}` } : out;
+      }
+      const { wish, note } = await takeToldThere(ctx, requester, { again: "call this again with outside_chat" });
       if (wish) {
-        // Joined to one set for an earlier request: that request is what it comes back to.
-        const set = (out.data as { followUp?: { id: string; merged?: boolean } } | undefined)?.followUp;
-        const other = set?.merged ? await rootMessageId(ctx.db, ctx.orgId, set.id) : null;
-        for (const id of new Set([ctx.triggerMessageId, ...(other ? [other] : [])]))
+        // Joined to one set for an earlier request, or handed before: that request is what it comes back to.
+        const data = out.data as
+          | { followUp?: { id: string; merged?: boolean }; agentNote?: { agentId: string; duplicate?: boolean } }
+          | undefined;
+        const earlier = data?.followUp?.merged
+          ? await rootMessageId(ctx.db, ctx.orgId, data.followUp.id)
+          : data?.agentNote?.duplicate
+            ? await rootOfLastNote(ctx, data.agentNote.agentId, requester)
+            : null;
+        for (const id of new Set([ctx.triggerMessageId, ...(earlier ? [earlier] : [])]))
           await ctx.db
             .update(messages)
             .set({ meta: sql`jsonb_set(${messages.meta}, ${`{${KEY}}`}, ${JSON.stringify(wish)}::jsonb)` })
             .where(and(eq(messages.orgId, ctx.orgId), eq(messages.id, id), eq(messages.authorUserId, requester)));
       }
       return { ...out, content: `${out.content}${note}` };
+    },
+  };
+};
+
+export const STOP_OWN_CHAT_TOOL = "stop_outside_chat";
+
+/** Takes the wish off what a person asked to hear of on their own chat and is still to come, but a routine's. */
+export const stopOwnChatTool = (surface: string): ToolDefinition => {
+  const name = promptName(surface);
+  return {
+    name: STOP_OWN_CHAT_TOOL,
+    description: `When the person no longer wants to be told on their ${name}: what comes back later of the work you handed an agent and of the follow-ups they asked for stays in the app. The work itself goes on. For a routine or a reminder, update_routine with outside_chat false instead.`,
+    scope: "",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    describe: () => ({ title: `Stop on ${name}` }),
+    async execute(_input, ctx) {
+      const requester = await personBehindCall(ctx);
+      const stopped = requester
+        ? await ctx.db
+            .update(messages)
+            .set({ meta: sql`${messages.meta} - ${KEY}` })
+            .where(askedThere(ctx.orgId, requester))
+            .returning({ id: messages.id })
+        : [];
+      const routinesToo = "A routine or a reminder that goes there: update_routine with outside_chat false.";
+      return {
+        content: stopped.length
+          ? `Stopped: what comes back of the work and the follow-ups they asked for is told only in the app. ${routinesToo}`
+          : `Nothing of theirs waits to go to their ${name}. ${routinesToo}`,
+      };
     },
   };
 };
@@ -194,12 +333,15 @@ type Posted = {
   meta: Record<string, unknown>;
 };
 
-/** The wish behind what an agent posted, and whether it comes at a moment the person named (a one-off). */
+/**
+ * The wish behind what an agent posted. `onTime`: it comes at a moment the person named (a one-off). `next`: another
+ * report of the same follows it, which says why this one didn't go (`toldThereNote`).
+ */
 async function wishBehind(
   db: Database,
   orgId: string,
   m: Posted,
-): Promise<{ wish: ToldThere; onTime: boolean } | null> {
+): Promise<{ wish: ToldThere; onTime: boolean; next: boolean } | null> {
   const routineId = (m.meta.routine as { id?: unknown } | undefined)?.id;
   if (typeof routineId === "string") {
     const [routine] = await db
@@ -209,7 +351,8 @@ async function wishBehind(
     const wish = toldThereIn(routine?.target);
     // Whoever took the routine over never asked for this.
     if (!routine || !wish || wish.off || routine.creator !== wish.userId) return null;
-    return { wish, onTime: routine.triggerType === "once" };
+    const once = routine.triggerType === "once";
+    return { wish, onTime: once, next: !once };
   }
   if (!m.runId) return null;
   const [run] = await db
@@ -224,7 +367,7 @@ async function wishBehind(
     .from(messages)
     .where(and(eq(messages.orgId, orgId), eq(messages.id, root)));
   const wish = toldThereIn(asked?.meta);
-  return wish && !wish.off && wish.userId === asked?.author ? { wish, onTime: false } : null;
+  return wish && !wish.off && wish.userId === asked?.author ? { wish, onTime: false, next: false } : null;
 }
 
 /** When the quiet hours `at` is in end in `zone`; null outside them. */
@@ -234,13 +377,94 @@ function quietUntil(at: Date, zone: string, { quietFrom, quietTo }: NudgeSetting
   return new Date(at.getTime() + (((quietTo - now.hour + 24) % 24) * 60 - now.minute) * 60_000);
 }
 
+type Missed = "limit" | "silent" | "unlinked" | "unsent";
+
+/** `line` as a conversation's message says it to `userId`: among others, to the one it is for. */
+async function sayTo(
+  db: Executor,
+  channelId: unknown,
+  userId: string,
+  line: "Unlinked" | "Limit" | "LimitNow" | "Unsent" | "UnsentNow",
+): Promise<string> {
+  const [place] =
+    typeof channelId === "string"
+      ? await db
+          .select({ kind: channels.kind, handle: organizationMembers.handle })
+          .from(channels)
+          .innerJoin(
+            organizationMembers,
+            and(eq(organizationMembers.orgId, channels.orgId), eq(organizationMembers.userId, userId)),
+          )
+          .where(eq(channels.id, channelId))
+      : [];
+  const said = serverText(await personLocale(db, userId), `chat.body.toldThere${line}`, {
+    surface: surfaceOn()?.name ?? "",
+  });
+  return place && place.kind !== "dm" && place.handle ? `@${place.handle} ${said}` : said;
+}
+
+/**
+ * Notes on a message why it stayed in the app: the routine's next report says it (`toldThereNote`). With no next one (a
+ * reminder, a follow-up, work handed over), the message itself ends with it, once.
+ */
+async function stayedHere(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  m: Pick<Posted, "id" | "createdAt" | "channelId" | "meta">,
+  found: { wish: ToldThere; next: boolean },
+  why: Missed,
+): Promise<void> {
+  // A sealed message's body holds none of its words.
+  const line =
+    found.next || m.meta.sealedBody !== undefined
+      ? null
+      : await sayTo(
+          deps.db,
+          m.channelId,
+          found.wish.userId,
+          why === "unlinked" ? "Unlinked" : why === "limit" ? "LimitNow" : "UnsentNow",
+        );
+  const [said] = await deps.db
+    .update(messages)
+    .set({
+      meta: sql`jsonb_set(${why === "limit" ? sql`${messages.meta} - 'surfaceRelay'` : messages.meta}, '{toldThereMissed}', to_jsonb(${why}::text))`,
+      ...(line ? { body: sql`${messages.body} || ${`\n\n${line}`}` } : {}),
+    })
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.id, m.id),
+        inMillisecondOf(messages.createdAt, m.createdAt),
+        sql`not ${messages.meta} ? 'toldThereMissed'`,
+      ),
+    )
+    .returning();
+  if (line && said && deps.pubsub) await publishMessageCreated(deps.pubsub, messageView(said));
+}
+
+/** The service refused what a person asked to be told there: a message no other follows says so itself. */
+export async function toldThereUnsent(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  m: Posted,
+): Promise<void> {
+  const found = await wishBehind(deps.db, orgId, m);
+  if (found && !found.next) await stayedHere(deps, orgId, m, found, "unsent");
+}
+
 /**
  * Sends what an agent posted to the outside chat of the person who asked to be told there, as a relay to themselves
  * (`relay.ts`): under its limits, and as the service's notice where its chat app takes no first message. Called for
  * each posted message by its `notifications.message` job; true when the app stays quiet about it unless it isn't sent,
  * as for any relay. In a conversation with others, or once `held` by quiet hours, the app tells it as always.
  */
-export async function queueToldThere(db: Database, orgId: string, messageId: string, held = false): Promise<boolean> {
+export async function queueToldThere(
+  deps: { db: Database; pubsub?: PubSub },
+  orgId: string,
+  messageId: string,
+  held = false,
+): Promise<boolean> {
+  const { db } = deps;
   if (!surfaceOn()) return false;
   const [m] = await db
     .select({
@@ -284,10 +508,14 @@ export async function queueToldThere(db: Database, orgId: string, messageId: str
   const access = await requireChannelAccess(db, userId, orgId, m.channelId).catch(() => null);
   if (!access) return false;
   const { state, link } = await outsideChatOf(db, orgId, userId);
-  if (link?.id !== linkId) return false;
-  const missed = (why: Missed) => mark(sql`jsonb_set(${messages.meta}, '{toldThereMissed}', to_jsonb(${why}::text))`);
+  if (state === "closed") return false;
+  if (link?.id !== linkId) {
+    // A routine's next report says it and ends the wish.
+    if (!found.next) await stayedHere(deps, orgId, m, found, "unlinked");
+    return false;
+  }
   if (state !== "ready") {
-    await missed("silent");
+    await stayedHere(deps, orgId, m, found, "silent");
     return false;
   }
   if (held) {
@@ -324,15 +552,11 @@ export async function queueToldThere(db: Database, orgId: string, messageId: str
   await mark(sql`jsonb_set(${messages.meta}, '{surfaceRelay}', ${JSON.stringify(relay)}::jsonb)`);
   const queued = await queueSurfaceRelay(db, { orgId, linkId, requesterId: userId, recipientId: userId, message: m });
   if ("refused" in queued) {
-    await mark(
-      sql`jsonb_set(${messages.meta} - 'surfaceRelay', '{toldThereMissed}', to_jsonb(${"limit" satisfies Missed}::text))`,
-    );
+    await stayedHere(deps, orgId, m, found, "limit");
     return false;
   }
   return !also;
 }
-
-type Missed = "limit" | "silent";
 
 /**
  * What a routine's report says besides its own words about the chat its person asked to be told on (`line`): that the
@@ -353,29 +577,13 @@ export async function toldThereNote(
     .where(and(eq(routines.orgId, orgId), eq(routines.id, routineId)));
   const wish = toldThereIn(routine?.target);
   if (!routine || !wish || wish.off || routine.creator !== wish.userId) return nothing;
-  const say = async (why: "toldThereUnlinked" | "toldThereLimit" | "toldThereUnsent") => {
-    const { channelId } = routine.target;
-    const [place] =
-      typeof channelId === "string"
-        ? await tx
-            .select({ kind: channels.kind, handle: organizationMembers.handle })
-            .from(channels)
-            .innerJoin(
-              organizationMembers,
-              and(eq(organizationMembers.orgId, channels.orgId), eq(organizationMembers.userId, wish.userId)),
-            )
-            .where(eq(channels.id, channelId))
-        : [];
-    const line = serverText(await personLocale(tx, wish.userId), `chat.body.${why}`, { surface: surface.name });
-    // Among others, it is said to the one it is for.
-    return place && place.kind !== "dm" && place.handle ? `@${place.handle} ${line}` : line;
-  };
+  const say = (line: Parameters<typeof sayTo>[3]) => sayTo(tx, routine.target.channelId, wish.userId, line);
   if ((await activeLinkOf(tx, wish.userId))?.id !== wish.linkId) {
     await tx
       .update(routines)
       .set({ target: withToldThere(routine.target, null) })
       .where(and(eq(routines.orgId, orgId), eq(routines.id, routineId)));
-    return { asked: false, line: await say("toldThereUnlinked") };
+    return { asked: false, line: await say("Unlinked") };
   }
   const [last] = await tx
     .select({ meta: messages.meta, outcome: surfaceDeliveries.outcome })
@@ -387,6 +595,6 @@ export async function toldThereNote(
     .limit(1);
   const missed = last?.meta.toldThereMissed ?? (last?.outcome === "unsent" || last?.outcome === "fallback");
   if (!last || !missed) return { asked: true, line: null };
-  const line = last.meta.toldThereSaid === true ? null : missed === "limit" ? "toldThereLimit" : "toldThereUnsent";
+  const line = last.meta.toldThereSaid === true ? null : missed === "limit" ? "Limit" : "Unsent";
   return { asked: true, line: line && (await say(line)), said: { toldThereSaid: true } };
 }
