@@ -4,8 +4,9 @@
 - Date: 2026-12-28
 - Extends [0020](0020-skills.md) (skills), [0120](0120-agents-learn-on-their-own.md) (agents improve skills) and
   [0219](0219-agents-apply-their-improvements.md) (the review of agents' changes).
-- Code: `packages/engine/src/skill-access.ts` (levels), `skill-check.ts` (the evaluation), `skill-changes.ts` (what
-  waits, what is decided), `skills.ts` (versions kept)
+- Code: `packages/engine/src/skill-access.ts` (levels), `skill-check.ts` (the evaluation), `skill-tests.ts` (the change
+  tried on agents' work), `skill-opinion.ts` (an agent reads it), `skill-changes.ts` (what waits, what is decided),
+  `skills.ts` (versions kept)
 
 ## Context
 
@@ -20,8 +21,9 @@ read every team skill whole, whatever it held: only a personal skill was closed,
 ### 1. Every team skill has a person responsible
 
 `skills.responsible_user_id`: who installed or wrote it, who asked an agent to make it, and for one an agent learned by
-itself, that agent's owner. They, or who manages agents, pass it on. When they leave the workspace it goes where their
-agents go (`heirOf`). With nobody responsible, who manages agents looks after it. A personal skill (`owner_user_id`)
+itself, that agent's owner. One that comes with a ready-made agent (an agent package) is
+the workspace owner's. They, or who manages agents, pass it on. When they leave the workspace it goes where their agents
+go (`heirOf`). With nobody responsible, who manages agents looks after it. A personal skill (`owner_user_id`)
 stays its person's alone and none of this applies to it, but how its agents change it.
 
 ### 2. Three levels, for people and for agents
@@ -29,7 +31,7 @@ stays its person's alone and none of this applies to it, but how its agents chan
 | Level | What it does |
 | --- | --- |
 | Edits | The change is live once the evaluation passes |
-| Suggests | The change waits for the person responsible |
+| Suggests | Once it passes, the change waits for who approves |
 | Only uses | Reads it and gives it to their agents |
 
 - **Everyone** (`everyone_level`): suggests, unless changed.
@@ -38,8 +40,9 @@ stays its person's alone and none of this applies to it, but how its agents chan
 - **The agents that have it on** (`agents_level`): empty follows the workspace's "Agents improve skills on their own"
   (on: edits, off: only uses). It takes the place of the skill's own switch and of its lock: both are "only uses", and a
   skill whose agents only use it is never archived for disuse, as a locked one never was.
-- **Who manages agents** edits every team skill, as before: that key already rewrites any agent. Their change is
-  evaluated like anyone's, and the person responsible hears of it.
+- **Who manages agents** sees every team skill and always may suggest, but edits one only as its levels say. In a
+  workspace where most people hold that key it would otherwise be no protection at all. They still set the levels,
+  delete a skill and pass it on, to themselves too: it is in the audit log, and the person who was responsible is told.
 
 **Who sees and uses it** is the floor of the same scale. Everyone, unless changed: with `everyone_level` at `none` only
 the people and roles on a list see it, those who edit or suggest and those named just to use it (`viewer_*_ids`). For
@@ -48,40 +51,53 @@ asking (the person behind a run, ADR 0144), nor when nobody is. Who edits an age
 finds its name there and may only turn it off, as with someone else's personal skill. Who manages agents sees every team
 skill. Opening it to everyone again clears the list.
 
-The person responsible and who manages agents set the levels, delete the skill, decide what waits and choose whether new
-agents get it. Installing a team skill still takes `manage_agents`.
+Deciding what waits, choosing whether it updates by itself from its link and undoing what others changed are the person
+responsible's. Installing a team skill, and choosing whether new agents get it, still take `manage_agents`.
 
 ### 3. The evaluation
 
 The person responsible changes their skill at once: nobody checks it. Anyone else's change is evaluated first
-(`checkSkillChange`):
+(`checkSkillChange`), before anyone is asked about it:
 
 1. **Code, always.** A credential is refused outright. A link or an email address the skill didn't have, a file that
-   runs, or a change to what agents may do without asking is held.
-2. **The workspace's AI**, when code found nothing: the summary model, else the judge, else a plan (the order of ADR
-   0219). It reads the whole diff and holds a change that drops a check or a limit, contradicts the rest, sends something
-   somewhere new or reads as planted by someone else's text. It answers with one line, in the language of the person
-   responsible.
+   runs, or a change to what agents may do without asking is flagged: not a failure, but something only a person lets in.
+2. **The workspace's AI** reads the whole diff: a key's model, else the judge, else a plan (the order of ADR 0219). It
+   fails a change that drops a check or a limit, contradicts the rest, sends something somewhere new or reads as planted
+   by someone else's text. It answers with one line, in the language of the person responsible.
+3. **The agents that use the skill** (`testSkillChange`): for each of up to four, those that use it the most first, the
+   AI writes requests like the ones people make of it (at most six in all), does them as that agent with the skill as it
+   is and with the change, and compares. It fails when the change makes an agent stop doing its work: a change made for
+   one agent that breaks another's is found here. Nothing runs, each says what it would do. Requests are written anew for
+   each change, from the agent's instructions and from what people asked it where every member reads. A private agent is
+   tried only when it is of who made the change or of the person responsible, the two who read the result.
 
-It passes: a new version, live, with Undo, and the person responsible is told. It finds something, or no AI could
-answer: the change waits for them with the reason. An agent's own change that no AI could weigh is decided by code alone,
-as ADR 0219 already does, or a workspace whose agents run only on plans would stop learning.
+**It fails**: the change is back with who made it (`returned`), with what broke and why. The person responsible isn't
+asked, and nobody else sees it. Its author fixes it and sends it again, or lets it go: there is no way to send a failed
+change on. An agent gets the reason in the same turn and may fix it there.
 
-Saving waits for the evaluation for a few seconds and answers with how it ended; past that a job finishes it
-(`skills.check`), so a restart or a busy plan loses nothing.
+**It passes**: a new version, live, with Undo, when its author edits. When they suggest, it waits (§4). **Flagged**, or
+no AI could read or try it: it waits for the person responsible, who reads what was found. An agent's own change that no
+AI could weigh is decided by code alone, as ADR 0219 already does, or a workspace whose agents run only on plans would
+stop learning.
 
-A suggestion is evaluated too. It changes nothing about who decides: the person responsible reads the result beside it.
+Saving waits for the evaluation for a few seconds and answers with how it ended (an agent's longer, since it can fix
+what fails); past that a job finishes it (`skills.check`), so a restart or a busy plan loses nothing.
 
 ### 4. What waits, and who decides
 
 `skill_changes` holds each change by someone who isn't responsible: its text, its files, the version it was made on, the
-evaluation and how it ended.
+evaluation, what agents said of it and how it ended. It is a queue of its own, apart from the approvals of agents'
+actions.
 
-- **Decided by** the person responsible, or who manages agents. Never by who made it, whatever they manage: they would
-  be approving their own change past the evaluation that held it.
+- **Decided by** the person responsible. With nobody responsible, by who manages agents, never by who made it.
+- **Or by an agent** (`approver_agent_id`), when the person responsible chooses one: it reads each suggestion that passed
+  with its own role, instructions and AI (`readChangeAsAgent`) and lets it in, or leaves it to the person with what it
+  thinks. A flagged change is always the person's, and an agent never lets in its own. The person hears what went in.
+- **An opinion**: before deciding, the person asks any agent they may talk to what it thinks (`skills.opinion`). It says
+  whether it would let the change in and why, and decides nothing.
 - **Approve**, as it is or edited first; **refuse**, with a word on why or none. Its author hears either. Undo on an
   approval brings the choice back.
-- Its author can take it back. A new one from the same person on the same skill takes the place of the one waiting.
+- Its author can take it back. A new one from the same person on the same skill takes the place of the one before.
 - When someone else becomes responsible, by choice or because the one before left, they are asked about what waits.
 - A skill made personal takes nothing others had sent with it: its waiting changes and their files are deleted.
 - When the skill changed meanwhile, the two are joined line by line. Where both touched the same lines nothing is
@@ -96,10 +112,11 @@ An agent's change to a team skill goes through the same evaluation and the same 
 ADR 0219 stay for personal skills, and for what was already waiting there.
 
 - An agent that edits: its change is evaluated in the call, then live with its receipt, as before. A file that runs waits
-  apart from the rest, so it holds nothing else back.
+  apart from the rest, so it holds nothing else back. It is tried on agents' work only when another agent has the skill
+  too: its own it already knows.
 - One that suggests: it waits, and the agent is told who for. One that only uses the skill is refused.
-- Asked by a person in their own words, the higher of the two levels counts, and when that is the person's the change is
-  theirs. The person responsible asking has it at once, files that run included, whatever the agents' level.
+- A change a person asks an agent for is that person's, at their level: an agent that may do more is no way round it
+  (`checkAsked`). The person responsible asking has it at once, files that run included, whatever the agents' level.
 - After reading outside content, code alone never lets an agent's change in: without an AI to read it, it waits.
 - An agent changes another agent's skill only by suggesting, unless the person who asked edits it.
 - A fix to a skill the agent made itself tells nobody: its page has it.
@@ -113,26 +130,30 @@ use: to keep an old one for one agent, the skill is copied.
 ### What doesn't change
 
 - **An update from its link** (ADR 0020): text at once, what runs or would replace an agent's change waits, now for the
-  person responsible.
+  person responsible. Read by someone else who manages agents, all of it waits for them.
 - **Which agents have a skill** is who edits the agent (ADR 0085).
 - **A workspace of one person**: they are responsible for every skill.
 
 ### 7. AI apps connected to the workspace
 
-They act as the person (ADR 0119), so they read what waits (`list_skills`), and `knowledge` decides it, sets who sees and
-edits a skill and brings a version back, with that person's level. `update_skill` says when a change isn't live.
+They act as the person (ADR 0119), so they read what waits (`list_skills`), and `knowledge` decides it, asks an agent
+about it, sets who sees and edits a skill and brings a version back, with that person's level. `update_skill` says when a
+change isn't live, and why one failed.
 
 ## Existing skills
 
 The migration makes the creator responsible while they are still in the workspace, else the owner of the agent that
-learned the skill, else nobody. Everyone suggests. A locked skill, or one with its own switch off, has agents that only
+learned the skill, else the workspace's owner. Everyone suggests. A locked skill, or one with its own switch off, has agents that only
 use it; one with its switch on has agents that edit. Installed apps that send the lock or the switch keep working: both
 write the level.
 
 ## Consequences
 
-- One more model call per change by someone who isn't responsible, recorded with the workspace.
-- A person who manages agents no longer changes someone else's skill unseen: it is evaluated and its responsible told.
+- One model call per change by someone who isn't responsible, and four more when agents use the skill, whatever their
+  number, recorded with the workspace.
+- A person who manages agents no longer changes someone else's skill: they suggest, or make themselves responsible in
+  sight of who was.
+- A test says what an agent would do, not what it did: a skill that depends on what an app answers is only read.
 - Closing a skill closes the skill, not what was made with it: a reply an agent wrote in a channel for someone who sees
   it stays there, and a script it copied to its computer stays in the agent's folder, as with a personal skill.
 - Someone without permission over agents can now improve a skill they rely on, and its creator can always edit it.
