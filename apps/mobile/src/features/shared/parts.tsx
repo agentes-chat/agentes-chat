@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, type TextLayoutEvent, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { needsHeaderBlur, TAB_BADGE } from "@/lib/nav";
+import { useScreenReaderOn } from "@/lib/screen-reader";
 import {
   BarPressable,
   Button,
@@ -383,6 +384,7 @@ function NativeHeader({
   const wordOff = action?.disabled ?? false;
   const wordOpens = action?.opens ?? false;
   const wordBusy = action?.busy ?? false;
+  const quiet = useScreenReaderOn() ? null : colors.faint;
   const actionOptions = useHeaderActionOptions({ right: actions, lead });
   const hasActions = (actions?.length ?? 0) > 0 || lead != null;
   // Stable options: `setOptions` runs when the title or the presence of actions change, not on
@@ -412,18 +414,7 @@ function NativeHeader({
             )
           : text,
       ...(word !== null && IOS
-        ? {
-            unstable_headerRightItems: () => [
-              {
-                type: "button" as const,
-                label: word,
-                accessibilityLabel: word,
-                variant: wordVariant(wordOpens, wordOff),
-                disabled: wordOff,
-                onPress: () => press.current?.(),
-              },
-            ],
-          }
+        ? { unstable_headerRightItems: () => [wordItem(word, wordOff, wordOpens, quiet, () => press.current?.())] }
         : // Said either way: a screen's options merge, so a bar that drops its system buttons for `right` would keep
           // them from the earlier options, and they hide `right` on iOS.
           IOS
@@ -453,7 +444,9 @@ function NativeHeader({
               </View>
             )
           : undefined,
-      ...(hasActions ? withWord(actionOptions, word, wordOff, wordOpens, wordBusy, () => press.current?.()) : null),
+      ...(hasActions
+        ? withWord(actionOptions, word, wordOff, wordOpens, wordBusy, quiet, () => press.current?.())
+        : null),
     }),
     [
       hasActions,
@@ -477,6 +470,7 @@ function NativeHeader({
       wordOff,
       wordOpens,
       wordBusy,
+      quiet,
     ],
   );
   // Nothing of its own in the screen, only its options: the navigator finds a screen's list through its first
@@ -501,6 +495,23 @@ const wordVariant = (opens: boolean, disabled: boolean) =>
   opens || (disabled && liquidGlass) ? ("plain" as const) : liquidGlass ? ("prominent" as const) : ("done" as const);
 
 /**
+ * The word as an item of the iPhone's bar. One that can't be pressed yet ("Create" with nothing written) is quiet but
+ * still read, as the bar's other words (`useHeaderActionOptions`): over glass the system dims one it has off to a shade
+ * off the page. So it stays on there, in the `quiet` ink, and does nothing here. Null: a screen reader has to say it is
+ * off.
+ */
+const wordItem = (label: string, off: boolean, opens: boolean, quiet: string | null, onPress: () => void) => ({
+  type: "button" as const,
+  label,
+  accessibilityLabel: label,
+  variant: wordVariant(opens, off),
+  ...(off && quiet ? { labelStyle: { color: quiet } } : { disabled: off }),
+  onPress: () => {
+    if (!off) onPress();
+  },
+});
+
+/**
  * A word and buttons together on a bar (a task's "Mark done" beside its "…"): on iOS the word at the bar's end, the
  * system's own buttons before it. On Android the word's button first, then our icon buttons: Material 3's top app bar
  * ends with its overflow menu, so the "…" stays the last thing in the bar. While what the word does is under way
@@ -512,6 +523,7 @@ function withWord(
   disabled: boolean,
   opens: boolean,
   busy: boolean,
+  quiet: string | null,
   onPress: () => void,
 ): NativeStackNavigationOptions {
   if (word === null) return opts;
@@ -520,14 +532,7 @@ function withWord(
     return {
       ...opts,
       unstable_headerRightItems: (props) => [
-        {
-          type: "button" as const,
-          label: word,
-          accessibilityLabel: word,
-          variant: wordVariant(opens, disabled),
-          disabled,
-          onPress,
-        },
+        wordItem(word, disabled, opens, quiet, onPress),
         ...(items?.(props) ?? []),
       ],
     };
