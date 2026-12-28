@@ -25311,6 +25311,7 @@
       "returnCanceledYou": "Vous avez annulé le suivi",
       "returnCanceledBy": "Suivi annulé par {{name}}"
     },
+    "partlyContinued": "Seules {{done}} tâches sur {{total}} ont repris.",
     "empty": {
       "title": "Aucun agent ne travaille en ce moment",
       "body": "Quand un agent commence une tâche, elle apparaît ici."

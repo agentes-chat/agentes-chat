@@ -23690,6 +23690,7 @@
       "returnCanceledYou": "あなたがフォローアップを取り消しました",
       "returnCanceledBy": "{{name}}がフォローアップを取り消しました"
     },
+    "partlyContinued": "{{total}}件中{{done}}件のタスクだけを再開しました。",
     "empty": {
       "title": "今作業中のエージェントはいません",
       "body": "エージェントがタスクを始めると、ここに表示されます。"

@@ -25163,6 +25163,7 @@
       "returnCanceledYou": "Cancelaste el seguimiento",
       "returnCanceledBy": "Seguimiento cancelado por {{name}}"
     },
+    "partlyContinued": "Solo {{done}} de {{total}} tareas continuaron.",
     "empty": {
       "title": "Ningún agente está trabajando ahora",
       "body": "Cuando un agente empiece una tarea, aparecerá aquí."

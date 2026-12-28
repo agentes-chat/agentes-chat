@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import type { ApiClient, EndedTask } from "@agenteschat/client";
+import { type ApiClient, ApiError, type EndedTask } from "@agenteschat/client";
 import { now } from "../native";
 import { ADA_ID, asked, controls, ENG_ID, leavable, phone, press, pull, seedState, show, tell, words } from "../render";
 import { creditStop } from "./fixtures";
@@ -68,6 +68,31 @@ test("hundreds of them are drawn a few at a time, and all of them go on in as ma
   await press("Continue all (230)");
   expect(continued(state).map((ids) => ids.length)).toEqual([100, 100, 30]);
   expect(new Set(continued(state).flat()).size).toBe(230);
+});
+
+/** 230 to continue, on a server that refuses the third call of them with `error`. */
+async function continueSome(error: ApiError) {
+  const state = workspace(Array.from({ length: 230 }, (_, i) => stop({ runId: `e${i}`, label: `Task ${i}` })));
+  await show(<TaskManagerScreen />, {
+    state,
+    server: (api) => {
+      if (!api.working?.continueTasks) return;
+      const { continueTasks } = api.working;
+      api.working.continueTasks = (...args) =>
+        continued(state).length < 2 ? continueTasks(...args) : Promise.reject(error);
+    },
+  });
+  await press("Continue all (230)");
+}
+
+test("a later call refused after others went on says how many did, and why the rest didn't", async () => {
+  await continueSome(new ApiError(429, "rate_limited", "Too many requests"));
+  expect(words()).toMatch(/Only 200 of 230 tasks went on\.\s*Too many tries/);
+});
+
+test("a session that ended between two calls is said as that, so signing in again is what comes next", async () => {
+  await continueSome(new ApiError(401, "unauthorized", "Sign in"));
+  expect(words()).not.toContain("tasks went on");
 });
 
 test("a list with nothing to continue stays folded", async () => {

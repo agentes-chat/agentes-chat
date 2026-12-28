@@ -23872,6 +23872,7 @@
       "returnCanceledYou": "你取消了跟进",
       "returnCanceledBy": "{{name}} 取消了跟进"
     },
+    "partlyContinued": "{{total}} 个任务中只有 {{done}} 个已继续。",
     "empty": {
       "title": "现在没有智能体在工作",
       "body": "智能体开始任务后，任务会显示在这里。"

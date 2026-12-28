@@ -23791,6 +23791,7 @@
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
       "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"
     },
+    "partlyContinued": "Hanya {{done}} dari {{total}} tugas yang dilanjutkan.",
     "empty": {
       "title": "Tidak ada agen yang bekerja sekarang",
       "body": "Saat agen memulai tugas, tugas itu muncul di sini."

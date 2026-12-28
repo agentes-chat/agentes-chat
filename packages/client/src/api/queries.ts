@@ -48,6 +48,7 @@ import {
   answerWithin,
   isGone,
   noAnswer,
+  PartlyContinued,
   type SendRetryWait,
   sendFailureOf,
   sendRetries,
@@ -11405,8 +11406,13 @@ export function useContinueTasks(orgId: string) {
       const { working } = api;
       if (!working?.continueTasks) throw new Error("This server can't continue tasks yet");
       let continued = 0;
-      for (let i = 0; i < runIds.length; i += CONTINUED_AT_ONCE)
-        continued += (await working.continueTasks(orgId, runIds.slice(i, i + CONTINUED_AT_ONCE))).continued;
+      try {
+        for (let i = 0; i < runIds.length; i += CONTINUED_AT_ONCE)
+          continued += (await working.continueTasks(orgId, runIds.slice(i, i + CONTINUED_AT_ONCE))).continued;
+      } catch (error) {
+        // An ended session stays itself: the apps take the person to sign in by it.
+        throw continued === 0 || sessionEnded(error) ? error : new PartlyContinued(continued, runIds.length, error);
+      }
       return { continued };
     },
     onSettled: () => {

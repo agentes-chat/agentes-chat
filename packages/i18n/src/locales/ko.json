@@ -23682,6 +23682,7 @@
       "returnCanceledYou": "내가 후속 확인을 취소함",
       "returnCanceledBy": "{{name}}이(가) 후속 확인을 취소함"
     },
+    "partlyContinued": "작업 {{total}}개 중 {{done}}개만 이어서 시작했습니다.",
     "empty": {
       "title": "지금 작업 중인 에이전트가 없어요",
       "body": "에이전트가 작업을 시작하면 여기에 표시돼요."

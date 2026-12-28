@@ -25979,6 +25979,8 @@ export const ptBR = {
       returnCanceledYou: "Você cancelou o retorno",
       returnCanceledBy: "Retorno cancelado por {{name}}",
     },
+    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
+    partlyContinued: "Só {{done}} de {{total}} tarefas continuaram.",
     empty: {
       title: "Nenhum agente trabalhando agora",
       body: "Quando um agente começar uma tarefa, ela aparece aqui.",

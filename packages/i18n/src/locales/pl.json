@@ -26031,6 +26031,7 @@
       "returnCanceledYou": "Anulowano follow-up",
       "returnCanceledBy": "Follow-up anulowany przez: {{name}}"
     },
+    "partlyContinued": "Wznowiono tylko {{done}} z {{total}} zadań.",
     "empty": {
       "title": "Żaden agent teraz nie pracuje",
       "body": "Gdy agent zacznie zadanie, pojawi się ono tutaj."

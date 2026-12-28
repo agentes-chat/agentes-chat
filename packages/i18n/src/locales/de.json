@@ -24472,6 +24472,7 @@
       "returnCanceledYou": "Du hast die Rückmeldung abgesagt",
       "returnCanceledBy": "Rückmeldung abgesagt von {{name}}"
     },
+    "partlyContinued": "Nur {{done}} von {{total}} Aufgaben gehen weiter.",
     "empty": {
       "title": "Gerade arbeitet kein Agent",
       "body": "Sobald ein Agent eine Aufgabe beginnt, erscheint sie hier."

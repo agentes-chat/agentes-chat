@@ -24650,6 +24650,7 @@
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
       "returnCanceledBy": "Opvolging geannuleerd door {{name}}"
     },
+    "partlyContinued": "Slechts {{done}} van de {{total}} taken gaan verder.",
     "empty": {
       "title": "Er werkt nu geen agent",
       "body": "Zodra een agent een taak begint, verschijnt die hier."
