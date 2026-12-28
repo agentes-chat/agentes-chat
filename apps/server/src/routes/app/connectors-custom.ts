@@ -74,7 +74,7 @@ export const OthersQuery = z.object({
 
 const CodingMode = z.enum(CODING_MODES).openapi("CodingMode", {
   description:
-    "A coding app's connection (ADR 0320 addendum of 2026-12-26): how much the app does on its own in a session an agent starts, `ask` asks in the app before each action, `edits` accepts file edits, `auto` (the default) lets the AI approve routine actions and ask about risky ones, `full` runs everything. When the app refuses `auto` or `full`, the session starts in the app's own default.",
+    "A coding app's connection (ADR 0320 addendum of 2026-12-26): how much the app does on its own in a session an agent starts, `ask` asks in the app before each action, `edits` accepts file edits, `auto` (the default) lets the AI approve routine actions and ask about risky ones, `full` runs everything. When the app refuses `auto`, the session starts in `edits`, or in `ask` if it refuses that too, never in anything looser. When it refuses `full`, it starts in the app's own default.",
 });
 
 const CustomServer = z
@@ -466,7 +466,7 @@ export function customConnectorRoutes(deps: AppDeps) {
       security,
       summary: "Save the label and the classification of each tool",
       description:
-        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` applies a level but leaves a guessed tool marked new. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
+        "Sensitive tools may only be `approval` or `off` (400 otherwise). Only the tools given change. `confirmed: false` applies a level but leaves a guessed tool marked new, and one the server marks destructive goes on asking. `useInstructions`, when given, turns the server's own instructions on or off for agents.",
       request: {
         params: ServerParams,
         body: body(

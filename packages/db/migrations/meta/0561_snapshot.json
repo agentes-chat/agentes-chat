@@ -1,6 +1,6 @@
 {
-  "id": "62a46094-939a-4207-bc0b-6f649d9967a7",
-  "prevId": "d3641241-e21c-43f7-98bb-90f1c7708c42",
+  "id": "851604b5-893a-4951-9fce-143114aeadd5",
+  "prevId": "5074b93b-a01e-4b63-8dd1-10b28f8032b0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -31125,6 +31125,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "sender_sha256": {
+          "name": "sender_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "file_name": {
           "name": "file_name",

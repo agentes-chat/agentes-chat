@@ -30524,6 +30524,9 @@
   "aiAccounts.useReason.not_allowed": {
     "value": "Not open to your agents"
   },
+  "aiAccounts.useReason.no_computer": {
+    "value": "Needs a computer first"
+  },
   "aiAccounts.unnamed": {
     "value": "Unnamed account"
   },
@@ -32292,7 +32295,7 @@
     "value": "In T3 Code, open Settings → Sharing & access and copy the MCP URL. If your computer is on a private network, turn on T3 Connect."
   },
   "coding.t3Access": {
-    "value": "Connect the app for your team and approve supervised access in T3 Code. Check which agents can use the connection and which tools they can use."
+    "value": "Connect the app for your team and approve access in T3 Code. Check which agents can use the connection and which tools they can use."
   },
   "coding.t3AboveAccess": {
     "value": "T3 Code refused this. The session has more access there than agentes.chat does. Set it back to Supervised or reply in T3 Code."
