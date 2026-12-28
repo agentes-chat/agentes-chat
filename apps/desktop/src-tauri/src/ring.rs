@@ -599,11 +599,11 @@ mod system {
 
 /// Linux. On X11 (and so under XWayland) a window can ask to appear without the keyboard, and the window manager may
 /// still leave it behind. On Wayland no window can ask for either, and one that appears may be handed the keyboard:
-/// there it stays where it is and the ring has its notification. On GNOME's X11 too: its window manager keeps the window
-/// under the one in use whatever it asks, and marks it as calling, which its shell makes a notification of
-/// (`dock::call`).
+/// there it stays where it is and the ring has its notification. On GNOME's X11 too where the window in use would cover
+/// it (`gnome_covers`).
 #[cfg(target_os = "linux")]
 mod system {
+    use gtk::glib::translate::{from_glib_full, ToGlibPtr};
     use gtk::prelude::*;
     use tauri::{AppHandle, Window};
 
@@ -637,9 +637,24 @@ mod system {
         told.recv_timeout(ANSWER_WITHIN).unwrap_or(false)
     }
 
+    /// GNOME's window manager puts a window that asks for no keyboard just under the one in use, and never raises over
+    /// that one a window already on screen. Where it leaves ours covered it marks it as calling, which its shell makes a
+    /// notification of (`dock::call`).
+    fn gnome_covers(native: &gtk::ApplicationWindow, was: Was) -> bool {
+        let Some(ours) = native.window() else { return false };
+        // SAFETY: on the main thread, a live screen; what it gives is ours to free, or null with none in use.
+        let in_use: Option<gtk::gdk::Window> =
+            unsafe { from_glib_full(gtk::gdk::ffi::gdk_screen_get_active_window(ours.screen().to_glib_none().0)) };
+        let Some(in_use) = in_use else { return false };
+        was == Was::Behind || ours.frame_extents().intersect(&in_use.frame_extents()).is_some()
+    }
+
     pub fn show(window: &Window, was: Was) -> Option<Before> {
         let native = window.gtk_window().ok()?;
-        if !native.display().type_().name().contains("X11") || crate::dock::on_gnome() {
+        if !native.display().type_().name().contains("X11") {
+            return None;
+        }
+        if crate::dock::on_gnome() && gnome_covers(&native, was) {
             return None;
         }
         crate::comeback::without_keyboard(&native, || {
