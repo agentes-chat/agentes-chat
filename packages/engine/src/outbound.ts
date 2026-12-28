@@ -7,7 +7,8 @@ import {
   urlsIn,
 } from "@agenteschat/adapters";
 import { and, desc, eq, gt, inArray, isNull, not, or, schema, sql } from "@agenteschat/db";
-import { stringsIn } from "./format";
+import { stringsIn, stringsOf } from "./format";
+import { madeByAgent } from "./made-links";
 import type { ToolContext, ToolOutput } from "./tools/types";
 import { IMAGE_SEARCH_TOOL, WEB_FETCH_TOOL, WEB_SEARCH_TOOL } from "./web-tools";
 
@@ -33,14 +34,14 @@ interface RunReads {
   privateText: TextPrints;
   /** What the agent wrote to its browser: where it can make a page or a tool's answer show any address. */
   written: TextPrints;
-  /** What the links it made itself carry of what it read: a service it wrote one to may send it back by email. */
-  made: TextPrints;
+  /** The links people outside sent by email (`sentLinks`), each with the first step that showed it. */
+  mailed: Map<string, { before: number; sentTo: string[] }>;
   names: Map<string, string>;
   /** Null: a call outside a stored run, never cached. */
   runId: string | null;
 }
 
-const bytesOf = (reads: RunReads) => reads.privateText.bytes + reads.written.bytes + reads.made.bytes;
+const bytesOf = (reads: RunReads) => reads.privateText.bytes + reads.written.bytes;
 
 /** Per run, what its steps added so far: each check reads only the steps since the last one. Least recently used first. */
 const cache = new Map<string, RunReads>();
@@ -81,7 +82,10 @@ export const outboundCached = (runId?: string) => {
 /**
  * `outboundUrlProblem` with what this run knows (ADR 0117): `seen` is every address in the conversation (the
  * thread, the channel's latest messages) and in this run's tool results; `privateText` every tool result of the
- * run except the public web's. Null: the agent may open it.
+ * run except the public web's. Null: the agent may open it. A link somebody outside sent by email passes too, whatever
+ * it carries: its sender wrote that, as a confirmation link that repeats the reader's address or the page to go back to.
+ * Unless the agent made it (`madeByAgent`): a service's notice of a comment, or an answer that quotes, comes from
+ * outside with the agent's own words.
  */
 export async function checkOutboundUrl(
   ctx: Pick<ToolContext, "db" | "orgId" | "agentId" | "runId" | "channelId" | "threadRootId" | "triggerMessageId">,
@@ -92,7 +96,9 @@ export async function checkOutboundUrl(
   // The cheap checks first: a plain address needs no conversation.
   if (!outboundUrlProblem(url, { privateText: reads.privateText })) return null;
   for (const u of await conversationUrls(ctx)) seen.add(u);
-  return outboundUrlProblem(url, { seen: (u) => seen.has(u), privateText: reads.privateText });
+  const problem = outboundUrlProblem(url, { seen: (u) => seen.has(u), privateText: reads.privateText });
+  const mailed = problem && reads.mailed.get(normalizeUrl(url) ?? "");
+  return mailed && !(await madeByAgent(ctx, url, mailed)) ? null : problem;
 }
 
 /** `checkOutboundUrl` as a tool's refusal (its code in `data.code`, final for the continuation), null to go on. */
@@ -110,7 +116,7 @@ const emptyReads = (runId: string | null = null): RunReads => ({
   seen: new Set(),
   privateText: new TextPrints(RUN_BYTES),
   written: new TextPrints(RUN_BYTES / 8),
-  made: new TextPrints(RUN_BYTES / 8),
+  mailed: new Map(),
   names: new Map(),
 });
 
@@ -138,11 +144,12 @@ function browserPage(tool: string, data: unknown): string | null {
   return normalizeUrl(d.url);
 }
 
-/** The links people outside wrote in the emails a mailbox shows (`sentLinks`), as the tool itself says. */
-function mailedLinks(tool: string, data: unknown): string[] {
-  const links = (data as { sentLinks?: unknown } | null | undefined)?.sentLinks;
-  if (!tool.startsWith("mail_") || !Array.isArray(links)) return [];
-  return links.filter((u) => typeof u === "string");
+/** A mailbox tool's result names the links people outside sent, and the addresses they came to (`sentLinks`). */
+function addMailed(reads: RunReads, tool: string, data: unknown, before: number) {
+  const { sentLinks, sentTo } = (data ?? {}) as { sentLinks?: unknown; sentTo?: unknown };
+  if (!tool.startsWith("mail_")) return;
+  for (const u of stringsOf(sentLinks))
+    if (!reads.mailed.has(u)) reads.mailed.set(u, { before, sentTo: stringsOf(sentTo) });
 }
 
 /**
@@ -151,15 +158,12 @@ function mailedLinks(tool: string, data: unknown): string[] {
  * browser is on is the exception, with the addresses that page shows on its own site: that server already has what
  * they carry, so going back sends nothing new. Unless the agent wrote that text to the browser itself: a tool's answer
  * repeats what it was asked (`find`, a target) beside the page, and a field shows what was typed in it, and neither
- * came from the server. A link somebody outside sent by email is one too: its sender wrote what it carries, as a
- * confirmation link that repeats the reader's address or the page to go back to. Unless the agent made it: a service's
- * notice of a comment, or an answer that quotes, comes from outside with the agent's own words.
+ * came from the server.
  */
 function addResult(reads: RunReads, tool: string, content: string, data?: unknown) {
   const web = tool === WEB_SEARCH_TOOL || tool === WEB_FETCH_TOOL || tool === IMAGE_SEARCH_TOOL;
   const page = browserPage(tool, data);
   if (page) reads.seen.add(page);
-  for (const u of mailedLinks(tool, data)) if (!urlCopiesPrivateText(u, reads.made)) reads.seen.add(u);
   const site = page && new URL(page).host;
   for (const u of urlsIn(content)) {
     const own = site !== null && new URL(u).host === site && !urlCopiesPrivateText(u, reads.written);
@@ -172,28 +176,15 @@ function addResult(reads: RunReads, tool: string, content: string, data?: unknow
   grew(reads, reads.privateText.bytes - before);
 }
 
-/** What an address carries, decoded, as an address is compared. */
-const carriedBy = (url: string) => [...new URL(url).searchParams.values()].join(" ");
-
-/** These only open the address they are given, which the check let through or refused: nobody got it to send it back. */
-const onlyOpens = (tool: string) => tool === WEB_FETCH_TOOL || tool === "browser_open";
-
-/**
- * A tool's input: the links the agent made (`made`), and for a browser tool all it wrote (`written`), its text and what
- * its addresses carry.
- */
+/** A browser tool's input as `written`: its text, and what its addresses carry decoded, as an address is compared. */
 function addWritten(reads: RunReads, tool: string, input: unknown) {
-  const browser = tool.startsWith("browser_");
+  if (!tool.startsWith("browser_")) return;
   for (const text of stringsIn(input)) {
-    const before = reads.written.bytes + reads.made.bytes;
-    const links = urlsIn(text);
-    if (!onlyOpens(tool)) {
-      for (const u of links) {
-        if (!reads.seen.has(u) && urlCopiesPrivateText(u, reads.privateText)) reads.made.add(carriedBy(u));
-      }
+    const before = reads.written.bytes;
+    for (const added of [text, ...urlsIn(text).map((u) => [...new URL(u).searchParams.values()].join(" "))]) {
+      reads.written.add(added);
     }
-    if (browser) for (const added of [text, ...links.map(carriedBy)]) reads.written.add(added);
-    grew(reads, reads.written.bytes + reads.made.bytes - before);
+    grew(reads, reads.written.bytes - before);
   }
 }
 
@@ -233,7 +224,10 @@ async function runReads(ctx: Pick<ToolContext, "db" | "orgId" | "runId">): Promi
       addWritten(reads, name, data.input);
       continue;
     }
-    addResult(reads, reads.names.get(id) ?? name, String(data.content ?? ""), data.data);
+    const tool = reads.names.get(id) ?? name;
+    addResult(reads, tool, String(data.content ?? ""), data.data);
+    // From the stored step alone, which is there before the agent reads the result: only it says what came before.
+    addMailed(reads, tool, data.data, seq);
   }
   return reads;
 }

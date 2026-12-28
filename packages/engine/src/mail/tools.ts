@@ -394,6 +394,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             const links = await sentLinks(
               ctx.db,
               ctx.orgId,
+              own,
               visible.map((m) => ({ from: m.from?.address, text: wrapUntrusted(summaryLine(m)) })),
             );
             return {
@@ -418,7 +419,7 @@ export function createMailToolSource(deps: MailToolDeps): ToolSource {
             const m =
               recalled(account.id, str(input.message_id)) ?? (await read(ctx.db, account, str(input.message_id)));
             const content = wrapUntrusted(messageText(m));
-            const links = await sentLinks(ctx.db, ctx.orgId, [{ from: m.from?.address, text: content }]);
+            const links = await sentLinks(ctx.db, ctx.orgId, own, [{ from: m.from?.address, text: content }]);
             return { content, data: { messageId: m.id, ...links } };
           } catch (error) {
             return failure(ctx.db, account, error);

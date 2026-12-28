@@ -61,9 +61,10 @@ Four ways out stayed open after ADR 0109:
      (ADR 0038) passes even when it copies such text: its sender wrote all it carries, as a confirmation link that
      repeats the reader's address or the page to go back to. The mailbox tools name those links in their result's data
      (`sentLinks`). An email from an address of the workspace (a member's, an agent's, a connected mailbox's) keeps the
-     rule above: an agent may have written it. So does a link that carries what a link the agent made this run carries,
-     whatever tool it wrote that one to: a service's notice of a comment, or an answer that quotes, comes from outside
-     with the agent's own words.
+     rule above: an agent may have written it. So does a link the agent made (`madeByAgent`): a service's notice of a
+     comment, or an answer that quotes, comes from outside with the agent's own words. It counts as made when the run,
+     before that email, had written the link's site and 24 letters and digits in a row of what the link carries, in any
+     field and form, the reader's own address and the addresses it only opened aside.
    - `outbound.credential`: a key shape anywhere in the decoded address (`sk-`, `sk-ant-`, `gh[pousr]_`,
      `github_pat_`, `xox*-`, a private key). AWS key ids and JWTs count only on the server, where the run's reads
      are known, since signed and presigned addresses carry them. The shapes moved from `tool-detail.ts` to adapters

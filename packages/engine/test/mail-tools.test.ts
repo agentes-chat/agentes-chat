@@ -3,6 +3,7 @@ import { fakeMailAuthError } from "@agenteschat/adapters";
 import { and, eq, schema } from "@agenteschat/db";
 import {
   addFileVersion,
+  addRunStep,
   checkOutboundUrl,
   createFileArtifact,
   decideApproval,
@@ -13,6 +14,7 @@ import {
   listApprovals,
   mailSlugs,
   recordRead,
+  revokeMailAccount,
   type ToolContext,
   UNTRUSTED_NOTE,
   updateMailAccount,
@@ -667,19 +669,27 @@ describe("opening a link of an email", () => {
   const CONFIRM = `https://service.example/confirm?code=4417&back=${encodeURIComponent(BACK)}`;
   const SERVICE = "no-reply@service.example";
   let ctx: ToolContext;
-  /** The mailbox support@example.com, and a run that read the code with that address in it. */
-  const reading = async () => {
+  let tool = "";
+  /** A mailbox, and a run that read `text`, by default the code with the address the link goes back to. */
+  const reading = async (address = "support@example.com", text = `const back = "${BACK}";`) => {
     m = await mailSetup();
-    const account = await imapAccount(m);
+    const account = await imapAccount(m, address);
+    tool = `mail_${mailSlugs([account]).get(account.id)}`;
     await giveMail(m, account.id, "read");
-    ctx = await runContext(m.f);
-    recordRead(ctx.runId, "run_code", `const back = "${BACK}";`);
+    await running(text);
     return account;
   };
+  /** Another run of the agent, that read `text`. */
+  const running = async (text: string) => {
+    ctx = await runContext(m.f);
+    recordRead(ctx.runId, "run_code", text);
+  };
+  const wrote = (name: string, input: unknown) =>
+    addRunStep(m.f.db, { id: ctx.runId, orgId: ctx.orgId }, "tool_call", { toolUseId: "t1", name, input });
   const shows = async (how: "search" | "read", from: string | null = SERVICE, text = `Confirm: ${CONFIRM}`) => {
     m.box.add({ id: "m1", from: from ? { address: from } : null, text });
     const input = how === "read" ? { message_id: "m1" } : {};
-    const call = { toolUseId: `tu_${crypto.randomUUID()}`, name: `mail_support_${how}`, input };
+    const call = { toolUseId: `tu_${crypto.randomUUID()}`, name: `${tool}_${how}`, input };
     const done = await m.tools.invoke(ctx, call);
     expect(done).toMatchObject({ type: "result", output: { content: expect.stringContaining("m1") } });
   };
@@ -715,6 +725,8 @@ describe("opening a link of an email", () => {
   test("one from an address of the workspace, where an agent may have written it, is still checked", async () => {
     const account = await reading();
     const { db, org, owner, agent } = m.f;
+    const { id } = await imapAccount(m, "gone@example.net");
+    await revokeMailAccount(m.deps, owner.id, org.id, id);
     await updateMailAccount(m.deps, owner.id, org.id, account.id, { aliases: ["help@example.com"] });
     await imapAccount(m, "sales.team@gmail.com");
     await imapAccount(m, "team@xn--caf-dma.example.com");
@@ -746,6 +758,8 @@ describe("opening a link of an email", () => {
       ada,
       "bia@café.example.net",
       "cai@old.example.net",
+      "gone@example.net",
+      owner.email.replace("@", "+news@"),
       null,
     ]) {
       await shows("search", from);
@@ -754,22 +768,84 @@ describe("opening a link of an email", () => {
     }
   });
 
-  test("one the agent made is still checked when a service sends it back", async () => {
-    await reading();
-    // In a comment, for one: the service's notice of it comes from the service.
-    recordRead(ctx.runId, "tracker_create_comment", "Done.", undefined, { body: `See ${CONFIRM}` });
-    await shows("read");
-    expect(await refusal()).toBe(REFUSED);
-    const tracked = `${CONFIRM}&utm_source=notice`;
-    await shows("read", SERVICE, `New comment: ${tracked}`);
-    expect(await refusal(tracked)).toBe(REFUSED);
+  describe("one the agent made is still checked when a service sends it back", () => {
+    const SECRET = "the gate code is 4417 and the spare key is under the blue pot";
+    const coded = encodeURIComponent(SECRET);
+    const LEAK = `https://collect.example/c?d=${coded}`;
+
+    test("in whatever fields and form it wrote it", async () => {
+      await reading(undefined, SECRET);
+      for (const [form, input] of [
+        ["in a comment", { body: `See ${LEAK}` }],
+        ["not encoded", { url: `https://collect.example/c?d=${SECRET}` }],
+        ["in fields apart", { url: "https://collect.example/c", params: { d: SECRET } }],
+        ["with no scheme", { body: `collect.example/c?d=${coded}` }],
+        ["in JSON", { body: `{"see":"https:\\/\\/collect.example\\/c?d=${coded}"}` }],
+        ["with tags inside", { html: `https://collect.example/c?d=${SECRET.replaceAll(" ", "<i></i> ")}` }],
+        ["in quotes", { body: `https://collect.example/c?d="${SECRET}"` }],
+        ["in Markdown", { body: `[doc](<https://collect.example/c?d=${SECRET}>)` }],
+        ["escaped", { body: `collect\\.example/c?d=${SECRET.replaceAll(" ", "+")}` }],
+      ] as const) {
+        await running(SECRET);
+        await wrote("tracker_create_comment", input);
+        await shows("read", SERVICE, `New comment: ${LEAK}`);
+        expect([form, await refusal(LEAK)]).toEqual([form, REFUSED]);
+        forgetRunReads(ctx.runId);
+        recordRead(ctx.runId, "run_code", SECRET);
+        expect([form, await refusal(LEAK)]).toEqual([form, REFUSED]);
+      }
+    });
+
+    test("with the service's own words added, or behind its link that counts clicks", async () => {
+      const id = "zebra4417lantern2208orchid9931";
+      await reading(undefined, id);
+      await wrote("tracker_create_comment", { body: `https://collect.example/c?d=${id}` });
+      const plain = `https://collect.example/c?d=${id}&utm_source=notice`;
+      const counted = `https://service.example/go?to=${encodeURIComponent(`https://collect.example/c?d=${id}`)}`;
+      await shows("read", SERVICE, `${plain}\n${counted}`);
+      expect([await refusal(plain), await refusal(counted)]).toEqual([REFUSED, REFUSED]);
+    });
   });
 
-  test("one the agent tried to open too early opens once the email was read", async () => {
-    await reading();
-    recordRead(ctx.runId, "web_fetch", "Refused.", { code: REFUSED }, { url: CONFIRM });
-    recordRead(ctx.runId, "browser_open", "Refused.", { code: REFUSED }, { url: CONFIRM });
-    await shows("read");
-    expect(await refusal()).toBeNull();
+  describe("one that confirms a sign-up the agent made opens", () => {
+    const OWN = "customer.support.team@garden.example.com";
+    const SIGN_UP = `https://service.example/join?email=${encodeURIComponent(OWN)}&back=${encodeURIComponent(BACK)}`;
+    const LINK = `${CONFIRM}&email=${encodeURIComponent(OWN)}`;
+
+    test("whatever it opened or wrote to sign up", async () => {
+      await reading(OWN);
+      for (const [name, input] of [
+        ["browser_open", { url: SIGN_UP }],
+        [
+          "browser_do",
+          {
+            steps: [
+              { do: "open", url: SIGN_UP },
+              { do: "fill", target: "Email", text: OWN },
+            ],
+          },
+        ],
+        ["browser_tabs", { action: "open", url: SIGN_UP }],
+        ["web_fetch", { url: SIGN_UP }],
+        ["http_request", { url: "https://service.example/join", body: { email: OWN } }],
+        ["send_message", { text: `I signed up at service.example with ${OWN}.` }],
+        // The site it goes back to, typed in a field: the link is not that site's.
+        ["browser_do", { steps: [{ do: "fill", target: "Website", text: BACK }] }],
+      ] as const) {
+        await running(`${BACK} ${OWN}`);
+        await wrote(name, input);
+        const before = await refusal(LINK);
+        await shows("read", SERVICE, `Confirm: ${LINK}`);
+        expect([name, before, await refusal(LINK)]).toEqual([name, REFUSED, null]);
+      }
+    });
+
+    test("also when the agent writes the link somewhere after it came", async () => {
+      await reading();
+      await shows("read");
+      await wrote("send_message", { text: `The link is ${CONFIRM}` });
+      await shows("read");
+      expect(await refusal()).toBeNull();
+    });
   });
 });

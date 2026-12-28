@@ -6,7 +6,7 @@ import {
   MailError,
   type PubSub,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, gte, ne, or, type SQL, schema, sql } from "@agenteschat/db";
 import type { ArtifactDeps } from "../artifacts";
 import {
   fedByInbound,
@@ -205,6 +205,17 @@ function ownMailTools(o: {
   // Who was set aside is the workspace's to know: never in a run somebody outside feeds.
   const tellsAside = !stranger && authority !== null && !fedByWebhook(authority) && !fedByInbound(authority);
 
+  /** The links that came to the agent from outside, among these emails (`sentLinks`). Never one it wrote itself. */
+  const linksIn = (emails: { item: AgentMailItem; text: string }[]) =>
+    sentLinks(
+      reader.ctx.db,
+      reader.ctx.orgId,
+      [address.address],
+      emails.flatMap(({ item, text }) =>
+        item.direction === "in" && !item.internal ? [{ from: item.fromAddress, text }] : [],
+      ),
+    );
+
   const make = (
     name: string,
     description: string,
@@ -267,7 +278,7 @@ function ownMailTools(o: {
         );
         return {
           content: [own, ...(lines.length > 0 ? lines : ["No emails found."]), aside].filter(Boolean).join("\n\n"),
-          data: await linksIn(db, orgId, found),
+          data: await linksIn(found),
         };
       },
     },
@@ -284,7 +295,7 @@ function ownMailTools(o: {
     ["thread_id"],
     {
       readsOutside: true,
-      execute: async (input, { db, orgId, agentId }) => {
+      execute: async (input, { db, agentId }) => {
         const threadId = str(input.thread_id);
         const emailId = str(input.email_id);
         const start = typeof input.start === "number" ? input.start : 0;
@@ -295,7 +306,7 @@ function ownMailTools(o: {
           if (start > 0 && start >= (item.text ?? "").length)
             return { content: "This email's text ends before that.", isError: true };
           const text = shown(item, EMAIL_CHARS, start);
-          return { content: checked(item, text, stranger), data: await linksIn(db, orgId, [{ item, text }]) };
+          return { content: checked(item, text, stranger), data: await linksIn([{ item, text }]) };
         }
         const newest = !UUID.test(threadId)
           ? []
@@ -310,7 +321,7 @@ function ownMailTools(o: {
         const thread = newest.reverse().map((item) => ({ item, text: shown(item, max) }));
         const emails = thread.map(({ item, text }) => checked(item, text, stranger));
         const aside = tellsAside ? await setAside(db, agentId, eq(agentMailItems.threadId, threadId)) : null;
-        return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n"), data: await linksIn(db, orgId, thread) };
+        return { content: [...emails, ...(aside ? [aside] : [])].join("\n\n"), data: await linksIn(thread) };
       },
     },
   );
@@ -542,16 +553,6 @@ const level = (ctx: ToolContext) => approvalsLevelOf(ctx.db, ctx.orgId, ctx.agen
 /** An email for the model with what its checks found above it; the agent's own as it is. */
 const checked = (item: AgentMailItem, text: string, stranger = false) =>
   item.direction === "in" ? `${stranger ? checksForYou(checksLine(item)) : checksLine(item)}\n${text}` : text;
-
-/** The links that came to the agent from outside, among these emails (`sentLinks`). Never one it wrote itself. */
-const linksIn = (db: Database, orgId: string, emails: { item: AgentMailItem; text: string }[]) =>
-  sentLinks(
-    db,
-    orgId,
-    emails.flatMap(({ item, text }) =>
-      item.direction === "in" && !item.internal ? [{ from: item.fromAddress, text }] : [],
-    ),
-  );
 
 /** A search result: enough of the text to hold a code. */
 const snippet = (item: AgentMailItem) =>
