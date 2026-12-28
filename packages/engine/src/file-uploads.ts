@@ -1,4 +1,10 @@
-import { type BlobStore, type PartedUpload, StorageError, type StoredPart } from "@agenteschat/adapters";
+import {
+  type BlobStore,
+  type PartAddress,
+  type PartedUpload,
+  StorageError,
+  type StoredPart,
+} from "@agenteschat/adapters";
 import { and, asc, type Database, eq, inArray, isNotNull, isNull, lt, or, schema, sql } from "@agenteschat/db";
 import { uploadPartBytes } from "@agenteschat/tokens/files";
 import {
@@ -243,6 +249,23 @@ export async function signFileParts(
     links.push({ number, url });
   }
   return links;
+}
+
+/**
+ * One part's `PUT` straight to the bucket, for an agent's computer: only these bytes, for a few minutes
+ * (`BlobParts.signedPart`). Null where the store signs none.
+ */
+export async function signFilePart(
+  deps: ArtifactDeps,
+  owner: UploadOwner,
+  orgId: string,
+  uploadId: string,
+  number: number,
+  sha256: string,
+): Promise<PartAddress | null> {
+  const { row, bytes: size } = await filePartSlot(deps, owner, orgId, uploadId, number);
+  const store = await deps.blobs.forConfig(orgId, row.storageConfigId);
+  return (await store.parts.signedPart?.(atStore(row), number, { sha256, size })) ?? null;
 }
 
 /** How many bytes a part must be: asked before its body is read. */

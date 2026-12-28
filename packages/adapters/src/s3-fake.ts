@@ -71,7 +71,9 @@ export function createFakeS3(options: {
       return xmlError(400, "AuthorizationHeaderMalformed", `The region '${region}' is wrong.`);
     }
     const names = f.signedHeaders.split(";");
-    const headerValue = (n: string) => (n === "host" ? url.host : (headers.get(n) ?? ""));
+    // Both set by the transport, from the address and the body.
+    const transport: Record<string, string> = { host: url.host, "content-length": String(body.length) };
+    const headerValue = (n: string) => transport[n] ?? headers.get(n) ?? "";
     const canonicalHeaders = names.map((n) => `${n}:${headerValue(n).trim()}\n`).join("");
     const pairs: string[] = [];
     for (const [k, v] of url.searchParams.entries()) {

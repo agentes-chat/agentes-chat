@@ -3,8 +3,8 @@
 - Status: Accepted
 - Date: 2026-12-22
 - Code: engine `packages/engine/src/file-uploads.ts`, `uploads.ts` (`startMachineParts`, `putMachinePart`,
-  `finishMachineParts`); adapters `packages/adapters/src/blob.ts`, `s3.ts`, `blob-disk.ts`,
-  `blob-postgres.ts`, `machine-protocol.ts` (`PUSH_PARTS_PROTOCOL`); server `apps/server/src/routes/app/file-uploads.ts`, `routes/machines.ts`; runner
+  `machinePartAddress`, `finishMachineParts`); adapters `packages/adapters/src/blob.ts`, `s3.ts`, `blob-disk.ts`,
+  `blob-postgres.ts`, `machine-protocol.ts` (`PUSH_PARTS_PROTOCOL`, `PartAddress`); server `apps/server/src/routes/app/file-uploads.ts`, `routes/machines.ts`; runner
   `apps/server/runner/push.ts`; client `packages/client/src/api/upload.ts`; web `apps/web/src/components/drive/DriveUploads.tsx`,
   `lib/leave-guard.ts`; phone `apps/mobile/src/features/files/upload-part.ts`, `upload-progress.ts`; config `MAX_FILE_MB`;
   db `file_uploads` (migration 0498)
@@ -60,10 +60,24 @@ folder zipped on an agent's computer.
 
 ### 4. An agent's computer
 
-`upload_file` sends a file, or a folder's `.zip`, over 8 MB in parts from protocol 123 on, through the server with the
-machine's token, read from the disk one part at a time. In system mode the agent's worker names the step ("start", a
+`upload_file` sends a file, or a folder's `.zip`, over 8 MB in parts from protocol 123 on, read from the disk one part at
+a time. In system mode the agent's worker names the step ("start", a
 number, "finish") and root alone makes the address from it, so the token goes nowhere else. An older runner keeps
 256 MB in one request, and past it the agent is told the computer needs an update.
+
+Where a browser would get a signed link, so does the computer: the start's answer says `direct`, and the runner asks
+for one part's address at a time (`POST …/parts/{number}/address`, with the machine's token and the part's SHA-256) and
+sends the part to the bucket itself (`withDirectParts`). It is the very request the server would make (`signedPart`):
+signed for that part of that upload, its hash and its exact size, and too old for a bucket after 15 minutes. A signed
+link is for an hour and says nothing of size, which a program that isn't ours could use to fill the bucket.
+
+- Any part that doesn't get there goes through the server instead, in the middle of a file too. Where the bucket can't be
+  reached (it has 5 seconds to answer a first word) or refuses, the computer doesn't try it again for an hour.
+- An older runner asks for nothing, and a server with no bucket, an `http` one or `S3_PRESIGNED_URLS=false` never says
+  `direct`: both go on through the server.
+- In system mode root asks and sends, as it does every upload: the bytes take the computer's own route, never the one
+  its agents' traffic is sent through, and no agent's program sees an address. The machine's token never goes to the
+  bucket.
 
 ### 5. The phone
 
