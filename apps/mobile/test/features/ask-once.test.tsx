@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { GENERAL_ID, meWithRole, seedDm } from "../../../web/test/fake-api";
-import { attach, draft, holdUploads, openChat, pass, say } from "../chat";
+import { attach, draft, holdUploads, live, lockTake, openChat, pass, record, say, withVoice } from "../chat";
+import { audio } from "../native";
 import {
   ADA_ID,
   ATLAS_ID,
@@ -121,6 +122,49 @@ describe("an agent named from outside the channel", () => {
     await press("Send");
     await pass();
     expect(posts(state).at(-1)).toMatchObject({ askOnce: [ATLAS_ID] });
+  });
+
+  test("other words that come back leave the ask of the ones being written", async () => {
+    const state = world();
+    await openChat({ state, channelId: GENERAL_ID });
+    state.failPosts = new ApiError(413, "message.too_long", "Too long");
+    await say("the numbers of the week");
+    state.failPosts = false;
+    await pick();
+    await press("Ask once");
+    await press("Edit");
+    await pass();
+    expect(draft()).toBe("the numbers of the week\n\n@atlas ");
+    expect(words()).toContain(ONCE);
+    await press("Send");
+    await pass();
+    expect(posts(state).at(-1)).toMatchObject({ askOnce: [ATLAS_ID] });
+  });
+
+  test("once somebody else added them, there is nothing to ask", async () => {
+    const state = world();
+    await mention(state);
+    state.channelMembers[GENERAL_ID]?.push({ type: "agent", id: ATLAS_ID });
+    await live(GENERAL_ID, {
+      type: "channel.member_added",
+      channelId: GENERAL_ID,
+      member: { type: "agent", id: ATLAS_ID },
+    });
+    expect(words()).not.toContain(OFFER);
+  });
+
+  test("beside a recording there is no Ask once, which a voice message can't carry", async () => {
+    const state = world();
+    await withVoice({ state, channelId: GENERAL_ID });
+    Object.assign(audio, { ms: 3000, joins: true });
+    await record();
+    await lockTake();
+    await press("Pause");
+    await pass();
+    await pick();
+    expect(words()).toContain(OFFER);
+    expect(pressable("Add to channel")).not.toBeNull();
+    expect(pressable("Ask once")).toBeNull();
   });
 
   test("who can't add them may only ask an admin, once", async () => {

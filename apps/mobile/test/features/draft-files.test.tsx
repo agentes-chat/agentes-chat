@@ -3,8 +3,9 @@ import { attach, draft, holdUploads, openChat, pass, say } from "../chat";
 import { asked, ENG_ID, type FakeState, press, pressable, seedState, type } from "../render";
 
 const { File } = await import("expo-file-system");
-const { boxes } = await import("../../src/features/chat/draft-files");
+const { boxes, keepFiles, keptFiles } = await import("../../src/features/chat/draft-files");
 const { drafts } = await import("../../src/lib/drafts");
+const { placeKey, setServer } = await import("../../src/lib/server");
 
 const REMOVE = "Remove notes.txt";
 const FIELD = /^(Message|Reply)/;
@@ -62,4 +63,18 @@ test("an iPhone that moved the app's folder still has them", async () => {
   await reopen(state);
   expect(boxes.any((file) => file.uri === "cache/ImagePicker/cover.png")).toBe(true);
   await press("Remove cover.png");
+});
+
+test("an upload that ends after a change of account leaves its files out of the other person's drafts", async () => {
+  new File("cache/notes.txt").write("The plan");
+  const was = placeKey();
+  const file = { id: "1", uri: "cache/notes.txt", name: "notes.txt", type: "text/plain", state: "waiting" as const };
+  await setServer("https://other.example.com");
+  keepFiles(was, "channel:shared", [file]);
+  expect(keptFiles("channel:shared")).toEqual([]);
+  await setServer(was);
+  keepFiles(was, "channel:shared", [file, file]);
+  // One photo picked twice is two files, each taken out alone.
+  expect(new Set(keptFiles("channel:shared").map((f) => f.id)).size).toBe(2);
+  keepFiles(was, "channel:shared", []);
 });

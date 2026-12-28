@@ -1,6 +1,7 @@
 import { createDraftFiles } from "@agenteschat/client/lib/draft-files";
 import { File, Paths } from "expo-file-system";
 import { drafts } from "@/lib/drafts";
+import { placeKey } from "@/lib/server";
 import { LOCAL_FILES, localFilesOf } from "../files/local-files";
 import type { PendingFile } from "./AttachmentStrip";
 import { isLibraryUri } from "./attach/photo-file";
@@ -12,9 +13,11 @@ const keyOf = (draftKey: string) => `files:${draftKey}`;
 
 /**
  * What waits over a conversation's field, written down beside its words (`drafts`: its age, its place and its person).
- * They are the phone's own copies: nothing is in the Drive before the message goes.
+ * They are the phone's own copies: nothing is in the Drive before the message goes. `place`: where that field is. An
+ * upload can end after a change of account, and its files are never written among the other person's drafts.
  */
-export function keepFiles(draftKey: string, files: readonly PendingFile[]): void {
+export function keepFiles(place: string, draftKey: string, files: readonly PendingFile[]): void {
+  if (place !== placeKey()) return;
   drafts.set(keyOf(draftKey), files.length > 0 ? JSON.stringify(files.map(({ state: _, ...file }) => file)) : "");
 }
 
@@ -22,9 +25,9 @@ export function keepFiles(draftKey: string, files: readonly PendingFile[]): void
 export function keptFiles(draftKey: string): PendingFile[] {
   const saved = drafts.get(keyOf(draftKey));
   if (!saved) return [];
-  return localFilesOf({ [LOCAL_FILES]: JSON.parse(saved) }).flatMap((file) => {
+  return localFilesOf({ [LOCAL_FILES]: JSON.parse(saved) }).flatMap((file, i) => {
     const uri = addressNow(file.uri);
-    return uri ? [{ ...file, uri, id: uri, state: "waiting" as const }] : [];
+    return uri ? [{ ...file, uri, id: `${i}-${uri}`, state: "waiting" as const }] : [];
   });
 }
 

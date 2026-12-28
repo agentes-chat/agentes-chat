@@ -2,6 +2,7 @@ import { type Agent, type Channel, keys, useAddChannelMember, useTakesBlocks } f
 import { canEditAudience } from "@agenteschat/client/lib/audience";
 import { addsAgentsTo } from "@agenteschat/client/lib/permissions";
 import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
@@ -13,6 +14,9 @@ import { useAskAdmin } from "../shared/AdminAsk";
 import { AgentFace } from "../shared/Face";
 import { useErrorToast, useMeId, useMyRoleIds } from "../shared/hooks";
 
+/** Whether a recording waits in the field the line is over: a voice message can't carry "Ask once". */
+export const BesideTake = createContext(false);
+
 /**
  * Over the field while the draft names an agent picked with "@" that isn't in the channel: ask them this once, add
  * them, or, for who may do neither, ask an admin. `once`: they answer the message being written, and the way back.
@@ -20,7 +24,7 @@ import { useErrorToast, useMeId, useMyRoleIds } from "../shared/hooks";
 export function OutsideAgentLine({
   channel,
   agent,
-  once,
+  once: asked,
   onOnce,
   onDone,
 }: {
@@ -40,6 +44,8 @@ export function OutsideAgentLine({
   const askAdmin = useAskAdmin({ what: "channel_agent", channelId: channel.id, agentId: agent.id });
   // A server from before blocks may not know "Ask once" either: it would post the message and nobody would answer.
   const knowsOnce = useTakesBlocks();
+  const besideTake = useContext(BesideTake);
+  const once = asked && !besideTake;
   const places = addsAgentsTo(channel, meId, org) && canEditAudience(org ?? undefined, agent, meId, myRoleIds);
   const glass = composerGlass(liquidHere, useTheme());
   return (
@@ -58,7 +64,7 @@ export function OutsideAgentLine({
           <>
             {places ? (
               <>
-                {knowsOnce ? (
+                {knowsOnce && !besideTake ? (
                   <RowAction
                     strong
                     label={t("mentions.askOnce")}

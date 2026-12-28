@@ -50,6 +50,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
 import { Linking, Platform } from "react-native";
+import { usePlace } from "@/lib/server";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -255,8 +256,11 @@ export function useChatSend({
     setAsks([]);
     return { [ASK_ONCE]: asks };
   };
-  // Words of mine on their way back to the field ask the same agents again.
-  const asksBack = useCallback((m: Message) => setAsks((m.meta?.[ASK_ONCE] as string[] | undefined) ?? []), []);
+  // Words of mine on their way back to the field ask the same agents again, with the ones the field already asks.
+  const asksBack = useCallback((m: Message) => {
+    const back = (m.meta?.[ASK_ONCE] as string[] | undefined) ?? [];
+    setAsks((ids) => [...ids, ...back.filter((id) => !ids.includes(id))]);
+  }, []);
   // In a live file's conversation (ADR 0199), what the person had selected in the file (the quote over the field)
   // rides on the next message as `meta.liveRef`, once.
   const about = useTalkAbout(isThread ? channelId : "");
@@ -600,12 +604,13 @@ export function useChatSend({
   // Unsent, they wait here as the words do: while another conversation is open, and after the app was closed.
   const box = `${meId ?? ""}:${quoteKey}`;
   const pending = boxes.use(box);
+  const place = usePlace();
   const setPending = useCallback(
     (next: (now: readonly PendingFile[]) => readonly PendingFile[]) => {
       boxes.set(box, next);
-      keepFiles(quoteKey, boxes.get(box));
+      keepFiles(place, quoteKey, boxes.get(box));
     },
-    [box, quoteKey],
+    [box, place, quoteKey],
   );
   // Before the first paint: the field never grows as they come.
   useLayoutEffect(() => {
@@ -1002,7 +1007,8 @@ export function useChatSend({
       go?.();
     });
   });
-  const outside = offer ? dir.agentById.get(offer) : undefined;
+  // Gone as they join, whoever added them.
+  const outside = offer && !mentionMembers?.has(`agent:${offer}`) ? dir.agentById.get(offer) : undefined;
   const composerBanner = useMemo(
     () =>
       locked.length > 0 || held || (outside && channel) ? (
