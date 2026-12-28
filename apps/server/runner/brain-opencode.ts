@@ -49,7 +49,9 @@ import { turnZoneEnv } from "./turn-zone";
  * - The two versions share one database but not a conversation: 2.x copies 1.x's the first time it runs over it, and
  *   from then on neither sees what the other adds (run on 1.19.3 and 2.6.7, 2026-12-28). So each session is kept with the
  *   version that last ran it (`<id> 1`, `<id> 2`) once 2.x ran in that data folder (`opencode2Key`), and one the other
- *   version went on with starts over too. One kept without a version is 1.x's from before, which 2.x copied whole.
+ *   version went on with starts over too. One kept without a version is 1.x's from before, which 2.x copied whole: a
+ *   turn of 1.x still running when 2.x takes its copy gets its version then (`underWay`). In a data folder 2.x made,
+ *   1.x doesn't start at all ("Database is not empty and has no session table"): there is no way back to it there.
  * - The model: `session/set_config_option` (`model`), the protocol's own way that both versions list; the config
  *   names it too, so a new session starts with it.
  * - Our MCP server goes with each session (`mcpServers`): stdio `agentes-runner mcp --run <run>` with the token, socket
@@ -215,6 +217,18 @@ export const opencodePermissions = (profile: CommandProfile): Record<string, str
   ...Object.fromEntries([...OPENCODE_READS, ...(profile === "plan" ? [] : OPENCODE_WORK)].map((t) => [t, "allow"])),
 });
 
+/** What only OpenCode 2 reads. 1.x ignores these from 1.18.16 on; before that it refuses to start (`REFUSED_KEYS`). */
+const OPENCODE2_CONFIG = {
+  // An automation, whoever made it, would run inside whatever turn is open when it is due, unseen by us.
+  automations: false,
+  // Its session and worktree tools: removing a worktree goes by `edit`, so the permissions alone would offer it.
+  plugins: ["-opencode.tools"],
+  // Without a provider chosen, a search asks a person which one, and nobody answers mid-turn.
+  websearch: { provider: "exa" },
+};
+/** What an OpenCode that refuses them says as it exits. */
+const REFUSED_KEYS = /Unrecognized keys?: .*automations/;
+
 /** The turn's `OPENCODE_CONFIG_CONTENT`: the permissions, the model, the account's key, the free tier's provider. */
 export function opencodeConfig(input: {
   profile: CommandProfile;
@@ -232,6 +246,8 @@ export function opencodeConfig(input: {
   key?: boolean;
   /** OpenCode's own provider alone. */
   freeTier?: boolean;
+  /** An OpenCode 1 that refuses a config with a key it doesn't know: without OpenCode 2's. */
+  v1Keys?: boolean;
 }): string {
   return JSON.stringify({
     permission: input.mute
@@ -242,13 +258,7 @@ export function opencodeConfig(input: {
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
     share: "disabled",
     autoupdate: false,
-    // The rest is OpenCode 2's (1.x leaves them out). An automation, whoever made it, would run inside whatever turn is
-    // open when it is due, unseen by us.
-    automations: false,
-    // Its session and worktree tools: removing a worktree goes by `edit`, so the permissions alone would offer it.
-    plugins: ["-opencode.tools"],
-    // Without a provider chosen, a search asks a person which one, and nobody answers mid-turn.
-    websearch: { provider: "exa" },
+    ...(input.v1Keys ? {} : OPENCODE2_CONFIG),
     ...(input.key ? { provider: { opencode: { options: { apiKey: `{env:${OPENCODE_KEY_ENV}}` } } } } : {}),
     ...(input.freeTier ? { enabled_providers: ["opencode"] } : {}),
   });
@@ -543,6 +553,8 @@ export interface OpencodeTurnOptions {
   platform?: NodeJS.Platform;
   silenceMs?: number;
   exitGraceMs?: number;
+  /** The second start of a turn whose OpenCode refused OpenCode 2's settings (`REFUSED_KEYS`). */
+  v1Keys?: boolean;
 }
 
 /** The session key: per account, folder and bridge name (a session keeps the folder and tool names it started with). */
@@ -551,6 +563,9 @@ export const opencodeSessionKey = (sessionId: string, account: string | undefine
 
 /** Set once OpenCode 2 ran in an account's data folder (none: the computer's own). */
 const opencode2Key = (account: string | undefined) => `${account ?? ""}|opencode2`;
+
+/** The turns running now, for the first one of OpenCode 2 in a data folder to find those of 1.x beside it. */
+const underWay = new Set<{ sessions: CodexThreads; folder: string; overtaken: () => void }>();
 
 /** The env one turn's `opencode acp` runs with (see the header). */
 export function opencodeTurnEnv(input: {
@@ -655,6 +670,7 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
       ...(input.model ? { model: input.model } : {}),
       key: Boolean(key),
       freeTier,
+      ...(opts.v1Keys ? { v1Keys: true } : {}),
     }),
     ...(input.account ? { account: input.account } : {}),
     freeTier,
@@ -728,6 +744,21 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
     s.admitted = true;
     opts.sessions.set(sessionKey, s.ranBy ? `${s.sessionId} ${s.ranBy}` : s.sessionId);
   };
+
+  const ran2 = opencode2Key(input.account?.id);
+  /** The turns that ran while this one's OpenCode started: 2.x may copy their sessions at any moment of it. */
+  const beside = [...underWay];
+  const me = {
+    sessions: opts.sessions,
+    folder: ran2,
+    // 2.x copied this session before its turn ended, so without the rest of it.
+    overtaken: () => {
+      if (s.opencode2) return;
+      s.ranBy = "1";
+      if (opts.sessions.get(sessionKey) === s.sessionId) opts.sessions.set(sessionKey, `${s.sessionId} 1`);
+    },
+  };
+  underWay.add(me);
 
   const conn = new AcpConnection(
     child.stdin as NonNullable<ChildProcess["stdin"]>,
@@ -852,16 +883,22 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
 
     const mcpServers = input.spoken ? [] : [bridge];
 
-    const ran2 = opencode2Key(input.account?.id);
-    if (s.opencode2 || opts.sessions.get(ran2)) {
+    const moved = opts.sessions.get(ran2);
+    if (s.opencode2 && !moved) {
+      for (const t of new Set([...beside, ...underWay])) {
+        if (t.sessions === opts.sessions && t.folder === ran2) t.overtaken();
+      }
+    }
+    if (s.opencode2 || moved) {
       s.ranBy = s.opencode2 ? "2" : "1";
       // A new value each turn keeps it among the last ones remembered, after this folder's sessions.
       opts.sessions.set(ran2, input.runId);
     }
     // A stored session is resumed; one OpenCode no longer has (or can't resume), or that the other version went on
-    // with, starts over with the context.
+    // with, starts over with the context. A server that sends none (before `FRESH_PROMPT_PROTOCOL`) gets the session as
+    // this version has it: starting over would lose all of it, not only what the other version added.
     const [kept, ranBy] = (opts.sessions.get(sessionKey) ?? "").split(" ");
-    const stored = kept && (!ranBy || ranBy === s.ranBy) ? kept : undefined;
+    const stored = kept && (!ranBy || ranBy === s.ranBy || !input.promptFresh) ? kept : undefined;
     let opened: Record<string, unknown> | null = null;
     const resume = isRecord(sessionCaps.resume) ? "session/resume" : caps.loadSession === true ? "session/load" : null;
     if (stored && resume && !s.stopping) {
@@ -975,9 +1012,15 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
     const missing =
       (exit?.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" || (windows && exit?.code === 9009);
     if (missing) return fail("opencode_missing", "OpenCode's CLI is not installed on this computer.", true);
+    // It closes its output before what it said last is read.
+    if (conn.closed && !opts.v1Keys && (await goneWithin(exited, KILL_WAIT_MS)) && REFUSED_KEYS.test(stderr)) {
+      ended = true;
+      return await runOpencodeTurn(input, { ...opts, v1Keys: true });
+    }
     const problem = acpProblem(err);
     for (const event of opencodeProblem(problem.message, reader.worked, problem.errorName)) emit(event);
   } finally {
+    underWay.delete(me);
     liveTurns.delete(input.runId);
     clearInterval(silence);
     clearTimeout(s.killTimer);

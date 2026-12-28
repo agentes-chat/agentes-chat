@@ -39,8 +39,8 @@ const managers: AccountManager[] = [];
 const realHome = process.env.HOME;
 afterEach(async () => {
   for (const m of managers.splice(0)) await m.close();
-  for (const name of ["FAKE_OPENCODE_LOG", "FAKE_OPENCODE_VERSION", "OPENCODE_PERMISSION", "ANTHROPIC_API_KEY"]) {
-    delete process.env[name];
+  for (const name of Object.keys(process.env)) {
+    if (/^(FAKE_OPENCODE_|OPENCODE_PERMISSION$|ANTHROPIC_API_KEY$)/.test(name)) delete process.env[name];
   }
   process.env.HOME = realHome;
   removeDirs(dirs);
@@ -530,8 +530,87 @@ test.skipIf(!posix)(
     expect(await on("1", OTHER)).toBe("on");
     // Forward again: OpenCode 2 took its copy the first time, without what the old one ran since.
     expect([await on("2"), await on("2", OTHER), await on("2", OTHER)]).toEqual(["over", "over", "on"]);
+    // An older server sends no context to start over with: the session goes on as this version has it.
+    process.env.FAKE_OPENCODE_VERSION = "1";
+    await runTurn(ctx, turn({ runId: run(++n), session: { id: SESSION, resume: true }, prompt: "and then?" }));
+    expect(prompts(log).at(-1)).toBe("and then?");
   },
   30_000,
+);
+
+for (const when of ["still runs", "ends while OpenCode 2 starts"]) {
+  test.skipIf(!posix)(
+    `a turn of OpenCode 1 that ${when} when OpenCode 2 first takes its copy: the conversation starts over there`,
+    async () => {
+      const root = tempDir("brain-opencode-");
+      dirs.push(root);
+      const { ctx } = turnContext(root);
+      const log = path.join(root, "opencode.log");
+      process.env.FAKE_OPENCODE_LOG = log;
+      const go = path.join(root, "go");
+      process.env.FAKE_OPENCODE_GO = go;
+      const [OTHER, IDLE] = ["2", "3"].map((n) => SESSION.replace(/1$/, n));
+      const say = (n: number, id: string | undefined, prompt: string) =>
+        runTurn(ctx, turn({ runId: run(n), session: { id, resume: true }, prompt, promptFresh: `all, ${prompt}` }));
+      const until = async (done: () => boolean) => {
+        while (!done()) await Bun.sleep(10);
+      };
+      process.env.FAKE_OPENCODE_VERSION = "1";
+      await say(1, IDLE, "WORDS");
+      const long = say(2, SESSION, "HOLD");
+      await until(() => prompts(log).length === 2);
+
+      process.env.FAKE_OPENCODE_VERSION = "2";
+      const ready = path.join(root, "ready");
+      process.env.FAKE_OPENCODE_READY_AT = ready;
+      const first = say(3, OTHER, "WORDS");
+      await until(() => logOf(log).filter((l) => l.start).length === 3);
+      if (when === "still runs") {
+        writeFileSync(ready, "");
+        await first;
+        writeFileSync(go, "");
+        await long;
+      } else {
+        writeFileSync(go, "");
+        await long;
+        writeFileSync(ready, "");
+        await first;
+      }
+      const fresh = async (n: number, id: string | undefined) =>
+        (await say(n, id, "WORDS")).events.some((e) => e.type === "session_fresh");
+      expect(await fresh(4, SESSION)).toBe(true);
+      expect(await fresh(5, SESSION)).toBe(false);
+      expect(await fresh(6, IDLE)).toBe(false);
+    },
+    20_000,
+  );
+}
+
+test.skipIf(!posix)(
+  "an OpenCode 1 that refuses OpenCode 2's settings runs the turn without them; its other errors aren't tried twice",
+  async () => {
+    const root = tempDir("brain-opencode-");
+    dirs.push(root);
+    const { ctx } = turnContext(root);
+    const log = path.join(root, "opencode.log");
+    process.env.FAKE_OPENCODE_LOG = log;
+    process.env.FAKE_OPENCODE_VERSION = "1";
+    process.env.FAKE_OPENCODE_STRICT = "1";
+    const { final, events } = await runTurn(ctx, turn());
+    expect(final).toMatchObject({ type: "done", text: "All good." });
+    expect(events.filter((e) => e.type === "error" || e.type === "done")).toHaveLength(1);
+    const [refused, taken] = logOf(log).flatMap((l) => (l.start ? [JSON.parse(l.config ?? "")] : []));
+    const { automations, plugins, websearch, ...rest } = refused;
+    expect([automations, plugins, websearch]).toEqual([false, ["-opencode.tools"], { provider: "exa" }]);
+    expect(taken).toEqual(rest);
+
+    const starts = () => logOf(log).filter((l) => l.start).length;
+    delete process.env.FAKE_OPENCODE_STRICT;
+    const before = starts();
+    expect((await runTurn(ctx, turn({ runId: run(2), prompt: "BADKEY" }))).final).toMatchObject({ type: "error" });
+    expect(starts()).toBe(before + 1);
+  },
+  20_000,
 );
 
 for (const version of VERSIONS) {

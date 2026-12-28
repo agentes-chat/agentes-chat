@@ -9,8 +9,9 @@
 // our bridge and the answer, with tokens. "LIMIT": a provider's limit; "BADKEY": a refused key; "SILENT": no answer at
 // all; "SLEEP": a tool that runs until `session/cancel`; "OWNTOOL": a tool of its own that waits to be stopped; "ASK":
 // a permission request (2.x then ends the turn, 1.x goes on); "STEER": a tool running until `_session/steering` (2.x)
-// then a new step; "ENV": the shell printing $OPENCODE_API_KEY; "WORDS": no tool; "SLOW": no more than its first words. Once its input closes it exits, "LINGER" a moment
-// later (logged), "STUCK" never by itself, nor on SIGTERM.
+// then a new step; "HOLD": no answer until the file $FAKE_OPENCODE_GO is there; "ENV": the shell printing $OPENCODE_API_KEY; "WORDS": no tool; "SLOW": no more than its first words. Once its input closes it exits, "LINGER" a moment
+// later (logged), "STUCK" never by itself, nor on SIGTERM. $FAKE_OPENCODE_STRICT: it refuses OpenCode 2's settings, as
+// 1.18.15 and older do. $FAKE_OPENCODE_READY_AT: it answers `initialize` once that file is there.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -57,6 +58,19 @@ log({
   pwd: env.PWD ?? null,
   ghConfig: env.GH_CONFIG_DIR ?? null,
 });
+
+if (env.FAKE_OPENCODE_STRICT) {
+  const unknown = ["automations", "plugins", "websearch"].filter((k) => k in JSON.parse(env.OPENCODE_CONFIG_CONTENT));
+  if (unknown.length) {
+    process.stderr.write(
+      `Error: Configuration is invalid at OPENCODE_CONFIG_CONTENT\n↳ Unrecognized keys: ${unknown.join(", ")}\n`,
+    );
+    process.exit(1);
+  }
+}
+const there = async (file) => {
+  while (!existsSync(file)) await new Promise((resolve) => setTimeout(resolve, 20));
+};
 
 // Each session with its own model, as OpenCode keeps them.
 const store = env.OPENCODE_DB ?? path.join(env.XDG_DATA_HOME || env.HOME || ".", "fake-opencode-sessions.json");
@@ -193,6 +207,7 @@ async function prompt(id, params) {
     content: { type: "text", text: "Let me check." },
   });
   if (said.includes("SLOW")) return;
+  if (said.includes("HOLD")) await there(env.FAKE_OPENCODE_GO);
   if (said.includes("WORDS")) return done("end_turn");
   // With its shell denied too, OpenCode offers the model only our tools.
   if (!locked) {
@@ -241,7 +256,7 @@ async function prompt(id, params) {
   done("end_turn");
 }
 
-function handle(m) {
+async function handle(m) {
   if (m.method === undefined && m.id !== undefined) {
     asked.get(m.id)?.(m.result ?? m.error);
     asked.delete(m.id);
@@ -253,6 +268,7 @@ function handle(m) {
   if (m.method !== "session/prompt") log({ method: m.method, params: m.params });
   switch (m.method) {
     case "initialize":
+      if (env.FAKE_OPENCODE_READY_AT) await there(env.FAKE_OPENCODE_READY_AT);
       return reply({
         protocolVersion: 1,
         agentCapabilities: {
