@@ -1,6 +1,6 @@
 import { useWikiAction, useWikiPage, type WikiPageSummary } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { outlineOf } from "@agenteschat/client/lib/wiki";
+import { partsOf, partToName } from "@agenteschat/client/lib/wiki";
 import { pathSaid } from "@agenteschat/client/lib/wiki-places";
 import {
   Button,
@@ -21,8 +21,6 @@ import { useToast } from "@/lib/toast";
 
 /** All of the page, among its parts (no part is named so). */
 const WHOLE = "/";
-/** What a part's name can have, as the server cuts it. */
-const PART_MAX = 120;
 
 /** Two pages disagree: which one holds instead of this one, or of a part of it. */
 export function WikiReplaceDialog({
@@ -41,8 +39,8 @@ export function WikiReplaceDialog({
   const { data } = useWikiPage(org.id, page.slug);
   const [by, setBy] = useState<string>();
   const [part, setPart] = useState(WHOLE);
-  const headings = outlineOf(data?.body ?? "").map(({ text }) => text.trim());
-  const parts = [...new Set([...headings, ...(part === WHOLE ? [] : [part])])].filter((text) => text !== page.title);
+  const headings = data ? partsOf(data) : [];
+  const parts = part === WHOLE || headings.includes(part) ? headings : [...headings, part];
   const holds = pages.find(({ slug }) => slug === by);
   const go = () =>
     holds &&
@@ -97,8 +95,8 @@ export function WikiReplaceDialog({
                   ...parts.map((text) => ({ value: text, label: text })),
                 ]}
                 create={(typed) => {
-                  const text = typed.trim().slice(0, PART_MAX);
-                  return text && !parts.some((other) => other.toLowerCase() === text.toLowerCase())
+                  const text = partToName(typed, parts);
+                  return text
                     ? {
                         value: text,
                         label: t("wiki.replaced.onlyPart", { part: text }),

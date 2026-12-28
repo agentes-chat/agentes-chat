@@ -1,4 +1,4 @@
-import { dateOnly, formatShortDate } from "@agenteschat/client/lib/format";
+import { replacedWhen } from "@agenteschat/client/lib/wiki";
 import { Button } from "@agenteschat/ui";
 import type { Replaced } from "@agenteschat/ui/replaced";
 import type { JSX } from "react";
@@ -8,7 +8,7 @@ import { Trans } from "@/i18n/Trans";
 
 /** What a page says of itself, or of a part of it, once another one holds: the page to read, who confirmed it and when. */
 export function ReplacedNote({
-  replaced: { part, on, confirmedBy },
+  replaced,
   link,
   onHolds,
 }: {
@@ -19,12 +19,8 @@ export function ReplacedNote({
   onHolds?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const date = on ? formatShortDate(i18n.language, dateOnly(on).toISOString(), true) : "";
-  const when = !date
-    ? confirmedBy
-    : confirmedBy
-      ? t("wiki.replaced.confirmed", { name: confirmedBy, date })
-      : t("wiki.replaced.since", { date });
+  const { part } = replaced;
+  const when = replacedWhen(t, i18n.language, replaced);
   return (
     <aside className="md__callout" data-kind="warning">
       <div className="ac-actline">

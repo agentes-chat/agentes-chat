@@ -1,4 +1,7 @@
+import type { Replaced } from "@agenteschat/ui/replaced";
+import type { TFunction } from "i18next";
 import type { WikiAudience, WikiBulkTarget, WikiImportSource, WikiPageSummary } from "../api/types";
+import { dateOnly, formatShortDate } from "./format";
 import { headingId, parseMarkdown, wikiLinksIn } from "./markdown";
 
 /** "Guia de deploy" → "guia-de-deploy" (unique in the org, like the backend; the folder isn't in it). */
@@ -51,6 +54,23 @@ export const outlineOf = (body: string) =>
   parseMarkdown(body)
     .filter((b): b is { type: "heading"; level: number; text: string } => b.type === "heading")
     .map((b) => ({ level: b.level, text: b.text, id: `h-${headingId(b.text)}` }));
+
+/** The parts of a page another one may replace, by their headings: its title said again isn't one. */
+export const partsOf = ({ title, body }: { title: string; body: string }) =>
+  [...new Set(outlineOf(body).map(({ text }) => text.trim()))].filter((text) => text && text !== title);
+
+/** A part named by hand, as the server keeps it. None when it is empty or already among them. */
+export function partToName(typed: string, parts: readonly string[]) {
+  const text = typed.trim().slice(0, 120);
+  return text && !parts.some((part) => part.toLowerCase() === text.toLowerCase()) ? text : undefined;
+}
+
+/** Who confirmed that another page replaces one, and when: "Ana Lima confirmou em 12 out 2026". */
+export function replacedWhen(t: TFunction, locale: string, { on, confirmedBy }: Pick<Replaced, "on" | "confirmedBy">) {
+  const date = on ? formatShortDate(locale, dateOnly(on).toISOString(), true) : "";
+  if (!date) return confirmedBy ?? "";
+  return confirmedBy ? t("wiki.replaced.confirmed", { name: confirmedBy, date }) : t("wiki.replaced.since", { date });
+}
 
 /** Folders as a tree: { name, path, folders, pages }. */
 export interface WikiFolder<T> {

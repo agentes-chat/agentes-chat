@@ -587,8 +587,8 @@ export const joinedSides = (wiki: string, git: string) =>
  * Joining the two versions by hand. It is for the revision the person saw: once either side changes again they are
  * back at the comparison, with what they had written kept.
  */
-export function useWikiGitMerge({ revision, wikiBody, gitBody }: WikiGitConflictDetail) {
-  const [seen, setSeen] = useState<string>();
+export function useWikiGitMerge({ revision, wikiBody, gitBody }: WikiGitConflictDetail, begun = false) {
+  const [seen, setSeen] = useState(begun ? revision : undefined);
   const [draft, setDraft] = useState<string>();
   const start = useMemo(() => joinedSides(wikiBody, gitBody), [wikiBody, gitBody]);
   return {
