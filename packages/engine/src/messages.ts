@@ -2984,7 +2984,7 @@ export async function changedMessages(
       and(
         eq(v.orgId, orgId),
         eq(v.channelId, channelId),
-        gt(v.createdAt, sql`clock_timestamp() - interval '2 minutes'`),
+        gt(v.createdAt, sql`now() - interval '2 minutes'`),
       ),
     );
   if (changes.length === 0) return { messages: [], gone: [] };
