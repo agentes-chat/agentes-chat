@@ -11,7 +11,7 @@ import {
   previewType,
 } from "@agenteschat/client/lib/files";
 import { filePath } from "@agenteschat/client/lib/message-links";
-import { cutRoom, type NameShape } from "@agenteschat/ui/file-name";
+import { cutRoom, type NameShape, nameShape } from "@agenteschat/ui/file-name";
 import type { IconName } from "@/ui";
 import { type LiveScreen, liveRoute, opensLive, type PhoneLiveKind } from "../live-files/routes";
 import { albumHeight } from "./mosaic";
@@ -22,9 +22,9 @@ import { albumHeight } from "./mosaic";
  */
 
 /**
- * How the app shows a file: inline picture or video, the document screen (Markdown, text, PDF, an audio file's
- * player), a live file's own screen (ADR 0196), an Office file as the server read it (ADR 0198: a workbook's grid, a
- * deck's slides, a Word document's page; an old table in the same grid), or only its card.
+ * How the app shows a file: inline picture or video, a file's page (Markdown, text and a diagram's source, a diff, a
+ * PDF, an audio file's player), a live file's own screen (ADR 0196), an Office file as the server read it (ADR 0198: a
+ * workbook's grid, a deck's slides, a Word document's page; an old table in the same grid), or only its card.
  */
 export type FileView =
   | "image"
@@ -32,6 +32,7 @@ export type FileView =
   | "audio"
   | "markdown"
   | "text"
+  | "diff"
   | "pdf"
   | "html"
   | "live"
@@ -139,6 +140,14 @@ const KIND_EXT: Record<Exclude<ArtifactKind, "file">, string> = {
   canvas: "json",
 };
 
+/** How each that isn't a live file opens. A diagram reads as its source, which is what is kept of it. */
+const KIND_VIEW: Partial<Record<ArtifactKind, FileView>> = {
+  html: "html",
+  table: "sheet",
+  diff: "diff",
+  diagram: "text",
+};
+
 const KIND_TYPE: Record<Exclude<ArtifactKind, "file">, FileTypeKey> = {
   document: "document",
   table: "table",
@@ -174,6 +183,9 @@ export function nameText(shape: NameShape): string {
   const tail = shape.tail.replace(/ /g, "\u00a0").replace(/-/g, "\u2011").replace(/…/g, `…${JOIN}`);
   return head && !head.endsWith(BREAK) ? `${head}${BREAK}${tail}` : `${head}${tail}`;
 }
+
+/** A name as the title of the file's page: whole, and parted where its card would part it. */
+export const nameTitle = (name: string): string => nameText(nameShape(name));
 
 /**
  * Where the search for a name's longest cut that fits stands (`FileNameText`), in the letters a cut keeps
@@ -245,13 +257,7 @@ export function fileInfo(a: Pick<ArtifactDetail, "kind" | "title" | "content">):
   const ext = KIND_EXT[c.kind];
   const name = withExtension(a.title, ext);
   // A document is a live file (ADR 0200): it opens on its own screen as every live kind.
-  const view: FileView = opensLive(c.kind)
-    ? "live"
-    : c.kind === "html"
-      ? "html"
-      : c.kind === "table"
-        ? "sheet"
-        : "other";
+  const view: FileView = opensLive(c.kind) ? "live" : (KIND_VIEW[c.kind] ?? "other");
   const size = c.kind === "document" ? utf8Bytes(c.markdown) : null;
   return { name, view, type: KIND_TYPE[c.kind], ext: extLabel(ext), size, mime: "" };
 }
