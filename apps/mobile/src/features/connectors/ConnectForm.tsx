@@ -533,7 +533,8 @@ function Form({
           <Button
             variant="text"
             size="sm"
-            label={advanced ? t("connectorUse.advancedHide") : t("connectorUse.advanced")}
+            label={t("connectorUse.advanced")}
+            expanded={advanced}
             onPress={() => setAdvanced(!advanced)}
           />
         </UnderGroup>

@@ -269,7 +269,8 @@ export function AddressScreen({
               <Button
                 variant="text"
                 size="sm"
-                label={advanced ? t("connectorUse.advancedHide") : t("connectorUse.advanced")}
+                label={t("connectorUse.advanced")}
+                expanded={advanced}
                 onPress={() => setAdvanced(!advanced)}
               />
             </UnderGroup>
@@ -280,6 +281,7 @@ export function AddressScreen({
               <GroupedList>
                 <GroupedTextField
                   label={t("connectFlow.name")}
+                  headed
                   value={label}
                   onChangeText={setLabel}
                   placeholder={host || undefined}
