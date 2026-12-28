@@ -1,34 +1,24 @@
 import { type ArtifactDetail, type Message, useCachedMessages, useMessages } from "@agenteschat/client";
 import { pictureRatio } from "@agenteschat/client/lib/files";
-import { appAuthor } from "@agenteschat/client/lib/via";
-import { plainLines } from "@agenteschat/ui/markdown";
 import { Image } from "expo-image";
-import { useHeaderHeight } from "expo-router/react-navigation";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  FlatList,
-  type LayoutChangeEvent,
-  type ListRenderItemInfo,
-  Platform,
-  Text as RNText,
-  StyleSheet,
-  View,
-} from "react-native";
+import { type FlatList, type ListRenderItemInfo, Platform, Text as RNText, StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { CHROME_MAX_SCALE, Glass, Icon, PictureEdge, PressScale, SCREEN_X, Text } from "@/ui";
-import { NavBarScrim, router, useScrolledBar } from "@/ui/navigation";
-import { useContentWidth, usePane, useReadableSide } from "@/ui/pane";
+import { CHROME_MAX_SCALE, Glass, Icon, PictureEdge, Pressable, PressScale, SCREEN_X, systemText, Text } from "@/ui";
+import { NavBarScrim, router } from "@/ui/navigation";
+import { useContentWidth, useReadableSide } from "@/ui/pane";
 import { SPACE } from "@/ui/rhythm";
+import { SCROLL_BARS } from "@/ui/scroll-bars";
 import { ThemeSchemeOverride } from "@/ui/theme";
 import { requestComposerReply } from "../chat/composer-request";
 import { lightboxKey, MediaFrom, openMedia, useMediaFrom } from "../lightbox/open";
 import { useLightboxTile } from "../lightbox/store";
 import { chatHref } from "../links/logic";
-import { useColors, useDirectory, useOrgId } from "../shared/hooks";
-import { PushedHeader } from "../shared/parts";
-import { savedAt, useSaveAll, useSavedWhen } from "./actions";
+import { useColors, useOrgId } from "../shared/hooks";
+import { PaperAnchor, PaperBar, usePaper } from "../shared/PaperPage";
+import { useSaveAll } from "./actions";
 import { keptAlbumMessage } from "./album-messages";
 import { FileHold } from "./FileHold";
 import {
@@ -48,7 +38,7 @@ import { useStill } from "./VideoPlayer";
 
 /** The items' corners: the system's card radius on each platform. */
 const RADIUS = Platform.OS === "ios" ? 14 : 12;
-/** Between two items, and between the words and the first. */
+/** Between two items, and above the first. */
 const GAP = SPACE[2];
 /** Items drawn ahead of the one in sight, each way (screens of the list). */
 const WINDOW = 5;
@@ -63,8 +53,9 @@ interface Item {
 /**
  * A message's pictures and videos on a screen of their own, one under the other at their own shapes, as a chat app
  * lists an album (WhatsApp's): opened at the one tapped in the conversation's mosaic, each opening the lightbox among
- * them. Its bar says who sent them, how many and when; the message's words come first, as in the conversation; ⋯
- * saves them all to Photos and answers the message. Holding one offers the file's own choices (`FileHold`).
+ * them. Only them: the message's words stay in the conversation (the lightbox still shows them under a picture). Its
+ * bar says how many pictures and videos there are; ⋯ saves them all to Photos and answers the message. Holding one
+ * offers the file's own choices (`FileHold`).
  */
 export function AlbumScreen({
   files,
@@ -83,9 +74,8 @@ export function AlbumScreen({
   const insets = useSafeAreaInsets();
   const side = useReadableSide();
   const width = useContentWidth() - 2 * (side + SCREEN_X);
-  const pane = usePane();
-  const onScroll = useScrolledBar(pane === null);
-  const bar = useHeaderHeight();
+  const { paper, onScroll } = usePaper();
+  const { bar } = paper;
   const linked = useMemo(() => decodeFileList(files), [files]);
   const ratios = useMemo(() => decodeRatios(rawRatios, linked.length), [rawRatios, linked.length]);
   const queries = useArtifacts(
@@ -115,7 +105,7 @@ export function AlbumScreen({
     [items],
   );
   const message = useAlbumMessage(orgId, from);
-  const heading = useAlbumHeading(message, details[0], linked);
+  const title = useAlbumTitle(linked);
   // The lightbox its tiles open knows the message: its words, Reply, and the way back to its conversation.
   const mediaFrom = useMemo(
     () => (message && !message.local ? { message, back: () => router.back() } : null),
@@ -123,35 +113,30 @@ export function AlbumScreen({
   );
   const saveAll = useSaveAll();
 
-  // The words above the first item: its height places every item, the one tapped first in sight once both are laid
-  // out (the list's own first scroll, `initialScrollIndex`, knows neither the words nor the bar over the list). Until a
-  // finger moves the list it is placed again whenever what is above it changes height: the message's words can come
-  // after the list, opened from a link.
-  const [head, setHead] = useState<number | null>(null);
+  // The one tapped first in sight, a gap under the bar, once the list is laid out (its own first scroll,
+  // `initialScrollIndex`, doesn't know the bar over it). Until a finger moves the list it is placed again whenever the
+  // items above it change height: their shapes can come after the list, opened from a link.
   const list = useRef<FlatList<Item>>(null);
   const at = Math.min(Math.max(Number(rawAt) || 0, 0), Math.max(items.length - 1, 0));
   const laidOut = useRef(false);
   const held = useRef(at > 0);
   const place = useCallback(() => {
-    if (!held.current || head === null || !laidOut.current) return;
-    // Under the bar on iOS (the list runs under its glass), below it on Android: a gap past it either way.
-    const under = Platform.OS === "ios" ? bar : 0;
-    const top = head + (offsets[at]?.offset ?? 0);
-    list.current?.scrollToOffset({ offset: Math.max(-under, top - under - GAP), animated: false });
-  }, [head, bar, offsets, at]);
+    if (!held.current || !laidOut.current) return;
+    // The list starts under the bar: scrolled by what stands over an item, it is a gap under it.
+    list.current?.scrollToOffset({ offset: offsets[at]?.offset ?? 0, animated: false });
+  }, [offsets, at]);
   useEffect(place, [place]);
   const onContentSize = () => {
     laidOut.current = true;
     place();
   };
-  const onHead = (e: LayoutChangeEvent) => setHead(Math.round(e.nativeEvent.layout.height));
 
   const getItemLayout = useCallback(
     (_: ArrayLike<Item> | null | undefined, index: number) => {
       const frame = offsets[index] ?? { offset: 0, length: 0 };
-      return { index, length: frame.length + GAP, offset: (head ?? 0) + frame.offset };
+      return { index, length: frame.length + GAP, offset: bar + GAP + frame.offset };
     },
-    [offsets, head],
+    [offsets, bar],
   );
   const renderItem = useCallback(
     ({ item }: ListRenderItemInfo<Item>) => (
@@ -196,21 +181,7 @@ export function AlbumScreen({
 
   return (
     <MediaFrom.Provider value={mediaFrom}>
-      <PushedHeader
-        title={heading.title}
-        subtitle={heading.subtitle}
-        solid={false}
-        actions={[
-          {
-            icon: "more",
-            sf: "ellipsis",
-            label: t("mobile.files.more"),
-            onPress: () => {},
-            menu,
-          },
-        ]}
-      />
-      <FlatList
+      <Animated.FlatList
         ref={list}
         data={items}
         keyExtractor={itemKey}
@@ -224,22 +195,21 @@ export function AlbumScreen({
         onScrollBeginDrag={() => {
           held.current = false;
         }}
-        contentInsetAdjustmentBehavior="automatic"
+        onScroll={onScroll}
+        showsVerticalScrollIndicator={SCROLL_BARS}
         style={[styles.screen, { backgroundColor: c.bg }]}
-        contentContainerStyle={{
-          paddingHorizontal: side + SCREEN_X,
-          paddingBottom: insets.bottom + SPACE[6],
-        }}
+        contentContainerStyle={{ paddingHorizontal: side + SCREEN_X, paddingBottom: insets.bottom + SPACE[6] }}
         ListHeaderComponent={
-          <View onLayout={onHead} style={styles.head}>
-            {heading.caption ? (
-              <Text variant="subhead" tone="muted" selectable>
-                {heading.caption}
-              </Text>
-            ) : null}
+          <View style={{ height: bar + GAP }}>
+            <PaperAnchor />
           </View>
         }
-        {...(onScroll ? { onScroll, scrollEventThrottle: 16 } : {})}
+      />
+      <PaperBar
+        paper={paper}
+        title={title}
+        always
+        actions={[{ icon: "more", sf: "ellipsis", label: t("mobile.files.more"), onPress: () => {}, menu }]}
       />
       <NavBarScrim color={c.bg} />
     </MediaFrom.Provider>
@@ -261,33 +231,18 @@ function useAlbumMessage(orgId: string, from: AlbumFrom | null): Message | null 
   return cached ?? kept ?? latest.data?.find((m) => m.id === from.messageId) ?? null;
 }
 
-/** The bar's title and line, and the words above the pictures: the message's, else the first file's. */
-function useAlbumHeading(
-  message: Message | null,
-  first: ArtifactDetail | undefined,
-  linked: readonly { view?: "image" | "video" }[],
-) {
+/**
+ * The bar's title: what the screen holds ("9 photos", "2 videos", "9 photos, 2 videos"), from the link alone, so it is
+ * there as the screen opens; who sent them and when are on the lightbox's bar, over each one.
+ */
+function useAlbumTitle(linked: readonly { view?: "image" | "video" }[]) {
   const { t } = useTranslation();
-  const dir = useDirectory();
-  const savedWhen = useSavedWhen();
-  const app = message?.author.type === "app" ? appAuthor(message.meta) : null;
-  const author = message
-    ? (app?.name ?? (dir.nameOf(message.author) || t("mobile.chat.someone")))
-    : first
-      ? dir.nameOf(first.createdBy)
-      : "";
-  const when = message ? message.createdAt : first ? savedAt(first) : null;
   const { photos, videos } = albumCounts(linked.map((f) => f.view));
   const photoWords = t("mobile.files.album.photos", { count: photos });
   const videoWords = t("mobile.files.album.videos", { count: videos });
-  const what =
-    videos === 0
-      ? photoWords
-      : photos === 0
-        ? videoWords
-        : t("mobile.files.album.both", { photos: photoWords, videos: videoWords });
-  const caption = message ? plainLines(message.body).join("\n").trim() : "";
-  return { title: author, subtitle: when ? `${what} · ${savedWhen(when)}` : what, caption };
+  if (videos === 0) return photoWords;
+  if (photos === 0) return videoWords;
+  return t("mobile.files.album.both", { photos: photoWords, videos: videoWords });
 }
 
 /**
@@ -365,11 +320,7 @@ function PictureFace({ item, width }: { item: Item; width: number }) {
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      {failed ? (
-        <View style={styles.center}>
-          <Icon name="image" size={22} color={c.faint} />
-        </View>
-      ) : null}
+      {failed ? <NotLoaded onRetry={picture.retry} /> : null}
       <PictureEdge radius={RADIUS} />
     </Animated.View>
   );
@@ -404,11 +355,34 @@ function VideoFace({ item }: { item: Item; width: number }) {
         />
       ) : null}
       <PictureEdge radius={RADIUS} />
-      <View style={styles.center} pointerEvents="none">
-        <PlayMark />
-      </View>
+      {link.isError ? (
+        <NotLoaded onRetry={() => void link.refetch()} />
+      ) : (
+        <View style={styles.center} pointerEvents="none">
+          <PlayMark />
+        </View>
+      )}
       {still?.duration ? <Length seconds={still.duration} /> : null}
     </Animated.View>
+  );
+}
+
+/** An item that didn't come: it says so in its place, and a tap asks for it again. */
+function NotLoaded({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onRetry}
+      accessibilityRole="button"
+      accessibilityLabel={`${t("mobile.common.loadFailedTitle")}. ${t("common.retry")}`}
+      style={[styles.center, styles.notLoaded]}
+    >
+      <Icon name="replay" size={24} color={c.muted} />
+      <Text variant="footnote" tone="muted">
+        {t("mobile.common.loadFailedTitle")}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -439,8 +413,7 @@ function Length({ seconds }: { seconds: number }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // The message's words under the bar, a gap above the first picture.
-  head: { paddingTop: SPACE[2], paddingBottom: GAP, gap: SPACE[1] },
+  notLoaded: { gap: 8 },
   gap: { paddingBottom: GAP },
   item: { borderRadius: RADIUS, overflow: "hidden" },
   center: {
@@ -466,5 +439,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "rgba(0,0,0,0.42)",
   },
-  lengthText: { color: "#fff", fontSize: 13, lineHeight: 18, fontWeight: "600", fontVariant: ["tabular-nums"] },
+  lengthText: { ...systemText("footnote", "600"), color: "#fff", fontVariant: ["tabular-nums"] },
 });
