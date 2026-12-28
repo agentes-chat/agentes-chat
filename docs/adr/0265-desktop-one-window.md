@@ -255,8 +255,8 @@ notification gone in seconds and a bouncing icon: Answer was in a window nobody 
   and the window manager may leave it behind. On Wayland a window can ask for neither, and one that appears may be handed
   the keyboard, so it stays where it is. On X11 the order of the windows isn't kept: a window that was behind others goes
   below them all when the ring ends, and stays in front after Decline.
-  *Amended 2026-12-28:* on X11 the window asks to go over the window on top, by name: Xfce's window manager answers a
-  plain raise with the keyboard too. The person's next opening of the window has the keyboard again
+  *Amended 2026-12-28:* on Xfce the window asks to go over the window on top, by name: its window manager answers a plain
+  raise with the keyboard too. Only there: GNOME 46 gives a window that asks so its smallest size. The person's next opening of the window has the keyboard again
   (`comeback::with_keyboard`): GTK would keep asking for none. On GNOME's X11 a closed or minimized window comes too: on
   Ubuntu 24.04 over the window in use, on 22.04 just under it. mutter marks it as calling when the two overlap, so it
   comes in no taskbar for its first 2 s (`comeback::without_keyboard`): GNOME Shell makes no notification of the mark
