@@ -1,5 +1,5 @@
 import type { ApiClient, EndedTask, ManagedTask, TaskManagerView } from "@agenteschat/client";
-import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, NOW } from "../../web/test/fake-api";
+import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
 
 /**
@@ -200,6 +200,66 @@ export const SAMPLES: Record<string, Sample> = {
           createdAt: ago(90),
         },
       ];
+    },
+  },
+  /** `/chat/<eng>`: an agent's note at its plan's limit, whose "…" has Try now. */
+  "plan-limit": {
+    state: (state) => {
+      state.messages.push({
+        id: "m-limit",
+        channelId: ENG_ID,
+        threadId: null,
+        author: { type: "agent", id: ATLAS_ID },
+        body: "The Claude plan hit its limit.",
+        mentionedAgentIds: [],
+        agentRunId: null,
+        createdAt: ago(2),
+        meta: {
+          bodyCode: "plan_limit_wait_unknown",
+          bodyParams: { plan: "Claude" },
+          usageWait: { code: "plan_limit", runId: "r-limit", forUserId: "u-walter", resetsAt: ahead(3) },
+        },
+      });
+    },
+  },
+  /** `/task-manager`, then See the line: two of my requests wait for one computer, the first at the head of the line. */
+  "computer-line": {
+    state: (state) => {
+      const line = { machineId: "m-studio", people: true, estimatedStartAt: null, of: 2 };
+      const waits = { status: "queued", held: "computer_busy" } as const;
+      state.taskManager = manager({
+        computers: [{ id: "m-studio", name: "Studio", working: 1, inLine: 2 }],
+        tasks: [
+          task({ ...waits, line: { ...line, position: 1 } }),
+          task({
+            ...waits,
+            runId: "r2",
+            agentId: ATLAS_ID,
+            label: "Compare the plans",
+            line: { ...line, position: 2 },
+          }),
+        ],
+      });
+    },
+    server: (api) => {
+      const machines = fakeMachinesOf.get(api);
+      const turn = {
+        where: { channelId: ENG_ID, threadId: null },
+        people: true,
+        estimatedStartAt: null,
+        after: [],
+        purpose: { kind: "person" as const, userId: "u-walter" },
+      };
+      machines?.pair({ id: "m-studio", name: "Studio", agents: [{ id: ADA_ID, name: "Ada", handle: "ada" }] });
+      machines?.setQueue({
+        machineId: "m-studio",
+        name: "Studio",
+        working: [],
+        waiting: [
+          { ...turn, runId: "r1", agentId: ADA_ID, position: 1 },
+          { ...turn, runId: "r2", agentId: ATLAS_ID, position: 2 },
+        ],
+      });
     },
   },
 };
