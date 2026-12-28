@@ -257,7 +257,7 @@ test("what the read of what is new says changed further up takes its place, neve
   // m-6 is brought back; live, as the read is on its way: m-3 deleted, m-4 edited again, m-5 edited.
   changes = {
     messages: [edited(2, "dois", 51), edited(3, "três", 51), edited(4, "quatro", 51), line(6)],
-    gone: ["m-1", "m-5"],
+    gone: ["m-5", "m-7"],
   };
   meanwhile = () =>
     qc.setQueryData<Message[]>(key, (list) =>
@@ -267,13 +267,54 @@ test("what the read of what is new says changed further up takes its place, neve
         return [m.id === "m-5" ? edited(5, "5, ao vivo", 52) : m];
       }),
     );
-  expect(await read()).toEqual(["m-2 dois", "m-4 4, ao vivo", "m-5 5, ao vivo", "m-6 6", "m-7 7", "m-8 8", "m-50 50"]);
+  expect(await read()).toEqual(["m-1 1", "m-2 dois", "m-4 4, ao vivo", "m-5 5, ao vivo", "m-6 6", "m-8 8", "m-50 50"]);
   expect(asked).toEqual(["whole", "new"]);
   // Before the first of a short list, only the whole page says what stands there.
   meanwhile = () => {};
   changes = { messages: [line(0)], gone: [] };
   page.unshift(line(0));
   expect((await read())[0]).toBe("m-0 0");
+  expect(asked).toEqual(["whole", "new", "new", "whole"]);
+  close();
+});
+
+test("over the read of what is new: a message deleted live meanwhile stays gone, an edited one keeps the place its delete left", async () => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const at = (min: number) => `2026-11-08T21:${String(min).padStart(2, "0")}:00.000Z`;
+  const line = (n: number, over: Partial<Message> = {}) =>
+    msg({ id: `m-${n}`, body: `${n}`, createdAt: at(n), ...over });
+  let page = [line(1), line(2, { body: "dois", editedAt: at(9) }), line(3), line(49), line(50)];
+  let changes: MessageChanges = { messages: [], gone: [] };
+  let meanwhile = () => {};
+  const asked: ("new" | "whole")[] = [];
+  const api = {
+    chat: {
+      messages: async (_o: string, _c: string, options: Parameters<ApiClient["chat"]["messages"]>[2] = {}) => {
+        asked.push(options.after ? "new" : "whole");
+        const answer = options.after ? page.slice(-2) : page;
+        await Promise.resolve();
+        meanwhile();
+        options.onChanges?.(changes);
+        return answer;
+      },
+    },
+  } as unknown as ApiClient;
+  const read = () => qc.fetchQuery({ ...messagesQuery(api, "o1", "c1"), staleTime: 0 });
+  const close = openConversation(qc, "o1", "c1");
+  await read();
+
+  changes = { messages: [line(2, { body: "", editedAt: null, deleted: true })], gone: [] };
+  meanwhile = () =>
+    qc.setQueryData<Message[]>(keys.messages("o1", "c1"), (list) => list?.filter((m) => m.id !== "m-49"));
+  const list = await read();
+  expect(list.map((m) => m.id)).toEqual(["m-1", "m-2", "m-3", "m-50"]);
+  expect(list[1]).toMatchObject({ body: "", deleted: true });
+
+  // The first one gone: where the page starts now, only the whole page says.
+  meanwhile = () => {};
+  changes = { messages: [], gone: ["m-1"] };
+  page = [line(0), ...page.slice(1)];
+  expect((await read())[0]?.id).toBe("m-0");
   expect(asked).toEqual(["whole", "new", "new", "whole"]);
   close();
 });

@@ -2529,16 +2529,25 @@ export function withNewer(kept: readonly Message[], newer: readonly Message[]): 
 }
 
 /**
- * `list` with what changed in the conversation while nothing reached it (`include=changes`). `start`: the list as the
- * read was asked for; a message that changed live since is newer than the answer, and stays. Null when only a whole
- * read tells: one brought back before the first message of a list shorter than a page.
+ * `list` with what came (`newer`) and what changed in the conversation while nothing reached it (`include=changes`).
+ * `start`: the list as the read was asked for; a message that changed or left live since is newer than the answer, and
+ * stays as it is. Null when only a whole read tells: one brought back before the first message of a list shorter than a
+ * page, or that first one gone (the page would start further down, and pass for one that no longer meets the older
+ * pages).
  */
-function withMissed(list: Message[], start: readonly Message[], { messages, gone }: MessageChanges): Message[] | null {
+function withMissed(
+  list: Message[],
+  start: readonly Message[],
+  newer: readonly Message[],
+  { messages, gone }: MessageChanges,
+): Message[] | null {
   const said = (of: readonly Message[], id: string) => {
     const m = of.find((x) => x.id === id);
     return m && saysOf(m);
   };
   const same = (id: string) => said(list, id) === said(start, id);
+  const top = list.find((m) => !m.local)?.id;
+  if (gone.some((id) => id === top && same(id))) return null;
   let next = list;
   for (const messageId of gone) if (same(messageId)) next = withoutMessage(next, { messageId });
   for (const m of messages) {
@@ -2549,7 +2558,10 @@ function withMissed(list: Message[], start: readonly Message[], { messages, gone
     if (first && first.createdAt < m.createdAt) next = upsertMessage(next, m);
     else if (start.length < MESSAGES_PAGE) return null;
   }
-  return next;
+  return withNewer(
+    next,
+    newer.filter((m) => same(m.id)),
+  );
 }
 
 /**
@@ -2587,8 +2599,8 @@ export const messagesQuery = (api: ApiClient, orgId: string, channelId: string) 
           },
         });
         const now = client.getQueryData<Message[]>(queryKey);
-        const list = newer.length < MESSAGES_PAGE && withMissed(now ?? start, start, changes);
-        if (list) return withLocalCopies(withNewer(list, newer), now, outbox.has, start);
+        const list = newer.length < MESSAGES_PAGE && withMissed(now ?? start, start, newer, changes);
+        if (list) return withLocalCopies(list, now, outbox.has, start);
       }
       const read = await api.chat.messages(orgId, channelId, { limit: MESSAGES_PAGE, onCards });
       // Read whole while a screen keeps it current: from now on, until that screen closes, only what is new is read.
@@ -3102,7 +3114,9 @@ export function withChanged(list: Message[], message: Message, back = true): Mes
   const { id } = message;
   const held = list.find((m) => m.id === id);
   const gone = held?.deleted || (lostForward(held?.meta) && !lostForward(message.meta));
-  if ((gone && !back) || (!held?.deleted && (held?.editedAt ?? "") > (message.editedAt ?? ""))) return list;
+  // The place a deleted one keeps says no edit.
+  const older = !held?.deleted && !message.deleted && (held?.editedAt ?? "") > (message.editedAt ?? "");
+  if ((gone && !back) || older) return list;
   // What a list says of it that the message alone doesn't (the works on a thread's root) stays.
   const own = held ? list.map((m) => (m.id === id ? { ...m, deleted: undefined, ...message } : m)) : list;
   if (wordsGone(message)) return patchCopies(own, id, null, goneReply);

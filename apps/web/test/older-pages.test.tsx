@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { type ChannelEvent, keys, type Message } from "@agenteschat/client";
+import { ApiError, type ChannelEvent, keys, type Message, type MessageChanges } from "@agenteschat/client";
 import { act, cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { JUMP_TO_MESSAGE } from "@/components/NotificationOpen";
 import * as catchUps from "@/realtime/catch-up";
@@ -49,6 +49,8 @@ function longChannel(n: number) {
   const held = new Set<Read>();
   const waiting = new Map<Read, () => void>();
   const reads: Read[] = [];
+  /** What the read of what is new says changed. */
+  const changes: MessageChanges = { messages: [], gone: [] };
   api.chat.messages = async (orgId, channelId, options = {}) => {
     const newer = options.limit === 200 ? "again" : "after";
     const kind: Read = options.around ? "around" : options.after ? newer : options.before ? "before" : "latest";
@@ -56,6 +58,7 @@ function longChannel(n: number) {
       reads.push(kind);
       if (held.has(kind)) await new Promise<void>((go) => waiting.set(kind, go));
     }
+    options.onChanges?.(changes);
     return real(orgId, channelId, options);
   };
   const release = async (kind: Read) => {
@@ -65,7 +68,7 @@ function longChannel(n: number) {
     waiting.delete(kind);
     await settle(10);
   };
-  return { state, api, real, held, release, reads };
+  return { state, api, real, held, release, reads, changes };
 }
 /** Opens elsewhere with #general's saved copy (its newest 50, out of date) and the server's page held. */
 async function savedCopy(c: ReturnType<typeof longChannel>) {
@@ -336,8 +339,21 @@ describe("events missed while the connection was lost", () => {
       await act(async () => sockets.last().push({ type: "event", channelId: GENERAL_ID, event }));
       await settle(4);
     };
+    /** The server ends and hands the socket to the next one, with nothing missed. */
+    const move = async () => {
+      const old = sockets.last();
+      await act(async () => old.push({ type: "move" }));
+      const next = sockets.last();
+      expect(next).not.toBe(old);
+      await act(async () => next.open());
+      await act(async () => next.push({ type: "ready", orgId: ORG_ID, userId: "me" }));
+      await act(async () => next.push({ type: "subscribed", channelId: GENERAL_ID }));
+      await act(async () => old.push({ type: "pong" }));
+      await act(() => new Promise((r) => setTimeout(r, 100)));
+      await settle(10);
+    };
     const again = () => c.reads.filter((r) => r === "again");
-    return { ...c, lose, hear, again, router };
+    return { ...c, lose, move, hear, again, router };
   }
   const edited = (i: number, body: string): Message => ({ ...far(i), body, editedAt: new Date().toISOString() });
   const says = (c: { state: { messages: Message[] } }, now: Message) => {
@@ -387,11 +403,22 @@ describe("events missed while the connection was lost", () => {
     expect(c.again()).toHaveLength(1);
   }, 15_000);
 
-  test("with no older page on screen nothing more is asked", async () => {
-    const c = await live(160);
-    await c.lose(() => goes(c, "far-20"));
-    expect(c.again()).toHaveLength(0);
-  }, 15_000);
+  test("one read more for every 200 of them, and none with no older page or when only the socket moved", async () => {
+    const c = await live(400);
+    const asks = async (again: number) => {
+      await c.lose(() => {}, 1012);
+      expect(c.reads.toSorted()).toEqual([...Array(again).fill("again"), "latest", "latest"]);
+    };
+    await asks(0);
+    const list = layout();
+    await up(list);
+    await asks(1);
+    for (let i = 0; i < 4; i++) await up(list);
+    await asks(2);
+    c.reads.length = 0;
+    await c.move();
+    expect(c.reads).toEqual([]);
+  }, 30_000);
 
   test("back in the conversation, the pages kept from before still say it", async () => {
     const c = await live(160);
@@ -486,17 +513,70 @@ describe("events missed while the connection was lost", () => {
     }
   }, 15_000);
 
-  test("gone to another conversation meanwhile: the rest isn't asked for", async () => {
+  test("gone to another conversation meanwhile: the rest isn't asked for until the conversation is back", async () => {
     const c = await live(400);
     const list = layout();
     for (let i = 0; i < 5; i++) await up(list);
     c.held.add("again");
-    await c.lose(() => {}, 1012);
+    await c.lose(() => says(c, edited(60, "Outras palavras")), 1012);
     await waitFor(() => expect(c.again()).toHaveLength(1));
     await go(c.router, ENG_ID);
     await c.release("again");
     expect(c.again()).toHaveLength(1);
+    await go(c.router, GENERAL_ID);
+    await waitFor(() => expect(row("far-60")?.textContent).toContain("Outras palavras"));
   }, 30_000);
+
+  test("a second gap while they are read: what each of them hid shows", async () => {
+    const c = await live(160);
+    await up(layout());
+    c.held.add("again");
+    await c.lose(() => says(c, edited(20, "Na primeira")), 1012);
+    await waitFor(() => expect(c.again()).toHaveLength(1));
+    c.held.clear();
+    await c.lose(() => says(c, edited(21, "Na segunda")));
+    expect(row("far-20")?.textContent).toContain("Na primeira");
+    expect(row("far-21")?.textContent).toContain("Na segunda");
+    expect(c.again()).toHaveLength(1);
+  }, 15_000);
+
+  test("the latest page's first message gone in a short gap: the pages above stay joined to it", async () => {
+    const c = await live(160);
+    await up(layout());
+    // Read whole after the first gap: from here on, the latest page asks only for what is new.
+    await c.lose(() => {});
+    c.changes.gone = ["far-60"];
+    await c.lose(() => goes(c, "far-60"));
+    expect(c.reads).toContain("after");
+    expect(row("far-60")).toBeNull();
+    for (const id of ["far-10", "far-59", "far-61", "far-159"]) expect(row(id)).not.toBeNull();
+  }, 15_000);
+
+  test("around a message far back, its page is read again and nothing else joins it", async () => {
+    const c = await live(400);
+    layout();
+    await act(async () => window.dispatchEvent(new CustomEvent(JUMP_TO_MESSAGE, { detail: "far-120" })));
+    await waitFor(() => expect(row("far-120")).not.toBeNull());
+    const before = shown();
+    await c.lose(() => says(c, edited(121, "Outras palavras")), 1012);
+    expect(row("far-121")?.textContent).toContain("Outras palavras");
+    expect(shown()).toEqual(before);
+    expect(c.again()).toHaveLength(1);
+  }, 15_000);
+
+  test("refused, they stay as they were", async () => {
+    const c = await live(160);
+    await up(layout());
+    const read = c.api.chat.messages;
+    c.api.chat.messages = async (orgId, channelId, options = {}) => {
+      const page = await read(orgId, channelId, options);
+      if (options.limit === 200) throw new ApiError(403, "forbidden", "Not allowed");
+      return page;
+    };
+    await c.lose(() => goes(c, "far-20"), 1012);
+    expect(c.again()).toHaveLength(1);
+    expect(shown()).toEqual([10, 159]);
+  }, 15_000);
 
   test("a hidden tab asks for them once it shows", async () => {
     const c = await live(160);

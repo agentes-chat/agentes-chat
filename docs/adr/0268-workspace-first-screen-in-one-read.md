@@ -159,9 +159,11 @@ through the boot read; only when, and how many at once, changes (`createCatchUp`
    top-level messages changed in the last two minutes, as they are now, and the ids of those gone. That holds a short gap
    (under 10 s), the up to 40 s of silence before it is noticed and the wait of the catch-up. It is the server's clock
    that counts. The page kept here takes them (`withMissed`), except over a message that changed live since the read was
-   asked for. No request more, on the web and on the phone; an older server says nothing, as before. One brought back
-   before the first message of a conversation shorter than a page has that page read whole. A reaction, or a card's
-   state, further up still stays unseen until then.
+   asked for. No request more, on the web and on the phone; an older server says nothing, as before. The page is read
+   whole in two cases: its own first message is gone (starting further down, it would pass for one that no longer meets
+   the older pages, which would leave the screen), or, holding fewer messages than a page, it lacks a changed one from
+   before its first. A reaction, a card's state, or what an agent added to its own post further up still stays unseen
+   until the page is read whole.
 2. **The web reads again the older pages on screen** (`olderReread` in `keys.ts`), since the catch-up reads the latest
    page alone. A query stands for them, so they have their turn among the rest of 2: after the conversation's own reads,
    in a hidden tab once it shows, or as the conversation is opened again when the person left first. The rows are read

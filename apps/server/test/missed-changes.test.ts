@@ -40,7 +40,8 @@ test("after a short gap, an open conversation's page says what was edited, delet
   const says = (list: Message[]) => list.map((m) => [m.id, m.body, Boolean(m.deleted)]);
 
   await api.chat.deleteMessage(orgId, at(9));
-  // Its thread goes on: it keeps its place once deleted.
+  // Its thread goes on: it keeps its place once deleted, edited before or not.
+  await api.chat.editMessage(orgId, at(11), "Linha 11, corrigida");
   const reply = await api.chat.post(orgId, channelId, { body: "Uma resposta", threadId: at(11) });
   const close = openConversation(qc, orgId, channelId);
   await read();
