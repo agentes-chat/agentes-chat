@@ -2980,13 +2980,7 @@ export async function changedMessages(
   const changes = await db
     .selectDistinct({ id: v.messageId })
     .from(v)
-    .where(
-      and(
-        eq(v.orgId, orgId),
-        eq(v.channelId, channelId),
-        gt(v.createdAt, sql`now() - interval '2 minutes'`),
-      ),
-    );
+    .where(and(eq(v.orgId, orgId), eq(v.channelId, channelId), gt(v.createdAt, sql`now() - interval '2 minutes'`)));
   if (changes.length === 0) return { messages: [], gone: [] };
   const rows = await db
     .select({ message: messages, shown: sql<boolean>`${holdsThreadSql(orgId)}` })
