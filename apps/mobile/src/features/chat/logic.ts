@@ -1459,6 +1459,7 @@ export function readMessageAsOne(m: Message, hasFooter: boolean, hasWork: boolea
     hasFooter ||
     hasWork ||
     m.longWork ||
+    m.editedAt ||
     m.actions?.length ||
     m.mentionedAgentIds.length ||
     m.liveRef ||

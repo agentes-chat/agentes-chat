@@ -49,6 +49,17 @@ describe("a held message's menu", () => {
     expect(keys(menu.more)).toEqual(["mission", "select", "link", "dashboard", "agent"]);
   });
 
+  test("a message that can be changed: Edit right under Reply, Delete behind More and last", () => {
+    const menu = holdMenuOf(
+      actions("reply", "edit", "forward", "thread", "copy", "select", "pin", "remind", "link", "delete"),
+    );
+    expect(menu.groups.map(keys)).toEqual([
+      ["reply", "edit", "thread"],
+      ["copy", "forward", "pin"],
+    ]);
+    expect(keys(menu.more)).toEqual(["remind", "select", "link", "delete"]);
+  });
+
   test("an album's message: see them all and save them all under Reply, five before More, its caption's copy behind it", () => {
     const menu = holdMenuOf(
       actions("reply", "forward", "thread", "copy", "select", "pin", "remind", "mission", "link", "album", "save"),
