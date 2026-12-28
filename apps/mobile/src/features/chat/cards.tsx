@@ -25,6 +25,7 @@ import {
 } from "@agenteschat/client/lib/agent-work";
 import {
   approvalLine,
+  approvalPhase,
   approveAllScope,
   approvedAlone,
   asOfNow,
@@ -185,6 +186,7 @@ export function useApprovalAnswer(a: Approval): AskAnswer | null {
   const scheduled = aheadPhase(a) === "scheduled" && a.runAt;
   const lines = [
     scheduled ? t("approval.ahead.scheduled", { when: nextLabel(i18n.language, scheduled, zone) }) : null,
+    !waitsOn && approvalPhase(a) === "queued" ? t("standing.agentsPaused") : null,
     a.reason ? t("approval.reasonLine", { reason: a.reason }) : null,
   ].filter((x): x is string => Boolean(x));
   const endedAt = approvalEndedAt(a);
@@ -260,7 +262,7 @@ function DecidedGroup({ items, back }: { items: Approval[]; back: boolean }) {
   const runs = decidedRuns(
     items,
     (a) => approvalHeadline(t, a, i18n.language),
-    (a) => Boolean(line.get(a.id)?.waitsOn),
+    (a) => Boolean(line.get(a.id)?.waitsOn) || approvalPhase(a) === "queued",
   );
   return (
     <Animated.View entering={back && !reduced ? PART_IN : undefined} style={{ gap: rhythm.part }}>

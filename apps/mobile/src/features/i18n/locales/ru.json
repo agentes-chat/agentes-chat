@@ -25,6 +25,7 @@
   "sections": {
     "title": "Раздел",
     "where": "Где #{{channel}} у вас",
+    "whereAgent": "Где {{name}} у вас",
     "whereHelp": "Меняется только ваш список. Каждый раскладывает свои разделы сам.",
     "none": "Без раздела",
     "order": "Место в разделе",
@@ -1200,7 +1201,6 @@
       "plan_serves_few": "Ваш {{plan}} теперь работает на весь workspace",
       "plan_serves_many": "Ваш {{plan}} теперь работает на весь workspace",
       "plan_serves_other": "Ваш {{plan}} теперь работает на весь workspace",
-      "plan_near_limit": "{{plan}}: использовано {{percent}}% лимита",
       "plan_model_dropped_one": "{{model}} больше нет в {{plan}}. {{names}} пока использует {{runs}}",
       "plan_model_dropped_few": "{{model}} больше нет в {{plan}}. {{names}} пока использует {{runs}}",
       "plan_model_dropped_many": "{{model}} больше нет в {{plan}}. {{names}} пока использует {{runs}}",
@@ -1818,6 +1818,7 @@
     "task": "Задача",
     "conversation": "Разговор",
     "deleteAsk": "Удалить это событие?",
+    "cancelReminderAsk": "Отменить это напоминание?",
     "starts": "Начало",
     "ends": "Конец",
     "addPeople": "Добавить человека или агента"
@@ -1874,8 +1875,7 @@
     "stopAll_few": "Остановить {{count}} задачи",
     "stopAll_many": "Остановить {{count}} задач",
     "stopAll_other": "Остановить {{count}} задачи",
-    "request": "Запрос",
-    "stopTitle": "Остановить «{{title}}»?"
+    "request": "Запрос"
   },
   "homeNow": {
     "working_one": "{{count}} работает",
@@ -2889,11 +2889,6 @@
       "team": "Команда",
       "personal": "Личное",
       "connections": "Подключения"
-    },
-    "kind": {
-      "login": "Логин",
-      "key": "Ключ",
-      "contact": "Контакт"
     },
     "kinds": {
       "all": "Все",

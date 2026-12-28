@@ -25,6 +25,7 @@
   "sections": {
     "title": "Section",
     "where": "Où #{{channel}} se trouve pour vous",
+    "whereAgent": "Où {{name}} se trouve pour vous",
     "whereHelp": "Seule votre liste change. Chacun range ses propres sections.",
     "none": "Aucune section",
     "order": "Place dans la section",
@@ -1121,7 +1122,6 @@
       "plan_serves_one": "Votre {{plan}} sert désormais tout le workspace",
       "plan_serves_many": "Votre {{plan}} sert désormais tout le workspace",
       "plan_serves_other": "Votre {{plan}} sert désormais tout le workspace",
-      "plan_near_limit": "{{plan}} a utilisé {{percent}} % de sa limite",
       "plan_model_dropped_one": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_many": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
       "plan_model_dropped_other": "{{model}} a quitté {{plan}}. {{names}} utilise {{runs}} pour l’instant",
@@ -1710,6 +1710,7 @@
     "task": "Tâche",
     "conversation": "Conversation",
     "deleteAsk": "Supprimer cet événement ?",
+    "cancelReminderAsk": "Annuler ce rappel ?",
     "starts": "Début",
     "ends": "Fin",
     "addPeople": "Ajouter une personne ou un agent"
@@ -1764,8 +1765,7 @@
     "stopAll_one": "Arrêter la tâche",
     "stopAll_many": "Arrêter les {{count}} tâches",
     "stopAll_other": "Arrêter les {{count}} tâches",
-    "request": "Demande",
-    "stopTitle": "Arrêter « {{title}} » ?"
+    "request": "Demande"
   },
   "homeNow": {
     "working_one": "{{count}} au travail",
@@ -2757,11 +2757,6 @@
       "team": "Équipe",
       "personal": "Personnel",
       "connections": "Connexions"
-    },
-    "kind": {
-      "login": "Identifiant",
-      "key": "Clé",
-      "contact": "Coordonnées"
     },
     "kinds": {
       "all": "Tout",

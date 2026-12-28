@@ -34,6 +34,7 @@ export const featureKeysPtBR = {
   sections: {
     title: "Seção",
     where: "Onde #{{channel}} fica para você",
+    whereAgent: "Onde {{name}} fica para você",
     whereHelp: "Só a sua lista muda. Cada pessoa arruma as próprias seções.",
     none: "Sem seção",
     order: "Lugar na seção",
@@ -1119,8 +1120,6 @@ export const featureKeysPtBR = {
       /** An agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       plan_model_dropped_one: "O {{model}} saiu do {{plan}}. {{names}} está usando o {{runs}} por enquanto",
       plan_model_dropped_other: "O {{model}} saiu do {{plan}}. {{names}} está usando o {{runs}} por enquanto",
-      /** A plan almost at its weekly or monthly limit (`plan_near_limit`). */
-      plan_near_limit: "{{plan}} usou {{percent}}% do limite",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audience_narrowed_one: "Só você fala com {{names}} agora: o plano de outra pessoa saiu",
       audience_narrowed_other: "Só você fala com {{names}} agora: o plano de outra pessoa saiu",
@@ -1694,6 +1693,7 @@ export const featureKeysPtBR = {
     task: "Tarefa",
     conversation: "Conversa",
     deleteAsk: "Apagar este evento?",
+    cancelReminderAsk: "Cancelar este lembrete?",
     // Novo evento.
     starts: "Começa",
     ends: "Termina",
@@ -1768,8 +1768,6 @@ export const featureKeysPtBR = {
     stopAll_other: "Parar as {{count}} tarefas",
     /** The group over who asked for the task, on its screen. */
     request: "Pedido",
-    /** The question before stopping a routine's run. */
-    stopTitle: "Parar “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -2775,11 +2773,6 @@ export const featureKeysPtBR = {
       team: "Equipe",
       personal: "Pessoal",
       connections: "Conexões",
-    },
-    kind: {
-      login: "Login",
-      key: "Chave",
-      contact: "Contato",
     },
     kinds: {
       all: "Todos",

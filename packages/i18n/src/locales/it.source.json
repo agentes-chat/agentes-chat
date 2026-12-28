@@ -6951,7 +6951,7 @@
     "value": "Supervisor: {{name}}"
   },
   "team.chart.dragSector": {
-    "value": "Drag onto the agent this sector's agents should report to"
+    "value": "Drag onto the agent this department's agents should report to"
   },
   "team.map.lodi": {
     "value": "Organizes the team with you"
@@ -44855,6 +44855,9 @@
   "errors.dmUnavailable": {
     "value": "You can't reach this person here right now."
   },
+  "errors.partlyContinued": {
+    "value": "Only {{done}} of {{total}} tasks went on."
+  },
   "errors.planMove.notPayer": {
     "value": "Only the person who pays for the plan can move it."
   },
@@ -52682,12 +52685,6 @@
       "other": "{{month}} · {{count}} people · {{amount}} of AI"
     }
   },
-  "peopleUsage.subPlans": {
-    "value": {
-      "one": "{{month}} · {{count}} person · {{amount}}",
-      "other": "{{month}} · {{count}} people · {{amount}}"
-    }
-  },
   "peopleUsage.periodLabel": {
     "value": "Period"
   },
@@ -52792,12 +52789,6 @@
   },
   "peopleUsage.meter.ofTotal": {
     "value": "<b>{{percent}}</b> of the total"
-  },
-  "peopleUsage.meter.estimate": {
-    "value": "≈ {{amount}} at API prices"
-  },
-  "peopleUsage.meter.approx": {
-    "value": "≈ {{amount}}"
   },
   "peopleUsage.live.title": {
     "value": "Now"
@@ -53087,15 +53078,6 @@
   "usageViews.tokens": {
     "value": "{{tokens}} tokens"
   },
-  "usageViews.equivalent": {
-    "value": "≈ {{amount}} at API prices"
-  },
-  "usageViews.apiPrice": {
-    "value": "the API price"
-  },
-  "usageViews.apiPriceHint": {
-    "value": "When agents use plans, nobody pays by use. This amount is what the same use would cost through the API."
-  },
   "usageViews.moreAgents": {
     "value": {
       "one": "+{{count}} agent",
@@ -53146,9 +53128,6 @@
   },
   "usageViews.agent.apiPart": {
     "value": "{{percent}} through the API"
-  },
-  "usageViews.agent.equivalent": {
-    "value": "At API prices, that would be ≈ {{amount}}."
   },
   "usageViews.agent.daysLabel": {
     "value": "Tokens per day in {{month}}"

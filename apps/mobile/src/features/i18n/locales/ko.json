@@ -25,6 +25,7 @@
   "sections": {
     "title": "섹션",
     "where": "내 목록에서 #{{channel}}의 위치",
+    "whereAgent": "내 목록에서 {{name}}의 위치",
     "whereHelp": "내 목록만 바뀝니다. 섹션은 각자 정리합니다.",
     "none": "섹션 없음",
     "order": "섹션 안의 위치",
@@ -965,7 +966,6 @@
       "plan_lent_other": "{{names}} 님이 내 {{plan}} 플랜을 {{agent}}에 연결했어요",
       "plan_lent_female_other": "{{names}} 님이 내 {{plan}} 플랜을 {{agent}}에 연결했어요",
       "plan_serves_other": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
-      "plan_near_limit": "{{plan}}이(가) 한도의 {{percent}}%를 사용했어요",
       "plan_model_dropped_other": "{{model}} 모델이 {{plan}}에서 빠졌어요. {{names}}은(는) 당분간 {{runs}}을(를) 써요",
       "audience_narrowed_other": "이제 {{names}}와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌어요",
       "computer_disk_full_other": "컴퓨터 디스크가 거의 찼어요",
@@ -1508,6 +1508,7 @@
     "task": "작업",
     "conversation": "대화",
     "deleteAsk": "이 일정을 삭제할까요?",
+    "cancelReminderAsk": "이 리마인더를 취소할까요?",
     "starts": "시작",
     "ends": "종료",
     "addPeople": "사람 또는 에이전트 추가"
@@ -1558,8 +1559,7 @@
     "progress": "진행 상황",
     "allSteps_other": "단계 {{count}}개 모두 보기",
     "stopAll_other": "작업 {{count}}개 모두 중지",
-    "request": "요청",
-    "stopTitle": "“{{title}}”을(를) 중지할까요?"
+    "request": "요청"
   },
   "homeNow": {
     "working_other": "{{count}}명 작업 중",
@@ -2507,11 +2507,6 @@
       "team": "팀",
       "personal": "개인",
       "connections": "연결"
-    },
-    "kind": {
-      "login": "로그인",
-      "key": "키",
-      "contact": "연락처"
     },
     "kinds": {
       "all": "전체",

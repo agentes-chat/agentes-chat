@@ -2742,7 +2742,7 @@
       "responsible": "Penanggung jawab: {{names}}",
       "lodi": "mengikuti semuanya bersamamu",
       "supervisor": "Supervisor: {{name}}",
-      "dragSector": "Seret ke sebuah agen agar agen di sektor ini melapor kepadanya"
+      "dragSector": "Seret ke sebuah agen agar agen di departemen ini melapor kepadanya"
     },
     "map": {
       "lodi": "Menata tim bersamamu",
@@ -17817,6 +17817,7 @@
   "errors": {
     "aiSharing": "Izinkan dulu pengiriman ke AI, di akunmu pada aplikasi ponsel.",
     "dmUnavailable": "Kamu tidak bisa menghubungi orang ini di sini sekarang.",
+    "partlyContinued": "Hanya {{done}} dari {{total}} tugas yang dilanjutkan.",
     "planMove": {
       "notPayer": "Hanya orang yang membayar paket yang bisa memindahkannya.",
       "same": "Pilih ruang kerja lain untuk tujuan paket.",
@@ -20911,7 +20912,6 @@
     "title": "Pemakaian per orang",
     "about": "Kamu melihat berapa banyak tiap orang memakai dan dengan agen mana. Isi percakapan pribadi tidak pernah muncul di sini.",
     "sub_other": "{{month}} · {{count}} orang · {{amount}} untuk AI",
-    "subPlans_other": "{{month}} · {{count}} orang · {{amount}}",
     "periodLabel": "Periode",
     "period": {
       "month": "Bulan ini",
@@ -20955,9 +20955,7 @@
       "of": "dari {{limit}}",
       "noLimit": "· tanpa batas",
       "ofLimit": "<b>{{percent}}</b> dari batas",
-      "ofTotal": "<b>{{percent}}</b> dari total",
-      "estimate": "≈ {{amount}} dengan harga API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> dari total"
     },
     "live": {
       "title": "Sekarang",
@@ -21081,9 +21079,6 @@
     "usesNow": "sedang memakainya",
     "monthTokens": "{{tokens}} token bulan ini",
     "tokens": "{{tokens}} token",
-    "equivalent": "≈ {{amount}} dengan harga API",
-    "apiPrice": "harga API",
-    "apiPriceHint": "Saat agen memakai paket, tidak ada yang membayar per pemakaian. Nilai ini adalah biaya pemakaian yang sama lewat API.",
     "moreAgents_other": "+{{count}} agen",
     "paid": "{{amount}} dibayar",
     "budgetShare": "{{percent}} dari anggaran",
@@ -21107,7 +21102,6 @@
       "removedPart": "{{percent}} di akun yang sudah dihapus",
       "oldPart": "{{percent}} di {{brand}}, dari sebelum ada akun",
       "apiPart": "{{percent}} lewat API",
-      "equivalent": "Dengan harga API, itu sekitar ≈ {{amount}}.",
       "daysLabel": "Token per hari di {{month}}",
       "now": "Sekarang",
       "sharedWith": "dipakai bersama {{names}}",

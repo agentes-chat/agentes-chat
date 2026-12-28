@@ -17756,6 +17756,7 @@
   "errors": {
     "aiSharing": "먼저 휴대폰 앱의 계정 설정에서 AI로 보내기를 허용해 주세요.",
     "dmUnavailable": "지금은 여기에서 이 사람에게 연락할 수 없어요.",
+    "partlyContinued": "작업 {{total}}개 중 {{done}}개만 이어서 시작했습니다.",
     "planMove": {
       "notPayer": "요금제를 결제하는 사람만 옮길 수 있어요.",
       "same": "요금제를 옮길 다른 워크스페이스를 골라 주세요.",
@@ -20848,7 +20849,6 @@
     "title": "사람별 사용량",
     "about": "각 사람이 얼마나, 어떤 에이전트로 쓰는지 볼 수 있어요. 비공개 대화의 내용은 여기에 절대 나오지 않아요.",
     "sub_other": "{{month}} · {{count}}명 · AI {{amount}}",
-    "subPlans_other": "{{month}} · {{count}}명 · {{amount}}",
     "periodLabel": "기간",
     "period": {
       "month": "이번 달",
@@ -20892,9 +20892,7 @@
       "of": "/ {{limit}}",
       "noLimit": "· 한도 없음",
       "ofLimit": "한도의 <b>{{percent}}</b>",
-      "ofTotal": "전체의 <b>{{percent}}</b>",
-      "estimate": "API 가격으로 ≈ {{amount}}",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "전체의 <b>{{percent}}</b>"
     },
     "live": {
       "title": "지금",
@@ -21018,9 +21016,6 @@
     "usesNow": "지금 사용 중",
     "monthTokens": "이번 달 토큰 {{tokens}}",
     "tokens": "토큰 {{tokens}}",
-    "equivalent": "API 가격으로 ≈ {{amount}}",
-    "apiPrice": "API 가격",
-    "apiPriceHint": "에이전트가 플랜을 쓰면 아무도 사용량만큼 내지 않아요. 이 금액은 같은 사용을 API로 했을 때의 비용이에요.",
     "moreAgents_other": "+에이전트 {{count}}명",
     "paid": "{{amount}} 결제됨",
     "budgetShare": "예산의 {{percent}}",
@@ -21044,7 +21039,6 @@
       "removedPart": "삭제된 계정 {{percent}}",
       "oldPart": "계정 도입 이전 {{brand}} {{percent}}",
       "apiPart": "API {{percent}}",
-      "equivalent": "API 가격으로는 ≈ {{amount}}이에요.",
       "daysLabel": "{{month}} 일별 토큰",
       "now": "지금",
       "sharedWith": "{{names}}과(와) 공유",

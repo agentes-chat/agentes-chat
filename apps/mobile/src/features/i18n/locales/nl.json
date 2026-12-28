@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sectie",
     "where": "Waar #{{channel}} voor jou staat",
+    "whereAgent": "Waar {{name}} voor jou staat",
     "whereHelp": "Alleen jouw lijst verandert. Iedereen ordent zijn eigen secties.",
     "none": "Geen sectie",
     "order": "Plek in de sectie",
@@ -1043,7 +1044,6 @@
       "plan_lent_female_other": "{{names}} hebben je {{plan}}-abonnement aan {{agent}} gekoppeld",
       "plan_serves_one": "Je {{plan}} bedient nu de hele workspace",
       "plan_serves_other": "Je {{plan}} bedient nu de hele workspace",
-      "plan_near_limit": "{{plan}} heeft {{percent}}% van de limiet gebruikt",
       "plan_model_dropped_one": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "plan_model_dropped_other": "{{model}} is uit {{plan}} gehaald. {{names}} gebruikt voorlopig {{runs}}",
       "audience_narrowed_one": "Alleen jij kunt nu met {{names}} praten: het abonnement van iemand anders is weg",
@@ -1611,6 +1611,7 @@
     "task": "Taak",
     "conversation": "Gesprek",
     "deleteAsk": "Deze afspraak verwijderen?",
+    "cancelReminderAsk": "Deze herinnering annuleren?",
     "starts": "Begint",
     "ends": "Eindigt",
     "addPeople": "Persoon of agent toevoegen"
@@ -1663,8 +1664,7 @@
     "allSteps_other": "Alle {{count}} stappen bekijken",
     "stopAll_one": "De taak stoppen",
     "stopAll_other": "Alle {{count}} taken stoppen",
-    "request": "Verzoek",
-    "stopTitle": "“{{title}}” stoppen?"
+    "request": "Verzoek"
   },
   "homeNow": {
     "working_one": "{{count}} aan het werk",
@@ -2634,11 +2634,6 @@
       "team": "Team",
       "personal": "Persoonlijk",
       "connections": "Koppelingen"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Sleutel",
-      "contact": "Contact"
     },
     "kinds": {
       "all": "Alles",

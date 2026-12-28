@@ -36,6 +36,7 @@ export const featureKeysEn = {
   sections: {
     title: "Section",
     where: "Where #{{channel}} sits for you",
+    whereAgent: "Where {{name}} sits for you",
     whereHelp: "Only your list changes. Each person arranges their own sections.",
     none: "No section",
     order: "Place in the section",
@@ -256,7 +257,7 @@ export const featureKeysEn = {
     view: {
       title: "Show chats",
       sections: "Sections",
-      sectors: "Sectors",
+      sectors: "Departments",
       dms: "Direct messages",
       channels: "Channels",
     },
@@ -1170,8 +1171,6 @@ export const featureKeysEn = {
       /** An agent's model left its plan's list (`plan_model_dropped`): `runs` the model it uses now. */
       plan_model_dropped_one: "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
       plan_model_dropped_other: "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
-      /** A plan almost at its weekly or monthly limit (`plan_near_limit`). */
-      plan_near_limit: "{{plan}} used {{percent}}% of its limit",
       /** Someone else's plan left the agent (`audience_narrowed`): its owner's own plan answers only them. */
       audience_narrowed_one: "Only you can talk to {{names}} now: they no longer use someone else's plan",
       audience_narrowed_other: "Only you can talk to {{names}} now: they no longer use someone else's plan",
@@ -1840,6 +1839,7 @@ export const featureKeysEn = {
     /** The conversation an event was made in. */
     conversation: "Conversation",
     deleteAsk: "Delete this event?",
+    cancelReminderAsk: "Cancel this reminder?",
     /** New event: when it starts and ends, each with its day and its hour. */
     starts: "Starts",
     ends: "Ends",
@@ -1924,8 +1924,6 @@ export const featureKeysEn = {
     stopAll_other: "Stop all {{count}} tasks",
     /** The group over who asked for the task, on its screen. */
     request: "Request",
-    /** The question before stopping a routine's run. */
-    stopTitle: "Stop “{{title}}”?",
   },
   // intentional: chats/activity/ui
   homeNow: {
@@ -3001,11 +2999,6 @@ export const featureKeysEn = {
       team: "Team",
       personal: "Personal",
       connections: "Connections",
-    },
-    kind: {
-      login: "Login",
-      key: "Key",
-      contact: "Contact",
     },
     kinds: {
       all: "All",

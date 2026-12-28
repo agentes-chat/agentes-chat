@@ -2239,6 +2239,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         socialProviders: { google: false, github: true },
         signupOpen: true,
         firstRun: false,
+        askedMeansApproved: false,
         ...(state.surface ? { surface: true } : {}),
         ...state.authConfig,
       }),

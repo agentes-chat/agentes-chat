@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sekcja",
     "where": "Gdzie #{{channel}} jest dla ciebie",
+    "whereAgent": "Gdzie {{name}} jest dla ciebie",
     "whereHelp": "Zmienia się tylko twoja lista. Każdy układa własne sekcje.",
     "none": "Bez sekcji",
     "order": "Miejsce w sekcji",
@@ -1200,7 +1201,6 @@
       "plan_serves_few": "Twój {{plan}} obsługuje teraz cały workspace",
       "plan_serves_many": "Twój {{plan}} obsługuje teraz cały workspace",
       "plan_serves_other": "Twój {{plan}} obsługuje teraz cały workspace",
-      "plan_near_limit": "{{plan}}: wykorzystano {{percent}}% limitu",
       "plan_model_dropped_one": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_few": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
       "plan_model_dropped_many": "{{model}} zniknął z {{plan}}. {{names}} na razie używa {{runs}}",
@@ -1818,6 +1818,7 @@
     "task": "Zadanie",
     "conversation": "Rozmowa",
     "deleteAsk": "Usunąć to wydarzenie?",
+    "cancelReminderAsk": "Anulować to przypomnienie?",
     "starts": "Początek",
     "ends": "Koniec",
     "addPeople": "Dodaj osobę lub agenta"
@@ -1874,8 +1875,7 @@
     "stopAll_few": "Zatrzymaj {{count}} zadania",
     "stopAll_many": "Zatrzymaj {{count}} zadań",
     "stopAll_other": "Zatrzymaj {{count}} zadania",
-    "request": "Prośba",
-    "stopTitle": "Zatrzymać „{{title}}”?"
+    "request": "Prośba"
   },
   "homeNow": {
     "working_one": "{{count}} pracuje",
@@ -2889,11 +2889,6 @@
       "team": "Zespół",
       "personal": "Osobiste",
       "connections": "Połączenia"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Klucz",
-      "contact": "Kontakt"
     },
     "kinds": {
       "all": "Wszystkie",

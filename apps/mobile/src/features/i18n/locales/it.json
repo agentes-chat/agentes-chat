@@ -25,6 +25,7 @@
   "sections": {
     "title": "Sezione",
     "where": "Dove sta #{{channel}} per te",
+    "whereAgent": "Dove sta {{name}} per te",
     "whereHelp": "Cambia solo la tua lista. Ognuno ordina le proprie sezioni.",
     "none": "Nessuna sezione",
     "order": "Posto nella sezione",
@@ -1121,7 +1122,6 @@
       "plan_serves_one": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_many": "Il tuo {{plan}} ora serve tutto il workspace",
       "plan_serves_other": "Il tuo {{plan}} ora serve tutto il workspace",
-      "plan_near_limit": "{{plan}} ha usato il {{percent}}% del suo limite",
       "plan_model_dropped_one": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_many": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
       "plan_model_dropped_other": "{{model}} è uscito da {{plan}}. {{names}} usa {{runs}} per ora",
@@ -1710,6 +1710,7 @@
     "task": "Attività",
     "conversation": "Conversazione",
     "deleteAsk": "Eliminare questo evento?",
+    "cancelReminderAsk": "Annullare questo promemoria?",
     "starts": "Inizia",
     "ends": "Finisce",
     "addPeople": "Aggiungi persona o agente"
@@ -1764,8 +1765,7 @@
     "stopAll_one": "Ferma l’attività",
     "stopAll_many": "Ferma le {{count}} attività",
     "stopAll_other": "Ferma le {{count}} attività",
-    "request": "Richiesta",
-    "stopTitle": "Fermare “{{title}}”?"
+    "request": "Richiesta"
   },
   "homeNow": {
     "working_one": "{{count}} al lavoro",
@@ -2757,11 +2757,6 @@
       "team": "Team",
       "personal": "Personale",
       "connections": "Collegamenti"
-    },
-    "kind": {
-      "login": "Login",
-      "key": "Chiave",
-      "contact": "Contatto"
     },
     "kinds": {
       "all": "Tutti",

@@ -25,6 +25,7 @@
   "sections": {
     "title": "セクション",
     "where": "あなたの一覧での #{{channel}} の場所",
+    "whereAgent": "あなたの一覧での{{name}}の場所",
     "whereHelp": "変わるのはあなたの一覧だけです。セクションは各自で整理します。",
     "none": "セクションなし",
     "order": "セクション内の位置",
@@ -965,7 +966,6 @@
       "plan_lent_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_lent_female_other": "{{names}}があなたの {{plan}} プランを{{agent}}に接続しました",
       "plan_serves_other": "あなたの{{plan}}は workspace 全体で使えるようになりました",
-      "plan_near_limit": "{{plan}}が上限の{{percent}}%を使いました",
       "plan_model_dropped_other": "{{model}}が{{plan}}から外れました。{{names}}は当面{{runs}}を使います",
       "audience_narrowed_other": "{{names}} と話せるのは今はあなただけです。ほかの人のプランが外れました",
       "computer_disk_full_other": "コンピューターのディスクがほぼいっぱいです",
@@ -1508,6 +1508,7 @@
     "task": "タスク",
     "conversation": "会話",
     "deleteAsk": "この予定を削除しますか？",
+    "cancelReminderAsk": "このリマインダーをキャンセルしますか？",
     "starts": "開始",
     "ends": "終了",
     "addPeople": "人またはエージェントを追加"
@@ -1558,8 +1559,7 @@
     "progress": "進み具合",
     "allSteps_other": "{{count}} 件のステップをすべて見る",
     "stopAll_other": "{{count}} 件のタスクをすべて停止",
-    "request": "依頼",
-    "stopTitle": "「{{title}}」を止めますか？"
+    "request": "依頼"
   },
   "homeNow": {
     "working_other": "{{count}}人が作業中",
@@ -2507,11 +2507,6 @@
       "team": "チーム",
       "personal": "個人",
       "connections": "接続"
-    },
-    "kind": {
-      "login": "ログイン",
-      "key": "キー",
-      "contact": "連絡先"
     },
     "kinds": {
       "all": "すべて",

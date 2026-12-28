@@ -25,6 +25,7 @@
   "sections": {
     "title": "分区",
     "where": "#{{channel}} 在你列表中的位置",
+    "whereAgent": "{{name}}在你列表中的位置",
     "whereHelp": "只改变你的列表。每个人整理自己的分区。",
     "none": "无分区",
     "order": "在分区中的位置",
@@ -965,7 +966,6 @@
       "plan_lent_other": "{{names}} 把你的 {{plan}} 套餐连接到了 {{agent}}",
       "plan_lent_female_other": "{{names}} 把你的 {{plan}} 套餐连接到了 {{agent}}",
       "plan_serves_other": "你的 {{plan}} 现在服务整个 workspace",
-      "plan_near_limit": "{{plan}} 已用掉额度的 {{percent}}%",
       "plan_model_dropped_other": "{{model}} 已从 {{plan}} 下架。{{names}} 暂时使用 {{runs}}",
       "audience_narrowed_other": "现在只有你能和 {{names}} 对话：其他人的套餐已移除",
       "computer_disk_full_other": "一台电脑的磁盘快满了",
@@ -1508,6 +1508,7 @@
     "task": "任务",
     "conversation": "对话",
     "deleteAsk": "删除此活动？",
+    "cancelReminderAsk": "取消此提醒？",
     "starts": "开始",
     "ends": "结束",
     "addPeople": "添加人员或智能体"
@@ -1558,8 +1559,7 @@
     "progress": "进度",
     "allSteps_other": "查看全部 {{count}} 个步骤",
     "stopAll_other": "停止全部 {{count}} 个任务",
-    "request": "请求",
-    "stopTitle": "停止“{{title}}”？"
+    "request": "请求"
   },
   "homeNow": {
     "working_other": "{{count}} 个工作中",
@@ -2507,11 +2507,6 @@
       "team": "团队",
       "personal": "个人",
       "connections": "连接"
-    },
-    "kind": {
-      "login": "登录信息",
-      "key": "密钥",
-      "contact": "联系信息"
     },
     "kinds": {
       "all": "全部",

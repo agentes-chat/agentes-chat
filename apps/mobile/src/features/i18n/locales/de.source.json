@@ -56,6 +56,9 @@
   "sections.where": {
     "value": "Where #{{channel}} sits for you"
   },
+  "sections.whereAgent": {
+    "value": "Where {{name}} sits for you"
+  },
   "sections.whereHelp": {
     "value": "Only your list changes. Each person arranges their own sections."
   },
@@ -522,7 +525,7 @@
     "value": "Sections"
   },
   "chats.view.sectors": {
-    "value": "Sectors"
+    "value": "Departments"
   },
   "chats.view.dms": {
     "value": "Direct messages"
@@ -2516,9 +2519,6 @@
       "other": "Your {{plan}} now serves the whole workspace"
     }
   },
-  "activity.kind.plan_near_limit": {
-    "value": "{{plan}} used {{percent}}% of its limit"
-  },
   "activity.kind.plan_model_dropped": {
     "value": {
       "one": "{{model}} left {{plan}}. {{names}} is using {{runs}} for now",
@@ -3946,6 +3946,9 @@
   "calendar.deleteAsk": {
     "value": "Delete this event?"
   },
+  "calendar.cancelReminderAsk": {
+    "value": "Cancel this reminder?"
+  },
   "calendar.starts": {
     "value": "Starts"
   },
@@ -4070,9 +4073,6 @@
   },
   "taskManager.request": {
     "value": "Request"
-  },
-  "taskManager.stopTitle": {
-    "value": "Stop “{{title}}”?"
   },
   "homeNow.working": {
     "value": {
@@ -6406,15 +6406,6 @@
   },
   "vault.tab.connections": {
     "value": "Connections"
-  },
-  "vault.kind.login": {
-    "value": "Login"
-  },
-  "vault.kind.key": {
-    "value": "Key"
-  },
-  "vault.kind.contact": {
-    "value": "Contact"
   },
   "vault.kinds.all": {
     "value": "All"
