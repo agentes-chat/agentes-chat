@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, test } from "bun:test";
-import { type ApiClient, ApiError, useSkills } from "@agenteschat/client";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { type ApiClient, ApiError, type SkillDetail, useSkills } from "@agenteschat/client";
 import { withRightHand } from "../../../web/test/fake-api";
+import { skillJustInstalled } from "../../pictures/skills";
 import {
   ADA_ID,
   asked,
@@ -9,9 +10,13 @@ import {
   ORG_ID,
   phone,
   press,
+  Stacked,
   seedState,
   settle,
   show,
+  swipeBack,
+  tell,
+  toPress,
   type,
   words,
 } from "../render";
@@ -19,6 +24,8 @@ import {
 const { SkillScreen } = await import("../../src/features/skills/SkillScreen");
 const { writings } = await import("../../src/features/skills/writings");
 const { drafts } = await import("../../src/lib/drafts");
+const { haptics } = await import("../../src/ui/haptics");
+const { router } = await import("../../src/ui/navigation");
 
 const ASK = "Ask Lodi for a change";
 
@@ -96,6 +103,201 @@ describe("a skill's page", () => {
     expect(controls()).toContain("Who knows it, Ada");
     await page("Revisão de PR", { teach: true });
     expect(controls()).toContain("Edit");
+  });
+
+  const WHO = "Each agent turned on uses it whenever a task calls for it.";
+
+  test("one just brought in is given to everyone at once, or to all but one", async () => {
+    const { state } = await page("Relatório semanal", { teach: true });
+    expect(words()).toContain("Agents with Relatório semanal");
+    await press("All agents");
+    const given = asked(state, "skills.setForAgent");
+    expect(given.map(([, agentId]) => agentId).sort()).toEqual(state.agents.map((a) => a.id).sort());
+    await press(/^Ada/);
+    expect(asked(state, "skills.setForAgent").at(-1)?.slice(1)).toEqual([ADA_ID, [{ skillId: id, enabled: false }]]);
+    await press("Close");
+    expect(controls().find((name) => name.startsWith("Who knows it"))).not.toContain("Ada");
+  });
+
+  test("one agent the server refuses goes back alone, and the others stay", async () => {
+    const { state } = await page("Relatório semanal", {
+      teach: true,
+      server: (api) => {
+        const { setForAgent } = api.skills;
+        api.skills.setForAgent = async (orgId, agentId, skills) => {
+          if (agentId === ADA_ID) throw new ApiError(403, "forbidden", "Not yours");
+          return setForAgent(orgId, agentId, skills);
+        };
+      },
+    });
+    await press("All agents");
+    const chosen = [...document.querySelectorAll("[aria-selected=true]")].map((el) => el.getAttribute("aria-label"));
+    expect(chosen).toContain("Atlas, Ops");
+    expect(chosen.filter((name) => /^(All agents|Ada)/.test(name ?? ""))).toEqual([]);
+    expect(asked(state, "skills.setForAgent").length).toBe(state.agents.length - 1);
+  });
+
+  test.each<[string, string, Partial<SkillDetail>, Given]>([
+    ["somebody the reader can't see knows it", "Relatório semanal", { agentIds: ["agent-hidden"] }, {}],
+    ["it is one's own", "Relatório semanal", { ownerUserId: "u-walter" }, {}],
+    ["it wasn't just installed", "Relatório semanal", {}, { teach: false }],
+  ])("nothing is asked when %s", async (_, name, over, given) => {
+    await page(name, {
+      teach: true,
+      ...given,
+      server: (api) => {
+        const { get } = api.skills;
+        api.skills.get = async (orgId, skill) => ({ ...(await get(orgId, skill)), ...over });
+      },
+    });
+    expect(words()).toContain("Decisões, entregas e pendências.");
+    expect(words()).not.toContain(WHO);
+  });
+
+  test("nothing is asked of who may not decide it, nor before the skill says who knows it now", async () => {
+    const state = seedState();
+    meWithRole(state, ["post"]);
+    await page("Relatório semanal", { state, teach: true });
+    expect(words()).not.toContain(WHO);
+    let answer = () => {};
+    await page("Relatório semanal", {
+      teach: true,
+      server: (api) => {
+        const { get } = api.skills;
+        api.skills.get = async (orgId, skill) => {
+          await new Promise<void>((done) => {
+            answer = done;
+          });
+          return { ...(await get(orgId, skill)), agentIds: [ADA_ID] };
+        };
+      },
+    });
+    expect(words()).not.toContain(WHO);
+    await tell(() => answer());
+    await settle(3);
+    expect(controls()).toContain("Who knows it, Ada");
+    expect(words()).not.toContain(WHO);
+  });
+
+  test("a server from before a skill said who knows it isn't taken for nobody", async () => {
+    let answer = () => {};
+    await show(<SkillScreen id="skill-new" teach />, {
+      server: (api) => {
+        skillJustInstalled(api);
+        const { get, list } = api.skills;
+        api.skills.get = async (orgId, skill) => ({ ...(await get(orgId, skill)), agentIds: undefined });
+        // Only its list says how many do, and it comes last.
+        api.skills.list = async (orgId) => {
+          await new Promise<void>((done) => {
+            answer = done;
+          });
+          return (await list(orgId)).map((s) => ({ ...s, agentIds: undefined, agentsCount: 1 }));
+        };
+      },
+    });
+    expect(words()).toContain("Read what was merged since the last release.");
+    expect(words()).not.toContain(WHO);
+    await tell(() => answer());
+    await settle(3);
+    expect(words()).not.toContain(WHO);
+  });
+
+  test("a tray opened before the skill's answer came isn't taken away by the question", async () => {
+    let answer = () => {};
+    await page("Relatório semanal", {
+      teach: true,
+      server: (api) => {
+        const { get } = api.skills;
+        api.skills.get = async (orgId, skill) => {
+          await new Promise<void>((done) => {
+            answer = done;
+          });
+          return get(orgId, skill);
+        };
+      },
+    });
+    await press("More options");
+    await press(/^Rename/);
+    await tell(() => answer());
+    await settle(3);
+    expect(words()).not.toContain(WHO);
+    expect(controls()).toContain("Save");
+  });
+
+  test("everyone refused is said once", async () => {
+    let asks = 0;
+    await page("Relatório semanal", {
+      teach: true,
+      server: (api) => {
+        api.skills.setForAgent = async () => {
+          asks += 1;
+          throw new ApiError(403, "forbidden", "Not yours");
+        };
+      },
+    });
+    const failed = spyOn(haptics, "error");
+    await press(/^Ada/);
+    const once = failed.mock.calls.length;
+    expect([asks, once > 0]).toEqual([1, true]);
+    await press("All agents");
+    expect(asks).toBeGreaterThan(2);
+    expect(failed).toHaveBeenCalledTimes(once + 1);
+    failed.mockRestore();
+  });
+
+  test("an agent touched again and again ends as the server last took it", async () => {
+    let first = true;
+    let refuse = () => {};
+    const { state } = await page("Relatório semanal", {
+      teach: true,
+      server: (api) => {
+        const { setForAgent } = api.skills;
+        api.skills.setForAgent = async (...args) => {
+          if (!first) return setForAgent(...args);
+          first = false;
+          await new Promise<void>((done) => {
+            refuse = done;
+          });
+          throw new ApiError(500, "internal", "Try again");
+        };
+      },
+    });
+    for (let taps = 0; taps < 3; taps++) await press(/^Ada/);
+    await tell(() => refuse());
+    await settle();
+    // On (refused), off, on.
+    expect(asked(state, "skills.setForAgent").map((call) => call.at(-1))).toEqual([
+      [{ skillId: id, enabled: false }],
+      [{ skillId: id, enabled: true }],
+    ]);
+    expect(toPress(/^Ada/).getAttribute("aria-selected")).toBe("true");
+  });
+
+  test("nothing is asked over another page, only once one is back", async () => {
+    let answer = () => {};
+    const state = seedState();
+    const One = () => {
+      id = useSkills(ORG_ID).data?.find((s) => s.name === "Relatório semanal")?.id ?? id;
+      return id ? <SkillScreen id={id} teach /> : null;
+    };
+    await show(<Stacked first={<One />} screens={{ "/drive": () => <div>Drive</div> }} />, {
+      state,
+      server: (api) => {
+        const { get } = api.skills;
+        api.skills.get = async (orgId, skill) => {
+          await new Promise<void>((done) => {
+            answer = done;
+          });
+          return get(orgId, skill);
+        };
+      },
+    });
+    await tell(() => router.push("/drive" as never));
+    await tell(() => answer());
+    await settle(3);
+    expect(document.body.textContent).not.toContain(WHO);
+    await swipeBack();
+    expect(words()).toContain(WHO);
   });
 
   test("who may not change it reads it, and may only take a copy", async () => {

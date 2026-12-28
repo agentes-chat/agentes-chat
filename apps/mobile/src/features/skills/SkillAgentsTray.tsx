@@ -1,7 +1,7 @@
 import type { Skill } from "@agenteschat/client";
 import { useSkillAction, useSkills } from "@agenteschat/client";
 import { skillTitle } from "@agenteschat/client/lib/skills";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFailed } from "../routines/hooks";
 import { AgentsTray } from "../shared/AgentsTray";
@@ -20,17 +20,23 @@ export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | 
   const known = useKnowers(now).map((a) => a.id);
   // What was touched here stands from that moment, before the library is read again.
   const [touched, setTouched] = useState<ReadonlyMap<string, boolean>>(new Map());
-  const pick = (agentId: string, enabled: boolean) => {
-    setTouched((all) => new Map(all).set(agentId, enabled));
-    action.mutate(
-      { type: "assign", agentId, skills: [{ skillId: skill.id, enabled }] },
-      {
-        onError: (error) => {
-          failed(error);
-          setTouched((all) => new Map(all).set(agentId, !enabled));
-        },
-      },
-    );
+  // One save after another, so an agent touched twice ends as they were touched last.
+  const saves = useRef<Promise<unknown>>(Promise.resolve());
+  const save = (agentIds: string[], enabled: boolean) => {
+    setTouched((all) => new Map([...all, ...agentIds.map((id) => [id, enabled] as const)]));
+    saves.current = saves.current.then(async () => {
+      let refusal: unknown;
+      for (const agentId of agentIds)
+        try {
+          await action.mutateAsync({ type: "assign", agentId, skills: [{ skillId: skill.id, enabled }] });
+        } catch (error) {
+          refusal ??= error;
+          // The library says again whether they know it.
+          setTouched((all) => new Map([...all].filter(([id]) => id !== agentId)));
+        }
+      // Said once, however many of them it refused.
+      if (refusal !== undefined) failed(refusal);
+    });
   };
   return (
     <AgentsTray
@@ -38,7 +44,8 @@ export function SkillAgentsTray({ skill }: { skill: Pick<Skill, "id" | "name" | 
       subtitle={t("skills.agents.dialogText")}
       agents={dir.agents}
       picked={dir.agents.filter((a) => touched.get(a.id) ?? known.includes(a.id)).map((a) => a.id)}
-      onPick={pick}
+      onPick={(agentId, on) => save([agentId], on)}
+      onAll={save}
     />
   );
 }
