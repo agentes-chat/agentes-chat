@@ -64,14 +64,15 @@ async function setup() {
     branch: "docs/next",
     directory: "/docs/wiki/",
   };
-  const save = (patch: Partial<typeof input> & { createBranch?: boolean; intervalMinutes?: number } = {}) =>
-    owner(endpoint, { method: "PUT", json: { ...input, ...patch } });
+  const save = (
+    patch: Partial<typeof input> & { createBranch?: boolean; intervalMinutes?: number; folder?: string } = {},
+  ) => owner(endpoint, { method: "PUT", json: { ...input, ...patch } });
   return { owner, orgId, endpoint, input, save, asked: git.asked };
 }
 
 test("wiki Git settings use the host's own path, preserve pause and reject retargeting or deleting a running sync", async () => {
   const { owner, endpoint, input, save } = await setup();
-  expect(await (await owner(endpoint)).json()).toEqual({ sync: null });
+  expect(await (await owner(endpoint)).json()).toEqual({ sync: null, syncs: [] });
   for (const patch of [
     { branch: "HEAD" },
     { branch: "main/" },
@@ -110,7 +111,7 @@ test("wiki Git settings use the host's own path, preserve pause and reject retar
   expect((await save()).status).toBe(409);
   await server.db.update(schema.wikiGitSyncs).set({ syncingUntil: null }).where(eq(schema.wikiGitSyncs.id, sync.id));
   expect((await owner(endpoint, { method: "DELETE" })).status).toBe(204);
-  expect(await (await owner(endpoint)).json()).toEqual({ sync: null });
+  expect(await (await owner(endpoint)).json()).toEqual({ sync: null, syncs: [] });
   await server.db
     .update(schema.connectorConnections)
     .set({ status: "needs_reconnect" })
@@ -138,7 +139,7 @@ test("the repository's branches and folders are listed to choose from, and a mis
   const refused = await save({ branch: "wiki" });
   expect(refused.status).toBe(400);
   expect(await refused.json()).toMatchObject({ error: { code: "wiki.git_branch_missing" } });
-  expect(await (await owner(endpoint)).json()).toEqual({ sync: null });
+  expect(await (await owner(endpoint)).json()).toEqual({ sync: null, syncs: [] });
   expect(asked).not.toContain("main > wiki");
   expect((await save({ branch: "wiki", createBranch: true })).status).toBe(200);
   expect(asked).toContain("main > wiki");
@@ -153,6 +154,8 @@ test("a preview counts what would travel, and what the sync did is listed with i
     received: { count: 1, some: [{ path: "guides/first.md", title: "First day" }] },
     differ: { count: 0, some: [] },
     kept: { count: 0, some: [] },
+    leaves: null,
+    limited: false,
   });
   expect(asked.slice(-1)).toEqual(["main:docs/wiki"]);
   expect((await owner(`${endpoint}/preview`, { json: { ...input, branch: "wiki" } })).status).toBe(400);
@@ -176,6 +179,33 @@ test("a preview counts what would travel, and what the sync did is listed with i
   expect(await activity("?failed=true")).toEqual({ runs: [], nextCursor: null });
 });
 
+test("each folder of the wiki has a connection of its own, run, paused and removed by its id", async () => {
+  const { owner, orgId, endpoint, save } = await setup();
+  await owner(`/api/app/organizations/${orgId}/wiki/pages`, {
+    json: { title: "Tone", folder: "Marketing", body: "Hi" },
+  });
+  const whole = (await (await save()).json()) as { sync: { id: string } };
+  const taken = await save({ folder: "Marketing" });
+  expect(await taken.json()).toMatchObject({ error: { code: "wiki.git_directory_taken" } });
+  const place = { repoPath: "acme/marketing", folder: "Marketing" };
+  const { sync } = (await (await save(place)).json()) as { sync: { id: string } };
+  expect(sync).toMatchObject({ folder: "Marketing", limited: false, sharesLimited: false, pendingCount: 1 });
+  expect(await (await owner(endpoint)).json()).toMatchObject({
+    sync: { id: whole.sync.id, folder: "", pendingCount: 0 },
+    syncs: [{ id: whole.sync.id }, { id: sync.id }],
+  });
+  const { id: syncId } = sync;
+  expect(await (await owner(`${endpoint}/run`, { json: { syncId } })).json()).toMatchObject({ pushed: 1, moved: 0 });
+  expect(await (await owner(`${endpoint}/activity?syncId=${syncId}`)).json()).toMatchObject({
+    runs: [{ pushed: 1, moved: 0 }],
+  });
+  expect(await (await owner(`${endpoint}/activity`)).json()).toMatchObject({ runs: [] });
+  const paused = await owner(endpoint, { method: "PATCH", json: { enabled: false, syncId } });
+  expect(await paused.json()).toMatchObject({ sync: { id: syncId, enabled: false } });
+  expect((await owner(`${endpoint}?syncId=${syncId}`, { method: "DELETE" })).status).toBe(204);
+  expect(await (await owner(endpoint)).json()).toMatchObject({ syncs: [{ id: whole.sync.id, enabled: true }] });
+});
+
 test("a manager cannot connect the wiki to Git during a workspace reset", async () => {
   const { owner, orgId, endpoint, save } = await setup();
   await server.db
@@ -185,7 +215,7 @@ test("a manager cannot connect the wiki to Git during a workspace reset", async 
   const response = await save();
   expect(response.status).toBe(409);
   expect(await response.json()).toMatchObject({ error: { code: "org.resetting", params: { name: "Acme" } } });
-  expect(await (await owner(endpoint)).json()).toEqual({ sync: null });
+  expect(await (await owner(endpoint)).json()).toEqual({ sync: null, syncs: [] });
 });
 
 test("a wiki editor without connector management cannot read or resolve a conflict or use the sync endpoints", async () => {
