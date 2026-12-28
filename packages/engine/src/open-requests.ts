@@ -38,6 +38,8 @@ function requestHere(caller: Caller, askedBy: SQL, thread: SQL, card?: SQL) {
   const { orgId } = caller;
   const id = "runId" in caller ? caller.runId : caller.id;
   const runId = UUID.test(id) ? id : null;
+  // A computer's task may have no thread behind it (`run-tools.ts`).
+  const threadRootId = UUID.test(caller.threadRootId) ? caller.threadRootId : null;
   // Quoting someone else's work in a channel doesn't give the speaker control of its requests.
   const job = (run: SQL, actor = false) => sql`(select coalesce(r.work_id::text, ${
     actor
@@ -59,7 +61,7 @@ function requestHere(caller: Caller, askedBy: SQL, thread: SQL, card?: SQL) {
   return sql`(${askedBy} = ${runId}::uuid or (
     ((${thread} is not distinct from ${replyThreadOf(caller)}::uuid ${sameCard}) or exists (
       select 1 from ${schema.agentRuns} ar where ar.org_id = ${orgId}::uuid and ar.id = ${askedBy}
-        and ar.thread_root_id = ${caller.threadRootId}::uuid))
+        and ar.thread_root_id = ${threadRootId}::uuid))
     and ${job(askedBy)} is not distinct from ${job(sql`${runId}::uuid`, true)}
   ))`;
 }
