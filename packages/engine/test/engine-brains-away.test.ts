@@ -1075,17 +1075,20 @@ test("a turn handed back by a stopping server and gone from its computer is sent
   expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("done");
 });
 
-test("decided while the turn that asked was left on its computer: on record, and the turn sent after it reads the decision", async () => {
-  f = await setup({ askUser: true });
-  const machineId = await computerAgent(f);
-  await f.db
+/**
+ * A computer turn asks a person something in the turn number `asks`, and every server that runs it stops before it ends,
+ * that one too. Answered then: what each later turn gets is `then`, in order. How many decisions are on record.
+ */
+async function answeredAfterTheStop(fx: Fixture, asks: number, then: BrainEvent[]) {
+  const machineId = await computerAgent(fx);
+  await fx.db
     .update(schema.machines)
     .set({ online: true, lastSeenAt: new Date(), protocol: HELD_TURN_PROTOCOL, connectedReplica: "web" })
     .where(eq(schema.machines.id, machineId));
   const { brain, seen } = scriptedComputerBrain(async function* (n, turn) {
-    if (n === 1) {
+    if (n === asks) {
       await executeToolForRun(
-        f.jobDeps,
+        fx.jobDeps,
         { orgId: turn.orgId, agentId: turn.agentId, runId: turn.runId, machineId },
         {
           id: "ask-1",
@@ -1094,29 +1097,44 @@ test("decided while the turn that asked was left on its computer: on record, and
         },
       );
     }
-    if (n < 2) {
+    if (n <= asks) {
       void drainLocalRuns(0, { graceMs: 0 });
       yield { type: "error", code: "turn_left", message: "The turn goes on on the computer.", retryable: true };
-    } else if (n === 2)
-      yield { type: "error", code: "turn_gone", message: "The turn stopped on the computer.", retryable: false };
-    else yield { type: "done", text: "Usei azul." };
+    } else yield then[n - asks - 1] as BrainEvent;
   });
   const handlers = createJobHandlers({
-    ...f.jobDeps,
+    ...fx.jobDeps,
     brains: { claude_code: () => brain },
     machines: { status: async (id) => statusOf(id) },
   });
-  await post(f, "@dev pinta a placa");
-  await drainOutbox(f.db, handlers, { maxBatches: 1 });
-  await drainOutbox(f.db, handlers);
-  expect((await f.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
+  await post(fx, "@dev pinta a placa");
+  for (let n = 0; n < asks; n++) await drainOutbox(fx.db, handlers, { maxBatches: 1 });
+  await drainOutbox(fx.db, handlers);
+  expect((await fx.db.select().from(schema.agentRuns))[0]?.status).toBe("waiting_input");
   const decisions = async () =>
-    (await f.db.select().from(schema.agentRunSteps)).filter((s) => s.kind === "context" && "decided" in s.data).length;
+    (await fx.db.select().from(schema.agentRunSteps)).filter((s) => s.kind === "context" && "decided" in s.data).length;
   expect(await decisions()).toBe(0);
+  const [asked] = await fx.db.select().from(schema.agentQuestions);
+  await answerQuestion(fx.jobDeps, fx.owner.id, fx.org.id, asked?.id ?? "", { text: "azul" });
+  await drainOutbox(fx.db, handlers);
+  return { seen, handlers, decisions };
+}
 
-  const [asked] = await f.db.select().from(schema.agentQuestions);
-  await answerQuestion(f.jobDeps, f.owner.id, f.org.id, asked?.id ?? "", { text: "azul" });
-  await drainOutbox(f.db, handlers);
+test("decided after the server of the turn that asked stopped: on record, and the next turn reads the decision", async () => {
+  f = await setup({ askUser: true });
+  const { seen, decisions } = await answeredAfterTheStop(f, 0, [{ type: "done", text: "Usei azul." }]);
+  expect(await decisions()).toBe(1);
+  expect(seen.map((t) => t.reattach ?? false)).toEqual([false, false]);
+  expect(seen[1]?.trigger).toContain("azul");
+  expect((await timeline(f)).at(-1)?.body).toBe("Usei azul.");
+});
+
+test("decided while the turn that asked was left on its computer: on record, and the turn sent after it reads the decision", async () => {
+  f = await setup({ askUser: true });
+  const { seen, handlers, decisions } = await answeredAfterTheStop(f, 1, [
+    { type: "error", code: "turn_gone", message: "The turn stopped on the computer.", retryable: false },
+    { type: "done", text: "Usei azul." },
+  ]);
   expect(await decisions()).toBe(1);
   expect((await recoverStaleRuns({ db: f.db, pubsub: f.pubsub })).resumed).toHaveLength(1);
   await drainOutbox(f.db, handlers);
