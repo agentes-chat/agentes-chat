@@ -128,7 +128,9 @@ function ReceiptsCard({ message: m, list, onTap, onLongPress }: ReceiptsProps) {
         {lines.own ? <UnderLine text={lines.own} /> : null}
         {lines.undone ? <UndoneLine text={lines.undone} /> : r.refs ? null : <CopyHook action={a} />}
         {r.refs ? null : <UnaskedActions action={a} message={m} />}
-        {!r.refs && isScheduled(a) && !a.undoneAt ? <UndoScheduled action={a} channelId={m.channelId} /> : null}
+        {!r.refs && (a.params.ended === true || isScheduled(a)) && !a.undoneAt ? (
+          <UndoRoutine action={a} channelId={m.channelId} />
+        ) : null}
       </View>
     );
   };
@@ -388,8 +390,11 @@ function UnaskedActions({ action: a, message }: { action: AgentAction; message: 
   );
 }
 
-/** An action set for its time (a post), taken back in one tap until it goes out, by who may undo it. */
-function UndoScheduled({ action: a, channelId }: { action: AgentAction; channelId: string }) {
+/**
+ * A routine its agent ended, its goal met, turned on again in one tap, or an action set for its time (a post) taken back
+ * until it goes out: by who may undo it, while Undo lasts.
+ */
+function UndoRoutine({ action: a, channelId }: { action: AgentAction; channelId: string }) {
   const { t } = useTranslation();
   const { undo } = useAgentActions(useOrgId(), channelId);
   const meId = useRowMeId();

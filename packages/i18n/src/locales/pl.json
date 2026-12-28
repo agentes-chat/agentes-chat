@@ -14988,11 +14988,6 @@
     "next": "Następny",
     "change": "Zmień wygląd",
     "parts": "Elementy wyglądu",
-    "use": "Użyj tego wyglądu",
-    "inUse": "W użyciu",
-    "position": "{{n}} z {{total}}",
-    "previousOne": "Poprzedni",
-    "nextOne": "Następny",
     "color": "Kolor",
     "eyes": "Oczy",
     "accessory": "Dodatek",
@@ -19747,6 +19742,7 @@
   "errors": {
     "aiSharing": "Najpierw zezwól na wysyłanie do AI, na swoim koncie w aplikacji na telefonie.",
     "dmUnavailable": "Nie możesz teraz skontaktować się tutaj z tą osobą.",
+    "partlyContinued": "Wznowiono tylko {{done}} z {{total}} zadań.",
     "planMove": {
       "notPayer": "Tylko osoba, która płaci za plan, może go przenieść.",
       "same": "Wybierz inną przestrzeń roboczą, do której przeniesiesz plan.",
@@ -22519,7 +22515,6 @@
       "download": "Pobierz plik",
       "holdsLine": "Zawiera wiki i pliki. Nigdy kluczy, haseł, logowań ani rozmów.",
       "missingFiles": "Nie udało się odczytać tych plików z magazynu, więc nie ma ich w tym pliku .zip:",
-      "neverLine": "Nigdy nie zawiera kluczy, haseł, logowań ani rozmów.",
       "whatsIn": "Co jest w pliku"
     },
     "readOnly": "Ustawienia zmieniają tylko administratorzy.",
@@ -22980,10 +22975,6 @@
     "sub_few": "{{month}} · {{count}} osoby · {{amount}} na AI",
     "sub_many": "{{month}} · {{count}} osób · {{amount}} na AI",
     "sub_other": "{{month}} · {{count}} osoby · {{amount}} na AI",
-    "subPlans_one": "{{month}} · {{count}} osoba · {{amount}}",
-    "subPlans_few": "{{month}} · {{count}} osoby · {{amount}}",
-    "subPlans_many": "{{month}} · {{count}} osób · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} osoby · {{amount}}",
     "periodLabel": "Okres",
     "period": {
       "month": "Ten miesiąc",
@@ -23027,9 +23018,7 @@
       "of": "z {{limit}}",
       "noLimit": "· bez limitu",
       "ofLimit": "<b>{{percent}}</b> limitu",
-      "ofTotal": "<b>{{percent}}</b> całości",
-      "estimate": "≈ {{amount}} po cenach API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> całości"
     },
     "live": {
       "title": "Teraz",
@@ -23159,9 +23148,6 @@
     "usesNow": "używa go teraz",
     "monthTokens": "{{tokens}} tokenów w tym miesiącu",
     "tokens": "{{tokens}} tokenów",
-    "equivalent": "≈ {{amount}} po cenach API",
-    "apiPrice": "cenę API",
-    "apiPriceHint": "Gdy agenci korzystają z planów, nikt nie płaci za użycie. Ta kwota to koszt takiego samego użycia przez API.",
     "moreAgents_one": "+{{count}} inny agent",
     "moreAgents_few": "+{{count}} innych agentów",
     "moreAgents_many": "+{{count}} innych agentów",
@@ -23186,7 +23172,6 @@
       "removedPart": "{{percent}} na usuniętym koncie",
       "oldPart": "{{percent}} na {{brand}}, sprzed kont",
       "apiPart": "{{percent}} przez API",
-      "equivalent": "Po cenach API wyniosłoby to ≈ {{amount}}.",
       "daysLabel": "Tokeny dziennie w okresie {{month}}",
       "now": "Teraz",
       "sharedWith": "wspólne z: {{names}}",

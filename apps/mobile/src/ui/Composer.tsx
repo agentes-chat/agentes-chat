@@ -84,17 +84,17 @@ import { useTheme } from "./theme";
 import { CHROME_MAX_SCALE, CONTENT_MAX_SCALE, weights } from "./type-scale";
 import { OnGlass, Rises } from "./useFieldSurface";
 
-/** The "@" (or, with `sigil: "#"`, the channel) being typed right before the caret. */
+/** The "@" (or, with `sigil`, the channel or the skill) being typed right before the caret. */
 export interface ComposerToken {
   start: number;
   query: string;
-  sigil?: "#";
+  sigil?: "#" | "/";
 }
 
 export interface ComposerMentionState {
-  /** What follows "@" ("th"), or "#" when `sigil` says so. */
+  /** What follows "@" ("th"), or "#" or "/" when `sigil` says so. */
   query: string;
-  sigil?: "#";
+  sigil?: "#" | "/";
   /** Replaces "@th" with "@handle " and puts the caret after it. */
   pick: (handle: string) => void;
 }
@@ -145,6 +145,11 @@ export interface ComposerProps {
    * then, without asking again.
    */
   hold?: (text: string, go: () => void) => boolean;
+  /**
+   * The words are ones already sent, being changed: the button is a check with this name, and they stay in the field
+   * until the screen takes it away, none of them changing while they save (`busy`).
+   */
+  saves?: { label: string; busy: boolean };
   /** Someone is working here (null otherwise). */
   working?: ComposerWorking | null;
   /**
@@ -165,7 +170,7 @@ export interface ComposerProps {
   inputNativeID?: string;
   /** While "@…" is typed right before the caret (and the field is focused): the card above the field. */
   mention?: (state: ComposerMentionState) => ReactNode;
-  /** The "@" (or "#") token at the caret (`mentionQuery`); the composer doesn't know the rules itself. */
+  /** The "@" (or "#", or "/") token at the caret (`mentionQuery`); the composer doesn't know the rules itself. */
   mentionAt?: (text: string, caret: number) => ComposerToken | null;
   /** The text after a pick (`insertMention`). */
   insertMention?: (text: string, token: ComposerToken, handle: string) => { text: string; caret: number };
@@ -456,6 +461,7 @@ export function Composer({
   compactPlaceholder,
   onSend,
   hold,
+  saves,
   working = null,
   onPlus,
   plusAnchor,
@@ -540,9 +546,12 @@ export function Composer({
   };
 
   const prefillAt = prefill?.at;
+  const handedAt = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: once per request (its time), whatever the text
   useEffect(() => {
-    if (!prefill) return;
+    // Of its two senders (the screen, words that came back), the older one shows again once the newer is taken.
+    if (!prefill || prefill.at <= handedAt.current) return;
+    handedAt.current = prefill.at;
     const handed = prefill.text;
     const current = textRef.current;
     const next = prefill.join ? joinDrafts(handed, current) : current.trim() ? current : handed;
@@ -636,6 +645,10 @@ export function Composer({
       return;
     }
     if ((!value && !sendEmpty) || tooLong) return;
+    if (saves) {
+      if (!saves.busy) void onSend(value, "join");
+      return;
+    }
     // The tap answers at once (its haptic is the press's): the field emptied and the button gone in this frame. The
     // send itself (the copy in the conversation, which redraws the whole list) follows on the next one: done in the
     // same render, the field waited for the conversation's redraw and the button felt slow on a long conversation.
@@ -691,6 +704,7 @@ export function Composer({
 
   const formatting = focused && selecting && !holding;
   const format = useLatest((kind: FormatKind) => {
+    if (saves?.busy) return;
     if (!ANDROID) haptics.selection();
     const { start, end } = range.current;
     const next = applyFormat(textRef.current, start, end, kind, { link: t("composer.format.linkText") });
@@ -704,7 +718,7 @@ export function Composer({
 
   const pick = useLatest((handle: string) => {
     const at = tokenRef.current;
-    if (!at || !insertMention) return;
+    if (!at || !insertMention || saves?.busy) return;
     if (!ANDROID) haptics.selection();
     const next = insertMention(textRef.current, at, handle);
     put(next.text, next.caret);
@@ -845,7 +859,11 @@ export function Composer({
               {quote}
             </View>
           ) : null}
-          {prefix ? <View style={styles.ownRow}>{quotes?.({ slices, onChange: put })}</View> : null}
+          {prefix ? (
+            <View collapsable={false} pointerEvents={saves?.busy ? "none" : "auto"} style={styles.ownRow}>
+              {quotes?.({ slices, onChange: put })}
+            </View>
+          ) : null}
           {attachments ? <View style={styles.ownRow}>{attachments}</View> : null}
           <RNText
             pointerEvents="none"
@@ -873,6 +891,7 @@ export function Composer({
               {...(inputNativeID ? { nativeID: inputNativeID } : {})}
               value={field}
               onChangeText={(words) => {
+                if (saves?.busy) return;
                 const next = withField(prefix, words);
                 fieldStart.current = next.length - words.length;
                 textRef.current = next;
@@ -955,7 +974,9 @@ export function Composer({
           {button ? (
             <SendButton
               stop={stopMode}
-              label={stopMode && working?.stop ? working.stop.label : t("mobile.a11y.send")}
+              label={stopMode && working?.stop ? working.stop.label : (saves?.label ?? t("mobile.a11y.send"))}
+              icon={saves ? "check" : "send"}
+              disabled={saves?.busy}
               onPress={onButton}
               holdHint={holdHint}
               onHold={onHold}
@@ -1090,12 +1111,16 @@ function HoldRing({ ring, track, ink }: { ring: SharedValue<number>; track: stri
 const SendButton = memo(function SendButton({
   stop,
   label,
+  icon,
+  disabled = false,
   onPress,
   holdHint,
   onHold,
 }: {
   stop: boolean;
   label: string;
+  icon: "send" | "check";
+  disabled?: boolean | undefined;
   onPress: () => void;
   /** What holding does, said to a screen reader; null when holding does nothing more than a tap. */
   holdHint: string | null;
@@ -1121,7 +1146,7 @@ const SendButton = memo(function SendButton({
   const glyphs = (
     <>
       <Animated.View style={[styles.glyph, sendGlyph]}>
-        <Icon name="send" size={ANDROID ? ANDROID_GLYPH : 18} color={onFill} />
+        <Icon name={icon} size={ANDROID ? ANDROID_GLYPH : 18} color={onFill} />
       </Animated.View>
       <Animated.View style={[styles.glyph, stopGlyph]}>
         <PixelStop size={13} color={onFill} moving={stop} />
@@ -1145,12 +1170,14 @@ const SendButton = memo(function SendButton({
           unstable_pressDelay={0}
           haptic={false}
           onPress={onPress}
+          disabled={disabled}
           accessibilityRole="button"
           accessibilityLabel={label}
           hitSlop={INSET}
           // Android: Material's state layer in the glyph's color, on the ink (the theme's ripple vanishes on it).
           android_ripple={rippleOf(withAlpha(onFill, 0.2), { foreground: true })}
-          style={[styles.send, { backgroundColor: fill }]}
+          needsOffscreenAlphaCompositing={disabled}
+          style={[styles.send, { backgroundColor: fill }, disabled && styles.off]}
         >
           {glyphs}
         </PressScale>
@@ -1455,6 +1482,7 @@ const styles = StyleSheet.create({
   micBox: { position: "absolute", end: INSET, bottom: INSET, width: SEND, height: SEND, zIndex: 2 },
   // Android: the press's ripple stays in the circle.
   send: { width: SEND, height: SEND, borderRadius: SEND / 2, ...(ANDROID ? { overflow: "hidden" as const } : null) },
+  off: { opacity: 0.4 },
   media: { width: SEND, height: SEND, borderRadius: SEND / 2 },
   glyph: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
 });

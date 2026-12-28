@@ -2948,7 +2948,7 @@
       "responsible": "Responsables: {{names}}",
       "lodi": "sigue todo contigo",
       "supervisor": "Supervisor: {{name}}",
-      "dragSector": "Arrastra hasta un agente para que los agentes de este sector le respondan"
+      "dragSector": "Arrastra hasta un agente para que los agentes de este departamento le respondan"
     },
     "map": {
       "lodi": "Organiza el equipo contigo",
@@ -14411,11 +14411,6 @@
     "next": "Siguiente",
     "change": "Cambiar aspecto",
     "parts": "Partes del aspecto",
-    "use": "Usar este aspecto",
-    "inUse": "En uso",
-    "position": "{{n}} de {{total}}",
-    "previousOne": "Anterior",
-    "nextOne": "Siguiente",
     "color": "Color",
     "eyes": "Ojos",
     "accessory": "Accesorio",
@@ -19008,6 +19003,7 @@
   "errors": {
     "aiSharing": "Primero permite el envío a la IA, en tu cuenta, en la app del teléfono.",
     "dmUnavailable": "No puedes contactar a esta persona aquí en este momento.",
+    "partlyContinued": "Solo {{done}} de {{total}} tareas continuaron.",
     "planMove": {
       "notPayer": "Solo la persona que paga el plan puede moverlo.",
       "same": "Elige otro espacio de trabajo al que mover el plan.",
@@ -21748,7 +21744,6 @@
       "download": "Descargar el archivo",
       "holdsLine": "Incluye la wiki y los archivos. Nunca claves, contraseñas, sesiones ni conversaciones.",
       "missingFiles": "No se pudieron leer estos archivos del almacenamiento, así que no están en este .zip:",
-      "neverLine": "Nunca incluye claves, contraseñas, sesiones ni conversaciones.",
       "whatsIn": "Qué hay en el archivo"
     },
     "readOnly": "Solo los admins cambian la configuración.",
@@ -22194,9 +22189,6 @@
     "sub_one": "{{month}} · {{count}} persona · {{amount}} de IA",
     "sub_many": "{{month}} · {{count}} personas · {{amount}} de IA",
     "sub_other": "{{month}} · {{count}} personas · {{amount}} de IA",
-    "subPlans_one": "{{month}} · {{count}} persona · {{amount}}",
-    "subPlans_many": "{{month}} · {{count}} personas · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} personas · {{amount}}",
     "periodLabel": "Período",
     "period": {
       "month": "Este mes",
@@ -22240,9 +22232,7 @@
       "of": "de {{limit}}",
       "noLimit": "· sin límite",
       "ofLimit": "<b>{{percent}}</b> del límite",
-      "ofTotal": "<b>{{percent}}</b> del total",
-      "estimate": "≈ {{amount}} a precio de API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> del total"
     },
     "live": {
       "title": "Ahora",
@@ -22370,9 +22360,6 @@
     "usesNow": "la usa ahora",
     "monthTokens": "{{tokens}} tokens este mes",
     "tokens": "{{tokens}} tokens",
-    "equivalent": "≈ {{amount}} a precio de API",
-    "apiPrice": "el precio de la API",
-    "apiPriceHint": "Cuando los agentes usan planes, nadie paga por uso. Este valor es lo que costaría el mismo uso por la API.",
     "moreAgents_one": "+{{count}} agente",
     "moreAgents_many": "+{{count}} agentes",
     "moreAgents_other": "+{{count}} agentes",
@@ -22398,7 +22385,6 @@
       "removedPart": "{{percent}} en una cuenta quitada",
       "oldPart": "{{percent}} en {{brand}}, de antes de las cuentas",
       "apiPart": "{{percent}} por la API",
-      "equivalent": "A precios de API, serían ≈ {{amount}}.",
       "daysLabel": "Tokens por día en {{month}}",
       "now": "Ahora",
       "sharedWith": "compartida con {{names}}",
