@@ -617,6 +617,11 @@ test("paused routines picked together are resumed, and who changes none has noth
   expect(sent).toEqual([["active", "r0", true]]);
   await show(<CalendarPlace first="routines" />, { server: routinesAre({ name: "Digest", canManage: false }) });
   expect(controls()).not.toContain("More options");
+  await show(<CalendarPlace first="routines" />, {
+    server: routinesAre({ name: "Digest", canManage: false }, { name: "Triage", canManage: false }),
+  });
+  await press("More options");
+  expect(controls()).not.toContain("Select");
 });
 
 test("a routine whose start can't reach it says why in the list, in place of when it starts", async () => {
@@ -637,4 +642,28 @@ test("a routine whose start can't reach it says why in the list, in place of whe
   expect(rows(/^Triage/)[0]).toContain("Ada can't read Telegram yet.");
   expect(rows(/^Report/)[0]).toContain("When a Telegram message arrives");
   expect(rows(/^Mail/)[0]).toContain("econnect");
+});
+
+test("the list goes by the next run, or by the week's use with each one's tokens", async () => {
+  const spent = (tokens: number): Routine["usage"] => ({ runs: 1, tokens, costNanoUsd: 0, billedTo: "plan" });
+  await show(<CalendarPlace first="routines" />, {
+    server: routinesAre(
+      { name: "Digest", active: false, state: "paused", nextRunAt: null, usage: spent(9000) },
+      { name: "Report", nextRunAt: ago(-30 * 60), usage: spent(120_000) },
+      { name: "Triage", nextRunAt: ago(-60), usage: spent(0) },
+      { name: "Backup", nextRunAt: ago(-90), usage: spent(0) },
+    ),
+  });
+  const names = () => rows(/^(Digest|Report|Triage|Backup),/).map((name) => name.split(",")[0]);
+  expect(names()).toEqual(["Triage", "Backup", "Report", "Digest"]);
+  await press("More options");
+  await press("Most used this week");
+  expect(names()).toEqual(["Report", "Digest", "Triage", "Backup"]);
+  expect(rows(/^Report/)[0]).toEndWith("120k tokens");
+  // A paused one still says so.
+  expect(rows(/^Digest/)[0]).toMatch(/Paused · .*9,000 tokens$/);
+  expect(rows(/^Triage/)[0]).not.toContain("tokens");
+  await press("More options");
+  await press("Next run");
+  expect(names()).toEqual(["Triage", "Backup", "Report", "Digest"]);
 });

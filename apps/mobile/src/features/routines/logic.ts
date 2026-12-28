@@ -20,12 +20,14 @@ import { githubFilterOf, isGitHubPrEvent, sameGitHubFilter } from "@agenteschat/
 import { doneByScript, habitShown } from "@agenteschat/client/lib/routine-script";
 import { hearsTelegram } from "@agenteschat/client/lib/routine-telegram";
 import {
+  byWeekUse,
   cronRule,
   hasFired,
   isEventDriven,
   isRunning,
   pausedFix,
   type RoutineFix,
+  type RoutineOrder,
 } from "@agenteschat/client/lib/routine-view";
 import { type RoutineTriggerKind, TELEGRAM_EVENT, zoneOf } from "@agenteschat/client/lib/routines";
 import type { IconName } from "@/ui";
@@ -83,8 +85,8 @@ export const ROUTINE_PARTS = ["today", "tomorrow", "later", "event", "paused"] a
 export type RoutinePart = (typeof ROUTINE_PARTS)[number];
 
 export interface RoutineList<T> {
-  /** Only the parts that have something. */
-  parts: { key: RoutinePart; items: T[] }[];
+  /** Only the parts that have something; the one part `used` in the order of the week's use. */
+  parts: { key: RoutinePart | "used"; items: T[] }[];
   /** One-offs that already ran, folded after the rest. */
   done: T[];
   /** How many are on, whatever is looked for. */
@@ -104,13 +106,15 @@ export function routinePart(r: Routine, now: Date): RoutinePart {
 
 /**
  * The list under the search, the next to run first; what waits for something and what is off keep the server's order.
- * `whenOf` is when it runs in words (searched too).
+ * `whenOf` is when it runs in words (searched too). `order`: by the next run, or the most tokens this week first, those
+ * that used as many by their next run.
  */
 export function routineList<T extends Routine>(
   list: readonly T[],
   query: string,
   whenOf: (r: T) => string,
   now: Date,
+  order: RoutineOrder = "next",
 ): RoutineList<T> {
   const asked = query.trim().toLowerCase();
   const shown = list.filter((r) => !asked || `${r.name} ${r.prompt ?? ""} ${whenOf(r)}`.toLowerCase().includes(asked));
@@ -123,12 +127,14 @@ export function routineList<T extends Routine>(
   const at = (r: T) => (isRunning(r) ? 0 : r.nextRunAt ? Date.parse(r.nextRunAt) : Number.POSITIVE_INFINITY);
   // Not a subtraction: two with no next run would give no number.
   const sooner = (a: T, b: T) => (at(a) === at(b) ? 0 : at(a) < at(b) ? -1 : 1);
+  const byNext = ROUTINE_PARTS.flatMap((key) => {
+    const items = parts.get(key) ?? [];
+    if (items.length === 0) return [];
+    return [{ key, items: key === "event" || key === "paused" ? items : items.sort(sooner) }];
+  });
+  const byUse = byNext.flatMap((part) => part.items).sort(byWeekUse);
   return {
-    parts: ROUTINE_PARTS.flatMap((key) => {
-      const items = parts.get(key) ?? [];
-      if (items.length === 0) return [];
-      return [{ key, items: key === "event" || key === "paused" ? items : items.sort(sooner) }];
-    }),
+    parts: order === "next" ? byNext : byUse.length > 0 ? [{ key: "used", items: byUse }] : [],
     done: shown.filter(isDoneOnce),
     active: list.filter((r) => r.active && !isDoneOnce(r)).length,
   };
