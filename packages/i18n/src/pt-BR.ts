@@ -987,7 +987,6 @@ export const ptBR = {
         skipText_female: "Sem uma IA, a {{name}} não responde nem faz a primeira entrega.",
         skipGo: "Continuar sem IA",
         connectNow: "Conectar agora",
-        later: "Conectar depois",
       },
       account: "Sua conta",
       /** `\u2060` (word joiner) keeps "e-mail" on one line. */
@@ -1239,13 +1238,13 @@ export const ptBR = {
         "chatgpt-dots": {
           title: "Peça para o seu dot exportar",
           paste: "Cole num chat novo.",
-          back: "Baixe o arquivo que ele criar e solte aqui.",
+          back: "Baixe o arquivo que ele criar e adicione aqui.",
           copied: "Agora é só colar num chat novo.",
         },
         other: {
           title: "Peça para o outro app exportar",
           paste: "Cole numa conversa nova no outro app.",
-          back: "Traga o que ele devolver: solte o arquivo aqui ou cole a resposta no campo de baixo.",
+          back: "Traga o que ele devolver: adicione o arquivo aqui ou cole a resposta no campo de baixo.",
           copied: "Agora é só colar no outro app.",
         },
         copyStep: "Copie o pedido abaixo.",
@@ -1560,10 +1559,11 @@ export const ptBR = {
         tooLarge: "É grande demais para ler aqui. Tente só a pasta dos agentes, sem o resto.",
         limit: {
           files:
-            "Fora os arquivos de sistema, são {{have}} arquivos. Uma importação lê até {{max}}. Solte só a pasta dos agentes, sem o resto.",
-          bytes: "O {{name}} tem {{have}}. Uma importação abre até {{max}}. Solte só a pasta dos agentes, sem o resto.",
+            "Fora os arquivos de sistema, são {{have}} arquivos. Uma importação lê até {{max}}. Compacte só a pasta dos agentes e adicione o .zip.",
+          bytes:
+            "O {{name}} tem {{have}}. Uma importação abre até {{max}}. Compacte só a pasta dos agentes e adicione o .zip.",
           unpacked:
-            "Descompactado, ele chega a {{have}}. Uma importação lê até {{max}}. Solte só a pasta dos agentes, sem o resto.",
+            "Descompactado, ele chega a {{have}}. Uma importação lê até {{max}}. Compacte só a pasta dos agentes e adicione o .zip.",
           text: "O texto colado tem {{have}}. Uma importação lê até {{max}}. Peça a exportação por partes, um agente de cada vez.",
           file: "O {{name}} tem {{have}}. Uma importação lê até {{max}} por arquivo. Peça a exportação por partes, um agente de cada vez.",
         },
@@ -1575,9 +1575,9 @@ export const ptBR = {
           "Lemos os arquivos, mas não achamos nenhum agente neles. Confira se é a pasta ou o arquivo do time inteiro.",
         unsafe:
           "O arquivo compactado tem caminhos que saem da própria pasta, então não foi aberto. Compacte a pasta de novo e tente outra vez.",
-        corrupt: "Não deu para abrir o arquivo compactado: parece corrompido. Compacte de novo, ou arraste a pasta.",
+        corrupt: "Não deu para abrir o arquivo compactado: parece corrompido. Compacte de novo e adicione o novo.",
         link: "Não deu para ler esse link. Confira se o repositório é público e se o link aponta para o arquivo ou a pasta.",
-        notGithub: "Por enquanto a gente só lê links do GitHub. De outro lugar, baixe a pasta ou o .zip e solte aqui.",
+        notGithub: "Por enquanto a gente só lê links do GitHub. De outro lugar, baixe o .zip e adicione aqui.",
         unknownPasted:
           "Não reconhecemos esse texto. Cole a resposta inteira do outro app, com o JSON, ou copie o pedido de novo e peça outra vez.",
         invalidBundle:
@@ -2706,7 +2706,7 @@ export const ptBR = {
     tooMany_other: "Muitos códigos de entrada na última hora. Dá para gerar outro em {{count}} minutos.",
     localOnly: "Este servidor só abre no computador onde ele roda, então o celular não chega a ele.",
     localOnlyHow:
-      "No app do agentes.chat desse computador, ligue Acessar pelo celular e pela equipe em Configurações › Servidor neste {{device}}. Depois volte aqui.",
+      "No app do agentes.chat desse computador, ligue Acesso de outros aparelhos em Configurações › Servidor neste {{device}}. Depois volte aqui.",
     title: "Abrir em outro dispositivo",
     tabPhone: "Celular",
     tabComputer: "Computador",
@@ -3075,7 +3075,6 @@ export const ptBR = {
       empty: "Cada setor tem um responsável, e todo mundo vê quem cuida do quê.",
       emptyViewerTitle: "Veja quem cuida do quê",
       emptyViewer: "Quem gerencia os agentes cria os setores, e eles aparecem aqui.",
-      none: "Nenhum",
     },
     /** Responde a (ADR 0148 adendo): a quem um agente presta contas. Não dá nenhuma permissão. */
     reportsTo: {
@@ -3109,7 +3108,6 @@ export const ptBR = {
       read: "Ler",
       /** Opens the requests waiting for me in the inbox. */
       see: "Ver",
-      quiet: "Nenhum agente escreveu aqui desde então.",
     },
     boot: "Abrindo seu workspace",
     busy: { thinking: "trabalhando", writing: "escrevendo" },
@@ -4355,7 +4353,6 @@ export const ptBR = {
       /** After the email of one's own account made for all agents: how many other agents think with it. */
       moreAgents_one: "e mais {{count}} agente",
       moreAgents_other: "e mais {{count}} agentes",
-      plenty: "Com folga",
     },
     /** Connect opened from an agent's conversation (ADR 0160, addendum): what is already connected, to pick from. */
     chat: {
@@ -6910,6 +6907,16 @@ export const ptBR = {
         draft: "Salvar um rascunho",
       },
       deleteNamed: "Apagar {{target}}",
+      personal_browser: {
+        payment: "Confirmar este pagamento",
+        paymentNamed: "Confirmar “{{target}}”",
+        access: "Mudar quem tem acesso",
+        accessNamed: "Mudar o acesso em “{{target}}”",
+        destruction: "Apagar de vez",
+        destructionNamed: "Confirmar “{{target}}”, sem como desfazer",
+        disclosure: "Enviar dados privados",
+        disclosureNamed: "Enviar dados privados em “{{target}}”",
+      },
       replaceNamed: "Substituir {{target}}",
       replaceNamedWith: "Substituir {{target}} por {{source}}",
       replaceWith: "Substituir um arquivo por {{source}}",
@@ -7084,8 +7091,6 @@ export const ptBR = {
       updates_one: "{{count}} atualização",
       updates_other: "{{count}} atualizações",
       review: "Revisar",
-      attention: "Precisa da sua atenção",
-      changed: "O que mudou",
     },
     readAll: "Marcar tudo como lido",
     /** Everything in the filter to Done, except what waits on the person. */
@@ -9956,7 +9961,7 @@ export const ptBR = {
       button: "Sugerir pessoa",
       dialogTitle: "Sugerir alguém para a {{org}}",
       dialogText: "Quem convida aprova, e a pessoa recebe o convite por e-mail.",
-      dialogTextNoEmail: "Quem convida aprova com um clique.",
+      dialogTextNoEmail: "Quem convida só precisa aprovar.",
       email: "E-mail",
       who: "Quem é",
       whoPlaceholder: "Freelancer de design do site novo.",
@@ -10113,7 +10118,7 @@ export const ptBR = {
     localOnly:
       "Este servidor só abre no computador onde ele roda, então quem você convidar não consegue abrir o convite.",
     localOnlyHow:
-      "No app do agentes.chat desse computador, ligue Acessar pelo celular e pela equipe em Configurações › Servidor neste {{device}}, ou rode o agentes.chat num servidor que essas pessoas consigam abrir. Depois convide.",
+      "No app do agentes.chat desse computador, ligue Acesso de outros aparelhos em Configurações › Servidor neste {{device}}, ou rode o agentes.chat num servidor que essas pessoas consigam abrir. Depois convide.",
     never: "Não expira",
     untilDate: "Até {{date}}",
     validFor: "Vale {{ttl}} depois de criado.",
@@ -11415,8 +11420,6 @@ export const ptBR = {
         when_nonexistent: "Esse horário não existe nesse fuso (horário de verão).",
         when_unreadable: "Não entendi quando. Tente “amanhã às 9h”.",
       },
-      agent: "Agente",
-      target: "Onde entregar",
     },
     copyName: "{{name}} (cópia)",
     state: {
@@ -13253,7 +13256,6 @@ export const ptBR = {
     },
     limit: {
       title: "Quando uma conta chega no limite",
-      next: "Passar para a próxima conta",
     },
     pass_one: "Passar {{count}} agente para {{name}}",
     pass_other: "Passar {{count}} agentes para {{name}}",
@@ -13263,7 +13265,6 @@ export const ptBR = {
     move_other: "Passar {{count}} agentes",
     eachOwner: "Com esta IA, cada um responde só ao próprio dono.",
     changeOf: "Mudar a IA de {{name}}, hoje {{ai}}",
-    spare: "Deixar de reserva",
   },
   /** "Contas" (IA e uso's first tab), an account's permissions, the order of use, and the one "Quem pensa" picker. */
   aiHub: {
@@ -13300,6 +13301,7 @@ export const ptBR = {
       held: "Em espera · pulada",
       /** A sign-in made for one agent alone, which no other agent's runs may move to. */
       oneAgents: "Só um agente usa · pulada",
+      none: "Com duas contas num computador, a ordem delas aparece aqui.",
       fallback: "Continuar com a chave de API quando todos os planos estiverem no limite",
       fallbackHint:
         "Desligado: os agentes esperam o primeiro plano renovar. Ligado: eles seguem com a chave de API do workspace, paga por uso. Uma missão nunca segue.",
@@ -14244,6 +14246,8 @@ export const ptBR = {
       "No T3 Code, abra Settings → Sharing & access e copie a MCP URL. Se o computador estiver em uma rede privada, ative o T3 Connect.",
     t3Access:
       "Conecte para a equipe e autorize o acesso supervisionado no T3 Code. Confira quais agentes podem usar a conexão e as ferramentas permitidas.",
+    t3AboveAccess:
+      "O T3 Code recusou. Lá, a sessão tem mais acesso que o agentes.chat. Volte a sessão para Supervised ou responda no T3 Code.",
     askExample: "Use o {{app}} para corrigir o total do carrinho e testar o ajuste.",
     askHint: "Exemplo de pedido no chat",
     agentReply:
@@ -14998,19 +15002,12 @@ export const ptBR = {
     reset: "De volta à cor padrão.",
     sampleMention: "@Agente",
     sampleLink: "Um link",
-    save: "Salvar cor",
-    saved: "Cor de destaque atualizada.",
   },
   look: {
     previous: "Anteriores",
     next: "Próximos",
     change: "Mudar aparência",
     parts: "Partes da aparência",
-    use: "Usar esta aparência",
-    inUse: "Em uso",
-    position: "{{n}} de {{total}}",
-    previousOne: "Anterior",
-    nextOne: "Próximo",
     color: "Cor",
     eyes: "Olhos",
     accessory: "Acessório",
@@ -16939,8 +16936,8 @@ export const ptBR = {
       results_other: "{{count}} resultados para “{{q}}”",
     },
     howShort: {
-      oneClick: "Um clique",
-      oauthOrKey: "Um clique ou chave de API",
+      oneClick: "Você entra na conta",
+      oauthOrKey: "Você entra na conta ou usa uma chave de API",
       key: "Chave de API",
       appPassword: "Senha de app",
       addressPassword: "Endereço e senha",
@@ -17226,6 +17223,7 @@ export const ptBR = {
         ask: "O editor de IA e os cortes para redes sociais pedem sua aprovação",
       },
       runway: { "1": "Gerar e editar vídeos e imagens", ask: "Cada geração pede sua aprovação" },
+      kling: { "1": "Gerar e editar vídeos e imagens", ask: "Cada geração pede sua aprovação" },
       huggingface: { "1": "Buscar modelos, datasets e artigos" },
       apollo: {
         "1": "Encontrar e enriquecer pessoas e empresas",
@@ -17436,6 +17434,7 @@ export const ptBR = {
       tiktok: "Seu perfil e vídeos do TikTok, e vídeos enviados aos seus rascunhos.",
       descript: "Projetos de vídeo e podcast, editados pela transcrição.",
       runway: "Geração de vídeo, imagem e áudio.",
+      kling: "Geração de vídeo e imagem.",
       huggingface: "Modelos, datasets, Spaces e artigos.",
       apollo: "Busca e enriquecimento de pessoas e empresas, contatos e sequências.",
       mailchimp: "Públicos, campanhas e relatórios.",
@@ -18505,7 +18504,6 @@ export const ptBR = {
     /** More agents than the sentence names: `count` is how many more (always 2 or more). */
     losesMore: "{{names}} e mais {{count}} perdem o acesso na hora. Conectando de novo, todos voltam a usar.",
     advanced: "Configurações avançadas",
-    advancedHide: "Ocultar configurações avançadas",
     howIn: "Como entrar",
     how: { auto: "Automático", key: "Chave de API", own: "App OAuth próprio" },
     byAddress: {
@@ -18516,7 +18514,6 @@ export const ptBR = {
     /** Under the name field of a server by address. */
     nameFromServer: "Vem do servidor quando vazio.",
     addAccountOf: "Adicionar outra conta do {{name}}",
-    forMe: "Só eu",
   },
   connectFlow: {
     connectTitle: "Conectar {{name}}",
@@ -18599,8 +18596,6 @@ export const ptBR = {
       phone: {
         text: "{{name}} só conecta por um app num computador. Abra o agentes.chat no seu computador para conectar.",
         share: "Compartilhar",
-        copy: "Copiar link",
-        copied: "Link copiado.",
       },
     },
     serverSaid: "O servidor respondeu: {{detail}}",
@@ -18608,9 +18603,9 @@ export const ptBR = {
       title: "Como pegar a chave de API",
       open: "Abrir {{name}}",
       planetscale: {
-        "1": "No PlanetScale, abra **Settings → Service tokens** da sua organização e clique em **New service token**.",
-        "2": "Dê um nome, escolha quando ele expira e clique em **Create service token**. Copie o token que começa com `pscale_tkn_`, não o ID: ele só aparece uma vez.",
-        "3": "Clique em **Edit token permissions**. Em Organization access, adicione `read_organization` e `read_databases`. Em Database access, escolha cada banco e adicione `read_database` e `read_branch`.",
+        "1": "No PlanetScale, abra **Settings → Service tokens** da sua organização e escolha **New service token**.",
+        "2": "Dê um nome, defina quando ele expira e escolha **Create service token**. Copie o token que começa com `pscale_tkn_`, não o ID: ele só aparece uma vez.",
+        "3": "Escolha **Edit token permissions**. Em Organization access, adicione `read_organization` e `read_databases`. Em Database access, escolha cada banco e adicione `read_database` e `read_branch`.",
         "4": "Para os agentes rodarem consultas, adicione também `connect_branch`, `connect_production_read_only_branch`, `delete_branch_password` e `delete_production_read_only_branch_password`. Depois cole o token abaixo.",
       },
     },
@@ -19313,11 +19308,13 @@ export const ptBR = {
   errors: {
     aiSharing: "Permita o envio para a IA antes, na sua Conta, no app do celular.",
     dmUnavailable: "Não é possível falar com esta pessoa aqui agora.",
+    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
+    partlyContinued: "Só {{done}} de {{total}} tarefas continuaram.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Só quem paga o plano pode mover.",
       same: "Escolha outro workspace para onde mover o plano.",
-      targetHasPlan: "Esse workspace já tem um plano. Recarregue para ver seus workspaces como estão agora.",
+      targetHasPlan: "Esse workspace já tem um plano. Escolha outro.",
       targetDeleting: "Esse workspace está sendo apagado. Restaure antes, ou escolha outro.",
     },
     meeting: {
@@ -19339,7 +19336,7 @@ export const ptBR = {
     },
     call: {
       ended: "Esta chamada terminou. Comece outra para conversar de novo.",
-      unavailable: "As chamadas não estão ligadas neste workspace agora. Recarregue para ver como ele está agora.",
+      unavailable: "As chamadas não estão ligadas neste workspace agora. Tente de novo mais tarde.",
       updateApp: "Atualize o app agentes.chat neste celular para entrar em chamadas.",
       agentNotHere: "Só o agente desta conversa entra na chamada dela. Chame outros agentes nas conversas deles.",
       agentNotMember:
@@ -19366,7 +19363,7 @@ export const ptBR = {
       },
     },
     surface: {
-      off: "A vinculação de apps de chat foi desligada. Recarregue para ver suas configurações como estão agora.",
+      off: "A vinculação de apps de chat foi desligada. Abra suas configurações de novo para ver como estão agora.",
       notAllowed: "Vincular um app de chat ainda não está aberto para sua conta. Continue usando o app aqui até abrir.",
       noAssistant:
         "O assistente deste workspace não está configurado para falar com você. Escolha outro workspace para vincular.",
@@ -19403,9 +19400,9 @@ export const ptBR = {
     },
     /** Refusals in plain words: each server code that needs no line of its own shares one of these. */
     said: {
-      gone: "Isso não está mais aqui. Atualize a página e tente de novo.",
-      alreadyDone: "Isso já foi respondido ou encerrado. Atualize para ver como ficou.",
-      changed: "Isso mudou nesse meio-tempo. Atualize e tente de novo.",
+      gone: "Isso não está mais aqui. Volte e tente de novo.",
+      alreadyDone: "Isso já foi respondido ou encerrado. Abra de novo para ver como ficou.",
+      changed: "Isso mudou nesse meio-tempo. Abra de novo e tente outra vez.",
       tooLateUndo: "Não dá mais para desfazer. Mude à mão.",
       futureTime: "Escolha um horário no futuro.",
       tooFar: "Escolha uma data dentro de um ano.",
@@ -19482,7 +19479,7 @@ export const ptBR = {
       serverKey: "Esta chave está definida nas configurações do servidor.",
       input: "Não deu certo. Confira o que preencheu e tente de novo.",
       card: "Este cartão não pode ser aplicado como está. Peça um novo ao agente.",
-      conflict: "Não dá para fazer isso agora. Atualize e tente de novo.",
+      conflict: "Não dá para fazer isso agora. Tente de novo daqui a pouco.",
       computer: "O computador não conseguiu fazer isso agora. Confira se ele está ligado e tente de novo.",
     },
     agentEmail: {
@@ -19875,8 +19872,7 @@ export const ptBR = {
       targetPaused: "Esse computador está pausado. Escolha outro.",
       pausePast: "Escolha um horário no futuro.",
       notOwner: "Só quem conectou este computador liga as ferramentas dele. Peça a essa pessoa.",
-      ownMcpUnknown:
-        "Esse servidor MCP não está mais no computador. Recarregue a página para ver os que ele tem agora.",
+      ownMcpUnknown: "Esse servidor MCP não está mais no computador. Abra de novo para ver os que ele tem agora.",
       ownMcpVaultKey:
         "Essa chave do Cofre não está mais compartilhada com este agente. Compartilhe em Configurações, Cofre, e escolha de novo.",
       askSelf: "O computador é seu: ligue com o botão.",
@@ -21470,10 +21466,10 @@ export const ptBR = {
         step1:
           "Abra Personalizar\u00a0›\u00a0Conectores (Customize\u00a0›\u00a0Connectors) no claude.ai ou no Claude Desktop.",
         step2:
-          "Clique em + Adicionar e em Adicionar conector personalizado (Add custom connector), dê o nome agentes.chat, cole o endereço e clique em Continuar.",
-        step3: "Escolha Entrar agora (Sign in now), clique em Adicionar e autorize na página que abrir.",
+          "Aperte + Adicionar e Adicionar conector personalizado (Add custom connector), dê o nome agentes.chat, cole o endereço e aperte Continuar.",
+        step3: "Escolha Entrar agora (Sign in now), aperte Adicionar e autorize na página que abrir.",
         phone: "Ele aparece no celular depois de adicionado no computador.",
-        team: "Em planos Team e Enterprise, o dono da organização no Claude adiciona o conector em Configurações da organização\u00a0›\u00a0Conectores. Depois cada pessoa clica em Conectar em Personalizar\u00a0›\u00a0Conectores.",
+        team: "Em planos Team e Enterprise, o dono da organização no Claude adiciona o conector em Configurações da organização\u00a0›\u00a0Conectores. Depois cada pessoa aperta Conectar em Personalizar\u00a0›\u00a0Conectores.",
         free: "No plano grátis do Claude, cabe um conector personalizado.",
       },
       claudeCode: {
@@ -21497,26 +21493,26 @@ export const ptBR = {
         config: "Nas configurações do GitHub Copilot no IDE, abra o <code>mcp.json</code> e cole:",
       },
       other: {
-        anyStep: "Cole o endereço no app. Ele abre esta página para você entrar.",
+        anyStep: "Cole o endereço no app. Ele abre uma página para você entrar.",
         anyToken: "Apps sem login OAuth usam um token pessoal no cabeçalho Authorization: Bearer.",
         toTokens: "Criar um token pessoal",
       },
       step: {
         open: "Abra {{place}}.",
-        click: "Clique em {{button}}.",
-        clickThen: "Clique em {{button}} e depois em {{next}}.",
+        click: "Aperte {{button}}.",
+        clickThen: "Aperte {{button}} e depois {{next}}.",
         name: "Dê o nome agentes.chat e cole o endereço.",
         nameDescribe: "Dê o nome agentes.chat e escreva uma descrição.",
-        nameConnect: "Dê o nome agentes.chat e clique em {{button}}.",
+        nameConnect: "Dê o nome agentes.chat e aperte {{button}}.",
         paste: "Cole o endereço.",
         pasteIn: "Cole o endereço em {{field}}.",
         choosePaste: "Escolha {{option}} e cole o endereço.",
-        emptySecret: "Deixe o client ID e o secret vazios e clique em {{button}}.",
+        emptySecret: "Deixe o client ID e o secret vazios e aperte {{button}}.",
         choose: "Escolha {{option}}.",
-        chooseThen: "Escolha {{option}}, clique em {{button}} e depois em {{next}}.",
+        chooseThen: "Escolha {{option}}, aperte {{button}} e depois {{next}}.",
         chooseConfig: "Escolha {{option}} e cole:",
         auth: "Na autenticação, escolha {{option}}.",
-        tick: "Marque “{{box}}” e clique em {{button}}.",
+        tick: "Marque “{{box}}” e aperte {{button}}.",
         run: "Rode no terminal:",
         orRun: "Ou rode no terminal:",
         runCommand: "Rode o comando {{command}}.",
@@ -22202,7 +22198,6 @@ export const ptBR = {
       download: "Baixar o arquivo",
       holdsLine: "Leva a wiki e os arquivos. Nunca chaves, senhas, logins nem conversas.",
       missingFiles: "Não deu para ler estes arquivos no armazenamento, então eles não estão neste .zip:",
-      neverLine: "Nunca leva chaves, senhas, logins nem conversas.",
       whatsIn: "O que vai no arquivo",
     },
     readOnly: "Só admins mudam as configurações.",
@@ -22330,7 +22325,6 @@ export const ptBR = {
         jevLink: "Configurar o Jev",
       },
     },
-    removeTitle: "Apagar {{label}}?",
   },
   personalMode: {
     toTeam: {
@@ -22637,8 +22631,6 @@ export const ptBR = {
     about: "Você vê quanto cada pessoa usa e com quais agentes. O conteúdo das conversas privadas não aparece aqui.",
     sub_one: "{{month}} · {{count}} pessoa · {{amount}} de IA",
     sub_other: "{{month}} · {{count}} pessoas · {{amount}} de IA",
-    subPlans_one: "{{month}} · {{count}} pessoa · {{amount}}",
-    subPlans_other: "{{month}} · {{count}} pessoas · {{amount}}",
     periodLabel: "Período",
     period: { month: "Este mês", last7: "Últimos 7 dias", last30: "Últimos 30 dias", lastMonth: "Mês passado" },
     role: "Cargo",
@@ -22675,8 +22667,6 @@ export const ptBR = {
       /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
       ofLimit: "<b>{{percent}}</b> do limite",
       ofTotal: "<b>{{percent}}</b> do total",
-      estimate: "≈ {{amount}} pelo preço da API",
-      approx: "≈ {{amount}}",
     },
     live: { title: "Agora", routineOf: "Rotina de {{name}}" },
     from: {
@@ -22803,10 +22793,6 @@ export const ptBR = {
     usesNow: "usa agora",
     monthTokens: "{{tokens}} tokens este mês",
     tokens: "{{tokens}} tokens",
-    equivalent: "≈ {{amount}} pelo preço da API",
-    apiPrice: "o preço da API",
-    apiPriceHint:
-      "Quando os agentes usam planos, ninguém paga por uso. Este valor é o que o mesmo uso custaria pela API.",
     moreAgents_one: "+{{count}} agente",
     moreAgents_other: "+{{count}} agentes",
     paid: "{{amount}} pagos",
@@ -22834,7 +22820,6 @@ export const ptBR = {
       removedPart: "{{percent}} numa conta removida",
       oldPart: "{{percent}} no {{brand}}, de antes das contas",
       apiPart: "{{percent}} pela API",
-      equivalent: "Pelo preço da API, seria ≈ {{amount}}.",
       daysLabel: "Tokens por dia em {{month}}",
       now: "Agora",
       sharedWith: "divide com {{names}}",
@@ -22859,8 +22844,6 @@ export const ptBR = {
       oldSub: "Uso de antes de registrarmos a conta",
       ofMonth: "{{percent}} do mês",
       shareLabel: "{{source}}: {{percent}} do mês",
-      sentence: "Em {{month}}, o {{name}} usou {{tokens}} tokens: {{parts}}.",
-      sentence_female: "Em {{month}}, a {{name}} usou {{tokens}} tokens: {{parts}}.",
     },
   },
   budget: {
@@ -23451,6 +23434,7 @@ export const ptBR = {
         why: {
           app: "uma mensagem de uma integração iniciou esta execução",
           webhook: "uma chamada de webhook iniciou esta execução",
+          watch: "uma página que o navegador vigia iniciou esta execução",
           notLent: "a rotina não empresta {{keys}}",
           computer: "o computador não recebeu as chaves do Cofre",
           vaultOff: "Ver o Cofre está desligado para este agente",
@@ -24924,8 +24908,6 @@ export const ptBR = {
       /** Types the note into the page's focused field instead of sending it. */
       typeInPage: "Digitar na página",
       sendAnyway: "Enviar mesmo assim",
-      backTitle: "Devolver ao {{name}}",
-      backTitle_female: "Devolver à {{name}}",
     },
     now: {
       ready: "Pronto no {{computer}}",
@@ -26383,12 +26365,6 @@ export const ptBR = {
       nowWorkspace: "“{{title}}” agora é do workspace",
       nowPrivate: "Só você vê “{{title}}”",
       nowRoles: "{{roles}} veem “{{title}}”",
-      access: "Quem tem acesso",
-      you: "{{name}} (você)",
-      owner: "Dono do workspace",
-      edits: "Edita",
-      sees: "Vê",
-      none: "Não vê",
     },
     proposal: {
       title: "{{name}} montou este painel para você",
@@ -26546,19 +26522,6 @@ export const ptBR = {
       pressInvalid: "Este widget mudou enquanto isso. Tente de novo.",
       pressNotReady: "Espere o widget ficar pronto e aperte de novo.",
       allowChanged: "O que este widget precisa mudou. Confira de novo.",
-    },
-    // end of dashboards
-    edit: {
-      label: "Quem edita",
-      viewers: "Quem vê",
-      owner: "Só você e a administração",
-      roles: "Ou quem tem estes cargos",
-      twoRoles: "{{first}} e {{second}}",
-      manyRoles_one: "{{count}} cargo",
-      manyRoles_other: "{{count}} cargos",
-      cantSee: "Não vê este painel",
-      someRoles: "Alguns cargos",
-      rolesNote: "Quem tem estes cargos edita quando também vê o painel. Você e a administração sempre editam.",
     },
   },
   teamPlan: {
@@ -26785,7 +26748,6 @@ export const ptBR = {
     permissionOne: "Qualquer pessoa poderá abrir “{{name}}” sem login por {{minutes}} min.",
     permissionPeriodOne: "{{duration}} · Qualquer pessoa poderá abrir “{{name}}” sem login.",
     replace: "Isso substitui o link atual.",
-    workspace: "Copiar link interno",
   },
   share: {
     button: "Compartilhar",
@@ -27248,7 +27210,6 @@ export const ptBR = {
         askPersonal: "Pagar a conta de luz de R$ 189?",
         asks: "{{name}} pede o seu ok",
         approve: "Aprovar",
-        refuse: "Recusar",
       },
       ready: {
         title: "Tudo pronto para começar",
@@ -29047,7 +29008,7 @@ export const ptBR = {
         device: "Entrando com um código",
         check: "Conferindo a conta",
       },
-      goesOn: "Segue sozinho. Pode fechar esta janela.",
+      goesOn: "Segue sozinho. Não precisa esperar aqui.",
       codeSoon: "O código aparece aqui em alguns segundos.",
       whenScanned: "Segue sozinho quando o celular ler o código.",
       whenAccepted: "Segue sozinho quando o celular aceitar.",

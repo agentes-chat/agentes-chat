@@ -3,9 +3,8 @@ import { CODING_MODES, type CodingMode, codingModeOf } from "@agenteschat/client
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, GroupedFooter, GroupedList, GroupedRow, Locked, Text } from "@/ui";
+import { Button, GroupedFooter, GroupedList, GroupedRow, Locked, SheetTitle, Text } from "@/ui";
 import { useOrgId } from "../shared/hooks";
-import { SheetTitle } from "../shared/PromptForm";
 import { useSheet } from "../shared/SheetHost";
 
 /**

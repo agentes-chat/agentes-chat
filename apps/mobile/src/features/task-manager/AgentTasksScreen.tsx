@@ -1,29 +1,19 @@
-import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { agentCardLine, helpersOf, hiddenCount } from "@agenteschat/client/lib/task-manager";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { LayoutAnimationConfig } from "react-native-reanimated";
-import {
-  Disclosure,
-  EmptyState,
-  haptics,
-  Icon,
-  type IconName,
-  RefreshControl,
-  RowPressable,
-  SkeletonList,
-  Text,
-} from "@/ui";
+import { Disclosure, EmptyState, Icon, type IconName, RowPressable, SkeletonList, Text } from "@/ui";
 import { router } from "@/ui/navigation";
+import { LIST_FIRST } from "../chats/logic";
 import { AgentFace, OpensAgent } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
-import { useColors, useDirectory, usePullRefresh } from "../shared/hooks";
+import { useColors, useDirectory, useGrowingList, usePullRefresh } from "../shared/hooks";
 import { agentLook } from "../shared/logic";
-import { PushedLargeTitle } from "../shared/PushedLargeTitle";
+import { PaperScreen } from "../shared/PaperScreen";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { useAgentTasks, useStopper } from "./hooks";
-import type { Place } from "./logic";
+import { endedOf, type Place } from "./logic";
 import { TaskSections, useRowMotion } from "./rows";
 
 /**
@@ -55,47 +45,30 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
     () => ({
       tasks: (view?.rows ?? []).map((r) => r.task),
       returns: (data?.followUps ?? []).filter((r) => r.agentId === agentId),
-      ended: (data?.ended ?? []).filter((e) => e.agentId === agentId),
+      ended: endedOf(data).filter((e) => e.agentId === agentId),
       canceled: (data?.canceledFollowUps ?? []).filter((r) => r.agentId === agentId),
     }),
-    [view?.rows, data?.followUps, data?.ended, data?.canceledFollowUps, agentId],
+    [view?.rows, data, agentId],
   );
+  const { rows, more } = useGrowingList(agentId, LIST_FIRST);
   const hidden = hiddenCount(data?.hidden, agentId);
   const stoppable = view?.stoppable ?? [];
   const helpers = helpersOf(mine.tasks.filter((task) => stoppable.includes(task.runId)));
-  // One alert, the system's: how many stop, and that what was done stays; helpers stop with them.
-  const askStopAll = () =>
-    Alert.alert(
-      helpers > 0
-        ? t("taskManager.confirm.chainTitle", { name, count: helpers })
-        : t("taskManager.confirm.title", { name, count: stoppable.length }),
-      helpers > 0 ? t("taskManager.confirm.chainBody") : t("taskManager.confirm.body", agentGrammar(name)),
-      [
-        { text: t("common.cancel"), style: "cancel" },
-        {
-          text: t("taskManager.confirm.stop", { count: stoppable.length }),
-          style: "destructive",
-          onPress: () => {
-            haptics.medium();
-            stop(stoppable, undefined, helpers > 0);
-          },
-        },
-      ],
-    );
   return (
-    <PushedLargeTitle
+    <PaperScreen
       title={t("taskManager.agentTasks", { name })}
       right={
         <OpensAgent agentId={agentId}>
           <AgentFace agentId={agentId} size={28} mode={view && view.working > 0 ? "run" : "idle"} />
         </OpensAgent>
       }
-      refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
+      pull={pull}
+      grows={{ of: agentId, more }}
     >
       {query.isLoading ? (
         <SkeletonList rows={4} />
       ) : query.isError && !data ? (
-        <LoadFailed onRetry={() => void query.refetch()} size="page" />
+        <LoadFailed error={query.error} onRetry={() => void query.refetch()} size="page" />
       ) : (
         // Loaded, the list fades in over the skeleton; the rows it starts with don't each fade again.
         <Animated.View {...fade}>
@@ -115,6 +88,7 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
               canceled={mine.canceled}
               computers={data?.computers ?? NO_COMPUTERS}
               stopping={stopping}
+              most={rows}
               faces={false}
             />
             <View style={styles.actions}>
@@ -128,14 +102,14 @@ function AgentTasks({ agentId, from }: { agentId: string; from: Place | null }) 
                   label={t("mobile.taskManager.stopAll", { count: stoppable.length })}
                   danger
                   divider
-                  onPress={askStopAll}
+                  onPress={() => stop(stoppable, name, helpers)}
                 />
               ) : null}
             </View>
           </LayoutAnimationConfig>
         </Animated.View>
       )}
-    </PushedLargeTitle>
+    </PaperScreen>
   );
 }
 

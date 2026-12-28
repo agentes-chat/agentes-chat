@@ -119,7 +119,7 @@ function Choices({
           leading:
             s.type === "api"
               ? ({ kind: "icon", name: "key" } as const)
-              : ({ kind: "node", node: <SourceLogo source={s} size="row" /> } as const),
+              : ({ kind: "logo", logo: <SourceLogo source={s} size="row" /> } as const),
         })),
       ],
     }).then((key) => {
@@ -236,7 +236,8 @@ function Limits({ view, source }: { view: UsageOverview; source: OverviewSource 
   const usage = source.account ? source.usage : null;
   const { outlook } = view;
   if (!usage && !outlook) return null;
-  const why = outlook ? statusLine(t, i18n.language, outlook, 1).why.join(" ") : "";
+  const words = outlook ? statusLine(t, i18n.language, outlook, 1) : null;
+  const why = words?.why.join(" ");
   return (
     <UsageCard title={t("usageOverview.limits")}>
       {why ? (
@@ -244,7 +245,7 @@ function Limits({ view, source }: { view: UsageOverview; source: OverviewSource 
           {why}
         </Text>
       ) : null}
-      {usage ? <PlanMeter usage={usage} /> : null}
+      {usage ? <PlanMeter usage={usage} plain={Boolean(words?.short && words.at)} /> : null}
       {outlook ? <BurnChart key={outlook.start} outlook={outlook} /> : null}
     </UsageCard>
   );
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     marginRight: ANDROID ? -12 : -8,
   },
   body: { gap: 16 },
-  // On the page's ground, its words on the cards' own edge.
-  status: { paddingHorizontal: 16, gap: 8 },
+  // On the page's ground, its words on the page title's line.
+  status: { paddingHorizontal: 4, gap: 8 },
   acts: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 16, rowGap: 8 },
 });

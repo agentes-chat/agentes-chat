@@ -22,7 +22,7 @@ import {
 import { isEveryoneWord, mentionsEveryone, unquoted } from "@agenteschat/i18n/everyone";
 import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { CHANNEL_REF, channelRefNames } from "@agenteschat/ui/channel-refs";
-import { plainLine } from "@agenteschat/ui/markdown";
+import { ownLine, plainLine } from "@agenteschat/ui/markdown";
 import { type AgentActionView, actionsOf, actionsRead } from "./agent-actions";
 import { currentHandles } from "./agents";
 import { accountNameColumns, publicAccountName } from "./ai-accounts/name";
@@ -232,9 +232,10 @@ export const REPLY_EXCERPT_LENGTH = 200;
 
 /** One line of a message for a quote: its plain words, ~200 chars. */
 export function replyExcerpt(body: string, max = REPLY_EXCERPT_LENGTH): string {
-  const line = plainLine(body, max);
-  return line.length > max ? `${cutText(line, max - 1).trimEnd()}…` : line;
+  return cutLine(plainLine(body, max), max);
 }
+
+const cutLine = (line: string, max: number) => (line.length > max ? `${cutText(line, max - 1).trimEnd()}…` : line);
 
 /** Files a person may attach to one message. */
 export const MAX_MESSAGE_ATTACHMENTS = 10;
@@ -1457,7 +1458,8 @@ export async function insertMessageWithRuns(
         -- two people calling Ada get a turn each.
         -- Background runs (a routine's) hold no conversation: a person's message never goes to one.
         -- Nor does a run waiting on an approval: the agent answers in a run of its own meanwhile
-        -- (one waiting on a secret or a mission's decision hands it on after the insert: steering.ts).
+        -- (one waiting on a secret, a mission's decision or a question this didn't answer hands it on after the
+        -- insert: steering.ts).
         select distinct on (r.agent_id) r.id, r.agent_id from ${agentRuns} r
         join ${agents} ra on ra.id = r.agent_id
         where ${deliver}::boolean and r.org_id = ${input.orgId}::uuid and r.channel_id = ${input.channelId}::uuid
@@ -1850,7 +1852,7 @@ export async function postPersonMessage(
      * "Citar": the passages quoted in `body`, in order, each with the message (of this conversation, as `replyTo`) or
      * this conversation's file it came from. Stored as `meta.quotes` (`quoteRefsFor`).
      */
-    quotes?: { text: string; messageId?: string | null; artifactId?: string | null }[];
+    quotes?: QuoteInput[];
     /**
      * "Encaminhar" (ADR 0337): a message of any conversation the person reads, passed on here with `body` as their own
      * comment (may be empty). Stored as `meta.forwarded`, its files with this message's (`forwardParts`).
@@ -2563,11 +2565,18 @@ function replyRefOf(row: QuotedRow): ReplyRef {
     threadId: row.threadId,
     ...quotedAuthor(row),
     // A file with no words is quoted by its name, so people and agents still see what is answered.
-    excerpt: replyExcerpt(readableBody(row.body, row.meta) || fileNamesOf(row.meta)[0] || ""),
+    excerpt: cutLine(ownLine(readableBody(row.body, row.meta) || fileNamesOf(row.meta)[0] || ""), REPLY_EXCERPT_LENGTH),
     // A voice message with typed text is quoted by that text (`readableBody`), else named as one.
     ...(voice ? (voice.text ? {} : { mediaKind: "voice" as const }) : media ? { mediaKind: media.kind } : {}),
   };
   return wordsGone(row) ? goneReply(ref) : ref;
+}
+
+/** A quoted passage as an app sends it: its words and the message or the file they are from (`quoteRefsFor` checks). */
+export interface QuoteInput {
+  text: string;
+  messageId?: string | null;
+  artifactId?: string | null;
 }
 
 /** `meta.quotes` ("Citar"): the passages a message quotes, in order, each with where it came from. */
@@ -2689,7 +2698,7 @@ async function quoteRefsFor(
   db: Database,
   orgId: string,
   channel: { id: string; kind: string },
-  raw: { text: string; messageId?: string | null; artifactId?: string | null }[],
+  raw: QuoteInput[],
   threadId?: string | null,
 ): Promise<QuoteRef[]> {
   const asked = raw
@@ -2955,6 +2964,47 @@ export async function readMessages(
     ).reverse();
   }
   return options.includeReplies ? withReplies(db, orgId, rows) : withReceipts(db, orgId, rows);
+}
+
+/**
+ * What was edited, deleted or brought back in a channel in the last two minutes, whoever did it: its top-level messages
+ * as they are now, and the ids of those no longer there. For an app back from a connection lost for a few seconds, whose
+ * read of what is new says nothing of the messages it had. Two minutes hold such a gap, the silence before it was noticed
+ * and the wait of the read.
+ */
+export async function changedMessages(
+  db: Database,
+  orgId: string,
+  channelId: string,
+): Promise<{ messages: MessageView[]; gone: string[] }> {
+  const v = schema.messageVersions;
+  const changes = await db
+    .selectDistinct({ id: v.messageId })
+    .from(v)
+    .where(and(eq(v.orgId, orgId), eq(v.channelId, channelId), gt(v.createdAt, sql`now() - interval '2 minutes'`)));
+  if (changes.length === 0) return { messages: [], gone: [] };
+  const rows = await db
+    .select({ message: messages, shown: sql<boolean>`${holdsThreadSql(orgId)}` })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.orgId, orgId),
+        eq(messages.channelId, channelId),
+        isNull(messages.threadId),
+        isAnyOf(
+          messages.id,
+          changes.map((c) => c.id),
+        ),
+      ),
+    );
+  return {
+    messages: await withReceipts(
+      db,
+      orgId,
+      rows.flatMap((r) => (r.shown ? [r.message] : [])),
+    ),
+    gone: rows.flatMap((r) => (r.shown ? [] : [r.message.id])),
+  };
 }
 
 /** These messages with how many replies each one's thread has, when the last came, and the last three (with usage). */

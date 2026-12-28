@@ -7,12 +7,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
-import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.AudioPlaybackConfiguration
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import chat.agentes.callservice.CallClock
@@ -92,13 +93,22 @@ class RingService : Service() {
     }
   }
 
+  /** What rang on the locked phone comes up over the unlocked one, and what came up only for that goes again. */
+  private val unlocked = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+      val at = SystemClock.elapsedRealtime()
+      handler.removeCallbacks(lowers)
+      handler.postDelayed({ CallRings.unlocked(this@RingService, at) }, UNLOCK_MS)
+      handler.postDelayed(lowers, UNLOCK_MS + CallRings.BANNER_MS)
+    }
+  }
+  private val lowers = Runnable { CallRings.lower(this) }
+
   /** Up to Android 10 the sound of any notification ends a ring's: it goes up again. */
   private val cut = object : Runnable {
     @RequiresApi(Build.VERSION_CODES.O)
     override fun run() {
-      val sounds = audio.activePlaybackConfigurations
-        .any { it.audioAttributes.usage == AudioAttributes.USAGE_NOTIFICATION_RINGTONE }
-      if (!sounds && audio.ringerMode != AudioManager.RINGER_MODE_SILENT && audio.mode !in IN_CALL) {
+      if (!CallRings.sounds(audio) && audio.ringerMode != AudioManager.RINGER_MODE_SILENT && audio.mode !in IN_CALL) {
         CallRings.again(this@RingService, SystemClock.elapsedRealtime() - RingBook.HUSH_MS)
       }
       handler.postDelayed(this, CUT_MS)
@@ -106,8 +116,19 @@ class RingService : Service() {
   }
 
   private val audio by lazy { getSystemService(AudioManager::class.java) }
+
+  /** The clock of `look` stands still while the phone sleeps, as it may once a ring is silent. */
+  private val awake by lazy {
+    getSystemService(PowerManager::class.java).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:ring")
+      .apply { setReferenceCounted(false) }
+  }
   private val mode by lazy {
     AudioManager.OnModeChangedListener { if (it in IN_CALL) CallRings.silence(this) }
+  }
+  private val playing by lazy {
+    object : AudioManager.AudioPlaybackCallback() {
+      override fun onPlaybackConfigChanged(configs: List<AudioPlaybackConfiguration>) = CallRings.hear(configs)
+    }
   }
 
   override fun onBind(intent: Intent?): IBinder? = null
@@ -115,9 +136,14 @@ class RingService : Service() {
   override fun onCreate() {
     super.onCreate()
     here = this
+    registerReceiver(unlocked, IntentFilter(Intent.ACTION_USER_PRESENT))
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) registerReceiver(volume, IntentFilter(VOLUME_CHANGED))
     if (Build.VERSION.SDK_INT in Build.VERSION_CODES.O until Build.VERSION_CODES.R) handler.postDelayed(cut, CUT_MS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.addOnModeChangedListener(mainExecutor, mode)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      audio.registerAudioPlaybackCallback(playing, handler)
+      CallRings.hear(audio.activePlaybackConfigurations)
+    }
   }
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -131,7 +157,9 @@ class RingService : Service() {
   private fun look() {
     handler.removeCallbacks(looks)
     val left = CallRings.lapse(this)
-    if (left > 0) handler.postDelayed(looks, left) else stopSelf(started)
+    if (left <= 0) return stopSelf(started)
+    awake.acquire(left + CUT_MS)
+    handler.postDelayed(looks, left)
   }
 
   /** The ring becomes this service's own. False: Android refuses, or another is. */
@@ -170,9 +198,12 @@ class RingService : Service() {
 
   override fun onDestroy() {
     here = null
+    unregisterReceiver(unlocked)
     handler.removeCallbacksAndMessages(null)
+    if (awake.isHeld) awake.release()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) unregisterReceiver(volume)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) audio.removeOnModeChangedListener(mode)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) audio.unregisterAudioPlaybackCallback(playing)
     super.onDestroy()
   }
 
@@ -183,6 +214,9 @@ class RingService : Service() {
     private const val RING = "ring"
     private const val SETTLE_MS = 3_000L
     private const val CUT_MS = 2_000L
+
+    /** Android says the phone is unlocked while its lock screen still goes, over which nothing comes up. */
+    private const val UNLOCK_MS = 400L
     private val IN_CALL = setOf(AudioManager.MODE_IN_CALL, AudioManager.MODE_IN_COMMUNICATION)
     private val RINGERS = setOf(AudioManager.STREAM_RING, AudioManager.STREAM_NOTIFICATION)
 

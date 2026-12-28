@@ -27,6 +27,12 @@ public final class RingBook {
    */
   static final long AGAIN_MS = 12_000;
 
+  /**
+   * Android ends a ring this long after the app would have, for a process that is gone. Never at the same moment: from
+   * Android 15 that takes down whatever of the phone's notifications is next in time, the other call that rings too.
+   */
+  static final long LATE_MS = 2_000;
+
   /** What a push does here. `APP`: the open app hears it as any push, and rings by itself. */
   public enum Act { AS_TODAY, RING, APP, NOTHING }
 
@@ -126,10 +132,10 @@ public final class RingBook {
     return ring != null && up(ring, now) ? ring.stopAt - now : 0;
   }
 
-  /** After how long Android itself is to take its notification down (ms): its end, whatever the pushes do. */
+  /** After how long Android itself is to take its notification down (ms): past its end, whatever the pushes do. */
   synchronized long lasts(String id, long now) {
     Ring ring = rings.get(id);
-    return ring != null ? Math.max(ring.endsAt - now, 1) : 1;
+    return ring != null ? Math.max(ring.endsAt - now, 0) + LATE_MS : 1;
   }
 
   /** It goes on from push to push, and only this app's own process can end it when they stop. */
@@ -138,10 +144,21 @@ public final class RingBook {
     return ring != null && ring.again;
   }
 
-  /** The system's notification rings for it, or no longer does: the open app's own ring screen took over. */
-  synchronized void shown(String id, boolean on) {
+  /**
+   * The system's notification is to ring for it from here on. True once: of several pushes that came together each was
+   * told to ring, and Android stops the sound for good of one posted twice within a second.
+   */
+  synchronized boolean goesUp(String id, long now) {
     Ring ring = rings.get(id);
-    if (ring != null) ring.shown = on && !ring.over;
+    if (ring == null || !up(ring, now) || ring.shown) return false;
+    ring.shown = true;
+    return true;
+  }
+
+  /** The system's notification rings for it no longer: the open app's own ring screen took over, or it isn't there. */
+  synchronized void gone(String id) {
+    Ring ring = rings.get(id);
+    if (ring != null) ring.shown = false;
   }
 
   /** That ring goes on here without a sound, to its end. */
@@ -153,6 +170,21 @@ public final class RingBook {
   synchronized boolean isSilenced(String id) {
     Ring ring = rings.get(id);
     return ring != null && ring.silenced;
+  }
+
+  /**
+   * The rings still marked as shown whose time is past, each named once. Also those a process that is gone showed: up to
+   * Android 11 the notification outlives it.
+   */
+  synchronized List<String> lapsed(long now) {
+    List<String> out = new ArrayList<>();
+    for (Map.Entry<String, Ring> e : rings.entrySet()) {
+      Ring ring = e.getValue();
+      if (!ring.shown || up(ring, now)) continue;
+      ring.shown = false;
+      out.add(e.getKey());
+    }
+    return out;
   }
 
   /** The app left the screen, and its ring screen's sound with it: these go on as the system's notification. */
@@ -212,13 +244,14 @@ public final class RingBook {
   }
 
   /**
-   * Whether the ring is a foreground service's notification (`RingService`), with no full screen asked for: the only
-   * other way to a call's own style, without which a ring from Android 16 is no ringtone, and any notification's sound
-   * ends it. From Android 12 also one that goes on by its pushes: Android freezes a process with no such service some
-   * 10 s after the last, and it couldn't stop the ring.
+   * Whether the ring is a foreground service's notification (`RingService`), whether the app may ring full screen or not.
+   * Android freezes a process with no such service some 10 s after the push, if it ever showed a screen. Frozen, the app
+   * couldn't stop a ring that goes on by its pushes (from Android 12), nor would Android 14 and later tell it that the
+   * phone was unlocked (`CallRings.unlocked`). And with no full screen it is the only way to a call's own style, without
+   * which a ring from Android 16 is no ringtone, and any notification's sound ends it.
    */
-  static boolean byService(int sdk, boolean asked, boolean byPushes) {
-    return !asked && (sdk >= 35 || sdk >= 31 && byPushes);
+  static boolean byService(int sdk, boolean byPushes) {
+    return sdk >= 34 || sdk >= 31 && byPushes;
   }
 
   /**
@@ -233,9 +266,58 @@ public final class RingBook {
   /** Android mutes, to its end, what an app posts within a second of its last sound. This is a bit more. */
   static final long HUSH_MS = 1_500;
 
+  /** A ring that is to sound does within this long of going up, on a slow phone too. */
+  static final long PLAYS_MS = 5_000;
+
+  /**
+   * Whether the person silenced a ring that is up, from Android 11, where the app isn't told of the volume key, nor of
+   * the opened shade, which silences too: it sees only that nothing plays. That says nothing on a phone, or a channel,
+   * that makes no sound, nor while the app itself keeps it quiet.
+   *
+   * @param sinceHush since the app took down a ring whose place others take `HUSH_MS` later (ms)
+   */
+  static boolean silencedByHand(boolean hasSound, boolean plays, long upFor, long sinceHush) {
+    return hasSound && !plays && upFor >= PLAYS_MS && sinceHush >= HUSH_MS;
+  }
+
+  /**
+   * Whether a ring that went up this long ago sounds, or is about to, though nothing is heard yet: Android keeps mute
+   * what is posted after it. In doubt it does: a call heard again is a lesser fault than one never heard.
+   */
+  static boolean mayPlay(long upFor, boolean silenced, boolean behind) {
+    return upFor < PLAYS_MS && !silenced && !behind;
+  }
+
   /** How long a ring waits (ms), so as not to be muted by the notification the app posted this long ago. */
   static long waits(long sinceLast) {
     return sinceLast >= 0 && sinceLast < HUSH_MS ? HUSH_MS - sinceLast : 0;
+  }
+
+  /** What the app knows of a ring's sound: Android tells it how many ringtones play on the phone, never whose. */
+  enum Sound { AWAITED, ITS, UNSURE }
+
+  /**
+   * As `ringtones` play now, for a ring up for `upFor` (ms). Its own is the one that began alone just after it went up,
+   * for as long as it plays alone and without a break. After one the person may have silenced it, and what is heard then
+   * be the phone's own call, or another app's.
+   */
+  static Sound heard(Sound was, int ringtones, long upFor) {
+    if (was == Sound.AWAITED && ringtones == 0) return was;
+    boolean may = was == Sound.ITS || was == Sound.AWAITED && upFor < PLAYS_MS;
+    return may && ringtones == 1 ? Sound.ITS : Sound.UNSURE;
+  }
+
+  /**
+   * Whether a ring can come up over a phone just unlocked by being posted again, its sound going on through it. Not up
+   * to Android 12, which ends or restarts it. Not unless its own sound is heard for sure: Android doesn't tell of a volume
+   * key, and would sound a silenced one again. Not one of two, as either may be the one that sounds, nor within the second
+   * in which it mutes what is posted twice.
+   *
+   * @param rings how many ring
+   * @param since how long ago this one went up, or anything else of the app's (ms)
+   */
+  static boolean comesUpAgain(int sdk, Sound sound, int rings, long since) {
+    return sdk >= 33 && sound == Sound.ITS && rings == 1 && since >= HUSH_MS;
   }
 
   /**
@@ -252,6 +334,11 @@ public final class RingBook {
    */
   static boolean overLock(int sdk, boolean asked) {
     return sdk < 29 || asked;
+  }
+
+  /** Whether any message cuts off a ring that isn't the service's: that one is no ringtone, for want of a call's style. */
+  static boolean cutByMessages(int sdk) {
+    return sdk >= 36;
   }
 
   /** What an Answer waiting for the lock screen to go does each time it looks at the phone. */

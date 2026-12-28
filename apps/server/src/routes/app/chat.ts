@@ -5,6 +5,7 @@ import {
   ConflictError,
   callsAvailable,
   cancelFollowUp,
+  changedMessages,
   channelCard,
   consultationConversation,
   consultationsIn,
@@ -56,7 +57,7 @@ import {
   requireSession,
   security,
 } from "./context";
-import { Channel, LiveSelection, Message, PendingReturn } from "./schemas";
+import { Channel, LiveSelection, Message, PendingReturn, PostedQuotes } from "./schemas";
 
 const tags = ["Chat"];
 const ChannelParams = OrgParams.extend({ channelId: z.uuid() });
@@ -682,7 +683,7 @@ export function chatRoutes(deps: AppDeps) {
           limit: z.coerce.number().int().min(1).max(200).optional(),
           include: z.string().optional().openapi({
             description:
-              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes and question cards show, so they draw whole at once.",
+              "`replies`: add reply count, last activity and the latest replies per thread. `cards`: add `cards`, what the messages' live blocks, votes and question cards show, so they draw whole at once. `changes`: add `changed`, what was edited, deleted or brought back here in the last two minutes.",
           }),
         }),
       },
@@ -706,6 +707,13 @@ export function chatRoutes(deps: AppDeps) {
                 description:
                   "With `include=cards`: each card on these messages at the version it shows, with its state, the details of the files they attach (in `artifacts`, as `GET …/artifacts/{artifactId}` answers them, the newest 40) and the approvals their cards ask for (cards the reader can't see are left out).",
               }),
+            changed: z
+              .object({ messages: z.array(Message), gone: z.array(z.uuid()) })
+              .optional()
+              .openapi({
+                description:
+                  "With `include=changes`: the channel's top-level messages edited, deleted or brought back in the last two minutes, as they are now, and in `gone` the ids of those no longer there, wherever they stand in the conversation. Absent from an older server.",
+              }),
           }),
         ),
         ...errors,
@@ -725,11 +733,13 @@ export function chatRoutes(deps: AppDeps) {
         limit: q.limit,
         includeReplies: include.includes("replies"),
       });
+      const changed = include.includes("changes") ? await changedMessages(db, orgId, channelId) : undefined;
       const artifacts = deps.extras?.artifacts;
-      if (!include.includes("cards") || !artifacts) return c.json({ messages }, 200);
-      const cards = await messageCards(artifacts, userId, orgId, messages, workspace);
+      if (!include.includes("cards") || !artifacts) return c.json({ messages, changed }, 200);
+      const all = [...(changed?.messages ?? []), ...messages];
+      const cards = await messageCards(artifacts, userId, orgId, all, workspace);
       const files = await withPersonFacts(db, userId, orgId, cards.artifacts, workspace);
-      return c.json({ messages, cards: { ...cards, artifacts: files } }, 200);
+      return c.json({ messages, changed, cards: { ...cards, artifacts: files } }, 200);
     },
   );
 
@@ -792,19 +802,9 @@ export function chatRoutes(deps: AppDeps) {
                 description:
                   "In a live file's conversation (ADR 0199): what you had selected in the file. Stored as `meta.liveRef` ({ artifactId, kind, title, selection? }) and shown as the message's `liveRef`. Only that conversation's own file (400 `message.live_ref`).",
               }),
-            quotes: z
-              .array(
-                z.object({
-                  text: z.string().max(QUOTE_TEXT_CHARS * 2),
-                  messageId: z.uuid().optional(),
-                  artifactId: z.uuid().optional(),
-                }),
-              )
-              .max(MAX_MESSAGE_QUOTES)
-              .optional()
-              .openapi({
-                description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
-              }),
+            quotes: PostedQuotes.optional().openapi({
+              description: `"Citar": the passages quoted in \`body\` as Markdown quote lines, in order, each with its source: \`messageId\` (a message of this channel and, from a thread, of that thread, as \`replyTo\`) or \`artifactId\` (this conversation's own file, ADR 0199, or a file of this channel: a panel, a document or a page a message here carries). Stored as \`meta.quotes\` ({ text, source: { kind: "message", messageId, threadId, author, authorName } | { kind: "file", artifactId, title } }), up to ${MAX_MESSAGE_QUOTES}, ${QUOTE_TEXT_CHARS} characters each; a passage its message doesn't hold, or a source that can't be quoted here, is left out (its words stay in \`body\`). A message quoting only one agent's words is for that agent, as a quote reply is.`,
+            }),
             forward: z.uuid().optional().openapi({
               description:
                 "Forward a message (ADR 0337): any message you can read, passed on to this conversation with `body` as your own comment, which may be empty. Not with `threadId` (400 `message.forward_thread`). Stored as `meta.forwarded` ({ messageId, author, authorName, body, createdAt, outside?, voice? }), the message as it is now; its GIF or sticker becomes `meta.media` and its files join `meta.artifacts`, copied here when people here couldn't open them (a copy is at most 256 MB). 404 `message.forward_not_found`, 403 `message.forward_confidential`, 400 `message.forward_nothing` (a line the server wrote, or nothing left to pass on).",

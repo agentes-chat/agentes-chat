@@ -29,12 +29,14 @@ import { useDirectory, useOrgId } from "../shared/hooks";
 import { PushedHeader } from "../shared/parts";
 import { SheetHostProvider } from "../shared/SheetHost";
 import { BrandArt } from "./BrandArt";
-import { ConnectorIcon } from "./ConnectorIcon";
-import { useGallery, useStoreWords } from "./ConnectorsScreen";
+import { ConnectorIcon, MARK_SHADOW } from "./ConnectorIcon";
+import { useGallery } from "./ConnectorsScreen";
 import { openAddress, openConnectForm, openConnection, useConnectNow } from "./connect";
 import { connectChoices, connectionOf, galleryTiles, storeDetails } from "./logic";
 import { MaestriSheet } from "./MaestriSheet";
 import type { CodingTile } from "./plugins";
+import { useStoreWords } from "./store-words";
+import { useWhoBefore } from "./WhoBefore";
 
 /** The page's brand art, behind the bar and the mark, going into the page under it. */
 const SKY = 300;
@@ -71,7 +73,7 @@ function Service({ id, personal: fromPersonal }: { id: string; personal: boolean
         {g.catalog.isLoading ? (
           <SkeletonList rows={4} />
         ) : g.catalog.isError ? (
-          <LoadFailed onRetry={() => void g.catalog.refetch()} />
+          <LoadFailed error={g.catalog.error} onRetry={() => void g.catalog.refetch()} />
         ) : (
           <EmptyState size="inline" title={t("mobile.connectors.page.missing")} />
         )}
@@ -88,6 +90,7 @@ function Page({ def, g }: { def: ConnectorDef | CodingTile; g: Gallery }) {
   const words = useStoreWords();
   const existing = "provider" in def ? undefined : connectionOf(def, g.tabs.items);
   const level = useWorkspaceApprovalsLevel(useOrgId());
+  const before = useWhoBefore(def, g, !!existing, words.name(def));
   const facts = storeDetails(t, (key) => i18n.exists(key), def, g.personal, !!existing, level);
   const several = "provider" in def && def.targets.length > 1 ? def : null;
   return (
@@ -96,12 +99,18 @@ function Page({ def, g }: { def: ConnectorDef | CodingTile; g: Gallery }) {
       name={words.name(def)}
       line={words.text(def)}
       action={
-        "provider" in def ? <CodingActions app={def} g={g} /> : <CatalogActions def={def} existing={existing} g={g} />
+        "provider" in def ? (
+          <CodingActions app={def} g={g} />
+        ) : (
+          <CatalogActions def={def} existing={existing} g={g} giveTo={before?.giveTo} />
+        )
       }
     >
       <GroupedList>
         <GroupedRow label={t("connectors.store.howLabel")} value={facts.how} />
-        {facts.who ? (
+        {before ? (
+          <GroupedRow label={t("connectors.who")} value={before.value} chevron onPress={before.choose} />
+        ) : facts.who ? (
           <GroupedRow
             label={t("connectors.who")}
             {...(g.personal && !("provider" in def) ? { sub: facts.who, subLines: 0 } : { value: facts.who })}
@@ -229,7 +238,17 @@ function Connected({
   );
 }
 
-function CatalogActions({ def, g, existing }: { def: ConnectorDef; g: Gallery; existing: ConnectedItem | undefined }) {
+function CatalogActions({
+  def,
+  g,
+  existing,
+  giveTo,
+}: {
+  def: ConnectorDef;
+  g: Gallery;
+  existing: ConnectedItem | undefined;
+  giveTo: string[] | undefined;
+}) {
   const { t } = useTranslation();
   const { org, tabs, personal, frozen, manages, members } = g;
   const connectNow = useConnectNow();
@@ -258,7 +277,7 @@ function CatalogActions({ def, g, existing }: { def: ConnectorDef; g: Gallery; e
       </Text>
     );
   }
-  const connect = () => void connectNow.run({ def, personal });
+  const connect = () => void connectNow.run({ def, personal, giveTo });
   return (
     <>
       <ConnectButton onPress={connect} loading={connectNow.busy} />
@@ -268,7 +287,7 @@ function CatalogActions({ def, g, existing }: { def: ConnectorDef; g: Gallery; e
           size="sm"
           label={t("connectorUse.advanced")}
           disabled={connectNow.busy}
-          onPress={() => openConnectForm({ def, personal }, { advanced: true })}
+          onPress={() => openConnectForm({ def, personal, giveTo }, { advanced: true })}
         />
       ) : null}
     </>
@@ -294,7 +313,8 @@ function CodingActions({ app, g }: { app: CodingTile; g: Gallery }) {
     },
   }[app.provider];
   if (query.isLoading) return <SkeletonList rows={1} />;
-  if (query.isError && !query.data) return <LoadFailed onRetry={() => void query.refetch()} size="panel" />;
+  if (query.isError && !query.data)
+    return <LoadFailed error={query.error} onRetry={() => void query.refetch()} size="panel" />;
   const canAdd = !g.frozen && (computer ? g.pair : g.manages && !g.personal);
   if (!app.targets.length) {
     return (
@@ -399,9 +419,6 @@ function ServiceLayout({
     </View>
   );
 }
-
-/** The mark lifted off its art: a hairline and a soft shadow under it. */
-export const MARK_SHADOW = "0 0 0 0.5px rgba(0,0,0,0.08), 0 8px 22px -10px rgba(0,0,0,0.4)";
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },

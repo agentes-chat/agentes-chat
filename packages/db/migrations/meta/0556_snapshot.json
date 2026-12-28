@@ -1,6 +1,6 @@
 {
-  "id": "fed5f700-630d-4e8e-85fe-00d9a1f5eae3",
-  "prevId": "36d0ffd7-0b99-4e66-bff7-c98b9fd25e86",
+  "id": "352a4ce3-18c8-4c93-83ba-d8e58fdfd236",
+  "prevId": "f28cdb92-6657-4514-8f82-5a3e4051e65e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -4947,6 +4947,21 @@
         }
       },
       "indexes": {
+        "browser_device_calls_device_id_index": {
+          "name": "browser_device_calls_device_id_index",
+          "columns": [
+            {
+              "expression": "device_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "browser_device_calls_expires_at_index": {
           "name": "browser_device_calls_expires_at_index",
           "columns": [
@@ -5011,15 +5026,7 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "browser_device_calls_deviceId_unique": {
-          "name": "browser_device_calls_deviceId_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "device_id"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -5183,6 +5190,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "protocol": {
+          "name": "protocol",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "created_at": {
           "name": "created_at",
@@ -10830,13 +10844,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
-        },
-        "coding_mode": {
-          "name": "coding_mode",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'auto'"
         },
         "status": {
           "name": "status",
@@ -22756,6 +22763,12 @@
         },
         "snoozed_until": {
           "name": "snoozed_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alerted_at": {
+          "name": "alerted_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

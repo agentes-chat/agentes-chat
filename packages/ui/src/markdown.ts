@@ -114,6 +114,29 @@ export function headingOf(line: string): { level: number; title: string } | null
   return { level, title: title.slice(0, end).trimEnd() };
 }
 
+/** A quote that is one of Obsidian's callouts, as its first line says. */
+export interface Callout {
+  /** Its kind as written, in small letters ("tip", "caution"). */
+  kind: string;
+  /** The one of our three looks that kind takes. */
+  look: "note" | "tip" | "warning";
+  /** "" when it has none. */
+  title: string;
+}
+
+/** A quote's first line as a callout's (`> [!tip] Title`), or null. Shared by the web and the phone app. */
+export function calloutOf(line: string): Callout | null {
+  const mark = /^\[!([\w-]+)\][+-]?/.exec(line);
+  if (!mark) return null;
+  const kind = (mark[1] ?? "").toLowerCase();
+  const look = /^(warning|caution|attention|danger|error|bug|failure|fail|missing|important)$/.test(kind)
+    ? "warning"
+    : /^(tip|hint|success|check|done)$/.test(kind)
+      ? "tip"
+      : "note";
+  return { kind, look, title: line.slice(mark[0].length).trim() };
+}
+
 /**
  * A collapsed block starting at `lines[i]`, written as HTML's `<details>` (ADR 0147: agents put what only some want
  * to read there): `<details>`, a `<summary>…</summary>` (on that line or the next), the body in Markdown, and
@@ -550,7 +573,21 @@ const plainProse = (text: string) =>
  * bodies (marks and addresses take room, hence the margin).
  */
 export function plainLine(source: string, shown = Number.POSITIVE_INFINITY): string {
-  return parseMarkdown(source.slice(0, shown * 8), { breaks: true })
+  return lineOf(parseMarkdown(source.slice(0, shown * 8), { breaks: true }));
+}
+
+/**
+ * The line a reply quotes a message by: what its author says themselves. A passage it quotes from somebody else would
+ * read as theirs under their name; a message that is only quotes is told by them. The whole text is read, since long
+ * passages may come before the first word of its own.
+ */
+export function ownLine(source: string): string {
+  const blocks = parseMarkdown(source, { breaks: true });
+  return lineOf(blocks.filter((b) => b.type !== "quote")) || lineOf(blocks);
+}
+
+function lineOf(blocks: MdBlock[]): string {
+  return blocks
     .flatMap((b) => {
       if (b.type === "code") return [b.text];
       if (b.type === "paragraph" || b.type === "heading") return [plainProse(b.text)];

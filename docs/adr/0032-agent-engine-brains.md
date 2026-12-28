@@ -474,3 +474,34 @@ A turn on a computer also outlives the worker that asked for it: the runner keep
 - **A computer just gone** is waited for while it may still hold the turn (`HELD_AWAY_MS`, 3 min since it was last seen); then the same rules.
 - **Its tool calls.** A turn taken over keeps the token it began with, so the hub matches its frames by run too (`ofTurn`): they keep the new ask alive and go to the new worker. The token is still checked where the call runs.
 - **Limits.** Text streamed while no worker listened isn't shown live; the final answer has it. Of a turn that ended in that gap, only its last message is kept: an earlier one it finished on the way isn't posted. Other tools' calls open in a worker that goes away are still cut off, and so is everything when the process holding the socket itself goes (a single-process install). A worker that crashed with a call open whose turn is gone too still ends the run, as before. A run that now thinks on another computer or on an API key, and runners before 93, keep the old rules.
+
+## Addendum (2026-12-27) — Review generated images before delivery
+
+Showing every Codex image also publishes discarded attempts and unfinished source pictures. When the agent can use
+both `read_file` and `upload_file` and its runner can return pictures through MCP, the engine leaves native generations
+in the agent's folder. Other file events keep their existing delivery rules. A run with drafts and no reviewed image attached
+gets one reminder to finish delivery, even across turns or when other files are attached. A routine still chooses the files for its hand-off.
+
+The first draft marks the run. For the remainder of that run, uploading a PNG, JPEG, GIF or WebP requires
+visual review through `read_file` and an `image_review` description. Up to the runner's 5 MB inline limit the
+engine checks the original's digest and saves those same bytes. For a picture over 3.5 MB or 3000 pixels
+on either side, the reader tries to show an automatic thumbnail. If that fails, the engine records which
+original needs a separate preview. A changed file needs another read.
+
+When a thumbnail fails or the runner refuses an inline read because of size, the agent opens a smaller copy
+and names it in `image_preview`. The engine checks the preview's digest. Only originals over the runner's
+limit use streaming. The agent is responsible for making the preview from the original and comparing the
+result with the brief, references and previous rejections. The engine cannot verify that correspondence
+or judge the quality of the comparison.
+
+## Addendum (2026-12-28): a turn outlives a planned stop of every server
+
+The two minutes a runner holds a turn after a drop are for a blip or a deploy, where another server is there at once. When every server is away at the same time (the machine they run on restarts), the links close one after another before it and the computers dial back over the minute after it, so an outage of about a minute is over two for many of them, and their turns were cut and sent again.
+
+- **Held five minutes where the server closed the link itself** (`HELD_STOP_MS`): 1001 as it stops, 1012 as it hands its computers over. In system mode the agent's own worker hears why its session ended (`worker.close` with `serverLeft`). Any other drop keeps `HELD_TURN_MS`: there the server is up and goes on without the turn after 90 s (`HELD_TURN_WAIT_MS`), so a longer hold would only keep alive what nobody takes back.
+- **At most two minutes past the next welcome.** A server that is there again asks for what it still wants; what it doesn't (a run stopped meanwhile) must not work on.
+- **Past the first two minutes only `reattach` takes it over.** The server that comes back asks so for each turn that was handed back. An ask without it comes from a server that took the turn for ended, as it was after two minutes: the held turn ends, and the ask starts its own once the CLI has closed. Within the two minutes such an ask takes the turn over, as after any drop: the engine counts on that for a computer that came back after `HELD_TURN_WAIT_MS`.
+- **A stop reaches it for as long** (`HELD_TURN_LONGEST_MS`). `stopHeld` told an absent computer only while its turn's own wait lasted, and nobody told it where no worker waited any more: a run parked for its computer, or handed back and not claimed yet. The turn then ended with its two minutes. Now a cancel names the computer that may still hold the turn (`heldOn` on `RUN_CANCEL_TOPIC`), and the workers tell it once it is back. A paused computer takes it: what is told to end already runs there. After an admin's pause of all agents it is told only as before, since the run comes back under the same id and its next turn there could be the one that ends.
+- **Its worker's death is no drop.** A held turn whose worker process died has nothing to hand over: the next server hears `not_found` and resumes the run as one cut, told of its open calls, instead of counting another drop of the computer's.
+- **Commands sent with `hold` keep `HELD_TURN_MS`.** A server that gave one up tries to stop it for 90 s more (`stopHeld`), so one held longer could run on beside the agent's second try.
+- **Not longer:** past six minutes our tools' calls give up (`TOOL_CALL_TIMEOUT_MS`), and the agent reads that its tools are gone.
