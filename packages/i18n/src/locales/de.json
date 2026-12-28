@@ -15468,6 +15468,11 @@
     "copyText": "Kopiert die Dateien, die {{place}} noch hat, in deinen Bucket.",
     "copying": "Dateien werden kopiert: {{copied}} von {{total}}",
     "copyProgress": "Fortschritt der Kopie",
+    "waits": {
+      "uploads": "Wartet auf einen Upload, der vor der Änderung begonnen hat. Das kann bis zu einem Tag dauern.",
+      "recordings": "Wartet, bis die Aufzeichnung eines Anrufs gespeichert ist.",
+      "computers": "Wartet, bis ein Computer eine Datei abgeholt hat. Das dauert ein paar Minuten."
+    },
     "copyDone": "Kopie abgeschlossen: {{total}} Dateien in deinem Bucket.",
     "copyFailed": "Die Kopie ist bei {{copied}} von {{total}} stehen geblieben.",
     "resume": "Kopie fortsetzen",

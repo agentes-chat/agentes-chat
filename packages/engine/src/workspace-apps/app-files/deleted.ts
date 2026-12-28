@@ -8,7 +8,6 @@ import { ConflictError, NotFoundError, ValidationError } from "../../errors";
 import { assertStorageRoom, lockStorageRoom } from "../../limits";
 import { requireActiveMembership } from "../../organizations";
 import { closedRefusal } from "../../standing";
-import { lookForRestored } from "../../storage-look";
 import { auditManaged } from "../managing";
 import { type Asking, managedApp } from "../requests";
 import { type AppFileDeps, changed, count, freePaths, lockTotals, nowOf } from "./records";
@@ -150,11 +149,6 @@ export async function restoreAppFiles(
       update ${files} set state = 'live', path = one.path, deleted_at = null, drop_after = null
       from jsonb_to_recordset(${JSON.stringify(places)}::jsonb) as one(id uuid, path text) where ${files.id} = one.id`);
     await count(tx, app, { files: rows.length, platform, own, deleted: -rows.length });
-    await lookForRestored(
-      tx,
-      app.orgId,
-      rows.map((row) => row.storageConfigId),
-    );
     await auditManaged(tx, asking, app, "files_restored", { count: rows.length });
     return {
       app,

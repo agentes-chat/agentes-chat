@@ -20,6 +20,8 @@ import {
   offerPull,
   openFilePull,
   PASSING_KINDS,
+  purgeArtifactNow,
+  purgeDeletedArtifacts,
   putFilePart,
   restoreArtifact,
   saveSkill,
@@ -110,7 +112,7 @@ describe("a skill's files", () => {
     await use("acme-files");
     expect(await all()).toEqual(were);
 
-    expect(await move()).toEqual({ status: "done", copied: 3, total: 3, error: null });
+    expect(await move()).toEqual({ status: "done", copied: 3, total: 3, error: null, waitsFor: null });
     before = closed;
     expect(await all()).toEqual(were);
     before = () => {};
@@ -163,7 +165,7 @@ describe("a skill's files", () => {
     expect(await all()).toEqual(Object.values(files));
     expect(await read(id, "new.md")).toBe("meanwhile");
 
-    expect(await move()).toEqual({ status: "done", copied: 20, total: 20, error: null });
+    expect(await move()).toEqual({ status: "done", copied: 20, total: 20, error: null, waitsFor: null });
     before = closed;
     expect(await all()).toEqual(Object.values(files));
     expect(await read(id, "new.md")).toBe("meanwhile");
@@ -174,7 +176,7 @@ describe("a skill's files", () => {
     const [lost] = await f.db.select().from(skillFiles).where(eq(skillFiles.path, "b.md"));
     await f.platformBlobs.delete(lost?.blobKey as string);
     await use("acme-files");
-    expect(await move()).toEqual({ status: "done", copied: 1, total: 1, error: null });
+    expect(await move()).toEqual({ status: "done", copied: 1, total: 1, error: null, waitsFor: null });
     f.s3.buckets.delete("acme-files");
     await use("acme-new");
     expect(await move()).toMatchObject({ status: "done", copied: 0 });
@@ -207,14 +209,14 @@ describe("who had begun to read", () => {
     await offerPull(f, { orgId: f.org.id, machineId, lastsMs: 3 * HOUR }, place, async (pull) => {
       await move();
       // The move isn't done while the computer has yet to fetch it from there.
-      expect(await status()).toMatchObject({ status: "running", copied: 1 });
+      expect(await status()).toMatchObject({ status: "running", copied: 1, waitsFor: "computers" });
       await work(2 * HOUR);
       expect(await status()).toMatchObject({ status: "running", copied: 1 });
       const { body } = await openFilePull({ db: f.db, blobs: f.artifactDeps.blobs }, pull, machineId);
       expect(await new Response(body as Uint8Array<ArrayBuffer>).text()).toBe("for the computer");
     });
     await work(5 * HOUR);
-    expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null });
+    expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null, waitsFor: null });
     expect(await here()).toEqual([]);
   });
 });
@@ -241,12 +243,12 @@ describe("what is only on its way", () => {
   test("an upload in parts ends where it began, the move waits for it and then takes it along", async () => {
     const finish = await begin();
     await use("acme-files");
-    expect(await move()).toMatchObject({ status: "running", copied: 0, total: 1 });
+    expect(await move()).toMatchObject({ status: "running", copied: 0, total: 1, waitsFor: "uploads" });
     // Asked again, the one that waits is the answer.
     expect(await startMigration(f.storage, f.owner.id, f.org.id)).toMatchObject({ status: "running", total: 1 });
     const { id } = await finish();
     await work(2 * 60_000);
-    expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null });
+    expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null, waitsFor: null });
     before = closed;
     const [version] = await f.db.select().from(artifactVersions).where(eq(artifactVersions.artifactId, id));
     expect(version?.storageConfigId).not.toBeNull();
@@ -260,7 +262,7 @@ describe("what is only on its way", () => {
     await move();
     await f.db.delete(fileUploads);
     await work(2 * 60_000);
-    expect(await status()).toEqual({ status: "done", copied: 0, total: 0, error: null });
+    expect(await status()).toEqual({ status: "done", copied: 0, total: 0, error: null, waitsFor: null });
   });
 });
 
@@ -286,7 +288,7 @@ describe("what was written down in the old storage as a move ended", () => {
     await f.db.update(storageMigrations).set({ finishedAt: new Date(Date.now() - 2 * HOUR) });
     expect(await enqueueMoveLooks(f.db)).toBe(1);
     await work();
-    expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null });
+    expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null, waitsFor: null });
     before = closed;
     expect(await read(id, "a.md")).toBe("late");
     // Once for each move.
@@ -308,17 +310,120 @@ describe("what was written down in the old storage as a move ended", () => {
   });
 });
 
-test("a file that comes back from the trash after a move is taken along then", async () => {
-  const input = { title: "Report", name: "report.txt", bytes: bytes("the report") };
-  const { id } = await createFileArtifact(f.artifactDeps, me(), f.org.id, input);
-  await deleteArtifact(f.artifactDeps, me(), f.org.id, id);
-  await use("acme-files");
-  expect(await move()).toMatchObject({ status: "done", copied: 0 });
-  await restoreArtifact(f.artifactDeps, me(), f.org.id, id);
-  await work();
-  expect(await status()).toEqual({ status: "done", copied: 1, total: 1, error: null });
-  before = closed;
-  expect((await fileForModel(f.artifactDeps, me(), f.org.id, id)).text).toBe("the report");
+describe("the trash", () => {
+  const report = async (text = "the report") => {
+    const input = { title: "Report", name: "report.txt", bytes: bytes(text) };
+    return (await createFileArtifact(f.artifactDeps, me(), f.org.id, input)).id;
+  };
+  const trash = (id: string) => deleteArtifact(f.artifactDeps, me(), f.org.id, id);
+  const restore = (id: string) => restoreArtifact(f.artifactDeps, me(), f.org.id, id);
+  const words = async (id: string) => (await fileForModel(f.artifactDeps, me(), f.org.id, id)).text;
+  const there = (bucket = "acme-files") => [...(f.s3.buckets.get(bucket)?.keys() ?? [])];
+
+  test("moves with the rest, so a file comes back whole once the old storage is closed", async () => {
+    const [thrown, kept] = [await report("thrown away"), await report("kept")];
+    const picture = { orgId: f.org.id, artifactId: thrown, contentType: "image/png", sha256: "0", source: "upload" };
+    const blobKey = `orgs/${f.org.id}/picture`;
+    await f.platformBlobs.put(blobKey, bytes("picture"), { contentType: "image/png" });
+    await f.db.insert(liveAssets).values({ ...picture, blobKey, size: 7 });
+    await trash(thrown);
+    await use("acme-files");
+    expect(await move()).toEqual({ status: "done", copied: 3, total: 3, error: null, waitsFor: null });
+    before = closed;
+    await restore(thrown);
+    expect([await words(thrown), await words(kept)]).toEqual(["thrown away", "kept"]);
+    const [asset] = await f.db.select().from(liveAssets);
+    expect(there()).toContain(asset?.blobKey ?? "");
+    before = () => {};
+    await work(2 * HOUR);
+    expect(await here()).toEqual([]);
+  });
+
+  test("asks for no room on the way back to this server, for it is counted once it is restored", async () => {
+    await use("acme-files");
+    const id = await report("x".repeat(80));
+    await trash(id);
+    await use("platform");
+    const none = {
+      ...{ members: null, membersMax: null, payerUserId: null, uploadBytesPerDay: null, platformUsdPerMonth: null },
+      ...{ connectorUsdPerMonth: null, biggerComputer: null, biggerDisk: null, mcpCallsPer10Min: null },
+      ...{ apps: null, appSecondsPerDay: null },
+    };
+    await setOrgLimits(f.db, f.org.id, { ...none, storageBytes: 50 });
+    expect(await move()).toMatchObject({ status: "done", copied: 1 });
+    await expect(restore(id)).rejects.toMatchObject({ code: "storage.full" });
+  });
+
+  test("of a bucket that is no more, or that lost some of it, keeps nothing else from moving", async () => {
+    const [one, two, kept] = [await report("one"), await report("two"), await report("kept")];
+    for (const id of [one, two]) await trash(id);
+    const [lost] = await f.db.select().from(artifactVersions).where(eq(artifactVersions.artifactId, one));
+    await f.platformBlobs.delete(lost?.blobKey as string);
+    await use("acme-files");
+    expect(await move()).toMatchObject({ status: "done", copied: 2, total: 2 });
+    f.s3.buckets.delete("acme-files");
+    // What people still have is never given up in silence.
+    await use("acme-new");
+    expect(await move()).toMatchObject({ status: "failed", copied: 0 });
+    await trash(kept);
+    expect(await move()).toMatchObject({ status: "done", copied: 0 });
+  });
+
+  test("a file thrown away or restored as it is copied is in the new storage all the same", async () => {
+    const [thrown, back] = [await report("thrown away"), await report("back")];
+    await trash(back);
+    await use("acme-files");
+    let met = 0;
+    before = async (what) => {
+      if (what !== "get") return;
+      if (++met === 1) await trash(thrown);
+      if (met === 2) await restore(back);
+    };
+    expect(await move()).toMatchObject({ status: "done", copied: 2, total: 2 });
+    before = closed;
+    await restore(thrown);
+    expect([await words(thrown), await words(back)]).toEqual(["thrown away", "back"]);
+  });
+
+  test("a file deleted for good is in neither storage, whenever it went", async () => {
+    const purge = (id: string) => purgeArtifactNow(f.artifactDeps, f.owner.id, f.org.id, id);
+    const once = (act: () => Promise<unknown>) => {
+      let met = 0;
+      return async () => (met++ === 0 ? void (await act()) : undefined);
+    };
+    // As the move is about to read it.
+    const first = await report();
+    await trash(first);
+    await use("acme-files");
+    const early = once(() => purge(first));
+    before = (what) => (what === "get" ? early() : undefined);
+    expect(await move()).toMatchObject({ status: "done", copied: 0 });
+    expect([...(await here()), ...there()]).toEqual([]);
+
+    // Its copy takes its place between the purge's look at where it is and its deletion.
+    before = () => {};
+    await use("platform");
+    const second = await report();
+    await trash(second);
+    const blobKey = `orgs/${f.org.id}/copy`;
+    const late = once(async () => {
+      await f.platformBlobs.put(blobKey, bytes("the report"), { contentType: "text/plain" });
+      await f.db.update(artifactVersions).set({ blobKey }).where(eq(artifactVersions.artifactId, second));
+    });
+    before = (what) => (what === "delete" ? late() : undefined);
+    await purge(second);
+    expect(await here()).toEqual([]);
+  });
+
+  test("what is past its days stays where it is until it is deleted there", async () => {
+    const id = await report();
+    await trash(id);
+    await f.db.update(schema.artifacts).set({ deletedAt: new Date(Date.now() - 31 * 24 * HOUR) });
+    await use("acme-files");
+    expect(await move()).toMatchObject({ status: "done", copied: 0 });
+    await purgeDeletedArtifacts(f.artifactDeps);
+    expect([...(await here()), ...there()]).toEqual([]);
+  });
 });
 
 describe("a voice message whose recording is due to go", () => {
@@ -422,6 +527,12 @@ describe("a workspace that has files of every kind", () => {
     });
     const picture = { orgId, artifactId: file.id, contentType: "image/png", sha256: "0", source: "upload", size: 7 };
     await db.insert(liveAssets).values({ ...picture, blobKey: await put("picture", "picture") });
+    const thrown = await createFileArtifact(f.artifactDeps, me(), orgId, {
+      ...{ title: "Old", name: "old.txt", bytes: bytes("the old one") },
+    });
+    const its = { ...picture, artifactId: thrown.id, blobKey: await put("old-picture", "picture") };
+    await db.insert(liveAssets).values(its);
+    await deleteArtifact(f.artifactDeps, me(), orgId, thrown.id);
     const voice = {
       ...{ db, pubsub: f.pubsub, blobs: f.artifactDeps.blobs, engines: () => [], limits: null, retentionDays: 90 },
     };
@@ -443,6 +554,11 @@ describe("a workspace that has files of every kind", () => {
     await db.insert(schema.workspaceAppStoredFiles).values({
       ...{ orgId, appId, path: "a.txt", state: "live", contentType: "text/plain", size: 4, partSize: 0, crc: 0 },
       ...{ sha256: "0".repeat(64), blobKey: await put("workspace-apps/a", "kept") },
+    });
+    const gone = { deletedAt: new Date(), dropAfter: new Date(Date.now() + 24 * HOUR) };
+    await db.insert(schema.workspaceAppStoredFiles).values({
+      ...{ orgId, appId, path: "b.txt", state: "deleted", contentType: "text/plain", size: 4, partSize: 0, crc: 0 },
+      ...{ ...gone, sha256: "0".repeat(64), blobKey: await put("workspace-apps/b", "gone") },
     });
     await db.insert(schema.workspaceAppDownloads).values({
       ...{ orgId, appId, userId: owner.id, what: "files", readyAt: new Date(), size: 3 },
@@ -478,7 +594,13 @@ describe("a workspace that has files of every kind", () => {
     await db.update(callRecordings).set({ state: "ready" });
     await db.delete(machineFilePulls);
     await work(2 * 60_000);
-    expect(await status()).toEqual({ status: "done", copied: copied + 1, total: copied + 1, error: null });
+    expect(await status()).toEqual({
+      status: "done",
+      copied: copied + 1,
+      total: copied + 1,
+      error: null,
+      waitsFor: null,
+    });
 
     before = closed;
     for (const { table } of KEPT_KINDS) {

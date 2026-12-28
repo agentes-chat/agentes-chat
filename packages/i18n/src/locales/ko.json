@@ -14824,6 +14824,11 @@
     "copyText": "{{place}}에 아직 남아 있는 파일을 내 버킷으로 복사해요.",
     "copying": "파일 복사 중: {{total}}개 중 {{copied}}개",
     "copyProgress": "복사 진행 상황",
+    "waits": {
+      "uploads": "변경 전에 시작된 업로드가 끝나기를 기다리고 있어요. 최대 하루가 걸릴 수 있어요.",
+      "recordings": "통화 녹화가 저장되기를 기다리고 있어요.",
+      "computers": "컴퓨터가 파일을 가져가기를 기다리고 있어요. 몇 분 걸려요."
+    },
     "copyDone": "복사 완료: 내 버킷에 파일 {{total}}개.",
     "copyFailed": "{{total}}개 중 {{copied}}개에서 복사가 멈췄어요.",
     "resume": "복사 재개",

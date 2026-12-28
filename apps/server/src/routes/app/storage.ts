@@ -40,6 +40,10 @@ const Migration = z
     copied: z.number(),
     total: z.number(),
     error: z.string().nullable(),
+    waitsFor: z.enum(["uploads", "recordings", "computers"]).nullable().openapi({
+      description:
+        "What has yet to end in the old storage before the move is done, while it waits only for that: an upload in parts, a call's recording or a computer that is about to fetch a file.",
+    }),
   })
   .openapi("StorageMigration");
 

@@ -16047,6 +16047,11 @@
     "copyText": "Copie dans votre bucket les fichiers que {{place}} conserve encore.",
     "copying": "Copie des fichiers : {{copied}} sur {{total}}",
     "copyProgress": "Progression de la copie",
+    "waits": {
+      "uploads": "En attente de la fin d’un envoi commencé avant le changement. Cela peut prendre jusqu’à un jour.",
+      "recordings": "En attente de l’enregistrement d’un appel.",
+      "computers": "En attente d’un ordinateur qui doit récupérer un fichier. Cela prend quelques minutes."
+    },
     "copyDone": "Copie terminée : {{total}} fichiers dans votre bucket.",
     "copyFailed": "La copie s'est arrêtée à {{copied}} sur {{total}}.",
     "resume": "Reprendre la copie",

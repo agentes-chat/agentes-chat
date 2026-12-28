@@ -659,6 +659,22 @@ describe("Configurações → Armazenamento", () => {
     expect(linesOf(ownStorage())).toEqual(["Cloudflare R2 · acme-instavel", "2 GB de arquivos"]);
   });
 
+  test("a copy that waits says what for, until that ends", async () => {
+    const { api, r } = await go();
+    await connectR2("acme-files");
+    const waits = { status: "running" as const, copied: 3, total: 4, error: null, waitsFor: "uploads" as const };
+    const { migration } = api.storage;
+    api.storage.migration = async () => waits;
+    await click(within(section()).getByRole("button", { name: "Copiar arquivos existentes" }));
+    await settle(2);
+    await poll(r, 1);
+    expect(section().textContent).toContain("Copiando arquivos: 3 de 4");
+    expect(section().textContent).toContain("Esperando terminar um envio que começou antes da mudança.");
+    api.storage.migration = migration;
+    await poll(r, 1);
+    expect(section().textContent).not.toContain("Esperando");
+  });
+
   test("switch back to this server after confirming, or to agentes storage on the Cloud", async () => {
     const back = async (cloud: boolean) => {
       cleanup();

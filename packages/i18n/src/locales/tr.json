@@ -15397,6 +15397,11 @@
     "copyText": "{{place}} içinde hâlâ duran dosyaları bucket'ınıza kopyalar.",
     "copying": "Dosyalar kopyalanıyor: {{total}} dosyadan {{copied}} tanesi",
     "copyProgress": "Kopyalama ilerlemesi",
+    "waits": {
+      "uploads": "Değişiklikten önce başlayan bir yüklemenin bitmesi bekleniyor. Bir güne kadar sürebilir.",
+      "recordings": "Bir aramanın kaydının kaydedilmesi bekleniyor.",
+      "computers": "Bir bilgisayarın bir dosyayı alması bekleniyor. Birkaç dakika sürer."
+    },
     "copyDone": "Kopyalama bitti: bucket'ınızda {{total}} dosya.",
     "copyFailed": "Kopyalama {{total}} dosyadan {{copied}} tanesinde durdu.",
     "resume": "Kopyalamayı sürdür",

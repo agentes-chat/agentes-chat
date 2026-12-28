@@ -119,7 +119,7 @@ describe("a workspace that changes where its files are", () => {
     const more = await everything();
     expect(more).toEqual(expect.arrayContaining(all));
 
-    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null });
+    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null, waitsFor: null });
     expect(await here()).toEqual([]);
     // The old storage is closed.
     before = () => Promise.reject(new Error("closed"));
@@ -128,7 +128,7 @@ describe("a workspace that changes where its files are", () => {
     before = () => {};
     await use("platform");
     const back = (await rows()).length;
-    expect(await move()).toEqual({ status: "done", copied: back, total: back, error: null });
+    expect(await move()).toEqual({ status: "done", copied: back, total: back, error: null, waitsFor: null });
     bucket().clear();
     expect(await everything()).toEqual(more);
   });
@@ -149,7 +149,7 @@ describe("a workspace that changes where its files are", () => {
     expect(await everything()).toEqual(all);
     expect(await here()).toHaveLength(length - (cut?.copied ?? 0));
 
-    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null });
+    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null, waitsFor: null });
     expect(await everything()).toEqual(all);
     expect(await here()).toEqual([]);
   });
@@ -208,7 +208,7 @@ describe("a workspace that changes where its files are", () => {
     await f.db.update(workspaceAppFiles).set({ lostAt: new Date() });
     await use("bucket");
     const { length } = await rows();
-    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null });
+    expect(await move()).toEqual({ status: "done", copied: length, total: length, error: null, waitsFor: null });
     expect((await rows()).every(({ lostAt, storageConfigId }) => lostAt === null && storageConfigId !== null)).toBe(
       true,
     );
@@ -227,7 +227,7 @@ describe("a workspace that changes where its files are", () => {
     expect(await move()).toMatchObject({ status: "failed" });
     expect((await rows()).every(({ lostAt }) => lostAt === null)).toBe(true);
     await f.db.update(storageConfigs).set({ secretCiphertext: kept?.secretCiphertext });
-    expect(await move()).toMatchObject({ status: "done", error: null });
+    expect(await move()).toMatchObject({ status: "done", error: null, waitsFor: null });
     expect(await everything()).not.toEqual([]);
   });
 

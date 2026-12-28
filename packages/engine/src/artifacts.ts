@@ -80,7 +80,6 @@ import { routineCreatorOf } from "./requester";
 import { isAssignmentRoomKey } from "./routine-brief";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { accountInUse, closedRefusal, readRefusal } from "./standing";
-import { lookForRestored } from "./storage-look";
 import {
   AUDIENCE_MAX,
   adminChannelSql,
@@ -96,7 +95,7 @@ import { hasScope } from "./tools/scopes";
 import type { ToolDefinition } from "./tools/types";
 import { fileAppNames } from "./workspace-apps/made/author";
 
-const { artifacts, artifactVersions, channels, channelMembers, liveAssets } = schema;
+const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
 export type ArtifactKind =
   | "document"
@@ -4808,16 +4807,6 @@ export async function restoreArtifact(
       .returning();
     if (updated.length === 0) throw new NotFoundError("Artifact not found", "artifact.not_found");
     await enqueueIndex(tx, { orgId, kind: "file", sourceId: a.id });
-    const places = await tx
-      .select({ id: artifactVersions.storageConfigId })
-      .from(artifactVersions)
-      .where(eq(artifactVersions.artifactId, a.id))
-      .union(tx.select({ id: liveAssets.storageConfigId }).from(liveAssets).where(eq(liveAssets.artifactId, a.id)));
-    await lookForRestored(
-      tx,
-      orgId,
-      places.map(({ id }) => id),
-    );
     await recordAudit(tx, {
       orgId,
       actor: actor ? authorOf(actor) : { type: "system", id: null },
@@ -4836,10 +4825,15 @@ export async function restoreArtifact(
 /** Removes these versions' blobs and rows (the artifact row stays as a tombstone). */
 async function dropVersions(deps: ArtifactDeps, list: { version: VersionRow; orgId: string }[]) {
   for (const { version: v, orgId } of list) {
-    const store = await deps.blobs.forConfig(orgId, v.storageConfigId).catch(() => null);
-    await store?.delete(v.blobKey).catch(() => undefined);
-    await store?.delete(transcriptKey(v.blobKey)).catch(() => undefined);
-    await deps.db.delete(artifactVersions).where(eq(artifactVersions.id, v.id));
+    const drop = async ({ storageConfigId, blobKey }: Pick<VersionRow, "storageConfigId" | "blobKey">) => {
+      const store = await deps.blobs.forConfig(orgId, storageConfigId).catch(() => null);
+      await store?.delete(blobKey).catch(() => undefined);
+      await store?.delete(transcriptKey(blobKey)).catch(() => undefined);
+    };
+    await drop(v);
+    const [at] = await deps.db.delete(artifactVersions).where(eq(artifactVersions.id, v.id)).returning();
+    // It went to the workspace's new storage since its place was read.
+    if (at && at.blobKey !== v.blobKey) await drop(at);
   }
   return list.length;
 }
@@ -5728,20 +5722,23 @@ async function liveKeptBytes(db: Database, fileId: string) {
 
 /** Removes a live file's document, its changes, its picture requests and its pictures (blobs first); the row stays. */
 async function dropLiveContent(deps: ArtifactDeps, orgId: string, fileId: string) {
-  const assets = await deps.db
-    .select({ storageConfigId: schema.liveAssets.storageConfigId, blobKey: schema.liveAssets.blobKey })
-    .from(schema.liveAssets)
-    .where(eq(schema.liveAssets.artifactId, fileId));
-  for (const asset of assets) {
-    const store = await deps.blobs.forConfig(orgId, asset.storageConfigId).catch(() => null);
-    await store?.delete(asset.blobKey).catch(() => undefined);
-  }
-  await deps.db.transaction(async (tx) => {
-    await tx.delete(schema.liveAssets).where(eq(schema.liveAssets.artifactId, fileId));
+  const its = eq(schema.liveAssets.artifactId, fileId);
+  const place = { storageConfigId: schema.liveAssets.storageConfigId, blobKey: schema.liveAssets.blobKey };
+  const drop = async ({ storageConfigId, blobKey }: { storageConfigId: string | null; blobKey: string }) => {
+    const store = await deps.blobs.forConfig(orgId, storageConfigId).catch(() => null);
+    await store?.delete(blobKey).catch(() => undefined);
+  };
+  const assets = await deps.db.select(place).from(schema.liveAssets).where(its);
+  for (const asset of assets) await drop(asset);
+  const last = await deps.db.transaction(async (tx) => {
+    const rows = await tx.delete(schema.liveAssets).where(its).returning(place);
     await tx.delete(schema.liveImageRequests).where(eq(schema.liveImageRequests.artifactId, fileId));
     await tx.delete(schema.liveDocUpdates).where(eq(schema.liveDocUpdates.artifactId, fileId));
     await tx.delete(schema.liveDocs).where(eq(schema.liveDocs.artifactId, fileId));
+    return rows;
   });
+  // Some went to the workspace's new storage since their places were read.
+  for (const asset of last) if (!assets.some(({ blobKey }) => blobKey === asset.blobKey)) await drop(asset);
 }
 
 /**

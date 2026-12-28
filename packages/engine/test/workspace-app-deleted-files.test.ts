@@ -19,15 +19,7 @@ import { storageUsage } from "../src/limits";
 import { type ExecutionsApp, executionsApp, executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 import { addMember } from "./fixtures";
 
-const {
-  auditLog,
-  organizations,
-  outbox,
-  storageMigrations,
-  workspaceApps,
-  workspaceAppStoredFiles,
-  workspaceAppStoredTotals,
-} = schema;
+const { auditLog, organizations, workspaceApps, workspaceAppStoredFiles, workspaceAppStoredTotals } = schema;
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
@@ -124,17 +116,6 @@ test("after 7 days it is gone, for whoever asks at that very moment too", async 
   expect(await keys()).toEqual([]);
   expect(await a.f.db.select().from(workspaceAppStoredTotals)).toMatchObject([{ files: 0, deletedFiles: 0 }]);
   expect(await audited()).toEqual([]);
-});
-
-test("one that comes back after the workspace's files moved is looked for where they were", async () => {
-  await act(`await ctx.files.write("a.txt", "hello"); await ctx.files.delete("a.txt")`);
-  const [move] = await a.f.db
-    .insert(storageMigrations)
-    .values({ orgId: a.app.orgId, toStorageConfigId: crypto.randomUUID(), status: "done", finishedAt: new Date() })
-    .returning();
-  await restorePath("a.txt");
-  const looks = await a.f.db.select().from(outbox).where(eq(outbox.kind, "storage.look_again"));
-  expect(looks.map(({ payload }) => payload)).toEqual([{ migrationId: move?.id }]);
 });
 
 test("a replaced file is no deleted one", async () => {

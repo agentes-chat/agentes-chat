@@ -14885,6 +14885,11 @@
     "copyText": "Menyalin file yang masih disimpan {{place}} ke bucket-mu.",
     "copying": "Menyalin file: {{copied}} dari {{total}}",
     "copyProgress": "Progres penyalinan",
+    "waits": {
+      "uploads": "Menunggu unggahan yang dimulai sebelum perubahan selesai. Bisa sampai satu hari.",
+      "recordings": "Menunggu rekaman panggilan disimpan.",
+      "computers": "Menunggu komputer mengambil file. Perlu beberapa menit."
+    },
     "copyDone": "Penyalinan selesai: {{total}} file di bucket-mu.",
     "copyFailed": "Penyalinan berhenti di {{copied}} dari {{total}}.",
     "resume": "Lanjutkan penyalinan",

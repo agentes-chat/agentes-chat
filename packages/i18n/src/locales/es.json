@@ -15973,6 +15973,11 @@
     "copyText": "Copia a tu bucket los archivos que {{place}} todavía guarda.",
     "copying": "Copiando archivos: {{copied}} de {{total}}",
     "copyProgress": "Progreso de la copia",
+    "waits": {
+      "uploads": "Esperando a que termine una subida que empezó antes del cambio. Puede tardar hasta un día.",
+      "recordings": "Esperando a que se guarde la grabación de una llamada.",
+      "computers": "Esperando a que una computadora recoja un archivo. Tarda unos minutos."
+    },
     "copyDone": "Copia terminada: {{total}} archivos en tu bucket.",
     "copyFailed": "La copia se detuvo en {{copied}} de {{total}}.",
     "resume": "Reanudar la copia",

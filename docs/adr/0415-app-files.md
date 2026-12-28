@@ -518,8 +518,9 @@ and with its length, as WhatsApp's voice messages have it. On a real number none
 - **What its recording said goes with the delete.** A restored one is heard anew, for minutes.
 - **After the 7 days** the workers' next minute marks it as nobody's, and its bytes go as those of a replaced one do. It
   can't be restored from the moment its time is over, whether or not that minute came.
-- **A change of the workspace's store leaves deleted files where they are,** as the Drive's trash (ADR 0019). A restored one
-  is read from there.
+- **A change of the workspace's store takes deleted files along,** after everything else, as the Drive's trash (ADR 0019):
+  the old bucket can be closed and they still come back. A deleted file keeps its row as its bytes move, so a list that is
+  open meanwhile still restores it.
 
 **A restore.**
 

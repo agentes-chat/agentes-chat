@@ -37,9 +37,9 @@ import {
   OLD_COPY_MS,
   type StillThere,
   type StorageMove,
+  type StorageMoveWait,
   standingElsewhere,
 } from "./storage-kinds";
-import { MOVE_LOOK_JOB } from "./storage-look";
 import { withoutTrailingSlashes } from "./url-text";
 
 const {
@@ -84,6 +84,8 @@ export interface StorageMigrationView {
   copied: number;
   total: number;
   error: string | null;
+  /** While it runs with nothing left to copy: what has yet to end in the old storage. */
+  waitsFor: StorageMoveWait | null;
   /** Stable code of the failure (`storage.auth`, `url.internal`…), for the app to translate. */
   code?: string | null;
 }
@@ -435,7 +437,8 @@ export async function saveStorage(
 
 function migrationView(m: MigrationRow | undefined | null): StorageMigrationView | null {
   if (!m) return null;
-  return { status: m.status, copied: m.copied, total: m.total, error: m.error };
+  const { status, copied, total, error } = m;
+  return { status, copied, total, error, waitsFor: status === "running" ? m.waitsFor : null };
 }
 
 /**
@@ -700,7 +703,13 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
     if (resume) {
       [row] = await tx
         .update(storageMigrations)
-        .set({ status: "running", error: null, total: resume.copied + remaining, updatedAt: new Date() })
+        .set({
+          status: "running",
+          error: null,
+          waitsFor: null,
+          total: resume.copied + remaining,
+          updatedAt: new Date(),
+        })
         .where(eq(storageMigrations.id, resume.id))
         .returning();
     } else {
@@ -757,6 +766,8 @@ async function purgePrefixes(platform: BlobStore, prefixes: string[], limit: num
   return full;
 }
 
+/** Looks once more at the storage a workspace's finished move left (`lookAgain`). */
+export const MOVE_LOOK_JOB = "storage.look_again";
 /** How often a move looks whether what it waits for has ended. */
 const MOVE_WAITS_MS = 60_000;
 
@@ -777,6 +788,7 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       .where(eq(storageMigrations.id, m.id));
   const blobs = createBlobStoreResolver(deps);
   const lost = new Set<string>();
+  const gone = new Set<string | null>();
   for (let again = false; ; again = true) {
     const to = await blobs.forOrg(m.orgId);
     if (to.storageConfigId !== m.toStorageConfigId) {
@@ -785,9 +797,10 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
     }
     // Asked before the files are: what ends in between is a file by the time they are gone through.
     const onTheirWay = await standingElsewhere(db, m.orgId, m.toStorageConfigId);
+    if (!onTheirWay.waitsFor) await save({ waitsFor: null });
     const before = copied;
     const move: StorageMove = {
-      ...{ db, orgId: m.orgId, blobs, to, batch: options.batch ?? 50, again, lost },
+      ...{ db, orgId: m.orgId, blobs, to, batch: options.batch ?? 50, again, lost, gone },
       moved: (files) => {
         copied += files;
         return save();
@@ -801,7 +814,7 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       return;
     }
     if (onTheirWay.files > 0) {
-      await save();
+      await save({ waitsFor: onTheirWay.waitsFor });
       throw new BusyJobError("files on their way to the old storage are waited for", MOVE_WAITS_MS);
     }
     if (again && copied === before) break;
@@ -812,7 +825,7 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
 /**
  * Each hour: has every workspace's last move looked at once more, an hour after it ended. A request that asked where files
  * go before the storage changed may write its file down after the move is done; and until 2026-12-27 a move left skills'
- * files behind. Once for each move, by the job's key. Returns how many it queued.
+ * files, and what the trash held, behind. Once for each move, by the job's key. Returns how many it queued.
  */
 export async function enqueueMoveLooks(db: Database, now = new Date()): Promise<number> {
   const ended = rowsOf<{ id: string; orgId: string }>(

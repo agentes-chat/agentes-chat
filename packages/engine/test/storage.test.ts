@@ -319,11 +319,9 @@ describe("org storage", () => {
     expect(f.s3.uploads.size).toBe(0);
   });
 
-  test("the migration deletes the source copy an hour later and skips trashed artifacts", async () => {
+  test("the migration deletes the source copy an hour later", async () => {
     f = await setup();
     const keep = await createArtifact(f.artifactDeps, person(f.owner.id), f.org.id, doc("Fica"));
-    const trash = await createArtifact(f.artifactDeps, person(f.owner.id), f.org.id, doc("Lixo"));
-    await deleteArtifact(f.artifactDeps, f.owner.id, f.org.id, trash.id);
     await testStorage(f.storage, f.owner.id, f.org.id, bucket());
     await saveStorage(f.storage, f.owner.id, f.org.id, { kind: "s3", s3: bucket() });
 
@@ -335,7 +333,6 @@ describe("org storage", () => {
     const sourceKey = before.blobKey;
     expect(f.platformBlobs.objects.has(sourceKey)).toBe(true);
 
-    // Only the live artifact counts; without the live-only filter this would be 2.
     expect(await startMigration(f.storage, f.owner.id, f.org.id)).toMatchObject({ status: "running", total: 1 });
     await drainOutbox(f.db, f.handlers);
     expect(await getMigration(f.db, f.owner.id, f.org.id)).toMatchObject({ status: "done", copied: 1 });

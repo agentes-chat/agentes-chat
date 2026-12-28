@@ -16530,6 +16530,11 @@ export const ptBR = {
     copyText: "Copia para o seu bucket os arquivos que {{place}} ainda guarda.",
     copying: "Copiando arquivos: {{copied}} de {{total}}",
     copyProgress: "Progresso da cópia",
+    waits: {
+      uploads: "Esperando terminar um envio que começou antes da mudança. Pode levar até um dia.",
+      recordings: "Esperando a gravação de uma chamada ser salva.",
+      computers: "Esperando um computador buscar um arquivo. Leva alguns minutos.",
+    },
     copyDone: "Cópia concluída: {{total}} arquivos no seu bucket.",
     copyFailed: "A cópia parou em {{copied}} de {{total}}.",
     resume: "Retomar cópia",

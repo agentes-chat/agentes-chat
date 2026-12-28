@@ -21,11 +21,13 @@ import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { eq, schema } from "@agenteschat/db";
 import {
   appTables,
+  deletedAppFiles,
   filesKept,
   getMigration,
   type OrgLimits,
   pageUpload,
   readZip,
+  restoreAppFiles,
   runMigration,
   saveStorage,
   setOrgLimits,
@@ -743,6 +745,52 @@ describe("a workspace that brings a bucket", () => {
     await sweep(2 * HOUR);
     expect(await totals()).toEqual([3, 5 + 9 * MiB + 3, 0]);
     expect(await look(all)).toEqual(were);
+  });
+
+  test("the deleted ones move too, and come back from there whether or not anything of them was being restored", async () => {
+    await openAsAWorkspace();
+    await act(`for (const path of ["a", "b", "c"]) await ctx.files.write(path, "of " + path);
+      await ctx.files.delete("a"); await ctx.files.delete("b")`);
+    expect((await testStorage(a.f.storage, a.f.owner.id, a.app.orgId, BUCKET)).ok).toBe(true);
+    await saveStorage(a.f.storage, a.f.owner.id, a.app.orgId, { kind: "s3", s3: BUCKET });
+    const find = async (path: string) =>
+      (await deletedAppFiles(a.deps, a.asking, { find: path })).files[0]?.id as string;
+    const [first, second] = [await find("a"), await find("b")];
+    // One is restored, and one of the others deleted, as they are copied.
+    const { get } = a.f.platformBlobs;
+    let met = 0;
+    a.f.platformBlobs.get = async (key) => {
+      const read = await get(key);
+      if (++met === 1) await act(`await ctx.files.delete("c")`);
+      if (met === 2) await restoreAppFiles(a.deps, a.asking, { id: first });
+      return read;
+    };
+    expect(await move()).toMatchObject({ status: "done" });
+    expect((await rows()).filter((row) => row.state !== "dropped").map((row) => row.storageConfigId)).not.toContain(
+      null,
+    );
+    a.f.platformBlobs.get = get;
+    expect(await totals()).toEqual([1, 0, 4]);
+    await sweep(2 * HOUR);
+    expect(await list()).toEqual([]);
+    // By what its list said of it before the move.
+    await restoreAppFiles(a.deps, a.asking, { id: second });
+    await restoreAppFiles(a.deps, a.asking, { id: await find("c") });
+    expect(await totals()).toEqual([3, 0, 12]);
+    const all = `return Promise.all(["a", "b", "c"].map(async (path) => (await ctx.files.read(path)).text()))`;
+    expect(await look(all)).toEqual(["of a", "of b", "of c"]);
+  });
+
+  test("a deleted one that the old storage lost keeps nothing from moving", async () => {
+    await openAsAWorkspace();
+    await act(`await ctx.files.write("a", "lost"); await ctx.files.delete("a"); await ctx.files.write("b", "kept")`);
+    const lost = (await rows()).find(({ state }) => state === "deleted");
+    await a.f.platformBlobs.delete(lost?.blobKey as string);
+    expect((await testStorage(a.f.storage, a.f.owner.id, a.app.orgId, BUCKET)).ok).toBe(true);
+    await saveStorage(a.f.storage, a.f.owner.id, a.app.orgId, { kind: "s3", s3: BUCKET });
+    expect(await move()).toMatchObject({ status: "done" });
+    expect(await totals()).toEqual([1, 0, 4]);
+    expect((await rows()).find(({ id }) => id === lost?.id)).toMatchObject({ state: "deleted", storageConfigId: null });
   });
 
   test("one that is being written as the workspace moves is there with the others once the move is done", async () => {

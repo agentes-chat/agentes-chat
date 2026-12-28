@@ -15535,6 +15535,11 @@
     "copyText": "Kopieert de bestanden die {{place}} nog bewaart naar je bucket.",
     "copying": "Bestanden kopiëren: {{copied}} van {{total}}",
     "copyProgress": "Voortgang van het kopiëren",
+    "waits": {
+      "uploads": "Wacht op een upload die voor de wijziging begon. Dat kan tot een dag duren.",
+      "recordings": "Wacht tot de opname van een gesprek is opgeslagen.",
+      "computers": "Wacht tot een computer een bestand heeft opgehaald. Dat duurt een paar minuten."
+    },
     "copyDone": "Kopiëren klaar: {{total}} bestanden in je bucket.",
     "copyFailed": "Het kopiëren stopte bij {{copied}} van {{total}}.",
     "resume": "Kopiëren hervatten",

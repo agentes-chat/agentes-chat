@@ -16953,6 +16953,11 @@ export const en = {
     copyText: "Copies the files {{place}} still keeps to your bucket.",
     copying: "Copying files: {{copied}} of {{total}}",
     copyProgress: "Copy progress",
+    waits: {
+      uploads: "Waiting for an upload that began before the change to finish. It can take up to a day.",
+      recordings: "Waiting for a call's recording to be saved.",
+      computers: "Waiting for a computer to fetch a file. It takes a few minutes.",
+    },
     copyDone: "Copy finished: {{total}} files in your bucket.",
     copyFailed: "The copy stopped at {{copied}} of {{total}}.",
     resume: "Resume copy",

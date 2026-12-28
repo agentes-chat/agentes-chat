@@ -16664,6 +16664,11 @@
     "copyText": "Kopiuje do twojego bucketa pliki, które wciąż przechowuje {{place}}.",
     "copying": "Kopiowanie plików: {{copied}} z {{total}}",
     "copyProgress": "Postęp kopiowania",
+    "waits": {
+      "uploads": "Czeka na zakończenie przesyłania rozpoczętego przed zmianą. Może to potrwać do jednego dnia.",
+      "recordings": "Czeka na zapisanie nagrania rozmowy.",
+      "computers": "Czeka, aż komputer pobierze plik. Potrwa to kilka minut."
+    },
     "copyDone": "Kopiowanie zakończone: plików w twoim buckecie: {{total}}.",
     "copyFailed": "Kopiowanie zatrzymało się na {{copied}} z {{total}}.",
     "resume": "Wznów kopiowanie",

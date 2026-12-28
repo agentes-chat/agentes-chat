@@ -206,9 +206,16 @@ import { runSkillUpdates, SKILL_UPDATES_JOB } from "./skill-updates";
 import type { SkillDeps } from "./skills";
 import { FIRST_DELIVERY_JOB, SURFACE_PLAN_JOB, TEAM_HELLO_JOB } from "./standing";
 import { ROUTE_RELEASED_JOB } from "./steering";
-import { dropOldCopy, lookAgain, purgeOrgFiles, purgeUserFiles, runMigration, type StorageDeps } from "./storage";
+import {
+  dropOldCopy,
+  lookAgain,
+  MOVE_LOOK_JOB,
+  purgeOrgFiles,
+  purgeUserFiles,
+  runMigration,
+  type StorageDeps,
+} from "./storage";
 import { DROP_OLD_COPY_JOB } from "./storage-kinds";
-import { MOVE_LOOK_JOB } from "./storage-look";
 import { forgetReplyWords } from "./support-requests";
 import {
   fallBack,

@@ -136,6 +136,8 @@ export const storageMigrations = pgTable(
     /** Unused since 2026-12-27, when what is left came to say where a cut move goes on; servers before it still write it. */
     cursor: uuid(),
     error: text(),
+    /** What has yet to end in the old storage before it is done (`PASSING_KINDS`), while that is all it waits for. */
+    waitsFor: text().$type<"uploads" | "recordings" | "computers">(),
     startedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

@@ -7053,6 +7053,8 @@ export interface StorageMigration {
   copied: number;
   total: number;
   error?: string | null;
+  /** While it runs with nothing left to copy: what has yet to end in the old storage. */
+  waitsFor?: "uploads" | "recordings" | "computers" | null;
 }
 
 // ── Artifacts (expected: `…/artifacts`, events `artifact.created` / `artifact.updated`, `meta.artifacts`) ──
