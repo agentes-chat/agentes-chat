@@ -262,4 +262,80 @@ export const SAMPLES: Record<string, Sample> = {
       });
     },
   },
+  /** `/usage` (its Departments), `/usage?view=people`, `/person-usage/u-joao`: what the plans used, as parts. */
+  usage: {
+    state: (state) => {
+      const group = (id: string, name: string, agentIds: string[], color: string, icon: string, position: number) => ({
+        id,
+        name,
+        agentIds,
+        channelIds: [],
+        color,
+        icon,
+        position,
+        createdAt: ago(9000),
+      });
+      state.agentGroups = [
+        group("g-eng", "Engineering", [ADA_ID], "green", "bolt", 0),
+        group("g-ops", "Operations and customer care", [ATLAS_ID], "amber", "people", 1),
+      ];
+      const at = ago(0);
+      const limit = { percent: 87, limitUsd: 30, monthUsd: 26, state: "near", requested: false } as const;
+      const month = { since: at, until: at };
+      const person = { image: null, owner: false, roleIds: [], estimated: true };
+      state.peopleUsage = {
+        ...month,
+        month: at.slice(0, 7),
+        totalUsd: 40,
+        totalPaidUsd: 4,
+        plansOnly: false,
+        limitsOn: true,
+        live: [],
+        people: [
+          { userId: "u-joao", name: "João Pedro de Albuquerque Vasconcelos", costUsd: 26, paidUsd: 4, ...limit },
+          {
+            userId: "u-walter",
+            name: "Walter",
+            costUsd: 14,
+            paidUsd: 0,
+            ...{ percent: null, limitUsd: null, monthUsd: 14, state: "none", requested: false },
+          },
+        ].map((p) => ({
+          ...person,
+          ...p,
+          state: p.state as "near" | "none",
+          runs: 40,
+          agents: [{ agentId: ADA_ID, share: 100 }],
+          limitFrom: "default",
+          limitRoleId: null,
+          raiseToUsd: null,
+          reachedAt: null,
+          caresFor: [],
+          created: 1,
+          lastActiveAt: at,
+          now: null,
+        })),
+      };
+      state.personUsage = {
+        "u-joao": {
+          ...person,
+          ...month,
+          userId: "u-joao",
+          name: "João Pedro de Albuquerque Vasconcelos",
+          money: true,
+          paidUsd: 4,
+          renewsAt: ahead(200),
+          limit: { ...limit, limitFrom: "default", limitRoleId: null, raiseToUsd: null, reachedAt: null },
+          total: 26,
+          days: [{ date: at.slice(0, 10), agents: { [ADA_ID]: 16, [ATLAS_ID]: 10 } }],
+          agents: [
+            { agentId: ADA_ID, runs: 30, amount: 16 },
+            { agentId: ATLAS_ID, runs: 10, amount: 10 },
+          ],
+          recent: [],
+          created: [],
+        },
+      };
+    },
+  },
 };

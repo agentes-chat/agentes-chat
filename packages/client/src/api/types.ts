@@ -10476,8 +10476,6 @@ export interface PlanAccountUsage extends PlanAccountInfo {
   kinds?: { kind: PlanUseKind; tokens: number; percent: number | null }[];
   /** Handoffs led the week: the agent that took most of that work, to ask directly. Absent: an older server. */
   hint?: { kind: "handoffs"; agentId: string } | null;
-  /** What the month's tokens would cost through the API: older servers alone send it. */
-  equivalentUsd?: number | null;
 }
 
 /** `GET …/usage/plans`: every plan account by computer, and the API per agent this month. */
@@ -10514,8 +10512,6 @@ export interface AgentUsageSource {
   lastDay: string | null;
   /** The account it thinks with now. */
   now: boolean;
-  /** Plan: what it would cost through the API. Older servers alone send it. */
-  equivalentUsd?: number | null;
   /** API: what it cost (money only). */
   costUsd?: number;
   /** API: this month's spend over the agent's budget. */
@@ -10553,8 +10549,6 @@ export interface AgentPlanUsage {
   month: string;
   money: boolean;
   tokens: number;
-  /** Older servers alone send it (`AgentUsageSource.equivalentUsd`). */
-  equivalentUsd?: number | null;
   sources: AgentUsageSource[];
   /** Every day of the month so far: tokens per source key. */
   days: { date: string; tokens: Record<string, number> }[];

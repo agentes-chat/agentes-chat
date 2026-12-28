@@ -23358,8 +23358,6 @@ export const en = {
     about: "You see how much each person uses and with which agents. What private conversations say never shows here.",
     sub_one: "{{month}} · {{count}} person · {{amount}} of AI",
     sub_other: "{{month}} · {{count}} people · {{amount}} of AI",
-    subPlans_one: "{{month}} · {{count}} person · {{amount}}",
-    subPlans_other: "{{month}} · {{count}} people · {{amount}}",
     periodLabel: "Period",
     period: { month: "This month", last7: "Last 7 days", last30: "Last 30 days", lastMonth: "Last month" },
     role: "Role",
@@ -23396,8 +23394,6 @@ export const en = {
       /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
       ofLimit: "<b>{{percent}}</b> of the limit",
       ofTotal: "<b>{{percent}}</b> of the total",
-      estimate: "≈ {{amount}} at API prices",
-      approx: "≈ {{amount}}",
     },
     live: { title: "Now", routineOf: "{{name}}'s routine" },
     from: {
@@ -23527,10 +23523,6 @@ export const en = {
     usesNow: "uses it now",
     monthTokens: "{{tokens}} tokens this month",
     tokens: "{{tokens}} tokens",
-    equivalent: "≈ {{amount}} at API prices",
-    apiPrice: "the API price",
-    apiPriceHint:
-      "When agents use plans, nobody pays by use. This amount is what the same use would cost through the API.",
     /** The column of each agent's tokens in an account's list. */
     /** The row an account's list folds the rest of its agents into: how many (`percent`, their share, sits beside it). */
     moreAgents_one: "+{{count}} agent",
@@ -23557,7 +23549,6 @@ export const en = {
       removedPart: "{{percent}} on a removed account",
       oldPart: "{{percent}} on {{brand}}, from before accounts",
       apiPart: "{{percent}} through the API",
-      equivalent: "At API prices, that would be ≈ {{amount}}.",
       daysLabel: "Tokens per day in {{month}}",
       now: "Now",
       sharedWith: "shared with {{names}}",

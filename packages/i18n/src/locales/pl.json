@@ -22969,10 +22969,6 @@
     "sub_few": "{{month}} · {{count}} osoby · {{amount}} na AI",
     "sub_many": "{{month}} · {{count}} osób · {{amount}} na AI",
     "sub_other": "{{month}} · {{count}} osoby · {{amount}} na AI",
-    "subPlans_one": "{{month}} · {{count}} osoba · {{amount}}",
-    "subPlans_few": "{{month}} · {{count}} osoby · {{amount}}",
-    "subPlans_many": "{{month}} · {{count}} osób · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} osoby · {{amount}}",
     "periodLabel": "Okres",
     "period": {
       "month": "Ten miesiąc",
@@ -23016,9 +23012,7 @@
       "of": "z {{limit}}",
       "noLimit": "· bez limitu",
       "ofLimit": "<b>{{percent}}</b> limitu",
-      "ofTotal": "<b>{{percent}}</b> całości",
-      "estimate": "≈ {{amount}} po cenach API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> całości"
     },
     "live": {
       "title": "Teraz",
@@ -23148,9 +23142,6 @@
     "usesNow": "używa go teraz",
     "monthTokens": "{{tokens}} tokenów w tym miesiącu",
     "tokens": "{{tokens}} tokenów",
-    "equivalent": "≈ {{amount}} po cenach API",
-    "apiPrice": "cenę API",
-    "apiPriceHint": "Gdy agenci korzystają z planów, nikt nie płaci za użycie. Ta kwota to koszt takiego samego użycia przez API.",
     "moreAgents_one": "+{{count}} inny agent",
     "moreAgents_few": "+{{count}} innych agentów",
     "moreAgents_many": "+{{count}} innych agentów",
@@ -23175,7 +23166,6 @@
       "removedPart": "{{percent}} na usuniętym koncie",
       "oldPart": "{{percent}} na {{brand}}, sprzed kont",
       "apiPart": "{{percent}} przez API",
-      "equivalent": "Po cenach API wyniosłoby to ≈ {{amount}}.",
       "daysLabel": "Tokeny dziennie w okresie {{month}}",
       "now": "Teraz",
       "sharedWith": "wspólne z: {{names}}",

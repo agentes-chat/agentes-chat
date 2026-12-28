@@ -22904,10 +22904,6 @@
     "sub_few": "{{month}} · {{count}} человека · {{amount}} на ИИ",
     "sub_many": "{{month}} · {{count}} человек · {{amount}} на ИИ",
     "sub_other": "{{month}} · {{count}} человека · {{amount}} на ИИ",
-    "subPlans_one": "{{month}} · {{count}} человек · {{amount}}",
-    "subPlans_few": "{{month}} · {{count}} человека · {{amount}}",
-    "subPlans_many": "{{month}} · {{count}} человек · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} человека · {{amount}}",
     "periodLabel": "Период",
     "period": {
       "month": "Этот месяц",
@@ -22951,9 +22947,7 @@
       "of": "из {{limit}}",
       "noLimit": "· без лимита",
       "ofLimit": "<b>{{percent}}</b> лимита",
-      "ofTotal": "<b>{{percent}}</b> от общего",
-      "estimate": "≈ {{amount}} по ценам API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> от общего"
     },
     "live": {
       "title": "Сейчас",
@@ -23083,9 +23077,6 @@
     "usesNow": "пользуется сейчас",
     "monthTokens": "{{tokens}} токенов в этом месяце",
     "tokens": "{{tokens}} токенов",
-    "equivalent": "≈ {{amount}} по ценам API",
-    "apiPrice": "цену API",
-    "apiPriceHint": "Когда агенты используют планы, никто не платит за использование. Эта сумма показывает, сколько стоило бы такое же использование через API.",
     "moreAgents_one": "+{{count}} агент",
     "moreAgents_few": "+{{count}} агента",
     "moreAgents_many": "+{{count}} агентов",
@@ -23110,7 +23101,6 @@
       "removedPart": "{{percent}} на удалённом аккаунте",
       "oldPart": "{{percent}} на {{brand}}, ещё до аккаунтов",
       "apiPart": "{{percent}} через API",
-      "equivalent": "По ценам API это было бы ≈ {{amount}}.",
       "daysLabel": "Токены по дням за {{month}}",
       "now": "Сейчас",
       "sharedWith": "общий с {{names}}",

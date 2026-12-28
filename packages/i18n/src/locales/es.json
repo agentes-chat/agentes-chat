@@ -22183,9 +22183,6 @@
     "sub_one": "{{month}} · {{count}} persona · {{amount}} de IA",
     "sub_many": "{{month}} · {{count}} personas · {{amount}} de IA",
     "sub_other": "{{month}} · {{count}} personas · {{amount}} de IA",
-    "subPlans_one": "{{month}} · {{count}} persona · {{amount}}",
-    "subPlans_many": "{{month}} · {{count}} personas · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} personas · {{amount}}",
     "periodLabel": "Período",
     "period": {
       "month": "Este mes",
@@ -22229,9 +22226,7 @@
       "of": "de {{limit}}",
       "noLimit": "· sin límite",
       "ofLimit": "<b>{{percent}}</b> del límite",
-      "ofTotal": "<b>{{percent}}</b> del total",
-      "estimate": "≈ {{amount}} a precio de API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> del total"
     },
     "live": {
       "title": "Ahora",
@@ -22359,9 +22354,6 @@
     "usesNow": "la usa ahora",
     "monthTokens": "{{tokens}} tokens este mes",
     "tokens": "{{tokens}} tokens",
-    "equivalent": "≈ {{amount}} a precio de API",
-    "apiPrice": "el precio de la API",
-    "apiPriceHint": "Cuando los agentes usan planes, nadie paga por uso. Este valor es lo que costaría el mismo uso por la API.",
     "moreAgents_one": "+{{count}} agente",
     "moreAgents_many": "+{{count}} agentes",
     "moreAgents_other": "+{{count}} agentes",
@@ -22387,7 +22379,6 @@
       "removedPart": "{{percent}} en una cuenta quitada",
       "oldPart": "{{percent}} en {{brand}}, de antes de las cuentas",
       "apiPart": "{{percent}} por la API",
-      "equivalent": "A precios de API, serían ≈ {{amount}}.",
       "daysLabel": "Tokens por día en {{month}}",
       "now": "Ahora",
       "sharedWith": "compartida con {{names}}",

@@ -22257,9 +22257,6 @@
     "sub_one": "{{month}} · {{count}} personne · {{amount}} d'IA",
     "sub_many": "{{month}} · {{count}} personnes · {{amount}} d'IA",
     "sub_other": "{{month}} · {{count}} personnes · {{amount}} d'IA",
-    "subPlans_one": "{{month}} · {{count}} personne · {{amount}}",
-    "subPlans_many": "{{month}} · {{count}} personnes · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} personnes · {{amount}}",
     "periodLabel": "Période",
     "period": {
       "month": "Ce mois-ci",
@@ -22303,9 +22300,7 @@
       "of": "sur {{limit}}",
       "noLimit": "· sans limite",
       "ofLimit": "<b>{{percent}}</b> de la limite",
-      "ofTotal": "<b>{{percent}}</b> du total",
-      "estimate": "≈ {{amount}} au prix de l'API",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> du total"
     },
     "live": {
       "title": "Maintenant",
@@ -22433,9 +22428,6 @@
     "usesNow": "l'utilise en ce moment",
     "monthTokens": "{{tokens}} jetons ce mois-ci",
     "tokens": "{{tokens}} jetons",
-    "equivalent": "≈ {{amount}} au prix de l'API",
-    "apiPrice": "le prix de l'API",
-    "apiPriceHint": "Quand les agents utilisent des forfaits, personne ne paie à l'usage. Ce montant est ce que coûterait le même usage via l'API.",
     "moreAgents_one": "+{{count}} autre agent",
     "moreAgents_many": "+{{count}} autres agents",
     "moreAgents_other": "+{{count}} autres agents",
@@ -22461,7 +22453,6 @@
       "removedPart": "{{percent}} sur un compte retiré",
       "oldPart": "{{percent}} sur {{brand}}, d'avant les comptes",
       "apiPart": "{{percent}} via l'API",
-      "equivalent": "Aux prix de l'API, cela ferait ≈ {{amount}}.",
       "daysLabel": "Jetons par jour en {{month}}",
       "now": "Maintenant",
       "sharedWith": "partagé avec {{names}}",

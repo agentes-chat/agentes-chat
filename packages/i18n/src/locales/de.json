@@ -21584,8 +21584,6 @@
     "about": "Du siehst, wie viel jede Person nutzt und mit welchen Agenten. Was in privaten Unterhaltungen steht, erscheint hier nie.",
     "sub_one": "{{month}} · {{count}} Person · {{amount}} für KI",
     "sub_other": "{{month}} · {{count}} Personen · {{amount}} für KI",
-    "subPlans_one": "{{month}} · {{count}} Person · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} Personen · {{amount}}",
     "periodLabel": "Zeitraum",
     "period": {
       "month": "Dieser Monat",
@@ -21629,9 +21627,7 @@
       "of": "von {{limit}}",
       "noLimit": "· ohne Limit",
       "ofLimit": "<b>{{percent}}</b> des Limits",
-      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs",
-      "estimate": "≈ {{amount}} zu API-Preisen",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs"
     },
     "live": {
       "title": "Jetzt",
@@ -21757,9 +21753,6 @@
     "usesNow": "nutzt es gerade",
     "monthTokens": "{{tokens}} Tokens diesen Monat",
     "tokens": "{{tokens}} Tokens",
-    "equivalent": "≈ {{amount}} zu API-Preisen",
-    "apiPrice": "den API-Preis",
-    "apiPriceHint": "Wenn Agenten Abos nutzen, zahlt niemand nach Nutzung. Dieser Betrag ist das, was dieselbe Nutzung über die API kosten würde.",
     "moreAgents_one": "+{{count}} Agent",
     "moreAgents_other": "+{{count}} Agenten",
     "paid": "{{amount}} bezahlt",
@@ -21784,7 +21777,6 @@
       "removedPart": "{{percent}} über ein entferntes Konto",
       "oldPart": "{{percent}} über {{brand}}, aus der Zeit vor den Konten",
       "apiPart": "{{percent}} über die API",
-      "equivalent": "Zu API-Preisen wären das ≈ {{amount}}.",
       "daysLabel": "Tokens pro Tag im {{month}}",
       "now": "Jetzt",
       "sharedWith": "geteilt mit {{names}}",

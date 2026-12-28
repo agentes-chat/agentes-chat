@@ -21647,8 +21647,6 @@
     "about": "Je ziet hoeveel iedereen gebruikt en met welke agents. Wat er in privégesprekken staat, verschijnt hier nooit.",
     "sub_one": "{{month}} · {{count}} persoon · {{amount}} aan AI",
     "sub_other": "{{month}} · {{count}} personen · {{amount}} aan AI",
-    "subPlans_one": "{{month}} · {{count}} persoon · {{amount}}",
-    "subPlans_other": "{{month}} · {{count}} personen · {{amount}}",
     "periodLabel": "Periode",
     "period": {
       "month": "Deze maand",
@@ -21692,9 +21690,7 @@
       "of": "van {{limit}}",
       "noLimit": "· zonder limiet",
       "ofLimit": "<b>{{percent}}</b> van de limiet",
-      "ofTotal": "<b>{{percent}}</b> van het totaal",
-      "estimate": "≈ {{amount}} tegen API-prijzen",
-      "approx": "≈ {{amount}}"
+      "ofTotal": "<b>{{percent}}</b> van het totaal"
     },
     "live": {
       "title": "Nu",
@@ -21820,9 +21816,6 @@
     "usesNow": "gebruikt het nu",
     "monthTokens": "{{tokens}} tokens deze maand",
     "tokens": "{{tokens}} tokens",
-    "equivalent": "≈ {{amount}} tegen API-prijzen",
-    "apiPrice": "de API-prijs",
-    "apiPriceHint": "Als agents abonnementen gebruiken, betaalt niemand per gebruik. Dit bedrag is wat hetzelfde gebruik via de API zou kosten.",
     "moreAgents_one": "+{{count}} andere agent",
     "moreAgents_other": "+{{count}} andere agents",
     "paid": "{{amount}} betaald",
@@ -21845,7 +21838,6 @@
       "removedPart": "{{percent}} op een verwijderd account",
       "oldPart": "{{percent}} op {{brand}}, van voor de accounts",
       "apiPart": "{{percent}} via de API",
-      "equivalent": "Tegen API-prijzen zou dat ≈ {{amount}} zijn.",
       "daysLabel": "Tokens per dag in {{month}}",
       "now": "Nu",
       "sharedWith": "gedeeld met {{names}}",
