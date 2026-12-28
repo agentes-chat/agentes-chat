@@ -49,6 +49,10 @@ export interface PaperScreenProps extends PaperBarEnd {
   scroll?: Ref<KeyboardAwareScrollViewRef>;
   /** Something in it is held and moved: the page keeps still under the finger. */
   still?: boolean;
+  /** One text longer than the window is written in it, and the page follows its caret alone: Android shows a field that
+   * takes the keyboard from its top, which took the line one touched out of sight. Once the keyboard goes, the page
+   * stays where the writing was. */
+  longField?: boolean;
   onScrollBeginDrag?: () => void;
   /** The content came to rest after a scroll (let go without a glide, or at the glide's end). */
   onScrollEnd?: () => void;
@@ -82,6 +86,7 @@ export function PaperScreen({
   toolbar = false,
   scroll,
   still = false,
+  longField = false,
   onScrollBeginDrag,
   onScrollEnd,
   children,
@@ -100,6 +105,8 @@ export function PaperScreen({
           {...(scroll ? { ref: scroll } : {})}
           style={styles.page}
           scrollEnabled={!still}
+          scrollsChildToFocus={!longField}
+          disableScrollOnKeyboardHide={longField}
           onScroll={onScroll}
           onLayout={onLayout}
           onContentSizeChange={onContentSizeChange}

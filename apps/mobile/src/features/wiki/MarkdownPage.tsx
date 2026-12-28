@@ -106,6 +106,7 @@ export function MarkdownPage({
       }}
       dock={dock}
       dockHeight={glass?.height ?? 0}
+      longField={!reads}
     >
       <BackClears filtered={reads} onWhole={() => turn(false)} />
       <View style={styles.words}>
