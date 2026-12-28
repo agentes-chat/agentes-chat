@@ -218,6 +218,27 @@ function wordsOf(locale: string): Words {
   return words;
 }
 
+/** Who may be named, by the first word of what they are called, the longest first. */
+type People = ReadonlyMap<string, readonly { words: readonly string[]; actor: Actor }[]>;
+const known = new WeakMap<readonly Named[], People>();
+
+/** Made once for a list of names: a workspace has hundreds, and the line is read again at each letter. */
+function peopleOf(names: readonly Named[]): People {
+  const made = known.get(names);
+  if (made) return made;
+  const people = new Map<string, { words: string[]; actor: Actor }[]>();
+  for (const { actor, says } of names) {
+    for (const one of says) {
+      const words = tokensOf(one).map((token) => token.text);
+      const [first] = words;
+      if (first) people.set(first, [...(people.get(first) ?? []), { words, actor }]);
+    }
+  }
+  for (const list of people.values()) list.sort((a, b) => b.words.length - a.words.length);
+  known.set(names, people);
+  return people;
+}
+
 // ── When ──
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -515,15 +536,7 @@ function finder(text: string, { locale, today, names, calls }: ReadAs) {
 
   // ── Who ──
 
-  const people = new Map<string, { words: string[]; actor: Actor }[]>();
-  for (const { actor, says } of names) {
-    for (const one of says) {
-      const words = tokensOf(one).map((token) => token.text);
-      const [first] = words;
-      if (first) people.set(first, [...(people.get(first) ?? []), { words, actor }]);
-    }
-  }
-  for (const list of people.values()) list.sort((a, b) => b.words.length - a.words.length);
+  const people = peopleOf(names);
   const capital = (i: number) => {
     const token = tokens[i];
     return token !== undefined && (token.kind === "packed" || CAPITAL.test(text.slice(token.from, token.from + 1)));
