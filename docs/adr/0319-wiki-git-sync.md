@@ -142,6 +142,8 @@ One destination for a whole wiki put marketing's pages in the engineers' reposit
 - **A connection carries one folder and everything under it, or the whole wiki** (`wiki_git_syncs.folder`, "" for all of
   it, one per folder). The closest connected folder over a page takes it, so a page goes to one repository and no
   other. Files are named from that folder down, so a folder's name isn't repeated in its repository.
+- **A folder both sides have is one.** `atas` in the repository and `Atas` in the wiki are the same folder, whatever
+  their capitals and accents: each side keeps the name it has, and neither gets a second one.
 - **A page that changes hands goes on both ends.** Once the new repository has it, its file leaves the old one, in a
   commit there. Until then it stays, so a page is never in neither.
 - **Two folders never share a place.** The same branch of the same repository with one folder inside the other is

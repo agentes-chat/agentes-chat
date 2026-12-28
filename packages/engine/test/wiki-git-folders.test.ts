@@ -291,3 +291,20 @@ test("a renamed folder keeps its repository, and its files stay where they were"
     .where(and(eq(schema.auditLog.orgId, w.orgId), eq(schema.auditLog.action, "wiki.git_connected")));
   expect(audit).toEqual([{ action: "wiki.git_connected", target: "Marketing" }]);
 }, 30_000);
+
+test("a folder both sides already have, each with its own capitals and accents, stays one folder", async () => {
+  const w = await company("team");
+  await w.create("Horizon", "Marketing/Campaigns");
+  await w.create("Week", "Marketing/Plantão");
+  await w.commit("team", { "campaigns/january.md": "Three videos", "plantao/rules.md": "One person" });
+  const { id } = await w.connect("team", "Marketing");
+  expect(await w.sync(id)).toMatchObject({ pulled: 2, pushed: 2, conflicts: 0 });
+  expect(w.files("team")).toEqual([
+    "wiki/campaigns/horizon.md",
+    "wiki/campaigns/january.md",
+    "wiki/plantao/rules.md",
+    "wiki/plantao/week.md",
+  ]);
+  expect((await w.page("january")).folder).toBe("Marketing/Campaigns");
+  expect((await w.page("rules")).folder).toBe("Marketing/Plantão");
+}, 30_000);

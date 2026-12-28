@@ -4,12 +4,12 @@ import { cleanFolder, WIKI_LIMITS } from "./wiki";
 import { readWikiGitNote, type WikiGitNote, wikiGitTags, writeWikiGitNote } from "./wiki-git-format";
 import { type WikiGitLinks, type WikiGitLinkTarget, wikiGitLinks } from "./wiki-git-links";
 import { mergeWikiText } from "./wiki-git-merge";
-import { safeWikiPath, wikiGitPathOf } from "./wiki-git-paths";
+import { folderAsIn, safeWikiPath, wikiGitPathOf } from "./wiki-git-paths";
 import { checkNote, type GitNote, type GitSnapshot, MAX_NOTES, MAX_TOTAL_BYTES } from "./wiki-git-repository";
 import { fromSync, insideSync, type WikiGitScope, wikiGitScope } from "./wiki-git-scope";
 import { wikiSlug } from "./wiki-links";
 
-const { wikiPages: pages, wikiGitSyncFiles: files } = schema;
+const { wikiPages: pages, wikiFolders, wikiGitSyncFiles: files } = schema;
 export type WikiGitMapping = typeof files.$inferSelect;
 type Sync = typeof schema.wikiGitSyncs.$inferSelect;
 
@@ -109,6 +109,27 @@ async function pagesOf(db: Database, scope: WikiGitScope): Promise<WikiGitPage[]
   return rows;
 }
 
+/** The folders a file may land in, from the sync's own down: with its pages, made with none yet, or another sync's. */
+async function foldersOf(
+  db: Database,
+  sync: Pick<Sync, "orgId" | "folder"> & { id?: string },
+  scope: WikiGitScope,
+  active: WikiGitPage[],
+) {
+  const made = await db
+    .select({ folder: wikiFolders.folder })
+    .from(wikiFolders)
+    .where(eq(wikiFolders.orgId, sync.orgId));
+  return [
+    ...active,
+    ...made.filter(
+      ({ folder }) =>
+        (!sync.folder || folder.startsWith(`${sync.folder}/`)) &&
+        (scope.takes(folder) || scope.ownerOf(folder) !== (sync.id ?? null)),
+    ),
+  ].map(({ folder }) => insideSync(folder, sync));
+}
+
 const withoutLeadingLines = (text: string) => text.replace(/^(?:\r?\n)+/, "");
 
 /** A new title and the tags of a page and its file: each side's changes since `base`, the wiki's word where both did. */
@@ -182,11 +203,13 @@ export async function planWikiGit(
     if (page) pair(page, file.filePath, elsewhere ? { ...file, ...FORGOTTEN } : file);
   }
 
+  const inRepository = folderAsIn([...repo.files.keys()].map((path) => path.split("/").slice(0, -1).join("/")));
+  const inWiki = folderAsIn(await foldersOf(db, sync, scope, active));
   // Match an existing page only once, including when one side uses spaces, case or the .markdown extension.
   const candidates = new Map<string, WikiGitPage[]>();
   for (const page of active) {
     if (bound.has(page.id)) continue;
-    const path = wikiGitPathOf({ title: page.title, folder: insideSync(page.folder, sync) });
+    const path = wikiGitPathOf({ title: page.title, folder: inRepository(insideSync(page.folder, sync)) });
     const group = candidates.get(path) ?? [];
     group.push(page);
     candidates.set(path, group);
@@ -200,7 +223,7 @@ export async function planWikiGit(
     const name = pageName(path);
     const title = note.title ?? name.title;
     const group = [name.title, title]
-      .map((title) => candidates.get(wikiGitPathOf({ title, folder: name.folder })))
+      .map((title) => candidates.get(wikiGitPathOf({ title, folder: inRepository(name.folder) })))
       .find((group) => group?.length);
     const match = group?.find((page) => page.body === note.body) ?? group?.[0];
     if (match && group) {
@@ -208,7 +231,7 @@ export async function planWikiGit(
       pair(match, path);
       continue;
     }
-    const folder = cleanFolder(fromSync(name.folder, sync));
+    const folder = cleanFolder(fromSync(inWiki(name.folder), sync));
     if (scope.takes(folder)) arriving.push({ path, remote, note, title, folder, slug: freeSlug(title, taken) });
   }
   for (const [candidate, group] of candidates) {
