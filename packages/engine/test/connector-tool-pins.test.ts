@@ -136,7 +136,7 @@ async function connected() {
   const id = started.server.id;
   await acceptCustomSuggestion(deps, f.owner.id, f.org.id, id);
   const ctx = await runContext(f);
-  // A new source each time: its 60 s listing cache would hide the server's change.
+  // A new source each time: its listing cache would hide the server's change.
   const seen = async (name = "search_articles") => {
     const tools = await createConnectorToolSource(deps).tools(ctx);
     const tool = tools.find((t) => t.name.endsWith(name));

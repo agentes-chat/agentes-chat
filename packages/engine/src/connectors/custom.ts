@@ -995,7 +995,9 @@ export async function syncCustomTools(deps: CustomDeps, c: ConnectorConnection, 
     await tx
       .update(connectorConnections)
       .set({
-        updatedAt: new Date(),
+        // It keys the listing agents read: moved by that very listing, a server whose schemas are never twice the same
+        // would be listed again by every run.
+        ...(read ? {} : { updatedAt: new Date() }),
         instructions,
         ...(c.status === "needs_reconnect" ? {} : { lastError: null }),
       })
