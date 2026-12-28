@@ -353,10 +353,10 @@ export async function downloadFile(copy: NamedCopy): Promise<boolean> {
 
 /**
  * A copy of a file that a Workspace app showed (ADR 0415 §5), its bytes from `url` with the session. One at a time: what
- * the app showed before leaves the phone with the next.
+ * the app showed before leaves the phone with the next. It is where the system's picker takes files from (`zipCopy`).
  */
 export async function appFileCopy(url: string, { name, size, type }: { name: string; size: number; type: string }) {
-  const dir = new Directory(Paths.cache, "app-files");
+  const dir = new Directory(Paths.cache, "files", "app");
   if (dir.exists) dir.delete();
   dir.create({ intermediates: true, idempotent: true });
   const named = safeFileName(name);

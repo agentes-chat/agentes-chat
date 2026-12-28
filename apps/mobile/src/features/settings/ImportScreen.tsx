@@ -10,7 +10,6 @@ import { openPage } from "../ai/parts";
 import { useZipDownload } from "../files/actions";
 import { exportFileName } from "./logic";
 import { ReadOnlyNote, SettingsPage } from "./parts";
-import { saveDownload } from "./save-download";
 import { WorkspaceAppsData } from "./WorkspaceAppsData";
 
 /**

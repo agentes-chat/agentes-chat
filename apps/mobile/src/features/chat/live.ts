@@ -348,7 +348,7 @@ function applyToCache(qc: QueryClient, orgId: string, channelId: string, event: 
       dropMessage(qc, orgId, event);
       break;
     case "message.created": {
-      if (event.changed) {
+      if (event.changed || event.changedMessage) {
         cacheChangedMessage(qc, orgId, event);
         break;
       }

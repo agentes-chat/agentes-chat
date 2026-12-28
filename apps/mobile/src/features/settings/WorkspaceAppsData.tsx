@@ -8,12 +8,11 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { appDataLine, appZipName } from "@agenteschat/client/lib/workspace-app-data";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
+import { useZipDownload } from "../files/actions";
 import { LoadFailed } from "../shared/FirstUse";
-import { saveDownload } from "./save-download";
 
 const KINDS = ["tables", "files"] as const;
 
@@ -104,19 +103,9 @@ interface AppZip {
 }
 /** Saves a zip that is ready to the phone, or sends it on. */
 export function useSaveZip({ orgId, app, what }: AppZip) {
-  const { t } = useTranslation();
   const api = useApi();
-  const toast = useToast();
-  const [saving, setSaving] = useState(false);
-  const save = async () => {
-    setSaving(true);
-    try {
-      await saveDownload(api.imports.appUrl(orgId, app.id, what), appZipName(app.handle, what), "application/zip");
-    } catch {
-      toast({ title: t("mobile.settings.import.failed"), icon: "x" });
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { download, busy: saving } = useZipDownload();
+  const save = () =>
+    download(async () => ({ url: api.imports.appUrl(orgId, app.id, what), name: appZipName(app.handle, what) }));
   return { saving, save };
 }

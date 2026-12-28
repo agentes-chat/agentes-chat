@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { saveDownload } from "../files/download";
 import { appFileCopy, downloadFile } from "../files/source";
 import type { AppHref } from "../links/logic";
 import { useOrgId } from "../shared/hooks";
@@ -64,21 +65,21 @@ export function useSaveAppFile() {
   const api = useApi();
   const orgId = useOrgId();
   const toast = useToast();
-  const busy = useRef(false);
   return async (app: string, ref: string, about?: WorkspaceAppFileAbout) => {
-    if (busy.current) return;
-    busy.current = true;
     try {
-      const file = about ?? (await api.workspaceApps.aboutFile(orgId, app, ref));
-      toast({ title: t("mobile.settings.import.preparing"), icon: "down" });
-      if (await downloadFile(await appFileCopy(api.workspaceApps.fileUrl(orgId, app, ref), file))) {
-        successHaptic();
-        toast({ title: t("common.saved") });
-      }
+      const saved = await saveDownload(
+        async () => {
+          const file = about ?? (await api.workspaceApps.aboutFile(orgId, app, ref));
+          return appFileCopy(api.workspaceApps.fileUrl(orgId, app, ref), file);
+        },
+        downloadFile,
+        () => toast({ title: t("mobile.settings.import.preparing"), icon: "down" }),
+      );
+      if (!saved) return;
+      successHaptic();
+      toast({ title: t("common.saved") });
     } catch (error) {
       toast({ title: errorText(t, error, i18n.language), icon: "x" });
-    } finally {
-      busy.current = false;
     }
   };
 }
