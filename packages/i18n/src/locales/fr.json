@@ -19082,6 +19082,7 @@
   "errors": {
     "aiSharing": "Autorisez d'abord l'envoi à l'IA, dans votre compte, sur l'app du téléphone.",
     "dmUnavailable": "Vous ne pouvez pas joindre cette personne ici pour le moment.",
+    "partlyContinued": "Seules {{done}} tâches sur {{total}} ont repris.",
     "planMove": {
       "notPayer": "Seule la personne qui paie l'abonnement peut le déplacer.",
       "same": "Choisis un autre espace de travail où déplacer l'abonnement.",
@@ -25311,7 +25312,6 @@
       "returnCanceledYou": "Vous avez annulé le suivi",
       "returnCanceledBy": "Suivi annulé par {{name}}"
     },
-    "partlyContinued": "Seules {{done}} tâches sur {{total}} ont repris.",
     "empty": {
       "title": "Aucun agent ne travaille en ce moment",
       "body": "Quand un agent commence une tâche, elle apparaît ici."

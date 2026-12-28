@@ -17761,6 +17761,7 @@
   "errors": {
     "aiSharing": "먼저 휴대폰 앱의 계정 설정에서 AI로 보내기를 허용해 주세요.",
     "dmUnavailable": "지금은 여기에서 이 사람에게 연락할 수 없어요.",
+    "partlyContinued": "작업 {{total}}개 중 {{done}}개만 이어서 시작했습니다.",
     "planMove": {
       "notPayer": "요금제를 결제하는 사람만 옮길 수 있어요.",
       "same": "요금제를 옮길 다른 워크스페이스를 골라 주세요.",
@@ -23682,7 +23683,6 @@
       "returnCanceledYou": "내가 후속 확인을 취소함",
       "returnCanceledBy": "{{name}}이(가) 후속 확인을 취소함"
     },
-    "partlyContinued": "작업 {{total}}개 중 {{done}}개만 이어서 시작했습니다.",
     "empty": {
       "title": "지금 작업 중인 에이전트가 없어요",
       "body": "에이전트가 작업을 시작하면 여기에 표시돼요."

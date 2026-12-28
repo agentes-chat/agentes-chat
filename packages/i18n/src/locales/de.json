@@ -18455,6 +18455,7 @@
   "errors": {
     "aiSharing": "Erlaube zuerst das Senden an KI, in deinem Konto in der App auf dem Handy.",
     "dmUnavailable": "Du kannst diese Person hier gerade nicht erreichen.",
+    "partlyContinued": "Nur {{done}} von {{total}} Aufgaben gehen weiter.",
     "planMove": {
       "notPayer": "Nur die Person, die den Tarif bezahlt, kann ihn verschieben.",
       "same": "Wähle einen anderen Workspace, in den der Tarif soll.",
@@ -24472,7 +24473,6 @@
       "returnCanceledYou": "Du hast die Rückmeldung abgesagt",
       "returnCanceledBy": "Rückmeldung abgesagt von {{name}}"
     },
-    "partlyContinued": "Nur {{done}} von {{total}} Aufgaben gehen weiter.",
     "empty": {
       "title": "Gerade arbeitet kein Agent",
       "body": "Sobald ein Agent eine Aufgabe beginnt, erscheint sie hier."

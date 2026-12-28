@@ -19747,6 +19747,7 @@
   "errors": {
     "aiSharing": "Najpierw zezwól na wysyłanie do AI, na swoim koncie w aplikacji na telefonie.",
     "dmUnavailable": "Nie możesz teraz skontaktować się tutaj z tą osobą.",
+    "partlyContinued": "Wznowiono tylko {{done}} z {{total}} zadań.",
     "planMove": {
       "notPayer": "Tylko osoba, która płaci za plan, może go przenieść.",
       "same": "Wybierz inną przestrzeń roboczą, do której przeniesiesz plan.",
@@ -26031,7 +26032,6 @@
       "returnCanceledYou": "Anulowano follow-up",
       "returnCanceledBy": "Follow-up anulowany przez: {{name}}"
     },
-    "partlyContinued": "Wznowiono tylko {{done}} z {{total}} zadań.",
     "empty": {
       "title": "Żaden agent teraz nie pracuje",
       "body": "Gdy agent zacznie zadanie, pojawi się ono tutaj."

@@ -17834,6 +17834,7 @@
   "errors": {
     "aiSharing": "请先在手机应用的账户设置中允许发送给 AI。",
     "dmUnavailable": "你现在无法在这里联系此人。",
+    "partlyContinued": "{{total}} 个任务中只有 {{done}} 个已继续。",
     "planMove": {
       "notPayer": "只有支付套餐的人可以移动它。",
       "same": "请选择另一个工作区来接收套餐。",
@@ -23872,7 +23873,6 @@
       "returnCanceledYou": "你取消了跟进",
       "returnCanceledBy": "{{name}} 取消了跟进"
     },
-    "partlyContinued": "{{total}} 个任务中只有 {{done}} 个已继续。",
     "empty": {
       "title": "现在没有智能体在工作",
       "body": "智能体开始任务后，任务会显示在这里。"

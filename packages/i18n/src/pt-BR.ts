@@ -19294,6 +19294,8 @@ export const ptBR = {
   errors: {
     aiSharing: "Permita o envio para a IA antes, na sua Conta, no app do celular.",
     dmUnavailable: "Não é possível falar com esta pessoa aqui agora.",
+    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
+    partlyContinued: "Só {{done}} de {{total}} tarefas continuaram.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Só quem paga o plano pode mover.",
@@ -25979,8 +25981,6 @@ export const ptBR = {
       returnCanceledYou: "Você cancelou o retorno",
       returnCanceledBy: "Retorno cancelado por {{name}}",
     },
-    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
-    partlyContinued: "Só {{done}} de {{total}} tarefas continuaram.",
     empty: {
       title: "Nenhum agente trabalhando agora",
       body: "Quando um agente começar uma tarefa, ela aparece aqui.",

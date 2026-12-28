@@ -19794,6 +19794,8 @@ export const en = {
     aiSharing: "Allow sending to AI first, in your account's settings on the phone app.",
     /** A message or a call to someone it can't go to now. It never says why. */
     dmUnavailable: "You can't reach this person here right now.",
+    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
+    partlyContinued: "Only {{done}} of {{total}} tasks went on.",
     /** Moving a plan to another workspace (ADR 0079). */
     planMove: {
       notPayer: "Only the person who pays for the plan can move it.",
@@ -26756,8 +26758,6 @@ export const en = {
       returnCanceledYou: "You canceled the follow-up",
       returnCanceledBy: "Follow-up canceled by {{name}}",
     },
-    /** Continue all, when the server refused part of them after others went on; the reason comes after it. `total` is over 100. */
-    partlyContinued: "Only {{done}} of {{total}} tasks went on.",
     empty: {
       title: "No agent is working now",
       body: "When an agent starts a task, it shows up here.",

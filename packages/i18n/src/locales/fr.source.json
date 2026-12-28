@@ -44870,6 +44870,9 @@
   "errors.dmUnavailable": {
     "value": "You can't reach this person here right now."
   },
+  "errors.partlyContinued": {
+    "value": "Only {{done}} of {{total}} tasks went on."
+  },
   "errors.planMove.notPayer": {
     "value": "Only the person who pays for the plan can move it."
   },
@@ -59437,9 +59440,6 @@
   },
   "taskManager.ended.returnCanceledBy": {
     "value": "Follow-up canceled by {{name}}"
-  },
-  "taskManager.partlyContinued": {
-    "value": "Only {{done}} of {{total}} tasks went on."
   },
   "taskManager.empty.title": {
     "value": "No agent is working now"

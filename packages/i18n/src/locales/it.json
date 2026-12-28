@@ -19105,6 +19105,7 @@
   "errors": {
     "aiSharing": "Prima consenti l'invio all'IA, nel tuo account, nell'app del telefono.",
     "dmUnavailable": "Al momento non puoi contattare questa persona qui.",
+    "partlyContinued": "Solo {{done}} attività su {{total}} sono riprese.",
     "planMove": {
       "notPayer": "Solo chi paga il piano può spostarlo.",
       "same": "Scegli un altro spazio di lavoro in cui spostare il piano.",
@@ -25331,7 +25332,6 @@
       "returnCanceledYou": "Hai annullato il follow-up",
       "returnCanceledBy": "Follow-up annullato da {{name}}"
     },
-    "partlyContinued": "Solo {{done}} attività su {{total}} sono riprese.",
     "empty": {
       "title": "Nessun agente sta lavorando ora",
       "body": "Quando un agente inizia un'attività, compare qui."

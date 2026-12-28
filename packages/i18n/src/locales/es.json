@@ -19008,6 +19008,7 @@
   "errors": {
     "aiSharing": "Primero permite el envío a la IA, en tu cuenta, en la app del teléfono.",
     "dmUnavailable": "No puedes contactar a esta persona aquí en este momento.",
+    "partlyContinued": "Solo {{done}} de {{total}} tareas continuaron.",
     "planMove": {
       "notPayer": "Solo la persona que paga el plan puede moverlo.",
       "same": "Elige otro espacio de trabajo al que mover el plan.",
@@ -25163,7 +25164,6 @@
       "returnCanceledYou": "Cancelaste el seguimiento",
       "returnCanceledBy": "Seguimiento cancelado por {{name}}"
     },
-    "partlyContinued": "Solo {{done}} de {{total}} tareas continuaron.",
     "empty": {
       "title": "Ningún agente está trabajando ahora",
       "body": "Cuando un agente empiece una tarea, aparecerá aquí."

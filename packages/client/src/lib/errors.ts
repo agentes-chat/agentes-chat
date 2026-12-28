@@ -1355,7 +1355,7 @@ export class PartlyContinued extends Error {
 
 /** How many went on, without why the others didn't (`errorText` says both). */
 export const partlyContinuedText = (t: TFunction, { done, total }: PartlyContinued) =>
-  t("taskManager.partlyContinued", { done, total });
+  t("errors.partlyContinued", { done, total });
 
 /** What the request named isn't there anymore (deleted, archived, or never this person's to see): trying again won't help. */
 export const isGone = (error: unknown) => error instanceof ApiError && (error.status === 404 || error.status === 410);

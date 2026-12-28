@@ -17822,6 +17822,7 @@
   "errors": {
     "aiSharing": "Izinkan dulu pengiriman ke AI, di akunmu pada aplikasi ponsel.",
     "dmUnavailable": "Kamu tidak bisa menghubungi orang ini di sini sekarang.",
+    "partlyContinued": "Hanya {{done}} dari {{total}} tugas yang dilanjutkan.",
     "planMove": {
       "notPayer": "Hanya orang yang membayar paket yang bisa memindahkannya.",
       "same": "Pilih ruang kerja lain untuk tujuan paket.",
@@ -23791,7 +23792,6 @@
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
       "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"
     },
-    "partlyContinued": "Hanya {{done}} dari {{total}} tugas yang dilanjutkan.",
     "empty": {
       "title": "Tidak ada agen yang bekerja sekarang",
       "body": "Saat agen memulai tugas, tugas itu muncul di sini."

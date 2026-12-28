@@ -18380,6 +18380,7 @@
   "errors": {
     "aiSharing": "Önce telefondaki uygulamada, hesabınızdan yapay zekaya göndermeye izin verin.",
     "dmUnavailable": "Şu anda bu kişiye buradan ulaşamazsınız.",
+    "partlyContinued": "{{total}} görevden yalnızca {{done}} tanesi devam etti.",
     "planMove": {
       "notPayer": "Planı yalnızca planın ödemesini yapan kişi taşıyabilir.",
       "same": "Planı taşımak için başka bir çalışma alanı seç.",
@@ -24392,7 +24393,6 @@
       "returnCanceledYou": "Takibi iptal ettiniz",
       "returnCanceledBy": "Takibi {{name}} iptal etti"
     },
-    "partlyContinued": "{{total}} görevden yalnızca {{done}} tanesi devam etti.",
     "empty": {
       "title": "Şu anda çalışan ajan yok",
       "body": "Bir ajan bir göreve başladığında görev burada görünür."

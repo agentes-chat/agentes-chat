@@ -18518,6 +18518,7 @@
   "errors": {
     "aiSharing": "Sta eerst het sturen naar AI toe, in je account in de app op je telefoon.",
     "dmUnavailable": "Je kunt deze persoon hier nu niet bereiken.",
+    "partlyContinued": "Slechts {{done}} van de {{total}} taken gaan verder.",
     "planMove": {
       "notPayer": "Alleen wie het abonnement betaalt, kan het verplaatsen.",
       "same": "Kies een andere werkruimte om het abonnement naartoe te verplaatsen.",
@@ -24650,7 +24651,6 @@
       "returnCanceledYou": "Je hebt de opvolging geannuleerd",
       "returnCanceledBy": "Opvolging geannuleerd door {{name}}"
     },
-    "partlyContinued": "Slechts {{done}} van de {{total}} taken gaan verder.",
     "empty": {
       "title": "Er werkt nu geen agent",
       "body": "Zodra een agent een taak begint, verschijnt die hier."
