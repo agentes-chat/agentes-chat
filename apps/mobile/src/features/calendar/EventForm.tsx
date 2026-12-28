@@ -55,9 +55,9 @@ import { chooseAction, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../sett
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useMeId } from "../shared/hooks";
-import { pickOne, pickSeveral } from "../shared/PickerSheet";
+import { pickOne } from "../shared/PickerSheet";
 import { successHaptic } from "../shared/parts";
-import { actorKey, actorOf, actorOption, inGroup, sameActor } from "../shared/pick-options";
+import { sameActor } from "../shared/pick-options";
 import { overLimit, TextArea } from "../shared/TextArea";
 import { pickDay } from "./DayPick";
 import { useCallPlaces, useListedEvent } from "./hooks";
@@ -73,6 +73,7 @@ import {
   shortDate,
   whereText,
 } from "./logic";
+import { useGuestsPick } from "./useGuestsPick";
 
 const DESCRIPTION_LIMIT = { max: FIELD_LIMITS.eventDescription };
 const BACK = "/calendar";
@@ -249,32 +250,7 @@ export function EventForm({
         onPress: () => set({ rule: repeatEvent(rule, p) }),
       })),
     );
-  // Whoever made it is always in it, even while someone else edits it: they aren't among the ones to pick.
-  const organizer: Actor | null = event?.createdBy ?? (meId ? { type: "person", id: meId } : null);
-  const others = <T extends { name: string }>(type: Actor["type"], all: T[], idOf: (one: T) => string) =>
-    all
-      .filter((one) => !organizer || !sameActor(organizer, { type, id: idOf(one) }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  const addPeople = () =>
-    void pickSeveral({
-      title: t("calendar.form.participants"),
-      options: [
-        ...inGroup(
-          t("calendar.filter.person"),
-          others("person", [...dir.memberById.values()], (m) => m.userId).map((m) =>
-            actorOption({ type: "person", id: m.userId }, m.name, m.handle ? `@${m.handle}` : null),
-          ),
-        ),
-        ...inGroup(
-          t("calendar.filter.agent"),
-          others("agent", [...dir.agents], (a) => a.id).map((a) =>
-            actorOption({ type: "agent", id: a.id }, a.name, a.role),
-          ),
-        ),
-      ],
-      values: people.map(actorKey),
-      apply: (keys) => set({ people: keys.map(actorOf) }),
-    });
+  const pickGuests = useGuestsPick(event?.createdBy ?? null);
   const pickCall = async () => {
     const icon = (ch: Channel): IconName => (ch.voice ? "sound" : ch.visibility === "private" ? "lock" : "hash");
     const picked = await pickOne({
@@ -415,7 +391,12 @@ export function EventForm({
                   }}
                 />
               ))}
-            <GroupedRow key="add" icon="plus" label={t("mobile.calendar.addPeople")} onPress={addPeople} />
+            <GroupedRow
+              key="add"
+              icon="plus"
+              label={t("mobile.calendar.addPeople")}
+              onPress={() => void pickGuests(people, (people) => set({ people }))}
+            />
             {lodiSwitch ? (
               <GroupedRow
                 key="lodi"
