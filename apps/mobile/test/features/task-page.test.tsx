@@ -87,6 +87,14 @@ test("each thing one changes says how it is, and what is picked shows there at o
   expect(sent).toEqual([{ columnId: expect.any(String) }]);
 });
 
+test("beside their faces, the several a task has are named short, and whole to a screen reader", async () => {
+  const state = seedState();
+  for (const m of state.members) m.name = m.userId === JOAO.id ? "João Reis" : "Ana Prado";
+  await open({ assignees: [{ type: "agent", id: ADA_ID }, JOAO, { type: "person", id: "u-walter" }] }, { state });
+  expect(tile("Assignee")).toBe("Assignee: Ada, João Reis, and Ana Prado");
+  expect(words()).toContain("Ada, João, and Ana");
+});
+
 test("a board with more columns than a menu holds lists them by stage", async () => {
   const board = {
     todo: ["Ideas", "Next"],
