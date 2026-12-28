@@ -7,20 +7,19 @@ import {
 } from "@agenteschat/client";
 import { useWidgetModeDraft } from "@agenteschat/client/lib/widget-mode";
 import { readingLayoutsFor } from "@agenteschat/ui/widgets/look";
-import { phoneSpan, sizeToLayout, WIDGET_LIMITS, WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
+import { phoneSpan, sizeToLayout, WIDGET_LIMITS } from "@agenteschat/ui/widgets/spec";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedHeader, GroupedList, GroupedRow, GroupedTextField, Segmented } from "@/ui";
+import { GroupedHeader, GroupedList, GroupedTextField, Segmented } from "@/ui";
 import { useFailed } from "../routines/hooks";
 import { Gap, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
 import { goBack, successHaptic } from "../shared/parts";
 import { useAgentLook, useWidgetMode } from "./hooks";
 import { LookPicker } from "./LookPicker";
-import { usePickMenu } from "./menu";
-import { MissingScreen, SizeRow } from "./parts";
+import { MissingScreen, ScheduleRow, SizeRow } from "./parts";
 import { WidgetModePicker } from "./WidgetModePicker";
 import { WidgetCard } from "./WidgetView";
 
@@ -46,7 +45,6 @@ function WidgetForm({ widget: w }: { widget: WidgetDetail }) {
   const { t } = useTranslation();
   const failed = useFailed();
   const update = useUpdateWidget(useOrgId());
-  const pick = usePickMenu();
   const { color } = useAgentLook(w.agentId);
   const [initial] = useState(() => widgetSettings(w));
   const [draft, setDraft] = useState(initial);
@@ -136,19 +134,7 @@ function WidgetForm({ widget: w }: { widget: WidgetDetail }) {
             setOnBoard(true);
           }}
         />
-        <GroupedRow
-          label={t("routines.form.frequency")}
-          value={t(`widgets.schedulesShort.${draft.schedule}`)}
-          menu
-          onPress={() =>
-            pick(
-              t("routines.form.frequency"),
-              WIDGET_SCHEDULES.map((s) => ({ key: s, label: t(`widgets.schedules.${s}`) })),
-              draft.schedule,
-              (schedule) => setDraft({ ...draft, schedule }),
-            )
-          }
-        />
+        <ScheduleRow value={draft.schedule} onChange={(schedule) => setDraft({ ...draft, schedule })} />
       </GroupedList>
       <GroupedHeader>{t("widgets.look.label")}</GroupedHeader>
       <LookPicker

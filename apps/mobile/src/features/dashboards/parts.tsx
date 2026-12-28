@@ -1,10 +1,10 @@
 import { type Dashboard, type WidgetFormat, type WidgetSchedule, widgetSizeHint } from "@agenteschat/client";
 import { isWidgetSize, sizeText, WIDGET_SCHEDULES, WIDGET_SIZES, type WidgetSize } from "@agenteschat/ui/widgets/spec";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, withSpring } from "react-native-reanimated";
 import Svg, { Path, Rect } from "react-native-svg";
-import { EmptyState, GroupedRow, Icon, type IconName, Segmented, SkeletonList, useReducedMotion, useTheme } from "@/ui";
+import { EmptyState, GroupedRow, Icon, type IconName, SkeletonList, useReducedMotion, useTheme } from "@/ui";
 import { LoadFailed } from "../shared/FirstUse";
 import { PaperScreen } from "../shared/PaperScreen";
 import { pickOne } from "../shared/PickerSheet";
@@ -117,34 +117,44 @@ export function KindGlyph({ kind, size = 16, color }: { kind: WidgetFormat; size
   );
 }
 
-/** How often it updates: the five schedules, the shortest words, in a row that scrolls on a small phone. */
-export function ScheduleChoice({
+/**
+ * How often a widget updates, in words and picked at the finger: another one, or null when it stays. `pinned`: a chart
+ * kept as it came, which nobody redoes unless one says how often.
+ */
+export function useSchedulePick() {
+  const { t } = useTranslation();
+  const said = (s: WidgetSchedule, pinned = false) =>
+    t(pinned && s === "manual" ? "dashboards.newWidget.noUpdate" : `widgets.schedules.${s}`);
+  const pick = async (now: WidgetSchedule, pinned = false): Promise<WidgetSchedule | null> => {
+    const key = await pickOne({
+      title: t("dashboards.newWidget.updates"),
+      value: now,
+      options: WIDGET_SCHEDULES.map((s) => ({ key: s, label: said(s, pinned) })),
+    });
+    return WIDGET_SCHEDULES.find((s) => s === key && s !== now) ?? null;
+  };
+  return { said, pick };
+}
+
+/** How often a widget updates, as a row of a form. */
+export function ScheduleRow({
   value,
   onChange,
-  without,
+  pinned,
 }: {
   value: WidgetSchedule;
   onChange: (schedule: WidgetSchedule) => void;
-  /** A schedule left out ("only pin" stands for `manual` when pinning). */
-  without?: WidgetSchedule;
+  pinned?: boolean;
 }) {
   const { t } = useTranslation();
+  const { said, pick } = useSchedulePick();
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={styles.segments}
-    >
-      <Segmented
-        items={WIDGET_SCHEDULES.filter((s) => s !== without).map((s) => ({
-          key: s,
-          label: t(`widgets.schedulesShort.${s}`),
-        }))}
-        value={value}
-        onChange={(k) => onChange(k as WidgetSchedule)}
-      />
-    </ScrollView>
+    <GroupedRow
+      label={t("dashboards.newWidget.updates")}
+      value={said(value, pinned)}
+      menu
+      onPress={() => void pick(value, pinned).then((next) => next && onChange(next))}
+    />
   );
 }
 
@@ -212,7 +222,6 @@ export function SizeFootprint({ size }: { size: WidgetSize }) {
 
 const styles = StyleSheet.create({
   missing: { paddingHorizontal: 16 },
-  segments: { paddingHorizontal: 16 },
   foot: {
     width: FOOT + FOOT_RIM * 2,
     height: FOOT + FOOT_RIM * 2,

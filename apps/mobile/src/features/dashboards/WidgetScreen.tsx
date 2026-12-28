@@ -6,7 +6,6 @@ import {
   useDesktopStatus,
   useUpdateWidget,
   useWidgetLacksAi,
-  type WidgetSchedule,
   widgetAllowWords,
   widgetCardStatus,
   widgetWaitFix,
@@ -17,7 +16,6 @@ import { isGone } from "@agenteschat/client/lib/errors";
 import { joinNames, upcomingAt } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import { excerpt } from "@agenteschat/client/lib/text";
-import { WIDGET_SCHEDULES } from "@agenteschat/ui/widgets/spec";
 import { useNavigation, useRoute } from "expo-router";
 import { type ReactElement, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -54,14 +52,13 @@ import { AgentFace } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useOwnsAgent, usePullRefresh } from "../shared/hooks";
 import { PaperScreen } from "../shared/PaperScreen";
-import { pickOne } from "../shared/PickerSheet";
 import { goBack, successHaptic } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { AlertTray } from "./AlertTray";
 import { useCustomHandlers } from "./custom-actions";
 import { lastBoardOf, useAgentLook, useOneWidget, useWidgetAiWay, useWidgetWords } from "./hooks";
 import { boardRoute, HOME, overItsBoard, shownWidgetTitle, type WidgetHere } from "./logic";
-import { MissingScreen } from "./parts";
+import { MissingScreen, useSchedulePick } from "./parts";
 import { useWidgetActs } from "./useWidgetActs";
 import { WidgetUpdates } from "./WidgetUpdates";
 import { WIDGET_CORNERS, WidgetCard } from "./WidgetView";
@@ -284,14 +281,10 @@ function Chips({ widget: w, name }: { widget: WidgetHere; name: string }) {
     : w.canEdit
       ? t("widgets.alert.none")
       : null;
+  const often = useSchedulePick();
   const pickSchedule = async () => {
-    const picked = await pickOne({
-      title: t("dashboards.newWidget.updates"),
-      value: w.schedule,
-      options: WIDGET_SCHEDULES.map((s) => ({ key: s, label: t(`widgets.schedules.${s}`) })),
-    });
-    if (!picked || picked === w.schedule) return;
-    update.mutateAsync({ widgetId: w.id, schedule: picked as WidgetSchedule }).then(successHaptic, failed);
+    const schedule = await often.pick(w.schedule);
+    if (schedule) update.mutateAsync({ widgetId: w.id, schedule }).then(successHaptic, failed);
   };
   return (
     <>
@@ -303,7 +296,7 @@ function Chips({ widget: w, name }: { widget: WidgetHere; name: string }) {
       />
       <PageChip
         label={t(`widgets.schedulesShort.${w.schedule}`)}
-        said={t(`widgets.schedules.${w.schedule}`)}
+        said={often.said(w.schedule)}
         leading={(color) => <Icon name="clock" size={18} color={color} />}
         onPress={w.canEdit ? () => void pickSchedule() : undefined}
       />

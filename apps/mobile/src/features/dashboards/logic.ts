@@ -416,16 +416,6 @@ export function widgetPreview(
   };
 }
 
-/** Where a new widget can go: My Home first (`home`), then the boards the person edits, in the list's order. */
-export function destinationsOf(list: DashboardList | undefined): { id: string; title: string | null; home: boolean }[] {
-  const boards = (list?.dashboards ?? []).filter((d) => d.kind === "board" && d.canEdit).sort(byOrder);
-  return [{ id: HOME, title: null, home: true }, ...boards.map((d) => ({ id: d.id, title: d.title, home: false }))];
-}
-
-/** Pinned first, then by position, then by title (the Dashboards list's order). */
-const byOrder = (a: DashboardSummary, b: DashboardSummary) =>
-  Number(b.pinned) - Number(a.pinned) || a.position - b.position || a.title.localeCompare(b.title);
-
 /** The id that stands for My Home in the phone's routes (`/board/home`) and pickers, until its board is known. */
 export const HOME = "home";
 
@@ -457,6 +447,10 @@ export function boardChoices(boards: readonly DashboardSummary[]): BoardChoice[]
   const of = (seen: "workspace" | "roles" | "mine") => groups[seen].map(({ id, title }) => ({ id, title, seen }));
   return [{ id: HOME, title: null, seen: "home" }, ...of("workspace"), ...of("roles"), ...of("mine")];
 }
+
+/** Where a new widget can go: the ones among them that the person edits. */
+export const destinationsOf = (list: Pick<DashboardList, "dashboards"> | undefined): BoardChoice[] =>
+  boardChoices((list?.dashboards ?? []).filter((d) => d.canEdit));
 
 /**
  * The board Dashboards opens on: the one last looked at in this workspace, while the person still sees it, else the one

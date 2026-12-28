@@ -9,7 +9,6 @@ import {
   useSetHomeDashboard,
   useUpdateDashboard,
 } from "@agenteschat/client";
-import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { confirmAction, type HeaderAction, type HeaderMenuItem, type SFSymbolName, useToast } from "@/ui";
@@ -17,7 +16,6 @@ import { router } from "@/ui/navigation";
 import { useFailed } from "../routines/hooks";
 import { moreAction } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
-import { pickOne } from "../shared/PickerSheet";
 import { successHaptic } from "../shared/parts";
 import { useSheet } from "../shared/SheetHost";
 import { BoardNameTray } from "./BoardNameTray";
@@ -165,40 +163,4 @@ export function useBoardMenu(board: Dashboard | undefined, show: (id: string) =>
   }));
   if (workspaceDefault) items.splice(1, 0, { ...workspaceDefault, section: "home" });
   return moreAction(title, items, { label: t("widgets.menu.label"), cancel: t("mobile.common.cancel") });
-}
-
-/** One choice of a pick menu: its word, a second line (an agent's role), and what goes before it on Android. */
-export interface PickItem<K extends string> {
-  key: K;
-  label: string;
-  hint?: string | null;
-  leading?: ReactNode;
-}
-
-/**
- * A pick list from a form row ("Who looks after it", "Format"), in the app's picker on both systems: each choice with
- * what goes before it (a kind's glyph, a face), its second line, and the check on the current one.
- */
-export function usePickMenu() {
-  return function open<K extends string>(
-    title: string,
-    items: readonly PickItem<K>[],
-    value: K | null,
-    onPick: (key: K) => void,
-  ) {
-    if (items.length === 0) return;
-    void pickOne({
-      title,
-      value,
-      options: items.map((i) => ({
-        key: i.key,
-        label: i.label,
-        ...(i.hint ? { sub: i.hint } : {}),
-        ...(i.leading ? { leading: { kind: "node" as const, node: i.leading } } : {}),
-      })),
-    }).then((key) => {
-      const item = items.find((i) => i.key === key);
-      if (item) onPick(item.key);
-    });
-  };
 }

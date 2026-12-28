@@ -311,7 +311,7 @@ describe("dashboards on the phone (ADR 0135)", () => {
       homeDashboardId: null,
     };
     expect(destinationsOf(list).map((d) => d.id)).toEqual([HOME, "p", "a", "b"]);
-    expect(destinationsOf(undefined)).toEqual([{ id: HOME, title: null, home: true }]);
+    expect(destinationsOf(undefined).map((d) => d.id)).toEqual([HOME]);
     expect(realBoardId(HOME, "home-1")).toBe("home-1");
     expect(realBoardId(HOME, undefined)).toBeNull();
     expect(realBoardId("b", "home-1")).toBe("b");
