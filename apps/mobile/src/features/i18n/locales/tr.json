@@ -2835,30 +2835,29 @@
   "dashboards": {
     "create": "Oluştur",
     "routineTarget": "widget'ı",
+    "ask": "Sayılar hakkında soru sor",
+    "askAbout": "“{{name}}” panosu hakkında: {{text}}",
+    "publish": {
+      "workspace": "Bu pano tüm çalışma alanında yayımlansın mı?",
+      "roles": "Bu pano {{roles}} ile paylaşılsın mı?",
+      "now": "Bugün yalnızca siz görüyorsunuz.",
+      "act": "Yayımla",
+      "show": "Paylaş"
+    },
     "pin": {
       "which": "Hangi grafik"
     },
     "organize": {
-      "holdHint": "Taşımak için basılı tutup sürükleyin.",
       "up": "Yukarı taşı",
       "down": "Aşağı taşı",
-      "position": "{{at}}/{{count}}",
       "saved": "Pano düzenlendi"
-    },
-    "edit": {
-      "saved": "Pano kaydedildi"
     },
     "pinned": "En üste sabitlendi",
     "unpinned": "Sabitleme kaldırıldı",
     "widget": {
-      "refreshing": "{{name}} onu güncelliyor.",
-      "scheduleSaved": "Artık {{schedule}} güncelleniyor",
-      "alertSaved": "Uyarı kaydedildi",
-      "removed": "Widget kaldırıldı. Rutini durdu.",
-      "routine": "Rutini",
+      "fresh": "Güncellendi: {{ago}}, sıradaki: {{next}}",
       "title": "Başlık",
       "titlePlaceholder": "Widget için kısa bir ad",
-      "titleSaved": "Başlık kaydedildi",
       "screenAdd": "Ana ekrana ekle",
       "screenTitle": "Ana ekran araç takımı",
       "screenPrivacy": "Bu araç takımı telefonunun araç takımı galerisinde görünecek. Ana ekranını gören herkes verileri okuyabilir.",
@@ -2902,12 +2901,6 @@
       "testReal": "Gerçek verilerle test et",
       "addHome": "Ana sayfaya ekle",
       "addTo": "Şuraya ekle: {{where}}"
-    },
-    "agentPick": {
-      "search": "Ajan ara",
-      "note": "Her ajan yalnızca erişim verilen uygulamaları okur.",
-      "reads": "{{apps}} okur",
-      "noApps": "Bağlı uygulama yok"
     },
     "notice": {
       "widget_alert_one": "{{names}} bir widget için uyardı",

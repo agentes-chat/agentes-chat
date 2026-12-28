@@ -3205,30 +3205,31 @@ export const featureKeysEn = {
   dashboards: {
     create: "Create",
     routineTarget: "its widget",
+    ask: "Ask about the numbers",
+    askAbout: "About the dashboard “{{name}}”: {{text}}",
+    // An agent's ask to show a board it made to more people than who asked for it.
+    publish: {
+      workspace: "Publish this dashboard to the whole workspace?",
+      roles: "Show this dashboard to {{roles}}?",
+      now: "Only you see it for now.",
+      act: "Publish",
+      show: "Show",
+    },
     pin: {
       which: "Which chart",
     },
     organize: {
-      holdHint: "Hold and drag to move it.",
       up: "Move up",
       down: "Move down",
-      position: "{{at}} of {{count}}",
       saved: "Dashboard organized",
-    },
-    edit: {
-      saved: "Dashboard saved",
     },
     pinned: "Pinned to the top",
     unpinned: "Unpinned",
     widget: {
-      refreshing: "{{name}} is updating it.",
-      scheduleSaved: "It updates {{schedule}} now",
-      alertSaved: "Alert saved",
-      removed: "Widget removed. Its routine stopped.",
-      routine: "Its routine",
+      // When its numbers came, and when they come again ("2 min ago", "tomorrow 8:00 AM").
+      fresh: "Updated {{ago}}, again {{next}}",
       title: "Title",
       titlePlaceholder: "A short name for the widget",
-      titleSaved: "Title saved",
       screenAdd: "Add to Home Screen",
       screenTitle: "Home Screen widget",
       screenPrivacy:
@@ -3281,13 +3282,6 @@ export const featureKeysEn = {
       testReal: "Test with real data",
       addHome: "Add to Home",
       addTo: "Add to {{where}}",
-    },
-    /** "Who looks after it", pushed from New widget's card. */
-    agentPick: {
-      search: "Search agents",
-      note: "Each agent reads only the apps they were given access to.",
-      reads: "Reads {{apps}}",
-      noApps: "No connected apps",
     },
     notice: {
       widget_alert_one: "{{names}} flagged a widget",

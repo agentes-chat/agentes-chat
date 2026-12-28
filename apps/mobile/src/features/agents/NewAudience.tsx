@@ -7,25 +7,12 @@ import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { useOrg } from "@/providers/org";
-import {
-  GROUPED_ROW,
-  type GroupedRowProps,
-  Icon,
-  type IconName,
-  LineIcon,
-  Pressable,
-  RoleMark,
-  Text,
-  TOUCH,
-  useTheme,
-} from "@/ui";
-import { router } from "@/ui/navigation";
+import { type GroupedRowProps, Icon, type IconName, LineIcon, Pressable, RoleMark, Text, TOUCH, useTheme } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
-import { openOptionPick, type PickChoice } from "../dashboards/option-pick";
 import { usePersonalView } from "../settings/hooks";
-import { Face } from "../shared/Face";
 import { useDirectory, useMeId } from "../shared/hooks";
-import { pickOne } from "../shared/PickerSheet";
+import { type PickOption, pickOne, pickSeveral } from "../shared/PickerSheet";
+import { actorOption, inGroup } from "../shared/pick-options";
 import { pickStore } from "./pick-store";
 
 const MODES: { mode: AudienceMode; icon: IconName }[] = [
@@ -45,7 +32,7 @@ interface NewAudienceOf {
 
 /**
  * Who will talk to an agent I am making, or to a team's, as the web's `NewAudience`: only whoever answers for them until
- * I pick everyone, or some people and roles on the screen that lists them. Whether other agents consult them for the
+ * I pick everyone, or some people and roles, each touch counting at once. Whether other agents consult them for the
  * rest starts off and is their page's. Null for someone alone in a personal workspace, who has nobody else to pick, and
  * on an older server that would drop the pick.
  */
@@ -79,28 +66,26 @@ function useNewAudience({
     const offered = rolePicksInSight(org, roles, picked.roleIds ?? [])
       ? sortRoles(roles.filter((r) => !isEveryone(r) && r.id !== answers.ownerRoleId))
       : [];
-    const options: PickChoice[] = [
-      ...offered.map((r) => ({
-        key: `role:${r.id}`,
-        label: r.name,
-        leading: <RoleMark color={r.color} icon={r.icon} />,
-        group: t("settings.section.roles"),
-      })),
-      ...[...dir.memberById.values()]
-        .filter((m) => m.userId !== answers.ownerUserId)
-        .map((m) => ({
-          key: `person:${m.userId}`,
-          label: m.name,
-          leading: <Face who={{ type: "person", id: m.userId }} size={GROUPED_ROW.lead} live={false} />,
-          group: t("audience.people"),
-          keywords: m.email,
+    const options: PickOption[] = [
+      ...inGroup(
+        t("settings.section.roles"),
+        offered.map((r) => ({
+          key: `role:${r.id}`,
+          label: r.name,
+          leading: { kind: "node", node: <RoleMark color={r.color} icon={r.icon} /> },
         })),
+      ),
+      ...inGroup(
+        t("audience.people"),
+        [...dir.memberById.values()]
+          .filter((m) => m.userId !== answers.ownerUserId)
+          .map((m) => actorOption({ type: "person", id: m.userId }, m.name, m.email)),
+      ),
     ];
     const idsOf = (keys: readonly string[], kind: string) =>
       keys.flatMap((key) => (key.startsWith(kind) ? [key.slice(kind.length)] : []));
-    openOptionPick({
+    void pickSeveral({
       title: t("audience.section"),
-      many: true,
       options,
       values: [...(picked.roleIds ?? []).map((id) => `role:${id}`), ...picked.userIds.map((id) => `person:${id}`)],
       // With nobody checked, only whoever answers for them, as it started.
@@ -116,7 +101,6 @@ function useNewAudience({
               },
         ),
     });
-    router.push("/option-pick");
   };
   const choose = async () => {
     const key = await pickOne({

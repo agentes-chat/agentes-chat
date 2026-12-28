@@ -13,12 +13,10 @@ import {
   press,
   seedState,
   show,
-  tell,
   until,
   words,
 } from "../render";
 
-const { chooseOption, optionPickNow } = await import("../../src/features/dashboards/option-pick");
 const { endNewAgent, newAgentNow, startNewAgent } = await import("../../src/features/agents/new-agent-flow");
 const { NewAgentCardScreen, NewAgentScreen } = await import("../../src/features/agents/NewAgentScreen");
 const { AgentProposalView } = await import("../../src/features/agents/ProposalCard");
@@ -36,13 +34,13 @@ const pickEveryone = async () => {
   await press(TALKS);
   await press("Everyone in the workspace");
 };
-/** Checks João on the screen that lists the roles and the people. */
-const pickJoao = async () => {
+/** The roles and the people to pick from, over the card. */
+const openSome = async () => {
   await press(TALKS);
   await press("Only some people or roles");
-  expect(phone.opened).toEqual(["/option-pick"]);
-  await tell(() => chooseOption(`person:${JOAO}`));
+  expect(phone.opened).toEqual([]);
 };
+const JOAO_ROW = /^João, joao@/;
 
 afterEach(() => {
   const open = newAgentNow();
@@ -73,14 +71,23 @@ test("a new agent starts mine alone, or answers who I pick on their card, and th
   expect(await made(async () => {})).toMatchObject({ audience: PRIVATE_AUDIENCE, audienceChosen: true });
   expect(await made(pickEveryone)).toMatchObject({ audience: EVERYONE, audienceChosen: true });
   const some = await made(async () => {
-    await pickJoao();
+    await openSome();
+    await press(JOAO_ROW);
+    // It counts at the touch, with nothing to confirm.
+    expect(newAgentNow()?.audience.userIds).toEqual([JOAO]);
+    await press("Admin");
+    await press("Close");
     expect(talks()).toContain("João");
   });
-  expect(some).toMatchObject({ audience: { ...PRIVATE_AUDIENCE, mode: "people", userIds: [JOAO] } });
+  expect(some).toMatchObject({
+    audience: { ...PRIVATE_AUDIENCE, mode: "people", roleIds: ["role-admin"], userIds: [JOAO] },
+  });
   // With nobody left checked it is mine alone again.
   const none = await made(async () => {
-    await pickJoao();
-    await tell(() => chooseOption(`person:${JOAO}`));
+    await openSome();
+    await press(JOAO_ROW);
+    await press(JOAO_ROW);
+    await press("Close");
   });
   expect(none).toMatchObject({ audience: PRIVATE_AUDIENCE });
 });
@@ -180,12 +187,10 @@ test("a proposal that names who answers for the agent says them, never that it i
   card.params.draft.settings = [{ field: "owner", to: JOAO }];
   await show(proposed(card, "m-6"));
   expect(talks()).toBe("Who can talk, Only João");
-  await press(TALKS);
-  await press("Only some people or roles");
-  const { options } = optionPickNow() ?? { options: [] };
+  await openSome();
   // João answers for them already, and I am one to pick.
-  expect(options.map((o) => o.key)).toContain("person:u-walter");
-  expect(options.map((o) => o.key)).not.toContain(`person:${JOAO}`);
+  expect(controls().some((c) => /^Walter\b/.test(c))).toBe(true);
+  expect(controls().some((c) => JOAO_ROW.test(c))).toBe(false);
 });
 
 const teamProposal: TeamProposalCard = {
