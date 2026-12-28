@@ -57,8 +57,11 @@ interface ListedRun {
 export interface SteerStoreState {
   /** From events, by message id: one per run it went into, the last heard of at the end. */
   live: Record<string, LiveSteer[]>;
-  /** From message lists: the runs each message went into (agent from its receipts, when known). */
-  seeded: Record<string, { channelId: string; runs: { runId: string; agentId: string | null }[] }>;
+  /**
+   * From message lists: the runs each message went into (agent from its receipts, when known), as known `at` that
+   * moment (a list asked earlier can't undo it).
+   */
+  seeded: Record<string, { channelId: string; runs: { runId: string; agentId: string | null }[]; at: number }>;
   /** The active runs of each channel as last listed, by run id. */
   active: Record<string, Record<string, ListedRun>>;
   /** Stopped replies someone continued ("Continuar"): message id → the new run. */
@@ -229,8 +232,11 @@ export function applySteerEvent(state: SteerStoreState, event: SteerEvent, now =
       // Not for that agent after all (the triage): nothing about that run is said under it any more.
       const live = offRun(state.live, e.messageId, e.runId);
       const listed = state.seeded[e.messageId];
-      const seeded = listed?.runs.some((r) => r.runId === e.runId)
-        ? { ...state.seeded, [e.messageId]: { ...listed, runs: listed.runs.filter((r) => r.runId !== e.runId) } }
+      const seeded = listed
+        ? {
+            ...state.seeded,
+            [e.messageId]: { ...listed, runs: listed.runs.filter((r) => r.runId !== e.runId), at: now },
+          }
         : state.seeded;
       const here = state.active[e.channelId];
       const run = here?.[e.runId];
@@ -270,21 +276,32 @@ export function applySteerEvent(state: SteerStoreState, event: SteerEvent, now =
   }
 }
 
-/** A message list arrived: which runs each person's message went into, and stopped replies already continued. */
-export function seedSteerMessages(state: SteerStoreState, channelId: string, list: Message[]): SteerStoreState {
+/**
+ * A message list arrived (asked at `askedAt`): which runs each person's message went into, and stopped replies already
+ * continued. Read again (a reconnect), it brings the runs a message went into or left meanwhile.
+ */
+export function seedSteerMessages(
+  state: SteerStoreState,
+  channelId: string,
+  list: Message[],
+  askedAt = Date.now(),
+): SteerStoreState {
   let seeded = state.seeded;
   let continued = state.continued;
   for (const m of list) {
-    const runIds = m.meta?.steeredRunIds;
-    if (m.author?.type === "person" && Array.isArray(runIds) && runIds.length > 0 && !seeded[m.id]) {
+    const runIds = Array.isArray(m.meta?.steeredRunIds) ? m.meta.steeredRunIds : [];
+    const kept = seeded[m.id];
+    if (m.author?.type === "person" && (kept ? askedAt >= kept.at : runIds.length > 0)) {
       const runs = runIds
         .filter((id): id is string => typeof id === "string")
         .map((runId) => ({
           runId,
           agentId: m.receipts?.handled.find((h) => h.runId === runId)?.agentId ?? null,
         }));
-      if (seeded === state.seeded) seeded = { ...state.seeded };
-      seeded[m.id] = { channelId, runs };
+      if (JSON.stringify(runs) !== JSON.stringify(kept?.runs)) {
+        if (seeded === state.seeded) seeded = { ...state.seeded };
+        seeded[m.id] = { channelId, runs, at: askedAt };
+      }
     }
     const next = continuedRunIdOf(m);
     if (next && continued[m.id] !== next) {
@@ -451,7 +468,8 @@ const subscribe = (listener: () => void) => {
 export const steerStore = {
   get: () => current,
   apply: (event: SteerEvent, now = Date.now()) => update(applySteerEvent(current, event, now)),
-  seed: (channelId: string, list: Message[]) => update(seedSteerMessages(current, channelId, list)),
+  seed: (channelId: string, list: Message[], askedAt?: number) =>
+    update(seedSteerMessages(current, channelId, list, askedAt)),
   reconcile: (channelId: string, runs: ActiveRun[], askedAt?: number) =>
     update(reconcileSteer(current, channelId, runs, askedAt)),
   subscribe,
