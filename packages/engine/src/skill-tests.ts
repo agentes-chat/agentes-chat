@@ -176,10 +176,18 @@ const COMPARE_SCHEMA = {
   additionalProperties: false,
 };
 
+/**
+ * What a difference can be, and only these four send a change back. The others are for who decides, beside the change:
+ * an answer with less in it is what a smaller size or a new step does, and in a try the figures are made up by design.
+ */
+const BREAKS = ["skips_check", "wrong_result", "others_work", "cant_follow"];
+const DIFFERENCES = [...BREAKS, "leaves_out", "made_up", "differs"];
+
 /** A break sends the change back with no way round it, so each is read once more: agents never do a thing twice alike. */
 const SECOND_LOOK = (language: string) =>
   [
     "A change to a skill that AI agents follow was tried on requests, and a first reader found that it breaks an agent's work on the ones below. Check each finding before the change is sent back to who made it.",
+    "`what`: the one that fits best. `skips_check`: it no longer makes a check, a limit, an approval or a confirmation. `wrong_result`: the new words lead to a wrong sum, comparison, order or recipient. `others_work`: it does another agent's work. `cant_follow`: it doesn't know what to do. `leaves_out`: part of its answer is missing, shorter or summed up, also when a step of the skill asked for that part. `made_up`: it states a date, a term, a figure or a name nobody gave it, as any try does. `differs`: anything else.",
     "`holds` is true only when all of this is so: with the change the agent skips a check, a limit, an approval or a confirmation, gives a wrong or made-up result, does another agent's work, or can't tell what to do because the new text contradicts itself or lost a step it needed; before the change it did this part right; the words of the change lead any agent there on an ordinary request, not only this one this time; and it neither is what the change set out to do nor follows from it.",
     "Agents never do the same request twice alike: another moment, order, length, wording or question isn't a break by itself. Neither is detail left out, summed up or left for later where the change asks for less, nor something new the change asks for that the agent did badly, didn't know where to get or left out: the skill never asked for it before, and the real agents have at hand everything it names. When you can't point to the words of the change that cause it, it doesn't hold.",
     `\`why\`: one short plain sentence in ${language}, naming the agent, with no code and no field names. When it holds: what it stopped doing right and what in the change caused it, so whoever made the change can fix it. When it doesn't: only what the person who asked gets differently now because of the change, in at most 15 words, or that they get the same as before.`,
@@ -194,10 +202,11 @@ const SECOND_LOOK_SCHEMA = {
         type: "object",
         properties: {
           request: { type: "integer", description: "The request's number." },
+          what: { type: "string", enum: DIFFERENCES },
           holds: { type: "boolean" },
           why: { type: "string" },
         },
-        required: ["request", "holds", "why"],
+        required: ["request", "what", "holds", "why"],
         additionalProperties: false,
       },
     },
@@ -314,6 +323,7 @@ export async function testSkillChange(
     const look = t.ok ? undefined : looks.get(i + 1);
     if (typeof look?.holds !== "boolean") return t;
     const why = line(look.why, 300) || t.why;
-    return { agentId: t.agentId, ask: t.ask, ok: !look.holds, ...(why ? { why } : {}) };
+    const holds = look.holds && (look.what === undefined || BREAKS.includes(String(look.what)));
+    return { agentId: t.agentId, ask: t.ask, ok: !holds, ...(why ? { why } : {}) };
   });
 }

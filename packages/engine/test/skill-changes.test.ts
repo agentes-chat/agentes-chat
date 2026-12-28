@@ -48,7 +48,7 @@ let verdict: { ok: boolean; why: string };
 /** How each request the change is tried on came out, and what the agent asked says of it. */
 let tried: { works: boolean; why: string };
 /** What the second look says of a break; null: it answers nothing. */
-let look: { holds: boolean; why: string } | null;
+let look: { what?: string; holds: boolean; why: string } | null;
 let opinion: { approve: boolean; why: string };
 /** The prompts of the last evaluation, by what they were for. */
 let prompts: { for: string; text: string }[];
@@ -295,6 +295,14 @@ describe("a change to a team skill by someone who doesn't answer for it (ADR 034
     expect(fine).toMatchObject({ version: 2, change: null });
     const [line] = await skillHistory(f.db, fine, f.org.id);
     expect(line?.why).toBe("Mostra a meta do mês.");
+    // Nor does one that only leaves something out of an answer, whatever the reader calls it: a skipped check does.
+    look = { what: "leaves_out", holds: true, why: "Deixa de fora os pedidos parados." };
+    expect(await save(rafa.id, skill.id, `${BODY}\n4. Só três linhas.`, 2)).toMatchObject({ version: 3, change: null });
+    look = { what: "skips_check", holds: true, why: "Não confere mais a planilha." };
+    expect(await save(rafa.id, skill.id, `${BODY}\n4. Só duas linhas.`, 3)).toMatchObject({
+      version: 3,
+      change: { status: "returned" },
+    });
   });
 
   test("where an agent approves: it lets in what it would, and leaves the rest to the person", async () => {

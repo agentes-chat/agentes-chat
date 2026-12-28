@@ -631,7 +631,6 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   flex: none;
   width: 24px;
   height: 20px;
-  translate: 0 2px;
   display: grid;
   place-items: center;
   color: var(--ok);
@@ -648,7 +647,6 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
 .sk-review__text {
   flex: 1;
   min-width: 0;
-  padding-top: var(--space-half);
   color: var(--ink2);
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -657,6 +655,10 @@ html:not([data-pointer]) .sk-row__link:focus-visible::after {
   font-weight: 600;
   color: var(--ink);
   margin-inline-end: var(--space-2);
+}
+/* A face is taller than a line: the first one stands on its middle. */
+.sk-review .ac-avatar + .sk-review__text {
+  padding-top: var(--space-half);
 }
 /* Its quiet actions start where the words do. */
 .sk-review > .sk-review__acts {
