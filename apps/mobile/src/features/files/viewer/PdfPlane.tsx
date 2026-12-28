@@ -9,7 +9,7 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { type LayoutChangeEvent, PixelRatio, StyleSheet, View } from "react-native";
+import { type LayoutChangeEvent, PixelRatio, Platform, StyleSheet, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { PdfView } from "react-native-pdf-light";
 import Animated, { type SharedValue, useAnimatedReaction, useSharedValue } from "react-native-reanimated";
@@ -55,6 +55,9 @@ const PAPER = corners(RADIUS.btn, RADIUS.btn, RADIUS.btn, RADIUS.xs);
 /** What the pages' places are until the file says how large they are. */
 const A4 = { width: 595, height: 842 };
 export const FIRST_SHEETS: PdfSheet[] = pdfLayout([A4, A4]);
+
+/** The most dots one page is drawn with. Android holds each of them twice while it draws it. */
+const MOST_DOTS = Platform.OS === "android" ? 8_000_000 : 12_000_000;
 
 type Tells = Parameters<typeof usePdfGestures>[1];
 
@@ -179,7 +182,7 @@ const Page = memo(function Page({
             <LoadFailed size="panel" title={t("mobile.files.talk.pdfFailed")} busy={busy} onRetry={nothing} />
           </LaidOut>
         ) : stays ? (
-          <LaidOut w={PAGE_W} h={h} k={drawnAt(h, whole, times, PixelRatio.get())}>
+          <LaidOut w={PAGE_W} h={h} k={drawnAt(h, whole, times, PixelRatio.get(), MOST_DOTS)}>
             <PdfView
               source={path}
               page={index}

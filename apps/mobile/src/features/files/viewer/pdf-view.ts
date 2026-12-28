@@ -52,7 +52,7 @@ export const wholePage = (width: number) => {
 };
 
 /** How many times closer than that one comes: with two fingers at most, and with a double tap. */
-const CLOSEST = 5;
+const CLOSEST = 4;
 const CLOSER = 2.5;
 /** This little closer it is as good as whole. */
 const NEARLY = 1.08;
@@ -246,13 +246,15 @@ export function pagesOf({ first, last, from, to }: PdfLaid, count: number): numb
   return pages;
 }
 
-/** The most dots a page is drawn with, all in all and along its longer side: what a phone and its screen hold. */
-const MOST_DOTS = 12_000_000;
+/** The most dots a page is drawn with along its longer side: as many as a phone's screen takes. */
 const MOST_ALONG = 8192;
 
-/** How many points a unit of a page `h` tall is drawn at, `times` as large as whole, on a screen of `px` dots a point. */
-export function drawnAt(h: number, whole: number, times: number, px: number): number {
+/**
+ * How many points a unit of a page `h` tall is drawn at, `times` as large as whole, on a screen of `px` dots a point and
+ * with no more than `most` dots in all.
+ */
+export function drawnAt(h: number, whole: number, times: number, px: number, most: number): number {
   const k = whole * times;
   const [across, down] = [PAGE_W * k * px, h * k * px];
-  return k * Math.min(1, Math.sqrt(MOST_DOTS / (across * down)), MOST_ALONG / Math.max(across, down));
+  return k * Math.min(1, Math.sqrt(most / (across * down)), MOST_ALONG / Math.max(across, down));
 }
