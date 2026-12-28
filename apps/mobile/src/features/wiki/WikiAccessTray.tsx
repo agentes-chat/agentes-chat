@@ -205,7 +205,7 @@ function Form({
       onChange: (next) => setDraft((d) => ({ ...d, [group]: { ...d[group], [key]: next } })),
     };
   };
-  const base = (key: "people" | "agents", label: string, icon: "person"): AccessListRow<WikiLevel> => ({
+  const base = (key: "people" | "agents", label: string, icon: "globe" | "agent"): AccessListRow<WikiLevel> => ({
     key,
     icon,
     label,
@@ -232,8 +232,8 @@ function Form({
         <AccessList
           levelName={levelName}
           rows={[
-            base("people", t("wiki.audienceEveryone"), "person"),
-            base("agents", t("wiki.audienceAgentsAll"), "person"),
+            base("people", t("wiki.audienceEveryone"), "globe"),
+            base("agents", t("wiki.audienceAgentsAll"), "agent"),
           ]}
         />
         <AccessList

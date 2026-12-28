@@ -171,6 +171,7 @@ function Chips({ p, keeps }: { p: WikiPageSummary & Partial<WikiPage>; keeps: bo
   const wrote = last(p);
   // A list of people is named. One with roles or agents in it says that it is limited: its tray says to whom.
   const named = p.audience && !p.agentIds && p.audience.roleIds.length === 0 ? p.audience.userIds : null;
+  const limits = named ? upperFirst(sees({ mode: "people", userIds: named }), i18n.language) : t("wiki.restricted");
   const reads = p.reads?.total ? p.reads : null;
   return (
     <>
@@ -182,8 +183,8 @@ function Chips({ p, keeps }: { p: WikiPageSummary & Partial<WikiPage>; keeps: bo
       />
       {p.audience || p.agentIds ? (
         <PageChip
-          label={named ? upperFirst(sees({ mode: "people", userIds: named }), i18n.language) : t("wiki.restricted")}
-          said={t(p.audience ? "wiki.restrictedHint" : "wiki.audienceAgentsOnlyHint")}
+          label={limits}
+          said={`${limits}, ${t(p.audience ? "wiki.restrictedHint" : "wiki.audienceAgentsOnlyHint")}`}
           leading={(color) => <Icon name="lock" size={18} color={color} />}
           onPress={keeps ? () => sheet.open(<WikiWhoSees page={p} />) : undefined}
         />
@@ -191,13 +192,13 @@ function Chips({ p, keeps }: { p: WikiPageSummary & Partial<WikiPage>; keeps: bo
       {p.locked ? (
         <PageChip
           label={t("wiki.locked")}
-          said={t("wiki.lockedHint")}
+          said={`${t("wiki.locked")}, ${t("wiki.lockedHint")}`}
           leading={(color) => <Icon name="shield" size={18} color={color} />}
         />
       ) : p.canEdit === false ? (
         <PageChip
           label={t("wiki.readOnly")}
-          said={t("wiki.readOnlyHint")}
+          said={`${t("wiki.readOnly")}, ${t("wiki.readOnlyHint")}`}
           leading={(color) => <Icon name="eye" size={18} color={color} />}
         />
       ) : null}
