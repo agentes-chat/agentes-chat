@@ -307,6 +307,7 @@ function VoiceSetupOffer({ card }: { card: Extract<Card, { kind: "voice_setup" }
               ? t("voice.setup.ask", { name: owner.name })
               : null
       }
+      aside={!isOwner}
       onAction={() =>
         isOwner
           ? install.mutate(undefined, {
