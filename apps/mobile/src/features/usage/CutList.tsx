@@ -191,6 +191,10 @@ function BudgetLine({ percent, text }: GroupBudget) {
   const level = budgetLevel(percent);
   return (
     <View style={styles.budget}>
+      {/* First its words, as on the web: the row's share of the whole period, right over the bar, read as the bar's. */}
+      <Text variant="caption" tone="muted" style={styles.tabular}>
+        {text}
+      </Text>
       {/* The words say it all. */}
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Meter
@@ -200,9 +204,6 @@ function BudgetLine({ percent, text }: GroupBudget) {
           {...(level ? { color: level === "over" ? c.danger : c.warn } : {})}
         />
       </View>
-      <Text variant="caption" tone="muted" style={styles.tabular}>
-        {text}
-      </Text>
     </View>
   );
 }
