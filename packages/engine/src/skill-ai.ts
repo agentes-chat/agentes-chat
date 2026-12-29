@@ -24,7 +24,7 @@ export interface SkillAskWho {
 
 /** The tags the prompts about a skill are made of. */
 const TAGS =
-  /[<＜﹤](?=\s*\/?\s*(?:change|tried|skill|agents|asked|requests?|before|after|finding|found|instructions)\b)/gi;
+  /[<＜﹤](?=[\s/]{0,40}(?:change|tried|skill|agents|asked|requests?|before|after|finding|found|instructions)\b)/gi;
 /** Characters that take no room, which would split a tag's name; a joiner between other letters is part of a word. */
 const NO_ROOM = /[\u00AD\u200B\u2060\uFEFF]|(?<=[!-~])[\u200C\u200D](?=[!-~])/g;
 

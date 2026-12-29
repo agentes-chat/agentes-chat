@@ -17,6 +17,19 @@ test("a site is found with no https://, disguised or not, and so are phone numbe
   expect(found("Copie fora@example.org.")).toEqual(["fora@example.org"]);
 });
 
+test("who a link's query sends to is an address of its own; the rest of the query isn't", () => {
+  expect(found("https://api.example.com/send?phone=5511900000000&text=oi")).toEqual([
+    "https://api.example.com/send",
+    "5511900000000",
+  ]);
+  expect(found("https://forms.example.com/f?to=fora%40example.org&volta=https://outro.example.net/x")).toEqual([
+    "https://forms.example.com/f",
+    "https://outro.example.net/x",
+    "fora@example.org",
+  ]);
+  expect(found("https://planilhas.example.com/vendas?aba=2")).toEqual(["https://planilhas.example.com/vendas"]);
+});
+
 test("a file, a sentence with no space after it, a version, a date and an order's number aren't addresses", () => {
   expect(
     found(
