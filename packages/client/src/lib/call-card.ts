@@ -24,6 +24,7 @@ import { toCsv } from "./artifacts";
 import { daysBetween, nextLabel, upcomingAt } from "./format";
 import { taskClock } from "./task-manager";
 import { slugify } from "./text";
+import { norm } from "./tool-review";
 
 /**
  * A call's recap card from its message's `meta.callRecap` (ADR 0297), checked field by field: a card from a newer
@@ -48,10 +49,12 @@ function itemOf(v: unknown, i: number): CallRecapItem | null {
   if (!isObj(v)) return null;
   const text = str(v.text)?.trim();
   if (!text) return null;
+  const ownerName = str(v.ownerName);
   return {
     id: str(v.id) ?? String(i),
     text,
     owner: ownerOf(v.owner),
+    ...(ownerName ? { ownerName } : {}),
     due: str(v.due),
     taskNumber: typeof v.taskNumber === "number" ? v.taskNumber : null,
   };
@@ -121,7 +124,8 @@ export function callRecapOf(meta: unknown): CallRecapCard | null {
     ...(c.outside === true ? { outside: true } : {}),
     outsiders: list(c.outsiders).flatMap((p) => {
       const name = isObj(p) && str(p.name);
-      return name ? [{ name }] : [];
+      const userId = isObj(p) && str(p.userId);
+      return name ? [{ name, ...(userId ? { userId } : {}) }] : [];
     }),
   };
 }
@@ -183,12 +187,36 @@ export const missedCallWords = (line: CallMissedLine, me: string | null) =>
     ? ({ said: "call.missed.noAnswer", call: "call.ended.again" } as const)
     : ({ said: "chat.body.call_missed", call: "call.missed.callBack" } as const);
 
-/** Everyone a recap names: the workspace's own, then the people its meeting showed that nobody recognised. */
+/**
+ * Everyone a recap names: the workspace's own, then the people its meeting showed that nobody recognised, with the
+ * member whose picture stands for that name as their `id`. For faces and names alone: it proves nothing of who they are.
+ */
 export const recapPeople = (
   card: Pick<CallRecapCard, "participants" | "outsiders">,
 ): { kind: CallParticipantKind; id: string | null; name: string }[] => [
   ...card.participants,
-  ...(card.outsiders ?? []).map(({ name }) => ({ kind: "person" as const, id: null, name })),
+  ...(card.outsiders ?? []).map(({ name, userId }) => ({ kind: "person" as const, id: userId ?? null, name })),
+];
+
+/** How many people were there: an agent in the call is no one who joined. */
+export const recapJoined = (card: Pick<CallRecapCard, "participants" | "outsiders">) =>
+  recapPeople(card).filter((p) => p.kind === "person").length;
+
+const RECAP_ROWS = 3;
+const RECAP_MORE_ROWS = 10;
+/**
+ * How many of a list's `total` rows its card shows after `presses` of "and N more": the first few, then some more each
+ * time. A single row is never held back, since the button would take its place.
+ */
+export function recapRowsShown(total: number, presses: number) {
+  const shown = RECAP_ROWS + RECAP_MORE_ROWS * presses;
+  return total <= shown + 1 ? total : shown;
+}
+
+/** A recap's action items in the order they are shown: the ones with a task first, each part in the call's order. */
+export const recapSteps = ({ actionItems }: Pick<CallRecapCard, "actionItems">) => [
+  ...actionItems.filter((item) => item.taskNumber !== null),
+  ...actionItems.filter((item) => item.taskNumber === null),
 ];
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -416,8 +444,22 @@ export function recapStateOf(card: CallRecapCard, now = Date.now()): CallRecapSt
   return card.state === "writing" && stopped ? "failed" : card.state;
 }
 
-/** Whether "Make tasks" can still be pressed: once, and only with items to make. */
-export const recapCanMakeTasks = (card: CallRecapCard) => card.state === "posted" && card.actionItems.length > 0;
+/**
+ * The one member with exactly this full name, case and accents aside, to propose for a step its meeting says by name
+ * (`ownerName`). Null for a name two members have. A name proves nothing: a person confirms it.
+ */
+export function memberNamed<T extends { name: string }>(members: readonly T[], name: string): T | null {
+  const plain = (s: string) => norm(s).trim().replace(/\s+/g, " ");
+  const wanted = plain(name);
+  const same = wanted ? members.filter((m) => plain(m.name) === wanted) : [];
+  return same.length === 1 ? (same[0] ?? null) : null;
+}
+
+/** The action items "Create tasks" still offers: the ones with no task. */
+export const recapStepsLeft = (card: CallRecapCard) =>
+  card.state === "posted" || card.state === "tasks_made"
+    ? card.actionItems.filter((item) => item.taskNumber === null)
+    : [];
 
 /** `u:<userId>` / `a:<agentId>`: how the media server and the transcript name who speaks. */
 export function callIdentity(kind: CallParticipantKind, id: string): string {

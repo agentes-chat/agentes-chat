@@ -118,7 +118,8 @@ export interface WorkActor {
 }
 export type IssueSource =
   | { type: "manual" }
-  | { type: "message"; channelId: string; messageId: string }
+  /** `itemId`: the step of that message's call recap it was made of. */
+  | { type: "message"; channelId: string; messageId: string; itemId?: string }
   | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
   | { type: "webhook"; provider: string };
 

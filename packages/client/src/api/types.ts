@@ -5497,7 +5497,7 @@ export interface Issue {
   /** Where it came from: "a partir de uma mensagem no #produto". */
   source:
     | { type: "manual" }
-    | { type: "message"; channelId: string; messageId: string }
+    | { type: "message"; channelId: string; messageId: string; itemId?: string }
     | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
     | { type: "webhook"; provider: string };
   /** The channel it lives in (from a message, or chosen). */

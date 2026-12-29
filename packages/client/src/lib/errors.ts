@@ -76,6 +76,7 @@ const KNOWN = {
   "call.person_not_member": "errors.call.personNotMember",
   "call.person_self": "errors.call.personSelf",
   "call.person_may_not": "errors.call.personMayNot",
+  "call.task_people": "errors.call.taskPeople",
   "call.guest_invite": "errors.call.guestInvite",
   "call.not_found": "errors.said.gone",
   "call.voice_not_found": "errors.said.gone",
