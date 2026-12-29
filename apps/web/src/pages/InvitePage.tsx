@@ -53,14 +53,22 @@ import {
 } from "@agenteschat/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useNavigate } from "@tanstack/react-router";
-import { type FormEvent, type KeyboardEvent, type ReactNode, type Ref, useEffect, useRef, useState } from "react";
+import {
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
 import { useAuth } from "@/auth/context";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell, OpenAgentesButton } from "@/components/AuthLayout";
 import { OrgMark } from "@/components/ProfilePhoto";
-import { SecondStep } from "@/components/SecondStep";
 import { prepareBurst } from "@/components/Sky";
 import { rememberSignIn, SocialButtons, useSocialProviders } from "@/components/SocialButtons";
 import { useNow } from "@/hooks/useNow";
@@ -69,6 +77,7 @@ import { TYPED_VALUES } from "@/i18n";
 import { Trans } from "@/i18n/Trans";
 import { inDesktopApp } from "@/lib/desktop";
 import { useHumanCheck } from "@/lib/human-check";
+import { preloadable } from "@/lib/lazy-dialog";
 import { lookOf } from "@/lib/look";
 import { useOpenJoined } from "@/lib/member-welcome";
 import { publicOrigin } from "@/lib/public-origin";
@@ -76,6 +85,9 @@ import { softBreaks } from "@/lib/soft-breaks";
 import { STORAGE_KEYS, sessionStore } from "@/lib/storage";
 import { NameHint, PasswordHelp, passwordHelp, TermsLine } from "@/pages/AuthPage";
 import "./invite.css";
+
+/** Loaded once a right password asks for it: the sign-in pages are in the first load, and few accounts have it on. */
+const SecondStep = preloadable(() => import("@/components/SecondStep").then((m) => m.SecondStep));
 
 /**
  * An invitation's page (ADR 0090), in the sign-in's language: the workspace on top, its first agent asking one thing
@@ -615,6 +627,7 @@ function EmailInvitation({
       );
       if (!result.ok) {
         if (result.code === TWO_STEP_NEEDED) {
+          await SecondStep.load().catch(() => null);
           setSecond(true);
           return false;
         }
@@ -877,19 +890,21 @@ function EmailInvitation({
   if (second)
     return (
       <AuthShell>
-        <SecondStep
-          onDone={() => {
-            setSecond(false);
-            rememberSignIn("email");
-            void run(() => accept(true));
-          }}
-          onStartOver={(why) => {
-            setSecond(false);
-            setPassword("");
-            go("password");
-            if (why) setError(why);
-          }}
-        />
+        <Suspense fallback={null}>
+          <SecondStep
+            onDone={() => {
+              setSecond(false);
+              rememberSignIn("email");
+              void run(() => accept(true));
+            }}
+            onStartOver={(why) => {
+              setSecond(false);
+              setPassword("");
+              go("password");
+              if (why) setError(why);
+            }}
+          />
+        </Suspense>
       </AuthShell>
     );
 
