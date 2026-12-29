@@ -169,6 +169,7 @@ import { NetworkChangingError, RUNNER_VERSION, RunnerError } from "./errors";
 import { agentsGoLast, spawnBehind } from "./exec";
 import { cachedExecutors, EXECUTORS_TTL_MS, type ExecutorRun, inHomeDirs, setCodexForAgents } from "./executors";
 import type { AskFolder } from "./folder-ask";
+import { freeSlice, type SliceFull } from "./full-slice";
 import { systemGitCache } from "./git";
 import {
   closeIdleUnderPressure,
@@ -947,6 +948,7 @@ export class RunnerDaemon implements RequestObserver {
           }
         : {}),
       orgId: () => this.config?.orgId,
+      ...(system ? { accountsOrg: () => (this.stored?.managedBy === "host" ? this.stored.orgId : undefined) } : {}),
       log: opts.log,
       agySandbox: (state) => {
         agySandbox.keep(state);
@@ -2039,6 +2041,16 @@ export class RunnerDaemon implements RequestObserver {
                 makeUser(user);
                 await prepareInBackground(user, signal);
               },
+            }),
+        ...(this.opts.workers
+          ? {}
+          : {
+              freeSlice: (agentId: string, full: SliceFull, idle: () => boolean) =>
+                freeSlice(full, {
+                  kept: () => ({ desktop: this.desktops.processes(agentId), held: this.holds?.keeps(agentId) }),
+                  idle,
+                  log,
+                }),
             }),
         stopAccountScopes: (uid) => this.accountUsers?.stopScopes(uid),
         toolNotice: (agentId, notice) => accountBrains?.toolNotice(agentId, notice),
