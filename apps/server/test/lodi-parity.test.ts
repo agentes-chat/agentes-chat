@@ -65,6 +65,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   "POST /api/app/account/email": PROVES_WHO,
   "POST /api/app/me/password": PROVES_WHO,
+  "DELETE /api/app/me/sessions": PROVES_WHO,
   "DELETE /api/app/me/sign-ins/:provider": PROVES_WHO,
   "POST /api/app/phone-sign-in": PROVES_WHO,
   "POST /api/app/sign-in-options": PROVES_WHO,

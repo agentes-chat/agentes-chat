@@ -16326,7 +16326,7 @@
         "password": "Password",
         "email_code": "Codice via email",
         "second_step": "Secondo passaggio",
-        "device": "Altro dispositivo",
+        "device": "Da un altro dispositivo",
         "owner": "Chiave del proprietario"
       }
     }

@@ -574,6 +574,7 @@ const APP_ONLY: Record<string, string> = {
   "DELETE /api/app/me/meeting-google": IDENTITY,
   "POST /api/app/me/meeting-google/skip": IDENTITY,
   "POST /api/app/me/password": IDENTITY,
+  "DELETE /api/app/me/sessions": IDENTITY,
   "DELETE /api/app/me/sign-ins/:provider": IDENTITY,
   "DELETE /api/app/me/surface-links/:id": IDENTITY,
   "POST /api/app/me/surface-links/:id/confirm": IDENTITY,

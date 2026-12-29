@@ -15155,7 +15155,7 @@
         "password": "密码",
         "email_code": "邮件验证码",
         "second_step": "第二步验证",
-        "device": "其他设备",
+        "device": "来自其他设备",
         "owner": "所有者密钥"
       }
     }

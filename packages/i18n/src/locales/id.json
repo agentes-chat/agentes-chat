@@ -15139,7 +15139,7 @@
         "password": "Kata sandi",
         "email_code": "Kode lewat email",
         "second_step": "Langkah kedua",
-        "device": "Perangkat lain",
+        "device": "Dari perangkat lain",
         "owner": "Kunci pemilik"
       }
     }

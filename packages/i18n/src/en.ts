@@ -17272,7 +17272,7 @@ export const en = {
         email_code: "Emailed code",
         second_step: "Second step",
         /** Another signed-in device of theirs handed the sign-in over (a QR code, a link). */
-        device: "Another device",
+        device: "From another device",
         /** The key of whoever runs the server. */
         owner: "Owner key",
       },

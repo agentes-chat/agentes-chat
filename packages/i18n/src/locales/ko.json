@@ -15078,7 +15078,7 @@
         "password": "비밀번호",
         "email_code": "이메일 코드",
         "second_step": "2단계 인증",
-        "device": "다른 기기",
+        "device": "다른 기기에서",
         "owner": "소유자 키"
       }
     }

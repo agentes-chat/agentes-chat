@@ -63,6 +63,7 @@ export const EMAILS: Record<string, Sample | ((locale: EmailLocale) => Sample)> 
   },
   new_sign_in: {
     kind: "new_sign_in",
+    locale: "en",
     at: DUE,
     timeZone: "America/New_York",
     client: "web",

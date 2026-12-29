@@ -16915,7 +16915,7 @@
         "password": "Hasło",
         "email_code": "Kod z e-maila",
         "second_step": "Drugi krok",
-        "device": "Inne urządzenie",
+        "device": "Z innego urządzenia",
         "owner": "Klucz właściciela"
       }
     }

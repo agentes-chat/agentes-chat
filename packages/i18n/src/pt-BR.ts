@@ -16838,7 +16838,7 @@ export const ptBR = {
         password: "Senha",
         email_code: "Código por e-mail",
         second_step: "Segunda etapa",
-        device: "Outro aparelho",
+        device: "Por outro aparelho",
         owner: "Chave do dono",
       },
     },

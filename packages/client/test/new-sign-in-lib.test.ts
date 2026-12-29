@@ -30,7 +30,7 @@ test("a new sign-in says what the device said of itself, and opens the recent si
   expect(newSignInLine(en, notice({ browser: "desktop", os: "darwin" }))).toBe(
     "New sign-in to your account: Desktop app · macOS",
   );
-  const account = { to: "/org/$orgId/settings/$section", params: { section: "account" } };
+  const account = { to: "/org/$orgId/settings/$section", params: { section: "account" } } as const;
   expect(openTarget(chrome)).toEqual({ ...account, search: { account: "sign-ins" } });
   expect(openTarget(notice({ reason: "github", title: "eve-gh" }))).toEqual(account);
 });

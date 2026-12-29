@@ -16299,7 +16299,7 @@
         "password": "Mot de passe",
         "email_code": "Code par e-mail",
         "second_step": "Deuxième étape",
-        "device": "Autre appareil",
+        "device": "Depuis un autre appareil",
         "owner": "Clé du propriétaire"
       }
     }

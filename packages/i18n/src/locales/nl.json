@@ -15788,7 +15788,7 @@
         "password": "Wachtwoord",
         "email_code": "Code per e-mail",
         "second_step": "Tweede stap",
-        "device": "Ander apparaat",
+        "device": "Vanaf een ander apparaat",
         "owner": "Eigenaarssleutel"
       }
     }

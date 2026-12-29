@@ -474,7 +474,6 @@ export type OpenTarget =
       to: "/org/$orgId/settings/$section";
       params: {
         section:
-          | "account"
           | "computers"
           | "members"
           | "invites"
@@ -486,6 +485,12 @@ export type OpenTarget =
           | "voice"
           | "email";
       };
+    }
+  | {
+      to: "/org/$orgId/settings/$section";
+      params: { section: "account" };
+      /** The dialog Your account opens with. */
+      search?: { account: typeof RECENT_SIGN_INS_OPEN };
     }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
   | { to: "/org/$orgId/dashboards" }

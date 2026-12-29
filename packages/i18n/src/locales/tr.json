@@ -15650,7 +15650,7 @@
         "password": "Şifre",
         "email_code": "E-posta kodu",
         "second_step": "İkinci adım",
-        "device": "Başka bir cihaz",
+        "device": "Başka bir cihazdan",
         "owner": "Sahip anahtarı"
       }
     }

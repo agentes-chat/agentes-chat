@@ -4,7 +4,7 @@ import { signInPlace, signInProgram, signInWhen } from "@agenteschat/client/lib/
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { GroupedFooter, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import { Button, GroupedFooter, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { openWebPath } from "../links/open-web";
 import { LoadFailed } from "../shared/FirstUse";
@@ -23,7 +23,24 @@ export function RecentSignInsPage() {
   const hasPassword = useMe().data?.user.hasPassword !== false;
   const refused = list.data?.refused ?? 0;
   return (
-    <Page title={t("signIns.recent.title")} onRefresh={() => list.refetch()}>
+    <Page
+      title={t("signIns.recent.title")}
+      onRefresh={() => list.refetch()}
+      footer={
+        <Button
+          variant="primary"
+          wide
+          label={t("signIns.recent.signOutOthers")}
+          loading={others.isPending}
+          onPress={() =>
+            others.mutate(undefined, {
+              onSuccess: () => toast({ title: t("signIns.recent.signedOutOthers") }),
+              onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+            })
+          }
+        />
+      }
+    >
       <View style={{ paddingTop: SPACE[4] }}>
         {list.isError && !list.data ? (
           <LoadFailed onRetry={() => void list.refetch()} />
@@ -46,17 +63,6 @@ export function RecentSignInsPage() {
         <GroupedFooter>{t("signIns.recent.notYou")}</GroupedFooter>
         <View style={{ paddingTop: SPACE[6] }}>
           <GroupedList>
-            <GroupedRow
-              icon="out"
-              label={t("signIns.recent.signOutOthers")}
-              disabled={others.isPending}
-              onPress={() =>
-                others.mutate(undefined, {
-                  onSuccess: () => toast({ title: t("signIns.recent.signedOutOthers") }),
-                  onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-                })
-              }
-            />
             <GroupedRow
               icon="lock"
               label={t(hasPassword ? "shell.newPassword" : "shell.addPassword")}

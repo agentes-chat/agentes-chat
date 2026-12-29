@@ -15084,7 +15084,7 @@
         "password": "パスワード",
         "email_code": "メールのコード",
         "second_step": "2 段階目の確認",
-        "device": "別のデバイス",
+        "device": "別のデバイスから",
         "owner": "オーナーキー"
       }
     }

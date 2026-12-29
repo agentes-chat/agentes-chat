@@ -15721,7 +15721,7 @@
         "password": "Passwort",
         "email_code": "Code per E-Mail",
         "second_step": "Zweiter Schritt",
-        "device": "Anderes Gerät",
+        "device": "Über ein anderes Gerät",
         "owner": "Inhaberschlüssel"
       }
     }

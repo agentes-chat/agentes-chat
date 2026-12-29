@@ -16225,7 +16225,7 @@
         "password": "Contraseña",
         "email_code": "Código por correo",
         "second_step": "Segundo paso",
-        "device": "Otro dispositivo",
+        "device": "Desde otro dispositivo",
         "owner": "Clave del propietario"
       }
     }
