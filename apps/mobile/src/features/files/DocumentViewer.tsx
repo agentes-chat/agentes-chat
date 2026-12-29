@@ -55,8 +55,8 @@ const SIDEWAYS: ReadonlySet<FileView> = new Set(["pdf", "sheet"]);
 
 /**
  * A file opened from a message, the Drive or a link, on a page of its own (ADR 0339): its name as the title, what one
- * must know of it under that, a copy to send and its menu in the bar (`useFilePage`), and under them the file itself, as
- * its kind reads best (`PAGES`). A new version of it takes the place of the one shown.
+ * must know of it under that, a copy to send and its menu in the bar (`useFilePage`), and under them the file itself,
+ * as its kind reads best (`PAGES`). A new version of it takes the place of the one shown.
  *
  * Pictures and videos open straight in the picture viewer (`openFile`) and live files on their own screens (ADR 0196).
  * One reached here anyway, by a link that didn't say what it was, goes on there, and a link to a message of a picture's
@@ -104,7 +104,7 @@ function Document({ id, version, focusId = null }: DocumentProps) {
       </View>
     ) : (
       <PaperScreen title="">
-        <LoadFailed error={query.error} busy={query.isFetching} onRetry={() => void query.refetch()} />
+        <LoadFailed size="page" error={query.error} busy={query.isFetching} onRetry={() => void query.refetch()} />
       </PaperScreen>
     );
   if (!detail || !info || media)

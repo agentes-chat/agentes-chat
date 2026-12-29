@@ -7,7 +7,7 @@ import { CodeText } from "../../chat/CodeCard";
 import { PaperList } from "../../shared/PaperList";
 import { documentText } from "../document-preview";
 import { fileInfo, textChunks } from "../logic";
-import { TextComing, useFileText } from "./file-text";
+import { NoText, useFileText } from "./file-text";
 import { useFilePage } from "./useFilePage";
 
 const NONE: string[] = [];
@@ -22,9 +22,10 @@ export function TextFile({ detail }: { detail: ArtifactDetail }) {
   const text = useFileText(detail);
   const source = text.data;
   const { formatted, language } = useMemo(() => documentText(name, mime, source ?? ""), [name, mime, source]);
+  const code = language !== "" || detail.content.kind === "diagram";
   const [raw, setRaw] = useState(false);
   const shown = raw ? source : (formatted ?? source);
-  const pieces = useMemo(() => (shown === undefined ? NONE : textChunks(shown)), [shown]);
+  const pieces = useMemo(() => (shown?.trim() ? textChunks(shown) : NONE), [shown]);
   const asWritten: HeaderMenuItem = {
     icon: "code",
     sf: "chevron.left.forwardslash.chevron.right",
@@ -43,17 +44,21 @@ export function TextFile({ detail }: { detail: ArtifactDetail }) {
       initialNumToRender={1}
       maxToRenderPerBatch={2}
       windowSize={5}
-      renderItem={({ item }) => <Piece text={item} language={language} />}
-      ListEmptyComponent={<TextComing text={text} />}
+      renderItem={({ item }) =>
+        code ? (
+          <Code text={item} language={language} />
+        ) : (
+          <Text selectable tone="ink2">
+            {item}
+          </Text>
+        )
+      }
+      ListEmptyComponent={<NoText text={text} />}
     />
   );
 }
 
-const Piece = memo(function Piece({ text, language }: { text: string; language: string }) {
-  if (language) return <CodeText lines={highlightCode(text, language)} wrap />;
-  return (
-    <Text selectable tone="ink2">
-      {text}
-    </Text>
-  );
+/** A piece is coloured once. */
+const Code = memo(function Code({ text, language }: { text: string; language: string }) {
+  return <CodeText lines={highlightCode(text, language)} wrap />;
 });

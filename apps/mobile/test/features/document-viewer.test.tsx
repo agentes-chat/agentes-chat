@@ -67,6 +67,16 @@ test("Markdown reads as a page, one too long for that as it was written", async 
   expect(words()).toContain("# Launch");
 });
 
+test("a file with nothing written in it says so", async () => {
+  for (const [name, type] of [
+    ["notes.txt", "text/plain"],
+    ["plan.md", "text/markdown"],
+  ] as const) {
+    await openFile(fileOf(upload(name, type, "\n")));
+    expect(words()).toContain("Empty for now.");
+  }
+});
+
 test("a change of code reads file by file, a diagram as its source", async () => {
   const files = [
     { path: "src/price.ts", patch: "@@ -1 +1 @@\n-const price = 10;\n+const price = 12;" },

@@ -6,7 +6,7 @@ import { PaperList } from "../../shared/PaperList";
 import { type DocBlock, docBlocks } from "../../wiki/logic";
 import { BLOCK_GAP, WikiBlock } from "../../wiki/WikiDoc";
 import { readsAsPage } from "../document-preview";
-import { TextComing, useFileText } from "./file-text";
+import { NoText, useFileText } from "./file-text";
 import { TextFile } from "./TextFile";
 import { useFilePage } from "./useFilePage";
 
@@ -31,7 +31,7 @@ export function MarkdownFile({ detail }: { detail: ArtifactDetail }) {
           <WikiBlock block={item} />
         </View>
       )}
-      ListEmptyComponent={<TextComing text={text} />}
+      ListEmptyComponent={<NoText text={text} />}
     />
   );
 }

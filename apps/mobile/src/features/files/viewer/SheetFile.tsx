@@ -112,6 +112,7 @@ export function SheetFile({ detail }: { detail: ArtifactDetail }) {
     return (
       <PaperScreen {...page}>
         <LoadFailed
+          size="page"
           error={preview.error ?? undefined}
           busy={preview.isFetching}
           onRetry={() => void preview.refetch()}

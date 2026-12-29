@@ -39,9 +39,9 @@ const NONE: ReadonlySet<number> = new Set();
 
 /**
  * A PDF (ADR 0208, ADR 0339): its pages under the file's title, which goes up with them, from a copy in the phone's
- * cache, read once per version. The glass at the foot says what one may ask about it and which page one is on, and is the
- * way through them all. A finger held on a page marks that spot, and the glass takes the words about it with the pin in
- * sight over the keyboard. A tap on a pin opens what was said there.
+ * cache, read once per version. The glass at the foot says what one may ask about it and which page one is on, and is
+ * the way through them all. A finger held on a page marks that spot, and the glass takes the words about it with the
+ * pin in sight over the keyboard. A tap on a pin opens what was said there.
  */
 export function PdfFile({ detail }: { detail: ArtifactDetail }) {
   const { t } = useTranslation();
@@ -200,6 +200,7 @@ export function PdfFile({ detail }: { detail: ArtifactDetail }) {
     return (
       <PaperScreen {...page}>
         <LoadFailed
+          size="page"
           title={t("mobile.files.talk.pdfFailed")}
           error={copy.error ?? undefined}
           busy={copy.isFetching || sizes.isFetching}

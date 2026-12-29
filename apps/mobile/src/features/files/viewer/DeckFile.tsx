@@ -85,6 +85,7 @@ export function DeckFile({ detail }: { detail: ArtifactDetail }) {
       ListEmptyComponent={
         preview.isError || (preview.data && !deck) ? (
           <LoadFailed
+            size="page"
             error={preview.error ?? undefined}
             busy={preview.isFetching}
             onRetry={() => void preview.refetch()}

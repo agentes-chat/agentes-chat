@@ -1,6 +1,7 @@
 import { type ArtifactDetail, useApi } from "@agenteschat/client";
 import { useQuery } from "@tanstack/react-query";
-import { useFontScale } from "@/ui";
+import { useTranslation } from "react-i18next";
+import { Text, useFontScale } from "@/ui";
 import { textLineOf } from "@/ui/Text";
 import { LoadFailed } from "../../shared/FirstUse";
 import { useOrgId } from "../../shared/hooks";
@@ -19,9 +20,11 @@ export function useFileText(detail: ArtifactDetail, enabled = true) {
   });
 }
 
-/** Where they will stand, while they come or once they didn't. */
-export function TextComing({ text }: { text: ReturnType<typeof useFileText> }) {
+/** In their place, while they come, once they didn't, or where there are none. */
+export function NoText({ text }: { text: ReturnType<typeof useFileText> }) {
+  const { t } = useTranslation();
   const { height } = textLineOf("body", useFontScale());
-  if (text.isError) return <LoadFailed error={text.error} busy={text.isFetching} onRetry={() => void text.refetch()} />;
-  return text.data === undefined ? <TextBones line={height} /> : null;
+  if (text.isError)
+    return <LoadFailed size="page" error={text.error} busy={text.isFetching} onRetry={() => void text.refetch()} />;
+  return text.data === undefined ? <TextBones line={height} /> : <Text tone="muted">{t("missions.files.empty")}</Text>;
 }
