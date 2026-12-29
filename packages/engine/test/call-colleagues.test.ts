@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { createFakeVoiceService, type FakeVoiceService } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import type { ModelRequest } from "@agenteschat/providers";
 import {
   applyVoiceEvents,
   type CallsEngine,
@@ -39,23 +38,26 @@ let held: string[] = [];
 const says: Record<string, string> = { stock: "There are 64 lamps.", yard: "Two chairs." };
 let stock: { id: string };
 let yard: { id: string };
-let requests: { from: "asker" | "colleague"; request: ModelRequest }[] = [];
+let judged: string | undefined;
+/** What each model call read last, and the tools it had. */
+let requests: { from: "asker" | "colleague"; read: string; tools: string[] }[] = [];
 
 beforeAll(async () => {
   f = await setup({
     askAgent: true,
     sayNow: true,
+    judge: (kind) => (kind === "follow_through" ? judged : undefined),
     reply: (req) => {
       const all = lastText(req);
       // What the turn is for: the conversation before it is in the same text.
       const last = all.slice(
         Math.max(0, all.lastIndexOf("out loud just now"), all.lastIndexOf("your question to @") - 5),
       );
+      const tools = (req.tools ?? []).map((t) => t.name);
+      requests.push({ from: inAgentDm(req) ? "colleague" : "asker", read: all, tools });
       if (inAgentDm(req)) {
-        requests.push({ from: "colleague", request: req });
         return { chunks: [says[last.includes("chairs") ? "yard" : "stock"] ?? ""] };
       }
-      requests.push({ from: "asker", request: req });
       const heard = /your question to @\w+\]: ([^"\\]+)/.exec(last);
       if (heard) return { chunks: [`They say: ${heard[1]}`] };
       if (last.includes("tool_result")) return { chunks: ["I asked them."] };
@@ -106,6 +108,7 @@ beforeEach(async () => {
   };
   held = [];
   requests = [];
+  judged = undefined;
 });
 
 const jobDeps = () => ({ ...f.jobDeps, calls });
@@ -191,6 +194,16 @@ test("the work goes on while a colleague is out, and ends as its answer is said"
   ]);
   expect(voice.nows.at(-1)).toMatchObject({ step: null });
   expect(await chat(call.channelId)).toEqual([]);
+});
+
+test("an answer that only says whom it asked ends its turn, though it reads as a promise", async () => {
+  judged = "continue";
+  const call = await directCall();
+  await ask(call.id, "How many lamps are left?");
+  // The turn that asked, and the one that says so: none more before the call hears it.
+  expect(requests).toHaveLength(2);
+  expect(requests[0]?.read).toContain("ask_agent is your very first step");
+  expect(heard()).toEqual([["I asked them.", true]]);
 });
 
 test("a colleague that fails, or never answers in time, ends the work too", async () => {
