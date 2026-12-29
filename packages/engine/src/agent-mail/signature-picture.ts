@@ -51,7 +51,9 @@ export interface SignatureDrawing {
 }
 
 /** A PNG of 800×200, or null when it can't be drawn here (no rasterizer): the email goes with its lines alone. */
-export async function signaturePicture(d: SignatureDrawing): Promise<Uint8Array | null> {
+export const signaturePicture = (d: SignatureDrawing): Promise<Uint8Array | null> => draw(d).catch(() => null);
+
+async function draw(d: SignatureDrawing): Promise<Uint8Array | null> {
   const look = normalizeAppearance(d.look);
   const color = look.color && look.color !== "sky" ? look.color : workspaceSky(d.accent);
   // Its colors cut before the agent is drawn over them, so the dither stays off the agent and the badge.
