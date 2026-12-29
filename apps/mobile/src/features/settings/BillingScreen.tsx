@@ -86,16 +86,18 @@ export function BillingScreen() {
   const meters = limits.data ? billingMeters(t, i18n.language, limits.data, computer?.usedGb ?? null) : [];
   return (
     <SettingsPage title={title} onRefresh={refresh}>
+      <Gap />
       {late ? (
         <Notice
           icon="alert"
+          style={styles.late}
           action={
             late.mine
               ? { label: t("standing.billing.cta.unpaid"), onPress: () => open.mutate(), loading: open.isPending }
               : undefined
           }
         >
-          <Text variant="small" style={styles.title}>
+          <Text variant="small" tone="ink" style={styles.title}>
             {late.title}
           </Text>
           {late.text ? (
@@ -104,9 +106,7 @@ export function BillingScreen() {
             </Text>
           ) : null}
         </Notice>
-      ) : (
-        <Gap />
-      )}
+      ) : null}
       {plan ? (
         <>
           <GroupedList>
@@ -152,5 +152,6 @@ const styles = StyleSheet.create({
   meter: { gap: SPACE[2], paddingHorizontal: GROUPED_ROW.padX, paddingVertical: SPACE[3] },
   words: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: SPACE[4] },
   value: { flexShrink: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
+  late: { marginBottom: SPACE[4] },
   title: { fontWeight: weights.semibold },
 });
