@@ -20,7 +20,7 @@ test("the one way out: another AI for who may change it, an AI for an agent with
   expect(aiWayOut(agent, ai(), nina, org)).toEqual({ to: "ask" });
   // Whoever only keeps the keys brings one; anyone brings their own to the right hand.
   expect(aiWayOut(agent, ai(), nina, keys)).toEqual({ to: "connect" });
-  expect(aiWayOut({ builtin: "right_hand" }, ai(), nina, org)).toEqual({ to: "connect" });
+  expect(aiWayOut({ ownerUserId: null, builtin: "right_hand" }, ai(), nina, org)).toEqual({ to: "connect" });
 });
 
 test("an account that is only signed out is signed in again by whose it is; another account at work, or a hold, isn't", () => {
