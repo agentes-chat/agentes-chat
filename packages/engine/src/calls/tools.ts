@@ -44,7 +44,7 @@ import { callControls, requireInCallWith } from "./control";
 import { tellNow } from "./now";
 import { changedAs, keepPace } from "./pace";
 import { callOfRecap, callTranscript, markedLine, rosterOf } from "./recap";
-import { guestHere, JOIN_GRACE_MS, present } from "./seats";
+import { guestHere, JOIN_GRACE_MS, present, visitedPerson } from "./seats";
 import { CALL_PERSON_TOOL, INVITE_TO_CALL_TOOL } from "./tool-names";
 
 const { agentConsultations, agents, agentRuns, calls, callParticipants } = schema;
@@ -428,6 +428,8 @@ export async function callScreenInUse(
   const live = await askedCallOf(ctx.db, ctx);
   // Never to people from outside: what is on that screen is the workspace's.
   if (!live || live.screenBy === "stopped" || (await outsideMeetingOf(ctx.db, { ...live, orgId: ctx.orgId }))) return;
+  // The right hand's tile there shows its shared place, and work asked of it there is in the person's own.
+  if ((await visitedPerson(ctx.db, live.id, ctx.agentId)) && (await screenPersonOf(ctx.db, ctx))) return;
   if ((!tool.startsWith("desktop_") && !(await callScreenShows(ctx))) || !(await leftSomethingToSee(ctx, tool, seen))) {
     // Out of sight now, or nothing open: it may still go on to its desktop, or back from a profile to its own browser.
     shownRuns.delete(ctx.runId);

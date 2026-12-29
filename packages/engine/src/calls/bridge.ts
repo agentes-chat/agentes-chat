@@ -105,7 +105,7 @@ import { forgetCallRun, pausedWork, tellNow } from "./now";
 import { keepPace } from "./pace";
 import { markedLine } from "./recap";
 import { applyRecordingEvent, liveRecordingOf, startRecording, stopRecording } from "./recordings";
-import { guestHere, guestsHere, JOIN_GRACE_MS, present } from "./seats";
+import { guestHere, guestsHere, isGuest, JOIN_GRACE_MS, present, visitedPerson } from "./seats";
 import {
   CALL_SCREEN_EMPTY_NOTE,
   CALL_SCREEN_OFF_NOTE,
@@ -578,7 +578,8 @@ export async function callVocabulary(db: Database, orgId: string): Promise<strin
 
 /**
  * What an agent needs to speak in the call: who it is, the workspace, who is there and what was just written. While a
- * guest hears the call, nothing of its conversation: no chat, no title, no work that waits.
+ * guest hears the call, nothing of its conversation: no chat, no title, no work that waits. Neither chat nor work for an
+ * agent that came into another agent's direct call (`visitedPerson`).
  */
 export async function voiceContext(deps: BridgeDeps, callId: string, agentId: string) {
   const { db } = deps;
@@ -601,13 +602,14 @@ export async function voiceContext(deps: BridgeDeps, callId: string, agentId: st
     .leftJoin(agents, eq(agents.id, callParticipants.agentId))
     .where(and(eq(callParticipants.callId, callId), inArray(callParticipants.state, ["in", "joining"])));
   const guested = call.freshAt !== null && (await guestHere(db, call.id, nowOf(deps)));
-  const recent = guested ? [] : await callChat(db, call, 20, 4000);
+  const closed = guested || (await visitedPerson(db, call.id, agentId)) !== null;
+  const recent = closed ? [] : await callChat(db, call, 20, 4000);
   const names = [
     ...present.map((p) => (p.person ?? p.agent ?? "").trim().slice(0, 200)),
     ...(await callVocabulary(db, call.orgId)),
   ].filter(Boolean);
   const camera = await agentCamera(db, call.orgId, agentId);
-  const workWaits = guested ? null : await callWorkWait(db, call, agentId);
+  const workWaits = closed ? null : await callWorkWait(db, call, agentId);
   const [inChannel] = await db
     .select({ id: channelMembers.id })
     .from(channelMembers)
@@ -805,17 +807,18 @@ export async function voiceReply(
   const guested = guests.length > 0;
   if (guested && speaker && (await guestRefusal(deps.db, call, agent, speaker)))
     throw notTheirs(await personLocale(deps.db, speaker, input.lang ?? (await spokenLang(deps.db, call.id, speaker))));
+  const closed = guested || (await visitedPerson(deps.db, call.id, agent.id)) !== null;
   const asker = outside ? outside.byUserId : speaker;
   const localeOf = async () => personLocale(deps.db, asker, input.lang ?? (await spokenLang(deps.db, call.id, asker)));
   const since = new Date((seat.joinedAt ?? call.startedAt).getTime() - JOIN_GRACE_MS);
   const [placed, stage, control, off, zone, wait, chat] = await Promise.all([
     !guested && input.agentId === call.startedByAgentId ? agentRingNote(deps.db, call) : null,
-    stageNote(deps, call, input.agentId, guested),
+    stageNote(deps, call, input.agentId, closed),
     controlNote(deps.db, call.id, input.agentId),
     callScreenOff({ db: deps.db, orgId: call.orgId, agentId: input.agentId, channelId: call.channelId }),
     zoneOf(deps.db, call.orgId, speaker),
     guested ? null : callWorkWait(deps.db, call, input.agentId),
-    guested ? [] : callChat(deps.db, call, CHAT_NOTE_MESSAGES, CHAT_NOTE_CHARS, { since }),
+    closed ? [] : callChat(deps.db, call, CHAT_NOTE_MESSAGES, CHAT_NOTE_CHARS, { since }),
     // The workspace's standing is checked by the gateway; an agent on hold is checked here.
     assertCanWork(deps.db, call.orgId, input.agentId).catch(async (error) => {
       throw error instanceof AgentsPausedError ? pausedInCall(await localeOf(), outside !== null) : error;
@@ -954,8 +957,8 @@ const STAGE_WORD = { spreadsheet: "spreadsheet", slides: "presentation", canvas:
 
 /**
  * What everyone in the call sees on its stage, for the talker's notes: the agent working in it may ask whether they
- * see it, as someone sharing a screen would; another agent knows what the room is looking at. `untitled`: a guest is
- * there, whom the file's name may not be for.
+ * see it, as someone sharing a screen would; another agent knows what the room is looking at. `untitled`: the
+ * file's name may not be for a guest who is there, or for this agent.
  */
 export async function stageNote(
   deps: Pick<CallsDeps, "db">,
@@ -1221,7 +1224,7 @@ async function decideWho(
  * else's. When that run ends its answer is spoken (`spokenRunEnded`). `text`: what the person said; `task`: what the
  * voice took it to mean; `screen`: the screen shared in the call as they said it. What a guest asks runs in their own
  * conversation with the agent (`workChannel`), by the rules of writing to it there, and reads only what was said since
- * they came.
+ * they came. So does what anyone asks of an agent that came into another agent's direct call, since it joined.
  */
 export async function voiceHandoff(
   deps: BridgeDeps,
@@ -1236,7 +1239,7 @@ export async function voiceHandoff(
     by?: string | undefined;
   },
 ) {
-  const { call, agent } = await liveCallWith(deps, input.callId, input.agentId);
+  const { call, agent, seat } = await liveCallWith(deps, input.callId, input.agentId);
   const { who, member, meeting } = await whoAsks(deps, call, input);
   if (who?.kind !== "person") throw new ForbiddenError("Only a person hands work over", "call.speaker");
   const p = member ?? (await seated(deps.db, call.id, who.id));
@@ -1246,11 +1249,17 @@ export async function voiceHandoff(
   const place = member
     ? await askPlace(deps, call, agent.id, member)
     : { channelId: await workChannel(deps, call, who.id, agent.id), threadId: null, apart: false };
-  /** A guest's own conversation with the agent. */
+  /** The asker's own conversation with the agent, a guest's or of a call it came into (`visitedPerson`). */
   const theirs = !member && place.channelId !== call.channelId;
+  const visiting = theirs && (await visitedPerson(deps.db, call.id, agent.id)) !== null;
+  const guestAsks = theirs && (!visiting || (await isGuest(deps.db, call.id, who.id)));
+  // One not in yet has heard nothing.
+  const heardFrom = visiting ? (seat.joinedAt ?? nowOf(deps)) : call.startedAt;
   const words = input.text.trim();
   const lines = await lastCallLines(deps.db, call.id, {
-    sinceMs: theirs && call.freshAt ? call.freshAt.getTime() - call.startedAt.getTime() : undefined,
+    sinceMs: theirs
+      ? Math.max(call.freshAt?.getTime() ?? 0, heardFrom.getTime()) - call.startedAt.getTime()
+      : undefined,
     meeting: meeting ? meetingIdentity(meeting.id) : undefined,
   });
   const heard = lines.length ? `What was said in the call before it (newest last):\n${lines.join("\n")}` : null;
@@ -1265,7 +1274,7 @@ export async function voiceHandoff(
     meeting ? untrustedBlock("meeting lines", [reading, heard].filter(Boolean).join("\n\n")) : heard,
     CALL_ASK_GUIDANCE,
     meeting ? meetingAskGuidance(call.id) : null,
-    !theirs && call.freshAt && (await guestHere(deps.db, call.id, nowOf(deps))) ? GUEST_HEARS : null,
+    !guestAsks && call.freshAt && (await guestHere(deps.db, call.id, nowOf(deps))) ? GUEST_HEARS : null,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -1604,7 +1613,7 @@ const SCREEN_FILE = "shared-screen";
 /**
  * An agent's short written answer in the call's conversation (at the voice cap, or while it joins), or an answer kept
  * out of the chat that the call didn't say (`saidWhole`): that one comes as the agent leaves or the call ends too.
- * `speaker`: whom it is for; a guest reads it in their own conversation with the agent. Absent: the conversation.
+ * `speaker`: whom it is for; it goes where what they ask is worked on (`workChannel`). Absent: the conversation.
  */
 export async function voiceChat(
   deps: BridgeDeps,
@@ -1614,7 +1623,7 @@ export async function voiceChat(
   const who = input.speaker ? identityOf(input.speaker) : null;
   const m = await insertMessage(deps.db, {
     orgId: call.orgId,
-    channelId: who?.kind === "person" ? await workChannel(deps, call, who.id, agent.id) : call.channelId,
+    channelId: await workChannel(deps, call, who?.kind === "person" ? who.id : null, agent.id),
     author: { type: "agent", agentId: agent.id, runId: null, hop: 1, stretchId: null },
     body: input.text,
     meta: {

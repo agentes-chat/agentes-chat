@@ -59,7 +59,7 @@ import { callControls } from "./control";
 import { agentRingLine, leaveAgentWords, writeMissedLine } from "./missed-line";
 import { openCallRecap } from "./recap";
 import { liveRecordingOf, type RecordingDeps, stopCallRecording } from "./recordings";
-import { isGuest, JOIN_GRACE_MS, present, REJOIN_GRACE_MS } from "./seats";
+import { isGuest, JOIN_GRACE_MS, present, REJOIN_GRACE_MS, visitedPerson } from "./seats";
 import {
   type CallAgentAi,
   type CallEndReason,
@@ -593,17 +593,20 @@ async function mayCall(db: Database, userId: string, orgId: string): Promise<boo
 }
 
 /**
- * Where what this person asks of an agent in the call is worked on: the call's conversation, or for a guest their own
- * direct conversation with it, so its work reads what the guest may and answers where they can read it.
+ * Where what this person asks of an agent in the call is worked on: the call's conversation, or their own direct
+ * conversation with it for a guest, so its work reads what the guest may and answers where they can read it, and for
+ * anyone where the agent came into another agent's direct call (`visitedPerson`; `userId` null: that person's).
  */
 export async function workChannel(
   deps: Pick<CallsDeps, "db">,
   call: Pick<CallRow, "id" | "orgId" | "channelId">,
-  userId: string,
+  userId: string | null,
   agentId: string,
 ): Promise<string> {
-  if (!(await isGuest(deps.db, call.id, userId))) return call.channelId;
-  return (await openPersonAgentDm(deps.db, call.orgId, userId, agentId)).id;
+  const theirs = userId && (await isGuest(deps.db, call.id, userId));
+  const visited = theirs ? null : await visitedPerson(deps.db, call.id, agentId);
+  const person = theirs || visited ? (userId ?? visited) : null;
+  return person ? (await openPersonAgentDm(deps.db, call.orgId, person, agentId)).id : call.channelId;
 }
 
 /**
