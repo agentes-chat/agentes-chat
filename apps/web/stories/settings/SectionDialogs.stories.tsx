@@ -286,7 +286,8 @@ export const ImportAccessNames: StoryObj = settingsScreen(settings("import"), {
   state: supportDepartment,
   play: async () => {
     await bringTeam(SHARED_TEAM);
-    await keyFocus(await within(await dialogOpen()).findByText("You and 1 person"));
+    const words = await within(await dialogOpen()).findByText("You and 1 person");
+    await keyFocus(words.closest<HTMLElement>("[tabindex]") ?? words);
     await waitFor(() => expect(document.querySelector(".imp-who__tip")).toBeVisible());
   },
 });
