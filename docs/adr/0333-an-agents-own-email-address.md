@@ -340,7 +340,7 @@ address is on for every agent.
   answer is such an approval.
 - An app from before `mail_unanswered` shows the server's sentence in `latest.text`, the phone the agent's name too, and
   opens nothing.
-- Migration 0563 adds `signature` to `agent_addresses` and `agent_mail_items`, and `mail_signature` and
+- Migration 0564 adds `signature` to `agent_addresses` and `agent_mail_items`, and `mail_signature` and
   `mail_signature_own` to `organization_settings`. The pictures are in the platform's storage under the workspace's
   folder until it is deleted, those nothing uses any more too.
 - The mailbox's list has `waits` beside `asks`: an app from before questions opens a request by its id, so `asks` goes on
