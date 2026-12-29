@@ -22127,8 +22127,6 @@
       "surfaceShared": "你的 {{surface}} 刚刚又关联到了另一个 agentes.chat 账号。你自己的关联照常可用。如果不是你，请在设置中解除关联。",
       "surfaceRelay": "{{name}} 让我转告你：",
       "toldThereUnlinked": "这条只在这里：你的 {{surface}} 已不再关联。要重新在那里接收，请在设置中关联，然后告诉我。",
-      "toldThereLimit": "上一条只留在了这里：{{surface}} 已达到当天的上限。明天会恢复。",
-      "toldThereLimitNow": "这条只在这里：{{surface}} 已达到当天的上限。明天会恢复。",
       "toldThereUnsent": "上一条只留在了这里：{{surface}} 没有收下。在那里给我发一条消息，如果你之前让它停止，就发送 START，之后的就能送达。",
       "toldThereUnsentNow": "这条只在这里：{{surface}} 没有收下。在那里给我发一条消息，如果你之前让它停止，就发送 START，之后的就能送达。",
       "surfaceVoiceDropped": "我没听清那条语音消息。可以再发一次，或者打字告诉我吗？",

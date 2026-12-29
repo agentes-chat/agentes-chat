@@ -148,8 +148,11 @@ export interface SurfaceDeliveryView {
   planHold: boolean;
   /** A nudge's counts as listed (ADR 0234): what waits unread in the workspace, and how much of it blocks someone. */
   nudge: { unread: number; waiting: number } | null;
-  /** A relay's requester, by the name the workspace knows them by. */
-  relay: { from: string } | null;
+  /**
+   * A relay's requester, by the name the workspace knows them by. `own`: nobody else's message but what the person
+   * asked to be told there themselves (§17), `from` being the agent that tells it.
+   */
+  relay: { from: string; own?: true } | null;
   /**
    * A reaction's emoji as the agents' reaction on the person's message (`messageId`) is now, null when taken away, and
    * the service's own id that message was posted with, when core has it.
@@ -850,9 +853,9 @@ function toldText(meta: Record<string, unknown>, text: string): string {
 }
 
 /** Who asked for a relay (`meta.surfaceRelay`), by the name its message's line carries; null for any other message. */
-const relayOf = (mark: unknown): { from: string } | null => {
-  const name = (mark as { name?: unknown } | undefined)?.name;
-  return typeof name === "string" ? { from: name } : null;
+const relayOf = (mark: unknown): { from: string; own?: true } | null => {
+  const { name, own } = (mark ?? {}) as { name?: unknown; own?: unknown };
+  return typeof name === "string" ? { from: name, ...(own === true ? { own } : {}) } : null;
 };
 
 async function messageOf(db: Executor, orgId: string, id: string, createdAt: Date | null) {

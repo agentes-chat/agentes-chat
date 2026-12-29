@@ -22,7 +22,9 @@ import {
   mintLinkCode,
   NUDGE_RECENT_MS,
   openPersonAgentDm,
-  RELAY_PER_PAIR_DAY,
+  planSurfaceRelay,
+  RELAY_PER_RECIPIENT_DAY,
+  RELAY_PER_REQUESTER_DAY,
   removeLink,
   SEND_DM_TOOL,
   STOP_OWN_CHAT_TOOL,
@@ -227,7 +229,11 @@ describe("now: send_dm to the person of this conversation", () => {
     await drainOutbox(f.db, f.handlers);
     const [listed, ...more] = await listSurfaceDeliveries({ db: f.db }, 50, { unprompted: true });
     expect(more).toHaveLength(0);
-    expect(listed).toMatchObject({ kind: "relay", text: "12 Rua Verona", relay: { from: (await lodi()).name } });
+    expect(listed).toMatchObject({
+      kind: "relay",
+      text: "12 Rua Verona",
+      relay: { from: (await lodi()).name, own: true },
+    });
     expect((await last(await dmOf()))?.body).toBe("12 Rua Verona");
   });
 
@@ -237,7 +243,7 @@ describe("now: send_dm to the person of this conversation", () => {
     expect(out).toMatchObject({ isError: true, content: "That is this conversation: just reply." });
   });
 
-  test("not linked, past the day's limit or not their own words: nothing is posted, and the real reason is told", async () => {
+  test("not linked or not their own words: nothing is posted, and the real reason is told", async () => {
     const before = await send(await turn());
     expect(before.isError).toBe(true);
     expect(before.content).toContain("they have no Example Chat you can write to now");
@@ -245,12 +251,13 @@ describe("now: send_dm to the person of this conversation", () => {
     await link(f.owner.id);
     const token = await send(await turn("send it to my Example Chat", { origin: "mcp" }));
     expect(token.content).toContain("only what they ask you themselves");
+  });
 
-    for (let i = 0; i < RELAY_PER_PAIR_DAY; i++) expect((await send(await turn())).isError).toBeFalsy();
-    const over = await send(await turn());
-    expect(over.isError).toBe(true);
-    expect(over.content).toContain("the day's limit there is reached");
-    expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(RELAY_PER_PAIR_DAY);
+  test("as many in a day as they ask for, past every limit on what other people send", async () => {
+    await link(f.owner.id);
+    const many = RELAY_PER_REQUESTER_DAY + 1;
+    for (let i = 0; i < many; i++) expect((await send(await turn())).isError).toBeFalsy();
+    expect(await f.db.select().from(surfaceDeliveries)).toHaveLength(many);
   });
 });
 
@@ -359,18 +366,7 @@ describe("what has no next report says itself why it stayed", () => {
     });
     return (out.data as { reminder: { id: string } }).reminder.id;
   };
-  const LIMIT = "This one stays here: Example Chat has reached the day's limit. It opens again tomorrow.";
   const UNSENT = "This one stays here: Example Chat didn't take it.";
-
-  test("a reminder past the day's limit", async () => {
-    await link(f.owner.id);
-    const { id } = await routine();
-    for (let i = 1; i <= RELAY_PER_PAIR_DAY; i++) await sent((await runs(id, `Day ${i}`)).at(0)?.id);
-    expect(await runs(await remind())).toHaveLength(0);
-    const body = (await last(await dmOf()))?.body ?? "";
-    expect(body).toContain("Reminder: Call Verona");
-    expect(body).toEndWith(`\n\n${LIMIT}`);
-  });
 
   test("a reminder whose chat was unlinked, went silent or refused it", async () => {
     const first = await link(f.owner.id);
@@ -400,7 +396,7 @@ describe("later: a routine", () => {
     await link(f.owner.id);
     const { id, said } = await routine();
     expect(said).toContain("reports in a direct message and on their own Example Chat");
-    expect(said).toContain(`at most ${RELAY_PER_PAIR_DAY} messages a day`);
+    expect(said).not.toMatch(/a day|limit/);
 
     const [listed, ...more] = await runs(id);
     expect(more).toHaveLength(0);
@@ -457,23 +453,24 @@ describe("later: a routine", () => {
     expect(await wishes(id)).toBeNull();
   });
 
-  test("past the day's limit it stays in the app, and the next one says why, once", async () => {
+  test("every report goes there, however many a day, and none takes the room of what others send", async () => {
     await link(f.owner.id);
     const { id } = await routine();
-    const dm = await dmOf();
-    for (let i = 1; i <= RELAY_PER_PAIR_DAY; i++) await sent((await runs(id, `Day ${i}`)).at(0)?.id);
-    expect(await runs(id, "Over the limit")).toHaveLength(0);
-    expect((await last(dm))?.body).toBe("Over the limit");
-    expect(await runs(id, "Still over")).toHaveLength(0);
-    expect((await last(dm))?.body).toBe(
-      "Still over\n\nThe last one stayed here: Example Chat had reached the day's limit. It opens again tomorrow.",
-    );
-    await runs(id, "Over again");
-    expect((await last(dm))?.body).toBe("Over again");
-
-    // A day later it goes out again, with nothing left to explain.
-    await f.db.update(surfaceDeliveries).set({ createdAt: new Date(Date.now() - 25 * 3600_000) });
-    expect((await runs(id, "New day")).map((d) => d.text)).toEqual(["New day"]);
+    for (let i = 1; i <= RELAY_PER_RECIPIENT_DAY + 1; i++) {
+      const [listed, ...more] = await runs(id, `Report ${i}`);
+      expect(more).toHaveLength(0);
+      expect(listed).toMatchObject({ text: `Report ${i}`, relay: { own: true } });
+      await sent(listed?.id);
+    }
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Souza");
+    await link(bia.id, "sender-bia");
+    // From a teammate to them, and from them to a teammate.
+    for (const [requesterId, recipientId] of [
+      [bia.id, f.owner.id],
+      [f.owner.id, bia.id],
+    ] as const) {
+      expect(await planSurfaceRelay(f.db, { orgId: f.org.id, requesterId, recipientId })).toHaveProperty("linkId");
+    }
   });
 
   test("a report the service refused is explained by the next one", async () => {

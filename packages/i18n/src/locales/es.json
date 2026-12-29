@@ -23415,8 +23415,6 @@
       "surfaceShared": "Tu {{surface}} acaba de vincularse también a otra cuenta de agentes.chat. Tu vínculo sigue como antes. Si no fuiste tú, desvincúlalo en Configuración.",
       "surfaceRelay": "{{name}} me pidió que te dijera:",
       "toldThereUnlinked": "Este se queda aquí: tu {{surface}} ya no está vinculado. Para volver a recibirlos allí, vincúlalo en Configuración y pídemelo.",
-      "toldThereLimit": "El último se quedó aquí: {{surface}} había llegado al límite del día. Mañana vuelve a funcionar.",
-      "toldThereLimitNow": "Este se queda aquí: {{surface}} ha llegado al límite del día. Mañana vuelve a funcionar.",
       "toldThereUnsent": "El último se quedó aquí: {{surface}} no lo recibió. Escríbeme por allí, o START si habías pedido parar, y los próximos podrán llegar.",
       "toldThereUnsentNow": "Este se queda aquí: {{surface}} no lo recibió. Escríbeme por allí, o START si habías pedido parar, y los próximos podrán llegar.",
       "surfaceVoiceDropped": "No pude entender esa nota de voz. ¿Puedes enviarla de nuevo o escribirlo?",

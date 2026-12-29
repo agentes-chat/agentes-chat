@@ -24840,8 +24840,6 @@ export const en = {
        */
       toldThereUnlinked:
         "This one stays here: your {{surface}} is no longer linked. To get these there again, link it in Settings and ask me.",
-      toldThereLimit: "The last one stayed here: {{surface}} had reached the day's limit. It opens again tomorrow.",
-      toldThereLimitNow: "This one stays here: {{surface}} has reached the day's limit. It opens again tomorrow.",
       toldThereUnsent:
         "The last one stayed here: {{surface}} didn't take it. Send me a message there, or START if you had stopped them, and the next ones can go.",
       toldThereUnsentNow:

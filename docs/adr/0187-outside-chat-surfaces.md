@@ -543,7 +543,8 @@ gets that, where the teammate has a link. Nothing in the schema changes.
   (`RELAY_PER_PAIR_DAY`: a message and a follow-up or two, never a conversation carried on through the right hand)
   and 10 to one teammate from everyone (`RELAY_PER_RECIPIENT_DAY`: their chat stays theirs, and a busy workspace
   waits in the app), and 20 from one person to everyone together (`RELAY_PER_REQUESTER_DAY`: a few notes, never a
-  mailing through other people's chats). The 10 are the chat's: a sender linked to several accounts (§10) gets 10 a
+  mailing through other people's chats). What a person asked to hear themselves (§17) is under none of them and counts
+  in none. The 10 are the chat's: a sender linked to several accounts (§10) gets 10 a
   day across all of them, not 10 each. Past any of them, the message stays in the app. Every message sent with the flag carries
   `meta.surfaceRelay`, the requester's name only on one allowed out, so one refused stays in the app even while the
   teammate's own DM is on the surface (§4), instead of going there unprompted past the limits. Nor does an unprompted post of a run another
@@ -677,7 +678,10 @@ it there, now or when it happens. Nothing in the schema changes.
   keeps the wish the routine had, a copy and a take-over drop it.
 - Going out (`queueToldThere`, in the message's `notifications.message` job): a relay from the person to themselves,
   `meta.surfaceRelay` with `own`, named by the agent that posted it, so the service sends it as any relay, with its
-  notice outside the chat app's window. The relay limits hold (3 a day from oneself). In their DM the app tells it only
+  notice outside the chat app's window. The delivery says so (`relay { from, own: true }`), so the service can word
+  that notice as the person's own ask, not a teammate's. No daily count holds it, and it takes none of the room §13 leaves other people's
+  messages: a person may ask to hear of as much as they like. What bounds it is the service's to know, as only it knows
+  what a message costs; one it can't take stays in the app and is told there. In their DM the app tells it only
   if it isn't sent. In a channel it is told as always (`also`). Each report is then a message of its own, never added to
   the day's post. Cards keep their notice in the app.
 - Quiet hours are the unread nudge's: what comes within them waits until they end (`surface.told_there` job), the app

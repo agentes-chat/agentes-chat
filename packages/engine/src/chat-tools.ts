@@ -97,11 +97,7 @@ function ownChatRefusal(relay: RelayPlan | null, asked: RelayAsk): string {
     return asked === "unnamed"
       ? `Not sent to their ${chat}: ${unnamedChat(chat, "call this again")}. Meanwhile give it in your reply here.`
       : `Not sent: only what they ask you themselves, in their own words, goes to their ${chat}. Just reply here.`;
-  const why =
-    "refused" in relay && relay.refused !== "unlinked" && relay.refused !== "requester"
-      ? "the day's limit there is reached, and it opens again tomorrow"
-      : `they have no ${chat} you can write to now ("Their ${chat}" under # Where you are says why and what to do)`;
-  return `Not sent to their ${chat}: ${why}. Say so and give it in your reply here.`;
+  return `Not sent to their ${chat}: they have no ${chat} you can write to now ("Their ${chat}" under # Where you are says why and what to do). Say so and give it in your reply here.`;
 }
 
 /** What `send_dm` tells the agent became of `outside_chat`, so it tells the person who asked the truth. */

@@ -20,7 +20,7 @@ import { surfaceOfMessage, surfaceOn } from "./config";
 import { activeLinkOf } from "./links";
 import { inQuietHours, type NudgeSettings, nudgeOf } from "./nudge";
 import { promptName } from "./outside-posts";
-import { outsideChatOf, queueSurfaceRelay, RELAY_PER_PAIR_DAY } from "./relay";
+import { outsideChatOf, queueSurfaceRelay } from "./relay";
 
 /**
  * Told on one's own outside chat (ADR 0187 §17): what a person asked, in their own words, to hear of there also goes to
@@ -189,7 +189,7 @@ export async function takeToldThere(
       : `; what comes between ${hour(quietFrom)} and ${hour(quietTo)} their time waits until then, their quiet hours there`;
   return {
     wish: { userId: requester, linkId: link.id },
-    note: ` It also goes to their ${name}, at most ${RELAY_PER_PAIR_DAY} messages a day (past that, only here)${quiet}.${
+    note: ` It also goes to their ${name}${quiet}.${
       state === "silent"
         ? ` They haven't written there for a month, so it can't be sent there until they send you any message on ${name}: tell them.`
         : " Tell them it will."
@@ -377,14 +377,14 @@ function quietUntil(at: Date, zone: string, { quietFrom, quietTo }: NudgeSetting
   return new Date(at.getTime() + (((quietTo - now.hour + 24) % 24) * 60 - now.minute) * 60_000);
 }
 
-type Missed = "limit" | "silent" | "unlinked" | "unsent";
+type Missed = "silent" | "unlinked" | "unsent";
 
 /** `line` as a conversation's message says it to `userId`: among others, to the one it is for. */
 async function sayTo(
   db: Executor,
   channelId: unknown,
   userId: string,
-  line: "Unlinked" | "Limit" | "LimitNow" | "Unsent" | "UnsentNow",
+  line: "Unlinked" | "Unsent" | "UnsentNow",
 ): Promise<string> {
   const [place] =
     typeof channelId === "string"
@@ -418,16 +418,11 @@ async function stayedHere(
   const line =
     found.next || m.meta.sealedBody !== undefined
       ? null
-      : await sayTo(
-          deps.db,
-          m.channelId,
-          found.wish.userId,
-          why === "unlinked" ? "Unlinked" : why === "limit" ? "LimitNow" : "UnsentNow",
-        );
+      : await sayTo(deps.db, m.channelId, found.wish.userId, why === "unlinked" ? "Unlinked" : "UnsentNow");
   const [said] = await deps.db
     .update(messages)
     .set({
-      meta: sql`jsonb_set(${why === "limit" ? sql`${messages.meta} - 'surfaceRelay'` : messages.meta}, '{toldThereMissed}', to_jsonb(${why}::text))`,
+      meta: sql`jsonb_set(${messages.meta}, '{toldThereMissed}', to_jsonb(${why}::text))`,
       ...(line ? { body: sql`${messages.body} || ${`\n\n${line}`}` } : {}),
     })
     .where(
@@ -454,9 +449,9 @@ export async function toldThereUnsent(
 
 /**
  * Sends what an agent posted to the outside chat of the person who asked to be told there, as a relay to themselves
- * (`relay.ts`): under its limits, and as the service's notice where its chat app takes no first message. Called for
- * each posted message by its `notifications.message` job; true when the app stays quiet about it unless it isn't sent,
- * as for any relay. In a conversation with others, or once `held` by quiet hours, the app tells it as always.
+ * (`relay.ts`): under none of its daily limits, and as the service's notice where its chat app takes no first message.
+ * Called for each posted message by its `notifications.message` job; true when the app stays quiet about it unless it
+ * isn't sent, as for any relay. In a conversation with others, or once `held` by quiet hours, the app tells it as always.
  */
 export async function queueToldThere(
   deps: { db: Database; pubsub?: PubSub },
@@ -552,7 +547,9 @@ export async function queueToldThere(
   await mark(sql`jsonb_set(${messages.meta}, '{surfaceRelay}', ${JSON.stringify(relay)}::jsonb)`);
   const queued = await queueSurfaceRelay(db, { orgId, linkId, requesterId: userId, recipientId: userId, message: m });
   if ("refused" in queued) {
-    await stayedHere(deps, orgId, m, found, "limit");
+    // The link ended meanwhile: nothing goes there, and a routine's next report says it.
+    await mark(sql`${messages.meta} - 'surfaceRelay'`);
+    if (!found.next) await stayedHere(deps, orgId, m, found, "unlinked");
     return false;
   }
   return !also;
@@ -595,6 +592,6 @@ export async function toldThereNote(
     .limit(1);
   const missed = last?.meta.toldThereMissed ?? (last?.outcome === "unsent" || last?.outcome === "fallback");
   if (!last || !missed) return { asked: true, line: null };
-  const line = last.meta.toldThereSaid === true ? null : missed === "limit" ? "Limit" : "Unsent";
-  return { asked: true, line: line && (await say(line)), said: { toldThereSaid: true } };
+  const line = last.meta.toldThereSaid === true ? null : await say("Unsent");
+  return { asked: true, line, said: { toldThereSaid: true } };
 }

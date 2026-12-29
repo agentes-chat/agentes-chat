@@ -23522,8 +23522,6 @@
       "surfaceShared": "Il tuo {{surface}} è appena stato collegato anche a un altro account agentes.chat. Il tuo collegamento funziona come prima. Se non sei stato tu, scollegalo nelle Impostazioni.",
       "surfaceRelay": "{{name}} mi ha chiesto di dirti:",
       "toldThereUnlinked": "Questo resta qui: il tuo {{surface}} non è più collegato. Per riceverli di nuovo lì, collegalo nelle Impostazioni e chiedimelo.",
-      "toldThereLimit": "L'ultimo è rimasto qui: su {{surface}} era stato raggiunto il limite del giorno. Domani riprende.",
-      "toldThereLimitNow": "Questo resta qui: su {{surface}} è stato raggiunto il limite del giorno. Domani riprende.",
       "toldThereUnsent": "L'ultimo è rimasto qui: {{surface}} non l'ha ricevuto. Scrivimi lì, o START se avevi chiesto di smettere, e i prossimi potranno arrivare.",
       "toldThereUnsentNow": "Questo resta qui: {{surface}} non l'ha ricevuto. Scrivimi lì, o START se avevi chiesto di smettere, e i prossimi potranno arrivare.",
       "surfaceVoiceDropped": "Non sono riuscito a capire quel vocale. Puoi rimandarlo o scriverlo?",

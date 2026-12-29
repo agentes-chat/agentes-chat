@@ -24023,8 +24023,6 @@ export const ptBR = {
       surfaceRelay: "{{name}} pediu para eu te dizer:",
       toldThereUnlinked:
         "Este fica só aqui: seu {{surface}} não está mais vinculado. Para voltar a receber por lá, vincule nas Configurações e me peça.",
-      toldThereLimit: "O último ficou só aqui: o {{surface}} tinha chegado ao limite do dia. Amanhã volta a ir.",
-      toldThereLimitNow: "Este fica só aqui: o {{surface}} chegou ao limite do dia. Amanhã volta a ir.",
       toldThereUnsent:
         "O último ficou só aqui: o {{surface}} não recebeu. Mande uma mensagem para mim por lá, ou START se você tinha pedido para parar, e os próximos podem ir.",
       toldThereUnsentNow:

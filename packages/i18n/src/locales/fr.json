@@ -23504,8 +23504,6 @@
       "surfaceShared": "Ton {{surface}} vient aussi d'être lié à un autre compte agentes.chat. Ton lien fonctionne comme avant. Si ce n'était pas toi, délie-le dans les Paramètres.",
       "surfaceRelay": "{{name}} m'a demandé de te dire :",
       "toldThereUnlinked": "Celui-ci reste ici : ton {{surface}} n'est plus lié. Pour les recevoir à nouveau là-bas, lie-le dans les Paramètres et demande-le-moi.",
-      "toldThereLimit": "Le dernier est resté ici : la limite du jour était atteinte sur {{surface}}. Ça repart demain.",
-      "toldThereLimitNow": "Celui-ci reste ici : la limite du jour est atteinte sur {{surface}}. Ça repart demain.",
       "toldThereUnsent": "Le dernier est resté ici : {{surface}} ne l'a pas reçu. Écris-moi là-bas, ou START si tu avais demandé d'arrêter, et les prochains pourront arriver.",
       "toldThereUnsentNow": "Celui-ci reste ici : {{surface}} ne l'a pas reçu. Écris-moi là-bas, ou START si tu avais demandé d'arrêter, et les prochains pourront arriver.",
       "surfaceVoiceDropped": "Je n'ai pas compris ce message vocal. Tu peux le renvoyer ou l'écrire ?",

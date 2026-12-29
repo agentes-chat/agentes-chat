@@ -22801,8 +22801,6 @@
       "surfaceShared": "Dein {{surface}} wurde gerade auch mit einem anderen agentes.chat-Konto verknüpft. Deine eigene Verknüpfung funktioniert wie bisher. Wenn du das nicht warst, heb sie in den Einstellungen auf.",
       "surfaceRelay": "{{name}} hat mich gebeten, dir zu sagen:",
       "toldThereUnlinked": "Diese Nachricht bleibt hier: Dein {{surface}} ist nicht mehr verknüpft. Verknüpfe es in den Einstellungen und bitte mich darum, dann kommt es wieder dort an.",
-      "toldThereLimit": "Die letzte blieb hier: Auf {{surface}} war das Tageslimit erreicht. Ab morgen geht es wieder.",
-      "toldThereLimitNow": "Diese Nachricht bleibt hier: Auf {{surface}} ist das Tageslimit erreicht. Ab morgen geht es wieder.",
       "toldThereUnsent": "Die letzte blieb hier: {{surface}} hat sie nicht angenommen. Schreib mir dort, oder START, falls du sie gestoppt hattest, dann können die nächsten wieder ankommen.",
       "toldThereUnsentNow": "Diese Nachricht bleibt hier: {{surface}} hat sie nicht angenommen. Schreib mir dort, oder START, falls du sie gestoppt hattest, dann können die nächsten wieder ankommen.",
       "surfaceVoiceDropped": "Ich konnte die Sprachnachricht nicht verstehen. Kannst du sie noch mal schicken oder es schreiben?",
