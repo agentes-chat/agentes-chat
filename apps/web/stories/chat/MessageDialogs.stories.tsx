@@ -350,7 +350,7 @@ export const UsageQueue: StoryObj = screen(ENG, {
   },
 });
 
-/** At one's own monthly limit: asking for more and one's usage, as words on the line. */
+/** At one's own monthly limit: asking for more is the line's main action, one's usage is words beside it. */
 export const PersonLimit: StoryObj = screen(ENG, {
   state: edited((s) => {
     s.messages.push(

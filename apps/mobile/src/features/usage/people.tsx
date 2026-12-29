@@ -176,7 +176,7 @@ export function MyUsageCard() {
 
 /**
  * The agent's note when the person behind its run is at their monthly limit, as the web's, a waiting pill: for that
- * person, "Ask for more" and "See my usage" as words, why under it; for anyone else, whose limit it is. Once raised, a
+ * person, "Ask for more" (tinted) and "See my usage", why under it; for anyone else, whose limit it is. Once raised, a
  * decided request's pill.
  */
 export function PersonLimitNote({ card }: { card: PersonLimitCard }) {
@@ -225,6 +225,7 @@ export function PersonLimitNote({ card }: { card: PersonLimitCard }) {
               asks ? (
                 <EventPillAction
                   key="ask"
+                  primary
                   label={asked ? t("peopleUsage.card.asked") : t("peopleUsage.card.ask")}
                   loading={pending}
                   disabled={asked}

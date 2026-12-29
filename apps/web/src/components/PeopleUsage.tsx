@@ -1146,7 +1146,7 @@ export function MyUsage() {
 
 /**
  * The waiting pill an agent posts in place of an answer when the person behind its run is at their monthly limit: for
- * that person, "Ask for more" and "See my usage" as words, when it renews under it; anyone else reads who reached it,
+ * that person, "Ask for more" (primary) and "See my usage", when it renews under it; anyone else reads who reached it,
  * quiet. A raise turns it into a decided pill; a refusal says so under it.
  */
 export function PersonLimitCardView({ card }: { message: Message; card: PersonLimitCard }) {
@@ -1192,7 +1192,7 @@ export function PersonLimitCardView({ card }: { message: Message; card: PersonLi
         mine ? (
           <>
             {card.state !== "refused" && (
-              <EventPillAction disabled={pending || asked} onClick={ask}>
+              <EventPillAction primary disabled={pending || asked} onClick={ask}>
                 {asked ? t("peopleUsage.card.asked") : t("peopleUsage.card.ask")}
               </EventPillAction>
             )}
