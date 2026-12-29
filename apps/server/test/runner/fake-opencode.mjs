@@ -11,7 +11,7 @@
 // a permission request (2.x then ends the turn, 1.x goes on); "STEER": a tool running until `_session/steering` (2.x)
 // then a new step; "HOLD": no answer until the file $FAKE_OPENCODE_GO is there; "ENV": the shell printing $OPENCODE_API_KEY; "WORDS": no tool; "SLOW": no more than its first words. Once its input closes it exits, "LINGER" a moment
 // later (logged), "STUCK" never by itself, nor on SIGTERM. $FAKE_OPENCODE_STRICT: it refuses OpenCode 2's settings, as
-// 1.18.15 and older do. $FAKE_OPENCODE_READY_AT: it answers `initialize` once that file is there.
+// 1.18.15 and older do. $FAKE_OPENCODE_NO_AGENT: it has no agent of the config's. $FAKE_OPENCODE_READY_AT: it answers `initialize` once that file is there.
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -81,7 +81,9 @@ const keep = (id, model) => {
 };
 
 const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT ?? "{}");
-const locked = config.permission?.["*"] === "deny" && config.permission.bash !== "allow";
+/** The agent the session runs as: it has the config's rules for it once `mode` names it. */
+let agent = null;
+const locked = () => config.agent?.[agent]?.permission?.["bas?"] !== "allow";
 let askId = 0;
 let lingerMs = 0;
 let stuck = false;
@@ -210,7 +212,7 @@ async function prompt(id, params) {
   if (said.includes("HOLD")) await there(env.FAKE_OPENCODE_GO);
   if (said.includes("WORDS")) return done("end_turn");
   // With its shell denied too, OpenCode offers the model only our tools.
-  if (!locked) {
+  if (!locked()) {
     update(sid, {
       sessionUpdate: "tool_call",
       toolCallId: "call_1",
@@ -296,6 +298,13 @@ async function handle(m) {
       }
       return reply({ configOptions: configOptions(sessions()[m.params.sessionId]) });
     case "session/set_config_option":
+      if (m.params.configId === "mode") {
+        if (env.FAKE_OPENCODE_NO_AGENT || !config.agent?.[m.params.value]) {
+          return error(-32602, `Invalid params: mode not found: ${m.params.value}`);
+        }
+        agent = m.params.value;
+        return reply({ configOptions: configOptions(sessions()[m.params.sessionId]) });
+      }
       if (m.params.value === "opencode/missing") {
         return error(-32602, `Invalid params: model not found: ${m.params.value}`);
       }

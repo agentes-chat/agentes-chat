@@ -59,6 +59,12 @@ A turn's usage is recorded like every computer brain's: tokens on the run with `
 - `plugins: ["-opencode.tools"]`: OpenCode's session and worktree tools, one of which goes by the `edit` permission.
 - `websearch: { provider: "exa" }`: with none chosen, OpenCode 2 asks a person which one, and the search fails. Exa is one of the two 1.x uses.
 
+*Amended 2026-12-29:* settings that load below ours could still move our rules. A computer whose own OpenCode is signed in to a company's address (`opencode auth login <address>`) reads that company's settings in every turn, and OpenCode 2's Console sends some too.
+
+- OpenCode 2 puts our rules after theirs. OpenCode 1 merges the permissions key by key, where a key both name keeps their place, and the last rule that matches decides: a company's `"*"` first, then `bash` and `edit`, gave a `plan` turn both, and the names with no `"*"` took both from a `work` turn (run on 1.18.15 and 1.19.3). So every rule of ours is a key only we write: `**` for `*`, and a name's last letter as `?` (`bas?`). `todowrit?` and `tas?` also keep 1.x from giving its subagents those tools. OpenCode 2 reads `bas?` as no `shell`, so `shel?` is named too.
+- Rules given to one of OpenCode's agents by name (`agent.build`, or a company's `default_agent`) come after everyone's, on both versions, and opened a command in a `plan` turn. Our turns now run as an agent of our own, `agentes-chat`, with the turn's rules. It is set on every turn (`session/set_config_option`, `mode`), since a resumed session keeps the agent it last ran with; an OpenCode that doesn't offer it doesn't get the prompt.
+- What stays theirs: rules for a subagent by name, which 1.x's `task` starts in a `work` turn alone.
+
 The last two and `automations` are OpenCode 2's settings. OpenCode 1 ignores them from 1.18.16 on; an older one refuses to start and names them, so the turn starts once more without them.
 
 ### 5. The computer's switch

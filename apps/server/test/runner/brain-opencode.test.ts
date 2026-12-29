@@ -12,6 +12,7 @@ import { type CodexBrainEvent, CodexThreads } from "../../runner/brain-codex";
 import {
   acpProblem,
   githubConfigDir,
+  OPENCODE_AGENT,
   OPENCODE_CHAT_PERMISSION,
   OPENCODE_MCP_SERVER,
   OPENCODE_NAME_MAX,
@@ -110,6 +111,31 @@ test("a turn's tools: the known ones by profile, ours, and nothing else a versio
   }
   expect(offered(rules({ profile: "work", chat: true }), V2_TOOLS, true)).toEqual([`${BRIDGE}post`]);
   expect(offered(rules({ profile: "work", mute: true }), V2_TOOLS, true)).toEqual([]);
+});
+
+const LOWER = { bash: "allow", edit: "allow", task: "allow", external_directory: "allow" };
+for (const [shape, lower] of Object.entries({ 'a "*" first': { "*": "ask", ...LOWER }, "names only": LOWER })) {
+  test(`settings below ours that name the same tools (${shape}): each turn's are the same as with none`, () => {
+    const turns = {
+      work: [...READS, "todowrite", "invalid", "bash", "task", "edit", "write"],
+      plan: [...READS, "todowrite", "invalid"],
+      chat: [`${BRIDGE}post`],
+      mute: [],
+    };
+    for (const [kind, tools] of Object.entries(turns)) {
+      const profile = kind === "plan" ? "plan" : "work";
+      const ours = JSON.parse(opencodeConfig({ profile, chat: kind === "chat", mute: kind === "mute" })).permission;
+      // OpenCode 1 merges the two as a spread does: a key both name keeps its first place, with our effect.
+      expect(offered({ ...lower, ...ours }, V1_TOOLS)).toEqual(tools);
+    }
+  });
+}
+
+test("the turn's rules are its own agent's too, under a name of ours: rules for OpenCode's agents aren't for it", () => {
+  for (const turn of [{}, { chat: true }, { mute: true }]) {
+    const config = JSON.parse(opencodeConfig({ profile: "plan", ...turn }));
+    expect(config.agent).toEqual({ [OPENCODE_AGENT]: { mode: "primary", permission: config.permission } });
+  }
 });
 
 test("the turn's config: no automation runs in any turn; the model, the key, the free tier", () => {
@@ -477,6 +503,7 @@ const logOf = (file: string): Logged[] =>
         .map((l) => JSON.parse(l) as Logged)
     : [];
 const methods = (file: string) => logOf(file).flatMap((l) => (l.method ? [l.method] : []));
+const SET = "session/set_config_option";
 const prompts = (file: string) => logOf(file).flatMap((l) => (l.method === "session/prompt" ? [l.text] : []));
 
 /** One turn through the handler: its final event, and every event it streamed. */
@@ -586,6 +613,17 @@ for (const when of ["still runs", "ends while OpenCode 2 starts"]) {
   );
 }
 
+test.skipIf(!posix)("an OpenCode without our agent, whose rules are the turn's, reads no prompt", async () => {
+  const root = tempDir("brain-opencode-");
+  dirs.push(root);
+  const { ctx } = turnContext(root);
+  const log = path.join(root, "opencode.log");
+  process.env.FAKE_OPENCODE_LOG = log;
+  process.env.FAKE_OPENCODE_NO_AGENT = "1";
+  expect((await runTurn(ctx, turn())).final).toMatchObject({ type: "error", code: "opencode_failed" });
+  expect(prompts(log)).toEqual([]);
+});
+
 test.skipIf(!posix)(
   "an OpenCode 1 that refuses OpenCode 2's settings runs the turn without them; its other errors aren't tried twice",
   async () => {
@@ -646,7 +684,7 @@ for (const version of VERSIONS) {
       // The turn's folder, never the runner's own `$PWD`.
       expect(start?.pwd).toBe(start?.cwd);
       expect(start?.config).not.toContain("tok_run");
-      expect(methods(log)).toEqual(["initialize", "session/new", "session/prompt"]);
+      expect(methods(log)).toEqual(["initialize", "session/new", SET, "session/prompt"]);
       const created = logOf(log).find((l) => l.method === "session/new");
       expect(created?.params).toMatchObject({
         cwd: expect.stringContaining(`dev-${AGENT.id.slice(0, 8)}`),
@@ -666,16 +704,15 @@ for (const version of VERSIONS) {
 
       // The next turn resumes it: no context again, no new session.
       expect((await runTurn(ctx, turn({ runId: run(2), prompt: "and now?" }))).final).toMatchObject({ type: "done" });
-      expect(methods(log).slice(3)).toEqual(["initialize", "session/resume", "session/prompt"]);
+      expect(methods(log).slice(4)).toEqual(["initialize", "session/resume", SET, "session/prompt"]);
       expect(prompts(log).at(-1)).toBe("and now?");
 
       // A model named: set on the resumed session; one OpenCode doesn't offer fails the turn in its words.
       await runTurn(ctx, turn({ runId: run(3), model: "opencode/glm-5.3", prompt: "x" }));
-      expect(logOf(log).find((l) => l.method === "session/set_config_option")?.params).toEqual({
-        sessionId: "ses_fake0001",
-        configId: "model",
-        value: "opencode/glm-5.3",
-      });
+      expect(logOf(log).flatMap((l) => (l.method === SET ? [l.params] : []))).toEqual([
+        ...[1, 2, 3].map(() => ({ sessionId: "ses_fake0001", configId: "mode", value: OPENCODE_AGENT })),
+        { sessionId: "ses_fake0001", configId: "model", value: "opencode/glm-5.3" },
+      ]);
       const missing = await runTurn(ctx, turn({ runId: run(4), model: "opencode/missing" }));
       expect(missing.final).toMatchObject({
         type: "error",
@@ -702,7 +739,7 @@ for (const version of VERSIONS) {
       mkdirSync(path.join(home, "brain"), { recursive: true });
       writeFileSync(opencodeSessionsFile(home), JSON.stringify({ [key]: "ses_gone" }));
       expect((await runTurn(ctx, turn({ prompt: "and now?" }))).final).toMatchObject({ type: "done" });
-      expect(methods(log)).toEqual(["initialize", "session/resume", "session/new", "session/prompt"]);
+      expect(methods(log)).toEqual(["initialize", "session/resume", "session/new", SET, "session/prompt"]);
       expect(prompts(log)).toEqual(["You are Dev, the team's developer.\n\nand now?"]);
       expect(sessionsOf(home, ws)).toEqual(["ses_fake0001"]);
     },
@@ -750,7 +787,7 @@ for (const version of VERSIONS) {
       const whole = "The conversation so far:\n\nUser: build it\n\nYou: built\n\nNow answer this:\n\nand now?";
       const req = turn({ session: { id: SESSION, resume: true }, prompt: "and now?", promptFresh: whole });
       expect((await runTurn(ctx, req)).final).toMatchObject({ type: "done" });
-      expect(methods(log)).toEqual(["initialize", "session/new", "session/prompt"]);
+      expect(methods(log)).toEqual(["initialize", "session/new", SET, "session/prompt"]);
       expect(prompts(log)).toEqual([`You are Dev, the team's developer.\n\n${whole}`]);
     },
     20_000,

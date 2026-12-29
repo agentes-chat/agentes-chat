@@ -70,7 +70,13 @@ import { turnZoneEnv } from "./turn-zone";
  *   anyway (a rule a computer's managed config adds) is refused, and the turn says so.
  * - With a key, OpenCode 2.x asks its Console for the workspace's settings, instructions and skills at every start, and
  *   waits up to 5 seconds for it. There is no switch: its plugin docs name the Console among the two that can't be turned
- *   off. Those settings load below ours, so a rule there that isn't for one agent of OpenCode's opens no tool.
+ *   off.
+ * - Settings we don't choose load below ours: that Console's (2.x), and a company's, on a computer whose OpenCode is
+ *   signed in to a company's address (`/.well-known/opencode`, both versions). 2.x puts our rules after theirs; 1.x
+ *   merges the two key by key, where a key both name keeps their place, so ours are spelled as nobody else writes them
+ *   (`ownSpelling`). Rules they give one agent of OpenCode's come after everyone's in both, so the turn runs as an
+ *   agent of our own (`OPENCODE_AGENT`). What is left to them: rules for a subagent by name, which 1.x's `task` starts
+ *   in a `work` turn alone.
  * - The free tier (`freeTier`: no account, a computer nobody connected): no stray key in the env and
  *   `enabled_providers: ["opencode"]`, so no key the runner or the computer holds thinks for anyone's agent.
  * - Events: `agent_message_chunk` streams the text; a tool call of OpenCode's own, once it ended, is an executed
@@ -176,17 +182,22 @@ const BRIDGE_PREFIX = `${OPENCODE_MCP_SERVER}_`;
 /** The longest tool name that fits behind that prefix. */
 export const OPENCODE_NAME_MAX = TOOL_NAME_MAX - BRIDGE_PREFIX.length;
 
+/** Every tool denied: `**` matches what `*` does (see `ownSpelling`). */
+const OPENCODE_NOTHING: Record<string, string> = { "**": "deny" };
+
 /**
- * A `chat` turn's permissions (protocol 41, the team's right hand): every tool denied by `*`, ours (`<server>_<tool>`)
+ * A `chat` turn's permissions (protocol 41, the team's right hand): every tool denied, ours (`<server>_<tool>`)
  * allowed. OpenCode leaves out of the model's request every tool whose last matching rule denies it, so a tool a new
  * version adds is left out too.
  */
-export const OPENCODE_CHAT_PERMISSION: Record<string, string> = { "*": "deny", [`${BRIDGE_PREFIX}*`]: "allow" };
+export const OPENCODE_CHAT_PERMISSION: Record<string, string> = {
+  ...OPENCODE_NOTHING,
+  [`${BRIDGE_PREFIX}*`]: "allow",
+};
 
 /**
  * What OpenCode may do by itself in every other turn. `invalid` is where 1.x sends a call to a tool that doesn't exist,
- * and `doom_loop` what it asks when a call repeats. 1.x takes a rule named exactly `todowrite` or `task` as leave for
- * its subagents to use that tool too, which they may not: `?` allows it to the turn's own agent alone.
+ * and `doom_loop` what it asks when a call repeats.
  */
 const OPENCODE_READS = [
   "read",
@@ -194,17 +205,26 @@ const OPENCODE_READS = [
   "grep",
   "lsp",
   "skill",
-  "todowrit?",
+  "todowrite",
   "webfetch",
   "websearch",
   "invalid",
   "doom_loop",
 ];
 /**
- * What changes things: a `work` turn's alone. 2.x reads `bash` as its `shell`. Its `subagent`, in place of 1.x's `task`,
- * stays denied: it always works in the background, and what it was doing dies unsaid with the turn that started it.
+ * What changes things: a `work` turn's alone. `shell` is 2.x's name for `bash`. Its `subagent`, in place of 1.x's
+ * `task`, stays denied: it always works in the background, and what it was doing dies unsaid with the turn that
+ * started it.
  */
-const OPENCODE_WORK = ["edit", "bash", "tas?"];
+const OPENCODE_WORK = ["edit", "bash", "shell", "task"];
+
+/**
+ * A tool's name as a pattern nobody else writes (`bash` → `bas?`). 1.x merges the permissions key by key: a key that
+ * settings below ours name too keeps its place there, and the last rule that matches decides. One only we write is new,
+ * so it comes after all of theirs. 1.x also takes a rule named exactly `todowrite` or `task` as leave for its subagents
+ * to use that tool, which they may not.
+ */
+const ownSpelling = (tool: string) => `${tool.slice(0, -1)}?`;
 
 /**
  * OpenCode's permissions for a profile (ADR 0053 §3): the tools named above and our bridge's, `plan` reading only.
@@ -214,8 +234,16 @@ const OPENCODE_WORK = ["edit", "bash", "tas?"];
  */
 export const opencodePermissions = (profile: CommandProfile): Record<string, string> => ({
   ...OPENCODE_CHAT_PERMISSION,
-  ...Object.fromEntries([...OPENCODE_READS, ...(profile === "plan" ? [] : OPENCODE_WORK)].map((t) => [t, "allow"])),
+  ...Object.fromEntries(
+    [...OPENCODE_READS, ...(profile === "plan" ? [] : OPENCODE_WORK)].map((t) => [ownSpelling(t), "allow"]),
+  ),
 });
+
+/**
+ * OpenCode's agent for our turns. Settings may give rules to one agent by name (`build`, or a default of their own), and
+ * those come after everyone's: under a name nobody else writes, ours has none but ours.
+ */
+export const OPENCODE_AGENT = "agentes-chat";
 
 /** What only OpenCode 2 reads. 1.x ignores these from 1.18.16 on; before that it refuses to start (`REFUSED_KEYS`). */
 const OPENCODE2_CONFIG = {
@@ -249,12 +277,15 @@ export function opencodeConfig(input: {
   /** An OpenCode 1 that refuses a config with a key it doesn't know: without OpenCode 2's. */
   v1Keys?: boolean;
 }): string {
+  const permission = input.mute
+    ? OPENCODE_NOTHING
+    : input.chat
+      ? OPENCODE_CHAT_PERMISSION
+      : opencodePermissions(input.profile);
   return JSON.stringify({
-    permission: input.mute
-      ? { "*": "deny" }
-      : input.chat
-        ? OPENCODE_CHAT_PERMISSION
-        : opencodePermissions(input.profile),
+    // For the subagents 1.x's `task` starts; the turn's own agent has them by name.
+    permission,
+    agent: { [OPENCODE_AGENT]: { mode: "primary", permission } },
     ...(input.model ? { model: input.model, small_model: input.model } : {}),
     share: "disabled",
     autoupdate: false,
@@ -927,6 +958,16 @@ export async function runOpencodeTurn(input: OpencodeTurnInput, opts: OpencodeTu
       opened = await setup(conn.request<Record<string, unknown> | null>("session/new", { cwd: input.cwd, mcpServers }));
       s.sessionId = str(opened?.sessionId) || null;
       if (!s.sessionId) throw new Error("OpenCode didn't start a session");
+    }
+    // A resumed session keeps the agent it last ran with, so every turn says it. Without it the turn doesn't run.
+    if (s.sessionId && !s.stopping) {
+      opened = await setup(
+        conn.request<Record<string, unknown> | null>("session/set_config_option", {
+          sessionId: s.sessionId,
+          configId: "mode",
+          value: OPENCODE_AGENT,
+        }),
+      );
     }
     if (input.model && s.sessionId && !s.stopping) {
       const options = Array.isArray(opened?.configOptions) ? opened.configOptions.filter(isRecord) : [];
