@@ -164,15 +164,6 @@ test("a photo or a logo that can't be read leaves the picture without it", async
   expect((await drawn({ logo: broken })).bytes).toEqual(plain);
 });
 
-test("without a rasterizer there is no picture", async () => {
-  setSvgRasterizer(null);
-  try {
-    expect(await signaturePicture(ADA)).toBeNull();
-  } finally {
-    await enableSvgRasterizer();
-  }
-});
-
 /* ---------- uploads ---------- */
 
 /** Red on the left, blue on the right. */
@@ -245,8 +236,8 @@ test("what isn't a JPEG, PNG or WebP of a size to draw is refused", async () => 
     Buffer.concat([small, Buffer.alloc(5 * 1024 * 1024)]),
     // Its header claims 100,000 × 100,000 pixels.
     Buffer.concat([small.subarray(0, 16), Buffer.from([0, 1, 0x86, 0xa0, 0, 1, 0x86, 0xa0]), small.subarray(24)]),
-    // A line: covering the picture's box would take 6 million rows.
-    painted(1, 2000, () => RED),
+    // A strip: covering the picture's box would take 16,000 rows of 800.
+    painted(100, 2000, () => RED),
   ])
     expect(await redrawPicture(file, o)).toBeNull();
 });
@@ -264,4 +255,10 @@ test("a photo behind the agent leaves the badge white, and what it wears shows o
   };
   expect(Math.min(...(await band(true)))).toBeGreaterThan(150);
   expect(Math.max(...(await band(false)))).toBeLessThan(90);
+});
+
+// The last one: a process loads the rasterizer once.
+test("without a rasterizer there is no picture", async () => {
+  setSvgRasterizer(null);
+  expect(await signaturePicture(ADA)).toBeNull();
 });

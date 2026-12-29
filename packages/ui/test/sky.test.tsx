@@ -704,6 +704,7 @@ describe("pixel agents and what stands on the sky", () => {
         expect(shown?.pixels).toEqual(stillSky(recipe, w, h, "#808080", rng("sky")() * 50));
       } finally {
         stop();
+        page.frames(100);
         page.close();
       }
     }
