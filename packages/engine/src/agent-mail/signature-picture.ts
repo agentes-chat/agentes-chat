@@ -435,7 +435,7 @@ export async function redrawPicture(
 ): Promise<{ bytes: Uint8Array; contentType: "image/png" | "image/jpeg" } | null> {
   if (file.byteLength > MAX_BYTES) return null;
   try {
-    const source = new Bun.Image(file, { maxPixels: MAX_PIXELS });
+    const source = new Bun.Image(firstFrame(file), { maxPixels: MAX_PIXELS });
     const { format, width, height } = await source.metadata();
     if (!FORMATS.has(format)) return null;
     const scale = Math.max(PX_W / width, PX_H / height);
@@ -467,6 +467,28 @@ export async function redrawPicture(
     // Not a picture after all, a broken one, or too many pixels.
     return null;
   }
+}
+
+/** An animated WebP's first frame as a still one, all that `Bun.Image` (1.4.4) decodes; any other file as it is. */
+function firstFrame(file: Uint8Array): Uint8Array {
+  const b = Buffer.from(file.buffer, file.byteOffset, file.byteLength);
+  if (b.toString("latin1", 8, 16) !== "WEBPVP8X") return file;
+  for (let at = 12; at + 8 <= b.length; ) {
+    const size = b.readUInt32LE(at + 4);
+    if (b.toString("latin1", at, at + 4) === "ANMF") {
+      // Where it stands, its width and height (3 bytes each, less 1), its time, then the chunks of a still one.
+      const frame = b.subarray(at + 8, at + 8 + size);
+      const still = Buffer.concat([
+        Buffer.from("RIFF\0\0\0\0WEBPVP8X\x0a\0\0\0\x10\0\0\0", "latin1"),
+        frame.subarray(6, 12),
+        frame.subarray(16),
+      ]);
+      still.writeUInt32LE(still.length - 8, 4);
+      return still;
+    }
+    at += 8 + size + (size % 2);
+  }
+  return file;
 }
 
 /** How much of a pixel is inside the picture's round corners, 0 to 255. */

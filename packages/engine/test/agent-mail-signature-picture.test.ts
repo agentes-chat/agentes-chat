@@ -203,6 +203,31 @@ test("a photo taken with the phone on its side stands upright", async () => {
   expect(Buffer.from(photo?.bytes as Uint8Array).includes("Exif")).toBe(false);
 });
 
+test("of an animated WebP, its first frame", async () => {
+  const chunk = (type: string, data: Uint8Array) => {
+    const head = Buffer.from(`${type}\0\0\0\0`, "latin1");
+    head.writeUInt32LE(data.length, 4);
+    return Buffer.concat([head, data, Buffer.alloc(data.length % 2)]);
+  };
+  // Width and height less 1, 3 bytes each: 400 × 100.
+  const size = Buffer.from([0x8f, 1, 0, 99, 0, 0]);
+  const frame = async (color: number[]) => {
+    const still = await new Bun.Image(painted(400, 100, () => color)).webp({ quality: 90 }).bytes();
+    // Where it stands (6 bytes), its size, 100 ms, no flags, then the still one's chunks.
+    return chunk("ANMF", Buffer.concat([Buffer.alloc(6), size, Buffer.from([100, 0, 0, 0]), still.subarray(12)]));
+  };
+  const body = Buffer.concat([
+    Buffer.from("WEBP"),
+    chunk("VP8X", Buffer.concat([Buffer.from([2, 0, 0, 0]), size])),
+    chunk("ANIM", Buffer.alloc(6)),
+    await frame(RED),
+    await frame(BLUE),
+  ]);
+  const photo = await redrawPicture(chunk("RIFF", body), { x: 0.5, y: 0.5, use: "photo" });
+  const { at } = pixelsOf(await new Bun.Image(photo?.bytes as Uint8Array).png().bytes());
+  expect(near(at(400, 100), RED)).toBe(true);
+});
+
 test("nothing hidden in an upload survives: a word in the file, one behind its end, a color no one sees", async () => {
   const clear = painted(800, 200, () => [200, 10, 10, 0]);
   const text = Buffer.from("tEXtComment\0secret word", "latin1");
