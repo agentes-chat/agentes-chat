@@ -183,6 +183,7 @@ test("export: what everyone may see, never keys; imported into another workspace
   // Another workspace (self-host → Cloud): everything comes; #general is joined, not made.
   const other = await addUser(db, "bia");
   const { organization: orgB } = await createOrganization(db, other.id, { name: "Acme Cloud" });
+  await addMember(db, orgB.id, "member");
   const into = (input: Partial<Parameters<typeof applyImport>[3]> = {}) =>
     applyImport(
       { db, blobs: f.artifactDeps.blobs, pubsub: f.pubsub },
@@ -405,7 +406,7 @@ test("export zip: the bundle, the wiki and the Drive in their folders, only what
   const theirs = await unzipped(await exportEntries(deps, member.id, org.id));
   expect((JSON.parse(theirs.text("agentes-chat.json") ?? "") as MigrationBundle).leftOut).toEqual([
     ...before,
-    { kind: "owner", label: `${owner.name} (Dev)`, reason: "agent_owner" },
+    { kind: "owner", label: `${owner.name} (Dev)`, reason: "agent_owner", agent: agent.id },
   ]);
   expect(theirs.paths).toEqual(zip.paths);
 });

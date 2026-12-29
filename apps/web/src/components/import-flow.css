@@ -355,7 +355,7 @@ label.imp-row__text {
 /* Who will be able to use an agent: as wide as its words, so the names' tip opens by them. */
 .imp-who {
   align-self: flex-start;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .imp-who[data-names] > :last-child,
 .imp-access__line[data-names] {
