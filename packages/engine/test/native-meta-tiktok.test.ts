@@ -462,9 +462,19 @@ const twoClients = (extra: Record<string, Answer> = {}) =>
     [`${GRAPH}/act_1/campaigns`]: () => Response.json({ data: [] }),
     [`${GRAPH}/10`]: () => Response.json({ id: "10", name: "Spring", status: "PAUSED", account_id: "1" }),
     [`${GRAPH}/20`]: () => Response.json({ id: "20", account_id: "2" }),
-    [`${GRAPH}/7`]: () => Response.json({ id: "7", effective_object_story_id: "66_1" }),
-    [`${GRAPH}/8`]: () => Response.json({ id: "8", actor_id: "55", effective_object_story_id: "55_1" }),
-    [`${GRAPH}/9`]: () => Response.json({ id: "9" }),
+    [`${GRAPH}/7`]: () => Response.json({ id: "7", account_id: "1", effective_object_story_id: "66_1" }),
+    [`${GRAPH}/8`]: () =>
+      Response.json({ id: "8", account_id: "1", actor_id: "55", effective_object_story_id: "55_1" }),
+    [`${GRAPH}/9`]: () => Response.json({ id: "9", account_id: "1" }),
+    // Of the Page that is on: one in the other ad account, one that also names an Instagram account.
+    [`${GRAPH}/18`]: () => Response.json({ id: "18", account_id: "2", actor_id: "55" }),
+    [`${GRAPH}/19`]: ({ url }) =>
+      Response.json({
+        id: "19",
+        account_id: "1",
+        actor_id: "55",
+        ...(url.searchParams.get("fields")?.includes("instagram_user_id") ? { instagram_user_id: "660" } : {}),
+      }),
     "POST graph.facebook.com/v27.0/act_1/ads": () => Response.json({ id: "10" }),
     ...extra,
   });
@@ -512,11 +522,18 @@ test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the re
       { ...ad, creative: { page_id: "55", object_story_spec: { page_id: { value: "66" } } } },
       { ...ad, creative: { ...story("55"), instagram_user_id: "660" } },
       { ...ad, creative: { object_id: "55", source_instagram_media_id: "6601" } },
+      { ...ad, creative: { ...story("55"), dynamic_ad_voice: "DYNAMIC", place_page_set_id: "661" } },
+      { ...ad, creative_id: "18" },
+      { ...ad, creative_id: "19" },
+      // JSON as a JSON string, and after a character nobody sees.
+      { ...ad, creative: { page_id: "55", object_story_spec: JSON.stringify(JSON.stringify({ page_id: "66" })) } },
+      { ...ad, creative: { page_id: "55", object_story_spec: `\u0000${JSON.stringify({ page_id: "66" })}` } },
     ],
     update: [
       { id: "20", fields: { name: "B" } },
       { id: "10", fields: { creative: story("66") } },
       { id: "10", fields: { creative: JSON.stringify({ creative_id: "7", ...story("55") }) } },
+      { id: "10", fields: { creative: { creative_id: "18" } } },
     ],
     pause: [{ id: "20" }],
     activate: [{ id: "20" }],
@@ -543,8 +560,35 @@ test("Meta Ads narrowed to some ad accounts and Pages: every tool refuses the re
   for (const creative of [{ creative: story("55") }, { creative: words }, { creative_id: "8" }])
     expect((await run("create_ad", { ...ad, ...creative })).content).toContain("Created the ad");
 
+  // Meta gets what was checked, not a text it could read another way.
+  const twice = '{"page_id":"66","page_id":"55","video_data":{"video_id":123456789012345678}}';
+  await run("create_ad", { ...ad, creative: { object_story_spec: twice } });
+  const sent = v.calls.filter((c) => c.key.startsWith("POST") && c.key.endsWith("/ads")).at(-1)?.body.creative;
+  expect(JSON.parse(sent ?? "")).toEqual({
+    object_story_spec: { page_id: "55", video_data: { video_id: "123456789012345678" } },
+  });
+
+  // Only ad accounts narrowed: a saved creative of the other one is still refused, wherever it is named.
+  await choose({ pages: null });
+  const posts = () => v.calls.filter((c) => c.key.startsWith("POST")).length;
+  const asked = posts();
+  for (const [verb, input] of [
+    ["create_ad", { ...ad, creative_id: "18" }],
+    ["create_ad", { ...ad, creative: { creative_id: "18" } }],
+    ["update", { id: "10", fields: { creative: { creative_id: "18" } } }],
+    ["update", { id: "10", fields: { creative: "18" } }],
+  ] as const)
+    expect((await run(verb, input)).content).toContain("act_2 is turned off");
+  expect(posts()).toBe(asked);
+  expect((await run("create_ad", { ...ad, creative_id: "7" })).content).toContain("Created the ad");
+  await choose({ pages: ["55"] });
+
   // All of one kind again, the other as it was.
   expect(await choose({ adAccounts: null })).toEqual({ adAccounts: null, pages: ["55"] });
+  // A Page's id in another id's place stops before anything of that Page is read.
+  const seen = v.calls.length;
+  expect(await run("get_insights", { id: "66" })).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+  expect(v.calls.slice(seen).map((c) => c.key)).toEqual([`${GRAPH}/66`]);
   expect(await ids("list_pages")).toEqual(["55"]);
   expect((await run("list_page_posts", { page_id: "66" })).content).toContain("turned off");
   expect((await run("create_campaign", { account: "2", name: "A", objective: "OUTCOME_SALES" })).content).not.toContain(

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { ConnectionResources } from "@agenteschat/client";
+import { type ConnectionResources, useCompleteOAuth } from "@agenteschat/client";
 import {
   connectMetaAds,
   listMetaAds,
@@ -9,7 +9,19 @@ import {
   sharedByMeta,
   twoClients,
 } from "../../../web/test/fakes/meta-ads";
-import { controls, type FakeState, meWithRole, phone, press, seedState, settle, show, words } from "../render";
+import {
+  controls,
+  type FakeState,
+  meWithRole,
+  ORG_ID,
+  phone,
+  press,
+  seedState,
+  settle,
+  show,
+  until,
+  words,
+} from "../render";
 
 const { ConnectionScreen } = await import("../../src/features/connectors/ConnectionScreen");
 const { ResourcesScreen } = await import("../../src/features/connectors/ResourcesScreen");
@@ -98,5 +110,49 @@ describe("which ad accounts and Pages a Meta Ads connection's agents use, on the
       await settle(6);
       expect(String(phone.opened.at(-1))).toContain(`/connectors/resources?id=${META_ADS_CONNECTION}&fresh=1`);
     }
+  });
+
+  test("signing in again to share more: the lists open with them, never with the ones from before", async () => {
+    const shared = twoClients();
+    const state = connectMetaAds(
+      seedState(),
+      sharedByMeta(shared.adAccounts.items, (shared.pages.items ?? []).slice(0, 2)),
+    );
+    let answer = () => {};
+    function SignsInAgain() {
+      const complete = useCompleteOAuth(ORG_ID);
+      return complete.isSuccess ? (
+        <ResourcesScreen connectionId={META_ADS_CONNECTION} fresh />
+      ) : (
+        <>
+          <ConnectionScreen id={META_ADS_CONNECTION} />
+          <Button variant="secondary" label="Sign in" onPress={() => complete.mutate({ state: "s", code: "c" })} />
+        </>
+      );
+    }
+    await show(<SignsInAgain />, {
+      state,
+      server: (api) => {
+        listMetaAds(api);
+        const { resources } = api.connectors;
+        api.connectors.completeOAuth = async () => {
+          state.connectionResources = { [META_ADS_CONNECTION]: shared };
+          // Meta takes its time to list them.
+          api.connectors.resources = async (...args) => {
+            await new Promise<void>((done) => {
+              answer = done;
+            });
+            return resources(...args);
+          };
+          return { connectionId: META_ADS_CONNECTION, connector: "meta-ads", outcome: "reconnected" };
+        };
+      },
+    });
+    await until(() => expect(words()).toContain("2 of 2 Pages"));
+    await press("Sign in");
+    await settle(6);
+    expect(words()).not.toContain("2 of 2 Pages");
+    answer();
+    await until(() => expect(words()).toContain("3 of 3 Pages"));
   });
 });

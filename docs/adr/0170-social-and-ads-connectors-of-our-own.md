@@ -417,8 +417,10 @@ read behind a key, which `ComposioWay.auth` refuses. Clarity is a connector of o
   `connector_connections.resources`: a list of ids per kind, or none, which is all of it and what is shared later too.
   The server holds every tool to it at each call (`withinResources`, `meta-ads.ts`), read from the database and not
   from the cached connection. A bare campaign, ad set or ad id is asked of Meta for its account, and a creative for
-  every Page it names, and each saved creative for its own. While only some Pages are on, an ad is refused when it names
-  no Page, can't be read, or names an Instagram or Threads account or post: Meta doesn't say which Page those are of.
+  every Page it names, and each saved creative for its own Page and ad account. While only some Pages are on, an ad is
+  refused when it names no Page, can't be read, or names (itself or its saved creative) an Instagram or Threads account
+  or post, or a set of Pages: Meta doesn't say which Page those are of. A creative sent as JSON text goes to Meta as it
+  was read here, so Meta can't read another Page in the same text.
   Turning on an ad made before checks its ad account, not its Page. The same account signed in again keeps the choice.
   Another one, such as another business, starts with everything on, and so does any after the connection was removed
   (disconnected here, or taken off on Meta's side). Agents, approvals and scopes stay as they were: this only narrows

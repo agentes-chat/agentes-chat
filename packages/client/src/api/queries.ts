@@ -4862,15 +4862,19 @@ export function useCompleteOAuth(orgId: string) {
     // Its callers say why it failed in words of their own (oauthReturnText on the web), once.
     meta: { silent: true },
     // It may finish a catalog connection or a server connected by address (their own list), every agent's.
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: (done) => {
+      // It may share other ad accounts and Pages now: the lists from before are never shown again. Not waited for, they
+      // come from the vendor.
+      if (done.connectionId) void qc.resetQueries({ queryKey: keys.connectionResources(orgId, done.connectionId) });
+      return Promise.all([
         qc.invalidateQueries({ queryKey: keys.connections(orgId) }),
         qc.invalidateQueries({ queryKey: keys.customServers(orgId) }),
         qc.invalidateQueries({ queryKey: keys.access(orgId) }),
         qc.invalidateQueries({ queryKey: keys.githubRepos(orgId) }),
         // The card that offered it is off the screen in the desktop app's window: read before it shows again.
         qc.invalidateQueries({ queryKey: keys.meetingGoogle, refetchType: "all" }),
-      ]),
+      ]);
+    },
   });
 }
 

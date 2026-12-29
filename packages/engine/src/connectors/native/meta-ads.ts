@@ -175,25 +175,53 @@ const list =
 /** Where a creative names a Page: `page_id`, `sponsor_page_id`, a call to action's `page`, a post as `<page>_<post>`. */
 const NAMES_PAGE = /(^|_)page(_ids?)?$|^(actor|object)_id$/;
 const NAMES_POST = /(story|post)_id$/;
-/** Where it names an Instagram or Threads account, or a post there: Meta doesn't say which Page those are of. */
-const NAMES_ELSEWHERE = /^(source_)?(instagram|ig|threads)_.*(id|url)$/;
+/** Where it names an Instagram or Threads account, a post there, or a set of Pages: Meta doesn't say which Page's. */
+const NAMES_ELSEWHERE = /^((source_)?(instagram|ig|threads)_.*(id|url)|place_page_set_id)$/;
+/** Where it names a saved creative; with no key, the whole creative is its id. */
+const NAMES_CREATIVE = /^((creative_)?id)?$/;
 
 /** An ad's own words, which may start as JSON does ("[New] …"). */
 const WORDS = /^(message|title|body|name|text|caption|(link_)?description)$/;
 
+/** Text that may be JSON, however Meta takes it: also as a JSON string, or after characters nobody sees. */
+const LIKE_JSON = /^[\s\p{C}]*["[{]/u;
+/** An id too long for a number, kept as it was written. */
+const keepId = (_key: string, value: unknown, at?: { source?: string }) =>
+  Number.isInteger(value) && !Number.isSafeInteger(value) ? (at?.source ?? value) : value;
+
 /**
- * Every value a creative holds with its key, however deep, also inside JSON sent as text (Meta reads both). Anywhere
- * but in the ad's words, text that looks like JSON and isn't is refused, and an object in a Page's place stays one
- * value, no Page's id: Meta may read in them a Page nobody checked.
+ * What JSON sent as text says, as deep as it was wrapped; other text, as it is. Anywhere but in the ad's words, text
+ * that looks like JSON and isn't is refused: Meta may read in it a Page nobody checked.
  */
+function unwrapped(text: string, key: string): unknown {
+  if (!LIKE_JSON.test(text)) return text;
+  let inner: unknown;
+  try {
+    inner = JSON.parse(text, keepId);
+  } catch {
+    if (WORDS.test(key)) return text;
+    throw new NativeError("connector.refused", `Nothing was done: ${key || "the creative"} isn't valid JSON.`);
+  }
+  return typeof inner === "string" ? unwrapped(inner, key) : inner;
+}
+
+/** A creative with no JSON as text left in it but the ad's words: Meta gets what was checked, not a text to read anew. */
+function plain(value: unknown, key = ""): unknown {
+  if (typeof value === "string") {
+    const inner = WORDS.test(key) ? value : unwrapped(value, key);
+    return typeof inner === "string" ? inner : plain(inner, key);
+  }
+  if (Array.isArray(value)) return value.map((v) => plain(v, key));
+  if (value && typeof value === "object")
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, plain(v, k)]));
+  return value;
+}
+
+/** Every value a creative holds with its key, however deep. An object in a Page's place stays one value, no Page's id. */
 function leaves(value: unknown, key = ""): [key: string, value: string][] {
-  if (typeof value === "string" && /^\s*[[{]/.test(value)) {
-    try {
-      return leaves(JSON.parse(value), key);
-    } catch {
-      if (!WORDS.test(key))
-        throw new NativeError("connector.refused", `Nothing was done: ${key || "the creative"} isn't valid JSON.`);
-    }
+  if (typeof value === "string") {
+    const inner = unwrapped(value, key);
+    return typeof inner === "string" ? [[key, inner]] : leaves(inner, key);
   }
   if (Array.isArray(value)) return value.flatMap((v) => leaves(v, key));
   if (value && typeof value === "object" && !NAMES_PAGE.test(key))
@@ -201,10 +229,18 @@ function leaves(value: unknown, key = ""): [key: string, value: string][] {
   return [[key, String(value)]];
 }
 
-const pagesNamed = (creative: [key: string, value: string][]) =>
-  creative.flatMap(([key, value]) =>
+/** The Pages a creative names. One that names what Meta doesn't say the Page of is refused. */
+function pagesNamed(creative: [key: string, value: string][]) {
+  const elsewhere = creative.find(([key]) => NAMES_ELSEWHERE.test(key));
+  if (elsewhere)
+    throw new NativeError(
+      "connector.refused",
+      `This connection uses only some Pages, and Meta doesn't say which one ${elsewhere[0]} is of. Give a creative without it: the ad goes out as the Page.`,
+    );
+  return creative.flatMap(([key, value]) =>
     NAMES_PAGE.test(key) ? [value] : NAMES_POST.test(key) ? [value.split("_")[0] ?? ""] : [],
   );
+}
 
 const unnamedPage = () =>
   new NativeError(
@@ -212,60 +248,64 @@ const unnamedPage = () =>
     "This connection uses only some Pages, and this creative doesn't say which one it is from: give one that does (object_story_spec.page_id).",
   );
 
-/** The Pages an ad's creative publishes from. A saved creative it names is asked of Meta, and has to name its own. */
-async function creativePages(call: NativeCall, creative: unknown) {
-  const given = leaves(creative);
-  const elsewhere = given.find(([key]) => NAMES_ELSEWHERE.test(key));
-  if (elsewhere)
-    throw new NativeError(
-      "connector.refused",
-      `This connection uses only some Pages, and Meta doesn't say which one ${elsewhere[0]} is of. Leave it out: the ad goes out as the Page.`,
-    );
-  const named = pagesNamed(given);
-  for (const [key, id] of given) {
-    if (key !== "creative_id" && key !== "id") continue;
-    const fields = "actor_id,effective_object_story_id,object_story_spec";
-    const its = pagesNamed(leaves(await adsCall(call, "GET", `/${objectId(id)}`, { fields })));
-    if (its.length === 0) throw unnamedPage();
-    named.push(...its);
-  }
-  if (named.length === 0) throw unnamedPage();
-  return named;
-}
+/** What says whose a saved creative is. */
+const CREATIVE_FIELDS =
+  "account_id,actor_id,effective_object_story_id,object_story_spec,instagram_user_id,source_instagram_media_id,source_threads_media_id,place_page_set_id";
 
 /** The input keys that name an ad account, or something in one. */
 const IN_ACCOUNT = ["account", "id", "campaign_id", "adset_id"];
 
-/** Refuses what the connection was narrowed away from, before anything is asked or changed there. */
+/**
+ * Refuses what the connection was narrowed away from, before anything is asked or changed there: an ad account, what is
+ * in one, a Page, and a creative of either. Returns the input to go on with.
+ */
 async function withinResources(input: Record<string, unknown>, call: NativeCall) {
   const { adAccounts, pages } = await resourcesOf(call);
-  if (adAccounts) {
-    for (const key of IN_ACCOUNT) {
-      if (!input[key]) continue;
-      const own = key === "account" || str(input[key]).startsWith("act_");
-      const its = own ? account(input[key]) : await accountOf(call, objectId(input[key]));
-      if (!adAccounts.includes(its))
-        throw new NativeError(
-          "connector.refused",
-          `The ad account ${its} is turned off for agents in this connection. The ones it uses: list_ad_accounts.`,
-        );
-    }
-  }
-  if (pages) {
-    const creative =
-      (input.creative_id ? { creative_id: input.creative_id } : input.creative) ??
-      (input.fields as { creative?: unknown } | undefined)?.creative;
-    const named = [
-      ...(input.page_id ? [str(input.page_id)] : []),
-      ...(creative ? await creativePages(call, creative) : []),
-    ];
-    const off = named.find((id) => !pages.includes(id));
+  if (!adAccounts && !pages) return input;
+  const accountOn = (id: string) => {
+    if (adAccounts && !adAccounts.includes(id))
+      throw new NativeError(
+        "connector.refused",
+        `The ad account ${id} is turned off for agents in this connection. The ones it uses: list_ad_accounts.`,
+      );
+  };
+  const pagesOn = (named: string[]) => {
+    const off = named.find((id) => pages && !pages.includes(id));
     if (off !== undefined)
       throw new NativeError(
         "connector.refused",
         `The Page ${off} is turned off for agents in this connection. The ones it uses: list_pages.`,
       );
+  };
+  for (const key of IN_ACCOUNT) {
+    if (!input[key]) continue;
+    const own = key === "account" || str(input[key]).startsWith("act_");
+    // Asked with only Pages narrowed too: a Page's id given here is in no ad account, and stops at that.
+    accountOn(own ? account(input[key]) : await accountOf(call, objectId(input[key])));
   }
+  if (input.page_id) pagesOn([str(input.page_id)]);
+
+  const fields = input.fields as { creative?: unknown } | undefined;
+  const given = input.creative_id ? { creative_id: input.creative_id } : (input.creative ?? fields?.creative);
+  if (!given) return input;
+  const creative = plain(given);
+  const values = leaves(creative);
+  const named = pages ? pagesNamed(values) : [];
+  for (const [key, id] of values) {
+    if (!NAMES_CREATIVE.test(key)) continue;
+    const { account_id, ...saved } = await adsCall<{ account_id?: string }>(call, "GET", `/${objectId(id)}`, {
+      fields: pages ? CREATIVE_FIELDS : "account_id",
+    });
+    accountOn(account(account_id));
+    if (!pages) continue;
+    const its = pagesNamed(leaves(saved));
+    if (its.length === 0) throw unnamedPage();
+    named.push(...its);
+  }
+  if (pages && named.length === 0) throw unnamedPage();
+  pagesOn(named);
+  if (input.creative_id) return input;
+  return input.creative ? { ...input, creative } : { ...input, fields: { ...fields, creative } };
 }
 
 /** The ad account as Meta names it, so an answer never rests on what the agent was told. */
@@ -672,7 +712,6 @@ async function signInHolds(call: NativeCall, work: () => Promise<ToolOutput>) {
     );
   }
 }
-
 type Shared = { id: string; name?: string; business?: { name?: string } };
 
 export const metaAds: NativeService = {
@@ -681,11 +720,7 @@ export const metaAds: NativeService = {
       verb,
       {
         ...tool,
-        run: (input, call) =>
-          signInHolds(call, async () => {
-            await withinResources(input, call);
-            return tool.run(input, call);
-          }),
+        run: (input, call) => signInHolds(call, async () => tool.run(await withinResources(input, call), call)),
       } satisfies NativeTool,
     ]),
   ),
