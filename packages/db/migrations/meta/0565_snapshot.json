@@ -34724,6 +34724,25 @@
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
+        },
+        "server_secret": {
+          "name": "server_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_granted": {
+          "name": "calls_granted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "calls_asked_at": {
+          "name": "calls_asked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},

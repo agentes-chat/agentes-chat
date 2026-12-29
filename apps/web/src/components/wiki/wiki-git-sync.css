@@ -89,10 +89,24 @@
   gap: var(--space-2);
   overflow-wrap: anywhere;
 }
+/* It clips at its rounded edge, which its first and last rows take, so their hover and their ring follow it. */
 .wiki-git-card {
+  overflow: hidden;
   border-radius: var(--radius-section);
   background: var(--raised);
   box-shadow: var(--e1), var(--top);
+}
+.wiki-git-card > :first-child {
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+}
+.wiki-git-card > :last-child {
+  border-end-start-radius: inherit;
+  border-end-end-radius: inherit;
+}
+/* Controls right under the row that opens them, off its hover. */
+.wiki-git-rows {
+  padding-top: var(--space-2);
 }
 .wiki-git-rows > :where(:not(:first-child)) {
   margin-top: var(--space-3);
