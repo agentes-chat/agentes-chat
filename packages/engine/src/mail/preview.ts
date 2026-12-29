@@ -77,8 +77,15 @@ export function mailDetail(p: MailPreview) {
   ].join("\n");
 }
 
-/** A detail as people and their apps read it: which file its picture is stays the server's to know. */
-export const shownDetail = (detail: string) => detail.replace(/^Signature: \{"picture":.*\n/m, "");
+/**
+ * A detail as people and their apps read it: which file its picture is stays the server's to know. Only an email's own
+ * head loses that line: anywhere else it is part of what is approved.
+ */
+export const shownDetail = (detail: string) => {
+  if (!parseMailDetail(detail)?.signature) return detail;
+  const cut = detail.indexOf("\n\n");
+  return detail.slice(0, cut).replace(/\nSignature: \{"picture":.*$/m, "") + detail.slice(cut);
+};
 
 /** The preview back from `mailDetail`'s text; null when the detail isn't in that format. */
 export function parseMailDetail(detail: string): MailPreview | null {

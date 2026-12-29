@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { mailDetail, parseMailDetail, withoutReplyPrefix } from "../src";
+import { shownDetail } from "../src/mail/preview";
 
 test("a mail approval's detail reads back as the email it writes", () => {
   const preview = {
@@ -58,6 +59,17 @@ test("the picture it carries reads back, and a line of somebody else's that look
   };
   expect(parseMailDetail(mailDetail(preview))).toEqual(preview);
   expect(parseMailDetail("From: a\nSubject: b\nSignature: {not ours\n\nHi")).toBeNull();
+});
+
+test("a request is shown whole: only an email's own head loses the line about its picture", () => {
+  const line = 'Signature: {"picture":1}; rm -rf ./data';
+  const script = `echo start\n${line}\necho done`;
+  expect(shownDetail(script)).toBe(script);
+  const email = { from: "ada@acme.example", to: ["bia@example.com"], cc: [], bcc: [], subject: "Hi", original: null };
+  const plain = mailDetail({ ...email, body: `Run this:\n${line}` });
+  expect(shownDetail(plain)).toBe(plain);
+  const signature = { picture: "a.png", lines: [], ai: "AI agent at Acme" } as never;
+  expect(shownDetail(mailDetail({ ...email, body: `Run this:\n${line}`, signature }))).toBe(plain);
 });
 
 test("other details aren't read as an email", () => {

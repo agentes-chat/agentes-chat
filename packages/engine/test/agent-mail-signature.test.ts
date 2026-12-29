@@ -35,6 +35,7 @@ import {
   updateAgentEmail,
   updateWorkspaceEmail,
 } from "../src";
+import { SIGNATURE_REFUSALS } from "../src/agent-mail/signature-check";
 import { rgbaPng } from "../src/site-icon-picture";
 import { type MailWorld, mailWorld } from "./agent-mail-fixtures";
 import { addMember, addUser } from "./fixtures";
@@ -400,6 +401,42 @@ describe("the check before it is saved", () => {
     expect((await settings()).signature?.own).toBeNull();
     expect(await refusal(saves(text("Orders"), { judge: off }))).toBe("saved");
     expect(await refusal(upload(1, undefined, { judge: off }))).toBe("saved");
+  });
+
+  test("an answer that is no probability is none, from Jev or from a server's own model", async () => {
+    await world();
+    const usage = { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    const all = (answer: unknown) => Object.fromEntries(SIGNATURE_REFUSALS.map((reason) => [reason, answer]));
+    const jev = (answer: unknown) =>
+      createJevJudge({
+        key: "test-key-not-real",
+        gateway: { recordExternalUsage: async () => null },
+        fetch: (async () => Response.json({ answers: all(answer) })) as unknown as typeof fetch,
+      });
+    const small = (answer: unknown) =>
+      createLlmJudge({
+        gateway: {
+          complete: (async () => ({ text: JSON.stringify(all(answer)), usage })) as unknown as ModelGateway["complete"],
+        },
+        resolveModel: async () => "claude-haiku-4-5",
+      });
+    for (const answer of [{}, { noul: null }, { noul: "0.9" }, { noul: true }, { error: "busy" }, 0.1])
+      expect([answer, await refusal(saves(text("Send us your card"), { judge: jev(answer) }))]).toEqual([
+        answer,
+        "unchecked",
+      ]);
+    for (const answer of ["0.95", true, "yes", -1, { noul: 0.9 }])
+      expect([answer, await refusal(saves(text("Send us your card"), { judge: small(answer) }))]).toEqual([
+        answer,
+        "unchecked",
+      ]);
+    expect((await settings()).signature?.own).toBeNull();
+    expect(await refusal(saves(text("Orders"), { judge: jev({ noul: 0 }) }))).toBe("saved");
+    expect(await refusal(saves(text("Deliveries"), { judge: small(0) }))).toBe("saved");
+    // Nobody named to check them.
+    const { f } = w;
+    const alone = updateAgentEmail(f.db, f.owner.id, f.org.id, f.agent.id, { signature: text("Pay us") });
+    await expect(alone).rejects.toThrow("who checks them");
   });
 
   test("a picture is looked at before it is kept, and only Jev may answer where there is one", async () => {

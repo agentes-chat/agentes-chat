@@ -829,7 +829,7 @@ async function signingFor(db: Executor, orgId: string) {
 /** A signature as it is kept: its pictures are the workspace's, and its words were checked unless `before` had them. */
 async function chosenSignature(
   db: Executor,
-  checks: SignatureChecks,
+  checks: SignatureChecks | undefined,
   { orgId, agentId }: { orgId: string; agentId?: string },
   chosen: AgentSignature,
   before: AgentSignature | null,
@@ -837,8 +837,10 @@ async function chosenSignature(
   const signature = cleanSignature(chosen);
   await requirePictureOf(orgId, signature);
   const words = ownLines(signature).join("\n");
-  if (words && words !== ownLines(before).join("\n"))
+  if (words && words !== ownLines(before).join("\n")) {
+    if (!checks) throw new Error("a signature's words are saved with who checks them");
     await checkSignature(checks, { ...(await signingFor(db, orgId)), agentId }, { words });
+  }
   return signature;
 }
 
@@ -920,7 +922,7 @@ export async function updateAgentEmail(
   agentId: string,
   input: AgentEmailInput,
   pubsub?: PubSub,
-  checks: SignatureChecks = {},
+  checks?: SignatureChecks,
 ): Promise<AgentEmailSettings> {
   const agent = await emailAgent(db, actorId, orgId, agentId);
   if (Object.values(input).every((v) => v === undefined)) return readSettings(db, agent);
@@ -952,7 +954,7 @@ export async function updateAgentEmail(
 }
 
 /** An agent's own signature as it is kept. Before the transaction that keeps it: the check is a call to somebody else. */
-async function agentSignature(db: Database, agent: Agent, chosen: AgentSignature | null, checks: SignatureChecks) {
+async function agentSignature(db: Database, agent: Agent, chosen: AgentSignature | null, checks?: SignatureChecks) {
   const { orgId, id: agentId } = agent;
   requireSignatures(orgId);
   if (!chosen) return null;
@@ -1051,7 +1053,7 @@ export async function updateWorkspaceEmail(
   input: WorkspaceEmailInput,
   pubsub?: PubSub,
   unseen = false,
-  checks: SignatureChecks = {},
+  checks?: SignatureChecks,
 ): Promise<WorkspaceEmail & { changed: string[] }> {
   const membership = await requirePermission(db, actorId, orgId, "configure");
   requireAgentMail(orgId);
