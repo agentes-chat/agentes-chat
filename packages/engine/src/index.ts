@@ -555,6 +555,7 @@ export * from "./turn-trace";
 export * from "./two-step";
 export * from "./typing-warm";
 export * from "./untrusted";
+export * from "./upload-address";
 export * from "./uploads";
 export * from "./usage";
 export * from "./usage-overview";
