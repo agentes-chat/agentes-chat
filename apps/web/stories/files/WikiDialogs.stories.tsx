@@ -119,17 +119,26 @@ const bothPages = async () => {
 /** One access for the pages picked. */
 export const PagesAccess: StoryObj = screen(`${wiki}?folder=Processes`, { play: bothPages });
 
+/** One of the two is limited, the other everyone's. */
+const apart: Prepare = async (api) => {
+  await api.wiki.audience(ORG_ID, "deploy", {
+    audience: { roleIds: [], userIds: ["u-joao"] },
+    agentIds: [ADA_ID],
+    editors: null,
+    agentEditorIds: [],
+  });
+};
+
 /** Pages picked whose accesses differ: nothing chosen, and nothing to save until one is. */
-export const PagesAccessApart: StoryObj = screen(`${wiki}?folder=Processes`, {
-  prepare: async (api) => {
-    await api.wiki.audience(ORG_ID, "deploy", {
-      audience: { roleIds: [], userIds: ["u-joao"] },
-      agentIds: [ADA_ID],
-      editors: null,
-      agentEditorIds: [],
-    });
+export const PagesAccessApart: StoryObj = screen(`${wiki}?folder=Processes`, { prepare: apart, play: bothPages });
+
+/** The same pages, one access for all of them being chosen. */
+export const PagesAccessChosen: StoryObj = screen(`${wiki}?folder=Processes`, {
+  prepare: apart,
+  play: async () => {
+    await bothPages();
+    await press(/^The same for all/, "radio");
   },
-  play: bothPages,
 });
 
 /** A page moved into a limited folder: who opens it there. */

@@ -16101,6 +16101,8 @@ export const en = {
       onlyFolder: "Only this folder",
       sameForAll: "The same for all",
       eachText: "Each page takes the access of the folder it is in.",
+      sameText: "You choose who sees and who edits them.",
+      differ: "These pages have different access now.",
       everyPerson: "Everyone",
       inWorkspace_one: "{{count}} in the workspace",
       inWorkspace_other: "{{count}} in the workspace",

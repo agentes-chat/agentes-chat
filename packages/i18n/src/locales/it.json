@@ -15259,6 +15259,8 @@
       "onlyFolder": "Solo questa cartella",
       "sameForAll": "Uguale per tutte",
       "eachText": "Ogni pagina prende l'accesso della cartella in cui si trova.",
+      "sameText": "Scegli tu chi le vede e chi le modifica.",
+      "differ": "Oggi queste pagine hanno accessi diversi.",
       "everyPerson": "Tutte le persone",
       "inWorkspace_one": "{{count}} nello spazio di lavoro",
       "inWorkspace_many": "{{count}} nello spazio di lavoro",

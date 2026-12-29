@@ -14683,6 +14683,8 @@
       "onlyFolder": "Nur dieser Ordner",
       "sameForAll": "Für alle gleich",
       "eachText": "Jede Seite übernimmt den Zugriff ihres Ordners.",
+      "sameText": "Du legst fest, wer sie sieht und wer sie bearbeitet.",
+      "differ": "Diese Seiten haben derzeit unterschiedliche Zugriffe.",
       "everyPerson": "Alle Personen",
       "inWorkspace_one": "{{count}} im Workspace",
       "inWorkspace_other": "{{count}} im Workspace",

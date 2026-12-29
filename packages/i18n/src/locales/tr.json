@@ -14614,6 +14614,8 @@
       "onlyFolder": "Yalnızca bu klasör",
       "sameForAll": "Hepsi için aynı",
       "eachText": "Her sayfa, bulunduğu klasörün erişimini alır.",
+      "sameText": "Kimin göreceğini ve kimin düzenleyeceğini siz seçersiniz.",
+      "differ": "Bu sayfaların erişimi şu anda farklı.",
       "everyPerson": "Tüm kişiler",
       "inWorkspace_one": "Çalışma alanında {{count}}",
       "inWorkspace_other": "Çalışma alanında {{count}}",

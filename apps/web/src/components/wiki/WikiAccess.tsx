@@ -41,6 +41,7 @@ import {
   Button,
   Icon,
   type IconName,
+  OptionList,
   RoleMark,
   Segmented,
 } from "@agenteschat/ui";
@@ -400,26 +401,33 @@ function AccessForm({
       title={title}
       source={
         over &&
-        !readOnly && (
+        !readOnly &&
+        (above ? (
           <Segmented
             block
             label={t("wiki.access.source")}
-            value={own === null ? "" : own ? "own" : "above"}
+            value={own ? "own" : "above"}
             onValueChange={(v) => setOwn(v === "own")}
             options={[
-              { value: "above", label: above ? likeWords(above.like) : t("wiki.access.likeEach") },
+              { value: "above", label: likeWords(above.like) },
               { value: "own", label: onlyThis },
             ]}
           />
-        )
+        ) : (
+          // Rows, not a track: with nothing chosen a track reads as one turned off.
+          <OptionList<"above" | "own" | "">
+            aria-label={t("wiki.access.source")}
+            value={own === null ? "" : own ? "own" : "above"}
+            onValueChange={(v) => setOwn(v === "own")}
+            options={[
+              { value: "above", title: t("wiki.access.likeEach"), description: t("wiki.access.eachText") },
+              { value: "own", title: onlyThis, description: t("wiki.access.sameText") },
+            ]}
+          />
+        ))
       }
-      note={
-        over === "each" && own === false
-          ? t("wiki.access.eachText")
-          : readOnly && above && now?.from !== null
-            ? likeWords(above.like)
-            : undefined
-      }
+      description={now ? undefined : t("wiki.access.differ")}
+      note={readOnly && above && now?.from !== null ? likeWords(above.like) : undefined}
       sections={{
         title: t(shown.people === "none" || shown.agents === "none" ? "wiki.access.who" : "wiki.access.whoMore"),
         alone: eachItsOwn || (shown.people === "edit" && shown.agents === "edit"),

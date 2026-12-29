@@ -15690,6 +15690,8 @@ export const ptBR = {
       onlyFolder: "Só desta pasta",
       sameForAll: "O mesmo para todas",
       eachText: "Cada página fica com o acesso da pasta em que está.",
+      sameText: "Você escolhe quem vê e quem edita.",
+      differ: "Hoje estas páginas têm acessos diferentes.",
       everyPerson: "Todas as pessoas",
       inWorkspace_one: "{{count}} no workspace",
       inWorkspace_other: "{{count}} no workspace",

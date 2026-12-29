@@ -14749,6 +14749,8 @@
       "onlyFolder": "Alleen deze map",
       "sameForAll": "Hetzelfde voor alle",
       "eachText": "Elke pagina krijgt de toegang van de map waarin die staat.",
+      "sameText": "Jij kiest wie ze ziet en wie ze bewerkt.",
+      "differ": "Deze pagina's hebben nu verschillende toegang.",
       "everyPerson": "Alle mensen",
       "inWorkspace_one": "{{count}} in de werkruimte",
       "inWorkspace_other": "{{count}} in de werkruimte",

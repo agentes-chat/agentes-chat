@@ -14158,6 +14158,8 @@
       "onlyFolder": "仅此文件夹",
       "sameForAll": "全部相同",
       "eachText": "每个页面使用其所在文件夹的访问权限。",
+      "sameText": "由你选择谁可以查看，谁可以编辑。",
+      "differ": "这些页面目前的访问权限不同。",
       "everyPerson": "所有成员",
       "inWorkspace_other": "工作区中有 {{count}} 个",
       "who": "谁有访问权限",

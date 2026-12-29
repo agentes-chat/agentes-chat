@@ -15230,6 +15230,8 @@
       "onlyFolder": "Seulement ce dossier",
       "sameForAll": "Le même pour toutes",
       "eachText": "Chaque page prend l'accès du dossier où elle se trouve.",
+      "sameText": "Vous choisissez qui les voit et qui les modifie.",
+      "differ": "Ces pages ont aujourd’hui des accès différents.",
       "everyPerson": "Toutes les personnes",
       "inWorkspace_one": "{{count}} dans l'espace de travail",
       "inWorkspace_many": "{{count}} dans l'espace de travail",

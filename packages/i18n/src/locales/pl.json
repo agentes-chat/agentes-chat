@@ -15793,6 +15793,8 @@
       "onlyFolder": "Tylko ten folder",
       "sameForAll": "Taki sam dla wszystkich",
       "eachText": "Każda strona przejmuje dostęp folderu, w którym jest.",
+      "sameText": "Wybierasz, kto je widzi, a kto edytuje.",
+      "differ": "Te strony mają teraz różny dostęp.",
       "everyPerson": "Wszystkie osoby",
       "inWorkspace_one": "{{count}} w przestrzeni roboczej",
       "inWorkspace_few": "{{count}} w przestrzeni roboczej",

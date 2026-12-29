@@ -14142,6 +14142,8 @@
       "onlyFolder": "Hanya folder ini",
       "sameForAll": "Sama untuk semua",
       "eachText": "Setiap halaman mengikuti akses folder tempatnya berada.",
+      "sameText": "Anda memilih siapa yang melihat dan siapa yang mengedit.",
+      "differ": "Saat ini akses halaman-halaman ini berbeda.",
       "everyPerson": "Semua orang",
       "inWorkspace_other": "{{count}} di ruang kerja",
       "who": "Siapa yang punya akses",

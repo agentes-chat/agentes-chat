@@ -266,7 +266,7 @@ test("pages with different accesses start with none chosen, so saving never open
   const saves = () => within(dialog).getByRole("button", { name: "Salvar" }) as HTMLButtonElement;
   expect(within(dialog).queryByRole("radio", { checked: true })).toBeNull();
   expect(saves().disabled).toBe(true);
-  await click(within(dialog).getByRole("radio", { name: "O mesmo para todas" }));
+  await click(within(dialog).getByRole("radio", { name: /^O mesmo para todas/ }));
   expect(saves().disabled).toBe(false);
   await choose(dialog, PEOPLE, "Ver");
   await save(dialog);

@@ -35867,6 +35867,12 @@
   "wiki.access.eachText": {
     "value": "Each page takes the access of the folder it is in."
   },
+  "wiki.access.sameText": {
+    "value": "You choose who sees and who edits them."
+  },
+  "wiki.access.differ": {
+    "value": "These pages have different access now."
+  },
   "wiki.access.everyPerson": {
     "value": "Everyone"
   },
