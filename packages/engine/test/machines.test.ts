@@ -16,7 +16,7 @@ import {
   sealSecret,
   secretAad,
 } from "@agenteschat/adapters";
-import { and, eq, isNull, schema, sql } from "@agenteschat/db";
+import { and, eq, isNull, queryTotals, schema, sql } from "@agenteschat/db";
 import { systemText } from "@agenteschat/providers";
 import {
   authenticateMachine,
@@ -2020,6 +2020,111 @@ describe("hub", () => {
     expect(await within(read, 1000)).toBe("pending");
     await f.pubsub.publish(listenResumedTopic, { type: "pubsub.resumed", full: false });
     expect(await within(read, 500)).toBe("resolved");
+  });
+
+  /** `count` computers on a replica that serves nothing, and another replica to `ask` each of them for a file. */
+  async function onDeafReplica(count: number, options: { rpcPollMs: number; rpcLivenessMs: number }) {
+    f = await setup({ machines: true });
+    let failing = false;
+    const db = new Proxy(f.db, {
+      get(target, prop) {
+        const value = Reflect.get(target, prop, target);
+        if (prop !== "select") return typeof value === "function" ? value.bind(target) : value;
+        const down = { from: () => ({ where: () => Promise.reject(new Error("read ECONNRESET")) }) };
+        return (...args: unknown[]) => (failing ? down : value.apply(target, args));
+      },
+    });
+    const hub = createMachineHub({ db, pubsub: f.pubsub, replicaId: "replica-b", ...options });
+    hubs.push(hub);
+    const ids = Array.from({ length: count }, () => crypto.randomUUID());
+    await f.db.insert(schema.machines).values(
+      ids.map((id, i) => ({
+        id,
+        orgId: f.org.id,
+        name: `Box ${i}`,
+        tokenHash: id,
+        online: true,
+        connectedReplica: "gone",
+        lastSeenAt: new Date(),
+        protocol: MACHINE_PROTOCOL_VERSION,
+      })),
+    );
+    /** The request, once its row is there. */
+    const ask = async (i: number) => {
+      const call = hub.call(ids[i] ?? "", { op: "read", path: "notes.txt", maxBytes: 100 });
+      call.catch(() => {});
+      const mine = eq(schema.machineRpc.machineId, ids[i] ?? "");
+      await until(async () => (await f.db.select().from(schema.machineRpc).where(mine)).length === 1, "the request");
+      return { call };
+    };
+    const askAll = async () => (await Promise.all(ids.map((_, i) => ask(i)))).map(({ call }) => call);
+    return {
+      ask,
+      askAll,
+      row: (i: number, patch: Partial<typeof schema.machines.$inferInsert>) =>
+        f.db
+          .update(schema.machines)
+          .set(patch)
+          .where(eq(schema.machines.id, ids[i] ?? "")),
+      rpc: (i: number, patch: Partial<typeof schema.machineRpc.$inferInsert>) =>
+        f.db
+          .update(schema.machineRpc)
+          .set(patch)
+          .where(eq(schema.machineRpc.machineId, ids[i] ?? "")),
+      readsFail: (on: boolean) => {
+        failing = on;
+      },
+    };
+  }
+
+  test("requests waiting on other replicas are read together: their number adds no statement", async () => {
+    const { askAll } = await onDeafReplica(80, { rpcPollMs: 100, rpcLivenessMs: 100 });
+    const calls = await askAll();
+    // Past each one's own first look.
+    await Bun.sleep(300);
+    const before = queryTotals.count;
+    await Bun.sleep(1_000);
+    const statements = queryTotals.count - before;
+    // Two for each of the 10 or 11 looks in that second.
+    expect(statements).toBeGreaterThan(0);
+    expect(statements).toBeLessThanOrEqual(22);
+    expect(await within(Promise.race(calls), 20)).toBe("pending");
+  });
+
+  test("requests read together end each by its own rows, and a read that fails ends none", async () => {
+    const { askAll, row, rpc, readsFail } = await onDeafReplica(6, { rpcPollMs: 20, rpcLivenessMs: 20 });
+    const calls = await askAll();
+    readsFail(true);
+    // No signal says any of it: only a look at the rows can.
+    await rpc(0, { status: "done", reply: { ok: true, data: { base64: "aGk=", size: 2 } } });
+    await rpc(1, { status: "failed", reply: { ok: false, error: { code: "too_large", message: "too big" } } });
+    await row(2, { connectedReplica: "replica-c" });
+    await rpc(3, { status: "running" });
+    await row(3, { online: false });
+    await row(4, { deletedAt: new Date() });
+    expect(await within(Promise.race(calls), 150)).toBe("pending");
+    readsFail(false);
+    const ended = (i: number, ms: number) => within(calls[i] as Promise<unknown>, ms);
+    expect(await calls[0]).toEqual({ base64: "aGk=", size: 2 });
+    expect(await ended(1, 2_000)).toMatchObject({ code: "too_large", message: "too big" });
+    expect(await ended(2, 2_000)).toBeInstanceOf(MachineOfflineError);
+    expect(await ended(3, 2_000)).toBeInstanceOf(MachineDroppedError);
+    expect(await ended(4, 2_000)).toBeInstanceOf(MachineOfflineError);
+    expect(await ended(5, 100)).toBe("pending");
+  });
+
+  test("a request whose computer leaves right after it was sent still gets its replica's answer, whoever else waits", async () => {
+    const { ask, row, rpc } = await onDeafReplica(6, { rpcPollMs: 1_500, rpcLivenessMs: 1_500 });
+    // Sent at moments spread over the time between two shared looks.
+    const answers = Array.from({ length: 6 }, async (_, i) => {
+      await Bun.sleep(i * 250);
+      const { call } = await ask(i);
+      await row(i, { connectedReplica: "replica-c" });
+      await Bun.sleep(700);
+      await rpc(i, { status: "done", reply: { ok: true, data: { base64: null, size: 0 } } });
+      return call;
+    });
+    expect(await Promise.all(answers)).toEqual(answers.map(() => ({ base64: null, size: 0 })));
   });
 
   test("a computer that left this replica for another reads as online here at once, its kept row dropped", async () => {
