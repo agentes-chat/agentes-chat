@@ -152,7 +152,7 @@ describe("protocol", () => {
     // read_workspace's `inside` and its line. agent_lifecycle's retry_usage_queue adds 20.
     // upload_file and `files`' pointer to it add 725, live_*'s folder_id 11. A skill's waiting changes, its access and
     // its versions (ADR 0348) add 320. The wiki's folders and wiki_replaced add 68.
-    expect(raw.length).toBeLessThan(62_567);
+    expect(raw.length).toBeLessThan(62_635);
     expect(raw).not.toContain("$schema");
     const tools = (JSON.parse(raw) as { result: { tools: Awaited<ReturnType<typeof listTools>> } }).result.tools;
     for (const x of tools) {
