@@ -381,7 +381,7 @@ export const firstSkillLevel = (a: Pick<SkillAccess, "everyone">): SkillLevel =>
 
 /** What the agents that have it do: as the skill says, else as the workspace's "Agentes melhoram as skills sozinhos". */
 export const agentsSkillLevel = (a: Pick<SkillAccess, "agents">, agentsImprove: boolean | undefined): SkillLevel =>
-  a.agents ?? (agentsImprove === false ? "suggest" : "edit");
+  a.agents ?? (agentsImprove === false ? "use" : "edit");
 
 /** Only what changed of its access, to save. */
 export function skillAccessPatch(

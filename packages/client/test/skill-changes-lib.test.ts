@@ -275,7 +275,7 @@ describe("access", () => {
   });
   test("the agents' level follows the workspace until the skill has its own", () => {
     expect(agentsSkillLevel({ agents: null }, true)).toBe("edit");
-    expect(agentsSkillLevel({ agents: null }, false)).toBe("suggest");
+    expect(agentsSkillLevel({ agents: null }, false)).toBe("use");
     expect(agentsSkillLevel({ agents: "use" }, true)).toBe("use");
   });
   test("an older server: who manages agents changes a team skill, a personal one is its person's", () => {
