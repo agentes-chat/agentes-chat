@@ -51,6 +51,7 @@ export const teamAccess = (over: Partial<SkillAccess> = {}): SkillAccess => ({
   users: nobody(),
   agents: null,
   approverAgentId: null,
+  approverRoleId: null,
   ...over,
 });
 

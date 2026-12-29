@@ -2,6 +2,7 @@ import { type SkillDetail, useDecideSkillChange, useSkill, useSkillVersion } fro
 import { upperFirst } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
+  mayUndoVersion,
   type SkillVersionRow,
   skillEventText,
   skillVersionFacts,
@@ -71,7 +72,7 @@ function Version({ s, r, pull }: { s: SkillDetail; r: SkillVersionRow; pull: Ret
   const you = skillViewer(s, me, can(org, "manage_agents"));
   const title = skillTitle(s);
   const { by } = r.event;
-  const mayUndo = r.event.undoable && (you.answers || (by?.type === "person" && by.id === me));
+  const mayUndo = mayUndoVersion(r.event, you, me);
   const version = r.event.restorable && you.level !== "use" ? r.version : null;
   const takeBack = async () => {
     setUndoing(true);
@@ -107,7 +108,7 @@ function Version({ s, r, pull }: { s: SkillDetail; r: SkillVersionRow; pull: Ret
           <Button
             variant="primary"
             wide
-            label={t(you.level === "edit" ? "skills.versions.use" : "skills.versions.suggest")}
+            label={t(you.level === "edit" ? "skills.versions.use" : "skills.versions.request")}
             loading={restore.isPending}
             disabled={undoing}
             onPress={() => bringBack(version)}

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useDirectory, useMeId, useOwnerRoles } from "../shared/hooks";
 
 /** What a skill's screens call the people, the agents and the roles whose ids it holds. */
-export function useSkillNames(): SkillNames & { role: (roleId: string) => string | null } {
+export function useSkillNames(): SkillNames {
   const { t } = useTranslation();
   const dir = useDirectory();
   const me = useMeId() ?? "";

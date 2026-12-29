@@ -6,8 +6,10 @@ import {
   firstSkillLevel,
   type SkillSubject,
   skillAccessPatch,
+  skillApproverOf,
   skillLevelOf,
   skillLevelsFor,
+  withSkillApprover,
   withSkillLevel,
 } from "@agenteschat/client/lib/skill-changes";
 import { skillTitle } from "@agenteschat/client/lib/skills";
@@ -67,7 +69,9 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
   const leave = useUnsavedGuard(dirty);
   const saved = useHoldWhileBusy(save.isPending);
   const owner = draft.responsibleUserId ?? null;
-  const approver = draft.approverAgentId;
+  const approver = skillApproverOf(draft);
+  const approverRole = approver?.kind === "role" ? roles.find((r) => r.id === approver.id) : undefined;
+  const approves = approver?.kind === "agent" ? names.agent(approver.id) : approverRole?.name;
   const said = (id: string) => `${names.person(id)}${id === names.me ? t("common.youSuffix") : ""}`;
   const who = (id: string) => <Face who={{ type: "person", id }} size={GROUPED_ROW.lead} live={false} />;
   /** What one was given by name. To see it is a level of one's own only while it isn't everyone's to see. */
@@ -124,12 +128,16 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
       ["edit", "suggest", "use"],
       (l) => setDraft((d) => ({ ...d, agents: l as SkillLevel })),
     ),
-    ...(readOnly && approver
+    ...(readOnly && approver && approves
       ? [
           row(
             "approver",
-            <Face who={{ type: "agent", id: approver }} size={GROUPED_ROW.lead} live={false} />,
-            names.agent(approver),
+            approverRole ? (
+              <RoleMark color={approverRole.color} icon={approverRole.icon} />
+            ) : (
+              <Face who={{ type: "agent", id: approver.id }} size={GROUPED_ROW.lead} live={false} />
+            ),
+            approves,
             "approves",
             ["approves"],
           ),
@@ -155,6 +163,15 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
   );
   const keyed = (kind: SkillSubject["kind"], options: PickOption[]) =>
     options.map((o) => ({ ...o, key: keyOf({ kind, id: o.key }) }));
+  const roleOptions = inGroup(
+    t("skills.access.roles"),
+    roles.map((r) => ({
+      key: keyOf({ kind: "role", id: r.id }),
+      label: r.name,
+      sub: t("skills.access.roleDetail", { count: r.people }),
+      leading: { kind: "node", node: <RoleMark color={r.color} icon={r.icon} /> },
+    })),
+  );
   const add = () =>
     void pickSeveral({
       title: t("skills.access.add"),
@@ -167,15 +184,7 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
             personOptions(others, (m) => m.email),
           ),
         ),
-        ...inGroup(
-          t("skills.access.roles"),
-          roles.map((r) => ({
-            key: keyOf({ kind: "role", id: r.id }),
-            label: r.name,
-            sub: t("skills.access.roleDetail", { count: r.people }),
-            leading: { kind: "node", node: <RoleMark color={r.color} icon={r.icon} /> },
-          })),
-        ),
+        ...roleOptions,
       ],
       apply: (keys, before) =>
         setDraft((d) => {
@@ -188,17 +197,25 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
   const chooseApprover = () =>
     void pickOne({
       title: t("skills.access.approver"),
-      value: approver ?? NOBODY,
+      value: approver ? (approver.kind === "role" ? keyOf(approver as SkillSubject) : approver.id) : NOBODY,
       options: [
         {
           key: NOBODY,
           label: owner ? said(owner) : t("skills.access.managers"),
           leading: owner ? { kind: "person", userId: owner } : { kind: "icon", name: "shield" },
         },
-        ...agentOptions(dir.agents),
+        ...roleOptions,
+        ...inGroup(t("nav.agents"), agentOptions(dir.agents)),
       ],
     }).then((key) => {
-      if (key !== null) setDraft((d) => ({ ...d, approverAgentId: key === NOBODY ? null : key }));
+      if (key === null) return;
+      const by = subjectOf(key);
+      setDraft((d) =>
+        withSkillApprover(
+          d,
+          key === NOBODY ? null : by.kind === "role" ? { kind: "role", id: by.id } : { kind: "agent", id: key },
+        ),
+      );
     });
   const submit = () =>
     void save.mutateAsync(patch).then(() => {
@@ -212,7 +229,7 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
       leave();
       saved(close);
     }, failed);
-  const decides = approver ? names.agent(approver) : owner && owner !== names.me ? names.person(owner) : null;
+  const decides = approves || (owner && owner !== names.me ? names.person(owner) : null);
   const levelName = (l: Level) => (l === "remove" ? t("skills.remove") : t(`skills.access.level.${l}`));
   return (
     <>
@@ -239,7 +256,7 @@ export function SkillAccessTray({ s, readOnly }: { s: SkillDetail & { access: Sk
                 name: t("common.about", { label: t("skills.access.approver") }),
                 text: t("skills.access.approverHint"),
               }}
-              value={approver ? names.agent(approver) : owner ? said(owner) : t("skills.access.managers")}
+              value={approves || (owner ? said(owner) : t("skills.access.managers"))}
               menu
               onPress={chooseApprover}
             />

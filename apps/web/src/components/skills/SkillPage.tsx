@@ -11,6 +11,7 @@ import { isGone } from "@agenteschat/client/lib/errors";
 import { relativeTime, upperFirst } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
 import {
+  mayUndoVersion,
   openSkillChanges,
   skillVersionLine,
   skillVersionRows,
@@ -345,24 +346,23 @@ function Skill({
             <Button variant="ghost" onClick={() => setVersionId(null)}>
               {t("common.close")}
             </Button>
-            {version.event.undoable &&
-              (you.answers || (version.event.by?.type === "person" && version.event.by.id === me.user.id)) && (
-                <Button
-                  onClick={() => {
-                    setVersionId(null);
-                    undo();
-                  }}
-                >
-                  {t("skills.undo")}
-                </Button>
-              )}
+            {mayUndoVersion(version.event, you, me.user.id) && (
+              <Button
+                onClick={() => {
+                  setVersionId(null);
+                  undo();
+                }}
+              >
+                {t("skills.undo")}
+              </Button>
+            )}
             {version.event.restorable && mayChange && version.version !== null && (
               <Button
                 variant="primary"
                 loading={restore.isPending}
                 onClick={() => version.version !== null && bringBack(version.version)}
               >
-                {t(you.level === "edit" ? "skills.versions.use" : "skills.versions.suggest")}
+                {t(you.level === "edit" ? "skills.versions.use" : "skills.versions.request")}
               </Button>
             )}
           </>
@@ -447,7 +447,7 @@ function Skill({
               {/* One change of one's own at a time: with one open, its card is where it is edited. */}
               {mayChange && !version && !open.mine && (
                 <Button loading={editing && reads} onClick={() => setEditing(true)}>
-                  {t(you.level === "edit" ? "skills.edit" : "skills.change.suggest")}
+                  {t("skills.edit")}
                 </Button>
               )}
               <MoreMenu label={t("agent.moreActions")} plain>

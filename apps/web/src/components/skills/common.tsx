@@ -96,7 +96,7 @@ export function SkillFaces({
 }
 
 /** What a skill's screens call the people, agents and roles whose ids it holds. */
-export function useSkillNames(): SkillNames & { role: (roleId: string) => string | null } {
+export function useSkillNames(): SkillNames {
   const { t } = useTranslation();
   const { org, me } = useOrg();
   const dir = useDirectory(org.id);

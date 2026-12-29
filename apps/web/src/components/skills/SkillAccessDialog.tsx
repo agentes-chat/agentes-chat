@@ -4,10 +4,13 @@ import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
 import {
   agentsSkillLevel,
   firstSkillLevel,
+  type SkillApprover,
   type SkillSubject,
   skillAccessPatch,
+  skillApproverOf,
   skillLevelOf,
   skillLevelsFor,
+  withSkillApprover,
   withSkillLevel,
 } from "@agenteschat/client/lib/skill-changes";
 import {
@@ -41,6 +44,7 @@ const OPEN: SkillAccess = {
   users: NOBODY,
   agents: null,
   approverAgentId: null,
+  approverRoleId: null,
 };
 
 export const Glyph = ({ icon }: { icon: IconName }) => (
@@ -48,6 +52,11 @@ export const Glyph = ({ icon }: { icon: IconName }) => (
     <Icon name={icon} size={16} />
   </span>
 );
+
+/** Who approves as one value of the select: `r:` or `a:` before the id, or "" for the person responsible. */
+const approverValue = (by: SkillApprover) => (by ? `${by.kind === "role" ? "r" : "a"}:${by.id}` : "");
+const approverFrom = (value: string): SkillApprover =>
+  value ? { kind: value.startsWith("r:") ? "role" : "agent", id: value.slice(2) } : null;
 
 const subjectOf = (id: string): SkillSubject => ({ kind: id.startsWith("r:") ? "role" : "person", id: id.slice(2) });
 
@@ -75,7 +84,10 @@ export function SkillAccessDialog({
   const was: Draft = { ...(s.access ?? OPEN), responsibleUserId: s.responsibleUserId ?? null };
   const [draft, setDraft] = useState<Draft>(was);
   const owner = draft.responsibleUserId ?? null;
-  const approver = draft.approverAgentId;
+  const approver = skillApproverOf(draft);
+  const cargos = sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r)));
+  const approverRole = approver?.kind === "role" ? cargos.find((r) => r.id === approver.id) : undefined;
+  const approves = approver?.kind === "agent" ? names.agent(approver.id) : approverRole?.name;
   const level = (value: Level): AccessLevel<Level> => ({ value, label: t(`skills.access.level.${value}`) });
   const said = (id: string) => `${names.person(id)}${id === names.me ? t("common.youSuffix") : ""}`;
   const levelOf = (x: AccessSubject): Level | undefined => {
@@ -108,12 +120,16 @@ export function SkillAccessDialog({
       levels: (["edit", "suggest", "use"] as const).map(level),
       onChange: (l) => setDraft((d) => ({ ...d, agents: l as SkillLevel })),
     },
-    ...(readOnly && approver
+    ...(readOnly && approver && approves
       ? [
           {
             id: "approver",
-            name: names.agent(approver),
-            lead: <AgentAvatar agentId={approver} name={names.agent(approver)} size="sm" />,
+            name: approves,
+            lead: approverRole ? (
+              <RoleMark color={approverRole.color} icon={approverRole.icon} size={24} />
+            ) : (
+              <AgentAvatar agentId={approver.id} name={approves} size="sm" />
+            ),
             level: "approves" as const,
             levels: [level("approves")],
             onChange: () => {},
@@ -131,7 +147,7 @@ export function SkillAccessDialog({
         group: t("skills.access.people"),
         lead: <PersonFace id={m.userId} />,
       })),
-    ...sortRoles((roles.data?.roles ?? []).filter((r) => !isEveryone(r))).map((r) => ({
+    ...cargos.map((r) => ({
       id: `r:${r.id}`,
       name: r.name,
       detail: t("skills.access.roleDetail", { count: r.people }),
@@ -162,7 +178,7 @@ export function SkillAccessDialog({
       },
     });
   };
-  const decides = approver ? names.agent(approver) : owner && owner !== names.me ? names.person(owner) : null;
+  const decides = approves || (owner && owner !== names.me ? names.person(owner) : null);
   return (
     <AccessDialog<Level>
       title={t("skills.access.dialogTitle", { name: skillTitle(s) })}
@@ -204,22 +220,29 @@ export function SkillAccessDialog({
             }}
           >
             <Select
-              value={approver ?? ""}
-              onValueChange={(id) => setDraft((d) => ({ ...d, approverAgentId: id || null }))}
+              value={approverValue(approver)}
+              onValueChange={(value) => setDraft((d) => withSkillApprover(d, approverFrom(value)))}
               options={[
                 {
                   value: "",
                   label: owner ? said(owner) : t("skills.access.managers"),
                   leading: owner ? <PersonFace id={owner} size="xs" /> : undefined,
                 },
+                ...cargos.map((r) => ({
+                  value: `r:${r.id}`,
+                  label: r.name,
+                  group: t("skills.access.roles"),
+                  leading: <RoleMark color={r.color} icon={r.icon} size={16} />,
+                })),
                 ...dir.agents.map((a) => ({
-                  value: a.id,
+                  value: `a:${a.id}`,
                   label: a.name,
+                  group: t("nav.agents"),
                   leading: <AgentAvatar agentId={a.id} name={a.name} size="xs" />,
                 })),
                 // One that approves and is no longer listed still shows as the choice it is.
-                ...(approver && !dir.agents.some((a) => a.id === approver)
-                  ? [{ value: approver, label: names.agent(approver) }]
+                ...(approver && ![...cargos, ...dir.agents].some((x) => x.id === approver.id)
+                  ? [{ value: approverValue(approver), label: approves ?? t("channel.unknownPerson") }]
                   : []),
               ]}
             />
