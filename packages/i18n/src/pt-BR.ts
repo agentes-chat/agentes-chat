@@ -5239,8 +5239,11 @@ export const ptBR = {
     denied: "{{name}} não vai responder esta mensagem.",
     /** Over the composer, while the draft names an agent that doesn't answer me. */
     composer: "{{name}} ainda não responde a você. Depois de enviar, você pode pedir para falar.",
-    /** Em cima do campo, na primeira vez que escrevo num canal cujos agentes não me respondem. */
-    nobodyHere: "Nenhum agente daqui responde a você ainda. Mencione um para ver por quê.",
+    /** Embaixo da minha última mensagem, num canal onde nenhum agente me responde: a quem respondem (`owner`: o primeiro nome). */
+    nobodyOwner_one: "{{agents}} só responde a {{owner}} por enquanto.",
+    nobodyOwner_other: "{{agents}} só respondem a {{owner}} por enquanto.",
+    /** O mesmo, quando respondem a pessoas diferentes. */
+    nobodySome: "Os agentes daqui só respondem a algumas pessoas por enquanto.",
     /** Under the person's message, for whoever looks after the agent. */
     requestTitle: "{{person}} quer falar com {{name}}",
     requestSub: "Ainda não está em Quem pode falar.",

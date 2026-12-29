@@ -2468,8 +2468,9 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   white-space: normal;
   text-align: left;
 }
-/* Its second button is a key lifted off the card: on the card's own gray a gray plate reads as a quiet link. */
-.ac-approval__actions
+/* Its second button, and one ending the line of a card in a message, is a key lifted off the card: on the card's own
+   gray a gray plate reads as a quiet link. */
+:is(.ac-approval__actions, .ac-msgcard > .ac-actline > .ac-acts)
 > .ac-btn:not(
   .ac-btn--primary,
   .ac-btn--ghost,
