@@ -1,5 +1,5 @@
 {
-  "id": "97887502-86c5-4ee6-ad90-6d5c7cc68e35",
+  "id": "ea21aca0-5d98-436c-a909-f69e21973d32",
   "prevId": "de008e3a-97b2-4065-85b2-3f375ec418f0",
   "version": "7",
   "dialect": "postgresql",
@@ -3699,122 +3699,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.access_records": {
-      "name": "access_records",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "address": {
-          "name": "address",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "client": {
-          "name": "client",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "program": {
-          "name": "program",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "os": {
-          "name": "os",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "way": {
-          "name": "way",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "times": {
-          "name": "times",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "told": {
-          "name": "told",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "first_at": {
-          "name": "first_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_at": {
-          "name": "last_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "access_records_day_index": {
-          "name": "access_records_day_index",
-          "columns": [
-            {
-              "expression": "day",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "access_records_user_id_day_address_client_program_os_way_pk": {
-          "name": "access_records_user_id_day_address_client_program_os_way_pk",
-          "columns": [
-            "user_id",
-            "day",
-            "address",
-            "client",
-            "program",
-            "os",
-            "way"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -34330,6 +34214,25 @@
         "client_vitals": {
           "name": "client_vitals",
           "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "server_secret": {
+          "name": "server_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "calls_granted": {
+          "name": "calls_granted",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "calls_asked_at": {
+          "name": "calls_asked_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
