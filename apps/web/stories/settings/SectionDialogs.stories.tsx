@@ -298,8 +298,8 @@ export const ImportAccessNames: StoryObj = settingsScreen(settings("import"), {
 export const ImportWiderHere: StoryObj = settingsScreen(settings("import"), {
   state: edit((s) => {
     s.importedAgents = {
-      Remy: { mode: "everyone", people: [], missing: [] },
-      Otis: { mode: "people", people: ["João"], missing: [] },
+      remy: { mode: "everyone", people: [], missing: [] },
+      otis: { mode: "people", people: ["João"], missing: [] },
     };
   }),
   play: async () => {
