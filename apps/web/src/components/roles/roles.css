@@ -471,7 +471,7 @@ html:not([data-pointer]) .roles-head__name:focus-visible {
 
 /* Who has something: "Todos", or marks and faces before "Só Suporte e Ana". */
 .roles-who {
-  flex: none;
+  flex: 0 1 auto;
   max-width: 100%;
 }
 /* 18px each, centred on the words' first line (16px), however many lines they take. */

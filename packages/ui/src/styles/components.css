@@ -13499,6 +13499,7 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  justify-content: space-between;
   gap: 0 var(--space-3);
   min-width: 0;
   margin-top: calc(-1 * var(--space-6));
@@ -13507,8 +13508,9 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
 .ac-pagehead__row:has(> .ac-pagehead__actions) + .ac-pagehead__metaline {
   margin-top: calc(-1 * var(--space-4));
 }
-/* The counts keep one line: when they and the control don't fit side by side, the control goes under them. Words
-   longer than the whole line still wrap rather than end in "…": they are the line's point, and a phone has no hover. */
+/* The counts keep one line: when they and the control don't fit side by side, the control goes under them, from their
+   edge. Words longer than the whole line still wrap rather than end in "…": they are the line's point, and a phone has
+   no hover. */
 .ac-pagehead__metaline > .ac-pagehead__meta {
   contain: none;
   flex: 1 1 auto;
@@ -13519,7 +13521,6 @@ html:not([data-pointer]) .ac-recur__day:focus-visible {
   align-items: center;
   gap: var(--space-2);
   flex: none;
-  margin-left: auto;
 }
 .ac-pagehead__bar {
   display: flex;
@@ -16134,8 +16135,12 @@ label.ac-setrow__title {
 .ac-setrow__end > :is(.ac-switch, .ac-more, .ac-btn--icon, .ac-btn--glyph) ~ * {
   margin-inline-start: 0;
 }
-/* A ghost button's words, not its plate, start on the words' edge. */
-.ac-setrow__end > .ac-btn--ghost:first-child:not(.ac-btn--icon) {
+/* A long value or chip wraps beside the switch or the chevron after it, never leaving it a line of its own. */
+.ac-setrow__end:has(> :is(.ac-setrow__value, .ac-chip) + :is(.ac-switch, .ac-setrow__chevron):last-child) {
+  flex-wrap: nowrap;
+}
+/* A ghost button's words, not its plate, start on the words' edge, as under a page's counts. */
+:is(.ac-setrow__end, .ac-pagehead__metaacts) > .ac-btn--ghost:first-child:not(.ac-btn--icon) {
   margin-inline-start: calc(-1 * var(--ghost-plate));
   padding-inline-start: var(--ghost-plate);
 }

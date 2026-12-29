@@ -1645,7 +1645,6 @@ html:not([data-pointer]) .member-row--add:focus-visible {
 }
 /* How often it was used, at the foot's end: beside where it came from when both fit, else under it at the end. */
 .memory-item__used {
-  margin-left: auto;
   font-size: var(--text-sm);
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
