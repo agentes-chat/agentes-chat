@@ -1,5 +1,5 @@
 {
-  "id": "24e07ea5-6c20-4053-b69a-292da6000a06",
+  "id": "f8691ea2-1617-4faf-ac97-ad23a80be086",
   "prevId": "ea21aca0-5d98-436c-a909-f69e21973d32",
   "version": "7",
   "dialect": "postgresql",
@@ -1443,6 +1443,12 @@
         "backup_user_id": {
           "name": "backup_user_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monthly_budget_nano_usd": {
+          "name": "monthly_budget_nano_usd",
+          "type": "bigint",
           "primaryKey": false,
           "notNull": false
         },
@@ -10851,12 +10857,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'auto'"
-        },
-        "resources": {
-          "name": "resources",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
         },
         "status": {
           "name": "status",

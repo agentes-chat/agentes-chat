@@ -1,4 +1,5 @@
 import { and, eq, isNull, schema } from "@agenteschat/db";
+import type { ToolOutput } from "../../tools/types";
 import type { ConnectionSecret } from "../connections";
 import { graphAnswer, graphFetch } from "./meta";
 import {
@@ -655,6 +656,23 @@ const tools: Record<string, NativeTool> = {
   },
 };
 
+/**
+ * Meta answers 190 for a sign-in that ended, and also for one id it won't take (a Page's, which wants the Page's own
+ * token). Only `/me` tells them apart, so one id refused never turns the connection off.
+ */
+async function signInHolds(call: NativeCall, work: () => Promise<ToolOutput>) {
+  try {
+    return await work();
+  } catch (error) {
+    if (!(error instanceof NativeError) || error.code !== "connector.needs_reconnect") throw error;
+    await adsCall(call, "GET", "/me", { fields: "id" });
+    throw new NativeError(
+      "connector.refused",
+      "Meta doesn't take that id here, though the sign-in works. Give an ad account's, campaign's, ad set's or ad's id: a Page's works only in list_page_posts.",
+    );
+  }
+}
+
 type Shared = { id: string; name?: string; business?: { name?: string } };
 
 export const metaAds: NativeService = {
@@ -663,10 +681,11 @@ export const metaAds: NativeService = {
       verb,
       {
         ...tool,
-        run: async (input, call) => {
-          await withinResources(input, call);
-          return tool.run(input, call);
-        },
+        run: (input, call) =>
+          signInHolds(call, async () => {
+            await withinResources(input, call);
+            return tool.run(input, call);
+          }),
       } satisfies NativeTool,
     ]),
   ),

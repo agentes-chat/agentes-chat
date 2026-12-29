@@ -767,6 +767,8 @@ export interface FakeState {
   githubFiles?: Record<string, { path: string; text: string }[]>;
   /** Each item an applied import brought, as the server keeps them (`imports.sources`). */
   imported?: { app: string; ref: string; kind: ImportItemKind }[];
+  /** Agents an earlier import brought, by key, and who uses each now: another import updates them. */
+  importedAgents?: Record<string, NonNullable<ImportItemResult["access"]>>;
   /** My newest first-agent proposal (`firstAgents.latest`, ADR 0264): none until a test seeds one or pastes one. */
   firstAgents?: FirstAgents | null;
   /**
@@ -2046,7 +2048,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     const canManageRoutines = a.canManageRoutines ?? (canEdit || (holds("manage_routines") && reach));
     return { canManage, canEdit, canManageRoutines };
   };
-  const agentEmail = createFakeAgentEmail(log, () => state.agents.map((a) => ({ ...a, ...rightsOf(a) })));
+  const agentEmail = createFakeAgentEmail(
+    log,
+    () => state.agents.map((a) => ({ ...a, ...rightsOf(a) })),
+    () => state.me?.organizations[0],
+  );
   state.agentEmail = agentEmail;
   /** Its address, to whoever sees it listed; absent while agents have no email. */
   const emailLine = (a: Agent) => {
@@ -3371,7 +3377,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             .filter(
               (g) => g.agentIds.length > 0 || state.channels.some((c) => c.groupId === g.id) || (all && g.was === 0),
             )
-            .map(({ was: _was, ...g }) => g)
+            .map(({ was: _was, monthlyBudgetUsd, spentUsd, ...g }) => ({
+              ...g,
+              ...(seesCost()
+                ? monthlyBudgetUsd == null
+                  ? { monthlyBudgetUsd: null }
+                  : { monthlyBudgetUsd, spentUsd: spentUsd ?? 0 }
+                : {}),
+            }))
         );
       },
       create: async (orgId, input) => {
@@ -3389,7 +3402,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.calls.push({ method: "agentGroups.update", args: [orgId, groupId, patch] });
         const { index: _, ...look } = patch;
         const groups = (state.agentGroups ?? []).map((g) =>
-          g.id === groupId ? { ...g, ...look, name: patch.name || g.name } : g,
+          g.id === groupId ? withBudget({ ...g, ...look, name: patch.name || g.name }) : g,
         );
         const group = groups.find((g) => g.id === groupId);
         const others = groups.filter((g) => g.id !== groupId);
@@ -4330,6 +4343,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         };
         for (const s of bundle.skills) add("skill", s.key, /^name:\s*(.+)$/m.exec(s.markdown)?.[1]?.trim() ?? s.key);
         const taken = new Set(state.agents.map((a) => a.handle));
+        const importAccess = (said: (typeof bundle.agents)[number]["access"]): ImportItemResult["access"] => {
+          if (said === "everyone") return { mode: "everyone", people: [], missing: [] };
+          const emails = Array.isArray(said) ? said : [];
+          const here = state.members.filter((m) => emails.includes(m.email));
+          const people = here.filter((m) => m.userId !== state.me?.user.id).map((m) => m.name);
+          const missing = emails.filter((e) => !here.some((m) => m.email === e));
+          return { mode: people.length > 0 ? "people" : "owner", people, missing };
+        };
         for (const a of bundle.agents) {
           let handle = a.handle;
           for (let i = 2; taken.has(handle); i++) handle = `${a.handle}${i}`;
@@ -4337,9 +4358,20 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           const wanted = a.department?.toLowerCase();
           const department =
             (state.agentGroups ?? []).find((g) => g.name.toLowerCase() === wanted)?.name ?? a.department;
+          const now = state.importedAgents?.[a.key];
+          if (now) {
+            const wider = !!a.access && a.access !== "everyone" && now.mode !== "owner";
+            const kept = input.dryRun || !wider || input.acceptWider?.includes(`agent:${a.key}`);
+            const step = kept
+              ? { action: "update" as const }
+              : { action: "skip" as const, reason: "wider_here" as const };
+            add("agent", a.key, a.name, { ...step, access: now, ...(wider ? { wider } : {}) });
+            continue;
+          }
           add("agent", a.key, a.name, {
             ...(handle === a.handle ? {} : { renamedTo: handle }),
             ...(department ? { department } : {}),
+            ...(input.keepAccess ? { access: importAccess(a.access) } : {}),
           });
           const created = items.at(-1);
           if (input.dryRun || created?.kind !== "agent" || created.key !== a.key) continue;
@@ -5923,6 +5955,13 @@ export const fakeDashboardsOf = new WeakMap<ApiClient, FakeDashboards>();
 export const fakeLiveOf = new WeakMap<ApiClient, FakeLive>();
 
 /** Full client: fake HTTP + the real in-memory mocks (seeded like development). */
+/** A department as the server answers it after a change: its share follows its budget, and none leaves no share. */
+function withBudget({ monthlyBudgetUsd, budgetUsedPercent: _, ...g }: AgentGroup): AgentGroup {
+  if (monthlyBudgetUsd == null) return { ...g, monthlyBudgetUsd: null };
+  const spentUsd = g.spentUsd ?? 0;
+  return { ...g, monthlyBudgetUsd, spentUsd, budgetUsedPercent: Math.round((spentUsd / monthlyBudgetUsd) * 1000) / 10 };
+}
+
 export function createFakeApi(state: FakeState = seedState(), options: { seed?: boolean } = {}): ApiClient {
   const http = createFakeHttpApi(state);
   const ctx: MockContext = {

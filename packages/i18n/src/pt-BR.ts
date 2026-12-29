@@ -1100,7 +1100,7 @@ export const ptBR = {
         howTo: "Como conectar, app por app",
         paste: "Cole este pedido no app:",
         prompt:
-          "Use o servidor MCP do agentes.chat que você acabou de conectar ({{url}}) para trazer o que você tem para o agentes.chat. Primeiro chame import_summary para ver o que já existe lá e não duplicar nada. Depois, para cada agente, instrução, skill e rotina que você tem, crie o equivalente com create_agent, create_skill e create_routine, e guarde o que cada agente deve lembrar com add_memory.",
+          "Use o servidor MCP do agentes.chat que você acabou de conectar ({{url}}) para trazer o que você tem para o agentes.chat. Primeiro chame import_summary para ver o que já existe lá e não duplicar nada. Depois, para cada agente, instrução, skill e rotina que você tem, crie o equivalente com create_agent, create_skill e create_routine, e guarde o que cada agente deve lembrar com add_memory. Mantenha quem pode usar cada agente, com o audience do create_agent: everyone se hoje meu time todo pode usar o agente, people para as pessoas que podem, cada uma achada pelo e-mail inteiro com list_people, e owner se só eu posso ou se não dá para saber. Nunca adivinhe. Se dois agentes têm o mesmo nome, junte ao nome o setor de cada um, porque o create_agent só cria um agente de cada nome. No fim, me diga quais agentes já existiam lá e quem podia usar um agente e ainda não está no workspace.",
         promptLabel: "Pedido para o seu app de IA",
         copy: "Copiar o pedido",
         copied: "Agora é só colar no seu app de IA.",
@@ -1312,6 +1312,7 @@ export const ptBR = {
         invalid: "Veio incompleto ou num formato que não dá para usar aqui.",
         failed: "Não deu para criar agora. Tente de novo.",
         too_many_routines: "Chega pausada: o agente já está no limite de rotinas ativas.",
+        wider_here: "O arquivo deixa de fora gente que usa este agente hoje.",
       },
       whyExists: {
         skill: "Já existe uma skill com esse nome aqui. Ela fica como está.",
@@ -1505,6 +1506,16 @@ export const ptBR = {
       systemFilesHelp: "Dependências, caches e pastas como node_modules e .git. Só lemos o que é dos agentes.",
       never: "Chaves, senhas e histórico de conversa nunca vêm.",
       private: "Os agentes novos atendem só você até você compartilhar cada um na página dele.",
+      access: {
+        keep: "Manter quem podia usar cada agente",
+        onlyYou: "Só você",
+        everyone: "Todos daqui",
+        people_one: "Você e {{count}} pessoa",
+        people_other: "Você e {{count}} pessoas",
+        notHere: "Ainda não estão aqui: {{names}}",
+        left: "Não vem junto: {{names}}",
+        asOwner: "{{name}} como responsável",
+      },
       go_one: "Importar {{count}} item",
       go_other: "Importar {{count}} itens",
       nothingNew: "Tudo isso já está aqui.",
@@ -2365,7 +2376,10 @@ export const ptBR = {
         title: "Rotinas e missões",
         help: "Quando param, falham ou esperam o computador, e alertas de widgets",
       },
-      computers: { title: "Computadores", help: "Um computador entrou ou ficou pronto" },
+      computers: {
+        title: "Computadores",
+        help: "Um computador entrou ou ficou pronto, ou um setor está perto do orçamento",
+      },
       reactions: { title: "Reações", help: "Quando reagem a uma mensagem sua" },
     },
   },
@@ -3064,6 +3078,9 @@ export const ptBR = {
       setLead: "Definir responsável",
       setBackup: "Definir substituto",
       setSupervisor: "Definir supervisor",
+      setBudget: "Definir orçamento mensal",
+      budgetOf: "Orçamento mensal de {{name}}",
+      budgetHelp: "Conta os agentes que estão neste setor agora e avisa em 80% e em 100%, sem parar ninguém.",
       unsupervised_one: "{{count}} agente sem supervisor",
       unsupervised_other: "{{count}} agentes sem supervisor",
       apply: "Aplicar",
@@ -4877,6 +4894,35 @@ export const ptBR = {
       strangers:
         "Respostas a pessoas de fora podem usar as instruções de {{name}} e a descrição de {{org}}. {{name}} também pode consultar a wiki, as tarefas, os arquivos compartilhados, a memória do time e os canais públicos que pode ler. Nesse caso, uma pessoa aprova a resposta antes de ela sair.",
       done: "Pronto",
+    },
+    signature: {
+      title: "Assinatura",
+      of: "Assinatura de {{name}}",
+      everyones: "Assinatura de todos os agentes",
+      made: "Feita para {{name}}",
+      madeOne: "Feita para o agente",
+      madeEach: "Feita para cada agente",
+      picture: "Sua imagem",
+      text: "Só texto",
+      workspaces: "A do workspace",
+      locked: "O workspace usa uma só para todos os agentes",
+      sample: "Quinta às 10h está ótimo para nós. As cadeiras chegam na véspera.",
+      sky: { color: "A cor do agente", light: "Claro", day: "Dia", night: "Noite" },
+      line: "Sua linha",
+      example: "Pedidos e entregas",
+      words: "Seu texto",
+      twoLines: "Cabem duas linhas no máximo.",
+      choose: "Escolher uma imagem",
+      change: "Trocar imagem",
+      remove: "Remover",
+      size: "Uma imagem larga fica melhor, como 800 por 200 pixels.",
+      drag: "Arraste para escolher a parte que aparece",
+      use: "Usar esta imagem",
+      follow: "Usar a do workspace",
+      follows: "{{name}} assina como o workspace",
+      everyone: "Todos os agentes assinam com",
+      madeForIt: "Uma imagem feita para o agente",
+      ownAllowed: "Um agente pode ter a própria",
     },
     /** After the agent's @ changed. */
     addressStays: "O endereço de e-mail de {{name}} continua sendo {{address}}.",
@@ -6918,6 +6964,7 @@ export const ptBR = {
       restore_files_one: "Restaurar {{count}} arquivo da lixeira do Drive",
       restore_files_other: "Restaurar {{count}} arquivos da lixeira do Drive",
       request_branch_push: "Enviar para {{branch}} em {{repo}} (24 h, sem force push)",
+      send_file_to_url: "Enviar “{{name}}” para {{host}}",
       action: {
         merge: "Fazer um merge",
         deploy: "Fazer um deploy",
@@ -7031,6 +7078,7 @@ export const ptBR = {
   },
   notifications: {
     title: "Caixa de entrada",
+    departmentBudget: "{{name}} usou {{percent}}% do orçamento deste mês.",
     /** "Tirar de volta" on `plan_lent`: the person's plan leaves the agent someone else gave it to, or all of them. */
     planLent: {
       takeBack: "Tirar de volta",
@@ -19605,6 +19653,14 @@ export const ptBR = {
       fileTooLarge:
         "Este arquivo passa de {{maxMb}} MB, grande demais para abrir aqui. Peça um link dele a quem enviou.",
       serviceDown: "O serviço de e-mail não está respondendo agora. Tente de novo em um minuto.",
+      signature: {
+        money: "Isto parece um pedido de dinheiro ou de senha, então não pode ir na assinatura. Mude para salvar.",
+        poses: "Isto parece ser de outra empresa ou pessoa, então não pode ir na assinatura. Mude para salvar.",
+        link: "A assinatura não pode ter endereço de site, e-mail, telefone nem código QR. Tire para salvar.",
+        unsafe: "Isto pode ofender ou prejudicar alguém, então não pode ir na assinatura. Mude para salvar.",
+      },
+      signatureUnchecked: "Não deu para verificar isto agora, então nada mudou. Tente de novo em um minuto.",
+      signatureLocked: "Este workspace usa uma assinatura só para todos os agentes.",
     },
     emailDomain: {
       invalid: "Digite um domínio seu, como example.com.",
@@ -22548,6 +22604,8 @@ export const ptBR = {
     api: "Chave de API",
     apiShare: "{{percent}} do orçamento",
     apiSpent: "{{spent}} de {{budget}}",
+    departmentLeft: "{{spent}} de {{budget}} · restam {{left}}",
+    departmentOver: "{{spent}} de {{budget}} · {{over}} acima",
     /** The API's month at this pace, after what it spent. */
     apiPace: "~{{value}} no fim do mês",
     apiPaceShort: "passa do orçamento {{day}}",
@@ -29584,9 +29642,8 @@ export const ptBR = {
     },
     outside: {
       hello:
-        'Oi, eu sou {{name}}, uma IA, aqui a pedido de {{sender}}. Eu ouço esta reunião e escrevo um resumo dela para {{sender}}. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
-      helloNoSender:
-        'Oi, eu sou {{name}}, uma IA. Eu ouço esta reunião e escrevo um resumo dela para quem me enviou. Fico em silêncio, a menos que me chamem: diga "{{name}}" e pergunte. Para eu sair, diga "{{name}}, saia da reunião".',
+        "Oi, eu sou {{name}}, uma IA, aqui a pedido de {{sender}}. Estou tomando notas e vou escrever um resumo para {{sender}}.",
+      helloNoSender: "Oi, eu sou {{name}}, uma IA. Estou tomando notas e vou escrever um resumo para quem me enviou.",
     },
     record: "Gravar",
     stopRecording: "Parar de gravar",

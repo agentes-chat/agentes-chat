@@ -3629,10 +3629,24 @@
       "breakpoints": true
     },
     {
-      "idx": 569,
+      "idx": 564,
       "version": "7",
-      "when": 1798568205907,
-      "tag": "0569_connection_resources",
+      "when": 1798564582836,
+      "tag": "0564_department_budget",
+      "breakpoints": true
+    },
+    {
+      "idx": 565,
+      "version": "7",
+      "when": 1798572791229,
+      "tag": "0565_agent_mail_signature",
+      "breakpoints": true
+    },
+    {
+      "idx": 567,
+      "version": "7",
+      "when": 1798582005927,
+      "tag": "0567_connection_resources",
       "breakpoints": true
     }
   ]

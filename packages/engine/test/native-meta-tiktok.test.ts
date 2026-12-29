@@ -597,6 +597,26 @@ test("Meta Ads: what the sign-in shares is read for the choice, kept when the sa
   expect((await read(f.owner.id, other.connection.id)).adAccounts.chosen).toBeNull();
 });
 
+test("Meta Ads: one id Meta refuses as it does an ended sign-in leaves the connection on; an ended one turns it off", async () => {
+  let ended = false;
+  const refused = () =>
+    Response.json({ error: { message: "This method needs a Page's token", code: 190 } }, { status: 400 });
+  const v = fakeVendors({
+    [`${GRAPH}/55/insights`]: refused,
+    [`${GRAPH}/me`]: () => (ended ? refused() : undefined),
+  });
+  const ctx = await world(v.http);
+  const { connection } = await connect(v.http, "meta-ads");
+  const { connectorConnections: c } = schema;
+  const status = async () => (await f.db.select().from(c).where(eq(c.id, connection.id)))[0]?.status;
+  const ask = () => result(ctx, "meta_ads_get_insights", { id: "55" });
+  expect(await ask()).toMatchObject({ isError: true, data: { code: "connector.refused" } });
+  expect(await status()).toBe("active");
+  ended = true;
+  expect(await ask()).toMatchObject({ isError: true, data: { code: "connector.needs_reconnect" } });
+  expect(await status()).toBe("needs_reconnect");
+});
+
 test("Meta Ads while this server's own Meta app waits for its review: through Composio, and both ways side by side once it is approved", async () => {
   const v = fakeVendors();
   const ctx = await world(v.http);
