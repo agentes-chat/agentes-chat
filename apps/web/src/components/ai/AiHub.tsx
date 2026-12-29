@@ -22,10 +22,12 @@ import {
   useSetPlanCredits,
 } from "@agenteschat/client";
 import {
+  accountMark,
   hasOrder,
   newestUsage,
   offersSignInAgain,
   orderAccounts,
+  orderAcrossMakers,
   orderPlaces,
   orderSkipText,
   removableLogins,
@@ -201,7 +203,7 @@ export function UsesButton({
   return (
     <Button
       size="sm"
-      className="ai-uses"
+      className="ai-uses ai-row__go"
       aria-haspopup="dialog"
       aria-label={button.said}
       onClick={() => connectAi.open({ who: source })}
@@ -244,7 +246,7 @@ function IdleRow({ hub }: { hub: AiHub }) {
       title={t("aiFlow.none")}
       sub={names}
     >
-      <Button size="sm" className="ai-uses" onClick={choose}>
+      <Button size="sm" className="ai-uses ai-row__go" onClick={choose}>
         {t("aiFlow.choose")}
       </Button>
       {picking && (
@@ -274,7 +276,7 @@ function AccountButton({ logins, blocks }: { logins: AiHubAccount[]; blocks: AiH
   const free = full?.free;
   if (connectAi && out)
     return (
-      <Button size="sm" onClick={() => connectAi.open({ again: out.id })}>
+      <Button size="sm" className="ai-row__go" onClick={() => connectAi.open({ again: out.id })}>
         {t(planOf(out.provider) ? "aiAccounts.page.newKey" : "aiAccounts.page.signInAgain")}
       </Button>
     );
@@ -283,6 +285,7 @@ function AccountButton({ logins, blocks }: { logins: AiHubAccount[]; blocks: AiH
     return (
       <Button
         size="sm"
+        className="ai-row__go"
         aria-label={t("aiFlow.pass", { count, name: whoName(t, { account: free }).inline })}
         onClick={() => connectAi.open({ who: { account: free.id }, agentIds: full.agentIds })}
       >
@@ -418,7 +421,7 @@ export function AiAccountsTab({ keys, notes }: { keys?: ReactNode; notes?: React
         mark={a.provider ?? a.kind}
         off={a.status !== "active"}
         title={name.title}
-        sub={accountFacts(t, a)}
+        sub={accountFacts(t, a, undefined, computerNameOf(t, org.name, a.computer, isPersonal(org)))}
         state={<AccountState a={{ ...a, usage: newestUsage(logins) }} />}
         onOpen={() => setOpen(a.id)}
       >
@@ -665,7 +668,7 @@ function AccountDialog({ logins, onClose }: { logins: readonly AiHubAccount[]; o
       open
       onOpenChange={(o) => !o && onClose()}
       title={pageTitle}
-      subtitle={main ? accountFacts(t, a, true) : title}
+      subtitle={main ? accountFacts(t, a, true, computerNameOf(t, org.name, a.computer, isPersonal(org))) : title}
       description={page === "manage" || page === "use" || page === "reply" ? hint(page) : undefined}
       // A page opened from a row: its title, the account under it, the way back before them; Esc goes back too.
       leading={
@@ -1026,16 +1029,14 @@ function PickDialog({
 }
 
 /**
- * "Ordem de uso": one box per maker and computer, its accounts numbered first to last (whoever may move one drags it
- * by its place, or presses the place for Mover para cima / para baixo), a signed-out one skipped at the end; then the
- * switch that goes on with the API key once every plan is at its limit.
+ * "Ordem de uso": one box per computer, its accounts numbered first to last whatever their maker (whoever may move one
+ * drags it by its place, or presses the place for Mover para cima / para baixo), a signed-out one skipped at the end.
  */
 function OrderDialog({ hub, onClose }: { hub: AiHub; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   // The order's own view: a move updates it at once.
   const groups = useAccountOrder(org.id).data?.groups ?? hub.order;
-  const several = new Set(groups.map((g) => g.machineId)).size > 1 || groups.length > 1;
   return (
     <Dialog
       open
@@ -1047,14 +1048,17 @@ function OrderDialog({ hub, onClose }: { hub: AiHub; onClose: () => void }) {
     >
       <div className="ac-dialog__body">
         {groups.map((g) => (
-          <OrderGroup key={`${g.machineId}:${g.kind}`} group={g} computer={several} />
+          <OrderGroup key={`${g.machineId}:${g.kind}`} group={g} computer={groups.length > 1} />
         ))}
       </div>
     </Dialog>
   );
 }
 
-/** One maker's accounts on one computer, in their order: the placed first, the skipped after. */
+/**
+ * One computer's accounts in their order, the placed first, the skipped after. Across makers, each row is led by its
+ * maker's mark; of one maker alone, the heading is.
+ */
 function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -1069,7 +1073,8 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
   // skipped), no place at all: no empty column before the names.
   const alone = places.filter((n) => n !== null).length < 2;
   const unplaced = places.every((n) => n === null);
-  const maker = t(`aiAccounts.connect.${group.kind}`);
+  const makers = orderAcrossMakers(group);
+  const maker = makers ? t("aiHub.order.allMakers") : t(`aiAccounts.connect.${group.kind}`);
   const name = computer
     ? t("aiHub.order.group", {
         maker,
@@ -1080,10 +1085,12 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
     <div className="plan-order">
       <div className="plan-order__head">
         <div className="plan-order__title ac-iconline">
-          <ProviderLogo id={group.kind} size="xs" />
+          {!makers && <ProviderLogo id={group.kind} size="xs" />}
           <span className="ac-hintline">
             <span>{name}</span>
-            <InfoHint name={t("common.about", { label: name })}>{t("usageViews.order.hint")}</InfoHint>
+            <InfoHint name={t("common.about", { label: name })}>
+              {t(makers ? "aiHub.order.allMakersHint" : "usageViews.order.hint")}
+            </InfoHint>
           </span>
         </div>
       </div>
@@ -1097,7 +1104,12 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
           .filter(Boolean)
           .join(" · ");
         return (
-          <div key={a.id} className="plan-row plan-row--placed" data-skipped={skipped || undefined} {...drop(a.id)}>
+          <div
+            key={a.id}
+            className={makers ? "plan-row plan-row--placed plan-row--maker" : "plan-row plan-row--placed"}
+            data-skipped={skipped || undefined}
+            {...drop(a.id)}
+          >
             {unplaced ? null : alone ? (
               <span className="plan-row__place" aria-hidden={skipped || undefined}>
                 {skipped ? "" : 1}
@@ -1106,6 +1118,7 @@ function OrderGroup({ group, computer }: { group: AccountOrderGroup; computer: b
               place(a.id, title)
             )}
             <div className="plan-row__head">
+              {makers && <ProviderLogo id={accountMark(a)} size="sm" off={a.status !== "active"} className="aa-mark" />}
               <span className="plan-acct__name">
                 <span className="plan-row__title" title={title}>
                   {title}

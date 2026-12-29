@@ -10,8 +10,11 @@ import {
   CHAT_STYLES,
   CHAT_TEXT_SIZES,
   CHAT_TONES,
+  CHAT_WIDTHS,
+  MAX_MESSAGE_QUOTES,
   MAX_PHOTO_DIM,
   ONBOARDING_STEPS,
+  QUOTE_TEXT_CHARS,
   SHOWN_MAINTENANCE_KINDS,
   STANDING_STATES,
   START_PAGES,
@@ -71,7 +74,12 @@ export const LiveSelection = z
       .max(400)
       .optional()
       .openapi({ description: "A document's quoted words (kept to 200 characters)." }),
-    block: z.string().max(64).optional().openapi({ description: "A document's block id." }),
+    block: z
+      .string()
+      .max(64)
+      .optional()
+      .openapi({ description: "A document's block id: the first, when what was selected goes over several." }),
+    toBlock: z.string().max(64).optional().openapi({ description: "The last of those blocks." }),
     mark: z
       .object({
         x: z.number().min(0).max(1),
@@ -99,6 +107,17 @@ export const LiveSelection = z
       .openapi({ description: "That element's markup as the browser had it (kept to 1,000 characters)." }),
   })
   .openapi("LiveSelection");
+
+/** The passages a message quotes, each with the message or the file it is from: a typed message's and a recording's. */
+export const PostedQuotes = z
+  .array(
+    z.object({
+      text: z.string().max(QUOTE_TEXT_CHARS * 2),
+      messageId: z.uuid().optional(),
+      artifactId: z.uuid().optional(),
+    }),
+  )
+  .max(MAX_MESSAGE_QUOTES);
 
 /** `meta.liveRef` as the chat reads it (ADR 0199): the live file a message is about and what was selected in it. */
 export const LiveRef = z
@@ -254,6 +273,10 @@ export const ChatPrefs = z
     agentList: z.enum(CHAT_AGENT_LISTS).optional().openapi({
       description:
         "Where the sidebar lists agents: `dms` (with the people in Mensagens diretas) or `sections` (in Agentes and a part per sector); absent: `dms`.",
+    }),
+    width: z.enum(CHAT_WIDTHS).optional().openapi({
+      description:
+        "How wide the messages and the composer get on a large screen, in one centered column; absent: `full` (no limit).",
     }),
     fullMessages: z.boolean().optional().openapi({
       description: "Show messages in full without See more; absent: long messages are folded.",
@@ -989,9 +1012,11 @@ export const WorkView = z
     title: z.string(),
     status: z.enum(["queued", "live", "done", "failed", "canceled"]),
     state: z
-      .enum(["working", "waiting_approval", "waiting_input", "paused", "waiting_computer", "queued"])
+      .enum(["working", "waiting_approval", "waiting_input", "paused", "agents_paused", "waiting_computer", "queued"])
       .nullable()
-      .openapi({ description: "While live: what its run does now." }),
+      .openapi({
+        description: "While live: what its run does now. `agents_paused`: an admin paused every agent (ADR 0340).",
+      }),
     how: z.enum(["agent", "auto", "handed"]).openapi({
       description: "`handed`: another agent handed it over; it reports where the person asked.",
     }),
@@ -1182,7 +1207,11 @@ const MessageBase = z.object({
   createdAt: z.string(),
   editedAt: z.string().nullable().openapi({
     description:
-      "When its words last changed: a routine's post of the day that was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+      "When its words last changed: its writer edited it (`GET …/messages/{id}/versions`), or a routine's post of the day was added to (`meta.routineAdds` says where each addition starts). Null: as it was posted.",
+  }),
+  deleted: z.literal(true).optional().openapi({
+    description:
+      "It was deleted and its thread goes on: it holds its place with no words (`body` only says so, in English) and nothing it carried.",
   }),
 });
 
@@ -1295,9 +1324,9 @@ export const BrainOption = z
     kind: BrainKind,
     available: z.boolean(),
     reason: BrainUnavailable.optional().openapi({ description: "Why it can't be chosen now (computer brains)." }),
-    sandbox: z.enum(["partial"]).optional().openapi({
+    sandbox: z.enum(["partial", "held", "blocked"]).optional().openapi({
       description:
-        "`partial`: Codex on a Windows computer without MXC, in Codex's own `unelevated` sandbox (writes held to the agent's folders, the internet only partly blocked).",
+        "`partial`: Codex on a Windows computer without MXC, in Codex's own `unelevated` sandbox (writes held to the agent's folders, the internet only partly blocked). `held`: Gemini on a Linux computer whose AppArmor keeps its own commands from running (the computer's `geminiHeld` says the program to let through). `blocked`: the same, for another reason.",
     }),
     models: z.array(
       z.object({

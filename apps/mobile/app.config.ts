@@ -12,6 +12,13 @@ import versions from "./versions.json";
  * - `ANDROID_VERSION_CODE`: the build's version code, set by the Android workflow (EAS numbers its own builds).
  * - `APPLE_TEAM_ID`: the Apple team that signs the iOS app and its share extension (a build setting, never in the
  *   repo).
+ * - `APP_ID`: the bundle id (iOS) and package (Android) the app is built under; defaults to `chat.agentes.app`. Who
+ *   builds and signs the app under their own Apple team or Play account sets their own, since those ids belong to
+ *   one account each. The share extension, the widget and the app group follow it. The variant's suffix still
+ *   applies.
+ * - `RINGS_FULL_SCREEN`: "0" builds an Android app that doesn't ask to show a call over the lock screen
+ *   (`USE_FULL_SCREEN_INTENT`, ADR 0298), which then rings there as a notification alone. Google Play takes a build
+ *   that asks only once its use is declared in the Play Console, by each Play account for its own app.
  * - `IOS_BUILD_NUMBER`: the build's number on iOS, set by the iOS workflow.
  * - `APP_PLATFORM`: "ios" | "android", set by each build workflow (EAS says it in `EAS_BUILD_PLATFORM`): which of the
  *   two versions in versions.json the build takes.
@@ -26,12 +33,9 @@ const variant = process.env.APP_VARIANT ?? "production";
  */
 const platform = process.env.APP_PLATFORM ?? process.env.EAS_BUILD_PLATFORM;
 const version = platform === "android" ? versions.android : versions.ios;
-/**
- * Whether a call rings over the lock screen on Android (ADR 0298): Google Play wants its use declared before a build
- * may ask for it (`USE_FULL_SCREEN_INTENT`). Without it a call rings as a banner. `true` once production's is.
- */
-const RINGS_FULL_SCREEN = variant === "preview";
+const RINGS_FULL_SCREEN = process.env.RINGS_FULL_SCREEN !== "0";
 const suffix = variant === "production" ? "" : `.${variant}`;
+const appId = process.env.APP_ID || "chat.agentes.app";
 const apiUrl = process.env.EXPO_PUBLIC_API_URL ?? "https://app.agentes.chat";
 // Links to this host open the app (universal links / App Links); the server publishes the matching /.well-known
 // files (apps/server/src/app-links.ts).
@@ -72,6 +76,7 @@ export const APP_LINK_PATTERNS = [
   "/org/*/members",
   "/org/*/settings",
   "/org/*/settings/account",
+  "/org/*/settings/appearance",
   "/org/*/settings/notifications",
   "/org/*/settings/links",
   "/org/*/settings/apps",
@@ -125,7 +130,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   icon: `${ICONS}/peekNight/ios.png`,
   userInterfaceStyle: "automatic",
   ios: {
-    bundleIdentifier: `chat.agentes.app${suffix}`,
+    bundleIdentifier: `${appId}${suffix}`,
     ...(process.env.APPLE_TEAM_ID ? { appleTeamId: process.env.APPLE_TEAM_ID } : {}),
     ...(process.env.IOS_BUILD_NUMBER ? { buildNumber: process.env.IOS_BUILD_NUMBER } : {}),
     // Light, dark and tinted (iOS 18).
@@ -142,7 +147,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     config: { usesNonExemptEncryption: false },
   },
   android: {
-    package: `chat.agentes.app${suffix}`,
+    package: `${appId}${suffix}`,
     // Firebase's config comes from the build's environment, so the public repo carries none and a self-built app
     // brings its own Firebase project.
     ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
@@ -169,7 +174,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // Location only while in use (expo-location below): never in the background, never as a foreground service.
       "android.permission.ACCESS_BACKGROUND_LOCATION",
       "android.permission.FOREGROUND_SERVICE_LOCATION",
-      // Nor from a library's manifest, while it isn't declared.
+      // Nor from a library's manifest, in a build that doesn't ask.
       ...(RINGS_FULL_SCREEN ? [] : ["android.permission.USE_FULL_SCREEN_INTENT"]),
     ],
     intentFilters: [
@@ -293,7 +298,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       // removed by ./plugins/with-android-no-location-service).
       "expo-location",
       {
-        locationWhenInUsePermission: "To share your location with an agent, only when you tap Share on its request.",
+        locationWhenInUsePermission: "To share your location with an agent, only when you tap Share on their request.",
         locationAlwaysAndWhenInUsePermission: false,
         locationAlwaysPermission: false,
         motionUsagePermission: false,

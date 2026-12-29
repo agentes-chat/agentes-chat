@@ -1,3 +1,4 @@
+import { CODING_MODES } from "@agenteschat/providers/coding";
 import type { TFunction } from "i18next";
 import type { AuditQuery, AuditRow } from "../api/types";
 import { serviceKey, toolActivity } from "./activity";
@@ -97,6 +98,10 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (row.action === OPERATOR_REPLIED) return t("audit.operatorReply.sentence", { who: operatorWho(t, row) });
   if (row.action === OPERATOR_DISCLOSED) return t("audit.operatorReview.sentence", { who: operatorWho(t, row) });
   if (row.action === "organization.accent_changed") return t("audit.change.accentChanged");
+  if (row.action === "organization.agents_paused") return t("audit.change.agentsPaused");
+  if (row.action === "organization.agents_resumed") return t("audit.change.agentsResumed");
+  if (row.action === "drive.link_ended") return t("audit.change.publicLinkEnded");
+  if (row.action === "drive.link_restored") return t("audit.change.publicLinkRestored");
   // A person sent a routine back to its agent, retiring its script (ADR 0317).
   if (row.action === "routine.script_undone") return t("audit.change.routineScriptUndone");
   if (row.action === "agent.merged_without_asking") {
@@ -105,6 +110,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (row.action === "agent.approval_rule_added") return t("audit.change.approvalRuleAdded");
   if (row.action === "agent.approval_rule_removed") return t("audit.change.approvalRuleRemoved");
   const [area = "", rest = ""] = row.action.split(".");
+  if (row.action === "coding.mode_changed") {
+    const to = auditStr(row.details.to);
+    const mode = CODING_MODES.find((m) => m === to);
+    if (mode) return t("coding.audit.mode_changed", { mode: t(`coding.mode.${mode}.title`) });
+  }
   if (area === "coding") {
     const what = (["destination_changed", "started", "sent", "stopped", "merged"] as const).find((s) => s === rest);
     if (what) return t(`coding.audit.${what}`);

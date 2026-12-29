@@ -103,6 +103,9 @@
   align-items: center;
   height: var(--mediarow-axis);
 }
+.conn-who__check > [role="checkbox"] {
+  margin: 0;
+}
 .conn-who__pick {
   flex: 1;
   min-width: 0;
@@ -249,6 +252,9 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-4);
   align-items: start;
+}
+.cflow-adv__pair > :only-child {
+  grid-column: 1 / -1;
 }
 @media (max-width: 640px) {
   .cflow-adv__pair {

@@ -1,10 +1,18 @@
 import type { ReactNode } from "react";
-import { Platform, Text as RNText, type TextProps as RNTextProps, StyleSheet, type TextStyle } from "react-native";
+import {
+  PixelRatio,
+  Platform,
+  Text as RNText,
+  type TextProps as RNTextProps,
+  StyleSheet,
+  type TextStyle,
+} from "react-native";
 import { TapText } from "./TapText";
-import { useTextCap, useTextScale } from "./text-scale";
+import { drawnAt, useTextCap, useTextScale } from "./text-scale";
 import { useTheme } from "./theme";
 import {
   CHROME_MAX_SCALE,
+  cappedLine,
   capWithin,
   type OS,
   ownTracking,
@@ -43,6 +51,8 @@ const DEFAULT_TONE: Record<TextVariant, TextTone> = {
   caption: "faint",
   cardTitle: "ink",
   cardKind: "muted",
+  section: "ink",
+  sheetTitle: "ink",
 };
 
 export const os: OS = Platform.OS === "android" ? "android" : "ios";
@@ -60,12 +70,18 @@ export function systemText(style: TypeStyle, fontWeight?: Weight): TextStyle {
 }
 
 /**
+ * Android's text field sets its words 4 points in from its own sides, which put them out of line with the label over
+ * them. A field with sides of its own says them after its type.
+ */
+const FIELD_SIDES: TextStyle | null = os === "android" ? { paddingHorizontal: 0 } : null;
+
+/**
  * The same for a one-line `TextInput`: no line height, which iOS adds under the text of a one-line field
  * (it sits lower than a label beside it). Multi-line fields keep `systemText`.
  */
 export function fieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
   const { lineHeight: _drop, ...rest } = typeStyle(os, style, fontWeight);
-  return rest;
+  return { ...rest, ...FIELD_SIDES };
 }
 
 /**
@@ -81,7 +97,7 @@ export function useSystemText(style: TypeStyle, fontWeight?: Weight): TextStyle 
 /** `useSystemText` for a one-line field: no line height, as `fieldText`. */
 export function useFieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
   const { lineHeight: _drop, ...rest } = useSystemText(style, fontWeight);
-  return rest;
+  return { ...rest, ...FIELD_SIDES };
 }
 
 /**
@@ -96,20 +112,25 @@ export function useFieldText(style: TypeStyle, fontWeight?: Weight): TextStyle {
  * is, over its title (13 semibold, muted: "Mission", "Approval"; label medium 12/16 on Android); `cardTitle` its title
  * (15 semibold, ink; title small 14/20); `small` its own text (15); `footnote` what supports it (its state, a time, a
  * count, a detail: 13, the state's word semibold in the state's color); `label` an action said as a word (13 semibold).
+ *
+ * On a screen's paper (ADR 0339), `section` is a group's name over its card (15 semibold, ink; title small 14/20) and
+ * `sheetTitle` what a sheet is about, over it (22/28 bold on both systems).
  */
 export function variantStyle(variant: TextVariant): TextStyle {
   return variantMetrics(os, variant);
 }
 
 /** Variants that are chrome (timestamps, meta) or already big grow less with the text size setting. */
-const MAX_SCALE: Partial<Record<TextVariant, number>> = {
+export const MAX_SCALE: Partial<Record<TextVariant, number>> = {
   display: CHROME_MAX_SCALE,
   display2: CHROME_MAX_SCALE,
+  // Pinned over the sheet's content: at twice its size it left the content no room.
+  sheetTitle: CHROME_MAX_SCALE,
   caption: CHROME_MAX_SCALE,
 };
 
 /**
- * One line of a variant on screen, grown with the text size setting as far as the variant grows: its height
+ * One line of a variant on screen, grown with the text size setting as far as the variant grows (`drawnAt`): its height
  * and where the eye reads it (`readingMiddle`). `metrics`: the text's own size when it sets one over its
  * variant (e.g. `LIST_PREVIEW`).
  */
@@ -121,8 +142,8 @@ export function textLineOf(
   const base = variantStyle(variant);
   const max = MAX_SCALE[variant];
   const k = max ? Math.min(fontScale, max) : fontScale;
-  const fontSize = (metrics?.fontSize ?? base.fontSize ?? 17) * k;
-  const height = (metrics?.lineHeight ?? base.lineHeight ?? 22) * k;
+  const fontSize = drawnAt(metrics?.fontSize ?? base.fontSize ?? 17, k);
+  const height = drawnAt(metrics?.lineHeight ?? base.lineHeight ?? 22, k);
   return { height, middle: readingMiddle(fontSize, height) };
 }
 
@@ -148,7 +169,8 @@ export const EVEN_LINES = { textBreakStrategy: "balanced", lineBreakStrategyIOS:
  * The person's text size (`useTextScale`) grows the variant's size and line. Text that sets its own `fontSize` keeps it
  * (a conversation's words follow `CHAT_TEXT`, which already has the same steps; a drawn mark sizes itself). A cap
  * (`maxFontSizeMultiplier`, or the variant's, and the box's it is in: `TextCap`) bounds the two together: the app's
- * step first, the system's text size only as far as the rest of the cap; a cap of 1 (fixed chrome) takes neither.
+ * step first, the system's text size only as far as the rest of the cap; a cap of 1 (fixed chrome) takes neither. It
+ * bounds the line with the letters, which Android leaves to us (`cappedLine`).
  *
  * On Android a weight the text sets over its variant makes the variant Material 3's role in that weight (a name in
  * semibold on a body line is title medium, 16/24 medium), and semibold is drawn medium. The roles'
@@ -170,13 +192,18 @@ export function Text({ variant = "body", tone, style, maxFontSizeMultiplier, ...
   const sized = k === 1 ? base : { ...base, ...scaleMetrics(base.fontSize, base.lineHeight, k) };
   // A line set over the variant (and no size of its own) grows with the size, or the letters clip.
   const line = k !== 1 && own?.lineHeight != null ? { lineHeight: Math.round(own.lineHeight * k) } : null;
+  const max = k !== 1 && cap != null && cap > 0 ? Math.max(1, cap / k) : cap;
+  const stops =
+    os === "android" && max != null && max >= 1 && rest.allowFontScaling !== false
+      ? { lineHeight: cappedLine((line ?? own)?.lineHeight ?? sized.lineHeight, max, PixelRatio.getFontScale()) }
+      : null;
   const Words = rest.onPress ? TapText : RNText;
   return (
     <Words
       {...BREAKS}
       {...rest}
-      maxFontSizeMultiplier={k !== 1 && cap != null && cap > 0 ? Math.max(1, cap / k) : cap}
-      style={[LINE_BOX, sized, { color }, style, line, weight === weights.semibold ? MEDIUM : null]}
+      maxFontSizeMultiplier={max}
+      style={[LINE_BOX, sized, { color }, style, line, stops, weight === weights.semibold ? MEDIUM : null]}
     />
   );
 }

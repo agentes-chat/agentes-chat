@@ -1,6 +1,6 @@
 import { useTaskManager } from "@agenteschat/client";
 import { markedPieces, markInk } from "@agenteschat/client/lib/activity";
-import { taskTitle, todayStart } from "@agenteschat/client/lib/task-manager";
+import { todayStart } from "@agenteschat/client/lib/task-manager";
 import type { WorkItem } from "@agenteschat/client/lib/working";
 import { useIsFocused } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
@@ -25,13 +25,12 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { rippleOf } from "@/ui/ripple";
-import { CallLine, useCallOn } from "../calls/CallLine";
 import { useWaitingItems } from "../chats/useWaitingItems";
 import { chooseAction } from "../settings/parts";
 import { AgentFace } from "../shared/Face";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { useActiveWork } from "../shared/queries";
-import { askToStop, useStopper } from "../task-manager/hooks";
+import { useStopper } from "../task-manager/hooks";
 import {
   alongHref,
   alongRunId,
@@ -122,10 +121,7 @@ export function useWorkAlong() {
  */
 export function useHasWorkAlong(): boolean {
   const pool = useAlongPool();
-  // A call this phone is in takes the line (ADR 0297): it goes with you across the tabs too.
-  const call = useCallOn() !== null;
-  const line = useSyncExternalStore(alongClock.subscribe, () => workAlong(pool, alongClock.now()) !== null);
-  return call || line;
+  return useSyncExternalStore(alongClock.subscribe, () => workAlong(pool, alongClock.now()) !== null);
 }
 
 /**
@@ -198,8 +194,6 @@ export function WorkAlongLine({ lead, others, inline = false }: { lead: WorkItem
 export function AccessoryLine() {
   const placement = NativeTabs.BottomAccessory.usePlacement();
   const along = useWorkAlong();
-  const call = useCallOn();
-  if (call) return <CallLine session={call} inline={placement === "inline"} />;
   if (!along) return null;
   return <WorkAlongLine lead={along.lead} others={along.others} inline={placement === "inline"} />;
 }
@@ -215,8 +209,7 @@ export function AlongStrip() {
   const reduced = useReducedMotion();
   const safe = useSafeAreaInsets();
   const along = useWorkAlong();
-  const call = useCallOn();
-  if (!along && !call) return null;
+  if (!along) return null;
   return (
     <View pointerEvents="box-none" style={[styles.room, { bottom: alongStripBottom(Platform.OS, safe.bottom) }]}>
       <Animated.View
@@ -229,7 +222,7 @@ export function AlongStrip() {
             : { backgroundColor: colors.raised, borderTopColor: colors.line },
         ]}
       >
-        {call ? <CallLine session={call} /> : along ? <WorkAlongLine lead={along.lead} others={along.others} /> : null}
+        <WorkAlongLine lead={along.lead} others={along.others} />
       </Animated.View>
     </View>
   );
@@ -279,16 +272,16 @@ export function AlongFace() {
 }
 
 /**
- * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar" with the system's confirm, from
- * the task manager's list (asked again unless it was read in the last half minute). A run that list doesn't show the
- * reader opens its place instead (`runMenuItems`).
+ * A long press on the line: "Ver passos" (the task's screen) and, for who may, "Parar" (asked first when other agents
+ * stop with it), from the task manager's list (asked again unless it was read in the last half minute). A run that list
+ * doesn't show the reader opens its place instead (`runMenuItems`).
  */
 function useRunMenu() {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const dir = useDirectory();
   const tasks = useTaskManager(orgId, { since: todayStart(), enabled: false, pollMs: false });
-  const { stop } = useStopper();
+  const { stopTask } = useStopper();
   return async (lead: WorkItem, runId: string, words: string) => {
     // Android's own feedback for a long press; the selection tick on iOS.
     if (ANDROID) haptics.medium();
@@ -301,7 +294,6 @@ function useRunMenu() {
       router.push(alongHref(lead, 0));
       return;
     }
-    const name = dir.anyAgent(task.agentId)?.name || t("mobile.along.agent");
     chooseAction(
       words,
       items.map((item) =>
@@ -315,7 +307,7 @@ function useRunMenu() {
               icon: "stop" as const,
               label: t("taskManager.actions.stop"),
               destructive: true,
-              onPress: () => askToStop(t, task, taskTitle(t, task), name, stop),
+              onPress: () => stopTask(task, dir.anyAgent(task.agentId)?.name ?? t("mobile.along.agent")),
             },
       ),
       t("mobile.common.cancel"),

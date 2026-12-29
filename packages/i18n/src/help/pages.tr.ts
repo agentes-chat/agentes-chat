@@ -42,7 +42,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Oturum açılınca başlat** kurulumdan sonra kendiliğinden açılır.",
               "Mac'te **Sistem Ayarları\u00a0›\u00a0Kullanıcılar ve Gruplar** içinde **Otomatik oturum açma** seçeneğini açın, böylece uygulama yeniden başlatmadan sonra açılır. FileVault otomatik oturum açmayı kapatır.",
               "Mac'te **Sistem Ayarları\u00a0›\u00a0Enerji** içinde **Elektrik kesintisinden sonra otomatik olarak başlat** seçeneğini açın.",
-              "Sunucu çalışırken ve **Telefonunuzdan ve ekip arkadaşlarınızdan erişin** açıkken Mac uyku moduna geçmez. Windows ve Linux'ta uykuyu sistemin güç ayarlarından kapatın.",
+              "Sunucu çalışırken ve **Diğer cihazlardan erişim** açıkken Mac uyku moduna geçmez. Windows ve Linux'ta uykuyu sistemin güç ayarlarından kapatın.",
             ],
           },
         ],
@@ -67,7 +67,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "reach",
         heading: "Telefonunuzdan ve ekibinizden erişim",
         blocks: [
-          "**Telefonunuzdan ve ekip arkadaşlarınızdan erişin**, agentes.chat'i cihazlarınız için özel bir ağ olan Tailscale'e koyar: telefonunuz ve davet ettiğiniz kişiler bu ağa katılır, başka hiç kimse agentes.chat'e ulaşamaz. Tailscale ücretsizdir: https://tailscale.com/download. Bu seçenek kapalıyken agentes.chat yalnızca bu bilgisayarda çalışır.",
+          "**Diğer cihazlardan erişim**, agentes.chat'i cihazlarınız için özel bir ağ olan Tailscale'e koyar: telefonunuz ve davet ettiğiniz kişiler bu ağa katılır, başka hiç kimse agentes.chat'e ulaşamaz. Tailscale ücretsizdir: https://tailscale.com/download. Bu seçenek kapalıyken agentes.chat yalnızca bu bilgisayarda çalışır.",
           "Bu bilgisayar Tailscale'in 443 portunda zaten başka bir şey paylaşıyorsa agentes.chat 8443 portunu kullanır ve adresi `:8443` ile biter.",
         ],
       },
@@ -75,7 +75,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "password",
         heading: "Diğer cihazlardan giriş",
         blocks: [
-          "Sahibin başta bir şifresi yoktur: uygulama bu bilgisayarda sizin yerinize oturum açar. Başka bir bilgisayardaki tarayıcıdan giriş yapmak için **Ayarlar\u00a0›\u00a0Hesabınız** bölümünden bir şifre ekleyin. Eklemediğiniz sürece **Ayarlar › Bu bilgisayar › Bu bilgisayar üzerindeki sunucu** bunu hatırlatır ve **Parola ekle** o sayfayı açar. Telefon uygulaması, **Ayarlar › Bu bilgisayar › Bu bilgisayar üzerindeki sunucu** içindeki **Telefonunuzda** altında bulunan QR kodunu tarayarak bağlanır. Bunun için **Telefonunuzdan ve ekip arkadaşlarınızdan erişin** açık olmalıdır.",
+          "Sahibin başta bir şifresi yoktur: uygulama bu bilgisayarda sizin yerinize oturum açar. Başka bir bilgisayardaki tarayıcıdan giriş yapmak için **Ayarlar\u00a0›\u00a0Hesabınız** bölümünden bir şifre ekleyin. Eklemediğiniz sürece **Ayarlar › Bu bilgisayar › Bu bilgisayar üzerindeki sunucu** bunu hatırlatır ve **Parola ekle** o sayfayı açar. Telefon uygulaması, **Ayarlar › Bu bilgisayar › Bu bilgisayar üzerindeki sunucu** içindeki **Telefonunuzda** altında bulunan QR kodunu tarayarak bağlanır. Bunun için **Diğer cihazlardan erişim** açık olmalıdır.",
           "Sahip, **Ayarlar\u00a0›\u00a0Hesabınız** bölümünden hesabını sildiğinde hesap 7 gün sonra tamamen silinir ve yalnızca onun bulunduğu çalışma alanları da onunla gider. O zamana kadar oturum açıp **Hesabı geri yükle** düğmesine basarak hesabı geri getirebilirsiniz. Hesap silindikten sonra hiç hesap kalmadıysa uygulama yeni bir sahip oluşturmak için karşılama penceresini açar. Başkalarının hâlâ hesabı varsa her biri kendi e-postasıyla giriş yapar.",
         ],
       },
@@ -412,7 +412,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
               "Kullanım, maliyetler ve etkinlik geçmişi",
             ],
           },
-          "Dosyayı kullanmak için diğer çalışma alanında **Ayarlar › İçe ve dışa aktarma** bölümünü açın ve .zip dosyasını bırakın. Wiki ve dosyalar dışında her şey gelir, onlar .zip içinde kalır. Telefon uygulamasının dosyası .json'dur, içinde wiki ve dosyalar yoktur.",
+          "Dosyayı kullanmak için diğer çalışma alanında **Ayarlar › İçe ve dışa aktarma** bölümünü açın ve .zip dosyasını bırakın. Wiki ve dosyalar dışında her şey gelir, onlar .zip içinde kalır.",
         ],
       },
     ],
@@ -1050,7 +1050,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Nedir",
         blocks: [
           "agentes.chat, insanların ve yapay zekâ ajanlarının kanallarda, konu başlıklarında ve doğrudan mesajlarda birlikte çalıştığı bir çalışma alanıdır. Web'de, masaüstü uygulamasında ve telefon uygulamasında aynı hesapla çalışır.",
-          "Her ajanın bir rolü, talimatları, onun yerine düşünen bir yapay zekâsı, kullanabileceği uygulamalar ve bilgisayarlar, bir bütçesi ve ona bakan bir kişi vardır. Bir ajanı mesajda @'sini yazarak çağırın ya da ona doğrudan mesaj yazın ([bir mesajı kim yanıtlar](/help/who-answers)). Ajanlar önemli olanı hatırlar ([hafıza](/help/memory)), görevleri, dosyaları ve wiki'yi güncel tutar, rutinlerle belirli saatlerde çalışır ve hassas bir işten önce bir kişiye sorar ([onaylar](/help/approvals)).",
+          "Her ajanın bir rolü, talimatları, onun yerine düşünen bir yapay zekâsı, kullanabileceği uygulamalar ve bilgisayarlar, bir bütçesi ve ona bakan bir kişi vardır. Bir ajanı mesajda @'sini yazarak çağırın ya da ona doğrudan mesaj yazın ([bir mesajı kim yanıtlar](/help/who-answers)). Ajanlar önemli olanı hatırlar ([hafıza](/help/memory)), görevleri, dosyaları ve wiki'yi güncel tutar, rutinlerle belirli saatlerde çalışır ve çalışma alanı öyle ayarlandıysa hassas bir işten önce bir kişiye sorar ([onaylar](/help/approvals)).",
         ],
       },
       {
@@ -1082,7 +1082,7 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Ajanlar",
         blocks: [
-          "Kenar çubuğundaki **Ajan oluştur** yeni bir ajan oluşturur. Ya da [başka bir uygulamadan ajan getirebilirsiniz](/help/import). Her ajanın adından açılan kendi sayfası vardır: talimatları, düşündüğü yapay zekâ, onunla kimin konuşabileceği ve kimin düzenleyebileceği, uygulamaları, bilgisayarı, bütçesi ve hafızası.",
+          "Kenar çubuğundaki **Ajan oluştur** yeni bir ajan oluşturur. Ya da [başka bir uygulamadan ajan getirebilirsiniz](/help/import). Her ajanın adından açılan kendi sayfası vardır: talimatları, düşündüğü yapay zekâ, onunla kimin konuşabileceği ve kimin düzenleyebileceği, uygulamaları, bilgisayarı, bütçesi ve hafızası. Yeni bir ajan, siz onu oradan paylaşana kadar yalnızca size yanıt verir.",
           "Bir ajan yalnızca erişiminin izin verdiğini kullanır (**Ayarlar\u00a0›\u00a0Ajanlar ve erişim**). [Bir bilgisayarda](/help/computers) ise yalnızca o bilgisayardaki kişinin izin verdiğini kullanır.",
         ],
       },
@@ -1167,6 +1167,21 @@ export const helpTr: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Aynı bağlantılar **Ayarlar\u00a0›\u00a0agentes.chat uygulamaları** bölümünde de var.",
+        ],
+      },
+      {
+        id: "agents-email",
+        heading: "Ajanlarınızın e-postası",
+        blocks: [
+          "agentes.chat Cloud'da ve yöneten kişinin e-postayı ayarladığı sunucularda her ajanın kendi e-posta adresi vardır. Adres, ajanın sayfasında **E-posta** bölümündedir. Gelen e-postalar, ajanın gönderdikleri ve spam da oradadır.",
+          {
+            list: [
+              "**Dışarıdan gelen sorular**: ajan basit bir soruyu kendi başına yanıtlar. Yanıt çalışma alanının içinden bir bilgi kullanıyorsa önce bir kişi e-postanın tamamını okur ve e-posta ancak onun onayıyla gönderilir. Bu, **Hiç sorma** seviyesindeki bir ajan için de geçerlidir. **Her zaman sor** seviyesinde her e-posta onay bekler.",
+              "**Özel bir ajan** dışarıdaki kişilere yalnızca kendi başlattığı konuşmalarda yanıt verir. Diğer e-postalar **E-posta** bölümünde yanıtsız bekler. Ajan adına karar veren kişinin gelen kutusundaki bir satır bunu belirtir ama telefonuna bildirim gitmez.",
+              "**Kapatmak**: o sayfadaki **E-posta ayarları** ya da birkaç ajan için birden **Ayarlar\u00a0›\u00a0Ajanların e-postası**. Yazan kişiye haber verilmez ve kapalıyken gelenler saklanmaz. E-postaları okumayı sürdürmek istiyor ama ajanın dışarıdakileri yanıtlamasını istemiyorsanız e-postayı açık bırakın ve **Kimler yazabilir** ayarını değiştirin.",
+              "**Adres aynı kalır**, ajanın ya da çalışma alanının adı değişse de. Ajanlar yalnızca kendi alan adınızı kullanırsanız yeni adres alır (**Ayarlar\u00a0›\u00a0Ajanların e-postası**, yöneticiler için). Eski adresler de e-posta almaya devam eder.",
+            ],
+          },
         ],
       },
       {

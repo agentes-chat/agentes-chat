@@ -401,6 +401,11 @@
     "serverTooOld": "{{host}} perlu diperbarui. Minta pengelolanya untuk memperbaruinya.",
     "appTooOld": "Perbarui aplikasi untuk memakai {{host}}."
   },
+  "oldProcessor": {
+    "title": "Prosesor {{device}} ini terlalu lama",
+    "server": "Server lokal tidak bisa berjalan di sini. Jika ini mesin virtual, ubah jenis prosesornya ke host lalu mulai ulang.",
+    "agents": "Agen tidak bisa bekerja di {{device}} ini. Jika ini mesin virtual, ubah jenis prosesornya ke host lalu mulai ulang."
+  },
   "here": {
     "title": "Ayo siapkan {{device}} ini",
     "again": "Pernah berjalan di sini, dan datanya masih ada di {{path}}.",
@@ -439,7 +444,8 @@
     "fail": {
       "computer": "{{device}} ini tidak dapat terhubung ke agentes.chat.",
       "start": "agentes.chat tidak berjalan di {{device}} ini.",
-      "database": "Database tidak berhasil disiapkan.",
+      "database": "Database tidak berhasil disiapkan. Coba lagi. Jika terjadi lagi, pastikan {{device}} ini masih punya ruang disk kosong.",
+      "databaseSlow": "Penyiapan database memakan waktu lebih dari 30 menit, jadi penyiapan dihentikan. Tutup program lain di {{device}} ini dan coba lagi.",
       "account": "Akunmu tidak berhasil dibuat."
     },
     "reason": {

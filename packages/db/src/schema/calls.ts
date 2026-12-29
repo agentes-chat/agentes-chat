@@ -145,6 +145,21 @@ export const callParticipants = pgTable(
     joinedAt: timestamp({ withTimezone: true }),
     /** Null in a guest's `left` seat: they pressed Leave, so they come back as someone new. One who dropped may be back. */
     leftAt: timestamp({ withTimezone: true }),
+    /**
+     * People only: out because nothing was heard of their device, not by a Leave nor taken out, so that device comes
+     * back by itself. False again once they take a seat, leave, decline or are taken out.
+     */
+    dropped: boolean().notNull().default(false),
+    /**
+     * People only: the media session of the device that last took the seat, after the one it replaced (its answer may
+     * have been lost, and then the device still names the older). One not in here is of a device whose seat another took.
+     */
+    mediaSessions: text().array(),
+    /**
+     * People only: they came in from an app that asks before anything goes to AI companies (ADR 0346), so no agent is
+     * brought in while their account has no yes.
+     */
+    sharingAsked: boolean().notNull().default(false),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

@@ -42,7 +42,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Buka saat login** menyala sendiri setelah penyiapan.",
               "Di Mac, nyalakan **Login otomatis** di **Pengaturan Sistem\u00a0›\u00a0Pengguna & Grup**, supaya aplikasinya terbuka setelah restart. FileVault mematikan login otomatis.",
               "Di Mac, nyalakan **Mulai secara otomatis setelah listrik padam** di **Pengaturan Sistem\u00a0›\u00a0Energi**.",
-              "Mac tetap terjaga selama server berjalan dan **Akses dari ponselmu dan rekan tim** menyala. Di Windows dan Linux, matikan mode tidur di pengaturan daya sistem.",
+              "Mac tetap terjaga selama server berjalan dan **Akses dari perangkat lain** menyala. Di Windows dan Linux, matikan mode tidur di pengaturan daya sistem.",
             ],
           },
         ],
@@ -67,7 +67,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "reach",
         heading: "Dari ponselmu dan timmu",
         blocks: [
-          "**Akses dari ponselmu dan rekan tim** menaruh agentes.chat di Tailscale, jaringan pribadi untuk perangkatmu: ponselmu dan orang yang kamu undang bergabung ke jaringan itu, dan tidak ada orang lain yang bisa menjangkau agentes.chat. Tailscale gratis: https://tailscale.com/download. Kalau dimatikan, agentes.chat hanya bisa dipakai di komputer ini.",
+          "**Akses dari perangkat lain** menaruh agentes.chat di Tailscale, jaringan pribadi untuk perangkatmu: ponselmu dan orang yang kamu undang bergabung ke jaringan itu, dan tidak ada orang lain yang bisa menjangkau agentes.chat. Tailscale gratis: https://tailscale.com/download. Kalau dimatikan, agentes.chat hanya bisa dipakai di komputer ini.",
           "Kalau komputer ini sudah membagikan hal lain di port 443 Tailscale, agentes.chat memakai port 8443, dan alamatnya diakhiri `:8443`.",
         ],
       },
@@ -75,7 +75,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "password",
         heading: "Masuk dari perangkat lain",
         blocks: [
-          "Awalnya pemilik tidak punya kata sandi: aplikasi memasukkanmu di komputer ini. Untuk masuk dari browser di komputer lain, tambahkan kata sandi di **Pengaturan\u00a0›\u00a0Akunmu**. Selama belum ada, **Pengaturan › komputer ini › Server di komputer ini** mengingatkanmu, dan **Tambahkan kata sandi** membuka halaman itu. Aplikasi ponsel terhubung dengan memindai kode QR di bawah **Di ponselmu**, di **Pengaturan › komputer ini › Server di komputer ini**. Untuk itu, **Akses dari ponselmu dan rekan tim** harus menyala.",
+          "Awalnya pemilik tidak punya kata sandi: aplikasi memasukkanmu di komputer ini. Untuk masuk dari browser di komputer lain, tambahkan kata sandi di **Pengaturan\u00a0›\u00a0Akunmu**. Selama belum ada, **Pengaturan › komputer ini › Server di komputer ini** mengingatkanmu, dan **Tambahkan kata sandi** membuka halaman itu. Aplikasi ponsel terhubung dengan memindai kode QR di bawah **Di ponselmu**, di **Pengaturan › komputer ini › Server di komputer ini**. Untuk itu, **Akses dari perangkat lain** harus menyala.",
           "Saat pemilik menghapus akunnya, di **Pengaturan\u00a0›\u00a0Akunmu**, akun itu hilang untuk selamanya 7 hari kemudian, dan ruang kerja yang hanya berisi dia ikut hilang. Sampai saat itu, masuk lalu tekan **Pulihkan akun** untuk memulihkannya. Setelah akun itu hilang, kalau tidak ada akun yang tersisa, aplikasi membuka jendela sambutan untuk membuat pemilik baru. Kalau orang lain masih punya akun, masing-masing masuk dengan email mereka sendiri.",
         ],
       },
@@ -413,7 +413,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
               "Pemakaian, biaya, dan riwayat aktivitas",
             ],
           },
-          "Untuk memakai filenya, buka **Pengaturan › Impor dan ekspor** di ruang kerja lain lalu taruh file .zip-nya. Semuanya ikut kecuali wiki dan file, yang tetap ada di dalam .zip. File dari aplikasi ponsel berupa .json, tanpa wiki dan tanpa file.",
+          "Untuk memakai filenya, buka **Pengaturan › Impor dan ekspor** di ruang kerja lain lalu taruh file .zip-nya. Semuanya ikut kecuali wiki dan file, yang tetap ada di dalam .zip.",
         ],
       },
     ],
@@ -1049,7 +1049,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Apa itu",
         blocks: [
           "agentes.chat adalah ruang kerja tempat orang dan agen AI bekerja bersama, di kanal, utas, dan pesan langsung. Bisa dipakai di web, di aplikasi desktop, dan di aplikasi ponsel, dengan akun yang sama.",
-          "Setiap agen punya peran, instruksi, AI yang berpikir untuknya, aplikasi dan komputer yang boleh dipakainya, anggaran, dan orang yang menjaganya. Panggil agen dengan menulis @-nya di pesan, atau kirimi pesan langsung ([siapa yang menjawab pesan](/help/who-answers)). Agen mengingat yang penting ([memori](/help/memory)), menjaga tugas, file, dan wiki tetap terbaru, bekerja terjadwal lewat rutinitas, dan bertanya ke orang sebelum hal yang sensitif ([persetujuan](/help/approvals)).",
+          "Setiap agen punya peran, instruksi, AI yang berpikir untuknya, aplikasi dan komputer yang boleh dipakainya, anggaran, dan orang yang menjaganya. Panggil agen dengan menulis @-nya di pesan, atau kirimi pesan langsung ([siapa yang menjawab pesan](/help/who-answers)). Agen mengingat yang penting ([memori](/help/memory)), menjaga tugas, file, dan wiki tetap terbaru, bekerja terjadwal lewat rutinitas, dan bertanya ke orang sebelum hal yang sensitif jika ruang kerja mengaturnya begitu ([persetujuan](/help/approvals)).",
         ],
       },
       {
@@ -1081,7 +1081,7 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agen",
         blocks: [
-          "**Buat agen** di bilah samping membuat agen baru, atau kamu bisa [membawa agen dari aplikasi lain](/help/import). Setiap agen punya halaman sendiri, dibuka dari namanya: instruksinya, AI yang dipakainya berpikir, siapa yang boleh bicara dengannya dan siapa yang boleh mengeditnya, aplikasinya, komputernya, anggarannya, dan memorinya.",
+          "**Buat agen** di bilah samping membuat agen baru, atau kamu bisa [membawa agen dari aplikasi lain](/help/import). Setiap agen punya halaman sendiri, dibuka dari namanya: instruksinya, AI yang dipakainya berpikir, siapa yang boleh bicara dengannya dan siapa yang boleh mengeditnya, aplikasinya, komputernya, anggarannya, dan memorinya. Agen baru hanya menjawabmu sampai kamu membagikannya di sana.",
           "Agen hanya memakai yang diizinkan aksesnya (**Pengaturan\u00a0›\u00a0Agen dan akses**), dan di [komputer](/help/computers) hanya yang diizinkan orang di komputer itu.",
         ],
       },
@@ -1166,6 +1166,21 @@ export const helpId: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Tautan yang sama ada di **Pengaturan\u00a0›\u00a0Aplikasi agentes.chat**.",
+        ],
+      },
+      {
+        id: "agents-email",
+        heading: "Email agen-agenmu",
+        blocks: [
+          "Di agentes.chat Cloud, dan di server yang emailnya sudah disiapkan oleh pengelolanya, setiap agen punya alamat email sendiri. Alamatnya ada di halaman agen, di bagian **Email**, bersama email yang masuk, email yang dikirim agen, dan spamnya.",
+          {
+            list: [
+              "**Pertanyaan dari luar**: agen menjawab sendiri pertanyaan yang sederhana. Jika jawabannya memakai sesuatu dari dalam ruang kerja, seseorang membaca seluruh emailnya dulu, dan email itu hanya dikirim dengan persetujuan orang itu. Ini juga berlaku untuk agen yang diatur ke **Jangan pernah tanya**. Dengan **Selalu tanya**, setiap email menunggu persetujuan.",
+              "**Agen pribadi** hanya menjawab orang luar dalam percakapan yang dimulai oleh agen itu sendiri. Email lain menunggu di **Email** tanpa dijawab. Orang yang mengambil keputusan untuk agen itu melihat satu baris tentang hal ini di kotak masuknya, tanpa notifikasi di ponselnya.",
+              "**Menonaktifkannya**: **Pengaturan email** di halaman itu, atau **Pengaturan\u00a0›\u00a0Email agen** untuk beberapa agen sekaligus. Pengirim tidak diberi tahu, dan email yang datang selama nonaktif tidak disimpan. Kalau kamu ingin tetap membaca email tanpa agen menjawab orang luar, biarkan email aktif dan ubah **Siapa yang bisa menulis ke alamat ini**.",
+              "**Alamatnya tetap sama** saat agen atau ruang kerja berganti nama. Hanya domain milikmu sendiri yang memberi agen alamat baru (**Pengaturan\u00a0›\u00a0Email agen**, untuk admin), dan alamat lama tetap menerima email.",
+            ],
+          },
         ],
       },
       {

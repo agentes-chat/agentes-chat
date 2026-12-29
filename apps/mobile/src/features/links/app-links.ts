@@ -24,6 +24,7 @@ export type AppLink = { href: string } | { web: string } | null;
 /** Settings sections the app has, by the web's section id (apps/web/src/pages/settings-sections.ts). */
 export const SETTINGS_SCREENS: Record<string, string> = {
   account: "/me/account",
+  appearance: "/me/appearance",
   notifications: "/me/notifications",
   links: "/me/linked-accounts",
   apps: "/settings/apps",
@@ -119,7 +120,8 @@ function workspaceScreen(rest: string[], q: Record<string, string>): Record<stri
       // Its email, or one conversation of it (`mail`, ADR 0333).
       if (!sub && q.tab === "email")
         return isSafeId(q.mail) ? `/agent-email-thread/${id}?thread=${q.mail}${mailFolder(q)}` : `/agent-email/${id}`;
-      return sub === "memory" ? `/memory?agent=${id}` : `/agent/${id}`;
+      if (sub !== "memory") return `/agent/${id}`;
+      return isSafeId(q.item) ? `/memory/${q.item}?agent=${id}` : `/memory?agent=${id}`;
     case "approvals":
       return open ? `/approval/${open}` : "/activity";
     case "notifications":

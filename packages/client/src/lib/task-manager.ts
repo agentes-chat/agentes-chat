@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import type {
+  AgentsPause,
   CanceledReturn,
   ComputerSummary,
   EndedTask,
@@ -12,7 +13,7 @@ import type {
 import { type Activity, toolActivity } from "./activity";
 import { maintenanceLine } from "./computer-maintenance";
 import { queueWaitText } from "./computer-queue";
-import { durationText, keepWhole } from "./format";
+import { durationText, keepWhole, timeAgo } from "./format";
 import { agentGrammar } from "./grammar";
 import { stopperOf } from "./notices";
 import { usageWhenShort } from "./plan-usage";
@@ -25,6 +26,17 @@ import { usageWindowText } from "./usage-pause";
  */
 
 export type TaskState = "working" | "waiting" | "queued";
+
+/** An admin paused every agent (`TaskWait.code`): the task goes on once an admin resumes them. */
+export const pausedWithAll = (t: Partial<Pick<ManagedTask, "wait">>) => t.wait?.code === "agents_paused";
+
+/** "Ana paused them · 2 min ago"; only when, once their account is gone. */
+export function pausedByText(t: TFunction, paused: AgentsPause, meId: string | null, now: number): string {
+  const ago = keepWhole(timeAgo(t, paused.at, now));
+  if (!paused.by) return ago;
+  if (paused.by.userId === meId) return t("taskManager.pause.byYou", { ago });
+  return t("taskManager.pause.by", { name: paused.by.name, ago });
+}
 
 /** Working, waiting on a person (an ok, an answer), or not started yet. */
 export const taskState = (t: Pick<ManagedTask, "status">): TaskState =>
@@ -101,6 +113,7 @@ export function taskWaitWords(
   const reason = waitsFor(task);
   if (!reason) return null;
   const s = say(t);
+  if (pausedWithAll(task)) return { state: s("taskManager.state.paused"), next: null };
   const w = task.wait ?? null;
   const back = () => s("taskManager.wait.back", { when: backWhen(t, locale, w?.resetsAt ?? null, now) });
   const paused = w?.code === "usage_pause" && w.percent !== null;
@@ -377,8 +390,10 @@ function programOf(now: TaskNow | null): TaskProgram | null {
   }
 }
 
-export function taskProgram(t: Pick<ManagedTask, "brain" | "now" | "status">): TaskProgram {
-  if (t.status === "queued") return { kind: "none" };
+export function taskProgram(
+  t: Pick<ManagedTask, "brain" | "now" | "status"> & Partial<Pick<ManagedTask, "wait">>,
+): TaskProgram {
+  if (t.status === "queued" || pausedWithAll(t)) return { kind: "none" };
   const inner = programOf(t.now);
   if (t.brain && COMPUTER_BRAINS.has(t.brain)) {
     const brain = t.brain as "claude_code" | "codex" | "cursor";
@@ -455,7 +470,7 @@ export const opensInChat = (
 /**
  * Where a waiting task's state leads when pressed (what it waits on): the card in its conversation (an ok, an answer),
  * the usage page for its plan or its budget, its computer's line (in line for it) or page (away), or the task's own
- * place (work another agent handed it, a routine's run, behind its own long work). Null when it isn't waiting or the
+ * place (work another agent handed it, a routine's run, behind its own long work, paused with every other agent). Null when it isn't waiting or the
  * reader has nowhere to go.
  */
 export type WaitLead =
@@ -473,7 +488,7 @@ export function waitLeadOf(
   if (!reason) return null;
   if (reason === "plan" || reason === "budget") return { to: "usage" };
   const opens = opensInChat(task) || Boolean(task.background && task.routine);
-  if (task.wait?.code === "work_queue") return opens ? { to: "task" } : null;
+  if (task.wait?.code === "work_queue" || pausedWithAll(task)) return opens ? { to: "task" } : null;
   if (reason === "computer_busy" && task.machine?.id) return { to: "queue", machineId: task.machine.id };
   if (reason === "computer_busy" || reason === "computer_offline")
     return { to: "computer", machineId: task.machine?.id ?? null };

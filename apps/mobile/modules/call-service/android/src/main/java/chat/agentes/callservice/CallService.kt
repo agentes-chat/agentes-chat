@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
@@ -32,7 +33,8 @@ import com.facebook.react.jstasks.HeadlessJsTaskContext
  * the call and stops this, or turns the microphone. Started and stopped by `CallServiceModule`.
  *
  * React Native stops the app's timers as its screen goes, and the call's heartbeat with them, after which the media
- * server lets go of this phone: for as long as this runs, so does a task of the app's code that keeps them going.
+ * server lets go of this phone: for as long as this runs, so does a task of the app's code that keeps them going, on
+ * a clock that goes on where the phone gives an app out of sight no frames (`CallClock`).
  *
  * Android 12 and later draw it as a call (`CallStyle`), which the system refuses, throwing, outside a foreground
  * service or a full-screen intent: it is only ever posted through `startForeground`. Earlier, androidx makes the same
@@ -55,6 +57,7 @@ class CallService : Service() {
     }
     val first = !onCall
     onCall = true
+    CallClock.hold(this)
     stayAwake()
     keepTimers()
     val text = intent?.getStringExtra(EXTRA_TEXT) ?: ""
@@ -84,7 +87,7 @@ class CallService : Service() {
     val builder = NotificationCompat.Builder(this, CHANNEL)
       .setStyle(NotificationCompat.CallStyle.forOngoingCall(who, press(HANG_UP)))
       .setVisibility(hiddenWhenLocked(manager) ?: NotificationCompat.VISIBILITY_PUBLIC)
-      .setSmallIcon(smallIcon())
+      .setSmallIcon(smallIcon(this))
       .setOngoing(true)
       .setCategory(NotificationCompat.CATEGORY_CALL)
       // A group of its own: Android folds an app's ungrouped ones into one line, and Hang up with them.
@@ -118,6 +121,7 @@ class CallService : Service() {
   }
 
   override fun onDestroy() {
+    CallClock.letGo(this)
     letTimersStop?.invoke()
     awake?.release()
     super.onDestroy()
@@ -165,10 +169,6 @@ class CallService : Service() {
     return IconCompat.createWithBitmap(round)
   }
 
-  /** The notifications' own icon (expo-notifications makes it), else the app's. */
-  private fun smallIcon(): Int =
-    resources.getIdentifier("notification_icon", "drawable", packageName).takeIf { it != 0 } ?: applicationInfo.icon
-
   companion object {
     const val CHANNEL = "calls_current"
     private const val SILENT_CHANNEL = "calls_ongoing"
@@ -193,6 +193,11 @@ class CallService : Service() {
 
     /** Hears a button with the call's id, while the app's code runs (`CallServiceModule`). */
     @Volatile var onPress: ((String, String) -> Unit)? = null
+
+    /** The notifications' own icon (expo-notifications makes it), else the app's. */
+    fun smallIcon(context: Context): Int =
+      context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 }
+        ?: context.applicationInfo.icon
 
     /** The call's own screen in the app. */
     fun callUri(callId: String): Uri = Uri.parse("agenteschat://call/${Uri.encode(callId)}")

@@ -5,6 +5,7 @@ import {
   auditDetailEntries,
   auditHint,
   auditOutcome,
+  auditPhrase,
   auditQueryOf,
   auditReason,
   auditReasonLabel,
@@ -75,6 +76,17 @@ describe("Auditoria in words (web and phone)", () => {
     expect(auditReason(t, standing({ from: "hold", to: "active", reason: null }))).toBeNull();
     expect(auditReason(t, standing({ from: "active", to: "hold", reason: "Spam reports" }))).toBe("Spam reports");
     expect(auditReason(t, row({ details: { reason: "unpaid" } }))).toBe("unpaid");
+  });
+
+  test("a public link the operator ended, or let back, has a sentence of its own and its reason as written", () => {
+    const system = { type: "system" as const, id: null, name: null };
+    const link = (action: string) => row({ actor: system, action, details: { reason: "Terms 5: phishing" } });
+    expect(auditSentence(t, link("drive.link_ended"), "en")).toEqual({
+      name: null,
+      text: "audit.change.publicLinkEnded",
+    });
+    expect(auditSentence(t, link("drive.link_restored"), "en").text).toBe("audit.change.publicLinkRestored");
+    expect(auditReason(t, link("drive.link_ended"))).toBe("Terms 5: phishing");
   });
 
   test("the category an automatic review hold names is said in words; plain review and an unknown one as written", () => {
@@ -395,4 +407,17 @@ test("an outside collaborator's approval, removal and leaving say who they work 
   // Without it, the sentences as before.
   expect(of("member.left", {}).text).toBe("audit.change.member.left");
   expect(of("join_request.approved", {}).text).not.toContain("outside");
+});
+
+test("a change of an agent's permissions in its coding app names the mode it was set to", () => {
+  const changed = (to: unknown) =>
+    row({
+      actor: { type: "person", id: "u1", name: "Bia" },
+      action: "coding.mode_changed",
+      target: { type: "agent", id: "ag" },
+      details: { from: "ask", to },
+    });
+  expect(auditPhrase(t, changed("full"))).toBe("coding.audit.mode_changed(coding.mode.full.title)");
+  // A value the server never writes is never read as a mode.
+  expect(auditPhrase(t, changed("<b>root</b>"))).not.toContain("<b>");
 });

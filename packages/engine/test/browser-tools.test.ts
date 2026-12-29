@@ -1408,9 +1408,11 @@ test("a password step: the Vault, else the private card for that site; the perso
   );
   expect(BROWSER_GUIDANCE).toContain("never type one you got any other way");
   expect(BROWSER_GUIDANCE).toContain(
-    "with `browser_ask_person` only when it needs their own hands (a QR code, a captcha, a passkey, a site refusing automated sign-in) or they'd rather do it",
+    "with `browser_ask_person` only when it needs their own hands (a QR code, a captcha, a passkey the site offers no other way around, a site refusing automated sign-in) or they'd rather do it",
   );
   expect(BROWSER_GUIDANCE).toContain("Use the way they ask for.");
+  // A passkey prompt fails at once in the agent's browser: it takes the site's other way in, not the person's hands.
+  expect(BROWSER_GUIDANCE).toContain("pick the site's other way in yourself");
   const b = await browserSetup();
   await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: "browser:use" }]);
   const tools = f.tools as NonNullable<Fixture["tools"]>;
@@ -1578,7 +1580,7 @@ test("browser_close restarts the browser even while a person has it: their turn 
     (m) => (m.meta as { bodyCode?: string } | null)?.bodyCode === "browser_restarted",
   );
   expect(lines.map((m) => [m.channelId, m.body])).toEqual([
-    [b.ctx.channelId, `${f.agent.name} restarted its browser. ${f.owner.name}'s control ended.`],
+    [b.ctx.channelId, `${f.agent.name} restarted their browser. ${f.owner.name}'s control ended.`],
   ]);
   // Opening it again works at once: nobody holds it, nothing to read first.
   b.s.reply = page('- button "Entrar" [ref=e1]', "https://www.facebook.com/");

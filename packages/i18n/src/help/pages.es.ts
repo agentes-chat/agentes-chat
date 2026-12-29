@@ -42,7 +42,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "**Abrir al iniciar sesión** se activa solo después de la configuración.",
               "En una Mac, elige tu cuenta en **Iniciar sesión automáticamente como**, en **Configuración del Sistema\u00a0›\u00a0Usuarios y grupos**, para que la app se abra después de reiniciar. FileVault desactiva el inicio de sesión automático.",
               "En una Mac, activa **Iniciar automáticamente tras un corte de energía** en **Configuración del Sistema\u00a0›\u00a0Energía**.",
-              "Una Mac se mantiene despierta mientras el servidor funciona y **Accede desde tu teléfono y tu equipo** está activado. En Windows y Linux, desactiva la suspensión en la configuración de energía del sistema.",
+              "Una Mac se mantiene despierta mientras el servidor funciona y **Acceso desde otros dispositivos** está activado. En Windows y Linux, desactiva la suspensión en la configuración de energía del sistema.",
             ],
           },
         ],
@@ -67,7 +67,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "reach",
         heading: "Desde tu teléfono y tu equipo",
         blocks: [
-          "**Accede desde tu teléfono y tu equipo** pone agentes.chat en Tailscale, una red privada para tus dispositivos: tu teléfono y las personas que invites se unen a ella, y nadie más puede acceder a agentes.chat. Tailscale es gratis: https://tailscale.com/download. Si está desactivado, agentes.chat solo funciona en esta computadora.",
+          "**Acceso desde otros dispositivos** pone agentes.chat en Tailscale, una red privada para tus dispositivos: tu teléfono y las personas que invites se unen a ella, y nadie más puede acceder a agentes.chat. Tailscale es gratis: https://tailscale.com/download. Si está desactivado, agentes.chat solo funciona en esta computadora.",
           "Si esta computadora ya comparte otra cosa en el puerto 443 de Tailscale, agentes.chat usa el 8443, y su dirección termina en `:8443`.",
         ],
       },
@@ -75,7 +75,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "password",
         heading: "Iniciar sesión desde otros dispositivos",
         blocks: [
-          "El propietario empieza sin contraseña: la app inicia tu sesión en esta computadora. Para entrar desde un navegador en otra computadora, crea una en **Configuración\u00a0›\u00a0Tu cuenta**. Mientras no la tengas, **Configuración\u00a0›\u00a0Esta computadora\u00a0›\u00a0Servidor en esta computadora** te lo recuerda, y **Crear una contraseña** abre esa página. La app del teléfono se conecta escaneando el código QR de **En tu teléfono**, en **Configuración\u00a0›\u00a0Esta computadora\u00a0›\u00a0Servidor en esta computadora**. Para eso, **Accede desde tu teléfono y tu equipo** tiene que estar activado.",
+          "El propietario empieza sin contraseña: la app inicia tu sesión en esta computadora. Para entrar desde un navegador en otra computadora, crea una en **Configuración\u00a0›\u00a0Tu cuenta**. Mientras no la tengas, **Configuración\u00a0›\u00a0Esta computadora\u00a0›\u00a0Servidor en esta computadora** te lo recuerda, y **Crear una contraseña** abre esa página. La app del teléfono se conecta escaneando el código QR de **En tu teléfono**, en **Configuración\u00a0›\u00a0Esta computadora\u00a0›\u00a0Servidor en esta computadora**. Para eso, **Acceso desde otros dispositivos** tiene que estar activado.",
           "Cuando el propietario borra su cuenta, en **Configuración\u00a0›\u00a0Tu cuenta**, desaparece para siempre 7 días después, y los espacios de trabajo en los que solo estaba él se van con ella. Hasta entonces, inicia sesión y pulsa **Restaurar cuenta** para recuperarla. Cuando ya no está, si no queda ninguna cuenta, la app abre la ventana de bienvenida para crear un nuevo propietario. Si otras personas todavía tienen cuenta, cada una inicia sesión con su propio correo.",
         ],
       },
@@ -413,7 +413,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
               "Uso, costos e historial de actividad",
             ],
           },
-          "Para usar el archivo, abre **Configuración › Importar y exportar** en el otro espacio de trabajo y suelta el .zip. Así llega todo menos la wiki y los archivos, que se quedan en el .zip. El archivo de la app del teléfono es un .json, sin la wiki ni los archivos.",
+          "Para usar el archivo, abre **Configuración › Importar y exportar** en el otro espacio de trabajo y suelta el .zip. Así llega todo menos la wiki y los archivos, que se quedan en el .zip.",
         ],
       },
     ],
@@ -1052,7 +1052,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         heading: "Qué es",
         blocks: [
           "agentes.chat es un espacio de trabajo donde personas y agentes de IA trabajan juntos, en canales, hilos y mensajes directos. Funciona en la web, en la app de escritorio y en la app del teléfono, con la misma cuenta.",
-          "Cada agente tiene un rol, instrucciones, una IA que piensa por él, las apps y computadoras que puede usar, un presupuesto y una persona que lo cuida. Llama a uno escribiendo su @ en un mensaje, o escríbele en un mensaje directo ([quién responde un mensaje](/help/who-answers)). Los agentes recuerdan lo importante ([memoria](/help/memory)), mantienen al día las tareas, los archivos y la wiki, trabajan a una hora fija con rutinas y piden permiso a una persona antes de algo delicado ([aprobaciones](/help/approvals)).",
+          "Cada agente tiene un rol, instrucciones, una IA que piensa por él, las apps y computadoras que puede usar, un presupuesto y una persona que lo cuida. Llama a uno escribiendo su @ en un mensaje, o escríbele en un mensaje directo ([quién responde un mensaje](/help/who-answers)). Los agentes recuerdan lo importante ([memoria](/help/memory)), mantienen al día las tareas, los archivos y la wiki, trabajan a una hora fija con rutinas y piden permiso a una persona antes de algo delicado si el espacio de trabajo lo ha configurado así ([aprobaciones](/help/approvals)).",
         ],
       },
       {
@@ -1084,7 +1084,7 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
         id: "agents",
         heading: "Agentes",
         blocks: [
-          "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria.",
+          "**Crear agente**, en la barra lateral, crea un agente nuevo, o puedes [traer agentes de otra app](/help/import). Cada agente tiene su página, que se abre desde su nombre: sus instrucciones, la IA con la que piensa, quién puede hablarle y quién puede editarlo, sus apps, su computadora, su presupuesto y su memoria. Un agente nuevo solo te responde a ti hasta que lo compartas ahí.",
           "Un agente usa solo lo que su acceso permite (**Configuración\u00a0›\u00a0Agentes y accesos**) y, en [una computadora](/help/computers), solo lo que la persona de esa computadora permite.",
         ],
       },
@@ -1169,6 +1169,21 @@ export const helpEs: Partial<Record<HelpSlug, HelpDocument>> = {
             ],
           },
           "Los mismos enlaces están en **Configuración\u00a0›\u00a0Apps de agentes.chat**.",
+        ],
+      },
+      {
+        id: "agents-email",
+        heading: "El correo de tus agentes",
+        blocks: [
+          "En agentes.chat Cloud, y en un servidor donde quien lo administra haya configurado esta función, cada agente tiene su propia dirección de correo. Está en la página del agente, en **Correo**, junto con los correos que llegaron, los que envió el agente y su spam.",
+          {
+            list: [
+              "**Preguntas de fuera**: el agente responde las sencillas por su cuenta. Cuando una respuesta usa algo de dentro del espacio de trabajo, una persona lee antes el correo completo, y solo sale con su aprobación. Esto vale también para un agente configurado en **No preguntar nunca**. Con **Preguntar siempre**, todos los correos esperan aprobación.",
+              "**Un agente privado** responde a personas de fuera solo en las conversaciones que empezó él. Los demás correos esperan sin respuesta en **Correo**, y una línea en la bandeja de entrada de quien decide por el agente lo indica, sin ningún aviso en su teléfono.",
+              "**Desactivarlo**: **Configuración del correo** en esa página, o **Configuración\u00a0›\u00a0Correo de los agentes** para varios agentes a la vez. A quien escribe no se le avisa, y lo que llega mientras está desactivado no se guarda. Para seguir leyendo los correos sin que el agente responda a personas de fuera, deja el correo activado y cambia **Quién puede escribirle**.",
+              "**La dirección sigue siendo la misma** cuando el agente o el espacio de trabajo cambia de nombre. Solo un dominio propio les da direcciones nuevas a los agentes (**Configuración\u00a0›\u00a0Correo de los agentes**, para administradores), y las anteriores siguen recibiendo correos.",
+            ],
+          },
         ],
       },
       {

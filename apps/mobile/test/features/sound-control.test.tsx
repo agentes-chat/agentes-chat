@@ -55,6 +55,12 @@ const inCall = async (sound: Sound) => {
 };
 const isOn = (name: string) => pressable(name)?.getAttribute("aria-checked");
 
+test("while the call connects it is off, wherever the phone last said the sound was", async () => {
+  await inCall(at("speaker", EAR, LOUD));
+  await show(<SoundControl disabled />);
+  expect(document.querySelector("[role=switch]")?.getAttribute("aria-checked")).toBe("false");
+});
+
 test("with nothing connected it is the loudspeaker's switch, on once the sound is there", async () => {
   await inCall(at("earpiece", EAR, LOUD));
   expect(isOn("Speaker")).toBe("false");
@@ -73,7 +79,7 @@ test("with earbuds connected it says so by their name, and lists where else the 
   expect(controls()).toEqual(["Ada's earbuds"]);
   await press("Ada's earbuds");
   await until(() => expect(words()).toContain("Output device"));
-  expect(controls()).toEqual(["Phone", "Speaker", "Ada's earbuds"]);
+  expect(controls()).toEqual(["Close", "Phone", "Speaker", "Ada's earbuds"]);
   await press("Phone");
   expect(asked).toEqual(["earpiece"]);
 });
@@ -93,4 +99,21 @@ test("a control that is on or off is a switch under one name, and one that only 
   const microphone = pressable("Microphone");
   expect([microphone?.getAttribute("role"), microphone?.getAttribute("aria-checked")]).toEqual(["switch", "false"]);
   expect(pressable("Leave")?.getAttribute("role")).toBe("button");
+});
+
+test("the words under a round control press it too, not while it is off, and a screen reader has one button", async () => {
+  const pressed: string[] = [];
+  await show(
+    <>
+      <RoundControl icon="callEnd" label="Leave" danger onPress={() => pressed.push("leave")} />
+      <RoundControl icon="mic" label="Microphone" disabled onPress={() => pressed.push("microphone")} />
+    </>,
+  );
+  const under = (label: string) =>
+    [...document.querySelectorAll<HTMLElement>("*")].find((e) => e.childElementCount === 0 && e.textContent === label);
+  for (const label of ["Leave", "Microphone"]) await act(async () => under(label)?.click());
+  expect(pressed).toEqual(["leave"]);
+  expect(document.querySelectorAll('[aria-label="Leave"]')).toHaveLength(1);
+  // Android reads words that take a press as a link of their own.
+  expect(under("Leave")?.getAttribute("aria-hidden")).toBe("true");
 });

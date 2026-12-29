@@ -22,7 +22,9 @@ import {
   type LocalChoice,
   type LocalPlace,
   type LocalServerStatus,
+  OLD_PROCESSOR,
   type ReachWay,
+  SLOW_DATABASE,
   type StepChange,
   setupSteps,
 } from "../../control/local-server";
@@ -187,8 +189,19 @@ export function RunHere({
         if (!warned.current || skipped.current) await host.hideLayer({ afterSitePaints: true }).catch(() => {});
       } catch (e) {
         if (e === "cancelled") backToSteps();
-        else
-          setSetup((s) => s && { ...s, end: "failed", foreign: e === "foreign" || e === "otherApp" ? e : undefined });
+        else if (e === OLD_PROCESSOR) {
+          setStatus((s) => s && { ...s, oldProcessor: true });
+          setSetup(null);
+        } else
+          setSetup(
+            (s) =>
+              s && {
+                ...s,
+                end: "failed",
+                foreign: e === "foreign" || e === "otherApp" ? e : undefined,
+                slowDatabase: e === SLOW_DATABASE,
+              },
+          );
       }
     },
     [host, ask, usage, backToSteps],
@@ -339,6 +352,21 @@ export function RunHere({
           {t("desktop.first.run.checking")}
         </p>
       </Flow>
+    );
+
+  if (view.kind === "oldProcessor")
+    return (
+      <Flow
+        screen="old-processor"
+        step={t("desktop.first.run.flow")}
+        title={t("desktop.oldProcessor.title")}
+        lead={t("desktop.oldProcessor.server")}
+        action={
+          <Button variant="primary" autoFocus onClick={onBack}>
+            {t("desktop.cover.otherServer")}
+          </Button>
+        }
+      />
     );
 
   if (view.kind === "running")

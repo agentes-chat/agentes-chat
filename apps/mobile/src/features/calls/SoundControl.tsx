@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform } from "react-native";
 import type { SoundKind } from "@/lib/call-audio";
-import { GroupedList, GroupedRow, type IconName, Sheet, SheetBar } from "@/ui";
+import { GroupedList, GroupedRow, type IconName, Sheet, SheetTitle } from "@/ui";
 import { chooseInSystemList, chooseSound, routeToSpeaker, useSound } from "./audio-route";
 import { RoundControl } from "./parts";
 import { isConnected } from "./sound-rules";
@@ -33,7 +33,8 @@ export function SoundControl({ disabled = false }: { disabled?: boolean }) {
   };
   const nameOf = (kind: SoundKind) => outputs.find((o) => o.kind === kind)?.name ?? words[kind];
   const listed = (Object.keys(ICON) as SoundKind[]).filter((kind) => outputs.some((o) => o.kind === kind));
-  const loud = now === "speaker";
+  // Off while the call connects: where it will sound isn't known yet.
+  const loud = now === "speaker" && !disabled;
   if (!outputs.some((o) => isConnected(o.kind)))
     return outputs.length < 2 ? null : (
       <RoundControl
@@ -55,7 +56,8 @@ export function SoundControl({ disabled = false }: { disabled?: boolean }) {
         disabled={disabled}
         onPress={() => (Platform.OS === "ios" ? chooseInSystemList() : setOpen(true))}
       />
-      <Sheet open={open} onClose={() => setOpen(false)} header={<SheetBar title={t("call.voice.output")} />}>
+      <Sheet open={open} onClose={() => setOpen(false)}>
+        <SheetTitle title={t("call.voice.output")} />
         <GroupedList>
           {listed.map((kind) => (
             <GroupedRow

@@ -2,7 +2,7 @@ import type { AgentBrain, AgentBrainInput, BrainKind, MachineAccount, MachineAcc
 import { useAgents, useAiChoice, useAiStatus, useApi, useSetComputerTarget, useUpdateAgent } from "@agenteschat/client";
 import { type BrainLink, brainLinkParts } from "@agenteschat/client/lib/agent-edit";
 import { ownsAgentAs } from "@agenteschat/client/lib/agent-owner";
-import { accountInLine, limitOrderText } from "@agenteschat/client/lib/ai-accounts";
+import { accountInChain, accountInLine, limitOrderText } from "@agenteschat/client/lib/ai-accounts";
 import type { AiChoiceRow, AiChoice as AiChoiceValue } from "@agenteschat/client/lib/ai-choice";
 import { EVERYONE_AUDIENCE, managesAgent } from "@agenteschat/client/lib/audience";
 
@@ -47,6 +47,7 @@ import { UseOnAgentsDialog } from "@/components/ai/UseOnAgents";
 import { WhoThinksDialog } from "@/components/ai/WhoThinksDialog";
 import { TeamScene, useDawn } from "@/components/arrival/TeamScene";
 import { type ConnectAiRequest, useConnectAi } from "@/components/connect-ai-context";
+import { Fold } from "@/components/Fold";
 import { useOrg } from "@/components/org-context";
 import { useWidenAsk } from "@/components/ReachLines";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -54,7 +55,7 @@ import { useAdminsLock } from "@/hooks/usePersonalView";
 import { modelLimitText } from "@/lib/plan-usage";
 import { useToast } from "@/lib/toast";
 import { useAgentEdit } from "../context";
-import { BrainLine, ContextField, Fold, PickList, PinAccount, SpeedField, useGlide } from "./pieces";
+import { BrainLine, ContextField, PickList, PinAccount, useGlide } from "./pieces";
 import { type BrainRow, useBrainState } from "./state";
 import { useRefresh, useWork } from "./work";
 import "./brain-dialog.css";
@@ -282,7 +283,7 @@ function BrainFlow({
   const [adding, setAdding] = useState<Adding>();
   const [arrived, setArrived] = useState<MachineAccount | null>(null);
   const [more, setMore] = useState<Advanced | null>(null);
-  const [fold, setFold] = useState<"effort" | "speed" | "context" | null>(null);
+  const [contextOpen, setContextOpen] = useState(false);
   const [machinePick, setMachinePick] = useState<string>();
   const [copying, setCopying] = useState(false);
   const [switched, setSwitched] = useState<Switched | null>(null);
@@ -648,7 +649,7 @@ function BrainFlow({
   const pinShown = !view.scope && (s.moves || view.accountPinned === true);
   const moreNow: Advanced = {
     effort: s.effort,
-    speed: s.speedOn ? view.speed : "standard",
+    speed: "standard",
     contextTokens: s.savedContext,
     onlyOwner: view.onlyOwner,
     ...(pinShown ? { accountPinned: view.accountPinned === true } : {}),
@@ -656,7 +657,7 @@ function BrainFlow({
   const m = more ?? moreNow;
   const openMore = () => {
     setMore(moreNow);
-    setFold(null);
+    setContextOpen(false);
     go("more");
   };
   const saveMore = async () => {
@@ -666,7 +667,6 @@ function BrainFlow({
     const was = s.kind !== "model" && isAuto(view.effort) ? AUTO : s.effort;
     if ((!isAuto(s.modelNow) || m.effort === null) && m.effort !== was) input.effort = m.effort ?? AUTO;
     if (s.kind !== "model") {
-      if (s.speedOn && m.speed !== view.speed) input.speed = m.speed;
       if (m.onlyOwner !== view.onlyOwner) input.onlyOwner = m.onlyOwner;
       if (m.accountPinned !== undefined && m.accountPinned !== (view.accountPinned === true))
         input.accountPinned = m.accountPinned;
@@ -801,7 +801,7 @@ function BrainFlow({
     // At its limit the new account takes its runs now; before it, one more stays as backup, next in its order.
     const add = alone && signs && !ownFirst ? onAdd : null;
     const text = s.goesOnWith
-      ? t("agentPage.work.brain.limit.now", { account: accountInLine(t, s.goesOnWith) })
+      ? t("agentPage.work.brain.limit.now", { account: accountInChain(t, s.goesOnWith, s.kind) })
       : s.limitedNow
         ? [
             t("agentPage.work.brain.limit.waitsNow"),
@@ -809,7 +809,7 @@ function BrainFlow({
           ]
             .filter(Boolean)
             .join(" ")
-        : limitOrderText(t, next);
+        : limitOrderText(t, next, s.kind);
     const choice = s.savedCard;
     return (
       <SettingNote icon={s.goesOnWith || (!s.limitedNow && next.length > 0) ? "layers" : "clock"} live>
@@ -937,7 +937,9 @@ function BrainFlow({
             disabled={busy || !can("brain")}
           />
           {accountNotes()}
-          {!empty && <AiChoiceFields state={choice} parts={["model", "effort"]} disabled={busy || !can("brain")} />}
+          {!empty && (
+            <AiChoiceFields state={choice} parts={["model", "effort", "speed"]} disabled={busy || !can("brain")} />
+          )}
           {modelLimit && (
             <SettingNote icon="alert" live>
               {modelLimit}
@@ -957,7 +959,7 @@ function BrainFlow({
             <div className="bd-lines">
               <BrainLine
                 label={t("agentPage.work.brain.v2.more")}
-                value={s.speedOn ? t("aiHub.moreSpeed") : t("agentPage.work.brain.advanced.contents.model")}
+                value={t("agentPage.work.brain.advanced.contents.model")}
                 onOpen={openMore}
               />
             </div>
@@ -1015,41 +1017,26 @@ function BrainFlow({
     if (screen === "more") {
       const shownContext =
         m.contextTokens !== null && s.contextOptions.includes(m.contextTokens) ? m.contextTokens : null;
-      const line = (key: "speed" | "context", label: string, value: string, content: ReactNode) => (
-        <>
-          <BrainLine
-            label={label}
-            value={value}
-            folds
-            open={fold === key}
-            controls={`bd-fold-${key}`}
-            onOpen={() => setFold(fold === key ? null : key)}
-          />
-          <Fold id={`bd-fold-${key}`} open={fold === key}>
-            {content}
-          </Fold>
-        </>
-      );
       return (
         <div className="bd-lines">
-          {s.speedOn &&
-            line(
-              "speed",
-              t("agentPage.work.brain.speed"),
-              t(`agentPage.work.brain.speeds.${m.speed}`),
-              <SpeedField value={m.speed} onChange={(v) => setMore({ ...m, speed: v })} />,
-            )}
-          {line(
-            "context",
-            t("agentPage.work.brain.context"),
-            shownContext ? contextSize(shownContext) : t("brain.auto.label"),
-            <ContextField
-              value={m.contextTokens}
-              options={s.contextOptions}
-              kind={s.kind}
-              onChange={(n) => setMore({ ...m, contextTokens: n })}
-            />,
-          )}
+          <BrainLine
+            label={t("agentPage.work.brain.context")}
+            value={shownContext ? contextSize(shownContext) : t("brain.auto.label")}
+            folds
+            open={contextOpen}
+            controls="bd-fold-context"
+            onOpen={() => setContextOpen(!contextOpen)}
+          />
+          <Fold id="bd-fold-context" open={contextOpen}>
+            <div className="bd-fold__in">
+              <ContextField
+                value={m.contextTokens}
+                options={s.contextOptions}
+                kind={s.kind}
+                onChange={(n) => setMore({ ...m, contextTokens: n })}
+              />
+            </div>
+          </Fold>
           {m.accountPinned !== undefined && (
             <div className="bd-row">
               <PinAccount on={m.accountPinned} onChange={(on) => setMore({ ...m, accountPinned: on })} />
@@ -1152,17 +1139,12 @@ function BrainFlow({
         onlyOwner: m.onlyOwner,
         ...(m.accountPinned !== undefined ? { accountPinned: m.accountPinned } : {}),
       };
-      // The effort is the first screen's and whom it answers the account's: only what this screen holds goes back.
+      // The effort and the speed are the first screen's and whom it answers the account's: only what this screen holds goes back.
       const reset: Advanced = { ...m, ...advancedDefaults(s.kind, now), effort: m.effort, onlyOwner: m.onlyOwner };
       return footer({
         second: (
           <Button
-            disabled={
-              (reset.speed === m.speed &&
-                reset.contextTokens === m.contextTokens &&
-                reset.accountPinned === m.accountPinned) ||
-              busy
-            }
+            disabled={(reset.contextTokens === m.contextTokens && reset.accountPinned === m.accountPinned) || busy}
             onClick={() => setMore(reset)}
           >
             {t("agentPage.work.brain.advanced.defaults")}

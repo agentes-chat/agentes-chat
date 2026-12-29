@@ -95,6 +95,11 @@ export interface McpPreset {
    * stays out of the catalog's ways until a real sign-in through the computer proved it.
    */
   returnsToComputer?: true | "localhost";
+  /**
+   * It also runs at an address of one's own (a self-hosted copy, an organization's own address): the connect form
+   * offers that address under its advanced settings, and the connection is a server by that address.
+   */
+  address?: "optional";
   /** How its server takes an API key in `Authorization` (Semrush: `Apikey <key>`); default `Bearer`. */
   keyScheme?: string;
   /**
@@ -129,6 +134,17 @@ export interface ComposioWay {
    * anyway is refused.
    */
   without?: Readonly<Record<string, readonly string[]>>;
+  /**
+   * The actions that hold a post before it goes public, its text and its media, each with its arguments that take the
+   * address of a picture or a video, one or a list. Agents give a Drive file's id there: the call sends the service a
+   * link of ours that works for an hour (`linkPostMedia`). No card where the person already asked for the post
+   * (`askedToPost`).
+   */
+  posts?: Readonly<Record<string, readonly string[]>>;
+  /** The argument of a `posts` action that takes the ids of posts already prepared, which say nothing of what they hold. */
+  parts?: Readonly<Record<string, string>>;
+  /** The actions that publish what `posts` prepared: the argument with its id, and how long the service keeps it (ms). */
+  publishes?: Readonly<Record<string, { id: string; keptFor: number }>>;
   /** What the actions start with when it isn't the toolkit in capitals. */
   prefix?: string;
 }
@@ -1289,6 +1305,13 @@ export const MCP_PRESETS: readonly McpPreset[] = [
         "INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH",
         "INSTAGRAM_SEND_TEXT_MESSAGE",
       ],
+      posts: {
+        INSTAGRAM_POST_IG_USER_MEDIA: ["image_url", "video_url", "cover_url"],
+        INSTAGRAM_CREATE_CAROUSEL_CONTAINER: ["child_image_urls", "child_video_urls"],
+      },
+      parts: { INSTAGRAM_CREATE_CAROUSEL_CONTAINER: "children" },
+      // Meta drops a container a day after it is made; the hour is for one made some minutes before.
+      publishes: { INSTAGRAM_POST_IG_USER_MEDIA_PUBLISH: { id: "creation_id", keptFor: 23 * 3_600_000 } },
     },
   },
   {
@@ -1538,6 +1561,30 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     ],
   },
   {
+    id: "kling",
+    category: "marketing",
+    label: "Kling AI",
+    description: "Kling AI video and image generation.",
+    icon: "kling",
+    serverUrl: "https://kling.ai/mcp",
+    readTools: ["who_am_i", "skill_catalog"],
+    // Most spend the account's credits. Kling opens its audio tools to accounts little by little (its README,
+    // 2026-12-27), so the app's words name only video and images.
+    askTools: [
+      "text_to_image",
+      "image_to_image",
+      "text_to_video",
+      "image_to_video",
+      "omni_ref_video",
+      "draft_to_final_video",
+      "motion_control",
+      "text_to_audio",
+      "audio_edit",
+      "feedback",
+      "logout",
+    ],
+  },
+  {
     id: "huggingface",
     category: "dev",
     label: "Hugging Face",
@@ -1649,6 +1696,22 @@ export const MCP_PRESETS: readonly McpPreset[] = [
     description: "Current documentation and code examples of libraries.",
     icon: "context7",
     serverUrl: "https://mcp.context7.com/mcp/oauth",
+  },
+  {
+    // A gateway to the person's other MCP servers and APIs, behind a few code-mode tools. Hosted (this address) or
+    // self-hosted (open source, `<origin>/mcp`), both with OAuth (DCR, PKCE S256, `iss`; a real sign-in on a
+    // self-hosted 2.0.0-beta.94 reached a tool call, 2026-12-21). An organization-scoped token works at this address;
+    // a whole-account one at `/org/<organization>/mcp`, typed as the address.
+    id: "executor",
+    category: "dev",
+    label: "Executor",
+    description: "Your MCP servers and APIs in Executor, through one connection.",
+    icon: "executor",
+    serverUrl: "https://mcp.executor.sh/mcp",
+    address: "optional",
+    readTools: ["search", "describe", "skills"],
+    // They run whatever call or code they are given, in any app connected there.
+    askTools: ["call", "execute", "resume"],
   },
   {
     id: "digitalocean",
@@ -1850,13 +1913,33 @@ export const MCP_PRESETS: readonly McpPreset[] = [
 
 export const mcpPreset = (id: string) => MCP_PRESETS.find((p) => p.id === id) ?? null;
 
+/**
+ * The presets by one of their addresses, read once: a connection's preset is asked for at every tool call, once per
+ * tool. Filled from the last, so of two presets with one key the list's first stays.
+ */
+const presetsBy = (key: (p: McpPreset) => string | undefined) =>
+  new Map([...MCP_PRESETS].reverse().map((p) => [key(p), p]));
+const BY_TOOLKIT = presetsBy((p) => p.composio?.toolkit);
+const BY_ADDRESS = presetsBy((p) => canonicalResource(p.serverUrl));
+const BY_HOST = presetsBy((p) => new URL(p.serverUrl).hostname);
+
 /** The preset a connection came from, by either of its addresses (its server's or its Composio toolkit's), if any. */
 export function presetForServer(serverUrl: string | null | undefined) {
   if (!serverUrl) return null;
   const toolkit = composioToolkitOf(serverUrl);
-  if (toolkit) return MCP_PRESETS.find((p) => p.composio?.toolkit === toolkit) ?? null;
-  const url = canonicalResource(serverUrl);
-  return MCP_PRESETS.find((p) => canonicalResource(p.serverUrl) === url) ?? null;
+  return (toolkit ? BY_TOOLKIT.get(toolkit) : BY_ADDRESS.get(canonicalResource(serverUrl))) ?? null;
+}
+
+/** The first preset whose server is on `host`, if any. */
+export const presetOnHost = (host: string) => BY_HOST.get(host) ?? null;
+
+/**
+ * The preset a connection came from: the one it keeps when connected at an address of one's own (`McpPreset.address`),
+ * else the one at its address.
+ */
+export function presetOf(c: { serverUrl: string | null | undefined; preset?: string | null }) {
+  const kept = c.preset ? mcpPreset(c.preset) : null;
+  return kept?.address ? kept : presetForServer(c.serverUrl);
 }
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.replace(/\.$/, "") : null);
@@ -1897,6 +1980,13 @@ const actionPrefix = (way: Pick<ComposioWay, "toolkit" | "prefix">) => `${way.pr
 /** A Composio action's tool name: the action without its toolkit's prefix, in lower case (`find_file`). */
 export const composioToolName = (way: Pick<ComposioWay, "toolkit" | "prefix">, action: string) =>
   action.slice(actionPrefix(way).length).toLowerCase();
+
+const POST_STEPS = MCP_PRESETS.flatMap(({ composio }) =>
+  composio ? Object.keys(composio.posts ?? {}).map((step) => `_${composioToolName(composio, step)}`) : [],
+);
+
+/** Whether a tool, by the name agents call, prepares a post (`ComposioWay.posts`), whatever its connection's prefix. */
+export const preparesPost = (tool: string) => POST_STEPS.some((step) => tool.toLowerCase().endsWith(step));
 
 /** The action of a way a tool name runs (`find_file` → `GOOGLEDRIVE_FIND_FILE`), only one the way lists. */
 export function composioAction(way: ComposioWay, name: string): string | null {

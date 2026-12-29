@@ -408,6 +408,13 @@ export const desktopPtBR = {
     appTooOld: "Atualize o app para usar {{host}}.",
   },
   /** "Neste computador" (FirstRun.tsx): the form, getting it ready, and what already runs here. */
+  oldProcessor: {
+    title: "O processador deste {{device}} é antigo demais",
+    server:
+      "O servidor local não roda nele. Se for uma máquina virtual, mude o tipo de processador dela para host e reinicie.",
+    agents:
+      "Os agentes não conseguem trabalhar neste {{device}}. Se for uma máquina virtual, mude o tipo de processador dela para host e reinicie.",
+  },
   here: {
     title: "Vamos preparar este {{device}}",
     again: "Os dados da instalação anterior estão em {{path}}.",
@@ -451,7 +458,10 @@ export const desktopPtBR = {
     fail: {
       computer: "Este {{device}} não conseguiu se conectar ao agentes.chat.",
       start: "O agentes.chat não iniciou neste {{device}}.",
-      database: "O banco de dados não foi preparado.",
+      database:
+        "O banco de dados não foi preparado. Tente de novo. Se acontecer outra vez, veja se este {{device}} tem espaço livre em disco.",
+      databaseSlow:
+        "O banco de dados levou mais de 30 minutos para ficar pronto, e a preparação parou. Feche outros programas neste {{device}} e tente de novo.",
       account: "A sua conta não foi criada.",
     },
     reason: {

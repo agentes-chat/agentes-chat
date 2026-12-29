@@ -2,7 +2,15 @@ import { codingToolBaseName } from "@agenteschat/providers/coding";
 import type { TFunction } from "i18next";
 import type { ConnectorDef, Message, OrgSummary, Run, RunStep } from "../api/types";
 import type { LiveCode, LiveOutput, LivePhase, LiveRun, LiveStep, LiveWork } from "../realtime/streams";
-import { type Activity, type ActivityKind, activityVerb, appLabel, PERMISSION_TOOL, toolActivity } from "./activity";
+import {
+  type Activity,
+  type ActivityKind,
+  activityVerb,
+  appLabel,
+  behindText,
+  PERMISSION_TOOL,
+  toolActivity,
+} from "./activity";
 import {
   type CliLine,
   cliLineOf,
@@ -119,6 +127,7 @@ export interface LeftOutServer {
 const LEFT_OUT = {
   app: "app",
   webhook: "webhook",
+  watch: "watch",
   not_lent: "notLent",
   computer: "computer",
   vault_off: "vaultOff",
@@ -149,7 +158,7 @@ export function leftOutLine(t: TFunction, l: LeftOutServer): string {
   const reason = LEFT_OUT[l.reason];
   const name = l.every ? t("chat.work.leftOut.every") : l.name;
   const why = t(`chat.work.leftOut.why.${reason}`, { keys: l.keys.join(", ") });
-  return reason === "app" || reason === "webhook"
+  return reason === "app" || reason === "webhook" || reason === "watch"
     ? t("chat.work.leftOut.line", { name, why })
     : t("chat.work.leftOut.lineFix", { name, why, fix: t(`chat.work.leftOut.fix.${reason}`) });
 }
@@ -1003,14 +1012,16 @@ export function waitStep(
  * The bar's words for one agent at work: its step with a lower-case start, after its name ("Nina consultando o Email ·
  * …"), or "escrevendo…" while it writes (`running`: its words show whole once posted) and no call runs, both with
  * what it is about to do in their place when the server wrote it (`intent`). Its own words
- * only once the turn has gone on for `STEP_WORDS_AFTER_MS`.
+ * only once the turn has gone on for `STEP_WORDS_AFTER_MS`. While it hasn't taken in the newest message here, that it is
+ * on another request or reads this one next (`runsOnLine`): under that message its step would read as an answer to it.
  */
 export function barStep(
   t: TFunction,
-  run: Pick<LiveRun, "status" | "work" | "step" | "startedAt" | "workingSince" | "intent" | "phase" | "web">,
+  run: Pick<LiveRun, "status" | "work" | "step" | "startedAt" | "workingSince" | "intent" | "phase" | "web" | "behind">,
   locale?: string,
   now = Date.now(),
 ): string {
+  if (run.behind) return behindText(t, run.behind, 1);
   // The sites it reads stand under the line: it says how many.
   const reading = readingSites(t, run);
   if (reading) return reading;

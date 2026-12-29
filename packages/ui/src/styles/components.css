@@ -1127,6 +1127,9 @@ textarea.ac-input:not(:hover, :focus-visible) {
   color: var(--ink);
   background: var(--raised);
 }
+[data-theme="dark"] .ac-brand {
+  color: var(--brand-dark, var(--ink));
+}
 .ac-brand svg {
   fill: currentColor;
 }
@@ -1204,6 +1207,35 @@ textarea.ac-input:not(:hover, :focus-visible) {
   line-height: 1;
   color: var(--ink-muted);
   text-box: trim-both cap alphabetic;
+}
+/*
+ * A mark at the start of a pill in a line of words (a service's logo, a site's icon, a file's, an account's): in the
+ * room the pill leaves for it (`position: relative`, `padding-left: calc(1em + 9px)`), never in the text, where a
+ * picture could end a line alone, its words on the next. Its middle is on the first line's capitals' middle, as an
+ * `.ac-iconline` lead's. A pill that flows with the words starts where its font's own line does, not the line it stands
+ * on: that is the `lh` of `line-height: normal`. A pill that is a box (a button) starts with its line.
+ */
+.ac-pillmark {
+  position: absolute;
+  top: 0;
+  left: 3px;
+  width: 1em;
+  height: 1em;
+  line-height: normal;
+  /* Browsers without the lh unit: 14px words. */
+  translate: 0 calc(11px - var(--cap-mid) - 50%);
+}
+@supports (top: 1lh) {
+  .ac-pillmark {
+    translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
+  }
+}
+button > .ac-pillmark {
+  line-height: inherit;
+}
+.ac-pillmark > :is(svg, img) {
+  width: 100%;
+  height: 100%;
 }
 @supports not (text-box: trim-both cap alphabetic) {
   .ac-brand__initial {
@@ -1627,6 +1659,7 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
    `--msg-inline`, which the action bar also reads to stand left of the receipt's check. */
 .ac-msg {
   --msg-inline: var(--space-4);
+  --reply-gap: var(--space-3);
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
@@ -1723,10 +1756,15 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 .ac-msg[data-look="compact"]:has(> .ac-msg__body > .ac-visually-hidden:first-child + .ac-msgcard) > .ac-msg__clock {
   translate: 0 var(--space-3);
 }
+/* Under my own message: at its end in whatever box holds it, its words still from their start. The body there is
+   already no wider than the widest bubble: a share of it (`--bubble-w`) would be taken twice. */
 .ac-msg--own .ac-msgcard,
 .ac-msg--own .ac-msg__body > .ac-card {
+  max-width: min(100%, var(--msgcard-w));
+  margin-inline-start: auto;
   border-start-start-radius: var(--msg-card-r);
   border-start-end-radius: var(--msg-card-cut);
+  text-align: start;
 }
 [data-wallpaper] .ac-msgcard,
 [data-wallpaper] .ac-msg__body > .ac-card {
@@ -1740,7 +1778,6 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 }
 .ac-msg > .ac-msg__reply {
   --reply-face: var(--name-face);
-  --reply-gap: var(--space-3);
   position: relative;
   flex: 0 0 100%;
   box-sizing: border-box;
@@ -1758,6 +1795,14 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
   border-left: 2px solid var(--line2);
   border-top-left-radius: 7px;
 }
+/* The original as a card: the curve ends at its author's line, and the row under it stands a step further. */
+.ac-msg:has(> .ac-msg__reply > .fwd) {
+  row-gap: var(--space-1);
+}
+.ac-msg > .ac-msg__reply:has(> .fwd)::before {
+  top: 16px;
+  bottom: -3px;
+}
 .ac-msg--own > .ac-msg__reply {
   display: flex;
   justify-content: flex-end;
@@ -1770,7 +1815,10 @@ html:not([data-pointer]) .ac-face-edit:focus-visible {
 .ac-msg__text > .ac-msg__reply {
   margin-bottom: 4px;
 }
-.ac-msg__text > .ac-msg__reply .msg-quote {
+.ac-msg__text > .ac-msg__reply:has(> .fwd) {
+  margin-bottom: var(--space-2);
+}
+.ac-msg__text > .ac-msg__reply > .msg-quote {
   padding: 2px 8px;
   border-radius: 8px;
   background: color-mix(in srgb, currentColor 8%, transparent);
@@ -1913,10 +1961,61 @@ html:not([data-pointer]) .ac-msg--grouped:focus-within .ac-msg__gutter--aside > 
   margin-inline-start: var(--space-2);
   vertical-align: calc(var(--cap-top) - var(--cap-mid) - 8px);
 }
+/* Changed by its writer: a word as quiet as the time beside it, which opens what it said before. */
+.ac-msg__edited {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-cut);
+  background: none;
+  font: inherit;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+}
 .ac-msg__time,
+.ac-msg__edited,
 .ac-msg__head > .ac-msg__mark:has(> .ac-msg__via) {
   font-size: max(11px, calc(var(--msg-text) - 2px));
   color: var(--faint);
+}
+.ac-msg__edited:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+html:not([data-pointer]) .ac-msg__edited:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+:is(.ac-msg__own-foot, .ac-msg__foot, .ac-msg__in-time) > .ac-msg__edited {
+  font-size: var(--text-xs);
+}
+.ac-msg__own-foot > .ac-msg__edited {
+  margin-inline-end: var(--space-1);
+  line-height: 16px;
+}
+/* In a bubble its ink is the time's. */
+.ac-msg__in-time > .ac-msg__edited {
+  color: inherit;
+}
+/* After the words, on their last line, as far as a receipt there: one paragraph runs on into it. Under a block that
+   follows them (a forwarded message) it stands on their edge. */
+.ac-msg__text:has(> .ac-msg__edited) > .md:has(> :only-child:is(p)),
+.ac-msg__text:has(> .ac-msg__edited) > .md > p:only-child {
+  display: inline;
+}
+.ac-msg__text:not(:has(> :is(.md, div))) > .ac-msg__edited,
+.ac-msg__text > .md:has(> :only-child:is(p)) + .ac-msg__edited,
+.ac-msg__text > .md:has(> :only-child:is(p)) + .msg-clip__foot[hidden] + .ac-msg__edited {
+  margin-inline-start: var(--space-2);
+}
+@media (hover: none), (pointer: coarse) {
+  .ac-msg__edited::after {
+    content: "";
+    position: absolute;
+    inset: -14px -4px;
+  }
 }
 /* A decision with its own time already dates a message that contains only that request. */
 .ac-msg:has(.rq.rq--alone.rq--dated) .ac-msg__head .ac-msg__time {
@@ -2427,6 +2526,10 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: var(--e3);
+}
+/* Its 2px over a line of its own words would set it under the count's middle. */
+.ac-bulkbar > .ac-bulkbar__all {
+  margin: 0;
 }
 .ac-bulkbar__count {
   font-size: var(--control-fs-sm);
@@ -2950,8 +3053,9 @@ html:not([data-pointer]) .ac-chip--button:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A chosen value drawn with an icon (`renderValue`): icon and text on one center line. */
-.ac-select__value > span:has(> *) {
+/* A chosen value drawn with an icon (`renderValue`): icon and text on one center line. An icon line centres its own
+   lead, from its line's top. */
+.ac-select__value > span:not(.ac-iconline):has(> *) {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -3476,6 +3580,7 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
 }
 /* Its items set the menu's width, never its heading: a long name over them (a channel's, 80 characters) wraps there. */
 .ac-menu__heading {
+  flex: none;
   contain: inline-size;
   overflow-wrap: anywhere;
   padding: 6px var(--menu-item-px) 2px;
@@ -3663,14 +3768,12 @@ html:not([data-pointer]) .ac-radio:focus-visible {
 [data-theme="dark"] :is(.ac-option[aria-pressed="true"], .ac-option--picture[data-state="checked"])::after {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111110' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8.5'/%3E%3C/svg%3E");
 }
-html:not([data-pointer]) .ac-option:focus-visible,
-html:not([data-pointer]) .ac-option:has(:focus-visible) {
+html:not([data-pointer]) .ac-option:focus-within {
   outline: none;
   box-shadow: var(--e1), var(--field-ring);
 }
-html:not([data-pointer]) .ac-option[aria-pressed="true"]:has(:focus-visible),
-html:not([data-pointer]) .ac-option[data-state="checked"]:has(:focus-visible),
-html:not([data-pointer]) .ac-option[aria-pressed="true"]:focus-visible {
+html:not([data-pointer]) .ac-option[aria-pressed="true"]:focus-within,
+html:not([data-pointer]) .ac-option[data-state="checked"]:focus-within {
   box-shadow: var(--pressed), var(--field-ring);
 }
 /* A word longer than the card (an address, an account's id) breaks inside it instead of running out of the card. */
@@ -3770,10 +3873,10 @@ html:not([data-pointer]) .ac-option[aria-pressed="true"]:focus-visible {
     translate: 0 calc(0.5lh - var(--cap-mid) - 50%);
   }
 }
-html:not([data-pointer]) .ac-pill:has(:focus-visible) {
+html:not([data-pointer]) .ac-pill:focus-within {
   box-shadow: var(--focus-ring);
 }
-html:not([data-pointer]) .ac-pill:has(:focus-visible) .ac-check {
+html:not([data-pointer]) .ac-pill:focus-within .ac-check {
   box-shadow: none;
 }
 
@@ -3991,6 +4094,11 @@ html:not([data-pointer]) .ac-tab:focus-visible {
    lines, whatever the actions under them). */
 .ac-dialog__titles + .ac-dialog__acts {
   align-self: center;
+}
+/* A lone icon button (a ⋯) always fits beside the title: a long line under the title wraps, and the button never goes to
+   a row of its own. */
+.ac-dialog__titles:has(+ .ac-dialog__acts > .ac-btn--icon:only-child) {
+  flex: 1 1 0%;
 }
 .ac-actline:has(> .ac-dialog__titles > .ac-dialog__sub:not(:empty)) + .ac-dialog__close {
   height: 42px;
@@ -5345,6 +5453,28 @@ html:not([data-pointer]) .ac-back:focus-visible {
 .ac-diff__line--gap {
   color: var(--ink-muted);
   background: var(--tray, var(--surface-sunken));
+}
+
+/* Words read in one flow, what changed marked in place: the rows' tints and strike, on the words alone. */
+.ac-diffwords {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ac-diffwords > :is(ins, del) {
+  border-radius: var(--radius-cut);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.ac-diffwords > ins {
+  background: color-mix(in srgb, var(--ok) 20%, transparent);
+  text-decoration: none;
+}
+.ac-diffwords > del + ins {
+  margin-inline-start: calc(var(--space-1) / 2);
+}
+.ac-diffwords > del {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  color: var(--ink-muted);
 }
 
 /* Details dialog (DetailsDialog): an item's details, centered, at a reading
@@ -9414,10 +9544,17 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
   container: ac-bubble / inline-size;
 }
 /* In a narrow conversation the face already sets the side. Give cards and events with actions enough room for
-   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. */
+   a decision or a title beside its disclosure. Keep the ordinary gutter on text bubbles. That room is the margin
+   clock's: a row with no words shows none there, as on a phone. */
 @container ac-bubble (max-width: 359px) {
   .ac-msg__body > :is(.ac-msgcard, .ac-eventpill:has(.ac-eventpill__actions)) {
     --bubble-w: calc(100% - var(--space-2));
+  }
+  .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time {
+    display: none;
+  }
+  .ac-msg[data-look="bubbles"]:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time ~ .ac-msg__body {
+    padding-inline-end: 0;
   }
 }
 .ac-msg[data-look="bubbles"]:not(.ac-msg--own) .ac-msg__text {
@@ -9590,7 +9727,8 @@ article.ac-msg[data-look="bubbles"]:has(> .ac-msg__body > :is(.ac-msgcard, .ac-e
     }
     .ac-msg[data-look="bubbles"]:not(.ac-msg--own):is(
         :hover,
-        :has(:focus-visible, .ac-msg__actions[data-open="true"], [aria-expanded="true"])
+        :where(html:not([data-pointer])) :focus-within,
+        :has(.ac-msg__actions[data-open="true"], [aria-expanded="true"])
       )
       > .ac-msg__body {
       > .ac-msg__text {
@@ -9731,25 +9869,46 @@ article.ac-msg[data-bubble-face][data-bare]:is([data-run="end"], [data-run="solo
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-/* The clock in the opposite margin never takes room from a word. A touch menu reveals it too. */
+/* The clock in the opposite margin. A touch menu reveals it too. Its 16px line centres on the first line beside it:
+   half a line plus 8 down, as a bubble's words start 8 in. */
 .ac-msg__bubble-time {
   position: absolute;
-  top: calc(var(--msg-block) + var(--space-4));
+  top: calc(var(--msg-block) + var(--msg-line) / 2);
   inset-inline-end: var(--msg-inline);
   line-height: var(--space-4);
   font-variant-numeric: tabular-nums;
   opacity: 0;
   user-select: none;
 }
+.ac-msg--own .ac-msg__bubble-time {
+  inset-inline: var(--msg-inline) auto;
+}
+/* A row with nothing in it yet (a card still loading) has no line to time: its clock would hang past the row, and the
+   last row in the list would scroll the list by what hangs. */
+.ac-msg:not(:has(> .ac-msg__body > :not(.ac-visually-hidden, .ac-msg__bubble-end))) > .ac-msg__bubble-time {
+  display: none;
+}
+/* Its room is the longest time a language writes ("오전 12:48", 54px) and a gap. Someone else's whole message stops
+   short of it, not each part: charts, screens and recaps set widths of their own. */
+article.ac-msg[data-look="bubbles"]:has(> .ac-msg__bubble-time) {
+  --bubble-clear: calc(2 * var(--space-8));
+}
+@media (min-width: 641px) {
+  article.ac-msg[data-look="bubbles"]:not(.ac-msg--own):has(> .ac-msg__bubble-time) {
+    --bubble-clear: 0px;
+  }
+  .ac-msg[data-look="bubbles"]:not(.ac-msg--own) > .ac-msg__bubble-time ~ .ac-msg__body {
+    padding-inline-end: calc(2 * var(--space-8));
+  }
+}
 /* On a phone's width a card leaves no margin for it: the day's line and the menu say when. */
 @media (max-width: 640px) {
+  article.ac-msg[data-look="bubbles"][data-bare]:not(.ac-msg--own):has(> .ac-msg__bubble-time) {
+    --bubble-clear: calc(var(--space-8) + var(--space-2));
+  }
   .ac-msg:not(.ac-msg--own)[data-bare] > .ac-msg__bubble-time {
     display: none;
   }
-}
-.ac-msg--own .ac-msg__bubble-time {
-  top: calc(var(--msg-block) + var(--msg-line) / 2);
-  inset-inline: var(--msg-inline) auto;
 }
 .ac-msg__bubble-time .ac-msg__time {
   font-size: var(--text-xs);
@@ -10875,9 +11034,9 @@ html:not([data-pointer]) .ac-voice__more:focus-visible {
   margin-inline: calc(-1 * var(--voice-out));
 }
 /* Under what stands over it in the bubble (the words typed beside it, a quote), 4 under it, as its words stand under
-   the player. */
+   the player. `--voice-under`: more, where what stands there is a card. */
 .ac-voice--bubble:not(:first-child) .ac-voice__bar {
-  margin-top: var(--space-1);
+  margin-top: var(--voice-under, var(--space-1));
 }
 /* My bubble in Confortável stands 7 over and under its words: one that holds a voice keeps 8, as in Bolhas. */
 .ac-msg--own .ac-msg__text:has(> .ac-voice--bubble) {
@@ -14628,10 +14787,13 @@ html:not([data-pointer]) .ac-filter__option:focus-visible {
 /* Touch: hover-only actions and small controls. */
 @media (hover: none) {
   /* A long press opens the row's menu beside the row (Message.tsx `menu`), so the bar is the keyboard's here: a hover a
-     tap leaves behind, or a tap on a control in the row, would put it on the text. A field one types in is :focus-visible
-     after a tap too, so it doesn't count (`:read-write`). */
-  .ac-msg:is(:hover, :focus-within):not(:has(:focus-visible:not(:read-write)))
-  .ac-msg__actions:not([data-open="true"], :has([aria-expanded="true"])) {
+     tap leaves behind, or a tap on a control in the row, would put it on the text. A field one types in doesn't count
+     (`:read-write`). */
+  html[data-pointer]
+    .ac-msg:is(:hover, :focus-within)
+    .ac-msg__actions:not([data-open="true"], :has([aria-expanded="true"])),
+  .ac-msg:is(:hover, :focus-within):not(:has(:focus:not(:read-write)))
+    .ac-msg__actions:not([data-open="true"], :has([aria-expanded="true"])) {
     opacity: 0;
     pointer-events: none;
   }
@@ -16102,51 +16264,56 @@ html:not([data-pointer]) .ac-setrow--open:focus-visible {
 .ac-setrow--mark > .ac-setrow__text > * {
   grid-area: 1 / 2 / span 2;
 }
-.ac-setrow--mark > .ac-setrow__text:has(> .ac-setrow__status) > .ac-setrow__title {
+.ac-setrow--mark > .ac-setrow__text > .ac-setrow__line {
+  display: contents;
+}
+.ac-setrow--mark > .ac-setrow__text:has(> .ac-setrow__line > .ac-setrow__status) > .ac-setrow__title {
   grid-row: 1;
 }
-.ac-setrow--mark > .ac-setrow__text > .ac-setrow__status {
-  grid-row: 2;
+.ac-setrow--mark > .ac-setrow__text > .ac-setrow__line > .ac-setrow__status {
+  grid-area: 2 / 2;
 }
-.ac-setrow--mark > .ac-setrow__end > .ac-setrow__value {
+.ac-setrow--mark > .ac-setrow__text > .ac-setrow__line > .ac-setrow__value {
   grid-area: 1 / 3 / span 2;
   justify-content: flex-end;
   text-align: end;
 }
 .ac-setrow--mark > .ac-setrow__end > .ac-setrow__chevron {
-  grid-area: 1 / 4 / span 2;
+  grid-area: 1 / -2 / span 2;
 }
-/* No room for a value beside the names: it starts the quiet line, so every name keeps the row's width. */
+/* No room for a value beside the names: it starts the quiet line, so every name keeps the row's width. What follows
+   it goes whole to a line of its own when both don't fit on one, in any language. Each part has its "·" before it,
+   and the line cuts the one it starts with. */
 @container ac-marks (max-width: 519px) {
   .ac-setrow.ac-setrow--mark {
-    grid-template-columns: auto fit-content(100%) minmax(0, 1fr) auto;
-    column-gap: 0;
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
-  .ac-setrow--mark > .ac-setrow__mark {
-    margin-inline-end: var(--space-3);
-  }
-  .ac-setrow--mark > .ac-setrow__text > * {
-    grid-column: 2 / span 2;
-  }
-  .ac-setrow--mark:has(> .ac-setrow__end > .ac-setrow__value) > .ac-setrow__text > .ac-setrow__title {
+  .ac-setrow--mark > .ac-setrow__text:has(> .ac-setrow__line) > .ac-setrow__title {
     grid-row: 1;
   }
-  .ac-setrow--mark > .ac-setrow__end > .ac-setrow__value {
+  .ac-setrow--mark > .ac-setrow__text > .ac-setrow__line {
     grid-area: 2 / 2;
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: calc(-1 * var(--space-3));
+    clip-path: inset(0 0 0 var(--space-3));
+  }
+  .ac-setrow--mark > .ac-setrow__text > .ac-setrow__line > * {
+    position: relative;
+    min-width: 0;
+    padding-left: var(--space-3);
+  }
+  .ac-setrow--mark > .ac-setrow__text > .ac-setrow__line > ::before {
+    content: "·";
+    position: absolute;
+    left: 0;
+    width: var(--space-3);
+    text-align: center;
+  }
+  .ac-setrow--mark > .ac-setrow__text > .ac-setrow__line > .ac-setrow__value {
+    order: -1;
     line-height: 18px;
     text-align: start;
-  }
-  .ac-setrow--mark:has(> .ac-setrow__end > .ac-setrow__value) > .ac-setrow__text > .ac-setrow__status {
-    grid-column: 3;
-    display: flex;
-    align-self: start;
-  }
-  .ac-setrow--mark:has(> .ac-setrow__end > .ac-setrow__value) > .ac-setrow__text > .ac-setrow__status::before {
-    content: "·";
-    margin-inline: var(--space-1);
-  }
-  .ac-setrow--mark > .ac-setrow__end > .ac-setrow__chevron {
-    margin-inline-start: var(--space-3);
   }
 }
 /* A list of settings with the same action on several rows. Only reserve space for logos and switches

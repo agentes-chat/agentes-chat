@@ -17,6 +17,7 @@ import {
   planAskOf,
 } from "../src/lib/approval-kind";
 import { approvalOriginShort } from "../src/lib/approval-origin";
+import { approvalText } from "../src/lib/approval-review";
 import {
   actionName,
   aheadEndLine,
@@ -27,6 +28,7 @@ import {
   approvalGroupWaitsFor,
   approvalLetter,
   approvalLetterTo,
+  approvalPostFiles,
   approvalReadsOnly,
   approvalRuleServer,
   approvalRuleWords,
@@ -447,6 +449,36 @@ describe("an approval's title", () => {
     ]);
   });
 
+  test("a post waiting for its yes says so, with its files by name and never their ids", () => {
+    const FILE = "01a2ac23-0854-4c5e-9d1b-6f0c5b7a1e42";
+    const post = {
+      tool: "instagram_post_ig_user_media",
+      scope: "custom:abc:approval",
+      title: "Instagram: Post ig user media",
+      detail: `bread.mp4, cover.jpg\npost_ig_user_media · caption=Open\nlate · video_url=${FILE} · cover_url=${FILE}`,
+      params: { caption: "Open\nlate", video_url: FILE, cover_url: FILE },
+      email: null,
+      connector: "custom",
+    };
+    expect(approvalTitle(en, post)).toBe("Post to Instagram");
+    expect(approvalValues(post, { long: true })).toEqual([
+      ["Files", "bread.mp4, cover.jpg"],
+      ["Caption", "Open\nlate"],
+    ]);
+    expect(approvalPostFiles(post)).toBe("bread.mp4, cover.jpg");
+    // What says nothing to who decides stays in the technical details; a story is no post in the feed.
+    const reel = { ig_user_id: "1784", media_type: "REELS", share_to_feed: true, thumb_offset: 0 };
+    const labels = (params: Record<string, unknown>) =>
+      approvalValues({ ...post, params: { ...post.params, ...params } }, { long: true, files: "Arquivos" });
+    expect(labels(reel).map(([label]) => label)).toEqual(["Arquivos", "Caption"]);
+    expect(labels({ media_type: "STORIES" }).at(-1)).toEqual(["Media type", "STORIES"]);
+    // From a server that takes no files by their id, it is a tool's call like any other.
+    const plain = { ...post, detail: post.detail.split("\n").slice(1).join("\n") };
+    expect(approvalTitle(en, plain)).not.toBe("Post to Instagram");
+    expect(approvalValues({ ...plain, params: { ...plain.params, ...reel } }, { long: true })).toHaveLength(7);
+    expect([approvalText(plain), approvalText(post)?.text]).toEqual([null, "Open\nlate"]);
+  });
+
   test("a Google Drive replace names both files, each by itself where only one could be read", () => {
     const FILE = "01a2ac23-0854-4c5e-9d1b-6f0c5b7a1e42";
     const replace = (names: string, file = `file ${FILE}`) => ({
@@ -708,6 +740,20 @@ describe("an action prepared ahead", () => {
     cacheApproval(qc, "o1", { ...ran, routineId: "r1", runAt: "2026-11-03T13:00:00.000Z" });
     expect(qc.getQueryState(keys.routines("o1"))?.isInvalidated).toBe(true);
   });
+
+  test("news about one isn't a read of the others: their list is as old as it was, and still to be read again", () => {
+    const qc = new QueryClient();
+    const list = keys.approvals("o1");
+    const waits = { id: "a1", status: "pending", routineId: null } as Approval;
+    qc.setQueryData(list, [waits], { updatedAt: 1_000 });
+    void qc.invalidateQueries({ queryKey: list });
+    cacheApproval(qc, "o1", { ...waits, status: "approved" });
+    expect(qc.getQueryState(list)).toMatchObject({
+      data: [{ id: "a1", status: "approved" }],
+      dataUpdatedAt: 1_000,
+      isInvalidated: true,
+    });
+  });
 });
 
 describe("approvals an agent asked of named people (ADR 0126)", () => {
@@ -784,7 +830,7 @@ describe('"Sempre nesta rotina" on a routine\'s card', () => {
     );
     const en = await routine("en");
     expect(approveAlwaysLabel(en, card)).toBe("Always in this routine");
-    expect(approveAlwaysHint(en, card, "Ada")).toContain("Outside this routine it still asks.");
+    expect(approveAlwaysHint(en, card, "Ada")).toContain("Outside this routine, the agent still asks.");
   });
 
   test("a routine's name that isn't known reads as this routine; any other card has none", async () => {

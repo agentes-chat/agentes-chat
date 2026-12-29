@@ -39,8 +39,10 @@ import type { ToolDefinition } from "./types";
  *   `tell_agent`), posts where its creator can post (`post_message`, `send_dm` to its creator) and rings its creator
  *   alone (`call_person`): the tools hold it to its creator's rooms and agents (ADR 0053 §2, amended 2026-10-31).
  * - `unattended` an email to the agent's own address started (`mailFed`): a stranger's is held as an app's message is,
- *   and besides reads its own thread. A member's reads as the agent does and asks for every change, but for a web page.
- *   Nobody reads its room, so of `here` it has only its answer to that email and its follow-ups. At `never` a member's
+ *   and besides reads its own thread and what every member of the workspace may read (`everyMember`: the gateway asks
+ *   for a call that may show more). A member's reads as the agent does and asks for every change, but for a web page.
+ *   Nobody reads its room, so of `here` it has only its answer to that email, its follow-ups and `ask_user`, whose card
+ *   goes where its approvals go (`cardOrigin`). At `never` a member's
  *   asks nothing and a stranger's still asks: the gateway neither lifts nor refuses it (`unaskedAtNever`).
  * - `routine` redoing a widget (its brief's `widget`, ADR 0135 §5): it reads (built-in reads, connected apps'
  *   reads, the web, the browser, the computer's screen) and runs commands on its computer as a routine's run does
@@ -133,7 +135,10 @@ export async function approvalsLevelOf(db: Executor, orgId: string, agentId: str
 export const asksOf = (level: ApprovalsLevel): { asks?: "always" | "never" } =>
   level === "risky" ? {} : { asks: level };
 
-export type PolicyTool = Pick<ToolDefinition, "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest">;
+export type PolicyTool = Pick<
+  ToolDefinition,
+  "name" | "scope" | "connectionId" | "sensitive" | "opensPullRequest" | "everyMember"
+>;
 
 const ALLOW: PolicyDecision = { action: "allow" };
 const APPROVE: PolicyDecision = { action: "approve" };
@@ -206,6 +211,9 @@ export const comesBackLater = (tool: PolicyTool): boolean =>
 /** What a routine may use of `HERE`: its own resume, woken where it reports (`deliverNoticeToRun`). */
 const ROUTINE_RESUME = new Set(["follow_up", "cancel_follow_up"]);
 
+/** What an email's run may use of `HERE` beside its answer: also a question, asked of who decides for the agent. */
+const MAIL_HERE = new Set([...ROUTINE_RESUME, "ask_user"]);
+
 /** What a routine may use of `ELSEWHERE`, by name. */
 const ROUTINE_REACH = new Set(["post_message", "send_dm", "call_person", "ask_agent", "tell_agent"]);
 
@@ -240,6 +248,8 @@ export const NOTHING_INSIDE: ReadonlySet<string> = new Set([
   "post_update",
   // A bare yes says nothing: a note a person adds is looked at apart.
   "request_approval",
+  // Why it was not asked. What a person answers comes later, in a step that isn't marked.
+  "ask_user",
   "pass",
 ]);
 
@@ -508,6 +518,9 @@ export function toolKind(tool: PolicyTool): ToolKind {
   return tool.sensitive ? { kind: "external" } : { kind: "unknown" };
 }
 
+/** It only reads and asks nobody: a step's calls of such tools, next to each other, run at the same time. */
+export const toolOnlyReads = (tool: PolicyTool) => !tool.sensitive && toolKind(tool).kind === "read";
+
 export const REFUSALS = {
   routineElsewhere:
     "This is a routine's background work: it can't manage routines or reminders, propose events, change channels, or ask for secrets or permissions. Put it in hand_off; the people decide. To come back to blocked work yourself, set a follow_up.",
@@ -525,7 +538,8 @@ export const REFUSALS = {
     "A routine's report or work started this, so you keep within what that routine may do: you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, or use this tool. Say it in your reply here; the people decide.",
   fedMission:
     "A routine's report or work started this, not the mission: say in your reply what you'd do; the people decide.",
-  mailHere: "Nobody reads this conversation. Answer with mail_own_reply, or call request_approval.",
+  mailHere:
+    "Nobody reads this conversation. Answer with mail_own_reply. For words only a person here has, call ask_user, and for their yes or no, request_approval.",
   mailElsewhere:
     "An email started this, so you can't manage routines or reminders, propose events, change channels, ask for secrets or permissions, start work for others, or use this tool. If it needs doing, call request_approval: a person decides.",
   mailInsideFollowUp:
@@ -550,6 +564,8 @@ export const REFUSALS = {
     "A call to this routine's webhook started this run, and anyone holding that address could have written what it asks, so it can't run code or commands on your computer. Your approvals level is \"Nunca perguntar\", so nothing can wait for a person's yes here and it is refused instead (at the other levels it would ask). Say in your report (your reply, or hand_off in a routine's own run) what you'd run and why: a person on the team runs it, or asks you to. If only the team's own systems call this webhook (an alert, a deploy), say too that the routine's creator can turn on \"Vem de um sistema nosso\" in its webhook's settings: its runs then work like any routine's.",
   answerOnly:
     "This run only answers: the question was asked in another conversation, and your run there does what was asked. Here you can read and reply, and change the restricted wiki page they asked about, but not change, send or start anything else. Say what you know; if something still needs doing, say so in your reply.",
+  watchOnly:
+    "A page's words started this run (a value their browser watched), so it only answers: here you can read and reply, but not change, send or start anything, nor use their browser. Say what changed and what you would do; their answer starts it.",
   widgetToolOnly: "update_widget belongs to a widget's update run; in a conversation, use create_widget instead.",
   scriptAnswer:
     "This firing's work is done and its record is kept: this turn is only about the routine's script. Read what you need and call propose_routine_script, or say in one line why no script fits. Nothing else runs now: no posting, handing off, saving, updating or asking anyone.",
@@ -663,7 +679,8 @@ export function toolPolicy(
   // A widget's refresh (ADR 0135 §5): reads and `update_widget`, nothing else (and its own script, ADR 0317).
   if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks, tool, granted);
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
-  if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
+  if (authority.kind === "person" && authority.answerOnly)
+    return answerOnlyPolicy(what, tool, authority.answerOnly.watch);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (mailFed(authority) && what.kind === "self" && !tool.connectionId && !MAIL_SELF.has(tool.name)) {
     return refuse(REFUSALS.mailHere);
@@ -684,7 +701,8 @@ export function toolPolicy(
   const mail = mailFed(authority);
   if (fromApp(authority) && what.kind === "read") {
     const ownThread = mail && isOwnMail(tool) && OWN_THREAD_READS.has(tool.name);
-    if (!APP_READS.has(tool.name) && !ownThread) return APPROVE;
+    const everyMember = mail && !tool.connectionId && tool.everyMember !== undefined;
+    if (!APP_READS.has(tool.name) && !ownThread && !everyMember) return APPROVE;
   }
   if (fromApp(authority) || mail) {
     // A stranger's words never ring a phone, and nobody is asked whether they may.
@@ -707,7 +725,7 @@ export function toolPolicy(
         return refuse(mail ? REFUSALS.mailElsewhere : fed ? REFUSALS.fedElsewhere : REFUSALS.routineElsewhere);
       return asks ? APPROVE : ALLOW;
     case "here":
-      if (mail && !isOwnMail(tool) && !ROUTINE_RESUME.has(tool.name)) return refuse(REFUSALS.mailHere);
+      if (mail && !isOwnMail(tool) && !MAIL_HERE.has(tool.name)) return refuse(REFUSALS.mailHere);
       if (!fed && !ROUTINE_RESUME.has(tool.name))
         return refuse(ROUTINE_HERE_REFUSAL[tool.name] ?? REFUSALS.routineHere);
       return asks ? APPROVE : ALLOW;
@@ -781,10 +799,11 @@ export function widgetRefreshCantUse(tool: PolicyTool): boolean {
 
 /**
  * A run that only answers (`RunAuthority.answerOnly`): it reads and replies where it is, and edits a wiki page, which
- * the tool allows only for one hidden where they asked (the channel's run can't open it there); nothing else.
+ * the tool allows only for one hidden where they asked (the channel's run can't open it there); nothing else. `watch`:
+ * a page's words woke it, so not even that.
  */
-function answerOnlyPolicy(what: ToolKind, tool: PolicyTool): PolicyDecision {
-  if (tool.name === "update_wiki_page" && !tool.connectionId) return ALLOW;
+function answerOnlyPolicy(what: ToolKind, tool: PolicyTool, watch = false): PolicyDecision {
+  if (tool.name === "update_wiki_page" && !tool.connectionId && !watch) return ALLOW;
   switch (what.kind) {
     case "directory":
     case "computer":
@@ -794,7 +813,7 @@ function answerOnlyPolicy(what: ToolKind, tool: PolicyTool): PolicyDecision {
     case "here":
       return ALLOW;
     default:
-      return refuse(REFUSALS.answerOnly);
+      return refuse(watch ? REFUSALS.watchOnly : REFUSALS.answerOnly);
   }
 }
 
