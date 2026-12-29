@@ -30,16 +30,6 @@ describe("the privacy policy says where Workspace Content passes through our net
   });
 });
 
-test("the privacy policy says in every language that access records are kept for 6 months", () => {
-  const retention = (doc: LegalDocument) =>
-    (doc.sections.find((s) => s.id === "retention")?.blocks ?? []).flatMap((b) =>
-      typeof b === "string" ? [] : b.list,
-    );
-  // Every language has English's lines in English's order.
-  const logs = retention(legalDocuments.privacy.en).findIndex((line) => line.startsWith("**Logs:**"));
-  for (const doc of Object.values(legalDocuments.privacy)) expect(retention(doc)[logs]).toMatch(/90.+(?<!\d)6(?!\d)/);
-});
-
 describe("the privacy policy covers every model provider a workspace may choose, without naming one", () => {
   // §9's US claim covers only the providers the policy names, so a provider a workspace picks (and the model's maker
   // or host it passes calls on to) falls under the §9 exception, and a new provider in the product needs no edit here.
@@ -67,6 +57,18 @@ describe("the privacy policy covers every model provider a workspace may choose,
         named: null,
       });
   });
+});
+
+test("the privacy policy says in every language that access records are kept for 6 months", () => {
+  const retention = (doc: LegalDocument) =>
+    (doc.sections.find((s) => s.id === "retention")?.blocks ?? []).flatMap((b) =>
+      typeof b === "string" ? [] : b.list,
+    );
+  // Every language has English's lines in English's order.
+  const logs = retention(legalDocuments.privacy.en).findIndex((line) =>
+    line.startsWith("**Logs:** request logs for up to 90 days. Records of when"),
+  );
+  for (const doc of Object.values(legalDocuments.privacy)) expect(retention(doc)[logs]).toMatch(/90.+(?<!\d)6(?!\d)/);
 });
 
 describe("agentes.chat Cloud's restriction lines cite the Terms this server serves", () => {
