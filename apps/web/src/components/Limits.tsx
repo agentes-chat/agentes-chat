@@ -242,7 +242,7 @@ export function PlanAndBilling() {
   const plan = planFactsOf(answer) ?? (named.offer ? { name: named.offer.name, period: bought?.period } : null);
   const facts = [
     { label: t("billing.plan"), value: plan && planLine(t, plan.name, plan.period) },
-    { label: t("billing.nextCharge"), value: nextChargeText(t, i18n.language, plan), status: chargeTaxText(t, plan) },
+    { label: t("billing.nextCharge"), value: nextChargeText(t, i18n.language, plan), note: chargeTaxText(t, plan) },
     { label: t("billing.ends"), value: planEndText(i18n.language, plan) },
   ];
   const late = billingHoldOf(org.standing) ? null : latePayment(t, i18n.language, plan, limits?.members.payer);
@@ -268,7 +268,18 @@ export function PlanAndBilling() {
       {/* The page's title names the card: a title of its own would say it twice. */}
       <Card aria-label={t("settings.section.billing")}>
         <SettingRows>
-          {facts.map((f) => f.value && <SettingRow key={f.label} title={f.label} value={f.value} status={f.status} />)}
+          {facts.map(
+            (f) =>
+              f.value && (
+                // The note goes under the value too, never between the label and a value sent to a line of its own.
+                <SettingRow
+                  key={f.label}
+                  title={f.label}
+                  value={f.value}
+                  under={f.note && <p className="small muted">{f.note}</p>}
+                />
+              ),
+          )}
           {limits &&
             billingMeters(t, i18n.language, limits, computer?.usedGb ?? null).map((m) => (
               <SettingRow

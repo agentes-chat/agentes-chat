@@ -100,7 +100,7 @@ describe("a workspace's limits (ADR 0079)", () => {
     answers({ name: "Equipe", period: "month", next: { on: "2027-01-12", amount: "US$ 49" } });
     await go("settings/billing", { members: { used: 3, limit: 10 } });
     expect(billingCard().textContent).toContain("PlanoEquipe, mensal");
-    expect(billingCard().textContent).toContain("Próxima cobrançaMais impostos onde se aplicam.US$ 49 em 12 jan 2027");
+    expect(billingCard().textContent).toContain("Próxima cobrançaUS$ 49 em 12 jan 2027Mais impostos onde se aplicam.");
     expect(screen().queryByRole("note")).toBeNull();
     cleanup();
     answers({ name: "Equipe", period: "year", ends: "2027-01-12" });
