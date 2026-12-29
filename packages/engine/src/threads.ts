@@ -24,7 +24,7 @@ import { visibleCodingTask } from "./coding/visibility";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { publishChannelEvent, publishMessageCreated, publishPlaceVisited, publishUserEvent } from "./events";
 import { pendingReturns } from "./follow-through";
-import { followsThreadSql, threadReadAtSql } from "./follows";
+import { followsThreadSql, mutedThreadSql, threadReadAtSql } from "./follows";
 import { wordsGone } from "./forwarded";
 import { authorIdOf } from "./integrations/author";
 import { inMillisecondOf, landedAfterSql, PLACE_KEPT_MS } from "./message-place";
@@ -1115,7 +1115,10 @@ export interface ListThreadsInput {
   agentId?: string;
   /** "Precisa de você": an open question where the actor took part, or an approval waiting for them. */
   needsYou?: boolean;
-  /** The actor created the thread, wrote its root or replied in it. */
+  /**
+   * The actor's threads (`mineSql`): they follow it, something in it mentions them or something in it waits on them.
+   * Always so with no `channelId` (what the Threads screens show); inside one channel, only when asked.
+   */
   mine?: boolean;
   /** Words in the title or the root's text. */
   q?: string;
@@ -1335,11 +1338,20 @@ function threadWork(r: Pick<ThreadSqlRow, "needs_you" | "needs_you_since" | "wor
 }
 
 /**
+ * Whether the listed thread `l` is one of the actor's: they follow it, a message in it mentions them, or something in
+ * it waits on them (a question, an approval, help on a screen). Muting it takes it out, except while something waits.
+ */
+const mineSql = (orgId: string, userId: string) => sql`(l.following
+    or (l.mentions_me and not ${mutedThreadSql(orgId, userId, sql`l.id`)})
+    or l.needs_you_since is not null)`;
+
+/**
  * Threads of the channels the actor reads (members only, like the channel's
  * messages; DMs: its participants), built from the messages that have
  * replies plus the `threads` rows (a thread made from a range may have no
  * reply yet) and live jobs explicitly moved into their card's thread (ADR 0121).
- * Most recent activity first, paginated by a cursor.
+ * Most recent activity first, paginated by a cursor. Over every channel, only the actor's own (`mineSql`); a channel's
+ * list has them all.
  *
  * Unread: replies after my read of the thread, or my joining its channel (`unreadReplySql`).
  */
@@ -1397,12 +1409,16 @@ async function queryThreads(
     ? sql`c.id = ${input.channelId}::uuid and (cm.id is not null
         or (c.kind = 'channel' and ${maySql(sql`${orgId}::uuid`, sql`${userId}::text`, "administrator")}))`
     : sql`cm.id is not null`;
+  // In a reply read for the counts below: no read of its own. Somebody they blocked never brings a thread in (ADR 0347).
+  const mentions = (m: SQL) => sql`(${userId} = any(${m}.mentioned_user_ids)
+    and (${m}.author_user_id is null or ${didNotBlockSql(orgId, userId, sql`${m}.author_user_id`)}))`;
   const read = sql`with visible as (
         select c.id, c.name, c.kind, cm.created_at as joined_at from ${channels} c
         left join ${channelMembers} cm on cm.org_id = c.org_id and cm.channel_id = c.id and cm.user_id = ${userId}
         where c.org_id = ${orgId}::uuid and c.archived_at is null and c.kind in ('channel', 'dm') and ${inList}
       ), replies as (
-        select m.thread_id as root_id, ${repliesCountSql(sql`m.meta`)} as reply_count, max(m.created_at) as last_at
+        select m.thread_id as root_id, ${repliesCountSql(sql`m.meta`)} as reply_count, max(m.created_at) as last_at,
+          bool_or(${mentions(sql`m`)}) as mentions_me
         from ${messages} m
         where m.org_id = ${orgId}::uuid and m.channel_id in (select id from visible)
           and m.thread_id is not null and m.deleted_at is null
@@ -1471,8 +1487,8 @@ async function queryThreads(
           -- The model's "resolved?" holds while no message came after the one it read.
           (coalesce(t.state, 'open') = 'open' and t.resolved_suggested_at is not null
             and t.resolved_suggested_at >= coalesce(r.last_at, root.created_at)) as suggested_resolved,
-          ${participated} as participated,
           ${followsThreadSql(orgId, userId, sql`root.id`)} as following,
+          (coalesce(r.mentions_me, false) or (root.deleted_at is null and ${mentions(sql`root`)})) as mentions_me,
           mi.id as mission_id, mi.agent_id as mission_agent_id, mi.status as mission_status, mi.plan_done as mission_plan_done,
           mi.plan_total as mission_plan_total,
           case when mi.id is null then null else mi.plan_waiting
@@ -1499,7 +1515,7 @@ async function queryThreads(
       where ${stateFilter}
         ${agentFilter}
         ${input.needsYou ? sql`and l.needs_you_since is not null` : sql``}
-        ${input.mine ? sql`and (l.created_by = ${userId} or l.participated)` : sql``}
+        ${input.mine || !input.channelId ? sql`and ${mineSql(orgId, userId)}` : sql``}
         ${like ? sql`and (l.title ilike ${like} or l.body ilike ${like})` : sql``}
         ${cursor ? sql`and (l.last_at, l.id) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)` : sql``}
       order by l.last_at desc, l.id desc
@@ -1646,7 +1662,8 @@ function toView(
 /**
  * The Threads page and a channel's "Threads (N)" (ADR 0029 §11): tabs
  * `all` (not archived), `working` (an agent run in progress), `closed`,
- * `archived`; filters by channel, agent, "needs you", "mine" and words.
+ * `archived`; filters by channel, agent, "needs you" and words. Without a channel it holds the actor's threads alone
+ * (`mineSql`), whatever the tab; `mine` asks the same of one channel's.
  */
 export async function listThreads(
   db: Database,
@@ -1870,7 +1887,7 @@ export async function countUnreadThreads(db: Database, userId: string, orgId: st
 /**
  * How many threads wait on me (the Threads entry's red count), at most `MAX_THREAD_UNREAD`: in my channels and DMs, not
  * archived, with an agent's open question for me (as "Precisa de você" reads it), an approval I may decide, or a reply
- * that mentions me I haven't read. A mission's thread is left out: the mission list counts what waits there.
+ * that mentions me I haven't read, in a thread I didn't unfollow (`mineSql`, the list this counts).
  */
 export async function countWaitingThreads(db: Database, userId: string, orgId: string): Promise<number> {
   await requirePermission(db, userId, orgId, "read");
@@ -1902,6 +1919,7 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
         select ur.thread_id from visible v
         join ${messages} ur on ur.channel_id = v.id and ${userId} = any(ur.mentioned_user_ids)
           and ${unreadReplySql(orgId, userId, sql`ur.thread_id`, sql`v.joined_at`)}
+          and not ${mutedThreadSql(orgId, userId, sql`ur.thread_id`)}
       )
       select count(*)::int as n from (select w.root_id from waiting w
         join ${messages} root on root.id = w.root_id and root.org_id = ${orgId}::uuid and root.thread_id is null
@@ -1909,8 +1927,6 @@ export async function countWaitingThreads(db: Database, userId: string, orgId: s
         join visible v on v.id = root.channel_id
         left join ${threads} t on t.org_id = ${orgId}::uuid and t.root_message_id = root.id
         where coalesce(t.state, 'open') <> 'archived'
-          and not exists (select 1 from ${schema.missions} mi where mi.org_id = ${orgId}::uuid
-            and mi.thread_root_id = root.id)
         limit ${MAX_THREAD_UNREAD}) x`),
     ),
   );

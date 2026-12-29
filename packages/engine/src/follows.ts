@@ -22,6 +22,11 @@ export function followsThreadSql(orgId: string | SQL, userId: string | SQL, root
   )`;
 }
 
+/** The person unfollowed it on purpose: it leaves their Threads even where they are mentioned. */
+export const mutedThreadSql = (orgId: string | SQL, userId: string | SQL, root: SQL): SQL =>
+  sql`exists (select 1 from ${threadFollows} mf
+    where mf.org_id = ${orgId}::uuid and mf.root_message_id = ${root} and mf.user_id = ${userId} and not mf.following)`;
+
 /**
  * These people follow the thread from now on (a card in it waits on them): its replies count as unread for them. A
  * choice already made, following or muted, stays.

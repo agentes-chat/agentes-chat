@@ -1345,7 +1345,7 @@ describe("missions (ADR 0029)", () => {
       });
       // The open card waits for the owner ("Esperando você", the thread row, the sidebar), not for bia.
       const threadWaiting = async (userId: string) =>
-        (await listThreads(f.db, userId, { orgId: f.org.id, tab: "missions" })).threads.find(
+        (await listThreads(f.db, userId, { orgId: f.org.id, channelId: f.general.id, tab: "missions" })).threads.find(
           (x) => x.mission?.id === view.id,
         )?.mission?.waitingYou ?? -1;
       expect((await getMission(md(), f.owner.id, f.org.id, view.id)).pending.commands).toBe(1);
