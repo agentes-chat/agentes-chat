@@ -91,6 +91,7 @@ const NOT_SETTINGS = new Set([
   "components/DatabaseConnect.tsx",
   "components/DeleteWorkspace.tsx",
   "components/EmailDomainDialog.tsx",
+  "components/EmailSignatureDialog.tsx",
   "components/FileField.tsx",
   "components/ImportFlow.tsx",
   "components/ImportSheet.tsx",
