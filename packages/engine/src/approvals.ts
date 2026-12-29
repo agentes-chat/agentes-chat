@@ -24,6 +24,7 @@ import {
 } from "@agenteschat/db";
 import { closeScheduled } from "./agent-actions";
 import { senderOf } from "./agent-mail/ingest";
+import { keptPicture, type SignatureShown, signatureShown } from "./agent-mail/signature";
 import { PLAN_ANSWER_TOOL } from "./ai-accounts/reply";
 import { type ActiveCover, activeCoversFrom, activeCoversTo, activeOf, liveCoversRead } from "./approval-covers";
 import { resumeHeldRuns, wakeLine } from "./approval-order";
@@ -108,13 +109,15 @@ const {
 } = schema;
 
 /** The email a mail approval would write (a draft, a send, a reply or a forward), as its card shows it. */
-export interface ApprovalEmail extends Omit<MailPreview, "files"> {
+export interface ApprovalEmail extends Omit<MailPreview, "files" | "signature"> {
   verb: "draft" | "send" | "reply" | "forward";
   /** The mailbox it goes through, and its provider's name ("iCloud", "Gmail"; null: unknown). */
   mailbox: string;
   provider: string | null;
   /** The files that leave with it. `id`: the Drive's; null: one the message it forwards came with. */
   files?: { id: string | null; version: number | null; name: string; size: number }[];
+  /** The picture it leaves with, for whoever may decide it. */
+  signature?: SignatureShown;
 }
 
 export interface ApprovalView {
@@ -524,7 +527,7 @@ function mailProviderName(m: { provider: string; preset: string | null }) {
  * or a send carry them all). Null for the other mail actions (organizing, deleting).
  */
 export function approvalEmail(
-  row: Pick<Approval, "tool" | "detail" | "params">,
+  row: Pick<Approval, "id" | "orgId" | "tool" | "detail" | "params">,
   mailbox: { address: string; provider: string; preset: string | null },
 ): ApprovalEmail | null {
   const verb = MAIL_VERBS.find((v) => row.tool.startsWith("mail_") && row.tool.endsWith(`_${v}`));
@@ -538,7 +541,22 @@ export function approvalEmail(
     size,
   }));
   const letter = { ...preview, verb, mailbox: mailbox.address, provider: mailProviderName(mailbox) };
-  return { ...letter, files };
+  const signature =
+    preview.signature &&
+    signatureShown(preview.signature, `/api/app/organizations/${row.orgId}/approvals/${row.id}/signature`);
+  return { ...letter, files, signature };
+}
+
+/** A card for whoever can't decide it: the picture its email leaves with is not theirs to open, and its words say it all. */
+const withoutPicture = <T extends Pick<ApprovalView, "email">>(view: T): T =>
+  view.email?.signature ? { ...view, email: { ...view.email, signature: undefined } } : view;
+
+/** The picture an email that waits, or waited, for a yes leaves with, for whoever may decide it. */
+export async function approvalSignaturePicture(db: Database, actorId: string, orgId: string, approvalId: string) {
+  const [view] = await listApprovals(db, actorId, orgId, { ids: [approvalId] });
+  const picture = view?.email?.signature && parseMailDetail(view.detail)?.signature?.picture;
+  if (!picture) throw new NotFoundError("Picture not found");
+  return keptPicture(orgId, picture);
 }
 
 function previewFromParams(params: Record<string, unknown>, address: string, verb: ApprovalEmail["verb"]) {
@@ -1431,7 +1449,7 @@ export async function publishApproval(
   type: "approval.created" | "approval.decided",
 ) {
   const [view = approvalView(approval)] = await viewsOf(deps.db, [approval], () => false);
-  await publishChannelEvent(deps.pubsub, { type, channelId: approval.channelId, approval: view });
+  await publishChannelEvent(deps.pubsub, { type, channelId: approval.channelId, approval: withoutPicture(view) });
   const [deciders, now] = await Promise.all([
     askedOf(deps.db, approval, false),
     agentsNow(deps.db, approval.orgId, [approval]),
@@ -2474,7 +2492,8 @@ export async function listApprovals(
   return views.map((view, i) => {
     const row = rows[i];
     const as = row && ways.get(row.id);
-    if (!row || !as || !view.canDecide) return view;
+    if (!row || !as) return withoutPicture(view);
+    if (!view.canDecide) return view;
     return {
       ...view,
       approveAlwaysOff: alwaysOffOf(row, agentOf.get(row.id) ?? undefined, { userId: actorId, as, keepsFor }),

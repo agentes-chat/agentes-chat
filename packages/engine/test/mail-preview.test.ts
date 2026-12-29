@@ -44,6 +44,22 @@ test("each file it carries reads back, whatever its name, and a name adds no lin
   expect(parseMailDetail(mailDetail(forged as typeof preview))?.to).toEqual(["ana@acme.com"]);
 });
 
+test("the picture it carries reads back, and a line of somebody else's that looks like it stops nothing", () => {
+  const picture = `${"a".repeat(64)}.png`;
+  const preview = {
+    from: "ada@acme.agents.example.com",
+    to: ["rui@example.com"],
+    cc: [],
+    bcc: [],
+    subject: "Hello",
+    body: "Hi.\n\nAda\nOrders: all day\nAI agent at Acme",
+    original: null,
+    signature: { picture, alt: "Ada, Acme", lines: ["Orders: all day"], ai: "AI agent at Acme" },
+  };
+  expect(parseMailDetail(mailDetail(preview))).toEqual(preview);
+  expect(parseMailDetail("From: a\nSubject: b\nSignature: {not ours\n\nHi")).toBeNull();
+});
+
 test("other details aren't read as an email", () => {
   expect(parseMailDetail('{"body":"Hi","subject":"Hello"}')).toBeNull();
   expect(parseMailDetail("Moves the message to the trash of support@acme.com.")).toBeNull();
