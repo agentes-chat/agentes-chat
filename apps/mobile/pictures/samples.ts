@@ -8,6 +8,7 @@ import type {
 } from "@agenteschat/client";
 import { ADA_ID, ATLAS_ID, ENG_ID, type FakeState, fakeMachinesOf, NOW } from "../../web/test/fake-api";
 import { notification } from "../../web/test/fakes/notifications";
+import { importedBefore, replyToPaste, widerToPaste } from "./imports";
 import { reposOfTheApp, reposOfTheAppToAsk, skillJustInstalled } from "./skills";
 import { DM_ADA_ID } from "./worlds";
 
@@ -430,6 +431,12 @@ export const SAMPLES: Record<string, Sample> = {
   "skill-repos": { state: reposOfTheApp },
   /** The same place, for who doesn't manage apps: whom to ask. */
   "skill-repos-ask": { state: reposOfTheAppToAsk },
+  /** `/new-agent/import`, then Paste: who will be able to use each agent, who isn't here yet and what stays behind. */
+  "import-access": { server: () => replyToPaste(true) },
+  /** The same place, with a reply that doesn't say. */
+  "import-access-unsaid": { server: () => replyToPaste(false) },
+  /** The same place, with agents that are here already: one more people use here than the reply says starts unticked. */
+  "import-wider": { state: importedBefore, server: widerToPaste },
   /** `/connect-ai`, then ChatGPT: ChatGPT's sign-in on my computer, where nobody signed in to it yet. */
   "chatgpt-sign-in": {
     server: (api) => {
