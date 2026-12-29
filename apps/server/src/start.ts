@@ -91,6 +91,7 @@ import {
   hasFontFiles,
   isAgentesCloud,
   isBlockedAddress,
+  isLockTimeout,
   laneLimits,
   listHosts,
   loadManagedCaptchaPolicy,
@@ -1143,6 +1144,10 @@ export async function prepareDatabase(database: DatabaseHandle, log: Logger, mig
         await log.flush(EXIT_FLUSH_MS);
         process.exit(MIGRATION_MISMATCH_EXIT);
       }
+      if (isLockTimeout(error))
+        log.error(
+          "gave up waiting for a lock on the database: nothing was lost, run it again once what holds it has ended",
+        );
       throw error;
     }
   }

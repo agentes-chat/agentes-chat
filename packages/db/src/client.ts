@@ -86,7 +86,10 @@ const CONCURRENT_INDEX = /^\s*(?:create(?:\s+unique)?|drop)\s+index\s+concurrent
  * dump, a report) holds every later query on that table behind itself, however short its own work.
  */
 export const MIGRATION_LOCK_LIMIT_MS = 5_000;
-/** Between two tries, for the queries that queued behind the first; and for how long a step is tried again. */
+/**
+ * Between two tries, for the queries that queued behind the first; and for how long a step is tried again, counted from
+ * its own first try that gave up, so an upgrade of several steps may wait longer in all.
+ */
 const LOCKED_PAUSE_MS = 10_000;
 const LOCKED_RETRY_MS = 5 * 60_000;
 
