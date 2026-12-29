@@ -1334,9 +1334,21 @@ describe("Aceitar convite", () => {
     expect(lead()).toBe(
       "Seu convite continua valendo. Peça a quem convidou você para abrir uma vaga, e você entra por este mesmo link.",
     );
-    // The way out tells who invited, never a sign-up that ends outside the team.
-    expect(document.querySelector(".invite a, .invite input")).toBeNull();
+    // The main button tells who invited, never a sign-up that ends outside the team. Who has an account signs in under it.
+    expect(document.querySelector(".invite input")).toBeNull();
+    const main = (el: HTMLElement) => el.className.includes("primary");
+    expect(main(screen().getByRole("button", { name: "Avisar Ana" }))).toBe(true);
+    const signIn = screen().getByRole("link", { name: "Já tem conta? Entrar" });
+    expect([signIn.getAttribute("href"), main(signIn)]).toEqual(["/login", false]);
+    cleanup();
+
+    // Already signed in: the app, under it too.
+    const inAs = seedState({ previews: { inv: { ...INVITED, full: true } } });
+    await renderApp("/invite/inv", { api: createFakeApi(inAs) });
+    await settle(4);
     expect(screen().getByRole("button", { name: "Avisar Ana" })).toBeTruthy();
+    const app = screen().getByRole("link", { name: "Abrir o agentes.chat" });
+    expect([app.getAttribute("href"), main(app)]).toEqual(["/", false]);
     cleanup();
 
     await openInvite({ closed: true, paused: true, invitedBy: null, agents: [] });
@@ -1434,6 +1446,7 @@ describe("Aceitar convite", () => {
     expect(heading()).toBe("Este convite expirou em 24 out.");
     expect(lead()).toBe("Ana pode mandar outro. Quer que eu peça?");
     expect(document.querySelector(".invite__org")?.textContent).toBe("Acme");
+    expect(screen().getByRole("link", { name: "Já tem conta? Entrar" })).toBeTruthy();
     await press("Pedir um novo convite");
     expect(state.calls.filter((c) => c.method === "invites.requestNew").map((c) => c.args)).toEqual([["old"]]);
     expect(lead()).toBe("Pronto. Ana recebeu seu pedido por e-mail.");

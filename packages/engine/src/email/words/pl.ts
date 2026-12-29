@@ -108,7 +108,7 @@ export const words: EmailWords = {
           { b: email },
           " otwarto zaproszenie do twojej przestrzeni roboczej, ale nie ma już wolnych miejsc.",
         ],
-        next: "Zwolnij miejsce, a ta osoba dołączy przez ten sam link.",
+        next: "Osoba, która zarządza przestrzenią roboczą, może dodać miejsce, a wtedy ten sam link zadziała.",
       },
       link: {
         headline: "Link z zaproszeniem osiągnął limit",
@@ -116,7 +116,7 @@ export const words: EmailWords = {
           "Ktoś otworzył link z zaproszeniem do twojej przestrzeni roboczej, ale wpuścił on już wszystkie dozwolone osoby.",
         next: "Zwiększ limit, a ten sam link znów zadziała.",
       },
-      button: "Otwórz członków",
+      button: "Otwórz zaproszenia",
     },
     personal: {
       body: (email) =>

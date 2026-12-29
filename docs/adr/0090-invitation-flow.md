@@ -63,9 +63,12 @@ Someone new who pressed it made an account and landed in an empty workspace of t
    works once there is room. 409 for an invitation or a link that works. A full link says so only to who has nothing of
    their own there (`askView`): an approval takes a place, so who took the last one, a member, and whoever asked before
    keep their own state.
+   That email opens the invitations in Settings, where a line says who can make room (`membersFullWho`) and where a
+   link's limit is: whoever invites may not manage the plan, so it asks whoever runs the workspace for the seat.
 2. **Closed says whose doing it is.** The preview of a workspace paused or being deleted says `paused` beside `closed`:
    the page reads that the workspace takes nobody now, not that the link is wrong and a new one would help. It names
    nobody and never says why the workspace is closed, and nobody is emailed. A link turned off or run out reads as
    before, and a cancelled invitation as one whose workspace is gone, since neither leaves a row.
-3. **The sign-in says whom it is for.** Where there is nobody to tell, or no email goes out, the way out is "Já tem
-   conta? Entrar", no longer the page's main button. The phone does the same.
+3. **The sign-in says whom it is for.** The way out is "Já tem conta? Entrar", or the app for who is signed in, no longer
+   the page's main button: under the one that tells whoever invited, and alone where there is nobody to tell or no
+   email goes out. An expired invitation keeps it under its button too. The phone does the same.

@@ -1952,7 +1952,9 @@ async function tellInviter(
         locale,
         orgName: org.name,
         ...what,
-        url: `${base(publicUrl)}/org/${orgId}/settings/members`,
+        // With no room: the invitations, where a line says who can make it to whoever invites but manages no plan, and
+        // where a link's limit is.
+        url: `${base(publicUrl)}/org/${orgId}/settings/${what.full ? "invites" : "members"}`,
         ...(await modeStamp(db, orgId)),
       },
     });

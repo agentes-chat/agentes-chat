@@ -83,7 +83,7 @@ export const words: EmailWords = {
       seats: {
         headline: "Seseorang menunggu tempat",
         body: (email) => [{ b: email }, " membuka undangan ke ruang kerjamu, tetapi tidak ada tempat tersisa."],
-        next: "Buka satu tempat dan orang itu bisa bergabung lewat tautan yang sama.",
+        next: "Pengelola ruang kerja bisa menambah tempat, lalu tautan yang sama akan berfungsi.",
       },
       link: {
         headline: "Tautan undangan sudah mencapai batas",
@@ -91,7 +91,7 @@ export const words: EmailWords = {
           "Seseorang membuka tautan undangan ke ruang kerjamu, tetapi tautan itu sudah menerima semua orang yang diizinkan.",
         next: "Naikkan batasnya dan tautan yang sama berfungsi lagi.",
       },
-      button: "Buka anggota",
+      button: "Buka undangan",
     },
     personal: {
       body: (email) =>

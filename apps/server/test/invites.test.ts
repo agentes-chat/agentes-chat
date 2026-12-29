@@ -529,6 +529,8 @@ test("a full workspace, or a full link: whoever invited is told once a day, and 
     "owner@example.com Um link de convite chegou ao limite",
   ]);
   expect(t.email.sent.map((m) => m.text).join()).toContain("ana@\u200aexample.\u200acom");
+  // Both open the invitations, where the page says who can make room and where the link's limit is.
+  for (const m of t.email.sent) expect(m.text).toContain(`/org/${orgId}/settings/invites`);
   expect(await t.db.select().from(schema.users).where(eq(schema.users.email, "ana@example.com"))).toEqual([]);
 });
 

@@ -94,7 +94,7 @@ export const words: EmailWords = {
       seats: {
         headline: "Iemand wacht op een plek",
         body: (email) => [{ b: email }, " opende de uitnodiging voor je werkruimte, maar er is geen plek meer."],
-        next: "Maak een plek vrij en diegene doet mee via dezelfde link.",
+        next: "Wie de werkruimte beheert, kan een plek toevoegen. Daarna werkt dezelfde link.",
       },
       link: {
         headline: "Een uitnodigingslink heeft de limiet bereikt",
@@ -102,7 +102,7 @@ export const words: EmailWords = {
           "Iemand opende een uitnodigingslink voor je werkruimte, maar die heeft al iedereen binnengelaten die mocht.",
         next: "Verhoog de limiet en dezelfde link werkt weer.",
       },
-      button: "Leden openen",
+      button: "Uitnodigingen openen",
     },
     personal: {
       body: (email) =>

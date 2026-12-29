@@ -885,11 +885,12 @@ function EmailInvitation({
 
 /**
  * The way out of an invitation that takes nobody: the app for who is signed in. For who isn't, the sign-in says whom it
- * is for: someone new who made an account there would end up in a workspace of their own, outside the team.
+ * is for: someone new who made an account there would end up in a workspace of their own, outside the team. `under`: it
+ * goes under the button that tells whoever invited, never as the main one.
  */
-function WayOut() {
+function WayOut({ under = false }: { under?: boolean }) {
   const { t } = useTranslation();
-  if (useMe().data?.user) return <OpenAgentesButton />;
+  if (useMe().data?.user) return <OpenAgentesButton variant={under ? "default" : "primary"} />;
   return (
     <Button asChild size="lg" block>
       <Link to="/login">{t("invite.ask.haveAccountSignIn")}</Link>
@@ -899,8 +900,8 @@ function WayOut() {
 
 /**
  * An invitation or a link with no room left (ADR 0090, 0184): one press tells whoever invited, by email, and the same
- * link works once there's room. A server that sends no email has nobody told, so there it is the way out. `lead`: what
- * the page says before.
+ * link works once there's room. The way out stays under it, alone where no email goes out: nobody would be told. `lead`:
+ * what the page says before.
  */
 function NoRoom({
   token,
@@ -931,7 +932,7 @@ function NoRoom({
       lead={told ? (by ? t("invite.expiredAsked", { name: by }) : t("invite.expiredAskedNoName")) : lead}
       step={told ? `${step}-told` : step}
     >
-      {emails ? (
+      {emails && (
         <>
           <ErrorLine error={tell.error ? errorText(t, tell.error, i18n.language) : null} />
           <Button
@@ -946,9 +947,8 @@ function NoRoom({
           </Button>
           {told && <p className="auth__fine">{t("invite.tellComes")}</p>}
         </>
-      ) : (
-        <WayOut />
       )}
+      <WayOut under={emails} />
     </InviteScreen>
   );
 }
@@ -1071,7 +1071,6 @@ function GoneInvitation({ token }: { token: string }) {
       lead={lead}
       step={asked ? "asked" : "expired"}
     >
-      {!emails && <WayOut />}
       {emails && (
         <>
           {/* A link replaced by a newer invitation, cancelled or already accepted has no one to ask. */}
@@ -1091,6 +1090,7 @@ function GoneInvitation({ token }: { token: string }) {
           {asked && <p className="auth__fine">{t("invite.expiredComes")}</p>}
         </>
       )}
+      <WayOut under={emails} />
     </InviteScreen>
   );
 }

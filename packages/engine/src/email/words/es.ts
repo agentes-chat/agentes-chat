@@ -87,7 +87,7 @@ export const words: EmailWords = {
       seats: {
         headline: "Alguien espera una plaza",
         body: (email) => [{ b: email }, " abrió la invitación a tu espacio de trabajo y no quedan plazas."],
-        next: "Abre una plaza y podrá entrar con el mismo enlace.",
+        next: "Quien administra el espacio de trabajo puede abrir una plaza, y entonces funcionará el mismo enlace.",
       },
       link: {
         headline: "Un enlace de invitación llegó a su límite",
@@ -95,7 +95,7 @@ export const words: EmailWords = {
           "Alguien abrió un enlace de invitación a tu espacio de trabajo que ya dejó entrar a todas las personas que podía.",
         next: "Sube el límite y el mismo enlace volverá a funcionar.",
       },
-      button: "Abrir miembros",
+      button: "Abrir invitaciones",
     },
     personal: {
       body: (email) =>

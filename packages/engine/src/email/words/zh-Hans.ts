@@ -81,14 +81,14 @@ export const words: EmailWords = {
       seats: {
         headline: "有人在等席位",
         body: (email) => [{ b: email }, " 打开了加入你工作区的邀请，但已经没有席位了。"],
-        next: "腾出一个席位，对方就能用同一个链接加入。",
+        next: "工作区的负责人添加席位后，对方就能用同一个链接加入。",
       },
       link: {
         headline: "有个邀请链接已达上限",
         body: () => "有人打开了加入你工作区的邀请链接，但它允许加入的人数已满。",
         next: "提高上限，同一个链接就能继续使用。",
       },
-      button: "打开成员",
+      button: "打开邀请",
     },
     personal: {
       body: (email) =>

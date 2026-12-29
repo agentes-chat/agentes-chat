@@ -122,7 +122,7 @@ export const en = {
           { b: email },
           " opened their invitation to your workspace, and there's no seat left.",
         ],
-        next: "Open a seat and they join through the same link.",
+        next: "Whoever runs the workspace can add a seat, and then the same link works.",
       },
       link: {
         headline: "An invitation link has reached its limit",
@@ -130,7 +130,7 @@ export const en = {
           "Someone opened an invitation link to your workspace, and it already let in all the people it may.",
         next: "Raise its limit and the same link works again.",
       },
-      button: "Open members",
+      button: "Open invitations",
     },
     personal: {
       body: (email: string): Text =>

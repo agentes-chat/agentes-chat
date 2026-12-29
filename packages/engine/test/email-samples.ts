@@ -77,7 +77,7 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     orgName: "Souza Bakery",
     email: "bruno@lima.dev",
     full: "seats",
-    url: `${APP}/org/${ORG}/settings/members`,
+    url: `${APP}/org/${ORG}/settings/invites`,
   },
   "invite_request-full-link.en": {
     kind: "invite_request",
@@ -85,7 +85,7 @@ export const EMAIL_SAMPLES: Record<string, EmailTemplate> = {
     orgName: "Souza Bakery",
     email: "",
     full: "link",
-    url: `${APP}/org/${ORG}/settings/members`,
+    url: `${APP}/org/${ORG}/settings/invites`,
   },
   "calendar_invite.en": {
     kind: "calendar_invite",

@@ -75,7 +75,7 @@ export const ptBR: Words = {
       seats: {
         headline: "Alguém espera uma vaga",
         body: (email) => [{ b: email }, " abriu o convite para o seu workspace, e não há vaga."],
-        next: "Abra uma vaga e a pessoa entra pelo mesmo link.",
+        next: "Quem administra o workspace pode abrir uma vaga, e aí o mesmo link funciona.",
       },
       link: {
         headline: "Um link de convite chegou ao limite",
@@ -83,7 +83,7 @@ export const ptBR: Words = {
           "Alguém abriu um link de convite para o seu workspace, e ele já deixou entrar todas as pessoas que podia.",
         next: "Aumente o limite e o mesmo link volta a valer.",
       },
-      button: "Abrir membros",
+      button: "Abrir convites",
     },
     personal: {
       body: (email) =>

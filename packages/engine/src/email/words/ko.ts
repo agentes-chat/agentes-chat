@@ -87,14 +87,14 @@ export const words: EmailWords = {
       seats: {
         headline: "자리를 기다리는 사람이 있어요",
         body: (email) => [{ b: email }, " 님이 워크스페이스 초대를 열었지만 남은 자리가 없어요."],
-        next: "자리를 하나 열면 같은 링크로 참여할 수 있어요.",
+        next: "워크스페이스 관리자가 자리를 추가하면 같은 링크로 참여할 수 있어요.",
       },
       link: {
         headline: "초대 링크가 한도에 도달했어요",
         body: () => "누군가 워크스페이스 초대 링크를 열었지만, 이미 허용된 인원이 모두 들어왔어요.",
         next: "한도를 늘리면 같은 링크를 다시 쓸 수 있어요.",
       },
-      button: "멤버 열기",
+      button: "초대 열기",
     },
     personal: {
       body: (email) =>

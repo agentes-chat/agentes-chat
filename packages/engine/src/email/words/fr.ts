@@ -99,7 +99,7 @@ export const words: EmailWords = {
           { b: email },
           " a ouvert son invitation à votre espace de travail, mais il n’y a plus de place.",
         ],
-        next: "Libérez une place et cette personne pourra entrer avec le même lien.",
+        next: "La personne qui gère l’espace de travail peut ajouter une place, et le même lien fonctionnera.",
       },
       link: {
         headline: "Un lien d’invitation a atteint sa limite",
@@ -107,7 +107,7 @@ export const words: EmailWords = {
           "Quelqu’un a ouvert un lien d’invitation à votre espace de travail, mais il a déjà fait entrer toutes les personnes prévues.",
         next: "Augmentez sa limite et le même lien fonctionnera à nouveau.",
       },
-      button: "Ouvrir les membres",
+      button: "Ouvrir les invitations",
     },
     personal: {
       body: (email) =>

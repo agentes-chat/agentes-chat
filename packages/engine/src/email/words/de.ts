@@ -95,7 +95,7 @@ export const words: EmailWords = {
           { b: email },
           " hat die Einladung zu deinem Workspace geöffnet, aber es ist kein Platz mehr frei.",
         ],
-        next: "Gib einen Platz frei, dann klappt der Beitritt über denselben Link.",
+        next: "Wer den Workspace verwaltet, kann einen Platz hinzufügen. Danach funktioniert derselbe Link.",
       },
       link: {
         headline: "Ein Einladungslink hat sein Limit erreicht",
@@ -103,7 +103,7 @@ export const words: EmailWords = {
           "Jemand hat einen Einladungslink zu deinem Workspace geöffnet, der schon alle erlaubten Personen hereingelassen hat.",
         next: "Erhöhe das Limit, dann funktioniert derselbe Link wieder.",
       },
-      button: "Mitglieder öffnen",
+      button: "Einladungen öffnen",
     },
     personal: {
       body: (email) =>
