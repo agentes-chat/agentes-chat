@@ -1,5 +1,5 @@
 import type { ImportItemResult } from "@agenteschat/client";
-import { joinNames } from "@agenteschat/client/lib/format";
+import { joinNames, NAMES_SHOWN, namesText } from "@agenteschat/client/lib/format";
 import { Icon, SettingRow, Switch, Tip } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import type { ReactNode } from "react";
@@ -41,6 +41,20 @@ export function WithAccess({ who, children }: { who: Who; children: ReactNode })
   );
 }
 
+/** A line that names the first few, every one of them on hover and focus. */
+function Names({ names, text }: { names: string[]; text: string }) {
+  const { t } = useTranslation();
+  if (names.length === 0) return null;
+  const all = joinNames(names, t);
+  return names.length > NAMES_SHOWN ? (
+    <Tip look="ac-msg__tip" className="imp-who imp-access__line" tip={all} tabIndex={0} aria-description={all}>
+      {text}
+    </Tip>
+  ) : (
+    <span className="imp-access__line">{text}</span>
+  );
+}
+
 /**
  * Under the agents that come: keep who could use each one there, and who of them isn't here yet. When the file doesn't
  * say, one line: they are only the importer's.
@@ -65,8 +79,14 @@ export function ImportAccess({ flow }: { flow: ImportFlowState }) {
   return (
     <SettingRow
       title={t("onboarding.import.access.keep")}
-      sub={left.length > 0 && t("onboarding.import.access.left", { names: joinNames(left, t) })}
-      status={missing.length > 0 && notHereText(t, missing)}
+      status={
+        missing.length + left.length > 0 && (
+          <>
+            <Names names={missing} text={notHereText(t, missing)} />
+            <Names names={left} text={t("onboarding.import.access.left", { names: namesText(t, left, NAMES_SHOWN) })} />
+          </>
+        )
+      }
     >
       <Switch checked={flow.keepAccess} onCheckedChange={flow.setKeepAccess} disabled={flow.progress !== null} />
     </SettingRow>

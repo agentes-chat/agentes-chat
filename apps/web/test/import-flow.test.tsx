@@ -717,6 +717,15 @@ describe("Configurações → Importar e exportar", () => {
     expect(applies(kept.state).at(-1)).toMatchObject({ dryRun: false, keepAccess: true });
     cleanup();
 
+    // Many who aren't here: the first few, and every one behind the line.
+    const crowd = Array.from({ length: 7 }, (_, i) => `p${i}@example.com`);
+    await go();
+    await paste(team(crowd));
+    const line = [...document.querySelectorAll('[role="dialog"] .imp-access__line')][0];
+    expect(line?.textContent).toContain("p3@example.com e mais 3");
+    expect(line?.getAttribute("aria-description")).toContain("p6@example.com");
+    cleanup();
+
     // A file that doesn't say: no switch, nothing on the rows, one line.
     await go();
     await paste(team(null, undefined));

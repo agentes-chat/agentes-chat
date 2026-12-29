@@ -358,6 +358,7 @@ label.imp-row__text {
   text-underline-offset: 3px;
   cursor: default;
 }
+.imp-access__line,
 .imp-who__tip > span {
   display: block;
 }
