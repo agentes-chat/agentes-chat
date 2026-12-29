@@ -95,7 +95,14 @@ const held = { status: "waiting_input", held: "computer_busy", work: null, wait:
 
 const invited = (state: FakeState, preview: Partial<InvitationPreview>) => {
   state.previews = {
-    "tok-an-invitation": { orgName: "Acme", email: "rafael@example.com", role: "member", kind: "email", agents: [], ...preview },
+    "tok-an-invitation": {
+      orgName: "Acme",
+      email: "rafael@example.com",
+      role: "member",
+      kind: "email",
+      agents: [],
+      ...preview,
+    },
   };
 };
 
