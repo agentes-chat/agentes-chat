@@ -23,7 +23,7 @@ import {
 } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
 import { openOwnPage } from "../ai/parts";
-import { Gap, ResendCode } from "../settings/parts";
+import { Gap, Lead, ResendCode } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors } from "../shared/hooks";
 import { copyText, goBack } from "../shared/parts";
@@ -167,7 +167,7 @@ function SetUp({ onCodes }: { onCodes: (codes: string[]) => void }) {
   if (made)
     body = (
       <>
-        <GroupedFooter>{t("twoStep.scan")}</GroupedFooter>
+        <Lead>{t("twoStep.scan")}</Lead>
         <GroupedList>
           <GroupedRow
             icon="lock"
@@ -175,19 +175,18 @@ function SetUp({ onCodes }: { onCodes: (codes: string[]) => void }) {
             chevron
             onPress={() => void Linking.openURL(made.uri).catch(() => toast({ title: t("mobile.me.twoStep.noApp") }))}
           />
-          <GroupedField
+          <GroupedRow
+            icon="copy"
             label={t("twoStep.typeKey")}
+            sub={keyGroups(made.secret)}
+            subLines={0}
             onPress={() =>
               void copyText(made.secret, {
                 sensitive: true,
                 confirm: () => toast({ title: t("common.copied"), icon: "check" }),
               })
             }
-          >
-            <Text variant="callout" style={styles.key}>
-              {keyGroups(made.secret)}
-            </Text>
-          </GroupedField>
+          />
         </GroupedList>
         <Gap />
         <GroupedList>
@@ -259,7 +258,6 @@ function SetUp({ onCodes }: { onCodes: (codes: string[]) => void }) {
 /** The recovery codes, this once: copied, or shared to where the person keeps such things. */
 function Codes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
   const { t } = useTranslation();
-  const c = useColors();
   const toast = useToast();
   const text = codes.join("\n");
   return (
@@ -267,14 +265,16 @@ function Codes({ codes, onSaved }: { codes: string[]; onSaved: () => void }) {
       title={t("twoStep.codesTitle")}
       footer={<Button variant="primary" wide label={t("twoStep.saved")} onPress={onSaved} />}
     >
-      <GroupedFooter>{t("twoStep.codesText")}</GroupedFooter>
-      <View style={[styles.codes, { backgroundColor: c.raised }]}>
-        {codes.map((code) => (
-          <Text key={code} variant="callout" selectable style={styles.code}>
-            {code}
-          </Text>
-        ))}
-      </View>
+      <Lead>{t("twoStep.codesText")}</Lead>
+      <GroupedList>
+        <View style={styles.codes}>
+          {codes.map((code) => (
+            <Text key={code} variant="callout" selectable style={styles.code}>
+              {code}
+            </Text>
+          ))}
+        </View>
+      </GroupedList>
       <Gap />
       <GroupedList>
         <GroupedRow
@@ -343,7 +343,7 @@ function Manage({
       <Page title={t("twoStep.title")} locked={sending}>
         {offAt ? (
           <>
-            <GroupedFooter wrong>{t("twoStep.ending", { day: twoStepDay(i18n.language, offAt) })}</GroupedFooter>
+            <Lead>{t("twoStep.ending", { day: twoStepDay(i18n.language, offAt) })}</Lead>
             <Button
               variant="primary"
               label={t("twoStep.keep")}
@@ -406,12 +406,10 @@ function Manage({
 
 const styles = StyleSheet.create({
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
-  key: { fontFamily: fonts.mono },
   codes: {
     flexDirection: "row",
     flexWrap: "wrap",
-    borderRadius: 14,
-    paddingVertical: SPACE[3],
+    paddingVertical: SPACE[4],
     rowGap: SPACE[2],
   },
   code: { width: "50%", textAlign: "center", fontFamily: fonts.mono },
