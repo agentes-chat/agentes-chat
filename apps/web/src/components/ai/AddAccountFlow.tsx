@@ -217,7 +217,7 @@ export function AddAccount(props: AddAccountProps) {
           onAdded(account, target);
         }}
         onRetry={() => setAttempt((n) => n + 1)}
-        codeOn={codeOn ?? (props.again !== undefined || signedInToChatGpt(ai.data?.accounts))}
+        codeOn={codeOn ?? (props.again !== undefined || (host?.hasChatGpt ?? signedInToChatGpt(ai.data?.accounts)))}
         onCodeOn={setCodeOn}
       />
     </>
@@ -502,8 +502,9 @@ function AddAccountFlow({
   // field and its buttons until the sign-in ends.
   const busy = (sending || sent) && !(other || ended);
   const mayStall = kind === "codex" ? codeOn : kind === "claude_code" && !plan && !busy;
+  // Counted only while the sign-in can be read: with the computer or the server away, nothing would arrive anyway.
   const stalled = useStalled(
-    mayStall && login && opened ? login.loginId : null,
+    mayStall && !read && login && opened ? login.loginId : null,
     kind === "codex" ? CHATGPT_STALL_MS : SIGN_IN_STALL_MS,
   );
   const field = useRef<HTMLInputElement>(null);

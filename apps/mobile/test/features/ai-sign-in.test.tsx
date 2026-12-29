@@ -413,12 +413,25 @@ test("signed in for nobody in particular, the flow goes on to who uses it, the a
 });
 
 describe("ChatGPT, whose sign-in with a code its settings have to allow first", () => {
+  let away = false;
+  afterEach(() => {
+    away = false;
+  });
   const chatGpt = async (accounts: MachineAccount[] = []) => {
     const state = seedState();
-    await show(<AddAccount machineId="office" kind="codex" computer="Office" onAdded={() => {}} />, {
+    const page = (
+      <>
+        <Client />
+        <AddAccount machineId="office" kind="codex" computer="Office" onAdded={() => {}} />
+      </>
+    );
+    await show(page, {
       state,
       server: (api) => {
-        api.machines.accountLogin = async () => ({ state: "waiting" });
+        api.machines.accountLogin = async () => {
+          if (away) throw OFFLINE;
+          return { state: "waiting" };
+        };
         fakeMachinesOf
           .get(api)
           ?.setAiAccounts({ accounts: accounts.map((a) => ({ ...a, machineId: "x", computer: "X" })), computers: [] });
@@ -470,6 +483,26 @@ describe("ChatGPT, whose sign-in with a code its settings have to allow first", 
       expect(asked(state, "machines.cancelAccountLogin")).toHaveLength(0);
     } finally {
       globalThis.setTimeout = realTimeout;
+      setSystemTime();
+    }
+  });
+
+  test("while the computer is away the setting isn't blamed, nor right as it is back", async () => {
+    try {
+      await chatGpt();
+      await press("It's on");
+      away = true;
+      await press("Sign in with ChatGPT");
+      await settle();
+      setSystemTime(new Date(Date.now() + CHATGPT_STALL_MS + 1000));
+      await readAgain();
+      expect(words()).toContain("Reconnecting…");
+      expect(words()).not.toContain("Nothing yet?");
+      away = false;
+      await readAgain();
+      expect(words()).not.toContain("Reconnecting…");
+      expect(words()).not.toContain("Nothing yet?");
+    } finally {
       setSystemTime();
     }
   });

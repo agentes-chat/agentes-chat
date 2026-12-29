@@ -281,8 +281,9 @@ function AddAccountFlow({
   // field and Enviar until the sign-in ends.
   const busy = (sending || sent) && !ended;
   const mayStall = kind === "codex" ? codeOn : kind === "claude_code" && !plan && !busy;
+  // Counted only while the sign-in can be read: with the computer or the server away, nothing would arrive anyway.
   const stalled = useStalled(
-    mayStall && login && opened ? login.loginId : null,
+    mayStall && !read && login && opened ? login.loginId : null,
     kind === "codex" ? CHATGPT_STALL_MS : SIGN_IN_STALL_MS,
   );
   const busyText = plan

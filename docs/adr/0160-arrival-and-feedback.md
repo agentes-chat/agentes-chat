@@ -344,6 +344,9 @@ until the time ran out.
   a button that opens ChatGPT's settings. The sign-in shows as the next step and has no button until the person says
   "It's on". Only they can tell: nothing we can read does.
 - **Asked once.** Whoever has ever signed in to ChatGPT here, on any computer, or signs in to an account again, starts at
-  the sign-in. The setting stays above it, done, and opens again from its title.
+  the sign-in. The setting stays above it, done, and opens again from its title. The page opened from another chat app
+  knows only the accounts it lists, those on the offered agent's computer: with no ChatGPT among them, it asks.
 - **40 seconds with no answer** (`CHATGPT_STALL_MS`), and the step says the setting is probably off, with a button back
   to it. The sign-in and its code go on meanwhile, so turning the setting on is all that is left to do.
+  The time counts only while the sign-in can be read: a computer or a server away is said as that, never as the
+  setting.

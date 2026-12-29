@@ -2322,6 +2322,26 @@ describe("A sign-in through a restart of the server or a reconnect of its comput
     expect(calls(state, "agents.setBrain").map((c) => c.args[2])).toEqual([{ brain: "codex", account: "acct_plus" }]);
   });
 
+  test("ChatGPT's setting isn't blamed while its computer is away: the 40 s count from when it is back", async () => {
+    const { dialog, choose, ask } = await reconnecting();
+    await choose("ChatGPT");
+    const panel = within(dialog).getByRole("region", { name: "Seu plano do ChatGPT" });
+    await click(within(dialog).getByRole("button", { name: "Já está ligado" }));
+    await withPopup(() => click(within(dialog).getByRole("button", { name: "Entrar com ChatGPT" })));
+    await settle(6);
+    const line = "O login com código deve estar desligado";
+    for (const after of [5_000, 50_000]) {
+      await ask(after, offline);
+      expect(shownText(panel)).toContain("Reconectando…");
+      expect(shownText(panel)).not.toContain(line);
+    }
+    await ask(55_000);
+    expect(shownText(panel)).toContain("Esperando");
+    expect(shownText(panel)).not.toContain(line);
+    await ask(55_000 + CHATGPT_STALL_MS);
+    expect(shownText(panel)).toContain(line);
+  });
+
   test("reads failing for the whole wait from the first: the computer didn't answer, with Tentar de novo, which starts nothing", async () => {
     const { state, dialog, ask } = await reconnecting();
     const panel = within(dialog).getByRole("region", { name: "Seu plano do Claude" });
