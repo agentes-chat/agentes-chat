@@ -22753,6 +22753,10 @@ export const en = {
      * "agentes.chat" and "AGENTESCHAT, LLC" and its meaning.
      */
     about: {
+      /** This server's own id, which its owner copies and sends to agentes.chat. */
+      serverId: "Server ID",
+      /** Under it: agentes.chat turned calls on for this server, which is too old for them. */
+      callsUpdate: "Update this server to use calls.",
       basedOn: "Based on <site>agentes.chat</site> by AGENTESCHAT, LLC",
       version: "Version",
       license: "Free software under the <license>GNU Affero General Public License v3</license>, with no warranty.",

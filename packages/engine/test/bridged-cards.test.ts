@@ -7,12 +7,16 @@ import {
   cancelRun,
   createJobHandlers,
   createSetupToolSource,
+  decideApproval,
   drainLocalRuns,
   drainOutbox,
   executeToolForRun,
+  expireQuestions,
   grantScopes,
   openDm,
+  postCardsHeldHere,
   postPersonMessage,
+  QUESTION_TTL_MS,
 } from "../src";
 import { suspendRunForTool } from "../src/run-tools";
 import { computerAgent, post, scriptedComputerBrain, statusOf, timeline } from "./engine-brains-fixtures";
@@ -47,13 +51,19 @@ const CARD: Record<Ask, string> = {
   secret: "secret.requested",
 };
 
+const rowsOf = {
+  question: () => f.db.select().from(schema.agentQuestions),
+  approval: () => f.db.select().from(schema.approvals),
+  secret: () => f.db.select().from(schema.secretRequests),
+};
+
 /** What the people in the conversation hear, as it happens: the agent's words, its cards and that it waits. */
 function listen(channelId: string) {
   const heard: string[] = [];
   stopHearing = f.pubsub.subscribe(channelTopic(channelId), (raw) => {
     const e = raw as { type: string; status?: string; message?: { author: { type: string }; body: string } };
     if (e.type === "message.created" && e.message?.author.type === "agent") heard.push(shown(e.message as never));
-    else if (Object.values(CARD).includes(e.type)) heard.push(e.type);
+    else if ([...Object.values(CARD), "approval.decided"].includes(e.type)) heard.push(e.type);
     else if (e.type === "agent.run" && e.status?.startsWith("waiting_")) heard.push(e.status);
   });
   return heard;
@@ -68,7 +78,8 @@ async function world(
   script: (turn: BrainTurn, n: number) => AsyncIterable<BrainEvent>,
   options: Pick<NonNullable<Parameters<typeof setup>[0]>, "judge"> = {},
 ) {
-  f = await setup({ askUser: true, toolSources: [fakeGithub().source, createSetupToolSource({})], ...options });
+  const github = fakeGithub();
+  f = await setup({ askUser: true, toolSources: [github.source, createSetupToolSource({})], ...options });
   await grantScopes(f.db, f.org.id, f.agent.id, ALL_GITHUB_SCOPES);
   const machineId = await computerAgent(f);
   const { brain, seen } = scriptedComputerBrain((n, turn) => script(turn, n));
@@ -120,7 +131,7 @@ async function world(
     };
     return { type: "tool_call", ...call, executed: await executeToolForRun(f.jobDeps, who, call) };
   };
-  return { ask, offer, drain, seen };
+  return { ask, offer, drain, seen, executed: github.executed };
 }
 const OFFER = "Connect Linear: Its tasks go in the notice.";
 
@@ -178,6 +189,44 @@ describe.each(["question", "approval", "secret"] as const)("a %s asked mid-turn"
     await w.drain();
 
     expect(await posted()).toEqual(["card"]);
+    expect((await runNow())?.status).toBe(waiting);
+  });
+
+  test("waits in its own row from the moment it is asked, as any version of the server reads it", async () => {
+    let row: unknown;
+    const w = await world(async function* (turn) {
+      yield await w.ask(turn, what);
+      [row] = await rowsOf[what]();
+      yield { type: "text_delta", text: DRAFT };
+      yield { type: "done", text: DRAFT };
+    });
+    await post(f, "@dev write the notice");
+    await w.drain();
+
+    const open = what === "question" ? "open" : "pending";
+    expect(row).toMatchObject({ status: open, messageId: null });
+    expect(await rowsOf[what]()).toMatchObject([{ status: open, messageId: expect.any(String) }]);
+  });
+
+  test("goes up when the server that holds it stops, and once though its mark is written back", async () => {
+    let meanwhile: string[] = [];
+    let asked: Awaited<ReturnType<typeof runNow>>;
+    const w = await world(async function* (turn) {
+      yield await w.ask(turn, what);
+      asked = await runNow();
+      await postCardsHeldHere();
+      meanwhile = await posted();
+      yield { type: "text_delta", text: DRAFT };
+      yield { type: "done", text: DRAFT };
+    });
+    await post(f, "@dev write the notice");
+    await w.drain();
+    // A version that knows no held cards ends a turn with the pending calls it read before the card went up.
+    await f.db.update(schema.agentRuns).set({ transcript: asked?.transcript });
+    await w.drain(new Date(Date.now() + 60_000));
+
+    expect(meanwhile).toEqual(["card"]);
+    expect(await posted()).toEqual([DRAFT, "card"]);
     expect((await runNow())?.status).toBe(waiting);
   });
 
@@ -277,6 +326,106 @@ describe("a card it offered before asking", () => {
   });
 });
 
+/** The approval is on the Approvals page from the moment it is asked, so a person can decide it there first. */
+describe("an approval decided while its card waits for the turn's words", () => {
+  const AFTER = "That is settled, and the list for the stand comes next.";
+  const decide = async (decision: "approve" | "refuse") => {
+    const [approval] = await f.db.select().from(schema.approvals).where(eq(schema.approvals.status, "pending"));
+    const deps = { db: f.db, pubsub: f.pubsub };
+    await decideApproval(deps, f.owner.id, f.org.id, approval?.id ?? "", { decision });
+  };
+
+  test.each([
+    { decision: "approve", merges: 1 },
+    { decision: "refuse", merges: 0 },
+  ] as const)("$decision: its card goes up decided, under them, and the run goes on once", async (c) => {
+    let meanwhile: unknown;
+    const w = await world(async function* (turn, n) {
+      const text = n > 0 ? AFTER : DRAFT;
+      if (n === 0) {
+        yield await w.ask(turn, "approval");
+        await decide(c.decision);
+        // The decision's own job, while the turn that asked is still at work.
+        await w.drain();
+        meanwhile = { posted: await posted(), turns: w.seen.length, merges: w.executed.length };
+      }
+      yield { type: "text_delta", text };
+      yield { type: "done", text };
+    });
+    const heard = listen(f.general.id);
+    await post(f, "@dev write the notice");
+    await w.drain();
+    // The looks that decision left for later, and the net for a turn that never ends, find nothing to do.
+    await w.drain(new Date(Date.now() + 60_000));
+
+    expect(meanwhile).toEqual({ posted: [], turns: 1, merges: 0 });
+    expect(await posted()).toEqual([DRAFT, "card", AFTER]);
+    expect(heard.filter((h) => h !== "approval.decided")).toEqual([DRAFT, "card", "waiting_approval", AFTER]);
+    // Whoever has the conversation open gets the card with its decision, never as one to decide.
+    expect(heard.slice(heard.indexOf("card"))).toContain("approval.decided");
+    expect(w.seen).toHaveLength(2);
+    expect(w.executed).toHaveLength(c.merges);
+    expect((await runNow())?.status).toBe("done");
+  });
+
+  test("never goes up, nor does what it approved happen, for a run stopped before its turn ended", async () => {
+    const w = await world(async function* (turn) {
+      yield await w.ask(turn, "approval");
+      await decide("approve");
+      await cancelRun({ db: f.db, pubsub: f.pubsub }, f.owner.id, f.org.id, turn.runId);
+      yield { type: "text_delta", text: DRAFT };
+      yield { type: "done", text: DRAFT };
+    });
+    await post(f, "@dev write the notice");
+    await w.drain();
+    await w.drain(new Date(Date.now() + 60_000));
+
+    expect(await posted()).not.toContain("card");
+    expect(w.seen).toHaveLength(1);
+    expect(w.executed).toEqual([]);
+    expect((await runNow())?.status).toBe("canceled");
+  });
+
+  test("leaves the run waiting for the other request of its turn", async () => {
+    const w = await world(async function* (turn) {
+      yield await w.ask(turn, "approval");
+      yield await w.ask(turn, "question");
+      await decide("approve");
+      yield { type: "text_delta", text: DRAFT };
+      yield { type: "done", text: DRAFT };
+    });
+    await post(f, "@dev write the notice");
+    await w.drain();
+    await w.drain(new Date(Date.now() + 60_000));
+
+    expect(await posted()).toEqual([DRAFT, "card", "card"]);
+    expect(w.seen).toHaveLength(1);
+    expect(w.executed).toEqual([]);
+    expect((await runNow())?.status).toBe("waiting_input");
+  });
+
+  test("goes up once, and the run goes on, when the server that ran the turn stopped", async () => {
+    const w = await world(async function* (turn, n) {
+      if (n > 0) {
+        yield { type: "done", text: AFTER };
+        return;
+      }
+      yield await w.ask(turn, "approval");
+      await decide("approve");
+      void drainLocalRuns(0, { graceMs: 0 });
+      yield { type: "error", code: "turn_left", message: "The turn goes on on the computer.", retryable: true };
+    });
+    await f.db.update(schema.machines).set({ protocol: HELD_TURN_PROTOCOL, connectedReplica: "web" });
+    await post(f, "@dev write the notice");
+    await w.drain();
+    await w.drain(new Date(Date.now() + 60_000));
+
+    expect(await posted()).toEqual(["card", AFTER]);
+    expect(w.executed).toHaveLength(1);
+    expect((await runNow())?.status).toBe("done");
+  });
+});
+
 test("two requests of one turn go up together, after its words", async () => {
   const w = await world(async function* (turn) {
     yield await w.ask(turn, "approval");
@@ -312,6 +461,28 @@ test("what a person writes before they see the question is no answer to it", asy
     .from(schema.agentRuns)
     .where(and(eq(schema.agentRuns.orgId, f.org.id), eq(schema.agentRuns.id, question?.runId ?? "")));
   expect(first?.status).toBe("waiting_input");
+});
+
+test("a question nobody was shown never runs out of time: its day starts when its card goes up", async () => {
+  const nextDay = () => new Date(Date.now() + QUESTION_TTL_MS + 60_000);
+  const question = async () => (await f.db.select().from(schema.agentQuestions))[0];
+  let unseen: Awaited<ReturnType<typeof question>>;
+  const w = await world(async function* (turn, n) {
+    if (n > 0) return;
+    yield await w.ask(turn, "question");
+    await expireQuestions({ db: f.db, pubsub: f.pubsub }, nextDay());
+    unseen = await question();
+    yield { type: "text_delta", text: DRAFT };
+    yield { type: "done", text: DRAFT };
+  });
+  await post(f, "@dev write the notice");
+  await w.drain();
+
+  expect(unseen).toMatchObject({ status: "open", messageId: null });
+  expect(await posted()).toEqual([DRAFT, "card"]);
+  expect((await question())?.expiresAt.getTime()).toBeLessThan(nextDay().getTime());
+  await expireQuestions({ db: f.db, pubsub: f.pubsub }, nextDay());
+  expect((await question())?.status).toBe("expired");
 });
 
 describe("an answer written before the turn went on to another call", () => {

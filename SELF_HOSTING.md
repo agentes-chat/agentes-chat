@@ -821,7 +821,7 @@ them unreadable.
 | `agentes-server service install` | Starts it with this computer: at login on macOS (launchd), from boot on Linux (a systemd user unit, kept after you log out). `uninstall` and `status` too. |
 | `agentes-server migrate` | Updates the database to this version, then exits (every start does it too). |
 | `agentes-server db dump --out agentes.sql` | The whole database as SQL. |
-| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). If it fails, the folder stays as it was. |
+| `agentes-server db restore --in agentes.sql` | A dump into a folder with no database yet (or the upgrade, below). A Postgres server's dump must be made with `pg_dump --inserts --no-owner --no-privileges`. If it fails, the folder stays as it was. |
 | `agentes-server db check` | Opens the database and prints what wrote it. |
 | `agentes-server telemetry` | Prints the next usage report, exactly, and sends nothing. |
 | `agentes-server version` | Its version, and its PGlite's and Postgres's. |
@@ -1153,7 +1153,7 @@ except one a sign-in provider confirmed, which needs email to change.
 
 **Voice messages on this machine.** The `speech` profile runs NVIDIA's Parakeet on this server, as agentes.chat's Cloud does: add `speech` to `COMPOSE_PROFILES` and set `LOCAL_SPEECH_URL=http://speech:8000/v1`, then `docker compose up -d`. The first pull is about 1 GB, its models included; once it has started, it needs no internet, and its network reaches only the app. Parakeet knows 25 European languages and picks the one spoken, once a language guess gives them together at least `SPEECH_LANGUAGE_MIN` (0.7); another language, an unsure guess, a recording it hears no words in, or one that arrives when every worker is taken, goes to the next engine at once, so give it one: `SPEECH_ENGINES=local,deepinfra` with `DEEPINFRA_API_KEY`, for example. Without one, a recording in another language goes out as audio with no words, and a busy server's wait for the job's retries; `SPEECH_LANGUAGE_MIN=0` then gives Parakeet every recording, unsure ones included. By default it takes up to 4 CPUs and 4 GB of memory (`SPEECH_CPUS`, `SPEECH_MEMORY`; Docker refuses more CPUs than the machine has, so set `SPEECH_CPUS=2` on a 2-CPU server), runs 2 recordings at once on 2 threads each (`SPEECH_WORKERS`, `SPEECH_THREADS`) and lets 4 more wait up to 3 seconds each (`SPEECH_QUEUE`, `SPEECH_WAIT_SECONDS`); a short note takes a few seconds. `LOCAL_SPEECH_API_KEY`, when set, is the key both sides use. The service runs `ghcr.io/agentes-chat/speech`, published with each release under the app's tags, and `AGENTES_SPEECH_IMAGE` holds a version; from a checkout, `docker build -t agentes-speech:local deploy/speech` builds it (downloading the models from Hugging Face), with `AGENTES_SPEECH_IMAGE=agentes-speech:local`.
 
-**Calls.** Voice and video calls, with people and with agents, need a voice service: it carries the calls' audio and video, hears what is said and gives agents their voices. agentes.chat Cloud provides it; this project doesn't include one. Without `VOICE_SERVICE_URL`, `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN` (all three or none) a self-hosted server has no calls, and the apps show no call button. The protocol a voice service speaks is in `docs/adr/0298-calls.md`.
+**Calls.** Voice and video calls, with people and with agents, need a voice service: it carries the calls' audio and video, hears what is said and gives agents their voices. agentes.chat Cloud provides it; this project doesn't include one. Without `VOICE_SERVICE_URL`, `VOICE_SERVICE_TOKEN` and `VOICE_BRIDGE_TOKEN` (all three or none) a self-hosted server has no calls, and the apps show no call button, unless agentes.chat turned calls on for it (**agentes.chat's voice service** in Optional services and what they receive). The protocol a voice service speaks is in `docs/adr/0298-calls.md`.
 
 Recordings are kept with your files, outside the Drive, for `VOICE_RETENTION_DAYS` (90 by default; 0 keeps them forever). A daily sweep then deletes the audio; the message and its words stay for agents and search, and the player says the recording is gone.
 
@@ -1532,6 +1532,7 @@ party only when you turn that service on:
 | MillionSend or Resend | `MILLIONSEND_API_KEY` | Each email the app sends: recipients, subject and body, links included. `SMTP_URL` uses your own mail server instead. |
 | MillionSend, for agents' own addresses | `AGENT_MAIL_API_KEY` with the other `AGENT_MAIL_*` | Each agent's address and name with its workspace's name, and every email the agent gets or sends: people outside write to that MillionSend, which keeps the email and its files and checks them, and this server reads them there. |
 | agentes.chat push relay | A phone signed in to the instance: an Android phone unless `FIREBASE_SERVICE_ACCOUNT` is set, an iPhone unless `APNS_KEY` is, neither when `PUSH_SENDER` is `direct` or `off` | Once, to register the instance: its version. Then, for each push to that phone: its push token (FCM's or Apple's; for an iPhone also the app's bundle id), a title (up to 80 characters), a line of text (up to 180) and what the notification opens (ids of the workspace, conversation or request), which the relay passes to Firebase Cloud Messaging or to Apple without keeping them. |
+| agentes.chat's voice service | The server's owner copies the **Server ID** in **Settings → About agentes.chat**, with the button or by hand, on a server without `VOICE_SERVICE_URL`. `CALLS_SERVICE_URL=` (empty) in `.env` turns it off: no Server ID, and nothing asked | From the copy, for 7 days at most or until the answer is yes: the question whether this server has calls, with its Server ID, the secret that proves the ID, the server's version and the number of the protocol it speaks. It asks at once, each minute for an hour, then every 15 minutes, and each minute too while the page with the ID is open; copying again starts over. Until the ID is copied, opening the page sends nothing. Once agentes.chat turned calls on for the server, while people use the app or agents work: the same question, at most once a minute for each process of the server (after one that failed, at most every 15 seconds); and, in a call or not, a request for the list of voices when an agent's settings or page is opened or an agent changes its voice, and one for each sample played, with the voice, the language and the pace. Every request carries the ID, its secret and the protocol's number. A server too old for the voice service has no calls until it is updated, and says so under its Server ID. In a call: its sound, video and shared screens, the names of who is in it and of the call, and people's connection addresses, as in any video call; and for the agents in it, what is said and what they answer, their name, role and instructions, the workspace's name, context and the names to recognize when spoken, the conversation's last messages, and, while an agent works for the call, what it is doing, the title and site of the page in its browser, and what it is waiting for. The keys and plans agents think with never go there. Back comes, for the server to keep and act on: who joined, left and spoke, what was said, and a picture of the screen someone shares as they ask for work, which is where an agent's work for a call starts. |
 | Firebase Cloud Messaging (Google) | An Android phone signed in to the instance (through the relay above, or directly with `FIREBASE_SERVICE_ACCOUNT`) | For each push to that phone: its FCM token, the title, the line of text and what the notification opens. Directly, also a request signed with the service account's key, for an access token. |
 | Apple Push Notification service | An iPhone signed in to the instance (through the relay above, or directly with `APNS_KEY`) | For each push to that iPhone: its device token, the app's bundle id, the title, the line of text and what the notification opens. Directly, each request also carries a token signed with the APNs key. |
 | Your browser's push service (Google, Mozilla, Apple, Microsoft) | Someone turns on **Notifications in this browser** (`WEB_PUSH=off` hides it) | For each push to that browser: the notification encrypted to that browser (RFC 8291), which the push service can't read, the instance's public key, and a contact for the instance: `PUBLIC_URL` when it is a public https address, else the `EMAIL_FROM` address, else agentes.chat's site. |
@@ -2187,11 +2188,17 @@ curl -fsSL http://127.0.0.1:3000/api/machines/install.sh | sh -s -- --system --d
 ```
 
 Within a minute it shows as "This server's computer" in each of those organizations, and agents
-without a computer start using it; admins stop it per organization there. `HOST_COMPUTER_TOKEN` can't
-be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's connections when the server
-restarts. Its agents reach the app at the address the runner connects to and the ports Docker publishes
-on public addresses (Caddy's 80 and 443), never Postgres or the containers' network; a service you run
-natively on this machine for them takes `sudo agentes-runner services allow tcp/<port>` (`tcp/443` for
+without a computer start using it; admins stop it per organization there. On Linux as root, an AI account
+works only in the organization it was connected in, so connect it in each one that needs it. One connected
+with an older version, which didn't keep that, still shows in all of them. It goes from all of them when
+any one of them removes it or is deleted, or when the person it belongs to there leaves. To replace it,
+remove it first, then connect it in each organization that needs it and give it to its agents again:
+connecting it while the old one is still there can be refused as a duplicate.
+
+`HOST_COMPUTER_TOKEN` can't be set with `ALLOW_SIGNUP=true`, and a new token retires the old one's
+connections when the server restarts. Its agents reach the app at the address the runner connects to and
+the ports Docker publishes on public addresses (Caddy's 80 and 443), never Postgres or the containers'
+network; a service you run natively on this machine for them takes `sudo agentes-runner services allow tcp/<port>` (`tcp/443` for
 agentes.chat behind a `tailscale serve`, an nginx or a Caddy outside Docker). The Kotlin compile daemon
 doesn't run there: the computer keeps the default uid range, and Kotlin compiles inside Gradle.
 
@@ -2355,6 +2362,16 @@ transaction to end; cut short, it runs whole again at the next start. If `migrat
 the app is down, the app restarted while it ran: on 0.1.1 or older, a starting app waits for the
 migration in a way the migration waits for too, so neither ends. Stop `migrate` with Ctrl-C and run
 `docker compose up -d`: the new version finishes the migration as it starts.
+
+Any other migration needs its table to itself for a moment, and a running dump holds every table until
+it ends. The migration asks for 5 seconds at a time, for about 5 minutes, and logs `a migration waited
+too long for a lock` with what holds it. If the dump takes longer, the upgrade stops with a
+`lock timeout` error. Nothing is lost, and there is nothing to restore:
+
+- After `docker compose up -d`, the app restarts and tries again by itself. It is down until the dump
+  ends, then it comes up.
+- `docker compose run --rm agentes migrate` doesn't try again, and the running version keeps serving. Run
+  it again once the dump has ended, and only then run `docker compose up -d`.
 
 Migrations only go forward, and a version refuses to start on a database that a newer one migrated.
 Take a dump before a big jump (Backups below): rolling back is the previous pin plus that dump.
@@ -2552,8 +2569,8 @@ To lose less than a day with dumps, dump more often:
 hours of your choice instead, such as the quiet hours of your users, `BACKUP_HOURS` lists them in UTC
 (`BACKUP_HOURS=2,8` dumps at 02:00 and 08:00 UTC) and replaces `BACKUP_INTERVAL_HOURS`. Each dump is
 the whole database, so with hourly dumps a shorter `BACKUP_RETENTION_DAYS` keeps the bucket small. While
-a dump runs, an upgrade's migration that changes a table waits for it to end, and the app's requests to
-that table wait behind the migration: once a dump takes minutes, upgrade between dumps.
+a dump runs, an upgrade can't change a table: it tries for about 5 minutes, then stops with an error
+(*Upgrades* says what to do). Once a dump takes minutes, upgrade between dumps.
 Create a private bucket for the dumps alone, since they hold every message, and a key that can read,
 write and delete in it. Then add to `.env`:
 
@@ -2722,6 +2739,9 @@ On a new server: the compose file and the old `.env`, `docker compose up -d --wa
 restore commands above (with the old `.env`, `list` and `fetch` reach the bucket from there too), then
 `docker compose up -d`. Restore into the version that took the dump or a newer one.
 
+A restored copy keeps the original's Server ID, so while both run they are one server to agentes.chat's voice service
+and can end each other's calls: set `CALLS_SERVICE_URL=` (empty) in the `.env` of the one that isn't the real one.
+
 On Tailscale, the new server needs a key of its own: its login stays in the old server's
 `tailscale-state` volume. On https://console.tailscale.com/admin/machines, remove the old server
 (its **⋯** menu, **Remove**) so the new one gets the same name, then run the setup in the restored
@@ -2773,6 +2793,10 @@ before the upgrade. "Migration … does not match the database's applied migrati
 the migration, the field that differs (hash or date) and both values. Either the image was built from
 edited migrations (committed migrations never change), or the database once ran a build that was never
 released. Nothing was migrated; open an issue with that line.
+
+**`a migration waited too long for a lock`.** Something reads the database while the upgrade wants to
+change it, usually a dump; the line names it. It is tried again for about 5 minutes. After that nothing is
+lost and there is nothing to restore: *Upgrades*, above, says what to do.
 
 **`Invalid configuration`, then restarts.** A required value is missing or malformed in `.env`; the
 log lists each one.
