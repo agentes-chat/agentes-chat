@@ -864,6 +864,8 @@ const PLAIN_LINE = new Set([
   "skill.not_author",
   "skill.nothing_to_undo",
   "skill.personal_access",
+  // One list picks who approves: an agent or a role.
+  "skill.two_approvers",
   "speech_key_invalid",
   "stale_cursor",
   "start.channel_unknown",

@@ -23,6 +23,7 @@ const COVERED: Record<string, string> = {
   "PUT /agents/:agentId/browser": "agent_access.browser_sites",
   "PUT /agents/:agentId/computer/target": "agent_access.computer_target",
   "PUT /agents/:agentId/access": "agent_access.connections",
+  "PUT /connectors/:connectionId/agents": "agent_access.connections",
   "PUT /agents/:agentId/mail/:accountId": "agent_access.mailbox",
   "PUT /agents/:agentId/merge-repositories": "agent_access.merge_repositories",
   "PUT /agents/:agentId/computer/own-mcp": "agent_access.own_mcp",

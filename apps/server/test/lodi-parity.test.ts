@@ -658,6 +658,7 @@ const LODI: Record<string, string> = {
   "DELETE /agents/:agentId": "propose_remove_agents",
   "POST /agents/:agentId/archive": "propose_remove_agents",
   "PUT /agents/:agentId/access": "propose_instruction_change",
+  "PUT /connectors/:connectionId/agents": "propose_instruction_change",
   "PUT /agents/:agentId/scopes": "propose_instruction_change",
   "DELETE /connectors/:connectionId/agents/:agentId": "propose_instruction_change",
   "PATCH /agents/:agentId/email/settings": `${ACTION}set_agent_email`,
