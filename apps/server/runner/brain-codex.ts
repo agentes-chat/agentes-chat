@@ -1088,8 +1088,11 @@ export const CODEX_THREAD_HELD_EVERY_MS = 200;
 
 /** The app-server mode as `runCodexTurn` sees it (`CodexAppServers`). */
 export interface CodexAppRunner {
-  /** Before another process resumes the session's thread: its idle app-server closes, and one that is ending has ended. */
-  letGo(agentId: string, threadKey: string): Promise<void>;
+  /**
+   * Before another process resumes the session's thread: its idle app-server closes, and one that is ending has ended
+   * (or `signal` was aborted).
+   */
+  letGo(agentId: string, threadKey: string, signal: AbortSignal): Promise<void>;
   /** Runs the turn on an app-server, or with `exec` (`codex exec`) when it can't there. */
   turn(input: CodexTurnInput & { version: string }, opts: CodexTurnOptions, exec: () => Promise<void>): Promise<void>;
 }
@@ -1167,7 +1170,8 @@ async function runCodexExec(
   opts.warm?.(false, "exec");
   const threadKey = codexThreadKey(input.sessionId, input.account?.id);
   const thread = opts.threads.get(threadKey);
-  if (thread && input.agentId) await opts.app?.letGo(input.agentId, threadKey);
+  if (thread && input.agentId) await opts.app?.letGo(input.agentId, threadKey, opts.signal);
+  if (opts.signal.aborted) return fail("canceled", "The turn was canceled.");
   const giveUpAt = heldUntil ?? Date.now() + CODEX_THREAD_HELD_MS;
   const platform = opts.platform ?? process.platform;
   const windows = platform === "win32";

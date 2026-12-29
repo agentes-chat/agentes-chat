@@ -965,8 +965,8 @@ const canceledEvent: CodexBrainEvent = { type: "error", code: "canceled", messag
 
 export class CodexAppServers implements CodexAppRunner {
   private readonly live = new Map<string, AppLive>();
-  /** App-servers closed and not exited yet, by `AppLive.key`: each still has its thread open. */
-  private readonly closing = new Map<string, CodexAppClient>();
+  /** App-servers closed and not exited yet: each still has its thread open. */
+  private readonly closing = new Set<AppLive>();
   private readonly chains = new Map<string, Promise<unknown>>();
   /** Runs on a process now (steering finds them), and runs `codex exec` runs instead. */
   private readonly running = new Map<string, AppLive>();
@@ -1347,7 +1347,7 @@ export class CodexAppServers implements CodexAppRunner {
       ...(input.model ? { model: input.model } : {}),
     };
     const stored = opts.threads.get(live.threadKey);
-    if (stored) await this.letGo(live.agentId, live.threadKey);
+    if (stored) await this.letGo(live.agentId, live.threadKey, opts.signal);
     const giveUpAt = Date.now() + CODEX_THREAD_HELD_MS;
     for (; stored; await sleep(CODEX_THREAD_HELD_EVERY_MS)) {
       if (opts.signal.aborted) {
@@ -1855,12 +1855,12 @@ export class CodexAppServers implements CodexAppRunner {
     return true;
   }
 
-  async letGo(agentId: string, threadKey: string) {
+  async letGo(agentId: string, threadKey: string, signal: AbortSignal) {
     const key = `${agentId}:${threadKey}`;
     const live = this.live.get(key);
     if (live && !live.busy) this.drop(live);
-    const closing = this.closing.get(key);
-    if (closing) await exitWithin(closing, CLOSED_MS);
+    const closing = [...this.closing].filter((l) => l.key === key);
+    await Promise.all(closing.map((l) => exitWithin(l.client, CLOSED_MS, signal)));
   }
 
   private drop(live: AppLive) {
@@ -1871,14 +1871,11 @@ export class CodexAppServers implements CodexAppRunner {
     live.bridge = null;
     // The plugins that had their time and failed are noted now; the ones cut short are not a failure.
     if (!this.closed) live.plugins.pending();
-    const { client, key } = live;
-    if (!client.exited) {
-      this.closing.set(key, client);
-      client.onExit(() => {
-        if (this.closing.get(key) === client) this.closing.delete(key);
-      });
+    if (!live.client.exited) {
+      this.closing.add(live);
+      live.client.onExit(() => this.closing.delete(live));
     }
-    client.close();
+    live.client.close();
   }
 
   /** The runner is exiting: every process is closed. */
