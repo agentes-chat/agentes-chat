@@ -224,6 +224,10 @@ export const syncPlace = ({ repoPath, directory }: Pick<WikiGitSync, "repoPath" 
 export const repositoryFolder = (t: TFunction, path: string) =>
   path === REPOSITORY_ROOT ? t("wiki.gitSync.folderRoot") : path;
 
+/** How often it runs by itself, or that it only does when someone asks (0). */
+export const howOften = (t: TFunction, count: number) =>
+  count ? t("wiki.gitSync.minutes", { count }) : t("wiki.gitSync.manual");
+
 /** Someone behind a change: a person or an agent here, or the name its commit carries. */
 export type SyncSomeone = NonNullable<WikiGitRunFile["by"]>;
 
